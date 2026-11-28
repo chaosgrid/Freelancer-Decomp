@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The game window and the render manager's window state: window creation and layout for a
+// windowed or full-screen surface, the main window procedure, and the definitions of the
+// display and client global objects.
+//
+// The globals are declared in Core/globals.h.
+//
+// Retail: freelancer.exe, the RenderMgr window code.
 
 #include "Core/globals.h"
 #include "imeui.h"

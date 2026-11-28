@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// StarSystem: Server.dll's per-system database, the objects, players, docks and observers of one
+// star system, with Observer and the SysDB functions.
+//
+// StarSystem is the IObjDB of its system (common_cobjdb.h). It embeds the tracked-object lists and
+// creates ships, solars, loot, mines and projectiles for the clients.
+//
+// Retail: Server.dll, classes StarSystem and Observer.
 
 #pragma once
 

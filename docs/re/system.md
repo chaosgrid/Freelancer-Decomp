@@ -1,6 +1,6 @@
 # system.dll — SystemContainer
 
-`system.dll` is a DACOM aggregate that owns the components of the `[System]` section of `DACOM.INI` (RP8, sound, textures, Alchemy and others). `DALib::Startup` creates one instance and obtains the engine interfaces from it through `QueryInterface`. This document describes the aggregation contract, the object layout and the load order. The port is `src/system/system.cpp`; slot addresses and function statuses are in decomp-tracker (listing `EXE/Disasm/system.dll.txt`; Ghidra did not decompile `LoadSystemComponents`, read the body in the `.txt`).
+`system.dll` is a DACOM aggregate that owns the components of the `[System]` section of `DACOM.INI` (the render pipeline, sound, textures, Alchemy and others). `DALib::Startup` creates one instance and obtains the engine interfaces from it through `QueryInterface`. This document describes the aggregation contract, the object layout and the load order. The port is `src/system/system.cpp`; slot addresses are in the comments at the functions in `src/system/system.cpp` (listing `references/ghidra_export/system.dll.asm`; Ghidra did not decompile `LoadSystemComponents`, read the body in the `.txt`).
 
 The DLL has no named PE exports: only `DllMain`, which registers the `"SystemContainer"` factory with `ICOManager` at priority `0x40000000`. The factory answers QI only for `"1.11_IComponentFactory"` (case-sensitive comparison, including the NUL).
 
@@ -32,8 +32,8 @@ QI for `ISystemContainer`, `IAggregateComponent`, `ISystemComponent` returns the
 
 `DALib::Startup` creates the container (`CreateInstance("SystemContainer", 0x14)`), calls `Initialize` (there are no children yet), takes `ISystemContainer` and calls `LoadSystemComponents`: QI on `ICOManager` for `"1.11_IProfileParser"` (dacom's built-in parser, see [dacom.md](dacom.md)), `OpenSection("System", 3)`, then `ReadLine` by index; for each non-empty line `CreateInstance(name)` with the container as the outer unknown and a NOTICE through `FDUMP` ("Loading '%s' [%s] returned %s"). If the container is not aggregated, its `Initialize` is called at the end (it initialises the children). Retail does not call `CloseSection`. If QI/`OpenSection` fails, the function returns OK but creates no children and does not set `bLoaded`; `DALib` then gets a null Pipeline/Sound, and the cause is not in system.dll.
 
-The composition of the `[System]` section is in `bin/DACOM.INI` (VMeshLibrary, DirectX8, SoundManager, SoundStreamer, TextureLibrary, MaterialAnimation, MaterialBatcher, Alchemy, FxRuntime).
+The composition of the `[System]` section is in `bin/DACOM.INI` (VMeshLibrary, DirectX9, SoundManager, SoundStreamer, TextureLibrary, MaterialAnimation, MaterialBatcher, Alchemy, FxRuntime).
 
 ## What the port repeats literally
 
-The port reproduces retail behaviour without any guards of its own: no null checks where retail has none (child QI, container forwarding, factory), `Tail` stays stale after a failed `Initialize`, `Shutdown` returns the same EAX value as retail; `AddComponent` restores `Outer`/`InnerOut` on success too; `DllMain` `DETACH` is a no-op. There are no known discrepancies. In `bin/DACOM.INI` the library is given by an absolute path into `bin\`.
+The port reproduces retail behaviour without any guards of its own: no null checks where retail has none (child QI, container forwarding, factory), `Tail` stays stale after a failed `Initialize`, `Shutdown` returns the same EAX value as retail; `AddComponent` restores `Outer`/`InnerOut` on success too; `DllMain` `DETACH` is a no-op. There are no known discrepancies. In `bin/DACOM.INI` the library is listed by name and found through `DllPath` (`.\`).

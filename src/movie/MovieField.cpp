@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The modular and division arithmetic of the movie.dll crypto library: add, subtract, negate,
+// shift and multiply modulo a number, reduction, limb division, and the block allocator.
+//
+// Also holds the allocation counter and the processor-specific initialization. Declared in
+// MovieField.h.
+//
+// Retail: movie.dll, the modular arithmetic code.
 
 #include "MovieField.h"
 

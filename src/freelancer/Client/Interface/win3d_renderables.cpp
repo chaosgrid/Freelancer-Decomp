@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The helpers Win3DDrawAll calls around its draw loop: the batched immediate lines, the button
+// montage and the UI overlay pipeline state. Declared in win3d_renderables.h.
+//
+// Retail: freelancer.exe, Win3D draw helpers (FUN_0059e300 and neighbours).
 
 #include "Interface/win3d_renderables.h"
 #include "Interface/win3d.h"

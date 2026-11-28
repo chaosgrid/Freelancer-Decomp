@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- IAction (the action interface, with its own operator new/delete) and ActionDB
-// (the per-object action list).
+// IAction, the action interface, and ActionDB, the list of actions running on an object.
+//
+// IAction has its own operator new and delete. ActionDB adds, updates each frame, removes and
+// finds actions by name. The action classes (LaneAction, LaunchAction, JumpInAction) are declared
+// in common_cequip.h.
+//
+// Retail: Common.dll.
 
 #include "common_cequip.h" // IAction, ActionDB
 

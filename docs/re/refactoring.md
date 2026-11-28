@@ -1,6 +1,6 @@
 # Readability refactoring
 
-Rules for tasks that improve the readability of already ported code (RP8, RendComp, Shading,
+Rules for tasks that improve the readability of already ported code (RP9, RendComp, Shading,
 flmaterials, etc.) without changing behaviour.
 
 ## Names and comments
@@ -9,10 +9,16 @@ flmaterials, etc.) without changing behaviour.
   implementations, the consumers and the retail listing. A name describes a proven contract (copy
   or ownership transfer, bytes or elements, requested or applied state); do not guess unknown
   semantics.
-- Keep the previous name next to the renamed declaration (`// formerly Slot3`), and update the
-  implementations, the consumers and the name/signature in the tracker (`ported_name`, `ported_file`).
-- Comments are short: contract, ownership, lifetime, units, non-trivial ordering.
-  Long proofs and address-level analyses go into tracker items (`add_comment`).
+- Rename the declaration, the implementations and every consumer in one change. Keep the retail
+  anchor (the address or the `FUN_...` name) on the declaration: it is what ties the new name to
+  the listing. A renamed virtual slot also keeps its slot offset in a comment
+  (`// formerly slot +0x50`).
+- A member whose meaning is not established keeps a placeholder name made from its offset
+  (`Field_0x10`, `Flag29`) and a comment saying what writes it and whether anything reads it. A
+  descriptive-sounding name without evidence is worse than the placeholder.
+- Comments are short: contract, ownership, lifetime, units, non-trivial ordering, and how the
+  code was established from the listing. A long proof belongs in the comment block above the
+  function or in the module's document under `docs/re/`, not between the statements.
 
 ## Types and casts
 
@@ -43,17 +49,26 @@ flmaterials, etc.) without changing behaviour.
 - Return free functions to real C++ objects according to the retail listing (constructor chain,
   `this`, calls, RTTI). Replace `Base + Offset` accesses with named fields only after converting
   all consumers of the numeric offsets; do not change the field layout before that.
-- Do not reorder globals with complex initialization (for example RP8) until their contracts
+- Do not reorder globals with complex initialization (for example RP9) until their contracts
   are recovered from the full inventory: initializers, writers, readers.
+- A string resource id passed as a literal is an enumerator of `EStringId`
+  (`src/include/string_ids.h`), whose declaration carries the retail text; a new id gets an
+  enumerator there, not a comment at the call.
+- Three floats that are a position, direction or extent are a `Vector` (`src/include/math3d.h`,
+  with `Matrix`, `Transform` and `Quaternion`); three floats that are a colour are an `FColorRGB`
+  (`src/include/color_rgb.h`). An array stays an array where the code walks it with an index.
 
 ## Change boundaries
 
 Refactoring preserves algorithms, order of actions, branching, errors, side effects and object
 lifetimes. Defensive checks and incidental modernization are not added. A discovered behavioural defect
-is immediately recorded by lowering the status in the tracker, and is fixed in a separate change.
+is recorded in [../sweep_issues.md](../sweep_issues.md) and is fixed in a separate change, once the
+owner has decided; a fix that departs from retail is then entered in [deviations.md](deviations.md).
 
 Renaming an exported symbol changes the export: check the export surface
 (`dumpbin -exports`) and the imports of all consumers.
 
-Building and improving names do not raise a status to `ready_verified`: that requires a full comparison
-of behaviour against the listing.
+A build that succeeds and better names prove nothing about behaviour. A refactoring change is
+proven by comparing the compiled functions before and after it: they must be identical, or differ
+only in ways that are understood and written down (the same operations in another order or
+register). A statement about what retail does is proven by reading the listing.

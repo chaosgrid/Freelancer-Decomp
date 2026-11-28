@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The tractor beam effect, an effect of type EFT_TRACTORBEAM (0x2d) that draws the beam between
+// a tractor equipment item and its target.
+//
+// Built only by the tractor equipment-FX wrapper's activation (FUN_0052fa10): EffectAlloc(0x84),
+// the Effect base constructor with type 0x2d, +0x6c..+0x80 zeroed, vtable PTR_LAB_005ddcec.
+//
+// Retail: freelancer.exe, the tractor beam effect (Client\space; no source path survives).
 
 #pragma once
 
-// The tractor beam effect -- retail Client/space (no source path string survives in the
-// class's own code). Built only by the tractor equipment-FX wrapper's activation
-// (FUN_0052fa10): EffectAlloc(0x84), the Effect base constructor
-// with type 0x2d (EFT_TRACTORBEAM), +0x6c..+0x80 zeroed, vtable PTR_LAB_005ddcec.
-//
 // PTR_LAB_005ddcec (9 slots, the Effect table layout):
 //   +0x00 LAB_004f7ab0  FEffectBase::Start          +0x04 FUN_004f7bd0 FEffectBase::Kill
 //   +0x08 LAB_005133b0  source position / range  +0x0c OnAddHost (empty)

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageServerSelect: the multiplayer server browser (filtered, sortable table of the login
+// manager's servers). Declared in page_server_select.h.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageServerSelect.
 
 #include "Interface/Pages/page_server_select.h"
 

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The text input box base class: the text buffer, caret movement, insertion and deletion, and the
+// focus and key handling that IMEInputBox builds on.
+//
+// Declared in src/include/imeui.h. CalcCaretPos is left to the derived class.
+//
+// Retail: imeui.dll, class CInputBox.
 
 #include "CInputBox.h"
 #include "ImeUiCore.h"

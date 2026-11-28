@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The MissionBriefing client state (client state code 8), a singleton the GF base frame hands
+// over to after RequestGameflowMissionBriefing.
+//
+// Retail: freelancer.exe, class MissionBriefing.
 
 #pragma once
 
-// The MissionBriefing client state (RTTI COL 0x005e88d4), the singleton DAT_00668774 -- client
-// state code 8. The GF base frame answers 8 after RequestGameflowMissionBriefing; the client
-// state switch (FUN_005b2a30) then destroys GF and Inits this state with 0. It hides the base,
-// shows the "BriefingParentWindow" StaticControl with the NeuroNetNavMap in briefing mode
-// inside it, and answers 2 (back to space) once the nav map asks to continue and the UI sounds
-// have finished.
+// RTTI COL 0x005e88d4, the singleton DAT_00668774. The GF base frame answers 8 after
+// RequestGameflowMissionBriefing; the client state switch (FUN_005b2a30) then destroys GF and
+// Inits this state with 0.
 //
 // vftable 0x005cb094 (static init LAB_0043d120), fifteen slots:
 //   0 LAB_0043d130 (RET 0x10)  key message: chat-input test, GetKeyState x2, true

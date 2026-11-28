@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IClientImpl: freelancer.exe's receiver of the server's IClient calls.
+//
+// One object carries both interfaces: the IClient vptr at +0 and the IChatClient vptr at +4 (126
+// IClient entries); GetChatClientInterface returns the +4 sub-object of the same instance. The
+// object (`Client`, ordinal 66) and the two getters live in client_exports.cpp; the slot bodies
+// are split along retail's translation units, listed below.
+//
+// Retail: freelancer.exe, class IClientImpl (IClientS.cpp, 0053aaa0..0053e4a0).
 
 #pragma once
 

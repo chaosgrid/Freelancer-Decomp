@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Memory Diagnostics window: a Win32 front end that starts or attaches to the game, switches
+// stack tracing on or off, takes UMDH heap snapshots and compares two of them.
+//
+// Each GFlags or UMDH run is a job on a worker thread that can be cancelled; the window stays
+// responsive and lists the snapshots of the current session. The tool runners and settings are
+// in diagnostics.h. Building with MD_UI_TEST adds VerifyApplicationWindow, a headless check that
+// creates the controls without launching a game.
+//
+// Port-only: leak-hunting tool for the port; retail has no such program.
 
 #include "diagnostics.h"
 #include <commdlg.h>

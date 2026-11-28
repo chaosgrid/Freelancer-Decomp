@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the server's main frame: creates the status bar, updates its traffic and
+// uptime panes from RemoteClient's counters, and writes the optional bandwidth log.
+//
+// The class is declared in MainFrm.h.
+//
+// Retail: FLServer.exe, class CMainFrame.
 
 #include "StdAfx.h"
 

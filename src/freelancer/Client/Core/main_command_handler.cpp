@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The global key-command handler of the client and the flags it keeps: quit, pause, reset,
+// full screen and screen shot, plus the screen shot writer.
+//
+// The handler is described in main_command_handler.h.
+//
+// Retail: freelancer.exe, Client\main.cpp.
 
 #include "Core/main_command_handler.h"
 #include "Core/event_handler.h"

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// HUD_Target_Base: the private 3D view of one object, the sub-target pick and tool tip, and the
+// HUD helpers (point transforms, instance bounds, sphere pick, damage colour) used by the target
+// panel and the other HUD elements.
+//
+// The class is declared in hud_target.h; the target panel itself is in hud_target_panel.cpp.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Target_Base.cpp.
 
 #include "Space/HUD/hud_target.h"
 
@@ -13,7 +15,7 @@
 #include "Core/globals.h"                // IsClientServerTickPaused (FUN_0042d730)
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Common/input_manager.h"          // GetClientMouseCursorDrawFlag, GetClientSoftwareCursor
-#include "GameFlow/menu_universe_base.h"     // IsClientLocationInTransition (DAT_00668761)
+#include "GameFlow/location_controller.h"     // IsClientLocationInTransition (DAT_00668761)
 #include "Common/misc_util.h"              // FmtStrSprintf (FUN_0041c970)
 #include "NeuroNet/nn_modal.h"               // G_bNnScreenUp (DAT_0067dcc8)
 #include "NeuroNet/nn_text_scratch.h"        // G_NnTextScratchA/B (DAT_0066dc60 / DAT_0066fc60)

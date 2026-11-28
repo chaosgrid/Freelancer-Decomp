@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the goods, markets, bases, rooms, loadouts and constants of Common.dll:
+// EquipDesc and its lists, GoodInfo, CBase, the room, hotspot, setpoint and character-placement
+// records, and the mission-vendor, news and ambient-script properties.
+//
+// Linked into freelancer.exe; not MSVCP60 STL. See docs/re/common.md (goods, loadouts, bases,
+// rooms).
+//
+// Retail: Common.dll.
 
 #pragma once
 

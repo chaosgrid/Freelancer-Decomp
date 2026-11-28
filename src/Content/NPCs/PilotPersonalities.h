@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Pilot personalities, read from missions\pilots_population.ini and
+// missions\pilots_story.ini.
+//
+// Retail keeps seventeen file-static std::map objects (the pilot map DAT_06fd0aa0 and one map
+// per *Block section, DAT_06fd0a8c..DAT_06fd0960) and exposes the functions below to the rest
+// of Content.dll.
+//
+// Retail: Content.dll, TU45.
 
 #pragma once
-
-// Content.dll TU45: pilot personalities from
-// missions\pilots_population.ini / missions\pilots_story.ini.
-//
-// Retail keeps seventeen file-static std::map objects (the pilot map
-// DAT_06fd0aa0 and one map per *Block section, DAT_06fd0a8c..DAT_06fd0960) and
-// exposes the functions below to the rest of Content.dll.
 
 #include "common_id.h"
 #include "common_pub.h"

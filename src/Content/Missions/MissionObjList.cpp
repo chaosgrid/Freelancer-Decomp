@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU40 (06f24670-06f28f60): the [ObjList] directives (see MissionObjList.h).
+// Implementation of the [ObjList] directives declared in MissionObjList.h: the loader, the
+// factory, and Parse / Execute / Save of every directive class.
+//
+// Retail: Content.dll, TU40 (06f24670-06f28f60).
 
 #include "Missions/MissionObjList.h"
 

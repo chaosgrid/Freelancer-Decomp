@@ -1,12 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// NeuroNetNavMap -- the input side: slot 19 MouseEvent (LAB_00497d30), slot 42 SetProperty
-// (LAB_00493680) and the helpers only they reach (the object tools, the info card, the abort
-// prompt, the known-bases list). See nn_navmap.h. Retail Client\Interface\NeuroNet\NavMap.cpp.
+// The nav map's input: slot 19 MouseEvent, slot 42 SetProperty and the helpers only they reach
+// (the object tools, the info card, the abort prompt, the known-bases list). See nn_navmap.h.
+//
+// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "NeuroNet/Chat/chat_init.h"                 // kTextStyleBody / kTextStyleCardTitle

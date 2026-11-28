@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The node library registry: insert, remove, look up, enumerate and clear prototypes, unique
+// names, and loading and saving the library. Declared in alchemy_nodelibrary.h.
+//
+// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #include "alchemy_nodelibrary.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -16,9 +15,6 @@
 #include <new>
 #include <string>
 
-// Independent node-library instances share registry code. The map owns
-// prototypes; their actual Next/Prev sibling links form the borrowed insertion
-// list used by enumeration, saving and teardown.
 namespace AlchemyImpl
 {
     namespace

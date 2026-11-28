@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Startup and shutdown of the DALib module: creates the DACOM system container from the INI
+// file, queries the engine interfaces (sound, streamer, renderer, libraries) and keeps them in
+// DALib's globals.
+//
+// DALib::Startup, OpenData, CloseData and Shutdown are the entry points; DllMain only records
+// the module handle.
+//
+// Retail: DALib.dll, class DALib.
 
 #include "DALib.h"
 #include "dacom.h"

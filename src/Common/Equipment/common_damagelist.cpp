@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// DamageEntry and DamageList: the record of damage dealt to the sub-objects of an object.
+//
+// A DamageList holds the hit points left per sub-object id with the fate of each, the cause of
+// the damage, the inflictor and its owning player, and whether the object was destroyed.
+//
+// Retail: Common.dll.
 
 #include "common_misc.h"
 

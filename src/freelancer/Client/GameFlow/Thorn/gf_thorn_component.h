@@ -1,17 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Component: the base class of every object a Thorn script entity is bound to. RTTI
+// .?AVThorn_Component@@. Thirteen classes derive from it, each in its own gf_thorn_*.h.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
 #pragma once
 
-// Thorn_Component (RTTI .?AVThorn_Component@@, E:\FL\Scratch\Source\Client\Gf\ScriptBase.cpp) --
-// the base of every object a Thorn script entity is bound to in freelancer.exe. Thirteen classes
-// derive from it (Camera, CameraReference, Compound, Deformable, Light, LightReference, Marker,
-// MarkerReference, Psys, PlayerEnginePsys, Scene, Sound, PlayerEngineSound, SoundReference),
-// each in its own gf_thorn_*.h.
-//
 // LAYOUT. Nine facets, one vptr each, in the order of the QueryInterface table at 0x005cca20
 // (thorn_controls.h lists it). The identity vtable (facet +0x00, ICompoundControl) carries the
 // object's own thiscall virtuals after ICompoundControl's thirteen slots: 13 the scalar deleting

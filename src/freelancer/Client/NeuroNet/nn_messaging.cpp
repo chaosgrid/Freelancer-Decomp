@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The voice queue: enqueueing voice lines and the per-frame tick that starts and drops the head
+// entry. See nn_messaging.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Messaging.cpp.
 
 #include "NeuroNet/nn_messaging.h"
 

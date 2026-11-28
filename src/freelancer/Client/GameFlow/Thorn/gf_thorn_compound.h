@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Compound: the object a COMPOUND entity is bound to. One engine instance (a room prop's
+// or the player's ship) with motions played through DALib::Anim, hardpoint connections and a
+// transform relative to the script frame with a fixed offset. RTTI .?AVThorn_Compound@@.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptCompound.cpp.
 
 #pragma once
 
-// Thorn_Compound (RTTI .?AVThorn_Compound@@, E:\FL\Scratch\Source\Client\Gf\ScriptCompound.cpp)
-// -- the object a COMPOUND entity is bound to: one engine instance (a room prop's, or the
-// player's ship), motions played on it through DALib::Anim, hardpoint connections, and its
-// transform relative to the script frame with a fixed offset. operator new(0x190) in
-// FUN_0044dd80; identity vtable 0x005ccf6c.
+// operator new(0x190) in FUN_0044dd80; identity vtable 0x005ccf6c.
 //
 // Built by FGfScript::SpawnCompound (FUN_0044dd80 -> FUN_0044e430, gf_script_spawn.cpp).
 

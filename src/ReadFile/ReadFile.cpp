@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The file subsystem: the FileSystem component in its DOS (Win32 directory), UTF (resource
+// archive) and MEM (in-memory buffer) forms, and the SearchPath component.
+//
+// DllMain registers four factories. FDosFileSystem reads Win32 files, FUtfFileSystem walks the
+// archive formats (.cmp, .3db, .vms, .txm, .sph ...), FMemFileSystem serves a memory buffer and
+// FSearchPathInstance tries a list of roots separated by ';'. The ABI (IFileSystem, ISearchPath,
+// IDataBuffer) is src/include/readfile.h; the object contracts are in docs/re/readfile.md.
+//
+// Retail: ReadFile.dll.
 
 #include "readfile.h"
 

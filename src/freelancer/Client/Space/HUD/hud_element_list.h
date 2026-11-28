@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The HUD element registry, the HUDItem base class every HUD panel derives from, the
+// HUDFACTORY<T> self-registering factories, and HUD_Steer (the mouse-flight steering arrow).
+//
+// Retail: freelancer.exe, Client\space\HUD.cpp (FDUMP path at .rdata 0x005d6dcc).
 
 #pragma once
 
-// Retail Client\space\HUD.cpp (FDUMP path at .rdata 0x005d6dcc) -- the HUD element registry, the
-// HUDItem base class every HUD panel derives from, the HUDFACTORY<T> self-registering factories,
-// and HUD_Steer (the mouse-flight steering arrow).
-//
 // Globals (.data):
 //   DAT_00673510 / DAT_00673514 -- factory chain head / tail   (LAB_004c72a0 zeroes them)
 //   DAT_00673518 / DAT_0067351c -- active HUDItem list head / tail (LAB_004c7260)

@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The [CharacterEncounter] RTC script of a bar scene.
+//
+// This is the object that a mission's Act_AddRTC / Mission_01b / OnBaseEnter start
+// (FMissionScript::StartRtcScript, FUN_06eb8a20) and hand to the base's scene creator
+// (FUN_06ea9640).
+//
+// Retail: Content.dll, TU23 (06ed4220-06ed5390).
 
 #pragma once
-
-// TU23 (06ed4220-06ed5390): the [CharacterEncounter] RTC script of a bar scene -- the object a
-// mission's Act_AddRTC / Mission_01b / OnBaseEnter start (FMissionScript::StartRtcScript,
-// FUN_06eb8a20) and hand to the base's scene creator FUN_06ea9640.
 
 #include "Bases/BaseDB.h"          // FRtcScriptRole
 #include "common_tstring.h"  // TString

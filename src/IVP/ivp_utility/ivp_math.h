@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The IVP math types: IVP_U_Point, IVP_U_Matrix3, IVP_U_Matrix and IVP_U_Quat, with their vector,
+// matrix and quaternion operations.
+//
+// Precision convention: a value retail keeps on the x87 stack is `double` here, a value retail
+// spills with FSTP dword is `float`. Every function below names the retail address it ports.
+//
+// Retail: Common.dll (Ipion physics), IVP_U_Point, IVP_U_Matrix3, IVP_U_Matrix, IVP_U_Quat.
 
 #pragma once
 

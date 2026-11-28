@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll MatchThrottle2Idea (ctor 0x062d5aa0). See src/include/common_idea.h.
+// MatchThrottle2Idea: matches the throttle of a watched ship, from the distance and closing
+// speed to it, and so holds station behind it.
+//
+// The class is declared in common_idea.h. Update converts the distance and speed through the
+// owner's thrust model into a throttle for the ThrustManager; TrailBehavior embeds it.
+//
+// Retail: Common.dll, class MatchThrottle2Idea.
 
 #include "common_idea.h"
 #include "common_aisteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero

@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The universe: the load of the universe INI and the Universe:: API over the systems, bases,
+// zones and jump gates.
+//
+// Startup reads the universe file and every system file into the system, base, zone and gate
+// maps; Shutdown clears them. The accessors (get_system, get_base, get_zone, first_zone /
+// next_zone, GetFirst* / GetNext*, get_gate_system, the archetype id lookups) read those maps.
+// SYSTEM is in common_universe_system.cpp, BASE in common_universe_base.cpp, ZONE in
+// common_zone.cpp.
+//
+// Retail: Common.dll, Common\Systems.cpp.
 
 #include "common_universe.h"
 #include "Universe/common_universe_internal.h"

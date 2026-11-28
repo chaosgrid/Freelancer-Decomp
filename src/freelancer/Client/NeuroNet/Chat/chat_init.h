@@ -1,15 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client chat core: the message store and its display snapshots, the channel and player-name
+// table, the id-to-name caches and the dispatch of incoming chat, plus the lifetime of the chat
+// display window.
+//
+// ChatInit builds the heap objects mapped below and ChatShutdown frees them. The code, which also
+// holds MsgWin, is in chat_init.cpp.
+//
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp.
 
 #pragma once
 
-// The client chat core -- retail `E:\FL\Scratch\Source\Client\nn\NN_Chat.cpp` (the FDUMP path
-// of FUN_00463630 / FUN_0045f860 / FUN_0046a150). One set of heap objects, built by
-// ChatInit (FUN_004690c0) and torn down by ChatShutdown (FUN_00469b30, from the atexit
-// teardown 0x005b222d):
+// The FDUMP path of FUN_00463630 / FUN_0045f860 / FUN_0046a150 names NN_Chat.cpp. One set of
+// heap objects, built by ChatInit (FUN_004690c0) and torn down by ChatShutdown (FUN_00469b30,
+// from the atexit teardown 0x005b222d):
 //
 //   DAT_0066da60  FChatMessageStore*   -- the 0x44 message store (FUN_004699d0)
 //   DAT_0066da64  FChatDisplaySnapshot* -- &store+0x18, every active message

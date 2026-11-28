@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// MiscUtil: the client-side FmtStr formatter ("FmtStr::sprintf()" in its own FDUMP text) and
+// the helpers around it.
+//
+// It expands the mad-lib template named by FmtStr::MadLibId against the FmtStr's Val list,
+// resolving each value through Universe / GoodList / Reputation into display text.
+//
+// Retail: freelancer.exe, Client\cmn\MiscUtil.cpp.
 
 #pragma once
-
-// MiscUtil -- E:\FL\Scratch\Source\Client\cmn\MiscUtil.cpp.
-//
-// The client-side FmtStr formatter ("FmtStr::sprintf()" in its own FDUMP text): expands the
-// mad-lib template named by FmtStr::MadLibId against the FmtStr's Val list, resolving each
-// value through Universe / GoodList / Reputation into display text.
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "common_text.h"

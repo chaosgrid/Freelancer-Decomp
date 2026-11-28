@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random mission data: the mission record a random mission offer fills in, and the loader
+// that builds a mission controller from it.
+//
+// Two classes: the data base of TU47 and the random mission of TU27 (retail DestroyMission.cpp),
+// plus the TU47 loader. Also used by the bar mission offers (FUN_06ea8370), TU35 (FUN_06f041c0)
+// and the player state load (FUN_06f483d0). Bodies are in RandomMissionDB.cpp and
+// DestroyMission.cpp.
+//
+// Retail: Content.dll, TU47 and TU27.
 
 #pragma once
 
@@ -21,10 +25,6 @@ class INI_Reader;
 struct FmtStr;
 struct FSystemInfo;
 struct MissionVendorOfferDescription;
-
-// Random mission: the mission data of TU47 (base) and TU27 (retail DestroyMission.cpp), and
-// the TU47 loader. Also used by the bar mission offers (FUN_06ea8370), TU35 (FUN_06f041c0)
-// and the player state load (FUN_06f483d0).
 
 // ---------------------------------------------------------------------------------------
 // TU47 -- random mission data base (retail 0x54 bytes, ctor FUN_06f4d2e0, dtor FUN_06ef0570,

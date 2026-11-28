@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CObject: the base of every game object.
+//
+// Owns the per-class object heaps and the allocation, lookup and enumeration of objects
+// (Alloc, Find, FindFirst / FindNext, Count, ReleaseAll). Also the engine-instance and physics
+// accessors (radius, velocity, mass, impulses, controllers) and the CmnCobject helpers shared
+// with the other object files.
+//
+// Retail: Common.dll, Common\CObject.cpp.
 
 #include "common_cobject.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject helpers defined below

@@ -1,10 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU53: the dock queues and the formation helpers (see DockQueues.h).
+// Implementation of the dock queues and the formation helpers declared in DockQueues.h.
+//
+// Retail: Content.dll, TU53 (06f5c760-06f6b840).
 
 // TU54's own 16 static ids; the dock-type tests read the last four (GIdCanUseBerths ..
 // GIdCanUseLargeMoors).

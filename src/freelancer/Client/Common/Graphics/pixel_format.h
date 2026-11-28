@@ -1,14 +1,5 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
-// Retail PixelFormat helpers (FUN_005b7000..FUN_005b7050) and their two .data tables. Every
-// BigImage descriptor, texture-format query and display-mode record in the exe identifies a
-// pixel format by the small integer id these tables index.
+// Pixel format helpers: every BigImage descriptor, texture-format query and display-mode
+// record identifies a pixel format by the small integer id that these two tables index.
 //
 //   DAT_00615e70 -- 0x16 D3DFORMAT codes, indexed by id (FUN_005b7000 returns the array,
 //                   FUN_005b7010 maps a D3DFORMAT back to its id).
@@ -16,6 +7,11 @@
 //
 // The only code references to either table are those accessors; nothing writes them after
 // load.
+//
+// Retail: freelancer.exe, the PixelFormat helpers (005b7000..005b7050) and their two .data
+// tables.
+
+#pragma once
 
 // One colour channel of a descriptor.
 struct FPixelFormatChannel

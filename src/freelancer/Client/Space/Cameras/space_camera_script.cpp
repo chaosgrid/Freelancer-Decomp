@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// ScriptCamera (retail `E:\FL\Scratch\Source\Client\space\scriptcam.cpp`):
-// ctor 0x0051e100, dtor 0x0051dfc0, setup 0x0051e3b0, and the five overridden vtable slots --
-// 0x54 name (0x0051e070), 0x60 finished (0x0051e810), 0x64 activate (0x0051e4c0), 0x68
-// deactivate (0x0051e660), 0x6c update (0x0051e740). The two transform sinks and their shared
-// DACOM plumbing (0x0051e830 QI, 0x0051e8e0 AddRef, 0x0041a800 Release) are here too.
+// ScriptCamera: the camera a Thorn script drives, its setup and the two transform sinks the
+// script animates.
+//
+// The class is declared in space_camera_script.h. The two transform sinks and their shared
+// DACOM plumbing (query-interface, AddRef, Release) are here too.
+//
+// Retail: freelancer.exe, Client\space\scriptcam.cpp.
 
 #include "Space/Cameras/space_camera_script.h"
 
@@ -27,6 +23,8 @@
 #include <new>
 #include <stdlib.h>
 #include <string.h>
+
+// ScriptCamera ctor 0x0051e100, dtor 0x0051dfc0, setup 0x0051e3b0.
 
 namespace
 {

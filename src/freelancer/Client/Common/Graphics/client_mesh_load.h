@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client mesh holder and the .3db load: ObjectHandle (the 0x10-byte engine-instance holder)
+// and Object3D, which derives from it.
+//
+// HUD panels (steer, targetable, alerts, WinControl icons) embed a 0x28-byte holder and load a
+// mesh by path with an optional material path. The floats at +0x14 are the context of the
+// compound-instance analysis callback, which stores user data on the engine instance.
+//
+// Retail: freelancer.exe, class ObjectHandle (RTTI .?AUObjectHandle@@) and its load functions.
 
 #pragma once
 
@@ -12,13 +15,8 @@
 
 struct IEngine;
 
-// -------------------------------------------------------------------------------------------
-// Client mesh holder + .3db load — retail FUN_00420d40 / FUN_0059ec80 / FUN_0059f0d0.
-//
-// HUD panels (Steer, Targetable, alerts, WinControl icons) embed a 0x28-byte holder and call
-// FUN_0059ec80(path, material path or 0, 1). The +0x14 floats are the CompoundInstanceAnalyze
-// context (callback FUN_0059ec60 → IEngine SetInstanceUserData).
-// -------------------------------------------------------------------------------------------
+// Retail FUN_00420d40 (ObjectHandle ctor) / FUN_0059ec80 (the load, called as path, material
+// path or 0, 1) / FUN_0059f0d0; the analysis callback is FUN_0059ec60.
 
 struct IEngine;
 

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CPlayerTradeOffer: one player's side of a trade in progress.
+//
+// Retail sizeof 0x24; Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps
+// them in PlayerData::trade_offer (+0x3CC). +0x10 is a VC6 std::list<EquipDesc> in retail; the
+// port's EquipDescList uses the current CRT's std::list, so the size differs, which is harmless
+// because all access goes through named members.
+//
+// Retail: Common.dll, class CPlayerTradeOffer.
 
 #pragma once
 

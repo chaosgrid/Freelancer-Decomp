@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The 2D screen-quad batcher: records quads per material, flushes them through pooled vertex
+// buffers, and draws the big-image tiles and text quads of the interface.
+//
+// The batching scheme and the retail state it mirrors are described in screen_quad_state.h.
+//
+// Retail: freelancer.exe, the screen-quad cluster (00402d30..004032a0).
 
 #include "Common/Graphics/screen_quad_state.h"
 

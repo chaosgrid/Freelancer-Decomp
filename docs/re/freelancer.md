@@ -4,11 +4,13 @@
 state machine, the menu game flow (Gf\Script, Thorn scenes), interface widgets (NeuroNet `NN_*`,
 `WinControl`), the HUD, space (cameras, rendering, client objects), sound, effects, and the connection to
 the server. This document is for whoever ports or edits the client: it describes the architecture and the
-contracts between subsystems, not individual functions — their status and line-by-line notes live in
-decomp-tracker (module `freelancer.exe`, listing `EXE/Disasm/freelancer.exe.{txt,c}`, image
-`0x00400000`). Rendering, materials, scenes and physics live in other modules (RP8, RendComp, Shading,
+contracts between subsystems, not individual functions — per-function facts and retail addresses are in the comments at the
+functions in `src/freelancer/Client/` (retail listing `references/ghidra_export/freelancer.exe.{asm,c}`, image
+`0x00400000`), and open defects are in [sweep_issues.md](../sweep_issues.md). Rendering, materials, scenes and physics live in other modules (RP8, RendComp, Shading,
 Thorn, EngBase, alchemy, Common) — the client gives them data and calls their interfaces rather than
-duplicating them.
+duplicating them. File names below are given without their directory; the sources are in the
+subdirectories `Common`, `Core`, `GameFlow`, `Interface`, `Network`, `NeuroNet` and `Space` of
+`src/freelancer/Client/`.
 
 Related documents: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions of archetypes),
 [equip_fx_factory.md](equip_fx_factory.md) (equipment FX), [options_screen.md](options_screen.md),
@@ -41,13 +43,13 @@ Related documents: [freelancer_cliobj.md](freelancer_cliobj.md) (client companio
 ## Menu and base game flow
 
 Base scenes are Thorn scripts (`.thn`) executed by `Thorn.dll`; for their entities the client creates
-`FAttachObject`/`Gf\Script` objects (`gf_script*.cpp`, `gf_thorn_*.cpp`): types 1–9 and 13 (compound,
+`FThornComponent` objects (retail `Thorn_Component`, created by `FGfScript`; `gf_script*.cpp`, `gf_thorn_*.cpp`): types 1–9 and 13 (compound,
 deformable, camera, light, scene, psys, marker, sound, hardpoint wrapper). `RoomControl`
 (`room_control*.cpp`) draws the room: layers, object traversal, the Alchemy pass (`DAT_00679a10` is the
 `FRoomObject` registry), room cameras (`room_camera.cpp`, `find_camera` after `RoomData::load`),
 hotspots. The camera, `SetView` and `GeoSetPos/Orient` come from Thorn/EngBase: if the frame is empty after
 slot 22 `SET_CAMERA`, they are to blame, not the exe. The base's location and state are
-`menu_universe_base.cpp` (`LocationController`: entry/exit, room music and ambience from `RoomData`).
+`location_controller.cpp` (`LocationController`: entry/exit, room music and ambience from `RoomData`).
 The character/server/account selection screens are `page_*.cpp`, the connection is `connect_*.cpp`,
 `server_connect.cpp`, `login_mgr.cpp`, `intro_connect.cpp`.
 
@@ -56,11 +58,11 @@ The character/server/account selection screens are `page_*.cpp`, the connection 
 - **Win3D / WinControl**: `win3d*.cpp` is the viewport host (perspective, matrices); `wincontrol_base`,
   `wincontrol_children` are the base of GUI trees (child list, create/render/destroy cascade, ~98 concrete
   vtables in retail).
-- **NeuroNet (`NN_*`)**: the window factories `NN_Main`, `NN_Inventory`, `NN_Dealer`, `NN_Trade`,
+- **NeuroNet (`NN_*`)**: the window factories `NN_MainButton`, `NN_Inventory`, `NN_Dealer`, `NN_Trade`,
   `NN_Repair`, `NN_NavMap`, `NN_Pause`, `NN_LoadSave`, `NN_Preferences`, `NN_Scanner`, `NN_News`,
   `NN_Exit`, `NN_Help` … (`nn_*.cpp`); the controls are `nn_text_control`, `nn_static_control`,
   `nn_button_control`, `nn_group_control`. Button captions are drawn by `font_atlas`/`font_imp`
-  (`FontAtlasRasterize` uses `ETO_OPAQUE`, otherwise the letters of previous buttons remain in the shared
+  (`FontStringChild::Rasterize` uses `ETO_OPAQUE`, otherwise the letters of previous buttons remain in the shared
   bitmap).
 - **KeyMap**: `interface/KeyMap.ini` + the user's `UserKeyMap.ini` (`menu_keymap.cpp`); the controls
   settings page is part of `NN_Preferences` (`nn_preferences.*`, see
@@ -71,7 +73,7 @@ The character/server/account selection screens are `page_*.cpp`, the connection 
   (RDL text), `font_string` (`FontString::Paint` takes the clip from the surface size and shifts the shadow
   by 1 or 2 pixels depending on the screen width). The `TextControl 0x23` property sets horizontal
   cropping (left and right, in pixels) — the news ticker relies on it.
-- **Transition scene setting**: the PerfOptions registry and the `GfScriptSequence` player share one state
+- **Transition scene setting**: the PerfOptions registry and the `FGfScriptSequence` player share one state
   `skip_transition_scripts` (a value below 0.5 enables auto-skip of landing and take-off; 1.0 shows the
   scenes).
 - **Sound**: `menu_sound_arch.cpp` is the client mixer, sources (`Sound::Source`, streaming, spatial),
@@ -83,7 +85,7 @@ The character/server/account selection screens are `page_*.cpp`, the connection 
 `HUD=` in `[Data]` gives the path to `interface\hud.ini`; when the cockpit is initialised,
 `LoadHudElementsFromIni` (`hud_element_list.cpp`) reads it and creates elements from the section headers
 through a chain of factories; active elements receive the Notify/Event/Render/Shutdown broadcast, and the
-frame is drawn by `RenderHudElements`. Sections/classes: `[Steer]` (the mouse-flight arrow), `[Core]` and
+frame is drawn by `HudElementListRender`. Sections/classes: `[Steer]` (the mouse-flight arrow), `[Core]` and
 `[Status]` (ship gauges, `hud_status_core.cpp`, weapon groups — `hud_weapon_groups.cpp`), `[Target]`
 (`hud_target*.cpp`), `[Targetable_Objects]` (brackets and lead markers, `hud_targetable_objects.cpp`),
 `[DamageIndicator]`, `[Receiver]` (`HUD_Comm`, radio queue and portrait, `hud_comm.cpp`),
@@ -97,13 +99,13 @@ from the registry load itself. In widescreen mode the corner HUD windows are mov
   `[Nebula]`, stars, `star_sys`) and builds the furniture scene; in single player Server's
   `StarSystem::add_player` itself sends `CREATESHIP`/`CREATELOOT` (`IClient` slots 47/48), while
   `CREATESOLAR` is sent only in multiplayer. Poses of foreign objects from the `UPDATEOBJECT` packet arrive
-  only in MP (in SP `SystemPlayerView_Update` returns at once, the objects share a process with the
-  server). Client game objects are `client_gameobj.*` (`FClientGameobj`, ~0x208 bytes), the `IObjDB`
+  only in MP (in SP `Observer::send_object_update` returns at once, the objects share a process with the
+  server). Client game objects are `client_gameobj.*` (`FClientGameobj`, 0xac bytes; the solar object derived from it is 0x208), the `IObjDB`
   registry is `client_objdb.cpp`, player spawn is `player_spawn.cpp`.
 - **Cameras**: the base class and derived ones (`space_camera_*`): first/third/rear/turret/script/static/
   docking/death; parameters from `shiparch.ini` and the `CliShip` companion (`camera_offset`, angles,
   `camera_turn_look_ahead_slerp_amount`), cockpit ini loaders (`cockpit_load.cpp`).
-- **Draw pass** (`space_scene_obj_draw.cpp`, `space_scene_draw.cpp`): the object queue is sorted by
+- **Draw pass** (`space_scene_obj_draw.cpp`): the object queue is sorted by
   descending squared distance (far ones first) — as in retail, this is the MSVC6 `_Sort`: insertion sort
   for `< 17` elements, otherwise median-of-three + Hoare partitioning (strict comparisons, unstable) + a
   final insertion pass; it must not be replaced with a simple sort. Every queue "flush" begins with
@@ -123,13 +125,13 @@ from the registry load itself. In widescreen mode the corner HUD windows are mov
   wrong mode hides glints even on nearby objects.
 - **Effects** (`effect_type_*.cpp`, `effect_base`, `particle_effect.cpp`, `beam_effect.cpp`,
   `effect_vertex_batch.cpp`): effects lie in "buckets" by type (`G_EffectTypeBuckets`, type `0x2c` is a
-  beam) that `SpaceEffectsDrawFrame` walks at three points of the frame; a beam (`BeamEffect`) is drawn as
+  beam) that `SpaceEffectsDrawFrame` walks at three points of the frame; a beam (`FBeamEffect`) is drawn as
   a cross of two perpendicular billboards (texture `code_beam`, FVF `0x142`, additive blending) in a shared
   growing CPU vertex/index buffer that is flushed once per frame (`DrawIndexedPrimitiveUP`). The firing
   chain: `CliShipFireWeapons` → the `FCliLauncherFx`/`FCliGunFx` sockets
-  → `CliLauncherFireProjectiles` → `FClientBeamGameobj` → `CliBeamActivateEffects` → `BeamEffectStart`
+  → `FCliLauncherFx::FireProjectiles` → `FClientBeamGameobj` → `FClientBeamGameobj::ActivateEffects` → `FBeamEffect::Start`
   → flush of bucket `0x2c` (see [equip_fx_factory.md](equip_fx_factory.md)).
-- **Alchemy FX and particles** (`vis_effect_arch.cpp`, `.ale` files): `LoadAlePath` opens an `.ale` as a
+- **Alchemy FX and particles** (`vis_effect_arch.cpp`, `.ale` files): `AleLibLoad` opens an `.ale` as a
   UTF `IFileSystem`; inside are two directory nodes `ALEffectLib\ALEffectLib` and
   `AlchemyNodeLibrary\AlchemyNodeLibrary` — the data is read "inside" the directory (`OpenNode` followed by
   `OpenByDesc` of the same name), and `..` is called only at the end. `LoadNodeLibrary` and
@@ -161,9 +163,9 @@ See also [../hd_edition.md](../hd_edition.md).
 
 ## Code outside the Ghidra inventory
 
-Part of `.text` that Ghidra did not disassemble has no rows in the tracker and the metric does not see it;
+Part of `.text` that Ghidra did not disassemble has no function entry in the listing;
 such ranges were analysed from raw PE bytes (by prologue and call site), and the conclusion is left in a
-comment at the nearest tracked function of the port. Known ranges:
+comment at the nearest function of the port. Known ranges:
 
 | Range | What it is |
 |---|---|
@@ -194,6 +196,6 @@ comment at the nearest tracked function of the port. Known ranges:
 - Not all `WinControl` classes (≈98 in retail) and NeuroNet screens are ported, or ported in full;
   the places where the port does its own thing instead of calling ported modules are analysed in
   [substitutions.md](substitutions.md) and recorded in [deviations.md](deviations.md).
-- The line-by-line status of the client functions (including `UpdateSpaceState`, camera placement,
-  `JumpEffect`, tradelane FX) is in decomp-tracker; where it disagrees with this document, the listing is
-  right.
+- The per-function notes of the client (including `SpaceApp::Update`, camera placement,
+  `JumpEffect`, tradelane FX) are in the comments at the functions in `src/freelancer/Client/`; where they
+  disagree with this document, the comments are right.

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Server.dll space-object structures: CObject and the pub::SpaceObj info records (ShipInfo,
+// SolarInfo, LootInfo, EQInfo, TerminalInfo, CargoDesc) that Create, CreateSolar and CreateLoot
+// take.
+//
+// Offsets are from GetAtmosphereRange, GetType and the constructor of Server's CObject.
+//
+// Retail: Server.dll, pub::SpaceObj.
 
 #pragma once
 

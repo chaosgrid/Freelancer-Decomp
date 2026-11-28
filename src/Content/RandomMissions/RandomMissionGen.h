@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random-mission generator: the generator root object, the vignette node tree, the
+// difficulty and money tables, the offer walk and the building of the offer.
+//
+// TU63. The generator root (DAT_06fd3c78; its ctor FUN_06f9d550 does all RandomMissions table
+// loads), the vignette node tree (VignetteParams.ini), the NpcRankToDiff / Diff2Money tables,
+// the "all groups" enumerator, the voice-properties database, the solar formation pick, the
+// offer walk (offer node, tree paths, path filters) and the building of the TU61 offer (the
+// offer classes are in RandomMissionOffer.h).
+//
+// Retail: Content.dll, TU63.
 
 #pragma once
 
@@ -20,13 +25,6 @@ class INI_Reader;
 struct FmtStr;
 struct FRmSolarFormation;
 struct FSystemInfo;
-
-// Random-mission generator (TU63): the generator root object (DAT_06fd3c78; its ctor
-// FUN_06f9d550 does all RandomMissions table loads), the vignette node tree
-// (VignetteParams.ini), NpcRankToDiff / Diff2Money tables, the "all groups" enumerator, the
-// voice-properties database, the solar formation pick, the offer walk (offer node, tree
-// paths, path filters) and the building of the TU61 offer (the offer classes are in
-// RandomMissionOffer.h).
 
 // TU63 -- random pick among the solar formations (DAT_06fd0e34) whose mandatory slot types
 // are all in SpawnTypes and whose mandatory + optional types cover SpawnTypes. Callers:

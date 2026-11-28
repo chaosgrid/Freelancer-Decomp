@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_SurfaceBuilder_Polygon_Convex (ivp_surface_builder_polygon_convex.h):
+// the constructors for a template polygon and for a single triangle, the conversion to one
+// IVP_Compact_Ledge and the destructor.
+//
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Polygon_Convex (0636da30..0636e0f5).
 
 #include "ivp_surface_builder_polygon_convex.h"
 

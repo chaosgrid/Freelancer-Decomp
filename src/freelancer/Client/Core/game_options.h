@@ -1,15 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The global display and debug option table of the client: about 138 call sites in the
+// in-flight game read it as a guard ("[EFFECTS] and PARTICLES are on, so draw them").
+//
+// The table is filled once at start-up and never changed afterwards. The accessor is
+// GetGameOption; EGameOption names the indices, and the defaults are in game_options.cpp.
+//
+// Retail: freelancer.exe, the option table.
 
 #pragma once
 
-// Retail FUN_005792b0 -- the global display/debug option table, and the loop at 0x005621c0 that
-// fills it. About 138 call sites in the in-flight game read it as a guard ("[EFFECTS] and
-// PARTICLES are on, so draw them").
-//
+// The fill loop is at 0x005621c0 (inside FUN_005621a0).
+
 //   * `FUN_005792b0(Index)` is `if (Index < 0x46) return Values[Index]; return 0;` over a
 //     70-entry int array at .data 0x00679be8, +0x28 in the options object at 0x00679bc0 (so the
 //     writer never names 0x00679be8 directly).

@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// FUN_005792b0 and the option-table scatter loop at 0x005621c0 (inside FUN_005621a0).
+// The global display and debug option table: the descriptor rows with their defaults and menu
+// names, the scatter of them into the options object, the option accessor, and the interface
+// state hand-off to the server.
+//
+// The indices and the retail mechanism are described in game_options.h.
+//
+// Retail: freelancer.exe, the option table.
 
 #include "Core/game_options.h"
 #include "Core/globals.h"
@@ -14,6 +14,8 @@
 #include "common_server.h" // IServer::SetInterfaceState (slot 77)
 
 #include <cstring>
+
+// The option-table scatter loop is at 0x005621c0 (inside FUN_005621a0).
 
 // The values themselves live in the options object: DisplaySettings::options (globals.h), .data
 // 0x00679be8 = 0x00679bc0 + 0x28. FUN_005621a0 (DisplaySettings::DisplaySettings::LoadStartupConfig) scatters the table below into

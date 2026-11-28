@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- RepairManager and its PotionHelper / HullHelper / ShieldHelper (SystemManager+0x14A8).
+// RepairManager and its PotionHelper, HullHelper and ShieldHelper: the automatic use of repair
+// kits and shield batteries by AI ships.
+//
+// A helper counts the kits in the cargo, waits until hull or shield falls below the personality's
+// threshold, then uses one with a pre-use and a post-use delay. Lives in the SystemManager.
+//
+// Retail: Common.dll, class RepairManager.
 
 #include "common_systemmanager.h"
 #include "common_aisteer.h"
@@ -12,7 +12,7 @@
 #include "common_misc.h"      // SUBOBJ_ID_NONE
 #include "common_iface.h"     // IObjInspect, ObjRwFromWatchable
 #include "common_pathfind.h"
-#include "common_iustategraph.h"
+#include "common_aitargetlist.h"
 #include "common_cobject.h"    // CEqObj::get_behavior_interface
 #include "common_cequip.h"
 #include "common_cobjdb.h"

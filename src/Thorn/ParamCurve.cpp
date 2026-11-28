@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The parametric curves of Thorn: IParamCurve objects that map a time in [0,1] to a value, in
+// three evaluator kinds (Catmull-Rom, linear and Hermite).
+//
+// One implementation serves every registered curve name (CatmullRomPCurve, LinearPCurve,
+// SmoothPCurve, StepPCurve, ...); ThornCreateParamCurve, called by the factories in Thorn.cpp,
+// picks the evaluator. The architecture is described in docs/re/thorn.md.
+//
+// Retail: Thorn.dll, IParamCurve.
 
 #include "Thorn.h"
 #include "SplineMath.h"
@@ -14,7 +17,6 @@
 #include <new>
 #include <memory>
 
-// IParamCurve — three 1D evaluators from docs/re/thorn.md.
 // Slot 6 add-key (4 floats, t∈[0,1]) is thiscall RET 0x10 (LAB_06f2f560).
 
 namespace

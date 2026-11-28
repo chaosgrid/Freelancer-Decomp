@@ -1,23 +1,21 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Archetype::ISound, the interface every client sound archetype implements.
+//
+// Two implementations: Archetype::SoundImpl (the [Sound] archetypes of menu_sound_arch.cpp, port
+// class FClientSoundArch) and VoiceMsg (one line of a voice profile, voice_profiles.h). Both
+// have the same 15 virtual slots, and the sound heap only ever talks to an archetype through
+// that table, which is how the comm HUD hands a VoiceMsg straight to the heap. The slot names
+// come from what both implementations return; all are plain thiscall.
+//
+// RTTI: ".?AUISound@Archetype@@" (type descriptor 0x006109b0); SoundImpl TD 0x006109d0,
+// vtable 0x005ca36c; VoiceMsg : IVoiceMsg : ISound, TDs 0x00610a70 / 0x00610a4c, vtable
+// 0x005cabfc.
+//
+// Retail: freelancer.exe, Archetype::ISound.
 
 #pragma once
 
-// Archetype::ISound -- the client sound-archetype interface (freelancer.exe only).
-//
-// RTTI: ".?AUISound@Archetype@@" (type descriptor 0x006109b0). Two implementations:
-//   Archetype::SoundImpl (TD 0x006109d0), vtable 0x005ca36c -- the [Sound] archetypes of
-//     SoundArch.cpp, port FClientSoundArch in menu_sound_arch.cpp;
-//   VoiceMsg : Archetype::IVoiceMsg : Archetype::ISound (TDs 0x00610a70 / 0x00610a4c),
-//     vtable 0x005cabfc -- one line of a voice profile, port FVoiceMsg in voice_profiles.h.
-// Both tables are 15 slots. The sound heap (FUN_00428680 and Sound::Source Start FUN_004291c0)
-// only ever talks to an archetype through this table, which is how HUD_Comm can hand a VoiceMsg
-// straight to FUN_00428680.
-//
-// Slot names come from what both implementations return; plain thiscall, no stack arguments.
+// The sound heap (FUN_00428680) and Sound::Source Start (FUN_004291c0) only ever talk to an
+// archetype through this table.
 
 #include <list>
 #include <string>

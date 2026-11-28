@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IFont and FontImp: the font interface of freelancer.exe and its only implementation.
+//
+// An exe-local plain C++ vtable, not a DACOM component. Font::String holds the IFont* at +0x1c.
+// FontImp is declared in src/freelancer/Client/font_imp.h. Every slot that touches the face first
+// re-derives the pixel height when the layout generation moved; glyph metrics come from GDI on the
+// font's own memory DC (+0xd8). Vtable addresses are below.
+//
+// Retail: freelancer.exe, Font.cpp (IFont, FontImp).
 
 #pragma once
 

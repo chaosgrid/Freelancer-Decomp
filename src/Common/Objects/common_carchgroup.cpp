@@ -1,10 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CArchGroup, CArchGroupManager and CArchGrpTraverser: the collision groups of an object.
+//
+// A CArchGroup is one destructible collision group of a CEqObj: its relative health, its fate
+// (alive, destroyed, ...), the damage objects attached to it and its removal on destruction. The
+// manager owns the groups of an object and the traverser walks them.
+//
+// Retail: Common.dll, Common\CArchGroupManager.cpp.
 
-// CArchGroup, CArchGroupManager and CArchGrpTraverser (retail CArchGroupManager.cpp).
 #include "common_cobject.h"
 #include "x86math.h"
 

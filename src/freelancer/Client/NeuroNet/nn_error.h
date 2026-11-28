@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The modal error box ("Freelancer Encountered an Error", an explanation and an OK button).
+//
+// Raised by FUN_00473c00 (non-blocking), FUN_00473cb0 (blocking on an ids string: the connect
+// and login failures) and FUN_00473e00 (blocking on a narrow message: the fatal-error path of
+// WinMain).
+//
+// Retail: freelancer.exe, class NN_Error.
 
 #pragma once
 
-// Retail NN_Error (RTTI .?AVNN_Error@@ : WinControl, Event::Handler) -- the modal error box
-// ("Freelancer Encountered an Error" + explanation + OK). Raised by FUN_00473c00 (non-blocking),
-// FUN_00473cb0 (blocking on an ids string: the connect / login failures) and FUN_00473e00
-// (blocking on a narrow message: the fatal-error path of WinMain).
-//
 // WINFACTORY<NN_Error> DAT_0066db70 "NN_Error": static init LAB_004724d0 (FUN_00474880 +
 // atexit LAB_004724f0 -> FUN_00579380), Create FUN_004748f0 (operator_new(0x344)).
 //

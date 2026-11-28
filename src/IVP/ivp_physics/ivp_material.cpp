@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Material_Simple (ivp_material.h): the material with friction and
+// elasticity values that IVP_Real_Object::material points at.
+//
+// Retail: Common.dll (Ipion physics), IVP_Material_Simple.
 
 #include "ivp_material.h"
 #include "ivp_mindist.h"

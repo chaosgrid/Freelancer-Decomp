@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CharacterObject: the room object a person in a base is. A deformable body built from a
+// Costume's bodyparts (DALib::Deform), up to eight accessory meshes on its hardpoints, a
+// screen hotspot, an idle script of its own and the behaviour script a click starts.
+// RTTI .?AVCharacterObject@@.
+//
+// Retail: freelancer.exe, Client\gf\ObjectDeformable.cpp.
 
 #pragma once
 
-// CharacterObject (RTTI .?AVCharacterObject@@, vtable 0x005cb930, operator new(0x3b0) in
-// FUN_00435b80) -- E:\FL\Scratch\Source\Client\gf\ObjectDeformable.cpp (the FDUMP file name at
-// .rdata 0x005cb964). The room object a person in a base is: a deformable body built from a
-// Costume's bodyparts (DALib::Deform), up to eight accessory meshes hung on its hardpoints, a
-// screen hotspot the mouse talks to, an idle script of its own (a Gf script sequence) and the
-// behaviour script a click starts.
+// vtable 0x005cb930, operator new(0x3b0) in FUN_00435b80; the FDUMP file name
+// (ObjectDeformable.cpp) is at .rdata 0x005cb964.
 //
 // Retail slots over RoomObject (0x005e14a4): 0 FUN_004440a0 (deleting dtor), 3 LAB_004449a0
 // (SetFloorHeight), 5 LAB_004449d0 (Update), 6 LAB_00444970 (GetEngineInstance), 7 LAB_00445150

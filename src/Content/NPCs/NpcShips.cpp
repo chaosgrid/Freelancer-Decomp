@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU42: NPC ship archetypes, NPC character descriptions, mission [NPC] blocks,
-// space_costume.
+// Loaders and lookups for the NPC ship archetypes, NPC character descriptions, mission [NPC]
+// blocks and space_costume declared in NpcShips.h.
 //
-// The std::map template instantiations retail emits for the two tables (insert
-// FUN_06f32d50, _Insert FUN_06f32f60, _Buynode FUN_06f331b0, iterator step FUN_06f331d0,
-// pair copy FUN_06f33230, map ctor FUN_06f32ce0, _Tidy LAB_06f32c20) are the std::map
-// objects below.
+// The std::map instantiations retail emits for the two tables (insert FUN_06f32d50, _Insert
+// FUN_06f32f60, _Buynode FUN_06f331b0, iterator step FUN_06f331d0, pair copy FUN_06f33230, map
+// ctor FUN_06f32ce0, _Tidy LAB_06f32c20) are the std::map objects below.
+//
+// Retail: Content.dll, TU42.
 
 #include "NPCs/NpcShips.h"
 

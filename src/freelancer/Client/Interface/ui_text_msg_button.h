@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UITextMsgButton: the PAGE_*.txt text button, a RichTextWin with a caption and mouse
+// handling. RTTI .?AUUITextMsgButton@@ : RichTextWin.
+//
+// Retail: freelancer.exe, class UITextMsgButton.
 
 #pragma once
 
-// UITextMsgButton -- PAGE_*.txt text button (RTTI .?AUUITextMsgButton@@ : RichTextWin :
-// BaseRichTextWin : WinControl; IDataViewOwner face at +0x7c).
-//
 // WINFACTORY<UITextMsgButton> DAT_0067db44; Create FUN_0059c580 (operator new(0x4c8)).
 // vftable 0x005e5af4 (+0x7c face 0x005e5ae4) overrides RichTextWin's slots 0 (FUN_0059cdc0),
 // 5, 7, 9, 13, 15 and 19. Fields past RichTextWin's 0x498 as below; size 0x4c8.

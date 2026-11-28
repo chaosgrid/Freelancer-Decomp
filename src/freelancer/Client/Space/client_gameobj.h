@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the client game object family (FClientGameobj and its derived classes for
+// simple objects, equipped objects, solars, ships, projectiles and loot).
+//
+// The RTTI and constructor notes of each retail class follow below.
+//
+// Retail: freelancer.exe, Client\space\Gameobj.cpp.
 
 #pragma once
 
@@ -38,8 +39,6 @@ struct ISoundSource;
 namespace Archetype { struct ISound; }
 
 // ===========================================================================
-// The client's GameObject family -- retail E:\FL\Scratch\Source\Client\space\Gameobj.cpp.
-//
 // RTTI and constructors (sizes from the operator_new calls, vtables from the ctor stores):
 //   GameObject  : IObjInspectImpl  ctor FUN_005392d0(kind)  0xac  IObjRW 005de7ec
 //                                  IObjAffect 005de76c, CBase 005de764 -> FUN_00539480

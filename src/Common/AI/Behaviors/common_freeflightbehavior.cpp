@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The FreeFlight behavior: a GotoBehavior with no real destination, flown along a steering axis
+// and throttle that are set from outside.
+//
+// The class is declared in common_freeflightbehavior.h; only the constructor and a few slots
+// differ from GotoBehavior. Obstacle avoidance follows ThrustManager's auto-avoidance flag.
+//
+// Retail: Common.dll, class FreeFlightBehavior.
 
 #include "common_freeflightbehavior.h"
 #include "common_systemmanager.h"  // SystemManager::Thrust (ThrustManager::bAutoAvoidance)

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loading of the server module (Server.dll, or the DLL that [Freelancer] local_server names),
+// getting its IServer and IChatServer interfaces, starting and shutting down the connection, and
+// the local server tick.
+//
+// The functions are described in server_connect.h.
+//
+// Retail: freelancer.exe, network\ServerConnect.cpp.
 
 #include "Network/server_connect.h"
 

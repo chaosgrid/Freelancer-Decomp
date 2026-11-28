@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The eight appearance leaves: their property sets (set creators, builders and slot tables)
+// and the per-leaf update, spawn, bounds and draw slots. Declared in alchemy_appearances.h.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_appearances.h"
 
@@ -17,10 +16,6 @@
 #include <cstring>
 #include <new>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// The eight appearance leaves: their property sets (each class's set creator and
-// builder, and the set slots' tables), plus the per-leaf update, spawn, bounds and draw
-// slots.
 namespace AlchemyImpl
 {
     namespace

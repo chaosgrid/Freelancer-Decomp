@@ -1,14 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Public ABI of ReadFile.dll: the DACOM FileSystem component (DOS, UTF and MEM file systems) and
+// SearchPath.
+//
+// Every module that touches game data calls through it; it is declared here and nowhere else
+// (docs/re/cross_dll_protocol.md). FFileSystemDesc is the AGGDESC (size 0x30 or 0x34) that
+// DALib::OpenData and ReadFile.dll take.
+//
+// Retail: ReadFile.dll.
 
 #pragma once
 
-// Public ABI of ReadFile.dll -- the DACOM FileSystem component (DOS / UTF / MEM)
-// and SearchPath. Every module that touches game data calls through this; it is
-// declared here and nowhere else (docs/re/cross_dll_protocol.md).
 
 #include "dacom.h"
 

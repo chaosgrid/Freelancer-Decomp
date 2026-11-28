@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The core DACOM definitions: GENRESULT and the result codes, IDAComponent, IAggregateComponent
+// and AGGDESC, the component manager (ICOManager), IComponentFactory, IRegExp and the C exports of
+// dacom.dll.
+//
+// C exports are __cdecl; interface methods are __stdcall (this on the stack). Interface ids are
+// strings such as "1.11_ICOManager", not COM GUIDs; they are collected in dacom_iids.h.
+//
+// Retail: dacom.dll.
 
 #pragma once
 

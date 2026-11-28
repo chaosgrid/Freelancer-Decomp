@@ -1,15 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll ReadConstants and the constants it fills (EngineEquipConsts, ShieldEquipConsts,
-// ThrusterEquipConsts, PhySys, the [Constants] TestValue / TestString).
+// ReadConstants and the constants it fills: the engine, shield and thruster equipment
+// constants, the PhySys constants and the [Constants] test entries.
 //
-// Static-initialisation order: GTestString and ThrusterEquipConsts::INTERIOR/EXTERIOR_SOUND_NAME
-// are dynamically initialised; this TU follows common_equipdesc.cpp and precedes
-// common_loadout.cpp and common_goodinfo.cpp.
+// ReadConstants parses the constants ini file and warns about unknown keys per block.
+//
+// Retail: Common.dll, Common\Constants.cpp.
 
 #include "common_goods.h"
 #include "Archetypes/common_goods_internal.h" // kPathChars
@@ -21,6 +15,10 @@
 #include "dacom.h"
 
 #include <cstring>
+
+// Static-initialisation order: GTestString and ThrusterEquipConsts::INTERIOR/EXTERIOR_SOUND_NAME
+// are dynamically initialised; this TU follows common_equipdesc.cpp and precedes
+// common_loadout.cpp and common_goodinfo.cpp.
 
 using CmnGoods::kPathChars;
 

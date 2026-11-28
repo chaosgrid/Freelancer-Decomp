@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP_Mindist_Settings (retail 0634da50-0634db66; see ivp_mindist_settings.h).
+// Implementation of IVP_Mindist_Settings (ivp_mindist_settings.h): the constructor of the global
+// mindist and friction tolerance object.
 //
-// x87: retail keeps intermediates on the FPU stack (53-bit precision under the
-// VC6 runtime), so chained values are `double` here and cast to float where
-// retail stores one.
+// Retail keeps intermediates on the FPU stack (53-bit precision under the VC6 runtime), so
+// chained values are `double` here and cast to float where retail stores one.
+//
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Settings (0634da50..0634db66).
 
 #include "ivp_mindist_settings.h"
 

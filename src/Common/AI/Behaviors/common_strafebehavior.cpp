@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Strafe behavior: attack runs at a target, flying at it and then veering off to the side to
+// a strafe point, over and over.
+//
+// The class is declared in common_strafebehavior.h. SelectStrafePoint picks the point;
+// StrafeMode48 says whether the ship is running at the target or away from it.
+//
+// Retail: Common.dll, class StrafeBehavior.
 
 #include "common_strafebehavior.h"
 

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the gauge window (HUD_Core) and the player-status panel (HUD_Status), and the
+// shield hit point helper they share with other HUD elements.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Core.cpp and HUD_Status.cpp.
 
 #pragma once
 

@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Small idioms shared by the intro pages (PageServerSelect, PageCharacterSelect), factored out
+// of code that retail's Intro.cpp spells inline in each page.
+//
+// Port-only: retail has no function of its own for these except where a FUN_ address is named.
 
 #pragma once
-
-// Small idioms the Intro.cpp pages (PageServerSelect, PageCharacterSelect) spell out inline in
-// retail. None is a retail function of its own except where a FUN_ address is named.
 
 #include "common_text.h" // RenderDisplayList, RDLNode, TextRenderAttributes
 

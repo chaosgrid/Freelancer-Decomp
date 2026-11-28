@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Direct3D header bridge: includes d3d9.h from the Windows SDK and defines the D3D8 names the
+// render interfaces use (D3DLIGHT8, D3DMATERIAL8, ...) on top of it.
+//
+// The public render interfaces keep Freelancer's D3D8-numbered render-state and texture-stage
+// values and the identical-layout D3DLIGHT, D3DMATERIAL and D3DXIMAGE_INFO structures, which RP9
+// translates to Direct3D 9 calls internally.
+//
+// Port-only: replaces the DirectX 8 SDK headers, which are no longer available.
 
 #pragma once
 

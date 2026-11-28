@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// sin, cos, tan, atan and atan2 on the x87 unit, bit-exact with the instructions VC6 inlines in
+// retail.
+//
+// Retail Common.dll never imports the CRT trigonometry: every call is one FSIN, FCOS, FPTAN or
+// FPATAN with no range reduction and no SSE2 path. The UCRT versions differ in their last bits, so
+// these helpers execute the instruction itself and round the result once, to the width retail
+// stores it at.
+//
+// Port-only: stands in for instructions that retail inlines at each call site.
 
 #pragma once
 

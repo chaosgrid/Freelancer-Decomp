@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The material library service: loads the "Material library" node of a file, creates each
+// material by type name (after the [MaterialMap] renaming and regex rules), and finds materials
+// by name CRC. Declared in MaterialLibrary.h.
+//
+// Retail: Shading.dll, Src\Shading\Materials\MaterialLibrary.cpp.
 
 #include "MaterialLibrary.h"
 

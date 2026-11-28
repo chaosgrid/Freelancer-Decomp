@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the texture-shape library: the texture reference, the shape record, the
+// ShapeDB parser for [Texture] and [Shape] sections, and the effect-shapes warm-up.
+//
+// The library, its ini format and the databases it serves are described in texture_shapes.h.
+//
+// Retail: freelancer.exe, Client\cmn\ShapeDB.cpp.
 
 #include "Common/Graphics/texture_shapes.h"
 

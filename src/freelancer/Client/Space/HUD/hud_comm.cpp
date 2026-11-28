@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The comm window: two voice channels with a talking head and caption, fed from the comm inbox.
+//
+// The class is declared in hud_comm.h. The talking head and voice lines go through the character
+// info script database and the sound archetypes.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Comm.cpp.
 
 #include "Space/HUD/hud_comm.h"
 

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The window message pump: drains the DirectInput mouse queue and the Windows queue, routing
+// each message through the IME hot-key check and the menu accelerator router before dispatch.
+//
+// Retail: freelancer.exe, Client\main.cpp (FUN_005b0b60).
 
 #include "Core/globals.h"
 #include "Common/input_manager.h"

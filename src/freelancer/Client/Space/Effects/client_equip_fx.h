@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The equipment effect wrapper base (FClientEquip) and the entry points the other effect files
+// use to reach the per-type wrappers. See docs/re/equip_fx_factory.md.
+//
+// Retail: freelancer.exe, Client\Space\EquippedObj.cpp (factory) and FlashLight.cpp (light arm).
 
 #pragma once
-
-// Client equipment-FX — retail EquippedObj.cpp factory + FlashLight.cpp light arm.
-// See docs/re/equip_fx_factory.md.
 
 #include "common_cequip.h" // INotify, CEquip, Archetype::Explosion
 

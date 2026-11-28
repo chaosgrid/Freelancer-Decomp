@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll goods list (retail GoodList.cpp): GoodDesc / GoodDescList and the good-item helpers,
-// TradeResponseInfo, GoodInfo / GoodInfoList, GoodList_* and Good2Arch / Arch2Good, plus the
-// exported OwnerList<CargoDesc>, MetaList<GoodDesc> and OwnerList<GoodDesc> instantiations.
+// The goods list: GoodDesc and GoodDescList, GoodInfo and GoodInfoList, and the Good2Arch /
+// Arch2Good lookups.
 //
-// Static-initialisation order: GGoodInfoList is dynamically initialised; this TU follows
-// common_equipdesc.cpp, common_constants.cpp and common_loadout.cpp.
+// Also the good-item helpers (add / remove / find), TradeResponseInfo, the GoodList_* entry
+// points, and the exported OwnerList<CargoDesc>, MetaList<GoodDesc> and OwnerList<GoodDesc>
+// instantiations. GGoodInfoList is dynamically initialised: this file follows common_equipdesc.cpp,
+// common_constants.cpp and common_loadout.cpp in static-initialisation order.
+//
+// Retail: Common.dll, Common\GoodList.cpp.
 
 #include "common_goods.h"
 #include "Archetypes/common_goods_internal.h" // kPathChars

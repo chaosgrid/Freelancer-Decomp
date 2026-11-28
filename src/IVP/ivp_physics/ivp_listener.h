@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the IVP listener, collision-filter and performance-counter interfaces: object,
+// collision, hull and PSI listeners, IVP_Collision_Filter and IVP_PerformanceCounter.
+//
+// The class names come from the RTTI of the game classes deriving from them; details are in the
+// block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Listener_Object, IVP_Listener_Collision,
+// IVP_Collision_Filter.
 
 #pragma once
 

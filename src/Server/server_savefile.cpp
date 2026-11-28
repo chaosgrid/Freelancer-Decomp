@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// server_savefile.cpp -- the ini-writer object and the "FLS1" container.
+// The writer that serialises a character to a save file (SaveGame_Writer, which prints ini
+// sections and keys) and the "FLS1" container that every saved character file is wrapped in.
+//
 // Vtable and layout evidence is in src/include/server_savefile.h.
+//
+// Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
 #include "../include/server_savefile.h"
 

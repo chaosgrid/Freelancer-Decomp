@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PlayerData: the per-player record of Server.dll (equipment, ship, mission log, trade offer,
+// group, account, selected character, collision groups, ...).
+//
+// The offsets in the comments are retail's. PlayerDB, the account classes and the save-game entry
+// points are in server_playerdb.h and server_savegame.h.
+//
+// Retail: Server.dll, class PlayerData.
 
 #pragma once
 

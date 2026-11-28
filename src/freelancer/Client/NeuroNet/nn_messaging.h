@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet voice queue: a short FIFO of voice lines ("insufficient credits", "incoming
+// missile", "scanning cargo") played one after the other through the NNVoice profile.
+//
+// The same retail file's NeuroNetMissionMessage pop-up (00489fe0..0048b280) is
+// nn_mission_message.h / .cpp.
+//
+// Retail: freelancer.exe, Client\nn\NN_Messaging.cpp (00489a50..00489f70).
 
 #pragma once
 
-// NN voice queue -- E:\FL\Scratch\Source\Client\nn\NN_Messaging.cpp (freelancer.exe
-// 0x00489a50..0x00489f70). The same retail file's NeuroNetMissionMessage pop-up
-// (0x00489fe0..0x0048b280) is nn_mission_message.h / .cpp.
-//
 // The NeuroNet voice lines ("insufficient credits", "incoming missile", "scanning cargo", ...)
 // all go through one short FIFO: the VC6 std::list at DAT_00671f50 (head DAT_00671f54, size
 // DAT_00671f58), capacity 4. Each entry is {message id, flag byte, playing ISoundSource*}. The

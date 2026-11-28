@@ -1,14 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations shared by the three translation units of retail's Systems.cpp cluster:
+// common_universe.cpp (loader, Universe:: API, registries), common_universe_system.cpp (SYSTEM)
+// and common_universe_base.cpp (BASE). Internal to Common.dll, none of it exported.
 
 #pragma once
-
-// Common-internal declarations shared by the three TUs of retail's Systems.cpp cluster:
-// common_universe.cpp (loader, Universe:: API, registries), common_universe_system.cpp (SYSTEM)
-// and common_universe_base.cpp (BASE). Nothing here is exported.
 
 #include "common_universe.h"
 #include "common_misc.h" // Geometry::Sphere

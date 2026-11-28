@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll room sub-records: RoomCameraInfo, SetpointProperties, SetpointInfo, CharPlaceInfo,
-// ShipPlaceInfo, RoomButtonInfo, RoomLightInfo, RoomPropInfo and ExhaustNozzleInfo.
+// The records inside a room description: RoomCameraInfo, SetpointProperties, SetpointInfo,
+// CharPlaceInfo, ShipPlaceInfo, RoomButtonInfo, RoomLightInfo, RoomPropInfo and ExhaustNozzleInfo.
+//
+// RoomData (common_roomdata.cpp) owns lists of these.
+//
+// Retail: Common.dll, Common\SetpointProperties.cpp and Common\RoomData.cpp.
 
 #include "common_goods.h"
 #include "common_misc.h" // malloc_strcpy / malloc_strfree

@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Two IVP_Compact_Ledge_Solver members, calc_hesse_vec_object_not_normized and
+// calc_unscaled_qr_vals_F_space; the rest of the class is in ivp_compact_ledge_solver.cpp.
+//
+// Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Solver.
 
-// Two IVP_Compact_Ledge_Solver members (FUN_0635b940, FUN_0635b210); the rest
-// of the class is in ivp_compact_ledge_solver.cpp.
+// FUN_0635b940 and FUN_0635b210.
+
 #include "../ivp_physics/ivp_mindist.h"
 #include "ivp_compact_ledge_solver.h"
 

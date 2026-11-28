@@ -1,13 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the random byte stream and the Lucas ladder of the movie.dll crypto library.
+//
+// Retail: movie.dll, the random stream and Lucas ladder code.
 
 #pragma once
-
-// RNG stream and the Lucas ladder from movie.dll.
-// The retail address is on each definition.
 
 // 0x06acca95. RET 0x10.
 // Seed and SeedLength are used together: either pointer null skips both.

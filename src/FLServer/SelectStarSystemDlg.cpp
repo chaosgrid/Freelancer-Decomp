@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the "Select A Star System" dialog: lists the systems with players and
+// opens the chat window of the selected one.
+//
+// The class is declared in SelectStarSystemDlg.h.
+//
+// Retail: FLServer.exe, class CSelectStarSystemDlg.
 
 #include "StdAfx.h"
 

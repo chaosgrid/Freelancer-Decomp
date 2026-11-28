@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client state machine: entering a state (quit, space, base, menu, load game, mission
+// briefing), the queued load-game request, and the IntroFocus state object, the main menu.
+//
+// The state ids and the entry points are declared in client_state.h.
+//
+// Retail: freelancer.exe, Client\main.cpp and the IntroFocus class.
 
 #include "Core/client_state.h"
 
@@ -31,7 +32,7 @@
 #include "Space/player_spawn.h"           // ResetMissionOfferAnswerRetail (FUN_004c55b0)
 #include "Common/Graphics/fade_to_black.h"          // SetFadeImmediate / SetFadeTarget (FUN_00412070 / 00412050)
 #include "GameFlow/Thorn/gf_script_object.h"       // G_GfScriptManager (DAT_0066d2d0)
-#include "GameFlow/menu_universe_base.h"     // ResetClientLocationController / EnterClientLocationBase
+#include "GameFlow/location_controller.h"     // ResetClientLocationController / EnterClientLocationBase
 #include "GameFlow/nav_bar.h"                // NavBarDestroy (FUN_00442130)
 #include "Common/Audio/sound_config.h"           // SetClientAudioMode (FUN_00428030)
 #include "Interface/win3d.h"                  // Win3DFindByName (FUN_0059da10)

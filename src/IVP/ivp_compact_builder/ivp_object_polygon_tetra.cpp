@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Object_Polygon_Tetra and its helpers (ivp_object_polygon_tetra.h): the
+// triangulation of a template polygon, edge linking, pierce-triangle pairing and the 2D surface
+// helpers (P_Sur_2D).
+//
+// Compares are written as (a > b) / !(a > b) / (a >= b) / !(a >= b) so that the unordered (NaN)
+// case falls on retail's side.
+//
+// Retail: Common.dll (Ipion physics), IVP_Object_Polygon_Tetra (06378a10..0637a2d9).
 
 #include "ivp_object_polygon_tetra.h"
 
@@ -15,11 +18,6 @@
 #include "ivp_template_polygon.h"
 #include "../ivp_utility/ivp_hash.h"
 #include "../ivp_utility/ivp_min_hash.h"
-
-// ============================================================================
-// Common.dll 06378a10-0637a2d9. Compares are written as (a > b) / !(a > b) /
-// (a >= b) / !(a >= b) so the unordered (NaN) case falls on retail's side.
-// ============================================================================
 
 namespace
 {

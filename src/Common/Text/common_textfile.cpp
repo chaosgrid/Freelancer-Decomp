@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll text-file layer: FileMap (a file mapped, or a buffer copied, into memory),
-// LineParser32 (one line and its read cursor) and TextFile32 (FileMap + line counter).
-// INI_Reader (common_ini.cpp) reads text INIs through these.
+// The text file layer of the INI reader: FileMap, LineParser32 and TextFile32.
+//
+// FileMap is a file mapped, or a buffer copied, into memory; LineParser32 is one line with its
+// read cursor; TextFile32 is a FileMap plus a line counter. INI_Reader (common_ini.cpp) reads
+// text INIs through these.
+//
+// Retail: Common.dll.
 
 #include "common_ini.h"
 

@@ -1,18 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Star System Chat" dialog (dialog 0x95): one modeless window per star system, registered
+// in a global map keyed by system id while it exists. Text typed into the input box goes out as
+// system chat; the system's chat arrives through Server.dll's g_pSystemChatHook.
+//
+// Created by CSelectStarSystemDlg::OnOK, which sets SystemId before Create.
+//
+// Retail: FLServer.exe, class CChatSystemDlg.
 
-// CChatSystemDlg — "Star System Chat" (dialog 0x95), one modeless window per star system,
-// registered while it exists in a global map keyed by system id (.data:00429e34). Text typed
-// into the input box goes out as system chat; the system's chat arrives through Server.dll's
-// g_pSystemChatHook.
-// Retail: ctor .text:004161d0 (0x124 bytes), dtor 00416290, scalar deleting dtor 00416270,
-// vtable .rdata:0041e760, message map 0041e758 (entries 0041e710).
-// Created by CSelectStarSystemDlg::OnOK (.text:00406370), which sets SystemId before Create.
 #pragma once
 
+// Retail: ctor .text:004161d0 (0x124 bytes), dtor 00416290, scalar deleting dtor 00416270,
+// vtable .rdata:0041e760, message map 0041e758 (entries 0041e710); the window map is
+// .data:00429e34. CSelectStarSystemDlg::OnOK is .text:00406370.
 class CChatSystemDlg : public CDialog
 {
 public:

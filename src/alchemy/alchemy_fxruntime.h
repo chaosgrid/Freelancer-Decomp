@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FFxRuntime, the FxRuntime component (IFxRuntime): holds the bindings that tie the effects
+// module together (the Alchemy instance, the effect library and the mesh factory), and its
+// aggregate facet.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 
 #include "alchemy_types.h"
 #include "alchemy_common.h"
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// FFxRuntime / FFxRuntimeAggregate: the IFxRuntime component and its
-// IAggregateComponent inner-object facet.
 namespace AlchemyImpl
 {
     class FFxRuntime;

@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Forwarding header to wincontrol_base.h, with a map of where the retail GUI class hierarchy
+// lives in the port.
+//
+// Port-only: forwarding include.
 
 #pragma once
 
-// Forwarding header. The retail GUI hierarchy lives in:
+// The retail GUI hierarchy lives in:
 //   - win3d.{h,cpp}             -- Win3D (0x7c), the root, and the Win3D manager
 //   - wincontrol_base.{h,cpp}   -- WinControl : Win3D, IDataViewOwner (0x32c)
 //   - text_win / win_object / list_box -- TextWin, WinObject, ListBox : Win3D

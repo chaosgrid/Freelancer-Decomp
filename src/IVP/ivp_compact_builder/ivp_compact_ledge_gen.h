@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_Compact_Ledge_Generator: turns the triangles of an IVP_Object_Polygon_Tetra
+// (or of a single triangle pair) into one flat IVP_Compact_Ledge.
+//
+// Used on the stack by IVP_SurfaceBuilder_Polygon_Convex: constructor, then prepare_compact_ledge
+// (returns the byte size), the caller allocates that many bytes 16-byte aligned, then
+// generate_compact_ledge fills them, then the destructor.
+//
+// Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Generator (0637a2e0..0637a86f).
+
+// The caller allocates the block with FUN_06343fc0(size, 0x10).
 
 #pragma once
 
@@ -10,15 +15,6 @@
 
 #include "ivp_compact_ledge.h"
 #include "../ivp_utility/ivp_u_vector.h"
-
-// IVP_Compact_Ledge_Generator -- turns the triangles of an
-// IVP_Object_Polygon_Tetra (or a single triangle pair) into one flat
-// IVP_Compact_Ledge (Common.dll 0637a2e0-0637a86f).
-//
-// Used on the stack by IVP_SurfaceBuilder_Polygon_Convex: ctor, then
-// prepare_compact_ledge (returns the byte size), the caller allocates that
-// many bytes with FUN_06343fc0(size, 0x10), then generate_compact_ledge
-// fills them, then the destructor.
 
 class FPolygonPointHash;
 class IVP_Hash;

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// WinObject: creation and drawing of a Win3D carrying one engine mesh instance. Declared in
+// win_object.h.
+//
+// Retail: freelancer.exe, class WinObject.
 
 #include "Interface/win_object.h"
 

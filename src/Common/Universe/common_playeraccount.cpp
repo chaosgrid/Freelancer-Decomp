@@ -1,13 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll CPlayerAccount: the MD5-hashed player account kept in the registry, and its text
-// key.
+// CPlayerAccount: the MD5-hashed player account kept in the registry, and its text key.
 //
-// MD5Hash is in DALib (src/DALib/md5hash.cpp) -- not duplicated here.
+// MD5Hash is in DALib (src/DALib/md5hash.cpp), not duplicated here.
+//
+// Retail: Common.dll, class CPlayerAccount.
 
 #pragma comment(lib, "winmm.lib")  // For timeGetTime() (also used by common_physys.cpp)
 #pragma comment(lib, "rpcrt4.lib") // For UuidCreate() in SeedMachineHash

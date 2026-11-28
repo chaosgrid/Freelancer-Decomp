@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// gf\Gameflow.cpp (the GF state, DAT_006686a0, vftable 0x005cae24) and the supt\Support.cpp
-// functions it drives (FUN_00558850 .. FUN_005592a0). See gameflow.h.
+// The GF state of the client main loop (being docked at a base) and the Support-file functions
+// it drives: entering and leaving a base, the base frame and its tick, mouse tracking over room
+// hotspots. The class is declared in gameflow.h.
+//
+// Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\Support.cpp.
 
 #include "GameFlow/gameflow.h"
 
@@ -28,7 +25,7 @@
 #include "Core/main_command_handler.h"   // ClientQuitRequested (FUN_005b2c60)
 #include "Common/Audio/menu_sound_arch.h"        // TickClientSoundMixer (FUN_00428040)
 #include "Interface/menu_ui_widgets.h"
-#include "GameFlow/menu_universe_base.h"     // the LocationController (DAT_00668708)
+#include "GameFlow/location_controller.h"     // the LocationController (DAT_00668708)
 #include "NeuroNet/nn_arrival_text.h"        // NnArrivalTextShowBase (FUN_0045b2d0)
 #include "NeuroNet/nn_modal.h"               // NnSystemInit / NnSystemShutdown (FUN_0045a100 / FUN_0045a140)
 #include "GameFlow/room_camera.h"             // FRoomCamera (FUN_0041a140's receiver)

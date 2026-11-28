@@ -1,20 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// SpaceApp: the in-flight client state, one static object at .data 0x00678b98 (handed out by
+// FUN_0054bd30), built by the static initializer LAB_00548f00 (FUN_00549300 on DAT_00678b98,
+// then atexit(LAB_00548f20) -> FUN_00548f30).
+//
+// RTTI .?AVSpaceApp@@ (COL .rdata 0x005e0550), bases IEnvironment and IInputEvent (primary vptr
+// .rdata 0x005e0554, 15 slots) and Event::Handler at +4 (vptr .rdata 0x005e0548, one slot:
+// LAB_0054a580). Size 0xbac: the docking camera at +0xa9c is 0x104 bytes and the controller's
+// own words sit at +0xba0..+0xbab.
+//
+// Retail: freelancer.exe, class SpaceApp.
 
 #pragma once
 
-// Retail SpaceApp -- the in-flight client state, one static object at .data 0x00678b98 (handed
-// out by FUN_0054bd30). RTTI COL at .rdata 0x005e0550 -> .?AVSpaceApp@@, bases IEnvironment,
-// IInputEvent (both on the primary vptr, .rdata 0x005e0554, 15 slots) and Event::Handler at +4
-// (vptr .rdata 0x005e0548, one slot: LAB_0054a580).
-//
-// Size 0xbac: the docking camera at +0xa9c is 0x104 bytes and the controller's own words sit at
-// +0xba0..+0xbab. Built by the static initializer LAB_00548f00 (FUN_00549300 on DAT_00678b98,
-// then atexit(LAB_00548f20) -> FUN_00548f30).
-//
 // The eight cameras are the retail classes at their retail offsets; FUN_00549e70 picks among
 // them, FUN_00549bc0 installs one into +0xba0.
 

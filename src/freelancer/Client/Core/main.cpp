@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client entry point: WinMain, with the command-line split, the spew log, the developer
+// FPU-exception trap, and the main loop that pumps messages and ticks the frame until quit.
+//
+// The engine start-up is InitializeEngine (Common/engine_init.cpp); the frame is
+// TickClientFrame (client_frame_tick.cpp).
+//
+// Retail: freelancer.exe, Client\main.cpp.
 
 #include "Common/client_cliobj.h"     // FlushMaterialCache (FUN_0041b150)
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -51,10 +53,7 @@
 #include "Common/Graphics/texture_shapes.h"   // ClearEffectShapesFiles (FUN_004f73b0)
 #include "Interface/ui_scroll.h"
 #include "Common/Audio/voice_profiles.h"
-#ifdef FREELANCER_RP9
-#include "Common/Graphics/render_ex.h"        // RenderEx::Shutdown (port-only Direct3D 9 extensions)
 #include "string_ids.h"
-#endif
 
 #include <ctype.h>
 #include <float.h>
@@ -594,10 +593,6 @@ namespace
         ClearClientVoices();       // FUN_00431850
         ShutdownClientSoundArch(); // FUN_0042b4d0
         ShutdownRenderMgr(false);  // FUN_004247c0(0)
-#ifdef FREELANCER_RP9
-        // Port-only: the Direct3D 9 extension objects and interfaces go before the pipeline.
-        RenderEx::Shutdown();
-#endif
         // Retail FUN_005b4050 frees the PerfOptions std::list (DAT_0067ed04) here. The port's
         // registry is the static G_Options table (perf_options.cpp), so there is nothing to free.
         if (Reputation::Vibe::Count() != 0)

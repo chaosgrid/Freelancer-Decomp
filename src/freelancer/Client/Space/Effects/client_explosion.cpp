@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Action_Explode action: runs the effects, debris and shatter of an exploding game object.
+//
+// The class is declared in client_explosion.h. PickExplosionDebrisArch picks a debris archetype
+// for the shatter and for the innards.
+//
+// Retail: freelancer.exe, Client\space\explosion.cpp.
 
 #include "Space/Effects/client_explosion.h"
 

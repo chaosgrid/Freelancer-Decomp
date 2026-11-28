@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// server_createinfo.cpp -- the CREATE* record builders Observer::update sends, plus the
-// StarSys.cpp math-engine helpers. The create-info constructors, destructor and clear()
-// are inline in server_createinfo.h, which also documents the records.
-// Ghidra loses the register-held quaternion dwords in FUN_06d07690 (`unaff_EBX` /
-// `unaff_ESI` are the math engine's out-parameter); trust the disassembly.
+// The create-info record builders that Observer::update sends (ship, solar, loot and guided
+// create records), plus the math-engine helpers of StarSys.cpp (matrix and quaternion
+// conversion).
+//
+// The create-info constructors, destructor and clear() are inline in server_createinfo.h, which
+// also documents the records.
+//
+// Retail: Server.dll.
 
 #include "../include/server_createinfo.h"
 
@@ -21,6 +18,8 @@
 #include "../include/common_reputation.h" // Reputation::Vibe::GetRank
 #include "../include/x86math.h"           // I3DMathEngine::MatrixToQuaternion
 
+// Ghidra loses the register-held quaternion dwords in FUN_06d07690 (`unaff_EBX` /
+// `unaff_ESI` are the math engine's out-parameter); trust the disassembly.
 // FUN_06d5ff70. See server_createinfo.h. Neither the manager nor the result is tested.
 // Retail never initialises the out slot; the port seeds it with null rather than stack
 // residue (every caller dereferences the result either way).

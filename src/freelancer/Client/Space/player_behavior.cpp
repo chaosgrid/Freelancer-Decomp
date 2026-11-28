@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// FUN_0054baf0 and the player behaviour command family (FUN_004c7950 ..).
+// The player behaviour command forwarders and the player ship lookup.
+//
+// The declarations are in player_behavior.h.
+//
+// Retail: freelancer.exe, the player behaviour command family (FUN_004c7950 ..) and
+// GetPlayerObjRW (FUN_0054baf0).
 
 #include "Space/player_behavior.h"
 

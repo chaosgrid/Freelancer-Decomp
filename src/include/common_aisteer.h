@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the shared AI geometry and steering helpers of Common.dll: ObstacleAvoidance,
+// ICRSplineSegment, the ray / box / capsule tests, the intercept, clearance and heading-cone
+// predicates on an FAiTarget, the steering-frame builders and TurnHelper.
+//
+// The idea classes (BaseIdea and its subclasses) are in common_idea.h; SystemManager,
+// ThrustManager, FAiTarget and the timer table are in common_systemmanager.h. The definitions are
+// spread over src/Common/AI/ (the list is in the comment below the includes).
+//
+// Retail: Common.dll (062d6000..062ee000).
 
 #pragma once
 
@@ -31,7 +35,7 @@
 // GetIfacePositionOrZero), common_aifirecontrol.cpp (SustainedThresholdTimer, weapon fire
 // control, the CM-dropper watcher), common_airaycast.cpp (ray / box / capsule tests,
 // bearings), common_aisteer.cpp (steering frames, TurnHelper), common_aitarget.cpp
-// (FAiTarget), common_gunconvergence.cpp (the SystemManager+0x1364 block), the idea
+// (FAiTarget), common_sysmgr_formationleader.cpp (the SystemManager+0x1364 block), the idea
 // Update bodies in common_faceidea.cpp / common_dodgeidea.cpp / common_splinemoveidea.cpp,
 // and common_idea.cpp (GenericWeightedPick). Shared file-local helpers:
 // common_aisteer_internal.h.
@@ -821,7 +825,7 @@ Vector* TransformInversePoint(Transform const* Self, Vector* Out, Vector const* 
 
 // The SystemManager+0x1364 block's ctor / Update / SetFormationLeader / SetFollowLeader /
 // SyncFormationLeader (FUN_062ebbc0 / 062ebcb0 / 062ec870 / 062ec970 / 062ec6b0) are
-// FFormationLeaderState members (common_systemmanager.h, common_gunconvergence.cpp).
+// FFormationLeaderState members (common_systemmanager.h, common_sysmgr_formationleader.cpp).
 
 static_assert(offsetof(ICRSplineSegment, P0) == 0x00, "ICRSplineSegment+0x00 P0");
 static_assert(offsetof(ICRSplineSegment, P1) == 0x0c, "ICRSplineSegment+0x0c P1");

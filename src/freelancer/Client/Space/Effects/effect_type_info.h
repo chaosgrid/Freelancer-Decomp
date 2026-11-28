@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The effect type table (EEffectType and the [EffectType] rows) and the effect LOD screen-size
+// table.
+//
+// The rows live in retail PTR_s_EFT_NONE_00612a68 (stride 0x28, FUN_004fd500/560/5a0); the LOD
+// table is DAT_00667d90 (FUN_0042dae0 / LAB_0042dac0).
+//
+// Retail: freelancer.exe, Client\Space\EffectTypes.cpp.
 
 #pragma once
-
-// EffectTypes.cpp — PTR_s_EFT_NONE_00612a68 (stride 0x28), FUN_004fd500/560/5a0.
-// EffectLOD screen-size table — DAT_00667d90 (FUN_0042dae0 / LAB_0042dac0).
 
 // The [EffectType] rows, in the order of G_EffectTypeTable; the names are the retail strings
 // (PTR_s_EFT_NONE_00612a68 .. PTR_s_EFT_NUMTYPES_006131c0).

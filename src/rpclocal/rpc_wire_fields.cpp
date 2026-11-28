@@ -1,11 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_wire_fields.cpp -- the PLAIN FIELD-LIST packet codec slots.
+// Encode and Decode slots of the plain field-list packet types: seventeen slot pairs covering
+// twenty-three types. Each body is a routing header, a fixed list of fixed-width fields and the
+// statistics tail, and differs only in the width and order of the list.
 //
+// Retail: rpclocal.dll, the codec slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+
 // Seventeen Encode/Decode vtable pairs covering twenty-three packet types. Every body is
 // the same skeleton -- routing header, a fixed list of fixed-width fields, the statistics
 // tail -- and differs only in the width and order of that list. None allocates, calls out
@@ -26,10 +28,6 @@
 // uses PutHeaderUnchecked with no check after it.
 //
 // In single player packets are queued by pointer and neither slot is called.
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
 
 // ===========================================================================
 // dword, word, dword -- LAB_06dae620 / LAB_06da78d0.

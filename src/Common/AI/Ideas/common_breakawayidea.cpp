@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll BreakAwayIdea (ctor 0x062d8970, Update LAB_062d8a50). See
-// src/include/common_idea.h.
+// BreakAwayIdea: the break-away manoeuvre; the ship breaks off its line by outrunning, sliding
+// sideways or reversing, in a direction drawn from weighted choices.
+//
+// The class is declared in common_idea.h. BreakStyle selects the manoeuvre and the
+// FDirectionPicker base picks the direction; EvadeBehavior and BuzzBehavior embed it.
+//
+// Retail: Common.dll, class BreakAwayIdea.
 
 #include "common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"

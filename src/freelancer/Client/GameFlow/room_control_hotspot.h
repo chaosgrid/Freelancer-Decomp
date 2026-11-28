@@ -1,17 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The room buttons RoomControl builds from its RoomData hotspots: RoomButton and its derived
+// exit door, launch, news vendor and mission vendor buttons. NavBar tells them a tab was
+// pressed; the room update steps them every frame.
+//
+// Retail: freelancer.exe, Client\Gf\RoomControlHotspot.cpp.
 
 #pragma once
 
-// Retail Client\Gf\RoomControlHotspot.cpp (the FDUMP path at .rdata 0x005cc01c) -- the room
-// buttons RoomControl builds from its RoomData hotspots (FUN_0044ced0, room_control.cpp) and
-// keeps at RoomControl +0x1134 (count +0x1334). NavBar tells them a tab was pressed
-// (FUN_0044d240: slot 1 on every button whose +0x04 or +0x08 equals the tab's type); the room
-// update steps them every frame (FUN_0044d200: slot 2 with the frame delta); the RoomControl
-// destructor deletes them (FUN_0044d1c0).
+// The FDUMP path is at .rdata 0x005cc01c. RoomControl builds the buttons from its RoomData
+// hotspots (FUN_0044ced0, room_control.cpp) and keeps them at +0x1134 (count +0x1334). NavBar
+// tells them a tab was pressed (FUN_0044d240: slot 1 on every button whose +0x04 or +0x08 equals
+// the tab's type); the room update steps them every frame (FUN_0044d200: slot 2 with the frame
+// delta); the RoomControl destructor deletes them (FUN_0044d1c0).
 //
 // RTTI (COL at vftable[-1]), every vftable three slots
 //   0 scalar deleting dtor, 1 Activate (no arguments), 2 Update (float):

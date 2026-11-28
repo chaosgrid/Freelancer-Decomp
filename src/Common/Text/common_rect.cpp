@@ -1,10 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Rect and the Rect / ViewRect / RECT conversions.
+// Rect, and the conversions between Rect, ViewRect and the Windows RECT.
+//
+// Retail: Common.dll.
 
 #include "common_text.h"
 

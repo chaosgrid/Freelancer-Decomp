@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The three generic emitters (FxConeEmitter, FxCubeEmitter, FxSphereEmitter): their property
+// sets, the shared emitter base FFxEmitterBase (lifetime and particle spawning) and the
+// per-shape samplers.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 
 #include "alchemy_genericfx.h"
 
-// alchemy.dll -- the three "generic" emitters (RegisterComponent names
-// FxConeEmitter / FxCubeEmitter / FxSphereEmitter).
-//
 // Retail layout: each emitter has an outer IGenericFx vtable (cone 0624d320,
 // cube 0624d680, sphere 0624f2f8) whose slots are this+4 adjustor thunks into
 // the embedded node object's vtable (cone 0624d2c8, cube 0624d628, sphere

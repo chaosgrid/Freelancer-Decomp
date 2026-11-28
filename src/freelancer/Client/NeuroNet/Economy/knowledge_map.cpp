@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loading, creating, destroying and querying the KnowledgeMap table, and revealing the objects
+// a text key lists. Declared in knowledge_map.h.
+//
+// Retail: freelancer.exe.
 
 #include "NeuroNet/Economy/knowledge_map.h"
 

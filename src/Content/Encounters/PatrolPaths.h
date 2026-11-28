@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The zone path of a system: the zones sharing one "path_label", chained in path-index order
+// into a polyline of points.
+//
+// SystemInfo (TU58) owns the paths (FSystemInfo +0x50, built by FUN_06f76380) and every zone
+// of a path points at it (FSystemZone +0x0c, TU64 FUN_06fa8120). Retail's own class name is
+// not in the binary (no RTTI).
+//
+// Retail: Content.dll, the COMDAT run at the head of TU45 (06f37110-06f38e00).
 
 #pragma once
-
-// Content.dll: the zone path of a system -- the zones sharing one "path_label", chained in
-// path-index order into a polyline of points. The code lives in the COMDAT run at the head
-// of TU45 (06f37110-06f38e00); SystemInfo (TU58) owns the paths (FSystemInfo +0x50, built by
-// FUN_06f76380) and every zone of a path points at it (FSystemZone +0x0c, TU64 FUN_06fa8120).
-// Retail's own class name is not in the binary (no RTTI).
 
 #include "common_id.h"      // ID_String
 #include "common_ini.h"     // Vector

@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The docking camera: the fixed exterior shot that watches the player's ship fly into a dock
+// ring or a base mooring point.
+//
+// Vtable .rdata 0x005dc2d4, ctor 0x0051ea20, in-flight controller + 0xa9c.
+//
+// Retail: freelancer.exe, the docking camera.
 
 #pragma once
 
-// The docking camera -- the fixed exterior shot that watches the player's ship fly into a dock
-// ring or a base mooring point. Vtable .rdata 0x005dc2d4, ctor FUN_0051ea20, controller + 0xa9c.
-//
 // It never moves yet updates every frame: it holds its position and re-aims at the player's
 // ship. Four slots are its own:
 //

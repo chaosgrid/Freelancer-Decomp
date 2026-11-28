@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The font string atlas: renders a string with GDI into a shared scratch bitmap and uploads it
+// as 16-bit texture pages for the font string drawing code.
+//
+// The page record and the scratch setup are described in font_atlas.h.
+//
+// Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #include "Common/Fonts/font_atlas.h"
 

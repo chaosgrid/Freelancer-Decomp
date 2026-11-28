@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the windowed multiplication of the movie.dll crypto library: Karatsuba
+// products over windows of limbs, single-limb exponentiation, and the window evaluation.
+//
+// Bodies are in MovieWindow.cpp. The retail address is on each definition and the calling
+// conventions match RET n.
+//
+// Retail: movie.dll, the windowed multiply code.
 
 #pragma once
-
-// Windowed limb arithmetic from movie.dll. Bodies are in MovieWindow.cpp.
-// The retail address is on each definition. Calling conventions match RET n.
 
 // 0x06ac9a30. RET 0x10. One limb. Returns squares plus multiplies.
 int __stdcall Movie_ExponentiateLimb(unsigned int* Base, unsigned int Exponent, unsigned int* Dest, unsigned int* Context);

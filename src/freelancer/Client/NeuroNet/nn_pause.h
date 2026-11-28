@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The in-game pause window raised by USER_PAUSE (0x14) through FUN_004a75c0: a title and up to
+// five buttons whose actions (1 to 7) DoAction runs.
+//
+// RTTI NN_Pause : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, Client\nn\NN_Pause.cpp, class NN_Pause.
 
 #pragma once
 
-// Retail NN_Pause (RTTI .?AVNN_Pause@@ : WinControl, Event::Handler;
-// E:\FL\Scratch\Source\Client\nn\NN_Pause.cpp) -- the in-game pause window raised by USER_PAUSE
-// (0x14) through FUN_004a75c0.
-//
 // WINFACTORY<NN_Pause> DAT_00672144 "NN_Pause": static init LAB_004a6ad0 (ctor FUN_004a76b0,
 // atexit LAB_004a6af0 -> FUN_00579380), Create FUN_004a7720 (operator_new(0x374), the ctor
 // inlined).

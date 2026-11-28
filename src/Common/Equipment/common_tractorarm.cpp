@@ -1,10 +1,9 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// TractorArm: one grab arm of a CETractor, with its target, state, timer and error code.
+//
+// Declared in common_cequip.h; the tractor equipment itself is in common_cetractor.cpp.
+//
+// Retail: Common.dll, class TractorArm (CETractor).
 
-// TractorArm -- one grab arm of a CETractor (retail CETractor TU). Declared in common_cequip.h.
 #include "common_cequip.h"
 #include "common_cobject.h" // CLoot, CSimple::SelfWatchable
 #include "common_archetype.h" // Archetype::Tractor (ReachSpeed)

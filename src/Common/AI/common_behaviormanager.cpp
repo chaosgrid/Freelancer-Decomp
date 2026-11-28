@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- IBehaviorManager (ctor/dtor, the exported behavior-control API, the
-// notification queue, UpdateBehaviorTick and the one virtual OnEvent) and
-// ConnectBehaviorManagerObjectDb.
+// IBehaviorManager, the per-ship object that owns the behaviors, the current directive and the
+// notification queue, and ticks the active behavior.
+//
+// The exported behavior-control API, UpdateBehaviorTick, the notification queue and the one
+// virtual OnEvent are here, and ConnectBehaviorManagerObjectDb. The class is declared in
+// common_iface.h.
+//
+// Retail: Common.dll, Common\Ai\IBehaviorManager.cpp.
 
 #include "common_iface.h"
 #include "common_behavior.h" // class Behavior -- what BehaviorDispatchTable holds
@@ -17,7 +16,7 @@
 #include "common_csys.h"   // Acquire3DMathEngine, MatrixColumn2 (update_current_behavior_direction)
 #include "x86math.h"       // I3DMathEngine::TransposeTransform, Vector, Matrix
 #include "common_goods.h"
-#include "common_iustategraph.h" // GetAiTargetList / SystemManagerTimerTable::GetClosestTrailingShipDistance --
+#include "common_aitargetlist.h" // GetAiTargetList / SystemManagerTimerTable::GetClosestTrailingShipDistance --
                                   // the SystemManager+0x34 AI target list that
                                   // get_closest_trailing_ship tail-calls into
 

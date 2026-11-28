@@ -1,14 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission log and the mission-objective banner: the history list of log lines and objectives
+// (NeuroNetStoryStar), the fading banner for new objectives (MissionObjectiveWindow) and the two
+// windows that fly the log icon to and from its button.
+//
+// Server messages reach the lists through IClient slot 70 (FUN_004b9c60) and slot 97
+// (FUN_004ba430); NN_MainButton's update ticks them (FUN_004bc990).
+//
+// Retail: freelancer.exe, Client\nn\NN_StoryStar.cpp (004b9890..004bd5d0).
 
 #pragma once
 
-// Retail NN_StoryStar.cpp ("E:\FL\Scratch\Source\Client\nn\NN_StoryStar.cpp", 0x004b9890..
-// 0x004bd5d0): the mission log and the mission-objective banner.
-//
 // The data model is two VC6 std::list<FmtStr> (0x20-byte nodes {next, prev, FmtStr}):
 //   the HISTORY  (alloc byte DAT_00672330, head DAT_00672334, size DAT_00672338) -- the log the
 //                NeuroNetStoryStar window lists; entries whose text starts with '*' are log

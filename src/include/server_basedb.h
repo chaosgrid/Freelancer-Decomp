@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// BaseDB: Server.dll's runtime base and room database, the game-framework records of every base
+// and room and the sessions subscribed to them.
+//
+// One static BaseDB; every live record (NPC characters, their script behaviours, ambient scripts,
+// mission-vendor offers, news broadcasts) is a heap BroadcastRecord in a per-room or per-base
+// list, and a change to a record is pushed to every session in the list. The class names are
+// retail's RTTI names where it has any; FBaseEntry, FRoomEntry, FRecordList, FSessionList and
+// FHandlePool are the port's. Implemented in src/Server/server_basedb.cpp.
+//
+// Retail: Server.dll, gf/BaseDB.cpp.
 
 #pragma once
 

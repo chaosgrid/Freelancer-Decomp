@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Goto behavior: flies the ship to a point or an object with the Move, Face and SplineMove
+// ideas.
+//
+// The class is declared in common_gotobehavior.h and is the base of FreeFlightBehavior.
+// OnApplyDirective takes a DirectiveGotoOp. The proximity-watcher helpers (ProxWatcher*) that
+// the Dock behavior shares are also defined here.
+//
+// Retail: Common.dll, class GotoBehavior.
 
 #include "common_gotobehavior.h"
 #include "common_iface.h"   // IObjInspect / IObjRW, ObjInspectOf, ObjRwFromWatchable

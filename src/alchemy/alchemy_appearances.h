@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The eight generic appearance leaves (FxBasicAppearance, FxParticleAppearance,
+// FxRectAppearance, FxPerpAppearance, FxMeshAppearance, FxOrientedAppearance,
+// FLDustAppearance, FLBeamAppearance): their property sets, particle lists and spawn records.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 
 #include "alchemy_genericfx.h"
 
-// The 8 generic appearance leaves of alchemy.dll (RegisterComponent names FxBasicAppearance,
-// FxParticleAppearance, FxRectAppearance, FxPerpAppearance, FxMeshAppearance,
-// FxOrientedAppearance, FLDustAppearance, FLBeamAppearance).
-//
 // Each appearance's properties live in its retail property set (alchemy_types.h): the six
 // billboards in an FAppearanceRampDescriptor behind FFxBillboardAppearance's table-driven
 // slots, particle and mesh in their own sets. Each leaf creates its set in

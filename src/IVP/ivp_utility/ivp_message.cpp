@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The IVP library's error-message sink, FUN_06356960. C linkage because the
-// vendored qhull sources call it (declared in src/qhull/vendor/mem.h); C++
+// The IVP library's error-message sink, ivp_message: formats the message into a stack buffer and
+// writes it to the debugger output.
+//
+// C linkage because the vendored qhull sources call it (declared in src/qhull/vendor/mem.h); C++
 // callers include ivp_message.h.
+//
+// Retail: Common.dll (Ipion physics), ivp_message.
+
+// The retail function is FUN_06356960.
 
 #include "ivp_message.h"
 

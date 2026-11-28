@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The blinking light a light equipment item carries: update, shine and bulb draw, and the set
+// of lights on an object.
+//
+// The classes are declared in flash_light.h.
+//
+// Retail: freelancer.exe, Client\supt\LightsCamera.cpp (neighbourhood).
 
 #include "Space/Effects/flash_light.h"
 

@@ -8,14 +8,14 @@
 
 | Section | Read by | Notes |
 |---|---|---|
-| `[Freelancer]` | client `LoadStartupConfig`, client `CLoginMgr::LoadConfig`, server `CFLServerApp::ReadFreelancerIni`, `Server_ReadWorldIni` | one key each, see below |
-| `[Startup]` | client `LoadStartupConfig` | intro movies |
+| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig`, client `CLoginMgr::LoadConfig`, server `CFLServerApp::ReadFreelancerIni`, `Server_ReadWorldIni` | one key each, see below |
+| `[Startup]` | client `DisplaySettings::LoadStartupConfig` | intro movies |
 | `[ListServer]` | client `CLoginMgr::LoadConfig`, server `ReadFreelancerIni` | list-server (GUN) address |
 | `[Login]` | client `CLoginMgr::LoadConfig` | optional auto-login values |
 | `[Server]` | server `ReadFreelancerIni` | read and discarded |
 | `[Initial SP DLLs]` / `[Initial MP DLLs]` | server `Server_LoadInitialDlls` | controllers to start |
 | `[Resources]` | client `LoadClientIniData`, server `ReadFreelancerIni` | resource DLLs |
-| `[Data]` | `DataConfig::startup` (both sides), client `LoadClientIniData` and `LoadStartupConfig` | all other INI files |
+| `[Data]` | `DataConfig::startup` (both sides), client `LoadClientIniData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
 | `[Error]` | client `ErrorHandler::activate` | log channels |
 
 Sections not listed here (for example the commented-out `[;Display]` block of the retail file) are not read from `freelancer.ini`. Display options come from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
@@ -24,22 +24,22 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `data path` | path (directory) | client `..\Data`; server: none (the server only sets up the data file system if the key exists) | Root folder of the game data. The whole parameter string is used, up to 259 characters on the client. The key is `Data path` in the server code, and names are case-insensitive. A relative value is interpreted by the OS against the process working directory. | [startup_config.cpp](../../src/freelancer/Client/startup_config.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
-| `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the dev file uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `RemoteServer.dll` regardless of this key. | [login_mgr.cpp](../../src/freelancer/Client/login_mgr.cpp), [server_connect.cpp](../../src/freelancer/Client/server_connect.cpp) |
+| `data path` | path (directory) | client `..\Data`; server: none (the server only sets up the data file system if the key exists) | Root folder of the game data. The whole parameter string is used, up to 259 characters on the client. The key is `Data path` in the server code, and names are case-insensitive. A relative value is interpreted by the OS against the process working directory. | [startup_config.cpp](../../src/freelancer/Client/Core/startup_config.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
+| `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the dev file uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `RemoteServer.dll` regardless of this key. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [server_connect.cpp](../../src/freelancer/Client/Network/server_connect.cpp) |
 | `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server start-up (multiplayer) and when a restart file is created. | [IServerImpl.cpp](../../src/Server/IServerImpl.cpp) |
-| `AppGUID` | string `{GUID}` | none | Application GUID for the list-server protocol, parsed with `ParseGUID`. Applied only if the key is present. | [login_mgr.cpp](../../src/freelancer/Client/login_mgr.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
+| `AppGUID` | string `{GUID}` | none | Application GUID for the list-server protocol, parsed with `ParseGUID`. Applied only if the key is present. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
 
 ## `[Startup]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start. Only the **first three** occurrences are kept (counted over the whole file); the rest are ignored. The path is joined as `<data path>\<value>`. | [startup_config.cpp](../../src/freelancer/Client/startup_config.cpp), [engine_init.cpp](../../src/freelancer/Client/engine_init.cpp) |
+| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start. Only the **first three** occurrences are kept (counted over the whole file); the rest are ignored. The path is joined as `<data path>\<value>`. | [startup_config.cpp](../../src/freelancer/Client/Core/startup_config.cpp), [engine_init.cpp](../../src/freelancer/Client/Common/engine_init.cpp) |
 
 ## `[ListServer]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Not validated. | [login_mgr.cpp](../../src/freelancer/Client/login_mgr.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp) |
+| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Not validated. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp) |
 | `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port. Read as a float and truncated to an integer; not range-checked. | same |
 
 ## `[Login]`
@@ -48,7 +48,7 @@ Optional; absent from the shipped files.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | wide string | `SinglePlayer` | Account name for the login manager. | [login_mgr.cpp](../../src/freelancer/Client/login_mgr.cpp) |
+| `name` | wide string | `SinglePlayer` | Account name for the login manager. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp) |
 | `pwd` | wide string | empty | Account password, stored as plain text in the file. | same |
 | `char` | wide string | empty | Character name to select. | same |
 
@@ -65,7 +65,7 @@ The server reads the section that matches the current mode (single-player or mul
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `path` | path (directory) | empty | Directory prepended to relative DLL names (`.` in the dev file). Kept for the rest of the session. | [IServerImpl.cpp](../../src/Server/IServerImpl.cpp), [server_pub.cpp](../../src/Server/server_pub.cpp) |
+| `path` | path (directory) | empty | Directory prepended to relative DLL names (`.` in the dev file). Kept for the rest of the session. | [server_dlls.cpp](../../src/Server/server_dlls.cpp) |
 | `DLL` | `[dll file, instance name, priority]` (repeated) | none | One controller per line: the DLL to load, the name passed to its `CreateInstance`, and its priority. `Content.dll` recognises 23 instance names; the shipped `StoryLauncher`, `GameSupport`, `SpaceSupport`, `BaseSupport`, `SpacePop` and `BasePop` are among them, while `AISandbox` and `TestAutomation` are not, so those two lines create nothing (the half-created controller is removed and no error is raised). | same |
 | priority (third parameter of `DLL`) | enum | previous line's value, initially `HIGHEST` | `HIGHEST`=0, `ABOVE_NORMAL`=1, `NORMAL`=2, `BELOW_NORMAL`=3, `LOWEST`=4, compared case-insensitively. An unknown or empty word keeps the priority of the **previous** `DLL` line. Controllers are kept sorted by this number, lowest first. | same |
 
@@ -73,7 +73,7 @@ The server reads the section that matches the current mode (single-player or mul
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so it must not be changed casually. On the client a failed load logs an error but still reserves its index; the server registers the returned handle directly. | [dataconfig_progress.cpp](../../src/freelancer/Client/dataconfig_progress.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
+| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so it must not be changed casually. On the client a failed load logs an error but still reserves its index; the server registers the returned handle directly. | [dataconfig_progress.cpp](../../src/freelancer/Client/Core/dataconfig_progress.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
 
 ## `[Error]`
 
@@ -81,7 +81,7 @@ Configures the log channels of the error handler (`FDUMP` output). Read once by 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `log` | `[where, kind, severity]` (repeated) | none | One output channel per line. **where**: `$Window` (message box), `$Text` (debugger output), or a file name (the file is created/truncated for each run). **kind**: number or char literal such as `'c'`, default `-1` = all kinds. **severity**: default `100`; messages whose severity number is greater than this limit are dropped (lower number = more severe; the shipped comment lists 0 fatal, 1 error, 2 warning, 3 notice, 4+ trace). Kind and severity are parsed as numbers, so `65540`, `'I'` and `0x10004` are all accepted. | [common_errorhandler.cpp](../../src/Common/common_errorhandler.cpp), [main.cpp](../../src/freelancer/Client/main.cpp) |
+| `log` | `[where, kind, severity]` (repeated) | none | One output channel per line. **where**: `$Window` (message box), `$Text` (debugger output), or a file name (the file is created/truncated for each run). **kind**: number or char literal such as `'c'`, default `-1` = all kinds. **severity**: default `100`; messages whose severity number is greater than this limit are dropped (lower number = more severe; the shipped comment lists 0 fatal, 1 error, 2 warning, 3 notice, 4+ trace). Kind and severity are parsed as numbers, so `65540`, `'I'` and `0x10004` are all accepted. | [common_errorhandler.cpp](../../src/Common/Core/common_errorhandler.cpp), [main.cpp](../../src/freelancer/Client/Core/main.cpp) |
 
 After this section the client also opens a fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7); it is not configured by the INI file. Each channel keeps only the **first 127 characters** of its `where` string. The one-letter kinds in the shipped comment (`R` render, `n` network, `w` warning, `i` instance creation, `r` reputation, `a` archetypes, `c` controllers, `m` missions, `s` second thread, `f` file I/O, `e` explosion/fuse, `d` damage, `A` reload console) come from that comment and from the call sites that raise them; the reader does not check them.
 
@@ -91,8 +91,8 @@ Every key of `[Data]` names a file (or, for `bases`, a loading step). The values
 
 Loading happens in two passes over the same section:
 
-1. `DataConfig::startup` ([common_dataconfig.cpp](../../src/Common/common_dataconfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the binary `AI\state_graph.db` from the Data folder (not an INI file). On the client a progress callback sees every value first and can abort the load.
-2. The client then runs `LoadClientIniData` ([dataconfig_progress.cpp](../../src/freelancer/Client/dataconfig_progress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `LoadStartupConfig` and loaded by their own modules later.
+1. `DataConfig::startup` ([common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the binary `AI\state_graph.db` from the Data folder (not an INI file). On the client a progress callback sees every value first and can abort the load.
+2. The client then runs `LoadClientIniData` ([dataconfig_progress.cpp](../../src/freelancer/Client/Core/dataconfig_progress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
 
 | Key | Count in dev file | Side | What the file holds | Loader | Documented in |
 |---|---|---|---|---|---|

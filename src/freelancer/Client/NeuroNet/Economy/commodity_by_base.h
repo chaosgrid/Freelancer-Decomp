@@ -1,14 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "NN_CommodityByBase" window of the NeuroNet inventory: a sortable table of the bases that
+// trade a commodity, with their system and price, and the trade report of the inventory info card.
+//
+// NN_Inventory opens the window from its trade-routes button; a row click closes it and hands the
+// base to the nav map.
+//
+// Retail: freelancer.exe, class NN_CommodityByBase.
 
 #pragma once
 
-// The commodity-by-base price table of the NeuroNet inventory (the "NN_CommodityByBase" window,
-// WINFACTORY DAT_0066dacc, ctor FUN_0046ef80) and the inventory info card's trade report
-// (FUN_004704d0), which read the same three tables:
+// The window is WINFACTORY DAT_0066dacc (ctor FUN_0046ef80); the info card's trade report is
+// FUN_004704d0. Both read the same three tables:
 //
 //   DAT_0066dabc  std::vector of 0xc-byte rows (static init LAB_0046eda0, dtor LAB_0046edd0)
 //   DAT_0066daa4  std::map space-object id -> base name   (static init LAB_0046ee10 via

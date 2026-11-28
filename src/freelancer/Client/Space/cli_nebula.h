@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The nebula renderable (FNebulaEffect, operator new 0x2d0) with its cloud, puff and zone
+// components. See docs/re/freelancer.md (Space section).
+//
+// Retail: freelancer.exe, Client\Space\Nebula.cpp.
 
 #pragma once
 
-// Retail Client/Space/JumpEffect.cpp — Nebula renderable (operator_new 0x2d0).
-// See docs/re/freelancer.md (Space section).
-//
 // Layout notes (trees):
 //   +0x04  VC6 tree nodes 0x5c (FUN_00509c30) — root@+0x08, head@+0x0c, count@+0x14
 //   +0x38  zone_shell map (FUN_004e7f60, VC6 nodes 0x18) — a real std::map in the port

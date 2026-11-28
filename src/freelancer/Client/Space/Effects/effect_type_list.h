@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The live per-type effect instance lists (DAT_00674ce0/ce4/ce8), walked by the effect draw
+// frame (SpaceEffectsDrawFrame, FUN_004f7810).
+//
+// Filled by FUN_004f7af0 / FUN_004fc920 when an effect instance activates, not by the
+// [EffectType] ini data (that is FUN_004fd5a0). A live Effect* is linked with
+// EffectTypeListLink so the bucket walk sees it: link fields at Effect+0x60 (prev), +0x64
+// (next), +0x68 (self when linked); the type id at +0x5C must be in [0, 0x2f).
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #pragma once
-
-// Live per-type effect instance lists — DAT_00674ce0/ce4/ce8 (Effect.cpp).
-// Walked by FUN_004f7810 / SpaceEffectsDrawFrame. Filled by FUN_004f7af0 / FUN_004fc920
-// when an effect instance activates (not by [EffectType] INI meta — that is FUN_004fd5a0).
-// A live Effect* is linked with EffectTypeListLink so SpaceEffectsDrawFrame's bucket walk sees
-// it: link fields at Effect+0x60 (prev), +0x64 (next), +0x68 (self-when-linked); the type id at
-// +0x5C must be in [0, 0x2f).
 
 // 0x2f buckets: the static initializer LAB_004f6f60 zeroes exactly 0x2f {Count, Head, Tail}
 // triples from DAT_00674ce0, and the teardown walk FUN_004f7140 stops at 0x00674f18.

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// BuzzBehavior: the AI maneuver that heads away from a target, heads back toward it and passes by
+// (break-away, straight-by or engine-kill pass).
+//
+// It embeds five ideas (move, face, afterburner, dodge, break-away); the layout and the vtable
+// notes are below the includes.
+//
+// Retail: Common.dll, class BuzzBehavior.
 
 #pragma once
 

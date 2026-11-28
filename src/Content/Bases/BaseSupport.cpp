@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU19 (06eb3ec0-06eb6c00): the BaseSupport controller.
-// CreateInstance("BaseSupport") -> new 8 -> FUN_06eb4ad0; vtable 06fb4618
-// (slot 0 LAB_06eb4ba0 HandleMessage, slot 1 FUN_06eb4b30 deleting dtor).
+// The BaseSupport controller, the news loader and the mission vendor offer refresh.
+//
+// CreateInstance("BaseSupport") builds an 8-byte object (FUN_06eb4ad0); vtable 06fb4618 has
+// slot 0 HandleMessage (LAB_06eb4ba0) and slot 1 the deleting dtor (FUN_06eb4b30).
+// Declarations are in BaseSupport.h.
+//
+// Retail: Content.dll, TU19 (06eb3ec0-06eb6c00).
 
 // 06eb3ec0-06eb40a0: TU19's own 16 static-ID initializers (DAT_06fcef70..DAT_06fcef34),
 // before GNewsItems (LAB_06eb4440, _initterm 06fcd548) and GBaseVisits (LAB_06eb54a0,

@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP ray casting -- IVP_Ray_Solver / IVP_Ray_Solver_Os (see ivp_ray_solver.h).
+// IVP ray casting: IVP_Ray_Solver (against object volume tree nodes, balls and objects),
+// IVP_Ray_Solver_Os (against compact ledges and the ledge tree) and IVP_Ray_Solver_Min_Hash.
 //
-// Common.dll 06349a60-0634a9a8. Retail's x87 rounding points are kept (FPU-stack values
-// are double, every float store is a float), and every compare sends the unordered (NaN)
-// case to retail's side.
+// Retail's x87 rounding points are kept (FPU-stack values are double, every float store is a
+// float), and every compare sends the unordered (NaN) case to retail's side.
+//
+// Retail: Common.dll (Ipion physics), IVP_Ray_Solver (06349a60..0634a9a8).
 
 #include "ivp_ray_solver.h"
 

@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The OpenGL immediate-mode emulator (retail `E:\FL\Scratch\Source\Client\cmn\OpenGL.cpp`), and
-// at the end of the file the fuzzy-line drawers with their vector helpers.
+// The OpenGL immediate-mode emulator (glBegin / glVertex / glEnd on the IRenderPipeline), and at
+// the end of the file the fuzzy-line drawers with their vector helpers. Declared in
+// win3d_immediate.h.
+//
+// Retail: freelancer.exe, Client\cmn\OpenGL.cpp.
 
 #include "Interface/win3d_immediate.h"
 

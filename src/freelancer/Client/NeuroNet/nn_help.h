@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The information window: what the player knows of the targeted object, or else of the base or
+// system the player is in. It shares NN_Inventory's CHAR_infowindow.cmp mesh.
+//
+// Opened by the NeuroNet "info" main button (nn_main_button.cpp); the HUD target panel's view
+// change (FUN_004e4690) refills it with the viewed object while it is open.
+//
+// Retail: freelancer.exe, class NN_Help.
 
 #pragma once
 
-// The player / target information window (retail NN_Help; shares NN_Inventory's
-// CHAR_infowindow.cmp mesh). Opened by the NeuroNet "info" main button (nn_main_button.cpp); the
-// HUD target panel's view change (FUN_004e4690) refills it with the viewed object when it is
-// open.
-//
 // RTTI .?AVNN_Help@@ : WinControl. operator_new(0x33c); the ctor is inlined in the factory's
 // Create. The IDataViewOwner face +0x7c has its own copy (0x005d0abc) of WinControl's two slots.
 // WINFACTORY<NN_Help> DAT_0066dc18: static init LAB_00474b60, Create FUN_004770e0.

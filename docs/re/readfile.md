@@ -1,6 +1,6 @@
 # ReadFile.dll
 
-`ReadFile.dll` is the game's file subsystem: the `FileSystem` component in three implementations (DOS — a Win32 directory/file, UTF — a resource archive `.cmp/.3db/.vms/.txm/.sph…`, MEM — an in-memory buffer) and the `SearchPath` component (a list of roots separated by `;`). Almost all `DATA` reading goes through it, starting with `DALib::OpenData`. This document describes the object creation contracts and the formats; the behaviour of individual functions and their statuses are in decomp-tracker (listing `EXE/Disasm/readfile.dll.txt`). The port is `src/ReadFile/`, the public ABI is [src/include/readfile.h](../../src/include/readfile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FFileSystemDesc`); the rules are in [cross_dll_protocol.md](cross_dll_protocol.md). Many `IFileSystem` slots have no official names in the binary: unnamed slots stay `SlotNN`.
+`ReadFile.dll` is the game's file subsystem: the `FileSystem` component in three implementations (DOS — a Win32 directory/file, UTF — a resource archive `.cmp/.3db/.vms/.txm/.sph…`, MEM — an in-memory buffer) and the `SearchPath` component (a list of roots separated by `;`). Almost all `DATA` reading goes through it, starting with `DALib::OpenData`. This document describes the object creation contracts and the formats; the behaviour of individual functions is in the comments at the functions in `src/ReadFile/` (listing `references/ghidra_export/readfile.dll.asm`). The port is `src/ReadFile/`, the public ABI is [src/include/readfile.h](../../src/include/readfile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FFileSystemDesc`); the rules are in [cross_dll_protocol.md](cross_dll_protocol.md). Many `IFileSystem` slots have no official names in the binary: unnamed slots stay `SlotNN`.
 
 ## Registration
 
@@ -47,5 +47,5 @@ The header is `0x38` bytes: `+0x00` magic `"UTF "` (`0x20465455`), `+0x04` versi
 
 - Containers are `std::map`/`std::vector` instead of VC6 trees; MEM uses `FMemDataBuffer` composition instead of MI adaptors.
 - The UTF allocator of the `0x0C` walker is not reproduced 1:1 (there are no `0x0C` formats in the installed data).
-- Some paths reproduce retail UB deterministically (dangling tokens of closed files, unbounded copies onto the stack, sign extension in `isalpha`); the per-function list is in the tracker notes.
+- Some paths reproduce retail UB deterministically (dangling tokens of closed files, unbounded copies onto the stack, sign extension in `isalpha`); the per-function list is in the comments at those functions in `src/ReadFile/`.
 - A lesson worth remembering: changing an interface's calling convention breaks the ABI for **every** caller. A partial rebuild (`Shading`, `freelancer`, `ReadFile` at different times) once produced a crash into a null vtable slot, indistinguishable from "the slot is missing".

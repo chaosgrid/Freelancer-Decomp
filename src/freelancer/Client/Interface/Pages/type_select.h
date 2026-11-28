@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// TypeSelect: the main-menu column of five buttons (New Game, Load Game, Multiplayer, Options,
+// Exit), and TextMsgButton, its caption button. IntroFocus builds the column in state 1.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, classes TypeSelect and TextMsgButton.
 
 #pragma once
 
-// Retail Intro.cpp (E:\FL\Scratch\Source\Client\Interface\Intro.cpp) -- the main-menu column.
-//
 // TypeSelect (RTTI .?AUTypeSelect@@ : Win3D, Event::Handler at +0x7c) is the five-button
 // column IntroFocus::EnterState state 1 builds: New Game / Load Game / Multiplayer / Options /
 // Exit. One static instance, DAT_0067b780 (static init LAB_00566180 -> ctor FUN_005662a0, atexit

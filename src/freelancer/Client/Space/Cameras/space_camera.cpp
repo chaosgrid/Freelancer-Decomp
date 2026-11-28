@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail in-flight camera base class (FUN_0040f150, vtable .rdata 0x005c8944) and the camera
-// mode dispatcher FUN_00549e70.
+// The in-flight camera base class (FSpaceCamera), the camera mode dispatcher and the camera
+// install.
 //
 // What is here: the object layout, all twenty interface slots, the mode dispatch and the camera
-// install (FUN_00549bc0). The eight derived cameras retail embeds in the in-flight controller at
+// install. The eight derived cameras retail embeds in the in-flight controller at
 // +0x00c / +0x1b0 / +0x3c8 / +0x500 / +0x60c / +0x760 / +0x9a4 / +0xa9c live in their own files
 // (space_camera_first/third/turret/rear/death/script/static/docking) and are members of the
-// controller SpaceApp (space_app.h), built by its ctor FUN_00549300.
+// controller SpaceApp (space_app.h).
+//
+// Retail: freelancer.exe, the camera base class (ctor 0x0040f150, vtable 0x005c8944).
 
 #include "Space/Cameras/space_camera.h"
 #include "Space/Cameras/space_camera_third.h"
@@ -42,6 +38,8 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+
+// The in-flight controller SpaceApp is built by its ctor FUN_00549300.
 
 // DAT_00614028 -- set to 1 by every FUN_00549e70 call, including the ones that select nothing.
 // .data ships 1; nothing in the PE reads it.

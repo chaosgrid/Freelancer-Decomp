@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// EqObj, the server wrapper for objects that carry equipment (ships and solars): firing, tractor
+// beams, equipment and shield use, the dock queue, fuses, damage to hull, groups, equipment and
+// shields (munition and explosion hits), and destruction with loot drops.
+//
+// The class is declared in server_gameobject.h.
+//
+// Retail: Server.dll, class EqObj.
 
 #include "../include/server_gameobject.h"
 #include "../include/server_chat.h"

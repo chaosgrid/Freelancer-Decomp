@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IRenderPipeline and the interfaces under it (IRPDraw, IRPIndexBuffer, IRPVertexBuffer,
+// IRPTexture, ...): the Direct3D renderer interface of the game, in its D3D8-numbered form.
+//
+// Implemented by rp8.dll; RP9.dll is the Direct3D 9 mirror (same IIDs, same default section) that
+// translates the D3D8 values to Direct3D 9 calls (docs/re/rp9.md).
+//
+// Retail: rp8.dll, IRenderPipeline.
 
 #pragma once
 

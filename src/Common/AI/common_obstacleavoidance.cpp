@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll AI obstacle avoidance: ObstacleAvoidance (PathfindManager+0x268), the
-// obstacle-candidate / heading-blend helpers and SystemManagerTimerTable::FindClosestObstacleToAvoid (FUN_062e7a30).
-// See src/include/common_aisteer.h for the subsystem writeup.
+// AI obstacle avoidance: ObstacleAvoidance, the forward-raycast steering that PathfindManager
+// embeds, the obstacle-candidate and heading-blend helpers, and FindClosestObstacleToAvoid.
+//
+// See common_aisteer.h for the subsystem write-up.
+//
+// Retail: Common.dll.
 
 #include "common_aisteer.h"
 #include "AI/common_aisteer_internal.h"
@@ -1313,7 +1310,7 @@ namespace
     // get_scanlist's `Type` and the per-candidate type re-test; retail spells it twice.
     unsigned const kAvoidScanTypeMask = 0x207f8010u;
 
-    // SystemManager+0x14FC -- the owner's own FAiTarget. Duplicates common_iustategraph.cpp's
+    // SystemManager+0x14FC -- the owner's own FAiTarget. Duplicates common_aitargetlist.cpp's
     // OwnerElementOf(), which has internal linkage there.
     FAiTarget* AiTargetOwnerElementOf(SystemManager* Sys)
     {
@@ -1329,7 +1326,7 @@ namespace
 
     // Lazily cached type flags, inlined three times in SystemManagerTimerTable::FindClosestObstacleToAvoid. Unlike
     // FAiTarget::RefreshPos, the guard is raised after the vcall (as in the copies in
-    // common_largeshipbehavior.cpp and common_iustategraph.cpp). No null test on Iface.
+    // common_largeshipbehavior.cpp and common_aitargetlist.cpp). No null test on Iface.
     void RefreshAiTargetFlags(FAiTarget& Self)
     {
         if (Self.bFlagsValid != 0)

@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The [Debris] archetype table (debris= in DATA\freelancer.ini's [Data], DAT_006754f4) and the
+// Debris game object (RTTI .?AVDebris@@) that carries a flying wreck piece until it explodes or
+// vanishes.
+//
+// Retail: freelancer.exe, Client\space\Debris.cpp.
 
 #pragma once
 
-// freelancer.exe Debris.cpp -- retail E:\FL\Scratch\Source\Client\space\Debris.cpp: the [Debris]
-// archetype table (debris= in DATA\freelancer.ini's [Data], DAT_006754f4) and the Debris
-// gameobj (RTTI .?AVDebris@@) that carries a flying wreck piece until it explodes or vanishes.
-//
 //   Debris : GameObject   ctor inlined in FUN_00530620 / FUN_005306e0   0xc0
 //                         IObjRW 005dddd4, IObjAffect 005ddd54 (GameObject's entries),
 //                         CBase 005ddd4c -> FUN_00530130 (body FUN_00530160)

@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP active values and their manager. See ivp_active_value.h for the class
-// map (vtables, constructors, sizes).
+// Implementation of the IVP active values and their manager (ivp_active_value.h): named float and
+// int values that notify listeners when they change, and the hash that finds them by name.
+//
+// Retail: Common.dll (Ipion physics), IVP_U_Active_Value, IVP_U_Active_Value_Manager.
 
 #include "ivp_active_value.h"
 

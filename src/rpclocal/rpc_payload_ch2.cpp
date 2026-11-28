@@ -1,23 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_payload_ch2.cpp -- the channel-2 packet types (server -> client), marshalled and
-// delivered the way retail does it.
+// The channel-2 (server to client) packet types, marshalled and delivered the way retail does
+// it: each type's Marshal fills the payload from the IClient slot's arguments and its Deliver
+// calls the real IClient in freelancer.exe.
 //
-// Channel 2 is one-way: rpclocal's IClient (called by Server.dll) serializes, and
-// IServerImpl::HandlePacket deserializes into the real IClient in freelancer.exe. Each layout
-// is read from the sender (the IClient slot body), the receiver (the channel-2 case of
-// IServerImpl::HandlePacket, jump table .text:0x06d83b44) and the registry size
-// (payload == operator new() size - 0x20). Where the sender permutes the argument struct
-// (LAUNCH, CREATEMINE, SETREMOVEITEM) the receiver's permutation is its strict inverse.
-//
-// Two retail conventions channel 1 does not use (see the channel-2 section of rpc_payloads.h):
-//   * the "1" that replaces the session id is passed by reference where the slot takes
-//     uint const&;
-//   * four types deliver out of file-static storage instead of a stack temporary.
+// Retail: rpclocal.dll, the channel-2 cases of IServerImpl::HandlePacket.
 
 #include "rpc_payloads.h"
 #include "rpc_packet_classes.h"
@@ -37,6 +22,18 @@
 #include <cstring>
 #include <cwchar>
 #include <new>
+
+// Channel 2 is one-way: rpclocal's IClient (called by Server.dll) serializes, and
+// IServerImpl::HandlePacket deserializes into the real IClient in freelancer.exe. Each layout
+// is read from the sender (the IClient slot body), the receiver (the channel-2 case of
+// IServerImpl::HandlePacket, jump table .text:0x06d83b44) and the registry size
+// (payload == operator new() size - 0x20). Where the sender permutes the argument struct
+// (LAUNCH, CREATEMINE, SETREMOVEITEM) the receiver's permutation is its strict inverse.
+//
+// Two retail conventions channel 1 does not use (see the channel-2 section of rpc_payloads.h):
+//   * the "1" that replaces the session id is passed by reference where the slot takes
+//     uint const&;
+//   * four types deliver out of file-static storage instead of a stack temporary.
 
 // ---------------------------------------------------------------------------
 // Shared helpers. The block writers (RpcCopyBlock) and strlen (RpcStringLength) are in

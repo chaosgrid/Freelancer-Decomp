@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// pub::Controller: the controller interface that Server.dll gives to the DLLs it loads
+// (Content.dll and others): priorities, the message ids of IDLL::HandleMessage and the creation
+// parameters.
+//
+// EMessage lists every message id with its sender and payload. Retail has no names for them; the
+// names come from the sender or the payload. 0x00..0x41 are sent by Server.dll, 0x1000..0x1011 by
+// Content.dll.
+//
+// Retail: Server.dll, namespace pub::Controller.
 
 #pragma once
 

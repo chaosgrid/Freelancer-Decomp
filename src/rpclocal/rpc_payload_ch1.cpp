@@ -1,19 +1,11 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The 21 channel-1 packet types, marshalled and delivered the way retail does it.
+﻿// The 21 channel-1 (common) packet types, marshalled and delivered the way retail does it: each
+// type's Marshal fills the payload from the sender's arguments and its Deliver calls the real
+// client or server method.
 //
-// Channel 1 is the "common" channel: the same 21 packet types travel in BOTH directions,
-// so every layout has two independent readings -- rpclocal's IClient slot (server ->
-// client, the direction this file implements) and its IServerImpl method (client ->
-// server). Where a documented struct exists the two agree field for field.
+// Channel 1 is the "common" channel: the same 21 types travel in both directions. This file
+// implements the server-to-client direction.
 //
-// Every Deliver() below reproduces its retail HandlePacket case, including the literal 1
-// retail pushes in place of the session id. Case labels are those inside the channel-1
-// switch at 0x06d83256.
+// Retail: rpclocal.dll, the channel-1 cases of IServerImpl::HandlePacket.
 
 #include "rpc_payloads.h"
 #include "rpc_packet_classes.h"
@@ -22,6 +14,17 @@
 #include "common_goods.h"
 
 #include <new>
+
+// Retail: rpclocal.dll, the channel-1 cases of IServerImpl::HandlePacket.
+
+// Channel 1 is the "common" channel: the same 21 packet types travel in BOTH directions,
+// so every layout has two independent readings -- rpclocal's IClient slot (server ->
+// client, the direction this file implements) and its IServerImpl method (client ->
+// server). Where a documented struct exists the two agree field for field.
+//
+// Every Deliver() below reproduces its retail HandlePacket case, including the literal 1
+// retail pushes in place of the session id. Case labels are those inside the channel-1
+// switch at 0x06d83256.
 
 // ---------------------------------------------------------------------------
 // Shared helpers

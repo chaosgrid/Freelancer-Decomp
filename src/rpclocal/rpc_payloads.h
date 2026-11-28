@@ -1,11 +1,23 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_payloads.h -- per-packet-type payload layouts (the retail wire format).
+﻿// Payload layouts of every packet type (the retail wire format), with the Marshal and Deliver
+// entry points of each type's codec.
 //
+// Retail: rpclocal.dll.
+
+#pragma once
+
+#include "rpc_transport.h"
+#include "common_server_types.h"
+// FmtStr::flatten / unflatten / ~FmtStr / Val::get_flattened_size are COMMON.DLL imports in
+// retail (.rdata:06db3008, 06db3094, 06db30dc, 06db30e0).
+#include "common_text.h"
+#include "rpc_iclient_args.h"   // FServerSetReputationInfo, Reputation::Relation
+#include "common_misc.h"        // DamageList, the DAMAGEOBJECT payload member
+
+#include <cstddef>
+#include <new>
+#include <string>
+#include <vector>
+
 // Each layout is read from both ends of the packet type: the sender (the IClient slot body,
 // allocating through FUN_06d96300(Serializer, Channel, Opcode, &OutPacket) and writing from
 // packet+0x20) and the receiver (the matching case of IServerImpl::HandlePacket, 0x06d81170,
@@ -21,20 +33,6 @@
 //
 // Retail never forwards its first argument (a session/client id): every receive case pushes
 // the literal 1 in its place.
-#pragma once
-
-#include "rpc_transport.h"
-#include "common_server_types.h"
-// FmtStr::flatten / unflatten / ~FmtStr / Val::get_flattened_size are COMMON.DLL imports in
-// retail (.rdata:06db3008, 06db3094, 06db30dc, 06db30e0).
-#include "common_text.h"
-#include "rpc_iclient_args.h"   // FServerSetReputationInfo, Reputation::Relation
-#include "common_misc.h"        // DamageList, the DAMAGEOBJECT payload member
-
-#include <cstddef>
-#include <new>
-#include <string>
-#include <vector>
 
 class IClient;
 class IChatClient;

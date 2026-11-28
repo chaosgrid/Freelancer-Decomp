@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The maneuver bar: the four maneuver buttons, the cruise button, and the handler of the
+// maneuver key commands.
+//
+// The class is declared in hud_maneuvers.h.
+//
+// Retail: freelancer.exe, class HUD_Maneuvers.
 
 #include "Space/HUD/hud_maneuvers.h"
 

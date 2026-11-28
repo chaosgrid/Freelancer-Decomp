@@ -1,10 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The LocationController: the registry of bases and rooms, the per-base mirror property caches
+// (mission offers, news, characters, script behaviours) and the base and location changes
+// (enter, leave, load, unload) every client state goes through. Declared in
+// location_controller.h.
+//
+// Retail: freelancer.exe, Client\Gf\LocationController.cpp.
 
-#include "GameFlow/menu_universe_base.h"
+#include "GameFlow/location_controller.h"
 
 #include "NeuroNet/Economy/client_base_market.h"
 #include "GameFlow/mirror_property_bucket.h" // FLocationBaseRuntime::MissionOffers (+0x00)

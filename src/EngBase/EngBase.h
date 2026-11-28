@@ -1,12 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Internal declarations of the engine and animation core: the Engine, Animation, Hardpoint and
+// ChannelArchetype components, the archetype and instance tree, scripts, typed channels, the
+// mixer nodes and playbacks.
+//
+// Interface methods are __stdcall (this on the stack); the C helpers are __cdecl. The public
+// interfaces (IEngine, IAnimation2, IChannel, IHardpoint) are in src/include/engine/engbase.h.
+//
+// Retail: EngBase.dll.
 
 #pragma once
-
-// EngBase.dll. Interface methods are __stdcall (this on the stack). C helpers are __cdecl.
 
 #include "dacom.h"
 #include "luaprofile.h"

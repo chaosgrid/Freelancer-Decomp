@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll AI intercept / clearance queries (retail 0x062e4350-0x062e6200, 0x062e6a80,
-// 0x062e7400): intercept range and clearance, heading cones, cached range, shape-biased
-// avoid direction, turn-circle approach cost, docking lookup, GetIfacePositionOrZero.
-// See src/include/common_aisteer.h for the "Elem" raw-layout note.
+// Intercept and clearance queries for the AI: intercept range and clearance, heading cones,
+// cached ranges, the shape-biased avoid direction and the docking lookup.
+//
+// Also the turn-circle approach cost and GetIfacePositionOrZero. See common_aisteer.h for the
+// subsystem write-up and the raw "Elem" layout note.
+//
+// Retail: Common.dll (062e4350..062e6200, 062e6a80, 062e7400).
 
 #include "common_aisteer.h"
 #include "AI/common_aisteer_internal.h"

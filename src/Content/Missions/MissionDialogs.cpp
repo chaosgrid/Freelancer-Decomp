@@ -1,10 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TU28: mission dialogs. See MissionDialogs.h.
+// Loading of the [Dialog] section and StartMissionDialog. See MissionDialogs.h.
+//
+// Retail: Content.dll, TU28 (06ef2070-06ef3630).
 
 #include "Missions/MissionDialogs.h"
 

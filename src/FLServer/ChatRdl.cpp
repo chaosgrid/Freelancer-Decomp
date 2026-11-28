@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The list insert shared by the chat send handlers (see ChatRdl.h): links one node into a
+// RenderDisplayList.
+//
+// Retail: FLServer.exe, the RenderDisplayList header's list insert.
 
 #include "StdAfx.h"
 #include "ChatRdl.h"

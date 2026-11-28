@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Per-player content state, load half: [mPlayer] loading, the toughness scale and rank
+// recalculation, and the mission number.
+//
+// The rest of the player state (construction, save, access checks) is in PlayerState.cpp.
+// The class is declared in ContentPlayerState.h.
+//
+// Retail: Content.dll, TU46 (06f46940-06f4a780).
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"

@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU37 (06f0aa10-06f0dd07): the "patrol_path" guide (type 3), its route along the
-// encounter's zone path and its cargo scanner (GuidesInternal.h).
+// The "patrol_path" guide (type 3), its route along the encounter's zone path and its cargo
+// scanner (GuidesInternal.h).
+//
+// Retail: Content.dll, TU37 (06f0aa10-06f0dd07).
 
 #include "Guides/GuidesInternal.h"
 #include "NPCs/BehaviorCmds.h"         // FContentShipBase

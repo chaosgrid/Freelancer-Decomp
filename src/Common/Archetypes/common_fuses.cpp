@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Fuses, the petal interface database and the weapon modifier database.
+//
+// Fuse and FuseAction (lifetime, timed actions with per sub-object triggers, burn and unburn),
+// FuseDB (remembers the fuse INI paths), PetalInterfaceDatabase / PetalDB_* (records per category:
+// room, ship, solar, asteroid, equipment, prop) and WeaponModDB_* (weapon type against shield type
+// damage modifiers).
+//
+// Retail: Common.dll, Common\PetalDB.cpp and Common\WeaponModDB.cpp (plus the Fuse classes).
 
 #include "common_fuses.h"
 

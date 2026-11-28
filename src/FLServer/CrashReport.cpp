@@ -1,11 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FLServer.exe crash reporting: the unhandled-exception filter. It closes a hosted DirectPlay
+// session (CDPServer::CrashCleanup), runs dxdiag, and hands the crash report to Dr. Watson.
+//
+// Non-MFC translation unit on purpose: no StdAfx.h, so dalib_net.h and common_errorhandler.h
+// can be included without the MFC CObject clash. InstallCrashHandler is declared in
+// CrashReport.h.
+//
+// Retail: FLServer.exe. freelancer.exe has the same code.
 
-// Non-MFC TU on purpose: no StdAfx.h, so dalib_net.h and common_errorhandler.h can be included
-// without the MFC CObject clash.
 #include "CrashReport.h"
 
 #include "dalib_net.h"           // CDPServer::CrashCleanup

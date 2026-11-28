@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ServerFilterDialog: the modal box PageServerSelect's "SetFilter" button opens over the server
+// list. It edits the page's ServerFilter in place and keeps a copy to put back on cancel.
+// RTTI .?AVServerFilterDialog@@ : WinControl.
+//
+// Retail: freelancer.exe, class ServerFilterDialog.
 
 #pragma once
 
-// Retail ServerFilterDialog (RTTI .?AVServerFilterDialog@@ : WinControl, COL 0x005efe30) -- the
-// modal box PageServerSelect's "SetFilter" button opens over the server list. It edits the
-// page's ServerFilter in place and keeps a copy to put back on cancel.
+// COL 0x005efe30.
 //
 // WINFACTORY<ServerFilterDialog> DAT_0067a444 "ServerFilterDialog": static init LAB_005626e0,
 // Create FUN_00563900 (operator new(0x39c), the ctor inlined).

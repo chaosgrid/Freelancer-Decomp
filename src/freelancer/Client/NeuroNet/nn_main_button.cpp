@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet bar: Create, the per-frame update, the slide-out and panel opening, drawing and
+// the property handlers. See nn_main_button.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_MainButton.cpp, class NN_MainButton.
 
 #include "NeuroNet/nn_main_button.h"
 
@@ -10,7 +9,7 @@
 #include "Core/globals.h"             // IsClientServerTickPaused (FUN_0042d730), GetClientFrameTimeCapped (FUN_0042d680)
 #include "Space/HUD/hud_command_dispatch.h" // HudPostCommand (FUN_005763b0), Hud{Push,Remove}CancelHandler
 #include "Space/HUD/hud_target.h"          // HudIsMousePickBlocked (FUN_0045a740)
-#include "GameFlow/menu_universe_base.h"  // IsClientLocationInTransition (DAT_00668761)
+#include "GameFlow/location_controller.h"  // IsClientLocationInTransition (DAT_00668761)
 #include "Common/input_manager.h"       // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0), MouseSetCursor
 #include "Network/login_mgr.h"           // G_Server (DAT_0067ecd0)
 #include "Interface/menu_ui_init.h"        // PlayOrRewindUiSoundSlot (FUN_005645c0)

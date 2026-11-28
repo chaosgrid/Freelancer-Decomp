@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll AI steering frames: BuildOrientationBasis, BuildPerpendicularFrame,
-// BuildRandomSpreadFrame, TurnHelper::get_angular_throttle, TransformVectorByMatrix,
-// LimitAxisThrottleForTurn, SteeringFrameFromRelativeDir, ComputeBankedSteeringFrame
-// (retail 0x062e1f40-0x062e37e0, one contiguous block), plus the CmnAiSteer helpers FaceIdea::Update and
-// DodgeIdea::Update share (common_aisteer_internal.h).
-// See src/include/common_aisteer.h for the subsystem writeup.
+// AI steering frames: the orientation, perpendicular, random-spread and banked frames that turn
+// a wanted direction into steering, and the angular throttle for a turn.
+//
+// Also the CmnAiSteer helpers that FaceIdea::Update and DodgeIdea::Update share
+// (common_aisteer_internal.h). See common_aisteer.h for the subsystem write-up.
+//
+// Retail: Common.dll (062e1f40..062e37e0).
 
 #include "common_aisteer.h"
 #include "AI/common_aisteer_internal.h"

@@ -1,15 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the modular and division arithmetic of the movie.dll crypto library: add,
+// subtract, negate, shift and multiply modulo a number, reduction, and limb division.
+//
+// FMovieModScratch is the scratch block of the modular multiply and of the reduction. Each body
+// is in MovieField.cpp and the retail address is on the definition. Calling conventions match
+// the listing RET n.
+//
+// Retail: movie.dll, the modular arithmetic code.
 
 #pragma once
 
 #include <stddef.h>
-
-// Field arithmetic from movie.dll. Each body is in MovieField.cpp; the retail
-// address is on the definition. Calling conventions match the listing RET n.
 
 // The 0x231C-byte scratch of the modular multiply (0x06ac4160, 4250, 42e0) and of
 // ReduceLimbsModulo (0x06ac45a0); either allocates one when its Scratch argument is null.

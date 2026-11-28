@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// ===========================================================================
-// Server.dll's IObjRW wrapper family: GameObject / EqObj / Ship / Solar / Loot.
-// See src/include/server_gameobject.h for the RTTI evidence behind the
-// hierarchy and for the list of things this port does NOT model yet.
-// ===========================================================================
+// The server-side equipment wrappers: ServerEquip and its subclasses SrvThruster, SrvGun,
+// SrvLauncher, SrvMineDropper, SrvCounterMeasureDropper and SrvRepairDroid, which an EqObj
+// creates for its equipment.
+//
+// The classes are declared in server_gameobject.h, which also has the RTTI evidence behind the
+// GameObject hierarchy and the list of things this port does not model yet.
+//
+// Retail: Server.dll, class ServerEquip and subclasses.
 
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"   // StarSystem::on_object_destroyed (GameObject::destroy)

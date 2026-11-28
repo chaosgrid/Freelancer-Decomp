@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The equipment, commodity and ship dealer window: an NN_Inventory that lists what the base sells
+// and buys. NnDealer derives from NnInventory and overrides slots 11, 42 and 45.
+//
+// It is opened next to an NN_Inventory (its +0x974), which points back at it through its own
+// +0x360.
+//
+// Retail: freelancer.exe, class NN_Dealer.
 
 #pragma once
 
-// Retail NN_Dealer (RTTI .?AVNN_Dealer@@ : NN_Inventory : WinControl) -- the NeuroNet
-// equipment / commodity / ship dealer window. It is opened next to an NN_Inventory (its +0x974),
-// which points back at it through its own +0x360.
-//
 // WINFACTORY<NN_Dealer> "NN_Dealer": static init FUN_004857f0, Create FUN_00485860.
 //
 // vftable 0x005d192c (47 slots), NN_Inventory's with slots 11, 42 and 45 overridden; scalar

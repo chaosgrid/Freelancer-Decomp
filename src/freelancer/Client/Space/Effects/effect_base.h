@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The effect base class FEffectBase and the effect companion records.
+//
+// BeamEffect, ParticleEffect and CliEquipLight share the effect head through +0x68. An
+// FEffectCompanion bundles an effect (particle, beam or CliEquipLight) with its light.
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #pragma once
 
@@ -11,8 +12,7 @@
 
 #include <cstddef>
 
-// Shared Effect head — Client/space/Effect.cpp (FUN_004f79f0).
-// BeamEffect / ParticleEffect / CliEquipLight share this through +0x68.
+// The shared effect head is FUN_004f79f0.
 
 struct FEffectArch;
 struct FVisEffectArch;

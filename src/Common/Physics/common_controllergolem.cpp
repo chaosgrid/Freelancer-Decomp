@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FLControllerGolem, the force controller that pulls a physics body toward a target pose, and
+// the defaults of its FLControllerGolemParms tuning struct.
+//
+// The controller sits at CObject+0x60 and integrates forces and torques each simulation step
+// (do_simulation_controller), or teleports the body when it is too far off (beam_to_target).
+// CRemotePhysicsController (common_remotephysics.cpp) is its other subclass.
+//
+// Retail: Common.dll, class FLControllerGolem.
 
 #include "Physics/common_physys_internal.h"
 

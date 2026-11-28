@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The wire codecs of the channel-1 (common) and channel-3 (client) packet types, and the
+// serializer's per-packet statistics. Compiled into both RemoteClient.dll and RemoteServer.dll.
+//
+// Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "rpc_packet_codec.h"
 #include "common_misc.h" // SinglePlayer selects retail's two FIREWEAPON formats.

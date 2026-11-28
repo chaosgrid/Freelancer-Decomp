@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the status summary form: the "LOADING..." marquee, the server name banner,
+// the load bar and the ServerStats list.
+//
+// The class is declared in FLSummaryForm.h.
+//
+// Retail: FLServer.exe, class FLSummaryForm.
 
 #include "StdAfx.h"
 

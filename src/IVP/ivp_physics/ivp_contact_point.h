@@ -1,18 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the IVP per-PSI friction-impulse pass: Coulomb friction-cone clamp,
+// redundant-dist merging and the two tangential reaction kernels.
+//
+// The classes are declared in ivp_mindist.h: IVP_ListManager is Ipion's IVP_Friction_System and
+// IVP_ListManager_CorePairEntry its contact set (pair list); IVP_Impact_Solver_Long_Term is the
+// contact frame.
+//
+// Retail: Common.dll (Ipion physics), IVP_Contact_Point (06353b50..063555a8).
+
+// LAB_06356660 is the friction system's do_simulation_controller, which passes its IVP_Event_Sim
+// straight down.
 
 #pragma once
-
-// IVP per-PSI friction-impulse pass: Coulomb friction-cone clamp,
-// redundant-dist merging and the two tangential reaction kernels. Retail
-// Common.dll 06353b50-063555a8 plus LAB_06356660 (the friction system's
-// do_simulation_controller, which passes its IVP_Event_Sim straight down).
-// The classes are declared in ivp_mindist.h: IVP_ListManager is Ipion's
-// IVP_Friction_System and IVP_ListManager_CorePairEntry its contact set
-// (pair list); IVP_Impact_Solver_Long_Term is the contact frame.
 
 #include "ivp_mindist.h"
 

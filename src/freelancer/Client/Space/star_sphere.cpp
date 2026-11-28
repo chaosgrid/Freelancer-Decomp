@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// StarSphere / SunEffect — PTR_FUN_005db658.
+// The star: the sun effect (glow, corona, lens flare and spines) a star solar carries, the
+// star archetype ini, and the list of live star spheres.
+//
+// The classes are declared in star_sphere.h.
+//
+// Retail: freelancer.exe, SunEffect / StarSphere (PTR_FUN_005db658).
 
 #include "Space/star_sphere.h"
 
@@ -23,9 +22,6 @@
 #include "Common/engine_light.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#ifdef FREELANCER_RP9
-#include "Space/nebula_volume.h" // NebulaVolume::NoteStarGlow (port-only Direct3D 9 nebula)
-#endif
 #include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
 #include "Common/Graphics/pixel_format.h" // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/player_behavior.h"
@@ -1677,17 +1673,6 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             StarGlowDrawBillboard(this->StarCenter, &Pos, Scale, &Right, &Up, AlphaSq);
         }
 
-#ifdef FREELANCER_RP9
-        // Port-only: the Direct3D 9 volumetric nebula composites after this sprite, which has no
-        // depth; it is told where the glow is (nebula_volume.cpp). A no-op while inactive.
-        if (this->StarGlow->Shape != nullptr)
-        {
-            float GlowScale = this->StarGlow->Scale;
-            if (this->StarCenter != nullptr && this->StarCenter->Scale > GlowScale)
-                GlowScale = this->StarCenter->Scale;
-            NebulaVolume::NoteStarGlow(&Pos, Scale * GlowScale, A);
-        }
-#endif
 
         // Near / far back, the camera applied, then the states back.
         SpaceCam->ZNear = SavedNear;

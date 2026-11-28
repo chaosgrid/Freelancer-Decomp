@@ -1,20 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Server Configuration" dialog (dialog 0x84 in ServerResources.dll): server name,
+// description, password, player limit and three options.
+//
+// OnInitDialog loads the last settings from FLServer.cfg in the local user directory; OnOK
+// validates them, hands them to the app's FServerControl and writes FLServer.cfg back.
+//
+// Retail: FLServer.exe, class CServerConfigDlg (the name follows the dialog caption).
 
-// CServerConfigDlg — "Server Configuration" (dialog 0x84 in ServerResources.dll): server name,
-// description, password, player limit and three options. OnInitDialog loads the last settings
-// from FLServer.cfg in the local user directory; OnOK validates them, hands them to the app's
-// FServerControl and writes FLServer.cfg back.
+#pragma once
+
 // Retail: the only instance is a local of CFLServerApp::InitInstance, built inline there
 // (.text:0040bd6c, vtable .rdata:0041d0e0); dtor .text:0040be80 (just CDialog's), scalar
 // deleting dtor 0040be60. No message map of its own; DoDataExchange is the ICF-folded empty
-// function at .text:00407040. No RTTI or string names the class; the name follows the dialog
-// caption.
-#pragma once
-
+// function at .text:00407040. No RTTI or string names the class.
 class CServerConfigDlg : public CDialog
 {
 public:

@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
-// Retail player ship spawn (FUN_0054b520) and space-connect prelude (FUN_0054ab40).
-// The spawn builds the player's Ship gameobj (FClientShipGameobj, FUN_00543380) exactly as
+// The player ship spawn and the space-connect prelude: the create-ship and launch handshake
+// flags, the player's waypoint list and the mission offer answer state.
+//
+// The spawn builds the player's Ship game object (FClientShipGameobj, FUN_00543380) exactly as
 // retail does: slot 90 create, CShip::init from the character-select globals, the ObjDB
 // registration FUN_00540c30(Go, 1) and the BaseWatcher DAT_00679744 on it.
+//
+// Retail: freelancer.exe, player ship spawn FUN_0054b520 and space-connect prelude FUN_0054ab40.
+
+#pragma once
 
 #include "common_ini.h" // Vector
 

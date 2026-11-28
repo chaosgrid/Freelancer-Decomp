@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The docking queues of ships (NPC and player) and the formation helpers they use.
+//
+// The queues decide which ship gets which docking terminal, with the dock target's response
+// codes; the globals and the terminal types are listed below. The code is in DockQueues.cpp.
+//
+// Retail: Content.dll, TU53 (06f5c760-06f6b840; SpaceSupport.cpp in retail).
 
 #pragma once
 
-// Content.dll TU53 (SpaceSupport.cpp in retail): the docking queues of ships (NPC and player)
-// and the formation helpers they use.
-//
 // Globals (current std containers, no retail ABI):
 //   DAT_06fd1bb8  list<FDockQueueEntry>  ships waiting for a free docking terminal
 //   DAT_06fd1bc8  list<FDockQueueEntry>  ships granted a terminal and flying in

@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IClientImpl slots outside IClientS.cpp (see freelancer_client.h for the split):
-//   the GF mirror forwards   .text:00437510..00437b30 (slots 21..45, 74),
-//   the player-state block   .text:005a5a60..005a64f0 (slots 17, 66, 67, 70..80, 101..108,
-//                            110, 111) and IChatClient slot 0 (.text:005a6250),
-//   the login forwards       .text:005a81f0..005a8240 (slots 11..14),
-//   three shared stubs       0052fba0 (slot 10), 00401e90 (slot 15), 0051ca40 (slot 16).
+// The client's IClientImpl slots outside IClientS.cpp: the calls the server makes into the
+// client for the game-flow mirror, the player state, the login and the chat client.
+//
+// The slot groups are the GF mirror forwards (slots 21..45, 74), the player-state block (slots
+// 17, 66, 67, 70..80, 101..108, 110, 111, and IChatClient slot 0), the login forwards (slots
+// 11..14) and three shared stubs (slots 10, 15, 16).
+//
+// Retail: freelancer.exe, IClientImpl (00437510..00437b30, 005a5a60..005a64f0, 005a81f0..005a8240).
 
 #include "freelancer_client.h"
 
@@ -29,7 +25,7 @@
 #include "dacom.h"
 #include "Space/HUD/hud_target.h"               // G_bTradeRequested (DAT_00674b00)
 #include "Network/login_mgr.h"                // CLoginMgr G_LoginMgr (DAT_0067e7b8)
-#include "GameFlow/menu_universe_base.h"       // LocationController setters (FUN_0043a5a0 ..)
+#include "GameFlow/location_controller.h"       // LocationController setters (FUN_0043a5a0 ..)
 #include "Common/misc_util.h"                // FmtStrSprintf (FUN_0041c970)
 #include "NeuroNet/nn_mission_vendor.h"        // NnMissionVendor, G_MissionVendorNoMissionsReason
 #include "NeuroNet/nn_modal.h"                 // NnMainButtonOnModalOpen (FUN_0045a460)

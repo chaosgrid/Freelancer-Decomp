@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Hotspot: a screen rectangle a room object answers the mouse through. Every hotspot lives in
+// one global list; FindHotspotAt tells the mouse tracking which enabled one the cursor is over.
+//
+// Retail: freelancer.exe, Client\supt\Hotspot.cpp.
 
 #pragma once
 
-// Hotspot -- a screen rectangle a room object answers the mouse through. Retail
-// E:\FL\Scratch\Source\Client\supt\Hotspot.cpp (the leak warning at line 0x161 names it).
 // Vftable 0x005e1218 has one slot, the deleting destructor FUN_00555e30.
 //
 // Every hotspot lives in one global list (DAT_00679998 allocator byte, DAT_0067999c head,

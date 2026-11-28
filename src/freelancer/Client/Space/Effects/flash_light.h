@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The blinking light ("FlashLight") a light equipment item on a room prop carries, and the set
+// of them a Gf::ObjectProp keeps at +0x74.
+//
+// Retail: freelancer.exe, 0x00557700..0x005585d0, Client\supt\LightsCamera.cpp's neighbourhood
+// (no path string of its own).
 
 #pragma once
-
-// The blinking light ("FlashLight") a light equipment item on a room prop carries, and the set
-// of them a Gf::ObjectProp keeps at +0x74. Retail freelancer.exe 0x00557700..0x005585d0,
-// Client\supt\LightsCamera.cpp's neighbourhood (no path string of its own).
 
 #include "common_csys.h"
 

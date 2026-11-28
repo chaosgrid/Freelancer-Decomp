@@ -3,7 +3,7 @@
 A reference of the arguments of all `Cnd_*` (condition) and `Act_*` (action) keys in the `[Trigger]` section of the story
 missions (`DATA\MISSIONS\M01A\m01a.ini` … `M13\m13.ini`). The design of the trigger engine and the
 `[Trigger]` format are in [content_mission_script.md](content_mission_script.md); the implementation is the classes
-`src/Content/MissionCnd.*` and `MissionAct.*` (one class per key, with string parsing and
+`src/Content/Missions/MissionCnd.*` and `MissionAct.*` (one class per key, with string parsing and
 execution). The tables were derived from the `Content.dll` listing; where they disagree, the listing and the source are right.
 
 Argument notation: `sN` — `get_value_string(N)`, `iN` — integer, `fN` — floating-point number,

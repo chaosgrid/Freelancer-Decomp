@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's IMEFocus: retail installs its own vftable over the ImeUi DLL's, and the port
+// overrides the same three slots (destructor, DrawRect, DrawTextW).
+//
+// Retail: freelancer.exe, the client's IMEFocus vftable.
 
 #pragma once
-
-// The client's IMEFocus: retail installs its own vftable PTR_FUN_005e2210 (dtor FUN_00564150,
-// DrawRect, DrawTextW) over the ImeUi DLL's; the port overrides the same three slots.
 
 #include "imeui.h"
 
@@ -16,6 +12,7 @@
 class FontStringChild;
 
 #pragma pack(push, 4)
+// Retail vftable PTR_FUN_005e2210 (dtor FUN_00564150, DrawRect, DrawTextW).
 // Retail operator new(0x1c).
 struct ClientIMEFocus : public IMEFocus
 {

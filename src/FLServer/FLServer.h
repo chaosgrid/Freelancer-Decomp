@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The FLServer.exe application object (CFLServerApp, a CWinApp): starts and stops the server
+// threads, owns the server-host settings (FServerControl), the summary form and the shutdown
+// dialog, and handles the menu commands.
+//
+// Code all over the exe reaches the app through the GApp pointer; the single object is theApp.
+//
+// Retail: FLServer.exe, class CFLServerApp.
 
-// CFLServerApp — FLServer.exe's CWinApp (retail ctor .text:0040b370, dtor 0040b420,
-// vtable .rdata:0041d038, message map .rdata:0041cff8, the global object theApp at
-// .data:00426c58). Retail keeps a second pointer to it in .data:004278b8 (GApp below), set by
-// the constructor and cleared by the destructor; code all over the exe reads the app through it.
 #pragma once
 
 #include <string>
@@ -19,6 +17,9 @@ class CGunWrapper;
 class CFLServerDoc;
 class CFLSummaryForm;
 
+// Retail: ctor .text:0040b370, dtor 0040b420, vtable .rdata:0041d038, message map .rdata:0041cff8,
+// the global object theApp at .data:00426c58. Retail keeps a second pointer to it in
+// .data:004278b8 (GApp below), set by the constructor and cleared by the destructor.
 class CFLServerApp : public CWinApp
 {
 public:

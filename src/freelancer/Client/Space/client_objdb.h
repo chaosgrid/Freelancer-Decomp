@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client-side IObjDB: the database of every live game object in space, one bucket per
+// ManagerKind.
+//
+// Retail: freelancer.exe, DAT_00678a2c via PTR_DAT_00613ed0 (StarSys.cpp). The concrete type
+// FIObjDB is in client_objdb.cpp: ten ManagerKind buckets (FUN_00540fc0), GetNext LAB_00541d60,
+// FindById LAB_00542130, GetBucket -> DAT_00678ae0 (built by FUN_00540eb0), GetZoneDb ->
+// DAT_00679954 (Universe::ISystem*).
 
 #pragma once
 
@@ -20,11 +22,6 @@ namespace Universe
     struct ISystem;
 }
 
-// Client-side IObjDB — retail DAT_00678a2c via PTR_DAT_00613ed0 (StarSys.cpp).
-// Concrete type FIObjDB in client_objdb.cpp: ten ManagerKind buckets (FUN_00540fc0),
-// GetNext LAB_00541d60, FindById LAB_00542130, GetBucket → DAT_00678ae0 (built by FUN_00540eb0),
-// GetZoneDb → DAT_00679954 (Universe::ISystem*).
-//
 // Draw contract: retail does NOT draw FSpaceSceneObject proxies. After FUN_00548a20 /
 // Gameobj::create:
 //   visual handle = IObjInspect::get_index()  (== CObject/EngineObject::EngineInstanceId @ +0x04)

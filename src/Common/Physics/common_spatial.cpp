@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll spatial partitions: NewSpatial / FreeSpatial, BspPartition, LinearPartition and
-// the process-wide pool every BSP node comes from (DAT_0640a728).
+// Spatial partitions: NewSpatial and FreeSpatial, BspPartition, LinearPartition and the pool
+// every BSP node is allocated from.
 //
-// Floating point: retail evaluates on the x87 stack with 53-bit precision control. A value that
-// stays on the stack is kept as double here; a value retail stores with FSTP float is rounded to
-// float at the same point. Summation orders follow each function's own instruction order.
+// The partitions answer sphere, frustum and ray queries over a set of objects. The classes are
+// declared in common_spatial.h.
+//
+// Retail: Common.dll.
 
 #include "common_spatial.h"
 #include "common_misc.h" // Geometry::Sphere / Geometry::Frustum
@@ -22,6 +17,10 @@
 #include <vector>
 
 #include "x87_trig.h" // X87Tan (BspPartition::QueryFrustum's FPTAN)
+
+// Floating point: retail evaluates on the x87 stack with 53-bit precision control. A value that
+// stays on the stack is kept as double here; a value retail stores with FSTP float is rounded to
+// float at the same point. Summation orders follow each function's own instruction order.
 
 namespace
 {

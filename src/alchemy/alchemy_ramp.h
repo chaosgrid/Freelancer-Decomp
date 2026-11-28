@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The keyed ramps: single-value and colour ramps with their key container, the nested ramps,
+// the animated single, and the IAnimatedTransform composer. Each retail vtable has its own
+// class here.
+//
+// The five retail classes and their interfaces are described under "Keyed ramps" in
+// alchemy_types.h.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 
@@ -10,9 +13,6 @@
 
 #include <vector>
 
-// alchemy.dll -- the keyed ramps (see "Keyed ramps" in alchemy_types.h for the five
-// retail classes and their interfaces), the IAnimatedSingle weight helper and the
-// IAnimatedTransform composer. Each retail vtable has its own class below.
 namespace AlchemyImpl
 {
     // GetKeyFactoryName on the flat ramps (06209130 single, 062097b0 colour): a flat ramp

@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The seven generic fields (FxGravityField, FxAirField, FxRadialField, FxTurbulenceField,
+// FxCollideField, FLDustField, FLBeamField): their property sets and the leaf classes. Each
+// overrides IGenericFx's BeginField / ApplyFieldToVel pair and owns only its own state.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 
 #include "alchemy_genericfx.h"
 
-// The 7 generic field leaves of alchemy.dll (RegisterComponent names FxGravityField,
-// FxAirField, FxRadialField, FxTurbulenceField, FxCollideField, FLDustField, FLBeamField).
-// Each overrides IGenericFx's BeginField / ApplyFieldToVel pair and owns only its own
-// state (see alchemy_genericfx.h).
 namespace AlchemyImpl
 {
     // Every field's properties are ramps held by its property

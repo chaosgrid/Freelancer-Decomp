@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Flee behavior: breaks off combat and runs, either to a destination or to a dock, and
+// answers whether the ship should flee at all.
+//
+// The class is declared in common_fleebehavior.h. OnEvaluateReadiness decides from the ship's
+// health and shield and from the formation leader's state; the flight itself is delegated to
+// the Goto, Dock and Formation behaviors of the same manager.
+//
+// Retail: Common.dll, class FleeBehavior (Common\Ai\BehaviorClasses.cpp).
 
 #include "common_fleebehavior.h"
 #include "common_dockbehavior.h"     // DockBehavior::CopyDockOp (FUN_062c3590)

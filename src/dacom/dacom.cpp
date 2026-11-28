@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The DACOM root module: the component manager (COManager), the DACOM.INI driven library loader,
+// the built-in INI parser, the RegExp component and the default FDUMP diagnostic handler.
+//
+// DllMain installs FDUMP and registers the RegExp factory; the manager is constructed on the
+// first DACOM_Acquire. The file also holds the other exports: the CRC-32 helpers of DACOM_CRC
+// (DACOM's own table), stricmp and string comparison, and the DLL version queries. The public ABI
+// (ICOManager, IProfileParser, IRegExp) is src/include/dacom.h; docs/re/dacom.md describes the
+// contracts.
+//
+// Retail: dacom.dll.
 
 #include "dacom.h"
 #include "luaprofile.h"
@@ -19,8 +24,6 @@
 
 #pragma comment(lib, "version.lib")
 #pragma comment(lib, "user32.lib")
-
-// DACOM manager, built-in INI parser and default diagnostic handler.
 
 // Exported data (dacom.def "FDUMP DATA"), zero until DllMain installs DefaultDump. Defined
 // ahead of every use so this module reaches it directly rather than through the dllimport

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the world solar spawn from a system ini [Object] section and the planet
+// sphere detail setting.
+//
+// Retail: freelancer.exe, the solar spawn FUN_00548a20 and FUN_005488a0.
 
 #pragma once
 

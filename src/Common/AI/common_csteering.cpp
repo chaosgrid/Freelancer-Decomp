@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The steering equipment classes: CPhysControllerEquip (the base) and the physics controllers
+// CSteering, CNudgeEngine and CStrafeEngine.
+//
+// Each one holds a ship's axis throttle, nudge vector or strafe direction and applies it in
+// its do_simulation_controller callback. The classes are declared in common_cequip.h; shared
+// helpers are in common_cequip_internal.h (namespace CmnCequip).
+//
+// Retail: Common.dll; CStrafeEngine is Common\CStrafeEngine.cpp.
 
-// CPhysControllerEquip, CSteering, CNudgeEngine, CStrafeEngine (retail CStrafeEngine.cpp).
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h (namespace
-// CmnCequip).
 #include "common_cequip.h"
 #include "x86math.h"
 

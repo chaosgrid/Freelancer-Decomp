@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The market of the base the player is at, as the client keeps it: a map from good id to
+// FClientMarketGood (the base's stock entry and a random price scale), with the price, category
+// and buy / sell queries the NeuroNet dealers use.
+//
+// Retail: freelancer.exe, Gf\LocationController.cpp.
 
 #pragma once
 
-// The market of the base the player is at, as the client keeps it (Gf\LocationController.cpp).
-//
 // Every loaded base's runtime (the 0x4c-byte object FUN_004397a0 allocates, see
-// menu_universe_base.cpp) carries at +0x30 a std::map from good id to FClientMarketGood,
+// location_controller.cpp) carries at +0x30 a std::map from good id to FClientMarketGood,
 // constructed by FUN_0042abc0 and filled by FUN_00437de0 from the base's BaseData market with a
 // random price scale. FUN_0043a510 (GetClientLocationBaseMarket) hands out its address; the
 // methods below are thiscall on it.

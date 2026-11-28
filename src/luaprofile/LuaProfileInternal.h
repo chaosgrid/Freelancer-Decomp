@@ -1,14 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations private to luaprofile.dll: object and descriptor sizes, component and inner
+// interface names, and the aggregation descriptor layout.
+//
+// The ABI that other modules see is src/include/luaprofile.h; the implementation is in
+// luaprofile.cpp.
+//
+// Retail: luaprofile.dll.
 
 #pragma once
 
 #include "luaprofile.h"
-
-// luaprofile.dll internals. The ABI other modules see is src/include/luaprofile.h.
 
 static const unsigned long kLuaObjectSize = 0x28;
 static const unsigned long kAggDescSize = 0x14;

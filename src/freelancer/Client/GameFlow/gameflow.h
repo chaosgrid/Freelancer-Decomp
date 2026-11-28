@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// GF: the client state for being docked at a base, and the Support-file functions it runs.
+// RTTI .?AUGF@@.
+//
+// Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\Support.cpp.
 
 #pragma once
 
-// GF -- the client state for being docked at a base (RTTI .?AUGF@@, COL 0x005e8734), and the
-// Support-file functions it runs.
+// RTTI .?AUGF@@, COL 0x005e8734.
 //
 // The state object is DAT_006686a0 (FUN_00437420 returns its address), struct GF :
 // IEnvironment (client_environment.h), vftable 0x005cae24, source

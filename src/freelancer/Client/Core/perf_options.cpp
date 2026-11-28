@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The perf option registry: the table of named float options, lookup by name and by IDS id, the
+// loading and saving of PerfOptions.ini, and the application of changed values.
+//
+// The registry is described in perf_options.h.
+//
+// Retail: freelancer.exe, Client\PerfOptions.cpp.
 
 #include "Core/perf_options.h"
 #include "GameFlow/Thorn/gf_script_object.h" // LAB_004548f0 / FUN_00454910: one transition-script latch.

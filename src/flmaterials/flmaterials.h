@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the Freelancer game materials: FMaterialImpl, the base every flmaterials
+// material shares, the fifteen material classes derived from it (nomad, HUD icon and animation,
+// glass, cloak, wire, shadow, backdrop, env map, planet water and others), and the aggregation
+// wrapper TFlmMaterialObject.
+//
+// Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp.
 
 #pragma once
 

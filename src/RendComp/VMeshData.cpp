@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// VMeshData, the vertex and face data of a .vms mesh: loading the "VMeshData" leaf of a file
+// system, and the cache that shares one FVmeshData per name CRC between users.
+//
+// Retail: RendComp.dll, Src\RendComp\VMesh\VMeshData.cpp.
 
 #include "RendComp.h"
 

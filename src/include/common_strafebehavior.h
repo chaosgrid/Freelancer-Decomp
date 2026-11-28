@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// StrafeBehavior: the AI behavior (type 13, "Strafe") that makes strafing runs at a target or runs
+// away to the side.
+//
+// A single-inheritance child of Behavior; the factory allocates 0x1bc bytes. EStrafeMode lists its
+// modes. The vtable notes are below the includes.
+//
+// Retail: Common.dll, class StrafeBehavior.
 
 #pragma once
 

@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU35 (06f03fa0-06f056d0): loot properties and mission offers. See
-// LootProps.h.
+// Loot property loaders and lookups, and the bar and vendor mission offer builders declared
+// in LootProps.h.
+//
+// Retail: Content.dll, TU35 (06f03fa0-06f056d0).
 
 #include "Bases/LootProps.h"
 #include "Bases/BaseDB.h"

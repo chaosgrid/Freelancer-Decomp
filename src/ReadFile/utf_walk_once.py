@@ -1,9 +1,3 @@
-# Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-# faithful to the behaviour of the original game.
-# This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-# developed by Digital Anvil.
-# Author: Giperion.
-
 # One-off Cycle 3 verifier: mmap retail UTF the same way as src/ReadFile.
 # Not part of the build. Run: python utf_walk_once.py
 

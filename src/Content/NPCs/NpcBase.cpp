@@ -1,11 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU20 (06eb6c00-06eb7360): base class of the space objects Content tracks
-// (see NpcBase.h).
+// Implementation of the space object base class declared in NpcBase.h.
+//
+// Retail: Content.dll, TU20 (06eb6c00-06eb7360).
 
 #include "NPCs/NpcBase.h"
 #include "Core/ContentPlayerState.h"

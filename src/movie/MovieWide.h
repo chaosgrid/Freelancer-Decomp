@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the limb arithmetic of the movie.dll crypto library between the field helpers
+// and SHA-1: scaled stores, low-half and schoolbook multiplication, add and subtract with carry,
+// and the extended Euclid.
+//
+// Each body is in MovieWide.cpp. The retail address is on the definition.
+//
+// Retail: movie.dll, the wide limb arithmetic.
 
 #pragma once
-
-// Limb arithmetic from movie.dll between the field helpers and SHA-1 init.
-// Each body is in MovieWide.cpp. The retail address is on the definition.
 
 // 0x06ac86a0. RET 0x10. Dest[i] = Source[i] * Digit. Returns the high carry.
 unsigned int __stdcall Movie_StoreScaledLimbs(int Source, unsigned int Digit, unsigned int* Dest, int Count);

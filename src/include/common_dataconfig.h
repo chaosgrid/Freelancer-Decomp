@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// DataConfig: the loader that reads the [Data] section of freelancer.ini and starts up all the
+// game data tables of Common.dll.
+//
+// startup takes the ini path, the client-companion factory (null on the server) and a progress
+// callback (ProgressCB) that freelancer.exe implements; shutdown releases the tables. Defined in
+// src/Common/Core/common_dataconfig.cpp.
+//
+// Retail: Common.dll, namespace DataConfig.
 
 #pragma once
 

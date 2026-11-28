@@ -1,21 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// server_savegame.cpp -- Server.dll's character-file family: the parser that
-// reads a saved character into the slot's record container, the login-scan and
-// post-save wrappers around it, the three save wrappers that end in the
-// serializer, and the record -> live-slot copy CharacterSelect runs.
+// The character-file family: the parser that reads a saved character into the slot's record
+// container, the login-scan and post-save wrappers around it, the save wrappers that end in the
+// serializer, and the record-to-live-slot copy that CharacterSelect runs.
 //
-// Retail never parses onto the live slot: it parses into the 0x398-byte record in the
-// map at PlayerData+0x50 (PlayerData::FSavedCharacter), keyed by file name, and
-// CharacterSelect copies that record onto the slot later.
-//
-// FUN_06d4a5d0's head and MP-only front (.text:06d4a652 .. .text:06d4aa85) are
-// PlayerData::select_character (server_playerdb.cpp); its tail is
-// PlayerData::load_selected_character below.
+// Retail: Server.dll, class PlayerData.
 
 #include "../include/common_pub.h"
 #include "../include/common_server.h"          // Players (PlayerDB::operator[])
@@ -54,6 +41,13 @@
 #include <utility>
 #include <vector>
 
+// Retail never parses onto the live slot: it parses into the 0x398-byte record in the
+// map at PlayerData+0x50 (PlayerData::FSavedCharacter), keyed by file name, and
+// CharacterSelect copies that record onto the slot later.
+//
+// FUN_06d4a5d0's head and MP-only front (.text:06d4a652 .. .text:06d4aa85) are
+// PlayerData::select_character (server_playerdb.cpp); its tail is
+// PlayerData::load_selected_character below.
 namespace {
 
 // .rdata:06d6b280 -- the __FILE__ every FDUMP in this family passes.

@@ -1,20 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Chat With Account" dialog (dialog 0x94): one modeless window per account, registered in
+// a global map keyed by account name while it exists. Text typed into the input box is sent to
+// the account's client as console chat; the account's private chat to the server arrives
+// through Server.dll's g_pPrivateChatHook.
+//
+// Created by CChoosePlayerDlg::OnOK, which sets AccountName before Create.
+//
+// Retail: FLServer.exe, class CChatAccountDlg.
 
-// CChatAccountDlg — "Chat With Account" (dialog 0x94), one modeless window per account,
-// registered while it exists in a global map keyed by account name (.data:0042957c). Text typed
-// into the input box is sent to the account's client as console chat; the account's private
-// chat to the server arrives through Server.dll's g_pPrivateChatHook.
-// Retail: ctor .text:00413fd0 (0x130 bytes), dtor 004140a0, scalar deleting dtor 00414080,
-// vtable .rdata:0041e2e0, message map 0041e2d8 (entries 0041e290).
-// Created by CChoosePlayerDlg::OnOK (.text:004039a0), which sets AccountName before Create.
 #pragma once
 
 #include "server_playerdb.h" // CiWString
 
+// Retail: ctor .text:00413fd0 (0x130 bytes), dtor 004140a0, scalar deleting dtor 00414080,
+// vtable .rdata:0041e2e0, message map 0041e2d8 (entries 0041e290); the window map is
+// .data:0042957c. CChoosePlayerDlg::OnOK is .text:004039a0.
 class CChatAccountDlg : public CDialog
 {
 public:

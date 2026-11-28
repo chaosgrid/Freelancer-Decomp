@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the IVP phantoms: IVP_Template_Phantom, IVP_Listener_Phantom and
+// IVP_Controller_Phantom, which track the objects and mindists inside a volume.
+//
+// The naming evidence is in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Controller_Phantom.
 
 #pragma once
 

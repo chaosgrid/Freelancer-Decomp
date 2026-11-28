@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The client's mission objectives map DAT_0067294c -- see best_path.h.
+// The mission-objective table (G_BestPaths) and the accessors and server-message handlers that
+// read and change it. Declared in best_path.h.
+//
+// Retail: freelancer.exe.
 
 #include "NeuroNet/Economy/best_path.h"
 

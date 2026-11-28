@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Server.dll CounterMeasure wrapper (vtable .rdata:06d64fcc), declared in
-// server_gameobject.h. No fields of its own beyond GameObject's 0x60 bytes.
+// The CounterMeasure object wrapper (a flare or decoy): creation, update, and diverting nearby
+// missiles. It has no fields of its own beyond GameObject's 0x60 bytes.
+//
+// The class is declared in server_gameobject.h.
+//
+// Retail: Server.dll, class CounterMeasure.
 
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"   // StarSystem::explode / find_object
@@ -16,6 +14,7 @@
 
 #include <cstdlib>   // rand
 
+// CounterMeasure vtable .rdata:06d64fcc.
 // DAT_06d8d588 -- the file-static hit buffer divert_missiles hands to FindSphereCollisions.
 static CObject* GCounterMeasureHits[0x1e];
 

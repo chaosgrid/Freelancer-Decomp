@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll DodgeIdea (ctor 0x062d77d0, Update LAB_062d7950). See src/include/common_idea.h.
+// DodgeIdea: a dodging manoeuvre that jinks the ship in a weighted random direction at random
+// intervals and distances.
+//
+// The class is declared in common_idea.h. It uses the FDirectionPicker base to choose the
+// direction; EvadeBehavior and BuzzBehavior embed it.
+//
+// Retail: Common.dll, class DodgeIdea.
 
 #include "common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"

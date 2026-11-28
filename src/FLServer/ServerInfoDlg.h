@@ -1,21 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Server Information..." dialog (dialog 0x83 in ServerResources.dll): a resizable window
+// holding one tree view (control 1005) that hides itself on close.
+//
+// Retail compiles it in but never constructs it, and nothing creates it here either.
+//
+// Retail: FLServer.exe, class CServerInfoDlg (the name follows the dialog caption).
 
-// CServerInfoDlg — "Server Information..." (dialog 0x83 in ServerResources.dll): a resizable
-// window holding one tree view (control 1005) that hides itself on close.
-// Retail: ctor .text:004074c0, dtor 00407560, scalar deleting dtor 00407540, vtable
-// .rdata:0041c970, message map .rdata:0041c968 (entries 0041c8f0).
-// Retail never constructs it (nothing in the image references the ctor or the vtable):
-// compiled in but unused. Its tree-refresh routine .text:00407600 (recursive, walks an object
-// through vtable slots +0x0c/+0x14/+0x20 and prunes stale items through a local std::set) has
-// no caller other than itself, so its argument type cannot be recovered; it is not ported.
-// Ported for structure; nothing creates the dialog here either.
-// No RTTI or string names the class; the name follows the dialog caption.
 #pragma once
 
+// Retail: ctor .text:004074c0, dtor 00407560, scalar deleting dtor 00407540, vtable
+// .rdata:0041c970, message map 0041c968 (entries 0041c8f0). Nothing in the image references the
+// ctor or the vtable. Its tree-refresh routine .text:00407600 (recursive, walks an object
+// through vtable slots +0x0c/+0x14/+0x20 and prunes stale items through a local std::set) has
+// no caller other than itself, so its argument type cannot be recovered; it is not ported.
+// No RTTI or string names the class.
 class CServerInfoDlg : public CDialog
 {
 public:

@@ -1,14 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's shared state and the structures behind it: the options object (DisplaySettings),
+// the command-line block, the client globals, the render manager state and the helpers WinMain
+// and the render frame share.
+//
+// The definitions are in window.cpp, startup_config.cpp and Common/engine_init.cpp.
+//
+// Retail: freelancer.exe, the BSS and .data recovered from WinMain.
 
 #pragma once
 
 #include <windows.h>
 
-// Client BSS / globals recovered from freelancer.exe WinMain (FUN_005b2f50).
+// Recovered from WinMain (FUN_005b2f50).
 
 // FUN_00417c50 -- the exe's bounded string copy: copies min(strlen(Src), Capacity - 1) chars and
 // a terminator into Dest and returns the count copied. A null Src returns 0 and leaves Dest

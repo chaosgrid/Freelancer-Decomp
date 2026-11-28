@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIWinDeform: the PAGE_*.page character preview widget. It shows one EngineCharacter body
+// (a Costume's deformable plus its accessories) through a camera of its own laid over the
+// widget's screen rectangle. RTTI .?AUUIWinDeform@@ : Win3D.
+//
+// Retail: freelancer.exe, UIWin.cpp.
 
 #pragma once
 
-// UIWinDeform -- the PAGE_*.page character-preview widget (RTTI .?AUUIWinDeform@@ : Win3D, COL
-// 0x005f0f64; retail UIWin.cpp). It shows one EngineCharacter body (a Costume's deformable plus
-// its accessories) through a camera of its own laid over the widget's screen rectangle.
+// COL 0x005f0f64.
 //
 // WINFACTORY<UIWinDeform> DAT_0067da94; Create 0x0059cac0 (operator new(0x3f4)).
 // vftable 0x005e5804 overrides Win3D's slots 0 (FUN_0059ae40), 5 (with the body's pose),

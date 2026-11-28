@@ -4,10 +4,11 @@
 (the game logic) in single-player. It also defines the packet model that the network
 `RemoteServer.dll` / `RemoteClient.dll` follow. This page is for whoever adds or edits a packet, a dispatcher
 or an `IClient`/`IServer` slot. For the overall picture of the modules and the connection sequence see
-[server.md](server.md). Function statuses, slots and the payload layouts of individual packets live in
-decomp-tracker, the headers and the code: the registry of all types is `src/rpclocal/rpc_packet_registry.cpp`, payloads are in
-`rpc_payloads.h`, `rpc_payload_ch1/2/3.cpp`, codec serializers are in `rpc_wire_*.cpp`, containers are in
-`rpc_containers.{h,cpp}`. Open divergences from retail are in [deviations.md](deviations.md).
+[server.md](server.md). Slots and the payload layouts of individual packets are in
+the headers and the comments in the code: the registry of all types is `src/rpclocal/rpc_packet_registry.cpp`, payloads are in
+`rpc_payloads.h`, `rpc_payload_ch1.cpp`, `rpc_payload_ch2.cpp` and `rpc_payload_ch3.cpp`, codec serializers are in
+`rpc_wire_*.cpp`, containers are in `rpc_containers.{h,cpp}`. Decided divergences from retail are in
+[deviations.md](deviations.md) and open defects are in [sweep_issues.md](../sweep_issues.md).
 
 ## What it is
 
@@ -55,29 +56,30 @@ There are **162** `FLPACKET_*` types in total; they are registered by three regi
 `FUN_06d9bc80` is channel 2, `FUN_06d9f100` is channel 3), and the registry is kept in `FPacketSerializer`
 (`RegisterType(Id, Name, Factory)`), created at `Startup` and shared by all instances in the DLL.
 The "opcode -> `IClient`/`IServer` slot" table is read from the dispatchers and not stored separately: in
-`rpc_dispatch.cpp` and `rpc_payload_ch1/2/3.cpp` each case is the Deliver column of the corresponding type's codec.
+`rpc_dispatch.cpp` (server -> client) and `rpc_payload_ch3.cpp` (`RpcDispatchToServer`) each case is the Deliver column of the corresponding type's codec.
 
 ## Delivery
 
-- **Queues.** `CDAConnection` (`FRpcConnection`) holds three pointer queues under one critical
-  section; `Connect` creates it and starts it (`PushToServer` without a connection silently drops the packet).
-- **Synchronous or queued.** The decision is made by type (the codec's `bSelfContained`): self-contained
-  packets (they own all nodes, records and strings) go to the queue, as in retail; the "buffer family"
-  of channel 1 and `POP_UP_DIALOG` carry a caller-side pointer in the payload (retail does this itself) and
-  are delivered synchronously; for types whose payload layout is not recovered the port stores raw dword
-  arguments, which is self-consistent inside one process but is not the retail format.
+- **Queues.** `CDAConnection` (`FRpcConnection`, `rpc_transport.h`) holds pointer queues (`FPacketQueue`);
+  `Connect` creates it and starts it in single-buffered mode (a server-bound and a client-bound queue;
+  `PushToServer` without a connection silently drops the packet).
+- **Queued.** Every packet is queued by pointer, as in retail, `SET_WEAPON_GROUP` (0x11) included; the packet
+  carries its payload as the retail layout of its type (`FRpcPayloadCodec` in `rpc_payloads.h`: payload size,
+  `Marshal` and `Deliver`). Packets that own their blocks (the "buffer family" of channel 1, `POP_UP_DIALOG`,
+  lists) free them in their destructor; where retail itself stores the caller's pointer in the payload, so does
+  the port.
 - **Containers.** Lists (equipment, collision groups, names, missions, etc.) are serialized by
-  `rpc_containers`: the packet owns the nodes, the records and the strings. In several places a type cast
-  (`std::string`/`std::vector`) remains across the `Common.dll` boundary; their list is kept in deviations.
+  `rpc_containers`: the packet owns the nodes, the records and the strings. The `Common.dll` types (`EquipDescVector`, `EquipDescList`,
+  `DamageList`, ...) are used directly; the remaining "mirror" structures are wire layouts (see deviations).
 - **Threading model.** Run permission (`GiveServerRunPermission` / `WaitForClientRunPermission`) are ordinary
   `Common.dll` imports; the order of the `Update` steps is described in [server.md](server.md).
 
 ## What is still missing
 
-- The payload layout per packet type is kept in `rpc_payload_ch1/2/3.cpp` and in the tracker; where it is
-  not recovered, the payload holds raw dword arguments (see "Delivery"). The only channel 3 type with no sender and no handler
-  in retail itself is `GFREQUESTSHIPINFO` (0x0A).
+- The payload layout of every packet type is kept in `rpc_payload_ch1.cpp`, `rpc_payload_ch2.cpp` and
+  `rpc_payload_ch3.cpp` (the `GChannel1Codecs`, `GChannel2Codecs` and `GChannel3Codecs` tables). The only channel 3
+  type with no sender and no handler in retail itself is `GFREQUESTSHIPINFO` (0x0A).
 - The unpackers `HandleCharacterInfo` and `HandleDamageObject` (channel 2, op `0x03` / `0x05`) are called in retail
   bypassing `HandlePacket`.
-- The numeric output of `RpcDumpServerLaunch` / `RpcDumpServerCharSelectVerified` differs from MSVCP60 in the `float`/`double`
+- The numeric output of `FPacket_FLPACKET_SERVER_LAUNCH::Dump` / `FPacket_FLPACKET_SERVER_CHARSELECTVERIFIED::Dump` (`rpc_packet_dump.cpp`) differs from MSVCP60 in the `float`/`double`
   format (see [crt_compat.md](crt_compat.md)); binary serialization is not affected.

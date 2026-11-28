@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// SpaceDust -- retail Client\Space\SpaceDust.cpp: LAB_0054bda0 / LAB_0054bdb0 (static init),
-// FUN_0054bdc0, FUN_0054bde0, FUN_0054be20, FUN_0054beb0, FUN_0054c320.
+// Space dust: the particle effects that follow the camera, their static init, per-frame update
+// and zone switching.
+//
+// The state is declared in space_dust.h.
+//
+// Retail: freelancer.exe, Client\Space\SpaceDust.cpp (0x0054bda0..0x0054c361).
 
 #include "Space/space_dust.h"
 

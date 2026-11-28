@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The method bodies of FComponentFactory (which creates each component by kind), the G_Specs[]
+// table, and the module initialization that registers every factory. Declared in
+// alchemy_factory.h.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_factory.h"
 
@@ -21,9 +21,6 @@
 
 #include <new>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// Out-of-line method bodies for FComponentFactory, the G_Specs[] table, and
-// the DllMain registration helper.
 namespace AlchemyImpl
 {
     static IDAComponent* CreateGenericFxLeaf(const char* PrimaryIid, const char* Name);

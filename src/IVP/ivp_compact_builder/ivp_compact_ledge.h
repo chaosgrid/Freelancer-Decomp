@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the compact ledge geometry: the 4-byte IVP_Compact_Edge, the 16-byte
+// IVP_Compact_Triangle and the variable-length IVP_Compact_Ledge (a convex sub-mesh), with the
+// 16-byte IVP_U_Float_Point they index.
+//
+// The classes are a byte layout over the blob the surface builders emit; the accessors walk it
+// the way retail's inlined code does.
+//
+// Retail: Common.dll (Ipion physics), IVP_Compact_Edge, IVP_Compact_Triangle, IVP_Compact_Ledge.
 
 #pragma once
 

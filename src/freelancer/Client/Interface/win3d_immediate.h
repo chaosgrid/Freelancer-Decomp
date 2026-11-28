@@ -1,18 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// An OpenGL immediate-mode emulator on top of the D3D8-shaped IRenderPipeline. The layer the
+// client draws all its flat geometry through (the fade quad and anything else that would have
+// been a glBegin / glVertex / glEnd block).
+//
+// Retail: freelancer.exe, Client\cmn\OpenGL.cpp.
 
 #pragma once
 
 #include "math3d.h"
 #include "color_rgb.h"
 
-// Retail `E:\FL\Scratch\Source\Client\cmn\OpenGL.cpp` -- an OpenGL immediate-mode emulator
-// sitting on top of the D3D8-shaped IRenderPipeline. The source file names itself in the
-// binary twice, in the glVertex overflow warning and in glEnd's invalid-mode warning.
-//
 // This is the layer the client draws all its flat geometry through: the fade quad, and anything
 // else that would have been a glBegin/glVertex/glEnd block. Vertices are accumulated into two
 // static buffers and handed to the pipeline in one draw call at glEnd.

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// NullBehavior: the AI "do nothing" placeholder behavior.
+//
+// Its own slots are constant returners. It has no constructor of its own; the factory allocates
+// 0x2c bytes. The RTTI notes are below the includes.
+//
+// Retail: Common.dll, class NullBehavior.
 
 #pragma once
 

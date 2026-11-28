@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The sound-effects component: DirectSound mixing of short sounds, the 3D listener, spatial
+// sources, EAX reverb and the sound archetypes (decoded sample data shared by playing sources).
+//
+// FSoundManager implements ISoundManager and its status and parser-bind facets; the instance
+// list holds the playing sources, and a DirectSound notification thread wraps looping buffers
+// and retires finished one-shots. The WavLib WAV reader (with ACM decoding) is linked in. The
+// classes are declared in SoundManagerInternal.h, the ABI in src/include/soundmanager.h.
+//
+// Retail: SoundManager.dll, Src\SoundManager\SoundMan.cpp and Src\WavLib\wavlib.cpp.
 
 #include "SoundManagerInternal.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

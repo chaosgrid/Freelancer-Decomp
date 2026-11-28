@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The repair window of a base: nine rows over what the player can have repaired (the hull, the
+// damaged collision groups and the damaged equipment), each with a check box, icon, name, price
+// and health bar; the OK button charges the checked rows' total.
+//
+// RTTI NN_Repair : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, Client\nn\NN_Repair.cpp, class NN_Repair (004b2b70..004b4ec0).
 
 #pragma once
 
-// The repair window of a base (retail NN_Repair, freelancer.exe 0x004b2b70..0x004b4ec0,
-// "E:\FL\Scratch\Source\Client\nn\NN_Repair.cpp").
-//
 // RTTI .?AVNN_Repair@@ : WinControl, Event::Handler. operator_new(0x494) (0x004b48ba).
 // WINFACTORY<NN_Repair> DAT_00672210 "NN_Repair": static init LAB_004b2ba0 (ctor FUN_004b4830,
 // atexit LAB_004b2bc0 -> FUN_00579380; FUN_004b4830 is the WINFACTORY ctor inlined, vftable

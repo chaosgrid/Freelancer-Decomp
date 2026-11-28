@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll DodgeMissileIdea (ctor 0x062d94b0). See src/include/common_idea.h.
+// DodgeMissileIdea: dodges one incoming missile, steering perpendicular to the line to it.
+//
+// The class is declared in common_idea.h. EvadeBehavior embeds it and feeds it the missile it is
+// watching.
+//
+// Retail: Common.dll, class DodgeMissileIdea.
 
 #include "common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"

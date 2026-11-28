@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission trigger actions: one class per Act_* key of a mission ini [Trigger] section.
+//
+// Every Act_* key is one retail class created by the opcode factory FUN_06ebb850, pushed onto
+// the trigger's action list (trigger+0x08, FUN_06ecfc30) and executed in list order when the
+// trigger's condition matches (FUN_06eb9af0 / FUN_06eb82c0). The bodies are in MissionAct.cpp.
+//
+// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
 #pragma once
-
-// Mission trigger actions (TU21, Content.dll 06eb7360-06ed3d90).
-// Every Act_* key in a [Trigger] section is one retail class created by the opcode factory
-// FUN_06ebb850, pushed onto the trigger's action list (trigger+0x08, FUN_06ecfc30) and
-// executed in list order when the trigger's condition matches (FUN_06eb9af0 / FUN_06eb82c0).
 
 #include "Core/ContentPlayerState.h"
 #include "common_csys.h"

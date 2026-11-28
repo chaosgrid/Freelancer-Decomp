@@ -5,7 +5,8 @@ An archetype is a game-data record (ship, solar, equipment, asteroid, explosion)
 `CreateID(nickname)`. This document describes the file formats, the database insertion rules and
 the contract with the client "companions" (`ICliObj`) that crosses the `Common.dll` <->
 `freelancer.exe` boundary. Code:
-`src/include/common_archetype.h`, `src/Common/common_archetype*.cpp`, `common_archetypeloader.cpp`;
+`src/include/common_archetype.h`, `src/include/common_cliobj.h`, `src/Common/Archetypes/common_archetype*.cpp`,
+`common_archetypeloader.cpp` in the same directory;
 the client side is in [freelancer_cliobj.md](freelancer_cliobj.md).
 
 ## Classes
@@ -87,12 +88,12 @@ Common keys of `Root::read`: `nickname`, `DA_archetype`/`attachment_archetype` (
 
 ## The `ICliObjFactory` / `ICliObj` contract
 
-The client factory is the single `ICliObjFactory` object (in the exe, `src/freelancer/Client/client_cliobj.*`)
+The client factory is the single `ICliObjFactory` object (in the exe, `src/freelancer/Client/Common/client_cliobj.*`)
 with one slot `Create(int TypeId, ICliObj** Out)`; Server passes `nullptr`, in which case `Root::Companion == nullptr`
 and all companion branches are skipped. The companion is the user-facing part of a record (materials, LOD,
 hit effects, camera settings); the `ICliObj` slots are: `AddRef`, `Release`, `ReadUnknown`, `Lod`
 (`[LOD]`), `Redefine`, `Bind` (after insertion into the database), `FreeResources`, `Inherit`, `Load`, then
-the unnamed `Slot09...13` (destructor, cache clearing). Type identifiers:
+`ScalarDeletingDtor`, `RealizeMaterials`, `ReleaseResources`, `LoadHitEffects` and `ReleaseHitEffects` (slots 9 to 13). Type identifiers:
 
 | TypeId | Section | TypeId | Section |
 |---:|---|---:|---|
@@ -131,4 +132,5 @@ uses the shared beam archetype `BEAM_ARCH` (`LoadBeamArchIdx` at the end of `Loa
   `Root::operator=`.
 - The stores for `fuse`/`docking_sphere`/`shield_link`/`CollisionGroup`/the physical-parts map are
   modern containers (often by pointer in the slot of an old VC6 list), not VC6 structures.
-- Per-function status and specific gaps are in decomp-tracker (`Common.dll`).
+- Per-function retail addresses and quirks are in the comments in `src/Common/Archetypes`; open defects are in
+  [sweep_issues.md](../sweep_issues.md).

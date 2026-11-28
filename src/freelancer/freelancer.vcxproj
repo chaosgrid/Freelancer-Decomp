@@ -171,8 +171,6 @@
     <ClInclude Include="Client\Interface\Pages\character_select_equip.h" />
     <ClInclude Include="Client\Space\space_dust.h" />
     <ClInclude Include="Client\Space\space_scene_obj_draw.h" />
-    <ClInclude Include="Client\Common\Graphics\render_ex.h" />
-    <ClInclude Include="Client\Space\nebula_volume.h" />
     <ClInclude Include="Client\Space\space_scene_load.h" />
     <ClInclude Include="Client\Space\space_state.h" />
     <ClInclude Include="Client\Interface\win3d_render.h" />
@@ -205,7 +203,7 @@
     <ClInclude Include="Client\Common\Graphics\image.h" />
     <ClInclude Include="Client\Interface\loading_screen.h" />
     <ClInclude Include="Client\Common\Graphics\pixel_format.h" />
-    <ClInclude Include="Client\GameFlow\menu_universe_base.h" />
+    <ClInclude Include="Client\GameFlow\location_controller.h" />
     <ClInclude Include="Client\GameFlow\room_control.h" />
     <ClInclude Include="Client\GameFlow\room_control_hotspot.h" />
     <ClInclude Include="Client\GameFlow\anim_script_set.h" />
@@ -423,8 +421,6 @@
     <ClCompile Include="Client\Common\Graphics\part_cache.cpp" />
     <ClCompile Include="Client\Space\space_dust.cpp" />
     <ClCompile Include="Client\Space\space_scene_obj_draw.cpp" />
-    <ClCompile Include="Client\Common\Graphics\render_ex.cpp" />
-    <ClCompile Include="Client\Space\nebula_volume.cpp" />
     <ClCompile Include="Client\Space\space_scene_load.cpp" />
     <ClCompile Include="Client\Space\space_solar_world.cpp" />
     <ClCompile Include="Client\Space\space_state.cpp" />
@@ -435,7 +431,7 @@
     <ClCompile Include="Client\Common\Graphics\image.cpp" />
     <ClCompile Include="Client\Interface\loading_screen.cpp" />
     <ClCompile Include="Client\Common\Graphics\pixel_format.cpp" />
-    <ClCompile Include="Client\GameFlow\menu_universe_base.cpp" />
+    <ClCompile Include="Client\GameFlow\location_controller.cpp" />
     <ClCompile Include="Client\GameFlow\room_control.cpp" />
     <ClCompile Include="Client\GameFlow\room_control_hotspot.cpp" />
     <ClCompile Include="Client\GameFlow\anim_script_set.cpp" />

@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- IObjInspectImpl (the CObject-backed IObjInspect implementation), its file-local
-// class-mask helpers and ResolveLaneStart, the exported std::vector<IObjInspect*> instantiation,
-// and InitEquipStatusBits.
+// IObjInspectImpl: the CObject-backed implementation of the IObjInspect interface.
+//
+// Also its file-local class-mask helpers and ResolveLaneStart, the exported
+// std::vector<IObjInspect*> instantiation and InitEquipStatusBits.
+//
+// Retail: Common.dll, Common\IObjImpl.cpp.
 
 #include "common_iface.h"
 #include "common_behavior.h"
@@ -15,7 +12,7 @@
 #include "common_csys.h"
 #include "x86math.h"
 #include "common_goods.h"
-#include "common_iustategraph.h"
+#include "common_aitargetlist.h"
 #include "common_misc.h"
 #include "common_newchar.h"
 #include "common_pub.h"

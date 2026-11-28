@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The KeyMap command ids (EUserCmd), the Event::Handler command receiver, the HUD command post
+// and dispatch functions, the input focus stack and the in-flight command record.
+//
+// Retail: freelancer.exe, Client\Interface\KeyMap.cpp (HUD / KeyCmd message post and handler
+// tree).
 
 #pragma once
-
-// Retail Client/Interface/KeyMap.cpp — HUD / KeyCmd message post + handler tree.
 
 // Event::Handler is the single canonical command receiver.
 class EventHandler;

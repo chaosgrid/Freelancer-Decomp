@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations shared by the Thorn sources: the component creation descriptors, the aggregation
+// helper, the math-engine wrappers and the spline and curve factory entry points.
+//
+// FThornInnerUnknown is the non-delegating inner unknown that the spline path and the script
+// engine embed. The public contracts are in src/include/thorn_iface.h. DACOM_API methods are
+// stdcall unless noted (IScriptEngine slot 20 is thiscall). docs/re/thorn.md has the architecture.
+//
+// Retail: Thorn.dll.
 
 #pragma once
-
-// Thorn.dll — architecture: docs/re/thorn.md.
-// Public contracts are declared in src/include/thorn_iface.h.
-// Interface methods: DACOM_API stdcall unless noted. IScriptEngine slot 20 = thiscall.
-// IParamCurve is declared once in thorn_iface.h using modern DACOM_API methods.
 
 #include "dacom.h"
 #include "thorn_iface.h"

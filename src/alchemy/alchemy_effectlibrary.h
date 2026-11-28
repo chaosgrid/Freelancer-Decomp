@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FFxEffectLibrary, the effect library component (IFxEffectLibrary): a registry of effect
+// archetypes by key, loading and saving ALE files, and creating effects from archetypes.
+//
+// Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #pragma once
 
 #include "alchemy_types.h"
 #include <map>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// FFxEffectLibrary: the IFxEffectLibrary component (archetype registry, ALE
-// load/save, effect instantiation).
 namespace AlchemyImpl
 {
     class FFxEffectLibrary final : public IFxEffectLibrary

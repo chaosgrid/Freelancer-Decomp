@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Psys and Thorn_PlayerEnginePsys: the objects PSYS entities of a Thorn script are bound
+// to. RTTI .?AUThorn_Psys@@ / .?AUThorn_PlayerEnginePsys@@.
+//
+// Retail: freelancer.exe, Client\GF\ScriptPsys.cpp.
 
 #pragma once
 
-// Thorn_Psys and Thorn_PlayerEnginePsys (RTTI .?AUThorn_Psys@@ / .?AUThorn_PlayerEnginePsys@@,
-// E:\FL\Scratch\Source\Client\GF\ScriptPsys.cpp) -- the objects PSYS entities are bound to.
-//
 // A Thorn_Psys (operator new(0xac) in FUN_0044e340, ctor FUN_00453d70, identity vtable
 // 0x005cdc2c) plays one [VisEffect] through a LightsCamera particle holder (lights_camera.h):
 // Thorn starts it (IPSysControl slot 3), ticks it with the frame the entity sits at, and ends it;

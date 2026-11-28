@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Guide behavior: an NPC leads the player along a course, flying to each point and waiting
+// for the escort to keep up, and reports guide events to the manager's notification callback.
+//
+// The class is declared in common_guidebehavior.h. It drives the manager's Goto and Follow
+// behaviors from the DirectiveGotoOp and DirectiveFollowOp it embeds.
+//
+// Retail: Common.dll, class GuideBehavior.
 
 #include "common_guidebehavior.h"
 #include "common_gotobehavior.h"   // EGotoKind

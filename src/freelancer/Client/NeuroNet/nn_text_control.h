@@ -1,12 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet text label (NnTextControl) and its edit-box variant (NnEditControl): a WinControl
+// that shows an ids string or a text in a style from the font table, with justification, width
+// and tooltip.
+//
+// EditControl derives from TextControl and adds its edit state.
+//
+// Retail: freelancer.exe, classes TextControl and EditControl.
 
 #pragma once
 
-// TextControl -- the NeuroNet WinControl text label (RTTI .?AVTextControl@@ : WinControl).
+// RTTI .?AVTextControl@@ : WinControl.
 // WINFACTORY<TextControl>::Create allocates 0x3a0 (operator_new at 0x0058c138); ctor
 // FUN_00589ba0, dtor FUN_00589d50, vftable 0x005e4f24. EditControl (ctor at 0x0058c26a) derives
 // from it and adds +0x3a0..+0x3ad.

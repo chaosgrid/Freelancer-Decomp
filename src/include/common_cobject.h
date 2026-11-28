@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the object classes of Common.dll: CObject, CSimple, CEqObj, CShip, CSolar and
+// the projectile, loot, mine, counter-measure and asteroid classes, with the archetype groups and
+// the dead-reckoned vector.
+//
+// Layouts are taken from the retail constructors. EngineObject is the IEngineInstance
+// implementation under every object. See docs/re/common_physys.md.
+//
+// Retail: Common.dll, class CObject and its subclasses.
 
 #pragma once
 

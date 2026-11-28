@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The multiplayer player-to-player trade window: the other player's offer, the middle list and
+// the player's own inventory (CTradeEquipList), the quantity panel with its keypad, the accepted
+// texts of both sides and the two players' info cards.
+//
+// RTTI NN_Trade : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, Client\NeuroNet\NN_Trade.cpp, class NN_Trade.
 
 #pragma once
 
-// The multiplayer player-to-player trade window (retail NN_Trade, Client\NeuroNet\NN_Trade.cpp,
-// freelancer.exe 0x004bfb60..0x004c3908).
-//
 // RTTI .?AVNN_Trade@@ : WinControl, Event::Handler. operator_new(0x440) (0x004c381c).
 // WINFACTORY<NN_Trade> DAT_0067245c "NN_Trade": static init LAB_004be670 (ctor FUN_004c37a0,
 // atexit LAB_004be690 -> FUN_00579380); Create FUN_004c3810 (operator_new, then FUN_004bfb60).

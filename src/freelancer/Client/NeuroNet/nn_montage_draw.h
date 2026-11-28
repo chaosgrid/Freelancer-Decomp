@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The ButtonMontage tile atlas behind every 2D HUD and NeuroNet icon: interface\ButtonMontage.ini
+// names square tiles on the ButtonTextures.ini shapes, and a tile is drawn through the
+// screen-quad batcher under the "buttons" material key (FUN_00559900).
+//
+// Retail: freelancer.exe, ButtonMontage.
 
 #pragma once
 
-// Retail ButtonMontage -- the tile atlas behind every 2D HUD / NeuroNet icon ("montage" tiles):
-// interface\ButtonMontage.ini names square tiles on the ButtonTextures.ini shapes, and
-// FUN_00559900 draws one tile through the screen-quad batcher under the "buttons" material key.
-//
 // Globals (.data):
 //   DAT_00679a28 -- GetCRC32("buttons"), static initialiser LAB_005598e0
 //   DAT_00679a2c -- the ButtonTextures ShapeDB (ctor FUN_0041dd20 from LAB_005598b0, atexit

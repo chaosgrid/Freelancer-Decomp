@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The method bodies of FFxEffectObject: node transforms, update and draw, node lookup and
+// enumeration, destroying nodes, the finished test, and binding to the archetype. Declared in
+// alchemy_effectobject.h.
+//
+// Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "alchemy_effectobject.h"
 
@@ -14,8 +14,6 @@
 #include <cstring>
 #include <new>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// Out-of-line method bodies for FFxEffectObject.
 namespace AlchemyImpl
 {
     static IAlchemy* AsAlchemy()

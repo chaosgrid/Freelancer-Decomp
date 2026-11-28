@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// LaneAction: the controller that carries a ship through a trade lane between two rings.
+//
+// Declared in common_cequip.h. Builds the transform of each ring, approaches the entrance,
+// projects the traveller onto the lane segment and hops from ring to ring until the exit.
+//
+// Retail: Common.dll, class LaneAction.
 
-// LaneAction (trade-lane transit controller). Declared in common_cequip.h. Retail re-derives the watched traveller (`head ? head - 8 : 0`)
-// at every use; TradelaneObj() is that expression, and nothing between two uses changes it.
 #include "common_cequip.h"
 #include "x86math.h"
 
@@ -35,6 +34,8 @@ namespace
     }
 }
 
+// Retail re-derives the watched traveller (`head ? head - 8 : 0`) at every use; TradelaneObj() is
+// that expression, and nothing between two uses changes it.
 IObjRW* LaneAction::TradelaneObj() const
 {
     return const_cast<IObjRW*>(static_cast<IObjRW const*>(TradelaneObjWatcher.target()));

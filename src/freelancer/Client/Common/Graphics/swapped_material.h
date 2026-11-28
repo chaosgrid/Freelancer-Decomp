@@ -1,19 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FSwappedMaterial: a material whose Dt_name parameter (the diffuse texture name) is swapped
+// for a texture loaded from a UTF file, and put back afterwards.
+//
+// Held by value in NN_MissionVendor (+0x35c, the video window's "MV_vidmaterial"). Not
+// polymorphic, 0x14 bytes, no RTTI. The strings are Common's malloc_strcpy copies, freed with
+// malloc_strfree; the texture records are DALib::TextureLib slot 12 lookups, released with
+// slot 14.
+//
+// Retail: freelancer.exe, Client\cmn\SwappedMaterial.cpp (0042cc10..0042d4f0).
 
 #pragma once
 
-// Retail Client\cmn\SwappedMaterial.cpp (FUN_0042cc10..FUN_0042d4f0): a material whose
-// "Dt_name" parameter (the diffuse texture name) is swapped for a texture loaded from a UTF
-// file, and put back afterwards. Held by value in NN_MissionVendor (+0x35c, the video window's
-// "MV_vidmaterial") and used near 0x004a4031.
-//
-// Not polymorphic, 0x14 bytes, no RTTI. The strings are Common's malloc_strcpy copies and are
-// freed with malloc_strfree; the texture records are DALib::TextureLib slot 12 lookups and are
-// released with slot 14.
+// Used near 0x004a4031 in NN_MissionVendor.
+
 struct FSwappedMaterial
 {
     // FUN_0042cc10 (thiscall, returns this) -- every field zero.

@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU42, the NPC name part (06f31650-06f32000). See NpcNames.h.
+// Implementation of the NPC name builder declared in NpcNames.h.
+//
 // The mad-lib ids 0x3f17..0x3f24 are the name patterns the client formats; the name value
 // readers in NpcShips.h read the appended values back out of the two FmtStr.
+//
+// Retail: Content.dll, TU42 name part (06f31650-06f32000).
 
 #include "NPCs/NpcNames.h"
 

@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The JumpShipEffect, the 0xdc-byte object a client ship keeps at +0x188 while it jumps
+// (FClientShipGameobj::JumpEffect), and the JumpGateEffect a gate solar keeps.
+//
+// Built by FUN_00543530 (FUN_00503440(ship, gate solar)) or FUN_00543630 (FUN_005038c0(ship)),
+// destroyed by FUN_00503a80 + operator delete (FUN_005437d0 case 0, FUN_00543530, FUN_00543630
+// and the Ship dtor FUN_005444a0). Also declares the [JumpGateEffect] / [JumpShipEffect] loader.
+//
+// Retail: freelancer.exe, Client\Space\JumpEffect.cpp (path string .rdata 0x005da80c).
 
 #pragma once
-
-// Retail Client\Space\JumpEffect.cpp (path string .rdata 0x005da80c) -- the JumpShipEffect,
-// the 0xdc-byte object a client Ship keeps at +0x188 while it jumps (FClientShipGameobj::
-// JumpEffect). Built by FUN_00543530 (FUN_00503440(ship, gate solar)) or FUN_00543630
-// (FUN_005038c0(ship)), destroyed by FUN_00503a80 + operator delete (FUN_005437d0 case 0,
-// FUN_00543530, FUN_00543630 and the Ship dtor FUN_005444a0). Also the JumpGateEffect a gate
-// solar keeps, and the [JumpGateEffect] / [JumpShipEffect] loader.
 
 #include "common_csys.h"
 #include "common_id.h"

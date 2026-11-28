@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Solar NPCs: the [Object] entries of a system ini that carry a pilot, behavior or reputation.
+//
+// SystemInfo's full load (TU58 FUN_06f748a0) builds one per [Object] and appends it to
+// FSystemInfo +0x88. The code is in NpcCreate.cpp.
+//
+// Retail: Content.dll, TU24 (06ed5390-06ed5a70).
 
 #pragma once
-
-// Content.dll TU24 (06ed5390-06ed5a70): solar NPCs — the [Object] entries of a system ini
-// that carry a pilot / behavior / reputation. SystemInfo's full load (TU58 FUN_06f748a0)
-// builds one per [Object] and appends it to FSystemInfo +0x88.
 
 #include "NPCs/NpcBase.h"
 #include "Core/ContentPlayerState.h"   // FContentPlayerStateBase

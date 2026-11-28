@@ -1,20 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The abstract base of the [ObjList] directive objects, kept in the NPC ship's directive list.
+//
+// The factory FUN_06f24870 builds the derived classes (switch on the directive type, 0x19
+// cases) into the TU50 ship's directive list (FContentShipBase::Directives, +0x158). Retail
+// vtable 06fb8314 is written inline by every derived ctor before its own. AddRef 06eacd40 is
+// ICF-shared with FContentPlayerStateBase. GetType 0x13 = goto (checked by FUN_06f579c0). The
+// first derived member sits at +0x10c, so Name is TString<0x100>. The derived classes are in
+// MissionObjList.h; only this base is here because the TU50 ship base calls its slots.
+//
+// Retail: Content.dll, TU40.
 
 #pragma once
-
-// Content.dll TU40: abstract base of the [ObjList] directive objects built by the factory
-// FUN_06f24870 (switch on the directive type, 0x19 cases) and kept in the TU50 ship's
-// directive list (FContentShipBase::Directives, +0x158).
-//
-// Retail vtable 06fb8314 (written inline by every derived ctor before its own). AddRef 06eacd40
-// is ICF-shared with FContentPlayerStateBase. GetType 0x13 = goto (checked by FUN_06f579c0).
-// The first derived member sits at +0x10c, so Name is TString<0x100>.
-// The derived classes live in TU40; only this base is here because the TU50 ship base calls
-// its slots.
 
 #include "Core/ContentRefObject.h"   // FContentRefObject (the ref-counted base 06fb43f8)
 #include "common_tstring.h"

@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll AI weapon fire control (retail 0x062e6a20, 0x062e8400, 0x062ea050-0x062ebb10):
-// SustainedThresholdTimer, the gun / missile / mine-dropper passes of
-// SystemManagerGunGroupManager, and the countermeasure-dropper block at SystemManager+0x1344
-// (FCmDropperWatcher). The classes are declared in common_systemmanager.h.
+// AI weapon fire control: the gun, missile and mine-dropper passes that decide when an NPC
+// ship fires, and the countermeasure dropper.
+//
+// The passes are members of SystemManagerGunGroupManager, driven by SustainedThresholdTimer; the
+// countermeasure-dropper block at SystemManager+0x1344 is FCmDropperWatcher. The classes are
+// declared in common_systemmanager.h.
+//
+// Retail: Common.dll (062e6a20, 062e8400, 062ea050..062ebb10).
 
 #include "common_aisteer.h"
 #include "AI/common_aisteer_internal.h"
@@ -21,7 +19,7 @@
 #include "common_systemmanager.h" // SystemManager, SystemManagerGunGroupManager
 #include "common_cobjdb.h"        // IObjDB::GetZoneDb
 #include "common_universe.h"      // Universe::ISystem
-#include "common_iustategraph.h"  // SystemManagerTimerTable::BuildAiTargetList (HasTargetInForwardArc)
+#include "common_aitargetlist.h"  // SystemManagerTimerTable::BuildAiTargetList (HasTargetInForwardArc)
 #include "x87_trig.h"             // X87Tan (062eabf0 FPTAN)
 
 #include <cmath>

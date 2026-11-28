@@ -1,17 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Gf ObjectShip: the player's ship as a room object in the base view, a singleton built by the
+// room's player-ship pad. RTTI .?AVShipObject@@.
+//
+// Retail: freelancer.exe, Client\Gf\ObjectShip.cpp.
 
 #pragma once
 
-// Gf ObjectShip (E:\FL\Scratch\Source\Client\Gf\ObjectShip.cpp; RTTI .?AVShipObject@@ at
-// vtable 0x005cbdf0 [-4] -> COL 0x005e8c64) -- the
-// player's ship as a room object in the base view, a singleton at DAT_00668a9c (written by
-// RebuildModel, cleared by the destructor). Size 0xb0: the room's player-ship pad builds it
-// (FUN_004487f0, room_control.cpp), and the pad table deletes it through slot 0
-// (FUN_004486d0 / FUN_004488f0).
+// RTTI .?AVShipObject@@ at vtable 0x005cbdf0 [-4] -> COL 0x005e8c64. The pad table deletes the
+// ship through slot 0 (FUN_004486d0 / FUN_004488f0).
 //
 // Vtable (13 slots over RoomObject 0x005e14a4): 0 FUN_00446f90 (deleting dtor), 1 / 2
 // FUN_0044fd00 (false), 3 / 4 the RoomObject float, 5 LAB_004473a0, 6 LAB_00451360, 7

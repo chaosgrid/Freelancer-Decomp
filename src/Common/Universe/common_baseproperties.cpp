@@ -1,18 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll base-side records: MissionVendorProperties / MissionVendorAcceptance,
-// NewsBroadcastProperties, CharacterProperties, AmbientScriptInfo / AmbientScriptProperties,
-// CostumeHint / BaseHint and CBase.
+// The base-side records: MissionVendorProperties and MissionVendorAcceptance,
+// NewsBroadcastProperties, CharacterProperties, AmbientScriptInfo and AmbientScriptProperties,
+// CostumeHint and BaseHint, and CBase.
 //
-// The property bags share one shape in retail: the constructor zero-constructs the FmtStr
-// members inline and then runs clear() inlined; destroy() releases what the record owns and
-// then runs clear() inlined; the destructor is destroy() inlined plus the members' ~FmtStr;
-// operator= is destroy() inlined (no self test) followed by a memberwise copy. marshal and
-// unmarshal take the MarshalBuffer unchecked.
+// The property bags share one shape in retail: the constructor zero-constructs the FmtStr members
+// inline and then runs clear() inlined; destroy() releases what the record owns and then runs
+// clear() inlined; the destructor is destroy() inlined plus the members' ~FmtStr; operator= is
+// destroy() inlined (no self test) followed by a memberwise copy. marshal and unmarshal take the
+// MarshalBuffer unchecked.
+//
+// Retail: Common.dll.
 
 #include "common_goods.h"
 #include "Archetypes/common_goods_internal.h" // AssignCostume

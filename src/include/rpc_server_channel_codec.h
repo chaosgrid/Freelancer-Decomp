@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The SERVER-channel seam of the wire codec: the registration of the SERVER packets and the
+// helpers shared by the packets of the two remote DLLs.
+//
+// Compiled separately into RemoteClient.dll and remoteserver.dll; legacy packet bodies remain
+// module-specific. The create-object block shared by CREATESHIP and CREATESOLAR and the quantizers
+// are described below.
+//
+// Retail: RemoteClient.dll and remoteserver.dll.
 
 #pragma once
 

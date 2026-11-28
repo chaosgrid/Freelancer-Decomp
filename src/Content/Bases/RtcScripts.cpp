@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TU23 (06ed4220-06ed5390): the [CharacterEncounter] RTC script object. See RtcScripts.h.
+// Loader for the [CharacterEncounter] RTC scripts and the code of the script object declared
+// in RtcScripts.h.
+//
+// Retail: Content.dll, TU23 (06ed4220-06ed5390).
 
 #include "Bases/RtcScripts.h"
 

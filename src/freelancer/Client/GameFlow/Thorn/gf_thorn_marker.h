@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Marker and Thorn_MarkerReference: the objects MARKER entities of a Thorn script are
+// bound to. RTTI .?AUThorn_Marker@@ / .?AUThorn_MarkerReference@@.
+//
+// Retail: freelancer.exe, classes Thorn_Marker and Thorn_MarkerReference.
 
 #pragma once
 
-// Thorn_Marker and Thorn_MarkerReference (RTTI .?AUThorn_Marker@@ /
-// .?AUThorn_MarkerReference@@) -- the objects MARKER entities are bound to.
-//
 // A Thorn_Marker (operator new(0x9c) in FUN_0044d810, ctor FUN_00453690, identity vtable
 // 0x005cd8dc) is nothing but a frame in world space: Thorn sets and reads it relative to the
 // script frame. A Thorn_MarkerReference (operator new(0x70), ctor FUN_00453910, identity vtable

@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CShip: the ship game object, with FAnimScriptRef and the helpers only ships use.
+//
+// init builds the ship from its archetype; update runs targeting and following, and launch
+// starts a ship from a dock.
+//
+// Retail: Common.dll, Common\CShip.cpp.
 
-// CShip (retail CShip.cpp), FAnimScriptRef and the CShip-only helpers.
 #include "common_cobject.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDbSystemId
 #include "x86math.h"

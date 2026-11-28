@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Server.dll Loot wrapper -- retail Loot.cpp ("E:\FL\Scratch\Source\Server\Space\Loot.cpp",
-// .rdata:06d65f9c), .text:06cf24c0-06cf2c03. The class is declared in
-// src/include/server_gameobject.h.
+// The Loot object wrapper: creation, update, decay, stack splitting and damage of loot floating
+// in space.
+//
+// The class is declared in src/include/server_gameobject.h.
+//
+// Retail: Server.dll, Server\Space\Loot.cpp (06cf24c0..06cf2c03).
 
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"   // StarSystem::explode / find_object, StarSystem::damage_object

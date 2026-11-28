@@ -1,17 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Server.dll Guided (missile) and Bullet (gun round) wrappers -- retail .text:06cf3ce0-06cf4ecf.
-// The out-of-line Vector helpers (FUN_06cf4960 .. FUN_06cf4a40) are inlined here; the two
-// damage bodies Guided shares with Mine (.text:06cf4230 / 06cf4240) are in server_mine.cpp.
+// The Guided (missile) and Bullet (gun round) object wrappers: creation, arming, seeking a
+// target, update, collision and damage. The two damage bodies Guided shares with Mine are in
+// server_mine.cpp, and the out-of-line Vector helpers of retail are inlined here.
 //
-// Guided layout: Munition/Projectile/GameObject +0x00..+0x5f, PhySys::Controller +0x60
-// (vtable .rdata:06d66700), PhySys::CObjectCB +0x70 (vtable .rdata:06d664a4), then
-// +0x74..+0x7f; size 0x80 from the spawner (StarSystem FUN_06d09640).
-// Bullet has no field of its own (operator new(0x60) in FUN_06d099e0).
+// The classes are declared in server_gameobject.h.
+//
+// Retail: Server.dll, classes Guided and Bullet (06cf3ce0..06cf4ecf).
 
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"       // StarSystem::explode / munition_collision / find_object
@@ -26,6 +19,10 @@
 #include <cmath>
 #include <cstdio>
 
+// Guided layout: Munition/Projectile/GameObject +0x00..+0x5f, PhySys::Controller +0x60
+// (vtable .rdata:06d66700), PhySys::CObjectCB +0x70 (vtable .rdata:06d664a4), then
+// +0x74..+0x7f; size 0x80 from the spawner (StarSystem FUN_06d09640).
+// Bullet has no field of its own (operator new(0x60) in FUN_06d099e0).
 // ---------------------------------------------------------------------------
 // FUN_06cf4a90: Matrix * Vector through I3DMathEngine::TransformMatrix (vt+0x2c). The
 // engine is fetched once (FUN_06d5ff70) and never null-tested.

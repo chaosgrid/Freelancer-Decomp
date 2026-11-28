@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Face behavior: turns the ship to point at an object, a point or an orientation, including
+// the engine-kill manoeuvre tuned by the personality's EngineKillParams.
+//
+// The class is declared in common_facebehavior.h; EFaceKind selects the target kind.
+//
+// Retail: Common.dll, class FaceBehavior.
 
 #include "common_facebehavior.h"
 #include "common_pathfind.h" // PathfindManager (IBehaviorManager+0x0C)
@@ -12,7 +13,7 @@
                                    // BuildPerpendicularFrame, BuildOrientationBasis
 #include "common_iface.h"          // IObjInspect, ObjInspectOf
 #include "common_pub.h"            // pub::AI::Personality::EngineKillUseStruct
-#include "common_iustategraph.h"   // SystemManagerTimerTable::FindClosestHostileTarget
+#include "common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
 
 #include <cstdint>
 

@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// FUN_0057da40 / FUN_0057db50 -- IDS resource and plain UTF-16 text into a RenderDisplayList.
+// Builds a RenderDisplayList from an IDS resource or a plain UTF-16 run: the resource lookup,
+// the XML attempt and the split on CR, LF and VT into text and paragraph nodes.
+//
+// The two entry points and what they do are described in ids_rdl.h.
+//
+// Retail: freelancer.exe, FUN_0057da40 and FUN_0057db50.
 
 #include "Common/Fonts/ids_rdl.h"
 #include "Common/Fonts/ids_strings.h"

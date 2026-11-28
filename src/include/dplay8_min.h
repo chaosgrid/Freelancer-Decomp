@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// Self-contained minimal DirectPlay 8 COM definitions (replaces legacy DX8 SDK dplay8.h).
-// Every GUID, COM vtable slot, struct size, field offset, and message ID below is verified
-// directly against retail Freelancer 1.1 DALib.dll and Microsoft dpnet.dll.
+// Self-contained minimal DirectPlay 8 COM definitions: the GUIDs, the interface vtables, the
+// structures and the message ids that DALib's network classes use.
+//
+// Every GUID, vtable slot, structure size, field offset and message id is verified against retail
+// Freelancer 1.1 DALib.dll and Microsoft's dpnet.dll.
+//
+// Port-only: replaces the legacy DirectX 8 SDK header dplay8.h, which is no longer available.
+
 
 #pragma once
 

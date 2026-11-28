@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll MoveIdea (ctor 0x062d4e60). See src/include/common_idea.h.
+// MoveIdea: flies the ship to a position, along a direction or toward a watched object, setting
+// the throttle for the approach and for the stop at the end.
+//
+// The class is declared in common_idea.h; most Behaviors embed one. This file has the
+// constructor, the setters and Update.
+//
+// Retail: Common.dll, class MoveIdea.
 
 #include "common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The pub::GF exports: base and location lookup, characters and their behaviours, character
+// placements in rooms, mission-vendor offers, news broadcasts and ambient scripts.
+//
+// Retail: Server.dll.
 
 #include "../include/common_server.h"
 #include "../include/common_id.h"

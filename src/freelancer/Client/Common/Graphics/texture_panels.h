@@ -1,16 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The planetary ring (retail TexturePanels, IPlanetRing : Universe::IZoneImmersion, vtable
+// PTR_LAB_005db1b4, 14 slots): a ring of textured segments around a planet, loaded from a
+// system's [TexturePanels] section and drawn in pieces.
+//
+// Load creates FNebulaClouds objects and links them at +0x68; DrawPanels and the Nebula slot
+// both draw those clouds.
+//
+// Retail: freelancer.exe, class PlanetaryRings::PlanetRing (sizeof 0x78, 0050a040..0050bfa0).
 
 #pragma once
 
-// Retail TexturePanels / planet-ring — vtable PTR_LAB_005db1b4 (14 slots). Not StarGlow (that
-// is StarSphere PTR_FUN_005db658).
-//
-// Load creates FNebulaClouds (0x12c) via FUN_00550180/00550240 and links them at +0x68.
-// DrawPanels / Nebula slot 005091a0 both call FUN_00551500 on those clouds objects.
+// Not StarGlow (that is StarSphere, PTR_FUN_005db658). Load creates the FNebulaClouds (0x12c)
+// with FUN_00550180 / FUN_00550240; DrawPanels and the Nebula slot at 005091a0 both call
+// FUN_00551500 on them.
 
 #include "Space/cli_nebula.h"
 #include "common_universe.h"

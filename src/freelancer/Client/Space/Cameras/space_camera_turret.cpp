@@ -1,12 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail turret camera (in-flight controller + 0x3c8, vtable .rdata 0x005dbcc4): ctor
-// 0x0051a210, name 0x0051a2a0, ini loader 0x0051a2b0, Event::Handler face 0x0051ac20, slots
-// 0x58 (0x0051a6a0), 0x64 (0x0051a640), 0x6c (0x0051a730) and their view solver FUN_0051a7d0.
+// The turret camera: ctor, ini loader, attach, activate, per-frame update and the view solver.
+//
+// The class is declared in space_camera_turret.h.
+//
+// Retail: freelancer.exe, the turret camera (ctor 0x0051a210).
 
 #include "Space/Cameras/space_camera_turret.h"
 #include "Space/space_scene_obj_draw.h"
@@ -28,6 +24,8 @@
 #include <cstddef>
 #include <math.h>
 #include <string.h>
+
+// In-flight controller + 0x3c8, vtable .rdata 0x005dbcc4.
 
 namespace
 {

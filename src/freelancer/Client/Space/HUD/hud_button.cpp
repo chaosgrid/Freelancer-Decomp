@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The HUD button: WinButton (spinning mesh with a projected-rectangle hit test) and the
+// HUD_Button element built on it, with its factory.
+//
+// The classes are declared in hud_button.h.
+//
+// Retail: freelancer.exe, classes WinButton and HUD_Button.
 
 #include "Space/HUD/hud_button.h"
 

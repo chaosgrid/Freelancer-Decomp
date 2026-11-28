@@ -1,22 +1,20 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// CFLSummaryForm — the status summary page (a CFormView on dialog 156 of ServerResources.dll),
-// swapped with the console view by CFLServerApp::SwitchView. Retail: CRuntimeClass
-// .rdata:0041d69c ("FLSummaryForm"), object size 0x228, vtable .rdata:0041d710, message map
-// .rdata:0041d700.
+// The status summary page (a CFormView on dialog 156 of ServerResources.dll), swapped with the
+// console view by CFLServerApp::SwitchView.
+//
 // A rich-edit banner scrolls the "LOADING..." marquee while the server starts, then shows the
 // server name; a progress bar and a static show the document's average frame load; a list
 // shows six ServerStats counters. Timers: 0x2002 (100 ms marquee) and 0x2001 (1 s refresh).
+//
+// Retail: FLServer.exe, class FLSummaryForm.
+
 #pragma once
 
 #include <string>
 
 #include "common_server_types.h"   // ServerStats
 
+// Retail: CRuntimeClass .rdata:0041d69c ("FLSummaryForm"), object size 0x228, vtable
+// .rdata:0041d710, message map .rdata:0041d700.
 class CFLSummaryForm : public CFormView
 {
 protected:

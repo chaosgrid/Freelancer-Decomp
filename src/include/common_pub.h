@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The pub::AI contract layer of Common.dll: the directive ops, the Personality, the callbacks and
+// the enums that cross the DLL boundaries between Content, Server and the RPC layer.
+//
+// Personality is the AI tuning record read from the ini files; the DirectiveXxxOp classes are the
+// orders that Content and Server give to the AI (goto, follow, dock, evade, launch, ...).
+// FORMATION_RTYPE and the other global enums are retail's, with the port's enumerator names.
+//
+// Retail: Common.dll, namespace pub::AI.
 
 #pragma once
 

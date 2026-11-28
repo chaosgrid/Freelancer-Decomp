@@ -1,18 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Private copies of the two Direct3D 8 structures that leave the pipeline as data: the adapter
+// identifier (D3DADAPTER_IDENTIFIER8) and the device caps (D3DCAPS8).
+//
+// IRenderPipeline::GetDeviceInfo hands out the 0x520-byte adapter record in retail's D3D8
+// shape, and the hardware-quirk database reads its "Caps" keys at D3DCAPS8 offsets.
+// d3d8types.h cannot be included next to d3d9types.h, so the layouts are re-declared from the
+// DirectX 8.1 SDK and pinned with static_asserts. They are filled from the D3D9 structures.
+//
+// Port-only: Direct3D 9 build needs D3D8-shaped records that d3d8types.h cannot supply.
 
 #pragma once
-
-// RP9's private copies of the two Direct3D 8 structures that leave the pipeline as data:
-// IRenderPipeline::GetDeviceInfo hands out the 0x520-byte adapter record in RP8's D3D8 shape
-// (D3DADAPTER_IDENTIFIER8 + D3DDISPLAYMODE + D3DCAPS8 + four dwords), and the MGSDB scanner
-// reads its "Caps" keys at D3DCAPS8 offsets. d3d8types.h cannot be included next to
-// d3d9types.h, so the layouts are re-declared here from the DirectX 8.1 SDK
-// (dx8/include/d3d8types.h line 1583, dx8/include/d3d8caps.h line 22; both under #pragma pack(4))
-// and pinned with static_asserts. They are filled from D3DADAPTER_IDENTIFIER9 / D3DCAPS9.
 
 #include "render/d3d8_min.h"
 

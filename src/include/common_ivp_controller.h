@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The IVP_Controller family of Common.dll: the Ipion physics controller bases (IVP_Controller,
+// IVP_Controller_Dependent, IVP_Controller_Independent, IVP_Controller_Motion,
+// IVP_Controller_Golem) that the game's physics controllers derive from.
+//
+// Public header (src/IVP/ivp_physics/ivp_controller.h only includes it): Common.dll exports
+// classes built on these bases (CRemotePhysicsController, PhySys::Controller, the engine
+// controllers) and Server.dll dynamic_casts CObject::GolemController, so the hierarchy is a
+// cross-DLL contract. The RTTI table is below the includes.
+//
+// Retail: Common.dll, the Ipion IVP library.
 
 #pragma once
 

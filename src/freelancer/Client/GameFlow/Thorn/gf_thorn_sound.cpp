@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Sound, Thorn_PlayerEngineSound and Thorn_SoundReference: the objects SOUND entities are
+// bound to (voice lines, room music and ambience, the player ship's engine sound). The classes
+// are declared in gf_thorn_sound.h.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptSound.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_sound.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Controller helpers: the free functions that keep an IVP_Simulation_Unit in sync when an
+// IVP_Controller is attached, detached or changes its cores, and the IVP_Controller_Motion
+// implementation.
+//
+// They walk the controller's associated cores (vtable slot 2, get_associated_controlled_cores).
+// Functions taking an IVP_Simulation_Unit* live in ivp_simulation_unit.cpp.
+//
+// Retail: Common.dll (Ipion physics), IVP_Controller.
 
 #include "ivp_controller.h"
 #include "ivp_core.h"
@@ -12,14 +15,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-
-// ============================================================================
-// Free functions that walk an IVP_Controller's associated cores (vtable slot
-// 2, get_associated_controlled_cores()) to keep the affected
-// IVP_Simulation_Unit(s) in sync when a controller is attached, detached or
-// changes its cores. Functions taking an IVP_Simulation_Unit* live in
-// ivp_simulation_unit.cpp.
-// ============================================================================
 
 // FUN_06348f60 (two stack arguments; Ghidra lists only the first). Detaches
 // the controller from every associated core (backward), tracking the last

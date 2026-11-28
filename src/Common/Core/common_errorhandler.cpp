@@ -1,11 +1,11 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// The ErrorHandler: the backend of the FDUMP logging hook, writing each message to named log
+// channels (files, or the virtual "$Text" and "$Window" sinks).
+//
+// activate installs the hook and creates channels from the ini file's [Error] entries;
+// deactivate restores the previous hook. The declarations are in common_errorhandler.h.
+//
+// Retail: Common.dll (0630ab90..0630b6e0).
 
-// ErrorHandler -- retail FDUMP backend (0x0630ab90-0x0630b6e0). Declared in
-// common_errorhandler.h.
 #include "common_errorhandler.h"
 #include "common_ini.h"  // INI_Reader (activate)
 #include "common_misc.h" // File (the log node's embedded file)

@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// What the SpaceSupport controller (SpaceSupport.cpp) shares with the rest of the module:
+// the spawn formation placement, the exclusion sphere test, the guided-ship list and the
+// best-path helper.
+//
+// The dock queues of the same translation unit are in DockQueues.h.
+//
+// Retail: Content.dll, TU53 (06f5c760-06f6b840).
 
 #pragma once
-
-// Content.dll TU53 (06f5c760-06f6b840): what the SpaceSupport controller (SpaceSupport.cpp)
-// shares with the rest of the module. The dock queues of the same TU are in DockQueues.h.
 
 #include <list>
 #include <vector>

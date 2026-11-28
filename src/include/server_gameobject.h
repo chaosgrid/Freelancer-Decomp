@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Server.dll's read/write object wrappers: GameObject, EqObj, Ship, Solar and Loot, with the event
+// records they raise.
+//
+// These are not the simulated objects (those are Common.dll's CObject family); each wrapper
+// implements IObjRW over one of them, and the pub::SpaceObj exports resolve an id to one and
+// dispatch through its vtable. The hierarchy is RTTI, not inference.
+//
+// Retail: Server.dll, classes GameObject, EqObj, Ship, Solar and Loot.
 
 #pragma once
 

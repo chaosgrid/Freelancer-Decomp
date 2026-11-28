@@ -1,17 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// HUD_ContactList / [ContactList]: the contact list the target panel swaps in (HUD_Target mode
+// 0) and the formation list (mode 2): up to eight rows of icon / range / name, a scroll bar and
+// five filter buttons (important, ships, solars, loot, all).
+//
+// Retail: freelancer.exe, Client\Space\HUD_ContactList.cpp.
 
 #pragma once
 
-// -------------------------------------------------------------------------------------------
-// HUD_ContactList / [ContactList] -- Client\Space\HUD_ContactList.cpp. The contact list the
-// target panel swaps in (HUD_Target mode 0) and the formation list (mode 2): up to eight rows of
-// icon / range / name, a scroll bar and five filter buttons (important, ships, solars, loot,
-// all).
-//
 // RTTI HUD_ContactList : HUDItem @0, WinControl @0x38 (IDataViewOwner @0xb4), Event::Handler
 // @0x364. Size 0x478 (operator new at 0x004d46b6).
 // vftables:
@@ -27,7 +21,6 @@
 // LAB_004cefe0 runs the ctor FUN_004d4630 and registers LAB_004cf000 with atexit ->
 // FUN_004cf010, the unlink), vftable whose Create FUN_004d46a0 is operator new(0x478) +
 // FUN_004cf390.
-// -------------------------------------------------------------------------------------------
 
 #include "Core/event_handler.h"
 #include "Space/HUD/hud_element_list.h"

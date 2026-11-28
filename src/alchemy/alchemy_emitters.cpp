@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The shared emitter body and the three generic emitters (cone, cube, sphere): property
+// evaluation, lifetime, and particle spawning. Declared in alchemy_emitters.h.
+//
+// Values that stay on the x87 stack in retail are double here, and every float store is a cast
+// to float. The properties are the ramps of the emitter's property set (shared with clones).
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_emitters.h"
 
@@ -13,10 +15,6 @@
 #include <cmath>
 #include <cstring>
 
-// alchemy.dll -- the shared emitter body and the three generic emitters.
-// See alchemy_emitters.h for the retail vtable map. Values that stay on the x87 stack in
-// retail are double here and every float store is a cast to float; the properties are
-// the ramps of the emitter's property set (shared with clones).
 namespace AlchemyImpl
 {
     namespace

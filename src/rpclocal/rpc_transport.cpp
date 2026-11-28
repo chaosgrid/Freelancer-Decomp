@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_transport.cpp -- packet base, packet-type registry and the CDAConnection queues.
+// The transport of rpclocal: the refcounted packet base, the packet-type registry and the
+// CDAConnection queues. The classes are declared in rpc_transport.h.
+//
+// Retail: rpclocal.dll.
 
 #include "rpc_transport.h"
 #include "rpc_payloads.h"

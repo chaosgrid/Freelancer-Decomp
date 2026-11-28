@@ -3,9 +3,9 @@
 `Content.dll` contains the game logic on top of `Server.dll`: story missions and scripts, random
 missions, space and base population, NPC radio chatter (GCS), pilot behaviour, base data
 (`mbases.ini`), player state. It is not a DACOM component but a set of Server "controllers"; this document
-is for whoever ports or edits `src/Content`. Line-by-line facts and statuses are in decomp-tracker
-(module `Content.dll`, image `0x06ea0000`; the listing lives in `DLLS/BIN/Content.dll.{txt,c}`, not in
-`EXE/Disasm/`).
+is for whoever ports or edits `src/Content`. Line-by-line facts and retail addresses are in the comments
+at the functions in `src/Content` (module `Content.dll`, image `0x06ea0000`; the listing is
+`references/ghidra_export/content.dll.{asm,c}`).
 
 Mission script formats: [content_mission_script.md](content_mission_script.md) (state
 machine, `[Trigger]`) and [content_mission_opcodes.md](content_mission_opcodes.md) (arguments of
@@ -19,13 +19,13 @@ machine, `[Trigger]`) and [content_mission_opcodes.md](content_mission_opcodes.m
 - It is loaded by **Server.dll**: `IServerImpl::Startup` reads `freelancer.ini` `[Initial SP DLLs]` /
   `[Initial MP DLLs]` (lines `DLL = <file>, <name>, <priority>`) and for each calls
   `pub::Controller::Create(file, name, nullptr, priority)` → `LoadLibrary` →
-  `GetProcAddress("CreateInstance")` → `CreateInstance(controllerId, name, parms)`. Content itself calls
+  `GetProcAddress("CreateInstance")` → `CreateInstance(ControllerId, name, parms)`. Content itself calls
   `Create("Content.dll", …)` for `Story` and the missions (the module path comes from `GetModuleFileNameA`).
 - `CreateInstance` is a `stricmp` chain over **23 names**; an unknown name yields `0`, and Server does
   `DestroyInstance(0)` + `FreeLibrary`. This is how `AISandbox` and `TestAutomation` from the retail
   `freelancer.ini` behave: these names exist in no retail module (dead lines), there is nothing to implement.
 - A controller object inherits `IDLL`: slot 0 is `HandleMessage(msg, payload)` (pure virtual in the
-  base), slot 1 is the destructor (`DestroyInstance` calls it with `1`). `controllerId` is a 30-bit counter.
+  base), slot 1 is the destructor (`DestroyInstance` calls it with `1`). `ControllerId` is a 30-bit counter.
 - The priority determines the order in the controller queue: `HIGHEST=0 … LOWEST=4`. The tick rate is set by
   `pub::Controller::SetHeartbeatInterval` (seconds): the tick message is `0x20`; an interval `< 0`
   (default `-1`) disables the tick, an interval `> 0` accumulates `dt` and sends `0x20` with
@@ -172,7 +172,9 @@ are read from `pilots_*.ini` (`Personality` and the nested `*UseStruct`/`*Reacti
 
 In retail Content is built from 65 `.obj` files; their boundaries (by the shared header of static IDs
 `CreateID("any")`, `"house_fighters"`, …) became the "TU" numbers in source comments. The tail
-`06fa9000`–`06fb2221` is CRT, `__ehhandler`s and EH funclets (their status follows the parent).
+`06fa9000`–`06fb2221` is CRT, `__ehhandler`s and EH funclets (each belongs to its parent function).
+The port's files are grouped in the subdirectories `Core`, `Missions`, `RandomMissions`, `Encounters`, `NPCs`,
+`Bases`, `Comms`, `Guides` and `Universe` of `src/Content/`; the table names files without the subdirectory.
 
 | TU | Addresses | Subsystem | `src/Content/` |
 |---|---|---|---|
@@ -196,7 +198,7 @@ In retail Content is built from 65 `.obj` files; their boundaries (by the shared
 | 35 | `06f03fa0`–`06f056d0` | loot properties | `LootProps.*` |
 | 36 | `06f056d0`–`06f05d00` | `StateMachine` message router | `ContentMessageRouter.*` |
 | 37 | `06f05d00`–`06f0e000` | guides (`MB_DOCKGUIDE`, `goto`, `patrol_path`, …) | `Guides.*`, `GotoGuides.cpp`, `PatrolGuides.cpp` |
-| 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `ParseMissionIni`, saving | `MissionObject.*`, `MissionSave.cpp` |
+| 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `FMissionObject::LoadMission`, saving | `MissionObject.*`, `MissionSave.cpp` |
 | 39 | `06f24080`–`06f24670` | data path (`pub::GetDataPath`) | `ContentDataPath.cpp` |
 | 40 | `06f24670`–`06f28f60` | `[ObjList]` directives | `MissionObjList.*`, `ObjListDirective.h` |
 | 41 | `06f28f60`–`06f31190` | system graph, jump paths | `SystemConnections.*` |
@@ -221,8 +223,8 @@ use rather than separate functions.
 
 - One retail class — one port class; no shared bases that retail lacks; VC6 STL layouts are
   not reproduced. Headers of the base classes `StateMachine`/`BaseOp`/`Personality` come only from
-  `src/include/common*.h` and `server.h`; the module's public ABI is `src/include/content.h`.
+  `src/include/common*.h` and `src/include/server_*.h`; the module's public ABI is `src/include/content.h`.
 - Data parsing goes through `INI_Reader` and `pub::GetDataPath`, as in retail (the module must contain no private `fopen` parsers
   and no port logs).
-- Status and gaps per function are in decomp-tracker; violations of these rules that are still live are recorded in
-  [deviations.md](deviations.md).
+- Violations of these rules that are still live are recorded in [deviations.md](deviations.md) and
+  [sweep_issues.md](../sweep_issues.md).

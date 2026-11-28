@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IDS string lookup: the list of registered resource DLLs, STRINGTABLE and raw-resource string
+// loading, and the helpers that append and format IDS text.
+//
+// The functions are declared and described in ids_strings.h.
+//
+// Retail: freelancer.exe, the IDS string helpers.
 
 #include "Common/Fonts/ids_strings.h"
 #include "msvcrt_compat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

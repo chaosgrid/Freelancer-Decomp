@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the launcher-family equipment effect wrappers (gun, mine dropper,
+// countermeasure dropper) and of the effect companion list helpers.
+//
+// FCliLauncherFx derives from FClientEquip (client_equip_fx.h); the three concrete wrappers
+// differ in their vtable and, for the gun, a turret-motion voice. Implemented in
+// cli_projectile_fx.cpp.
+//
+// Retail: freelancer.exe, Client\Space\CliLauncher.cpp.
 
 #pragma once
 

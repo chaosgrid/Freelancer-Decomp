@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Thorn camera pool, the script light registry and the room fog and ambient state shared by
+// the Thorn script components, as declared in gf_script.h.
+//
+// Also the small helpers Gf scripts use on an IScriptEngine (character animations, background
+// audio lookup, touching the entities of a script).
+//
+// Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp and Client\Gf\ScriptLight.cpp.
 
 #include "GameFlow/Thorn/gf_script.h"
 

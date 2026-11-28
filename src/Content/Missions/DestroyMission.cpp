@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU27 (06eef190-06ef2070): the "DestroyMission" controller (FDestroyMission),
-// the random mission (its create parms) and the random-mission loader slots 3, 4, 6 and 7
-// with their helpers.
+// The "DestroyMission" controller (FDestroyMission): the random mission controller that
+// CreateInstance builds, its create parameters, and the random mission loader slots 3, 4, 6 and
+// 7 with their helpers.
+//
+// The base class FRandomMissionObject is in RandomMissionDB.cpp; both are declared in
+// RandomMissionObject.h.
+//
+// Retail: Content.dll, TU27 (06eef190-06ef2070).
 
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionObject.h"

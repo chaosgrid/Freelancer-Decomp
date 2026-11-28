@@ -1,18 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// A LocationController base runtime's per-type property cache: a MetaList<T> of heap-owned T
+// plus a completion byte, filled by the MirrorDatabase listener.
+//
+// Retail: freelancer.exe, Client\Gf\MirrorDatabase.h.
 
 #pragma once
 
-// A LocationController base runtime's per-type property cache (freelancer.exe Client\Gf):
-// a MetaList<T> of heap-owned T plus a completion byte. The base runtime holds five of them in
-// a row, each 0x18 bytes -- +0x00 MissionVendorProperties (MetaList vftable 0x005cb024), +0x18
-// NewsBroadcastProperties (0x005cb02c), then CharacterProperties (0x005cb034), ScriptBehavior
-// (0x005cb03c) and AmbientScriptProperties (0x005cb044). The MirrorDatabase listener
-// (LAB_004378f0 ..) upserts into them through the LocationController (FUN_0043a960 /
-// FUN_0043a9f0), and a flag setter (FUN_0043aaf0 for +0x14) marks the list complete.
+// The base runtime holds five of them in a row, each 0x18 bytes -- +0x00 MissionVendorProperties
+// (MetaList vftable 0x005cb024), +0x18 NewsBroadcastProperties (0x005cb02c), then
+// CharacterProperties (0x005cb034), ScriptBehavior (0x005cb03c) and AmbientScriptProperties
+// (0x005cb044). The MirrorDatabase listener (LAB_004378f0 ..) upserts into them through the
+// LocationController (FUN_0043a960 / FUN_0043a9f0), and a flag setter (FUN_0043aaf0 for +0x14)
+// marks the list complete.
 //
 // The MetaList half is Common's template (common_metalist.h): FUN_0043c070 / FUN_0043cbd0 are
 // its (scalar deleting) destructor, FUN_0043ce50 free(), FUN_0043ce90 traverse(), FUN_0043cef0

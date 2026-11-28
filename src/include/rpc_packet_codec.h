@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The native wire codec shared by RemoteClient.dll and remoteserver.dll: the packet classes of the
+// COMMON channel and the stream helpers (RpcWire*) that read and write them.
+//
+// Only scalar wire fields are copied; STL object representations never enter the stream. The
+// packet classes keep each retail sender's ownership contract, with native C++ containers instead
+// of VC6 layouts.
+//
+// Retail: RemoteClient.dll and remoteserver.dll.
 
 #pragma once
 

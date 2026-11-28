@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Star-system name and list helpers (retail: the resource-strings TU). Implemented in
+// Star-system name and list helpers for the star-system dialogs. Implemented in
 // StarSystemList.cpp, a non-MFC translation unit (see the note there).
+//
+// Retail: FLServer.exe (the resource-strings translation unit).
+
 #pragma once
 
 class IFLListBox;

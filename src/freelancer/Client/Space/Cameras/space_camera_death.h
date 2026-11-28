@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The death camera: the shot that takes over when the player's ship is destroyed. It shakes,
+// then drifts away from the wreck while the shake decays.
+//
+// No constructor of its own: the in-flight controller (+ 0x60c) calls the FGameCamera ctor,
+// writes four floats and swaps the vptr (vtable .rdata 0x005e061c, code at 0x00549371).
+//
+// Retail: freelancer.exe, the death camera built by the in-flight controller.
 
 #pragma once
 
-// The death camera -- the shot that takes over when the player's ship is destroyed: it shakes,
-// then drifts away from the wreck while the shake decays. Vtable .rdata 0x005e061c, controller
-// + 0x60c, and no constructor of its own: the controller calls the FGameCamera ctor, writes four
-// floats and swaps the vptr (0x00549371).
-//
 // Three slots are its own; the other twelve are FGameCamera's:
 //
 //   0x58  LAB_00549470  attach: take the object's position and velocity as the drift seed

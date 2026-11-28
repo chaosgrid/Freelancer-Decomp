@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The cinematic letterbox: the black bars that slide in when a Thorn script takes the camera
+// (ScriptCamera's activate slot is one of its two callers) and slide out again when it gives it
+// back.
+//
+// Retail: freelancer.exe, the letterbox globals and functions at 0x0041a0f0..0x0041a420.
 
 #pragma once
 
-// The cinematic letterbox: the black bars that slide in when a Thorn script takes the camera
-// (ScriptCamera's activate slot is one of its two callers) and slide out again when it gives it
-// back. It is the second of the two full-screen effects in the client, and like FadeToBlack it
-// is a handful of .data globals rather than an object.
-//
 // What the bars actually are: the camera's VIEWPORT is narrowed vertically until the visible
 // rectangle has a 1.85 aspect -- the widescreen cinema ratio, held as a literal float at
 // .rdata 0x005c9020. Nothing is drawn; the letterbox simply stops the renderer from using the

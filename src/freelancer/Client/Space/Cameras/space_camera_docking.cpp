@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The docking camera: ctor FUN_0051ea20, slots FUN_0051eaa0 (0x58), LAB_0051ea50 (0x64),
-// FUN_0051ea80 (0x68), LAB_0051eae0 (0x6c), and the non-virtual arm FUN_0051ebd0.
+// The docking camera: attach, activate, deactivate and the per-frame update with its fade-out
+// countdown.
+//
+// The class is declared in space_camera_docking.h.
+//
+// Retail: freelancer.exe, the docking camera (ctor 0x0051ea20).
 
 #include "Space/Cameras/space_camera_docking.h"
 
@@ -19,6 +17,9 @@
 #include "common_iface.h"   // IObjInspect -- the ship's thiscall getters
 
 #include <string.h>
+
+// Slots FUN_0051eaa0 (0x58), LAB_0051ea50 (0x64), FUN_0051ea80 (0x68), LAB_0051eae0 (0x6c), and
+// the non-virtual arm FUN_0051ebd0.
 
 namespace
 {

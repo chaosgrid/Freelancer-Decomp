@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet inventory window: the player's ship in a ShipViewControl, the five-row item list
+// (name, view, price, quantity, button, mesh, "good deal" flag, damage, equip toggle, mission
+// text), the filter buttons, the info card and the jettison button.
+//
+// NnDealer (nn_dealer.h) and NnScanner (nn_scanner.h) derive from it.
+//
+// Retail: freelancer.exe, class NN_Inventory.
 
 #pragma once
 
-// Retail NN_Inventory (RTTI .?AVNN_Inventory@@ : WinControl) -- the NeuroNet inventory window:
-// the player's ship in a ShipViewControl, the five-row item list (name / view / price /
-// quantity / button / mesh / "good deal" / damage / equip toggle / mission text), the filter
-// buttons, the info card and the jettison button. NN_Dealer (nn_dealer.h) and NN_Scanner
-// (nn_scanner.h) derive from it.
-//
 // WINFACTORY<NN_Inventory> "NN_Inventory": static init FUN_00485670 (WinFactory head) with
 // vftable 0x005d1d20; Create FUN_004856e0 (operator_new(0x974), the ctor inlined, then slot 9).
 //

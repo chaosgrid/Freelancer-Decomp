@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "waiting for the server" notice that WaitForServerResponse raises while a multiplayer
+// connect is pending (FUN_00473ad0 / FUN_00473b60 / FUN_00473be0).
+//
+// RTTI NN_NetworkOperation : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, class NN_NetworkOperation.
 
 #pragma once
 
-// Retail NN_NetworkOperation (RTTI .?AVNN_NetworkOperation@@ : WinControl, Event::Handler) --
-// the "waiting for the server" notice WaitForServerResponse raises while a multiplayer connect
-// is pending (FUN_00473ad0 / FUN_00473b60 / FUN_00473be0).
-//
 // WINFACTORY<NN_NetworkOperation> DAT_0066dbc8 "NN_NetworkOperation": static init LAB_00472120
 // (FUN_00474600 + atexit LAB_00472140 -> FUN_00579380), Create FUN_00474670
 // (operator_new(0x340)).

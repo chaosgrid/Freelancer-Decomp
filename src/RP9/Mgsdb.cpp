@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The hardware-quirk database scanner and matching passes: reads the configuration database
+// text, evaluates its "if" conditions against the adapter, driver, OS and memory, and collects
+// the matching property sets. Declared in Mgsdb.h.
+//
+// Retail: rp8.dll, the MGSDB code.
 
 #include "Mgsdb.h"
 #include "msvcrt_compat.h"
@@ -16,10 +16,6 @@
 #include <new>
 
 #pragma comment(lib, "version.lib")
-
-// Hardware-quirk database scanner and matching passes. RP9 copy of src/RP8/Mgsdb.cpp: every
-// function here is the same-named one there, in the same order (mirror RP8 fixes here). Only
-// the identifier/caps types differ (Rp9D3d8Types.h, D3D8 layout).
 
 namespace
 {

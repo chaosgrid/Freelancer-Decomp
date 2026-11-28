@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The server-host settings object (FServerControl, 0x9b0 bytes in retail) that FLServer keeps
+// by value in the app.
+//
+// It owns the server log file, the freelancer.ini and SrvLocal ini paths, the list-server
+// host and port, the AppGUID and the SStartupInfo the app hands to IServer::Startup. Field
+// offsets are retail's; the std members are modern std types, so offsets past +0x618 hold only
+// in retail.
+//
+// Retail: FLServer.exe, class FServerControl (the name follows the app member ServerControl).
 
-// FServerControl -- the 0x9b0-byte server-host settings object FLServer keeps by value inside
-// the app at CFLServerApp+0xcc (retail ctor .text:00401440, dtor .text:00401730).
-// It owns the server log file, the freelancer.ini / SrvLocal ini paths, the list-server
-// host/port, the AppGUID and the SStartupInfo the app hands to IServer::Startup.
-// Retail has no RTTI or string naming the class; the name follows the app member
-// (CFLServerApp::ServerControl). Field offsets are retail's; the std members are modern
-// std types (no retail ABI), so offsets past +0x618 hold only in retail.
 #pragma once
 
 #include <string>
@@ -19,6 +16,8 @@
 
 #include "common_server_types.h"   // SStartupInfo
 
+// Retail: at CFLServerApp+0xcc, ctor .text:00401440, dtor .text:00401730. No RTTI or string
+// names the class.
 // .data:004278c0 -- the exe's packed version, written by CFLServerApp::InitInstance, read by
 // SetTitle.
 extern unsigned int GServerVersion;

@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU37 (06f05d00-06f0e000): the NPC guides.
+// The guide base, the guide descriptions, CreateGuide and the nothing, trade and wander guides
+// with their routes.
+//
+// The goto and dock guides are in GotoGuides.cpp, the patrol guide in PatrolGuides.cpp; the
+// classes are in GuidesInternal.h.
+//
+// Retail: Content.dll, TU37 (06f05d00-06f0e000).
 
 #include "Guides/Guides.h"
 #include "Guides/GuidesInternal.h"

@@ -1,8 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The DLL entry point of imeui.dll; on attach it disables thread notifications and nothing else.
+//
+// Retail: imeui.dll, DllMain.
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

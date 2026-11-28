@@ -1,21 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The per-translation-unit static IDs of Content.dll: 16 CreateID constants ("any",
+// "fighters", "freighters", "can_use_berths", ...), a header of internal-linkage globals
+// included by every source file.
+//
+// Every Content translation unit in retail starts with the same 16 dynamic initializers
+// (_initterm thunks), e.g. TU0 06ea1000..06ea11e0 writing DAT_06fce960..DAT_06fce924:
+// CreateID(<literal>) stored into a TU-private global. Each including TU gets its own copy,
+// initialized in this declaration order. ("default", present only in some TUs, is
+// ContentDefaultId.h.)
+//
+// Retail: Content.dll.
 
 #pragma once
 
 #include "common_id.h"
-
-// Content.dll per-TU static IDs.
-//
-// Every Content translation unit in retail starts with the same 16 dynamic
-// initializers (_initterm thunks), e.g. TU0 06ea1000..06ea11e0 writing
-// DAT_06fce960..DAT_06fce924: CreateID(<literal>) stored into a TU-private
-// global -- a header of internal-linkage globals included by every source file.
-// Each including TU gets its own copy, initialized in this declaration order.
-// ("default", present only in some TUs, is ContentDefaultId.h.)
 
 static unsigned int const GIdAny = CreateID("any");
 static unsigned int const GIdHouseFighters = CreateID("house_fighters");

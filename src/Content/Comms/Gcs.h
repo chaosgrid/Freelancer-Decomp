@@ -1,21 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// GCS, the radio chatter of NPCs in space: the handler set, the conversation manager and the
+// tables that decide whether a comm may be spoken.
+//
+// Three parts: the handler set that SpaceSupport forwards its messages to, with the handler
+// registry GetGcsHandler; the conversation manager, which turns GCS events into conversations
+// and sends delayed controller messages; and the admission tables, which decide whether a comm
+// of a category may be spoken and remember where one was. The code is in Gcs.cpp.
+//
+// Retail: Content.dll, TU25 (06ed5a70-06eeea30).
 
 #pragma once
 
-// Content.dll TU25 (06ed5a70-06eeea30): GCS, the radio chatter of NPCs in space.
-//
-// Three parts:
-//  - the handler set (DAT_06fd1bf0, SpaceSupport forwards its messages to it) and the
-//    handler registry GetGcsHandler (FUN_06ee93f0, map DAT_06fcf0e0);
-//  - the conversation manager (DAT_06fd1c08) that turns GCS events into conversations
-//    and sends delayed controller messages;
-//  - the admission tables (DAT_06fcf0fc/110/128/140/158, DAT_06fce360) that decide whether
-//    a comm of a category may be spoken (FUN_06eebd10) and remember where one was
-//    (FUN_06eeb920).
 // Conversations 1 (06ee2000), 2 (06ee6e60), 3 (06ee8880), 5 (06ee4cd0), 6..0x10 (06ee2c20),
 // 0x11..0x18 (06ee55f0) and 0x19 (06ee7b00); see QueueConversation.
 

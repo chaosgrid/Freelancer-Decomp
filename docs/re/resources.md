@@ -2,7 +2,7 @@
 
 Client texts (IDS, infocard HTML, versions) are stored in code-free resource DLLs that we rebuild from retail dumps. This document explains where the sources come from, how the encoding is handled and what counts as a resource project in the solution. The implementation is in `src/Resources/` (`import_decompiled_rc.py`, `ResourceDll.props`).
 
-Client IDS live in separate code-free DLLs: `LoadLibrary("resources.dll")` from WinMain, then `[Resources]` in `freelancer.ini` (`LoadResourcesFromIni`). Lookup: `FindResourceExA(RT_STRING / RT_HTML)`.
+Client IDS live in separate code-free DLLs: `LoadLibrary("resources.dll")` from WinMain, then `[Resources]` in `freelancer.ini` (`LoadClientIniData`, `dataconfig_progress.cpp`). Lookup: `FindResourceExA(RT_STRING / RT_HTML)`.
 
 ## Where the files come from
 

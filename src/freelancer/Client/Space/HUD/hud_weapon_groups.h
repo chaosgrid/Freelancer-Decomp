@@ -1,28 +1,23 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The player's weapon groups: a group is an id and a list of launcher hardpoint names.
+//
+// The server keeps the groups as text, one "wg = %d, %s\n" line per hardpoint and then "\n"
+// (SendToServer, IServer::SetWeaponGroup), and hands the text back through the client callback
+// LAB_0053c310 (ReadFromServer). Callers in retail: HUD_Status (SetShip, FindGroupIndex,
+// StoreActive, GetGroupEquipIds, Activate, GetCurrent, SetCurrent), that callback and the
+// NeuroNet inventory (Clear, AddHardpoint, RemoveHardpoint).
+//
+// Retail: freelancer.exe, the static object DAT_00674c0c (0x2c bytes, no vftable; XC
+// LAB_004f5380, ctor FUN_004f53b0).
 
 #pragma once
-
-// -------------------------------------------------------------------------------------------
-// The player's weapon groups -- the static object DAT_00674c0c (0x2c bytes, no vftable).
-// XC LAB_004f5380: ctor FUN_004f53b0, then atexit(LAB_004f53a0 -> dtor FUN_004f5410).
-//
-// A group is an id and a list of launcher hardpoint names. The server keeps the groups as text
-// -- one "wg = %d, %s\n" line per hardpoint, then "\n" (SendToServer, IServer::SetWeaponGroup)
-// -- and hands the text back through the client callback LAB_0053c310 (ReadFromServer).
-//
-// Callers in retail: HUD_Status (SetShip, FindGroupIndex, StoreActive, GetGroupEquipIds,
-// Activate, GetCurrent, SetCurrent), the client callback LAB_0053c310 (ReadFromServer;
-// vftable 0x005e67e0) and the NeuroNet inventory (Clear, AddHardpoint, RemoveHardpoint).
-// -------------------------------------------------------------------------------------------
 
 #include "common_goods.h"
 
 #include <string>
 #include <vector>
+
+// atexit(LAB_004f53a0 -> dtor FUN_004f5410). The client callback LAB_0053c310 (ReadFromServer)
+// has vftable 0x005e67e0.
 
 struct CObject;
 struct IObjRW;

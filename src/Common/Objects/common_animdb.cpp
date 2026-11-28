@@ -1,20 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// common_animdb.cpp -- AnimDB subsystem (Common.dll). Shutdown FUN_0627d470,
-// Add(VChannel*) FUN_0627d4a0, Rem(VChannel*) FUN_0627d680, Add(int) FUN_0627d8a0,
-// Rem(int) FUN_0627dc80, Update FUN_0627dda0, Count FUN_0627e480.
+// AnimDB: the registry of animation channels that Common ticks every frame.
 //
-// Two collections share one 0x10-byte value type, FAnimSub:
-//   - the VChannel list (DAT_063fbff0), whose nodes embed a VC6 std::list sub-object;
-//   - the PlaybackId collection (DAT_063fbffc), a VC6 std::_Tree with unique keys (its insert
-//     FUN_0627eae0 returns pair<iterator,bool> and Add(int) stops on false), ported as
-//     std::map<int, FAnimSub>.
-// The sub-lists hold CObject* (the GetInstanceUserData result; Update reads each element's
-// +4 as an engine instance id).
+// Two collections share one value type, FAnimSub: the VChannel list, whose nodes embed a
+// std::list sub-object, and the PlaybackId collection, a unique-key tree (its insert returns
+// pair<iterator,bool> and Add(int) stops on false), ported as std::map<int, FAnimSub>. The
+// sub-lists hold CObject* (the GetInstanceUserData result; Update reads each element's +4 as an
+// engine instance id). VChannel is declared in common_animdb.h.
+//
+// Retail: Common.dll, namespace AnimDB.
+
+// Retail functions: Shutdown FUN_0627d470, Add(VChannel*) FUN_0627d4a0, Rem(VChannel*)
+// FUN_0627d680, Add(int) FUN_0627d8a0, Rem(int) FUN_0627dc80, Update FUN_0627dda0, Count
+// FUN_0627e480; the PlaybackId tree's insert (returns pair<iterator,bool>) is FUN_0627eae0.
 
 #include "common_cobject.h"
 #include "common_csys.h"  // Acquire3DMathEngine

@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The rear-view camera: the object at in-flight-controller + 0x500, vtable .rdata 0x005dbe24,
+// ctor 0x0051ad30, size 0x10c (the gap to the death camera at + 0x60c).
+//
+// Retail: freelancer.exe, the rear-view camera.
 
 #pragma once
 
-// Retail rear-view camera: the object at in-flight-controller + 0x500, vtable .rdata 0x005dbe24,
-// ctor 0x0051ad30, size 0x10c (the gap to the death camera at + 0x60c).
-//
 // The smallest of the four cockpit cameras: one field, an ini loader that reads one key, and
 // its own update in slot 0x6c. Every slot except 0x54 and 0x6c is shared with its siblings:
 //

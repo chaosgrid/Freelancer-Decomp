@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Utilities shared across Common.dll: string helpers, the random vector generators, file
+// system paths, the client and server run-permission events, DllMain and screen projection of
+// bounding spheres.
+//
+// Also the module's shared constants and ids such as SUBOBJ_ID_NONE and DEATH_COMM_FUSE. The
+// declarations are in common_misc.h.
+//
+// Retail: Common.dll, Common\CmnMisc.cpp.
 
 #include "common_misc.h"
 #include "x86math.h" // I3DMathEngine

@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll StringCache (retail StringCache.cpp): the static string pool, its case-insensitive
-// intern index and the static owner whose destructor drops that index, plus StringAlloc,
-// StringShutdown and CacheString::clear.
+// The string cache: the static string pool, its case-insensitive intern index and the static
+// owner whose destructor drops that index.
 //
-// Static-initialisation order: GStringCacheOwner must be constructed (its atexit destructor
-// registered) before the CacheString globals of the goods TUs (EquipDesc::CARGO_BAY_HP_NAME),
-// so this TU keeps common_ini.cpp's slot in Common.vcxproj, first among its siblings.
+// Also StringAlloc, StringShutdown and CacheString::clear. GStringCacheOwner must be constructed
+// (its atexit destructor registered) before the CacheString globals of the goods files
+// (EquipDesc::CARGO_BAY_HP_NAME), so this file keeps common_ini.cpp's slot in Common.vcxproj,
+// first among its siblings.
+//
+// Retail: Common.dll, Common\StringCache.cpp.
 
 #include "common_ini.h"
 #include "common_archetype.h" // CacheString (clear lives with the StringCache pool)

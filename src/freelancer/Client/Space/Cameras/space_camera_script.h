@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ScriptCamera: the in-flight camera a Thorn script drives (cutscenes, tradelane rides, jump
+// sequences).
+//
+// Retail: freelancer.exe, Client\space\scriptcam.cpp (printed by the load-failure warning).
 
 #pragma once
 
-// ScriptCamera -- the in-flight camera a Thorn script drives (cutscenes, tradelane rides,
-// jump sequences). Retail source is `E:\FL\Scratch\Source\Client\space\scriptcam.cpp` (printed
-// by the load-failure warning).
-//
 // Vtable 0x005dc164 is identical to FGameCamera's 0x005dbf5c in every slot except five, so
 // ScriptCamera derives from FGameCamera directly -- NOT from FHudCamera. The five overrides:
 //

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The component factory that several modules register from DllMain: retail's 0xC-byte object
+// {vtable, reference count, registered name}, created with a count of 1.
+//
+// Every module carries its own copy of the three IUnknown slots; the copies agree in effect (the
+// behavior of QueryInterface, AddRef and Release is described below). Derived factories add only
+// CreateInstance and, in some modules, members after +0xC.
+//
+// Retail: every DACOM module; each carries its own factory copy.
 
 #pragma once
 

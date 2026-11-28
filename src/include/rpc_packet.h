@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_packet.h -- the RPC packet base and the packet-type registry, shared by
-// rpclocal.dll (src/rpclocal/) and remoteserver.dll (src/RemoteServer/).
+// The RPC packet base and the packet-type registry shared by rpclocal.dll and remoteserver.dll.
 //
+// Retail compiles this code into both DLLs; member bodies for rpclocal are in
+// src/rpclocal/rpc_transport.cpp and nothing is exported, each module links its own definitions.
+// Ground truth: docs/re/rpclocal.md.
+//
+// Retail: rpclocal.dll and remoteserver.dll.
+
 // Retail compiles this code into both DLLs: remoteserver's IServerImpl::FireWeapon
 // (.text:06bd8140) allocates through its own serializer at IServerImpl+0x08
 // (`MOV ECX,[EBP+0x8]` / CALL FUN_06be1750), whose body is the same as rpclocal's

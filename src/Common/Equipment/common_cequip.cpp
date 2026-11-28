@@ -1,10 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The equipment base classes: CEquip, CInternalEquip, CExternalEquip, CEquipTraverser and
+// CEquipManager.
+//
+// CEquipManager owns the equipment list of an object and creates, finds and removes its members;
+// CEquipTraverser walks it. The shared helpers of the Equipment files (namespace CmnCequip) are
+// defined here; the derived classes are in the sibling common_ce*.cpp files.
+//
+// Retail: Common.dll, Common\CExternalEquip.cpp (and the CEquip classes).
 
-// CEquip, CInternalEquip, CExternalEquip, CEquipTraverser, CEquipManager.
 #include "common_cequip.h"
 #include "x86math.h"
 

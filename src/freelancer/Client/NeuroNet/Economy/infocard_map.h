@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The InfocardMap: the table loaded from interface\InfocardMap.ini that gives an object's info
+// card a second text and decides which base sections (equipment, commodities, ships) it lists.
+//
+// Retail: freelancer.exe.
 
 #pragma once
 
-// The InfocardMap (freelancer.exe 0x004582e0..0x004588ea, the singleton DAT_0066d320) -- the
+// Retail 0x004582e0..0x004588ea, the singleton DAT_0066d320 -- the
 // table interface\InfocardMap.ini ([InfocardMapTable], `map = key, ids[, a, b, c]`) loads. The
 // key is an object's ids_info; the entry names a second ids appended to that object's info card
 // and switches the three base sections FUN_00476080 builds (read by the NavMap info card

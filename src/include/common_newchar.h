@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the new-character database, the RTC slider table and the state graph of
+// Common.dll: NewChar::Database, RtcSlider and pub::StateGraph (state_graph.db).
+//
+// Linked into freelancer.exe; not MSVCP60 STL. See docs/re/common.md (NewChar, RtcSlider,
+// StateGraph).
+//
+// Retail: Common.dll, NewChar::Database, RtcSlider and pub::StateGraph.
 
 #pragma once
 

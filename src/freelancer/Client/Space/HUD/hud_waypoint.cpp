@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// HUD_Waypoint -- see hud_waypoint.h for the class and its vftables.
+// The waypoint element: spawns, targets, spins and replaces the waypoint solar the player flies
+// to.
+//
+// The class and its vftables are declared in hud_waypoint.h.
+//
+// Retail: freelancer.exe, class HUD_Waypoint.
 
 #include "Space/HUD/hud_waypoint.h"
 

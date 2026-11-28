@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhySys phantoms: invisible collision volumes (sphere, box or part-shaped) that report each
+// object entering or leaving them to a listener.
+//
+// A Phantom wraps an Ipion body that has been converted to a phantom; the exported
+// CreatePhantom, AttachPhantom, DestroyPhantom and related functions take it as a void* handle.
+//
+// Retail: Common.dll, struct PhySys::Phantom.
 
 #include "Physics/common_physys_internal.h"
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`

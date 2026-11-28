@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The news vendor window: loading and sorting the news, Create, update, drawing, the ticker and
+// the button handling. See nn_news.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_NewsVendor.cpp, class NN_News.
 
 #include "NeuroNet/nn_news.h"
 
@@ -21,7 +20,7 @@
 #include "Common/Audio/menu_sound_arch.h"        // LookupClientSoundArch (FUN_0042ae40),
                                     // PlayClientSoundArch (FUN_00428680),
                                     // StopClientSoundArch (FUN_004285c0)
-#include "GameFlow/menu_universe_base.h"     // GetClientLocationBaseNews (FUN_0043a630),
+#include "GameFlow/location_controller.h"     // GetClientLocationBaseNews (FUN_0043a630),
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/mirror_property_bucket.h"
 #include "GameFlow/nav_bar.h"                // NavBarCloseService (FUN_004424f0)

@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_SurfaceBuilder_Pointsoup (ivp_surface_builder_pointsoup.h): the point
+// deduplication, qhull call, facet-to-template conversion and the single-triangle path, plus
+// FLedgeConvexHullBuilder, which builds one hull from several ledges.
+//
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Pointsoup (0636b770..0636c9f2).
 
 #include "ivp_surface_builder_pointsoup.h"
 

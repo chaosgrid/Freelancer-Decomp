@@ -1,18 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// HUD_Waypoint / [Waypoint]: the waypoint the player flies to, either one of the player's own
+// waypoints (the list DAT_00672978, player_spawn.h) or a point of the current best path
+// (DAT_00672950, best_path.h). The point is a client-side Solar ("waypoint" archetype, nickname
+// "waypoint_target<n>") that the element spawns, targets through command 0x1c, spins and scales,
+// and replaces with the next point once the ship gets within 150 m.
+//
+// Retail: freelancer.exe, class HUD_Waypoint.
 
 #pragma once
 
-// -------------------------------------------------------------------------------------------
-// HUD_Waypoint / [Waypoint] -- the waypoint the player flies to: either one of the player's own
-// waypoints (the list DAT_00672978, player_spawn.h) or a point of the current best path
-// (DAT_00672950, best_path.h). The point is a client-side Solar ("waypoint" archetype, nickname
-// "waypoint_target<n>") that the element spawns, targets through command 0x1c, spins and
-// scales, and replaces with the next point once the ship gets within 150 m.
-//
 // RTTI HUD_Waypoint : HUDItem @0, WinControl @0x38 (IDataViewOwner @0xb4). Size 0x390
 // (HUDFACTORY Create FUN_004f4da0 = operator new(0x390) + FUN_004f3af0).
 // vftables:
@@ -27,7 +22,6 @@
 //
 // DAT_00674bc8 is the live instance (set by the ctor, cleared by the dtor). It is read by
 // FUN_004f4cd0, HUD_Comm's FUN_004cef30 and the other getters' callers.
-// -------------------------------------------------------------------------------------------
 
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"

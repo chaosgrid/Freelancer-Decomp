@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// TrailBehavior: the AI behavior (type 3, "Trail") that trails a target ship.
+//
+// A single-inheritance child of Behavior built from a MatchThrottle2Idea, a FaceIdea, a MoveIdea
+// and an AfterburnerIdea. The constructor and layout notes are below the includes.
+//
+// Retail: Common.dll, class TrailBehavior.
 
 #pragma once
 

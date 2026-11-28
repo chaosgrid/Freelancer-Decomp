@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Visual C++ 6 std::sort as retail instantiated it, for call sites whose comparator has
+// ties and so depends on the order the old algorithm leaves equal elements in.
+//
+// Median-of-three quicksort while a range holds more than 16 elements, then an insertion sort
+// of the first 16 and an unguarded insert of every later element. The current CRT's std::sort
+// orders equal elements differently.
+//
+// Retail: freelancer.exe, the std::sort on FServerInfo* inlined in GetFilteredServers.
 
 #pragma once
 
-// VC6 <algorithm> std::sort as MSVC 6 instantiated it inside freelancer.exe: median-of-three
-// quicksort while a range holds more than 16 elements (_SORT_MAX), then an insertion sort of
-// the first 16 and an unguarded insert of every later element. The current CRT's std::sort
-// orders equal elements differently, so a port whose retail call sorts with a comparator that
-// has ties uses this to keep retail's order.
-//
 // The freelancer.exe instantiation on FServerInfo* (std::sort inlined in GetFilteredServers):
 //   FUN_005afea0  _Sort                 (the median and the partition inlined)
 //   FUN_005affc0  _Insertion_sort

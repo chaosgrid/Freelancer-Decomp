@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The chat input line and its background: target selection and cycling, drawing, key handling and
+// sending the typed text. Declared in chat_text_input.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class ChatTextInputDisplay.
 
 #include "NeuroNet/Chat/chat_text_input.h"
 

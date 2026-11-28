@@ -1,13 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the Thorn scene: entities, events, the playback clock and the script-engine
+// data that a loaded .thn file fills.
+//
+// FThornScene owns the entity and event lists and the playback state. FThornEntity is one script
+// entity and FThornEvent one timed event with its descriptor; both are plain C++ classes, not
+// DACOM objects. The layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md.
+// The implementation is in ThornScene.cpp.
+//
+// Retail: Thorn.dll, the scene, entity and event classes.
 
 #pragma once
-
-// IScriptEngine scene: entities and events loaded from Lua, plus the playback
-// clock. Layout: docs/re/thorn.md and thorn_thn_format.md.
 
 #include "Thorn.h"
 #include "thorn_controls.h"

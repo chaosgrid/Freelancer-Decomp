@@ -1,18 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The path and route helpers: the NN path builder over trade lanes, the path directives, the
+// obstacle and clear-segment tests, and the registry of guided ships.
+//
+// Used by the TU37 guides, the mission NN path (TU38) and the random missions (TU47). The NN
+// path builder (BuildNnPath, FUN_06f5ea40) plans a trip through a system over its trade lanes:
+// each lane is a leg of kind 0 between its two end rings, the free flight before / after the
+// lanes a leg of kind 1. The legs are FNnPathLeg (MissionObject.h).
+//
+// Retail: Content.dll, TU53 (SpaceSupport's translation unit, 06f5c760-06f6b840).
 
 #pragma once
-
-// Content.dll TU53 (SpaceSupport's TU, 06f5c760-06f6b840): the path and route helpers the
-// TU37 guides, the mission NN path (TU38) and the random missions (TU47) use (the rest of TU53
-// is SpaceSupport.cpp / DockQueues.cpp).
-//
-// The NN path builder (BuildNnPath, FUN_06f5ea40) plans a trip through a system over its
-// trade lanes: each lane is a leg of kind 0 between its two end rings, the free flight
-// before / after the lanes a leg of kind 1. The legs are FNnPathLeg (MissionObject.h).
 
 #include "common_pub.h"   // Vector
 

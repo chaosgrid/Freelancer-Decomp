@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Follow behavior: the ship follows a leader at a set distance, engaging or releasing
+// intercept steering as the leader goes in and out of range.
+//
+// The class is declared in common_followbehavior.h; it adds the follow distance and ranges to
+// BaseFollowerBehavior and supplies UpdateFollowerSteering and OnApplyDirective.
+//
+// Retail: Common.dll, class FollowBehavior.
 
 #include "common_followbehavior.h"
 #include "common_iface.h" // IObjInspect / IObjAffect / ObjRwFromWatchable

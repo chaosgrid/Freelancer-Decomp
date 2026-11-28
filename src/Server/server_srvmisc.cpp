@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// SpaceObj_BuildTransportLoadout, the loadout builder for transports that pub::SpaceObj::Create
+// calls: it places cargo pods and cargo items on the ship's cargo hardpoints.
+//
+// Retail: Server.dll.
 
 #include "../include/common_server.h"
 #include "../include/common_goods.h"

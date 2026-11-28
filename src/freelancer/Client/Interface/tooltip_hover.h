@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The ToolTip hover record: the 0x64-byte structure controls fill in to ask for a tool tip.
+// WinControl, ButtonControl and WireButton pack it on the stack, every BaseRichTextWin embeds
+// one, and the ToolTip consumes it.
+//
+// Retail: freelancer.exe, the ToolTip hover record.
 
 #pragma once
-
-// The ToolTip hover record (0x64 bytes): packed on the stack by WinControl slot 34
-// (FUN_005a0530), ButtonControl FUN_0055bde0 and WireButton FUN_005a46c0, embedded in every
-// BaseRichTextWin at +0x40c, and consumed by the ToolTip through FUN_004be370 -> FUN_004bdea0.
 
 #include "Common/Fonts/font_string.h"
 
@@ -16,6 +12,10 @@
 
 struct FToolTipHoverInfo;
 
+// Packed on the stack by WinControl slot 34 (FUN_005a0530), ButtonControl FUN_0055bde0 and
+// WireButton FUN_005a46c0, embedded in every BaseRichTextWin at +0x40c, and consumed by the
+// ToolTip through FUN_004be370 -> FUN_004bdea0.
+//
 // Every retail site that builds one constructs the caption buffer and the Font::String, and
 // tears the record down through FUN_00444ee0 (or its inlined body) on the normal and the unwind
 // path (FuncInfo_005fed48 for FUN_005a0530). The rest of the record is written by each site;

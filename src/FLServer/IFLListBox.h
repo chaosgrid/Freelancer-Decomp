@@ -1,17 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Abstract 10-slot interface at offset 0 of CFLListBox, kept free of MFC types so that non-MFC
+// translation units (StarSystemList.cpp) can fill a list through it.
+//
+// Retail names are unknown; the slot order is retail's.
+//
+// Retail: FLServer.exe, the first base of CFLListBox.
 
-// IFLListBox — the 10-slot abstract base at offset 0 of CFLListBox (pure vtable 0041dcd8).
-// Kept free of MFC types so that non-MFC translation units (StarSystemList.cpp) can fill a list
-// through it. Retail names are unknown; slot order is retail's.
 #pragma once
 
 #include <windows.h>          // DWORD_PTR, COLORREF
 #include "server_playerdb.h"  // CiWString
 
+// Pure vtable .rdata:0041dcd8.
 class IFLListBox
 {
 public:

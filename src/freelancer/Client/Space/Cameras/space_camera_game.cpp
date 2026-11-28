@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// FGameCamera (FUN_0051b2f0) and FHudCamera (FUN_0051ca80): the two intermediate camera
-// classes (retail Gamecam.cpp). The header lists every slot with its retail address.
+// FGameCamera and FHudCamera: the two intermediate camera classes between the base camera and
+// the concrete in-flight cameras.
+//
+// The header lists every slot with its retail address.
+//
+// Retail: freelancer.exe, Gamecam.cpp.
 
 #include "Space/Cameras/space_camera_game.h"
 

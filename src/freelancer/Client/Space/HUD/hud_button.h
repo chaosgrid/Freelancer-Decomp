@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The HUD button: WinButton, a WinObject whose mesh spins while the cursor is over it, and
+// HUD_Button, the HUD element built on it.
+//
+// Retail: freelancer.exe, WinButton (RTTI .?AUWinButton@@ : WinObject, vftable 0x005d7024, 0xf4
+// bytes) and HUD_Button (RTTI .?AUHUD_Button@@ : WinButton, HUDItem @ +0xf4; vftables 0x005d6fac
+// and 0x005d6f78, 0x154 bytes).
 
 #pragma once
 
-// Retail WinButton (RTTI .?AUWinButton@@ : WinObject, vftable 0x005d7024, 0xf4 bytes) and
-// HUD_Button (RTTI .?AUHUD_Button@@ : WinButton, HUDItem @ +0xf4; vftables 0x005d6fac and
-// 0x005d6f78, 0x154 bytes).
-//
 // WinButton is a WinObject whose mesh spins about its Y axis while the cursor is over it and
 // eases back to rest afterwards; its hit test is the mesh's projected screen rectangle. It has
 // no constructor or destructor of its own in the PE: HUD_Button's factory FUN_004c8d40 inlines

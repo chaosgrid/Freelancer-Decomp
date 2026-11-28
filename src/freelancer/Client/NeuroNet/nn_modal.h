@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Shared state and entry points of the NeuroNet system: the pause and resume pair of the modal
+// dialogs, the NN_MainButton, arrival-text and mission-message singletons and their helpers,
+// NnSystemInit and NnSystemShutdown, and the raw-float helper of the dialogs' layouts.
+//
+// Retail: freelancer.exe, the NeuroNet system functions around NN_Pause and NN_MainButton.
 
 #pragma once
 

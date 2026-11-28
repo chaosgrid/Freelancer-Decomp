@@ -1,8 +1,11 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// RemoteServer's connection object and exports: connects to the server through DALib's DirectPlay
+// client, sends the queued packets (PushToServer), receives incoming data, and calls
+// HandlePacket, which rebuilds the arguments of each channel-1 packet and calls the game's
+// IClient.
+//
+// Exports GetServerInterface and GetChatServerInterface.
+//
+// Retail: RemoteServer.dll.
 
 #include <windows.h>
 #define RPCLOCAL_EXPORTS

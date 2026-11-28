@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the Equipment translation units (namespace CmnCequip); internal to
+// Common.dll, not part of the exported interface.
+//
+// The functions are defined in common_cequip.cpp. Retail calls the IEngine slots directly at
+// every site, with no validity or null wrappers.
 
 #pragma once
-
-// Common-internal helpers shared by the Equipment TUs (namespace CmnCequip); the functions are
-// defined in common_cequip.cpp. Not part of the public ABI. Retail calls the IEngine slots
-// directly at every site, with no validity or null wrappers.
 
 #include "common_cequip.h"
 #include "common_cobject.h"   // CEqObj

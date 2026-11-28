@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// RoomObject, the room runtime (FRoomRuntime, "RoomControl") and the ship pads it owns: what a
+// base room consists of and how it is drawn.
+//
+// Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
 #pragma once
 
-// RoomControl runtime — retail FUN_00449260 object, sizeof 0x13ac.
+// Retail layout of the RoomControl runtime, FUN_00449260 object, sizeof 0x13ac.
 // Subobjects: +0x4C FUN_00555a40 (0x18), +0x504 FUN_0059ec40 (0x10),
 // +0x1020 FUN_004488d0 (0x18). Camera* at +0x500 = FUN_00556be0.
 //

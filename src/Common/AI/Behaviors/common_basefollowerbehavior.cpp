@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- BaseFollowerBehavior (the shared base of FormationBehavior and FollowBehavior):
-// ctor/dtor, the per-tick OnUpdate body and its slot overrides.
-// The follower helpers it calls live in common_behavior.cpp (common_behavior_internal.h).
+// The shared base of the Formation and Follow behaviors: keeps the ship in station relative to
+// a watched leader.
+//
+// Holds the constructor, destructor and per-tick OnUpdate of BaseFollowerBehavior and its slot
+// overrides; the leader-relative steering itself is left to the subclasses'
+// UpdateFollowerSteering. The class is declared in common_behavior.h and the follower helpers it
+// calls are in common_behavior.cpp (common_behavior_internal.h).
+//
+// Retail: Common.dll, class BaseFollowerBehavior.
 
 #include "common_behavior.h"
 #include "common_gotobehavior.h"   // EGotoKind
@@ -102,7 +102,7 @@ BaseFollowerBehavior::~BaseFollowerBehavior()
 //   * GetRotatedOffset() (+0x70): hidden return buffer handed to FUN_062c50c0 -> Vector().
 // ============================================================================
 
-// FFormationLeaderState members used here (common_gunconvergence.cpp): FUN_062ecaf0
+// FFormationLeaderState members used here (common_sysmgr_formationleader.cpp): FUN_062ecaf0
 // GetCurrentLeader, 062ec5b0 TryGetLeaderDockTargetId, 062ec610 GetDirectiveOrder, 062ec650 SetLeaderExitGateId,
 // 062ec680 TryGetLeaderExitGateId, 062ecb20/062ecc00 FollowerDirectiveGateA/B. FUN_062e74a0 is
 // SystemManagerTimerTable::FindVerifiedObject; FUN_062c50c0 is DockBehavior::SetDestPointOffset.

@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Heap, a small pool allocator that hands out fixed-size blocks from a free list.
+//
+// The class is declared in common_misc.h.
+//
+// Retail: Common.dll, class Heap.
 
 #include "common_misc.h"
 

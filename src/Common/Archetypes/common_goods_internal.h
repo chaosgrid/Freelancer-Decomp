@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the goods translation units (namespace CmnGoods); internal to Common.dll,
+// nothing here is exported.
+//
+// AssignCostume is retail's inlined Costume assignment; MallocCopy is the malloc-string copy used
+// for room, placement and character property strings.
 
 #pragma once
-
-// Common.dll goods family -- helpers shared by several goods TUs. Common-internal: nothing here
-// is exported.
 
 #include "common_misc.h"       // malloc_strcpy
 #include "common_reputation.h" // Costume

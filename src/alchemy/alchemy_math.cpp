@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Private numeric kernels (sine, cosine, square root, integer conversion) compiled so that they
+// run on the x87 stack with the caller's control word, as retail's code does.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_math.h"
 

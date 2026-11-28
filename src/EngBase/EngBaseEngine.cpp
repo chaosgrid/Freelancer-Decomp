@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Engine component (FEngineObject, IEngine): archetypes and instances, the joint tree and
+// its transforms, compound archetype loading, engine component loading from [Engine], and the
+// search path.
+//
+// Retail: EngBase.dll, Src\EngBase\Engine\engine.cpp.
 
 #include "x86math.h"
 #include "EngBase.h"

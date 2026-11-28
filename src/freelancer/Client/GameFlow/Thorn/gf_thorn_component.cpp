@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Component: the shared behaviour of every object a Thorn script entity is bound to (the
+// QueryInterface facet table, name and entity bookkeeping, default answers of the facets).
+// The class is declared in gf_thorn_component.h.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_component.h"
 

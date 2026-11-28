@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the AI steering source files, in namespace CmnAiSteer: the fast-length idiom
+// and small vector helpers.
+//
+// Used by common_obstacleavoidance.cpp, common_aiintercept.cpp, common_aifirecontrol.cpp,
+// common_airaycast.cpp, common_aisteer.cpp and the face, dodge and spline-move ideas. The small
+// ones are inline, the rest are defined in common_aisteer.cpp. Consumers write
+// `using namespace CmnAiSteer;` after their includes.
+//
+// Port-only: none of these is an export of retail's Common.dll.
 
 #pragma once
-
-// Common.dll-internal helpers shared by the AI steering TUs (common_obstacleavoidance.cpp,
-// common_aiintercept.cpp, common_aifirecontrol.cpp, common_airaycast.cpp,
-// common_aisteer.cpp, common_faceidea.cpp, common_dodgeidea.cpp,
-// common_splinemoveidea.cpp). None of these is a retail export. The small ones are inline
-// here, the rest are defined in common_aisteer.cpp. Consumers write
-// `using namespace CmnAiSteer;` after their includes.
 
 #include "common_ini.h"           // Vector
 #include "common_csys.h"          // Matrix

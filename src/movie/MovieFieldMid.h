@@ -1,13 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the division and field-element helpers of the movie.dll crypto library:
+// division by one limb, field-element add and negate, window slot bookkeeping, and drawing a
+// random limb below a bound.
+//
+// Bodies are in MovieFieldMid.cpp. The retail address is on each definition and the calling
+// conventions match the listing RET n.
+//
+// Retail: movie.dll, the field-element helpers.
 
 #pragma once
-
-// Field helpers from movie.dll whose bodies are in MovieFieldMid.cpp.
-// The retail address is on each definition. Calling conventions match the listing RET n.
 
 // 0x06ac52f0. RET 0x14. Divide Dividend by one limb. Quotient may be 0.
 // Returns the remainder. The listing types the fifth argument int*; the body uses it as the length.

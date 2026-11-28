@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Client/Space/tradelane.cpp -- the client trade lane ring runtime, 0x005135b0..0x00516ae3,
-// plus the IClient entry points that drive it (LAB_0053c760, LAB_0053c830, FUN_0053d940) and the
-// solar activate hook FUN_005484c0.
+// The client trade lane ring runtime: ships riding a lane, the ring glow and lane effects, and
+// the IClient entry points that drive them.
+//
+// The solar activate hook is FUN_005484c0. The structures are declared in tradelane_fx.h.
+//
+// Retail: freelancer.exe, Client\Space\tradelane.cpp (0x005135b0..0x00516ae3).
 
 #include "Space/Effects/tradelane_fx.h"
 

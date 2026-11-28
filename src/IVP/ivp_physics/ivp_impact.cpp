@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the IVP impact system (ivp_impact.h): IVP_Mindist::do_impact,
+// IVP_Impact_Solver_Long_Term::do_impact_long_term and IVP_Impact_System.
+//
+// Retail: Common.dll (Ipion physics), IVP_Impact_System (06358680..063596ff).
 
 #include "ivp_impact.h"
 #include "ivp_environment.h"

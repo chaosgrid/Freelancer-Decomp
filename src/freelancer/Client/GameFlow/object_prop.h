@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Gf::ObjectProp: a room prop. One engine instance loaded from a PetalDB archetype, optionally
+// with the ship loadout's equipment attached and its lights blinking. Built by RoomControl per
+// room prop record and by the Thorn spawn per COMPOUND entity. sizeof 0x80.
+//
+// Retail: freelancer.exe, Client\Gf\ObjectProp.cpp.
 
 #pragma once
-
-// Gf::ObjectProp -- E:\FL\Scratch\Source\Client\Gf\ObjectProp.cpp. A room prop: one engine instance loaded from a PetalDB record or an
-// archetype, optionally with the ship loadout's equipment attached and its lights blinking.
-// RoomControl builds one per RoomData+0x158 record (FUN_0044a030); the Thorn spawn FUN_0044e430
-// builds one per COMPOUND entity. Vtable 0x005cbc0c, sizeof 0x80 (operator new(0x80) in both).
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/anim_script_set.h"
@@ -19,6 +14,8 @@
 
 #include <list>
 #include <string>
+
+// Vtable 0x005cbc0c, operator new(0x80) in FUN_0044a030 and FUN_0044e430.
 
 class HardpointSummary;
 

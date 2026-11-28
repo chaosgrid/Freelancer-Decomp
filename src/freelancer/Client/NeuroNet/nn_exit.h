@@ -1,14 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "quit Freelancer?" confirmation box, raised by SC_CLOSE and Alt+F4 (FUN_00471f30).
+//
+// Retail: freelancer.exe, class NN_Exit.
 
 #pragma once
 
-// Retail NN_Exit (RTTI .?AVNN_Exit@@ : WinControl, Event::Handler) -- the "quit Freelancer?"
-// confirmation raised by SC_CLOSE / Alt+F4 (FUN_00471f30).
-//
 // WINFACTORY<NN_Exit> DAT_0066db08 "NN_Exit": static init LAB_00471740 (FUN_00471fb0 + atexit
 // LAB_00471760 -> FUN_00579380), Create FUN_00472020 (operator_new(0x350)).
 //

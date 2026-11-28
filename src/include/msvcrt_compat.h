@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// MsvcrtAtoi and MsvcrtWtoi: atoi and _wtoi with the 32-bit wraparound of the retail MSVCRT.DLL.
+//
+// Retail modules import atoi, atol and _wtoi from the system MSVCRT.DLL: the classic loops that
+// skip whitespace, take one optional sign and accumulate total = 10 * total + digit with no
+// overflow check. The UCRT the port links saturates instead. Data files store 32-bit hash ids in
+// decimal (ship_archetype = 2806013121) and retail reads them back through the wrap, so the port
+// must too. The measurements against the system msvcrt.dll are below.
+//
+// Port-only: compatibility shim for the UCRT.
 
 #pragma once
 

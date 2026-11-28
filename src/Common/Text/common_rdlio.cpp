@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// RDL readers and writers: the RDLX tag-markup parser (SAX2 content handler), BinaryRDLReader /
-// BinaryRDLWriter and XMLReader / XMLWriter (retail RichDisplayList.cpp).
+// RDL readers and writers: the RDLX tag markup parser (a SAX2 content handler), BinaryRDLReader
+// and BinaryRDLWriter, XMLReader and XMLWriter.
+//
+// They convert between text markup, binary streams and a RenderDisplayList. The node classes are
+// in common_rdlnodes.cpp, the list itself in common_renderdisplaylist.cpp.
+//
+// Retail: Common.dll, Common\RichDisplayList.cpp.
 
 #include "common_text.h"
 #include "Text/common_text_internal.h"

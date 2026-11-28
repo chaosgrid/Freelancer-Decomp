@@ -1,21 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
-// The random-mission controller objects:
-//   TU47  FRandomMissionObject, the base of every random mission controller; bodies in
-//         RandomMissionDB.cpp.
-//   TU27  FDestroyMission, the "DestroyMission" controller that CreateInstance
-//         (FUN_06eeec50) builds; bodies in DestroyMission.cpp.
+// The random-mission controller objects: FRandomMissionObject, the base of every random
+// mission controller, and FDestroyMission, the "DestroyMission" controller.
 //
+// FRandomMissionObject (TU47) has its bodies in RandomMissionDB.cpp; FDestroyMission (TU27) is
+// the controller that CreateInstance (FUN_06eeec50) builds, with bodies in DestroyMission.cpp.
 // Retail layout: the TU38 mission object (0x1b0 bytes, FMissionObject) followed by a Common
 // StateMachineGroup at +0x1b0 (its StateMachine vtable at +0x1b0, its MessageHandler vtable at
 // +0x1c0, 0x34 bytes). The port expresses that as the second base class. Retail has no RTTI in
 // Content.dll; the class names are the port's.
+//
+// Retail: Content.dll, TU47 and TU27.
+
+#pragma once
 
 #include "Missions/MissionObject.h"
 #include "RandomMissions/RandomMission.h"      // FRandomMissionData, TRmRef

@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FLightsCameraParticles, the holder of an Alchemy particle effect: the two words (visual
+// effect archetype and effect) that the Thorn_Psys script object and the engine effects of a
+// Gf ship keep. Its three functions are the whole interface.
+//
+// Retail: freelancer.exe, Client\supt\LightsCamera.cpp.
 
 #pragma once
-
-// LightsCamera particle holder (E:\FL\Scratch\Source\Client\supt\LightsCamera.cpp) -- the two
-// words an Alchemy particle effect is kept in by its owners: Thorn_Psys (+0x6c, ScriptPsys.cpp)
-// and the Gf ObjectShip's engine effects. The three functions below are its whole interface.
 
 struct FVisEffectArch;
 struct ICamera;

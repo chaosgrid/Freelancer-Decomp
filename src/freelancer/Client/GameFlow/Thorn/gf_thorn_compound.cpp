@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Compound: the object a COMPOUND entity is bound to (one engine instance with motions,
+// hardpoint connections and a transform relative to the script frame). The class is declared
+// in gf_thorn_compound.h.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptCompound.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_compound.h"
 

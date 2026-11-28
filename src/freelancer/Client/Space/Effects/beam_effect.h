@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The beam effect: a laser beam drawn as camera-facing cross-billboard geometry.
+//
+// Declares the beam archetype blob (FBeamEffectArch, 0x80 bytes, read from the effect ini) and
+// FBeamEffect (RTTI .?AUBeamEffect@@, vtable PTR_LAB_005d9dac). The geometry goes into
+// G_EffectVertexBatch (effect_vertex_batch.h); the texture nickname is "code_beam".
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp (class BeamEffect).
 
 #pragma once
 
@@ -11,10 +13,8 @@
 
 #include <cstddef>
 
-// Retail BeamEffect — RTTI ".?AUBeamEffect@@", vtable PTR_LAB_005d9dac
-// (Client\space\Effect.cpp). Emits camera-facing cross-billboard laser geometry
-// into G_EffectVertexBatch (DAT_00674c7c). Texture nickname "code_beam".
-
+// G_EffectVertexBatch is DAT_00674c7c.
+//
 // Beam archetype blob (FUN_0042e430 / FUN_0042e4a0 / FUN_0042e850) — sizeof 0x80.
 // Pointed by FBeamEffect::Arch. INI keys → offsets; geometry names kept where
 // builders already read them (SegmentMode / UvMode* = type / head|trail_texture).

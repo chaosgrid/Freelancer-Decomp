@@ -3,13 +3,13 @@
 Every archetype record that `Common.dll` loads on the client gets a "companion" — a client-side
 object with data that only `freelancer.exe` needs: materials and LODs, hit effects, ship camera
 settings, sounds and equipment lights. The factory and all companions are exe code
-(`src/freelancer/Client/client_cliobj.*`, retail `Client\cmn\CliArch.cpp`, `ArchLod.cpp`); only the
+(`src/freelancer/Client/Common/client_cliobj.*`, retail `Client\cmn\CliArch.cpp`, `ArchLod.cpp`); only the
 `ICliObj` interfaces (`src/include/common_archetype.h`) and `ICliObjFactory`
 (`src/include/common_cliobj.h`) cross the exe ↔ Common boundary. The Common-side contract (which
 `TypeId` for which section, when which slot is called) is in [common_archetype.md](common_archetype.md).
 
-Not to be confused with the other `Cli*` family in the exe — runtime objects in space (`ClientEquip`,
-`CliGun`, `CliEngine`, `SpaceDustPerf`, …, retail `Client\Space\*.cpp`): those are live objects, not
+Not to be confused with the other `Cli*` family in the exe — runtime objects in space (`FClientEquip`,
+`FCliGunFx`, `FCliLauncherFx`, `SpaceDust`, …, retail `Client\Space\*.cpp`): those are live objects, not
 `Root+0x04` companions (see [equip_fx_factory.md](equip_fx_factory.md)).
 
 ## Hierarchy
@@ -36,17 +36,20 @@ to 0x70. In the port every retail class is its own class (`FCliShip`, `FCliMunit
 
 | Slot | Role |
 |---:|---|
-| 0, 1 | `AddRef`, `Release` (at zero: `Slot11`, then the destructor) |
+| 0, 1 | `AddRef`, `Release` (at zero: `ReleaseResources`, then the destructor) |
 | 2 | `ReadUnknown` — a key unknown to `Root::read` |
 | 3 | `Lod` — the `[LOD]` section |
 | 4 | `Redefine` — copy the donor companion |
 | 5 | `Bind` — after the record is inserted into `ArchDB` |
-| 6 | `FreeResources` (→ `Slot11`) |
+| 6 | `FreeResources` (→ `ReleaseResources`) |
 | 7 | `Inherit` — `inherit =`; the base is almost empty, subclasses override it |
 | 8 | `Load` — resource loading (during `Root::load`) |
-| 9–13 | unnamed: deleting destructor, dropping the cache of resolved IDs and effects, walking the distance records |
+| 9 | `ScalarDeletingDtor` |
+| 10 | `RealizeMaterials` — force-realize the resolved materials, unload the engine components of the bound record |
+| 11 | `ReleaseResources` — release the resolved materials, then `ReleaseHitEffects` |
+| 12, 13 | `LoadHitEffects`, `ReleaseHitEffects` — walk the distance records |
 
-Names 2–8 are the port's catalogue (the PE has no strings); the roles are confirmed by the call
+Names 2–13 are the port's catalogue (the PE has no strings); the roles are confirmed by the call
 sites in `Archetype::Load*`.
 
 ## Base (`CliRoot`, 0x54 bytes)
@@ -59,7 +62,7 @@ sites in `Archetype::Load*`.
 | `+0x14`, `+0x18` | `Root*` (after `Bind`) and the reference count |
 | `+0x20…+0x3C` | material paths (`{path, libId}`, stride 8) and the vector of resolved material records |
 | `+0x40…+0x4C` | `surface_hit_effects` distance records (stride 0x24: threshold, effect IDs, live `EffectArch*`) |
-| `+0x50` | state flags (cache built, `Slot10` done, engine side, `Slot12` done, `LodPick` computed) |
+| `+0x50` | state flags (cache built, materials realized, engine side, hit effects loaded, `LodPick` computed) |
 
 Base keys (`ReadUnknown`): `material_library` (path [, number]), `LODranges`, `MinSpecLOD`,
 `distance_render`, `envmap_material`, `surface_hit_effects` (threshold + list of effect IDs); an
@@ -75,7 +78,7 @@ recomputing `LodPick` while `Root` is not loaded exits early and does **not** to
 - **`CliSolar`** (0x88): `DEFAULT_TEXTURE` (inline, up to 31 characters).
 - **`CliProj` / `CliMunition`**: `const_effect_delay`, `const_effect`, `one_shot_sound`,
   `HP_trail_parent`, the `munition_hit_effect` list and a vector of live `EffectArch*`; `Load` resolves
-  effects by ID (`GEffectArchById`), `Slot11` drops them, a live effect is chosen by `PickLiveEffect`.
+  effects by ID (`FindEffectArch`), `ReleaseResources` drops them, a live effect is chosen by `FCliMunition::PickLiveEffect`.
 - **`CliEQ*`**: each class reads its own keys of the equipment section (engine — thrust effects and
   sounds, `Light` — light and glow parameters, `TradeLane` — ring scrolling, `ShieldGenerator` —
   `shield_hit_effects`, `Launcher`/`Gun` load the projectile companion).
@@ -90,7 +93,8 @@ The record copy `Root::operator=` must `AddRef` the new companion and `Release` 
 
 ## Known gaps
 
-- The first load of a VisEffect `.ale` (`LoadAlePath`) belongs to VisEffectArch/alchemy; EffectArch
+- The first load of a VisEffect `.ale` (`AleLibLoad`) belongs to VisEffectArch/alchemy; EffectArch
   only honours the reference-count contract.
-- `Inherit`/`Load` of individual `CliEQ*` classes and the names of the `Mine`/`CounterMeasure` leaves
-  (`TypeId 0x20/0x21`) are being refined via the tracker.
+- Types `0x20`/`0x21` (`Mine`, `CounterMeasure`) get a plain `FCliProj`, like retail's shared case; the
+  per-class notes of `Inherit`/`Load` for the individual `CliEQ*` classes are in the comments in
+  `src/freelancer/Client/Common/client_cliobj.cpp`.

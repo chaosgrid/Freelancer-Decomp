@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail NN_Pause (NN_Pause.cpp). See nn_pause.h.
+// The pause window: building its buttons, the per-frame update, key handling and DoAction. See
+// nn_pause.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Pause.cpp, class NN_Pause.
 
 #include "NeuroNet/nn_pause.h"
 
@@ -17,7 +14,7 @@
 #include "Interface/wire_controls.h"          // WireButtonControl::WireState2 (+0x35d)
 #include "Interface/menu_enter_state.h"      // MenuNavSetIntroModeRequest (FUN_00564b10, DAT_0067c200)
 #include "NeuroNet/nn_load_save.h"           // OpenNnLoadSave (FUN_00488970)
-#include "GameFlow/menu_universe_base.h"    // GetClientLocationCurrentBase (DAT_0066873c)
+#include "GameFlow/location_controller.h"    // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/nav_bar.h"               // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/nn_confirm.h"            // NnConfirmOpen (FUN_004889e0)
 #include "NeuroNet/nn_inventory.h"          // IsPlayerDockedRetail (FUN_004c4810)

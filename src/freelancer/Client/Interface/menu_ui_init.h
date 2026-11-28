@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The UI sound table of the post-DataConfig bootstrap: the slot enumeration and the functions
+// that start, rewind and stop a slot's sound.
+//
+// Retail: freelancer.exe, UI sound table (DAT_0067a4a8, FUN_00564520 and neighbours).
 
 #pragma once
-
-// The UI sound table (DAT_0067a4a8[0x2d]) of the post-DataConfig bootstrap.
 
 // The slots of the UI sound table (DAT_006149e8, FUN_00564520 ..): the sound nickname each slot
 // resolves to is in the comment.

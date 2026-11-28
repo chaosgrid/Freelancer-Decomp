@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IClientImpl slots of retail IClientS.cpp (.text:0053aaa0..0053e4a0) -- the space side of the
-// server's IClient calls. See freelancer_client.h for the split with client_iclient.cpp.
+// The space side of the server's IClient calls: the IClientImpl slots that act on game objects
+// in space (create, update, damage and destroy objects, launch, land, system switch, comm, cargo,
+// camera, music and so on).
 //
-// The gameobj a slot works on is FUN_005416c0 (ClientObjDb_FindObject); its IObjAffect is the
-// sub-object at +4, i.e. a plain call through FClientGameobj. "Narrowed to M" is retail's
+// The gameobj a slot works on is found with ClientObjDb_FindObject (FUN_005416c0); its IObjAffect
+// is the sub-object at +4, i.e. a plain call through FClientGameobj. "Narrowed to M" is retail's
 // inline `(Object->ObjectClass & M) == M ? Object : 0`, used with no null test after it
-// wherever retail has none.
+// wherever retail has none. See freelancer_client.h for the split with client_iclient.cpp.
+//
+// Retail: freelancer.exe, Client\space\IClientS.cpp (.text 0x0053aaa0..0x0053e4a0).
 
 #include "freelancer_client.h"
 

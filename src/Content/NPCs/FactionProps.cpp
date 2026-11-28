@@ -1,12 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU48 (06f4ed80-06f55e20): faction properties, faction name tables, faction
-// goods and reputation empathy. Retail's std::map / std::vector instantiations for the four
-// tables are the std containers of FactionProps.h.
+// Loaders and lookups of the faction properties, name tables, faction goods and reputation
+// empathy declared in FactionProps.h.
+//
+// Retail: Content.dll, TU48 (06f4ed80-06f55e20).
 
 #include "NPCs/FactionProps.h"
 

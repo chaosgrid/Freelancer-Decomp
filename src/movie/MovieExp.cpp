@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Modular reduction of long integers and signed sliding-window exponentiation for the movie.dll
+// crypto library.
+//
+// Built on the limb helpers of MovieField*.cpp and the windowed multiply of MovieWindow.cpp.
+// Declared in MovieExp.h.
+//
+// Retail: movie.dll, the reduction and exponentiation code.
 
 #include "MovieExp.h"
 

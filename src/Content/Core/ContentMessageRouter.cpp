@@ -1,11 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU36 (06f056d0-06f05d00): the StateMachine message router. See
-// ContentMessageRouter.h.
+// Implementation of the StateMachine message router declared in ContentMessageRouter.h.
+//
+// Retail: Content.dll, TU36 (06f056d0-06f05d00).
 
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentInternal.h"

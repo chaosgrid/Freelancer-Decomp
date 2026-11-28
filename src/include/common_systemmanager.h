@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// SystemManager: the AI core of Common.dll that sits behind IBehaviorManager, with the helpers it
+// embeds (ThrustManager, the FAiTarget cache record, the timer table, gun groups, repair and
+// shield helpers).
+//
+// FAiTarget is the 0x88-byte AI-target cache record; one is embedded in SystemManager at +0x14FC
+// for the ship itself. The steering helpers are in common_aisteer.h and the ideas in
+// common_idea.h.
+//
+// Retail: Common.dll, class SystemManager.
 
 #pragma once
 
@@ -268,7 +272,7 @@ void InitThrustManager(ThrustManager* Self, SystemManager* Owner);
 // ---------------------------------------------------------------------------
 // FAiTargetVector — retail's `std::vector<FAiTarget>` layout, embedded at
 // SystemManagerTimerTable+0x0C (absolute SystemManager+0x40). Defined here so the timer
-// table can hold it by value; common_iustategraph.h's FAiTargetList aliases the table.
+// table can hold it by value; common_aitargetlist.h's FAiTargetList aliases the table.
 // ---------------------------------------------------------------------------
 struct FAiTargetVector
 {
@@ -315,7 +319,7 @@ static_assert(sizeof(SustainedThresholdTimer) == 0x10, "SustainedThresholdTimer 
 // ---------------------------------------------------------------------------
 // SystemManagerTimerTable — SystemManager+0x34, ctor FUN_062e6af0. Also the AI "hostile
 // candidate" target list the 0x062e7580-0x062e8400 cluster works on
-// (common_iustategraph.{h,cpp}; its FAiTargetList is an alias of this struct). The ctor
+// (common_aitargetlist.{h,cpp}; its FAiTargetList is an alias of this struct). The ctor
 // builds an empty vector at +0x0C and clears bKeepCache.
 // ---------------------------------------------------------------------------
 // Doubly-linked circular list node: {next, prev, embedded BaseWatcher}, 0x10 bytes (the
@@ -994,7 +998,7 @@ static_assert(offsetof(RepairManager, CheckTimer) == 0x50, "RepairManager+0x50 C
 // ---------------------------------------------------------------------------
 // SystemManager+0x1364, the 0xC8-byte formation / follow-leader record (its ctor is
 // FUN_062ebbc0). Every function on it is reached with ECX = Sys + 0x1364; definitions in
-// common_gunconvergence.cpp unless noted.
+// common_sysmgr_formationleader.cpp unless noted.
 //
 // Its destructor is FUN_062d27d0 (reached from the SystemManager ctor's EH unwind;
 // IBehaviorManager's dtor inlines it): the BaseWatcher at +0x14, then the one at +0x0C --

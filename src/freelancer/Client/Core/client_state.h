@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client state machine: the state ids, the function that enters a state, and the access to
+// the state objects.
+//
+// The state objects are IEnvironment classes (client_environment.h). The callers store the
+// answer of a state's Update in g_client.current_state.
+//
+// Retail: freelancer.exe, Client\main.cpp.
 
 #pragma once
 
@@ -16,6 +18,7 @@
 // (state kept), 6 IntroFocus Init(0), 7 reconnect on DAT_0067ea78 then GF Init(1) or space
 // Init(0), 8 MissionBriefing Init(0) (mission_briefing.cpp). The callers store the answer in
 // DAT_0067ecac (g_client.current_state).
+
 enum EClientState : int
 {
     kClientStateStay = 0,             // an Update answer: keep the current state

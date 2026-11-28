@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The player-spawn scratch globals CharacterSelect leaves behind (equipment list, ship
+// archetype, health, system ids, costume) and their getters and setters.
+//
+// The extractors are called after CharacterSelect completes; SpawnPlayerShip reads the same
+// globals when building CShip::CreateParms.
+//
+// Retail: freelancer.exe, CharacterSelect spawn globals (FUN_005ab250, FUN_0054b520).
 
 #pragma once
-
-// Retail CharacterSelect → spawn scratch globals (DAT_00672960 EquipDescList cluster,
-// ship archetype DAT_0067337c, health DAT_00673380, system ids, etc.).
-// Extractors are called from FUN_005ab250 after CharacterSelect completes; SpawnPlayerShip
-// (FUN_0054b520) reads the same globals when building CShip::CreateParms.
 
 #include "common_archetype.h"
 #include "common_goods.h"

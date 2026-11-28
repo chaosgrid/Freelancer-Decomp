@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The in-space target overlay: brackets for scanned objects, waypoints, lead-fire markers,
+// reticle, alert icons, and the "select target" pick under the cursor.
+//
+// The class is declared in hud_targetable_objects.h.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #include "Space/HUD/hud_targetable_objects.h"
 

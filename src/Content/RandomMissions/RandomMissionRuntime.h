@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random-mission runtime objects: the trigger state machines and the machine group, the
+// parametrised texts and objectives, the message types and the name tables.
+//
+// TU57 holds the StateMachine / MessageHandler derivatives (triggers, machine group) that the
+// TU61 runtime machine is built on; TU61 the parametrised texts and objectives, the message
+// types and the three .data name tables TU61 and TU63 share. Bodies are in
+// RandomMissionRuntime.cpp and RandomMissionTriggers.cpp.
+//
+// Retail: Content.dll, TU57 and TU61.
 
 #pragma once
 
@@ -14,11 +18,6 @@
 #include <vector>
 
 class INI_Reader;
-
-// Random-mission runtime:
-//   TU57  StateMachine / MessageHandler derivatives for TU61 (triggers, machine group)
-//   TU61  random-mission runtime objects: the parametrised texts and objectives, the message
-//         types and the three .data name tables TU61/TU63 share.
 
 // ---------------------------------------------------------------------------------------
 // .data name tables ({name, value} rows, FRmNamedValue from RandomMissionDB.h).

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Client utilities: the FmtStr formatter that expands a mad-lib template against universe, good
+// and reputation data, grouped-number text, texture and material library loading, the engine
+// instance loader, and a sphere-in-view test.
+//
+// The formatter is described in misc_util.h.
+//
+// Retail: freelancer.exe, Client\cmn\MiscUtil.cpp.
 
 #include "Common/misc_util.h"
 #include "msvcrt_compat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

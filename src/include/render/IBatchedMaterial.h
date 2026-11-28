@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IBatchedMaterial ("1.11_IBatchedMaterial"): the batched face a material can be asked for.
+//
+// In its own header rather than in render/shading.h because flmaterials queries for it too: every
+// Candidate dance in flmaterials/MaterialImpl.cpp queries the material out of Context+0x1C for
+// this IID and, on success, binds, tears down and draws through slots 6 / 7 / 8 instead of the
+// material's own 8 / 9 / 10.
+//
+// Retail: flmaterials.dll, IBatchedMaterial.
 
 #pragma once
 

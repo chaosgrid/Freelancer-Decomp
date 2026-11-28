@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail NN_Scanner -- see nn_scanner.h for the class, its vftables and layout.
+// The cargo scan window: Create, update, and the message and property handling. See
+// nn_scanner.h.
+//
+// Retail: freelancer.exe, class NN_Scanner.
 
 #include "NeuroNet/nn_scanner.h"
 

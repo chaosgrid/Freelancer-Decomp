@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// EStringId: the ids of the retail string resources that the code asks for by number.
+//
+// An id is the index of the resource DLL in freelancer.ini's [Resources] list (resources.dll
+// itself is 0) times 0x10000, plus the string's number in that DLL. The retail names are not known
+// (only IDS_HOTSPOT_* survive, as text in freelancer.exe); the names here are made from the
+// English text, which the comment on each line gives. Ids that reach the code from data (ini
+// files, archetypes, the server) are not listed.
 
 #pragma once
 
-// The ids of the retail string resources that the code asks for by number. An id is the index
-// of the resource DLL in freelancer.ini's [Resources] list (resources.dll itself is 0) times
-// 0x10000, plus the string's number in that DLL. The retail names of these ids are not known
-// (only the IDS_HOTSPOT_* names survive, as text in freelancer.exe); the names here are made
-// from the English text, which the comment on each line gives. Ids that reach the code from
-// data (ini files, archetypes, the server) are not listed.
 enum EStringId : unsigned int
 {
     // resources.dll

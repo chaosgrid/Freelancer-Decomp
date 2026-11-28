@@ -1,11 +1,10 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// FlashLightSetInfo: the per-object table of resolved flashlight hardpoint frames.
+//
+// Fills 64 hardpoint and setpoint names and Csys frames from a HardpointSummary and a RoomData,
+// either verbatim or interpolated along a line between two frames. Declared in common_goods.h.
+//
+// Retail: Common.dll, Common\RoomData.cpp (06273bb0..06274120).
 
-// FlashLightSetInfo -- retail RoomData.cpp TU (0x06273bb0-0x06274120). Declared in
-// common_goods.h, before RoomData.
 #include "common_goods.h"
 #include "common_csys.h"  // Csys, Csys_interpolate, Acquire3DMathEngine
 #include "common_misc.h"  // malloc_strfree

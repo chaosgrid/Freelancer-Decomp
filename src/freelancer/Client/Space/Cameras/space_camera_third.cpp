@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail third-person camera (in-flight controller + 0x1b0, vtable .rdata 0x005dbb14): ctor
-// 0x00518600, name (slot 0x54), cockpit-ini loader FUN_005187d0 (almost entirely validation --
-// [ThirdPerson] is OBSOLETE and no key is read from it), Event::Handler face FUN_0051a190,
-// activate 0x64 (FUN_00518ad0), attach 0x58 (0x00518af0), update 0x6c (0x00518e40), and the
-// chase solver FUN_00518f20.
+// The third-person (chase) camera: ctor, cockpit-ini loader, activate, attach, per-frame update
+// and the chase solver.
+//
+// The ini loader is almost entirely validation: [ThirdPerson] is obsolete and no key is read
+// from it. The class is declared in space_camera_third.h.
+//
+// Retail: freelancer.exe, the third-person camera (ctor 0x00518600).
 
 #include "Space/Cameras/space_camera_third.h"
 #include "Space/space_scene_obj_draw.h"
@@ -31,6 +27,8 @@
 
 #include <math.h>
 #include <string.h>
+
+// In-flight controller + 0x1b0, vtable .rdata 0x005dbb14.
 
 namespace
 {

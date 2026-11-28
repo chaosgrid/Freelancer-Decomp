@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The small equipment classes: CEArmor, CECargoPod, CERepairDroid and CETradeLaneEquip.
+//
+// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h.
+//
+// Retail: Common.dll.
 
-// CEArmor, CECargoPod, CERepairDroid, CETradeLaneEquip. Declared in common_cequip.h; helpers
-// shared with the sibling TUs are in common_cequip_internal.h (namespace CmnCequip).
 #include "common_cequip.h"
 #include "x86math.h"
 

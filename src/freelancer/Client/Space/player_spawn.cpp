@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The player ship spawn, the space-connect prelude state, the player's waypoint list and the
+// mission offer answer state.
+//
+// The declarations are in player_spawn.h.
+//
+// Retail: freelancer.exe, the player ship spawn (FUN_0054b520) and space-connect prelude
+// (FUN_0054ab40).
 
 #include "Space/player_spawn.h"
 #include "Space/client_objdb.h"

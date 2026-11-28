@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The finite-field arithmetic of the movie.dll crypto library: add, subtract, negate, multiply,
+// square and compare in each field kind, and the field context that MoviePlay.cpp's authorizer
+// builds, queries and releases under a lock.
+//
+// Declared in MovieGraph.h.
+//
+// Retail: movie.dll, the field arithmetic cluster.
 
 #include "MovieGraph.h"
 

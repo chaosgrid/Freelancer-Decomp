@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Shared constants, globals and helpers of the effects module: name CRC, strings and FDUMP,
+// appearance pools, cached COM pointers, particle and math helpers, call thunks for the
+// pipeline and vertex buffers, and the readers of ALE node-library data.
+//
+// The globals are defined in alchemy_common.cpp.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 
@@ -10,9 +12,6 @@
 
 struct ICamera;
 
-// alchemy.dll shared constants, globals and helpers (CRC/hash, strings, FDUMP, appearance
-// pools, COM pointers, particle/math, COM/VB call thunks, ALE node-library parsing) used by
-// more than one alchemy class. Globals are defined in alchemy_common.cpp.
 namespace AlchemyImpl
 {
     // ---- Constants ----------------------------------------------------

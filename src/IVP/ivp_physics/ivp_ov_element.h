@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the object volume tree: IVP_OV_Element, IVP_OV_Node, IVP_OV_Tree_Manager and
+// IVP_Mindist_Manager.
+//
+// Each collidable IVP_Real_Object has an element in the tree; the manager turns overlapping
+// volumes into mindists. The IVP_OV_* names are the port's; details are in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Manager.
 
 #pragma once
 

@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU24 (06ed5390-06ed5a70): solar NPCs (see NpcCreate.h).
+// Parsing of the solar NPC keys of an [Object] entry and the solar NPC class declared in
+// NpcCreate.h.
+//
+// Retail: Content.dll, TU24 (06ed5390-06ed5a70).
 
 #include "NPCs/NpcCreate.h"
 #include "Bases/BaseDB.h"               // FindContentBaseInfo (TU17 FUN_06eac0c0)

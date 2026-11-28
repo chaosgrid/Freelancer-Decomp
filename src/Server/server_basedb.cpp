@@ -1,11 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// gf/BaseDB.cpp -- Server.dll's runtime base / room database.
+// The server's runtime base and room database (BaseDB): the records for each base's NPC
+// characters and their behaviours, ambient scripts, mission-vendor offers and news broadcasts,
+// and the sessions that asked for a base's or room's info. Changing a record pushes the change
+// to every session that passes its filter. The pub::GF exports create and destroy the records.
+//
 // See src/include/server_basedb.h for the object model and the RTTI evidence.
+//
+// Retail: Server.dll, Server\gf\BaseDB.cpp.
 
 #include "../include/server_basedb.h"
 #include "../include/common_server.h"          // Players, PlayerDB

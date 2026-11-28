@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet UI pulse and palette: the pulsing colour that hovered and focused controls blend
+// (an idle cyan to a pulse amber), its phase helpers, the reputation colours and the table of
+// fixed UI colours.
+//
+// Retail: freelancer.exe, FUN_00561da0 and the palette static initializers.
 
 #pragma once
 
-// NeuroNet UI pulse colour (FUN_00561da0) + phase helpers.
-//
 // Retail globals:
 //   DAT_0067dce8  phase accumulator (float seconds)
 //   DAT_0067dce4  direction byte (0/1)

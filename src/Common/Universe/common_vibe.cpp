@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Reputation::Vibe: the per-object store of affiliation, rank, name, infocard and group feelings.
+//
+// A vibe is keyed by group (object nickname) id. While the universe loads, vibes go into a static
+// store that is sorted afterwards; later ones go into a dynamic map. Also the attitude between
+// groups (AttitudeTowards, AdjustAttitude, the feelings getters and setters) and the
+// client-id and affiliation change maps. Declared in common_reputation.h.
+//
+// Retail: Common.dll, Common\Reputation.cpp.
 
 #include "common_reputation.h"
 #include "Universe/common_reputation_internal.h"

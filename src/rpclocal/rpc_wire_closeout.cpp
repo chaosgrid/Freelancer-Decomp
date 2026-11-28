@@ -1,11 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_wire_closeout.cpp -- thirteen channel-1 / channel-2 codec slots.
+// Encode and Decode slots of thirteen channel-1 and channel-2 packet types that had no shared
+// body: CHATMSG, POP_UP_DIALOG, LAUNCH, SYSTEM_SWITCH_IN, SETGROUPFEELINGS, REQUESTSPACESCRIPT,
+// REPLACEMISSIONOBJECTIVE, SET_CAMERA, LOADHINT, SETDIRECTIVE, PLAYERLIST, OBJECTCARGOUPDATE and
+// SET_MUSIC.
 //
+// Retail: rpclocal.dll, the codec slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+
+#include <new>
+#include <cstring>
+#include <cstdlib>
+
 //   ch1 0x05 CHATMSG                 vtable 06db4428  enc LAB_06da6420  dec LAB_06da65d0
 //   ch1 0x1b POP_UP_DIALOG           vtable 06db43d8  enc LAB_06da5de0  dec LAB_06da5fe0
 //   ch2 0x07 LAUNCH                  vtable 06db50ec  enc LAB_06daab40  dec LAB_06daad40
@@ -25,14 +32,6 @@
 // ch2 0x55 is { dword, dword, word, word, float, byte } == 17 wire bytes; ch2 0x57 is
 // { dword, dword, dword, dword, byte, float } == 21.
 // ===========================================================================
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
-
-#include <new>
-#include <cstring>
-#include <cstdlib>
 
 // ===========================================================================
 // The remaining 22 codec slots, and the twelve per-type dump slots.

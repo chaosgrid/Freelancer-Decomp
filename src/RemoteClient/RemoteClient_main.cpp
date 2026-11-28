@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Dispatch of packets received from remote clients: HandleClientPacket switches on channel and
+// opcode, rebuilds the arguments of the call from the packet and calls the matching method of
+// the local IServer.
+//
+// Retail: RemoteClient.dll.
 
 #include <windows.h>
 #include "ClientImpl.h"

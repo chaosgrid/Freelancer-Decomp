@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// NavBar: the base-side hotspot bar (room-switch buttons, service tabs, maneuver frame) and the
+// slide / scale animation that opens the news, mission, repair and ship-trader windows. The
+// class is declared in nav_bar.h.
+//
+// Retail: freelancer.exe, Client\GF\NavBar.cpp.
 
 #include "GameFlow/nav_bar.h"
 
@@ -21,7 +21,7 @@
 #include "Interface/menu_ui_init.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
 #include "Interface/menu_ui_widgets.h"
 #include "NeuroNet/nn_rollover.h"            // NnRolloverShowIdsGlobal (FUN_004b62f0)
-#include "GameFlow/menu_universe_base.h"     // GetClientCurrentLocationRuntime (FUN_0043a460 / FUN_00438c00)
+#include "GameFlow/location_controller.h"     // GetClientCurrentLocationRuntime (FUN_0043a460 / FUN_00438c00)
 #include "GameFlow/mirror_property_bucket.h"
 #include "NeuroNet/nn_button_control.h"      // NnButtonControl (+0x330 bits)
 #include "NeuroNet/nn_inventory.h"           // NnInventoryOpenDealer (FUN_00477ab0) / OpenShipDealer (FUN_00477bf0)

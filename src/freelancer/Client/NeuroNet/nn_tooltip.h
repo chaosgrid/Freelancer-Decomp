@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The tool tip: the small caption window that follows the cursor over a control and appears after
+// a short delay (a TextWin singleton).
+//
+// ButtonControl and WireButton hovers feed it; the Rollover window (nn_rollover.h) takes over the
+// hovered record for longer descriptions.
+//
+// Retail: freelancer.exe, class ToolTip.
 
 #pragma once
 

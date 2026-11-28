@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The BasePop and SpacePop controllers' entry points that other Content files use: the
+// exclusion spheres and the population request.
+//
+// The SpacePop flag and sphere accessors are declared in ContentInternal.h.
+//
+// Retail: Content.dll, TU18 (BasePop) and TU52 (SpacePop).
 
 #pragma once
-
-// Content.dll TU18 (BasePop) / TU52 (SpacePop) entry points used by other Content
-// translation units. The SpacePop flag/sphere accessors are declared in
-// ContentInternal.h.
 
 #include "NPCs/NpcBase.h"          // FSpaceObjPlacement, Vector
 

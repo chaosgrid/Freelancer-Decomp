@@ -1,12 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// NeuroNetNavMap -- the view switches and the pieces of the frame that follow the view: the
-// map meshes' pan / zoom, the grid labels, the zoom on a click, the universe / system rebuilds
-// and the side panels' slide. See nn_navmap.h. Retail Client\Interface\NeuroNet\NavMap.cpp.
+// The nav map's view switches and the parts of the frame that follow the view: pan and zoom of
+// the map meshes, grid labels, the zoom on a click, the universe and system rebuilds and the
+// sliding of the side panels. See nn_navmap.h.
+//
+// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "Interface/Pages/character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)

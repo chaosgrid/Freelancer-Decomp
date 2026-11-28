@@ -402,12 +402,6 @@
     <ClCompile Include="Client\Space\space_scene_obj_draw.cpp">
       <Filter>Space</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Graphics\render_ex.cpp">
-      <Filter>Common\Graphics</Filter>
-    </ClCompile>
-    <ClCompile Include="Client\Space\nebula_volume.cpp">
-      <Filter>Space</Filter>
-    </ClCompile>
     <ClCompile Include="Client\Space\space_scene_load.cpp">
       <Filter>Space</Filter>
     </ClCompile>
@@ -438,7 +432,7 @@
     <ClCompile Include="Client\Common\Graphics\pixel_format.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
-    <ClCompile Include="Client\GameFlow\menu_universe_base.cpp">
+    <ClCompile Include="Client\GameFlow\location_controller.cpp">
       <Filter>GameFlow</Filter>
     </ClCompile>
     <ClCompile Include="Client\GameFlow\room_control.cpp">
@@ -1103,12 +1097,6 @@
     <ClInclude Include="Client\Space\space_scene_obj_draw.h">
       <Filter>Space</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Graphics\render_ex.h">
-      <Filter>Common\Graphics</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Space\nebula_volume.h">
-      <Filter>Space</Filter>
-    </ClInclude>
     <ClInclude Include="Client\Space\space_scene_load.h">
       <Filter>Space</Filter>
     </ClInclude>
@@ -1205,7 +1193,7 @@
     <ClInclude Include="Client\Common\Graphics\pixel_format.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\GameFlow\menu_universe_base.h">
+    <ClInclude Include="Client\GameFlow\location_controller.h">
       <Filter>GameFlow</Filter>
     </ClInclude>
     <ClInclude Include="Client\GameFlow\room_control.h">

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random-mission databases and the random mission base: the rank to difficulty table,
+// the random mission data and loader, the systems loaded for random missions, the bonus loot,
+// the ship classes, ship mission properties and solar formations, and FRandomMissionObject.
+//
+// Declared in RandomMissionDB.h, RandomMission.h and RandomMissionObject.h. The TU31 base of
+// the random encounter parameters and the factories of their two halves are at the end
+// (RandomEncounters.h).
+//
+// Retail: Content.dll, TU47, TU49, TU51 and TU31.
 
 #include "RandomMissions/RandomMissionDB.h"
 

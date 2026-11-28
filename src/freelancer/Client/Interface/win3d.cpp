@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Win3D, the root of the client GUI, and its manager: the object tree, mouse capture and
+// hover, name lookup, the per-frame update and draw passes, and shutdown. Declared in win3d.h.
+//
+// Retail: freelancer.exe, Client\Interface\Win3D.cpp.
 
 #include "Interface/win3d.h"
 

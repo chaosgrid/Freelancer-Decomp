@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FFxEffectObject, a running effect (IFxEffect): the node tree instantiated from an effect
+// archetype, with its age, time and LOD inputs, and the node-class mask that selects emitters,
+// fields or appearances for queries.
+//
+// Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #pragma once
 
 #include "alchemy_types.h"
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// FFxEffectObject: the IFxEffect component (instantiated node tree bound to
-// an FFxEffectArchetype).
 namespace AlchemyImpl
 {
     // The node-class mask IFxEffect::IsFinished / DestroyNodes take (FFxEffectObject::

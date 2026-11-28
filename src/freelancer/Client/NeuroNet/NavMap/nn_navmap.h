@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The nav map window: the universe view (every system as a star) and the system view (solars,
+// zones, trade lanes, patrol paths, waypoints and the best path), with the filter, zoom and
+// waypoint buttons along its frame, the info card and the known-bases list.
+//
+// RTTI NeuroNetNavMap : WinControl, Event::Handler, ButtonMover. The implementation is split over
+// nn_navmap*.cpp: lifecycle, build, view, update, input, panels and draw.
+//
+// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #pragma once
 
-// -------------------------------------------------------------------------------------------
-// NeuroNetNavMap -- retail Client\Interface\NeuroNet\NavMap.cpp.
-// The NeuroNet navigation map: the universe view (every system as a NAV_star) and the system
-// view (solars, zones, trade lanes, patrol paths, waypoints, the best path), the filter / zoom /
-// waypoint buttons along its frame, the info card and the known-bases list.
-//
 // RTTI .?AVNeuroNetNavMap@@ (0x00611cc4): WinControl @0 (IDataViewOwner @0x7c),
 // Event::Handler @0x32c, ButtonMover @0x330. COLs 0x005eb5fc / 0x005eb610 / 0x005eb624 /
 // 0x005eb680. Size 0x100c.
@@ -30,7 +27,6 @@
 // Update and its helpers live in nn_navmap_update.cpp / nn_navmap_view.cpp, Draw in
 // nn_navmap_draw.cpp, MouseEvent / SetProperty in nn_navmap_input.cpp. The info card's base
 // sections are FUN_00476080 (NnHelpAppendBaseGoods, nn_help.cpp).
-// -------------------------------------------------------------------------------------------
 
 #include "Interface/button_mover.h"
 #include "Common/Graphics/client_mesh_load.h"

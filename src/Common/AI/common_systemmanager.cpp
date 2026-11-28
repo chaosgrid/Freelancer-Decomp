@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- SystemManager (the per-ship AI system block behind IBehaviorManager::Sys):
-// ctor/dtor, the +0x1364 record's destructor, the SystemManager-level helpers, the personality
-// hook, SystemManager::Init and SystemManager::Update. The timer table, gun groups, RepairManager
-// and ThrustManager live in their own common_sysmgr_* / common_repairmanager.cpp /
-// common_thrustmanager.cpp files.
+// SystemManager, the per-ship AI system block behind IBehaviorManager::Sys: construction,
+// SystemManager::Init, the per-tick SystemManager::Update, and the helpers and personality hook
+// the AI parts use.
+//
+// The timer table, gun groups, RepairManager and ThrustManager it holds are in
+// common_sysmgr_*.cpp, common_repairmanager.cpp and common_thrustmanager.cpp. The class is
+// declared in common_systemmanager.h.
+//
+// Retail: Common.dll, class SystemManager.
 
 #include "common_systemmanager.h"
 #include "AI/common_systemmanager_internal.h" // CmnSysMgr:: -- WriteFloatAt / IsWatcherLive / WatchedObject
@@ -17,7 +15,7 @@
 #include "common_misc.h"      // SUBOBJ_ID_NONE
 #include "common_iface.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
 #include "common_pathfind.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
-#include "common_iustategraph.h" // ClearAiTargetVector, SystemManagerTimerTable::BuildAiTargetList (ScanGunGroupTargets)
+#include "common_aitargetlist.h" // ClearAiTargetVector, SystemManagerTimerTable::BuildAiTargetList (ScanGunGroupTargets)
 #include "common_cobject.h"    // CEqObj::EquipManager / get_behavior_interface (ScanGunGroupTargets)
 #include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
 #include "common_cobjdb.h"     // IObjDB::FindById (SystemManagerTimerTable::AppendTimerListEntry)

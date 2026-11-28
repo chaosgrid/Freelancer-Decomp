@@ -2,9 +2,9 @@
 
 In retail, physics is performed by Ipion Virtual Physics (IVP), statically linked into `Common.dll`; `PhySys`
 is a thin layer between game objects (`CObject`/`CShip`/`CBeam`/...) and IVP. In the port `PhySys` lives in
-`src/Common/common_physys*.cpp`, the world in `common_physicalsystem.cpp`, and IVP itself is a separate tree
-`src/IVP/` (linked into `Common.dll`). The document describes the structure of the layer and its contracts; the status of
-individual functions is in decomp-tracker.
+`src/Common/Physics/common_physys*.cpp`, the world in `common_physicalsystem.cpp` in the same directory, and IVP itself is a separate tree
+`src/IVP/` (linked into `Common.dll`). The document describes the structure of the layer and its contracts; the retail address and quirks of
+individual functions are in the comments at the function.
 
 ## The world (`PhysicalSystem`)
 
@@ -56,15 +56,15 @@ individual functions is in decomp-tracker.
 | `ivp_utility` | hashes, vectors, memory, messages |
 
 Retail <-> Ipion correspondences confirmed by the listing: `IVP_ListManager` = IVP_Friction_System,
-`IVP_Mindist_PairRecord` = IVP_Contact_Point, the port's `IVP_Mindist` (0xd8) = IVP_Impact_Solver_Long_Term;
-`IVP_Linear_Constraint_Solver`/`IVP_Great_Matrix_Many_Zero` (`ivp_great_matrix.*`) is the linear
-friction solver (Dantzig-like). Places where IVP is not fully ported are marked in the sources
-`FULLPORT-DEFERRED[IVP]` and listed in the tracker.
+the contact point is `IVP_Contact_Point` and its contact frame `IVP_Impact_Solver_Long_Term` (0xd8), both
+declared in `ivp_mindist.h`;
+`IVP_Linear_Constraint_Solver`/`IVP_Great_Matrix_Many_Zero` (`ivp_physics/ivp_great_matrix.*`) is the linear
+friction solver (Dantzig-like). The sources carry no marker for unported parts of IVP.
 
 ## Known discrepancies
 
-- The former home-grown solver (`SolverStep` etc.) has been removed; object motion is provided by IVP only.
+- There is no home-grown solver beside IVP; object motion is provided by IVP only.
 - Retail's `Heap::Malloc` pools are replaced by `new`; containers are modern STL; `CEquipManager` stores
   its lists by pointer.
-- Per-function details (`ready_unverified`, `partial`) and open debts are in the tracker and in
-  [deviations.md](deviations.md).
+- Decided differences from retail are in [deviations.md](deviations.md); open defects are in
+  [sweep_issues.md](../sweep_issues.md).

@@ -1,14 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loot properties (missions\lootprops.ini, [mLootProps] and [PhantomLoot]), and the mission
+// offers a bar character or a mission vendor makes from random missions.
+//
+// Both loot loaders are called from the game-table loader (LoadContentGameTables,
+// Encounters.cpp) with an open INI_Reader.
+//
+// Retail: Content.dll, TU35 (06f03fa0-06f056d0).
 
 #pragma once
 
-// Content.dll TU35 (06f03fa0-06f056d0): loot properties (missions\lootprops.ini,
-// [mLootProps] and [PhantomLoot]). Both loaders are called from the TU32 game-table
-// loader FUN_06efe300 (Encounters.cpp) with an open INI_Reader.
+// Both loaders are called from the TU32 game-table loader FUN_06efe300 (Encounters.cpp).
 
 #include "common_id.h"
 

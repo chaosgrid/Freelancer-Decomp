@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The player's ship as a room object in the base view: model rebuild from the ship's loadout,
+// equipment mounting, engine effects and sound, launch and landing scripts. The class is
+// declared in gf_object_ship.h.
+//
+// Retail: freelancer.exe, Client\Gf\ObjectShip.cpp.
 
 #include "GameFlow/gf_object_ship.h"
 

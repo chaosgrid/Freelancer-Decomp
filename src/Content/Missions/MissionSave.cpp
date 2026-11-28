@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TU38 (MissionObject.h): the mission object's snapshot and save. The rest of TU38 is in
-// MissionObject.cpp; the class is one retail class.
+// The mission object's snapshot and save: what is written to a savegame for a mission, and
+// how it is read back.
 //
+// This is the second half of the mission object class (the rest is MissionObject.cpp); the
+// retail functions it holds are listed below.
+//
+// Retail: Content.dll, TU38 (06f0e000-06f24080).
+
 //   FUN_06f130b0  SnapshotMissionObjects   (messages 4 and 0x37)
 //   FUN_06f11ff0  SnapshotVibeInfos        (the tail of FUN_06f130b0)
 //   FUN_06f12c10  ApplyVibeInfos           (message 0x36)

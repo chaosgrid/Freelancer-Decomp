@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail first-person (cockpit) camera (retail Cockpit.cpp; in-flight controller + 0x00c,
-// vtable .rdata 0x005db944): ctor FUN_00517180, name 0x00517330, ini loader FUN_005173c0,
-// attach LAB_005178e0, Event::Handler face FUN_005183e0, mesh release FUN_00518410, update
-// LAB_00517ba0 (slot 0x6c) and scene draw LAB_00518420 (slot 0x78).
+// The first-person (cockpit) camera: ctor, ini loader, attach, mesh release, per-frame update
+// and the cockpit scene draw.
+//
+// The class is declared in space_camera_first.h.
+//
+// Retail: freelancer.exe, Cockpit.cpp.
 
 #include "Space/Cameras/space_camera_first.h"
 
@@ -35,6 +31,8 @@
 
 #include <math.h>
 #include <string.h>
+
+// In-flight controller + 0x00c, vtable .rdata 0x005db944.
 
 // Written only by the [Cockpit] head_turn loader; nothing in the PE reads them.
 float G_CockpitHeadTurnX = 30.0f;   // DAT_006135a0

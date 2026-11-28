@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The MissionBriefing client state: shows the briefing window with the NeuroNetNavMap in
+// briefing mode and returns to space once the player continues. Declared in
+// mission_briefing.h.
+//
+// Retail: freelancer.exe, class MissionBriefing.
 
 #include "Interface/mission_briefing.h"
 

@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIPage: IUIPage, Page and MasterWin, the objects a PAGE_*.txt layout becomes once
+// instantiated, plus the helpers shared by the UI* widgets' SetTransform overrides.
+//
+// Retail: freelancer.exe, Client\Interface UIPage.
 
 #pragma once
 
-// Retail Client/Interface UIPage — the object a PAGE_*.txt layout becomes once instantiated.
-//
 // RTTI (freelancer.exe COL/CHD):
 //   UIPage::IUIPage            vftable 0x005e534c  (slot 0 = 0x005914d0, slots 1..4 _purecall)
 //   UIPage::Page : IUIPage     vftable 0x005e5334  (0x1c bytes, operator_new in FUN_00594590)

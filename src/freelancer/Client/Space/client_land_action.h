@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Action_Land: the IAction a client Ship's action list runs after the Ship asked to land on a
+// dock (FClientShipGameobj::RequestLand, FUN_00543b40). It also rides the ship's physics as a
+// PhySys::Controller and flies the ship into the dock for three seconds.
+//
+// Retail: freelancer.exe, Client\space\ship.cpp (.text 0x00542b70-0x00542f03).
 
 #pragma once
 
-// freelancer.exe ship.cpp -- retail E:\FL\Scratch\Source\Client\space\ship.cpp,
-// .text:00542b70-00542f03: Action_Land, the IAction a client Ship's action list runs after the
-// Ship asked to land on a dock (FClientShipGameobj::RequestLand, FUN_00543b40). It also rides
-// the ship's physics as a PhySys::Controller and flies the ship into the dock for three seconds.
-//
 //   struct Action_Land : IAction, PhySys::Controller   sizeof 0x50 (IAction::operator new(0x50)),
 //                                                          RTTI .?AUAction_Land@@
 //   IAction face    .rdata:005dfc98 = {LAB_00542d10 get_id "Land", LAB_00542da0 update,

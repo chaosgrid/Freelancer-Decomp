@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Async: Common.dll's work-item interface; the work runs synchronously on the calling thread.
+//
+// No worker pool exists in retail either. Async::Action is the work item, AddWork runs it once and
+// deletes it when it asks to be. Defined in src/Common/Core/common_async.cpp.
+//
+// Retail: Common.dll, namespace Async.
 
 #pragma once
 
@@ -11,7 +12,6 @@
 #include <cstddef>
 #include <windows.h> // HANDLE
 
-// Async -- defined in common_async.cpp.
 namespace Async
 {
     COMMON_API void __cdecl Startup();

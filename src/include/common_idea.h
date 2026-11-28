@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The AI "idea" classes of Common.dll: BaseIdea and its subclasses MoveIdea, FaceIdea, StopIdea,
+// MatchThrottle2Idea, SplineMoveIdea, AfterburnerIdea, IdleIdea, DodgeIdea, BreakAwayIdea and
+// DodgeMissileIdea.
+//
+// Every Behavior (common_behavior.h) embeds ideas as its low-level execution primitives (MoveIdea
+// drives toward a point, FaceIdea orients, ...). The vtable-to-class map, the BaseIdea slots and
+// the layout notes are below the includes.
+//
+// Retail: Common.dll, class BaseIdea and its subclasses.
 
 #pragma once
 

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission object base class declared in MissionObject.h: message handling, the mission
+// objectives (including the [NNObjective] types), the objective list and the mission player.
+//
+// The snapshot and save half of the class is in MissionSave.cpp.
+//
+// Retail: Content.dll, TU38 (06f0e000-06f24080).
 
 #include "Missions/MissionObject.h"
 

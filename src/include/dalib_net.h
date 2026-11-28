@@ -1,11 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The DirectPlay 8 network classes of DALib.dll (CDPClient, CDPServer, CDPMsgList, CGunWrapper,
+// ...), the transport that RemoteClient.dll and remoteserver.dll are built on.
+//
+// Members defined in the header are exported from DALib and from each module that retail exports
+// its own copies from (freelancer.exe, RemoteClient.dll, remoteserver.dll); static accessors are
+// kept out of line. Only DALIB_API is needed from dalib_core.h, so FLServer.exe's MFC code can
+// include this header without the DirectX 8 render headers.
+//
+// Retail: DALib.dll.
 
-// Export header-defined members in DALib and in each module retail exports its own copies from
-// (freelancer.exe, RemoteClient.dll, remoteserver.dll); keep static accessors out of line.
 #pragma once
 
 // Only DALIB_API (and CriticalWarningFn for the DALib bodies) is needed here; DALib.h would

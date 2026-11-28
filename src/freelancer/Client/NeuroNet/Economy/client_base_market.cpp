@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client market's fill from the base data, its price and trade-rule lookups and the buy and
+// sell requests to the server. Declared in client_base_market.h.
+//
+// Retail: freelancer.exe, Gf\LocationController.cpp.
 
 #include "NeuroNet/Economy/client_base_market.h"
 

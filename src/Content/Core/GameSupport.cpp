@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU33 (06efe8e0-06f00670): the GameSupport controller.
-// CreateInstance("GameSupport") -> new 8 -> FUN_06efeb10; vtable 06fb7d74
-// (slot 0 LAB_06efec50 HandleMessage, slot 1 FUN_06efeb90 deleting dtor).
+// The GameSupport controller: the game-wide controller that loads the game tables, keeps the
+// game time and the player states, and handles the global game messages (heartbeat, base and
+// system enter / exit, tradelane enter / exit, save and load, best-path requests).
+//
+// CreateInstance("GameSupport") builds an 8-byte object (FUN_06efeb10); vtable 06fb7d74 has
+// slot 0 HandleMessage (LAB_06efec50) and slot 1 the deleting dtor (FUN_06efeb90).
+//
+// Retail: Content.dll, TU33 (06efe8e0-06f00670).
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"

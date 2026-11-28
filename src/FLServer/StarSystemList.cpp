@@ -1,11 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Star-system name lookup and list filling for the star-system dialogs (declared in
+// StarSystemList.h).
+//
+// Non-MFC translation unit on purpose: SysDB::SysMap needs server_sysdb.h, whose closure
+// declares Freelancer's CObject (clashes with MFC CObject). So no StdAfx.h and no afx headers
+// here.
+//
+// Retail: FLServer.exe (the resource-strings translation unit).
 
-// Non-MFC TU on purpose: SysDB::SysMap needs server_sysdb.h, whose closure declares
-// Freelancer's CObject (clashes with MFC CObject). So no StdAfx.h and no afx headers here.
 #include "StarSystemList.h"
 #include "IFLListBox.h"
 #include "ResourceStrings.h"

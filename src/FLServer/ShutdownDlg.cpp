@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the "Please wait while the server shuts down..." dialog: polls the app's
+// worker thread with a timer and closes when it has finished.
+//
+// The class is declared in ShutdownDlg.h.
+//
+// Retail: FLServer.exe, class CShutdownDlg.
 
 #include "StdAfx.h"
 #include "ShutdownDlg.h"

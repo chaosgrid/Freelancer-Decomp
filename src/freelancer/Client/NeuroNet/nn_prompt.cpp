@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The prompt box: building it for each mode, its blocking message loop and the button and text
+// entry handling. See nn_prompt.h.
+//
+// Retail: freelancer.exe, class NN_Prompt.
 
 #include "NeuroNet/nn_prompt.h"
 

@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// HUD_Targetable_Objects: the in-space overlay that brackets every object the player's scanner
+// sees (plus the nav waypoint and the best-path waypoint), tracks the contact nearest the mouse,
+// draws the lead-fire markers, the reticle and the four alert icons, and resolves the object
+// under the cursor for the "select target" command.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #pragma once
 
-// Retail Client\Space\HUD_Targetable_Objects.cpp -- HUD_Targetable_Objects, the in-space overlay
-// that brackets every object the player's scanner sees (plus the nav waypoint and the best-path
-// waypoint), tracks the contact nearest the mouse, draws the lead-fire markers, the reticle and
-// the four alert icons, and resolves the object under the cursor for the "select target" command.
-//
 // RTTI .?AUHUD_Targetable_Objects@@ : HUDItem @0, WinControl @0x38 (Win3D @0x38, IDataViewOwner
 // @0xb4), Event::Handler @0x364. Size 0x93c (HUDFACTORY Create FUN_004f28a0: operator new(0x93c)).
 //   ctor FUN_004e8fe0 (INI_Reader& never read), dtor FUN_004ea7b0 (scalar deleting

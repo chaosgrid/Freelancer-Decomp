@@ -1,16 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FontImp, the one IFont implementation: a GDI face on its own memory DC, re-realized at a
+// resolution-dependent pixel height whenever the layout generation moves.
+//
+// Every font lives in one list, filled from the [TrueType] sections of fonts.ini and searched
+// by nickname. Layout: 0x170 bytes, vtable .rdata:005c8dec, RTTI ".?AUFontImp@@".
+//
+// Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #pragma once
 
-// FontImp -- retail `.?AUFontImp@@` (Font.cpp, vtable .rdata:005c8dec, 0x170 bytes). The one
-// IFont implementation: a GDI face on its own memory DC, re-realized at a resolution-dependent
-// pixel height whenever the layout generation DAT_006105b0 moves. Every font lives in the list
-// DAT_0061651c, filled from fonts.ini [TrueType] sections by FUN_00417800 and searched by
-// nickname with FUN_004177b0.
+// The font list is DAT_0061651c, filled by FUN_00417800 and searched by FUN_004177b0; the layout
+// generation is DAT_006105b0.
 
 #include "common_tstring.h"
 #include "font.h"

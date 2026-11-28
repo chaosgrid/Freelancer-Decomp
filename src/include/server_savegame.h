@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The character-file entry points of Server.dll: load, reload, save, mission save, autosave and
+// new-character creation.
+//
+// They are PlayerData members, declared in common_server_playerdb.h; server-internal, not
+// exported. One port per retail function (the list is below).
+//
+// Retail: Server.dll, class PlayerData.
 
 #pragma once
 

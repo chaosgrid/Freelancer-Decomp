@@ -1,10 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CEqObj: the object that carries equipment, the base of ships and solars, and
+// CEqObj::DockAnimInfo.
+//
+// Owns the equipment manager and the collision groups of an object, creates them from the
+// archetype in init, and handles activation (docking and the like), update and the connection to
+// the object database.
+//
+// Retail: Common.dll, Common\CEqObj.cpp.
 
-// CEqObj (retail CEqObj.cpp) and CEqObj::DockAnimInfo.
 #include "common_cobject.h"
 #include "x86math.h"
 

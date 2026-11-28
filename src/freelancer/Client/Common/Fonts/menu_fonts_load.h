@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loader for the rich text fonts and styles (rich_fonts.ini). The plain fonts.ini loader is
+// LoadFonts in font_imp.h; the fonts it builds are found by nickname with FindMenuFontImp.
+//
+// Retail: freelancer.exe, FUN_0057e310.
 
 #pragma once
 
-// Retail FUN_0057e310 (rich_fonts.ini). fonts.ini (FUN_00417800) is font_imp.h LoadFonts; the
-// TrueType fonts it builds are found by nickname with FindMenuFontImp (FUN_004177b0).
+// fonts.ini is loaded by FUN_00417800 (LoadFonts); the fonts it builds are found by nickname
+// with FUN_004177b0 (FindMenuFontImp).
 
 struct IFileSystem;
 

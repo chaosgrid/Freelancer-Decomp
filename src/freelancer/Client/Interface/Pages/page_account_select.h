@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageAccountSelect: the multiplayer "enter your CD key" page (PAGE_AccountSelect.page).
+// RTTI .?AVPageAccountSelect@@ : UIPage::MasterWin. One static instance.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageAccountSelect.
 
 #pragma once
 
-// Retail Intro.cpp PageAccountSelect (RTTI .?AVPageAccountSelect@@ : UIPage::MasterWin) -- the
-// multiplayer "enter your CD key" page (PAGE_AccountSelect.page: AccountBoxShort, SelectServer,
-// Back, AccountID, Explain). One static instance, DAT_0067aa10 (static init LAB_005726a0 -> ctor
-// FUN_005726c0, atexit LAB_00573570 -> dtor FUN_00573470). vftables: main 0x005e2ef4, IUIPage
-// face (+0x7c) 0x005e2ed8, Event::Handler face (+0x80) 0x005e2ed0 (slot 0 LAB_005733b0).
+// One static instance, DAT_0067aa10 (static init LAB_005726a0 -> ctor FUN_005726c0, atexit
+// LAB_00573570 -> dtor FUN_00573470). vftables: main 0x005e2ef4, IUIPage face (+0x7c)
+// 0x005e2ed8, Event::Handler face (+0x80) 0x005e2ed0 (slot 0 LAB_005733b0).
 //
 // IntroFocus EnterState case 6 loads the page descriptor (+0x8c), calls Create(0, 0) and makes
 // this the active page (+0x228); IntroFocus::Update moves to the state in +0xb4 (DAT_0067aac4)

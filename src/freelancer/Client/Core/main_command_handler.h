@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the quit flag and the screen shot function of the global key-command handler
+// object that main.cpp registers.
+//
+// Retail: freelancer.exe, Client\main.cpp.
 
 #pragma once
 
-// main.cpp's global key-command handler (retail object DAT_0067ea60, vftable 005e6d20).
+// main.cpp's global key-command handler (retail object DAT_0067ea60, vftable 005e6d20):
 //
 //   LAB_005b23a0  static initializer (XC entry 0061013c): FUN_005b23c0 ctor + atexit LAB_005b2550
 //   FUN_005b23c0  ctor -- registers USER_EXIT_GAME 0xc5, USER_PAUSE 0x14, USER_RESET 0x15,

@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The VMesh part archetype (IVMeshPart: claim, hook-up to materials, prepare, draw) and the
+// VMesh render plugin that creates and draws it.
+//
+// Retail: RendComp.dll, Src\RendComp\VMesh\VMPartArch.cpp (06c308c0..06c31e35) and the VMesh render
+// plugin.
 
 #include "RendComp.h"
 #include "common_misc.h"
@@ -13,9 +13,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
-
-// VMPartArch.cpp (06c308c0..06c31e35) and the VMesh render plugin (06c2d710..06c2dd19) of
-// retail rendcomp.dll.
 
 class FVMeshPart;
 

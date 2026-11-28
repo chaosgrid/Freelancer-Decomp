@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of the CRC-32 table shared by the IVP hash containers (IVP_VHash_Store, IVP_Hash,
+// the active-value hash and the object volume tree keys).
+//
+// Retail keeps the table as initialised data; the port fills it at load time. Details and the
+// list of users are in the block below.
+//
+// Retail: Common.dll (Ipion physics), the IVP CRC-32 table.
 
 #pragma once
 

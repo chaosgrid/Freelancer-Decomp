@@ -1,24 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpclocal's container serializer. The layouts the code walks are documented at the top of
-// rpc_containers.h.
+// The container serializer: builds, copies and frees the std::list-shaped containers (equipment
+// handles and collision-group lists) that seven packet types carry in their payload. The
+// layouts are documented at the top of rpc_containers.h.
 //
-// Ownership, as retail has it:
-//   * the equipment handle (payload+0x00 for the four EQUIPMENT/CARGO types) owns its
-//     list header, its dummy node, every node, every 0x18 record and every hardpoint
-//     string that hangs off a record;
-//   * the collision-group list header IS the payload, and owns its dummy node and every
-//     node;
-//   * the EquipDescList and std::vector<EquipDesc> the receivers build are stack
-//     temporaries that die with the call.
-//
-// Retail's per-type packet classes do the allocation and the teardown in their own
-// constructor/destructor, and so does this port (rpc_packet_registry.cpp); what is left
-// here are the list and handle primitives those bodies and the codecs share.
+// Retail: rpclocal.dll.
 
 #include "rpc_containers.h"
 #include "rpc_payloads.h"
@@ -38,6 +22,19 @@
 #include <map>
 #include <new>
 #include <string>
+
+// Ownership, as retail has it:
+//   * the equipment handle (payload+0x00 for the four EQUIPMENT/CARGO types) owns its
+//     list header, its dummy node, every node, every 0x18 record and every hardpoint
+//     string that hangs off a record;
+//   * the collision-group list header IS the payload, and owns its dummy node and every
+//     node;
+//   * the EquipDescList and std::vector<EquipDesc> the receivers build are stack
+//     temporaries that die with the call.
+//
+// Retail's per-type packet classes do the allocation and the teardown in their own
+// constructor/destructor, and so does this port (rpc_packet_registry.cpp); what is left
+// here are the list and handle primitives those bodies and the codecs share.
 
 // ===========================================================================
 // Small helpers. Retail calls MSVCRT's VC6 operator new, which returns NULL on failure, and

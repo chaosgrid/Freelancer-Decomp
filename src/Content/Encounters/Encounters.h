@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The formations database (missions\formations.ini, [Formation] blocks) and the loader of the
+// static game tables.
+//
+// LoadContentGameTables / UnloadContentGameTables are called by the GameSupport ctor and dtor
+// and load or release the tables of the other Content files. The zone population block
+// (FZonePopulation, TU30) is declared in SystemInfo.h and implemented in Encounters.cpp.
+//
+// Retail: Content.dll, TU31 tail (06efc9b0-06efe100) and TU32 (06efe100-06efe8e0).
 
 #pragma once
 
@@ -13,10 +16,6 @@
 #include <vector>
 
 class INI_Reader;
-
-// Content.dll: encounters and the static game tables.
-//   TU31 tail 06efc9b0-06efe100  missions\formations.ini database (DAT_06fcf38c)
-//   TU32      06efe100-06efe8e0  LoadContentGameTables / UnloadContentGameTables
 
 // ---------------------------------------------------------------------------------------
 // TU32 -- the static game tables, loaded by the GameSupport ctor FUN_06efeb10 and

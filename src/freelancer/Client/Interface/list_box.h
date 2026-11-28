@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ListBox: a Win3D drawing up to 0x100 single-line Font::String rows with a bevelled frame and
+// optional row rules. Base of UIListBox; also embedded twice in NN_LoadSave.
+// RTTI .?AUListBox@@ : Win3D.
+//
+// Retail: freelancer.exe, class ListBox.
 
 #pragma once
 
-// Retail ListBox (RTTI .?AUListBox@@ : Win3D) -- a Win3D drawing up to 0x100 single-line
-// Font::String rows with a bevelled frame and optional row rules. Base of UIListBox
-// (0x005e5cb4); also embedded by value twice in NN_LoadSave (+0x5dc and +0xe98, see
-// nn_load_save.h).
-//
 // vftable 0x005e5f9c (28 slots): Win3D's with the overrides below; slot 0 is FUN_005a20e0
 // (scalar deleting dtor).
 //
@@ -23,6 +18,7 @@
 
 #include <stddef.h>
 
+// Base of UIListBox (0x005e5cb4).
 class ListBox : public Win3D
 {
 public:

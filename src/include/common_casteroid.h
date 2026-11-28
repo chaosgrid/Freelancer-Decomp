@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CmnAsteroid: the asteroid field simulation of Common.dll, the grid of cubes that spawns and
+// culls asteroids.
+//
+// Distinct from the CAsteroid / CDynamicAsteroid object classes in common_cobject.h. Retail's VC6
+// std::list / std::map node layouts are replaced by real std::map / std::list containers with the
+// same observable behavior, so most classes carry no layout static_assert.
+//
+// Retail: Common.dll, Common\CAsteroidSystem.cpp (062a2ff0..062a6190).
 
 #pragma once
 

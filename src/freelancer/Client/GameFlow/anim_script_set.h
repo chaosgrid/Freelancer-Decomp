@@ -1,17 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The named-script table a RoomObject keeps for its DALib::Anim script: the script names of a
+// mesh and their durations.
+//
+// RoomControl and Gf::ObjectProp each hold one; the mesh loader fills it from the .cmp's own
+// file system.
+//
+// Retail: freelancer.exe, no source path string of its own.
 
 #pragma once
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 
-// The named-script table a RoomObject keeps for its DALib::Anim script (retail FUN_00555a40 ..
-// FUN_00555ca0, no source path string of its own). RoomControl holds one at +0x4c
-// (FUN_00449260 / FUN_004496b0) and Gf::ObjectProp holds one at +0x4c (FUN_00445f40); the mesh
-// loader FUN_0041c540 fills it from the .cmp's own file system.
+// RoomControl holds one at +0x4c (FUN_00449260 / FUN_004496b0) and Gf::ObjectProp holds one at
+// +0x4c (FUN_00445f40); the mesh loader FUN_0041c540 fills it from the .cmp's own file system.
 //
 // Layout (sizeof 0x18): +0x00 Count, +0x04 char** Names (malloc_strcpy copies),
 // +0x08 float* Durations, +0x0c Script (the IAnimation2 script handle, -1 = none),

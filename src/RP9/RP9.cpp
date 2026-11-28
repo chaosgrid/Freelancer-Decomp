@@ -1,17 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The render pipeline implementation: the Direct3D 9 translation of retail's Direct3D 8
+// renderer. Device creation and reset, render-state and texture-stage caches, transforms,
+// lights, vertex and index buffers, textures, gamma, drawing, and DllMain registration.
+//
+// Function order and names follow retail; each member carries a "// RP8: <owner>::<Name>"
+// line naming its retail original. The retail addresses are evidence for rp8.dll and do not
+// claim that the D3D9 calls are retail. Where Direct3D 9 cannot reproduce retail exactly the
+// code says "RP9-GAP:"; docs/re/rp9.md lists them with the D3D8 -> D3D9 translation table.
+//
+// Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
 
-// RP9.dll: the Direct3D 9 fork of src/RP8/RP8.cpp. Function order and names follow RP8.cpp; each
-// member carries a "// RP8: <owner>::<Name>" line naming its RP8 original, so a fix made in RP8
-// can be repeated here. The retail-address comments are RP8's evidence (rp8.dll is a D3D8
-// module) and describe the behaviour RP9 mirrors -- they do not claim the D3D9 calls are retail.
-// Where Direct3D 9 cannot reproduce RP8 exactly the code says "RP9-GAP:"; docs/re/rp9.md lists
-// them with the D3D8 -> D3D9 translation table.
 #include "RP9.h"
-#include "RP9Ex.h"
 #include "Mgsdb.h"
 #include "readfile.h"
 #include "render/slots.h"
@@ -1188,8 +1186,7 @@ FDirectX9::FDirectX9()
       FormatCatalogBegin_(nullptr), FormatCatalogEnd_(nullptr), FormatCatalogCap_(nullptr),
       AdapterIndex_(0xFFFFFFFF), DeviceType_(D3DDEVTYPE_HAL), DisplayPfIndex_(0), BbPfIndex_(0), Hwnd_(nullptr),
       WindowX_(0), WindowY_(0), WindowW_(0), WindowH_(0), WindowOverride_(nullptr),
-      bDepthRangeValid_(0), bViewportRectValid_(0), DeviceBaseVertex_(0), Outer_(nullptr),
-      Ex_(new FRp9ExState())
+      bDepthRangeValid_(0), bViewportRectValid_(0), DeviceBaseVertex_(0), Outer_(nullptr)
 {
     memset(SectionName_, 0, sizeof(SectionName_));
     memset(LastSection_, 0, sizeof(LastSection_));
@@ -1241,14 +1238,9 @@ FDirectX9::~FDirectX9()
     FormatCatalogBegin_ = nullptr;
     FormatCatalogEnd_ = nullptr;
     FormatCatalogCap_ = nullptr;
-    // RP9 Ex (port-only): ShutdownPipeline above released the GPU objects; free the handles.
-    ExDestroyAll();
-    delete Ex_;
-    Ex_ = nullptr;
 }
 
-// RP8: FDirectX8::QueryLocal (the same eight IIDs as RP8, plus the two port-only Direct3D 9
-// extensions RP8 does not answer -- render/IRenderPipelineEx.h)
+// RP8: FDirectX8::QueryLocal (the same eight IIDs)
 GENRESULT FDirectX9::QueryLocal(const char* Iid, void** Out)
 {
     if (Out == nullptr)
@@ -1271,10 +1263,6 @@ GENRESULT FDirectX9::QueryLocal(const char* Iid, void** Out)
         Face = static_cast<IRPTexture*>(this);
     else if (Iids::Equal(Iid, Iids::AggregateComponent))
         Face = static_cast<IAggregateComponent*>(this);
-    else if (Iids::Equal(Iid, Iids::RenderPipelineEx))
-        Face = static_cast<IRenderPipelineEx*>(this);
-    else if (Iids::Equal(Iid, Iids::RPDrawEx))
-        Face = static_cast<IRPDrawEx*>(this);
     if (Face == nullptr)
         return GR_INTERFACE_UNSUPPORTED;
     Face->AddRef();
@@ -2135,17 +2123,6 @@ void FRp9RenderStateCache::Flush(IDirect3DDevice9* Device)
     ResetGeneration();
 }
 
-// RP9 Ex only (no RP8 counterpart): EndExPass. Every state is queued through MarkDirty, so the
-// device sees the snapshot again at the next flush and Get* answers the pre-pass values.
-void FRp9RenderStateCache::RestorePending(const unsigned long* Snapshot)
-{
-    for (unsigned int StateId = 0; StateId < StateCount; ++StateId)
-    {
-        if (Entries[StateId].Pending != Snapshot[StateId])
-            MarkDirty(StateId, Snapshot[StateId]);
-    }
-}
-
 // RP8: FRp8TransformCache::Commit
 void FRp9TransformCache::Commit(IDirect3DDevice9* Device, D3DTRANSFORMSTATETYPE Type)
 {
@@ -2768,86 +2745,6 @@ void FDirectX9::UnbindTextureHandle(void* Handle)
     }
 }
 
-// ---- RP9 Ex helpers on the RP8-mirrored caches (port-only; callers in RP9Ex.cpp) ----
-
-// The D3D8 texture-stage numbers whose state D3D9 keeps per sampler (see
-// Rp9SamplerStateFromTss): the entries an Ex sampler binding can change behind the cache.
-const unsigned long FRp9ExStageSave::SamplerTypes[FRp9ExStageSave::SamplerTypeCount] = {
-    kD3d8TssAddressU,  kD3d8TssAddressV,     kD3d8TssBorderColor, kD3d8TssMagFilter,
-    kD3d8TssMinFilter, kD3d8TssMipFilter,    kD3d8TssMipMapLodBias, kD3d8TssMaxMipLevel,
-    kD3d8TssMaxAnisotropy, kD3d8TssAddressW,
-};
-
-// An IRenderPipeline / IRPTexture handle's D3D texture (2D, or the cube stored in the same
-// field), or null.
-IDirect3DBaseTexture9* FDirectX9::PipelineTextureFromHandle(void* Handle)
-{
-    if (Handle == nullptr)
-        return nullptr;
-    return static_cast<FRp9TextureHandle*>(Handle)->Texture;
-}
-
-// Save stage Stage's cached texture binding and sampler-state entries, then mark them invalid:
-// while the pass owns the sampler, IRenderPipeline calls on the stage always reach the device.
-void FDirectX9::ExSaveStage(unsigned long Stage, FRp9ExStageSave* Out)
-{
-    FRp9TextureBinding& Binding = DeviceStates_.TextureBindings[Stage];
-    Out->Binding = Binding;
-    Binding.bValid = 0;
-    Binding.Handle = nullptr;
-    for (unsigned int Index = 0; Index < FRp9ExStageSave::SamplerTypeCount; ++Index)
-    {
-        FRp9TextureStageState& Entry =
-            DeviceStates_.TextureStates[Stage][FRp9ExStageSave::SamplerTypes[Index]];
-        Out->Samplers[Index] = Entry;
-        Entry.bValid = 0;
-    }
-}
-
-// Re-send what ExSaveStage saved, so the device and the cache agree again. A saved entry that
-// was valid goes back to the device and the cache (invalid again if the device refuses it); an
-// entry that was unknown gets the Direct3D 9 default value and stays unknown (the next Set
-// re-sends, the next Get reads the device back, as RP8's caches do for unknown entries).
-void FDirectX9::ExRestoreStage(unsigned long Stage, const FRp9ExStageSave* Saved)
-{
-    FRp9TextureBinding& Binding = DeviceStates_.TextureBindings[Stage];
-    IDirect3DBaseTexture9* Texture = nullptr;
-    if (Saved->Binding.bValid != 0)
-        Texture = PipelineTextureFromHandle(Saved->Binding.Handle);
-    const HRESULT TextureHr = Device_->SetTexture(Stage, Texture);
-    if (TextureHr >= 0 && Saved->Binding.bValid != 0)
-        Binding = Saved->Binding;
-    else
-    {
-        Binding.bValid = 0;
-        Binding.Handle = nullptr;
-    }
-
-    for (unsigned int Index = 0; Index < FRp9ExStageSave::SamplerTypeCount; ++Index)
-    {
-        const unsigned long Type = FRp9ExStageSave::SamplerTypes[Index];
-        const FRp9TextureStageState& Old = Saved->Samplers[Index];
-        FRp9TextureStageState& Entry = DeviceStates_.TextureStates[Stage][Type];
-        if (Old.bValid != 0)
-        {
-            const HRESULT Hr = Rp9SetStageState(Device_, Stage, Type, Old.Value);
-            Entry.bValid = Hr >= 0 ? 1 : 0;
-            Entry.Value = Entry.bValid != 0 ? Old.Value : 0;
-            continue;
-        }
-        // D3D9 sampler defaults: ADDRESS* WRAP, MAG/MIN POINT, MAXANISOTROPY 1, the rest 0.
-        DWORD Default = 0;
-        if (Type == kD3d8TssAddressU || Type == kD3d8TssAddressV || Type == kD3d8TssAddressW)
-            Default = D3DTADDRESS_WRAP;
-        else if (Type == kD3d8TssMagFilter || Type == kD3d8TssMinFilter)
-            Default = D3DTEXF_POINT;
-        else if (Type == kD3d8TssMaxAnisotropy)
-            Default = 1;
-        Rp9SetStageState(Device_, Stage, Type, Default);
-        Entry.bValid = 0;
-    }
-}
-
 // RP8: FDirectX8::PfIndex (D3DFORMAT codes are the same in D3D9)
 unsigned int FDirectX9::PfIndex(unsigned int Format)
 {
@@ -3095,9 +2992,6 @@ GENRESULT DACOM_API FDirectX9::ShutdownPipeline()
 {
     // FUN_06d07aa8. Retail's inlined resize(0) has a dead grow branch. +0x1A8 is left as it is.
     DestroyGpuResources();
-    // RP9 Ex (port-only): shaders and managed volume textures die with the device; their
-    // bytecode / texel data stays for a later device.
-    ExReleaseAllGpu();
     std::vector<FRp9Adapter>& Adapters = Adapters_;
     for (std::vector<FRp9Adapter>::iterator It = Adapters.begin(); It != Adapters.end(); ++It)
     {
@@ -3449,13 +3343,6 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
     Present.Windowed = Windowed;
     Present.EnableAutoDepthStencil = TRUE;
     Present.AutoDepthStencilFormat = Depth;
-    // RP9 Ex (port-only): a picked 24-bit depth format on an adapter with INTZ becomes an INTZ
-    // depth texture created right after the device (IRenderPipelineEx::GetSceneDepth), so no
-    // auto depth-stencil is made. AutoDepthStencilFormat keeps the picked format: the mode
-    // blob's depth/stencil bits and the ZBIAS scale below are the same either way.
-    const bool bIntzDepth = ExWantsIntzDepth(Display.Format, Depth);
-    if (bIntzDepth)
-        Present.EnableAutoDepthStencil = FALSE;
     // D3DPRESENTFLAG_LOCKABLE_BACKBUFFER is 1 in both versions.
     Present.Flags = (SwapFlags_ & SwapFlagLockableBackbuffer) != 0 ? 1 : 0;
     Present.FullScreen_RefreshRateInHz = 0;
@@ -3501,15 +3388,6 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
             FdumpHr("create_device: %s", Hr, 2292);
             return (GENRESULT)(Hr);
         }
-    }
-
-    // RP9 Ex (port-only): the explicit depth surface (INTZ) and the Ex D3DPOOL_DEFAULT
-    // resources DestroyGpuResources released. Without INTZ and Ex objects this does nothing.
-    Hr = ExCreateDeviceResources(bIntzDepth, Depth);
-    if (Hr < 0)
-    {
-        FdumpHr("create_buffers_depth: %s", Hr, 2296);
-        return (GENRESULT)(Hr);
     }
 
     // RP8: the inline scratch node at object +0x14C.
@@ -3559,9 +3437,6 @@ GENRESULT DACOM_API FDirectX9::CreateBuffers(HWND Hwnd, int* Mode, int* OutMode)
 // RP8: FDirectX8::DestroyGpuResources
 GENRESULT DACOM_API FDirectX9::DestroyGpuResources()
 {
-    // RP9 Ex (port-only): an open Ex pass is ended, the INTZ depth and the Ex render targets
-    // (D3DPOOL_DEFAULT) are released before a Reset. Nothing to do when Ex was never used.
-    ExReleaseDeviceResources();
     StreamCache_.Reset();
     // Every node of the VB list (+0x22E4) loses its buffer.
     FRp9Vb* Vb = VbList_.First;

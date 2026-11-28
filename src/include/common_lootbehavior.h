@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// LootBehavior: the AI behavior (type 16, "Loot") that flies to a loot object and collects it.
+//
+// Holds a MoveIdea at +0x2c, a FaceIdea at +0xa4 and the loot-target slot at +0x174; the factory
+// allocates 0x180 bytes. The RTTI and vtable notes are below the includes.
+//
+// Retail: Common.dll, class LootBehavior.
 
 #pragma once
 

@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The stateless per-triangle and per-tree geometry helpers of the compact ledge code (Ipion
+// IVP_Compact_Ledge_Solver, IVP_CLS).
+//
+// Every function takes the raw IVP_Compact_Ledge* (retail reads the point array as
+// `ledge + *(int*)ledge`); there is no {ledge, matrix} wrapper. The functions
+// calc_hesse_vec_object_not_normized and calc_unscaled_qr_vals_F_space are defined in
+// ivp_mindist_solve.cpp, the rest in ivp_compact_ledge_solver.cpp.
+//
+// Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Solver.
 
 #pragma once
-
-// IVP_Compact_Ledge_Solver -- the stateless per-triangle / per-tree helpers of the compact
-// ledge geometry code (Ipion IVP_CLS). Every function takes the RAW IVP_Compact_Ledge*
-// (retail reads the point array as `ledge + *(int*)ledge`); no {ledge, matrix} wrapper.
-// calc_hesse_vec_object_not_normized / calc_unscaled_qr_vals_F_space live in
-// ivp_mindist_solve.cpp, the rest in ivp_compact_ledge_solver.cpp.
 
 #include "../ivp_compact_builder/ivp_compact_ledge.h"
 #include "../ivp_utility/ivp_math.h"

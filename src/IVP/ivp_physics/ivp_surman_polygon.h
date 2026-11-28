@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_SurfaceManager_Polygon: the surface manager of every polygon (object_type 2)
+// real object, answering the IVP_SurfaceManager queries from one compiled IVP_Compact_Surface.
+//
+// The retail evidence (RTTI, vtable) is in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_SurfaceManager_Polygon (0634a9b0..0634ad66).
 
 #pragma once
 

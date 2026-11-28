@@ -1,12 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Calls DACOM.DLL's stricmp from a file of its own, so that no other file sees the import next to
+// the CRT's declaration of the same POSIX name.
+//
+// Retail's Common.dll imports DACOM.DLL!stricmp for the StringCache intern tree and many other
+// lookups. See common_dacom_stricmp.h.
+//
+// Retail: Common.dll, import of DACOM.DLL!stricmp.
 
-// Isolated TU: import DACOM's stricmp without the CRT <string.h> declaration of the POSIX name.
-// Retail Common.dll IAT: DACOM.DLL!stricmp (PTR 0639902c), called by the StringCache intern tree
-// (find 06333ea0, insert 06333f30, node insert 063341a0) and many other Common lookups.
+// Retail IAT entry PTR 0639902c; callers include the StringCache intern tree (find 06333ea0,
+// insert 06333f30, node insert 063341a0).
 
 extern "C" __declspec(dllimport) int __cdecl stricmp(const char* Left, const char* Right);
 

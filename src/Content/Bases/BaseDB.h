@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mbases.ini database: one record per base with its factions, bar characters, rooms,
+// fixtures and vendor offer counts, plus the bar offers and GF_NPC records those hold.
+//
+// Each base (FContentBase, in a map keyed by base id) has its [BaseFaction] list, [GF_NPC] bar
+// characters, [mRoom] rooms and fixtures, and [MVendor] offer counts. The parsers of the
+// GF_NPC "bribe" / "know" / "rumor" records that the characters keep are in
+// BaseNpcRecords.cpp; the loader and the bar-scene code are in BaseDB.cpp.
+//
+// Retail: Content.dll, TU17 (06ea7750-06eb2670) and TU22 (06ed3d90-06ed4220) for GF_NPC.
 
 #pragma once
-
-// Content.dll TU17 (06ea7750-06eb2670): the mbases.ini database -- one MBase record per
-// base (map DAT_06fcee70, key = base id), each with its [BaseFaction] list, [GF_NPC]
-// bar characters, [mRoom] rooms and fixtures, and [MVendor] offer counts. TU22
-// (06ed3d90-06ed4220, BaseNpcRecords.cpp) holds the parsers of the GF_NPC "bribe" /
-// "know" / "rumor" records kept by those characters.
 
 #include "common_ini.h"      // Vector
 #include "common_net.h"      // CommReferrable

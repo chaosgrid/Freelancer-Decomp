@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client ICliObj companions and their factory: the member functions of the typed Cli* classes
+// that give each solar, ship, asteroid, equipment item, projectile and munition its client-side
+// state, plus the material cache they load their meshes and materials through.
+//
+// The classes and the type-to-class table are declared in client_cliobj.h.
+//
+// Retail: freelancer.exe, the Archetype::Cli* classes and their factory.
 
 #include "Common/client_cliobj.h"
 

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The IVP object hierarchy of Common.dll: IVP_Object, IVP_Real_Object, IVP_Polygon and IVP_Ball
+// from the Ipion physics library.
+//
+// Public header (src/IVP/ivp_physics/ivp_real_object.h only includes it): Server.dll reads
+// IVP_Real_Object fields directly (client_data, controller_phantom, core) and the client's
+// collision filter reads client_data, so the layout is a cross-DLL contract.
+//
+// Retail: Common.dll, the Ipion IVP library.
 
 #pragma once
 

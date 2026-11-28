@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll FAiTarget (the 0x88-byte AI-target cache record): FAiTarget::Init
-// (0x062d09b0), FAiTarget::RefreshPos (0x062c47c0) and GetAiTargetEffectiveRadius
-// (0x062e6070). See src/include/common_aisteer.h for the layout.
+// FAiTarget, the AI's cached record of one target: its init, position refresh and effective
+// radius.
+//
+// The 0x88-byte record and its layout are declared in common_aisteer.h.
+//
+// Retail: Common.dll, class FAiTarget.
 
 #include "common_aisteer.h"
 

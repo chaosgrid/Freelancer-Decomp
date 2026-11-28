@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's sound engine interface: the [Sound] archetype table loaded from freelancer.ini,
+// the heap of live sound sources, the per-frame mixer with its ducking fades, and the
+// engine-thruster sound.
+//
+// Archetypes (SoundArch) are loaded from the [Sound] sections that the Data entry sounds=
+// names and looked up by CreateID. The sound heap plays an archetype (a SoundArch or a voice
+// message) through ISoundManager. This is the client side only, not SoundManager.dll internals.
+//
+// Retail: freelancer.exe, Client\cmn\SoundArch.cpp and Client\cmn\Sound.cpp.
 
 #pragma once
 
@@ -13,11 +17,8 @@
 struct ICamera;
 struct ISoundSource;
 
-// Client SoundArch table (SoundArch.cpp). FUN_0042b030 loads [Sound] from
-// freelancer.ini Data sounds=; FUN_0042ae40 looks up by CreateID.
-// FUN_0042b5e0 creates the ISoundManager wav archetype into SmArchId.
-// Heap play: FUN_00428680 / FUN_00428790 / FUN_00428850 / FUN_00429040.
-// Not SoundManager.dll internals.
+// FUN_0042b5e0 creates the ISoundManager wav archetype into SmArchId. The heap play functions
+// are FUN_00428680 / FUN_00428790 / FUN_00428850 / FUN_00429040.
 
 // FUN_0042b030 -- read every [Sound] of the ini into the registry (DAT_00667cc0); returns how many
 // SoundArchs it added. bForce = retail's second argument (0 from the one caller), handed on to

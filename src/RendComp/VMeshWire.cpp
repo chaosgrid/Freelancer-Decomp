@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The VMeshWire component: archetypes that hold the wire (line) data of a mesh and draw it
+// as lines through IRPDraw.
+//
+// Retail: RendComp.dll, Src\RendComp\VMesh\VMeshWire.cpp (06c2f4e0..06c308b0).
 
 #include "RendComp.h"
 
@@ -11,8 +10,6 @@
 #include <map>
 #include <new>
 #include <utility>
-
-// VMeshWire.cpp of retail rendcomp.dll (06c2f4e0..06c308b0).
 
 // The 0x18 AGGDESC the factory accepts (LAB_06c2f4e0).
 struct FWireAggDesc

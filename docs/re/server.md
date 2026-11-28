@@ -5,8 +5,9 @@ server, 92 methods + `PushToServer`) and `IClient` (server → client, 126 slots
 server in the same process; the network game plays the same calls over DirectPlay 8. This page describes the five
 modules that make this work and the way they are connected; the packet protocol is covered in
 [rpclocal.md](rpclocal.md). It is needed by anyone working on the single-player campaign, the network mode or
-the dedicated server. Function statuses, slots, argument layouts and addresses live in decomp-tracker and in the
-`src/include/` headers; open divergences from retail are in [deviations.md](deviations.md).
+the dedicated server. Slots, argument layouts and retail addresses are in the `src/include/` headers and in the comments at the
+functions; decided divergences from retail are in [deviations.md](deviations.md) and open defects are in
+[sweep_issues.md](../sweep_issues.md).
 
 | Module | Sources | Role |
 |--------|---------|------|
@@ -16,9 +17,10 @@ the dedicated server. Function statuses, slots, argument layouts and addresses l
 | `RemoteClient.dll` | `src/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
 | `FLServer.exe` | `src/FLServer/` | MFC shell of the dedicated server |
 
-The DLL names are misleading: `RemoteServer` sits on the client side, `RemoteClient` on the server side. Both are
-built from one code base (`Network\FLServerPacketHandler.cpp`) with complementary sets of `#define`s; the shared
-codecs live in `src/RemoteCommon/` and are compiled into both DLLs as separate units. They are not DACOM components
+The DLL names are misleading: `RemoteServer` sits on the client side, `RemoteClient` on the server side. In
+retail both are built from one code base (`Network\FLServerPacketHandler.cpp`) with complementary sets of
+`#define`s; the port has a source directory for each, and the shared codecs live in `src/RemoteCommon/` and are
+compiled into both DLLs as separate units. They are not DACOM components
 (they are not registered in `COManager`) but ordinary DLLs with exports.
 
 ## Server.dll
@@ -72,7 +74,7 @@ be loaded from the same directory (`bin\`), and a name that is not found must fa
 Each frame `IServerImpl::Update` (rpclocal): `GiveServerRunPermission` → drain the server's packet queue to the client
 (`HandlePacket` calls the slots of the real `IClient`) → `WaitForClientRunPermission` →
 update the client proxy and drain the client's queue to the server. `ElapseTime` is a direct tail jump into
-`Server::ElapseTime`. These permissions (`Give…`/`Wait…RunPermission`) are ordinary imports from `Common.dll`.
+`IServerImpl::ElapseTime` of Server.dll. These permissions (`Give…`/`Wait…RunPermission`) are ordinary imports from `Common.dll`.
 
 ## rpclocal and the protocol
 
@@ -151,11 +153,10 @@ menus and dialogs are taken from there.
 
 - `IServer` is exactly 92 slots (`+0x000..+0x16c`); the 93rd slot `PushToServer` (`+0x170`) belongs to each
   `IServerImpl`, not to the interface. Argument layouts (`XFireWeaponInfo`, `SSPObjUpdateInfo`, …) and signatures are in
-  `common_server.h`, `common_server_types.h` and the `IServer` card in the tracker.
-- Many `pub::SpaceObj`/`pub::Player` functions are simplified (object creation without the full loadout pipeline,
-  AI formations, physics impulses via messages instead of direct IVP calls, and so on) — per function this is
-  `simplified` in the tracker, architecturally it is the Server.dll section in deviations.
-- Of the 162 packet types, the payload layout has not been recovered for all (see [rpclocal.md](rpclocal.md)).
+  `common_server.h`, `common_server_types.h` and `server_iserver.h`.
+- Where a `pub::SpaceObj`/`pub::Player` function differs from retail on purpose, the difference is described in
+  the Server.dll sections of [deviations.md](deviations.md); open defects are in [sweep_issues.md](../sweep_issues.md).
+- All 162 packet types have their payload layout in `src/rpclocal/rpc_payload_ch*.cpp` (see [rpclocal.md](rpclocal.md)).
 - The SERVER-channel network paths need a "sender — codec — receiver" cross-check for each type; the presence of a
   class in the registry does not by itself prove a match with retail.
 - The `IServer` game logic stays in `Server.dll`; it must not be replaced by loading `RemoteServer.dll` or by the

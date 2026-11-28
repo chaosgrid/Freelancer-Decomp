@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// RtcSlider, the performance slider: loads named settings from an ini file and says which are
+// enabled at the current slider value, and gives the frame-rate cap.
+//
+// A setting is enabled when the slider is above (or below) its threshold. get_fps_cap picks 20,
+// 30 or 200 frames per second from the fps_20_cap and fps_30_cap settings. The declarations are
+// in common_newchar.h.
+//
+// Retail: Common.dll, Common\RtcSlider.cpp.
 
 #include "common_newchar.h"
 

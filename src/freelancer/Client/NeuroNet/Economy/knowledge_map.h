@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The KnowledgeMap: the table loaded from interface\KnowledgeMap.ini that makes the player know
+// (set the visit flags of) the objects listed under a text's key when the text is read, such as
+// a mission offer, a news item or a NeuroNet caption.
+//
+// Retail: freelancer.exe.
 
 #pragma once
 
-// The KnowledgeMap (freelancer.exe 0x00459060..0x00459d80, the singleton DAT_0066d334) -- the
+// Retail 0x00459060..0x00459d80, the singleton DAT_0066d334 -- the
 // table interface\KnowledgeMap.ini ([KnowledgeMapTable], `map = key, nickname, flags`) loads:
 // reading a text whose ids is a key (a mission offer, a news item, a NeuroNet caption) makes
 // the player "know" every object listed under that key, i.e. sets its visit flags

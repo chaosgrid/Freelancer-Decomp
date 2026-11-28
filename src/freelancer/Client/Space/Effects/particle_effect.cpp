@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The particle effect family: alchemy particle effects, cruise, jump and tunnel variants, camera
+// particles, and the factories that create them.
+//
+// The classes are declared in particle_effect.h.
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #include "Space/Effects/particle_effect.h"
 

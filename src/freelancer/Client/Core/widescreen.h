@@ -1,21 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Widescreen support: helpers that widen the camera frustums when the surface is wider than 4:3.
+//
+// Retail ships 4:3 only; every camera keeps its horizontal half-angle fixed while the viewport
+// aspect changes, so a wider surface loses picture at the top and bottom ("Vert-"). With the
+// define the cameras go "Hor+": the stored horizontal half-angle (+0x98 on the space camera,
+// +0x14 on the room camera) keeps meaning the angle on a 4:3 surface of the same height, and a
+// camera spanning the full surface width widens its frustum by the factor below. The vertical
+// angle and the Win3D interface stay as on 4:3 and the HUD corner windows are drawn out to the
+// edges (hud_widescreen.h). See docs/re/deviations.md (WIDESCREEN).
+//
+// Port-only: FREELANCER_WIDESCREEN_SUPPORT.
 
 #pragma once
 
-// Port-only widescreen support (FREELANCER_WIDESCREEN_SUPPORT). Retail ships 4:3 only: the
-// options page lists 4:3 modes (FUN_004af120 tests Width * 3 == Height * 4) and every camera
-// keeps its horizontal half-angle fixed while the viewport aspect changes, so a wider surface
-// loses picture at the top and bottom ("Vert-"). With the define the cameras go "Hor+": the
-// stored horizontal half-angle (+0x98 on the space camera, +0x14 on the room camera) keeps
-// meaning the angle on a 4:3 surface of the same height, and a camera whose viewport spans the
-// full surface width widens its frustum by the factor below. The vertical angle, and with it
-// the whole Win3D interface, stays what a 4:3 screen of the same height shows; the extra width
-// is added at the sides; the HUD's corner windows are drawn out at the edges
-// (hud_widescreen.h). See docs/re/deviations.md (WIDESCREEN).
+// The options page lists only 4:3 modes in retail (FUN_004af120 tests Width * 3 == Height * 4).
 
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
 

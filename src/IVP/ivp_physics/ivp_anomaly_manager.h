@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of IVP_Anomaly_Manager and IVP_Anomaly_Limits: the environment's policy for
+// objects that violate its limits (speed, angular speed, collisions per PSI) and the limits.
+//
+// The environment creates both and keeps them at +0x20 (manager) and +0x24 (limits). The field
+// roles and the retail addresses are in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Anomaly_Manager, IVP_Anomaly_Limits.
 
 #pragma once
 

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Lua 3.2.2 side of Thorn: opens and closes the Lua state, and loads a .thn script by running
+// it and turning its entity and event tables into scene entities and events.
+//
+// FThornLuaLoadParser (created by ThornCreateLuaLoadParser) reads the file, calls the script,
+// walks the global "entities" and "events" tables with Lua's foreach and fills FThornEntitySnap
+// and FThornEventDesc records, with the number conversions retail uses. The scene that receives
+// them is in ThornScene.cpp; the .thn layout is in docs/re/thorn_thn_format.md.
+//
+// Retail: Thorn.dll, LuaScriptParser.cpp.
 
 #include "Thorn.h"
 #include "readfile.h"
@@ -25,8 +29,8 @@ extern "C"
 #include "lualib.h"
 }
 
-// Lua 3.2.2 glue — DllMain lua_open/lua_setstate (FUN_06f24c80 / FUN_06f24cb0)
-// and IScriptEngine slot 4 load (FUN_06f250e0). Do not put spline/curve math here.
+// FUN_06f24c80 / FUN_06f24cb0: DllMain's lua_open / lua_setstate. FUN_06f250e0: IScriptEngine
+// slot 4 load. Spline and curve math does not belong in this file.
 
 namespace
 {

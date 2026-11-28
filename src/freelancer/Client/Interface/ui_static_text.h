@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIStaticText: the PAGE_*.txt caption widget, a TextWin.
+//
+// Retail: freelancer.exe, class UIStaticText.
 
 #pragma once
 
-// UIStaticText -- PAGE_*.txt caption widget (RTTI .?AUUIStaticText@@ : StaticText : TextWin :
-// Win3D). StaticText has no vftable of its own (nothing but UIStaticText derives from it), so
-// the port hangs UiStaticText directly on TextWin. vftable 0x005e5a64 overrides TextWin's slots
+// RTTI .?AUUIStaticText@@ : StaticText : TextWin : Win3D. StaticText has no vftable of its own
+// (nothing but UIStaticText derives from it), so the port hangs UiStaticText directly on
+// TextWin. vftable 0x005e5a64 overrides TextWin's slots
 // 0 (FUN_0059cda0), 8, 9 and 13; slot 13 (0x00599ce0) is a dead debug frame (DAT_0067dbc4 has no
 // writer) before TextWin's Draw, so the port inherits TextWin::Draw.
 // Size 0xf4 (WINFACTORY<UIStaticText> Create FUN_0059c3d0). Own fields: +0xec / +0xf0.

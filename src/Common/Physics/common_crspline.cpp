@@ -1,20 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll ICRSplineSegment (retail 0x063327f0-0x06332df0): Catmull-Rom spline
-// evaluation, arc length and parameter search. See src/include/common_aisteer.h for the
-// field-layout writeup.
+// ICRSplineSegment: Catmull-Rom spline evaluation, arc length and parameter search for one
+// spline segment.
 //
-// Precision follows the listing: every Vector helper result (scale, negate, add, subtract,
-// three-float constructor) is stored as float; values that stay on the x87 stack (chord
-// components, sums of squares, the final sum of calculate_spline_vector) are double.
+// The segment layout is described in common_aisteer.h; SplineMoveIdea flies along these
+// segments.
+//
+// Retail: Common.dll, class ICRSplineSegment (063327f0..06332df0).
 
 #include "common_aisteer.h"
 
 #include <cmath>
+
+// Precision follows the listing: every Vector helper result (scale, negate, add, subtract,
+// three-float constructor) is stored as float; values that stay on the x87 stack (chord
+// components, sums of squares, the final sum of calculate_spline_vector) are double.
 
 namespace
 {

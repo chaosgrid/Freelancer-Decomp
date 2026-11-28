@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// NPC ship archetypes (missions\npcships.ini, missions\npcships_test.ini, mission-ini
+// [NPCShipArch]), NPC character descriptions (missions\specific_npc.ini [NPC], mbases.ini
+// [GF_NPC]), mission [NPC] blocks and the space_costume value.
+//
+// The name part of the same translation unit is NpcNames.h.
+//
+// Retail: Content.dll, TU42.
 
 #pragma once
-
-// Content.dll TU42: NPC ship archetypes (missions\npcships.ini,
-// missions\npcships_test.ini, mission-ini [NPCShipArch]), NPC character
-// descriptions (missions\specific_npc.ini [NPC], mbases.ini [GF_NPC]), mission
-// [NPC] blocks and the space_costume value.
 
 #include "common_id.h"
 #include "common_reputation.h"

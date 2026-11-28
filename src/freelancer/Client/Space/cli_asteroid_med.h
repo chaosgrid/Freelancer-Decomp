@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client asteroid field's cube map (FCliAsteroid +0x08) and the MedAsteroid game object each
+// live CmnAsteroid asteroid of a field cube gets on the client.
+//
+// Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
 #pragma once
 
-// Retail E:\FL\Scratch\Source\Client\Space\CliAsteroid.cpp -- the client asteroid field's cube
-// map (FCliAsteroid +0x08) and the MedAsteroid gameobj each live CmnAsteroid asteroid of a
-// field cube gets on the client.
-//
 //   MedAsteroid : GameObject   ctor inlined in FUN_00524cb0, 0xac bytes
 //                              IObjRW 005dca14 (112 slots), IObjAffect 005dc994 (GameObject's
 //                              entries), CBase 005dc98c -> FUN_00524e90 (body FUN_00524ec0 =

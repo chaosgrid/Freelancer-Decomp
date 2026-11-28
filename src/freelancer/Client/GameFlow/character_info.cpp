@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The character animation script database: reads the "[Animations] anim =" files named by the
+// costume descriptions and loads a script into the shared IAnimation2 script on first acquire.
+// The class is declared in character_info.h.
+//
+// Retail: freelancer.exe, Client\gf\CharacterInfo.cpp.
 
 #include "GameFlow/character_info.h"
 

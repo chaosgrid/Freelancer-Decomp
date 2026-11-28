@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Jump-effect descriptors: the [JumpGateEffect] / [JumpShipEffect] records the loader builds
+// (see jump_effect.h / jump_effect.cpp and space_scene_load.cpp).
+//
+// Retail: freelancer.exe, Client\Space\JumpEffect.cpp (.text 0x00500000-0x00520000; the loader is
+// FUN_005020a0).
 
 #pragma once
 
-// Jump-effect descriptors of retail "E:\FL\Scratch\Source\Client\Space\JumpEffect.cpp"
-// (freelancer.exe .text 0x00500000-0x00520000): the [JumpGateEffect] / [JumpShipEffect]
-// records the loader FUN_005020a0 builds (see jump_effect.h/.cpp and space_scene_load.cpp).
-//
 //   - FUN_00502ba0 is JumpGateEffect's constructor ("null solar passed to JumpGateEffect
 //     constructor"): looks up its node by nickname (default "jump_effect_default") in the
 //     list FUN_005020a0 builds, then resolves hardpoints via FindHardpoint_PS.

@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Effect base — Client/space/Effect.cpp (FUN_004f79a0 / 004f79f0 / 004f7a80 / 004f7d20,
-// FUN_004f7bd0 kill, FUN_004f7db0 freeze-to-world, FUN_004f7ef0 world transform).
+// The effect base class: reference counting, attach to a watched object, freeze to world, world
+// transform, camera test, and the effect pool allocator.
+//
+// The class is declared in effect_base.h.
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #include "Space/Effects/effect_base.h"
 

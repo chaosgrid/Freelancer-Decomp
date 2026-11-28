@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The 3D math types every module shares: Vector, Matrix, Transform and Quaternion.
+//
+// The 3DMathEngine interface (x86math.h), the engine and render interfaces and Common's exported
+// classes are all spelled in terms of them. Retail's decorated names carry the class names. Matrix
+// is 3x3 row-major, Transform is Matrix then translation, Quaternion is (w, x, y, z).
+//
+// Retail: Common.dll, classes Vector, Matrix and Transform.
 
 #pragma once
 

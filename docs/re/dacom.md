@@ -1,6 +1,6 @@
 # DACOM (dacom.dll)
 
-`dacom.dll` is the root of the whole architecture: the component manager `COManager` (`ICOManager`), the factory registry, the library loader driven by `DACOM.INI`, the built-in INI parser (`IProfileParser`) and the emergency output `FDUMP`. This document is for whoever touches module loading or parses INI files. The port is `src/dacom/dacom.cpp`, the public ABI is `src/include/dacom.h`; addresses and slots of individual functions are in decomp-tracker (listing: `EXE/Disasm/dacom.dll.txt`).
+`dacom.dll` is the root of the whole architecture: the component manager `COManager` (`ICOManager`), the factory registry, the library loader driven by `DACOM.INI`, the built-in INI parser (`IProfileParser`) and the emergency output `FDUMP`. This document is for whoever touches module loading or parses INI files. The port is `src/dacom/dacom.cpp`, the public ABI is `src/include/dacom.h`; addresses and slots of individual functions are in the comments at the functions in `src/dacom/dacom.cpp` (listing: `references/ghidra_export/dacom.dll.asm`).
 
 ## Conventions
 
@@ -10,7 +10,7 @@
 
 ## Who answers `IProfileParser`
 
-**Dacom's built-in parser, not `luaprofile.dll`.** `COManager::COManager` (`065b1f80`) registers the `"ProfileParser"` and `"ProfileParser2"` factories with priority `0x80000000` and creates `ProfileParser2` as an aggregated object (outer = `COManager`): `COManager+0x28` is its `IProfileParser*`, `+0x2c` is the inner `IUnknown`. `COManager::QueryInterface` (`065b2090`) answers `"1.11_ICOManager"` itself and hands everything else to the inner `IUnknown`, which knows `"1.11_IProfileParser"` and `"1.11_IProfileParser2"`. Consumers (EngBase, system, alchemy, rendcomp, rp8, shading, sound, deformable2) obtain the parser through `DACOM_Acquire()->QueryInterface`, not `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, …}`; a plain 8-byte AGGDESC yields `-3`.
+**Dacom's built-in parser, not `luaprofile.dll`.** `COManager::COManager` (`065b1f80`) registers the `"ProfileParser"` and `"ProfileParser2"` factories with priority `0x80000000` and creates `ProfileParser2` as an aggregated object (outer = `COManager`): `COManager+0x28` is its `IProfileParser*`, `+0x2c` is the inner `IUnknown`. `COManager::QueryInterface` (`065b2090`) answers `"1.11_ICOManager"` itself and hands everything else to the inner `IUnknown`, which knows `"1.11_IProfileParser"` and `"1.11_IProfileParser2"`. Consumers (EngBase, system, alchemy, rendcomp, rp8 (RP9 in the port), shading, sound, deformable2) obtain the parser through `DACOM_Acquire()->QueryInterface`, not `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, …}`; a plain 8-byte AGGDESC yields `-3`.
 
 `luaprofile.dll` registers only `"ILua"`; no retail module creates such a component, and it is not loaded in retail (not in `[Libraries]`). It is not in our `bin/DACOM.INI` either.
 

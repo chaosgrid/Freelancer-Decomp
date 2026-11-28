@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// TString<N>: the fixed-size string of Common.dll, a length at +0 and N characters.
+//
+// On its own so that a header that needs only the string (common_universe.h) does not have to pull
+// common_reputation.h and, through common_text.h, windows.h.
+//
+// Retail: Common.dll, template TString (mangled ?$TString@$0BA@ for N = 16).
 
 #pragma once
 

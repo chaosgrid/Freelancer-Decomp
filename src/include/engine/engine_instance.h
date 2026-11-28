@@ -1,14 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IEngineInstance: the per-instance callback interface that the engine calls for every instance,
+// and the instance and archetype index types.
+//
+// Implemented by Common's EngineObject, EngBase's own FInstanceTransform and Deformable2's
+// FBoneRuntime, and handed to IEngine by every caller. InstanceIndex and ArchetypeIndex are
+// `long`, as retail's decorated names show, and are -1 when invalid; the alias names are the
+// port's.
+//
+// Retail: EngBase.dll, IEngineInstance.
 
 #pragma once
 
-// The per-instance callback interface the engine (EngBase) calls for every instance, shared by
-// its implementers (Common's EngineObject, EngBase's own FInstanceTransform, Deformable2's
-// FBoneRuntime) and by every caller that hands one to IEngine.
 
 #include "dacom.h"
 #include "math3d.h"

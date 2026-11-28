@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the client trade lane ring runtime: the per-ring-side record and the entry
+// points that start, stop and tick a ship on a lane.
+//
+// Retail: freelancer.exe, Client\Space\tradelane.cpp (0x005135b0..0x00516ae3).
 
 #pragma once
 
@@ -14,9 +13,6 @@
 
 struct XGoTradelane;
 
-// Client/Space/tradelane.cpp (retail source path at .rdata 005db798) -- the client's trade lane
-// ring runtime, 0x005135b0..0x00516ae3.
-//
 // World rings are ordinary CSolar objects (TypeBits bit 7 = CSolar::is_lane_ring). For every
 // (ring gameobj, lane side) pair a ship is travelling through, the client keeps one
 // FTradeLaneRingRuntime (operator_new 0x40 in FUN_00515200): the ids of the ships on it, a watcher

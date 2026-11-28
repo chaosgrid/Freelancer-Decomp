@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Engine-instance hierarchy helpers: Hierarchy::GetDepth, IsDescendant, GetRoot, FindChild,
-// the CompoundInstance* walkers, hardpoint queries (HardpointPosition[A], HardpointToObject,
-// NumHardpoints) and JointEnumCallback.
+// Engine-instance hierarchy helpers.
 //
-// Engine instance handles are `long` (InstanceIndex, -1 = none).
+// Hierarchy::GetDepth, IsDescendant, GetRoot and FindChild, the CompoundInstance walkers,
+// hardpoint queries (HardpointPosition[A], HardpointToObject, NumHardpoints) and
+// JointEnumCallback. Engine instance handles are long (InstanceIndex, -1 = none).
+//
+// Retail: Common.dll.
+
 #include "common_cobject.h"
 #include "x86math.h"
 

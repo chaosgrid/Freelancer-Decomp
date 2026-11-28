@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client object database: the ten per-kind buckets of live game objects, registration,
+// per-frame update, reaping, and lookups by object, archetype and kind.
+//
+// The interface is declared in client_objdb.h.
+//
+// Retail: freelancer.exe, the client IObjDB (set up by StarSys.cpp).
 
 #include "Space/client_objdb.h"
 

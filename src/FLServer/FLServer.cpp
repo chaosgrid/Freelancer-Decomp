@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The FLServer.exe application: InitInstance parses the command line, loads freelancer.ini and
+// the resource DLLs, creates the frame, document and views, and starts the startup thread;
+// ExitInstance and BeginShutdown stop the server.
+//
+// Also here: the server thread (IServerImpl::Update / ElapseTime at 30 Hz), the list-server
+// ("gun") thread, the startup and shutdown threads, the server and app locks, and the menu
+// command handlers. The class is declared in FLServer.h.
+//
+// Retail: FLServer.exe, class CFLServerApp.
 
 #include "StdAfx.h"
 

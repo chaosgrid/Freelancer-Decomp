@@ -2,10 +2,10 @@
 
 When the player selects an item in the buy/sell window (equipment, ship), the window updates the
 description panel: name, IDS text and a block of statistics. The selection is handled by
-`NnInventory::ShowInfoCard(ArchId, Ids)` (`src/freelancer/Client/nn_inventory.cpp`, retail
+`NnInventory::ShowInfoCard(ArchId, Ids)` (`src/freelancer/Client/NeuroNet/nn_inventory.cpp`, retail
 `FUN_0047ba90`; the trade window is `NN_Inventory` / `NN_Dealer`); the statistics text is built by
-`BuildDealerEquipmentStatText` (`dealer_equip_stats.{h,cpp}`, retail `FUN_00484090`). Function status
-and gaps are in decomp-tracker.
+`BuildDealerEquipmentStatText` (`src/freelancer/Client/NeuroNet/Economy/dealer_equip_stats.{h,cpp}`, retail `FUN_00484090`). Per-function
+notes are in the comments at those functions; open defects are in [sweep_issues.md](../sweep_issues.md).
 
 ## Panel layout
 
@@ -24,7 +24,7 @@ The two-column path is chosen for the classes `ShieldGenerator`, `Thruster`, `Gu
 those the generator can format — and only if the column panels exist. For ships
 (`+0x4e0 != 0`) the description is taken from the ship's `IdsInfo1/2/3`, and no statistics block is
 built. The "prices at all bases" comparison block for commodities is `AppendCommodityTradeReport`
-(`commodity_by_base.cpp`, retail `FUN_004704d0`).
+(`Economy/commodity_by_base.cpp`, retail `FUN_004704d0`).
 
 ## Statistics generator
 

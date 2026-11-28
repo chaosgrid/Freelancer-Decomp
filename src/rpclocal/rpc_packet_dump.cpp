@@ -1,11 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Packet vtable slot +0x0c, the per-type ostream dump.
+// The per-type packet dump, vtable slot +0x0c: the ostream dumps of the twelve packet types that
+// have one. The other 150 types share a no-op.
 //
+// Retail: rpclocal.dll, the dump slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+
+#include <ostream>
+#include <cstring>
+
 // Every one of the 162 packet vtables is four slots wide { scalar dtor, encode, decode,
 // dump }. Twelve types have a dump body of their own; the other 150 share
 // IServerImpl::GetServerStats (.rdata:06db4434), an ICF fold of two one-argument no-op
@@ -52,13 +56,6 @@
 //
 // Nothing in rpclocal.dll calls slot +0x0c; retail's callers live in the network
 // transport.
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
-
-#include <ostream>
-#include <cstring>
 
 // DAT_06db3d88; every body below pushes this same pointer.
 static const char* const kRpcDumpEol = "\n";

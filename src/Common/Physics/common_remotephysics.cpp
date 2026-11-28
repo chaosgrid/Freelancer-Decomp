@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Remote correction: CRemotePhysicsController and CRemotePhysicsSimulation make a remote
+// object's body follow the position samples sent by the server.
+//
+// PhySys::RCBegin, RCSet and RCEnd start, feed and stop the correction. The controller class is
+// declared in common_server.h (Server.dll dynamic_casts to it).
+//
+// Retail: Common.dll, classes CRemotePhysicsController and CRemotePhysicsSimulation.
 
 #include "Physics/common_physys_internal.h"
 

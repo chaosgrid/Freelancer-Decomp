@@ -1,21 +1,20 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FLServer's owner-draw list box: Arial Unicode MS, with per-item colour, italic and bold keyed
+// by the item data.
+//
+// Item text is stored hex-encoded (Common's WideToHex) so the ANSI list box can carry wide
+// strings; DrawItem decodes it and draws with TextOutW. The accounts, chat and player-pick
+// dialogs use it (as a member at +0x60 or +0x1a0).
+//
+// Retail: FLServer.exe, class CFLListBox.
 
-// CFLListBox — FLServer's owner-draw list box (Arial Unicode MS, per-item colour / italic /
-// bold keyed by the item data). Item text is stored hex-encoded (Common's WideToHex) so the
-// ANSI list box can carry wide strings; DrawItem decodes it and draws with TextOutW.
-// Retail: ctor .text:0040fad0, dtor 0040fe50, vtables .rdata:0041dbd8 (IFLListBox part, at
-// offset 0) and 0041db00 (CListBox part, at +4), message map .rdata:0041daf4.
-// Used by the accounts / chat / player-pick dialogs (member at +0x60 or +0x1a0).
 #pragma once
 
 #include <map>
 #include "server_playerdb.h" // CiWString
 #include "IFLListBox.h"      // the 10-slot base at offset 0 (MFC-free, see that header)
 
+// Retail: ctor .text:0040fad0, dtor 0040fe50, vtables .rdata:0041dbd8 (IFLListBox part, at
+// offset 0) and 0041db00 (CListBox part, at +4), message map .rdata:0041daf4.
 class CFLListBox : public IFLListBox, public CListBox
 {
 public:

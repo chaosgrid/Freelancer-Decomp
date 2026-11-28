@@ -1,19 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The ship base class shared by NPC ships and the player ship: it runs a list of [ObjList]
+// directives (ObjListDirective.h) one after the other.
+//
+// Shared by NPC ships (TU43, ctor FUN_06f336a0, 0x5b0 bytes) and the player ship (TU46, ctor
+// FUN_06f471d0, 0x190 bytes). It derives from the TU20 space object (NpcBase.h) and from
+// pub::AI::DirectiveCallback at +0x118. Ctor FUN_06f571a0, dtor body FUN_06f33d20 (in TU43's
+// range), size 0x174. Primary vtable 06fbba08, secondary at +0x118 06fbba04; the player
+// ship's vtables (06fbb040/06fbb044) reuse every slot but the dtor.
+//
+// Retail: Content.dll, TU50 (06f56f50-06f57cb0).
 
 #pragma once
-
-// Content.dll TU50 (06f56f50-06f57cb0): the ship base class shared by NPC ships (TU43,
-// ctor FUN_06f336a0, 0x5b0 bytes) and the player ship (TU46, ctor FUN_06f471d0, 0x190
-// bytes). It derives from the TU20 space object (NpcBase.h) and from pub::AI::DirectiveCallback
-// at +0x118, and runs a list of [ObjList] directives (ObjListDirective.h).
-//
-// Retail: ctor FUN_06f571a0, dtor body FUN_06f33d20 (in TU43's range), size 0x174.
-// Primary vtable 06fbba08, secondary at +0x118 06fbba04. The player ship's vtables
-// (06fbb040/06fbb044) reuse every slot but the dtor.
 
 #include "NPCs/NpcBase.h"
 #include "Missions/ObjListDirective.h"   // FObjListDirective, FMissionDirectiveList (+0x158)

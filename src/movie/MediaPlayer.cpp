@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The seven exported MediaPlayer functions of movie.dll and the module state they share.
+//
+// PlayMovie hands off to BuildAndRunWmAsfGraph (MoviePlay.cpp) for the DirectShow path, or to the
+// MCI player of MovieObject.cpp when the approach flag is 2. UpdateMovie reports whether the
+// movie is over, and Movie_ReleaseComAndRestoreWndProc tears the graph down and restores the
+// window procedure. Declared in MediaPlayer.h.
+//
+// Retail: movie.dll, namespace MediaPlayer.
 
 #include "MediaPlayer.h"
 #include "MoviePlay.h"

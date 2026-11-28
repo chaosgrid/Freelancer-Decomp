@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Win3D / OpenGL layer helpers: the glClear translation and the camera apply. glEnable and
+// glDisable are Win3DEnable / Win3DDisable in win3d_immediate.h.
+//
+// Retail: freelancer.exe, Win3D / OpenGL layer helpers (FUN_004215e0 and neighbours).
 
 #pragma once
 
-// Retail Win3D / OpenGL layer helpers: the glClear translation and the camera apply.
 // glEnable / glDisable (FUN_00421dd0 / FUN_00421ed0) are Win3DEnable / Win3DDisable in
 // win3d_immediate.h.
-
+//
 // FUN_004215e0 -- the glClear translation. Retail only looks at bits 0x4000 (colour) and 0x0100
 // (depth); every other bit is ignored. They map to D3DCLEAR_TARGET (1) and D3DCLEAR_ZBUFFER (2).
 enum EWin3DClearBits

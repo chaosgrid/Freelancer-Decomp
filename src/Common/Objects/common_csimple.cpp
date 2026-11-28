@@ -1,10 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CSimple, the base of the simple physical objects (owner player, physics creation), and
+// CEquipmentObj.
+//
+// Retail: Common.dll, Common\CSimple.cpp.
 
-// CSimple (retail CSimple.cpp) and CEquipmentObj.
 #include "common_cobject.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::CopyMatrix9
 #include "x86math.h"

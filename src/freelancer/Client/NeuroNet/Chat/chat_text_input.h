@@ -1,15 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The chat input line "CTID": a rich-text edit box with a target prefix (system, local, group,
+// console, universe or a player) and a drawn background, which sends the typed line to the
+// chosen chat target.
+//
+// RTTI ChatTextInputDisplay : RichTextEditWin. FChatBackground, the background, is defined in
+// chat_text_input.cpp.
+//
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class ChatTextInputDisplay.
 
 #pragma once
 
-// ChatTextInputDisplay -- the chat input line "CTID" (RTTI .?AVChatTextInputDisplay@@ :
-// RichTextEditWin). Retail `NN_Chat.cpp`.
-//
-// Retail:
+// Retail addresses:
 //   WINFACTORY<ChatTextInputDisplay> DAT_0066d920, static init LAB_0045e270; Create
 //   FUN_0046be00: operator_new(0x5a8); vftable 0x005cfec4 (53 slots), scalar deleting dtor
 //   FUN_0046c620.

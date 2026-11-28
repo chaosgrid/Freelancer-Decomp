@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The fixed-size limb multiplication kernels of the movie.dll crypto library: multiply (or
+// square) a run of one, two, three, four, six, eight or twelve limb numbers pair by pair.
+//
+// The carry helpers below reproduce the retail MUL, ADD and SBB sequences. Declared in MovieD4.h.
+//
+// Retail: movie.dll, the limb multiply kernels.
 
 #include "MovieD4.h"
 

@@ -1,17 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// HUD_Target_Base: the common base of the target panel (HUD_Target) and the player-status panel
+// (HUD_Status). It owns a private 3D view of one object (a GameCamera at +0x3b8 looking at a
+// wireframe part cache of the object at +0x3a0), a slide-out animation (ButtonMover) and the
+// sub-target pick / tool tip under the mouse.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Target_Base.cpp.
 
 #pragma once
 
-// Retail Client\Space\HUD_Target_Base.cpp -- HUD_Target_Base, the common base of the target
-// panel (HUD_Target, FUN_004e08b0) and the player-status panel (HUD_Status). It owns a
-// private 3D view of one object (a GameCamera at +0x3b8 looking at a wireframe part cache of the
-// object at +0x3a0), a slide-out animation (ButtonMover) and the sub-target pick / tool tip under
-// the mouse.
-//
 // RTTI .?AUHUD_Target_Base@@ : HUDItem @0, WinControl @0x38 (Win3D @0x38, IDataViewOwner @0xb4),
 // ButtonMover @0x364, Event::Handler @0x384. Size 0x4e0.
 //   ctor FUN_004e6020 (thiscall, no arguments), dtor FUN_004da630 (scalar deleting FUN_004e6140)

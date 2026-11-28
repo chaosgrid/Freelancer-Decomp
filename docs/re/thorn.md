@@ -7,14 +7,16 @@ spline paths. This page is for whoever works on rooms/intros, `IScriptEngine` or
 the format itself is described separately in [thorn_thn_format.md](thorn_thn_format.md).
 
 Sources are in `src/Thorn/`; the public contracts are `src/include/thorn_iface.h` and `thorn_controls.h`.
-Function statuses and differences from retail are in decomp-tracker and in the Thorn section of
-[deviations.md](deviations.md). Rules for foreign interfaces: [cross_dll_protocol.md](cross_dll_protocol.md).
+Retail addresses and the exact arithmetic of each function are in the comments at the function; decided
+differences from retail are in the Thorn section of [deviations.md](deviations.md) and open defects in
+[sweep_issues.md](../sweep_issues.md). Rules for foreign interfaces: [cross_dll_protocol.md](cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|
 | DACOM factories and engine facets | `Thorn.cpp`, `Thorn.h` |
 | Lua/native boundary and descriptors | `ThornLua.cpp`, `lua32/` |
-| Entities, events, playback | `ThornScene.h/.cpp` |
+| Entities, events, playback | `ThornScene.h`, `ThornScene.cpp` |
+| Control-interface calls and small helpers | `ThornControlCalls.h`, `ThornControlCalls.cpp`, `ThornModernAdapters.h`, `ThornModernAdapters.cpp` |
 | Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineMath.h` |
 
 ## Components
@@ -35,8 +37,8 @@ descriptor `FThornAggDesc14` (`Thorn.h`) is not the same as the descriptor with 
 swapped just because their sizes coincide.
 
 Who uses it: `Common` creates `IScriptEngine` through DACOM and hands it the file system; `RoomData`
-(`src/Common/common_roomdata.cpp`) pulls out descriptors and properties to build a room and releases the
-engine. The client script object (`src/freelancer/Client/gf_script_object.cpp`, `gf_script_spawn.cpp`)
+(`src/Common/Universe/common_roomdata.cpp`) pulls out descriptors and properties to build a room and releases the
+engine. The client script object (`src/freelancer/Client/GameFlow/Thorn/gf_script_object.cpp`, `gf_script_spawn.cpp`)
 holds the engine, creates external objects from descriptors, binds them to entities and passes the time.
 
 ## Lua 3.2 and loading
@@ -123,7 +125,5 @@ must not be merged, they have different QI paths and different lifetimes.
 
 ## Known limitations
 
-- The state of each function (verified / partial / simplified) and the exact arithmetic terms are in the
-  decomp-tracker cards (`thorn.dll`).
 - The shipped game `.thn` files (1423 files in `DATA/SCRIPTS`) are bytecode (`ESC Lua 0x32`); the text path of the
   parser is checked by saving a scene and loading it again.

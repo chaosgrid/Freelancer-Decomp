@@ -1,8 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the intro pages, declared in intro_page_util.h.
+//
+// Port-only: factored out of code retail spells inline in each page.
 
 #include "Interface/Pages/intro_page_util.h"
 

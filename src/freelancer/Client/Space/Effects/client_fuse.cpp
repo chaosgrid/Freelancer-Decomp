@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// freelancer.exe fuse database and fuse-action classes -- retail .text:00529e10-0052c7f1.
-// See client_fuse.h.
+// The client fuse database and fuse actions: reading the fuse ini files and running the actions
+// (explosion, camera particles, effect, impulse, ignite fuse) of a burning fuse.
+//
+// The classes are declared in client_fuse.h.
+//
+// Retail: freelancer.exe, Client\Space (ClientFuse and its action classes, 0x00529e10-0x0052c7f1).
 
 #include "Space/Effects/client_fuse.h"
 

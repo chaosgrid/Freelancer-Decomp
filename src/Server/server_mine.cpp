@@ -1,16 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Server.dll Mine wrapper -- retail .text:06cf3330-06cf3c6f plus the two damage overrides
-// at .text:06cf4230 / 06cf4240 that its vtable (.rdata:06d6606c) shares with Guided.
+// The Mine object wrapper: creation, arming, update, its simulation controller and damage. Also
+// the two damage overrides that its vtable shares with Guided.
+//
 // The class is declared in src/include/server_gameobject.h.
 //
-// Layout: Projectile/GameObject +0x00..+0x5f, PhySys::Controller +0x60 (vtable
-// .rdata:06d6622c), PhySys::CObjectCB +0x70 (vtable .rdata:06d65fd8), then the Mine's own
-// fields +0x74..+0x9f; size 0xa0 from the spawner (StarSystem FUN_06d08ef0).
+// Retail: Server.dll, class Mine (06cf3330..06cf3c6f).
 
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"   // StarSystem::explode
@@ -24,6 +17,9 @@
 #include <cfloat>
 #include <cmath>
 
+// Layout: Projectile/GameObject +0x00..+0x5f, PhySys::Controller +0x60 (vtable
+// .rdata:06d6622c), PhySys::CObjectCB +0x70 (vtable .rdata:06d65fd8), then the Mine's own
+// fields +0x74..+0x9f; size 0xa0 from the spawner (StarSystem FUN_06d08ef0).
 // ---------------------------------------------------------------------------
 // FUN_06cf3330. Retail zeroes +0x74, +0x78, byte +0x80, +0x84..+0x8c, byte +0x94, +0x98
 // and sets +0x90 = FLT_MAX; +0x7c and +0x9c are not touched.

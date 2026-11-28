@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// NN_GroupControl -- the group / trade request window (see nn_group_control.h for the object).
+// The group and trade request window: its Create, update, request list and the handling of
+// incoming invite and trade messages. See nn_group_control.h.
 //
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class NN_GroupControl.
+
 //   FUN_0045fd70 ctor            FUN_00460170 dtor (FUN_00460090 scalar deleting)
 //   FUN_00460520 SetChannelTable FUN_00460550 Create
 //   FUN_00462a30 ShowControl     FUN_00462a40 ProcessMessage

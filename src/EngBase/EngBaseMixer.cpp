@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Animation mixer: linked leaf, blend and overlay nodes evaluate channel values.
+// The animation mixer: linked leaf, blend and overlay nodes that evaluate channel values for a
+// playback.
+//
+// Retail: EngBase.dll, Src\EngBase\Anim\AnimComponent.cpp.
 
 #include "x86math.h"
 #include "EngBase.h"

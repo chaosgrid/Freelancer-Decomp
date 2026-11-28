@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of a few small Thorn helpers rewritten in ordinary C++: formatting a diagnostic,
+// releasing and clearing an owned interface, and the length, type-tag and count checks of the
+// embedded Lua.
+//
+// The behaviour is that of the retail helpers (cleanup thunks and Lua 3.2.2 internals); only
+// ownership and calling convention differ. Implementations are in ThornModernAdapters.cpp.
+//
+// Port-only: retail's helpers depend on VC6 register and stack conventions, which the port does
+// not reproduce.
 
 #pragma once
 

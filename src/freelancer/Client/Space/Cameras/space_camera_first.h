@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The first-person (cockpit) camera: the object at in-flight-controller + 0x00c, vtable
+// .rdata 0x005db944, ctor 0x00517180, size 0x1a4 (the gap to the third-person camera at + 0x1b0).
+//
+// Retail: freelancer.exe, Cockpit.cpp.
 
 #pragma once
 
-// Retail first-person (cockpit) camera: the object at in-flight-controller + 0x00c, vtable
-// .rdata 0x005db944, ctor 0x00517180, size 0x1a4 (the gap to the third-person camera at + 0x1b0).
-//
 // This is the only one of the four cockpit cameras that owns a mesh, and the only one whose
 // slot 0x50 is not the shared 0x0051c8b0 (it uses 0x00401e90, a stub). Its own slots are
 // 0x54 (0x00517330, the name), 0x58 (0x005178e0, the attach), 0x64 (0x0051b0a0),

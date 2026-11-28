@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The windowed multiplication of the movie.dll crypto library: Karatsuba products over windows
+// of limbs, single-limb exponentiation, and the window evaluation.
+//
+// Declared in MovieWindow.h.
+//
+// Retail: movie.dll, the windowed multiply code.
 
 #include "MovieWindow.h"
 #include "MovieCca.h"

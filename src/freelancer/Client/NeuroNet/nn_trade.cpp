@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// NN_Trade -- see nn_trade.h. Retail freelancer.exe 0x004bfb60..0x004c3908 plus the static
-// initializers LAB_004be670 / LAB_004be690 / LAB_004be6a0.
+// The trade window: Create, the item lists and quantity panel, drawing, key input and the trade
+// messages from the server. Includes the static initializers LAB_004be670 / LAB_004be690 /
+// LAB_004be6a0. See nn_trade.h.
+//
+// Retail: freelancer.exe, Client\NeuroNet\NN_Trade.cpp, class NN_Trade (004bfb60..004c3908).
 
 #include "NeuroNet/nn_trade.h"
 

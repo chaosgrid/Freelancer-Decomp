@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Universe: the star-system and zone database of Common.dll, loaded from the universe ini files.
+//
+// ISystem and IZone describe a system and its zones, and Startup / Shutdown build and free the
+// tables. Maps are the port's std::map, not VC6's. The zone implementation is ZONE
+// (common_zone.h). See docs/re/common.md (Universe).
+//
+// Retail: Common.dll, Systems.cpp.
 
 #pragma once
 

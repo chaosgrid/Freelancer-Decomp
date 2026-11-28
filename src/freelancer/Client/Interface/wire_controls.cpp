@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// WireStaticControl, WireButtonControl and RichTextWireButtonControl: wire-box drawing, hit
+// test, blinking and button states. Declared in wire_controls.h.
+//
+// Retail: freelancer.exe, the Wire control classes.
 
 #include "Interface/wire_controls.h"
 

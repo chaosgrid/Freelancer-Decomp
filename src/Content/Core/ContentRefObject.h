@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The ref-counted base shared by the reference-held objects of Content.dll.
+//
+// The retail layout and vtable detail is on the class below.
+//
+// Retail: Content.dll, vtable 06fb43f8 (no RTTI, so the class name is the port's).
 
 #pragma once
 

@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Common-internal declarations shared by the physics source files that retail's physys.cpp and
+// PhyObj.cpp are split into, and the include set they share.
+//
+// Shared helpers live in namespace CmnPhySys; PhysicalSystem and FLControllerGolemParms keep
+// their global names because other headers forward-declare them.
+//
+// Port-only: not a public header; it only arranges declarations for the physics source files.
 
 #pragma once
-
-// Common-internal declarations shared by the translation units retail's physys.cpp /
-// PhyObj.cpp code is split into. Not a public header. Shared helpers live in namespace
-// CmnPhySys; the two types keep their global names (PhysicalSystem from RTTI,
-// FLControllerGolemParms because other headers forward-declare it). It also carries the one
-// include set those translation units share.
 
 
 #include "common_physys.h"

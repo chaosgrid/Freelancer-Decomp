@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CClientImpl, RemoteClient's implementation of IClient and IChatClient: the object Server.dll
+// calls to send to remote players over the network. It holds the packet serializer, the DirectPlay
+// host and the proxies of up to 128 connected clients.
+//
+// Retail: RemoteClient.dll, class CClientImpl.
 
 #pragma once
 

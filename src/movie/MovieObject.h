@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the MCI "approach 2" player of movie.dll: FApproach2Player, its base class
+// with the retail vtable, the VC6 string it embeds, and the MPMCIParent window class helpers.
+//
+// The player only runs when the approach flag is already 2; the shipped game uses the
+// DirectShow path. docs/re/movie.md describes both.
+//
+// Retail: movie.dll, class FApproach2Player.
 
 #pragma once
 

@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll state machines: SMEventData and its events, StateMachineMessage / SMMChangeState,
+// State machines: SMEventData and its events, StateMachineMessage and SMMChangeState,
 // StateMachine, MessageHandler, StateMachineMessageHandler and StateMachineGroup.
+//
+// The classes are declared in common_net.h.
+//
+// Retail: Common.dll.
 
 #include "common_net.h"
 #include "common_misc.h" // SMM_CHANGE_STATE (SMMChangeState's message-type id)

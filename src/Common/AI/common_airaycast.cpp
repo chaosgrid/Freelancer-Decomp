@@ -1,14 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll AI ray / box / capsule / sphere tests and bearing angles (retail
-// 0x062df830-0x062e1c90): RaySphereIntersect, RayAABBIntersect, RayOrientedBoxIntersect,
-// RayTransformedBoxNearestHit, TransformedBoxesIntersect, BuildPerpendicularBasis, the
-// capsule tests, ClampedDot3, SweptSphereCollisionTime, BearingAngleToIface/ToPoint.
-// See src/include/common_aisteer.h for the per-function writeup.
+// Geometry tests for the AI: ray against sphere, box and capsule, swept-sphere collision time
+// and bearing angles to an object or a point.
+//
+// See common_aisteer.h for the per-function write-up.
+//
+// Retail: Common.dll (062df830..062e1c90).
 
 #include "common_aisteer.h"
 #include "AI/common_aisteer_internal.h"

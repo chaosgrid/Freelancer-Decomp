@@ -1,18 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The full-screen fade the client runs over every transition (fade to black and back).
+//
+// It is a plain global state machine, no object: a current level, a target, a speed and a
+// colour. The letterbox reads the level to decide whether a change can be applied instantly,
+// and the space HUD dims against it. The tick is in fade_to_black.cpp.
+//
+// Retail: freelancer.exe, Client\cmn\FadeToBlack.cpp.
 
 #pragma once
 
-// FadeToBlack -- the full-screen fade the client runs over every transition (retail
-// `E:\FL\Scratch\Source\Client\cmn\FadeToBlack.cpp`, named by the render path).
-//
-// It is a plain global state machine, no object: a current level, a target, a speed and a
-// colour, all in .data. The level is what the rest of the client reads -- the letterbox uses it
-// to decide whether a change can be applied instantly, and the space HUD dims against it.
-//
 // Retail's globals, and what they are here:
 //
 //   0x006105a8  Level      the live 0..1 opacity. INITIALISED TO 1.0 in .data, so the client

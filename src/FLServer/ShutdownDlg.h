@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The modeless "Please wait while the server shuts down..." box (dialog 0xa0 in
+// ServerResources.dll). It polls a worker thread of the app once a second until it has
+// finished, then closes itself.
+//
+// Retail: FLServer.exe, class CShutdownDlg.
 
-// CShutdownDlg — the modeless "Please wait while the server shuts down..." box (dialog 0xa0 in
-// ServerResources.dll). Retail keeps one by value in CFLServerApp at +0xbac and polls a worker
-// thread of the app once a second until it has finished, then closes itself.
-// Retail: ctor .text:00415e40, vtable .rdata:0041e628, message map .rdata:0041e620.
 #pragma once
 
+// Retail keeps one by value in CFLServerApp at +0xbac. Ctor .text:00415e40, vtable
+// .rdata:0041e628, message map .rdata:0041e620.
 class CShutdownDlg : public CDialog
 {
 public:

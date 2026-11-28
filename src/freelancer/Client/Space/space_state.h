@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the in-flight client state accessor and the pending land / jump / dock-entry
+// requests the space frame consumes.
+//
+// Retail: freelancer.exe, Client\space\space.cpp (class SpaceApp, FUN_0054bd30).
 
 #pragma once
 

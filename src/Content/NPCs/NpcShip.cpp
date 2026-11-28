@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU43: the NPC ship (see NpcShip.h), and TU53's NPC ship event list DAT_06fd1bd8.
+// Implementation of the NPC ship and its creation parameters declared in NpcShip.h, and of
+// SpaceSupport's NPC ship event list.
+//
+// Retail: Content.dll, TU43, and TU53 for the event list.
 
 #include "NPCs/NpcShip.h"
 #include "Bases/BaseDB.h"               // FContentBase::BaseId

@@ -1,10 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// FmtStr, FmtStr::Val and the mission-log pack helpers.
+// FmtStr, the formatted string made of a string id and its values, FmtStr::Val, and the mission
+// log pack helpers.
+//
+// A FmtStr holds a string resource id plus typed values (numbers, strings, nav markers) that fill
+// the placeholders of the resource text; AppendMissionLogData, ExtractMissionLogData and
+// PackMissionLogData serialise one into the mission log buffer. Declared in common_text.h.
+//
+// Retail: Common.dll.
 
 #include "common_text.h"
 #include "dacom.h"

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations private to SoundManager.dll: the sound archetype, instance list nodes, the
+// manager object and its factory, and the DirectSound and EAX identifiers it uses.
+//
+// The ABI that other modules see is src/include/soundmanager.h; the implementation is in
+// SoundManager.cpp.
+//
+// Retail: SoundManager.dll.
 
 #pragma once
 
@@ -14,8 +16,6 @@
 #include <mmreg.h>
 #include <aviriff.h>
 #include <stddef.h>
-
-// SoundManager.dll internals. The ABI other modules see is src/include/soundmanager.h.
 
 static const unsigned long kAggDescSize = 0x14;
 static const unsigned long kRegisterPriority = 0x40000000;

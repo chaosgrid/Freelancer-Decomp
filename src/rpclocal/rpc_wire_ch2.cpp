@@ -1,13 +1,22 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_wire_ch2.cpp -- retail channel-2 packet codec slots (vtable +0x04 Encode,
-// +0x08 Decode). The retail bodies are anonymous LAB_ blocks reached only from .rdata
-// vtable slots.
+// Encode and Decode slots (vtable +0x04 and +0x08) of the large channel-2 packet types:
+// CREATELOOT, SETREPUTATION, MISCOBJUPDATE, SENDCOMM, CREATEGUIDED, CREATEMINE, CREATECOUNTER,
+// SETADDITEM, SETMISSIONOBJECTIVES and BURNFUSE.
 //
+// Retail: rpclocal.dll, the codec slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+
+// COMMON.DLL imports used here: [06db3108] Archetype::LargeIDToSmallID,
+// [06db3000] Archetype::SmallIDToLargeID, [06db305c] SinglePlayer.
+#include "common_goods.h"
+#include "common_misc.h" // SinglePlayer
+#include "rpc_packet_classes.h"
+
+#include <cstdlib>
+#include <cstring>
+#include <new>
+
 // Each packet class is identified by the routing header its constructor writes right
 // after the vptr (162 such constructors, one per registry entry):
 //   ch2 0x28 CREATELOOT      vtable 06db50ac = { dtor FUN_06d9d1d0, Encode LAB_06d928c0,
@@ -27,19 +36,6 @@
 //   * On failure retail returns the sticky error without touching the out-length.
 //
 // In single player packets are queued by pointer and neither slot is called.
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-
-// COMMON.DLL imports used here: [06db3108] Archetype::LargeIDToSmallID,
-// [06db3000] Archetype::SmallIDToLargeID, [06db305c] SinglePlayer.
-#include "common_goods.h"
-#include "common_misc.h" // SinglePlayer
-#include "rpc_packet_classes.h"
-
-#include <cstdlib>
-#include <cstring>
-#include <new>
 
 // ===========================================================================
 // ch2 0x28 FLPACKET_SERVER_CREATELOOT -- Encode LAB_06d928c0, Decode LAB_06d92d20

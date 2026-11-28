@@ -16,13 +16,14 @@ copied enumeration replies and outgoing data have separate malloc/free ownership
 The registry of server-side client proxies is shared by the module, not per server.
 zlib streams are created lazily and independently for receiving and sending, and are reset
 after each operation.
-Known unverified and incomplete branches of message merging are described in the tracker.
+Sending coalesces the queued messages into batches; the handling of a message larger than one batch is not
+ported (see the `CDPClientProxy::SendMsgs` entry in [deviations.md](deviations.md)).
 
 The GUN wrapper obtains a COM factory from the library at the given path and owns the
 references of the connection and of additional facets. Release is moved to a worker thread;
 Shutdown waits for those threads. The semantics of the confirmed connection methods are
-published in the shared header; unknown selectors and individual gaps in the browser
-contracts remain in the tracker.
+published in the shared header; unknown selectors and the names of the slots that are not
+recovered are marked in the comments of `src/include/dalib_net.h`.
 The GUN provider itself is not implemented in this module.
 
 MD5Hash is exported as a class. Special members and accessors defined in the header

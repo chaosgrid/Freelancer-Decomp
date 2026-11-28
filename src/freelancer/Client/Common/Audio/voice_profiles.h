@@ -1,21 +1,21 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Client voice archetypes: a voice profile (a named set of spoken lines) and VoiceMsg, one
+// spoken line, which is itself a sound archetype.
+//
+// The profiles are loaded from the voices= files of freelancer.ini [Data] into a registry keyed
+// by CreateID of the nickname and are resolved by nickname. The port uses std::map for the
+// registry and its layout is deliberately not retail-compatible.
+//
+// RTTI: Archetype::IVoice (pure base) implemented by VoiceProfile (vtable 005cad10 / 005cacec);
+// Archetype::IVoiceMsg implemented by VoiceMsg (vtable 005cabfc).
+//
+// Retail: freelancer.exe, Client\cmn\Voice.cpp.
 
 #pragma once
 
-// Client voice archetypes (E:\FL\Scratch\Source\Client\cmn\Voice.cpp).
-//
-// RTTI: Archetype::IVoice (pure base, vtable 005cad10) implemented by VoiceProfile (vtable
-// 005cacec); Archetype::IVoiceMsg implemented by VoiceMsg (vtable 005cabfc).
-//
-// FUN_00430b00 loads `voices =` files listed in freelancer.ini [Data];
-// FUN_00430ab0 resolves a profile by CreateID(nickname); FUN_00431850 clears
-// the registry on engine shutdown. Retail keeps the registry in the VC6
-// std::map at DAT_00667e18 (head DAT_00667e1c, size DAT_00667e28) — the port
-// uses std::map, layout is deliberately not retail-compatible.
+// FUN_00430b00 loads the `voices =` files listed in freelancer.ini [Data]; FUN_00430ab0
+// resolves a profile by CreateID(nickname); FUN_00431850 clears the registry on engine
+// shutdown. Retail's registry is the VC6 std::map at DAT_00667e18 (head DAT_00667e1c, size
+// DAT_00667e28).
 
 #include <list>
 #include <map>

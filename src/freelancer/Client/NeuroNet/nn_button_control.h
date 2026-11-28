@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet and HUD button: a mesh or ButtonMontage-icon button with hover, focus, press,
+// blink and spin states that posts a KeyMap command when activated, with its toggle and rich-text
+// variants.
+//
+// NnToggleButtonControl and NnRichTextButtonControl derive from NnButtonControl here.
+//
+// Retail: freelancer.exe, class ButtonControl.
 
 #pragma once
 
-// Retail ButtonControl (RTTI .?AUButtonControl@@ : WinControl) -- the NeuroNet / HUD mesh or
-// ButtonMontage-icon button.
-//
 // vftable 0x005e15f4 (46 slots); slot 4 stays WinControl's FUN_005a0340.
 // WINFACTORY<ButtonControl> DAT_00679aac: static init LAB_005597a0, Create FUN_0055d2b0
 // (operator_new(0x378)).

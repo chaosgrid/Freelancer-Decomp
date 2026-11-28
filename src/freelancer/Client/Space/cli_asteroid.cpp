@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client asteroid field: ini loading of the field and its bands and billboards, the cube
+// map that places real asteroids around the camera, per-frame tick, ambient lighting and draw.
+//
+// The class is declared in cli_asteroid.h; the per-asteroid game objects are in
+// cli_asteroid_med.cpp and cli_asteroid_dynamic.cpp, the billboards in asteroid_billboard.cpp.
+//
+// Retail: freelancer.exe, Client\Space\CliAsteroid.cpp (billboard part in
+// SpaceTerrainRenderComp.cpp).
 
 #include "Space/cli_asteroid.h"
 
@@ -20,9 +23,6 @@
 #include "dacom_iids.h"
 #include "Common/engine_light.h"
 #include "Core/game_options.h"
-#ifdef FREELANCER_RP9
-#include "Space/nebula_volume.h" // NebulaVolume::AsteroidSpawnReach (port-only Direct3D 9 nebula)
-#endif
 #include "render/RenderPipeline.h"
 #include "render/mesh_iface.h"
 #include "render/rendcomp.h"
@@ -53,19 +53,6 @@ struct FCliAsteroidExclusionInline
         Mgr->MaxCliDist = static_cast<float>(Dist * Dist);
     }
 
-#ifdef FREELANCER_RP9
-    // Port-only (CliAsteroidTickOne's extended spawn distance under the volumetric nebula):
-    // the squared value as stored, read and put back around one near-field draw.
-    static float GetMaxCliDistSq(Exclusion::AsteroidExclusionZoneMgr const* Mgr)
-    {
-        return Mgr->MaxCliDist;
-    }
-
-    static void SetMaxCliDistSq(Exclusion::AsteroidExclusionZoneMgr* Mgr, float DistSq)
-    {
-        Mgr->MaxCliDist = DistSq;
-    }
-#endif
 };
 
 // DAT_005dc374 / DAT_005dc394, copied from the PE.
@@ -1949,9 +1936,6 @@ namespace
             }
         }
 
-        // Port-only, FREELANCER_RP9: while the Direct3D 9 volumetric nebula draws the
-        // controller, StarSysApplyObjectLighting skips its fog block
-        // (NebulaVolume::ReplacesObjectFog); the ambient lerp stays.
         const float* const CamPos = (const float*)Camera->GetPosition();
         Vector Point;
         Point.x = AxisX + CamPos[0];
@@ -2382,16 +2366,7 @@ namespace
 
     // FUN_00522a60 (thiscall on the field). Two tests only -- the common field (+0x04) and the
     // byte +0x00; nothing on the camera, the zone, the pipeline or the vertex-buffer manager.
-#ifdef FREELANCER_RP9
-    // Port-only parameters (CliAsteroidTickOne, the volumetric nebula's extended spawn
-    // distance): FillOverride > 0 replaces the fill distance (fill_dist * detail) of the cube
-    // walk, FadeBandOverride > 0 the width of the alpha fade before the reach (retail: half a
-    // cube). Both 0: retail exactly.
-    void CliAsteroidDrawNearField(FCliAsteroid* Field, FSpaceCamera* Cam, double FillOverride,
-                                  double FadeBandOverride)
-#else
     void CliAsteroidDrawNearField(FCliAsteroid* Field, FSpaceCamera* Cam)
-#endif
     {
         if (Field->CmnField == nullptr)
             return;
@@ -2476,13 +2451,7 @@ namespace
         // The tangents are rounded to float, the fill stays unrounded.
         float const TanX = static_cast<float>(tan(static_cast<double>(HalfFovX)));
         float const TanY = static_cast<float>(tan(static_cast<double>(FovY)));
-#ifdef FREELANCER_RP9
-        double const Fill = FillOverride > 0.0
-                                ? FillOverride
-                                : static_cast<double>(Field->FillDist) * Field->FillDetailScale;
-#else
         double const Fill = static_cast<double>(Field->FillDist) * Field->FillDetailScale;
-#endif
         int const ExtX = AsteroidFtol(TanX * Fill);
         int const ExtY = AsteroidFtol(TanY * Fill);
 
@@ -2571,19 +2540,10 @@ namespace
         // 0.5f at DAT_005c75e0. The reach sum is unrounded until stored; the fade start is taken
         // from the unrounded reach.
         float const HalfCube = static_cast<float>(static_cast<double>(Field->CubeSize) * 0.5f);
-#ifdef FREELANCER_RP9
-        double const ReachD = Fill + Margin; // retail: fill_dist * detail + margin
-        float const Reach = static_cast<float>(ReachD);
-        // Port-only: the fade band of the extended spawn distance (retail: half a cube).
-        double const FadeWidth =
-            FadeBandOverride > 0.0 ? FadeBandOverride : static_cast<double>(HalfCube);
-        float const FadeStart = static_cast<float>(ReachD - FadeWidth);
-#else
         double const ReachD =
             static_cast<double>(Field->FillDist) * Field->FillDetailScale + Margin;
         float const Reach = static_cast<float>(ReachD);
         float const FadeStart = static_cast<float>(ReachD - HalfCube);
-#endif
 
         // The camera's own cube id (from the camera position, not the cached eye).
         unsigned long const PlayerCubeId =
@@ -2693,13 +2653,8 @@ namespace
                     // under 0.001f -> next cube.
                     if (FadeStart < Depth)
                     {
-#ifdef FREELANCER_RP9
-                        double Alpha =
-                            ((static_cast<double>(Reach) - Depth) / FadeWidth) * Field->MaxAlpha;
-#else
                         double Alpha =
                             ((static_cast<double>(Reach) - Depth) / HalfCube) * Field->MaxAlpha;
-#endif
                         if (Alpha > Field->MaxAlpha)
                             Alpha = Field->MaxAlpha;
                         else if (Alpha < 0.0)
@@ -2765,35 +2720,6 @@ namespace
         G_AsteroidTrianglesDrawn += (Field->MeshIndexCount / 3) * Drawn;
     }
 
-#ifdef FREELANCER_RP9
-    // Port-only: CAsteroidField::near_field (Common .text:062a53c0) with an extended fill
-    // distance -- the margin (cube + fill) * 1.74f around the zone, the zone's extent along the
-    // line to its centre. The common field's own FillDist is left alone (it also drives the
-    // server-side asteroid population).
-    bool CliAsteroidNearFieldExtended(FCliAsteroid const* Field, Vector const& Pos, double Fill)
-    {
-        Universe::IZone const* const Zone = Field->Zone;
-        if (Zone == nullptr)
-            return true;
-        double const Margin = (static_cast<double>(Field->CubeSize) + Fill) * 1.74;
-        Vector const& Center = Zone->GetPos();
-        double const Dx = static_cast<double>(Pos.x) - Center.x;
-        double const Dy = static_cast<double>(Pos.y) - Center.y;
-        double const Dz = static_cast<double>(Pos.z) - Center.z;
-        double const Reach = static_cast<double>(Zone->GetRadius()) + Margin;
-        double const DistSq = Dx * Dx + Dy * Dy + Dz * Dz;
-        if (DistSq > Reach * Reach)
-            return false;
-        double const Dist = sqrt(DistSq);
-        if (!(Dist > 0.0001))
-            return true;
-        Vector Dir;
-        Dir.x = static_cast<float>(Dx / Dist);
-        Dir.y = static_cast<float>(Dy / Dist);
-        Dir.z = static_cast<float>(Dz / Dist);
-        return Dist - Zone->GetRadiusAlong(Dir) <= Margin;
-    }
-#endif
 
     // FUN_005225d0 (thiscall on the field). No null test of the field or the camera.
     void CliAsteroidTickOne(FCliAsteroid* Field, FSpaceCamera* Cam)
@@ -2805,33 +2731,6 @@ namespace
         CamPos.y = Pos3->y;
         CamPos.z = Pos3->z;
 
-#ifdef FREELANCER_RP9
-        // Port-only: under the Direct3D 9 volumetric nebula (nebula_volume.cpp) the haze is far
-        // thinner than retail's linear fog, which hid the end of the cube walk (fill_dist *
-        // detail + 1.25 cubes, faded over its last half cube) and the billboards' hand-over
-        // there. While a drawn nebula overlaps this field the cube walk goes out to where the
-        // haze leaves asteroid_spawn_transmittance (at most asteroid_max_spawn_distance), fades
-        // over asteroid_fade_fraction of that depth, the billboards' near fade planes and the
-        // exclusion zones' cut-off follow it, and the near-field test widens with it. 0 = retail.
-        float SpawnFadeFraction = 0.0f;
-        float const SpawnReach = NebulaVolume::AsteroidSpawnReach(Field->Zone, &SpawnFadeFraction);
-        double ExtFill = 0.0;
-        double ExtFadeBand = 0.0;
-        if (SpawnReach > 0.0f)
-        {
-            double const RetailFill = static_cast<double>(Field->FillDist) * Field->FillDetailScale;
-            double const Margin =
-                static_cast<double>(static_cast<float>(static_cast<double>(Field->CubeSize) * 1.25f));
-            double const HalfCube = static_cast<double>(Field->CubeSize) * 0.5;
-            if (static_cast<double>(SpawnReach) - Margin > RetailFill)
-            {
-                ExtFill = static_cast<double>(SpawnReach) - Margin;
-                ExtFadeBand = static_cast<double>(SpawnReach) * SpawnFadeFraction;
-                if (ExtFadeBand < HalfCube)
-                    ExtFadeBand = HalfCube;
-            }
-        }
-#endif
 
         // Each gate is read only when the one before passed; ASTEROID_EXT is a signed compare.
         if (Field->bHasBillboards != 0 && GetGameOption(kGameOptAsteroidExt) > 1 &&
@@ -2840,68 +2739,21 @@ namespace
         {
             CliAsteroidAmbientPass(Field, Cam, kAmbientScaleArg);
             bAmbientDone = 1;
-#ifdef FREELANCER_RP9
-            if (ExtFill > 0.0)
-            {
-                // Port-only: the billboards fade in over the cubes' extended fade band (retail:
-                // from the fill distance to the reach, BillboardSetFadePlanes), then the planes
-                // go back.
-                float const SavedFar = Field->Billboard.NearFadeEnd;
-                float const SavedNear = Field->Billboard.NearFadeStart;
-                Field->Billboard.NearFadeEnd = SpawnReach;
-                Field->Billboard.NearFadeStart = static_cast<float>(SpawnReach - ExtFadeBand);
-                Field->Billboard.Draw(Cam, Field->ExclusionMgr, 2);
-                Field->Billboard.NearFadeEnd = SavedFar;
-                Field->Billboard.NearFadeStart = SavedNear;
-            }
-            else
-#endif
-                Field->Billboard.Draw(Cam, Field->ExclusionMgr, 2);
+            Field->Billboard.Draw(Cam, Field->ExclusionMgr, 2);
         }
 
         // After the near-field draw the ambient byte is cleared again when max_alpha (+0xcc) is
         // strictly below 1.0f (DAT_005c75dc; NaN does not clear).
         if (GetGameOption(kGameOptAsteroids) != 0 && GetGameOption(kGameOptObjectsGroup) != 0 &&
             Field->CmnField != nullptr &&
-#ifdef FREELANCER_RP9
-            (ExtFill > 0.0 ? CliAsteroidNearFieldExtended(Field, CamPos, ExtFill)
-                           : Field->CmnField->near_field(CamPos)))
-#else
             Field->CmnField->near_field(CamPos))
-#endif
         {
             if (bAmbientDone == 0)
             {
                 CliAsteroidAmbientPass(Field, Cam, kAmbientScaleArg);
                 bAmbientDone = 1;
             }
-#ifdef FREELANCER_RP9
-            // Port-only: the fading cubes write depth while translucent; the volume adds the
-            // medium behind them for the part they let through (their alpha reaches 0 at the
-            // view depth ExtFill, see CliAsteroidDrawNearField).
-            if (ExtFill > 0.0)
-                NebulaVolume::NoteAsteroidFade(static_cast<float>(ExtFill),
-                                               static_cast<float>(ExtFadeBand),
-                                               static_cast<float>(Field->CubeSize));
-            if (ExtFill > 0.0 && Field->ExclusionMgr != nullptr)
-            {
-                // Port-only: the exclusion zones are cut off at fill * 1.25 from the camera
-                // (CliAsteroidApplyDetail, MaxCliDist); the extended walk needs them as far as it
-                // goes.
-                float const SavedDistSq =
-                    FCliAsteroidExclusionInline::GetMaxCliDistSq(Field->ExclusionMgr);
-                double const ExtDist = ExtFill * 1.25;
-                float const ExtDistSq = static_cast<float>(ExtDist * ExtDist);
-                if (ExtDistSq > SavedDistSq)
-                    FCliAsteroidExclusionInline::SetMaxCliDistSq(Field->ExclusionMgr, ExtDistSq);
-                CliAsteroidDrawNearField(Field, Cam, ExtFill, ExtFadeBand);
-                FCliAsteroidExclusionInline::SetMaxCliDistSq(Field->ExclusionMgr, SavedDistSq);
-            }
-            else
-                CliAsteroidDrawNearField(Field, Cam, ExtFill, ExtFadeBand);
-#else
             CliAsteroidDrawNearField(Field, Cam);
-#endif
             if (Field->MaxAlpha < 1.0f)
                 bAmbientDone = 0;
         }

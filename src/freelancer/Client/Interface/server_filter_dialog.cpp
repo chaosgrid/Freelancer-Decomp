@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ServerFilterDialog: building, drawing and message handling of the server filter box. Declared
+// in server_filter_dialog.h.
+//
+// Retail: freelancer.exe, class ServerFilterDialog.
 
 #include "Interface/server_filter_dialog.h"
 #include "msvcrt_compat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

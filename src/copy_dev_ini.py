@@ -1,14 +1,8 @@
-# Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-# faithful to the behaviour of the original game.
-# This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-# developed by Digital Anvil.
-# Author: Giperion.
-
 """Copy the dev runtime config of bin\\ into a Debug/ASan output dir (bin_debug\\, binasan\\).
 
 *.ini files are copied with absolute bin\\ paths rewritten to the output dir; MPNewCharacter.fl,
 NewPlayer.fl and flconfigdatabase.txt (read from beside the exe) are copied verbatim. The output
-dirs are siblings of bin\\, so relative paths (..\\DATA, ..\\DATA_EXTRA, ..\\EXE) are kept as is."""
+dirs are siblings of bin\\, so relative paths (..\\DATA, ..\\EXE) are kept as is."""
 
 from __future__ import print_function
 

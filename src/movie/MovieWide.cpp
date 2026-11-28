@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The limb arithmetic of the movie.dll crypto library between the field helpers and SHA-1:
+// scaled stores, low-half and schoolbook multiplication, add and subtract with carry, and the
+// extended Euclid.
+//
+// Declared in MovieWide.h.
+//
+// Retail: movie.dll, the wide limb arithmetic.
 
 #include "MovieWide.h"
 

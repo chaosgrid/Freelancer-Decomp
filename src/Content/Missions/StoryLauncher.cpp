@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU16 (06ea6d50-06ea7750): the "StoryLauncher" controller.
+// The "StoryLauncher" controller: starts the "Story" controller for a player.
+//
 // Retail object is 8 bytes: vptr 06fb43c0 (slot 0 LAB_06ea6f50) + ControllerId at +4.
+//
+// Retail: Content.dll, TU16 (06ea6d50-06ea7750).
 
 #include "Core/ContentInternal.h"  // OpenContentDataIni (FUN_06f24280), G_ContentModule
 #include "Core/ContentStaticIds.h" // TU16 static IDs 06ea6d50..06ea6f30

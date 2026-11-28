@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client fuse database and fuse-action classes: ClientFuse, ClientFuseAction,
+// StartExplosionAction, StartCameraParticlesAction, StartEffectAction, ClientImpulseAction and
+// ClientIgniteFuseAction (RTTI names).
+//
+// Retail: freelancer.exe, Client\Space (.text 0x00529e10-0x0052c7f1).
 
 #pragma once
 
-// freelancer.exe fuse database and fuse-action classes -- retail .text:00529e10-0052c7f1
-// (source path Client\Space\...; RTTI names ClientFuse, ClientFuseAction, StartExplosionAction,
-// StartCameraParticlesAction, StartEffectAction, ClientImpulseAction, ClientIgniteFuseAction).
-//
 // Common.dll only owns the Fuse / FuseAction base classes and the list of fuse INI paths
 // (FuseDB::m_FuseINIFiles, filled by FuseDB::AddFuseINIFile). The exe reads those files itself
 // (FUN_0052a7a0) into its own map of ClientFuse prototypes (DAT_00675400), creating one exe

@@ -1,17 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP friction pass (retail 06355380-0635558b and 06368300-063691e4):
-// IVP_Friction_Solver (the stack object built by the pass) and the friction
-// system's own methods (IVP_ListManager = Ipion's IVP_Friction_System). The
-// linear algebra is in ivp_great_matrix.cpp.
+// Implementation of the IVP friction pass: IVP_Friction_Solver (the stack object the pass builds)
+// and the friction system's own methods (IVP_ListManager is Ipion's IVP_Friction_System).
 //
-// x87: retail keeps intermediates on the FPU stack (53-bit precision under the
-// VC6 runtime). Such values are `double` here and cast to float where retail
-// stores a float; comparisons are written so NaN takes retail's branch.
+// Retail keeps intermediates on the FPU stack (53-bit precision under the VC6 runtime). Such
+// values are `double` here and cast to float where retail stores a float; comparisons are
+// written so NaN takes retail's branch. The linear algebra is in ivp_great_matrix.cpp.
+//
+// Retail: Common.dll (Ipion physics), IVP_Friction_Solver (06355380..0635558b, 06368300..063691e4).
 
 #include "ivp_friction_solver.h"
 #include "ivp_environment.h"

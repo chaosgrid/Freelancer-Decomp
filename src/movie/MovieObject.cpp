@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The MCI "approach 2" player of movie.dll: the MPMCIParent window class and window procedure,
+// and the FApproach2Player methods that open, play, stop and close a file through MCIWnd.
+//
+// Also holds the VC6 basic_string helpers the player's path string needs. Declared in
+// MovieObject.h; only MediaPlayer.cpp uses it, and only when the approach flag is 2.
+//
+// Retail: movie.dll, class FApproach2Player.
 
 #include "MovieObject.h"
 #include "MediaPlayer.h"

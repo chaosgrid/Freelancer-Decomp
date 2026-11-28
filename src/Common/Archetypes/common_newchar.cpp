@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// NewChar::Database: the new-character data (factions, packages, pilots and extras) read from the
+// new-character INI.
+//
+// Load parses the sections inline (faction nickname, rep group, bases, packages, pilots, costume
+// parts) and hands each record to the database's insert slots; Shutdown frees them. The class is
+// declared in common_newchar.h.
+//
+// Retail: Common.dll, Common\NewCharDB.cpp.
 
 #include "common_newchar.h"
 

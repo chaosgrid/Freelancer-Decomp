@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the closest-feature walk of an exact mindist (Ipion ivp_mindist_minimize):
+// IVP_Mindist_Minimize_Solver and the per-side IVP_Cache_Ledge_Point.
+//
+// The solver is built on the stack by IVP_Ledge_Mindist::DispatchNarrowPhaseSolve and
+// recalc_mindist, which call mms_function_table[status0][status1] with it. The retail addresses
+// and the return-code handling are in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Minimize_Solver.
 
 #pragma once
 

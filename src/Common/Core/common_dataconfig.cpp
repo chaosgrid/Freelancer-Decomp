@@ -1,11 +1,10 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// DataConfig: reads the [Data] section of the game's ini file at start-up, passes each entry to
+// its loader, and loads the AI state graphs; shutdown frees what was loaded.
+//
+// Start-up and shutdown are reference counted. The declarations are in common_dataconfig.h.
+//
+// Retail: Common.dll, Common\DataConfig.cpp.
 
-// DataConfig -- retail DataConfig.cpp (startup 0x06308e60, shutdown 0x06309850). Declared
-// in common_dataconfig.h.
 #include "common_dataconfig.h"
 #include "common_archetype.h"  // Archetype::Load* / Free / FreeExplosions
 #include "common_fuses.h"      // FuseDB, PetalDB_*, WeaponModDB_*

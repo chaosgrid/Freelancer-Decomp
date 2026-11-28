@@ -1,20 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Choose A Player" dialog (dialog 0x97 in ServerResources.dll): lists the characters
+// logged in right now; OK (or a double click) opens the CChatAccountDlg of the selected
+// character's account.
+//
+// Modeless: one static instance (GChoosePlayerDlg) that CFLServerApp's Chat > Player command
+// creates or brings to front.
+//
+// Retail: FLServer.exe, class CChoosePlayerDlg (the name follows the dialog caption).
 
-// CChoosePlayerDlg — "Choose A Player" (dialog 0x97 in ServerResources.dll). Lists the names
-// of the characters logged in right now; OK (or a double click) opens the CChatAccountDlg of
-// the selected character's account. Modeless: retail keeps one static instance (GChoosePlayerDlg)
-// that CFLServerApp's Chat > Player command (.text:0040d1f0) creates or brings to front.
-// Retail: ctor .text:00403850, dtor 00403800, scalar deleting dtor 004038b0, vtable
-// .rdata:0041c3f8, message map .rdata:0041c1e8 (entries 0041c1a0). No RTTI or string names the
-// class; the name follows the dialog caption.
 #pragma once
 
 #include "FLListBox.h"
 
+// Retail: ctor .text:00403850, dtor 00403800, scalar deleting dtor 004038b0, vtable
+// .rdata:0041c3f8, message map .rdata:0041c1e8 (entries 0041c1a0). The Chat > Player command is
+// .text:0040d1f0. No RTTI or string names the class.
 class CChoosePlayerDlg : public CDialog
 {
 public:

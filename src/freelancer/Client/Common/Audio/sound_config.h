@@ -1,20 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Client audio configuration: the audio\SoundCFG.ini [CFG] values (ducking, music fade, dialogue
+// pan), the audio mode selector and the master audio fade.
+//
+// The ini is parsed at the tail of the client's freelancer.ini pass. The ducking triple is
+// down_by / down_time / up_time for the RTC, spaceflight and comm cases. The master fade is a
+// dB attenuation animated toward a target (-96 silent, 0 full) that the Gf script sounds follow.
+//
+// Retail: freelancer.exe, Client\cmn\Sound.cpp and the Gf script-sound helpers.
 
 #pragma once
 
-// Client audio configuration + Gf master fade (E:\FL\Scratch\Source\Client\cmn\Sound.cpp
-// and Gf\ScriptSound-family helpers).
-//
-// FUN_00427a70  — parse `audio\SoundCFG.ini` `[CFG]` (called at the tail of the client's
-//                 freelancer.ini pass, FUN_005b0c30).
-// FUN_00428be0  — ducking triple: down_by / down_time (RTC vs spaceflight) + music_fade_time.
-// FUN_00428030  — audio mode selector (DAT_00667cac; 3 = RTC).
-// FUN_004569b0/d0/a40, FUN_00456990 — the Gf audio fade object at DAT_0066d2d0
-//                 (dB attenuation animated toward a target; FUN_00456650 ticks it).
+// Retail functions: FUN_00427a70 parses audio\SoundCFG.ini [CFG] (called at the tail of the
+// client's freelancer.ini pass, FUN_005b0c30); FUN_00428be0 is the ducking triple (down_by /
+// down_time for RTC vs spaceflight, plus music_fade_time); FUN_00428030 the audio mode selector
+// (DAT_00667cac; 3 = RTC); FUN_004569b0/d0/a40 and FUN_00456990 the Gf audio fade object at
+// DAT_0066d2d0 (FUN_00456650 ticks it).
 
 // FUN_00427a70. Defaults stay in place for keys the file omits.
 void LoadClientSoundCfgIni(char const* FullPath);

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Public ABI of DALib.dll: the global interface pointers (DALib::Dacom, Engine, Renderer,
+// Pipeline, Sound, Alchemy, ...) through which the game modules reach the engine, the renderer,
+// the sound system and the effect runtime.
+//
+// The pointers are set up by Startup / OpenData (dalib_core.h, included here). The DirectPlay 8
+// network classes are in dalib_net.h.
+//
+// Retail: DALib.dll.
 
 #pragma once
 

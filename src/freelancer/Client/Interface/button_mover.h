@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ButtonMover and ButtonScaler: two small timed animators a UI class inherits to slide
+// (ButtonMover) or scale (ButtonScaler) a set of WinControls over a fixed duration. Shared by
+// NN_MainButton, NavBar, HUD_Target_Base, HUD_Target and HUD_Status.
+//
+// Retail: freelancer.exe, classes ButtonMover and ButtonScaler.
 
 #pragma once
 
-// Retail ButtonMover / ButtonScaler (RTTI .?AVButtonMover@@ / .?AVButtonScaler@@) -- two small
-// timed animators a UI class inherits to slide (ButtonMover) or scale (ButtonScaler) a set of
-// WinControls over a fixed duration. Shared, not HUD-specific: NN_MainButton, NavBar
-// (+0x32c / +0x34c), HUD_Target_Base (ButtonMover at +0x364), HUD_Target / HUD_Status
-// (ButtonScaler at +0x4e0) and one more class (0x0043d715) embed them as base-class subobjects.
+// Users embed them as base-class subobjects: NavBar (+0x32c / +0x34c), HUD_Target_Base
+// (ButtonMover at +0x364), HUD_Target / HUD_Status (ButtonScaler at +0x4e0) and one more class
+// (0x0043d715).
 //
 // Retail layout of both (0x20 bytes):
 //   +0x00 vftable (ButtonMover 0x005e18f8, ButtonScaler 0x005e1904), two slots each:

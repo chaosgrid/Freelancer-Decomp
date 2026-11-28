@@ -1,11 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The 162 retail packet classes and the three registrators.
+// The 162 packet classes of rpclocal (constructor, destructor, factory and vtable slots of each
+// packet type) and the three registrators that add them to the packet serializer's registry.
 //
+// Retail: rpclocal.dll, the CDAPacket classes.
+
+#include "rpc_transport.h"
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "common_misc.h"        // SUBOBJ_ID_NONE, the default of three word fields
+
+#include <cstdlib>
+#include <new>
+#include <ostream>
+
+#include "rpc_packet_classes.h"
+
 // Transcribed from the rpclocal.dll disassembly and maintained as source; every number
 // below is an instruction operand, quoted with its address.
 //
@@ -38,17 +46,6 @@
 // ENCODE / DECODE / DUMP are the class's own vtable slots, forwarding to the codec bodies
 // in rpc_wire_*.cpp / rpc_containers.cpp / rpc_packet_dump.cpp. Five classes keep
 // CDAPacket's own 06da13d0 / 06da1470, and 150 keep the no-op dump.
-
-#include "rpc_transport.h"
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "common_misc.h"        // SUBOBJ_ID_NONE, the default of three word fields
-
-#include <cstdlib>
-#include <new>
-#include <ostream>
-
-#include "rpc_packet_classes.h"
 
 // Retail FUN_06d9ace0, __cdecl, one argument. A null serializer returns 4; otherwise
 // every RegisterType result is ignored and the function returns 0.

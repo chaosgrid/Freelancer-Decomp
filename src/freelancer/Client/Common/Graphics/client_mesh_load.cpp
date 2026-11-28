@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loading of .3db meshes into engine instances for the client: the mesh holder (ObjectHandle),
+// the material-cache slots it uses and the compound-instance analysis that fills its floats.
+//
+// The holder types are declared in client_mesh_load.h.
+//
+// Retail: freelancer.exe, ObjectHandle and the mesh load.
 
 #include "Common/Graphics/client_mesh_load.h"
 

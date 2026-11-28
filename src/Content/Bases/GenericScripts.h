@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Generic bar scripts (scripts\gcs\genericScripts.ini, [GenericScripts]) and the per-voice GCS
+// exclusions (scripts\GCS\GCSExcl.ini, [GCS_Exclusions]).
+//
+// A generic script is a set of segments a bar character plays; the bar behavior builder that
+// turns a character and its offer into a behavior is in GenericScripts.cpp.
+//
+// Retail: Content.dll, TU34 (06f00670-06f03fa0).
 
 #pragma once
-
-// Content.dll TU34 (06f00670-06f03fa0): generic bar scripts (scripts\gcs\genericScripts.ini,
-// [GenericScripts]) and the per-voice GCS exclusions (scripts\GCS\GCSExcl.ini,
-// [GCS_Exclusions]).
 
 #include "Bases/BaseDB.h"     // FBarCharacterList
 

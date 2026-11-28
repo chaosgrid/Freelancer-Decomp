@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The spline path objects of Thorn: CV_CRSplinePath (position) and CV_CROrientationSplinePath
+// (position plus orientation), sampled Catmull-Rom splines with the ICRSpline, IMotionPath and
+// IPersistString facets.
+//
+// One class, FSplinePath, serves both component names; bOrientation_ selects the variant (retail
+// has two vtables, one per class). ThornCreateSplinePath is the entry point the factories in
+// Thorn.cpp call; the arithmetic is in SplineMath.h. See docs/re/thorn.md. The comment below
+// lists the retail entry points of the evaluators.
+//
+// Retail: Thorn.dll, CV_CRSplinePath and CV_CROrientationSplinePath.
 
 #include "Thorn.h"
 #include "SplineMath.h"
@@ -17,7 +22,6 @@
 #include <optional>
 #include <vector>
 
-// CV_CRSplinePath / CV_CROrientationSplinePath -- docs/re/thorn.md
 // Position: LAB_06f22dc0 -> FUN_06f230b0 (two FUN_06f21000 + lerp).
 // Tangent: LAB_06f22d70 -> FUN_06f23230 (two FUN_06f213d0 + lerp).
 // Orientation: LAB_06f22ec0 -> FUN_06f233b0 (two FUN_06f21770 + I3DMathEngine+0x58).

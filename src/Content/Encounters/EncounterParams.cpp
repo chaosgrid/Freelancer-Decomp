@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU29 (06ef3630-06ef8d40): encounter parameters and formations.
+// Parsing, refreshing and spawning of the encounter parameters and formations declared in
+// EncounterParams.h.
+//
+// Retail: Content.dll, TU29 (06ef3630-06ef8d40).
 
 #include "Encounters/EncounterParams.h"
 

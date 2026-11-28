@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// RoomControl: the runtime of a base room. Loads the room's props, characters, flashlights and
+// ship pads, steps the camera moves and buttons every frame, and draws the room. Declared in
+// room_control.h.
+//
+// Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
 #include "GameFlow/room_control.h"
 
@@ -23,7 +23,7 @@
 #include "GameFlow/gf_character_object.h"
 #include "GameFlow/gf_object_ship.h"
 #include "GameFlow/Thorn/gf_script_object.h"
-#include "GameFlow/menu_universe_base.h"
+#include "GameFlow/location_controller.h"
 #include "GameFlow/mirror_property_bucket.h"
 #include "NeuroNet/nn_main_button.h"     // G_bNnKeepPanelOpen (DAT_0066d359)
 #include "GameFlow/room_camera.h"
@@ -1818,7 +1818,7 @@ FRoomRuntime* CreateRoomRuntime(RoomData* Room)
 void DestroyRoomRuntime(FRoomRuntime* Runtime)
 {
     // FUN_00449400 (the deleting destructor; no null test). The three callers in
-    // menu_universe_base.cpp (UnloadLocationBase, the shutdown walk, UnloadClientLocationRoomState)
+    // location_controller.cpp (UnloadLocationBase, the shutdown walk, UnloadClientLocationRoomState)
     // test the pointer before the delete.
     delete Runtime;
 }

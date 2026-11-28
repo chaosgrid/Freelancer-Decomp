@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// A growable XYZ|DIFFUSE|TEX1 (FVF 0x142, stride 0x18) vertex batch with 16-bit indices, used by
+// the beam, particle and tunnel effects.
+//
+// Distinct from screen_quad_state (DAT_00616498 FlashLight/HUD path) and from win3d_immediate
+// (fixed 0x3000 OpenGL emulator). Do not merge. Object layout at DAT_00674c7c (Effect.cpp
+// static); retail functions FUN_0046eab0 / FUN_0046ecd0 / FUN_0046ebc0 / FUN_004fc9a0 /
+// FUN_004fca50 / FUN_004fcb40.
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #pragma once
-
-// Growable XYZ|DIFFUSE|TEX1 (FVF 0x142, stride 0x18) vertex + 16-bit index batch.
-// Retail: FUN_0046eab0 / FUN_0046ecd0 / FUN_0046ebc0 / FUN_004fc9a0 / FUN_004fca50 /
-// FUN_004fcb40, object layout at DAT_00674c7c (Effect.cpp static).
-//
-// Distinct from screen_quad_state (DAT_00616498 FlashLight/HUD path) and from
-// win3d_immediate (fixed 0x3000 OpenGL emulator). Do not merge.
 
 struct IRenderPipeline;
 

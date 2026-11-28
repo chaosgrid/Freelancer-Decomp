@@ -1,15 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// What plays a Thorn script in a room: FGfScript (one loaded .thn bound to its room),
+// FGfScriptSequence (scripts played one after another) and FGfScriptManager (the list of live
+// sequences), plus the Gf mirror property database.
+//
+// Implemented in gf_script_object.cpp and gf_script_spawn.cpp.
+//
+// Retail: freelancer.exe, Client\Gf\Script.cpp, Client\Gf\ScriptSequence.cpp and
+// Client\Gf\MirrorDatabase.cpp.
 
 #pragma once
 
-// Gf\Script (E:\FL\Scratch\Source\Client\Gf\Script.cpp), Gf\ScriptSequence
-// (ScriptSequence.cpp), the sequence list at DAT_0066d2d0 and Gf\MirrorDatabase
-// (MirrorDatabase.cpp) -- what plays a Thorn script in a room.
-//
 //   * FGfScript (operator new(0xb4), ctor FUN_0044eab0) is one loaded .thn bound to its room:
 //     it spawns one Thorn object per entity (FUN_0044ed90, gf_script_spawn.cpp), keeps the
 //     script's streamed / preloaded sound events, and runs the IScriptEngine clock.

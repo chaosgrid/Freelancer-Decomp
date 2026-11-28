@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll EquipDesc, EquipDescVector and EquipDescList, EquipDesc::CARGO_BAY_HP_NAME, and the
-// exported std::list / std::vector<EquipDesc> and weighted_vector<unsigned int> instantiations.
+// EquipDesc, EquipDescVector and EquipDescList: the description of one piece of equipment or
+// cargo on an object, and the collections of them.
 //
-// Static-initialisation order: CARGO_BAY_HP_NAME is StringAlloc'd by a dynamic initialiser, so
-// common_stringcache.cpp (GStringCacheOwner) must precede this TU; among the goods TUs this one
-// comes first (then common_constants.cpp, common_loadout.cpp, common_goodinfo.cpp).
+// Also EquipDesc::CARGO_BAY_HP_NAME and the exported std::list / std::vector<EquipDesc> and
+// weighted_vector<unsigned int> instantiations. CARGO_BAY_HP_NAME is StringAlloc'd by a dynamic
+// initialiser, so common_stringcache.cpp (GStringCacheOwner) must precede this file; among the
+// goods files this one comes first (then common_constants.cpp, common_loadout.cpp,
+// common_goodinfo.cpp).
+//
+// Retail: Common.dll.
 
 #include "common_goods.h"
 #include "common_ini.h"  // StringAlloc

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of IVP_U_Vector<T>, the IVP SDK's growable pointer array, and the fixed-buffer
+// variant IVP_U_Vector_Fixed<T, N>.
+//
+// The header fields are 16-bit (capacity at +0, count at +2, element pointer at +4), as in retail.
+//
+// Retail: Common.dll (Ipion physics), IVP_U_Vector.
 
 #pragma once
 

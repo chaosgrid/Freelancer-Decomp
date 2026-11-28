@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's sound engine: the [Sound] archetype table, the heap of live sound sources, the
+// per-frame mixer with its ducking fades, and the engine-thruster sound.
+//
+// The declarations and their descriptions are in menu_sound_arch.h; the archetype interface is
+// in sound_archetype.h and the audio settings it reads are in sound_config.h.
+//
+// Retail: freelancer.exe, Client\cmn\SoundArch.cpp and Client\cmn\Sound.cpp.
 
 #include "Common/Audio/menu_sound_arch.h"
 

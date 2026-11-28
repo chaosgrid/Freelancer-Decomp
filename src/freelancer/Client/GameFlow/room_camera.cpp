@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The room camera: projection, viewport and frustum setup of the ICamera every RoomObject owns,
+// including the port's Hor+ widescreen adjustment. Declared in room_camera.h.
+//
+// Retail: freelancer.exe, the room camera class (FUN_00556280).
 
 #include "GameFlow/room_camera.h"
 

@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the CObject family translation units (common_cobject.cpp,
+// common_engineobject.cpp, common_csimple.cpp, common_cprojectile.cpp, common_cship.cpp,
+// common_csolar.cpp, common_cmine.cpp and common_cloot.cpp); internal to Common.dll, not exported.
+//
+// Defined in common_cobject.cpp.
 
 #pragma once
-
-// Common-internal helpers shared by the CObject-family TUs (common_cobject.cpp,
-// common_engineobject.cpp, common_csimple.cpp, common_cprojectile.cpp, common_cship.cpp,
-// common_csolar.cpp, common_cmine.cpp, common_cloot.cpp). Defined in common_cobject.cpp.
-// Not exported.
 
 #include "common_cobject.h"
 

@@ -1,19 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- SystemManagerGunGroupManager (SystemManager+0x12C): construction, slot timing,
-// the hardpoint resolver family, the auto-turret target scan and the per-tick timers. The
-// fire passes are in common_aifirecontrol.cpp; the class is declared in common_systemmanager.h.
+// SystemManagerGunGroupManager: the AI's gun groups on a ship (SystemManager+0x12C), covering
+// construction, slot timing, hardpoint resolution, the auto-turret target scan and the
+// per-tick timers.
+//
+// The fire passes are in common_aifirecontrol.cpp; the class is declared in
+// common_systemmanager.h.
+//
+// Retail: Common.dll.
 
 #include "common_systemmanager.h"
 #include "AI/common_systemmanager_internal.h" // CmnSysMgr::IsWatcherLive / WatchedObject
 #include "common_aisteer.h"   // FAiTarget, FAiTarget::GetCachedRange
 #include "common_misc.h"      // SUBOBJ_ID_NONE
 #include "common_iface.h"     // IObjInspect, IObjRW, ObjRwFromWatchable
-#include "common_iustategraph.h" // SystemManagerTimerTable::BuildAiTargetList, GetAiTargetList (ScanAutoTurretTargets)
+#include "common_aitargetlist.h" // SystemManagerTimerTable::BuildAiTargetList, GetAiTargetList (ScanAutoTurretTargets)
 #include "common_cobject.h"    // CEqObj::EquipManager / get_behavior_interface (ScanAutoTurretTargets)
 #include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanAutoTurretTargets)
 

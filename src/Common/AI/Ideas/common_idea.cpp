@@ -1,16 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The shared part of the Idea family: BaseIdea, the small ideas (StopIdea, AfterburnerIdea,
+// IdleIdea), the FDirectionPicker base of DodgeIdea and BreakAwayIdea, and the weighted pick.
+//
+// Ideas are the low-level execution units that Behaviors embed (move, face, dodge and so on);
+// the layouts and the RTTI write-up are in common_idea.h. The other ideas each have their own
+// common_*idea.cpp, and the helpers they share are in common_idea_internal.h.
+// GenericWeightedPick draws one of four directions from FDirectionPicker's weights.
+//
+// Retail: Common.dll, class BaseIdea and its subclasses.
 
-// Common.dll BaseIdea family, shared part: BaseIdea, StopIdea, AfterburnerIdea, IdleIdea,
-// the FDirectionPicker base of DodgeIdea / BreakAwayIdea, and GenericWeightedPick
-// (FUN_062d76d0, the weighted pick over FDirectionPicker's tag + four weights).
-// See src/include/common_idea.h for the RTTI/layout writeup. Most functions in this
-// cluster have no Ghidra decompile; the raw disassembly is authoritative.
-// The other ideas each have their own common_*idea.cpp; shared helpers are in
-// common_idea_internal.h.
+// Most functions in this cluster have no Ghidra decompile; the raw disassembly is authoritative.
+// GenericWeightedPick is FUN_062d76d0: the weighted pick over FDirectionPicker's tag + four
+// weights.
 
 #include "common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"

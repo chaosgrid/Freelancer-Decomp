@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Voice-line durations: the [Voice] / [Sound] sections of audio\voices_space_male.ini,
+// voices_space_female.ini and voices_recognizable.ini.
+//
+// LoadVoiceLines reads them into a table sorted by (voice id, message id);
+// FindVoiceLineDuration looks a line up.
+//
+// Retail: Content.dll, TU53 (06f5c760-06f6b840).
 
 #pragma once
-
-// Content.dll TU53 (06f5c760-06f6b840), voice-line durations: [Voice] / [Sound] sections of
-// audio\voices_space_male.ini, voices_space_female.ini and voices_recognizable.ini.
 
 #include <vector>
 

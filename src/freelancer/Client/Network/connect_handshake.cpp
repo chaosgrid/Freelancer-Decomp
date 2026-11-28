@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The connect handshake: the exported HandleConnectError that remoteserver.dll calls with the
+// DirectPlay connect result, and WaitForServerResponse, which polls for the server's answer.
+//
+// Retail: freelancer.exe, HandleConnectError (export ordinal 69) and WaitForServerResponse.
 
 #include "Network/connect_handshake.h"
 

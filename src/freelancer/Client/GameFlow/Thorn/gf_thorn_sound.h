@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Sound, Thorn_PlayerEngineSound and Thorn_SoundReference: the objects SOUND entities of
+// a Thorn script are bound to. RTTI .?AUThorn_Sound@@ / .?AUThorn_PlayerEngineSound@@ /
+// .?AUThorn_SoundReference@@.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptSound.cpp.
 
 #pragma once
 
-// Thorn_Sound, Thorn_PlayerEngineSound and Thorn_SoundReference (RTTI .?AUThorn_Sound@@ /
-// .?AUThorn_PlayerEngineSound@@ / .?AUThorn_SoundReference@@, E:\FL\Scratch\Source\Client\Gf\
-// ScriptSound.cpp) -- the objects SOUND entities are bound to.
-//
 // A Thorn_Sound (operator new(0xd8) in FUN_0044e030, ctor FUN_00456d80, identity vtable
 // 0x005ce264) plays one sound archetype, a voice line of a speaking character
 // ("VoiceProfile..." templates) or the room's background music / ambience

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Pipeline and library slot numbers of the renderer and the calls through the live vtable, named
+// for the slots that have evidence.
+//
+// Call through the live vtable; do not invent C++ method names for unnamed slots. See
+// docs/re/render.md and docs/re/shading.md.
+//
+// Retail: rp8.dll.
 
 #pragma once
 

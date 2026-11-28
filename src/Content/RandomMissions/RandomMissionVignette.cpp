@@ -1,17 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TU61 -- the vignette runtime machine's state machine (FRmVignetteMachine::OnStateEvent,
-// FUN_06f8c460) and its helpers FUN_06f8bc70..FUN_06f8c3c0 / FUN_06f90b40 / FUN_06f90b70, plus
-// the two TU61 trigger classes it builds (vtables 06fbca40 / 06fbca84). Declarations in
-// RandomMissionMachine.h.
+// The vignette runtime machine's state machine (FRmVignetteMachine::OnStateEvent, FUN_06f8c460)
+// and its helpers, with the two trigger classes it builds (vtables 06fbca40 / 06fbca84).
 //
-// FUN_06f8c460 is one function in retail; the port splits it by state (Handle*,
-// ERmMachineState). The objective keys are the generator's FRmObjectiveMap keys
-// (ERmObjectiveKey, RandomMissionRuntime.h).
+// Declarations are in RandomMissionMachine.h. FUN_06f8c460 is one function in retail; the
+// port splits it by state (Handle*, ERmMachineState). The helpers are FUN_06f8bc70..
+// FUN_06f8c3c0 / FUN_06f90b40 / FUN_06f90b70.
+//
+// Retail: Content.dll, TU61.
 
 #include "RandomMissions/RandomMissionMachine.h"
 

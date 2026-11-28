@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PathfindManager: the AI path-finding and obstacle-avoidance manager of Common.dll, with its user
+// zones and avoidance records.
+//
+// PathfindManager+0x268 holds the ObstacleAvoidance (common_aisteer.h).
+//
+// Retail: Common.dll, class PathfindManager.
 
 #pragma once
 

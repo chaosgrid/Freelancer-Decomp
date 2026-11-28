@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_iclient_args.h - argument structs Server.dll hands to IClient slots.
+// The argument structures that Server.dll hands to the IClient slots.
 //
-// IClient's slots take every argument as a 4-byte placeholder (rpc_iclient.h); the
-// structs below are what the pointer-typed ones point at. Server.dll builds them on
-// its stack and rpclocal.dll's senders read them field by field, so each is declared
-// once, here.
+// IClient's slots take every argument as a 4-byte placeholder (rpc_iclient.h); the structures here
+// are what the pointer-typed ones point at. Server.dll builds them on its stack and rpclocal.dll's
+// senders read them field by field, so each is declared once, here.
+//
+// Retail: rpclocal.dll.
+
 #pragma once
 
 #include "common_reputation.h"   // Reputation::Relation

@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll MPCritSec: a lazily initialised Win32 critical section.
+// MPCritSec, a Win32 critical section created on first lock; lock and unlock do nothing in
+// single player.
+//
+// The class is declared in common_net.h.
+//
+// Retail: Common.dll, class MPCritSec.
 
 #include "common_net.h"
 #include "common_misc.h" // GbSinglePlayer

@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the IVP friction pass over contact points (ivp_mindist.h): the normal impulse,
+// the Coulomb friction-cone clamp, tangent directions, impact priority, and the IVP_ListManager
+// (friction system) steps that drive them.
+//
+// Retail: Common.dll (Ipion physics), IVP_Contact_Point and IVP_Friction_System members.
 
 #include "ivp_contact_point.h"
 #include "ivp_environment.h"

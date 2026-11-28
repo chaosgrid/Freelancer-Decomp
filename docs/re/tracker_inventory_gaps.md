@@ -1,21 +1,27 @@
-# Tracker inventory gaps: freelancer.exe `.text`
+# Code without a function in the Ghidra listing: freelancer.exe `.text`
 
-Part of `freelancer.exe`'s `.text` is not covered by any decomp-tracker item. This is not an ingest
-error: in the `EXE/Disasm/freelancer.exe.txt` listing these bytes are marked `??` (Ghidra did not create
-a function), although a disassembler working from the PE decodes them as ordinary x86. `refresh_module` on the same
-export will add nothing. The fix is "Create Function" in Ghidra, then re-export
-`.txt` and `.c` and run `refresh_module`.
+Part of `freelancer.exe`'s `.text` belongs to no function in the Ghidra listing
+(`references/ghidra_export/freelancer.exe.asm` and `.c`). Ghidra creates a function only where
+something refers to the address as code. A body that is reached only through a virtual table or
+a jump table is left as a label (`LAB_xxxxxxxx`) or as undecoded bytes (`??`), although a
+disassembler working from the PE decodes it as ordinary x86. The fix on the Ghidra side is
+"Create Function" at the address and a new export.
 
-Almost all uncovered blocks are alignment `INT3`/`NOP` padding between functions. Blocks larger than 32 bytes are an
-addition to the port completeness criterion: "everything in the tracker, plus these blocks". They cannot be inserted through the tracker API
-without a new Ghidra export, so they are listed here. The porting status
-of these blocks is kept in the `ported_*` fields of neighbouring tracker functions and in `deviations.md`, not here.
+This matters in two ways:
 
-Measurement (a local script, not published): (the PE `.text` range minus the union of tracker item intervals, then classification of blocks
->= 32 bytes by Capstone, vtable xrefs from `.rdata` and neighbour notes). Re-run after every
-new Ghidra listing export; put the numbers in the wave report, not in this file.
+- **Completeness.** The port is complete when every function of the listing is ported, plus
+  these blocks. Where such a block is ported, the port's source carries its address like any
+  other anchor.
+- **Searching.** A search of the listing does not see what these bodies read or write. A claim
+  such as "nothing reads this member" needs a disassembly of the class's whole address range
+  from the binary itself, not only a search of the exported functions.
 
-## Blocks >= 32 bytes (at the time of writing)
+Almost all uncovered blocks are alignment `INT3`/`NOP` padding between functions. The blocks of
+32 bytes and more are listed below. The list was made by taking the PE `.text` range minus the
+union of the listing's function intervals and classifying what is left (disassembly, virtual
+table references from `.rdata`, the neighbouring functions).
+
+## Blocks >= 32 bytes
 
 | Address | What it is |
 |---|---|
@@ -30,3 +36,15 @@ new Ghidra listing export; put the numbers in the wave report, not in this file.
 | `0x0051f773` (body `0x0051f780`) | view mapper `[ecx+8]+0x1c` -> 0/1/2 (tradelane, vtable `0x5dc368`) |
 | `0x00556ba9` (body `0x00556bb0`) | `rep movsd` x12 into `dst+0x5c` (hotspot, vtable `0x5e12f8`) |
 | `0x004c715f` (body `0x004c7160`) | callback trampoline `CALL [this+0x18](arg)` in the sensitivity settings (vtable `0x5d6d54`) |
+
+## Further gaps in the current export
+
+The table above was made against an earlier export of the listing. The export now under
+`references/ghidra_export` leaves out more bodies of the same kind; these were met while naming
+struct members and are not a complete list:
+
+| Address | What it is |
+|---|---|
+| `0x005ab590` .. `0x005abc3f` | the login manager's `Read` |
+| `0x0053db60`, `0x0053b910` | client receivers of server calls (the set-directive receiver among them) |
+| `0x0058a7f0` | the NeuroNet text control's draw; many other virtual functions of the NeuroNet windows and of the HUD elements are labels only |

@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random-mission runtime machine: one per offer of a DestroyMission
+// (FDestroyMission::CreateRuntimeMachine, FUN_06f890f0).
+//
+// The machine is a TU57 machine group (FRmMachineGroup) holding three sub-machines that keep
+// the records of what it spawned (solars, ships, loot), the mission objectives it shows, and
+// the TU57 triggers of its comm sequences. Bodies in RandomMissionMachine.cpp.
+//
+// Retail: Content.dll, TU61.
 
 #pragma once
-
-// TU61 -- the random-mission runtime machine. One machine per offer of a DestroyMission (FDestroyMission::CreateRuntimeMachines, FUN_06ef0100 -> the factory
-// FUN_06f890f0). The machine is a TU57 machine group (FRmMachineGroup) holding three sub-machines
-// that keep the records of what it spawned (solars, ships, loot), the mission objectives it shows,
-// and the TU57 triggers of its comm sequences. Bodies in RandomMissionMachine.cpp.
 
 #include "Missions/MissionObject.h"          // FMissionObjectiveList, FMissionObject, FMissionPlayer
 #include "RandomMissions/RandomMission.h"          // RmRefAddRef / RmRefRelease (FRmOffer) for TRmRef

@@ -1,18 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Mission dialogs: a mission ini's [Dialog] section as spoken comm lines between ship objects.
+//
+// The section (read by the mission object's LoadMission, FUN_06f172f0) becomes one
+// FMissionDialog in the global map GMissionDialogs (DAT_06fcf260) under CreateID of its
+// nickname. Act_StartDialog starts one through StartMissionDialog: every speaker object gets
+// its lines as pending comms (FContentSpaceObj +0x108, one sent when the line before it ends),
+// and the first line is sent at once. The TU21 script mission's EndMission empties the map.
+// No RTTI in Content; the names are the port's.
+//
+// Retail: Content.dll, TU28 (06ef2070-06ef3630).
 
 #pragma once
-
-// TU28 (06ef2070-06ef3630): mission dialogs. A mission ini's [Dialog] section (read by the
-// mission object's LoadMission, FUN_06f172f0) becomes one FMissionDialog in the global map
-// GMissionDialogs (DAT_06fcf260) under CreateID of its nickname. Act_StartDialog starts one
-// through StartMissionDialog: every speaker object gets its lines as pending comms
-// (FContentSpaceObj +0x108, one sent when the line before it ends), and the first line is sent
-// at once. The TU21 script mission's EndMission empties the map.
-// No RTTI in Content; the names are the port's.
 
 #include "NPCs/NpcBase.h"            // FSpaceObjPendingComm (the +0x6c part of a line)
 #include "common_tstring.h"

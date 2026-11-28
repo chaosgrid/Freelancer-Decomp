@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the "Star System Chat" dialog: sends typed text as system chat and shows
+// the system's chat, received through Server.dll's g_pSystemChatHook.
+//
+// The class is declared in ChatSystemDlg.h.
+//
+// Retail: FLServer.exe, class CChatSystemDlg.
 
 #include "StdAfx.h"
 #include "ChatSystemDlg.h"

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Calc_Next_PSI_Solver (ivp_calc_next_psi_solver.h): the per-core
+// integration of position, orientation and speed to the next PSI (physics step).
+//
+// Retail: Common.dll (Ipion physics), IVP_Calc_Next_PSI_Solver (06351310..0635212f).
 
 #include "ivp_calc_next_psi_solver.h"
 #include "ivp_environment.h"

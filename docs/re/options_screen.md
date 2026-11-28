@@ -1,9 +1,9 @@
 # Options screen: files and storage
 
 The options window in retail is `NN_Preferences : WinControl` (one vtable `0x005d4a5c`; the port is
-`src/freelancer/Client/nn_preferences.{h,cpp}`). This document describes only the data the window reads
+`src/freelancer/Client/NeuroNet/nn_preferences.{h,cpp}`). This document describes only the data the window reads
 and writes, and the boundaries with neighbouring tables. The window's own structure, slots and function
-status are in the comments of `nn_preferences.h` and in decomp-tracker.
+notes are in the comments of `nn_preferences.h` and `nn_preferences.cpp`.
 
 ## Files
 

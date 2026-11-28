@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// DockBehavior: the AI docking-maneuver state machine.
+//
+// Multiple inheritance of Behavior and IObjAffect::RequestCB (at +0x2c); size 0x470. The RTTI,
+// state table and layout notes are below the includes.
+//
+// Retail: Common.dll, class DockBehavior.
 
 #pragma once
 

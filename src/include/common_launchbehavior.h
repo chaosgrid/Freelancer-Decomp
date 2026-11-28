@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// LaunchBehavior: the AI launch (catapult) behavior, never issued as a named directive.
+//
+// Holds a MoveIdea at +0x2c and a FaceIdea at +0xa4; retail size 0x234. The RTTI, constructor and
+// state notes are below the includes.
+//
+// Retail: Common.dll, class LaunchBehavior.
 
 #pragma once
 

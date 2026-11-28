@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The encounter parameters of a system: the files named by the [EncounterParameters] sections
+// of the system ini, and the copies of them that the zone "encounter = id, level, chance" key
+// keeps.
+//
+// The spawner that builds a formation from these parameters is
+// FEncounterParameters::SpawnFormation (EncounterParams.cpp).
+//
+// Retail: Content.dll, TU29 (06ef3630-06ef8d40); the zone copies are TU30.
 
 #pragma once
-
-// Content.dll TU29 (06ef3630-06ef8d40): the encounter parameters of a system, read from the
-// files named by [EncounterParameters] sections of the system ini (SystemInfo 06f74c2d),
-// plus their copies that the zone "encounter = id, level, chance" key keeps (TU30).
 
 #include "common_id.h"                  // ID_String
 #include "common_weighted_vector.h"     // weighted_vector<unsigned int>

@@ -1,8 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client ICliObj companions and their factory: one typed class for every retail
+// Archetype::Cli* class, built per archetype by FCliObjFactory.
+//
+// The classes are CliSolar, CliShip, CliAsteroid, CliDynamicAsteroid, CliEQEngine, Shield,
+// ShieldGenerator, Thruster, Launcher, Gun, Light, Tractor, AttachedFX, InternalFX, RepairDroid,
+// TradeLane, CliProj and CliMunition; their member functions are in client_cliobj.cpp and the
+// type-to-class table is documented on FCliObjFactory::Create. Types with no class of their own
+// get the bare CliRoot. Common.dll only sees ICliObjFactory (src/include/common_cliobj.h);
+// nothing here is exported from any DLL.
+//
+// Retail: freelancer.exe, the Archetype::Cli* classes.
 
 #pragma once
 
@@ -11,17 +17,8 @@
 
 #include <cstddef>
 
-// Client ICliObj companions + factory (retail exe DAT_006164a0 / FUN_0040ca50).
-// Every retail Archetype::Cli* class (CliSolar, CliShip, CliAsteroid, CliDynamicAsteroid,
-// CliEQEngine/Shield/ShieldGenerator/Thruster/Launcher/Gun/Light/Tractor/AttachedFX/
-// InternalFX/RepairDroid/TradeLane, CliProj, CliMunition) has its own typed class in
-// this header (their member functions are in client_cliobj.cpp); the type -> class table is
-// documented on FCliObjFactory::Create.
-// Types with no class of their own get the bare CliRoot (0x54, FUN_004068d0).
-// LOD list at +0x04 (FUN_004023f0). See docs/re/common_archetype.md.
-//
-// All of this is freelancer.exe code in retail; Common.dll only sees ICliObjFactory
-// (src/include/common_cliobj.h). Nothing here is exported from any DLL.
+// Retail exe DAT_006164a0 / FUN_0040ca50 is the factory; the bare CliRoot (0x54 bytes) is
+// FUN_004068d0 and the LOD list at +0x04 is FUN_004023f0. See docs/re/common_archetype.md.
 
 struct IFileSystem;
 struct FEffectArch; // vis_effect_arch.h

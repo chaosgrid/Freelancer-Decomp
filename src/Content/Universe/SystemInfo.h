@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The per-system information table: for each system its zones, trade lanes, solar NPCs, paths,
+// players and space objects.
+//
+// SystemInfo (DAT_06fd3a5c, map<system id, SystemInfo>) is TU58, plus the pieces of TU30 (the
+// zone population block) and TU64 (the zone enumerator) that fill its zones. The code is in
+// SystemInfo.cpp and Zones.cpp.
+//
+// Retail: Content.dll, TU58.
 
 #pragma once
-
-// Content.dll TU58: the per-system information table SystemInfo (DAT_06fd3a5c,
-// map<system id, SystemInfo>), plus the pieces of TU30 (the zone population block) and TU64
-// (the zone enumerator) that fill its zones.
 
 #include "common_net.h"     // CommReferrable
 #include "common_id.h"      // ID_String

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Internal declarations of the renderer module: the render plugin and LOD set records, the
+// shared VMesh data, group and key types, the retail FDUMP source paths, and the shared helper
+// and global declarations (render pipeline, material library, math engine accessors).
+//
+// The TriMesh types are in TriMesh.h. The public interfaces are in src/include/render/rendcomp.h.
+//
+// Retail: RendComp.dll.
 
 #pragma once
 

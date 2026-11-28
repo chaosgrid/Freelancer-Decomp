@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Server.dll fuse database and fuse-action classes -- retail .text:06cfc650-06cffc97.
+// The server's fuse database (ServerFuseDB, loaded from the fuse ini files) and the fuse action
+// classes: ignite, destroy or damage the root or a group, destroy or damage a hardpoint
+// attachment, impulse, tumble, make invincible, dump cargo.
+//
 // See src/include/server_fuse.h for what is and is not ported.
+//
+// Retail: Server.dll, classes ServerFuse, ServerFuseDB and the ServerFuseAction subclasses.
 
 #include "../include/server_fuse.h"
 
@@ -20,6 +19,7 @@
 #include <cstdlib> // rand (retail: MSVCRT.DLL::rand)
 #include <cstring> // _stricmp (retail: DACOM.DLL::stricmp)
 
+// Retail .text:06cfc650-06cffc97.
 namespace
 {
 

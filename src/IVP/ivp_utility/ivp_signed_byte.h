@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IVP_SignedLowByte: the signed low byte of a movement-state dword, for retail's signed compares
+// of IVP_Real_Object::flags and IVP_Core::MovementState.
+//
+// Port-only: keeps the modern compiler from folding retail's shift-and-compare into a compare of
+// the whole dword.
 
 #pragma once
 

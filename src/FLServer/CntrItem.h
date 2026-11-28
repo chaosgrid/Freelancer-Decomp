@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The rich-edit container item of the server's document (CFLServerDoc).
+//
+// Retail: FLServer.exe, class CFLServerCntrItem.
 
-// CFLServerCntrItem — the rich-edit container item of CFLServerDoc (FLServer.exe, retail
-// vtable .rdata:0041c620, CRuntimeClass .data:0042543c).
 #pragma once
 
 class CFLServerDoc;
 class CFLServerView;
 
+// Retail: vtable .rdata:0041c620, CRuntimeClass .data:0042543c.
 class CFLServerCntrItem : public CRichEditCntrItem
 {
 	DECLARE_SERIAL(CFLServerCntrItem)

@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIShipViewControl: the PAGE_*.page ship preview widget, a ShipViewControl whose size comes
+// from the page line and whose view box follows the widget's transform.
+//
+// Retail: freelancer.exe, UIWin.cpp.
 
 #pragma once
 
-// UIShipViewControl -- the PAGE_*.page ship-preview widget (retail UIWin.cpp): a ShipViewControl
-// whose size comes from the page line ("UIShipViewControl name x y w h", FUiPayloadBounds) and
-// whose view box follows the widget's transform.
-//
 // WINFACTORY<UIShipViewControl> DAT_0067da3c; Create FUN_0059ccf0 (operator new(0x57c)).
 // vftable 0x005e59a4 (+0x7c face 0x005e5998) replaces ShipViewControl's slots 0 (FUN_0059bfd0),
 // 8 and 9. Past ShipViewControl (0x570 bytes) only the view box's half extent at +0x570.

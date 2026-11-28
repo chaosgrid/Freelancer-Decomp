@@ -1,14 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The in-flight HUD's corner windows pushed out to the edges of a widescreen surface.
+//
+// Port-only: FREELANCER_WIDESCREEN_SUPPORT, the job retail-era HudShift did by patching the exe.
 
 #pragma once
 
-// Port-only (FREELANCER_WIDESCREEN_SUPPORT): the in-flight HUD's corner windows pushed out to
-// the edges of a widescreen surface, the job retail-era HudShift did by patching the exe.
-//
 // Under Hor+ (widescreen.h) the Win3D interface keeps a 4:3 layout in the middle of the
 // surface. The windows stay where retail puts them in the world; what moves is the picture:
 // while a corner window is drawn, updated or offered the mouse, the Win3D camera

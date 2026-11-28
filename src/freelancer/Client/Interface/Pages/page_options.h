@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageOptions: the main-menu Options page. RTTI .?AUPageOptions@@ : UIPage::MasterWin. One
+// static instance.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageOptions.
 
 #pragma once
 
-// Retail Intro.cpp PageOptions (RTTI .?AUPageOptions@@ : UIPage::MasterWin) -- the main-menu
-// Options page. One static instance, DAT_0067a7d0 (static init LAB_005735b0 -> ctor
-// FUN_005735d0, atexit LAB_00573780 -> dtor FUN_00573710). vftables: main 0x005e2fbc,
-// IUIPage face (+0x7c) 0x005e2fa4, Event::Handler face (+0x80) 0x005e2f9c (slot 0
-// FUN_0053f330, false).
+// One static instance, DAT_0067a7d0 (static init LAB_005735b0 -> ctor FUN_005735d0, atexit
+// LAB_00573780 -> dtor FUN_00573710). vftables: main 0x005e2fbc, IUIPage face (+0x7c)
+// 0x005e2fa4, Event::Handler face (+0x80) 0x005e2f9c (slot 0 FUN_0053f330, false).
 //
 // TypeSelect command 0xa -> IntroFocus state 10. EnterState case 10 releases the active page,
 // calls Create(0, 0) and makes this the active page (+0x228). Create builds the NN_Preferences

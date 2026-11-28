@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Scene: the object a SCENE entity of a Thorn script is bound to. RTTI .?AUThorn_Scene@@.
+//
+// Retail: freelancer.exe, class Thorn_Scene.
 
 #pragma once
 
-// Thorn_Scene (RTTI .?AUThorn_Scene@@) -- the object a SCENE entity is bound to
-// (operator new(0x78) in FUN_0044d630, ctor FUN_00454390, identity vtable 0x005cdfec).
+// operator new(0x78) in FUN_0044d630, ctor FUN_00454390, identity vtable 0x005cdfec.
 //
 // A scene carries the ambient colour of the room (+0x6c, the first three dwords of the entity's
 // 0x3c-byte tail) and answers Thorn's fog and reverb facets. Neither facet looks at the object:

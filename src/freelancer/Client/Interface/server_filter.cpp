@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ServerFilter::Match: whether a server passes every enabled filter criterion. Declared in
+// server_filter.h.
+//
+// Retail: freelancer.exe, class ServerFilter (FUN_00562990).
 
 #include "Interface/server_filter.h"
 

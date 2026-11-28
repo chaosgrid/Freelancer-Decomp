@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// WinControl: the mesh-backed Win3D every NeuroNet control derives from. Construction,
+// position, mesh and hardpoint attachment, drawing, mouse events and properties. Declared in
+// wincontrol_base.h.
+//
+// Retail: freelancer.exe, class WinControl.
 
 #include "Interface/wincontrol_base.h"
 #include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)

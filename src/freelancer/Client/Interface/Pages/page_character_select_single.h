@@ -1,19 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageCharacterSelectSingle: the single-player "Load Game" list (PAGE_CharSelectSingle.page).
+// RTTI .?AVPageCharacterSelectSingle@@ : UIPage::MasterWin. One static instance.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelectSingle.
 
 #pragma once
 
-// Retail Intro.cpp PageCharacterSelectSingle (RTTI .?AVPageCharacterSelectSingle@@ :
-// UIPage::MasterWin, COL 0x005f0220) -- the single-player "Load Game" list
-// (PAGE_CharSelectSingle.page: LoadCharacter, DeleteCharacter, MainMenu, the four
-// "...Label" / "Character..." UIRichTextWins, CharScroll, the two UIListBoxes CharSelDesc and
-// CharSelTime, ScreenTitle). One static instance, DAT_0067ae10 (static init LAB_0056b030 ->
-// ctor FUN_0056b050, atexit LAB_0056d4e0 -> dtor FUN_0056d360). vftables: main 0x005e2a84
-// (slot 0 FUN_0056d340 scalar deleting dtor), IUIPage face (+0x7c) 0x00575ce0, Event::Handler
-// face (+0x80) 0x0056d310.
+// COL 0x005f0220. One static instance, DAT_0067ae10 (static init LAB_0056b030 -> ctor
+// FUN_0056b050, atexit LAB_0056d4e0 -> dtor FUN_0056d360). vftables: main 0x005e2a84 (slot 0
+// FUN_0056d340 scalar deleting dtor), IUIPage face (+0x7c) 0x00575ce0, Event::Handler face
+// (+0x80) 0x0056d310.
 //
 // CharSelDesc / CharSelTime are UIListBox (WINFACTORY<UIListBox> FUN_0059c810 builds ListBox
 // FUN_005a2100, vftable 0x005e5cb4), so the page's raw +0x88c..+0x8ac writes are ListBox fields

@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The server's document (a CRichEditDoc) that also carries the server load figures and the
+// last ServerStats snapshot; the console view, the summary form and the main frame read them.
+//
+// Retail: FLServer.exe, class CFLServerDoc.
 
-// CFLServerDoc — FLServer.exe's document (retail CreateObject .text:0040d800, ctor 0040d900,
-// dtor 0040d990, vtable .rdata:0041d340, CRuntimeClass .rdata:0041d2bc, message map
-// .rdata:0041d338). A CRichEditDoc that also carries the server load figures and the last
-// ServerStats snapshot; the console view, the summary form and the main frame read them.
 #pragma once
 
 #include "common_server_types.h"
 
+// Retail: CreateObject .text:0040d800, ctor 0040d900, dtor 0040d990, vtable .rdata:0041d340,
+// CRuntimeClass .rdata:0041d2bc, message map .rdata:0041d338.
 class CFLServerDoc : public CRichEditDoc
 {
 protected:

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The TriMesh and SphereMesh render plugins: FRenderPlugin, the shared base of the mesh
+// plugins; FTriMeshPlugin with its archetype and animated instances (material and UV
+// animation); and FSphereMeshPlugin, the sphere archetype with material hooks.
+//
+// The TriMesh archetype data (streams, face groups) is declared in TriMesh.h and loaded in
+// TriMeshArchetype.cpp. The VMesh plugin is in VMeshPart.cpp.
+//
+// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp and
+// Src\RendComp\SphereMesh\SphereMeshArchetype.cpp.
 
 #include "RendComp.h"
 #include "TriMesh.h"         // the TriMesh archetype (FTriMeshArch)

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Internal declarations shared by the Shading module: the D3D8-numbered render and texture
+// stage state constants, the aggregation descriptors, the texture entry and frame records, the
+// [MaterialMap] and [BatchedMaterials] rule records, and forward declarations of the five
+// service classes.
+//
+// Retail: Shading.dll.
 
 #pragma once
 

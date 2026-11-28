@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// EGroupChatMsg: the first dword of a group-chat control message (FLPACKET_COMMON_CHAT_MSG to or
+// from the group pseudo-id 0x00010004).
+//
+// The client sends the first three (invite, leave, join) to the server; the server answers each
+// with one of the rest. The client's handler is nn_group_control.cpp, which names the text each
+// one shows.
+//
+// Retail: Server.dll.
 
 #pragma once
 

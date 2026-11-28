@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Server-side proxy for one connected DirectPlay client: queues outgoing messages and sends
+// them coalesced, and keeps per-client activity and send history.
+//
+// Class CDPClientProxy is declared in dalib_net.h; CDPServer creates and owns the proxies.
+//
+// Retail: DALib.dll, class CDPClientProxy.
 
 #include "dalib_net.h"
 #include "CDPNetCodec.h"

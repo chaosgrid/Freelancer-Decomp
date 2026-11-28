@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// WinFactory and WINFACTORY<T>: the registry of widget factories, one per PAGE_*.txt widget
+// type. RTTI .?AUWinFactory@@, .?AU?$WINFACTORY@U<T>@@@@.
+//
+// Retail: freelancer.exe, class WinFactory.
 
 #pragma once
 
-// Retail WinFactory / WINFACTORY<T> (RTTI .?AUWinFactory@@, .?AU?$WINFACTORY@U<T>@@@@).
-//
 // Every WINFACTORY<T> is a .data global built by a static initializer and unlinked by an
 // atexit dtor. The base vftable 0x005cb554 has one slot, Create: new T, widget+0x10 =
 // &factory+0xc, Win3D::Create(Parent, Payload); false deletes the widget and returns 0.

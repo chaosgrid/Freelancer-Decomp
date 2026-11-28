@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of IVP ray casting: IVP_Ray_Solver, IVP_Ray_Solver_Os, IVP_Ray_Solver_Min_Hash and
+// IVP_Ray_Hit_Listener, plus the IVP_Ray_Solver_Template a caller fills.
+//
+// The RTTI evidence, the class hierarchy and the vtables are in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Ray_Solver (06349a60..0634a9a8).
 
 #pragma once
 

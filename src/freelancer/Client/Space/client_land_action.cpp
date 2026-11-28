@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Action_Land action: flies a landing ship into its dock for three seconds.
+//
+// The class is declared in client_land_action.h.
+//
+// Retail: freelancer.exe, Client\space\ship.cpp.
 
 #include "Space/client_land_action.h"
 

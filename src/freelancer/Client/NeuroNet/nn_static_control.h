@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet and HUD mesh that only draws: frames, gauges, cargo bars and the menu "bImg"
+// plates. It can rotate, render into a window of its own and be coloured by properties.
+//
+// RTTI StaticControl : WinControl (retail StaticControl.cpp).
+//
+// Retail: freelancer.exe, class StaticControl.
 
 #pragma once
 
-// Retail StaticControl (RTTI .?AUStaticControl@@ : WinControl, StaticControl.cpp) -- the
-// NeuroNet / HUD mesh that only draws: frames, gauges, cargo bars, the menu "bImg" plates.
-//
 // vftable 0x005e4d7c (45 slots). Overrides of WinControl (slot -> function):
 //   0 FUN_00587f40 (scalar deleting around FUN_00587f60), 5 LAB_005896b0 SetPosition,
 //   7 LAB_00588d00 SetOrientation, 9 LAB_00587fc0 Create (the INI parser), 11 LAB_00588e80

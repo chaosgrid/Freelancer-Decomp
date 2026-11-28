@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Text and rich display lists of Common.dll: FmtStr, Rect, the TextRenderContext and DeviceTRC
+// renderers, the RDL node classes, RenderDisplayList, StyleCollection and the binary and XML RDL
+// readers and writers.
+//
+// FmtStr is the formatted string (with its nav-marker and style runs) that the game uses for every
+// localized text. See Common\RichDisplayList.cpp in retail.
+//
+// Retail: Common.dll, Common\RichDisplayList.cpp.
 
 #pragma once
 

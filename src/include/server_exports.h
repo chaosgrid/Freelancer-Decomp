@@ -1,13 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The SERVER_API macro: dllexport while Server.dll is built, dllimport in every other module that
+// includes the Server headers.
+//
+// Server.vcxproj defines SERVER_EXPORTS; do not define it in freelancer or other DLLs. It also
+// suppresses the dll-interface warnings for STL members.
+//
+// Port-only: build plumbing for the port's header-based exports.
 
 #pragma once
 
-// Export when building Server.dll, import when another PE includes these headers.
-// Server.vcxproj defines SERVER_EXPORTS. Do not define it in freelancer / other DLLs.
 
 #ifdef SERVER_EXPORTS
 #define SERVER_API __declspec(dllexport)

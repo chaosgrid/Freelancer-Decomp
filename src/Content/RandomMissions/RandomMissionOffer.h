@@ -1,8 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random-mission offer: the TU61 objects that the offer tree of TU63 produces and the
+// random mission keeps (FRandomMissionData::Offers).
+//
+// Two classes: the base offer FRmOffer (retail 0xb8, ctor FUN_06f89400) and the vignette
+// offer FRmVignetteOffer (retail 0x218, ctor FUN_06f88240) that both mission-type filters
+// (destroy solars FUN_06f9a700, assassinate FUN_06f9b790) create. The vignette offer holds
+// four offer components -- MessageHandlers registered with the content message router
+// (DAT_06fcf254) as soon as the offer is built -- whose ship groups, solars and objectives
+// the runtime machine (RandomMissionMachine.h) spawns.
+//
+// Retail: Content.dll, TU61.
 
 #pragma once
 
@@ -26,15 +32,6 @@ struct FRmKillableSolar;            // RandomEncounters.h (TU62)
 struct FSystemInfo;
 class FRandomMissionObject;         // RandomMissionObject.h
 class FRmRuntimeMachine;            // RandomMissionMachine.h
-
-// Random-mission offer: the TU61 objects the offer tree of TU63
-// (FRandomMissionGenerator::BuildOffer) produces and the random mission keeps
-// (FRandomMissionData::Offers). Two classes: the base offer FRmOffer (retail 0xb8, ctor
-// FUN_06f89400) and the vignette offer FRmVignetteOffer (retail 0x218, ctor FUN_06f88240) that
-// both mission-type filters (destroy solars FUN_06f9a700, assassinate FUN_06f9b790) create.
-// The vignette offer holds four offer components -- MessageHandlers registered with the
-// content message router (DAT_06fcf254) as soon as the offer is built -- whose ship groups,
-// solars and objectives the TU61 runtime machine (RandomMissionMachine.h) spawns.
 
 // ---------------------------------------------------------------------------------------
 // Source of the values of a parametrised text: FRmParamText slot 2 (LAB_06f84740) and

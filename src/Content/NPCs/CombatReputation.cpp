@@ -1,11 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU56 (06f6fd90-06f70dd0): reputation reactions to combat. See
-// CombatReputation.h.
+// Implementation of the combat reputation reactions declared in CombatReputation.h.
+//
+// Retail: Content.dll, TU56 (06f6fd90-06f70dd0).
 
 #include "NPCs/CombatReputation.h"
 #include "Core/ContentStaticIds.h"     // TU56's 16 static-init thunks 06f6fd90-06f6ff70

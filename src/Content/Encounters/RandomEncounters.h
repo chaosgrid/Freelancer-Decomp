@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The parameters of a random encounter ([RandomEncounter] / [MsnRandEnc]), the factories of
+// its parameter object and populator, and the killable solar and vignette critical loot tables
+// of the random missions.
+//
+// The base classes are implemented in RandomMissionDB.cpp, the trade lane and space attack
+// classes in RandomEncounters.cpp.
+//
+// Retail: Content.dll, TU31 (06efb550-06efc9a7), TU59, TU60 and TU62.
 
 #pragma once
 

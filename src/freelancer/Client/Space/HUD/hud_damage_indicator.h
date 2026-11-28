@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// HUD_DamageIndicator / [DamageIndicator]: four copies of interface\hud\HUD_damagebottom.3db,
+// turned 180 / 0 / -90 / 90 degrees about Z, that flash on the side of the screen a hit came
+// from and fade over 0.7 s.
+//
+// Retail: freelancer.exe, Client\Space\HUD_DamageIndicator.cpp.
 
 #pragma once
 
-// -------------------------------------------------------------------------------------------
-// HUD_DamageIndicator / [DamageIndicator] -- Client\Space\HUD_DamageIndicator.cpp. Four copies
-// of interface\hud\HUD_damagebottom.3db, turned 180 / 0 / -90 / 90 degrees about Z, that flash
-// on the side of the screen a hit came from and fade over 0.7 s.
-//
 // RTTI HUD_DamageIndicator : HUDItem @0, WinControl @0x38 (IDataViewOwner @0xb4). Size 0x414.
 // vftables:
 //   HUDItem face 0x005d8104 (11 slots) -- only slot 0 overridden (FUN_004d64a0, scalar deleting
@@ -29,7 +24,6 @@
 //   FUN_004d6d40 -- client object slot 104 FUN_00545e90 (client_gameobj.cpp)
 //   FUN_004d6cd0 -- client object slot 105 FUN_00545ed0 (client_gameobj.cpp)
 //   FUN_004d6f00 -- the explosion spawn FUN_005361e0 (client_explosion.cpp)
-// -------------------------------------------------------------------------------------------
 
 #include "Common/Graphics/client_mesh_load.h"
 #include "Space/HUD/hud_element_list.h"

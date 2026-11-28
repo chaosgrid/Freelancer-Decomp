@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Physics tick profiling counters, disabled unless FREELANCER_ENABLE_TICK_PROFILE is set.
+//
+// Measures QPC ticks per section (simulate, prepare, contacts, ...) summed across the substeps of
+// one client physics block. Shared by the client and Common / IVP.
+//
+// Port-only: diagnostics; retail has no profiler.
 
 #pragma once
 

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// TextWin: creation, hit test, drawing and text setting of a single Font::String window.
+// Declared in text_win.h.
+//
+// Retail: freelancer.exe, class TextWin.
 
 #include "Interface/text_win.h"
 

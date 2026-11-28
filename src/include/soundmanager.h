@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The public ABI of soundmanager.dll: ISoundManager, ISoundSource, ISoundArchetype, the listener
+// pose and the status interface, with their flags.
+//
+// Object size 0x14C; the IIDs are DACOM strings, not COM GUIDs. DALib holds the live manager in
+// DALib::Sound and freelancer drives it from menu_sound_arch.cpp. What is private to the port
+// stays in src/SoundManager/SoundManagerInternal.h. See docs/re/audio.md.
+//
+// Retail: soundmanager.dll.
 
 #pragma once
 

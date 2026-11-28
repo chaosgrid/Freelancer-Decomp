@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations private to SoundStreamer.dll: the streaming sound handle, the streamer object and
+// its factory, stream states and the DirectSound identifiers it uses.
+//
+// The ABI that other modules see is src/include/soundstreamer.h; the implementation is in
+// SoundStreamer.cpp.
+//
+// Retail: SoundStreamer.dll.
 
 #pragma once
 

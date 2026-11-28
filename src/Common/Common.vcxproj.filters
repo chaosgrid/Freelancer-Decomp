@@ -84,7 +84,7 @@
     <ClCompile Include="AI\common_sysmgr_timertable.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_gunconvergence.cpp">
+    <ClCompile Include="AI\common_sysmgr_formationleader.cpp">
       <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_utility\ivp_vhash.cpp">
@@ -519,7 +519,7 @@
     <ClCompile Include="AI\common_aitarget.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_iustategraph.cpp">
+    <ClCompile Include="AI\common_aitargetlist.cpp">
       <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="AI\Ideas\common_idea.cpp">
@@ -800,7 +800,7 @@
     <ClInclude Include="..\include\common_aisteer.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_iustategraph.h">
+    <ClInclude Include="..\include\common_aitargetlist.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_idea.h">

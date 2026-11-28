@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The method bodies of FALMaterial and FALBatchedMaterialFacet, and the global default
+// instance. Declared in alchemy_material.h.
+//
+// Retail: alchemy.dll, ALMaterial.
 
 #include "alchemy_material.h"
 
 #include "alchemy_alchemy.h"
 #include "alchemy_common.h"
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// Out-of-line method bodies for FALMaterial / FALBatchedMaterialFacet
-// (see alchemy_material.h).
 namespace AlchemyImpl
 {
     FALMaterial G_DefaultALMaterial;

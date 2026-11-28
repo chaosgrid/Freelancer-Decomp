@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The BigImage component (IBigImage2): cuts a large raster into texture tiles within the device
+// limits and submits each tile to the caller's draw callback. The drawing itself is done by the
+// caller.
+//
+// Intermediate floating-point conversions keep retail's rounding sites.
+//
+// Retail: ximage.dll, Src\ximage\bigimage.cpp.
 
 #include "dacom.h"
 #include "dacom_factory.h"   // FDacomComponentFactory
@@ -18,9 +20,6 @@
 #include <new>
 #include <stdarg.h>
 #include <stdio.h>
-
-// Tiled images submitted through the caller's draw callback.
-// Intermediate floating-point conversions preserve the existing rounding sites.
 
 namespace
 {

@@ -1,11 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_iclient.h - IClient / IChatClient (the RPC client-side interfaces).
+// IClient and IChatClient: the RPC client-side interfaces that Server.dll calls to send every
+// event to a player (126 IClient slots).
 //
+// The abstract vtable is the exported ??_7IClient@@6B@ of rpclocal.dll; rpclocal also ships its
+// own concrete IClient (`Client`). GetClientInterface is exported by freelancer.exe and by
+// rpclocal.dll. The long comment below the header gives the ground truth.
+//
+// Retail: rpclocal.dll, class IClient.
+
 // Ground truth: retail EXE/rpclocal.dll (ImageBase 0x06d80000).
 //   * the abstract interface vtable is the exported symbol ??_7IClient@@6B@ at
 //     .rdata:0x06db3250 - exactly 126 purecall entries (0x06db3250..0x06db3444);

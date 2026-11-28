@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of two small helpers that publish a value through a Thorn control interface: the
+// four-word reverb packet and the stored floor height.
+//
+// Retail: Thorn.dll.
 
 #pragma once
 

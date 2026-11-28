@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Port-only: the in-flight HUD's corner windows at the edges of a widescreen surface. See
-// hud_widescreen.h; nothing here exists in retail.
+// Corner-window shear for the in-flight HUD on a widescreen surface.
+//
+// The mechanism and the list of windows are described in hud_widescreen.h.
+//
+// Port-only: the in-flight HUD's corner windows at the edges of a widescreen surface; nothing
+// here exists in retail.
 
 #include "Space/HUD/hud_widescreen.h"
 

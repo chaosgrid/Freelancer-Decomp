@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// DelayBehavior: the AI behavior that waits a number of seconds and then notifies its owner.
+//
+// Same shape as IdleBehavior (an IdleIdea at +0x2c) plus two floats at +0x40 / +0x44. The RTTI and
+// constructor notes are below the includes.
+//
+// Retail: Common.dll, class DelayBehavior.
 
 #pragma once
 

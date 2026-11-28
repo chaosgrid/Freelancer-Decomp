@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Name ids: CFLIDMaker, the CRC hash that turns a name into an id, CreateID, MakeId and
+// MakeLocationID, and the ID_String and CHARACTER_ID types.
+//
+// The declarations are in common_id.h.
+//
+// Retail: Common.dll, Common\FLIDMaker.cpp.
 
 #include "common_id.h"
 #include "common_server_types.h"

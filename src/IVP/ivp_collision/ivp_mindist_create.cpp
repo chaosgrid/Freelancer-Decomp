@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Create_Exact_Mindists (declared in ivp_mindist_create.h) and its private
+// helpers.
+//
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Manager::create_exact_mindists.
 
-// FUN_0634e0b0 -- IVP_Create_Exact_Mindists (the library's
-// IVP_Mindist_Manager::create_exact_mindists) and its private helpers
-// FUN_0634e7d0 / FUN_0634e7f0 / FUN_0634e820 / FUN_0634e860 / FUN_063505a0.
-// See ivp_mindist_create.h.
+// FUN_0634e0b0 is the library's IVP_Mindist_Manager::create_exact_mindists; its private helpers
+// are FUN_0634e7d0 / FUN_0634e7f0 / FUN_0634e820 / FUN_0634e860 / FUN_063505a0.
 
 #include "ivp_mindist_create.h"
 

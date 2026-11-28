@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhySys::PhyCollisionStateManager: tracks one object's collision state, which other objects
+// are intruding on it, and turns collisions on or off to match.
+//
+// It listens to the object's phantom and to the Ipion mindist enter and leave events. The class
+// is declared in common_physys.h.
+//
+// Retail: Common.dll, Common\PhyCollisionStateManager.cpp.
 
 #include "Physics/common_physys_internal.h"
 

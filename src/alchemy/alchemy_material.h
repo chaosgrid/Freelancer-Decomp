@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FALMaterial, the stub material that alchemy.dll builds at load, and its batched material
+// facet. It answers "1.11_IMaterial" and "1.11_IBatchedMaterial" and is not one of the
+// registered component names.
+//
+// Retail: alchemy.dll, ALMaterial.
 
 #pragma once
 
 #include "alchemy_types.h"
 
-// alchemy.dll — DACOM particle FX scaffolding.
-//
 // FALMaterial ("ALMaterial", retail 0x062031b0..0x06203460): a stub material that
 // answers "1.11_IMaterial" (offset 0) and "1.11_IBatchedMaterial" (offset 4, adjustor
 // thunks LAB_06203440/50/60). It is not one of the RegisterComponent names. Its

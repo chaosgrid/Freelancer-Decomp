@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The damage indicator element: four edge sprites that flash on the side of the screen a hit
+// came from.
+//
+// The class is declared in hud_damage_indicator.h.
+//
+// Retail: freelancer.exe, Client\Space\HUD_DamageIndicator.cpp.
 
 #include "Space/HUD/hud_damage_indicator.h"
 

@@ -1,11 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// RenderDisplayList, StyleCollection, LayoutRichText and lex_compare (retail
-// RichDisplayList.cpp).
+// RenderDisplayList (the rich text display list), StyleCollection, the LayoutRichText layout
+// pass and lex_compare.
+//
+// execute draws or measures the list through a TextRenderContext and update steps its nodes
+// (optimize is empty, as in retail). The node classes are in common_rdlnodes.cpp, the
+// readers and writers in common_rdlio.cpp.
+//
+// Retail: Common.dll, Common\RichDisplayList.cpp.
 
 #include "common_text.h"
 #include "Text/common_text_internal.h"

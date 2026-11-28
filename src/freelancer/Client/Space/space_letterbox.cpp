@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The cinematic letterbox: FUN_0041a0f0 (set target), FUN_0041a3d0 (forget camera),
-// FUN_0041a3e0 / FUN_0041a400 / FUN_0041a410 (queries), FUN_0041a420 (per-frame update for a
-// space camera) and FUN_0041a140 (its twin for the room camera).
+// The cinematic letterbox: setting the target, per-frame update for a space camera and for the
+// room camera, and the queries.
+//
+// The globals and the mechanism are described in space_letterbox.h.
+//
+// Retail: freelancer.exe, the letterbox functions at 0x0041a0f0..0x0041a420.
 
 #include "Space/space_letterbox.h"
 

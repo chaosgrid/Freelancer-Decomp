@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The DirectShow playback path of movie.dll: builds a filter graph around the WM ASF Reader,
+// subclasses the window to end playback on Shift or Escape, and runs the movie.
+//
+// FServiceProvider is the IServiceProvider given to the reader; it answers a request for
+// IWMReader with an FAuthorizer, an IWMAuthorizer whose certificates and shared-data
+// computation (using the arithmetic of the Movie*.cpp files) the reader asks for. The CLSIDs and
+// IIDs it needs are kept as byte tables read from the retail image. Declared in MoviePlay.h.
+//
+// Retail: movie.dll, Movie\MoviePlayer.cpp.
 
 #include "MoviePlay.h"
 #include "MediaPlayer.h"

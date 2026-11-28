@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FAleChunk, the cursor over an ALE effect library file: opening and creating nodes, and
+// reading and writing the chunk's values. Declared in alchemy_types.h.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_types.h"
 
@@ -12,8 +11,6 @@
 #include <cstdio>
 #include <cstring>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// Out-of-line method bodies for FAleChunk.
 namespace AlchemyImpl
 {
     int FAleChunk::OpenNode(const char* Name)

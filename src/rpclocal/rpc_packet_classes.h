@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The 162 retail packet classes (and the two shared bases), one per packet type. Each class is
+// its constructor's stores, its destructor and its vtable slots; the codec bodies of the classes
+// that have their own are defined in rpc_wire_*.cpp, rpc_payload_*.cpp, rpc_containers.cpp and
+// rpc_packet_dump.cpp. Registered by rpc_packet_registry.cpp.
+//
+// Retail: rpclocal.dll, the CDAPacket classes.
 
 #pragma once
-
-// The 162 retail packet classes (and the two shared bases), one per packet type. Each
-// class is its constructor's stores, its destructor and its vtable slots; the codec
-// bodies of the classes that have their own are defined in rpc_wire_*.cpp,
-// rpc_payload_*.cpp, rpc_containers.cpp and rpc_packet_dump.cpp. Registered by
-// rpc_packet_registry.cpp.
 
 #include "rpc_transport.h"
 #include "rpc_containers.h"

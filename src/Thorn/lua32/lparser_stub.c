@@ -1,9 +1,3 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
 /*
 ** Thorn uses the same Lua 3.2 parser/code emitter as luaprofile.  The old
 ** stub was added when only retail bytecode was loaded, but it made the

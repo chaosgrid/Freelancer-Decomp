@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The loading half of FMeshArchetype, the deformable mesh read from a part's UTF file: face
+// groups, geometry (points, normals, UVs, bone weights), the UV deformation tables, and the
+// size and vertex stream queries. Skinning and drawing are in DeformablePart.cpp.
+//
+// Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp.
 
 #include "Deformable2.h"
 #include "EyeMaterial.h"

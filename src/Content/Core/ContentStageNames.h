@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The table mapping a story stage name ("base_0_rank" ... "mission_end") to its story mission
+// number.
+//
+// The table is one object in retail, defined in RandomMissionDB.cpp.
+//
+// Retail: Content.dll, PTR_s_base_0_rank_06fce5d0 (.data).
 
 #pragma once
 

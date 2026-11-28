@@ -1,8 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The method bodies of FFxEffectArchetype. Declared in alchemy_effectarchetype.h.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_effectarchetype.h"
 
@@ -11,8 +9,6 @@
 #include <cstring>
 #include <new>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// Out-of-line method bodies for FFxEffectArchetype.
 namespace AlchemyImpl
 {
     GENRESULT DACOM_API FFxEffectArchetype::QueryInterface(const char* Iid, void** Out)

@@ -1,12 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU18 (06eb2670-06eb3ec0): the BasePop controller.
-// Content.dll TU52 (06f5a2e0-06f5c760): the SpacePop controller, population flags and
-// the exclusion spheres. StoryLauncher lives in StoryLauncher.cpp.
+// The BasePop controller (bar characters of a base) and the SpacePop controller (the
+// population of the zones around each player), with the population flags and the exclusion
+// spheres. See Populators.h.
+//
+// Retail: Content.dll, TU18 (06eb2670-06eb3ec0) and TU52 (06f5a2e0-06f5c760).
 
 #include "Encounters/Populators.h"
 

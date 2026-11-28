@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU45: pilot personalities.
+// Loader and lookups of the pilot personalities declared in PilotPersonalities.h.
 //
-// The std::map template instantiations retail emits for the seventeen maps
-// (_Insert/_Buynode/_Erase/_Lrotate/_Rrotate/iterator steps) and the per-map
-// construct/atexit-destroy thunks are the std::map objects themselves.
+// The std::map instantiations retail emits for the seventeen maps (_Insert / _Buynode / _Erase
+// / _Lrotate / _Rrotate / iterator steps) and the per-map construct / atexit-destroy thunks
+// are the std::map objects themselves.
+//
+// Retail: Content.dll, TU45.
 
 #include "NPCs/PilotPersonalities.h"
 

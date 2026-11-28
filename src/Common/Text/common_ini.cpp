@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// INI_Reader and the number and string parsing behind it: text INI files and binary BINI files.
+//
+// INI_Reader reads either format through one interface (read_header, read_value, is_value,
+// get_value_*), with FBiniFile for the binary form. Also StringIndex (field of a comma list),
+// ParseNumber / ValueNum (the INI number grammar, with its own character class tables) and the
+// loading screen progress hook (RegisterLoadingScreen, RefreshLoadingProgress). The text file
+// layer under it is in common_textfile.cpp.
+//
+// Retail: Common.dll, Common\Ini.cpp and Common\Parse.cpp.
 
 #include "common_ini.h"
 #include "Core/msvcrt_atof.h"

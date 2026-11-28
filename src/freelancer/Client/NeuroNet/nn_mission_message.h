@@ -1,14 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The server pop-up window of the NeuroNet screens, with two uses: the cargo-scan notice (a ship
+// is scanning the player's cargo; Drop Cargo or Cancel) and the mission pop-up (a title and text
+// with Yes, No, Later or Ok buttons whose answer goes back through IServer::PopUpDialog).
+//
+// The same retail file's voice queue is nn_messaging.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Messaging.cpp, class NeuroNetMissionMessage
+// (00489fe0..0048b280).
 
 #pragma once
 
-// NeuroNetMissionMessage -- E:\FL\Scratch\Source\Client\nn\NN_Messaging.cpp (freelancer.exe
-// 0x00489fe0..0x0048b280; the same file's voice queue is nn_messaging.h).
-//
 // RTTI .?AVNeuroNetMissionMessage@@ : WinControl, 0x36c bytes.
 // WINFACTORY DAT_00671fb8 (static init LAB_00489fe0 -> FUN_0048b150, atexit LAB_0048a000),
 // Create FUN_0048b1c0: operator_new(0x36c); vftable 0x005d24f4 (IDataViewOwner face 0x005d24e4

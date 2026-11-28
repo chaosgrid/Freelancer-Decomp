@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random-mission static databases: the rank to difficulty table, ship classes, per-ship
+// mission properties and solar formations.
+//
+// TU47 holds the rank -> difficulty table (missions\RankDiff.ini); TU51 the ship classes
+// (missions\shipclasses.ini), the per-ship mission properties (ships\shiparch.ini) and the
+// solar formations (RandomMissions\SolarFormations.ini). Every loader takes an already opened
+// INI_Reader, as retail: the caller runs OpenContentDataIni (FUN_06f24280) and closes the
+// reader afterwards. Also here: the TRmRef holder of the ref-counted random mission objects.
+//
+// Retail: Content.dll, TU47 and TU51.
 
 #pragma once
 
@@ -13,13 +18,6 @@
 #include <vector>
 
 class INI_Reader;
-
-// Random-mission static databases:
-//   TU47  rank -> difficulty table (missions\RankDiff.ini)
-//   TU51  ship classes (missions\shipclasses.ini), per-ship mission properties
-//         (ships\shiparch.ini), solar formations (RandomMissions\SolarFormations.ini)
-// Every loader takes an already opened INI_Reader, as retail: the caller runs
-// OpenContentDataIni (FUN_06f24280) and closes the reader afterwards.
 
 // ---------------------------------------------------------------------------------------
 // The FUN_06fa0330 holder: retail's releasing-handle dtor for objects whose ref-counted

@@ -1,11 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_wire_generic.cpp -- the SHARED packet codec slots.
+// The shared Encode and Decode slots: twenty-four shape-only bodies that carry 86 of the 162
+// registered packet types, each pointed at by every vtable of that shape.
 //
+// Retail: rpclocal.dll, the codec slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+
+#include <cstddef>
+#include <cstring>
+#include <new>
+
 // Most small packet types share one of a dozen shape-only Encode/Decode bodies that every
 // vtable of that shape points at. This file transcribes twenty-four such bodies, carrying
 // 86 of the 162 registered types. Bodies are tied to types by the vtable each constructor
@@ -36,14 +41,6 @@
 // quirk).
 //
 // In single player packets are queued by pointer and neither slot is called.
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
-
-#include <cstddef>
-#include <cstring>
-#include <new>
 
 // ===========================================================================
 // Shape 0 -- no payload at all. Registry size 0x20, payload 0x00.

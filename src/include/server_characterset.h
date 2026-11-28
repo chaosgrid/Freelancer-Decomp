@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CCharacterSet: the character-select list that Server.dll builds for every saved character, the
+// list that IClient slot 13 (CHARACTERINFO) carries, declared once for Server.dll, rpclocal.dll
+// and freelancer.exe.
+//
+// The names are retail's, from RTTI; the derivation is below.
+//
+// Retail: Server.dll, class CCharacterSet.
 
 #pragma once
 

@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The equipment-visual set: the engine instances that show the equipment mounted on a ship's
+// hardpoints (guns, thrusters, lights), plus the blinking lights of the light items.
+//
+// No vtable and no RTTI, so the retail class name is unknown; the name here is descriptive.
+// operator new(0x2c) in ShipViewControl (0x00585173) and in two other owners.
+//
+// Retail: freelancer.exe, 0x00457d60..0x004582c0 (class name unknown).
 
 #pragma once
 
-// The equipment-visual set: the engine instances that show the equipment mounted on a ship's
-// hardpoints (guns, thrusters, lights), plus the blinking lights of the light items. Retail
-// freelancer.exe 0x00457d60..0x004582c0, no vtable and no RTTI, so the retail class name is
-// unknown; the name here is descriptive. operator new(0x2c) in ShipViewControl (0x00585173)
-// and in two other owners.
-//
 // Layout (ctor FUN_00457d60):
 //   +0x00 HardpointSummary* (operator new(0x20) in FUN_00457f10; the exe's own copy of the
 //         HardpointSummary vftable 0x005cbd68, whose slot 0 FUN_004468d0 is the plain

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Per-section timing of the client frame (tick, UI, server, objects, physics, render, present)
+// and its on-screen display.
+//
+// The sections and the build switches are declared in client_tick_profile.h.
+//
+// Port-only: the diagnostics have no retail counterpart.
 
 #include "Core/client_tick_profile.h"
 

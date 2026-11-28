@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The node library registry shared by FAlchemy's embedded IFxNodeLibrary and the standalone
+// FxNodeLibrary component: an unsigned-key map owns the node prototypes, and the nodes' own
+// Next/Prev links form the borrowed insertion-order list used for enumeration and saving.
+//
+// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #pragma once
 
@@ -10,10 +10,6 @@
 #include "alchemy_common.h"
 #include <map>
 
-// FAlchemy's embedded IFxNodeLibrary and the standalone FxNodeLibrary own
-// separate instances of the same registry. An unsigned-key map owns each
-// prototype; Head/Tail borrow the node's actual sibling links in insertion order.
-// Modern std::map replaces only compiler storage, not linkage or reference calls.
 // The independent retail constructor/destructor chains are 0622a620/06202550
 // and 06201010/06201190; shared registry operations start at 062273c0.
 namespace AlchemyImpl

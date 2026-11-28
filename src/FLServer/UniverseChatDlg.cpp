@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the universe chat dialog: sends typed text as universe chat and shows the
+// universe chat received through Server.dll's g_pUniverseChatHook.
+//
+// The class is declared in UniverseChatDlg.h.
+//
+// Retail: FLServer.exe, class CUniverseChatDlg.
 
 #include "StdAfx.h"
 #include "UniverseChatDlg.h"

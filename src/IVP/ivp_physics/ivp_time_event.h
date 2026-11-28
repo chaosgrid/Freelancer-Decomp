@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_Time_Event: the base of everything the environment's time manager keeps in
+// its event pool.
+//
+// The layout and the dispatch are in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Time_Event.
 
 #pragma once
 

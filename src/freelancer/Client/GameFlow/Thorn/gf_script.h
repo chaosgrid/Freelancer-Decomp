@@ -1,15 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The process-wide tables the Thorn script components share: the Thorn camera pool and the
+// script light registry, plus the light wrappers, nearest-light selection and room fog state
+// the Gf room draw uses.
+//
+// The camera pool holds every non-reference Thorn camera and monitor; the slot with the
+// highest priority among those allowed to be active is pushed into its room camera. The light
+// registry holds the engine-light wrappers of the Thorn_Light objects (gf_thorn_light.h) for
+// the room's per-frame light list.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp and Client\Gf\ScriptLight.cpp.
 
 #pragma once
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 
-// Gf\Script -- the two process-wide tables the Thorn script components share.
-//
+// The two tables:
 //   * The Thorn camera pool at .data 0x00668b00 (ScriptCamera.cpp unit, FUN_00450370 ..
 //     FUN_00450680). Every non-reference Thorn camera and monitor takes a slot
 //     (FUN_00450830); the slot with the highest priority among those allowed to be active

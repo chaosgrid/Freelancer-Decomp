@@ -1,18 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// GraphLibrary: named keyframe curves (IGraph) loaded from the [IGraph] sections of the files
+// that freelancer.ini names under igraph=, and evaluated by the light and effect code.
+//
+// Retail: freelancer.exe, Client\cmn\GraphLibrary.cpp.
 
 #pragma once
 
-// GraphLibrary -- E:\FL\Scratch\Source\Client\cmn\GraphLibrary.cpp.
-//
-// Named keyframe curves ("IGraph") loaded from the [IGraph] sections of the file DATA's
-// freelancer.ini names under `igraph =` (FUN_005b0c30 -> FUN_004197e0). The library is a
-// std::list<GraphData> (DAT_0061669c allocator byte, DAT_006166a0 sentinel node, DAT_006166a4
-// size) built by the static initializer LAB_00419050 and torn down twice: first by FUN_00419e50
-// from WinMain's teardown, then by the static destructor LAB_00419090.
+// The library is a std::list<GraphData> (DAT_0061669c allocator byte, DAT_006166a0 sentinel
+// node, DAT_006166a4 size) built by the static initializer LAB_00419050 and torn down twice:
+// first by FUN_00419e50 from WinMain's teardown, then by the static destructor LAB_00419090.
+// The files are loaded by FUN_004197e0, called from FUN_005b0c30.
 //
 // [LightSource] names its ambient_curve / atten_curve / color_curve by nickname; the engine
 // light resolves them through GraphLibraryFind (FUN_00419760), which AddRefs the curve it

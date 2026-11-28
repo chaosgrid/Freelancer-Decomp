@@ -1,11 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll Exclusion: AsteroidExclusionZone / NebulaExclusionZone and their managers, with the
-// managers' VC6-vector and sort helpers (retail ExclusionZoneMgr.cpp).
+// The exclusion zones: AsteroidExclusionZone, NebulaExclusionZone and their managers.
+//
+// An exclusion zone ties a universe zone to an asteroid field or a nebula and changes how the
+// field is filled inside it (billboards, dynamic asteroids, empty cube frequency; for a nebula,
+// its shell zone). The managers keep the zones and update their distance to the observer, and
+// include VC6 vector and sort helpers.
+//
+// Retail: Common.dll, Common\ExclusionZoneMgr.cpp.
 
 #include "common_net.h"
 #include "common_id.h" // CreateID for NebulaExclusionZone::set_zone_shell_name

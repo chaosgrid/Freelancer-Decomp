@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU15 (06ea5c10-06ea6d50): the "Story" controller.
-// Retail object is 0x3c bytes: IDLL vptr +0 (06fb4274), story-event facet vptr +4
-// (06fb4270, one slot LAB_06ea6280), ControllerId +8, PlayerId +0xc, MissionNum +0x10,
-// DeltaWorth +0x14, bShipBought +0x18, MissionName char[0x20] +0x19.
-// DestroyMission (TU27) lives in DestroyMission.cpp.
+// The "Story" controller: the per-player campaign controller that creates the story mission
+// controller of the current chapter, advances the campaign and saves and loads its progress.
+//
+// Retail object is 0x3c bytes: IDLL vptr +0 (06fb4274), story-event facet vptr +4 (06fb4270,
+// one slot LAB_06ea6280), ControllerId +8, PlayerId +0xc, MissionNum +0x10, DeltaWorth +0x14,
+// bShipBought +0x18, MissionName char[0x20] +0x19.
+//
+// Retail: Content.dll, TU15 (06ea5c10-06ea6d50).
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h" // TU15 static IDs 06ea5c10..06ea5df0

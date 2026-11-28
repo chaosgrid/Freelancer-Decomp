@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Gf script spawn -- E:\FL\Scratch\Source\Client\Gf\Script.cpp: FGfScript::Spawn (FUN_0044ed90)
-// and the per-entity factories it switches to. Each concrete Thorn object is built with (script
-// frame = the script's +0x00, owner = the script, entity snapshot).
+// Entity spawning for a Thorn script: FGfScript::Spawn and the per-entity factories it switches
+// to, each building the concrete Thorn object (camera, compound, deformable, light, marker,
+// particle system, scene, sound) from the script frame, the owning script and the entity
+// snapshot.
+//
+// Retail: freelancer.exe, Client\Gf\Script.cpp.
 
 #include "GameFlow/Thorn/gf_script_object.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

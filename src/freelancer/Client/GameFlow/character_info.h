@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The character animation script database: knows every script named in the costume
+// descriptions' "[Animations] anim =" files and loads it into one shared IAnimation2 script the
+// first time somebody acquires it, reference-counted.
+//
+// Retail: freelancer.exe, Client\gf\CharacterInfo.cpp.
 
 #pragma once
 
-// Client\gf\CharacterInfo.cpp (string 0x005caddc) -- the character animation script database.
+// The source path string is at 0x005caddc.
 //
 // One object, DAT_00668660 (0x30 bytes, static init LAB_004354b0 -> FUN_004349f0, atexit
 // LAB_004354d0 -> FUN_00434b90). It knows every script named in the costume descriptions'

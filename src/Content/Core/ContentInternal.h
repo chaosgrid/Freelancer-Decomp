@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared inside Content.dll (not a DACOM surface): the id value mask, game time,
+// vector helpers, the data-path helpers, and the factory function of every controller that
+// CreateInstance builds.
+//
+// Definitions are spread over Content.cpp, GameSupport.cpp, ContentDataPath.cpp,
+// Populators.cpp and SpaceSupport.cpp, as the comment on each declaration says.
+//
+// Retail: Content.dll.
 
 #pragma once
 
@@ -13,8 +16,6 @@
 
 #include <cstdio>
 #include <windows.h>
-
-// Internal Content.dll helpers. Not a DACOM surface.
 
 // The value bits of an id (nickname, system, base, object and ID_String ids): retail tests an
 // id for "set" with TEST id,0x3fffffff and compares the masked values.

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The networking and state-machine classes of Common.dll: MarshalBuffer, the StateMachine family
+// and its messages, MPCritSec, MessageHandler, CommReferrable, Watchable, CPlayerAccount and the
+// asteroid and nebula exclusion zones.
+//
+// MD5Hash itself is in md5hash.h and only forward-declared here. FmtStr, EquipDescList and
+// GoodDescList are declared in common_text.h and common_goods.h.
+//
+// Retail: Common.dll.
 
 #pragma once
 
@@ -626,9 +629,6 @@ static_assert(sizeof(CPlayerAccount) == 0x0C, "CPlayerAccount size");
 // Freelancer.exe's inlined copy of AsteroidExclusionZoneMgr::set_max_cliasteroid_exclusion_
 // distance (defined in cli_asteroid.cpp; befriended below, not exported).
 struct FCliAsteroidExclusionInline;
-// Port-only reader of NebulaExclusionZoneMgr's zone list for the Direct3D 9 volumetric nebula
-// (freelancer.exe Client/nebula_volume.cpp; befriended below, not exported, read-only).
-struct FNebulaVolumeExclusionAccess;
 
 namespace Exclusion
 {
@@ -832,9 +832,6 @@ public:
     void set_max_distance(float Dist);
 
 private:
-    // Port-only: reads [Begin, End) (Client/nebula_volume.cpp). No layout or export change.
-    friend struct ::FNebulaVolumeExclusionAccess;
-
     unsigned char         ZonesAllocator;         // +0x04 VC6 vector allocator byte, never read
     NebulaExclusionZone** Begin;                  // +0x08
     NebulaExclusionZone** End;                    // +0x0C

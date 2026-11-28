@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
 // EngineObject: the IEngineInstance base of every CObject (engine instance id, transform,
 // radius, instance flags, velocities).
+//
+// Retail: Common.dll.
+
 #include "common_cobject.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::CopyMatrix9
 

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageCharacterSelectSingle: the single-player "Load Game" list. Declared in
+// page_character_select_single.h.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelectSingle.
 
 #include "Interface/Pages/page_character_select_single.h"
 

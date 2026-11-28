@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's per-object part cache: merged CPU vertex (16 bytes, XYZ and a tag) and 16-bit
+// index buffers built per engine instance hierarchy, for the wireframe and damage-hide
+// consumers.
+//
+// The only caller of Build is HUD_Target_Base (this+0x3a0), which draws the target's wireframe.
+//
+// Retail: freelancer.exe, the part cache.
 
 #pragma once
-
-// Client-side per-object VMeshWire/IMesh part cache (retail FUN_00405b10 cluster).
-// Builds merged CPU vertex (16-byte: XYZ + tag) and 16-bit index buffers per engine
-// instance hierarchy for wireframe/damage-hide consumers.
-//
-// The sole Build site is HUD_Target_Base (this+0x3a0).
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "x86math.h"

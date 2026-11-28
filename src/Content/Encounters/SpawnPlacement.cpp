@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU53 (SpaceSupport's range, 06f61350-06f661f0): the placement of an encounter
-// spawn -- where a formation built by TU29 FUN_06ef4eb0 (FEncounterParameters::SpawnFormation)
-// appears: out of a trade lane (1), launched from a dock (2..6), cruising in (7) or buzzing the
-// player (8). PlaceSpawnFormation (FUN_06f65f10) picks one of the formation's arrival methods
-// at random until one places the blocks and fills the FSpawnPlan (Guides.h).
+// The placement of an encounter spawn: where a formation built by FEncounterParameters::
+// SpawnFormation appears (out of a trade lane, launched from a dock, cruising in, or buzzing
+// the player).
 //
-// x87: retail keeps intermediate values in extended precision and rounds only on a float
-// store; the port uses double for the unrounded values and float where retail stores a float.
+// PlaceSpawnFormation (FUN_06f65f10) picks one of the formation's arrival methods at random
+// until one places the blocks and fills the FSpawnPlan (Guides.h): 1 trade lane, 2..6 dock
+// launch, 7 cruising in, 8 buzzing. x87: retail keeps intermediate values in extended
+// precision and rounds only on a float store; the port uses double for the unrounded values
+// and float where retail stores a float.
+//
+// Retail: Content.dll, TU53 (06f61350-06f661f0).
 
 #include "Core/SpaceSupport.h"
 
@@ -37,6 +34,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <utility>
+
+// The formation is built by TU29 FUN_06ef4eb0 (FEncounterParameters::SpawnFormation).
 
 namespace
 {

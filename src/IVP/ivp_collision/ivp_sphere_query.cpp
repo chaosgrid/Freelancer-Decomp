@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Sphere_Object_Query (ivp_sphere_query.h): collects the objects whose
+// volume overlaps a sphere by walking the object volume tree.
+//
+// Retail: Common.dll (Ipion physics), the sphere query of PhysicalSystem::FindSphereCollisions
+// (06350630..06350a57).
 
 #include "ivp_sphere_query.h"
 

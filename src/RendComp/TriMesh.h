@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the TriMesh archetype: vertex streams, face groups, triangle classes and the
+// UV animation state of a TriMesh instance.
+//
+// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
 #pragma once
-
-// TriMesh archetype, face groups and UV animation state.
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "RendComp.h"

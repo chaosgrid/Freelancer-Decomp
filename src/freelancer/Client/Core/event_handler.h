@@ -1,22 +1,21 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// EventHandler (retail Event::Handler), the base a class inherits to receive KeyMap command ids
+// through the command registry (hud_command_dispatch.h).
+//
+// The base has a single pure virtual, the event callback OnEvent(MsgId); the registry calls it
+// and stops at the first handler that returns true. The destructor is not virtual. The face
+// sits wherever the derived class puts it (TypeSelect +0x7c, MasterWin +0x80); the registry
+// stores the face's address, so AsHudCmdHandler() is `this` of the face.
+//
+// Retail: freelancer.exe, Client\Interface\KeyMap.cpp (RTTI .?AVHandler@Event@@).
 
 #pragma once
 
-// Retail Event::Handler (RTTI .?AVHandler@Event@@, Client\Interface\KeyMap.cpp) -- the face a
-// class inherits to receive KeyMap command ids through the DAT_0067c3a4 registry
-// (hud_command_dispatch.h). Base vftable 0x005cbed8 has a single slot (_purecall): the event
-// callback, thiscall RET 4, which FUN_00576410 calls as vt[0](MsgId) and stops at the first
-// true. The destructor is not virtual: FUN_00576010 is called directly by every derived dtor
-// (e.g. TypeSelect, UIPage::MasterWin, the main command handler's atexit).
-//
-// The face sits wherever the derived class puts it (TypeSelect +0x7c, MasterWin +0x80); the
-// registry stores the face's address, so AsHudCmdHandler() is `this` of the face.
-
 #include "Space/HUD/hud_command_dispatch.h"
+
+// The registry is DAT_0067c3a4. The base vftable 0x005cbed8 has a single slot (_purecall): the
+// event callback, thiscall RET 4, which FUN_00576410 calls as vt[0](MsgId) and stops at the
+// first true. FUN_00576010 (the destructor) is called directly by every derived dtor (e.g.
+// TypeSelect, UIPage::MasterWin, the main command handler's atexit).
 
 class EventHandler
 {

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The public ABI of the shading libraries (Shading.dll): texture queries, shading property values,
+// ITextureLibrary2, IMaterialLibrary, the material batcher and IMatAnimLibrary.
+//
+// FShadingPropertyValue is a tagged DWORD payload with explicit string and component ownership;
+// scalar payloads keep their bit patterns and their lifetime is managed explicitly.
+//
+// Retail: Shading.dll.
 
 #pragma once
 

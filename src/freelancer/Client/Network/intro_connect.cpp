@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Computes the state the client starts in: the main menu, or, when freelancer.ini [Login] names
+// a login and a character, the base or space after an automatic connect and login.
+//
+// Retail: freelancer.exe, Client\main.cpp ComputeInitialEnvironment (FUN_005b20a0).
 
 #include "Network/intro_connect.h"
 

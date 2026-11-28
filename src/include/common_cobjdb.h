@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IObjDB: the database of inspectable objects of a star system, as seen by Common.dll.
+//
+// Client: the static Object::IObjDBImpl in freelancer.exe (the port's GetClientObjDb in
+// Client/client_objdb.cpp). Server: retail's StarSystem is the per-system IObjDB (the port's
+// StarSystem in server_sysdb.h). There is no CObjDB class in Common.dll; CleanUpDatabases is a
+// 5-byte jump to Reputation::Vibe::FreeDynamic.
+//
+// Retail: Common.dll, interface IObjDB.
 
 #pragma once
 

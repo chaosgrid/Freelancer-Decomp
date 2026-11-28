@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The commodity-by-base window and its data: building and sorting the base rows for a commodity,
+// the info card's trade report, and the window's creation, update and events. Declared in
+// commodity_by_base.h.
+//
+// Retail: freelancer.exe, class NN_CommodityByBase.
 
 #include "NeuroNet/Economy/commodity_by_base.h"
 

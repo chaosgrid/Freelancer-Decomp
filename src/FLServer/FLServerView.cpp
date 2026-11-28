@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the server console view, and ServerLogf, the server's log function: it
+// filters by log level and category, and writes colour-coded lines to the console view and the
+// log file.
+//
+// The class is declared in FLServerView.h.
+//
+// Retail: FLServer.exe, class CFLServerView.
 
 #include "StdAfx.h"
 

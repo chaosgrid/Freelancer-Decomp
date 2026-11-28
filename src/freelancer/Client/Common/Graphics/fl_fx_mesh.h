@@ -1,23 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's alchemy mesh factory (FLFxMeshFactory : IFxMeshFactory) and the mesh it hands
+// out (FLFxMesh : IFxMesh, ObjectHandle).
+//
+// The effect-shape warm-up creates one factory and binds it to the Alchemy runtime; alchemy.dll
+// then asks it for one FLFxMesh per mesh particle, and the effect shutdown releases it. Both
+// classes are wrapped in the DAComponent<> template (reference count, QueryInterface).
+// ObjectHandle is the mesh holder of client_mesh_load.h, carried at +0x04 (0x18 bytes in all).
+// The interfaces are alchemy.dll's, in src/include/alchemy.h.
+//
+// Retail: freelancer.exe, FLFxMeshFactory and FLFxMesh.
 
 #pragma once
 
-// The client's alchemy mesh factory -- retail FUN_004f67e0 and neighbours, RTTI
-// `FLFxMeshFactory : IFxMeshFactory` and `FLFxMesh : IFxMesh, ObjectHandle` (both wrapped in
-// the DAComponent<> template, which supplies the reference count and the table-driven
-// QueryInterface). The effect-shape warm-up FUN_004f70d0 creates one factory into DAT_00674cdc
-// and hands it to IFxRuntime::BindMeshFactory; alchemy.dll then asks it (slot 3) for one
-// FLFxMesh per mesh particle. The effect shutdown FUN_004f7140 releases it.
-//
-// ObjectHandle is retail's name for the 0x10-byte mesh holder FUN_00420d40 builds
-// (FMeshHolder, client_mesh_load.h): FLFxMesh carries one at +0x04 and its reference count
-// at +0x14, 0x18 bytes in all.
-//
-// The interfaces themselves are alchemy.dll's and live in src/include/alchemy.h.
+// Retail FUN_004f67e0 and neighbours. The effect-shape warm-up FUN_004f70d0 creates the factory
+// into DAT_00674cdc and FUN_004f7140 releases it; the mesh holder is built by FUN_00420d40.
 
 struct IFxMeshFactory;
 

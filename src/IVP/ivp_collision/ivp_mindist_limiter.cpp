@@ -1,18 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP_Ledge_Mindist / IVP_Complex_Mindist (Common.dll 0x06362620-0x063632b0
-// plus the base ctor/dtor FUN_0634dd10 / FUN_0634dd60), the IVP_Mindist_Manager
-// insert/remove/recalc family, IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320),
-// the contact-frame dispatcher (FUN_0635a1e0), the pair-record find-or-create
-// chain and the IVP_ListManager (friction system) members. See ivp_mindist.h
-// for the class layouts.
+// IVP_Ledge_Mindist and IVP_Complex_Mindist (declared in ivp_mindist.h): the mindist base
+// constructor and destructor, the IVP_Mindist_Manager insert / remove / recalc family,
+// RescheduleCollisionEvent, the contact-frame dispatcher, the pair-record find-or-create chain
+// and the IVP_ListManager (friction system) members.
 //
-// FUN_06350310 / FUN_06350350 hand a mindist to each side's phantom
-// (IVP_Controller_Phantom, object +0x1c; ivp_phantom.cpp).
+// Retail: Common.dll (Ipion physics), IVP_Ledge_Mindist, IVP_Complex_Mindist (06362620..063632b0).
+
+// FUN_0634dd10 / FUN_0634dd60: the mindist base constructor / destructor.
+// FUN_0634f320: IVP_Ledge_Mindist::RescheduleCollisionEvent. FUN_0635a1e0: the contact-frame
+// dispatcher.
+// FUN_06350310 / FUN_06350350 hand a mindist to each side's phantom (IVP_Controller_Phantom,
+// object +0x1c; ivp_phantom.cpp).
+
 #include "../ivp_physics/ivp_mindist.h"
 #include "../ivp_physics/ivp_environment.h"
 #include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager (IVP_Environment::mindist_manager, +0x10) -- DetachMindist is defined in this file.

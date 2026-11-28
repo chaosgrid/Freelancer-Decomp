@@ -1,23 +1,23 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The screen-quad batcher: collects 2D quads per material key and flushes them to the render
+// pipeline in batches.
+//
+// A std::map holds one batch container per material-list key, each with free, live and current
+// node lists (nodes are pooled); a flush recycles the live nodes of the one container it is
+// asked for. The flush locks vertex memory through IVertexBufferManager (an FVF pool, never a
+// vertex buffer created mid-scene) and the index buffer as a scratch lock. The clip rectangle
+// and scales come from the camera; the 3D math engine is used lazily for TransformXform.
+//
+// Retail: freelancer.exe, the screen-quad cluster (00402d30..004032a0).
 
 #pragma once
 
-// Screen-quad / 2D batcher — retail FUN_00402d30 / FUN_00402e30 / FUN_00403ea0 / FUN_004042c0 /
-// FUN_004034a0 / FUN_00404670 / FUN_004038f0 / FUN_00402ed0..FUN_004032a0 cluster.
-//
-// DAT_00616474 = material-list key (FUN_00402d30); change nulls DAT_00616498.
-// DAT_00616494 = lazy 3DMathEngine (FUN_005b73e0) for TransformXform; clip rect / scales
-// come from the camera (vtbl +0x14 / +0x20 / +0x2c / +0x30), not from that singleton.
-// DAT_00616478 = std::map of batch containers keyed by the material-list key; DAT_00616498 =
-// the container of the current key (free@+0 / live@+0xc / current@+0x18), found or inserted by
-// FUN_00402f40; nodes 0x28 pooled by FUN_00402ed0. Flush recycles live→free
-// (FUN_00404d90+FUN_00404580) in the one container it was asked for.
-// Flush VB via IVertexBufferManager::LockVertexMemory (FVF pool) — never CreateVb mid-scene;
-// IB via LockIb(-1) scratch. CPU record growth = count+0x21 (FUN_004d5410 / FUN_004038f0).
+// Retail state: DAT_00616474 is the material-list key (FUN_00402d30; a change nulls
+// DAT_00616498); DAT_00616494 the lazy 3DMathEngine (FUN_005b73e0); DAT_00616478 the std::map of
+// batch containers; DAT_00616498 the container of the current key (free@+0 / live@+0xc /
+// current@+0x18), found or inserted by FUN_00402f40; the nodes are 0x28 bytes, pooled by
+// FUN_00402ed0. A flush recycles live to free with FUN_00404d90 and FUN_00404580. The CPU
+// record grows by count + 0x21 (FUN_004d5410 / FUN_004038f0). The camera supplies the clip
+// rect and scales (vtable +0x14 / +0x20 / +0x2c / +0x30).
 
 struct IRenderPipeline;
 struct FSpaceCamera;

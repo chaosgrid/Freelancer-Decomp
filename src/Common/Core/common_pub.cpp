@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll pub::AI namespace implementations.
+// The data types of the pub::AI interface: the Personality use structs with their default
+// values, GSplinePath and the Directive*Op classes derived from BaseOp.
+//
+// These are the records that scripts and the server hand to the AI. The declarations are in
+// common_pub.h.
+//
+// Retail: Common.dll, namespace pub::AI.
 
 #include "common_pub.h"
 #include "common_iface.h" // BehaviorTypes::get_behavior_id

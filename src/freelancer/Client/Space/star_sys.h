@@ -1,17 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The per-system hub: entering a system (FUN_005545a0) loads the system ini (FUN_00553740),
+// keeps the preload lists that pin archetypes, sounds and voice lines for the stay, owns the
+// nebula list, the [TexturePanels] shape DB and the background star sphere, and ticks nebulae,
+// texture panels, asteroid fields, space dust and the music state every frame (FUN_00554eb0).
+//
+// Retail: freelancer.exe, Client\space\StarSys.cpp and StarSphere.h.
 
 #pragma once
 
-// Retail E:\FL\Scratch\Source\Client\space\StarSys.cpp and StarSphere.h. The per-system hub: entering a system (FUN_005545a0) loads the
-// system INI (FUN_00553740), keeps the preload lists that pin archetypes, sounds and voice
-// lines for the stay, owns the nebula list, the [TexturePanels] shape DB and the background
-// star sphere, and ticks nebulae, texture panels, asteroid fields, space dust and the music
-// state every frame (FUN_00554eb0).
-//
 // Retail globals (all in .data 0x00679870..0x00679978):
 //   0x00679870/74/78  std::list<Archetype::Root*> reloaded on leave     (static 005536a0)
 //   0x0067987c/80/84  std::list<{voice, msg}>     [Archetype] voice =   (static 005534f0)

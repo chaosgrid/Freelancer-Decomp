@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Getters and setters for the player-spawn scratch globals CharacterSelect leaves behind
+// (equipment list, ship archetype, costume, voice, rank). Declared in character_select_equip.h.
+//
+// Retail: freelancer.exe, CharacterSelect spawn globals (FUN_004c3e10 and neighbours).
 
 #include "Interface/Pages/character_select_equip.h"
 

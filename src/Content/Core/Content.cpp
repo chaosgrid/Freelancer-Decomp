@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The module's entry points: DllMain, the CreateInstance factory that builds every Content
+// controller by name, and DestroyInstance.
+//
+// CreateInstance (FUN_06eeec50) matches the name against the 23 controllers (GameSupport,
+// SpaceSupport, BaseSupport, DestroyMission, SpacePop, BasePop, StoryLauncher, Story,
+// Mission_01a .. Mission_13, GenericMission), each with its own factory function. The file
+// also holds the GCS clamp switch and the lazily acquired 3DMathEngine the module shares.
+//
+// Retail: Content.dll, TU26 (CreateInstance, FUN_06eeec50).
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h" // TU26 static IDs 06eeea30..06eeec10

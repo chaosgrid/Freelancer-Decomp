@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// GameObject, the base of Server.dll's IObjRW wrappers: destroy and destroy notification,
+// entering and leaving a star system, collisions and damage (invincibility, damage lists),
+// relative health, formation and follow leaders, and the request entry points (thrusters, cruise,
+// tradelane, targeting, items) that EqObj and Ship override.
+//
+// The class is declared in server_gameobject.h.
+//
+// Retail: Server.dll, class GameObject.
 
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"   // StarSystem::on_object_destroyed (GameObject::destroy)

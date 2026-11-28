@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// FadeToBlack (retail `E:\FL\Scratch\Source\Client\cmn\FadeToBlack.cpp`):
-// FUN_00412010 .. FUN_004122a0 setters and queries, FUN_00412360 the tick.
+// The full-screen fade: its setters and queries and the per-frame tick that moves the level
+// toward the target.
+//
+// The state and the meaning of each global are described in fade_to_black.h.
+//
+// Retail: freelancer.exe, Client\cmn\FadeToBlack.cpp (00412010..004122a0, tick 00412360).
 
 #include "Common/Graphics/fade_to_black.h"
 

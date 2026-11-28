@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Frame profiler of the client: the sections of the frame, the scope objects that time them, and
+// the optional on-screen beta version label.
+//
+// Both are compiled in or out by build switches (FREELANCER_ENABLE_TICK_PROFILE,
+// FREELANCER_BETA_LABEL); with them off the scope objects compile to nothing.
+//
+// Port-only: diagnostics with no retail counterpart.
 
 #pragma once
 
@@ -15,7 +17,7 @@
 #define FREELANCER_BETA_LABEL 0
 #endif
 
-// Port-only diagnostics requested by Giperion (CLIENT-BETA-LABEL).
+// Port-only diagnostics (CLIENT-BETA-LABEL).
 // Inclusive wall-clock times on the client thread; children are part of their parents.
 enum class EClientTickSection
 {

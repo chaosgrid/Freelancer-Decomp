@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The WinFactory registry: registering and unregistering factories and creating a widget by
+// class name. Declared in win_factory.h.
+//
+// Retail: freelancer.exe, class WinFactory (FUN_0059db20).
 
 #include "Interface/win_factory.h"
 

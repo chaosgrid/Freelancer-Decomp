@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- the behavior type registry: the twenty-one BehaviorTypeDesc descriptors and
-// their load-time registry (GBehaviorRegistryInit, dynamic initialisation -- keep this TU's
-// globals together and in this order), BehaviorTypes::get_behavior_id/get_behavior_name and
-// CREATE_BEHAVIOR.
+// The behavior type registry: the twenty-one behavior descriptors (id 0 "NULL" to id 20 "Delay"),
+// BehaviorTypes::get_behavior_id and get_behavior_name, and the factory CREATE_BEHAVIOR.
+//
+// The descriptors register themselves by dynamic initialisation (GBehaviorRegistryInit), so keep
+// this file's globals together and in this order.
+//
+// Retail: Common.dll, class BehaviorTypes.
 
 #include "common_iface.h"
 #include "common_behavior.h" // class Behavior; also FormationBehavior, the id-10 registry entry

@@ -1,21 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
-// Content.dll TU37 (06f05d00-06f0e000): the NPC guides. A guide is the long-running
-// behaviour of an NPC ship (FContentNpcShip +0x178): it issues [ObjList] directives
-// (MissionObjList.h) to the ship and reacts to the ship's events. CreateGuide builds one from
-// a guide description: FGuideDesc (types 1-4, built by the encounter / mission / random
-// mission code) or a [MetaBehavior] object (types 5 / 6, MB_GOTOGUIDE / MB_DOCKGUIDE, loaded
-// by LoadMetaBehavior).
+// The NPC guides: the long-running behaviour of an NPC ship, the guide descriptions that
+// create them, and the [MetaBehavior] objects.
 //
-// No RTTI in Content: class names are chosen from what the classes do; the behavior names of
+// A guide (FContentNpcShip +0x178) issues [ObjList] directives (MissionObjList.h) to the ship
+// and reacts to its events. CreateGuide builds one from a guide description: FGuideDesc (types
+// 1-4, built by the encounter / mission / random mission code) or a [MetaBehavior] object
+// (types 5 / 6, loaded by LoadMetaBehavior). No RTTI in Content: the behavior names of
 // ParseGuideBehavior give the type numbers (1 nothing, 2 trade, 3 patrol_path, 4 wander,
 // 5 goto_guide, 6 dock_guide).
+//
+// Retail: Content.dll, TU37 (06f05d00-06f0e000).
+
+#pragma once
 
 #include "Core/ContentRefObject.h" // FContentRefObject (the ref-counted base 06fb43f8)
 #include "Core/RefHandle.h"        // TRefHandle

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of IVP_Object_Polygon_Tetra and its helpers: the triangulated working copy of an
+// IVP_Template_Polygon, with IVP_Triangle, IVP_Tri_Edge, IVP_Poly_Point and the 2D P_Sur_2D
+// classes.
+//
+// Built by IVP_SurfaceBuilder_Polygon_Convex and consumed by IVP_Compact_Ledge_Generator. Every
+// field is placed at the offset the retail code reads or writes; fields no retail instruction in
+// this chain reads keep a Field_0xNN name.
+//
+// Retail: Common.dll (Ipion physics), IVP_Object_Polygon_Tetra (06378a10..0637a2d9).
 
 #pragma once
 
@@ -10,16 +14,6 @@
 #include <cstdint>
 
 #include "../ivp_utility/ivp_math.h"
-
-// ============================================================================
-// IVP_Object_Polygon_Tetra and its helpers -- the IVP SDK's triangulated
-// working copy of an IVP_Template_Polygon, built by
-// IVP_SurfaceBuilder_Polygon_Convex and consumed by
-// IVP_Compact_Ledge_Generator (Common.dll 06378a10-0637a2d9).
-//
-// Every field below is placed at the offset the listing reads or writes; the
-// ones no retail instruction in this chain reads keep a Field_0xNN name.
-// ============================================================================
 
 class IVP_Hash;
 class IVP_Object_Polygon_Tetra;

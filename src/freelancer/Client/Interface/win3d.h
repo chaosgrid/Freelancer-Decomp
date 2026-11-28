@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Win3D: the root of every client GUI object (WinControl, TextWin, WinObject, ListBox,
+// UIPage::MasterWin, TypeSelect, UITable, UIWinDeform, HUD_Receiver), and the manager
+// functions that update and draw the tree. RTTI .?AUWin3D@@.
+//
+// Retail: freelancer.exe, Client\Interface\Win3D.cpp.
 
 #pragma once
 
-// Retail Win3D (`E:\FL\Scratch\Source\Client\Interface\Win3D.cpp`, RTTI .?AUWin3D@@) -- the
-// root of every client GUI object: WinControl, TextWin, WinObject, ListBox, UIPage::MasterWin,
-// TypeSelect, UITable, UIWinDeform, HUD_Receiver.
-//
 // Layout (ctor FUN_004b6790, inlined into every derived ctor):
 //   +0x00 vftable 0x005d5544 (28 slots)
 //   +0x04 LinkTree<Win3D>: parent +0x04, next sibling +0x08, first child +0x0c

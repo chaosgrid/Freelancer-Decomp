@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the equipment classes of Common.dll: CEquip, CEquipManager and the internal and
+// external equipment (cargo, power, engine, launcher, gun, shield, thruster, tractor, ...).
+//
+// The slice that CEqObj::init and CShip::init build. Layouts: CEquip 0x20, CExternalEquip 0x28,
+// CEquipManager 0x20 at CEqObj+0xe4, CECargo 0x2c, CEPower 0x20, CEEngine 0x58, CELauncher 0x1F4,
+// CEGun 0x270, CEShieldGenerator 0x60, CEShield 0x88. Lists are heap std::list, not VC6 dummy
+// nodes. See docs/re/common_physys.md.
+//
+// Retail: Common.dll, class CEquip and its subclasses.
 
 #pragma once
 

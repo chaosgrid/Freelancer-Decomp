@@ -1,16 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FEngineLight, the client light object: a D3DLIGHT8 wrapped with a position, an orientation,
+// and curves for attenuation and colour, handed to the render pipeline.
+//
+// Declares the light type, its setters and samplers, the game light that owns a script-driven
+// animation, and the registered light list. The code is in engine_light.cpp.
+//
+// Retail: freelancer.exe, Client\cmn\EngineLight.cpp.
 
 #pragma once
 
 #include "math3d.h"
 #include "color_rgb.h"
 
-// Client light object — E:\FL\Scratch\Source\Client\cmn\EngineLight.cpp.
-//
 // Retail allocates it with `operator new(200)` in FUN_00556fd0 and drives it through
 // FUN_00410ca0 (ctor), FUN_00411120 (set the D3DLIGHT8), FUN_00410ef0 (set position),
 // FUN_00410f60 (set orientation) and FUN_00410dd0 (hand it to the render pipeline). The

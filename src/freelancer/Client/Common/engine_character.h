@@ -1,18 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// EngineCharacter: a character "body" is one skeletal deformable (DALib::Deform) built from a
+// Costume's four bodyparts, with up to four accessory meshes hung on its hardpoints.
+//
+// The talking head of the comm HUD (hud_comm.cpp) plays animations on it; UIWin uses the same
+// cache for the NeuroNet character windows.
+//
+// Retail: freelancer.exe, cmn\EngineCharacter.h (the FDUMP file name).
 
 #pragma once
 
-// EngineCharacter -- retail `cmn\EngineCharacter.h` (the FDUMP file name).
-//
-// A character "body" is one skeletal deformable (DALib::Deform) built from a Costume's four
-// bodyparts, with up to four accessory meshes hung on its hardpoints. HUD_Comm's talking head
-// (hud_comm.cpp) is the caller that plays animations on it; UIWin uses the same cache for the
-// NeuroNet character windows.
-//
 // Retail keeps built bodies in one global list DAT_006735b4 (ctor LAB_004c98a0 ->
 // FUN_004c98c0, atexit LAB_004c98f0 -> FUN_004c9900). A node is 0x44 bytes: next, prev, the
 // Costume the body was built from (+0x08, 0x34 bytes), the body (+0x3c) and a reference count

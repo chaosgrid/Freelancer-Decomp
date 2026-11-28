@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The login manager: server list enumeration and pinging, connecting and logging in, character
+// lists and selection, the login history in the registry, and the IGUNQueueRead message reader.
+//
+// The class and its retail layout are described in login_mgr.h.
+//
+// Retail: freelancer.exe, Client\LoginMgr.cpp.
 
 #include "Network/login_mgr.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi/MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

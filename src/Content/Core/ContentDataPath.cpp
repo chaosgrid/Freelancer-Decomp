@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU39 (06f24080-06f24670): DATA path helper used by the mission
-// controller constructors and by the ini loaders of several Content subsystems.
+// The DATA path helper (OpenContentDataIni) used by the mission controller constructors and by
+// the ini loaders of several Content subsystems, and the PlaceFacingAnchor placement helper.
+//
+// Retail: Content.dll, TU39 (06f24080-06f24670).
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h" // TU39 static IDs 06f24080..06f24260

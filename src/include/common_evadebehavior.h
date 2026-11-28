@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// EvadeBehavior: the AI behavior (type 5, "Evade") that evades incoming fire with dodge,
+// break-away and missile-dodge maneuvers.
+//
+// Its constructor builds a DodgeIdea, a BreakAwayIdea, a DodgeMissileIdea, a FaceIdea and an
+// AfterburnerIdea. The RTTI and layout notes are below the includes.
+//
+// Retail: Common.dll, class EvadeBehavior.
 
 #pragma once
 

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the fuse, petal and weapon-mod databases of Common.dll: FuseDB, PetalDB and
+// WeaponModDB.
+//
+// Linked into freelancer.exe; not MSVCP60 STL. Server.dll keeps its own subclasses of the Fuse and
+// FuseAction bases (server_fuse.h). See docs/re/common.md (Fuse, Petal, WeaponMod).
+//
+// Retail: Common.dll.
 
 #pragma once
 

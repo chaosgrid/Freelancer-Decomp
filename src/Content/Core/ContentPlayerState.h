@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The per-player content state: the player's rank, visited bases and systems, vnpc and rumor
+// records, tradelane and dock access, and the player ship.
+//
+// The retail object is 0x10c bytes (FUN_06f46b90), kept in a map keyed by player id. Offsets
+// below are the retail ones; containers are current std types (no retail ABI). The class is
+// implemented in PlayerState.cpp (state, save, access) and Support.cpp (load, stats, rank).
+//
+// Retail: Content.dll, TU46 (06f46940-06f4a780).
 
 #pragma once
 
@@ -15,11 +18,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-// Content.dll TU46 (06f46940-06f4a780): per-player content state. The retail
-// object is 0x10c bytes (FUN_06f46b90), kept in the map DAT_06fd0bbc keyed by
-// player id. Offsets below are the retail ones; containers are current std types
-// (no retail ABI).
 
 struct ID_String;   // common_id.h
 class INI_Reader;

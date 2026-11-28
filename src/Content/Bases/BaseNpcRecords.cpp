@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU22 (06ed3d90-06ed4220): the parsers and offer tests of the GF_NPC
-// "bribe" / "know" / "rumor" records of missions\mbases.ini (types in BaseDB.h; their
-// loader FUN_06ea7f60 is TU17, BaseDB.cpp). The TU opens with its own 16 static-ID
-// initializers 06ed3d90-06ed3f70 (DAT_06fcf058..DAT_06fcf01c) = ContentStaticIds.h.
+// Parsers and offer tests of the GF_NPC "bribe" / "know" / "rumor" records of
+// missions\mbases.ini.
+//
+// The record types are in BaseDB.h; their loader (FUN_06ea7f60) is in BaseDB.cpp. The unit
+// opens with its own 16 static-ID initializers 06ed3d90..06ed3f70 (DAT_06fcf058..DAT_06fcf01c),
+// which are ContentStaticIds.h.
+//
+// Retail: Content.dll, TU22 (06ed3d90-06ed4220).
 
 #include "Core/ContentStaticIds.h"
 

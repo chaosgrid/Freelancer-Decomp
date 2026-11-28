@@ -1,17 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FStarSphere, the SunEffect: the glow, corona, lens flare and spines of a star, drawn for a
+// star solar.
+//
+// Layout from the FUN_00510d10 ctor and the LAB_00511020 Load stores. The child at +0x14 is
+// 0x30c (FUN_0050d300); the glow descriptors at +0x10 / +0x0c are 0x50 (star_glow /
+// star_center). Distinct from TexturePanels (PTR_LAB_005db1b4) and from the skybox "star_sphere"
+// perf option.
+//
+// Retail: freelancer.exe, SunEffect / StarSphere (PTR_FUN_005db658, 7 slots); source path
+// embedded: Client\space\StarSphere.h.
 
 #pragma once
-
-// Retail SunEffect / StarSphere — freelancer.exe PTR_FUN_005db658 (7 slots).
-// Source path (embedded): Client\space\StarSphere.h.
-// Distinct from TexturePanels (PTR_LAB_005db1b4) and from skybox "star_sphere" perf option.
-//
-// Layout from FUN_00510d10 ctor + LAB_00511020 Load stores. Child at +0x14 is 0x30c
-// (FUN_0050d300); glow descriptors at +0x10/+0x0c are 0x50 (star_glow / star_center).
 
 #include <cstddef>
 #include "color_rgb.h"

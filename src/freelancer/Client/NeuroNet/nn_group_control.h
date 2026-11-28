@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The multiplayer group and trade request window: it lists the incoming group and trade requests
+// with their accept and decline buttons.
+//
+// One instance: ChatInit (FUN_004690c0) builds it through WINFACTORY<NN_GroupControl> DAT_0066d8f4
+// ("NN_GroupControl", create FUN_0046c000, operator_new(0x4a4)) and keeps it in DAT_0066da84
+// (G_ChatGroupControl).
+//
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class NN_GroupControl.
 
 #pragma once
 
-// Retail NN_GroupControl (RTTI .?AVNN_GroupControl@@ : WinControl) -- the multiplayer group /
-// trade request window. One instance: ChatInit (FUN_004690c0) builds it through
-// WINFACTORY<NN_GroupControl> DAT_0066d8f4 ("NN_GroupControl", create FUN_0046c000,
-// operator_new(0x4a4)) and keeps it in DAT_0066da84 (G_ChatGroupControl).
-//
 // vftable 0x005cf124 (45 slots), scalar deleting dtor FUN_00460090; slot 10 LAB_00460540 only
 // jumps to WinControl::Destroy. The IDataViewOwner face at +0x7c keeps WinControl's two entries.
 //

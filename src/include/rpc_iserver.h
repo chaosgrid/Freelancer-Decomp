@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_iserver.h -- rpclocal.dll's public ABI: IServerImpl, the Client / Server data
-// exports and the four Get*Interface factories.
+// rpclocal.dll's public ABI: IServerImpl, the Client and Server data exports and the four
+// Get*Interface factories.
 //
+// Retail's rpclocal.dll exports 113 names; the list is below. IServerImpl here is a different
+// struct of the same name as Server.dll's (server_iserverimpl.h).
+//
+// Retail: rpclocal.dll, class IServerImpl.
+
 // Retail EXE\rpclocal.dll exports 113 names (dumpbin -exports), all of them the shape
 // `__declspec(dllexport)` on a class produces, plus five C names:
 //   1-6     ??0 / ??4 of IClient (rpc_iclient.h) and IServerImpl

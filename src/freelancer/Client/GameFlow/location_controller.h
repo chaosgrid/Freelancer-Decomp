@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The LocationController: the base / room registry, its mirror property caches and the base and
+// location changes (enter, leave, load, unload) every client state goes through. A singleton.
+//
+// Retail: freelancer.exe, Client\Gf\LocationController.cpp.
 
 #pragma once
-
-// Retail Gf\LocationController.cpp -- the singleton DAT_00668708: the base / room registry and
-// the base and location changes (enter, leave, load, unload) every client state goes through.
 
 class RoomData;
 class BaseData;

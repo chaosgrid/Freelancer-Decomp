@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FleeBehavior: the AI behavior that breaks off an engagement and runs.
+//
+// Holds a DirectiveGotoOp at +0x4c and a DirectiveDockOp at +0xbc. Retail's debug strings name
+// three of its methods (Perform, deactivate, event_handler). The RTTI and constructor notes are
+// below the includes.
+//
+// Retail: Common.dll, class FleeBehavior.
 
 #pragma once
 

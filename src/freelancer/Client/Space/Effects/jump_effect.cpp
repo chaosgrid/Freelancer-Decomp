@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The JumpShipEffect and JumpGateEffect: the effects a ship and a jump gate play during a jump,
+// and the loader of their ini sections.
+//
+// The classes are declared in jump_effect.h; the descriptors in space_env_fx.h.
+//
+// Retail: freelancer.exe, Client\Space\JumpEffect.cpp.
 
 #include "Space/Effects/jump_effect.h"
 

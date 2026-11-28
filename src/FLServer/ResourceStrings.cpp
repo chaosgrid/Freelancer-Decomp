@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// String-table access through FLServer's list of resource DLLs (declared in ResourceStrings.h).
+//
+// Plain C++ translation unit (no MFC): only Win32 resource calls and the std::vector of modules.
+//
+// Retail: FLServer.exe.
 
-// Plain C++ TU (no MFC): only Win32 resource calls and the std::vector of modules.
 #include "ResourceStrings.h"
 
 #include <cwchar>

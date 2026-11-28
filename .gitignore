@@ -27,8 +27,7 @@ binasan/
 # Keep the runtime config in bin/ (read from beside the exe)
 !bin/*.ini
 
-# Retail game data (supplied by the user, not versioned). The port's own data is tracked in
-# DATA_EXTRA/, next to it.
+# Retail game data (supplied by the user, not versioned).
 DATA/
 
 # Retail binaries and the Ghidra listings (local reverse-engineering reference, not published).

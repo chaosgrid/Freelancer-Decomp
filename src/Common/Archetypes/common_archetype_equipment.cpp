@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Archetype::Equipment and its non-weapon leaves (AttachedEquipment, Power, Engine, Armor, Shield,
-// ShieldGenerator, Thruster, Scanner, Light, Tractor, CargoPod, FX equipment, RepairDroid,
-// CloakingDevice, Commodity, RepairKit, ShieldBattery, TradeLaneEquip, LootCrate). Retail has
-// one Archetype.cpp TU.
+// The equipment archetypes: Archetype::Equipment and its non-weapon leaves.
+//
+// Covers AttachedEquipment, Power, Engine, Armor, Shield, ShieldGenerator, Thruster, Scanner,
+// Light, Tractor, CargoPod, the FX equipment, RepairDroid, CloakingDevice, Commodity, RepairKit,
+// ShieldBattery, TradeLaneEquip and LootCrate. Retail has all archetypes in one translation unit,
+// split here by family.
+//
+// Retail: Common.dll, Common\Archetype.cpp.
 
 #include "common_archetype.h"
 #include "Archetypes/common_archetype_internal.h"

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Buzz behavior: an NPC pilot makes head-toward and pass-by runs at a target, drawing the
+// style of each run from the personality's weights.
+//
+// The class is declared in common_buzzbehavior.h. It owns a Move, Face, Afterburner, Dodge and
+// BreakAway idea and steps through BuzzState (head away, head toward, pass by).
+//
+// Retail: Common.dll, class BuzzBehavior.
 
 #include "common_buzzbehavior.h"
 #include "common_misc.h"  // RandomVector

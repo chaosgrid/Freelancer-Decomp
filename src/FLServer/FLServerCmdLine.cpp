@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the FLServer.exe command-line parser: each switch fills a setting of
+// GApp->ServerControl, and unknown parameters are logged.
+//
+// The class is declared in FLServerCmdLine.h.
+//
+// Retail: FLServer.exe, class CFLServerCommandLineInfo.
 
 #include "StdAfx.h"
 #include "FLServerCmdLine.h"

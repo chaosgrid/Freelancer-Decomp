@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Solar, the server wrapper for a solar object (a station, planet, gate or other fixed object):
+// creation, update, destruction and damage, and the choice of arrival location.
+//
+// The class is declared in server_gameobject.h.
+//
+// Retail: Server.dll, class Solar.
 
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"   // StarSystem::on_object_destroyed (GameObject::destroy)

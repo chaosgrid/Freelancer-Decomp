@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The options window: the key map, the three option pages built from interface/optlist.ini, the
+// credits, and the in-game close box.
+//
+// RTTI NN_Preferences : WinControl. Opened by NN_Pause and by PageOptions (the main menu).
+//
+// Retail: freelancer.exe, Client\nn\NN_Preferences.cpp, class NN_Preferences.
 
 #pragma once
 
-// Retail NN_Preferences (RTTI .?AVNN_Preferences@@ : WinControl) -- the options window: key map,
-// the three option pages built from interface/optlist.ini, credits, and the in-game close box.
-//
 // WINFACTORY<NN_Preferences> DAT_006721d0 "NN_Preferences": static init LAB_004a9270 (factory
 // ctor FUN_004b28e0, atexit LAB_004a9290 -> FUN_00579380), Create FUN_004b2950
 // (operator_new(0x980), the ctor inlined).

@@ -1,12 +1,24 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpclocal's own IClient / IChatClient, retail .data:Client (0x06dbbcdc), exported as
-// GetClientInterface (ordinal 111, 0x06d8eeb0).
+// The server-to-client sender of rpclocal: its own IClient and IChatClient, the object that
+// Server.dll gets from GetClientInterface. Each of the 126 sender slots turns its typed
+// arguments into the retail stack image, serializes it into a packet on channel 1 or 2 and hands
+// it to PushToClient.
 //
+// The payload layouts are in rpc_payloads.h and the Marshal / Deliver pairs of
+// rpc_payload_ch1.cpp and rpc_payload_ch2.cpp.
+//
+// Retail: rpclocal.dll, the Client object (.data:Client 0x06dbbcdc).
+
+#include "rpc_transport.h"
+#include "rpc_payloads.h"
+#include "rpc_iclient.h"
+#include "rpc_iclient_args.h"
+#include "common_server_types.h"
+#include "common_reputation.h"  // Costume, by value in SendServerSendComm
+
+#include <cstdint>
+#include <cstring>
+#include <intrin.h>     // _ReturnAddress, the SENDCOMM frame image
+
 // The outgoing half of the server -> client direction. Retail Server.dll does
 // LoadLibraryA(SStartupInfo.ModulePath) + GetProcAddress("GetClientInterface") and gets THIS
 // object, because IServerImpl::Startup (0x06d8f1e0) overwrote the first 0x104 bytes of the
@@ -23,17 +35,6 @@
 // image -- one dword per argument slot, a by-reference or pointer argument as its address, a
 // by-value Costume as its thirteen dwords. Each slot converts its typed arguments into that
 // image (RpcArgAddress / RpcArgPointer / RpcArgFloatBits).
-
-#include "rpc_transport.h"
-#include "rpc_payloads.h"
-#include "rpc_iclient.h"
-#include "rpc_iclient_args.h"
-#include "common_server_types.h"
-#include "common_reputation.h"  // Costume, by value in SendServerSendComm
-
-#include <cstdint>
-#include <cstring>
-#include <intrin.h>     // _ReturnAddress, the SENDCOMM frame image
 
 // ---------------------------------------------------------------------------
 // IClient's special members are declared out of line (retail rpclocal exports

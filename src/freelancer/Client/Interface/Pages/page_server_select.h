@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageServerSelect: the multiplayer server browser (PAGE_ServerSelect.page).
+// RTTI .?AVPageServerSelect@@ : UIPage::MasterWin. One static instance.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageServerSelect.
 
 #pragma once
 
-// Retail Intro.cpp PageServerSelect (RTTI .?AVPageServerSelect@@ : UIPage::MasterWin) -- the
-// multiplayer server browser (PAGE_ServerSelect.page: Connect, MainMenu, SetFilter, ServerTable,
-// ServerScroll, ServerDetails, ListServerStatus, Refresh, Title, SubTitle, ServerInfoBox,
-// ServerSelectBox, Legend). One static instance, DAT_0067ab20 (static init LAB_0056d4f0 -> ctor
-// FUN_0056d510, atexit LAB_00572690 -> dtor FUN_005723b0). vftables: main 0x005e2bdc, IUIPage
-// face (+0x7c) 0x00575d00, Event::Handler face (+0x80) 0x00572330.
+// One static instance, DAT_0067ab20 (static init LAB_0056d4f0 -> ctor FUN_0056d510, atexit
+// LAB_00572690 -> dtor FUN_005723b0). vftables: main 0x005e2bdc, IUIPage face (+0x7c)
+// 0x00575d00, Event::Handler face (+0x80) 0x00572330.
 //
 // IntroFocus EnterState case 5 resets the server lists, creates the Gun, loads the page
 // descriptor (+0x8c), calls Create(0, 0) and makes this the active page (+0x228).

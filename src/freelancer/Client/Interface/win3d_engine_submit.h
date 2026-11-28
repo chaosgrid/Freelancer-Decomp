@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Engine-instance submit for UI widgets (ButtonControl and StaticControl mesh branch), the
+// cursor unproject and the WinControl ray-versus-box hit test, all through the Win3D scene
+// camera.
+//
+// Retail: freelancer.exe, Win3D engine submit helpers.
 
 #pragma once
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "Common/Graphics/client_mesh_load.h"
 #include "Space/Cameras/space_camera.h"
-
-// Win3D Engine-instance submit for UI widgets (ButtonControl / StaticControl mesh branch), the
-// cursor unproject and the WinControl ray-vs-box hit test.
 
 // DAT_0067dbf8 — the Win3D scene camera: the submit's arch anchor and the UI unproject camera.
 extern FSpaceCamera G_Win3DSceneCamera;

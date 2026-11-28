@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of IVP_Cluster_Manager and the callback tables behind it: it adds and removes the
+// environment's objects and fires the object, collision and friction events to the listeners.
+//
+// Also declares IVP_Universe_Manager, the abstract object the caller supplies to the environment.
+//
+// Retail: Common.dll (Ipion physics), IVP_Cluster_Manager, IVP_Universe_Manager.
 
 #pragma once
 

@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The jump gate tunnel: its spline curves, ini loader, per-frame update and draw.
+//
+// The classes are declared in gate_tunnel.h.
+//
+// Retail: freelancer.exe, Client\Space\GateTunnel.cpp.
 
 #include "Space/Effects/gate_tunnel.h"
 

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The HUD command and event dispatch: Event::Handler registration, posting and dispatching
+// commands, the input focus stack, and routing a command through the in-flight camera.
+//
+// The ids and declarations are in hud_command_dispatch.h.
+//
+// Retail: freelancer.exe, Client\Interface\KeyMap.cpp (HUD / KeyCmd message post and handler
+// tree).
 
 #include "Space/HUD/hud_command_dispatch.h"
 

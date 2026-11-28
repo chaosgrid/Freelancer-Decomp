@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU34 (06f00670-06f03fa0): generic bar scripts and GCS exclusions.
-// See GenericScripts.h. The bar behavior builder FUN_06f00b90 and its script-set helpers
-// (06f00870-06f01a30, fed by the TU17 bar character and its offer) are at the end.
+// Loaders for the generic bar scripts and the GCS exclusions, and the bar behavior builder.
+//
+// The bar behavior builder FUN_06f00b90 and its script-set helpers (06f00870-06f01a30, fed by
+// the bar character and its offer from BaseDB) are at the end. See GenericScripts.h.
+//
+// Retail: Content.dll, TU34 (06f00670-06f03fa0).
 
 // 06f00670-06f00850: TU34's own 16 static-ID initializers (DAT_06fcf474..DAT_06fcf438),
 // before GGcsExclusions and GGenericScripts.

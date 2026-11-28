@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IntroFocus, the main-menu client state: starting a single-player session, the EnterState
+// switch that builds each menu page, the Update that moves between states, and the intro mode
+// request accessors. Declared in menu_enter_state.h.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class IntroFocus.
 
 #include "Interface/menu_enter_state.h"
 
@@ -19,7 +19,7 @@
 #include "Common/Fonts/font_imp.h"
 #include "GameFlow/Thorn/gf_script_object.h" // G_GfScriptManager (DAT_0066d2d0)
 #include "Core/globals.h"
-#include "GameFlow/menu_universe_base.h" // LeaveClientLocationBase (FUN_0043b3e0)
+#include "GameFlow/location_controller.h" // LeaveClientLocationBase (FUN_0043b3e0)
 #include "Common/Fonts/ids_strings.h"
 #include "Common/input_manager.h"
 #include "Interface/loading_screen.h"

@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP_Mindist_Minimize_Solver -- see ivp_mindist_minimize.h. Retail's x87
-// rounding points are kept: values held on the FPU stack are double, every
-// float store is a float.
+// Implementation of IVP_Mindist_Minimize_Solver (ivp_mindist_minimize.h): the closest-feature
+// walk of an exact mindist, one handler per pair of synapse types.
+//
+// Retail's x87 rounding points are kept: values held on the FPU stack are double, every float
+// store is a float.
+//
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Minimize_Solver.
 
 #include "ivp_mindist_minimize.h"
 

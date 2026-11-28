@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// RemoteServer's IServerImpl, the IServer the game calls to talk to a remote server: each method
+// serializes its arguments into a packet on channel 1 or 3 and sends it. Also the packet
+// dispatch for received data.
+//
+// Retail: RemoteServer.dll, class IServerImpl.
 
 #define RPCLOCAL_EXPORTS
 #include <windows.h>

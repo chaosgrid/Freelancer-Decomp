@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The limb and field helpers of the movie.dll crypto library: bit length, shifts, compare, add
+// and subtract, the window table, shift-xor multiplication for binary fields and the binary gcd.
+//
+// Declared in MovieFieldHigh.h.
+//
+// Retail: movie.dll, the limb and field helpers.
 
 #include "MovieFieldHigh.h"
 

@@ -1,20 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Edit Account" dialog (dialog 141): shows one account's name and characters, deletes
+// characters and bans or unbans the account.
+//
+// Opened modally by CAccountsDlg::OnEditAccount, which sets Account before DoModal.
+//
+// Retail: FLServer.exe, class CEditAccountDlg.
 
-// CEditAccountDlg — "Edit Account" (dialog 141): shows one account's name and characters,
-// deletes characters and bans / unbans the account. Opened modally by
-// CAccountsDlg::OnEditAccount (.text:00413030), which sets Account before DoModal.
-// Retail: ctor .text:00409200, dtor 00409300, scalar deleting dtor 004092e0, vtable
-// .rdata:0041cc08, message map 0041cc00 (entries 0041cb70).
 #pragma once
 
 #include "FLListBox.h"
 
 class CAccount;
 
+// Retail: ctor .text:00409200, dtor 00409300, scalar deleting dtor 004092e0, vtable
+// .rdata:0041cc08, message map 0041cc00 (entries 0041cb70). CAccountsDlg::OnEditAccount is
+// .text:00413030.
 class CEditAccountDlg : public CDialog
 {
 public:

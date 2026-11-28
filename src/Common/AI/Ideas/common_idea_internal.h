@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the Idea source files (common_*idea.cpp), in namespace CmnIdea.
+//
+// Consumers write `using namespace CmnIdea;` after their includes.
+//
+// Port-only: none of these helpers is a retail function of its own.
 
 #pragma once
-
-// Port-only helpers shared by the BaseIdea family TUs (common_*idea.cpp); none is a
-// retail function of its own. Consumers write `using namespace CmnIdea;` after their
-// includes.
 
 #include "common_ini.h"     // Vector
 #include "common_goods.h"   // BaseWatcher

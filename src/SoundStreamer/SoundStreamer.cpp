@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The streaming sound component: plays music and voice-over from WAV and MP3 files through ACM
+// decoding into a DirectSound buffer that a worker thread keeps filled.
+//
+// FSoundStreamer implements IStreamer2; each stream is an FStreamingSound that moves through the
+// states idle, ready, priming, playing, draining and ended. If no DirectSound object is passed to
+// InitializeDevice the streamer creates its own. The classes are in SoundStreamerInternal.h, the
+// ABI in src/include/soundstreamer.h.
+//
+// Retail: SoundStreamer.dll, Src\SoundStreamer\SoundStreamer.cpp and NewStream.cpp.
 
 #include "SoundStreamerInternal.h"
 #include "readfile.h"

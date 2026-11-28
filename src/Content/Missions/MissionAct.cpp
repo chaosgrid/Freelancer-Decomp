@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Parse and Execute of every mission trigger action (Act_*) declared in MissionAct.h.
+//
+// The code is part of retail TU21's object. Its static ids (06ec4200-06ec4280) continue TU21's
+// .data run, so the file has no static-id set of its own; TU21's set is MissionScript.cpp's.
+//
+// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
 #include "Missions/MissionAct.h"
 // The Act_* code is part of retail TU21's object (its static ids at 06ec4200-06ec4280 continue

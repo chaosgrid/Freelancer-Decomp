@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn script playback in a room: FGfScript (one loaded .thn), FGfScriptSequence (scripts
+// played one after another) and FGfScriptManager (every live sequence), plus the mirror
+// property database.
+//
+// The classes are declared in gf_script_object.h; entity spawning is in gf_script_spawn.cpp.
+//
+// Retail: freelancer.exe, Client\Gf\Script.cpp, Client\Gf\ScriptSequence.cpp and
+// Client\Gf\MirrorDatabase.cpp.
 
 #include "GameFlow/Thorn/gf_script_object.h"
 
@@ -26,7 +29,7 @@
 #include "NeuroNet/nn_offer_dialog.h"
 #include "Interface/win_factory.h"    // WinFactoryCreate (FUN_0059db20)
 #include "Common/Audio/menu_sound_arch.h"
-#include "GameFlow/menu_universe_base.h"
+#include "GameFlow/location_controller.h"
 #include "NeuroNet/nn_arrival_text.h"
 #include "GameFlow/object_prop.h"
 #include "Space/player_spawn.h"   // GetPlayerConnectionId (DAT_00673344)

@@ -1,13 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The COMMON_API macro: dllexport while Common.dll is built, dllimport in every other module that
+// includes the Common headers, plus the variant for members that several modules export.
+//
+// Common.vcxproj defines COMMON_EXPORTS; do not define it in freelancer or other DLLs. The second
+// macro below covers members that retail emits into Common.dll, Server.dll and freelancer.exe
+// alike, each with its own body.
+//
+// Port-only: build plumbing for the port's header-based exports.
 
 #pragma once
 
-// Export when building Common.dll, import when another PE includes these headers.
-// Common.vcxproj defines COMMON_EXPORTS. Do not define it in freelancer / other DLLs.
 
 #ifdef COMMON_EXPORTS
 #define COMMON_API __declspec(dllexport)

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The equipment wire records of the RPC packets: FRpcServerEquipRecord, the owning equipment
+// handle and the packet base shared by the packets that carry equipment lists.
+//
+// One record is allocated with operator new(0x18) in every producer; its member order is the
+// record's, not the wire's.
+//
+// Retail: RemoteClient.dll and remoteserver.dll.
 
 #pragma once
 

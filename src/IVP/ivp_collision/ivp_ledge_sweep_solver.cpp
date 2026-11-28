@@ -1,14 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The generic time-of-contact solvers behind the Csys sweep-test driver family (declared in
+// ivp_ledge_sweep_solver.h): conservative advancement plus regula-falsi refinement.
+//
+// Retail: Common.dll (Ipion physics), IVP_Ledge_Sweep_Evaluator (06369280..06369720).
 
-// ============================================================================
-// ivp_ledge_sweep_solver.cpp
-//
-// The generic time-of-contact solvers behind the Csys sweep-test driver family:
-//
+// The three solvers, retail function -> port name:
 //   FUN_06369280  ->  IVP_Ledge_Sweep_Evaluator::RefineContactTime
 //   FUN_063694a0  ->  IVP_Ledge_Sweep_Evaluator::SearchContactTime
 //   FUN_06369720  ->  IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact

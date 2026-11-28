@@ -1,23 +1,20 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail IServerImpl::HandlePacket (0x06d81170), the whole server -> client half of
-// rpclocal.
+// The server-to-client dispatcher: takes a received packet, finds its payload codec by channel
+// and opcode, and delivers it to the real IClient in freelancer.exe (or to the chat client for
+// channel 1 opcode 5).
 //
-// Channel = header >> 16, opcode = header & 0xfff. Channel 1 switches over opcodes
-// 1..0x1d, channel 2 over 1..0x5b; anything else is dropped. Each case deserializes the
-// payload that starts at packet+0x20 and calls the real IClient inside freelancer.exe
-// (.data:0x06dbbcd8), or the chat client (.data:0x06dbbcd4) for channel 1 opcode 5. The
-// cases themselves are the Deliver column of GChannel1Codecs / GChannel2Codecs
-// (rpc_payload_ch1.cpp, rpc_payload_ch2.cpp).
+// Channel = header >> 16, opcode = header & 0xfff. Channel 1 handles opcodes 1..0x1d and channel
+// 2 handles 1..0x5b; anything else is dropped. Each case is the Deliver of a codec in
+// rpc_payload_ch1.cpp or rpc_payload_ch2.cpp.
+//
+// Retail: rpclocal.dll, IServerImpl::HandlePacket.
 
 #include "rpc_transport.h"
 #include "rpc_payloads.h"
 #include "rpc_iclient.h"
 #include "common_server_types.h"
+
+// The real IClient inside freelancer.exe is at .data:0x06dbbcd8, the chat client at
+// .data:0x06dbbcd4.
 
 // ---------------------------------------------------------------------------
 // retail IServerImpl::HandlePacket (0x06d81170)

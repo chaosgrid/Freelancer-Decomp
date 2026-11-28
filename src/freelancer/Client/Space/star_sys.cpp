@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail E:\FL\Scratch\Source\Client\space\StarSys.cpp (+ the StarSphere.h background object).
-// See star_sys.h for the globals map.
+// The per-system hub: entering and leaving a system, loading the system ini, the preload lists,
+// the nebula list, texture panels, the background star sphere, and the per-frame tick of them.
+//
+// The globals are mapped in star_sys.h.
+//
+// Retail: freelancer.exe, Client\space\StarSys.cpp (with the StarSphere.h background object).
 
 #include "Space/star_sys.h"
 
@@ -19,9 +17,6 @@
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Common/Audio/menu_sound_arch.h"
-#ifdef FREELANCER_RP9
-#include "Space/nebula_volume.h" // NebulaVolume::RegisterNebula (port-only)
-#endif
 #include "Space/player_behavior.h"
 #include "Space/player_spawn.h"
 #include "Space/space_dust.h"
@@ -474,10 +469,6 @@ namespace
                 if (Nebula != nullptr)
                 {
                     Nebula->Load(File, Zone); // slot 0
-#ifdef FREELANCER_RP9
-                    // Port-only: the file name for volumetric.ini [NebulaOverride] file=.
-                    NebulaVolume::RegisterNebula(Nebula, File);
-#endif
                     G_Nebulae.push_back(Nebula);
                 }
             }

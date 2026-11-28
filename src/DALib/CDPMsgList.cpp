@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thread-safe queue of network messages: a critical section around a list, plus an event that
+// is signalled while the list holds messages.
+//
+// Class CDPMsgList is declared in dalib_net.h; CDPClient, CDPServer and CDPClientProxy use it.
+//
+// Retail: DALib.dll, class CDPMsgList.
 
 #include "dalib_net.h"
 

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Thorn entity control interfaces: the small DACOM facets that thorn.dll queries off the
+// object a script is attached to (transform, camera, script, compound, IK, light).
+//
+// thorn.dll queries them by IID (Iids::GeoTransformControl and friends, in dacom_iids.h) and calls
+// slots on them. freelancer.exe implements them, as several facets of one attach object
+// (Client/Gf/ScriptBase.cpp in retail; here Thorn_Component and its per-entity-type subclasses).
+//
+// Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
 #pragma once
 

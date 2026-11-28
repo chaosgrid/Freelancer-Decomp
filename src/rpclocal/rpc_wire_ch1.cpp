@@ -1,12 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_wire_ch1.cpp -- retail channel-1 packet codec slots (vtable +0x04 Encode,
-// +0x08 Decode).
+// Encode and Decode slots (vtable +0x04 and +0x08) of the channel-1 packet types that have
+// their own codec: UPDATEOBJECT, the hottest packet in the game, and TRACTOROBJECTS.
 //
+// Retail: rpclocal.dll, the codec slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+
+#include <new>
+
 // Slot ownership follows the constructor recipe at the head of rpc_wire_ch2.cpp:
 //   ch1 0x01 FLPACKET_COMMON_UPDATEOBJECT, constructor FUN_06d9af10, routing header 0x10001,
 //   vtable 06db4378 = { dtor FUN_06d9af50, Encode LAB_06da49e0, Decode FUN_06da4ca0,
@@ -39,12 +41,6 @@
 //
 // Both slots end in the shared byte-statistics tail (see FPacketWireStats). In single
 // player packets are queued by pointer and neither slot is called.
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
-
-#include <new>
 
 // ===========================================================================
 // ch1 0x01 FLPACKET_COMMON_UPDATEOBJECT -- Encode LAB_06da49e0, Decode FUN_06da4ca0

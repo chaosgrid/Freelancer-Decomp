@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The topology of the friction system (IVP_ListManager, Ipion IVP_Friction_System) and the
+// contact-axis energy split.
+//
+// Contact point destruction, the union-find connectivity and split over the registered cores and
+// core pairs, and the per-core-pair energy budget with its restitution and impulse-split math.
+// The functions living in other files are listed in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Friction_System (06355200..06356660).
 
 #pragma once
 

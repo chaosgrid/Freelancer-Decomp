@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Forwarding functions for float arguments, kept in their own translation unit with different
+// float code generation: ramp evaluation and sin/cos for appearances, emitter spawn calls,
+// effect age and time setters, and the texture wrapper advance. They pass the original
+// argument on as retail does, as a raw DWORD.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_effectobject.h"
 #include "alchemy_appearances.h"

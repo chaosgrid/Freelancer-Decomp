@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- ThrustManager (SystemManager+0x18).
+// ThrustManager, the AI's control of a ship's engines (SystemManager+0x18): throttle, axis
+// throttle, cruise, engine and thruster switches, nudge and strafe.
+//
+// The class is declared in common_systemmanager.h.
+//
+// Retail: Common.dll, class ThrustManager.
 
 #include "common_systemmanager.h"
 #include "common_aisteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
@@ -14,7 +13,7 @@
 #include "common_misc.h"      // SUBOBJ_ID_NONE
 #include "common_iface.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
 #include "common_pathfind.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
-#include "common_iustategraph.h" // ClearAiTargetVector, SystemManagerTimerTable::BuildAiTargetList (ScanGunGroupTargets)
+#include "common_aitargetlist.h" // ClearAiTargetVector, SystemManagerTimerTable::BuildAiTargetList (ScanGunGroupTargets)
 #include "common_cobject.h"    // CEqObj::EquipManager / get_behavior_interface (ScanGunGroupTargets)
 #include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
 #include "common_cobjdb.h"     // IObjDB::FindById (SystemManagerTimerTable::AppendTimerListEntry)

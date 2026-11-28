@@ -1,21 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
 // The std::sort that retail Content.dll was built with (VC6 <algorithm>: _Sort_0 / _Sort /
 // _Median / _Unguarded_partition / _Insertion_sort / _Unguarded_insert, _SORT_MAX 16).
-// Every instantiation in the listing has this shape, e.g. TU48 FUN_06f55a00 (_Sort_0 with
-// the first _Sort pass inlined) + FUN_06f55cd0 (_Sort) for the empathy rates.
 //
-// It is a port of retail behaviour, not a replacement for std::sort: the algorithm is not
-// stable, so the final order of elements that compare equal is decided by these exact
-// steps; a different sort gives the same key order but a different order of ties.
+// Every instantiation in retail has this shape, e.g. TU48 FUN_06f55a00 (_Sort_0 with the first
+// _Sort pass inlined) + FUN_06f55cd0 (_Sort) for the empathy rates. It is a port of retail
+// behaviour, not a replacement for std::sort: the algorithm is not stable, so the final order
+// of elements that compare equal is decided by these exact steps; a different sort gives the
+// same key order but a different order of ties. Less is the retail predicate (a strict weak
+// order): Less(A, B) is true when A goes first.
 //
-// Less is the retail predicate (a strict weak order): Less(A, B) is true when A goes first.
+// Retail: Content.dll, the statically compiled VC6 std::sort.
+
+#pragma once
 
 // _Median takes its three elements by value, as VC6's `_Median(_Ty _X, _Ty _Y, _Ty _Z, _Pr _P)`:
 // the caller copy-constructs the arguments and the callee destroys them (seen in the TU58

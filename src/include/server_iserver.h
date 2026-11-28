@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IServer (the 92-slot server interface), IChatServer, Server.dll's two C factories and its three
+// chat-hook data exports.
+//
+// Separate from common_server.h (which includes it) so that FLServer.exe's MFC code, whose CObject
+// clashes with Freelancer's, can name IServer without seeing common_cobject.h. Closure:
+// common_server_types.h and server_exports.h.
+//
+// Retail: Server.dll, interface IServer.
 
-// server_iserver.h -- IServer (the 92-slot server interface), IChatServer, Server.dll's
-// two C factories and its three chat-hook data exports. Separate from common_server.h (which
-// includes it) so that FLServer.exe's MFC code, whose CObject clashes with Freelancer's, can
-// name IServer without seeing common_cobject.h.
-// Closure: common_server_types.h (parameter structs, CHAT_ID, CHARACTER_ID, the EFLConnection /
-// CommResult / InvincibilityReason enums, forward declarations of EquipDesc / EquipDescList /
-// CollisionGroupDesc) and server_exports.h (SERVER_API).
 #pragma once
 
 #include "server_exports.h"

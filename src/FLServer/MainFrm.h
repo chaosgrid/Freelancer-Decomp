@@ -1,18 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The server's main frame window: status bar with the traffic panes and the uptime pane, a 1 s
+// timer that samples RemoteClient's per-client traffic counters, and the optional bandwidth
+// CSV log.
+//
+// Retail: FLServer.exe, class CMainFrame.
 
-// CMainFrame — FLServer.exe's main frame window (retail CreateObject .text:00411ea0, ctor
-// 00411f40, vtable .rdata:0041dda8, CRuntimeClass .rdata:0041dd0c, message map
-// .rdata:0041dda0). Owns the status bar with the uptime pane, a 1 s
-// timer that samples RemoteClient's per-client traffic counters and the optional bandwidth CSV
-// log (+0x20c).
 #pragma once
 
 #include <stdio.h>
 
+// Retail: CreateObject .text:00411ea0, ctor 00411f40, vtable .rdata:0041dda8, CRuntimeClass
+// .rdata:0041dd0c, message map .rdata:0041dda0. The bandwidth log is at +0x20c.
 class CMainFrame : public CFrameWnd
 {
 protected:

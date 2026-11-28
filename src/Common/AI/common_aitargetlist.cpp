@@ -1,10 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The AI's list of hostile candidate targets: building it from the scan list and finding the
+// closest hostile or trailing ship in it.
+//
+// The functions are members of SystemManagerTimerTable (SystemManager+0x34) and FAiTargetVector;
+// the class write-up is in common_aitargetlist.h.
+//
+// Retail: Common.dll.
 
-#include "common_iustategraph.h"
+#include "common_aitargetlist.h"
 
 #include "common_systemmanager.h"   // SystemManager (Watcher at +0x08, owner FAiTarget at +0x14FC)
 #include "common_misc.h"
@@ -15,7 +17,7 @@
 #include <cstring>
 #include <new>
 
-// See common_iustategraph.h for the cluster writeup and per-function derivations.
+// See common_aitargetlist.h for the cluster writeup and per-function derivations.
 
 namespace
 {
@@ -296,7 +298,7 @@ void FAiTargetVector::InsertAiTargets(FAiTarget* Where, unsigned Count, FAiTarge
     End += Count;
 }
 
-// FUN_062e7580. See common_iustategraph.h.
+// FUN_062e7580. See common_aitargetlist.h.
 FAiTargetVector* SystemManagerTimerTable::BuildAiTargetList()
 {
     FAiTargetVector* const Vec = &Targets;

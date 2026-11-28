@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the server's document: the load figures (current and averaged) and the
+// ServerStats snapshot that the views read.
+//
+// The class is declared in FLServerDoc.h.
+//
+// Retail: FLServer.exe, class CFLServerDoc.
 
 #include "StdAfx.h"
 

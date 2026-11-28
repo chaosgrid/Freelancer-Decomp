@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Action_Explode: the IAction a game object's action list runs while its [Explosion] archetype
+// plays out (effects on their delays, the innards debris, the death, the shatter into Debris
+// game objects), plus the impulse and camera flash it applies when it starts.
+//
+// Retail: freelancer.exe, Client\space\explosion.cpp (.text 0x005361e0-0x00537258).
 
 #pragma once
 
-// freelancer.exe explosion.cpp -- retail E:\FL\Scratch\Source\Client\space\explosion.cpp,
-// .text:005361e0-00537258: the Action_Explode IAction a Gameobj's action list runs while its
-// [Explosion] archetype plays out (effects on their delays, the innards debris, the death, the
-// shatter into Debris gameobjs), plus the impulse and camera flash it applies when it starts.
-//
 //   Action_Explode : IAction   sizeof 0x28 (IAction::operator new(0x28) at 0x005361fc)
 //   ??_7Action_Explode@@6B@ .rdata:005de584 = {LAB_005b7314 (IAction::get_id thunk),
 //                                               FUN_00536460 update, FUN_00536430 dtor}

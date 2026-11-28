@@ -1,12 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll: encounters and the static game tables.
-//   TU31 tail 06efc9b0-06efe100  missions\formations.ini database
-//   TU32      06efe100-06efe8e0  LoadContentGameTables / UnloadContentGameTables
+// The formations database, the zone population block and the static game table loader
+// declared in Encounters.h.
+//
+// Retail: Content.dll, TU30, TU31 tail (06efc9b0-06efe100) and TU32 (06efe100-06efe8e0).
 
 #include "Encounters/Encounters.h"
 #include "Bases/BaseSupport.h"

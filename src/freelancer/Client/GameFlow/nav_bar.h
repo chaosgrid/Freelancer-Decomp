@@ -1,18 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// NavBar: the base-side hotspot bar. The room-switch buttons along the bottom, the service tabs
+// above them (news, missions, repair, dealers, launch), the maneuver frame and tab meshes.
+// RTTI .?AUNavBar@@ : WinControl, ButtonMover, ButtonScaler.
+//
+// Retail: freelancer.exe, Client\GF\NavBar.cpp.
 
 #pragma once
 
-// Retail NavBar (RTTI .?AUNavBar@@ : WinControl, ButtonMover, ButtonScaler;
-// E:\FL\Scratch\Source\Client\GF\NavBar.cpp) -- the base-side hotspot bar: the room-switch
-// buttons along the bottom ("ButtonControl1..9" children of the loaded base UI), the service
-// tabs above them ("RoomControl1..9": news, missions, repair, dealers, launch), the maneuver frame
-// and tab meshes, and the slide / scale animation that opens NN_News, NN_MissionVendor,
-// NN_Repair and NN_ShipTrader out of a tab.
-//
 // Factory WINFACTORY<NavBar> DAT_006687b4 "NavBar" (static init LAB_0043d6b0 -> FUN_004429a0,
 // atexit LAB_0043d6d0 -> FUN_00579380). operator new 0x3f8, ctor FUN_0043d6e0, dtor
 // FUN_0043da70, scalar deleting dtor FUN_0043d960.

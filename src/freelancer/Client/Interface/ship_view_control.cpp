@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ShipViewControl: the ship mesh, camera and light rig, mounted equipment and hardpoint
+// markers of the rotating ship preview. Declared in ship_view_control.h.
+//
+// Retail: freelancer.exe, class ShipViewControl.
 
 #include "Interface/ship_view_control.h"
 

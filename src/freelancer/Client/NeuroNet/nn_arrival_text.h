@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The arrival caption: a "<BASE>, <SYSTEM>" or "<SYSTEM> <region>" text that types itself out
+// when the player arrives (the ship's jump state 5, the space init, a base entry), holds for a
+// while and fades away.
+//
+// One instance at a time: the constructor stores it in G_NnArrivalText (nn_modal.h) and the
+// destructor clears it. The code and the factory are in nn_modal.cpp.
+//
+// Retail: freelancer.exe, class NN_ArrivalText.
 
 #pragma once
 
-// Retail NN_ArrivalText (RTTI .?AVNN_ArrivalText@@ : WinControl) -- the "<BASE>, <SYSTEM>" /
-// "<SYSTEM> <region>" caption that types itself out on arrival (the Ship's jump state 5, the
-// space init, the base entry) and fades away after a hold time. One instance at a time: the ctor
-// stores itself in DAT_0066d398 (G_NnArrivalText, nn_modal.h) and the dtor clears it.
-//
 // WINFACTORY<NN_ArrivalText> DAT_0066d35c: static init LAB_0045ab60, Create FUN_0045b530
 // (operator_new(0x33c)).
 //

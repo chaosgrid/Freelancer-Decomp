@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// NPC names: the name request, the name builder over the faction name tables
+// (FactionProps.h), and the reputation handle an NPC ship gets from its name.
+//
+// The rest of the NPC name translation unit (npcships.ini, [NPC] blocks, name value readers)
+// is NpcShips.h. Reputation handle vtable 06fb940c.
+//
+// Retail: Content.dll, TU42 name part (06f31650-06f32000).
 
 #pragma once
-
-// Content.dll TU42, the NPC name part (06f31650-06f32000): the name request, the name
-// builder over the TU48 faction name tables (FactionProps.h), and the reputation handle an
-// NPC ship gets from the name (vtable 06fb940c). The rest of TU42 (npcships.ini, [NPC]
-// blocks, name value readers) is NpcShips.h.
 
 #include "Core/ContentPlayerState.h"   // FContentPlayerStateBase
 #include "common_reputation.h"     // kNoAffiliation

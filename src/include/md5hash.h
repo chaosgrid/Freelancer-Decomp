@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// MD5Hash: the MD5 digest class (used by CPlayerAccount, among others).
+//
+// The class is exported by DALib; the macro below keeps per-module exports of the header-defined
+// members, as retail has them.
+//
+// Retail: DALib.dll, class MD5Hash.
 
 #pragma once
 
-// Preserve per-module class exports for header-defined members; bodies live in DALib.
 #if defined(DALIB_EXPORTS) || defined(COMMON_EXPORTS) || defined(SERVER_EXPORTS) || defined(FREELANCER_EXPORTS)
 #define MD5HASH_API __declspec(dllexport)
 #else

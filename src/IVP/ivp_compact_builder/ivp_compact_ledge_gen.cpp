@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Compact_Ledge_Generator (ivp_compact_ledge_gen.h): numbers the points,
+// builds the compact triangles and their opposite links, and writes the flat ledge.
+//
+// Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Generator (0637a2e0..0637a86f).
 
 #include "ivp_compact_ledge_gen.h"
 

@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Camera and Thorn_CameraReference: the objects CAMERA and MONITOR entities of a Thorn
+// script are bound to. RTTI .?AUThorn_Camera@@ / .?AUThorn_CameraReference@@.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp.
 
 #pragma once
 
-// Thorn_Camera and Thorn_CameraReference (RTTI .?AUThorn_Camera@@ / .?AUThorn_CameraReference@@,
-// E:\FL\Scratch\Source\Client\Gf\ScriptCamera.cpp) -- the objects CAMERA and MONITOR entities
-// are bound to.
-//
 // A Thorn_Camera (operator new(0x70), ctor FUN_004507a0, identity vtable 0x005ccbbc) owns one
 // slot of the camera pool DAT_00668b00 (G_GfCameraPool, gf_script.h): its geo and camera facets
 // write the slot, and push into the slot's room camera only while the slot is the active one.

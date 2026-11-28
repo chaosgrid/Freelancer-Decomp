@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Rich-edit text helpers: get, set and append the text of a rich-edit control as UTF-16
+// (declared in RichEditText.h).
+//
+// Retail: FLServer.exe.
 
 #include "StdAfx.h"
 

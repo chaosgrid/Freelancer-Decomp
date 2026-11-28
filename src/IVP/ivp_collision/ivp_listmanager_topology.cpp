@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of ivp_listmanager_topology.h: the IVP_ListManager topology (union-find split of
+// connected cores) and the contact-axis energy split.
+//
+// Retail: Common.dll (Ipion physics), IVP_Friction_System (06355200..06356660).
 
-// Implementation for ivp_listmanager_topology.h. FUN_06355c10 and FUN_063562d0
-// are in ivp_mindist_limiter.cpp.
+// FUN_06355c10 and FUN_063562d0 are in ivp_mindist_limiter.cpp.
+
 #include "ivp_listmanager_topology.h"
 #include "../ivp_physics/ivp_real_object.h"
 #include "../ivp_physics/ivp_environment.h"

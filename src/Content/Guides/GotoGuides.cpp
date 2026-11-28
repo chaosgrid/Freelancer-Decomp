@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU37 (06f07de0-06f0aa00): the [MetaBehavior] guides - goto_guide (type 5) and
-// dock_guide (type 6). See GuidesInternal.h.
+// The [MetaBehavior] guides goto_guide (type 5) and dock_guide (type 6). See
+// GuidesInternal.h.
+//
+// Retail: Content.dll, TU37 (06f07de0-06f0aa00).
 
 #include "Guides/GuidesInternal.h"
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, GetManeuverBehaviorId / GetManeuverTargetId

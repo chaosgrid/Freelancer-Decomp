@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The CREATE* record types that Server.dll hands to IClient (CShipCreateInfo, CSolarCreateInfo and
+// the loot, projectile and guided records) and the builders that fill them, declared once for
+// rpclocal.dll and freelancer.exe as well.
+//
+// The names are retail's, read out of Server.dll's RTTI; the derivation is below.
+//
+// Retail: Server.dll, class CShipCreateInfo and its siblings.
 
 #pragma once
 

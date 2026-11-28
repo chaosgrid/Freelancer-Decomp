@@ -1,13 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the limb and field helpers of the movie.dll crypto library: bit length, shifts,
+// compare, add and subtract, the window table, shift-xor multiplication for binary fields, and
+// the binary gcd.
+//
+// Bodies are in MovieFieldHigh.cpp. The retail address is on each definition and the calling
+// conventions match the listing RET n.
+//
+// Retail: movie.dll, the limb and field helpers.
 
 #pragma once
-
-// Limb and field helpers from movie.dll whose bodies are in MovieFieldHigh.cpp.
-// The retail address is on each definition. Calling conventions match the listing RET n.
 
 // 0x06ac8d40. RET 0x8. Strips leading zero limbs, then BSR. Returns the bit length.
 int __stdcall LimbBitLength(int Limbs, int Count);

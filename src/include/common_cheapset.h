@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CheapSet<T, Pred>: a "set" kept as an unsorted vector, used for the object intruder sets.
+//
+// It appears in two retail exports only (CObject::get_intruder_set_r and
+// PhyCollisionStateManager::get_intruding_cobjs); every member is inlined at the call sites.
+// Retail's layout is a VC6 vector (allocator byte +0x00, begin +0x04, end +0x08, capacity +0x0c).
+// Find is a linear walk comparing with operator==, not Pred; Pred only takes part in the mangled
+// name.
+//
+// Retail: Common.dll, struct CheapSet.
 
 #pragma once
 

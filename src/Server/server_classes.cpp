@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Server.dll's exported player-side classes: CAccount (account folder, forced logout, character
+// names), CPlayerGroup (membership, invites, group chat and group mission state), the PlayerDB
+// lookup helpers, and ObjectList's sphere and id searches.
+//
+// Retail: Server.dll, classes CAccount, CPlayerGroup, PlayerDB and ObjectList.
 
 #include "../include/common_server.h"
 #include "../include/common_net.h"

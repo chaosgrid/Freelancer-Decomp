@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CClientImpl's senders for the channel-1 (common) packets: each IClient::SendCommon* call
+// allocates a packet from the serializer, fills it from the arguments and pushes it to the
+// client. Also the global Client object.
+//
+// The class is declared in ClientImpl.h.
+//
+// Retail: RemoteClient.dll, class CClientImpl.
 
 #include <windows.h>
 #include "ClientImpl.h"

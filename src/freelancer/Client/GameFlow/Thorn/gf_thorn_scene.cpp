@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Scene: the object a SCENE entity is bound to (room ambient colour, fog and reverb
+// facets). The class is declared in gf_thorn_scene.h.
+//
+// Retail: freelancer.exe, class Thorn_Scene.
 
 #include "GameFlow/Thorn/gf_thorn_scene.h"
 

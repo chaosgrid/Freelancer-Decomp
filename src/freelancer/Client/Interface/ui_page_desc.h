@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The PAGE_*.txt layout descriptor: the list of widget entries a page file parses into, kept by
+// every PAGE screen and loaded on demand.
+//
+// Retail: freelancer.exe, the PAGE_*.txt loader (FUN_00592230).
 
 #pragma once
 
-// PAGE_*.txt layout descriptor -- the object retail embeds in every PAGE screen
-// (PageServerSelect+0x8c, PageCharacterSelect+0x28c, ...) and loads with FUN_00592230.
-//
 // Retail layout: +0x00 the entry list in file order, +0x0c FUiPageData (what MasterWin keeps at
 // +0x84), +0x14 the set of every operator-new block the loader made (deleted on reload and on
 // destruction). The port keeps the same three members with std containers.

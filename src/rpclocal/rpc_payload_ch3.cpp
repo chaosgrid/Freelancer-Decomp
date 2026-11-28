@@ -1,12 +1,25 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_payload_ch3.cpp -- the client -> server half of rpclocal: the channel-3 packet
-// types AND the port of retail FUN_06d86a70, the client-side dispatcher.
+// The client-to-server half of rpclocal: the channel-3 packet types and the client-side
+// dispatcher that reads a packet's routing header and calls one slot of the real IServer
+// Server.dll handed back.
 //
+// Retail: rpclocal.dll, the channel-3 packet types and FUN_06d86a70.
+
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+#include "rpc_containers.h"
+#include "common_server.h"
+// EquipDesc and its setters (retail imports .rdata:06db3004, 06db3070..06db308c), used by
+// the two PLAYER_TRADE equipment sub-types.
+#include "common_goods.h"
+// CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS: retail passes
+// the payload's own list to IServer+0x6c, the port builds a real
+// std::list<CollisionGroupDesc>.
+#include "common_cobject.h"
+
+#include <cstring>
+#include <list>
+#include <new>
+
 // FUN_06d86a70 mirrors IServerImpl::HandlePacket: it reads the routing header at
 // CDAPacket+0x0c, switches on the channel, and for channels 1 and 3 calls one vtable slot
 // of the real IServer Server.dll handed back (.data:DAT_06dbbd24, filled by
@@ -26,22 +39,6 @@
 // retail std::list wire layout from rpc_containers.{h,cpp}; the real EquipDescList /
 // std::list<CollisionGroupDesc> are handed to IServer (docs/re/deviations.md, "former
 // bridges").
-
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
-#include "rpc_containers.h"
-#include "common_server.h"
-// EquipDesc and its setters (retail imports .rdata:06db3004, 06db3070..06db308c), used by
-// the two PLAYER_TRADE equipment sub-types.
-#include "common_goods.h"
-// CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS: retail passes
-// the payload's own list to IServer+0x6c, the port builds a real
-// std::list<CollisionGroupDesc>.
-#include "common_cobject.h"
-
-#include <cstring>
-#include <list>
-#include <new>
 
 // ---------------------------------------------------------------------------
 // The real interfaces Server.dll handed back. Retail keeps them in .data:0x06dbbd24

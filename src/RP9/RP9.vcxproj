@@ -48,15 +48,13 @@
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>dacom.lib;ddraw.lib;d3d9.lib;d3dcompiler.lib;windowscodecs.lib;ole32.lib;version.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dacom.lib;ddraw.lib;d3d9.lib;windowscodecs.lib;ole32.lib;version.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="RP9.h" />
-    <ClInclude Include="RP9Ex.h" />
     <ClInclude Include="Rp9Image.h" />
-    <ClInclude Include="..\include\render\IRenderPipelineEx.h" />
     <ClInclude Include="Rp9D3d8Types.h" />
     <ClInclude Include="Mgsdb.h" />
     <ClInclude Include="..\include\dacom.h" />
@@ -66,7 +64,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RP9.cpp" />
-    <ClCompile Include="RP9Ex.cpp" />
     <ClCompile Include="Rp9Image.cpp" />
     <ClCompile Include="Mgsdb.cpp" />
   </ItemGroup>

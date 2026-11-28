@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The miscellaneous exports of Common.dll: global utilities, the command-line option table, File
+// I/O, the Heap, DamageList / DamageEntry, the sphere and frustum culling helpers and the ICamera
+// interface.
+//
+// The catch-all for the exports not covered by the other common_*.h headers. Geometry::Sphere and
+// Frustum are public because Server.dll builds them on its stack.
+//
+// Retail: Common.dll.
 
 #pragma once
 

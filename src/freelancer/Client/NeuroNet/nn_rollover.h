@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The rollover text: the longer description window that appears for a hovered control, whose
+// text is looked up through interface\Rollover.ini from the hover's alternate ids.
+//
+// A TextWin singleton. The ToolTip (nn_tooltip.h) feeds it the hovered control's record.
+//
+// Retail: freelancer.exe, class Rollover.
 
 #pragma once
 

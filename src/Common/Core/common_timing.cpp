@@ -1,10 +1,11 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// Timing: a performance-counter clock, the global game time, the Delta frame timer and the
+// measured CPU speed.
+//
+// Delta takes QueryPerformanceCounter readings and falls back to GetTickCount when the two
+// disagree by more than 50 ms. The declarations are in common_timing.h.
+//
+// Retail: Common.dll, Common\CTiming.cpp (06307f20..063089d0).
 
-// Timing -- retail CTiming.cpp (0x06307f20-0x063089d0). Declared in common_timing.h.
 #include "common_timing.h"
 #include "dacom.h" // FDUMP
 

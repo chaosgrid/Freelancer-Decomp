@@ -1,11 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// server_iserverimpl.h -- Server.dll's IServerImpl and its exported instance `Server`.
+// IServerImpl: Server.dll's implementation of IServer and IChatServer, and its exported instance
+// `Server`.
 //
+// Retail exports the whole class and the object itself as the undecorated data export `Server`.
+// FLServer.exe calls the members directly with ECX = &Server (Startup, Shutdown, Update, ...) or
+// &Server + 4, the IChatServer subobject (SubmitChat). rpclocal.dll exports a different struct of
+// the same name (rpc_iserver.h); the two never meet in one translation unit.
+//
+// Retail: Server.dll, class IServerImpl.
+
 // Retail Server.dll exports the whole class (`??0IServerImpl@@`, `??4`, the two `??_7`
 // vftables, every IServer override, PushToServer, SubmitChat, the non-virtual GetServerStats)
 // and the object itself as the undecorated data export `Server`. FLServer.exe calls the

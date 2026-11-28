@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The shared Server.dll interface: the declarations behind its pub:: exports (GF, System, Zone,
+// Market, Audio, Phantom, AI, Player, SpaceObj), CPlayerGroup and CRemotePhysicsSimulation.
+//
+// The types must match the retail mangled names exactly. CRemotePhysicsSimulation is emitted by
+// retail into Common.dll, Server.dll and freelancer.exe alike (see common_exports.h). Content.dll
+// and FLServer.exe call these exports.
+//
+// Retail: Server.dll, pub:: exports; Common.dll, CRemotePhysicsSimulation.
 
 #pragma once
 

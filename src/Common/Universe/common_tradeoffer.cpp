@@ -1,12 +1,13 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// CPlayerTradeOffer: one player's side of a trade in progress (money offered, accepted flag and
+// the source player).
+//
+// Declared in common_tradeoffer.h.
+//
+// Retail: Common.dll, class CPlayerTradeOffer.
 
-// CPlayerTradeOffer -- one player's side of a trade in progress (retail 0x0631d620 onwards plus
-// ICF-shared accessors). Declared in common_tradeoffer.h.
 #include "common_tradeoffer.h"
+
+// Retail 0x0631d620 onwards, plus ICF-shared accessors.
 
 CPlayerTradeOffer::CPlayerTradeOffer()
     : SourcePlayerId(0)

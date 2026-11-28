@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIWinObject: the PAGE_*.txt mesh widget, a WinObject. RTTI .?AUUIWinObject@@ : WinObject :
+// Win3D.
+//
+// Retail: freelancer.exe, class UIWinObject.
 
 #pragma once
 
-// UIWinObject — PAGE_*.txt mesh widget (RTTI .?AUUIWinObject@@ : WinObject : Win3D).
-//
 // WINFACTORY<UIWinObject> DAT_0067dac0; Create FUN_0059c940 (operator new(0x100)).
 // vftable 0x005e5d34 overrides WinObject's slots 0 (FUN_0059ce20), 5, 8, 9 and 13. Slot 13
 // (0x0059ab50) is a dead debug frame (DAT_0067dbc4 has no writer) before WinObject's Draw, so

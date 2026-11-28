@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The information window's Create, message handling and ShowObjectInfo, with the base goods
+// sections (NnHelpAppendBaseGoods) that the nav map's info card reuses. See nn_help.h.
+//
+// Retail: freelancer.exe, class NN_Help.
 
 #include "NeuroNet/nn_help.h"
 
@@ -27,7 +26,7 @@
                                     // (FUN_0057da40), RdlAppendNode
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "NeuroNet/Economy/infocard_map.h"           // InfocardMapFind (FUN_00458890)
-#include "GameFlow/menu_universe_base.h"     // GetClientCurrentBaseStridName (FUN_0043bbe0)
+#include "GameFlow/location_controller.h"     // GetClientCurrentBaseStridName (FUN_0043bbe0)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0),
                                     // FmtStrSprintf (FUN_0041c970)
 #include "Space/mission_created_solars.h" // LoadMissionCreatedSolars (FUN_00476c40)

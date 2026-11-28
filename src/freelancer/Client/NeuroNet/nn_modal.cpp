@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet system glue: NnSystemInit and NnSystemShutdown, the modal pause and resume, the
+// NN_MainButton and mission-message helpers, and the NnArrivalText window with its factory.
+// Declared in nn_modal.h and nn_arrival_text.h.
+//
+// Retail: freelancer.exe, classes NN_ArrivalText and the NeuroNet system functions.
 
 #include "NeuroNet/nn_modal.h"
 
@@ -12,7 +12,7 @@
 #include "Space/HUD/hud_comm.h"      // HudCommIsWindowOpen (FUN_004cc8d0)
 #include "Common/Fonts/ids_strings.h"   // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Common/input_manager.h" // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
-#include "GameFlow/menu_universe_base.h" // GetClientCurrentBaseStridName (FUN_0043bbe0)
+#include "GameFlow/location_controller.h" // GetClientCurrentBaseStridName (FUN_0043bbe0)
 #include "NeuroNet/Economy/infocard_map.h"  // InfocardMapCreate / InfocardMapDestroy (FUN_00458790 / FUN_00458860)
 #include "NeuroNet/Economy/knowledge_map.h" // KnowledgeMapCreate / KnowledgeMapDestroy (FUN_00459830 / FUN_00459900)
 #include "Interface/cargo_bar_control.h"

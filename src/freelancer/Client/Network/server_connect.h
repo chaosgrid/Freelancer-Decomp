@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Server-module plumbing: loading the server DLL, the interfaces the client talks to, and the
+// start and stop of the server connection.
+//
+// Retail: freelancer.exe, network\ServerConnect.cpp.
 
 #pragma once
 
-// Retail server-module plumbing (source "network\ServerConnect.cpp" per the FDUMP in
-// FUN_005b6f40) and the start / stop of the server connection.
+// Retail functions:
 //   FUN_005b6f40  LoadServerModule        FUN_005b6fb0  GetLoadedServer
 //   FUN_005b6fc0  GetLoadedChatServer     FUN_005b6fd0  FreeServerModule
 //   FUN_005a8080  StartServer             FUN_005a8260  ShutdownServerConnection

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// weighted_vector<T>: Common.dll's vector of weighted choices with a weighted random Pick.
+//
+// On its own so that common_universe.h can hold the zone population without including
+// common_goods.h, which includes common_net.h, which includes common_universe.h. Retail
+// instantiates and exports it only for T = unsigned int (nine exports). Retail's layout is a VC6
+// std::vector<std::pair<T, float>>; the port keeps a modern one.
+//
+// Retail: Common.dll, template weighted_vector.
 
 #pragma once
 

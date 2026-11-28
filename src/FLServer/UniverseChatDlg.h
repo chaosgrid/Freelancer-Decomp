@@ -1,18 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The universe chat dialog (dialog 0x92): a single modeless instance (GUniverseChatDlg). Text
+// typed into the input box goes out as universe chat; universe chat arrives through
+// Server.dll's g_pUniverseChatHook while the window exists.
+//
+// Opened by the app's universe chat command (FLServer.cpp).
+//
+// Retail: FLServer.exe, class CUniverseChatDlg.
 
-// CUniverseChatDlg — the universe chat window (dialog 0x92), a single modeless instance
-// (GUniverseChatDlg). Text typed into the input box goes out as universe chat; universe chat
-// arrives through Server.dll's g_pUniverseChatHook while the window exists.
-// Retail: global .data:0042a6a8 (CRT initializer .text:00418090, atexit dtor 004180b0 ->
-// 004180c0), ctor 00418120, scalar deleting dtor 004181a0, vtable
-// .rdata:0041e8d8, message map 0041e8d0 (entries 0041e858). Opened by the app's universe chat
-// command (FLServer.cpp).
 #pragma once
 
+// Retail: global .data:0042a6a8 (CRT initializer .text:00418090, atexit dtor 004180b0 ->
+// 004180c0), ctor 00418120, scalar deleting dtor 004181a0, vtable .rdata:0041e8d8, message map
+// .rdata:0041e8d0 (entries 0041e858).
 class CUniverseChatDlg : public CDialog
 {
 public:

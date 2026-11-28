@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Internal declarations of the deformable character module: skeleton, bone runtime, LOD holder,
+// deformable meshes and parts, the IK event and the character instance.
+//
+// FDeformable is the DACOM component (IDeformable plus IEngineComponent) that EngBase attaches
+// to an engine; FDeformInstance is one drawn character. Mesh data is shared through the name
+// CRC cache of FDeformMesh. The public interfaces are in src/include/engine/engbase.h.
+//
+// Retail: Deformable2.dll.
 
 #pragma once
 

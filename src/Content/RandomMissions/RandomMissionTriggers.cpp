@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TU57: trigger state machines and the machine group of the TU61 random-mission runtime.
-// Declarations in RandomMissionRuntime.h.
+// The trigger state machines and the machine group of the random-mission runtime, declared in
+// RandomMissionRuntime.h.
+//
+// Retail: Content.dll, TU57.
 
 #include "Core/ContentStaticIds.h"       // TU57's 16 static-init thunks
 

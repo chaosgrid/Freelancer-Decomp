@@ -1,18 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
 // The player's behaviour command layer: FUN_004c7950 and the family of one-line forwarders that
-// sit beside it, plus the throttle setter FUN_004c7af0.
+// sit beside it, plus the throttle setter FUN_004c7af0, and the player ship lookup.
 //
 // Every one of them has the same body in retail: fetch the player's IObjRW (FUN_0054baf0), ask
-// COMMON.DLL::GetBehaviorManager for its IBehaviorManager, and -- only when that comes back
-// non-null -- forward one argument to a single method on it. The flight input handlers are the
+// COMMON.DLL::GetBehaviorManager for its IBehaviorManager, and, only when that comes back
+// non-null, forward one argument to a single method on it. The flight input handlers are the
 // callers, and the docking camera's attach slot uses two of them.
+//
+// Retail: freelancer.exe, the player behaviour command family.
+
+#pragma once
 
 // FUN_0054baf0: the player's IObjRW, i.e. the watchable at DAT_00679744 minus eight, or null.
 struct IObjRW;

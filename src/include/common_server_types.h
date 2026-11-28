@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Parameter structures and enums of the IServer interface: login info, fire-weapon, activate,
+// set-target, trade-lane, cargo and goods records, object and collision updates, CHARACTER_ID,
+// CHAT_ID, ServerStats and the result codes.
+//
+// Shared by Server.dll, rpclocal.dll and freelancer.exe (rpc_structs.h forwards here).
+// FRetailVector is the VC6 vector layout that some unmigrated records still use.
+//
+// Retail: Server.dll, the IServer interface.
 
 #pragma once
 

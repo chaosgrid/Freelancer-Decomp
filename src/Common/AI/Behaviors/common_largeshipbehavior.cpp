@@ -1,12 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Large Ship (move) behavior: movement for capital ships. It picks a goal point from the AI
+// target list (hostile contacts and nearby large ships) and flies there, clear of the other
+// targets' avoidance spheres.
+//
+// The class is declared in common_largeshipbehavior.h; Update does the scan and commits the
+// Move and Face ideas.
+//
+// Retail: Common.dll, class LargeShipBehavior.
 
 #include "common_largeshipbehavior.h"
 #include "common_aisteer.h"        // FAiTarget, FAiTarget::GetCachedRange, RaySphereIntersect
-#include "common_iustategraph.h"   // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList (FUN_062e7580)
+#include "common_aitargetlist.h"   // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList (FUN_062e7580)
 #include "common_systemmanager.h"  // SystemManager, FAiTargetVector
 #include "common_ini.h"            // Vec3Assign (FUN_0628b030)
 #include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength
@@ -200,7 +203,7 @@ int LargeShipBehavior::Update()
         // The owning ship's own world position; no null test, as retail.
         Vector const SelfPos = OwnerObjInspectOf(Sys)->get_position();
 
-        // Rebuilt (or reused within one IBehaviorManager tick), see common_iustategraph.h.
+        // Rebuilt (or reused within one IBehaviorManager tick), see common_aitargetlist.h.
         Vector HostileCentre = {0.0f, 0.0f, 0.0f};
         int HostileCount = 0;
         FAiTargetVector* const List = GetAiTargetList(Sys)->BuildAiTargetList();

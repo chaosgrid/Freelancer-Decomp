@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Timing: Common.dll's clock functions (read_ticks, seconds, read, the global time) and the Delta
+// helper.
+//
+// GetMachineSpeed measures the CPU's clock speed in Hz on first call and caches it. Free functions
+// are __cdecl; the Delta methods are __thiscall. Defined in src/Common/Core/common_timing.cpp.
+//
+// Retail: Common.dll, CTiming.cpp.
 
 #pragma once
 

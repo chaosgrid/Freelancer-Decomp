@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the IVP linear-constraint solver used by the friction solver: a dense matrix
+// with Gauss elimination (IVP_Great_Matrix_Many_Zero) and an incremental L/U pair
+// (IVP_Incr_L_U_Matrix).
+//
+// The classes, their sizes and the retail address ranges are in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Great_Matrix (06366070..063682f2).
 
 #pragma once
 

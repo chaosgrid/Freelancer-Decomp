@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the finite-field arithmetic of the movie.dll crypto library and of the field
+// context behind IWMAuthorizer::GetSharedData.
+//
+// FMovieField describes one field (kind 1 is arithmetic modulo a number, kinds 2 and 3 are binary
+// fields), FMovieFieldRecord a pair of field elements and FMovieFieldContext the 0x439C-byte
+// object built from the constants in the retail image. The retail address of each function is on
+// its definition.
+//
+// Retail: movie.dll, the field arithmetic cluster.
 
 #pragma once
 

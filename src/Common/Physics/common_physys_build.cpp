@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhySys body construction: builds Ipion bodies from an object's parts, attaches and detaches
+// them, and deactivates, remakes or splits them.
+//
+// Also the PhySurfaceManager and RaySolver_MaskedSurface that hide the ledges of detached
+// parts. Other PhySys source files are listed in common_physys.cpp.
+//
+// Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "Physics/common_physys_internal.h"
 

@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Delay behavior: waits a set time, then reports that the directive is finished.
+//
+// The class is declared in common_delaybehavior.h.
+//
+// Retail: Common.dll, class DelayBehavior.
 
 #include "common_delaybehavior.h"
 #include "common_pathfind.h" // PathfindManager (IBehaviorManager+0x0C)

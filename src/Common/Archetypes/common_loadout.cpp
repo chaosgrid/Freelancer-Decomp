@@ -1,10 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll Loadout (retail Loadouts.cpp): the loadout table read from the loadout INIs.
+// Loadout: the loadout table read from the loadout INI files.
+//
+// Load / Free / Get / GetID, and the readers for the equip and cargo lines of a loadout.
+//
+// Retail: Common.dll, Common\Loadouts.cpp.
 
 #include "common_goods.h"
 #include "common_id.h"

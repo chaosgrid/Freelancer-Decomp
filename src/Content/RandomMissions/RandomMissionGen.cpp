@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the random-mission generator declared in RandomMissionGen.h: the table
+// loaders, the offer request and tree walk, the path filters of each mission type, and the
+// building of the offers.
+//
+// Retail: Content.dll, TU63.
 
 #include "RandomMissions/RandomMissionGen.h"
 

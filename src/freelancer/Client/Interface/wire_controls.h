@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// WireStaticControl, WireButtonControl and RichTextWireButtonControl: the NeuroNet "wire box"
+// controls, a rectangle of thin lines around a hit box, optionally blinking, that dialogs use
+// as buttons. RTTI .?AVRichTextWireButtonControl@@ : WireButtonControl : WireStaticControl :
+// WinControl.
+//
+// Retail: freelancer.exe, the Wire control classes.
 
 #pragma once
 
-// Retail WireStaticControl / WireButtonControl / RichTextWireButtonControl -- the NeuroNet
-// "wire box" controls: a rectangle of thin lines around a hit box, optionally blinking, that the
-// dialogs use as buttons (NN_Error's OK box, NN_Prompt's Yes / No / OK).
-//
 // RTTI: .?AVRichTextWireButtonControl@@ : WireButtonControl : WireStaticControl : WinControl.
 // Every class keeps WinControl's IDataViewOwner face (LAB_0053aaa0 / FUN_0053e4a0).
 //

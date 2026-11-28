@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of IVP_Core, the physical state of one rigid body (position, speed, spin, mass
+// and inertia, controllers, movement state), and IVP_Time.
+//
+// An IVP_Real_Object owns a core; cores are grouped into IVP_Simulation_Units and stepped by the
+// per-PSI solvers.
+//
+// Retail: Common.dll (Ipion physics), IVP_Core, IVP_Time.
 
 #pragma once
 

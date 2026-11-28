@@ -1,21 +1,20 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FRegKeyStack: a small stack of open registry keys, a depth and up to 32 HKEYs, that
+// freelancer.exe keeps on the caller's stack.
+//
+// Every user starts it with HKEY_CURRENT_USER and opens (or creates) each path component on top
+// of the previous one, so closing the stack closes the whole chain. Users: the character and
+// server tables of the select pages, the login history, and the UIFastTable edge persistence.
+// Retail has no class name for it (no vftable, no RTTI).
+//
+// Retail: freelancer.exe, the inline registry key stack of its callers.
 
 #pragma once
 
-// A small stack of open registry keys that freelancer.exe keeps on the caller's stack
-// (retail has no class name for it -- no vftable, no RTTI): a depth, then up to 32 HKEYs.
-// Every user starts it with one entry, HKEY_CURRENT_USER, and opens (or creates) each path
-// component on top of the previous one, so closing the stack closes the whole chain.
-//
-// Users: PageCharacterSelect's CharacterTable (FUN_00567350), PageServerSelect's ServerTable
-// (FUN_0056daa0), the login history (FUN_005b62a0), and the UIFastTable edge persistence it is
-// handed to (FUN_0058c370 / FUN_0058c470).
-
 #include <windows.h>
+
+// The users' functions: PageCharacterSelect's CharacterTable (FUN_00567350), PageServerSelect's
+// ServerTable (FUN_0056daa0), the login history (FUN_005b62a0), and the UIFastTable edge
+// persistence it is handed to (FUN_0058c370 / FUN_0058c470).
 
 struct FRegKeyStack
 {

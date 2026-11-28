@@ -1,11 +1,25 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The retail container serializer of rpclocal.dll.
+// The container serializer of rpclocal: the wire layouts of the std::list-shaped containers
+// and the equipment records that seven packet types carry in their payload, with the helpers to
+// build, copy and free them (implemented in rpc_containers.cpp).
 //
+// Retail: rpclocal.dll.
+
+#pragma once
+
+#include "rpc_transport.h"
+#include "rpc_payloads.h"
+// EquipDesc / EquipDescList. Retail imports EquipDesc::EquipDesc (.rdata:06db3004), the
+// accessors and std::list<EquipDesc>::_Buynode (06db30ac) by name.
+#include "common_goods.h"
+// The CREATESHIP / CREATESOLAR source record, shared with Server.dll and freelancer.exe.
+#include "server_createinfo.h"
+#include "server_characterset.h"   // CCharacterSet::CharacterInfo (ch2 0x03)
+
+#include <list>
+#include <new>
+#include <string>
+#include <vector>
+
 // Seven packet types (channel 2: 0x24 SETEQUIPMENT, 0x25 SETCARGO, 0x3d
 // REMOTEOBJECTCARGOUPDATE, 0x48 SETCOLLISIONGROUPS; channel 3: 0x16 REQEQUIPMENT,
 // 0x17 REQCARGO, 0x36 REQCOLLISIONGROUPS) carry a CONTAINER in their payload rather
@@ -58,21 +72,6 @@
 // 06db30d8); the port links Common.lib the same way. The module-private structs below are
 // the WIRE layouts (the 0x18 record, the 0x0c/0x10/0x14 nodes, the 4-byte handle), which are
 // rpclocal's own and not Common.dll types; the real Common types cross the interface.
-#pragma once
-
-#include "rpc_transport.h"
-#include "rpc_payloads.h"
-// EquipDesc / EquipDescList. Retail imports EquipDesc::EquipDesc (.rdata:06db3004), the
-// accessors and std::list<EquipDesc>::_Buynode (06db30ac) by name.
-#include "common_goods.h"
-// The CREATESHIP / CREATESOLAR source record, shared with Server.dll and freelancer.exe.
-#include "server_createinfo.h"
-#include "server_characterset.h"   // CCharacterSet::CharacterInfo (ch2 0x03)
-
-#include <list>
-#include <new>
-#include <string>
-#include <vector>
 
 // The equipment-list packet base (rpc_packet_classes.h), the parameter of the shared
 // equipment-list codec below.

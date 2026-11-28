@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU64: the zone enumerator that fills SystemInfo's zones. The rest of TU64 is
-// shared STL instantiations (ported as std containers at their use site) and import thunks
-// (CommReferrable slots of the SystemInfo vtable).
+// The zone enumerator that fills SystemInfo's zones.
+//
+// The rest of the retail unit is shared STL instantiations (ported as std containers at their
+// use site) and import thunks (CommReferrable slots of the SystemInfo vtable).
+//
+// Retail: Content.dll, TU64.
 
 #include "Universe/SystemInfo.h"
 

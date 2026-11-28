@@ -1,11 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TexturePanels / planet-ring — PTR_LAB_005db1b4: FUN_0050a040..FUN_0050bfa0, FUN_00551500,
-// LAB_005091a0.
+// Implementation of the planetary ring (TexturePanels): loading the [TexturePanels] ring from a
+// system ini, the ring mesh and pieces, the per-frame update, and drawing the pieces and the
+// panels.
+//
+// The classes are described in texture_panels.h. The cloud objects it links are in
+// Space/cli_nebula.h.
+//
+// Retail: freelancer.exe, TexturePanels / PlanetaryRings::PlanetRing (0050a040..0050bfa0).
 
 #include "Common/Graphics/texture_panels.h"
 

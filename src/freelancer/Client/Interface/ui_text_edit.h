@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UITextEdit: the PAGE_*.txt edit field, a RichTextEditWin. RTTI .?AUUITextEdit@@ :
+// RichTextEditWin.
+//
+// Retail: freelancer.exe, class UITextEdit.
 
 #pragma once
 
-// UITextEdit -- PAGE_*.txt edit field (RTTI .?AUUITextEdit@@ : RichTextEditWin : RichTextWin :
-// BaseRichTextWin : WinControl; Event::Handler face at +0x498).
-//
 // WINFACTORY<UITextEdit> DAT_0067db18; Create FUN_0059c6f0 (operator new(0x538)). vftables
 // 0x005e5bd4 / 0x005e5bc8 (+0x7c) / 0x005e5bc0 (+0x498); overrides slots 0 (FUN_0059cde0) and 9.
 //

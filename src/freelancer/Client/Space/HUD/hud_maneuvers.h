@@ -1,17 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// HUD_Maneuvers / [Maneuvers]: the maneuver bar at the top of the screen: four maneuver buttons
+// from hud.ini (FreeFlight, Goto, Dock, Formation), the frame behind them, the tab under the
+// selected one and the cruise button. Also the handler of the maneuver key commands (strafe,
+// brake, cruise, engine kill, throttle, trail distance, cancel).
+//
+// Retail: freelancer.exe, class HUD_Maneuvers.
 
 #pragma once
 
-// -------------------------------------------------------------------------------------------
-// HUD_Maneuvers / [Maneuvers] -- the maneuver bar at the top of the screen: four maneuver
-// buttons from hud.ini (FreeFlight, Goto, Dock, Formation), the frame behind them, the tab under
-// the selected one and the cruise button. Also the handler of the maneuver key commands
-// (strafe, brake, cruise, engine kill, throttle, trail distance, cancel).
-//
 // RTTI HUD_Maneuvers : HUDItem @0, WinControl @0x38 (IDataViewOwner @0xb4), Event::Handler
 // @0x364, IObjAffect::RequestCB @0x368. Size 0x3ec (HUDFACTORY Create FUN_004d9a00 is
 // operator new(0x3ec) + FUN_004d75e0).
@@ -30,7 +25,6 @@
 // DAT_00674a58 is the one instance (set by the ctor, cleared by the dtor). Outside this file it
 // is read by nn_group_control.cpp (RequestManeuver(0x13, 0) when the player's behaviour is 0xa,
 // formation) and by FUN_004c7cb0, which passes it to the no-op 0x0053e4a0.
-// -------------------------------------------------------------------------------------------
 
 #include "Core/event_handler.h"
 #include "Space/HUD/hud_element_list.h"

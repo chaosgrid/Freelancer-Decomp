@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail Client\Space\HUD_Target.cpp -- HUD_Target (the [Target] section of hud.ini) and the
-// sub-target flash bracket it draws on its 3D view. Declarations and the retail layout are in
-// hud_target.h; HUD_Target_Base is in hud_target.cpp.
+// The target panel (HUD_Target, the [Target] section of hud.ini) and the sub-target flash
+// bracket it draws on its 3D view.
+//
+// Declarations and the retail layout are in hud_target.h; HUD_Target_Base is in hud_target.cpp.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Target.cpp.
 
 #include "Space/HUD/hud_target.h"
 

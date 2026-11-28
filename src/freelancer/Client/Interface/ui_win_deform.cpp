@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIWinDeform: building, posing, camera and drawing of the PAGE_*.page character preview.
+// Declared in ui_win_deform.h.
+//
+// Retail: freelancer.exe, UIWin.cpp.
 
 #include "Interface/ui_win_deform.h"
 

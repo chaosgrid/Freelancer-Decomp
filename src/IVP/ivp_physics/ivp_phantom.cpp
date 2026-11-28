@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Controller_Phantom (ivp_phantom.h): the phantom's object, core and
+// mindist sets and the listener hooks that feed them.
+//
+// Layout and the listener and set contracts are in ivp_phantom.h and ivp_u_set_active.h.
+//
+// Retail: Common.dll (Ipion physics), IVP_Controller_Phantom.
 
 #include "ivp_phantom.h"
 
@@ -10,9 +11,6 @@
 #include "ivp_environment.h"
 #include "ivp_mindist.h"   // IVP_Ledge_Mindist / IVP_Synapse_Real
 #include "ivp_ov_element.h" // IVP_Mindist_Manager::RecheckOvElement
-
-// IVP_Controller_Phantom bodies. Layout and the listener / set contracts are
-// in ivp_phantom.h and ivp_u_set_active.h.
 
 namespace
 {

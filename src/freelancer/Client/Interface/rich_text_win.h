@@ -1,18 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// BaseRichTextWin, RichTextWin and RichTextEditWin: a WinControl that lays a RenderDisplayList
+// out into a GDI memory DC through a DeviceTRC, copies the 16-bit DIB into an IBigImage2 and
+// draws that image over the control's projected screen rectangle.
+// RTTI .?AVBaseRichTextWin@@ : WinControl, .?AVRichTextWin@@ : BaseRichTextWin.
+//
+// Retail: freelancer.exe, Client\...\RichDisplay.cpp.
 
 #pragma once
 
-// Retail BaseRichTextWin / RichTextWin (E:\FL\Scratch\Source\Client\...\RichDisplay.cpp,
-// RTTI .?AVBaseRichTextWin@@ : WinControl, .?AVRichTextWin@@ : BaseRichTextWin).
-//
-// A WinControl that lays a RenderDisplayList out into a GDI memory DC through a DeviceTRC,
-// copies the 16-bit DIB into an IBigImage2 and draws that image over the control's projected
-// screen rectangle.
-//
 // BaseRichTextWin: ctor FUN_005793e0, dtor FUN_00579620 (scalar deleting FUN_00579600),
 // vftable 0x005e459c (47 slots) + IDataViewOwner face 0x005e4590. Overrides of WinControl:
 //   0 FUN_00579600, 4 LAB_0057aa80 HitTest, 5 FUN_0057b0a0 SetPosition, 9 FUN_0057a810 Create,

@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission board of a base: the list of offered missions, the text of the selected one and
+// the accept button.
+//
+// RTTI NN_MissionVendor : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, Client\nn\NN_MissionVendor.cpp, class NN_MissionVendor
+// (0048b280..0048d6b6).
 
 #pragma once
 
-// The mission board of a base (retail NN_MissionVendor, freelancer.exe 0x0048b280..0x0048d6b6,
-// "E:\FL\Scratch\Source\Client\nn\NN_MissionVendor.cpp").
-//
 // RTTI .?AVNN_MissionVendor@@ : WinControl, Event::Handler. operator_new(0x45c) (0x0048d638).
 // WINFACTORY<NN_MissionVendor> DAT_00671ffc "NN_MissionVendor": static init LAB_0048b2b0 (ctor
 // FUN_0048d5b0, the WINFACTORY ctor inlined, vftable 0x005d2d90; atexit LAB_0048b2d0 ->

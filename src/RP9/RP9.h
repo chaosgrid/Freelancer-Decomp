@@ -1,27 +1,20 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the render pipeline: FDirectX9, the Direct3D 9 translation of retail's
+// Direct3D 8 renderer, with its factory, state caches, buffers and adapter records.
+//
+// Same DACOM interfaces, IIDs and [RenderPipeline] section as rp8.dll; it registers as
+// "DirectX9" (kRp9ComponentName). FDirectX9 mirrors the retail object member for member, but
+// does not keep retail's 0x230C layout: fields that retail reaches by byte offset are named
+// members here. Data that leaves the pipeline keeps its D3D8 shape (the 0x520 adapter record,
+// the 10-dword mode blob, D3DLIGHT8 / D3DMATERIAL8, D3D8 render-state and stage numbering).
+//
+// Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
 
 #pragma once
-
-// RP9.dll: the Direct3D 9 fork of RP8.dll (src/RP8). Same DACOM interfaces, same IIDs, same
-// [RenderPipeline] section; it registers as "DirectX9" (kRp9ComponentName). Every declaration
-// here mirrors the same-named one in src/RP8/RP8.h (FRp8* -> FRp9*, FDirectX8 -> FDirectX9).
-// RP8 is the reference implementation: a fix made there is repeated here. RP9-GAP comments in
-// RP9.cpp and docs/re/rp9.md list every place where D3D9 cannot reproduce RP8 exactly.
-//
-// Unlike RP8 this object does not keep retail's 0x230C layout (no layout static_asserts), and
-// the fields RP8 reaches through raw byte offsets are named members here. Data that leaves the
-// pipeline keeps its D3D8 shape (the 0x520 adapter record, the 10-dword mode blob, D3DLIGHT8 /
-// D3DMATERIAL8, D3D8 render-state and texture-stage numbering).
 
 #include "render/d3d8_min.h"
 #include "dacom.h"
 #include "luaprofile.h"
 #include "render/IRenderPipeline.h"
-#include "render/IRenderPipelineEx.h"
 #include "Rp9D3d8Types.h"
 
 #include <stddef.h>
@@ -265,19 +258,6 @@ struct FRp9DeviceStateCaches
     FRp9TransformCache TextureTransforms[StageCount];
 };
 
-// RP9 Ex (port-only, RP9Ex.cpp): a fixed-function stage (0..7) the Ex pass binds a texture
-// on. The stage's cached binding and its sampler-state entries (D3D8 TSS 13..21, 25) are saved
-// here and marked invalid for the pass (so in-pass IRenderPipeline calls reach the device);
-// EndExPass re-sends the saved values (FDirectX9::ExSaveStage / ExRestoreStage).
-struct FRp9ExStageSave
-{
-    static const unsigned int SamplerTypeCount = 10;
-    static const unsigned long SamplerTypes[SamplerTypeCount];
-
-    FRp9TextureBinding Binding;
-    FRp9TextureStageState Samplers[SamplerTypeCount];
-};
-
 struct FRp9PipelineTransforms
 {
     FRp9TransformCache View;
@@ -312,7 +292,6 @@ struct FRp9LightManager
 
 class FDirectX9;
 class FMgsdbDatabase;
-struct FRp9ExState; // RP9Ex.h
 
 struct FRp9RenderStateEntry
 {
@@ -333,10 +312,6 @@ struct FRp9RenderStateCache
     HRESULT Apply(IDirect3DDevice9* Device, unsigned int StateId, unsigned long Value);
     bool MarkDirty(unsigned int StateId, unsigned long Value);
     void Flush(IDirect3DDevice9* Device);
-    // RP9 Ex only: queue every state whose requested value differs from Snapshot (a copy of
-    // the Pending column taken by BeginExPass) back to the snapshot value, so the next flush
-    // re-sends what the pass changed. Disabled states are untouched, as MarkDirty does.
-    void RestorePending(const unsigned long* Snapshot);
 
     FRp9RenderStateEntry Entries[StateCount];
     unsigned long DirtyStates[StateCount];
@@ -381,10 +356,7 @@ class FDirectX9 final : public IRenderPipeline,
                         public IRPVertexBuffer,
                         public IGammaControl,
                         public IRPTexture,
-                        public IAggregateComponent,
-                        // Port-only Direct3D 9 extensions (render/IRenderPipelineEx.h, RP9Ex.cpp).
-                        public IRenderPipelineEx,
-                        public IRPDrawEx
+                        public IAggregateComponent
 {
 public:
     FDirectX9();
@@ -542,63 +514,6 @@ public:
 
     GENRESULT DACOM_API Initialize() override;
 
-    // IRenderPipelineEx (RP9Ex.cpp).
-    GENRESULT DACOM_API GetExCaps(FRPExCaps* Out) override;
-    GENRESULT DACOM_API CreateExProgram(IFileSystem* FileSystem, const char* Path,
-                                        const char* VsEntry, const char* PsEntry,
-                                        FRPExProgram** Out) override;
-    GENRESULT DACOM_API DestroyExProgram(FRPExProgram* Program) override;
-    GENRESULT DACOM_API ReloadExPrograms() override;
-    GENRESULT DACOM_API CreateExRenderTarget(const FRPExRenderTargetDesc* Desc,
-                                             FRPExTexture** Out) override;
-    GENRESULT DACOM_API CreateExVolumeTexture(unsigned long Width, unsigned long Height,
-                                              unsigned long Depth, ERPExFormat Format,
-                                              const void* Data, FRPExTexture** Out) override;
-    GENRESULT DACOM_API DestroyExTexture(FRPExTexture* Texture) override;
-    GENRESULT DACOM_API GetExTextureSize(FRPExTexture* Texture, unsigned long* OutWidth,
-                                         unsigned long* OutHeight) override;
-    GENRESULT DACOM_API GetSceneDepth(FRPExTexture** Out) override;
-    GENRESULT DACOM_API BeginExPass(const FRPExPassDesc* Desc) override;
-    GENRESULT DACOM_API EndExPass() override;
-    GENRESULT DACOM_API SetExRenderTarget(FRPExTexture* ColorTarget,
-                                          unsigned long bKeepDepth) override;
-    GENRESULT DACOM_API BindExProgram(FRPExProgram* Program) override;
-    GENRESULT DACOM_API SetExVertexConstants(unsigned long StartRegister, const float* Data,
-                                             unsigned long Vector4Count) override;
-    GENRESULT DACOM_API SetExPixelConstants(unsigned long StartRegister, const float* Data,
-                                            unsigned long Vector4Count) override;
-    GENRESULT DACOM_API BindExTexture(unsigned long Sampler, FRPExTexture* Texture,
-                                      const FRPExSamplerState* State) override;
-    GENRESULT DACOM_API BindExPipelineTexture(unsigned long Sampler, void* Handle,
-                                              const FRPExSamplerState* State) override;
-
-    // IRPDrawEx (RP9Ex.cpp).
-    GENRESULT DACOM_API DrawFullscreenQuad() override;
-    GENRESULT DACOM_API DrawExPrimitiveUp(unsigned long Prim, unsigned long Fvf,
-                                          const void* Verts, unsigned long Count) override;
-
-    // RP9 Ex hooks into the RP8-mirrored lifetime (RP9Ex.cpp). With no Ex object ever created
-    // and no INTZ support they do nothing, so the RP8 behaviour is unchanged.
-    // CreateBuffers, before CreateDevice/Reset: true when the depth buffer becomes an INTZ
-    // texture (24-bit depth picked and INTZ supported) instead of the auto depth-stencil.
-    bool ExWantsIntzDepth(D3DFORMAT AdapterFormat, D3DFORMAT DepthFormat);
-    // CreateBuffers, after CreateDevice/Reset succeeded: the explicit depth surface (INTZ, or a
-    // plain DepthFormat surface when the INTZ texture cannot be created), then every
-    // D3DPOOL_DEFAULT Ex resource, and the programs / volumes a device re-creation lost.
-    HRESULT ExCreateDeviceResources(bool bIntzDepth, D3DFORMAT DepthFormat);
-    // DestroyGpuResources: ends an open pass and releases the explicit depth surface and every
-    // D3DPOOL_DEFAULT Ex resource (handles stay valid).
-    void ExReleaseDeviceResources();
-    // ShutdownPipeline, before the device goes: also the shaders and managed volume textures
-    // (bytecode and volume data are kept for a later device).
-    void ExReleaseAllGpu();
-    // ~FDirectX9: frees every handle.
-    void ExDestroyAll();
-    // RP9.cpp helpers on the RP8-mirrored caches and handles.
-    IDirect3DBaseTexture9* PipelineTextureFromHandle(void* Handle);
-    void ExSaveStage(unsigned long Stage, FRp9ExStageSave* Out);
-    void ExRestoreStage(unsigned long Stage, const FRp9ExStageSave* Saved);
-
     GENRESULT QueryLocal(const char* Iid, void** Out);
     void FlushDrawState(IDirect3DDevice9* Device);
     GENRESULT ApplySectionName(const FRp9AggDesc* Desc);
@@ -727,7 +642,4 @@ public:
     INT DeviceBaseVertex_;
     IDAComponent* Outer_;
     FRp9Inner Inner_;
-    // RP9 Ex state (port-only; RP9Ex.h): programs, Ex textures, the INTZ scene depth, the open
-    // pass. Allocated by the constructor, freed by the destructor.
-    FRp9ExState* Ex_;
 };

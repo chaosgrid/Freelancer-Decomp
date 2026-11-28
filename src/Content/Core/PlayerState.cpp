@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU46 (06f46940-06f4a780): per-player content state.
+// Per-player content state: construction, the player ship, location tracking, save, rumors,
+// vnpc records and the dock and tradelane access checks. See ContentPlayerState.h.
+//
+// Load, statistics and rank are in Support.cpp.
+//
+// Retail: Content.dll, TU46 (06f46940-06f4a780).
 
 // 06f46940-06f46b20: TU46's own 16 static-ID initializers (DAT_06fd0c1c..DAT_06fd0be0),
 // before the TU's other dynamic initializers (the player-state map DAT_06fd0bbc).

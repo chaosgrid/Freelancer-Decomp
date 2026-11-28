@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Csys, a coordinate frame (position plus orientation), and the matrix helpers around it: look,
+// Euler and rotation matrix builders, column accessors and frame interpolation.
+//
+// Also the bridges to the engine, DALib_Engine_get_csys and set_csys, and Acquire3DMathEngine.
+// The classes are declared in common_csys.h.
+//
+// Retail: Common.dll, class Csys.
 
 #include "common_csys.h"
 #include "x86math.h" // I3DMathEngine

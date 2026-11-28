@@ -1,11 +1,12 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// The Async work-item service: AddWork runs an Action on the calling thread at once, so the
+// "asynchronous" queue never holds anything.
+//
+// Startup and Shutdown only count references. Without bDeleteWhenDone the Action keeps an event
+// that AddWork signals after the run, for a caller that waits on it. DumpWorkQueue and
+// WorkQueueSize are empty stubs. The declarations are in common_async.h.
+//
+// Retail: Common.dll (062fd400..062fd5e0).
 
-// Async -- the synchronous work-item service (retail 0x062fd400-0x062fd5e0, plus the
-// ICF-shared DumpWorkQueue / WorkQueueSize bodies). Declared in common_async.h.
 #include "common_async.h"
 
 #include <cstdlib>

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhySys::Controller, the base class of the game's physics controllers: construction, copying
+// and the list of cores it controls.
+//
+// The class is declared in common_physys.h.
+//
+// Retail: Common.dll, class PhySys::Controller.
 
 #include "Physics/common_physys_internal.h"
 

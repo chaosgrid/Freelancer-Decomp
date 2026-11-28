@@ -1,17 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- TargetManager (common_iface.h): the AI target arbiter embedded in
-// SystemManager at +0x142C (retail run 0x062ed570-0x062eec50, vftable .rdata:063a0888).
+// TargetManager, the AI's target arbiter: it selects the attack target from the candidates,
+// handles forced targets and attack orders, and answers scan queries.
+//
+// It is embedded in SystemManager at +0x142C. Only submit_forced_target, remove_forced_target
+// and set_player_enemy_clamp are exported. The class is declared in common_iface.h.
+//
+// Retail: Common.dll, class TargetManager (062ed570..062eec50).
 
 #include "common_iface.h"         // TargetManager, IBehaviorManager, IObjRW, ObjInspectOf
 #include "common_systemmanager.h" // SystemManager
 #include "common_aisteer.h"       // FAiTarget, ClampedDot3, FAiTarget::GetCachedRange, GetIfacePositionOrZero
 #include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength (retail's inlined x87 fast length)
-#include "common_iustategraph.h"  // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList / SystemManagerTimerTable::ResetAiTargetList
+#include "common_aitargetlist.h"  // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList / SystemManagerTimerTable::ResetAiTargetList
 #include "common_pathfind.h"      // PathfindManager user-zone probes (FUN_062ddcd0 / FUN_062db830)
 #include "common_cobject.h"       // CShip::get_targeted_enemy_count / get_formation_followers
 #include "common_cobjdb.h"        // IObjDB -- TargetManager::GetScanResponse's FindById call
@@ -153,7 +152,7 @@ void TargetManager::SetAttackState(int NewState)
     }
 }
 
-// FUN_062e77e0 is SystemManagerTimerTable::ResetAiTargetList (common_iustategraph.cpp); FUN_062ee390 is
+// FUN_062e77e0 is SystemManagerTimerTable::ResetAiTargetList (common_aitargetlist.cpp); FUN_062ee390 is
 // TargetManager::GetHostilePowerRatio (below).
 
 // TargetManager's two enemy-count clamp bounds, .data dwords initialised to 2. Written only by

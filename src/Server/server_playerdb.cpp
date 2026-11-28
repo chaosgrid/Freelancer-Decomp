@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The player database: PlayerDB (accounts, login and logout, character creation and deletion,
+// lookups, the message of the day, local user paths) and PlayerData, the record of one connected
+// client (cash, equipment, cargo, trade requests, cheat checks, character select).
+//
+// Saving and loading characters is in server_savegame.cpp.
+//
+// Retail: Server.dll, classes PlayerDB and PlayerData.
 
 #include "../include/common_server.h"
 #include "../include/common_net.h"

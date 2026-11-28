@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The BaseSupport controller and the news table (missions\news.ini, [NewsItem]).
+//
+// BaseSupport is the controller that answers the base's messages: mission offers accepted at
+// the bar, news items, base visits and vendor offers. Its code is in BaseSupport.cpp.
+//
+// Retail: Content.dll, TU19 (06eb3ec0-06eb6c00).
 
 #pragma once
-
-// Content.dll TU19 (06eb3ec0-06eb6c00): the BaseSupport controller and the news table
-// (missions\news.ini, [NewsItem]).
 
 #include "Bases/BaseDB.h"             // FBarMissionOfferData
 #include "common_archetype.h"   // CacheString

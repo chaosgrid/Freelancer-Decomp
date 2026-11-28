@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The asteroid-field billboard half of the terrain render component: the rock sprites a
+// CliAsteroid field draws beyond its real asteroid cubes (FCliAsteroid +0x198 flag, +0x19C
+// block, see cli_asteroid.h), and the vertex-buffer batch they are drawn through.
+//
+// Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
 
 #pragma once
 
-// Retail Client\Space\SpaceTerrainRenderComp.cpp, the asteroid-field billboard half: the rock
-// sprites a CliAsteroid field draws beyond its real asteroid cubes (FCliAsteroid +0x198 flag,
-// +0x19C block, see cli_asteroid.h), and the vertex-buffer batch they are drawn through.
-//
 // Call path: the per-field tick (CliAsteroidTickOne, FUN_005225d0) -> (bHasBillboards,
 // ASTEROID_EXT > 1, [EFFECTS], BillboardNearCamera) -> the ambient pass -> FAsteroidBillboardBlock::Draw.
 //

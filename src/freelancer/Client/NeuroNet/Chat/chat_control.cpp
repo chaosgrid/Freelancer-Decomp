@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// ChatControl -- the NeuroNet chat panel (see chat_control.h for the object).
+// Member functions of the chat panel: building it, filling the Broadcast and Private lists,
+// refreshing the counts, and handling messages and properties. Declared in chat_control.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class ChatControl.
 
 #include "NeuroNet/Chat/chat_control.h"
 

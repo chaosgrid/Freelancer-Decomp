@@ -1,12 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Redirect to the declaration of IMEInputBox, the IME-aware input box, in src/include/imeui.h,
+// plus CImeUiFont.h that its implementation needs.
+//
+// Retail: imeui.dll, class IMEInputBox.
 
 #pragma once
 
-// Redirect -- IMEInputBox is declared once, in src/include/imeui.h (cross-DLL rule:
-// freelancer.exe derives FLImeInputBox from it). The implementation TU also needs CImeUiFont.
 #include "imeui.h"
 #include "CImeUiFont.h"

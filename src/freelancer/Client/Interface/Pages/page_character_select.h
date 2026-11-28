@@ -1,18 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageCharacterSelect: the multiplayer character list (PAGE_CharacterSelect.page).
+// RTTI .?AVPageCharacterSelect@@ : UIPage::MasterWin. One static instance.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelect.
 
 #pragma once
 
-// Retail Intro.cpp PageCharacterSelect (RTTI .?AVPageCharacterSelect@@ : UIPage::MasterWin) --
-// the multiplayer character list (PAGE_CharacterSelect.page: CharacterTable, CharacterScroll,
-// LoadCharacter, NewCharacter, DeleteCharacter, Back, MainMenu, CharacterBox, MOTDBox,
-// ServerDetailsBox, Title, ServerDetails, MOTD). One static instance, DAT_0067b180 (static init
-// LAB_00567000 -> ctor FUN_00567020, atexit LAB_0056b020 -> dtor FUN_0056aeb0). vftables: main
-// 0x005e2934 (slot 0 FUN_0056ae90 scalar deleting dtor), IUIPage face (+0x7c) 0x00575d10,
-// Event::Handler face (+0x80) 0x0056a300.
+// One static instance, DAT_0067b180 (static init LAB_00567000 -> ctor FUN_00567020, atexit
+// LAB_0056b020 -> dtor FUN_0056aeb0). vftables: main 0x005e2934 (slot 0 FUN_0056ae90 scalar
+// deleting dtor), IUIPage face (+0x7c) 0x00575d10, Event::Handler face (+0x80) 0x0056a300.
 //
 // IntroFocus EnterState case 9 loads the descriptor (+0x28c), calls Create(0, 0) and makes this
 // the active page. IntroFocus::Update watches +0x5f8 / +0x5f9 and moves to the state in +0x2b4

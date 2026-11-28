@@ -1,6 +1,6 @@
 # luaprofile.dll
 
-`luaprofile.dll` is a DACOM plugin with an embedded Lua 3.2 that registers a single component, `"ILua"`. **In retail it takes no part in the game path**: it is not in `[Libraries]`, no retail module creates `"ILua"`, and INI loading goes through dacom's built-in parser. This document exists so that nobody confuses this module with `IProfileParser` or with Lua in Thorn. The port is `src/luaprofile/` (a separate private Lua VM in `src/luaprofile/lua32/`), the public ABI is `src/include/luaprofile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`, `AcquireProfileParser()`); function addresses and statuses are in decomp-tracker (listing `EXE/Disasm/luaprofile.dll.txt`).
+`luaprofile.dll` is a DACOM plugin with an embedded Lua 3.2 that registers a single component, `"ILua"`. **In retail it takes no part in the game path**: it is not in `[Libraries]`, no retail module creates `"ILua"`, and INI loading goes through dacom's built-in parser. This document exists so that nobody confuses this module with `IProfileParser` or with Lua in Thorn. The port is `src/luaprofile/` (a separate private Lua VM in `src/luaprofile/lua32/`), the public ABI is `src/include/luaprofile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`, `AcquireProfileParser()`); retail function addresses are in the comments at the functions in `src/luaprofile/luaprofile.cpp` (listing `references/ghidra_export/luaprofile.dll.asm`).
 
 ## Role and boundaries
 

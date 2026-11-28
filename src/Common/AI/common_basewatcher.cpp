@@ -1,19 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll BaseWatcher (one link of a Watchable's watcher chain).
+// BaseWatcher: one link of a Watchable's watcher chain, the safe reference by which the AI and
+// other code hold an object that may be destroyed.
 //
+// Declared in common_goods.h; Watchable itself is in common_watchable.cpp.
+//
+// Retail: Common.dll, class BaseWatcher.
+
+#include "common_goods.h"
+#include "common_iface.h" // IObjRW, ObjRwFromWatchable (BaseWatcher::get_watched_id)
+
 // Retail's three "clear the BaseWatcher embedded at +0x14 / +0x28 / +0x8" helpers
 // (FUN_062c3040 / FUN_062c5c20 / FUN_062d27b0) are called only from EH unwind funclets
 // (Unwind@06394a48 .. Unwind@0639536e): they are the compiler's member destructor on the
 // exception path. In the port the BaseWatcher members' own destructor (set(nullptr)) runs
 // there, so those helpers have no body of their own here.
-
-#include "common_goods.h"
-#include "common_iface.h" // IObjRW, ObjRwFromWatchable (BaseWatcher::get_watched_id)
 
 // ---------------------------------------------------------------------------
 // BaseWatcher

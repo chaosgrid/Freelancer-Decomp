@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UITable: the PAGE_*.txt grid widget. Row and column edges the mouse can drag, one optional
+// BaseRichTextWin per cell, a selectable row highlight and a line frame. The older sibling of
+// UIFastTable. RTTI .?AUUITable@@ : Win3D.
+//
+// Retail: freelancer.exe, class UITable.
 
 #pragma once
 
-// Retail UITable (RTTI .?AUUITable@@ : Win3D, vftable 0x005e5744) -- a PAGE_*.txt grid: row and
-// column edges the mouse can drag, one optional BaseRichTextWin per cell laid out on the grid,
-// a selectable / hoverable row highlight and a line frame.
-//
 // WINFACTORY<UITable> DAT_0067da00, Create FUN_005992c0 (operator new(0x13c)). vftable
 // 0x005e5744 overrides Win3D's slots 0 (FUN_00597eb0), 4, 5, 8, 9, 11, 13 and 19.
 //

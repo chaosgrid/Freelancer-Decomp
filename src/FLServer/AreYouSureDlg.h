@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Are you sure?" confirmation dialog (dialog 142 in ServerResources.dll). It has no
+// members past CDialog and an empty message map.
+//
+// Retail: FLServer.exe, class CAreYouSureDlg.
 
-// CAreYouSureDlg -- dialog 142 "Are you sure?" (ServerResources.dll). Retail ctor
-// .text:00402770, scalar deleting dtor .text:00402790, vtable .rdata:0041c0b8, empty message
-// map .rdata:0041c094 (base CDialog). No members past CDialog.
 #pragma once
 
+// Retail: ctor .text:00402770, scalar deleting dtor .text:00402790, vtable .rdata:0041c0b8,
+// empty message map .rdata:0041c094 (base CDialog).
 class CAreYouSureDlg : public CDialog
 {
 public:

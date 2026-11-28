@@ -5,10 +5,10 @@ manages particle pools and hands geometry to the render pipeline.
 The sources are in `src/alchemy/`, the public types are in
 [`src/include/alchemy.h`](../../src/include/alchemy.h).
 
-The source of behaviour is `EXE/Disasm/alchemy.dll.txt`; when operands are truncated,
-the original PE `EXE/alchemy.dll`. This document describes architecture and formats; statuses,
-address evidence, slots, source mappings and specific gaps are kept
-in decomp-tracker. Shared debt — [deviations.md](deviations.md), contract rules —
+The source of behaviour is `references/ghidra_export/alchemy.dll.asm`; when operands are truncated,
+the original PE `EXE/alchemy.dll`. This document describes architecture and formats; address evidence,
+slots and source mappings are in the comments at the functions in `src/alchemy/`, open defects in
+[../sweep_issues.md](../sweep_issues.md). Shared debt — [deviations.md](deviations.md), contract rules —
 [cross_dll_protocol.md](cross_dll_protocol.md).
 
 ## Loading and shared state

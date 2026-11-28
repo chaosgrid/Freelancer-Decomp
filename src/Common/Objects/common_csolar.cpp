@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CSolar: the solar object (station, planet, gate and other fixed objects of a system).
+//
+// init builds it from its archetype, ReadObj reads an [Object] section of a system INI, and
+// update and activate handle its visit state and activation.
+//
+// Retail: Common.dll, Common\CSolar.cpp.
 
-// CSolar (retail CSolar.cpp).
 #include "common_cobject.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::GetObjectDbSystemId
 

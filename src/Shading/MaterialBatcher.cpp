@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The material batcher: reads the [BatchedMaterials] rules, queues submits of matching
+// materials into two bins, sorts them on flush and draws them as merged batches. Declared in
+// MaterialBatcher.h.
+//
+// Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"
 #include "render/slots.h"

@@ -1,18 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Jump-gate and jump-hole connection helpers over pub::System::EnumerateConnections, and the
+// three system-path tables.
+//
+// The tables are DAT_06fd07c4 (every connection, ConnectionType 0, CONN_TYPE_ALL), DAT_06fd07ac
+// (jump gates only, ConnectionType 1, CONN_TYPE_JUMP_GATE) and DAT_06fd0794 (jump holes only,
+// ConnectionType 2, CONN_TYPE_JUMP_HOLE). Each is a map<from system, map<to system, list<system
+// id>>> holding the system path from "from" to "to", filled by LoadSystemPathTables or
+// BuildSystemPathTables.
+//
+// Retail: Content.dll, TU41.
 
 #pragma once
-
-// Content.dll TU41: the jump-gate / jump-hole connection helpers over
-// pub::System::EnumerateConnections, and the three system-path tables
-//   DAT_06fd07c4 -- every connection        (ConnectionType 0, CONN_TYPE_ALL)
-//   DAT_06fd07ac -- jump gates only         (ConnectionType 1, CONN_TYPE_JUMP_GATE)
-//   DAT_06fd0794 -- jump holes only         (ConnectionType 2, CONN_TYPE_JUMP_HOLE)
-// each a map<from system, map<to system, list<system id>>> holding the system path from
-// "from" to "to". Filled by LoadSystemPathTables or BuildSystemPathTables.
 
 #include "common_ini.h"     // Vector, INI_Reader
 #include "common_server.h"  // ConnectionType

@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIFastTable and UIScrollTable: a grid laid out on one rich-text surface, with draggable row
+// and column edges, selectable and hoverable rows, and keyed tool tips; the scroll variant adds
+// a scroll bar. RTTI .?AUUIFastTable@@ : BaseRichTextWin and .?AUUIScrollTable@@ : UIFastTable.
+//
+// Retail: freelancer.exe, UIFastTable.cpp.
 
 #pragma once
 
-// Retail UIFastTable (RTTI .?AUUIFastTable@@ : BaseRichTextWin, vftable 0x005e511c + the
-// IDataViewOwner face 0x005e5110) and UIScrollTable (.?AUUIScrollTable@@ : UIFastTable, vftable
-// 0x005e524c + face 0x005e5240), plus the nested reference-counted row payload
-// UIFastTable::RefCounter. Retail source: UIFastTable.cpp.
-//
 // A UIFastTable is ONE rich-text surface (the BaseRichTextWin image) laid out as a grid: every
 // cell keeps a source RenderDisplayList, and Relayout (slot 45) lays each cell's list into the
 // cell's pixel rectangle and chains all of them into the base class's LayoutList. Row and column
@@ -23,7 +18,8 @@
 //
 // vftables: UIFastTable 0x005e511c overrides BaseRichTextWin's with the slots declared below
 // (slot 0 FUN_0058c9e0 scalar deleting dtor); UIScrollTable 0x005e524c overrides slots 0
-// (FUN_0058f4b0), 9 and 23, every other slot is UIFastTable's.
+// (FUN_0058f4b0), 9 and 23, every other slot is UIFastTable's. The IDataViewOwner faces are
+// UIFastTable 0x005e5110 and UIScrollTable 0x005e5240.
 //
 // Layout (after BaseRichTextWin's 0x488; the port keeps the members, not the VC6 containers):
 //   +0x488 Width, +0x48c Height (payload [0], [1])

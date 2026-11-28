@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's IMEFocus: the DrawRect and DrawTextW overrides that draw the IME composition and
+// candidate UI, and creation and release of the singleton. Declared in client_ime_focus.h.
+//
+// Retail: freelancer.exe, the client's IMEFocus vftable.
 
 #include "Interface/client_ime_focus.h"
 #include "Interface/fl_ime_input_box.h"

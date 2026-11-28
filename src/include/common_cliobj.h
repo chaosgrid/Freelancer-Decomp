@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ICliObjFactory: the contract between freelancer.exe and Common.dll for the client companion
+// objects of archetypes.
+//
+// Common.dll's DataConfig::startup and Archetype::Load* receive a factory pointer and call
+// vtable[0](TypeId, ICliObj** Out) for every archetype that gets a client companion; the server
+// passes null. The factory, its ICliObj companions and the MaterialLib cache are freelancer.exe
+// code in retail (Client\cmn\MaterialLib.cpp) and live in
+// src/freelancer/Client/client_cliobj.{h,cpp}; Common.dll exports none of them.
+//
+// Retail: Common.dll, Archetype::ICliObjFactory; implemented in freelancer.exe.
 
 #pragma once
 

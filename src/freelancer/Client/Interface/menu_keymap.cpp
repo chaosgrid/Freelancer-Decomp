@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// KeyMap.ini loading and saving, the key command and accelerator group tables, and binding
+// lookup and update. Declared in menu_keymap_config.h.
+//
+// Retail: freelancer.exe, Client\Interface\KeyMap.cpp.
 
 #include "Interface/menu_keymap_config.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

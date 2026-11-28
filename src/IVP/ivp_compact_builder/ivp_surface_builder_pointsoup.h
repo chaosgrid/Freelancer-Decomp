@@ -1,8 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_SurfaceBuilder_Pointsoup: builds the convex hull of a point cloud as one
+// IVP_Compact_Ledge.
+//
+// Path: deduplicated points -> qhull (vendored, src/qhull) -> one IVP_SurMan_PS_Plane per facet
+// -> IVP_Template_Polygon -> IVP_SurfaceBuilder_Polygon_Convex (IVP_Object_Polygon_Tetra +
+// IVP_Compact_Ledge_Generator). Exactly three points take the single-triangle path instead.
+//
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Pointsoup (0636b770..0636c9f2).
+
+// The returned ledge is a 16-byte aligned block (FUN_06343fc0); the caller releases it with
+// FUN_06343ff0.
 
 #pragma once
 
@@ -10,18 +16,6 @@
 
 #include "ivp_compact_ledge.h"
 #include "../ivp_utility/ivp_u_vector.h"
-
-// ============================================================================
-// IVP_SurfaceBuilder_Pointsoup -- convex hull of a point cloud as one
-// IVP_Compact_Ledge (Common.dll 0636b770-0636c9f2).
-//
-// Retail path: deduplicated points -> qhull (vendored, src/qhull) -> one
-// IVP_SurMan_PS_Plane per facet -> IVP_Template_Polygon ->
-// IVP_SurfaceBuilder_Polygon_Convex (IVP_Object_Polygon_Tetra +
-// IVP_Compact_Ledge_Generator). Exactly three points take the single
-// triangle path instead. The returned ledge is a 16-byte aligned block
-// (FUN_06343fc0); the caller releases it with FUN_06343ff0.
-// ============================================================================
 
 class IVP_Template_Polygon;
 

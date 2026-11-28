@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mouse: the DirectInput device, its event queue and the software cursor, with the named
+// cursors read from mouse.ini [Cursor].
+//
+// The per-frame poll fills the queue and the message pump drains it. While the mouse object is
+// active the cursor position follows DirectInput deltas, not GetCursorPos.
+//
+// Retail: freelancer.exe, Client\cmn\mouse.cpp.
 
 #pragma once
 
-// Retail E:\FL\Scratch\Source\Client\cmn\mouse.cpp -- the DirectInput mouse, its event queue and
-// the software cursor.
-//
 // Three pieces of retail state:
 //
 //   * The mouse object at DAT_006167b8 (0x74 bytes, constructed lazily behind DAT_0061682c bit 0

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the mindist and friction classes: IVP_Ledge_Mindist and IVP_Complex_Mindist
+// (closest-feature records of an object pair), IVP_Contact_Point, the impact solvers and the
+// IVP_ListManager friction system with its core-pair entries.
+//
+// IVP_ListManager is Ipion's IVP_Friction_System and IVP_Ledge_Mindist its IVP_Mindist. The
+// members are defined in ivp_collision/ivp_mindist_limiter.cpp, ivp_contact_point.cpp,
+// ivp_friction_solver.cpp and ivp_impact_solver.cpp.
+//
+// Retail: Common.dll (Ipion physics), IVP_Mindist, IVP_Contact_Point, IVP_Friction_System.
 
 #pragma once
 

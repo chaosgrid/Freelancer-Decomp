@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The yes / no confirmation box of the NeuroNet screens. Its answer goes to the parent's slot 23
+// as (0x3006, 1 = yes / 0 = no, 0).
+//
+// RTTI NN_Confirm : WinControl, Event::Handler. The class lives in retail's NN_LoadSave.cpp (its
+// FDUMP names that file).
+//
+// Retail: freelancer.exe, Client\nn\NN_LoadSave.cpp, class NN_Confirm.
 
 #pragma once
 
-// Retail NN_Confirm (RTTI .?AVNN_Confirm@@ : WinControl, Event::Handler; the class lives in
-// E:\FL\Scratch\Source\Client\nn\NN_LoadSave.cpp -- its FDUMP names that file) --
-// the yes/no box. Its answer goes to the parent's slot 23 as (0x3006, 1 = yes / 0 = no, 0).
-//
 // WINFACTORY<NN_Confirm> DAT_00671ee8 "NN_Confirm": static init LAB_004882d0 (FUN_00488db0,
 // atexit LAB_004882f0 -> FUN_00579380), Create FUN_00488e20 (operator_new(0x348), WinControl
 // ctor FUN_0059f860, the three vptrs, slot 9 with the payload; on failure the scalar deleting

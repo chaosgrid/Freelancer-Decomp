@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// RemoteClient's network side: hosts the DirectPlay session for remote players, gives each
+// connecting client an id (up to 128), splits received data into packets and passes them to
+// HandleClientPacket, and encodes and sends outgoing packets.
+//
+// Also the exports (GetClientInterface, GetChatClientInterface) and the hooks for the log
+// function, session name, password, port, client count and per-client statistics.
+//
+// Retail: RemoteClient.dll.
 
 #include "ClientImpl.h"
 #include "remoteclient.h"

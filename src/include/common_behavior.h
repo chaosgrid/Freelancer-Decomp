@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Behavior: the base class of the AI behavior family of Common.dll, with BaseFollowerBehavior and
+// FormationBehavior, the state flags and the update results they share.
+//
+// One Behavior is the active state of a ship's AI (idle, goto, dock, follow, ...); the
+// IBehaviorManager (common_iface.h) switches between them. The other behaviors have their own
+// headers (common_*behavior.h). The RTTI-derived hierarchy and the layout notes are below the
+// includes.
+//
+// Retail: Common.dll, class Behavior and its subclasses.
 
 #pragma once
 
@@ -133,7 +137,7 @@ Transform const* Behavior_GetTransform(IObjInspect const* Node);
 
 // FUN_062ecb20 (FollowerDirectiveGateA), FUN_062ecc60 / FUN_062ecce0 (NotifyFormationLeader1 /
 // 2) and FUN_062ecc50 (SetFlagC3) are thiscall on the 0xC8-byte block at SystemManager+0x1364:
-// FFormationLeaderState members (common_systemmanager.h, common_gunconvergence.cpp).
+// FFormationLeaderState members (common_systemmanager.h, common_sysmgr_formationleader.cpp).
 // Notify callers: EvadeBehavior::OnUpdate (.text:062c7e80/062c7ebc, 062c7e98/062c7ed4) and
 // BuzzBehavior::Update (.text:062c64ec/062c67be, 062c6506/062c67d4); SetFlagC3's:
 // IBehaviorManager::QueueNotification cases 1 / 2 (.text:062d4949 / 062d496c).
@@ -595,6 +599,6 @@ static_assert(sizeof(FormationBehavior) == 0x2b8, "FormationBehavior size == ret
 // ============================================================================
 // FUN_062ec520 ("is WantedId among the owner's 32 formation-follower ids") is
 // FFormationLeaderState::IsIdAmongOwnerFormationFollowers (common_systemmanager.h,
-// common_gunconvergence.cpp): both callers (GotoBehavior::Update, GuideBehavior::Update)
+// common_sysmgr_formationleader.cpp): both callers (GotoBehavior::Update, GuideBehavior::Update)
 // pass SysMgr+0x1364 as the receiver.
 // ============================================================================

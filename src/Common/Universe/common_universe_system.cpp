@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// SYSTEM: the Universe::ISystem implementation, one star system.
+//
+// Accessors for its identity, position, zones, connections and objects, the zone tree and the
+// zone queries by point or sphere (smallest zone, zone properties), plus its visit state, nav
+// map scale and space music. Records are created by the loader in common_universe.cpp.
+//
+// Retail: Common.dll, Common\Systems.cpp.
 
 #include "common_universe.h"
 #include "Universe/common_universe_internal.h"

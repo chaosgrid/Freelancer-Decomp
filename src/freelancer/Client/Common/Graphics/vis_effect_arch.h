@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's effect archetypes: VisEffect (an Alchemy effect with its textures), the beam and
+// bolt archetypes, the Effect record that ties a visual, a sound and an LOD together, and the
+// .ale file library behind them.
+//
+// Retail: freelancer.exe, Client\cmn\VisEffectArch.cpp, EffectArch.cpp and ALELib.cpp.
 
 #pragma once
 
@@ -12,8 +12,6 @@
 
 #include <string>
 #include <vector>
-
-// Client EffectArch / VisEffect / BeamSpear-Bolt / EffectType / EffectLOD — FUN_0040eac0.
 
 namespace Archetype
 {

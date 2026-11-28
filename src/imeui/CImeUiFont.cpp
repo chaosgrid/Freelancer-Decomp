@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of CImeUiFont: creating the GDI font from a LOGFONT, measuring text, and drawing
+// through the owning input box.
+//
+// ImeUi_GetTextExtent picks the wide or the multi-byte GDI call by Windows platform, as retail
+// does.
+//
+// Retail: imeui.dll, class CImeUiFont.
 
 #include "CImeUiFont.h"
 #include <cstring>

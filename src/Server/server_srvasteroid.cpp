@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The server's asteroid bookkeeping: per-system asteroid fields and cubes, and the objects that
+// stand in for live asteroids and mines (MedAsteroid, MedMine).
+//
+// Retail: Server.dll, Server\Space\SrvAsteroid.cpp.
 
 #include "../include/common_server.h"
 #include "../include/common_net.h"

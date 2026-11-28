@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random byte stream and the Lucas ladder of the movie.dll crypto library.
+//
+// GenerateRngBytes fills a buffer with random bytes, collecting entropy from system information
+// (OS version, user and computer names, performance counters) and from the kernel's random
+// device. LadderLucasModulo is the multiply-and-square ladder that evaluates a Lucas sequence
+// modulo a number. Declared in MovieCca.h.
+//
+// Retail: movie.dll, the random stream and Lucas ladder code.
 
 #include "MovieCca.h"
 

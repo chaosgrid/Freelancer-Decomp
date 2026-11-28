@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FGenericFxObjectBase, the base of every effect node (FxNode, emitters, fields and
+// appearances): the shared COM and tree machinery, and the property set protocol. Each of the
+// 19 retail node types is its own leaf class with only the state it needs.
+//
+// The leaves are declared in alchemy_emitters.h, alchemy_fields.h and alchemy_appearances.h.
+//
+// Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp.
 
 #pragma once
 
@@ -11,13 +13,6 @@
 
 #include <cstring>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-//
-// FGenericFxObjectBase: shared COM/tree machinery and the property-set protocol
-// (each class's retail property set, see FFxNodePropertySet) for every
-// FxNode/emitter/field/appearance concrete type. Each of the 19 retail types is
-// its own C++ leaf class with only the state it needs.
-//
 // Concrete leaves (declared in their own family headers):
 //   FxNode                                            — this file (trivial)
 //   FxSphereEmitter/FxConeEmitter/FxCubeEmitter        — alchemy_emitters.h

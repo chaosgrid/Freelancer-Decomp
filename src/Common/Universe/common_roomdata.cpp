@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll RoomData (retail RoomData.cpp) and the Thorn script helpers it reads rooms through
-// (retail ThornScript.cpp): ThornGetUser*, ThornScriptLoad / Destroy / GetCsys, the room-record
+// RoomData, the scene description of one room of a base, and the Thorn script helpers it reads
+// rooms through.
+//
+// Reads a room's INI (cameras, setpoints, characters, ships, props, lights, hotspots) and its
+// Thorn script. Also ThornGetUser*, ThornScriptLoad / Destroy / GetCsys, the room record
 // templates and the FlashLightSet / FlashLightLine key reader.
+//
+// Retail: Common.dll, Common\RoomData.cpp and Common\ThornScript.cpp.
 
 #include "common_goods.h"
 #include "Archetypes/common_goods_internal.h" // kPathChars, MallocCopy

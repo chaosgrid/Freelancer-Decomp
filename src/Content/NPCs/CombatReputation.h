@@ -1,13 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Reputation reactions to combat: hostility that builds up when a player damages an object,
+// the reputation change when a player destroys one, and NPCs turning on the enemies of NPCs
+// they like.
+//
+// Driven by the SpaceSupport controller (TU53); the three reactions are listed below. The
+// code and its data are in CombatReputation.cpp.
+//
+// Retail: Content.dll, TU56 (06f6fd90-06f70dd0).
 
 #pragma once
 
-// Content.dll TU56 (06f6fd90-06f70dd0): reputation reactions to combat, driven by the
-// SpaceSupport controller (TU53):
 //   - message 0xd (sub-object damage): a player hitting an object builds up hostility in the
 //     attacker slots of the player's ship; past 25 / 50 the victim side is told (message 0x1005
 //     to controller 0) and at 50 the victim (and its formation) turn hostile (FUN_06f6ff90);

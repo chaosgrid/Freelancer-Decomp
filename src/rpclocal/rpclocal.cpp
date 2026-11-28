@@ -1,22 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpclocal.cpp -- IServerImpl, the freelancer.exe-facing half of rpclocal.dll.
+// IServerImpl, the half of rpclocal.dll that freelancer.exe calls: each of its serializing slots
+// builds a packet and hands it to PushToServer, and Update() drains the server-bound queue into
+// Server.dll. Startup, Shutdown, ElapseTime, Connect and DisConnect call Server.dll directly.
 //
-// Retail rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
-// Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
-// one of three channels. The transport is in rpc_transport.{h,cpp}, the 162 packet types in
-// rpc_packet_registry.cpp, the exported 126-slot IClient in rpc_client_proxy.cpp and
-// HandlePacket in rpc_dispatch.cpp.
-//
-// All 81 serializing IServerImpl slots (those calling FUN_06d96300) build a packet and hand
-// it to PushToServer; the pump in Update() drains the server-bound queue into Server.dll
-// through RpcDispatchToServer. Startup, Shutdown, ElapseTime, Connect and DisConnect call
-// Server.dll directly, as in retail (ElapseTime 0x06d8f370 is a tail jump into the real
-// IServer).
+// Retail: rpclocal.dll, class IServerImpl.
 
 #include "common_server.h"
 #include "rpc_transport.h"      // FPacketBase, the registry and the queues
@@ -29,6 +15,18 @@
 #include <cstring>
 #include <cstdio>
 #include <new>
+
+// Retail rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
+// Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
+// one of three channels. The transport is in rpc_transport.{h,cpp}, the 162 packet types in
+// rpc_packet_registry.cpp, the exported 126-slot IClient in rpc_client_proxy.cpp and
+// HandlePacket in rpc_dispatch.cpp.
+//
+// All 81 serializing IServerImpl slots (those calling FUN_06d96300) build a packet and hand
+// it to PushToServer; the pump in Update() drains the server-bound queue into Server.dll
+// through RpcDispatchToServer. Startup, Shutdown, ElapseTime, Connect and DisConnect call
+// Server.dll directly, as in retail (ElapseTime 0x06d8f370 is a tail jump into the real
+// IServer).
 
 // ============================================================================
 // Global state

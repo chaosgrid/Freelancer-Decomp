@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The repair window: building the repair list, Create, update, drawing and the OK handling. See
+// nn_repair.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Repair.cpp, class NN_Repair.
 
 #include "NeuroNet/nn_repair.h"
 
@@ -19,7 +18,7 @@
 #include "Space/HUD/hud_target.h"             // HudIsMousePickBlocked (FUN_0045a740),
                                     // HudCollisionGroupTypeIds (FUN_0045a7c0)
 #include "Interface/menu_ui_init.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
-#include "GameFlow/menu_universe_base.h"     // GetClientLocationCurrentBase (DAT_0066873c)
+#include "GameFlow/location_controller.h"     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "GameFlow/nav_bar.h"                // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/nn_inventory.h"           // ReqPlayerSpendCashRetail, ReqPlayerHullStatusRetail,

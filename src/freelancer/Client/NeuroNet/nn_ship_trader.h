@@ -1,13 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The ship dealer of a base: up to three ships the base market sells, each with its icon, name,
+// class and price, and the player's current ship; picking one shows it in the 3D view with its
+// three info panes.
+//
+// RTTI NN_ShipTrader : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, class NN_ShipTrader (004b7440..004b9850).
 
 #pragma once
 
-// The ship dealer of a base (retail NN_ShipTrader, freelancer.exe 0x004b7440..0x004b9850).
-//
 // RTTI .?AVNN_ShipTrader@@ : WinControl, Event::Handler (COL 0x005ebd9c; the IDataViewOwner face
 // at +0x7c has COL 0x005ebdb0). operator_new(0x448) (0x004b9738).
 // WINFACTORY<NN_ShipTrader> DAT_006722d0 "NN_ShipTrader": static init LAB_004b7410 (ctor

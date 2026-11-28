@@ -1,18 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet modal question box: a text-entry prompt, a yes / no prompt or a two-choice prompt
+// with caller-supplied button captions, on a framed panel with an exit box.
+//
+// Raised and pumped by FUN_00473f70 (mode 0), FUN_004740f0 (mode 1) and FUN_00474260 (mode 2).
+//
+// Retail: freelancer.exe, class NN_Prompt.
 
 #pragma once
 
-// Retail NN_Prompt (RTTI .?AVNN_Prompt@@ : WinControl, Event::Handler) -- the NeuroNet modal
-// question box. Three modes, chosen by the Create payload's third dword (+0x33c):
+// RTTI .?AVNN_Prompt@@ : WinControl, Event::Handler. Three modes, chosen by the Create payload's third dword (+0x33c):
 //   0 -- a text-entry prompt: "PromptText", the "PromptEdit" RichTextEditWin and one "PromptOk";
 //   1 -- a yes/no prompt with the ids-captioned "PromptYes" (0x4dc) / "PromptNo" (0x4dd);
 //   2 -- a two-choice prompt whose button captions the caller supplies as RDLs.
 // Every mode also gets the "PromptFrame" chrome and the "PromptExit" X box.
-// Raised and pumped by FUN_00473f70 (mode 0), FUN_004740f0 (mode 1) and FUN_00474260 (mode 2).
 //
 // WINFACTORY<NN_Prompt> DAT_0066db44 "NN_Prompt": static init LAB_004729d0 (FUN_004749c0 +
 // atexit LAB_004729f0 -> FUN_00579380), Create FUN_00474a30 (operator_new(0x354)).

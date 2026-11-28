@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The beam effect: ctor, start/kill, visibility and per-frame update, and the camera-facing
+// billboard geometry it builds for a laser beam.
+//
+// The class and its archetype blob are declared in beam_effect.h; the equipment code that drives
+// beams (launchers, guns) is in cli_projectile_fx.cpp.
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp (class BeamEffect).
 
 #include "Space/Effects/beam_effect.h"
 

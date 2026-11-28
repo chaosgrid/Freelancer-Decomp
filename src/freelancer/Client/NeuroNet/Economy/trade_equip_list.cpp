@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// CTradeEquipListLine / CTradeEquipList -- see trade_equip_list.h.
+// The trade window's item rows and lists: creating the rows, scrolling and selecting, and filling
+// them from an EquipDescList. Declared in trade_equip_list.h.
+//
+// Retail: freelancer.exe, classes CTradeEquipListLine and CTradeEquipList (NN_Trade).
 
 #include "NeuroNet/Economy/trade_equip_list.h"
 

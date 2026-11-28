@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Environment (ivp_environment.h) and the managers it owns: the PSI step,
+// time and event management, simulation units, range, gravity, anomalies and performance counters.
+//
+// The FPhysicsTickScope profiling around the PSI step is port-only.
+//
+// Retail: Common.dll (Ipion physics), IVP_Environment.
 
 #include "ivp_environment.h"
 #include "../../Common/Physics/physics_tick_profile.h" // Owner-requested port-only profiling

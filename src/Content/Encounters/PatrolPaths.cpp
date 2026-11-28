@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll: zone paths (PatrolPaths.h), the COMDAT run 06f37110-06f38e00 at the head of
-// TU45. The STL instantiations of the run (06f38120..06f38cf0) are the std containers used
+// Implementation of the zone path class declared in PatrolPaths.h: building the polyline and
+// the queries over it.
+//
+// The STL instantiations of the retail run (06f38120..06f38cf0) are the std containers used
 // here.
+//
+// Retail: Content.dll, the COMDAT run at the head of TU45 (06f37110-06f38e00).
 
 #include "Encounters/PatrolPaths.h"
 

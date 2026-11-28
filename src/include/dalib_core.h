@@ -1,18 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// dalib_core.h -- the part of DALib.dll's public ABI that needs neither the engine nor the
-// render-pipeline headers: the DALIB_API macro, the FileSystem AGGDESC, the two error hooks
-// and Startup / OpenData / CloseData / Shutdown. DALib.h includes it and adds the subsystem
-// globals; dalib_net.h needs only this part.
+// The part of DALib.dll's public ABI that needs neither the engine nor the render-pipeline
+// headers: the DALIB_API macro, the FileSystem AGGDESC, the two error hooks and Startup / OpenData
+// / CloseData / Shutdown.
 //
-// Split out because render/IRenderPipeline.h pulls the DirectX 8 headers (d3d8types.h), and
-// every MFC translation unit already has d3d9types.h through afxwin.h -> afxrendertarget.h:
-// the two define the same enums, so FLServer.exe's MFC code can include this header and
-// dalib_net.h, but never DALib.h.
+// DALib.h includes it and adds the subsystem globals; dalib_net.h needs only this part. Split out
+// because render/IRenderPipeline.h pulls the DirectX 8 headers (d3d8types.h), and every MFC
+// translation unit already has d3d9types.h through afxwin.h: the two define the same enums, so
+// FLServer.exe's MFC code can include this header and dalib_net.h, but never DALib.h.
+//
+// Retail: DALib.dll.
+
 #pragma once
 
 #include <windows.h>

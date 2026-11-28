@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll Watchable (the head of a BaseWatcher chain) and CommReferrable (the msg_id_prefix
-// holder).
+// Watchable, the head of a BaseWatcher chain, and CommReferrable, the holder of a message id
+// prefix.
+//
+// Watchable's destructor and unwatch detach every watcher still pointing at the object. The
+// classes are declared in common_net.h.
+//
+// Retail: Common.dll, classes Watchable and CommReferrable.
 
 #include "common_net.h"
 #include "common_ini.h" // INI_Reader -- CommReferrable::read_comm_ini_data

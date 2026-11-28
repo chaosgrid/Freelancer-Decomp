@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The random-number pool, RC4 and MD4 code of the movie.dll crypto library.
+//
+// The pool code initializes and stirs the pool and reads and writes the RNG seed that Windows
+// keeps in the registry; the RC4 cipher and the MD4 hash are used alongside. Declared in
+// MovieAce.h.
+//
+// Retail: movie.dll, the RNG, RC4 and MD4 block (06ace800..06acef00).
 
 #include "MovieAce.h"
 

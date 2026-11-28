@@ -1,20 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_Template_Polygon: the IVP SDK's polygonal description of a convex object
+// (points, lines, surfaces), the input of IVP_SurfaceBuilder_Polygon_Convex.
+//
+// Built only by the pointsoup builder in Common.dll.
+//
+// Retail: Common.dll (Ipion physics), IVP_Template_Polygon.
+
+// The pointsoup builder routine that fills it is at 0636b830.
 
 #pragma once
 
 #include <cstdint>
 
 #include "ivp_compact_ledge.h"
-
-// ============================================================================
-// IVP_Template_Polygon -- the IVP SDK's polygonal description of a convex
-// object (points, lines, surfaces), the input of IVP_SurfaceBuilder_Polygon_
-// Convex. Built only by the pointsoup builder (0636b830) in Common.dll.
-// ============================================================================
 
 class IVP_Template_Polygon;
 

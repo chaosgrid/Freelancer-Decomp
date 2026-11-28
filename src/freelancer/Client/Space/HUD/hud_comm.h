@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The HUD comm window (HUD_Receiver): the talking head, caption and voice lines of incoming
+// messages, and the comm inbox that IClient::SendComm fills.
+//
+// Retail: freelancer.exe, Client\Space\HUD_Comm.cpp (FDUMP path .rdata 0x005d7220; its
+// EngineCharacter half is engine_character.cpp) and Client\space\radio.h (the comm inbox, FDUMP
+// path .rdata 0x005decec).
 
 #pragma once
 
-// -------------------------------------------------------------------------------------------
-// HUD_Comm -- retail Client\Space\HUD_Comm.cpp (FDUMP path .rdata 0x005d7220; its
-// EngineCharacter half is engine_character.cpp), plus Client\space\radio.h's comm inbox (FDUMP
-// path .rdata 0x005decec) that IClient::SendComm LAB_0053bfb0 fills.
-//
 // The one element is HUD_Receiver (RTTI .?AUHUD_Receiver@@ : Win3D @0, HUDItem @0x7c; 0x5b8
 // bytes). Its factory is the static HUDFACTORY<HUD_Receiver> DAT_00673578 ("Receiver"; XC entry
 // LAB_004cc850, ctor FUN_004cd270, atexit LAB_004cc870 -> FUN_004cf010), vftable 0x005d74d0
@@ -33,7 +29,6 @@
 // FUN_00428680 (PlayClientSoundArch). The talking head: Appearance (FUN_004cb250) resolves each
 // voice script through gf\CharacterInfo.cpp's script database (character_info.h, FUN_004356c0 /
 // FUN_00434e90, filled by FUN_004354e0 / FUN_004355e0) and plays it with IDeformable slot 7.
-// -------------------------------------------------------------------------------------------
 
 #include "Common/Graphics/client_mesh_load.h"   // FClientMeshHolder
 #include "common_reputation.h"  // Costume

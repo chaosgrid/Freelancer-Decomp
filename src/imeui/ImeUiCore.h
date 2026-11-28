@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the IME engine of imeui.dll: the ImeUi_* functions that drive IMM32 and the
+// Text Services Framework, and the callbacks the focus manager registers for drawing and key
+// output.
+//
+// The functions are implemented in ImeUiCore.cpp (state, composition, candidates, messages and
+// rendering) and ImeUiToolbar.cpp (the IME symbol). The shared appearance structure is in
+// src/include/imeui.h.
+//
+// Retail: imeui.dll.
 
 #pragma once
 

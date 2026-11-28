@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The IME engine of imeui.dll: it follows the keyboard layout and IME state, handles composition,
+// reading-window and candidate-list messages, and draws them.
+//
+// ImeUi_ProcessMessage is the message entry point; ImeUi_Render draws the composition string,
+// candidate list and reading window through the callbacks that IMEFocus registers (GDrawRect,
+// GDrawFan, GSendChar, GSendKey). It tells the Chinese and Korean IME families apart where their
+// reading and candidate windows differ. Declared in ImeUiCore.h.
+//
+// Retail: imeui.dll.
 
 #include "ImeUiCore.h"
 #include "CImeUiFont.h"

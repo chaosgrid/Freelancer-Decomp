@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhySys basics: the physics constants read by ReadConstants, the collision damage table and
+// the functions that compute damage from an impact, and the default PhyArch part.
+//
+// Collision::Load reads the [CollisionConsts] damage entries. Building bodies is in
+// common_physys_build.cpp, the object queries and impulses are in common_physys_query.cpp and
+// PhysicalSystem is in common_physicalsystem.cpp.
+//
+// Retail: Common.dll, Common\physys.cpp.
 
 #include "Physics/common_physys_internal.h"
 #include "x87_trig.h"     // X87SinF / X87CosF (PhySys_UpdateJointedChildren)

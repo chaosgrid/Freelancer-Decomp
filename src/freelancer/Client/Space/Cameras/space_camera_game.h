@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The two intermediate camera classes every concrete in-flight camera derives from.
+//
+// Retail: freelancer.exe, Gamecam.cpp.
 
 #pragma once
 
-// The two intermediate camera classes every concrete in-flight camera derives from.
-//
 // All seven named camera classes share the base's first eighteen slots verbatim and override
 // exactly slots 0x48 and 0x4c with the same pair of functions, so those overrides live in a
 // common intermediate, "GameCamera" (vtable .rdata 0x005dbf5c, ctor 0x0051b2f0). A second

@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Oriented-box helpers shared by the PathfindManager user-zone probe and the zone shapes.
+//
+// Both helpers are defined in common_pathfind.cpp and used by common_zone.cpp.
+//
+// Port-only: shared declarations; retail exports neither helper.
 
 #pragma once
 
-// Common.dll-internal oriented-box helpers shared by the PathfindManager user-zone probe
-// (common_pathfind.cpp, where both are defined) and the zone shapes (common_zone.cpp).
-// Neither is exported by retail.
 
 #include "common_ini.h"  // Vector
 #include "common_csys.h" // Matrix

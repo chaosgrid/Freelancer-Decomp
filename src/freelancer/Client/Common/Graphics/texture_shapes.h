@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The texture-shape library: named sub-rectangles of a texture (the UV rect plus a centred
+// scale and offset) that the FX and UI code multiplies into its quads.
+//
+// Retail: freelancer.exe, Client\cmn\ShapeDB.cpp and Client\cmn\ShapeDB.h.
 
 #pragma once
 
-// Texture-shape library -- E:\FL\Scratch\Source\Client\cmn\ShapeDB.cpp and cmn\ShapeDB.h.
-//
-// A "shape" is a named sub-rectangle of a texture: the UV rect plus a centred scale/offset pair
-// that the FX and UI code multiplies into its quads. Retail keeps shapes in ShapeDB objects --
-// a std::map<TString<24>, shape> compared with _stricmp, plus a last-found cache -- and there
-// are several of them, each filled by FUN_00425b30 from its own INI:
+// Retail keeps shapes in ShapeDB objects -- a std::map<TString<24>, shape> compared with
+// _stricmp, plus a last-found cache -- and there are several of them, each filled by
+// FUN_00425b30 from its own INI:
 //
 //   DAT_00616728  mouse.ini                        (FUN_0041e5c0; cleared 0041e727)
 //   DAT_00673520  [HUD] shapes =                   (FUN_004c73d0; cleared by FUN_004c77a0)

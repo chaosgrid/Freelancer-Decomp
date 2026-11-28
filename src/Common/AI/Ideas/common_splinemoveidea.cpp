@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll SplineMoveIdea (ctor 0x062d9bf0, Update LAB_062d9d00). See
-// src/include/common_idea.h.
+// SplineMoveIdea: flies the ship along a Catmull-Rom spline, with an embedded MoveIdea and
+// FaceIdea doing the steering.
+//
+// The class is declared in common_idea.h; GotoBehavior and DockBehavior embed one for trade
+// lanes and other spline approaches.
+//
+// Retail: Common.dll, class SplineMoveIdea.
 
 #include "common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhySys object queries and impulses: mass, inertia, damping, velocity, impulses, collision
+// state and group, centre of mass and radius, and the ray, sphere and beam collision searches.
+//
+// Each function takes the CObject whose Ipion body it reads or changes. Other PhySys source
+// files are listed in common_physys.cpp.
+//
+// Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "Physics/common_physys_internal.h"
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`

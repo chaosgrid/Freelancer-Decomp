@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IImage and Image: a full-screen picture held in an ximage.dll BigImage.
+//
+// Three users: the startup screen InitializeEngine shows (a stack local), the loading screen,
+// and the menu logo of IntroFocus.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp (RTTI .?AUIImage@@).
 
 #pragma once
 
-// Retail Intro.cpp Image (`E:\FL\Scratch\Source\Client\Interface\Intro.cpp`): a full-screen
-// picture held in an ximage.dll BigImage. Three users:
-//   - InitializeEngine's startup screen, a stack local;
-//   - the loading screen DAT_0067c3b8 (+0x04, built by FUN_00579220 through FUN_00565d90);
-//   - IntroFocus +0x210, the menu logo (dtor FUN_005737c0).
+// The loading screen is DAT_0067c3b8 (+0x04, built by FUN_00579220 through FUN_00565d90); the
+// menu logo is IntroFocus +0x210 (destructor FUN_005737c0).
 
 struct IBigImage2;
 

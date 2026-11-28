@@ -1,6 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// Zero-SDK D3D9 image, surface, texture, and HRESULT helpers (replaces D3DX9 and DxErr).
+// Image, surface, texture and HRESULT helpers for the Direct3D 9 pipeline: surface loading and
+// conversion, image info, texture and cube texture creation from file data, surface saving, and
+// HRESULT names.
+//
+// Port-only: replaces the D3DX and DxErr calls of retail's renderer, so RP9 needs no D3DX9.
 
 #pragma once
 

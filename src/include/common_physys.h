@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhySys: the physics layer of Common.dll, the controllers, collision callbacks and the hull and
+// surface setup that put the game objects on the IVP physics engine.
+//
+// Retail's physics is IVP (Innovative Physics, the Ipion library). See docs/re/common_physys.md.
+//
+// Retail: Common.dll, namespace PhySys.
 
 #pragma once
 

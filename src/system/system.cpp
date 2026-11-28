@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The SystemContainer component: an aggregate that loads the components listed in the [System]
+// section of DACOM.INI and fans interface queries out to them.
+//
+// FSystemContainer creates each child through DACOM, logs the outcome of every load, and answers
+// QueryInterface and the connection-point calls by asking its children until one succeeds. The
+// public ISystemContainer is src/include/system.h; docs/re/system.md describes the contract.
+//
+// Retail: system.dll, Src\System\SysContainer.cpp.
 
 #include "dacom.h"
 #include "dacom_factory.h"   // FDacomComponentFactory
@@ -16,8 +19,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-// Aggregate that loads System profile entries and fans interface queries out to its children.
 
 
 static const unsigned long kAggDescSize = 0x14;

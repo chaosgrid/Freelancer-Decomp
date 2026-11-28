@@ -1,11 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The death camera: built inline by the controller ctor (0x00549371), slots LAB_00549470
-// (0x58), LAB_00549450 (0x60) and LAB_00549620 (0x6c).
+// The death camera: shake, then drift, after the player's ship is destroyed.
+//
+// Built inline by the controller ctor; the class is declared in space_camera_death.h.
+//
+// Retail: freelancer.exe, the death camera built by the in-flight controller.
 
 #include "Space/Cameras/space_camera_death.h"
 
@@ -14,6 +11,9 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+
+// Built inline by the controller ctor (0x00549371), slots LAB_00549470 (0x58), LAB_00549450
+// (0x60) and LAB_00549620 (0x6c).
 
 namespace
 {

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's pass over freelancer.ini: the [Data] keys the client loads itself (fonts, sounds,
+// voices, effects, shapes, debris, intro screens, HUD, curves), the [Resources] DLLs, the audio
+// config, and the intro.ini [Images] reader.
+//
+// The entry points and the intro state are declared in dataconfig_progress.h.
+//
+// Retail: freelancer.exe, Client\main.cpp (FUN_005b0c30).
 
 #include "Core/dataconfig_progress.h"
 

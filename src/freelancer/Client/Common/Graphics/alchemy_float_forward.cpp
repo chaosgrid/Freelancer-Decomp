@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Two small functions compiled with per-file SSE2 settings so that a float argument is passed
+// through to an Alchemy effect call as the original DWORD: the generic float forwarder and the
+// ship's engine-effect parameter setter.
+//
+// The forwarder is a port helper that keeps the float bit-exact under the modern compiler.
+//
+// Retail: freelancer.exe, FUN_00447f50 (the engine setter, a member of ObjectShip).
 
 #include "Common/Graphics/alchemy_float_forward.h"
 #include "GameFlow/gf_object_ship.h"

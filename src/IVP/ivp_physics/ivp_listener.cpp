@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Collision_Filter_Coll_Group_Ident (ivp_listener.h): the collision filter
+// that compares the objects' group tags.
+//
+// Retail: Common.dll (Ipion physics), IVP_Collision_Filter_Coll_Group_Ident.
 
 #include "ivp_listener.h"
 

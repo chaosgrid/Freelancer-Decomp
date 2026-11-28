@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The TU61 state machine message types, the parametrised random-mission texts, the offer
+// classes (FRmOffer, conversations, offer components, vignette offer) and the three name
+// tables (text parameters, comm triggers, comm targets) declared in RandomMissionRuntime.h and
+// RandomMissionOffer.h.
+//
+// Retail: Content.dll, TU61.
 
 #include "RandomMissions/RandomMissionRuntime.h"
 

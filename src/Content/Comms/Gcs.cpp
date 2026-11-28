@@ -1,12 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU25 (06ed5a70-06eeea30): GCS handler set, conversation manager and
-// admission tables.
+// Implementation of the GCS handler set, conversation manager and admission tables declared
+// in Gcs.h.
 //
+// Retail: Content.dll, TU25 (06ed5a70-06eeea30).
+
 // The std::map / std::list / std::vector instantiations retail emits for these members
 // (map find FUN_06eeca70 / FUN_06f7b0f0, insert
 // FUN_06f931c0 / FUN_06f21210 / FUN_06f7c9e0, operator[] FUN_06eec550 / FUN_06eec720,

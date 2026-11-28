@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Parse, Matches and the save / load hooks of every mission trigger condition (Cnd_*) declared
+// in MissionCnd.h.
+//
+// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
 #include "Missions/MissionCnd.h"
 #include "Bases/BaseDB.h"

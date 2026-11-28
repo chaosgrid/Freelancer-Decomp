@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// NeuroNetNavMap -- the side panels (objectives, mission info, filters) and the universe
-// view's jump links. See nn_navmap.h. Retail Client\Interface\NeuroNet\NavMap.cpp.
+// The nav map's side panels (objectives, mission info, filters) and the universe view's jump
+// links. See nn_navmap.h.
+//
+// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "NeuroNet/Chat/chat_init.h"                 // kTextStyleBody

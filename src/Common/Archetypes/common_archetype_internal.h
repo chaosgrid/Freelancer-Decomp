@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the Archetype translation units; internal to Common.dll, none of it exported.
+//
+// Defined in common_archetype.cpp and used by common_archetype_ships.cpp, _equipment.cpp,
+// _weapons.cpp and _misc.cpp, and (ArchetypeSource only) by common_archetypeloader.cpp. They are
+// the hp-type name table lookup, the loot appearance key reader and the hp-type array copies.
+//
+// Retail: Common.dll, Common\Archetype.cpp (one translation unit there).
 
 #pragma once
-
-// Common.dll-internal helpers shared by the Archetype translation units: common_archetype.cpp
-// (where they are defined), common_archetype_ships.cpp, common_archetype_equipment.cpp,
-// common_archetype_weapons.cpp, common_archetype_misc.cpp and common_archetypeloader.cpp
-// (ArchetypeSource only). Retail keeps all of this in one
-// TU (E:\FL\Scratch\Source\Common\Archetype.cpp); none of these helpers is exported.
 
 #include "common_archetype.h"
 #include "common_ini.h"     // INI_Reader

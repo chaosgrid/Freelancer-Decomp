@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_U_Min_Hash: Ipion's priority set, in which elements are keyed by pointer and
+// ordered by a float value, with ties broken by insertion order.
+//
+// IVP_Ray_Solver_Min_Hash uses one to collect ray hits. The retail addresses are in the block
+// below.
+//
+// Retail: Common.dll (Ipion physics), IVP_U_Min_Hash.
 
 #pragma once
 

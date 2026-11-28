@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Archetype::Launcher, Gun, MineDropper, CounterMeasureDropper, Projectile, Munition, Mine,
-// CounterMeasure (retail Archetype.cpp).
+// The weapon archetypes: Launcher, Gun, MineDropper, CounterMeasureDropper, Projectile, Munition,
+// Mine and CounterMeasure.
+//
+// Retail: Common.dll, Common\Archetype.cpp.
 
 #include "common_archetype.h"
 #include "Archetypes/common_archetype_internal.h"

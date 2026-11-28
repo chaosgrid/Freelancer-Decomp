@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Camera and Thorn_CameraReference: the objects CAMERA and MONITOR entities are bound
+// to, driving a slot of the Thorn camera pool. The classes are declared in gf_thorn_camera.h.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_camera.h"
 

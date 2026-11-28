@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail NN_Inventory -- see nn_inventory.h for the class, its vftable and layout.
+// The inventory window: Create, update, the item rows and filters, the info card text, equipping
+// and jettisoning. See nn_inventory.h, which holds the class, its vftable and layout.
+//
+// Retail: freelancer.exe, class NN_Inventory.
 
 #include "NeuroNet/nn_inventory.h"
 
@@ -25,7 +22,7 @@
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
 #include "Interface/menu_ui_init.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
-#include "GameFlow/menu_universe_base.h"     // GetClientLocationCurrentBase (DAT_0066873c)
+#include "GameFlow/location_controller.h"     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "GameFlow/nav_bar.h"                // NavBarRefreshRepairTab (FUN_004427e0), NavBarShowDealerTab (FUN_00442850)
 #include "NeuroNet/nn_dealer.h"

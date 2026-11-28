@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The invisible input blocker that WaitForServerResponse raises around its multiplayer server
+// pump. It draws nothing; while it is up it holds the key focus, the mouse capture and the client
+// timing pause.
+//
+// WaitForServerResponse is FUN_005a89b0; FUN_00474520 raises the dialog before the pump loop and
+// FUN_00474590 drops it after.
+//
+// Retail: freelancer.exe, class BlockingDialog.
 
 #pragma once
 
-// Retail BlockingDialog (RTTI .?AVBlockingDialog@@ : WinControl) -- the invisible input blocker
-// WaitForServerResponse (FUN_005a89b0) raises around its multiplayer server pump
-// (FUN_00474520 before the loop, FUN_00474590 after it). It draws nothing of its own; while it is
-// up it holds the key focus, the mouse capture and the client timing pause.
-//
 // WINFACTORY<BlockingDialog> DAT_0066db9c: static init LAB_00472150, Create FUN_004747c0
 // (operator_new(0x330)).
 //

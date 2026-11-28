@@ -1,16 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Every DACOM interface id used anywhere in the port, in one place.
+//
+// The strings come from the retail binaries (QueryInterface and CreateInstance call sites and
+// .rdata); a typo is a silent QueryInterface failure at runtime (docs/re/cross_dll_protocol.md).
 
 #pragma once
 
 #include <cstring>
 
-// Every DACOM interface id used anywhere in the port, in one place.
-// The strings come from the retail binaries (QueryInterface / CreateInstance call sites
-// and .rdata); a typo is a silent QI failure at runtime (docs/re/cross_dll_protocol.md).
 
 namespace Iids
 {
@@ -115,12 +111,6 @@ namespace Iids
     static const char VertexBufferManager[] = "1.11_IVertexBufferManager";
     static const char VMeshLibrary[] = "1.11_IVMeshLibrary";
     static const char VMeshWire[] = "1.11_IVMeshWire";
-
-    // PORT-ONLY ids (no retail binary has them): the Direct3D 9 extensions of RP9.dll
-    // (render/IRenderPipelineEx.h). RP8.dll does not answer them -- a failed QueryInterface
-    // means "Direct3D 8, use the retail path".
-    static const char RenderPipelineEx[] = "RP9_IRenderPipelineEx";
-    static const char RPDrawEx[] = "RP9_IRPDrawEx";
 
     // The exact compare of two interface id strings the QueryInterface and CreateInstance
     // bodies use; retail inlines it in every module (strcmp loops or REPE CMPSB). The ports of

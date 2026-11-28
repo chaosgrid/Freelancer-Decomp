@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission board: Create, update, drawing and the accept and scroll handling. See
+// nn_mission_vendor.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_MissionVendor.cpp, class NN_MissionVendor.
 
 #include "NeuroNet/nn_mission_vendor.h"
 
@@ -12,7 +11,7 @@
 #include "Common/Fonts/ids_rdl.h"                // AppendTextMaybeXmlRdl (FUN_0057e2c0), RdlAppendNode
 #include "NeuroNet/Economy/knowledge_map.h"          // KnowledgeMapRevealFmtStr (FUN_00459950)
 #include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
-#include "GameFlow/menu_universe_base.h"     // GetClientLocationBaseMissionOffers (FUN_0043a8d0),
+#include "GameFlow/location_controller.h"     // GetClientLocationBaseMissionOffers (FUN_0043a8d0),
                                     // GetClientCurrentLocationRuntime (FUN_0043a460),
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/mirror_property_bucket.h"

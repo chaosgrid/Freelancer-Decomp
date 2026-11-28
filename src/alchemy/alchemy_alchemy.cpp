@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The method bodies of FAlchemy: node library calls, node tree update and draw, vertex buffer
+// handling, draw begin and end, and the particle render state. Declared in alchemy_alchemy.h.
+//
+// Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
 #include "alchemy_alchemy.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -15,8 +14,6 @@
 #include <cstring>
 #include <new>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// Out-of-line method bodies for FAlchemy.
 namespace AlchemyImpl
 {
     FAlchemy::FnUpdateCallback G_UpdateCallback = nullptr; // DAT_06257914

@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail NN_StoryStar.cpp (0x004b9890..0x004bd5d0). See nn_story_star.h.
+// The mission log: the history and pending lists, the four windows with their factories and the
+// server message handlers that feed them. See nn_story_star.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_StoryStar.cpp (004b9890..004bd5d0).
 
 #include "NeuroNet/nn_story_star.h"
 

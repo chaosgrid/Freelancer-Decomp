@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll hardpoint lookups: FindHardpoint / FindHardpoint_OS / FindHardpoint_PS,
-// HardpointToWorld and HardpointSummary.
+// Hardpoint lookup on engine instances: FindHardpoint, HardpointToWorld and HardpointSummary.
+//
+// FindHardpoint / _OS / _PS resolve a named hardpoint of an engine instance (the _OS and _PS
+// forms also return its frame, in object space or in the space of the instance searched from);
+// HardpointSummary lists every hardpoint of an instance with its info.
+//
+// Retail: Common.dll.
 
 #include "common_goods.h"
 #include "common_cobject.h" // CompoundInstanceAnalyze

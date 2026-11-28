@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the SHA-1 code of the movie.dll crypto library.
+//
+// FSha1Context is the 0x74-byte context (five state words at +0x18). The compressors are
+// __stdcall RET 8 and take the state plus sixteen block words, byte-swapped or not. Retail
+// addresses are on the definitions.
+//
+// Retail: movie.dll, the SHA-1 code.
 
 #pragma once
-
-// SHA-1 from movie.dll. Retail addresses are on the definitions.
-// The context object is 0x74 bytes. State is five words. The compressors are
-// __stdcall, RET 8, and take the state plus sixteen block words.
 
 // Bytes +0x00..+0x17 are part of the object. Init, update, and final do not
 // read or write them.

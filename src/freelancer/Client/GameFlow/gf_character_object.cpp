@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CharacterObject: a person in a base as a room object (deformable body, accessories,
+// hotspot, idle and behaviour scripts), and the character hotspot. The classes are declared
+// in gf_character_object.h.
+//
+// Retail: freelancer.exe, Client\gf\ObjectDeformable.cpp.
 
 #include "GameFlow/gf_character_object.h"
 
@@ -13,7 +13,7 @@
 #include "Core/globals.h"           // GetClientFrameTimeCapped (FUN_0042d680), G_RenderSurfaceWidth
 #include "Interface/Pages/character_select_equip.h" // GetPlayerVisitFlagsRetail / SetPlayerVisitFlagsRetail
 #include "Common/input_manager.h"     // MouseSetCursor (FUN_0041dde0)
-#include "GameFlow/menu_universe_base.h" // GetClientLocationRoomScriptBehaviors (FUN_0043ad50)
+#include "GameFlow/location_controller.h" // GetClientLocationRoomScriptBehaviors (FUN_0043ad50)
 #include "GameFlow/mirror_property_bucket.h"
 #include "Common/misc_util.h"         // MiscUtilLoadEngineInstance, MiscUtilLoadIdsCopy, MiscUtilSphereInView
 #include "GameFlow/nav_bar.h"           // NavBarCharacterClicked (FUN_00442810), NavBarOpenButton (FUN_00442200)

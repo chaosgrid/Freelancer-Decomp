@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FFontString, the 0x34-byte text holder of the font code, embedded at WinControl+0x7c, and the
+// wide-string buffer the caption builders share.
+//
+// It has no vtable and so no RTTI; comments call it "Font::String", but retail's
+// `.?AUString@Font@@` is the abstract element its children derive from (FontStringElement
+// below). The children are `.?AUFontString@@` (0x2c) and `.?AUFontNumberString@@` (0x34). The
+// measure provider is the IFont* at +0x1c (FontImp). This is not the RichTextPane RDL path.
+//
+// Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #pragma once
-
-// FFontString — the 0x34 text holder (Font.cpp) embedded at WinControl+0x7c (ToolTip factory
-// → FUN_004144b0). It has no vtable and so no RTTI; comments call it "Font::String", but
-// retail's `.?AUString@Font@@` is the abstract element its children derive from
-// (FontStringElement below). Not the RichTextPane RDL path.
-// Children: `.?AUFontString@@` (0x2c) / `.?AUFontNumberString@@` (0x34).
-// Measure provider: IFont* at +0x1c (FontImp).
 
 #include "font.h"
 #include "Common/Fonts/font_atlas.h"

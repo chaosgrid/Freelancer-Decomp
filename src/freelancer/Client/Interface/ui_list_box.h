@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIListBox: the PAGE_*.txt list widget. RTTI .?AUUIListBox@@ : ListBox : Win3D.
+//
+// Retail: freelancer.exe, class UIListBox.
 
 #pragma once
 
-// UIListBox -- PAGE_*.txt list widget (RTTI .?AUUIListBox@@ : ListBox : Win3D).
-//
 // WINFACTORY<UIListBox> DAT_0067daec (static init LAB_0059c270); Create FUN_0059c810
 // (operator new(0x8b8)). UIListBox has no constructor body of its own. ListBox is 0x8b0 bytes
 // (list_box.h), so the two floats at +0x8b0 / +0x8b4 -- written only by Create and read only by

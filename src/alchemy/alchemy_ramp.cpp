@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The keyed ramps: key access, evaluation by interpolation mode for single and colour values,
+// nested ramps, the animated single and the transform composer. Declared in alchemy_ramp.h.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_ramp.h"
 
@@ -17,8 +16,6 @@
 #include <cstring>
 #include <new>
 
-// alchemy.dll -- the keyed ramps. The class layouts and the shared key container are
-// described in alchemy_ramp.h, the interface slots in alchemy_types.h ("Keyed ramps").
 namespace AlchemyImpl
 {
     namespace

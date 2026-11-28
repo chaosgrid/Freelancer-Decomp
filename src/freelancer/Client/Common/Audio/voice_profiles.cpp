@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loader for the voice archetypes (the voices= files of freelancer.ini [Data]), the registry of
+// profiles by nickname, and the lookup of the voice lines a character speaks.
+//
+// The classes are declared in voice_profiles.h.
+//
+// Retail: freelancer.exe, Client\cmn\Voice.cpp.
 
 #include "Common/Audio/voice_profiles.h"
 
@@ -15,7 +16,7 @@
 #include "common_reputation.h"
 #include "common_universe.h"
 #include "Common/Audio/menu_sound_arch.h"
-#include "GameFlow/menu_universe_base.h"
+#include "GameFlow/location_controller.h"
 
 #include <stdarg.h>
 #include <stdio.h>

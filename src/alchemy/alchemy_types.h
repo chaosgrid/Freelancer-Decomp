@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Internal types of the effects module: particle pools and draw context, the particle vertex,
+// node property sets and their interfaces, the ALE file chunk, IGenericFx (the node interface
+// of emitters, fields and appearances), the keyed ramp interfaces, and effect node records.
+//
+// The cross-DLL contracts are in src/include/alchemy.h.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 
@@ -18,8 +20,6 @@
 #include <cstdint>
 #include <list>
 
-// Internal Alchemy data records, particle pools, draw context and node interfaces.
-// Cross-DLL contracts come from src/include/alchemy.h and other public headers.
 namespace AlchemyImpl
 {
     // Declared at global scope in src/include/alchemy.h so that DALib's exported

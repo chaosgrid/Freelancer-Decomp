@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The per-frame tick: runs the timers, the server disconnect check, the Win3D roots, the local
+// server and the client state machine, and brackets the render frame (begin scene, end scene,
+// present).
+//
+// The entry points are declared in client_frame_tick.h.
+//
+// Retail: freelancer.exe, Client\main.cpp (the frame function and the render frame helpers).
 
 #include "Core/client_frame_tick.h"
 #include "Core/client_tick_profile.h"
@@ -13,7 +15,7 @@
 #include "Space/cockpit_load.h"
 #include "GameFlow/gameflow.h"
 #include "Common/Audio/menu_sound_arch.h"
-#include "GameFlow/menu_universe_base.h"
+#include "GameFlow/location_controller.h"
 #include "Common/Audio/sound_config.h"
 #include "Core/game_options.h"
 #include "Common/Fonts/font_atlas.h"
@@ -125,7 +127,7 @@ namespace
     {
         DALib::MaterialBatcher->FlushAll(1); // no null test
 
-        // Intentional port-only addition: CLIENT-BETA-LABEL, removal only by Giperion.
+        // Intentional port-only addition (CLIENT-BETA-LABEL).
         DrawClientTickProfile();
 
         FramePipeline()->EndScene(); // result not read
@@ -173,7 +175,7 @@ namespace
 // machine.
 void TickClientFrame(double DeltaSeconds)
 {
-    // Port-only QPC diagnostics requested by Giperion; CLIENT-BETA-LABEL.
+    // Port-only QPC diagnostics (CLIENT-BETA-LABEL).
     FClientTickProfileFrame ProfileFrame;
     // FUN_0042d740.
     if (!ShouldSkipLocalServerTick())

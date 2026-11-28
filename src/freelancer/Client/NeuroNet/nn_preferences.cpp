@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail NN_Preferences (E:\FL\Scratch\Source\Client\nn\NN_Preferences.cpp -- FDUMP at
-// 0x004af4b5 names the file). See nn_preferences.h.
+// The options window: Create, the option pages and key map, drawing, mouse and key input and
+// the saving of the key map and the performance options. See nn_preferences.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Preferences.cpp, class NN_Preferences.
 
 #include "NeuroNet/nn_preferences.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -55,6 +51,8 @@
 #include <string.h>
 #include <wchar.h>
 #include <windows.h>
+
+// The FDUMP at 0x004af4b5 names the file (Client\nn\NN_Preferences.cpp).
 
 // Retail DAT_006721d0 -- WINFACTORY<NN_Preferences> (LAB_004a9270 -> FUN_004b28e0; Create
 // FUN_004b2950; atexit LAB_004a9290 -> FUN_00579380).

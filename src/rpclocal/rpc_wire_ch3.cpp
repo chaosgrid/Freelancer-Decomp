@@ -1,12 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_wire_ch3.cpp -- nine channel-3 packet codec slots, including the two near-twin
-// payloads REQADDITEM / REQMODIFYITEM.
+// Encode and Decode slots of nine channel-3 (client to server) packet types: LOGIN,
+// MUNCOLLISION, OBJCOLLISION, REQADDITEM, REQMODIFYITEM, SAVEGAME, MINEASTEROID, REQUEST_EVENT
+// and CREATENEWCHAR.
 //
+// Retail: rpclocal.dll, the codec slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+
+#include <new>
+#include <cstring>
+#include <cwchar>
+
 // Slot addresses come from the vtable the constructor publishes; its last vtable store is
 // the one that counts (13 of the 162 constructors first store the base vtable, e.g. ch3
 // 0x03 MUNCOLLISION writes PTR_FUN_06db4fbc before PTR_FUN_06db5b54).
@@ -32,14 +37,6 @@
 // ch2 0x55 OBJECTCARGOUPDATE and ch2 0x57 SET_MUSIC are another equal-length pair, but
 // genuinely different field lists (rpc_wire_closeout.cpp).
 // ===========================================================================
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
-
-#include <new>
-#include <cstring>
-#include <cwchar>
 
 // Inline wcslen (retail calls MSVCRT), avoiding _CRT_SECURE_NO_WARNINGS.
 static unsigned int RpcWideLength(const wchar_t* Text) {

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The InstantTradeLane behavior: the state machine that puts an NPC ship into a trade lane at
+// its entrance ring and takes it out at the exit ring.
+//
+// The class is declared in common_itlbehavior.h; it calls go_tradelane and
+// request_exit_tradelane on the ship.
+//
+// Retail: Common.dll, class InstantTradeLaneBehavior.
 
 #include "common_itlbehavior.h"
 #include "common_cobject.h"  // CObject::ObjectClass, CShip::request_exit_tradelane

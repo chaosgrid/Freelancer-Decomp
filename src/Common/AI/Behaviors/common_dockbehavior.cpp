@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Dock behavior: the state machine that flies an NPC ship to a base, ship or trade lane and
+// docks with it.
+//
+// The class is declared in common_dockbehavior.h. States run from the goto leg and the approach
+// through the dock request and reply to the final move onto the dock hardpoints (EnterState,
+// UpdateApproachTail); the request reply arrives through the IObjAffect::RequestCB base.
+//
+// Retail: Common.dll, class DockBehavior.
 
 #include "common_dockbehavior.h"
 #include "common_misc.h"   // SinglePlayer() -- UpdateApproachTail()'s case 0xb calls it

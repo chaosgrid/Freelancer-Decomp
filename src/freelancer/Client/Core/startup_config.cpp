@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Start-up configuration: reads freelancer.ini and the command line into the options object
+// (DisplaySettings) and applies the command-line render mode overrides, plus the bounded string
+// copy it uses.
+//
+// The structures are declared in globals.h.
+//
+// Retail: freelancer.exe, DisplaySettings and the command-line overrides.
 
 #include "Core/globals.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

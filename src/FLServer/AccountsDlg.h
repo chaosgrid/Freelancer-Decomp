@@ -1,19 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Manage Accounts & Characters" dialog (dialog 0x93): lists every account with its
+// characters below it, and edits or deletes accounts and characters.
+//
+// Account rows carry the CAccount pointer as item data; character rows carry their 1-based
+// position below the account row.
+//
+// Retail: FLServer.exe, class CAccountsDlg.
 
-// CAccountsDlg — "Manage Accounts & Characters" (dialog 0x93). Lists every account of
-// Players (account rows carry the CAccount* as item data, the character rows under them carry
-// their 1-based position below the account row) and edits / deletes accounts and characters.
-// Retail: ctor .text:00412aa0, dtor 0040d150, vtable .rdata:0041df90, message map 0041df88 (entries 0041dec8).
 #pragma once
 
 #include "FLListBox.h"
 
 class CAccount;
 
+// Retail: ctor .text:00412aa0, dtor 0040d150, vtable .rdata:0041df90, message map 0041df88
+// (entries 0041dec8).
 class CAccountsDlg : public CDialog
 {
 public:

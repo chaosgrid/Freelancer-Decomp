@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The ChannelArchetype component: a channel read from the "Channel" node of a file, its frame
+// decompression and duration.
+//
+// Retail: EngBase.dll, Src\EngBase\Channel\channel_arch.cpp.
 
 #include "x86math.h"
 #include "EngBase.h"

@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The pub::SpaceObj exports: creating ships, solars and loot, destroying objects, invincibility,
+// location, motion, mass and radius queries, impulses, comms, cargo and equipment, docking and
+// jump targets.
+//
+// Retail: Server.dll.
 
 #include "../include/common_server.h"
 #include "../include/common_id.h"

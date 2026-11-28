@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loader and registries of the effect archetypes: the VisEffect, beam and Effect sections of
+// the effects ini files, with lookup by nickname and by effect type.
+//
+// The structures are declared in vis_effect_arch.h.
+//
+// Retail: freelancer.exe, Client\cmn\VisEffectArch.cpp and Client\cmn\EffectArch.cpp.
 
 #include "Common/Graphics/vis_effect_arch.h"
 

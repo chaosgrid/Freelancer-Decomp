@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Ship ICliObj camera block: the ini value handler at 0x0040763f.
+// Turn-angle clamp for the camera block of a ship archetype's ini loader.
 //
-// camera_angular_acceleration lands at +0x70 while camera_angular_slerp_multiplier -- which
-// retail tests FIRST -- lands at +0x74, and the three turn angles are clamped before the
-// degrees-to-radians conversion, not after.
+// The ini value handler (0x0040763f) is in client_cliobj.cpp. camera_angular_acceleration lands
+// at +0x70 while camera_angular_slerp_multiplier, which retail tests FIRST, lands at +0x74, and
+// the three turn angles are clamped before the degrees-to-radians conversion, not after.
+//
+// Retail: freelancer.exe, the ship ICliObj ini value handler.
 
 #include "Space/Cameras/ship_camera_params.h"
 

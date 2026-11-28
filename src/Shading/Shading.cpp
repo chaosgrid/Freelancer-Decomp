@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// DllMain and component registration of the Shading module: the texture library, material
+// library, material batcher, material animation and batched material services, and the sixteen
+// material classes under their registered names, in retail registration order.
+//
+// Retail: Shading.dll.
 
 #include "Material.h"
 #include "MaterialAnimation.h"

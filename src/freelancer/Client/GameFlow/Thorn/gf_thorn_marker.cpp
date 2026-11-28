@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Marker and Thorn_MarkerReference: the objects MARKER entities are bound to. The classes
+// are declared in gf_thorn_marker.h.
+//
+// Retail: freelancer.exe, classes Thorn_Marker and Thorn_MarkerReference.
 
 #include "GameFlow/Thorn/gf_thorn_marker.h"
 

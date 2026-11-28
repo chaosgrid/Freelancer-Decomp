@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The AI hostile-candidate target list of Common.dll: the list of FAiTarget records the AI picks
+// its next enemy from, with its vector mechanics.
+//
+// The owner is always SystemManager+0x34 (SystemManagerTimerTable). The address ranges are
+// below the includes.
+//
+// Retail: Common.dll (062e7580..062e8400, 062ed0d0..062ed460).
 
 #pragma once
 
@@ -19,8 +21,6 @@
 // ============================================================================
 // The AI "hostile candidate" target list -- address range 0x062e7580-0x062e8400
 // plus its vector mechanics at 0x062ed0d0-0x062ed460.
-//
-// (The file name is historical; there is no IUStateGraph class here.)
 //
 // The owner is always SystemManager+0x34 (SystemManagerTimerTable): all 8 call sites of
 // FUN_062e7580 reach it as `<SystemManager> + 0x34`, e.g. LargeShipBehavior

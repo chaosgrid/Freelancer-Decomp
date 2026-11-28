@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The script mission (FMissionScript) and its trigger engine: a mission driven by the
+// [Trigger] sections of its ini (conditions and actions).
+//
+// FMissionScript is built over the mission object (MissionObject.h). GenericMission and
+// Mission_01a..13 (StoryMissions.cpp) derive from it; the conditions are in MissionCnd.h and
+// the actions in MissionAct.h.
+//
+// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
 #pragma once
 

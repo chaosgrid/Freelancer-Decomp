@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU50 (06f56f50-06f57cb0): the ship base class (see BehaviorCmds.h).
+// Implementation of the ship base class declared in BehaviorCmds.h: the directive list (add,
+// advance, restart, follow a leader's), damage tracking, and formation and trade lane state.
+//
+// Retail: Content.dll, TU50 (06f56f50-06f57cb0).
 
 #include "NPCs/BehaviorCmds.h"
 #include "NPCs/DockQueues.h"        // GetShipDockingTarget (FollowDirectivesOf)

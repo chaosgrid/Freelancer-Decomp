@@ -1,10 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The equipment-visual set -- see equip_visual_set.h. Retail freelancer.exe 0x00457d60..0x004582c0.
+// The equipment-visual set: attach, detach and populate the engine instances for the equipment
+// on a ship's hardpoints, and run its flash lights.
+//
+// The class is declared in equip_visual_set.h.
+//
+// Retail: freelancer.exe, 0x00457d60..0x004582c0 (class name unknown).
 
 #include "Space/Effects/equip_visual_set.h"
 

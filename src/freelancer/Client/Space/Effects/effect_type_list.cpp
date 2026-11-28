@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The live effect lists, one bucket per effect type: link, unlink and kill-all.
+//
+// The buckets are declared in effect_type_list.h.
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #include "Space/Effects/effect_type_list.h"
 #include "Space/Effects/effect_base.h"

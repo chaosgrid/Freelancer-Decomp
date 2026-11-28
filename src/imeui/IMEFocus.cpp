@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The IME input-focus manager: the list of registered input boxes, which one has focus, window
+// message routing, the default IME appearance and the symbol font.
+//
+// IMEFocus is a singleton; it forwards keyboard, character and mouse messages to the focused box
+// and to the ImeUi_* engine, and can suppress and restore the operating system language bar.
+// The class is declared in src/include/imeui.h.
+//
+// Retail: imeui.dll, class IMEFocus.
 
 #include "IMEFocus.h"
 #include <ctfutb.h>

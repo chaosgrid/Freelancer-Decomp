@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The compiled IVP surface blob: the IVP_Compact_Surface header and its IVP_Compact_Ledgetree_Node
+// tree, in the Ipion layout.
+//
+// The field offsets are those read by IVP_SurfaceManager_Polygon, the ray solver and the radius
+// query; the ledge-soup compiler writes the same node layout. The retail functions are listed in
+// the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_Compact_Surface and IVP_Compact_Ledgetree_Node.
 
 #pragma once
 

@@ -1,12 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The public DACOM contracts of EngBase.dll and Deformable2.dll: IEngine, IEngineComponent,
+// IAnimation2, IChannel, IHardpoint, IChannelArchetype and IDeformable with their descriptor
+// records.
+//
+// FEngineName is the name wrapper (handle at +0, CRC at +4) that CreateCompound and FindArchetype
+// take. IEngineInstance and the instance and archetype indices are in engine_instance.h.
+//
+// Retail: EngBase.dll and Deformable2.dll.
 
 #pragma once
 
-// Public DACOM contracts for EngBase and Deformable2.
 
 #include "dacom.h"
 #include "engine/engine_instance.h" // IEngineInstance, InstanceIndex, ArchetypeIndex

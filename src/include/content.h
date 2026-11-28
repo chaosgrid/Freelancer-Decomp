@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The shared interface of the story and mission controllers of Content.dll: IDLL, the message
+// handler that Server.dll drives, and the story's mission-event callback and creation parameters.
+//
+// IDLL is the controller base that Server.dll calls through (slot 0 HandleMessage, slot 1
+// destructor). IStoryMissionEvents is the one-slot secondary facet of Story, passed to mission
+// controllers in their CreateParms. Not a DACOM component: no RegisterComponent, no 1.11_* IID.
+// See docs/re/content.md.
+//
+// Retail: Content.dll.
 
 #pragma once
 

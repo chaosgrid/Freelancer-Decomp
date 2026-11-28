@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The tractor beam effect: construction, visibility test and the beam geometry draw.
+//
+// The class is declared in cli_tractor_beam.h.
+//
+// Retail: freelancer.exe, the tractor beam effect (Client\space; no source path survives).
 
 #include "Space/Effects/cli_tractor_beam.h"
 

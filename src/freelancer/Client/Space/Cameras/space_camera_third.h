@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The third-person (chase) camera: the object at in-flight-controller + 0x1b0, vtable .rdata
+// 0x005dbb14, size 0x218 (the gap to the turret camera at + 0x3c8).
+//
+// Retail: freelancer.exe, the third-person camera.
 
 #pragma once
 
-// Retail third-person camera: the object at in-flight-controller + 0x1b0, vtable .rdata
-// 0x005dbb14, size 0x218 (the gap to the turret camera at + 0x3c8).
-//
 // The first twenty slots are the shared base camera interface (space_camera.h); past them the
 // vtable is HUDCamera's (.rdata 0x005dc08c) with four of its own:
 //

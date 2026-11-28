@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// A few unrelated client functions: pre-init creation of the ToolTip and Rollover objects, the
+// rank level refresh request, and the small dword queue read by HUD_Target.
+//
+// Retail: freelancer.exe.
 
 #pragma once
 

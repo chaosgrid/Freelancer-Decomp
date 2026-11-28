@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// IDS lookup from the resource DLLs: the high word of an id selects the registered module and
+// the low word is the STRINGTABLE id.
+//
+// The module list is filled by WinMain (resources.dll) and the [Resources] entries of
+// freelancer.ini. A raw UTF-16 resource of the same id is the fallback for text too long for
+// a string table.
+//
+// Retail: freelancer.exe, the IDS string helpers.
 
 #pragma once
 

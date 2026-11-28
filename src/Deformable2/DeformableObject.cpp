@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FDeformInstance, one deformable character: its parts and LODs, the queue of animation and IK
+// events (play, aim, channel callbacks), and drawing of the parts through the camera.
+//
+// Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp.
 
 #include "Deformable2.h"
 #include "EyeMaterial.h"

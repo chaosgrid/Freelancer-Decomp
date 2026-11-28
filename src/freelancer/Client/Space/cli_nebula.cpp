@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client nebula: ini loading of nebula and exclusion zones, cloud puffs and lightning,
+// zone shells, fog and ambient light, and the nebula draw.
+//
+// The class is declared in cli_nebula.h.
+//
+// Retail: freelancer.exe, Client\Space\Nebula.cpp.
 
 #include "Space/cli_nebula.h"
 #include "color_rgb.h"
@@ -17,9 +18,6 @@
 #include "common_universe.h"
 #include "Space/Effects/effect_base.h"    // FEffectBase (the effect at Nebula +0xec)
 #include "Common/engine_light.h"
-#ifdef FREELANCER_RP9
-#include "Space/nebula_volume.h" // port-only Direct3D 9 volumetric nebula gates
-#endif
 #include "Common/Graphics/pixel_format.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/Cameras/space_camera.h"
 #include "Space/star_sys.h"
@@ -219,13 +217,6 @@ namespace
         FGameLight* const GLight = Nebula->DynamicLight;
         if (GLight == nullptr)
             return;
-#ifdef FREELANCER_RP9
-        // Port-only: while the Direct3D 9 volumetric nebula's lightning strikes drive this light
-        // (direction from the strike, its flicker; nebula_volume.cpp), the random flash below
-        // stays out. Never true on RP8 or with the volume off.
-        if (NebulaVolume::DrivesNebulaLight(Nebula))
-            return;
-#endif
         FEngineLight* const Light = GLight;
         // Return when the period is <= 0; a NaN period goes on.
         float const Period = Nebula->DynLightningDuration;
@@ -1802,14 +1793,7 @@ void FNebulaEffect::DrawFogOverlay(FSpaceCamera* Camera)
             This->bFullOverlayDrawn = 1;
     }
 
-#ifdef FREELANCER_RP9
-    // Port-only: while the Direct3D 9 volumetric nebula draws this nebula's inside
-    // (nebula_volume.cpp), it replaces the fullscreen fog quad; the flag above and the
-    // lightning below stay as retail.
-    if (bDrawOverlay && !NebulaVolume::ReplacesFogOverlay(This))
-#else
     if (bDrawOverlay)
-#endif
     {
         // Copied before the state calls.
         float const Alpha = *FadePtr;
@@ -1869,13 +1853,7 @@ void FNebulaEffect::DrawFogShell(FSpaceCamera* Camera)
     memcpy(&Xform, Cam->GetOrientation(), sizeof(Xform));
     // The passed camera, not the active space camera.
     Win3DApplyCamera(Cam);
-#ifdef FREELANCER_RP9
-    // Port-only: while the Direct3D 9 volumetric nebula draws this nebula at full strength
-    // (nebula_volume.cpp) the two fill sheets are left out -- the path FUN_005074e0 itself
-    // takes without a fill shape; the states around it stay as retail.
-    if (!NebulaVolume::ReplacesFillSheets(This))
-#endif
-        This->DrawFillSheets(Xform.Translation.x, Xform.Translation.y, Xform.Translation.z);
+    This->DrawFillSheets(Xform.Translation.x, Xform.Translation.y, Xform.Translation.z);
 
     SetMaterialBatchBinOrder(1u, 1);
     DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
@@ -1907,13 +1885,7 @@ void FNebulaEffect::DrawExteriorBitsPass(FSpaceCamera* Camera)
     EngineLightClearRegisteredList();
     DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
-#ifdef FREELANCER_RP9
-    // Port-only: while the Direct3D 9 volumetric nebula draws this nebula at full strength
-    // (nebula_volume.cpp) the exterior billboards are left out -- the path FUN_00507ed0 itself
-    // takes with the zone out of view; the states around it stay as retail.
-    if (!NebulaVolume::ReplacesExteriorBits(This))
-#endif
-        This->DrawExteriorBits(Camera);
+    This->DrawExteriorBits(Camera);
 
     SetMaterialBatchBinOrder(1u, 1);
     DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
@@ -2339,9 +2311,6 @@ void NebulaDestroy(FNebulaEffect* Nebula)
     // FUN_00509b70: a non-null nebula gets the deleting dtor (vt+0x58).
     if (Nebula == nullptr)
         return;
-#ifdef FREELANCER_RP9
-    NebulaVolume::UnregisterNebula(Nebula); // port-only bookkeeping (nebula_volume.cpp)
-#endif
     delete Nebula;
 }
 

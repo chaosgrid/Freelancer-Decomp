@@ -1,15 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// server_observer.cpp -- the per-frame observer update and the damage fan-out:
-//   FUN_06cf53e0  Observer::update
-//   FUN_06d0b800  StarSystem::damage_object
-// plus the PlayerData helper FUN_06d4f430 the second one needs. These are the only two
-// callers of the Observer entry points.
-// ---------------------------------------------------------------------------
+// The per-frame observer update that tells each client about the objects it can see (create,
+// update and destroy records, within the bandwidth budget), and StarSystem::damage_object, the
+// damage fan-out. These are the only two callers of the Observer entry points.
+//
+// Retail: Server.dll, class Observer.
 
 #include "../include/common_server.h"
 #include "../include/common_server_playerdb.h"
@@ -32,6 +25,10 @@
 #include <list>
 #include <vector>
 
+//   FUN_06cf53e0  Observer::update
+//   FUN_06d0b800  StarSystem::damage_object
+// plus the PlayerData helper FUN_06d4f430 the second one needs. These are the only two
+// callers of the Observer entry points.
 // ===========================================================================
 // The bandwidth governor. Every phase of the observer update re-asks
 // IClient::GetLinkSaturation (vt+0x50) and stops once the answer is >= 0.9

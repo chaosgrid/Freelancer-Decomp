@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP_Compact_Ledge_Solver (ivp_compact_ledge_solver.h): raw-ledge distance helpers and the
-// ledge-tree collector. Retail's x87 rounding points are kept: values held on the FPU stack are
-// double, every float store is a float.
+// Implementation of IVP_Compact_Ledge_Solver (declared in ivp_compact_ledge_solver.h): the
+// raw-ledge distance helpers and the ledge-tree collector.
+//
+// Retail's x87 rounding points are kept: values held on the FPU stack are double, every float
+// store is a float.
+//
+// Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Solver.
 
 #include "ivp_compact_ledge_solver.h"
 

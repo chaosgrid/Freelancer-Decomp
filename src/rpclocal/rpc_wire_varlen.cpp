@@ -1,11 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// rpc_wire_varlen.cpp -- the VARIABLE-LENGTH packet codec slots.
+// Encode and Decode slots of the variable-length packet types: the wire length is read out of
+// the packet (a string length, a list size or a block size) and written as a leading count.
 //
+// Retail: rpclocal.dll, the codec slots of the packet classes.
+
+#include "rpc_containers.h"
+#include "rpc_payloads.h"
+#include "rpc_packet_classes.h"
+
+#include <new>
+
 // Retail Encode/Decode pairs whose wire length is read out of the packet (a strlen, a list
 // size, a block size) and written as a leading count. Two pairs of types share a body:
 //
@@ -27,12 +30,6 @@
 // (+0x0e) and a spare byte (+0x0f) nothing reads: 0x30005 is `05 00 03 00`.
 //
 // Single-player: in SP a packet is queued by pointer and neither slot is ever called.
-
-#include "rpc_containers.h"
-#include "rpc_payloads.h"
-#include "rpc_packet_classes.h"
-
-#include <new>
 
 // ===========================================================================
 // ch3 0x06 FLPACKET_CLIENT_SELECTCHARACTER and ch3 0x3a FLPACKET_CLIENT_DESTROYCHAR --

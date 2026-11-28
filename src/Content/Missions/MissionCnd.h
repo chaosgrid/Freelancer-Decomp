@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission trigger conditions: one class per Cnd_* key of a mission ini [Trigger] section.
+//
+// Every Cnd_* key is one retail class created by the opcode factory FUN_06ebb850 and stored at
+// trigger+0x04 (one condition per trigger). The factory also pushes the message id(s) the
+// condition listens to into trigger+0x18; the id is noted on each class below ("event"). The
+// bodies are in MissionCnd.cpp.
+//
+// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
 #pragma once
 
@@ -13,12 +16,6 @@
 #include <cstdio>
 #include <list>
 
-// Mission trigger conditions (TU21, Content.dll 06eb7360-06ed3d90).
-// Every Cnd_* key in a [Trigger] section is one retail class created by the opcode
-// factory FUN_06ebb850 and stored at trigger+0x04 (one condition per trigger). The factory
-// also pushes the message id(s) the condition listens to into trigger+0x18; the id is
-// noted on each class below ("event").
-//
 // Recurring retail idioms:
 // - ID_String fields (ID_String::clear in the ctor) are held as unsigned int.
 // - "len dword + char[N]" fields are TString<N> (Common): the ctor writes 0/0 and then

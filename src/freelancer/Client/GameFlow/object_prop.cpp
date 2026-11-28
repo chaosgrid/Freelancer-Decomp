@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Gf::ObjectProp: a room prop (one engine instance from a PetalDB archetype, with optional ship
+// loadout equipment and blinking lights). The class is declared in object_prop.h.
+//
+// Retail: freelancer.exe, Client\Gf\ObjectProp.cpp.
 
 #include "GameFlow/object_prop.h"
 

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the movie.dll exports (the MediaPlayer namespace: Startup, PlayMovie,
+// UpdateMovie, StopMovie, FreeMovie, Shutdown, SetApproach) and of the module state they share.
+//
+// The state variables are the DirectShow interface pointers, the playing flag, the parent window
+// and its original window procedure. freelancer.exe loads the exports through GetProcAddress;
+// docs/re/movie.md describes the playback paths.
+//
+// Retail: movie.dll, namespace MediaPlayer.
 
 #pragma once
 

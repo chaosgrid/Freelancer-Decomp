@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Server.dll's pub:: exports for scripts and controller DLLs: pub::Player, pub::Reputation,
+// pub::Zone, pub::System, pub::AI, pub::Phantom and pub::Market, plus the phantom
+// (trigger-volume) event pump.
+//
+// Retail: Server.dll.
 
 #include "../include/common_server.h"
 #include "../include/common_pathfind.h" // PathfindManager (pub::AI::SubmitState)

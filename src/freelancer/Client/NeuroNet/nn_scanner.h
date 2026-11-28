@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The cargo scan window the target panel opens: an NN_Inventory in commodity mode that lists the
+// scanned ship's cargo instead of the player's, with the player cash, jettison button, ship-view
+// toggle, cargo label and full cargo bar hidden.
+//
+// Opened by HUD_Target (FUN_004e54c0 -> FUN_004b6b60). NnScanner derives from NnInventory.
+//
+// Retail: freelancer.exe, class NN_Scanner.
 
 #pragma once
 
-// Retail NN_Scanner (RTTI .?AVNN_Scanner@@ : NN_Inventory, Event::Handler) -- the cargo scan
-// window the target panel opens (HUD_Target FUN_004e54c0 -> FUN_004b6b60): an NN_Inventory in
-// commodity mode that lists the scanned ship's cargo instead of the player's, with the player
-// cash, jettison button, ship-view toggle, cargo label and full cargo bar hidden.
-//
 // Layout (size 0x984, WINFACTORY Create FUN_004b7270 = operator_new(0x984)):
 //   +0x000 NN_Inventory (0x974)
 //   +0x974 Event::Handler face (vftable 0x005d5604)

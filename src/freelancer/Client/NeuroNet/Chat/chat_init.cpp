@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The client chat core (retail NN_Chat.cpp) -- see chat_init.h for the object map.
+// The chat core: ChatInit and ChatShutdown, the message store, channel table and name caches,
+// the dispatch of incoming chat and the MsgWin display window. The object map is in chat_init.h.
+//
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp.
 
 #include "NeuroNet/Chat/chat_init.h"
 #include "Core/event_handler.h"

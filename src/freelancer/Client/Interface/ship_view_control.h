@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ShipViewControl: the rotating 3D ship preview of the NeuroNet inventory, dealer and
+// ship-dealer windows. The ship mesh in its own camera and light rig, with the mounted
+// equipment shown on the hardpoints. RTTI .?AUShipViewControl@@ : WinControl.
+//
+// Retail: freelancer.exe, class ShipViewControl.
 
 #pragma once
 
-// Retail ShipViewControl (RTTI .?AUShipViewControl@@ : WinControl) -- the rotating 3D ship
-// preview of the NeuroNet inventory / dealer / ship-dealer windows: the ship mesh in its own
-// camera and light rig, drawn into a screen rectangle, with the mounted equipment shown on the
-// hardpoints (FEquipVisualSet) and a "mountpoint" marker mesh per hardpoint.
-//
 // WINFACTORY<ShipViewControl> "ShipViewControl": ctor FUN_005870f0 (vftable 0x005e4d60), Create
 // FUN_00587160 (operator new(0x570)). Also built directly by WinControl::CreateShipViewControl
 // (FUN_005a1020).

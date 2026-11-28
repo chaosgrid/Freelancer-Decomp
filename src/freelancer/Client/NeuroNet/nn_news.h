@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The news vendor of a base: five rows of the base's news, the selected item's headline and
+// story, its icon, a video window showing the item's logo and a ticker of flagged headlines and
+// the base's commodity prices.
+//
+// RTTI NN_News : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, Client\nn\NN_NewsVendor.cpp, class NN_News (004a3f90..004a60b6).
 
 #pragma once
 
-// The news vendor of a base (retail NN_News, freelancer.exe 0x004a3f90..0x004a60b6,
-// "E:\FL\Scratch\Source\Client\nn\NN_NewsVendor.cpp").
-//
 // RTTI .?AVNN_News@@ : WinControl, Event::Handler. operator_new(0x674) (0x004a6038).
 // WINFACTORY<NN_News> DAT_006720cc "NN_News": static init LAB_004a3fc0 (ctor FUN_004a5fb0, the
 // WINFACTORY ctor inlined, vftable 0x005d4414; atexit LAB_004a3fe0 -> FUN_00579380); Create

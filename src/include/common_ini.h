@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// INI_Reader and its building blocks: the text and binary (BINI) ini file readers of Common.dll,
+// the file mapping and line parser under them, and OrientedBox.
+//
+// The decorated exports match retail Common.dll (linked into freelancer.exe). The object layout is
+// not retail-compatible (no MSVCP60 std::string). See docs/re/common.md (INI).
+//
+// Retail: Common.dll, Ini.cpp.
 
 #pragma once
 

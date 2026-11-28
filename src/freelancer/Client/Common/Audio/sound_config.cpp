@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loader for audio\SoundCFG.ini and the state it sets: music fade time, the ducking values and
+// the dialogue pan range, plus the audio mode and the master audio fade.
+//
+// The defaults are retail's initialised .data values (docs/re/audio.md); keys the ini omits
+// keep them. The declarations are in sound_config.h.
+//
+// Retail: freelancer.exe, Client\cmn\Sound.cpp.
 
 #include "Common/Audio/sound_config.h"
 

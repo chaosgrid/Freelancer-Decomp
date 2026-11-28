@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the per-frame tick (TickClientFrame) and of the render frame bracket (begin,
+// end and present) that the modal loops outside the tick also use.
+//
+// Retail: freelancer.exe, Client\main.cpp (the frame function and the render frame helpers).
 
 #pragma once
 
-// Retail per-frame tick.
 void TickClientFrame(double DeltaSeconds); // FUN_005b2890
 
 // The render-frame bracket for the modal loops outside TickClientFrame (the NN dialogs'

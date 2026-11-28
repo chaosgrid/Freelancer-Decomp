@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ZONE: the one implementation of Universe::IZone in Common.dll (a zone of a star system).
+//
+// Common-internal: nothing outside Common.dll constructs, destroys or names a ZONE. The universe
+// loader builds one on its stack per [Zone] block and copies it by value into the zone map, as
+// retail does. Retail keeps the zone's data on ZONE, the port keeps it on IZone, so ZONE adds no
+// members. Bodies are in src/Common/Universe/common_zone.cpp.
+//
+// Retail: Common.dll, struct ZONE.
 
 #pragma once
 

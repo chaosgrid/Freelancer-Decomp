@@ -1,10 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Universe\MissionCreatedSolars.ini (see mission_created_solars.h).
+// Loader of Universe\MissionCreatedSolars.ini, on first use.
+//
+// The data and its readers are described in mission_created_solars.h.
+//
+// Retail: freelancer.exe, the MissionCreatedSolars loader (static init LAB_00476bf0).
 
 #include "Space/mission_created_solars.h"
 

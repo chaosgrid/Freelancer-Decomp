@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
-// -------------------------------------------------------------------------------------------
-// HUD_CruiseProgress / [CruiseProgress] -- the cruise-engine charge caption under the crosshair
+// HUD_CruiseProgress / [CruiseProgress]: the cruise-engine charge caption under the crosshair
 // ("<ids 0x585> - NN%" while the engine charges, "<ids 0x64f> - N%" while the charge timer is
 // still negative).
 //
+// Retail: freelancer.exe, class HUD_CruiseProgress.
+
+#pragma once
+
 // RTTI HUD_CruiseProgress : HUDItem @0, WinControl @0x38 (IDataViewOwner @0xb4). Size 0x42c.
 // vftables:
 //   HUDItem face 0x005d7f74 (11 slots) -- only slot 0 overridden (FUN_004d5d20, scalar deleting
@@ -22,7 +17,6 @@
 // Factory: the static HUDFACTORY<HUD_CruiseProgress> DAT_00674998 ("CruiseProgress"; XC entry
 // LAB_004d5ba0, ctor FUN_004d6180, atexit LAB_004d5bc0 -> FUN_004cf010), vftable 0x005d7ff4
 // whose Create FUN_004d61f0 is operator new(0x42c) + FUN_004d5bd0.
-// -------------------------------------------------------------------------------------------
 
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"

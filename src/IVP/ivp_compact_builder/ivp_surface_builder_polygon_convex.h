@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_SurfaceBuilder_Polygon_Convex: builds one IVP_Compact_Ledge from an
+// IVP_Template_Polygon (through IVP_Object_Polygon_Tetra) or from a single triangle.
+//
+// Also declares FPolygonPointHash, the point hash shared with IVP_Compact_Ledge_Generator.
+//
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Polygon_Convex (0636da30..0636e0f5).
 
 #pragma once
 
@@ -10,12 +11,6 @@
 #include "ivp_point_hash.h"
 #include "../ivp_utility/ivp_u_vector.h"
 #include "../ivp_utility/ivp_vhash.h"
-
-// ============================================================================
-// IVP_SurfaceBuilder_Polygon_Convex -- builds one IVP_Compact_Ledge from an
-// IVP_Template_Polygon (through IVP_Object_Polygon_Tetra) or from a single
-// triangle (Common.dll 0636da30-0636e0f5).
-// ============================================================================
 
 class IVP_Object_Polygon_Tetra;
 class IVP_Template_Polygon;

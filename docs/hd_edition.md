@@ -64,9 +64,9 @@ gls_workaround.
 - Constants that retail reads from the shared `.rdata` are separate literals per reader in the port;
   the HD value has to be applied to each reader explicitly. HudShift needs a layer of named
   constants instead of literals.
-- HD branches are intentional functions, not retail debt: they are not listed in `deviations.md` and
-  do not change the vanilla function's status in the tracker. An item whose hook function is not yet
-  `ready_verified` is first brought to vanilla accuracy.
+- HD branches are intentional functions, not retail debt: they are not listed in `deviations.md`.
+  An item whose hook function does not yet follow the listing is
+  first brought to vanilla accuracy.
 
 ## Owner decisions (2026-10-15)
 
@@ -84,7 +84,7 @@ gls_workaround.
 - The "Hor+" widescreen mode — `FREELANCER_WIDESCREEN_SUPPORT` (the `FreelancerWidescreenSupport`
   property in `src/Directory.Build.props`, enabled by default): cameras widen the frustum
   horizontally, the Win3D interface stays 4:3, the corner HUD windows are moved towards the screen
-  edges by a camera shift (`widescreen.h`, `hud_widescreen.*`). This is the port's own mechanism that
+  edges by a camera shift (`Core/widescreen.h`, `Space/HUD/hud_widescreen.*`). This is the port's own mechanism that
   replaces the jflp recalculation and HudShift; it does not repeat them byte for byte. It is described
   in [re/freelancer.md](re/freelancer.md), the deviations in [re/deviations.md](re/deviations.md).
 - Everything else (`hd_edition.h`, `FL_HD_*`, the `FreelancerEdition` property, the `binhd\`

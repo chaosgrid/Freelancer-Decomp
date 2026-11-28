@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Vtable slot indices (byte offset / 4) of the render components, as named constants.
+//
+// All are __stdcall with this on the stack. Names only from FDUMP, IMaterialImpl.h and the domain
+// docs; unknown slots stay SlotN, and no D3DFMT / D3DRS names are guessed. Sources:
+// docs/re/{rp8,shading,rendcomp,flmaterials,ximage,render}.md.
 
 #pragma once
 

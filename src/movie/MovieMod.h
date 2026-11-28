@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the field-record and exponent helpers of the movie.dll crypto library: the
+// record state machine, committing and queueing field slots, and exponentiation by window.
+//
+// Bodies are in MovieMod.cpp. The retail address is on each definition and the calling
+// conventions match the listing RET n.
+//
+// Retail: movie.dll, the field-record and exponent code.
 
 #pragma once
-
-// Field-record and exponent helpers from movie.dll. Bodies are in MovieMod.cpp.
-// The retail address is on each definition. Calling conventions match the listing RET n.
 
 // 0x06ac61a0. RET 0x4. One step of the record state machine at stride 0x410.
 void __stdcall Movie_AdvanceFieldRecordStates(int* Context);

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Engine start-up: InitializeEngine, which brings up the DACOM subsystems, the render device,
+// fonts, input and the UI roots, plus the render manager's device creation, shutdown and gamma,
+// dither and mip-filter options.
+//
+// The render manager globals are declared in Core/globals.h; WinMain (Core/main.cpp) calls
+// InitializeEngine once. The widescreen branches are port-only.
+//
+// Retail: freelancer.exe, Client\main.cpp InitializeEngine and the RenderMgr code.
 
 #include "Core/globals.h"
 #include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
@@ -39,16 +42,13 @@
 #include "Interface/menu_ui_widgets.h"
 #include "common_text.h"
 #include "Common/Graphics/texture_shapes.h"
-#include "GameFlow/menu_universe_base.h"
+#include "GameFlow/location_controller.h"
 #include "Interface/mission_briefing.h"
 #include "NeuroNet/nn_preferences.h"
 #include "Core/perf_options.h"
 #include "Space/Cameras/space_camera.h"
 #include "Interface/win3d.h"                // Win3DStartupManager (FUN_0059d5a0)
 #include "Interface/win3d_engine_submit.h"
-#ifdef FREELANCER_RP9
-#include "Common/Graphics/render_ex.h"            // RenderEx::Startup (port-only Direct3D 9 extensions)
-#endif
 #include "render/IRenderPipeline.h"
 #include "string_ids.h"
 
@@ -713,11 +713,6 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     Timing::init();
     if (!StartupRenderPipeline())
         ShowEngineFatalError(IDS_ERR_DIRECTX_INIT_FAILED);
-#ifdef FREELANCER_RP9
-    // Port-only: QueryInterface the Direct3D 9 extensions (RP9.dll) and read
-    // DATA_EXTRA/VOLUMETRIC/volumetric.ini. With RP8 (DirectX8) the QI fails and nothing changes.
-    RenderEx::Startup();
-#endif
 
     // The local render mode PerfOptions.ini's [Display] may overwrite.
     DisplaySettings Mode;

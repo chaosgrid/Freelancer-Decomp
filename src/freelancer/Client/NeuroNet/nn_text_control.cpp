@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The text label and edit box: construction, Init and Create, text and font setting, drawing,
+// mouse and key input and the properties. Declared in nn_text_control.h.
+//
+// Retail: freelancer.exe, classes TextControl and EditControl.
 
 #include "NeuroNet/nn_text_control.h"
 #include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)

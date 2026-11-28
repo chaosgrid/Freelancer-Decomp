@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by the follower behavior source files, in namespace CmnBehavior.
+//
+// Used by common_behavior.cpp, common_basefollowerbehavior.cpp, common_formationbehavior.cpp and
+// common_sysmgr_formationleader.cpp; defined in common_behavior.cpp.
+//
+// Port-only: the helpers are retail inline code shared here to avoid repeating it.
 
 #pragma once
-
-// Common.dll-internal helpers shared by common_behavior.cpp, common_basefollowerbehavior.cpp,
-// common_formationbehavior.cpp and common_gunconvergence.cpp; defined in common_behavior.cpp.
 
 #include "common_systemmanager.h" // SystemManager, IObjRW, CObject
 

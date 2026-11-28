@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_Create_Exact_Mindists: brings an object pair's list of exact mindists up to
+// date with the ledge pairs that are now close to each other.
+//
+// Existing IVP_Collision records whose ledge pair is still wanted are kept, the others deleted,
+// and a new IVP_Ledge_Mindist or IVP_Complex_Mindist is created for every new pair. Callers are
+// the OO watcher and IVP_Complex_Mindist.
+//
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Manager::create_exact_mindists.
 
 #pragma once
 

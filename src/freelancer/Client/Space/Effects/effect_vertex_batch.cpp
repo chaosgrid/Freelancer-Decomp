@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The growable vertex and index batch the effect draw code fills, and its flush to the renderer.
+//
+// The batch is declared in effect_vertex_batch.h; this file also holds the batch's static init
+// and shutdown and the effect math-engine cache (G_EffectMathEngine).
+//
+// Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #include "Space/Effects/effect_vertex_batch.h"
 

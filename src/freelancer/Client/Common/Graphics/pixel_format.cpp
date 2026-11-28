@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The two pixel-format tables (D3DFORMAT per id, descriptors per id) and the accessors that
+// index them.
+//
+// Retail: freelancer.exe, the PixelFormat helpers (005b7000..005b7050).
 
 #include "Common/Graphics/pixel_format.h"
 

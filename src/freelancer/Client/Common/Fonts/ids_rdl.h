@@ -1,15 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Turning an IDS resource, or any UTF-16 run, into a RenderDisplayList. The whole NeuroNet UI
+// sits on this layer: every label, chat prefix and infocard reaches its RDL through one of the
+// two entry points.
+//
+// The IDS entry point resolves the module from the high word of the id, then reads the text
+// from a custom type-23 resource or the STRINGTABLE, tries XML, and falls back to the plain
+// text splitter.
+//
+// Retail: freelancer.exe, FUN_0057da40 and FUN_0057db50.
 
 #pragma once
 
-// Retail FUN_0057da40 and FUN_0057db50: turning an IDS resource -- or any UTF-16 run -- into a
-// RenderDisplayList. This is the layer the whole NeuroNet UI sits on: every label, every chat
-// prefix and every infocard reaches its RDL through one of these two.
-//
 // FUN_0057da40(ids, &rdl) resolves the module from the HIGH sixteen bits of the id, then:
 //   - looks for a custom resource of type 23 with the low sixteen bits as its id. If it is
 //     there, the whole resource is the text; a leading 0xFEFF byte-order mark is skipped.

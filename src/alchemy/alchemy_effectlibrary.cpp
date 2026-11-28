@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The method bodies of FFxEffectLibrary: the archetype registry, ALE load and save, and effect
+// instantiation. Declared in alchemy_effectlibrary.h.
+//
+// Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "alchemy_effectlibrary.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -16,8 +15,6 @@
 #include <cstring>
 #include <new>
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// Out-of-line method bodies for FFxEffectLibrary.
 namespace AlchemyImpl
 {
     FFxEffectLibrary::FMapStorageOwner::~FMapStorageOwner() noexcept(false)

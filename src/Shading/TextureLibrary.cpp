@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The texture library service: loads the "Texture library" node of a file (DDS and TGA mip
+// levels, cube maps, animated frames), chooses pixel formats from the texture format table,
+// uploads the levels through the render pipeline, and finds textures by name CRC. Declared in
+// TextureLibrary.h.
+//
+// Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp.
 
 #include "TextureLibrary.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

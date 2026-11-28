@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The button controls: construction, Init and Create from ini properties, state handling,
+// drawing and mouse and key input. Declared in nn_button_control.h.
+//
+// Retail: freelancer.exe, class ButtonControl.
 
 #include "NeuroNet/nn_button_control.h"
 #include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)

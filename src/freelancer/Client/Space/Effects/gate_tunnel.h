@@ -1,15 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The jump tunnel a player ship flies through, loaded from the [Data] gate_tunnels ini and
+// driven by the JumpShipEffect (Ship +0x188) that finds it by its jump_tunnel id.
+//
+// Retail: freelancer.exe, Client\Space\GateTunnel.cpp (path string .rdata 0x005da560).
 
 #pragma once
 
-// Retail Client\Space\GateTunnel.cpp (path string .rdata 0x005da560) -- the jump tunnel a
-// player ship flies through, loaded from the [Data] gate_tunnels INI and driven by the
-// JumpShipEffect (Ship +0x188) that finds it by its jump_tunnel id.
-//
 // Class GateTunnel: operator new(0x2b8), constructor FUN_004fee30, vtable 0x005da71c
 //   slot 0 FUN_004ff070  scalar deleting destructor (body FUN_004ff0d0)
 //   slot 1 FUN_00501080  EnterState0 -- reset the clocks and the ship

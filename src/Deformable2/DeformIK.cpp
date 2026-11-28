@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Inverse kinematics for characters: the small SVD and pseudo-inverse matrix routines, and the
+// FIkEvent joint chain with its damped-least-squares solvers.
+//
+// Retail: Deformable2.dll, Src\Deformable2\deformIK.cpp.
 
 #include "Deformable2.h"
 #include "EyeMaterial.h"

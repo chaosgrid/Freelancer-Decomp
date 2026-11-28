@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PhyArch::LoadSurfaces: loads the collision surfaces of an archetype from its .sur file into
+// the map of PhyArch::Part records, one per part.
+//
+// Called from Archetype::Root::load after the mesh is bound. The Part type and GetDefaultPart
+// are declared in common_phyarch.h.
+//
+// Retail: Common.dll, Common\PhyArch.cpp.
 
 #include "common_phyarch.h"
 

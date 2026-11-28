@@ -1,16 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The perf options: named float knobs that the client registers, saves to PerfOptions.ini in the
+// user data folder and applies through per-option callbacks.
+//
+// Retail keeps them in a process-wide registry filled from static initializers. The shared
+// slots (EPerfSlot) are the values other code reads, such as the maximum submitted sounds.
+//
+// Retail: freelancer.exe, Client\PerfOptions.cpp.
 
 #pragma once
 
-// PerfOptions.cpp (retail source path E:\FL\Scratch\Source\Client\PerfOptions.cpp).
-//
-// Retail keeps a process-wide registry of "perf options": named float knobs registered from
-// static initializers (FUN_005b3520), persisted to <user data>\PerfOptions.ini and applied
-// through per-option callbacks. Entry points:
+// Entry points:
 //
 //   FUN_005b3520  register            FUN_005b36b0  find by name
 //   FUN_005b3770  find by IDS id      FUN_005b3510  read one of the 7 shared float slots

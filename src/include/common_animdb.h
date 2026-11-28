@@ -1,17 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// AnimDB: Common.dll's table of registered animation channels, which it ticks once per frame.
+//
+// Retail exports two registration families: Add(int) / Rem(int) for freelancer.exe (muzzle joint,
+// bay, gates) and Add(VChannel*) / Rem(VChannel const*) for per-frame joint channels, plus Count,
+// Shutdown and Update. Defined in src/Common/Objects/common_animdb.cpp.
+//
+// Retail: Common.dll, namespace AnimDB.
 
 #pragma once
 
 #include "common_exports.h"
 
-// AnimDB — Common.dll animation-registration table (common_animdb.cpp).
-// Retail exports two registration families: Add(int)/Rem(int) for freelancer.exe (muzzle
-// joint, bay, gates) and Add(VChannel*)/Rem(VChannel const*) for per-frame joint channels,
-// plus Count/Shutdown/Update.
 
 namespace AnimDB {
 

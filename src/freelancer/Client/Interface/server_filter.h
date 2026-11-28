@@ -1,21 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ServerFilter: the multiplayer server browser's filter. A server passes when every enabled
+// criterion matches. PageServerSelect keeps one and hands it to CLoginMgr::GetFilteredServers
+// and to the ServerFilterDialog. RTTI .?AVServerFilter@@.
+//
+// Retail: freelancer.exe, class ServerFilter.
 
 #pragma once
 
-// Retail ServerFilter (RTTI .?AVServerFilter@@, vftable 0x005e20a8, one slot: Match
-// FUN_00562990). The multiplayer server browser's filter: PageServerSelect keeps one at +0x2a4
-// (its Create resets the version range), hands it to CLoginMgr::GetFilteredServers (which calls
-// Match on every server) and to the ServerFilterDialog, which edits a copy and assigns it back.
-//
 // Every criterion has an enable byte (+0x04..+0x09) and a value; a server passes when every
 // enabled criterion matches. Retail has no destructor for it.
 
 struct FServerInfo;
 
+// vftable 0x005e20a8, one slot: Match (FUN_00562990).
 class ServerFilter
 {
 public:

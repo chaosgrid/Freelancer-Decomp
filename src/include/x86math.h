@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The public ABI of x86math.dll: I3DMathEngine, the DACOM 3DMathEngine component that does the
+// vector, matrix and quaternion work for everything.
+//
+// The interface is declared here and nowhere else (docs/re/cross_dll_protocol.md). The vtable
+// order is from x86math.dll. Types are in math3d.h.
+//
+// Retail: x86math.dll.
 
 #pragma once
 
-// Public ABI of x86math.dll -- the DACOM 3DMathEngine component. Everything that does
-// vector/matrix/quaternion work through the engine calls these methods; the interface is
-// declared here and nowhere else (docs/re/cross_dll_protocol.md).
 
 #include "dacom.h"
 #include "math3d.h"

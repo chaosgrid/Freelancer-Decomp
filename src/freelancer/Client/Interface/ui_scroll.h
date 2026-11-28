@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIScroll and UICycle: the PAGE_*.txt and RichTextWin scrollbars. RTTI .?AUUIScroll@@ :
+// WinControl, .?AUUICycle@@ : UIScroll.
+//
+// Retail: freelancer.exe, classes UIScroll and UICycle.
 
 #pragma once
 
-// UIScroll / UICycle — PAGE_*.txt and RichTextWin scrollbars (RTTI .?AUUIScroll@@ : WinControl,
-// .?AUUICycle@@ : UIScroll; IDataViewOwner face at +0x7c).
-//
 // WINFACTORY<UIScroll> DAT_0067d99c, Create FUN_00597ab0; WINFACTORY<UICycle> DAT_0067d970,
 // Create FUN_00597bc0 (vftables 0x005e5684 / 0x005e5674). Both operator new(0x430); UICycle adds
 // no field. UIScroll's vftable 0x005e55ac overrides WinControl's slots 0 (FUN_005957e0), 4, 5,

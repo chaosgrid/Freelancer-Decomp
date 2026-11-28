@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Deformable: the object a DEFORMABLE entity is bound to (a character whose animations
+// and IK aims a script drives). The class is declared in gf_thorn_deformable.h.
+//
+// Retail: freelancer.exe, Client\Gf\ScriptDeformable.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_deformable.h"
 

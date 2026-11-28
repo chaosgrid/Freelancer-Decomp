@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The contact list element: rows of icon, range and name for the scanner's objects, with scroll
+// bar, filter buttons and the formation list mode.
+//
+// The class is declared in hud_contact_list.h.
+//
+// Retail: freelancer.exe, Client\Space\HUD_ContactList.cpp.
 
 #include "Space/HUD/hud_contact_list.h"
 

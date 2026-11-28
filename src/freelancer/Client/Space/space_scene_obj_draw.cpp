@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The in-space scene draw: the light grid, the per-object LOD pick and lighting, the draw queue
+// that sorts and drains the objects far to near, and FGameCamera::DrawScene.
+//
+// The declarations are in space_scene_obj_draw.h. The retail call chain is listed after the
+// includes.
+//
+// Retail: freelancer.exe, Client\space\Gamecam.cpp (scene draw) and Gameobj.cpp (object draw).
 
 #include "Space/space_scene_obj_draw.h"
 
@@ -31,17 +33,11 @@
 #include "Space/HUD/hud_element_list.h"
 #include "Space/Effects/jump_effect.h"    // FJumpShipEffect::Tunnel (+0x24)
 #include "Space/HUD/hud_waypoint.h"   // HudWaypointGetObjectCount / HudWaypointGetObject (FUN_004c83c0 / 83e0)
-#ifdef FREELANCER_RP9
-#include "Space/nebula_volume.h"  // NebulaVolume (port-only Direct3D 9 volumetric nebula)
-#endif
 #include "Common/Graphics/part_cache.h"
 #include "Space/Cameras/space_camera.h"
 #include "Space/Cameras/space_camera_game.h"
 #include "Space/player_behavior.h"
 #include "Core/perf_options.h"
-#ifdef FREELANCER_RP9
-#include "Common/Graphics/render_ex.h"      // RenderEx::AfterSpaceScene (port-only Direct3D 9 extensions)
-#endif
 #include "Common/Graphics/screen_quad_state.h"
 #include "Space/star_sphere.h"    // StarSphereList (FUN_0050c620)
 #include "Space/star_sys.h"
@@ -888,19 +884,11 @@ namespace
             // FUN_00422440 with the arguments evaluated right to left: the fog end for a
             // position (FUN_00509680), the fog start (LAB_00509660), the fog colour
             // (LAB_00509480).
-#ifdef FREELANCER_RP9
-            // Port-only: while the Direct3D 9 volumetric nebula draws this nebula's inside
-            // (nebula_volume.cpp) it fogs the object by its depth; the D3D fog stays off (the
-            // FUN_00421ed0(0xb60) above). The ambient lerp above is kept.
-            if (!NebulaVolume::ReplacesObjectFog(Nebula))
-#endif
-            {
-                float const FogEnd = Nebula->FogFactor(Pos3);
-                float const FogStart = Nebula->GetFogStart();
-                FColorRGB FogColor;
-                float const* const FogRgb = Nebula->CopyFogRgb(&FogColor.r);
-                FogApplyColorAndRange(FogRgb, FogStart, FogEnd);
-            }
+            float const FogEnd = Nebula->FogFactor(Pos3);
+            float const FogStart = Nebula->GetFogStart();
+            FColorRGB FogColor;
+            float const* const FogRgb = Nebula->CopyFogRgb(&FogColor.r);
+            FogApplyColorAndRange(FogRgb, FogStart, FogEnd);
         }
 
         // The shared tail: FUN_00410240, FUN_00537f40, FUN_004102c0.
@@ -1595,12 +1583,6 @@ namespace
         // LAB_0051ba00
         static_cast<FNebulaEffect*>(Object)->DrawFogShell(Cam);
         static_cast<FNebulaEffect*>(Object)->DrawExteriorBitsPass(Cam);
-#ifdef FREELANCER_RP9
-        // Port-only: a nebula the Direct3D 9 volumetric nebula draws from beyond the opaque
-        // scene's far plane is ray-marched here, in this bucket's painter order (its retail
-        // fill sheets and bits above are then left out by their own gates). A no-op otherwise.
-        NebulaVolume::DrawBackground(static_cast<FNebulaEffect*>(Object), AsCamera(Cam));
-#endif
     }
 
     void FZItemAsteroidField::Draw(FSpaceCamera* Cam)
@@ -1723,11 +1705,7 @@ namespace
         G_FieldController->DrawExclusionShell(Cam);
         CliAsteroidTickFields(Cam);
         DrainBucket(Cam, 4, false);
-#ifdef FREELANCER_RP9
-        // Port-only: the volumetric nebula (nebula_volume.cpp) replaces the interior puffs.
-        if (!NebulaVolume::ReplacesClouds(G_FieldController))
-#endif
-            G_FieldController->DrawCloudsPanels(Cam);
+        G_FieldController->DrawCloudsPanels(Cam);
     }
 
     // DAT_00675240 -- the lazily acquired 3DMathEngine (FUN_005b73e0) shared by FUN_0051ba20
@@ -2335,15 +2313,6 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     G_SceneLayerFlags = LayerFlags;
     G_DrawCtxParam2 = Param2;
     SelectFieldControllers(Cam);
-#ifdef FREELANCER_RP9
-    // Port-only: which nebulae the Direct3D 9 volumetric nebula draws this frame, from inside
-    // and from outside (nebula_volume.cpp); the opaque scene outside a nebula's core is drawn
-    // out to DAT_006164d4. A no-op on RP8 and with no nebula in range.
-    NebulaVolume::BeginFrame(Camera, G_FieldController, G_FieldEnclosure,
-                             GetGameOption(kGameOptEffectsGroup) != 0 &&
-                                 GetGameOption(kGameOptNebula) != 0,
-                             G_SpaceDrawFar);
-#endif
 
     // Outside a field's core, the far helpers enqueue against the
     // 250000 far plane (DAT_00610534), which then drops back to DAT_006164d4.
@@ -2370,12 +2339,6 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
         Far = G_FieldController->FogFarClamp(G_SpaceDrawFar);
         if (Far > G_SpaceDrawFar)
             Far = G_SpaceDrawFar;
-#ifdef FREELANCER_RP9
-        // Port-only: the volumetric nebula's thinner haze would show objects popping in at
-        // retail's clamp; while it is drawn the plane goes out to where its haze hides
-        // everything (nebula_volume.cpp). Unchanged on RP8 / with the volume off.
-        Far = NebulaVolume::InsideFarPlane(Far, G_SpaceDrawFar);
-#endif
     }
 
     // The queue keeps it at +8.
@@ -2475,24 +2438,12 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
 
     // The background star sphere, unless the camera sits fully inside a
     // nebula (DAT_0067524c == 2), BACKGROUND (option 0x19) is off, or layer bit 0 is clear.
-#ifdef FREELANCER_RP9
-    // Port-only: while the volumetric nebula is drawn with real_background, also fully inside
-    // (its haze fogs the stars with distance instead).
-    if ((G_FieldEnclosure != kFieldEnclosureInside || NebulaVolume::ShowsRealBackground()) &&
-        GetGameOption(kGameOptBackgroundGroup) != 0 && (LayerFlags & kSceneLayerBackground) != 0)
-#else
     if (G_FieldEnclosure != kFieldEnclosureInside && GetGameOption(kGameOptBackgroundGroup) != 0 && (LayerFlags & kSceneLayerBackground) != 0)
-#endif
         StarSphereDraw(Cam); // FUN_00552e70
 
     DrainBucket2Special(Cam);   // FUN_0051f8d0
     DrainMeshAndAsteroids(Cam); // FUN_0051f950
 
-#ifdef FREELANCER_RP9
-    // Port-only: the volumetric nebula over the opaque scene, before the effects (which retail
-    // also draws over its fog). The scene above was drawn with near = GetZNear, far = Far.
-    NebulaVolume::Draw(Camera, Camera->GetZNear(), Far);
-#endif
 
     // Layer bit 0x100 -- the effects.
     if ((LayerFlags & kSceneLayerEffects) != 0)
@@ -2535,21 +2486,13 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     unsigned char ClearB = SpaceColor[2];
     if (G_FieldController != nullptr)
     {
-        // Port-only (FREELANCER_RP9): with the volumetric nebula's real_background the clear
-        // stays the space colour; FillFogRgb still runs (it advances the background-lightning
-        // timer and rand()).
         if (G_FieldController->GetInsideFade() >= 1.0f)
         {
             FColorRGB Col;
             G_FieldController->FillFogRgb(&Col);
-#ifdef FREELANCER_RP9
-            if (!NebulaVolume::ShowsRealBackground())
-#endif
-            {
-                ClearR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.r) * 255.0f));
-                ClearG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.g) * 255.0f));
-                ClearB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.b) * 255.0f));
-            }
+            ClearR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.r) * 255.0f));
+            ClearG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.g) * 255.0f));
+            ClearB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.b) * 255.0f));
         }
     }
     Gc->Flags = static_cast<unsigned char>(Gc->Flags | kGameCameraClearColour);
@@ -2567,11 +2510,6 @@ void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Pa
 
     static_cast<FGameCamera*>(Cam)->FGameCamera::DrawScene(LayerFlags, Param2);
 
-#ifdef FREELANCER_RP9
-    // Port-only (no retail counterpart): the Direct3D 9 extension passes that need the finished
-    // 3D scene and its depth, before the HUD clears the depth buffer below. A no-op on RP8.
-    RenderEx::AfterSpaceScene();
-#endif
 
     if (GetGameOption(kGameOptHud) != 0)
         ClearWin3DBuffers(kWin3DClearDepth);

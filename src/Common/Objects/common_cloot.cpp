@@ -1,10 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CLoot: the loot object, a crate or commodity floating in space.
+//
+// Retail: Common.dll, Common\CLoot.cpp.
 
-// CLoot (retail CLoot.cpp).
 #include "common_cobject.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDbSystemId
 

@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// GUN COM wrapper; worker threads release references and Shutdown joins them.
+// COM wrapper around the external gundll.dll connection object (IGunConnection): loads the
+// DLL, connects to a server name and port with a cd-key, and passes its messages on.
+//
+// Class CGunWrapper is declared in dalib_net.h. Worker threads release references, and
+// Shutdown joins them.
+//
+// Retail: DALib.dll, class CGunWrapper.
 
 #include "dalib_net.h"
 

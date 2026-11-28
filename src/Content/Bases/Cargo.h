@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Faction, NPC ship arch and cargo helpers: which factions own a ship line, feeling masks, and
+// the cargo generator that fills an NPC ship's hold from a base market.
+//
+// Used by the encounter spawn path (TU29), the random missions (TU31, TU61, TU63) and
+// SystemInfo (TU58). All free functions are cdecl in retail.
+//
+// Retail: Content.dll, TU44 (06f34ef0-06f36f10).
 
 #pragma once
-
-// Content.dll TU44 (06f34ef0-06f36f10): faction / NPC ship arch / cargo helpers used by the
-// encounter spawn path (TU29), the random missions (TU31, TU61, TU63) and SystemInfo (TU58).
-// All free functions are cdecl in retail.
 
 #include "common_weighted_vector.h"     // weighted_vector<unsigned int>
 

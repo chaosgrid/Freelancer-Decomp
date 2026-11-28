@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// UIFastTable and UIScrollTable: cell storage, layout into one rich-text surface, row and
+// column edge dragging, selection, hover and tool tips. Declared in ui_fast_table.h.
+//
+// Retail: freelancer.exe, UIFastTable.cpp.
 
 #include "Interface/ui_fast_table.h"
 

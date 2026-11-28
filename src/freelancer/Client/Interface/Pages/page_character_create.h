@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// PageCharacterCreate: the multiplayer "new character" page (PAGE_CharacterCreate.page): ship,
+// pilot body on a UIWinDeform, and the name box. One static instance.
+//
+// Retail: freelancer.exe, Client\Interface\CharCreate.cpp.
 
 #pragma once
 
-// Retail CharCreate.cpp PageCharacterCreate (`E:\FL\Scratch\Source\Client\Interface\
-// CharCreate.cpp`, .rdata 0x005e1b1c) : UIPage::MasterWin -- the multiplayer "new character"
-// page (PAGE_CharacterCreate.page: SelectShip, Back, Title, DataFrame, CharacterName,
-// BaseCostume, StartingDesc, NameLabel). One static instance, DAT_0067a890 (static init
+// The FDUMP path is at .rdata 0x005e1b1c. One static instance, DAT_0067a890 (static init
 // LAB_00573580 -> ctor FUN_0055fea0(&DAT_0067bcf8), atexit LAB_005735a0 -> dtor FUN_005600c0).
 // vftables: main 0x005e1a4c (slot 0 FUN_005600a0 scalar deleting dtor), IUIPage face (+0x7c)
 // 0x005e1a34, Event::Handler face (+0x80) 0x005e1a2c.

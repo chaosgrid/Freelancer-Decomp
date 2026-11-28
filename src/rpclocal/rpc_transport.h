@@ -1,22 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The rpclocal RPC transport foundation: the packet routing, the packet-type registry and the
+// connection queues that carry packets between freelancer.exe and Server.dll (implemented in
+// rpc_transport.cpp).
+//
+// Retail: rpclocal.dll.
 
-// rpc_transport.h -- the rpclocal RPC transport foundation.
-//
-// See docs/re/rpclocal.md. Retail rpclocal.dll is a bidirectional proxy, not a wrapper:
-//   * freelancer.exe asks it for IServer  -> IServerImpl serializes each call into a
-//     CDAPacket (channel 1 or 3) and pushes it through PushToServer (vtable +0x170);
-//   * Server.dll asks it for IClient      -> the .data:Client object serializes each
-//     call into a CDAPacket (channel 1 or 2) and hands it to IClient slot 9 (+0x24).
-// IServerImpl::Update drains the client-bound queue and IServerImpl::HandlePacket
-// (0x06d81170) re-dispatches each packet into the real IClient inside freelancer.exe
-// (.data:0x06dbbcd8) or the chat client (.data:0x06dbbcd4).
-//
-// Routing header: the dword at CDAPacket+0x0c.
-//   Channel = header >> 16 ; Opcode = header & 0xfff ; payload starts at +0x20.
 #pragma once
 
 #include <windows.h>
@@ -34,6 +21,18 @@ class IChatClient;
 // FPacketTypeInfo and FPacketSerializer are shared with remoteserver.dll (its
 // IServerImpl allocates packets the same way) and live in src/include/rpc_packet.h.
 #include "rpc_packet.h"
+
+// See docs/re/rpclocal.md. Retail rpclocal.dll is a bidirectional proxy, not a wrapper:
+//   * freelancer.exe asks it for IServer  -> IServerImpl serializes each call into a
+//     CDAPacket (channel 1 or 3) and pushes it through PushToServer (vtable +0x170);
+//   * Server.dll asks it for IClient      -> the .data:Client object serializes each
+//     call into a CDAPacket (channel 1 or 2) and hands it to IClient slot 9 (+0x24).
+// IServerImpl::Update drains the client-bound queue and IServerImpl::HandlePacket
+// (0x06d81170) re-dispatches each packet into the real IClient inside freelancer.exe
+// (.data:0x06dbbcd8) or the chat client (.data:0x06dbbcd4).
+//
+// Routing header: the dword at CDAPacket+0x0c.
+//   Channel = header >> 16 ; Opcode = header & 0xfff ; payload starts at +0x20.
 
 // Builds one MSVCP60 std::list embedded in a packet, as eight constructors do inline (e.g.
 // CHARACTERINFO's): allocator byte, operator new(8 + sizeof(T)) sentinel linked to itself,

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's alchemy mesh factory and its mesh objects: creation of the factory and of one
+// FLFxMesh per mesh particle, and the global factory pointer.
+//
+// The classes and their retail layout are described in fl_fx_mesh.h.
+//
+// Retail: freelancer.exe, FLFxMeshFactory and FLFxMesh.
 
 #include "Common/Graphics/fl_fx_mesh.h"
 

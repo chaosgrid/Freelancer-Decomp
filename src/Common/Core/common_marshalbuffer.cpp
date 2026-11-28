@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll MarshalBuffer: the network message (de)serialiser -- the primitive / string /
-// FmtStr / Costume members and the EquipDescList / GoodDescList members.
+// MarshalBuffer, the network message serialiser: put and get for the plain types, strings, FmtStr
+// and costumes, and for EquipDescList and GoodDescList.
+//
+// The class is declared in common_net.h.
+//
+// Retail: Common.dll, class MarshalBuffer.
 
 #include "common_net.h"
 #include "common_text.h"  // FmtStr -- complete type for put_FmtStr / get_FmtStr

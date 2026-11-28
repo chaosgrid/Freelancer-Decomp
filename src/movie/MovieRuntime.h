@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the entry points of movie.dll's own statically linked C runtime that the rest
+// of the module calls: operator new and delete, atexit registration and the exception throw.
+//
+// Retail: movie.dll, the statically linked C runtime.
 
 #pragma once
-
-// Entry points of movie.dll's statically linked CRT that the rest of the module calls.
-// Bodies are in MovieRuntime.cpp.
 
 // 0x06acf3db. movie.dll operator new: __nh_malloc(size, 1). Null on failure, does not throw.
 void* __cdecl MovieOperatorNew(unsigned int Size);

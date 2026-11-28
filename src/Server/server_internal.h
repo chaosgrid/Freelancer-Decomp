@@ -1,11 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers that one Server.dll source file defines and another calls. Not part of Server.dll's
+// public headers (src/include), which FLServer.exe also includes.
 
-// server_internal.h -- helpers one Server.dll source file defines and another calls. Not
-// part of Server.dll's public headers (src/include), which FLServer.exe also includes.
 #pragma once
 
 #include "../include/common_server.h"

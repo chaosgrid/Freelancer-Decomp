@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of IVP_SurfaceManager, the interface through which an object presents its ledge
+// geometry to collision detection, and its default implementation.
+//
+// IVP_SurfaceManager_OutList is the growable output list the queries fill.
+//
+// Retail: Common.dll (Ipion physics), IVP_SurfaceManager.
 
 #pragma once
 

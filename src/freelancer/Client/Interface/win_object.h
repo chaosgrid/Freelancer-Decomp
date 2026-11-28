@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// WinObject: a Win3D carrying one engine mesh instance. Base of WinButton (HUD_Button) and
+// UIWinObject. RTTI .?AUWinObject@@ : Win3D.
+//
+// Retail: freelancer.exe, class WinObject.
 
 #pragma once
 
-// Retail WinObject (RTTI .?AUWinObject@@ : Win3D) -- a Win3D carrying one engine mesh
-// instance. Base of WinButton -> HUD_Button (0x005d6fac) and UIWinObject (0x005e5d34).
+// Base of WinButton -> HUD_Button (0x005d6fac) and UIWinObject (0x005e5d34).
 //
 // Scalar deleting dtor FUN_004c9210 (slot 0); vftable 0x005d709c (28 slots).
 //

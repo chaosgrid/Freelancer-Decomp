@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
-// Content.dll TU55: the trade lane request handlers of the space support controller (TU53).
+// The trade lane request handlers of the space support controller.
+//
 // Retail emits them as __thiscall methods on the support object (SpaceSupport messages 0x14 /
 // 0x15), but neither body reads this, so the port keeps them as free functions taking only the
 // message parameters.
+//
+// Retail: Content.dll, TU55 (the support controller is TU53).
+
+#pragma once
 
 // The 0x10-byte parameter block of SpaceSupport messages 0x14 / 0x15.
 struct FTradelaneRequest

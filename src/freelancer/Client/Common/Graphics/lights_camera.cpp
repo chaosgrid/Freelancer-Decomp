@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Creation, destruction and camera-relative drawing of the Alchemy particle effect that a
+// LightsCamera holder keeps.
+//
+// The holder is described in lights_camera.h.
+//
+// Retail: freelancer.exe, Client\supt\LightsCamera.cpp.
 
 #include "Common/Graphics/lights_camera.h"
 

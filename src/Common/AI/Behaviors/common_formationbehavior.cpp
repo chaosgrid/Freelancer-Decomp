@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- FormationBehavior (behavior type 10, "Formation").
-// The follower helpers it calls are in common_behavior.cpp (common_behavior_internal.h).
+// The Formation behavior (type 10): places the ship in its slot of the leader's formation.
+//
+// The class is declared in common_behavior.h, after BaseFollowerBehavior. This file has the
+// constructor, the slot overrides, UpdateFollowerSteering and GetRotatedOffset; the follower
+// helpers are in common_behavior.cpp (common_behavior_internal.h).
+//
+// Retail: Common.dll, class FormationBehavior.
 
 #include "common_behavior.h"
 #include "AI/common_behavior_internal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)

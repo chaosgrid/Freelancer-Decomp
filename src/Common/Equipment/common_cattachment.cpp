@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Attachment objects that tie an attached equipment instance to its owner's hierarchy:
+// CAttachmentObj, CNonPhysAttachment and CPhysAttachment.
+//
+// Connect / Disconnect link or release the equipment's engine instance (optionally leaving debris
+// behind), and EnableCollisions switches its collisions. Declared in common_cequip.h; engine
+// instances are IEngine void* handles that the attachments keep as long ids, as retail does.
+//
+// Retail: Common.dll.
 
-// CAttachmentObj, CNonPhysAttachment, CPhysAttachment. Declared in common_cequip.h; helpers
-// shared with the sibling TUs are in common_cequip_internal.h (namespace CmnCequip). Engine
-// instances are IEngine `void*` handles; the attachments keep them as `long` ids, as retail does.
 #include "common_cequip.h"
 #include "x86math.h"
 

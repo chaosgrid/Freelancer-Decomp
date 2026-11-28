@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// freelancer.exe's exported client facades: the IClientImpl object `Client` and its two getters.
-// The IClient slot bodies live in client_iclient.cpp / client_iclient_space.cpp (see
-// freelancer_client.h); retail Server / rpclocal / remoteserver reach them through these exports.
+// The exported client facades of freelancer.exe: the IClientImpl object `Client` and its two
+// getters, plus the IClient special members.
+//
+// The IClient slot bodies live in Network/client_iclient.cpp and client_iclient_space.cpp (see
+// freelancer_client.h); retail Server, rpclocal and remoteserver reach them through these
+// exports.
+//
+// Retail: freelancer.exe, the exports of Client.
 
 #include "freelancer_client.h"
 // MD5Hash: nothing in this file calls it. Retail FreeLancer.exe compiled md5hash.h with the

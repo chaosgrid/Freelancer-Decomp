@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TextRenderContext, DeviceTRC (fonts, images, GDI output) and the rich-text font tables
-// (retail RichDisplayList.cpp).
+// TextRenderContext, DeviceTRC (fonts, images and GDI output) and the rich text font tables.
+//
+// The context that RenderDisplayList::execute draws or measures through; DeviceTRC is the GDI
+// implementation, with its WinFont cache. The display list is in common_renderdisplaylist.cpp.
+//
+// Retail: Common.dll, Common\RichDisplayList.cpp.
 
 #include "common_text.h"
 #include "Text/common_text_internal.h"

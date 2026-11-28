@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// File: the thin wrapper around a CRT FILE* that Common uses for plain file reads.
+//
+// open, close, read (from the cursor or from an offset), eof, tell and seek. The class layout
+// (sizeof 0x8C) is declared in common_misc.h.
+//
+// Retail: Common.dll.
 
 #include "common_misc.h"
 

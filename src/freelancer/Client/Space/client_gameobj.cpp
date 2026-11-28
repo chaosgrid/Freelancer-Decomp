@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client game object family: GameObject, Simple, EquippedObj, Solar, Ship, the projectile
+// kinds (munition, beam, mine, countermeasure, guided) and loot.
+//
+// The classes are declared in client_gameobj.h. Equipment effect wrappers are in
+// Effects/client_equip_fx.cpp, drawing is in space_scene_obj_draw.cpp.
+//
+// Retail: freelancer.exe, Client\space\Gameobj.cpp, EquippedObj.cpp, ship.cpp, Loot.cpp,
+// Munition.cpp.
 
 #include "Space/client_gameobj.h"
 
@@ -31,9 +34,6 @@
 #include "Core/game_options.h"        // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"             // G_RenderSurfaceWidth (DAT_00610850)
 #include "Common/Audio/menu_sound_arch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
-#ifdef FREELANCER_RP9
-#include "Space/nebula_volume.h"       // NebulaVolume::NoteOpaqueSphere (port-only Direct3D 9 nebula)
-#endif
 #include "NeuroNet/nn_messaging.h"        // NnVoiceEnqueue (FUN_00489e80)
 #include "NeuroNet/nn_modal.h"            // G_bNnScreenUp (DAT_0067dcc8), NnArrivalTextShow (FUN_0045b310)
 #include "Space/HUD/hud_command_dispatch.h" // HudPostCommand (FUN_005763b0)
@@ -1740,17 +1740,6 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
             return OutLod;
         }
         bSubmit = true;
-#ifdef FREELANCER_RP9
-        // Port-only: the far bucket draws planets without depth; the Direct3D 9 volumetric
-        // nebula ends its rays on their bounding sphere instead (nebula_volume.cpp). Only while
-        // it is active.
-        if (NebulaVolume::IsActive())
-        {
-            Vector Centre;
-            const float Radius = GetPhysicalRadius(Centre);
-            NebulaVolume::NoteOpaqueSphere(&Centre, Radius);
-        }
-#endif
     }
     else if ((TypeBits & OBJ_BLACKHOLE) != 0)
     {

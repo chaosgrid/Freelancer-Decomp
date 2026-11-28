@@ -1,23 +1,19 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The turret camera: the object at in-flight-controller + 0x3c8, vtable .rdata 0x005dbcc4, ctor
+// 0x0051a210, size 0x138 (the gap to the rear-view camera at + 0x500).
+//
+// The ini loader reads four keys and nothing else. Its secondary input vptr is 0x005dbcb8, whose
+// single method is 0x0051ac20, its own unlike the rear-view camera which reuses HUDCamera's.
+//
+// Retail: freelancer.exe, the turret camera.
 
 #pragma once
-
-// Retail turret camera: the object at in-flight-controller + 0x3c8, vtable .rdata 0x005dbcc4,
-// ctor 0x0051a210, size 0x138 (the gap to the rear-view camera at + 0x500).
-//
-// The ini loader reads four keys and nothing else. Its own vtable slots are
-// 0x54 (the name), 0x58 (0x0051a6a0, the attach), 0x64 (0x0051a640) and 0x6c (0x0051a730); the
-// rest it shares with the other cockpit cameras. Its secondary input vptr is 0x005dbcb8, whose
-// single method is 0x0051ac20 -- its own, unlike the rear-view camera which reuses HUDCamera's.
 
 #include "Space/Cameras/space_camera_game.h"
 
 #include <stddef.h>
 
+// Its own vtable slots are 0x54 (the name), 0x58 (0x0051a6a0, the attach), 0x64 (0x0051a640) and
+// 0x6c (0x0051a730); the rest it shares with the other cockpit cameras.
 struct FTurretCamera : FHudCamera
 {
     char const* GetName() override;

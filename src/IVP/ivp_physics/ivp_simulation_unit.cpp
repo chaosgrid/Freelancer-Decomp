@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Simulation_Unit (ivp_simulation_unit.h): stepping a group of cores
+// together, the per-controller buckets, finding and splitting disconnected core groups, merging,
+// rebalancing, and the motion and sleep bookkeeping. The unit manager is in ivp_environment.cpp.
+//
+// Retail: Common.dll (Ipion physics), IVP_Simulation_Unit.
 
 #include "ivp_simulation_unit.h"
 #include "ivp_environment.h"

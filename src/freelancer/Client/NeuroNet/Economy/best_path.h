@@ -1,12 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's table of mission objectives: a map from objective id to FBestPath, whose first
+// entry is the route the nav map, the objectives list and the HUD waypoint show.
+//
+// Filled by the server messages that set, replace and update mission objectives; the BestPath*
+// accessors read it.
+//
+// Retail: freelancer.exe.
 
 #pragma once
 
-// The client's mission objectives, retail DAT_0067294c: a VC6 std::map<unsigned, value> (head
+// Retail DAT_0067294c: a VC6 std::map<unsigned, value> (head
 // node pointer DAT_00672950; static init LAB_004c3bd0 = FUN_004c59a0 + atexit LAB_004c3c00).
 // Its FIRST entry (the smallest key, head->_Left) is the route currently shown: the nav map's
 // best path, its objectives and the HUD waypoint. The accessors sit in the player-state block

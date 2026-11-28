@@ -1,14 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ILua and IProfileParser: the Lua interface and the profile-parser interface of luaprofile.dll,
+// shared with dacom's native INI parser, with the tagged value they pass.
+//
+// FLuaTaggedValue is a tag plus a union; tag 9 carries a String, and the inactive union bytes are
+// outside the contract.
+//
+// Retail: luaprofile.dll.
 
 #pragma once
 
 #include "dacom.h"
 
-// Lua values and the profile-parser interface shared with dacom's native INI parser.
 
 // Tag 9 carries String; inactive union bytes are outside the source-level contract.
 struct FLuaTaggedValue

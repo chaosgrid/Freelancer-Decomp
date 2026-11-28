@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the hardware-quirk database: the scanner and matcher for the configuration
+// database that tunes the renderer to an adapter, driver, OS and machine (flconfigdatabase.txt).
+//
+// The adapter identifier and caps keep their D3D8 shape (Rp9D3d8Types.h), so the database sees
+// the same fields as in retail. FMgsdbDatabase is the 0x584-byte match object.
+//
+// Retail: rp8.dll, the MGSDB code.
 
 #pragma once
-
-// Private RP9 hardware-quirk database for flconfigdatabase.txt: a copy of src/RP8/Mgsdb.h
-// (mirror RP8 fixes here). The adapter identifier and caps keep their D3D8 shape
-// (Rp9D3d8Types.h), so the database sees exactly the fields RP8 gives it.
 
 #include "Rp9D3d8Types.h"
 

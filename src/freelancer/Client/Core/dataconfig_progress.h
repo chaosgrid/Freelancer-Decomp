@@ -1,19 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client's own pass over freelancer.ini after DataConfig::startup, and the intro.ini state.
+//
+// It reads the [Data] keys that Common.dll leaves to the client (fonts, rich_fonts, sounds,
+// voices, effects, effect_shapes, debris, intro, HUD, igraph), the [Resources] DLLs, then
+// audio\SoundCFG.ini, and calls the intro.ini [Images] reader. The progress object of
+// DataConfig::startup itself is not here: it is InitializeEngine's DataConfigPump
+// (Common/engine_init.cpp).
+//
+// Retail: freelancer.exe, Client\main.cpp.
 
 #pragma once
 
 #include <windows.h>
-
-// Retail FUN_005b0c30 (Client\main.cpp) -- the client's own pass over freelancer.ini after
-// DataConfig::startup: the [Data] keys Common.dll leaves to the client (fonts, rich_fonts,
-// sounds, voices, effects, effect_shapes, debris, intro, HUD, igraph), the [Resources] DLLs,
-// then audio\SoundCFG.ini. Also FUN_00564b30, the intro.ini [Images] reader it calls.
-// DataConfig::startup's progress object is not here: it is InitializeEngine's DataConfigPump
-// (engine_init.cpp).
 
 // One intro.ini string field: {length, text}, stride 0x48 in retail. FUN_00564b30 hands
 // FUN_00417c50 a capacity of 0x40 and stores the returned length in front of the text; a null

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The asteroid system: CAsteroidSystem and CAsteroidCube, plus the cube and asteroid id helpers.
+//
+// CAsteroidSystem keeps the asteroid fields of the universe and updates them around the
+// observers each frame; a CAsteroidCube is one cell of a field that creates its asteroids
+// (ids, positions, orientations) when an observer comes close. Fields are in
+// common_casteroidfield.cpp, the asteroid objects in common_casteroidobj.cpp.
+//
+// Retail: Common.dll, Common\CAsteroidSystem.cpp.
 
 #include "common_casteroid.h"
 #include "common_ini.h"

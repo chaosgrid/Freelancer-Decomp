@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// pub::StateGraph: loads the AI state graphs from AI\state_graph.db and looks them up by name
+// or id.
+//
+// A state graph is a table of weights between the behaviors, tagged as an escort or a leader
+// graph. The IStateGraph record is declared in common_newchar.h; DataConfig::startup loads the
+// file.
+//
+// Retail: Common.dll, Common\Ai\pubStateGraph.cpp.
 
 #include "common_newchar.h"
 

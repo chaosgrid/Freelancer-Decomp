@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// LargeShipBehavior: the AI "move" behavior for large ships.
+//
+// Holds a MoveIdea at +0x30 and a FaceIdea at +0xa8; retail size 0x180. The RTTI and constructor
+// notes are below the includes.
+//
+// Retail: Common.dll, class LargeShipBehavior.
 
 #pragma once
 

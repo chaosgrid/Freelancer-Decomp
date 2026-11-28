@@ -1,10 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP_U_BigVector growth helpers.
+// Implementation of the IVP_U_BigVector growth helpers (ivp_u_bigvector.h).
+//
+// Retail: Common.dll (Ipion physics), IVP_U_BigVector.
 
 #include "ivp_u_bigvector.h"
 

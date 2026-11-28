@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FontImp, the TrueType font: realising the GDI face at the current resolution, measuring and
+// auto-scaling text, and the font list loaded from fonts.ini.
+//
+// The class is described in font_imp.h. The widescreen adjustments are port-only.
+//
+// Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #include "Common/Fonts/font_imp.h"
 

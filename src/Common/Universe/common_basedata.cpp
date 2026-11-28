@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll bases and markets (retail BaseData.cpp): MarketGoodInfo, BaseData, BaseDataList and
-// the BaseDataList_* entry points.
+// Bases and their markets: MarketGoodInfo, BaseData, BaseDataList and the BaseDataList_* entry
+// points.
+//
+// BaseData reads a base's INI (the Base and Room blocks) and owns its room data list; the list
+// finds bases by id and nickname.
+//
+// Retail: Common.dll, Common\BaseData.cpp.
 
 #include "common_goods.h"
 #include "Archetypes/common_goods_internal.h" // kPathChars

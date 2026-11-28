@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations for the Memory Diagnostics tool: its settings, a handle wrapper and the helpers
+// that run GFlags and UMDH and start or find the game.
+//
+// The tool turns the user-mode stack trace database on or off for the game's image (GFlags),
+// takes UMDH heap snapshots of the running game and compares two of them to find leaks. The
+// window is in main.cpp, the helper implementations in diagnostics.cpp.
+//
+// Port-only: leak-hunting tool for the port; retail has no such program.
 
 #pragma once
 

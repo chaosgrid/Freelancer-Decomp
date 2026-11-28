@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the random-number pool, RC4 and MD4 code of the movie.dll crypto library.
+//
+// FRngState is the pool (magic 0x1423, 0x100-byte pool at +0x20), FMd4Context the MD4 state. A
+// 0/1 result is EAX. The retail address is on each definition.
+//
+// Retail: movie.dll, the RNG, RC4 and MD4 block (06ace800..06acef00).
 
 #pragma once
-
-// RNG pool, RC4, and MD4 from movie.dll, 0x06ace800 through 0x06acef00.
-// The retail address is on each definition. A 0/1 result is EAX.
 
 // Magic 0x1423. The pool is 0x100 bytes at +0x20.
 // +0x18 and +0x1c are not read or written in this block.

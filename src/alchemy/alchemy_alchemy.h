@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FAlchemy, the Alchemy component (IAlchemy and IFxNodeLibrary): the node library (load, save,
+// insert, enumerate, create by hash), the node tree (create, attach, compose, update, draw),
+// the particle vertex buffer, and the draw begin/end with the fixed particle render state.
+//
+// Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
 #pragma once
 
@@ -10,8 +10,6 @@
 #include "alchemy_common.h"
 #include "alchemy_nodelibrary.h"
 
-// alchemy.dll — DACOM particle FX scaffolding.
-// FAlchemy: the IAlchemy / IFxNodeLibrary component.
 namespace AlchemyImpl
 {
     // FUN_0623f450: the fixed particle-draw render-state and texture-stage

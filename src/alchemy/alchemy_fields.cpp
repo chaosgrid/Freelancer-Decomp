@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The field leaves: typed property sets and the behaviour of each field on particle velocity.
+// Declared in alchemy_fields.h.
+//
+// Retail: alchemy.dll.
 
 #include "alchemy_fields.h"
 
@@ -14,7 +13,6 @@
 #include <cstring>
 #include <new>
 
-// alchemy.dll — typed field property sets and field behaviors.
 namespace AlchemyImpl
 {
     namespace

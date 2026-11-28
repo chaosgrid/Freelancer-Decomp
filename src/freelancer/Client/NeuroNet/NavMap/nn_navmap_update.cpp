@@ -1,11 +1,6 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// NeuroNetNavMap -- the per-frame work: slot 11 Update and the helpers only it reaches. See
-// nn_navmap.h. Retail Client\Interface\NeuroNet\NavMap.cpp.
+// The nav map's per-frame work: slot 11 Update and the helpers only it reaches. See nn_navmap.h.
+//
+// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "NeuroNet/Economy/best_path.h"              // BestPath* (FUN_004c4fb0 / 4ff0 / 5530 / 52d0 / 58e0)

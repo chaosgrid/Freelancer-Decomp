@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_Hash: the IVP SDK's chained hash with a fixed key length.
+//
+// The retail addresses and the layout are in the block below; the bodies are in ivp_hash.cpp.
+//
+// Retail: Common.dll (Ipion physics), IVP_Hash.
 
 #pragma once
 

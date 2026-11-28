@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The reputation system: the faction group registry, the feelings between groups and their save
+// and load.
+//
+// Startup / Shutdown load and free the groups; get_id, get_nickname and get_name look a group up;
+// LoadFeelings, Save and the feelings setters keep the group-to-group attitudes. The per-object
+// vibe store is in common_vibe.cpp, the costume database in common_costume.cpp.
+//
+// Retail: Common.dll, Common\Reputation.cpp.
 
 #include "common_reputation.h"
 #include "Universe/common_reputation_internal.h"

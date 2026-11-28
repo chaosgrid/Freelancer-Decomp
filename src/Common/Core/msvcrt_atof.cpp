@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// MsvcrtAtof: converts decimal text to a double exactly as the MSVCRT atof does, using integer
+// mantissa arithmetic.
+//
+// Common's ini parsing depends on the old CRT's rounding. This version needs neither an old CRT
+// nor the x87 precision settings. See msvcrt_atof.h.
+//
+// Port-only: replaces a call into the old MSVCRT so that ini values parse identically.
 
 #include "Core/msvcrt_atof.h"
 

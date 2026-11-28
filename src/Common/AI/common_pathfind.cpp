@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- PathfindManager (common_pathfind.h): the per-ship AI path / obstacle state
-// IBehaviorManager owns at +0x0C, together with the user-zone probe pair FUN_062db830 /
-// FUN_062ddcd0 and the two oriented-box helpers FUN_062dba00 / FUN_062dbb90 that the probe
-// and the zone shapes (common_zone.cpp) share.
+// PathfindManager, the per-ship AI path and obstacle state that IBehaviorManager owns, with the
+// user-zone submit and query calls.
+//
+// Also the user-zone probe pair and the two oriented-box helpers that the probe and the zone
+// shapes (common_zone.cpp) share. The class is declared in common_pathfind.h and the
+// obstacle half is in common_obstacleavoidance.cpp.
+//
+// Retail: Common.dll, class PathfindManager.
 
 #include "common_pathfind.h"
 #include "Physics/common_geometry_internal.h" // ClampPointToBoxSurface, MathTransposeTransformVia3DMathEngine

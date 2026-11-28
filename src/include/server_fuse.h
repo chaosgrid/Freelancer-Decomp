@@ -1,8 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ServerFuse, ServerFuseAction and its subclasses: Server.dll's fuse database and the actions a
+// fuse performs (ignite, destroy or damage the root, a group or a hardpoint attachment, impulse,
+// tumble, make invincible, dump cargo).
+//
+// Common.dll owns only the Fuse and FuseAction base classes and the list of fuse ini paths
+// (FuseDB::m_FuseINIFiles). Server.dll reads those files itself into its own map of ServerFuse
+// prototypes, creating one subclass per action section. An EqObj ignites a fuse by
+// copy-constructing the prototype into its own burn list.
+//
+// Retail: Server.dll, classes ServerFuse, ServerFuseAction and subclasses (06cfc650..06cffc97).
 
 #pragma once
 

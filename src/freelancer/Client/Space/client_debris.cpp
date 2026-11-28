@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client Debris game object (a flying wreck piece) and the [Debris] archetype table.
+//
+// The class is declared in client_debris.h.
+//
+// Retail: freelancer.exe, Client\space\Debris.cpp.
 
 #include "Space/client_debris.h"
 

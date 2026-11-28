@@ -1,10 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU58: SystemInfo and the system table DAT_06fd3a5c.
+// Implementation of the per-system information declared in SystemInfo.h: loading a system's
+// ini, its zones and trade lanes, and the lookups and updates of the players and space objects
+// in it.
+//
+// Retail: Content.dll, TU58 (the system table is DAT_06fd3a5c).
 
 #include "Universe/SystemInfo.h"
 

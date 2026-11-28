@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The archetype base: Archetype::Root, the ArchDB id-to-archetype lookup and the typed Get / Enum
+// wrappers.
+//
+// Root is the common part of every archetype record (INI read, copy, mesh and surface load and
+// release, companion object). The per-class leaves are in common_archetype_ships.cpp,
+// _equipment.cpp, _weapons.cpp and _misc.cpp; the table loaders are in common_archetypeloader.cpp.
+// Also holds DecodeType and Archetype::GetId / GetIdCount, which dispatch on the class type.
+//
+// Retail: Common.dll, Common\Archetype.cpp.
 
 #include "common_archetype.h"
 #include "Archetypes/common_archetype_internal.h"

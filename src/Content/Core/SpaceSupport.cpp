@@ -1,13 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU53 (06f5c760-06f6b840): the SpaceSupport controller and the
-// locked-gate table. CreateInstance("SpaceSupport") -> new 4 -> FUN_06f5cd10;
-// vtable 06fbbc08 (slot 0 FUN_06f5d560 HandleMessage, slot 1 FUN_06f5cd80
-// deleting dtor = IDLL::~IDLL only).
+// The SpaceSupport controller (the space-side message handler: NPC ship events, GCS, loot,
+// docking and gate access) and the locked-gate table.
+//
+// CreateInstance("SpaceSupport") builds a 4-byte object (FUN_06f5cd10); vtable 06fbbc08 has
+// slot 0 HandleMessage (FUN_06f5d560) and slot 1 the deleting dtor (FUN_06f5cd80, which is
+// IDLL::~IDLL only). The shared declarations are in SpaceSupport.h.
+//
+// Retail: Content.dll, TU53 (06f5c760-06f6b840).
 
 #include "Core/SpaceSupport.h"
 

@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// String-table access through FLServer's list of resource DLLs. An "ids" value carries the DLL
+// index in its high word and the string id in its low word, the scheme the game's data files
+// use (strid_name, ids_info).
+//
+// Retail: FLServer.exe.
 
-// String-table access through FLServer's list of resource DLLs. An "ids" value carries the DLL index in its high word and the string id in its
-// low word, the scheme the game's data files use (strid_name, ids_info).
 #pragma once
 
 #include <windows.h>

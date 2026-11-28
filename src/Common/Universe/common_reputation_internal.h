@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations shared by the three translation units of retail's Reputation.cpp and
+// CharDescrip.cpp cluster: common_costume.cpp, common_reputation.cpp and common_vibe.cpp.
+// Internal to Common.dll, none of it exported.
+//
+// Everything is defined in common_reputation.cpp.
 
 #pragma once
-
-// Common-internal declarations shared by the three TUs of retail's Reputation.cpp /
-// CharDescrip.cpp cluster: common_costume.cpp, common_reputation.cpp and common_vibe.cpp.
-// Nothing here is exported; everything is defined in common_reputation.cpp.
 
 #include "common_reputation.h"
 #include "Core/common_dacom_stricmp.h"

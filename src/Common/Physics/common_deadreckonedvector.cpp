@@ -1,10 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CDeadReckonedVector: smooths the position of a remote object from timestamped samples, with a
+// fitted quadratic and a corrective blend toward the newest sample.
+//
+// This file has the non-inline members; the inline ones are in common_cobject.h.
+//
+// Retail: Common.dll, class CDeadReckonedVector.
 
-// CDeadReckonedVector (non-inline members; the inline ones are in common_cobject.h).
 #include "common_cobject.h"
 
 #include <cmath>

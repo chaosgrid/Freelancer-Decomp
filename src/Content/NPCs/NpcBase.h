@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The base class of every space object Content tracks per system: solar NPCs and the ship
+// base (NPC ships and the player ship).
+//
+// Solar NPCs are TU24 (NpcCreate.h); the TU50 ship base (BehaviorCmds.h) is shared by the NPC
+// ships (TU43) and the player ship (TU46). Retail vtable 06fb464c has one slot (scalar
+// deleting dtor FUN_06eb7210), size 0x118. No RTTI in Content; the class name is the port's.
+//
+// Retail: Content.dll, TU20 (06eb6c00-06eb7360).
 
 #pragma once
-
-// Content.dll TU20 (06eb6c00-06eb7360): the base class of every space object Content
-// tracks per system — solar NPCs (TU24) and the TU50 ship base (NPC ships TU43, the player
-// ship TU46).
-//
-// Retail: vtable 06fb464c has one slot (scalar deleting dtor FUN_06eb7210), size 0x118.
-// No RTTI in Content; the class name is the port's.
 
 #include "common_ini.h"       // Vector
 #include "common_csys.h"      // Matrix

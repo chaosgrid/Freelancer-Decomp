@@ -1,21 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// LoadingScreen and LoadingProgressBar: the loading screen. One static instance, which
+// InitializeEngine registers with Common.dll so that every RefreshLoadingProgress lands in its
+// slot 0. RTTI .?AVLoadingScreen@@ / .?AVLoadingProgressBar@@.
+//
+// Retail: freelancer.exe, classes LoadingScreen and LoadingProgressBar.
 
 #pragma once
-
-// Retail LoadingScreen (RTTI .?AVLoadingScreen@@, vftable 0x005e448c) and its
-// LoadingProgressBar (.?AVLoadingProgressBar@@, vftable 0x005e44a4). One static instance,
-// DAT_0067c3b8 (static init LAB_00579110, atexit LAB_00579150), which InitializeEngine registers
-// with Common.dll (RegisterLoadingScreen) so every RefreshLoadingProgress lands in slot 0.
 
 #include "common_ini.h" // ILoadingScreen
 #include "Interface/wincontrol_base.h"
 
 struct Image;
 
+// LoadingProgressBar vftable 0x005e44a4.
 // 0x384 bytes: a WinControl with a "LoadingProgressText" TextControl and the
 // FRONT_loadingbar.cmp StaticControl whose material animation the phase drives.
 class LoadingProgressBar : public WinControl

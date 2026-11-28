@@ -1,11 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TU41 system connections: the shortest-path tables (load, build FUN_06f2a400, write) and
-// their readers. See SystemConnections.h for the table layout.
+// Building, loading and writing of the shortest-path tables, and the readers over them. See
+// SystemConnections.h for the table layout.
+//
+// Retail: Content.dll, TU41 (the table builder is FUN_06f2a400).
 
 #include "Universe/SystemConnections.h"
 

@@ -1,10 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- ScriptBehavior (the marshalled script-behavior description).
+// ScriptBehavior: the description of a base character's script behavior, with its copy,
+// clear, destroy, init, marshal and unmarshal.
+//
+// It holds the ids, strings and dialogue and offer settings of one character behavior record
+// (pub::GF::CharacterBehaviorCreate); it is not one of the AI behaviors. The class is declared
+// in common_iface.h.
+//
+// Retail: Common.dll, class ScriptBehavior.
 
 #include "common_iface.h"
 #include "common_misc.h" // malloc_strcpy / malloc_strfree -- ScriptBehavior string slots

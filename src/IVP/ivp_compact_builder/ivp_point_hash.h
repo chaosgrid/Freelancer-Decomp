@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Point hashing shared by the IVP surface builders (the ledge-soup weld path and the pointsoup
+// and polygon-convex chain): the key hash and compare functions for IVP_VHash point tables.
+//
+// The bodies live in ivp_surface_builder_ledge_soup.cpp.
+//
+// Retail: Common.dll (Ipion physics), the surface builders' point hash.
 
 #pragma once
-
-// Point hashing shared by the IVP surface builders (ledge soup weld path,
-// pointsoup / polygon-convex chain). Bodies live in
-// ivp_surface_builder_ledge_soup.cpp.
 
 // Retail FUN_0636cfa0 (stdcall, RET 4): CRC-32 of
 // the first 12 bytes (x, y, z) of a point with the reflected table

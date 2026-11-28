@@ -1,18 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The in-space scene draw: the space-object mesh draw walk (camera +0x78 -> Slot7), the light
+// grid, the object lighting and LOD pick, the draw queue, and the far-clip globals.
+//
+// Listing anchors: FUN_0051b250, FUN_0051c200, FUN_0051f2c0, FUN_00539980, plus the same-pass
+// drain FUN_0051eda0 / FUN_0051f810 (required to close the queue). LOD: the Gameobj vtable
+// +0x17c = FUN_00539820 (not data fields at those offsets).
+//
+// Retail: freelancer.exe, Client\space\Gamecam.cpp and Gameobj.cpp.
 
 #pragma once
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-
-// Retail space-object mesh draw walk (camera +0x78 → Slot7).
-// Listing anchors: FUN_0051b250, FUN_0051c200, FUN_0051f2c0, FUN_00539980,
-// plus same-pass drain FUN_0051eda0 / FUN_0051f810 (required to close the queue).
-//
-// LOD: Gameobj vtable +0x17c = FUN_00539820 (not data fields at those offsets).
 
 struct FSpaceCamera;
 struct ICamera;

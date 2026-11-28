@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// GotoBehavior: the AI behavior that flies to a point, and the intermediate base of
+// FreeFlightBehavior.
+//
+// Holds a MoveIdea, a FaceIdea, a SplineMoveIdea, a proximity watcher (FProximityWatcher) and a
+// DirectiveGotoOp. The RTTI, constructor and destructor notes are below the proximity watcher.
+//
+// Retail: Common.dll, class GotoBehavior.
 
 #pragma once
 

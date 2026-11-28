@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Content.dll TU17 (06ea7750-06eb2670): the mbases.ini database. See BaseDB.h. The TU22
-// (06ed3d90-06ed4220) GF_NPC record parsers are in BaseNpcRecords.cpp.
+// The mbases.ini loader and the base, bar character, bar offer and bar scene code declared in
+// BaseDB.h.
+//
+// The GF_NPC record parsers (TU22, 06ed3d90..06ed4220) are in BaseNpcRecords.cpp.
+//
+// Retail: Content.dll, TU17 (06ea7750-06eb2670).
 
 // 06ea7750-06ea7930: TU17's own 16 static-ID initializers (DAT_06fceec0..DAT_06fcee84),
 // before the GContentBases initializer 06ea7950.

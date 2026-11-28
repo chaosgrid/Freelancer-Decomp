@@ -1,11 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- SystemManagerTimerTable (common_systemmanager.h), the AI target list / threat
-// timer table at SystemManager+0x34 (retail run 0x062e6af0-0x062e8970).
+// SystemManagerTimerTable: the AI's target list and threat timer table (SystemManager+0x34),
+// with the sustained-threshold timers, the candidate scan and the missile-reaction tests.
+//
+// The class is declared in common_systemmanager.h; the hostile candidate list it builds is in
+// common_aitargetlist.cpp.
+//
+// Retail: Common.dll (062e6af0..062e8970).
 
 #include "common_systemmanager.h"
 #include "common_behavior.h" // SystemManagerTimerTable::MissileWithinReaction00/04/08 declarations

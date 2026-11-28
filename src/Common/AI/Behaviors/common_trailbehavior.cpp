@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Trail behavior: the ship tails a target at a set distance, matching its throttle.
+//
+// The class is declared in common_trailbehavior.h. It owns a MatchThrottle2, Face, Move and
+// Afterburner idea; OnApplyDirective takes a DirectiveTrailOp.
+//
+// Retail: Common.dll, class TrailBehavior.
 
 #include "common_trailbehavior.h"
 

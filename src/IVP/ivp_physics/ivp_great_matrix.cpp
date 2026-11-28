@@ -1,14 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// IVP linear-constraint solver (retail 06366070-063682f2); see
-// ivp_great_matrix.h. Transcribed from the disassembly, not the Ghidra
-// decompile. x87 compares keep their NaN side: `!(a >= b)` is true for
-// unordered operands, `a > b` false. Trailing `TEST AH,...` notes name the
+// Implementation of the IVP linear-constraint solver (ivp_great_matrix.h): Gauss elimination with
+// partial pivoting and the incrementally maintained L/U matrix.
+//
+// Transcribed from the disassembly, not the Ghidra decompile. x87 compares keep their NaN side:
+// `!(a >= b)` is true for unordered operands, `a > b` false. Trailing `TEST AH,...` notes name the
 // retail test each comparison reproduces.
+//
+// Retail: Common.dll (Ipion physics), IVP_Great_Matrix (06366070..063682f2).
 
 #include "ivp_great_matrix.h"
 

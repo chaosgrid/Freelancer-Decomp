@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_SurfaceBuilder_Ledge_Soup: collects already-built IVP_Compact_Ledges and
+// compiles them into one IVP_Compact_Surface blob.
+//
+// The blob holds a ledge tree (a recursive spatial split), the ledges (vertices welded through a
+// point hash when several are merged) and the mass-property header. Details below.
+//
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Ledge_Soup.
 
 #pragma once
 

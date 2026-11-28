@@ -1,13 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client state interfaces IInputEvent and IEnvironment, the two bases of every client
+// state object (GF, SpaceApp, IntroFocus, MissionBriefing), and the environment type ids.
+//
+// Retail: freelancer.exe, the IInputEvent / IEnvironment hierarchy.
 
 #pragma once
 
-// The client state classes -- retail Freelancer.exe's IInputEvent / IEnvironment hierarchy.
-//
 // Every client state object derives from IEnvironment, which derives from IInputEvent; the
 // RTTI Class Hierarchy Descriptors at each vftable's [-4] COL list exactly these two bases:
 //   GF               vftable 0x005cae24, COL 0x005e8734 (.?AUGF@@)              gameflow.cpp

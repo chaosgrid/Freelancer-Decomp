@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission or bar offer box that a Gf ScriptSequence raises: a text, a title chosen by the
+// offer type, and Accept and Decline buttons or a single Close button. The answer goes to the
+// owner's callback.
+//
+// RTTI NN_OfferDialog : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, class NN_OfferDialog.
 
 #pragma once
 
-// Retail NN_OfferDialog (RTTI .?AVNN_OfferDialog@@ : WinControl, Event::Handler) -- the mission /
-// bar offer box a Gf ScriptSequence raises: a text, a title by offer type, and Accept / Decline
-// or a single Close button. The answer goes to the owner's callback.
-//
 // WINFACTORY<NN_OfferDialog> DAT_00672108 "NN_OfferDialog": static init LAB_004a60f0 (ctor
 // FUN_004a6960, atexit LAB_004a6110 -> FUN_00579380), Create FUN_004a69d0 (operator_new(0x364),
 // the ctor inlined).

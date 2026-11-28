@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// [DynamicAsteroids]: the manager record a field keeps per section (FCliDynamicAsteroid,
+// cli_asteroid.h, 0xe8) and the DynamicAsteroid game objects it scatters, fades and recycles
+// around the camera.
+//
+// Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
 #pragma once
 
-// Retail E:\FL\Scratch\Source\Client\Space\CliAsteroid.cpp -- [DynamicAsteroids]: the manager
-// record a field keeps per section (FCliDynamicAsteroid, cli_asteroid.h, 0xe8) and the
-// DynamicAsteroid gameobjs it scatters, fades and recycles around the camera.
-//
 //   DynamicAsteroid : GameObject   ctor inlined in FUN_00526650, 0xc8 bytes
 //                                  IObjRW 005dccdc (112 slots), IObjAffect 005dcc5c (GameObject's
 //                                  entries), CBase 005dcc50 -> FUN_00525110 (body FUN_00525140)

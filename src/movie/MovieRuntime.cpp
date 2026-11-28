@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The C runtime that movie.dll links statically: locks, character classification and locale
+// conversion, the heap (including the small-block allocator), exit handling and the per-thread
+// data block.
+//
+// The rest of the module calls these instead of the system CRT. The entry points it uses are
+// declared in MovieRuntime.h.
+//
+// Retail: movie.dll, the statically linked C runtime.
 
 #include "MovieRuntime.h"
 
@@ -14,8 +17,6 @@
 #include <windows.h>
 #include <float.h>
 #include <signal.h>
-
-// movie.dll's statically linked CRT helpers.
 
 static const int GMovieLockCount = 0x30;
 static CRITICAL_SECTION* GMovieLockTable[GMovieLockCount];

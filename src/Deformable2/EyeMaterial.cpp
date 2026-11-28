@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The EyeMaterial implementation: parameter table and values, texture and colour state, setup,
+// bind and submit of the material, and its factory registration.
+//
+// Retail: Deformable2.dll, EyeMaterial.
 
 #include "EyeMaterial.h"
 

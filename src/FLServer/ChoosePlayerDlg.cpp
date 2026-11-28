@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the "Choose A Player" dialog: lists the logged-in characters and opens the
+// chat window of the selected one's account.
+//
+// The class is declared in ChoosePlayerDlg.h.
+//
+// Retail: FLServer.exe, class CChoosePlayerDlg.
 
 #include "StdAfx.h"
 

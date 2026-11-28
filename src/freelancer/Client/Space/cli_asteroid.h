@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client asteroid field object (operator new 0x238), registered in DAT_006753c4.
+//
+// Distinct from Archetype::CliAsteroid (the ICliObj companion) and from
+// CmnAsteroid::CAsteroidField (the Common.dll field simulation at this+0x04). No vtable at +0
+// (bTestPlacement).
+//
+// Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
 #pragma once
 
-// Retail Client/Space/CliAsteroid.cpp — client asteroid-field object (operator new 0x238),
-// registered in DAT_006753c4. Distinct from Archetype::CliAsteroid (ICliObj companion) and from
-// CmnAsteroid::CAsteroidField (Common.dll field sim at this+0x04). No vtable at +0
-// (bTestPlacement).
-//
 // Subobjects:
 //   +0xFC  FAsteroidBand 0x84 (FUN_0054c580 / [Band] FUN_0054c630)
 //   +0x19C FAsteroidBillboardBlock ([AsteroidBillboards] FUN_0054dbe0 / 00550000 / 0054fee0)

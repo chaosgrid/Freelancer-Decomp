@@ -1,13 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Forwarding header to the IVP object hierarchy declaration in
+// src/include/common_ivp_real_object.h.
+//
+// The hierarchy is public Common.dll ABI (Server.dll and the client read IVP_Real_Object
+// fields), so it is declared once in src/include.
+//
+// Port-only: keeps the src/IVP and src/Common includers resolving.
 
 #pragma once
 
-// The IVP object hierarchy is public Common.dll ABI (Server.dll and the client read
-// IVP_Real_Object fields): its single declaration is src/include/common_ivp_real_object.h.
-// This path stays so the existing src/IVP and src/Common includers keep resolving.
 #include "../../include/common_ivp_real_object.h"
 

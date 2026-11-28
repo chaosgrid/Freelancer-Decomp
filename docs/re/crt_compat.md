@@ -17,7 +17,7 @@ are not reproduced; our DLLs use the modern STL between them.
 | What | Where |
 |---|---|
 | `MsvcrtAtoi`, `MsvcrtWtoi` (+ `MsvcrtWideCharToDigit`, `MsvcrtIsWideSpace`) | `src/include/msvcrt_compat.h` |
-| `MsvcrtAtof` (decimal branch, integer mantissa) | `src/Common/msvcrt_atof.h/.cpp` |
+| `MsvcrtAtof` (decimal branch, integer mantissa) | `src/Common/Core/msvcrt_atof.{h,cpp}` |
 | `MsvcrtLegacyVsnprintf`, `MsvcrtFormatLuaNumber`, `MsvcrtNumericVsnprintf` | `src/include/msvcrt_numeric_format.h` |
 
 Consumers: `MsvcrtAtoi` — every direct decimal integer parse in the game sources
@@ -41,6 +41,8 @@ in Thorn and luaprofile (`lvm.c`); `MsvcrtNumericVsnprintf` — `NumberStringChi
   `double`, sign of zero, range and `errno`; independent of x87 precision. The power tables
   and the subnormal conversion are checked against `_ld12tod` of the system MSVCRT.
   `ParseNumber` has its own base-N parse — it cannot be replaced wholesale with `strtod`.
+- **`_ftol` in `INI_Reader::get_value_int`** (`063107c0`): a float parameter of a BINI value truncates to 64 bits
+  and the low 32 bits are the result (`2^32` gives 0), as in retail.
 - **Lua number → string** (`sprintf("%.16g")`): the old CRT gives a three-digit exponent
   (`1e+020`), `1.#INF`/`1.#QNAN`, and the former 17 → 16 digit rounding. The legacy stdio options alone
   are not enough (14,888 differences on a random sample), so the formatter builds
@@ -119,12 +121,11 @@ modern `std::`. Conclusions that matter for maintenance:
 
 ## Open consumer defects at the time of the audit
 
-The list is a hint for cross-checking against the tracker, not a source of statuses; the current state
-is in `decomp-tracker` and `deviations.md`.
+The list is a hint for cross-checking, not a source of statuses; the current open defects are in
+[sweep_issues.md](../sweep_issues.md) and the decided differences in [deviations.md](deviations.md).
 
 - `RichTextEditWin::OnChar` (`0057ceb0`): UCRT `iswcntrl(U+00AD)` is true, retail goes on to the filter and the insertion.
-- `Thorn::io_date` (`06f55f30`): `strftime("%c")` gives a different format by default.
-- Common `get_value_int` (`063107c0`): retail takes the low 32 bits of `_ftol`, the port does `static_cast<int>`.
+- Thorn's Lua `io_date` (`liolib.c`, retail `06f55f30`): `strftime("%c")` gives a different format by default.
 - Common `FUN_06328f20` / `SplitTextAtSize`: `iswspace(U+0085)` changes the wrap boundary.
 - Allocation failure in the rpclocal decoders (`06da5550`, `06da7b90`); `setlocale` in Thorn accepts
   modern aliases (`en-US`, `.UTF8`), the old side refuses.
@@ -137,20 +138,19 @@ is in `decomp-tracker` and `deviations.md`.
 UCRT (`/MD`, `/arch:IA32`, `/fp:precise`). The retail PE and listings only say *which* CRT interface
 was called and *which* values reach it; the system MSVCRT was updated together with Windows
 and is not declared an unchanged original. For inline bodies the raw retail PE was used, not the decompilation:
-CRT calls in `EXE\Disasm\*.txt` are not visible if Ghidra gave no name (indirect, computed).
+CRT calls in `references/ghidra_export/*.asm` are not visible if Ghidra gave no name (indirect, computed).
 
 The method for a new entry (a CRT/STL function imported by a retail module):
 
-1. Find the imports in the PE (`dumpbin -imports EXE\<mod>.dll`) and the calls in the listing `EXE\Disasm\<mod>.txt`;
+1. Find the imports in the PE (`dumpbin -imports EXE\<mod>.dll`) and the calls in the listing `references/ghidra_export/<mod>.asm`;
    a missing `XREF` in the listing does not prove the call is absent — scan the raw bytes for the IAT slot and thunk.
 2. Write a separate Win32 exe (a real MSBuild, not `cl /Zs`) that loads the system
    MSVCRT/MSVCP60 only as a reference and compares it with the modern side on vectors: boundary values,
    `errno`, `endptr`, state. Do not pass objects of one side to the other and do not mix their `FILE`/heap.
 3. Analyse the specific consumer in the retail listing (the CALL address, what happens to the result).
    A difference without a reachable consumer is not called a game defect.
-4. If the consumer depends on the difference, add a helper in `src/include/msvcrt_*.h` (or `src/Common`),
-   lower the function's status in the tracker
-   for the duration of the work, then raise it by the listing.
+4. If the consumer depends on the difference, add a helper in `src/include/msvcrt_*.h` (or `src/Common/Core`)
+   and check the consumer again against the listing.
 
 The numeric regression test, the one-off probe programs and the CSV/JSON registries of the 2026-10 audit
 are not part of the published repository.

@@ -1,15 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ScrollControl: the NeuroNet mesh scroll bar. A back plate, "next" and "prev" buttons and a
+// thumb that slides between two hardpoints, each a mesh of its own, over an integer range.
+// RTTI .?AUScrollControl@@ : WinControl.
+//
+// Retail: freelancer.exe, class ScrollControl.
 
 #pragma once
 
-// Retail ScrollControl (RTTI .?AUScrollControl@@ : WinControl) -- the NeuroNet mesh scroll bar:
-// a back plate, a "next" and a "prev" button and a thumb that slides between two hardpoints,
-// each a mesh of its own, over the integer range [MinRange, MaxRange].
-//
 // WINFACTORY<ScrollControl> DAT_0067c488 "ScrollControl": static init LAB_0057fd20, Create
 // FUN_005834f0 (operator new(0x67c)). Also built directly by WinControl::CreateScrollControl
 // (FUN_005a0ef0), which the trade lists use.

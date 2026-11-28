@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The object interfaces and the behavior-manager interface of Common.dll: IObjInspect, IObjAffect,
+// IObjRW and their implementation IObjInspectImpl, TargetManager, IBehaviorManager, ScriptBehavior
+// and the behavior type ids.
+//
+// IObjInspect is the read side through which the AI and the HUD look at an object, IObjAffect the
+// write side (requests and events), IObjRW both. IBehaviorManager owns a ship's behaviors and
+// SystemManager (common_systemmanager.h) is its AI core.
+//
+// Retail: Common.dll.
 
 #pragma once
 

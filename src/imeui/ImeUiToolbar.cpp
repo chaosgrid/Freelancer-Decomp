@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Draws the IME on/off symbol: a circle built from sixteen screen-space vertices and the symbol
+// glyph, placed according to the appearance's symbol position.
+//
+// ImeUi_RenderToolbar is called by ImeUi_Render in ImeUiCore.cpp.
+//
+// Retail: imeui.dll.
 
 #include "ImeUiCore.h"
 #include <cmath>

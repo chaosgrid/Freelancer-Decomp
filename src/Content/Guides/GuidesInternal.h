@@ -1,15 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The concrete guide classes CreateGuide builds (Guides.h has the base, the descriptions and
+// CreateGuide).
+//
+// Private to the guide sources (Guides.cpp, GotoGuides.cpp, PatrolGuides.cpp); the rest of
+// Content only sees FContentGuide.
+//
+// Retail: Content.dll, TU37.
 
 #pragma once
 
-// Content.dll TU37: the concrete guide classes CreateGuide builds (Guides.h has the base, the
-// descriptions and CreateGuide). Private to the guide sources (Guides.cpp, GotoGuides.cpp);
-// the rest of Content only sees FContentGuide.
-//
 // No RTTI in Content: the names come from what the classes do. Retail vtables:
 //   06fb81d8 FTargetGuide  (intermediate, never created on its own)
 //   06fb8188 FNothingGuide (type 1, 0x28)      06fb8330 FTradeGuide (type 2, 0x34)

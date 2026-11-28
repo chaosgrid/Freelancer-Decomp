@@ -1,13 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Helpers shared by common_systemmanager.cpp and common_sysmgr_gungroups.cpp, in namespace
+// CmnSysMgr: the "watcher holds a live object" test and the watched-object accessor.
+//
+// Port-only: the helpers are retail inline code shared here to avoid repeating it.
 
 #pragma once
-
-// Common.dll-internal helpers shared by common_systemmanager.cpp and common_sysmgr_gungroups.cpp
-// (common_aisteer.cpp has its own unrelated anonymous WatchedObject).
 
 #include "common_systemmanager.h" // BaseWatcher, Watchable, IObjRW, ObjRwFromWatchable
 

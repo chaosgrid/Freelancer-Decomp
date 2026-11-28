@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loading of the solar object vibes (reputation entries) from the system INI files.
+//
+// SolarReps::LoadObjectVibesFromSystemIni runs over each system file before the Zone and Object
+// sections are parsed and seeds a Reputation::Vibe for every [Object] nickname, so that the
+// Vibe::Verify gate in CSolar::ReadObj can pass; FindSolarRep looks one up. The object database
+// itself (IObjDB) is declared in common_cobjdb.h.
+//
+// Retail: Common.dll.
 
 #include "common_cobjdb.h"
 

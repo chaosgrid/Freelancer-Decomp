@@ -1,13 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Entry header of the DirectPlay 8 transport layer shared by RemoteClient.dll and
+// remoteserver.dll: it pulls in the transport classes and the packet registry, declares
+// remoteserver's C exports GetServerInterface and GetChatServerInterface and includes
+// remoteclient.h.
+//
+// Both DLLs are built from one codebase (Network\) with different defines (FL_SERVER for
+// RemoteClient.dll).
+//
+// Retail: RemoteClient.dll and remoteserver.dll, Network\ sources.
 
 #pragma once
-// network.h - DirectPlay 8 transport layer types shared by RemoteClient.dll and remoteserver.dll
-// Both DLLs are built from the same codebase (E:\FL\Scratch\Source\Network\)
-// with different #defines (FL_SERVER for RemoteClient.dll).
 
 #include <vector>
 #include <windows.h>

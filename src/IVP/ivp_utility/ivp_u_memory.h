@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declaration of IVP_U_Memory: the bump / chunk arena that the IVP_Environment installs twice.
+//
+// The layout and the retail addresses are in the block below.
+//
+// Retail: Common.dll (Ipion physics), IVP_U_Memory.
 
 #pragma once
 

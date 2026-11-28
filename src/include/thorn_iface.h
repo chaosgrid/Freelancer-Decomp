@@ -1,8 +1,8 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The published layouts of thorn.dll: the motion-path, parameter-curve, script-engine and save /
+// load parser interfaces, the entity snapshot and light properties, and the event descriptors of
+// the Thorn scene format.
+//
+// Retail: thorn.dll.
 
 #pragma once
 

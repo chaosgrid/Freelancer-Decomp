@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Thorn_Light and Thorn_LightReference: the objects LIGHT entities of a Thorn script are bound
+// to. RTTI .?AUThorn_Light@@ / .?AUThorn_LightReference@@.
+//
+// Retail: freelancer.exe, Client\GF\ScriptLight.cpp.
 
 #pragma once
 
-// Thorn_Light and Thorn_LightReference (RTTI .?AUThorn_Light@@ / .?AUThorn_LightReference@@,
-// E:\FL\Scratch\Source\Client\GF\ScriptLight.cpp) -- the objects LIGHT entities are bound to.
-//
 // A Thorn_Light (operator new(0xa4) in FUN_0044e260, ctor FUN_00452fa0, identity vtable
 // 0x005cd524) owns an engine light wrapper (FUN_00556fd0, gf_script.h) and a slot of the script
 // light registry DAT_0066d130 / DAT_0066d230, which the room draw enumerates (FUN_0044b450).

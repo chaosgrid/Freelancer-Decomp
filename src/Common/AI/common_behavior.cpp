@@ -1,12 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- Behavior (the AI behavior base class) and the Behavior_* helpers; also the two
-// shared follower helpers OwnerIsPlayer / ShipOrNull, declared for
-// the follower/formation TUs in common_behavior_internal.h.
+// Behavior, the base class of the AI behaviors, and the Behavior_* helpers that ask the owner's
+// thrust model about speed, throttle, turning and coasting.
+//
+// Also the two helpers the follower behaviors share, OwnerIsPlayer and ShipOrNull
+// (common_behavior_internal.h). The class is declared in common_behavior.h.
+//
+// Retail: Common.dll, class Behavior.
 
 #include "common_behavior.h"
 #include "AI/common_behavior_internal.h" // CmnBehavior:: -- the shared follower helpers defined here

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The DLL entry and the component factories of Thorn: DllMain registers the script engine and
+// the curve and spline path factories (fifteen components) with DACOM and opens the Lua state.
+//
+// Also holds the IScriptEngine object (with its IGeoTransformControl and IScriptControl facets),
+// the factory that creates it, and the wrappers that call the x86math 3DMathEngine for the
+// quaternion and matrix operations the other Thorn files need. Declarations are in Thorn.h and
+// the architecture in docs/re/thorn.md.
+//
+// Retail: Thorn.dll.
 
 #include "Thorn.h"
 #include "dacom_factory.h"   // FDacomComponentFactory
@@ -15,8 +19,7 @@
 #include <memory>
 #include <string>
 
-// DllMain FUN_06f3b8b0 — docs/re/thorn.md (boot, RegisterComponent ×15, Lua 3.2).
-// Retail PE export table is empty: no .def, no exported names.
+// DllMain is FUN_06f3b8b0. Retail's PE export table is empty: no .def, no exported names.
 
 namespace
 {

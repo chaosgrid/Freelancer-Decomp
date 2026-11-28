@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The story mission controllers Mission_01a, Mission_01b, Mission_02..13 and GenericMission,
+// and the factory function CreateInstance calls for each.
+//
+// Each class derives from the script mission FMissionScript (MissionScript.h), sets its
+// chapter numbers and loads its mission ini; a few add their own message handling or save
+// block (Mission_01a, Mission_01b, Mission_13). The port merges the 15 retail mission
+// translation units into this file.
+//
+// Retail: Content.dll, TU0-TU14 (06ea1000-06ea5c10).
 
 #include "Core/ContentInternal.h"
 // TU0-14 static IDs (06ea1000..06ea58c0: 16 ids + "default" per retail TU; the port merges

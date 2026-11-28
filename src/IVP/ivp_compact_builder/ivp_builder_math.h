@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Small numeric helpers shared by the polygon, tetra and pointsoup builder chain.
+//
+// Retail evaluates these builders on the x87 stack: intermediates are doubles here and only the
+// float stores round.
+//
+// Port-only: bit-pattern decoding of retail's raw .rdata float constants for the builders.
 
 #pragma once
 
 #include <cstdint>
 #include <cstring>
-
-// Small numeric helpers shared by the polygon / tetra / pointsoup builder
-// chain. Retail evaluates these on the x87 stack: intermediates are doubles
-// here and only the float stores round.
 
 // Raw .rdata float constants are written by their bit patterns.
 inline float IVP_BuilderBitsToFloat(uint32_t Bits)

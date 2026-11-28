@@ -1,15 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CLoginMgr, the client's connect and login context: the server list and the current server,
+// the login and character state, and the network message reader.
+//
+// It derives from Gun2::IGUNQueueRead and CDPClient, and one static instance, G_LoginMgr, serves
+// the whole client. FServerInfo is one server entry; FLoginHistory keeps the per-server login
+// times in the registry. The implementation is in login_mgr.cpp.
+//
+// Retail: freelancer.exe, Client\LoginMgr.cpp (class CLoginMgr).
 
 #pragma once
 
-// CLoginMgr -- freelancer.exe's connect / login context (RTTI ".?AVCLoginMgr@@",
-// TypeDescriptor .data:00615b98). One static instance, .data:0067e7b8 (G_LoginMgr), built
-// by the static initializer .text:005a81c0 (constructor .text:005a8be0, destructor
-// .text:005a9040 registered with atexit on the CDPClient sub-object 0067e7bc).
+// RTTI ".?AVCLoginMgr@@" (TypeDescriptor .data:00615b98). One static instance, .data:0067e7b8
+// (G_LoginMgr), built by the static initializer .text:005a81c0 (constructor .text:005a8be0,
+// destructor .text:005a9040 registered with atexit on the CDPClient sub-object 0067e7bc).
 //
 // Bases, in retail order (the complete-object locators name both):
 //   +0x00  Gun2::IGUNQueueRead  -- vftable .rdata:005e6508, one slot: Read (.text:005ab590)

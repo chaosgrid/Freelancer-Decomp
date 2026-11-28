@@ -1,21 +1,18 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The [ObjList] directives: the commands a mission ini or a guide gives an NPC ship (goto,
+// dock, formation, ...), one class per directive type.
+//
+// The loader FUN_06f25260 reads an [ObjList] section into a list of directives; the factory
+// FUN_06f24870 builds one directive per type; the TU50 ship (BehaviorCmds.h) runs them one
+// after the other through slot 3 (Execute). The TU37 guides build them through the factory
+// and the setters below. Every class derives from the abstract base of ObjListDirective.h
+// (vtable 06fb8314) and embeds one pub::AI op at +0x10c; slots 0-2 (AddRef / Release / sdd
+// 06f06eb0) and slot 6 (Save 06f25f30) are the base's in every vtable unless stated. No RTTI
+// in Content: the class names are the [ObjList] keys that create them.
+//
+// Retail: Content.dll, TU40 (06f24670-06f28f60).
 
 #pragma once
 
-// Content.dll TU40 (06f24670-06f28f60): the [ObjList] directives. The loader FUN_06f25260
-// reads an [ObjList] section into a list of directives; the factory FUN_06f24870 builds one
-// directive per type; the TU50 ship (BehaviorCmds.h) runs them one after the other through
-// slot 3 (Execute). The TU37 guides build them through the factory and the setters below.
-//
-// Every class derives from the abstract base of ObjListDirective.h (vtable 06fb8314) and
-// embeds one pub::AI op at +0x10c; slots 0-2 (AddRef / Release / sdd 06f06eb0) and slot 6
-// (Save 06f25f30) are the base's in every vtable unless stated. No RTTI in Content: the
-// class names are the [ObjList] keys that create them.
-//
 // Uninitialised retail members: the factory does not write every member (e.g. the goto int
 // +0x17c, SetPriority's +0x10c). Parse writes them before any reader runs; the port starts
 // them at 0 so no member is indeterminate.

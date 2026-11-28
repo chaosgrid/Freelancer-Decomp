@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Loader and lookup for the [EffectType] and effect LOD ini sections.
+//
+// EffectTypeIndexFromName / EffectTypeInfoByIndex serve the type table; EffectTypeLodBlend turns
+// a distance into a fade amount from the LOD screen-size table. The tables are declared in
+// effect_type_info.h.
+//
+// Retail: freelancer.exe, Client\Space\EffectTypes.cpp and Client\cmn\VisEffectArch.cpp.
 
 #include "Space/Effects/effect_type_info.h"
 

@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// TextWin: a Win3D that draws one Font::String at its position. Base of Rollover, ToolTip,
+// TextMsgButton and StaticText. RTTI .?AUTextWin@@ : Win3D.
+//
+// Retail: freelancer.exe, class TextWin.
 
 #pragma once
 
-// Retail TextWin (RTTI .?AUTextWin@@ : Win3D) -- a Win3D that draws one Font::String at its
-// position. Base of Rollover (0x005d5454), ToolTip (0x005d5f7c), TextMsgButton (0x005e2844)
-// and StaticText -> UIStaticText (0x005e5a64).
+// Base of Rollover (0x005d5454), ToolTip (0x005d5f7c), TextMsgButton (0x005e2844) and
+// StaticText -> UIStaticText (0x005e5a64).
 //
 // vftable 0x005d54cc (29 slots): Win3D's 28 with these overrides --
 //   0 FUN_004b5240 scalar deleting dtor around FUN_005a1af0,

@@ -1,14 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The public surface of imeui.dll, the input-method editor box: CInputBox, IMEInputBox and
+// IMEFocus, which crosses into freelancer.exe.
+//
+// Declared once here; src/imeui/IMEFocus.h is a thin redirect. The retail layout of IMEFocus is
+// below: base sizeof 0x18, client wrapper sizeof 0x1c.
+//
+// Retail: imeui.dll, class IMEFocus.
 
 #pragma once
 
-// imeui.dll public surface -- IMEFocus crosses into freelancer.exe.
-// Declared once here; src/imeui/IMEFocus.h is a thin redirect.
-//
 // Retail layout (imeui.dll ctor 067112c0 + client FUN_00564060):
 //   +0x00 vtable
 //   +0x04 byte copied from constructor HWND; padding through +0x07

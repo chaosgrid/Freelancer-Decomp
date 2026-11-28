@@ -1,12 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the EyeMaterial class: an IMaterial implementation with a parameter table,
+// built on a shared material base and an aggregated inner unknown.
+//
+// The cell and descriptor types here hold the tagged DWORD values of the material parameters.
+// Materials named by the pattern "^eye*" are bound to this class (BindEyeMaterials).
+//
+// Retail: Deformable2.dll, EyeMaterial (shared material base in imaterialimpl.h).
 
 #pragma once
-
-// EyeMaterial uses a shared material base and an aggregated inner unknown.
 
 #include "Deformable2.h"
 

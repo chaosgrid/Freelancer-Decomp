@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client frame timer: per-frame delta with the capped and raw times, accumulated and
+// elapsed time, the frame counter and the frame-rate window, the timing pause that the
+// single-player server tick shares, and the optional frame-rate cap.
+//
+// The accessors are declared in Core/globals.h.
+//
+// Retail: freelancer.exe, the frame timer.
 
 #include "Core/globals.h"
 #include "common_misc.h"   // SinglePlayer

@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Private vector arithmetic of the Thorn splines, written in x87 inline assembly so that results
+// match retail bit for bit.
+//
+// Used by SplinePath.cpp: scale, add, subtract and negate on 3-vectors (with variants that
+// mirror where retail stores to memory), the Catmull-Rom position and tangent evaluators and
+// the vector lerp.
+//
+// Retail: Thorn.dll, the vector helpers of the spline code.
 
 #pragma once
 

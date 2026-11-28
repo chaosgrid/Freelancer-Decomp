@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the registry key stack: the stack's constructor and destructor, opening or
+// creating one path component on top of the previous key, and closing the chain.
+//
+// The class is described in reg_key_stack.h.
+//
+// Retail: freelancer.exe, the inline registry key stack of its callers.
 
 #include "Core/reg_key_stack.h"
 

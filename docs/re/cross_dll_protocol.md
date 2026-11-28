@@ -5,28 +5,28 @@ A listing of any module constantly contains calls such as
 `(**(code **)(*(int *)param_1 + 0x1c))(...)` on an object from a neighbouring module. This document is the
 **method**: how to find out which class and slot that is, and how to record the result so the work
 does not have to be repeated. The facts about specific interfaces and slots (names, arity, calling
-convention, vtable binding) live in decomp-tracker, not here.
+convention, vtable binding) are in the declarations and slot comments of `src/include/`, not here.
 
 ## 1. How to analyse a foreign vtable call
 
 From cheap to expensive; do not jump straight to the last steps.
 
-1. **Whose address it is.** The module address ranges, their listings and our port directories are in
-   [abi/modules.md](abi/modules.md).
-2. **Whether we already have a declaration.** [abi/symbols.md](abi/symbols.md) lists every type and where
-   it is declared (public/private); the declaration in `src/include/<module>.h` gives the slot order
-   (taking base classes into account).
-3. **The interface catalogue in decomp-tracker** (`list_interfaces` / `get_interface`,
-   `list_vtables` / `get_vtable` for the *foreign* module).   `get_vtable` can undercount slots — check the table size against the `.txt`.
-4. **The foreign module's listing** (`EXE/Disasm/<module>.txt`): the whole vtable block, by byte
+1. **Whose address it is.** The module address ranges and their listings are in
+   [dll_inventory.md](dll_inventory.md#address-ranges-of-the-retail-modules), next to the port directories.
+2. **Whether we already have a declaration.** Search `src/include/` for the interface name; a type declared
+   only inside `src/<Module>/` is private to that module. The declaration gives the slot order (taking base
+   classes into account).
+3. **The declaration of the *foreign* module's interface** in its own header: slot names, `// +0xNN`
+   comments and retail addresses. Check the number of slots against the vtable block in the listing.
+4. **The foreign module's listing** (`references/ghidra_export/<module>.asm`): the whole vtable block, by byte
    extent. Remember: retail DLLs are not loaded by us, the listings are the reference for *behaviour*, not
    for ABI; headers only have to agree between our caller and our callee.
 5. **Live debugging** — only when 1–4 did not help, and only with the owner's consent.
 
 ## 2. What the person who worked it out must do
 
-- **Named a slot** — record it in the catalogue (`update_interface_slot`, `upsert_interface`). If the
-  name is unknown, leave `SlotNN` and a `// +0xNN` comment; names are not invented.
+- **Named a slot** — write the name in the interface declaration, with a `// +0xNN` comment and the retail
+  address. If the name is unknown, leave `SlotNN` and the `// +0xNN` comment; names are not invented.
 - **A type crosses a DLL boundary** — it is declared **once** in the flat
   `src/include/<module>.h` (models: `src/include/dacom.h`, `src/include/readfile.h`);
   `src/include` is already on every project's include path via `Directory.Build.props`.
@@ -42,7 +42,7 @@ From cheap to expensive; do not jump straight to the last steps.
   method, no `virtual ~IFoo()`. There is no need to bend types toward VC6 mangling.
 - A module is not finished while a virtual type that other modules reference is still declared
   privately inside `src/<Module>/`, or while one type has two declarations with different slot
-  counts. This complements the tracker statuses, it does not replace them.
+  counts.
 
 ## 3. IID strings — only `Iids::`
 
@@ -57,7 +57,7 @@ a QI refusal at runtime is not caught by the build. Factory registration names (
 ## 4. Rules for checking arity and calling convention
 
 These are traps the port has actually fallen into (details of each case are in git history
-and in the tracker items):
+and in the comments at the slots):
 
 - **`RET imm16` is the frame width, not the arity.** `__thiscall` (object in `ECX`) is also
   callee-cleanup. Explicit `this` on the stack: arguments = `imm/4 - 1`; `__thiscall`: arguments =
@@ -74,8 +74,7 @@ and in the tracker items):
 - **The type of the holder, not the variable name.** A local `Engine` may hold an `IScriptEngine`, not an
   `IEngine`; in a mass conversion, check the declared type and the arity of every call.
 - **Null checks on a slot stay raw** (`Vtable[N] == nullptr` asks whether the
-  slot is wired; a typed call cannot say that). [abi/RAW_CALLS.md](abi/RAW_CALLS.md) counts calls, not
-  reads.
+  slot is wired; a typed call cannot say that).
 - **The origin of a sub-object is proven by the constructor of the enclosing class** (`LEA ECX,[this+N];
   CALL <ctor>`) together with the RTTI COL at `vftable[-4]`; the address of a method is not: `/OPT:ICF` folds
   identical bodies of different classes.
@@ -86,12 +85,9 @@ and in the tracker items):
   degrees) — by how retail uses them.
 - **`ADD ECX,4` is the address of a sub-object, not a field load**: do not confuse `LEA`/`ADD` with `MOV`
   when deriving a nested object.
-- The [abi/RAW_CALLS.md](abi/RAW_CALLS.md) counters are a lower bound: only what the generator managed to
-  recognise is counted as a holder. "Zero raw calls" does not prove the absence of defects.
 
 ## 5. Files
 
 | File | What is in it |
 |------|-----------|
 | `src/include/dacom_iids.h` | all IID strings in namespace `Iids` |
-| [abi/modules.md](abi/modules.md), [abi/symbols.md](abi/symbols.md), [abi/AUDIT.md](abi/AUDIT.md), [abi/RAW_CALLS.md](abi/RAW_CALLS.md) | a generated snapshot of the cross-DLL interface index (the generator is not published; do not edit by hand) |

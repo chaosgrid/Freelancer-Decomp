@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Server.dll's account database: ci_char_traits and CiString, CAccount, PlayerDB and the `Players`
+// singleton.
+//
+// Separate from common_server.h (which includes it) because FLServer.exe needs these types in MFC
+// translation units, where Freelancer's CObject collides with MFC's; this header's include closure
+// must stay free of common_cobject.h. PlayerData is in common_server_playerdb.h.
+//
+// Retail: Server.dll, classes CAccount and PlayerDB.
 
 // Server.dll's account database: ci_char_traits / ci_wchar_traits, CiString / CiWString,
 // CAccount, PlayerDB and the `Players` singleton. Separate from common_server.h (which

@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The UI sound table: loads the sound archetype of each UI slot, plays, rewinds and stops
+// them, and releases them at shutdown. Declared in menu_ui_init.h.
+//
+// Retail: freelancer.exe, UI sound table (FUN_00564520 and neighbours).
 
 #include "Interface/menu_ui_init.h"
 

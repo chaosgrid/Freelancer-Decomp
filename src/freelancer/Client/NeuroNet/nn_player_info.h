@@ -1,18 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The player information sheet ("PLAYER STATUS"): the player's statistics on the right (level,
+// worth, missions, kills by ship class, play time, visits) and six rows of the factions the player
+// has met on the left, each with its reputation bar; a click on a row replaces the statistics
+// with that faction's infocard.
+//
+// Opened by the NeuroNet main button (panel 0x65, nn_main_button.cpp) through the "NN_PlayerInfo"
+// factory. It shares NN_Help's CHAR_infowindow.cmp mesh.
+//
+// Retail: freelancer.exe, class NN_PlayerInfo (004a7800..004a9230).
 
 #pragma once
 
-// The NeuroNet player-information sheet (retail NN_PlayerInfo, freelancer.exe 0x004a7800..
-// 0x004a9230; shares NN_Help's CHAR_infowindow.cmp mesh): "PLAYER STATUS", the player's
-// statistics on the right (level, worth, missions, kills by ship class, play time, visits) and
-// six rows of the factions the player has met on the left, each with its reputation bar; a
-// click on a row replaces the statistics with that faction's infocard. Opened by the NeuroNet
-// main button (panel 0x65, nn_main_button.cpp) through the "NN_PlayerInfo" factory.
-//
 // RTTI .?AVNN_PlayerInfo@@ : WinControl. operator_new(0x428) in the factory's Create
 // FUN_004a9100, which inlines the ctor. IDataViewOwner face +0x7c: its own copy (0x005d4788) of
 // WinControl's two slots.

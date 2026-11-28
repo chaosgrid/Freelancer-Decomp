@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The PAGE_*.txt loader: parses a page file into a list of widget entries. Declared in
+// ui_page_desc.h.
+//
+// Retail: freelancer.exe, the PAGE_*.txt loader (FUN_00592230).
 
 #include "Interface/ui_page_desc.h"
 

@@ -1,19 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NeuroNet bar of the in-game screens: the row of NeuroNet icons (nav map, inventory, mission
+// log, player info, help and, in multiplayer, chat and group) that slide out and open their
+// panel window.
+//
+// One instance at a time: the constructor stores it in G_NnMainButton (nn_modal.h), the
+// destructor clears it. NnSystemInit (FUN_0045a100) makes it through the WinFactory and
+// NnSystemShutdown (FUN_0045a140) destroys it.
+//
+// Retail: freelancer.exe, Client\nn\NN_MainButton.cpp, class NN_MainButton.
 
 #pragma once
 
-// Retail NN_MainButton (RTTI .?AVNN_MainButton@@ : WinControl, Event::Handler, ButtonMover,
-// ButtonScaler; E:\FL\Scratch\Source\Client\nn\NN_MainButton.cpp) -- the in-game NeuroNet bar:
-// the row of NeuroNet icons (nav map, inventory, mission log, player info, help and, in
-// multiplayer, chat and group) that slide out and open their panel window. One instance at a
-// time: the ctor stores itself in DAT_0066d3f0 (G_NnMainButton, nn_modal.h), the dtor clears it.
-// Made by FUN_0045a100 (NnSystemInit) through the WinFactory, destroyed by FUN_0045a140
-// (NnSystemShutdown).
-//
 // WINFACTORY<NN_MainButton> DAT_0066d39c "NN_MainButton": static init LAB_0045b6d0
 // (FUN_0045dce0 + atexit LAB_0045b6f0 -> FUN_00579380), Create FUN_0045dd50
 // (operator_new(0x530), FUN_0045b700, +0x10 = &factory name, slot 9).

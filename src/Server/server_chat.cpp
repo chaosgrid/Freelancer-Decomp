@@ -1,26 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The server's chat router: decodes a chat message from a client, runs slash commands and
+// group-control messages, prefixes the sender's name, and routes the text to a private, universe,
+// system, local or group target.
+//
+// Reached from exactly one place: IServerImpl::SubmitChat (the IChatServer slot), defined at the
+// bottom of this file, which forwards to Server_SubmitChat. Every FDUMP notice carries the
+// retail source file name as its __FILE__.
+//
+// Retail: Server.dll, Server\FLChatServer.cpp.
 
-// server_chat.cpp -- Server.dll's chat router.
-//
-// Retail source file: "E:\FL\Scratch\Source\Server\FLChatServer.cpp", the __FILE__
-// every FDUMP notice below carries. Reached from exactly one place:
-// IServerImpl::SubmitChat (0x06d191b0, the IChatServer slot), defined at the bottom of
-// this file, which forwards to Server_SubmitChat.
-//
-// What SubmitChat does, in retail order:
-//   1. builds the slash-command table once (flag DAT_06d8f610);
-//   2. group-control messages (Target == 0x00010004) go straight to the
-//      invite / leave / join verbs and nothing else happens;
-//   3. decodes the BinaryRDL text; a leading '/' is matched against the command
-//      table, and a matched command either swallows the message or rewrites the
-//      target/payload and lets it continue;
-//   4. prefixes "<sender name>: " as rich text, appends the original payload (or
-//      a red "<message too big>"), re-encodes;
-//   5. routes on the target CHAT_ID: private, universe, system, local, group.
 #include "../include/common_server.h"
 #include "../include/common_server_playerdb.h"
 #include "../include/common_text.h"
@@ -45,6 +32,16 @@
 #include <cstdarg>
 #include <cstdlib>
 
+// What SubmitChat does, in retail order:
+//   1. builds the slash-command table once (flag DAT_06d8f610);
+//   2. group-control messages (Target == 0x00010004) go straight to the
+//      invite / leave / join verbs and nothing else happens;
+//   3. decodes the BinaryRDL text; a leading '/' is matched against the command
+//      table, and a matched command either swallows the message or rewrites the
+//      target/payload and lets it continue;
+//   4. prefixes "<sender name>: " as rich text, appends the original payload (or
+//      a red "<message too big>"), re-encodes;
+//   5. routes on the target CHAT_ID: private, universe, system, local, group.
 // FUN_06d19180: a CHAT_ID from a player/session id, bytes 2 and 3 zero (CHAT_ID{word}).
 // FUN_06d19ef0 is the same with word 0.
 unsigned int MakeChatId(unsigned int Id) { return Id & 0xffff; }

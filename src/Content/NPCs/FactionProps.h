@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-#pragma once
-
-// Content.dll TU48 (06f4ed80-06f55e20): per-faction properties (missions\faction_prop.ini
-// [FactionProps]), the per-faction name tables read from the same sections, the goods a
-// faction trades (equipment\commodities_per_faction.ini [FactionGood]) and the reputation
-// empathy tables (missions\empathy.ini [RepChangeEffects]).
+// Per-faction data: the properties (missions\faction_prop.ini [FactionProps]), the name tables
+// read from the same sections, the goods a faction trades (equipment\commodities_per_faction.ini
+// [FactionGood]) and the reputation empathy tables (missions\empathy.ini [RepChangeEffects]).
+//
 // Retail's std::map / std::vector instantiations for these tables are the std containers
 // below.
+//
+// Retail: Content.dll, TU48 (06f4ed80-06f55e20).
+
+#pragma once
 
 #include "common_net.h"         // CommReferrable
 #include "common_reputation.h"  // Costume

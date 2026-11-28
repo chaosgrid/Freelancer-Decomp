@@ -15,7 +15,7 @@ The factory creates the component, and `IDeformable::Create` creates a separate
 `FDeformInstance` with parts and a queue of animation/IK events.
 
 Component creation obtains the system container and the engine. Initialization
-connects RP8, the material library, the VB/IB managers, animation, channels and the
+connects the render pipeline (`IRenderPipeline`), the material library, the VB/IB managers, animation, channels and the
 RendComp renderer. Each cache keeps its own ownership contract:
 some QueryInterface results are released immediately and remain
 borrowed pointers. Converting such fields to concrete types
@@ -45,10 +45,10 @@ A cache hit keeps the original reference protocol.
 
 ## Transforms and drawing
 
-`FLodHolder` links the skeleton to `FBoneRuntime : IInstanceTransform` and to the
+`FLodHolder` links the skeleton to `FBoneRuntime : IEngineInstance` and to the
 EngBase bone instances. The local pose and the skinning matrix are separate
-areas of the runtime bone. `MarkWorldDirty` passes world-matrix dirtiness
-through the installed callback, preserving the flag transition and the return value.
+areas of the runtime bone. `FBoneRuntime::joint_changed` (the `IEngineInstance` slot EngBase calls when a
+joint changes) sets the pose-changed flag, preserving the flag transition and the return value.
 
 A part holds a list of LOD meshes, CPU data and GPU buffer descriptors. Skinning
 transforms positions and normals by the weights; remap distributes the result among
@@ -86,6 +86,6 @@ size. The malloc/calloc/realloc families keep their failure contract.
 The shared factory base is freed separately, since there is no virtual destructor
 in its interface.
 
-Addresses, historical RE hypotheses, slot mappings and specific discrepancies
-are kept in decomp-tracker. Shared debt is described in [deviations.md](deviations.md),
+Addresses, historical RE hypotheses and slot mappings are in the comments at the
+functions in `src/Deformable2/`; open defects are in [../sweep_issues.md](../sweep_issues.md). Shared debt is described in [deviations.md](deviations.md),
 and the client's substitutions in [substitutions.md](substitutions.md).

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The costume database: bodypart, accessory and costume records read from the character INIs.
+//
+// CostumeDescriptions loads the body parts (with their animations and detail switch tables), the
+// accessories and the costumes, and finds them by nickname id or name; DetailSwitchTable maps a
+// distance to a level of detail.
+//
+// Retail: Common.dll, Common\CharDescrip.cpp.
 
 #include "common_reputation.h"
 #include "Universe/common_reputation_internal.h"

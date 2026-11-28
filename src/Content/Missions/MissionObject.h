@@ -1,15 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The mission object base class: the mission's ships, solars, loot, objectives and players,
+// filled from the [Msn*] sections of a mission ini.
+//
+// Retail ctor FUN_06f0e3e0, vtable 06fb85d8 (29 slots, 0..28), object ends at +0x1b0. Derived
+// in retail by the TU21 script mission (FMissionScript, ctor FUN_06eb75a0, vtable 06fb4710) ->
+// GenericMission / Mission_01a..13 (StoryMissions.cpp), and by DestroyMission (TU27, ctor
+// FUN_06eef3d0). The implementation is MissionObject.cpp, with save and snapshot in
+// MissionSave.cpp.
+//
+// Retail: Content.dll, TU38 (06f0e000-06f24080).
 
 #pragma once
-
-// TU38 (06f0e000-06f24080): the mission object base class. Retail ctor FUN_06f0e3e0,
-// vtable 06fb85d8 (29 slots, 0..28), object ends at +0x1b0. Derived in retail by the TU21
-// script mission (FMissionScript, ctor FUN_06eb75a0, vtable 06fb4710) -> GenericMission /
-// Mission_01a..13 (StoryMissions.cpp), and by DestroyMission (TU27, ctor FUN_06eef3d0).
 
 #include "content.h"
 #include "Guides/Guides.h"             // FContentGuideHandle (mission ship slot +0x68)

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The client-request half of IServerImpl, the interface the network layer calls into the
+// server: Startup, Shutdown, Update and ElapseTime, login and connection handling, character
+// select, create and delete, base and location enter and exit, goods buy and sell, equipment
+// and cash requests, and save game. Also StarSystem::process_collisions.
+//
+// The class is declared in server_iserverimpl.h; the in-space requests are in
+// server_iservers.cpp.
+//
+// Retail: Server.dll, class IServerImpl.
 
 #include "../include/common_server.h"
 #include "../include/server_iserverimpl.h"   // IServerImpl, Server

@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Public interface of alchemy.dll, the effect and particle system: IAlchemy, IFxRuntime,
+// IFxEffectLibrary and the records of the .ale effect files.
+//
+// The declarations are at global scope on purpose: DALib exports ::IAlchemy, ::IFxRuntime and
+// ::IFxEffectLibrary under the retail mangled names, and alchemy_types.h pulls them into
+// AlchemyImpl with using-declarations so both sides mean one type. Node implementations, particle
+// pools and .ale chunks stay in src/alchemy/. See docs/re/alchemy.md.
+//
+// Retail: alchemy.dll.
 
 #pragma once
 

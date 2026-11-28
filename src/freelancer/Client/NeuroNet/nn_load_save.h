@@ -1,16 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The load / save game window: a list of the saved characters (name and date columns), the info
+// panel of the selected one, the description edit box (save mode) and the Save, Load, Delete,
+// Main Menu and Resume buttons.
+//
+// RTTI NN_LoadSave : WinControl, Event::Handler.
+//
+// Retail: freelancer.exe, Client\nn\NN_LoadSave.cpp, class NN_LoadSave.
 
 #pragma once
 
-// Retail NN_LoadSave (RTTI .?AVNN_LoadSave@@ : WinControl, Event::Handler;
-// E:\FL\Scratch\Source\Client\nn\NN_LoadSave.cpp) -- the NeuroNet load / save game window:
-// a list of the saved characters (name and date columns), the info panel of the selected one,
-// the description edit box (save mode) and the Save / Load / Delete / Main Menu / Resume buttons.
-//
 // WINFACTORY<NN_LoadSave> DAT_00671f14 "NN_LoadSave": static init LAB_00485930 (ctor
 // FUN_00488ca0, atexit LAB_00485950 -> FUN_00579380), Create FUN_00488d10 (operator_new(0x178c),
 // ctor FUN_00485960, slot 9; on failure the scalar deleting dtor).

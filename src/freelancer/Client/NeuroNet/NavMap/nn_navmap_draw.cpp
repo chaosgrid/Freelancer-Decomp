@@ -1,17 +1,13 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// NeuroNetNavMap -- the frame's drawing: slot 13 Draw and the helpers only it reaches (the map
-// meshes, the jump links and routes, the zone shading, the terrain patches, the trade lanes,
-// the labels, the group markers). See nn_navmap.h. Retail Client\Interface\NeuroNet\NavMap.cpp.
+// The nav map's drawing: slot 13 Draw and the helpers only it reaches (the map meshes, the jump
+// links and routes, the zone shading, the terrain patches, the trade lanes, the labels and the
+// group markers). See nn_navmap.h.
 //
 // Floating point: retail keeps intermediates on the x87 stack (extended precision) and rounds
 // only where it stores a float. The port models the stack with double and rounds with
 // static_cast<float> exactly where retail has an FSTP dword; each function's comments name the
 // spots where retail's rounding differs between otherwise identical sequences.
+//
+// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "NeuroNet/Economy/best_path.h"              // BestPathGetWaypointCount (FUN_004c4fb0), FUN_004c5040 / 5490

@@ -1,14 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The "Error" message dialog (dialog 145 in ServerResources.dll). It has no members past
+// CDialog and an empty message map.
+//
+// Retail: FLServer.exe, class CErrorDlg.
 
-// CErrorDlg -- dialog 145 "Error" (ServerResources.dll). Retail ctor .text:00401290 (called
-// from .text:0040728d), scalar deleting dtor .text:00401300, vtable .rdata:0041bf88, empty
-// message map .rdata:0041bc68 (base CDialog). No members past CDialog.
 #pragma once
 
+// Retail: ctor .text:00401290 (called from .text:0040728d), scalar deleting dtor .text:00401300,
+// vtable .rdata:0041bf88, empty message map .rdata:0041bc68 (base CDialog).
 class CErrorDlg : public CDialog
 {
 public:

@@ -1,17 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// The static in-flight camera: built inline by the controller (0x005493c1), slots LAB_0051e920
-// (0x64), LAB_0051e980 (0x68) and LAB_0051e9d0 (0x74).
+// The static in-flight camera: activate, deactivate and the event slot that hands the view back.
+//
+// The class is declared in space_camera_static.h.
+//
+// Retail: freelancer.exe, the static camera built by the in-flight controller.
 
 #include "Space/Cameras/space_camera_static.h"
 
 #include "Space/Cameras/space_camera.h"
 #include "Space/space_letterbox.h"
 #include "Space/HUD/hud_command_dispatch.h" // EUserCmd
+
+// Built inline by the controller (0x005493c1), slots LAB_0051e920 (0x64), LAB_0051e980 (0x68)
+// and LAB_0051e9d0 (0x74).
 
 namespace
 {

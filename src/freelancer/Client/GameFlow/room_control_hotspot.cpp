@@ -1,17 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Retail Client\Gf\RoomControlHotspot.cpp -- the room buttons. See room_control_hotspot.h.
+// The room buttons: RoomButton and the exit, launch, news-vendor and mission-vendor buttons
+// built from a room's hotspots. The classes are declared in room_control_hotspot.h.
+//
+// Retail: freelancer.exe, Client\Gf\RoomControlHotspot.cpp.
 
 #include "GameFlow/room_control_hotspot.h"
 
 #include "Common/Graphics/fade_to_black.h"      // SetFadeTarget / SetFadeImmediate / GetFadeDuration
 #include "GameFlow/gf_object_ship.h"     // GfObjectShip (FUN_00446be0), PlayLaunchScript (FUN_00447cd0)
 #include "Common/input_manager.h"      // SetClientMouseCursorDrawFlag (FUN_0041dda0)
-#include "GameFlow/menu_universe_base.h" // ApplyClientLocationAudio / QueueClientLocationChange
+#include "GameFlow/location_controller.h" // ApplyClientLocationAudio / QueueClientLocationChange
 #include "GameFlow/nav_bar.h"            // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/nn_mission_vendor.h"  // NnMissionVendor::CloseWindow (FUN_0048c720)
 #include "Interface/win3d.h"              // Win3DFindByName (FUN_0059da10), Win3DDeleteTree (FUN_0043d2a0)

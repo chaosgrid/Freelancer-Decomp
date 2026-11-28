@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Evade behavior: each tick picks a dodge, a break-away or a missile dodge from the
+// personality's evade settings and runs it with the matching idea.
+//
+// The class is declared in common_evadebehavior.h. It owns a Dodge, BreakAway, DodgeMissile,
+// Face and Afterburner idea; EvadeMode records which one is active.
+//
+// Retail: Common.dll, class EvadeBehavior.
 
 #include "common_evadebehavior.h"
 
@@ -10,7 +12,7 @@
                                    // GetIfaceVectorMagnitude
 #include "common_csys.h"           // Transform
 #include "common_iface.h"          // IObjInspect, IObjRW, ObjInspectOf, ObjRwFromWatchable
-#include "common_iustategraph.h"   // SystemManagerTimerTable::FindClosestHostileTarget
+#include "common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
 #include "common_systemmanager.h"  // SystemManager -- what SysMgr points at
 
 #include <cmath>

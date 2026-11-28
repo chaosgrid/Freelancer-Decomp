@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The 3DMathEngine component: matrix, transform, quaternion and vector operations behind
+// I3DMathEngine, with a fast reciprocal square root table.
+//
+// One object serves both I3DMathEngine and the component factory (two vtables). Results follow
+// retail's x87 arithmetic, so several functions use inline assembly. The ABI is
+// src/include/x86math.h and math3d.h; docs/re/x86math.md describes how callers obtain the engine.
+//
+// Retail: x86math.dll.
 
 #include "x86math.h"
 

@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FLImeInputBox: the IME input box a RichTextEditWin builds while an IMEFocus singleton exists.
+// It takes keys and characters, writes the composed text back into its owner and draws the
+// composition. RTTI .?AUFLImeInputBox@@ : IMEInputBox : CInputBox.
+//
+// Retail: freelancer.exe, class FLImeInputBox.
 
 #pragma once
 
-// Retail FLImeInputBox (RTTI .?AUFLImeInputBox@@ : IMEInputBox : CInputBox), vftable 0x005e2250,
-// operator new(0xa0). A RichTextEditWin builds one at +0x52c while an IMEFocus singleton exists
-// and routes keys and characters through it; the box writes the composed text back into its
-// owner (UpdatedText) and draws the composition through two Font::Strings.
-//
 // vftable slots not overridden here stay IMEInputBox's / CInputBox's; slot 0 is FUN_00564260
 // (scalar deleting dtor).
 
@@ -19,6 +14,7 @@
 class FontStringChild;
 class RichTextEditWin;
 
+// Retail vftable 0x005e2250, operator new(0xa0).
 struct FLImeInputBox : public IMEInputBox
 {
 public:

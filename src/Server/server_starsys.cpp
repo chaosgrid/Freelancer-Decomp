@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// StarSystem, the server's runtime star system: loading its solars, adding and removing
+// players and ships, creating loot, mines, countermeasures, guided missiles and bullets,
+// the per-frame update, docking and launching, collisions and damage, tradelane and equipment
+// notifications, and comms.
+//
+// Retail: Server.dll, class StarSystem.
 
 #include "../include/common_server.h"
 #include "../include/common_net.h"

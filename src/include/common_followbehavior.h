@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FollowBehavior: the AI behavior (type 17, "Follow") that follows a leader.
+//
+// Derives from BaseFollowerBehavior (common_behavior.h), which builds the shared +0x2c..+0x2a0
+// block; sizeof is 0x2bc. The RTTI and vtable notes are below the includes.
+//
+// Retail: Common.dll, class FollowBehavior.
 
 #pragma once
 

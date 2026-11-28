@@ -1,8 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// ErrorHandler: retail's FDUMP backend, a set of named log channels that log_comment broadcasts
+// formatted lines to.
+//
+// A channel is a real file or one of the virtual "$Text" / "$Window" sinks. activate() installs
+// the subsystem as the process-wide dacom.h FDUMP hook and can seed channels from the "log = Name"
+// lines of an ini file's [Error] section; deactivate() tears everything down and restores the
+// previous FDUMP hook. Defined in src/Common/Core/common_errorhandler.cpp.
+//
+// Retail: Common.dll, namespace ErrorHandler.
 
 #pragma once
 

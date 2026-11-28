@@ -1,16 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CargoBarControl: the hold bar of the NeuroNet inventory and dealer windows and the HUD cargo
+// gauge. A quad strip filled to Used / Capacity with highlighted head and tail segments, a
+// border and a "used/capacity" tooltip. RTTI .?AUCargoBarControl@@ : WinControl.
+//
+// Retail: freelancer.exe, class CargoBarControl.
 
 #pragma once
 
-// Retail CargoBarControl (RTTI .?AUCargoBarControl@@ : WinControl) -- the hold bar of the
-// NeuroNet inventory and dealer windows and the HUD cargo gauge: a quad strip filled to
-// Used / Capacity, with an optional highlighted head (+0x33c) and tail (+0x338) segment, a
-// line-loop border and a "used/capacity" tooltip.
-//
 // WINFACTORY<CargoBarControl> "CargoBarControl": ctor FUN_0055fcb0, Create FUN_0055fd20
 // (operator new(0x350)). Also built directly by WinControl::CreateCargoBarControl.
 //

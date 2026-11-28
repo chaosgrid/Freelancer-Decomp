@@ -1,22 +1,16 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll ZONE -- Universe::IZone's implementation (RTTI .?AUZONE@@, vftable
-// .rdata:063a5094, 37 slots) and the zone shape geometry its slots call (Systems.cpp).
+// ZONE: the Universe::IZone implementation (a system zone), and the zone shape geometry its
+// methods call.
 //
-// Floating point: retail evaluates on the x87 stack at 53-bit precision and rounds only where
-// it stores a float (FSTP dword). The bodies below keep that split: a value retail keeps on
-// the stack is a double here, a value retail stores to a float local is a float here, and
-// the slots whose result other slots consume in-register (+0x00, +0x3c, +0x40, +0x48) return
-// double, so the caller sees the unrounded value, as in retail. A single float operation
-// followed by a float store is written as plain float arithmetic (the 53-bit intermediate
-// rounds to the same float).
+// A zone has a shape (sphere, ellipsoid, box, cylinder, ring or mesh), a transform, properties
+// and an immersion test for a point. Declared in common_zone.h.
 //
-// Comparisons are written (`!(a >= b)` and the like) so that an unordered (NaN) operand takes
-// the same branch as retail's FCOM / TEST AH / Jcc sequence.
+// Floating point: retail evaluates on the x87 stack at 53-bit precision and rounds only where it
+// stores a float. A value retail keeps on the stack is a double here, a value retail stores to a
+// float local is a float, and the slots whose result other slots consume in-register (+0x00,
+// +0x3c, +0x40, +0x48) return double. Comparisons are written (`!(a >= b)` and the like) so that
+// an unordered (NaN) operand takes the same branch as retail.
+//
+// Retail: Common.dll, Common\Systems.cpp (RTTI .?AUZONE@@).
 
 #include "common_zone.h"
 #include "common_archetype.h" // CacheString

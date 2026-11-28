@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations of the Csys sweep-test family: time-of-contact estimates between ledge features
+// (vertex, edge, face) and balls, reached from IVP_Ledge_Mindist::RescheduleCollisionEvent.
+//
+// Layers, bottom up: nine distance evaluators, the three IVP_Ledge_Sweep_Evaluator solvers, the
+// IVP_Sweep_Estimator_Context drivers and the 16-slot dispatch table. Details below.
+//
+// Retail: Common.dll (Ipion physics), Csys sweep tests (0635d5b0..06360090, 06369280..06369720).
 
 #pragma once
 

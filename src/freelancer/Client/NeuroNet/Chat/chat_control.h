@@ -1,15 +1,14 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The chat panel of the NeuroNet bar: the history display, the Broadcast and Private lists with
+// their titles and sort headers, and the close button.
+//
+// NN_MainButton opens it by class name for panel 0x68. RTTI ChatControl : WinControl. Member
+// layout and retail addresses follow below.
+//
+// Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class ChatControl.
 
 #pragma once
 
-// ChatControl -- the NeuroNet chat panel (RTTI .?AVChatControl@@ : WinControl). Retail
-// `NN_Chat.cpp`. NN_MainButton opens it by class name for panel 0x68.
-//
-// Retail:
+// Retail addresses:
 //   WINFACTORY<ChatControl> DAT_0066d450, static init LAB_00464d90; create FUN_0046c550:
 //   operator_new(0x3d0).
 //   vftable 0x005cfac4; scalar deleting dtor FUN_00464f20; slot 12 UpdateInactive is Win3D's

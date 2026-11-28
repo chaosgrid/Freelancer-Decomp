@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FPhysicsTickScope: times a section of the physics tick for the profile installed with
+// PhySys::SetTickProfile, or does nothing when profiling is not compiled in.
+//
+// Private to Common.dll, including its Ipion translation units. The profile types are in
+// common_tick_profile.h and the implementation is in common_tick_profile.cpp.
+//
+// Port-only: diagnostics added to measure the physics step.
 
 #pragma once
 

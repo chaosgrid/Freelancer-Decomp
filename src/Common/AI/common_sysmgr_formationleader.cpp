@@ -1,12 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// Common.dll -- the 0xC8-byte record at SystemManager+0x1364 (FFormationLeaderState,
-// common_systemmanager.h): the owning ship's formation / follow-leader state.
-// Retail run 0x062ebbc0-0x062ecd30; every function here is reached with ECX = Sys + 0x1364.
+// FFormationLeaderState: the owning ship's formation and follow-leader state, kept in the
+// 0xC8-byte record at SystemManager+0x1364.
+//
+// It tracks the current leader, the leader's dock target and exit gate, and the gates on
+// follower directives. Every function here is called with the record as its receiver. The
+// record is declared in common_systemmanager.h.
+//
+// Retail: Common.dll, class FFormationLeaderState (062ebbc0..062ecd30).
 
 #include "common_systemmanager.h"
 #include "common_cobject.h"  // CEqObj::get_behavior_interface (SyncFormationLeader)

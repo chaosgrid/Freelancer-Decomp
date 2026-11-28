@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The Launch behavior: the fly-out an NPC ship performs when it launches from an object, with
+// its shields down and a time limit.
+//
+// The class is declared in common_launchbehavior.h. The behavior has no name, so no directive
+// can ask for it; StartLaunchSequence sets it up and Update steps through ModeState164.
+//
+// Retail: Common.dll, class LaunchBehavior.
 
 #include "common_launchbehavior.h"
 

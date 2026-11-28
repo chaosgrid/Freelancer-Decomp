@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of IVP_Core (ivp_core.h): mass and inertia, impulses and speed changes, object and
+// controller registration, interpolated transforms, and the freeze and revive transitions.
+//
+// Retail: Common.dll (Ipion physics), IVP_Core.
 
 #include "ivp_core.h"
 #include "ivp_real_object.h"

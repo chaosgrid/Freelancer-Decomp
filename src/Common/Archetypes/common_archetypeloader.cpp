@@ -1,12 +1,12 @@
-﻿// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+﻿// Loaders for the archetype tables: the INI sections for simples, solars, ships, equipment,
+// asteroids, explosions and the rest, and the teardown of each map.
+//
+// Each Load* creates the archetype records through the client companion factory and inserts them
+// into the maps declared in common_archetype.h (namespace Archetype); Free releases them.
+//
+// Retail: Common.dll, Common\Archetype.cpp (LoadSimples through Free and the map teardowns,
+// 062f1000..062fbe10; LoadExplosion and FreeExplosions, 0630bd60..0630c080).
 
-// Archetype table loaders -- retail Archetype.cpp (LoadSimples 0x062f1000 .. Free
-// 0x062fa980 and the per-map teardowns up to 0x062fbe10) plus LoadExplosion 0x0630bd60 /
-// FreeExplosions 0x0630c080. Declared in common_archetype.h (namespace Archetype).
 #include "common_archetype.h"
 #include "Archetypes/common_archetype_internal.h" // ArchetypeSource
 #include "common_cliobj.h" // Archetype::ICliObjFactory

@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Implementation of the server-host settings object: the setters for the ini and module paths,
+// log file and levels, console limits, list-server address and server name, and the log writer.
+//
+// The class is declared in ServerControl.h.
+//
+// Retail: FLServer.exe, class FServerControl.
 
 #include "StdAfx.h"
 

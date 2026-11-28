@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Animation scripts and playbacks: loading a channel node into a track, FAnimScript, and
+// FAnimPlayback, which filters and evaluates typed channels.
+//
+// Retail: EngBase.dll, Src\EngBase\Anim\Anim.cpp.
 
 #include "x86math.h"
 #include "EngBase.h"

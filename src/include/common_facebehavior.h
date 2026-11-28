@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// FaceBehavior: the AI behavior that points the ship at its target, the engine-kill and
+// coast-and-face maneuver tuned by the personality's EngineKillParams.
+//
+// A single-inheritance child of Behavior. The RTTI and layout notes are below the includes.
+//
+// Retail: Common.dll, class FaceBehavior.
 
 #pragma once
 

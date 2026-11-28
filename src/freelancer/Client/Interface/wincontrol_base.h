@@ -1,15 +1,12 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// WinControl: the mesh-backed Win3D every NeuroNet control, UIScroll, BaseRichTextWin /
+// RichTextWin and most HUD panels derive from. RTTI .?AUWinControl@@ : Win3D, IDataViewOwner.
+//
+// Retail: freelancer.exe, class WinControl.
 
 #pragma once
 
-// Retail WinControl (RTTI .?AUWinControl@@ : Win3D, IDataViewOwner) -- the mesh-backed Win3D
-// every NeuroNet control, UIScroll, BaseRichTextWin / RichTextWin and most HUD panels derive
-// from. Constructed by FUN_0059f860, destroyed by FUN_0059fa50 (scalar deleting FUN_0059fa30),
-// built by WINFACTORY<WinControl>::Create FUN_005a1a20 (operator_new(0x32c)).
+// Constructed by FUN_0059f860, destroyed by FUN_0059fa50 (scalar deleting FUN_0059fa30), built
+// by WINFACTORY<WinControl>::Create FUN_005a1a20 (operator_new(0x32c)).
 //
 // vftable 0x005e5e44 (45 slots): slots 0..27 are Win3D's (win3d.h), 28..44 WinControl's own.
 // The IDataViewOwner face sits at +0x7c (vftable 0x005e5e38).

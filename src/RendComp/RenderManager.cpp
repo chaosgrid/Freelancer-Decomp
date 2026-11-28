@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// RenderManager, the renderer component (IEngineComponent and IRenderer2): loads the mesh
+// plugins listed in [RenderManager], hands each new archetype to the first plugin that claims
+// it, and forwards instance, geometry and LOD calls to the owning plugin.
+//
+// LOD sets (Switch2, MultiLevel, Level<N> nodes in the UTF file) are kept per archetype and
+// per instance (FLodSet) and the level is picked from the camera distance.
+//
+// Retail: RendComp.dll, Src\RendComp\RenderMgr.cpp.
 
 #include "RendComp.h"
 #include "common_misc.h" // ICamera (RenderInstance reads the camera)

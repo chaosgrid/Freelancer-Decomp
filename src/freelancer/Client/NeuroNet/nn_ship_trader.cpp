@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The ship dealer window: Create, the ship rows and info panes, the update, drawing, key input
+// and property handling. See nn_ship_trader.h.
+//
+// Retail: freelancer.exe, class NN_ShipTrader.
 
 #include "NeuroNet/nn_ship_trader.h"
 
@@ -14,7 +13,7 @@
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Common/input_manager.h"          // GetClientMouseButtons (DAT_00616850)
 #include "Interface/menu_ui_widgets.h"        // HudMessageQueueRequestRankRefresh (FUN_004c55f0)
-#include "GameFlow/menu_universe_base.h"     // GetClientLocationCurrentBase (DAT_0066873c),
+#include "GameFlow/location_controller.h"     // GetClientLocationCurrentBase (DAT_0066873c),
                                     // GetClientCurrentBaseStridName (FUN_0043bbe0)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "NeuroNet/nn_dealer.h"              // NnDealer::GetBaseFactionFeeling (FUN_00483df0)

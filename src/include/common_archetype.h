@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The archetype database of Common.dll: ArchDB and the Archetype::Root family (ships, equipment,
+// solars, asteroids, ...) that the ini files under DATA are loaded into.
+//
+// Root's constructor is at 0x8fff0, its vftable at 063a11f0. Linked into freelancer.exe; the port
+// does not expose MSVCP60 strings through it. See docs/re/common_archetype.md.
+//
+// Retail: Common.dll, Common\Archetype.cpp.
 
 #pragma once
 

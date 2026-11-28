@@ -105,7 +105,7 @@
     <ClInclude Include="..\include\common_systemmanager.h" />
     <ClInclude Include="..\include\common_pub.h" />
     <ClInclude Include="..\include\common_aisteer.h" />
-    <ClInclude Include="..\include\common_iustategraph.h" />
+    <ClInclude Include="..\include\common_aitargetlist.h" />
     <ClInclude Include="..\include\common_idea.h" />
     <ClInclude Include="..\include\common_misc.h" />
     <ClInclude Include="..\include\common_behavior.h" />
@@ -142,7 +142,7 @@
     <ClCompile Include="AI\common_targetmanager.cpp" />
     <ClCompile Include="AI\common_pathfind.cpp" />
     <ClCompile Include="AI\common_sysmgr_timertable.cpp" />
-    <ClCompile Include="AI\common_gunconvergence.cpp" />
+    <ClCompile Include="AI\common_sysmgr_formationleader.cpp" />
     <ClCompile Include="..\IVP\ivp_utility\ivp_vhash.cpp" />
     <ClCompile Include="..\IVP\ivp_utility\ivp_hash.cpp" />
     <ClCompile Include="..\IVP\ivp_utility\ivp_malloc.cpp" />
@@ -287,7 +287,7 @@
     <ClCompile Include="AI\common_aifirecontrol.cpp" />
     <ClCompile Include="AI\common_airaycast.cpp" />
     <ClCompile Include="AI\common_aitarget.cpp" />
-    <ClCompile Include="AI\common_iustategraph.cpp" />
+    <ClCompile Include="AI\common_aitargetlist.cpp" />
     <ClCompile Include="AI\Ideas\common_idea.cpp" />
     <ClCompile Include="AI\Ideas\common_moveidea.cpp" />
     <ClCompile Include="AI\Ideas\common_matchthrottleidea.cpp" />

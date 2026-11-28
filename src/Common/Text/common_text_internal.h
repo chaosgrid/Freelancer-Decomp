@@ -1,14 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Declarations shared by the rich text translation units (common_textrender.cpp,
+// common_rdlnodes.cpp, common_renderdisplaylist.cpp and common_rdlio.cpp); internal to
+// Common.dll, none of it exported.
+//
+// Retail keeps them in one translation unit, Common\RichDisplayList.cpp.
 
 #pragma once
-
-// Common.dll-internal declarations shared by the RichDisplayList translation units:
-// common_textrender.cpp, common_rdlnodes.cpp, common_renderdisplaylist.cpp and common_rdlio.cpp.
-// Retail keeps them in one TU (RichDisplayList.cpp); none of these is exported.
 
 #include "common_text.h"
 

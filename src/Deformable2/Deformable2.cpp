@@ -1,8 +1,7 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Shared helpers of the deformable module: file-system enumeration wrappers, the 3DMathEngine
+// accessor, and FVmeshWrapper, which lets a VMesh part serve as a deformable mesh.
+//
+// Retail: Deformable2.dll.
 
 #include "Deformable2.h"
 #include "render/slots.h"

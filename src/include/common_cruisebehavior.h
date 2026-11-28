@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// CruiseBehavior: the AI behavior that engages the ship's cruise engine.
+//
+// A single-inheritance child of Behavior with no field of its own; slots 3 and 4 call
+// ThrustManager::engage_cruise. The vtable notes are below the includes.
+//
+// Retail: Common.dll, class CruiseBehavior.
 
 #pragma once
 

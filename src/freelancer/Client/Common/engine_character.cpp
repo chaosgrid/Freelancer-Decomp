@@ -1,8 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The character body cache: building a skeletal deformable from a Costume (four bodyparts and
+// up to four accessories), finding an already built body, and playing animations on it.
+//
+// The structures and the retail layout checks are in engine_character.h.
+//
+// Retail: freelancer.exe, cmn\EngineCharacter.
 
 #include "Common/engine_character.h"
 

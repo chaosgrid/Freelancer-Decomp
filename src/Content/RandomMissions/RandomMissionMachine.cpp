@@ -1,11 +1,9 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
-
-// TU61 -- the random-mission runtime machine and the runtime slots of the offer components.
-// Declarations in RandomMissionMachine.h, RandomMissionOffer.h and RandomMissionRuntime.h.
+// The random-mission runtime machine and the runtime slots of the offer components, declared
+// in RandomMissionMachine.h, RandomMissionOffer.h and RandomMissionRuntime.h.
+//
+// The vignette machine's state machine is in RandomMissionVignette.cpp.
+//
+// Retail: Content.dll, TU61.
 
 #include "Core/ContentStaticIds.h"       // TU61's 16 static-init thunks
 #include "Core/ContentDefaultId.h"       // TU61 LAB_06f84260: CreateID("default") -> DAT_06fd3bc4

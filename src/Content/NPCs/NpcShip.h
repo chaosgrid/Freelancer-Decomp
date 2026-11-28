@@ -1,21 +1,15 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The NPC ship: every ship Content creates for a mission, an encounter or the population.
+//
+// It is the TU50 ship base plus a pub::AI::ContentCallback at +0x174 (the AI reports tether /
+// lead / flee / combat events there), an optional TU37 guide at +0x178 and its own copy of the
+// pilot personality. Also here: TU53's NPC ship event list DAT_06fd1bd8. It lives in
+// SpaceSupport's range, but the NPC ship is its only element type; SpaceSupport routes its
+// messages into it. Retail class sizes: parameters 0x504 (ctor FUN_06f33500), ship 0x5b0. No
+// RTTI in Content; the class names are the port's.
+//
+// Retail: Content.dll, TU43.
 
 #pragma once
-
-// Content.dll TU43: the NPC ship -- every ship Content creates for a mission, an encounter
-// or the population. It is the TU50 ship base plus a pub::AI::ContentCallback at +0x174 (the
-// AI reports tether / lead / flee / combat events there), an optional TU37 guide at +0x178
-// and its own copy of the pilot personality.
-//
-// Also here: TU53's NPC ship event list DAT_06fd1bd8. It lives in SpaceSupport's range, but
-// the NPC ship is its only element type; SpaceSupport routes its messages into it.
-//
-// Retail class sizes: parameters 0x504 (ctor FUN_06f33500), ship 0x5b0. No RTTI in Content;
-// the class names are the port's.
 
 #include "NPCs/BehaviorCmds.h"
 #include "Guides/Guides.h"             // FGuideDescHandle (the +0xfc member)

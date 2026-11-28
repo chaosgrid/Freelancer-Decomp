@@ -4,8 +4,8 @@ The campaign story missions (`Mission_01a` … `Mission_13`, `GenericMission`) a
 `DATA\MISSIONS\M01A\m01a.ini` … `M13\m13.ini`, executed by one and the same trigger engine.
 This document describes the script format and the engine's structure (TU21/TU38 in [content.md](content.md)); the arguments
 of each opcode are in [content_mission_opcodes.md](content_mission_opcodes.md). Code:
-`src/Content/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionObject.*`, `MissionSave.cpp`,
-`MissionDialogs.*`, `RtcScripts.*`.
+`src/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionObject.*`, `MissionSave.cpp`,
+`MissionDialogs.*` and `src/Content/Bases/RtcScripts.*`.
 
 ## Mission controller
 
@@ -65,9 +65,9 @@ Act_ChangeState = FAIL, 21960
   of an object). When `Matches` is true, the `Act_*` list is executed; repeatability is set by the key
   `repeatable`. Deferred actions (`Act_ActTrig` with a delay, `Cnd_Timer`) tick on message `0x20`.
 - The `State` value of `Act_ChangeState` is the token `FAIL`, `SUCCEED` or `NO_STATE`
-  (the numbers 0, 1, 2; anything else is `-1`). It changes `MissionStateNum`; slot 30 shows the
+  (the numbers 0, 1, 2; anything else is `-1`). It sets the mission's desired state (`MissionState`, written to saves as `MissionStateNum`); slot 30 shows the
   success/failure message according to the value and reports the completion code to `Story`.
-- There are 44 `Cnd_*` and 85 `Act_*` opcodes; each is a separate class (`MissionCnd.*`, `MissionAct.*`) with
+- There are 44 `Cnd_*` and 85 `Act_*` opcodes; each is a separate class (`Missions/MissionCnd.*`, `Missions/MissionAct.*`) with
   string parsing (`Parse`) and execution.
 
 ## Chapter numbers
@@ -93,5 +93,5 @@ code 41 → chapter 42 (the campaign is over). "Money" is the `delta_worth` thre
 (indices 5, 9, 12, 15, 18, 24, 27 — 3500, 5200, 7000, 10000, 16000, 36000, 30000; indices 21, 30,
 33, 36, 39, 42 — 0); the `Story` heartbeat launches `Mission_02` … `Mission_13` from the "money" numbers
 5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39 (see [content.md](content.md)).
-Within a single mission the script "stages" are trigger nicknames and `MissionStateNum`, not `MissionNum`
+Within a single mission the script "stages" are trigger nicknames and `MissionState`, not `MissionNum`
 values.

@@ -1,8 +1,10 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// Client side of the launcher-family equipment: guns, mine droppers and countermeasure droppers,
+// the effect companion lists a game object keeps, and the beam game object's effect activation.
+//
+// The classes are declared in cli_projectile_fx.h. FCliLauncherFx::FireProjectiles and its
+// siblings play the muzzle effect, light, sound and animation when a launcher fires.
+//
+// Retail: freelancer.exe, Client\Space\CliLauncher.cpp.
 
 #include "Space/Effects/cli_projectile_fx.h"
 

@@ -1,19 +1,17 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// The server console view (a CRichEditView) that shows the server log.
+//
+// While it exists it is the target of ServerLogf, which it installs as DACOM's FDUMP hook.
+//
+// Retail: FLServer.exe, class CFLServerView.
 
-// CFLServerView — FLServer.exe's console view, a CRichEditView (retail CreateObject
-// .text:0040dde0, ctor 0040ded0, dtor 0040df40, vtable .rdata:0041d550, CRuntimeClass
-// .rdata:0041d49c, message map .rdata:0041d548). While it exists it is the target of
-// ServerLogf (.text:0040e330), which it installs as DACOM's FDUMP hook.
 #pragma once
 
 #include "remoteclient.h"   // ErrorCode
 
 class CFLServerDoc;
 
+// Retail: CreateObject .text:0040dde0, ctor 0040ded0, dtor 0040df40, vtable .rdata:0041d550,
+// CRuntimeClass .rdata:0041d49c, message map .rdata:0041d548. ServerLogf is .text:0040e330.
 class CFLServerView : public CRichEditView
 {
 protected:

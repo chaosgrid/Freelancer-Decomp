@@ -1,8 +1,11 @@
-// Freelancer Decomp: a reimplementation of the Freelancer (2003) game client and engine,
-// faithful to the behaviour of the original game.
-// This file was reconstructed by reverse engineering the binaries of Freelancer 1.1,
-// developed by Digital Anvil.
-// Author: Giperion.
+// MetaNode, MetaList and OwnerList: retail's intrusive doubly linked list templates.
+//
+// Common.dll exports the GoodDesc instantiations; Common.dll, Server.dll and freelancer.exe each
+// export OwnerList<pub::SpaceObj::CargoDesc>. Layout of every instantiation: vptr +0x00, Head
+// +0x04, Tail +0x08, bUseHeap +0x0C, FreeList +0x10; sizeof 0x14. A node is {Next, Prev, Data}.
+// The member bodies below were traced from MetaList<GoodDesc> in Common.dll.
+//
+// Retail: Common.dll, templates MetaList and OwnerList (0627c5c0..0627ca17).
 
 #pragma once
 
