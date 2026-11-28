@@ -331,6 +331,7 @@ void AppendCommodityTradeReport(RenderDisplayList* Card, unsigned ArchId)
 
         if (Row.bBaseSells)
         {
+            // 0x3e5: "-- Base Sells this Item"
             GetIdsStringWWithRawFallback(0x3e5, G_NnTextScratchA, G_NnTextScratchCapacity);
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
         }
@@ -338,7 +339,7 @@ void AppendCommodityTradeReport(RenderDisplayList* Card, unsigned ArchId)
         // ids 0x3dd (" (Best Known Price)") on the first row.
         if (Index == 0)
         {
-            GetIdsStringWWithRawFallback(0x3dd, G_NnTextScratchA, G_NnTextScratchCapacity);
+            GetIdsStringWWithRawFallback(0x3dd, G_NnTextScratchA, G_NnTextScratchCapacity); // "(Best Known Price)"
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
         }
 
@@ -387,7 +388,7 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
         NnFloatBits(0x3d75c28f), NnFloatBits(0x3fc00000), 0, 1, 0, 1);
 
     // ids 0x3d5, then " - " and the equipment's name when the archetype is equipment.
-    GetIdsStringWWithRawFallback(0x3d5, G_NnTextScratchB, G_NnTextScratchCapacity);
+    GetIdsStringWWithRawFallback(0x3d5, G_NnTextScratchB, G_NnTextScratchCapacity); // "TRADE ROUTE INFORMATION"
     if (ArchId != 0)
     {
         Archetype::Equipment* const Equip = Archetype::GetEquipment(ArchId);
@@ -409,7 +410,7 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
         Vector const Extents = {NnFloatBits(0x3c9374bc), NnFloatBits(0x3c9374bc), 0.0f};
         CloseButton = CreateButtonControl("CommodityByBaseCloseButton", kCommodityByBaseCloseMesh,
                                           nullptr, "ui_select_item", nullptr, &Position, nullptr,
-                                          &Extents, 0, 0, 0, 0, 0x409, 0, 0);
+                                          &Extents, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
     }
 
     // The four column titles; SetProperty is called without a null test.
@@ -417,28 +418,28 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
         Vector const Position = {kCbbPriceX, kCbbTitleY, 0.0f};
         PriceTitle = CreateTextControl("CommodityByBasePriceTitle", "SubHeader", &Position, nullptr,
                                        kCbbPriceWidth, kCbbTextHeight,
-                                       kCbbFontScale, 0x3d6, 0, 0, 1);
+                                       kCbbFontScale, 0x3d6, 0, 0, 1); // "PRICES"
         PriceTitle->SetProperty(kTextPropClickable, 1, 0);
     }
     {
         Vector const Position = {kCbbBaseX, kCbbTitleY, 0.0f};
         BaseTitle = CreateTextControl("CommodityByBaseBaseTitle", "SubHeader", &Position, nullptr,
                                       kCbbBaseWidth, kCbbTextHeight,
-                                      kCbbFontScale, 0x3cc, 0, 0, 1);
+                                      kCbbFontScale, 0x3cc, 0, 0, 1); // "BASE NAMES"
         BaseTitle->SetProperty(kTextPropClickable, 1, 0);
     }
     {
         Vector const Position = {kCbbSystemX, kCbbTitleY, 0.0f};
         SystemTitle = CreateTextControl("CommodityByBaseSystemTitle", "SubHeader", &Position,
                                         nullptr, kCbbSystemWidth, kCbbTextHeight,
-                                        kCbbFontScale, 0x3cd, 0, 0, 1);
+                                        kCbbFontScale, 0x3cd, 0, 0, 1); // "SYSTEM NAMES"
         SystemTitle->SetProperty(kTextPropClickable, 1, 0);
     }
     {
         Vector const Position = {kCbbBuySellX, kCbbTitleY, 0.0f};
         BuySellTitle = CreateTextControl("CommodityByBaseBuySellTitle", "SubHeader", &Position,
                                          nullptr, kCbbPriceWidth, kCbbTextHeight,
-                                         kCbbFontScale, 0x3d8, 0, 0, 1);
+                                         kCbbFontScale, 0x3d8, 0, 0, 1); // "BASE SELLS"
         BuySellTitle->SetProperty(kTextPropClickable, 1, 0);
     }
 

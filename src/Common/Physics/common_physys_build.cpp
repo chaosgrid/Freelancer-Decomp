@@ -121,10 +121,6 @@ int PhySys::RaySolver_MaskedSurface::check_ray_against_compact_ledge_os(const IV
     return IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(Ledge);
 }
 
-// ?GetRoot@@YAJJ@Z (FUN_0630e6a0), defined in common_hierarchy.cpp next to the CObject*
-// overload; no header declares it.
-COMMON_API long __cdecl GetRoot(long Inst);
-
 namespace
 {
     // The bHasInertia block of the three template builders: an explicit inertia box replaces

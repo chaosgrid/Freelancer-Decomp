@@ -11,6 +11,7 @@
 #include "DALib.h"         // DALib::Data for filesystem ops
 #include "dacom.h"         // FDUMP
 #include "x87_trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -34,8 +35,6 @@
 // ============================================================================
 // Math utilities
 // ============================================================================
-
-int CallDacomStricmp(const char* Left, const char* Right);  // common_dacom_stricmp.cpp
 
 // .text:06303840. strtok only cuts the first token in place; every compare then uses String
 // itself (DACOM.DLL stricmp). DefaultName is never read.

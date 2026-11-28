@@ -204,7 +204,7 @@ bool NeuroNetMissionMessage::Create(Win3D* NewParent, void* Data)
     {
         CloseButton = CreateButtonControl("MissionCloseButton", kCloseMesh, nullptr, kSelectSound,
                                           nullptr, &ClosePosition, nullptr, &CloseExtents, 0, 0, 0,
-                                          0, 0x409, 0, 0);
+                                          0, 0x409, 0, 0); // "Close"
     }
 
     unsigned TitleIds = 0x412;
@@ -233,28 +233,28 @@ bool NeuroNetMissionMessage::Create(Win3D* NewParent, void* Data)
         {
             Vector const YesPosition = {NnFloatBits(0xbe6b851f), NnFloatBits(0xbe560419), 0.0f};
             YesButton = CreateWireButtonControl("MMYesButton", kSelectSound, &YesPosition,
-                                                &AnswerExtents, 0, 0, 0x335, 0, 0);
+                                                &AnswerExtents, 0, 0, 0x335, 0, 0); // "Accept the offer"
             Vector const CaptionPosition = {NnFloatBits(0xbea8f5c3), NnFloatBits(0xbe3f7cee), 0.0f};
             CreateTextControl("MMYesText", kButtonTextStyle, &CaptionPosition, nullptr,
-                              NnFloatBits(0x3e4ac083), CaptionHeight, CaptionArg6, 0x4dc, 1, 0, 1);
+                              NnFloatBits(0x3e4ac083), CaptionHeight, CaptionArg6, 0x4dc, 1, 0, 1); // "YES"
         }
         if ((G_NnMissionMessageButtons & kPopUpButtonNo) != 0)
         {
             Vector const NoPosition = {0.0f, NnFloatBits(0xbe560419), 0.0f};
             NoButton = CreateWireButtonControl("MMNoButton", kSelectSound, &NoPosition, &AnswerExtents,
-                                               0, 0, 0x336, 0, 0);
+                                               0, 0, 0x336, 0, 0); // "Decline the offer"
             Vector const CaptionPosition = {NnFloatBits(0xbdc8b439), NnFloatBits(0xbe3f7cee), 0.0f};
             CreateTextControl("MMNoText", kButtonTextStyle, &CaptionPosition, nullptr,
-                              NnFloatBits(0x3e4ac083), CaptionHeight, CaptionArg6, 0x4dd, 1, 0, 1);
+                              NnFloatBits(0x3e4ac083), CaptionHeight, CaptionArg6, 0x4dd, 1, 0, 1); // "NO"
         }
         if ((G_NnMissionMessageButtons & kPopUpButtonLater) != 0)
         {
             Vector const LaterPosition = {NnFloatBits(0x3e6b851f), NnFloatBits(0xbe560419), 0.0f};
             LaterButton = CreateWireButtonControl("MMLaterButton", kSelectSound, &LaterPosition,
-                                                  &AnswerExtents, 0, 0, 0x337, 0, 0);
+                                                  &AnswerExtents, 0, 0, 0x337, 0, 0); // "Postpone the offer"
             Vector const CaptionPosition = {NnFloatBits(0x3e072b02), NnFloatBits(0xbe3f7cee), 0.0f};
             CreateTextControl("MMLaterText", kButtonTextStyle, &CaptionPosition, nullptr,
-                              NnFloatBits(0x3e4ac083), CaptionHeight, CaptionArg6, 0x622, 1, 0,
+                              NnFloatBits(0x3e4ac083), CaptionHeight, CaptionArg6, 0x622, 1, 0, // "Later"
                               1);
         }
         // Ok comes with the close box after all.
@@ -262,13 +262,13 @@ bool NeuroNetMissionMessage::Create(Win3D* NewParent, void* Data)
         {
             CloseButton = CreateButtonControl("MissionCloseButton", kCloseMesh, nullptr,
                                               kSelectSound, nullptr, &ClosePosition, nullptr,
-                                              &CloseExtents, 0, 0, 0, 0, 0x409, 0, 0);
+                                              &CloseExtents, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
             Vector const OkPosition = {NnFloatBits(0xbc449ba6), NnFloatBits(0xbe560419), 0.0f};
             OkButton = CreateWireButtonControl("MMOkButton", kSelectSound, &OkPosition, &AnswerExtents,
                                                0, 0, 0, 0, 0);
             Vector const CaptionPosition = {NnFloatBits(0xbddf3b64), NnFloatBits(0xbe3f7cee), 0.0f};
             CreateTextControl("MMOkText", kButtonTextStyle, &CaptionPosition, nullptr,
-                              NnFloatBits(0x3e47ae14), CaptionHeight, CaptionArg6, 0x411, 1, 0, 1);
+                              NnFloatBits(0x3e47ae14), CaptionHeight, CaptionArg6, 0x411, 1, 0, 1); // "OK"
         }
     }
 
@@ -277,18 +277,18 @@ bool NeuroNetMissionMessage::Create(Win3D* NewParent, void* Data)
         Vector const Extents = {NnFloatBits(0x3e083127), NnFloatBits(0x3cd4fdf4), 0.0f};
         Vector const DropPosition = {NnFloatBits(0xbe3c6a7f), NnFloatBits(0xbe560419), 0.0f};
         DropCargoButton = CreateWireButtonControl("DropCargoButton", kSelectSound, &DropPosition,
-                                                  &Extents, 0, 0, 0x338, 0, 0);
+                                                  &Extents, 0, 0, 0x338, 0, 0); // "Drop the requested cargo"
         Vector const DropTextPosition = {NnFloatBits(0xbea04189), NnFloatBits(0xbe3f7cee), 0.0f};
         DropCargoText = CreateTextControl("DropCargoText", kButtonTextStyle, &DropTextPosition,
                                           nullptr, NnFloatBits(0x3e851eb8), CaptionHeight,
-                                          CaptionArg6, 0x51f, 1, 0, 1);
+                                          CaptionArg6, 0x51f, 1, 0, 1); // "DROP CARGO"
         Vector const CancelPosition = {NnFloatBits(0x3e3851ec), NnFloatBits(0xbe560419), 0.0f};
         CancelButton = CreateWireButtonControl("DCCancelButton", kSelectSound, &CancelPosition,
-                                               &Extents, 0, 0, 0x63e, 0, 0);
+                                               &Extents, 0, 0, 0x63e, 0, 0); // "Don't drop the requested cargo."
         Vector const CancelTextPosition = {NnFloatBits(0x3d4ccccd), NnFloatBits(0xbe3f7cee), 0.0f};
         CancelText = CreateTextControl("DCCancelText", kButtonTextStyle, &CancelTextPosition,
                                        nullptr, NnFloatBits(0x3e851eb8), CaptionHeight,
-                                       CaptionArg6, 0x63d, 1, 0, 1);
+                                       CaptionArg6, 0x63d, 1, 0, 1); // "CANCEL"
 
         // A scanner that is still there and ship-class ((class & 3) == 3) gives its pilot name
         // as the title.

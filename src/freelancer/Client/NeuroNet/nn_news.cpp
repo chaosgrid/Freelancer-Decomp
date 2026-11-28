@@ -225,6 +225,7 @@ bool NnNews::Create(Win3D* NewParent, void* Data)
     }
     {
         Vector const Position = {X - 0.003f, Y + 0.471f, Z};
+        // 0x4ab: "NEWS"
         CreateTextControl("NewsTitle", "PageHeader", &Position, nullptr, 1.22f, 0.03f, 2.0f, 0x4ab, 1,
                           0, 0);
     }
@@ -239,7 +240,7 @@ bool NnNews::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.02f, 0.02f, 0.0f};
         CloseButton = CreateButtonControl("NewsCloseButton", "Interface\\NeuroNet\\Inventory\\x.3db",
                                           nullptr, "ui_select_item", nullptr, &Position, nullptr,
-                                          &Half, 0, 0, 0, 0, 0x42a, 0, 0);
+                                          &Half, 0, 0, 0, 0, 0x42a, 0, 0); // "Close the News Window"
     }
 
     float const Top[3] = {X - 0.39f, Y + 0.36f, Z};
@@ -261,12 +262,13 @@ bool NnNews::Create(Win3D* NewParent, void* Data)
             Vector const Position = {Top[0] - 0.125f, RowY, Top[2]};
             Vector const Half = {0.03f, 0.03f, 0.0f};
             IconFrames[Row] = CreateWireButtonControl(Name, "ui_select_item", &Position, &Half, 0, 0,
-                                                      0x42b, 0, 0);
+                                                      0x42b, 0, 0); // "Select News Story"
         }
         sprintf(Name, "NewsHeadlineBox%d", Row);
         {
             Vector const Position = {Top[0] + 0.19f, RowY, Top[2]};
             Vector const Half = {0.245f, 0.031f, 0.0f};
+            // 0x42b: "Select News Story"
             HeadlineBoxes[Row] = CreateWireButtonControl(Name, nullptr, &Position, &Half, 0, 0, 0x42b, 0,
                                                          0);
         }

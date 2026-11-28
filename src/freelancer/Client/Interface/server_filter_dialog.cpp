@@ -257,6 +257,7 @@ bool ServerFilterDialog::Create(Win3D* NewParent, void* Data)
     Title->SetNormSize(0.300000012f, 0.0399999991f);
     {
         RenderDisplayList Text;
+        // 0x60079: "SELECT FILTER OPTIONS"
         LoadIdsIntoRdl(0x60079, Text); // result ignored
         Title->ClearContent();
         {
@@ -274,12 +275,12 @@ bool ServerFilterDialog::Create(Win3D* NewParent, void* Data)
     Vector const CancelHalfExtents = {0.0199999996f, 0.0199999996f, 0.0f};
     CancelButton = CreateButtonControl("FilterCancel", kCancelMesh, nullptr, kSelectSound, nullptr,
                                        &CancelOffset, nullptr, &CancelHalfExtents, 0, 0, 0, 0,
-                                       0x409, 0, 0);
+                                       0x409, 0, 0); // "Close"
 
     Vector const OkOffset = {0.0f, -0.170000002f, -1.0f};
     Vector const OkHalfExtents = {0.0500000007f, 0.0170000009f, 0.0f};
     OkButton = CreateRichTextWireButtonControl("FilterOk", kSelectSound, &OkOffset, &OkHalfExtents,
-                                               0, 0, 0xbdb, 0x411, 0, 0);
+                                               0, 0, 0xbdb, 0x411, 0, 0); // "Accept"; "OK"
 
     for (int Index = 0; Index < 5; ++Index)
         Rows[Index].Build(this, G_ServerFilterRows[Index]);

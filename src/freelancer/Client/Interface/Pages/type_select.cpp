@@ -421,6 +421,7 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
         // declined -> true, nothing started, the latch left clear.
         if (G_bMultiplayerNoticeAccepted == 0)
         {
+            // 0x601eb: "ESRB Notice: Game Experience May Change During Online Play. /..."
             if (!NnPromptRunYesNo(0x601eb, 0xc9b7, false, 0, 0))
                 return true;
         }
@@ -430,11 +431,11 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
         RenderDisplayList LanCaption;
         RenderDisplayList InternetCaption;
         RenderDisplayList Question;
-        if (LoadIdsIntoRdl(0x601ed, LanCaption))
+        if (LoadIdsIntoRdl(0x601ed, LanCaption)) // "LAN"
             RdlRemoveLastParagraph(LanCaption);
-        if (LoadIdsIntoRdl(0x601ec, InternetCaption))
+        if (LoadIdsIntoRdl(0x601ec, InternetCaption)) // "INTERNET"
             RdlRemoveLastParagraph(InternetCaption);
-        if (LoadIdsIntoRdl(0x601f0, Question))
+        if (LoadIdsIntoRdl(0x601f0, Question)) // "Which type of multiplayer game do you want to play? / / Selec..."
             RdlRemoveLastParagraph(Question);
 
         int Choice = -1;

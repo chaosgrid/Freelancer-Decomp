@@ -310,11 +310,11 @@ bool PageCharacterSelectSingle::Create(Win3D* NewParent, void* /*Payload*/)
     HideWin3D(ScreenTitle);
 
     // No trailing-paragraph cut here.
-    LoadIds(MoneyLabelText, 0x594);
-    LoadIds(RankLabelText, 0x5ec);
-    LoadIds(LocationLabelText, 0x593);
-    LoadIds(ShipLabelText, 0x591);
-    LoadIds(TitleText, 0x4f5);
+    LoadIds(MoneyLabelText, 0x594); // "CREDITS:"
+    LoadIds(RankLabelText, 0x5ec); // "LEVEL:"
+    LoadIds(LocationLabelText, 0x593); // "LOCATION:"
+    LoadIds(ShipLabelText, 0x591); // "SHIP:"
+    LoadIds(TitleText, 0x4f5); // "LOAD GAME"
 
     MoneyLabel->ClearContent();
     AppendStyle(MoneyLabel, 0x5724);
@@ -549,7 +549,7 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
                 if (Destroyed != 2)
                 {
                     // The delete failed.
-                    NnErrorRunModal(0x73b, false, nullptr);
+                    NnErrorRunModal(0x73b, false, nullptr); // "The server was unable to destroy that character."
                     SlideT = -2.0;
                     G_LoginMgr.ReloadFactions();
                     int const Relisted = G_LoginMgr.RequestCharacterInfo();
@@ -559,6 +559,7 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
                         return true;
                     }
                     if (Relisted != 2)
+                        // 0x73c: "The server was unable to report the characters available on y..."
                         NnErrorRunModal(0x73c, false, nullptr);
                 }
                 Result = kMenuStateServerSelect;

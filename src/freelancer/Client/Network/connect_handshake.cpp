@@ -73,6 +73,7 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
         else if (G_ConnectResult == 0)
         {
             // The NN_NetworkOperation wait.
+            // 0x736: "Please wait. The requested operation is taking longer than ex..."
             NnNetworkOperationOpen(0x736); // FUN_00473ad0
             int ExitCode = 0;              // FUN_005b0b60's out slot
             while (*bResponse == 0)

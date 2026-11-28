@@ -329,7 +329,7 @@ void NnPause::DoAction(int Action)
     }
     case kPauseActionMainMenu:
         // "Quit?"; the answer comes back through slot 23 (0x3006).
-        GetIdsStringWWithRawFallback(0x75b, Text, 0x400);
+        GetIdsStringWWithRawFallback(0x75b, Text, 0x400); // "QUIT TO MAIN MENU"
         NnConfirmOpen(this, Text, nullptr);
         return;
     case kPauseActionExitGame:
@@ -339,7 +339,7 @@ void NnPause::DoAction(int Action)
         return;
     case 7:
         MenuNavSetIntroModeRequest(3);
-        GetIdsStringWWithRawFallback(0x76b, Text, 0x400);
+        GetIdsStringWWithRawFallback(0x76b, Text, 0x400); // "Do you want to leave this server and choose another?"
         NnConfirmOpen(this, Text, nullptr);
         return;
     default:

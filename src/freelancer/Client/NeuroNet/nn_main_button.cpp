@@ -199,31 +199,32 @@ bool NN_MainButton::Create(Win3D* NewParent, void* Data)
     // The five common pairs: y 0.459, z -1.25, half size 0.018.
     NnMainButtonCreatePair(this, "NNNavmapButton", "NNNavmapButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_Map.3db", NnFloatBits(0x3ee978d6),
-                           0x3fc, USER_NAV_MAP, &NavmapButton, &NavmapRoot);
+                           0x3fc, USER_NAV_MAP, &NavmapButton, &NavmapRoot); // "Nav Map / Mission Log"
     NnMainButtonCreatePair(this, "NNInventoryButton", "NNInventoryButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_Inventory.3db",
-                           NnFloatBits(0x3f010625), 0x3ed, USER_INVENTORY, &InventoryButton,
+                           NnFloatBits(0x3f010625), 0x3ed, USER_INVENTORY, &InventoryButton, // "Inventory"
                            &InventoryRoot);
     NnMainButtonCreatePair(this, "NNMissionLogButton", "NNMissionLogButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_storystar.3db",
-                           NnFloatBits(0x3ed0e561), 0x421, USER_STORY_STAR, &MissionLogButton,
+                           NnFloatBits(0x3ed0e561), 0x421, USER_STORY_STAR, &MissionLogButton, // "Neural Net Log"
                            &MissionLogRoot);
     NnMainButtonCreatePair(this, "NNPlayerInfoButton", "NNPlayerInfoButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_PlayerStatus.3db",
-                           NnFloatBits(0x3f0d4fe0), 0x55f, USER_PLAYER_STATS, &PlayerInfoButton,
+                           NnFloatBits(0x3f0d4fe0), 0x55f, USER_PLAYER_STATS, &PlayerInfoButton, // "Player Status"
                            &PlayerInfoRoot);
     NnMainButtonCreatePair(this, "NNHelpButton", "NNHelpButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_info.3db", NnFloatBits(0x3f19999a),
-                           0x570, USER_HELP, &HelpButton, &HelpRoot);
+                           0x570, USER_HELP, &HelpButton, &HelpRoot); // "Current Information"
 
     // Multiplayer adds chat and group.
     if (!SinglePlayer())
     {
         NnMainButtonCreatePair(this, "NNChatButton", "NNChatButtonRoot",
                                "interface\\NeuroNet\\icons\\NN_Chat.3db", NnFloatBits(0x3eb851ec),
-                               0x435, USER_CHAT_WINDOW, &ChatButton, &ChatRoot);
+                               0x435, USER_CHAT_WINDOW, &ChatButton, &ChatRoot); // "Chat"
         NnMainButtonCreatePair(this, "NNGroupButton", "NNGroupButtonRoot",
                                "interface\\NeuroNet\\icons\\NN_request.3db",
+                               // 0x560: "Attention Required"
                                NnFloatBits(0x3e9fbe78), 0x560, USER_GROUP_WINDOW, &GroupButton, &GroupRoot);
     }
     else

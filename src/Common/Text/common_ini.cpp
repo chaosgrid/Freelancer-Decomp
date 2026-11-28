@@ -10,6 +10,7 @@
 #include "DALib.h"
 #include "dacom.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail's MSVCRT.DLL atoi wraps, the UCRT saturates
+#include "Core/common_dacom_stricmp.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -21,10 +22,6 @@
 #include <cstdint>
 #include <map>
 #include <utility>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp, the import retail's StringCache tree and every
-// INI_Reader name compare (is_header / is_value / get_value_bool) call.
-int CallDacomStricmp(const char* Left, const char* Right);
 
 static_assert(sizeof(INI_Reader::State) == 0xC08, "text INI_Reader::State is cursor+line+3x0x400");
 static_assert(offsetof(INI_Reader::State, Text) == 4 && offsetof(INI_Reader::State, Bini) == 4,

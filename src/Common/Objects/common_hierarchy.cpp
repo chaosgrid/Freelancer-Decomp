@@ -14,6 +14,7 @@
 
 #include "DALib.h"
 #include "dacom.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <new>
 #include <string.h>
@@ -86,9 +87,6 @@ bool __cdecl HardpointPosition(long Instance, char const* HpName, Vector* OutPos
 }
 
 // HardpointPositionA is defined after JointEnumCallback, whose list it walks.
-
-// DACOM.DLL!stricmp through the isolated TU common_dacom_stricmp.cpp.
-int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace
 {

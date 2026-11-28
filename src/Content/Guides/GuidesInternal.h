@@ -38,6 +38,8 @@ struct FPatrolPath;               // PatrolPaths.h
 extern float GGuideLaneEntryRangeSquared;
 extern float GPatrolScanMinAttitude;
 extern float GPatrolScanMaxAttitude;
+// DAT_06fd0644: the id of the "LARGE_SHIPS" ship class (goto guide state 3).
+extern unsigned int GGuideLargeShipsClass;
 
 // Guides.cpp: the ship's position (FUN_06eb70f0), as the guide bodies fetch it.
 Vector GetShipPosition(FContentNpcShip* Ship);

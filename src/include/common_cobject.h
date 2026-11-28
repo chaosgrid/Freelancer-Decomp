@@ -2313,6 +2313,9 @@ static_assert(sizeof(CSolar) == 0x1ec, "CSolar sizeof 0x1ec (CObject::Alloc take
 // from the object's own instance up to the top, then hands back the CObject registered
 // against that root instance. An object with no instance (-1) is its own root.
 COMMON_API CObject* __cdecl GetRoot(CObject const* Obj);
+// ?GetRoot@@YAJJ@Z (FUN_0630e6a0): the same walk on an engine instance; returns the topmost
+// parent instance.
+COMMON_API long __cdecl GetRoot(long Inst);
 
 COMMON_API bool __cdecl IsDescendant(long ParentInst, long ChildInst);
 

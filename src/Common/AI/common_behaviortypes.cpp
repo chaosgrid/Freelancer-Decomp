@@ -35,6 +35,7 @@
 #include "common_nullbehavior.h"
 #include "common_strafebehavior.h"
 #include "common_trailbehavior.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstring>
 #include <new>
@@ -164,9 +165,6 @@ static TBehaviorTypeDesc<FollowBehavior>           GDescFollow(BEHAVIOR_FOLLOW, 
 static TBehaviorTypeDesc<DrasticEvadeBehavior>     GDescDrasticEvade(BEHAVIOR_DRASTIC_EVADE, "DrasticEvade"); // 062d14b0
 static TBehaviorTypeDesc<FreeFlightBehavior>       GDescFreeFlight(BEHAVIOR_FREE_FLIGHT, "FreeFlight");       // 062d1530
 static TBehaviorTypeDesc<DelayBehavior>            GDescDelay(BEHAVIOR_DELAY, "Delay");                       // 062d15b0
-
-// DACOM.DLL!stricmp (Common IAT 0639902c), common_dacom_stricmp.cpp.
-int CallDacomStricmp(const char* Left, const char* Right);
 
 // The three lookups below index the registry by id with no range test, as retail does: every
 // id that reaches them is 0..20 (BehaviorManager's CREATE_BEHAVIOR loop) or -1 (handled by

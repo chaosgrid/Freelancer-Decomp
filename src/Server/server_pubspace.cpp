@@ -35,10 +35,6 @@
 #include <vector>
 #include <cstdlib>     // rand, wcstombs
 
-// The IClient the server talks back to (DAT_06d8fb14). Defined in IServerImpl.cpp and set
-// by IServerImpl::Startup; several pub:: exports dispatch straight into its vtable.
-extern IClient* g_pClientInterface;
-
 namespace GlobalReputation = ::Reputation;
 
 // Retail's Dock / InstantDock / Launch / FormationResponse / LaneResponse follow the

@@ -193,6 +193,7 @@ void TickClientFrame(double DeltaSeconds)
     if (!ClientQuitRequested() && !SinglePlayer() && G_bServerDisconnected)
     {
         if (G_bServerConnected)
+            // 0x737: "The connection to the server has been lost. Either the server..."
             NnErrorRunModal(0x737, false, nullptr);
         G_bServerDisconnected = false;
         G_bServerConnected = false;

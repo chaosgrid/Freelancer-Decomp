@@ -12,12 +12,10 @@
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/msvcrt_atof.h"
 #include "dacom.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <map>
 #include <vector>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp (Common IAT PTR 0639902c).
-int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace
 {

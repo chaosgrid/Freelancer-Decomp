@@ -333,13 +333,13 @@ bool PageCharacterSelect::Create(Win3D* NewParent, void* /*Payload*/)
     }
 
     // In retail's order.
-    LoadIds(ServerNameText, 0x729);
-    LoadIds(DetailsHeader, 0x744);
-    LoadIds(DetailsPassword, 0x750);
-    LoadIds(DetailsNoNewPlayers, 0x74f);
-    LoadIdsCut(TitleText, 0x6004e);
-    LoadIdsCut(MotdHeader, 0x60007);
-    LoadIdsCut(DetailsRestricted, 0x6007c);
+    LoadIds(ServerNameText, 0x729); // "SERVER NAME"
+    LoadIds(DetailsHeader, 0x744); // "SERVER DESCRIPTION"
+    LoadIds(DetailsPassword, 0x750); // "This server requires a password to connect."
+    LoadIds(DetailsNoNewPlayers, 0x74f); // "Account creation is disabled on this server."
+    LoadIdsCut(TitleText, 0x6004e); // "SELECT A CHARACTER"
+    LoadIdsCut(MotdHeader, 0x60007); // "SERVER NEWS"
+    LoadIdsCut(DetailsRestricted, 0x6007c); // "OTHER INFORMATION"
 
     CharacterTable->SetFrameColor(ChromeColor());
     CharacterTable->SetGrabDistance(0.00400000019f);
@@ -798,12 +798,13 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         }
         else
         {
-            NnErrorRunModal(0x73b, false, nullptr);
+            NnErrorRunModal(0x73b, false, nullptr); // "The server was unable to destroy that character."
             G_LoginMgr.ReloadFactions();
             int const Relisted = G_LoginMgr.RequestCharacterInfo();
             if (Relisted != 1)
             {
                 if (Relisted != 2)
+                    // 0x73c: "The server was unable to report the characters available on y..."
                     NnErrorRunModal(0x73c, false, nullptr);
                 Result = kMenuStateServerSelect;
             }

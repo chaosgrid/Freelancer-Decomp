@@ -22,8 +22,6 @@
 #include <cstdint>
 #include <vector>
 
-extern unsigned int GGuideLargeShipsClass;   // Guides.cpp, DAT_06fd0644
-
 namespace
 {
     // (z*z + y*y) + x*x of A - B, the order of most TU37 distance checks.

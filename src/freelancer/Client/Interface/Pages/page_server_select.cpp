@@ -418,7 +418,7 @@ bool PageServerSelect::Create(Win3D* NewParent, void* /*Payload*/)
         Vector const Position = {0.319999993f, -0.349999994f, -1.0f};
         VersionText->Init("Normal", &Position, nullptr, 0.25f, Height, 1.0f, 0u, 1, 0, 0);
         wchar_t Format[0x100];
-        GetIdsStringWWithRawFallback(0x4f7u, Format, 0x100);
+        GetIdsStringWWithRawFallback(0x4f7u, Format, 0x100); // "VER. %d.%d"
         unsigned const VersionWord =
             (static_cast<unsigned>(g_client.packed_version) >> 16) & 0xffffu;
         wchar_t Text[0x100];
@@ -457,8 +457,8 @@ bool PageServerSelect::Create(Win3D* NewParent, void* /*Payload*/)
     ServerTable->SetTipMode(kTableTipCell);
 
     // In retail's order.
-    LoadIds(TextYes, 0x727);
-    LoadIds(TextNo, 0x728);
+    LoadIds(TextYes, 0x727); // "YES"
+    LoadIds(TextNo, 0x728); // "NO"
     RdlClear(PingUnknown);
     {
         TextNode const Node(L"????", -1); // .rdata 0x005e2c84
@@ -469,22 +469,25 @@ bool PageServerSelect::Create(Win3D* NewParent, void* /*Payload*/)
         TextNode const Node(L"-", -1); // DAT_005e2c7c
         AppendNodeClone(PingNone, Node);
     }
-    LoadIds(ServerNameText, 0x729);
-    LoadIds(DetailsHeader, 0x744);
-    LoadIds(DetailsPassword, 0x750);
-    LoadIds(DetailsNoNewPlayers, 0x74f);
-    LoadIdsCut(DetailsRestricted, 0x6007c);
-    LoadStyledIds(SubTitleText, kTextStyleScreenSubtitle, 0x6007d);
-    LoadStyledIds(TitleText, kTextStyleScreenTitle, 0x60072);
+    LoadIds(ServerNameText, 0x729); // "SERVER NAME"
+    LoadIds(DetailsHeader, 0x744); // "SERVER DESCRIPTION"
+    LoadIds(DetailsPassword, 0x750); // "This server requires a password to connect."
+    LoadIds(DetailsNoNewPlayers, 0x74f); // "Account creation is disabled on this server."
+    LoadIdsCut(DetailsRestricted, 0x6007c); // "OTHER INFORMATION"
+    LoadStyledIds(SubTitleText, kTextStyleScreenSubtitle, 0x6007d); // "SELECT A SERVER"
+    LoadStyledIds(TitleText, kTextStyleScreenTitle, 0x60072); // "FREELANCER SERVERS"
+    // 0x60058: "Disconnected from global server. / Internet games unavailable."
     LoadStyledIds(StatusDisconnected, kTextStyleDisabled, 0x60058);
-    LoadStyledIds(StatusConnecting, kTextStyleDisabled, 0x60057);
+    LoadStyledIds(StatusConnecting, kTextStyleDisabled, 0x60057); // "Connecting to global server..."
+    // 0x60055: "Global server connected. / Internet games available."
     LoadStyledIds(StatusConnected, kTextStyleBody, 0x60055);
-    LoadStyledIds(StatusConnectFailed, kTextStyleDisabled, 0x60056);
-    LoadIdsCut(LegendSkullText, 0x6007b);
-    LoadIdsCut(LegendLockText, 0x6007a);
+    LoadStyledIds(StatusConnectFailed, kTextStyleDisabled, 0x60056); // "Global server connection failed!"
+    LoadIdsCut(LegendSkullText, 0x6007b); // "= players can damage other players"
+    LoadIdsCut(LegendLockText, 0x6007a); // "= server requires a password"
+    // 0x601eb: "ESRB Notice: Game Experience May Change During Online Play. /..."
     LoadStyledIds(EsrbNoticeText, 0x5724, 0x601eb);
-    LoadStyledIds(SubTitleLan, 0xc9b7, 0x601ef);
-    LoadStyledIds(SubTitleInternet, 0xc9b7, 0x601ee);
+    LoadStyledIds(SubTitleLan, 0xc9b7, 0x601ef); // "LAN Games Only"
+    LoadStyledIds(SubTitleInternet, 0xc9b7, 0x601ee); // "Internet and LAN Games"
 
     for (unsigned Column = 0; Column < 8; ++Column)
     {
@@ -1182,6 +1185,8 @@ bool PageServerSelect::ConnectToServer(FServerInfo const* Server)
 
     // A locked server asks for a password (OK tool tip 0xd48); cancelling ends the connect.
     std::wstring Password(L"");
+    // 0x60071: "The server to which you are attempting to connect requires a..."
+    // 0xd48: "Accept Password"
     if (Server->bPassword != 0 && !NnPromptRunTextEntry(0x60071, &Password, false, 0xd48))
     {
         FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s", kIntroCpp, 0x14b4,

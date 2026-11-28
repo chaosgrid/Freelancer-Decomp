@@ -3082,10 +3082,6 @@ unsigned int FPacket_FLPACKET_CLIENT_DBGCREATESHIP::Decode(const unsigned char* 
 // No quantizer appears anywhere in either body.
 // ===========================================================================
 
-// COMMON.DLL IsMPServer (IAT .rdata:06db3104). Already declared via common_goods.h ->
-// common_net.h; restated so the codec's import is visible here (identical signature).
-COMMON_API bool __cdecl IsMPServer();
-
 // ===========================================================================
 // ch1 0x12 FLPACKET_COMMON_PLAYER_TRADE -- LAB_06da7030 / LAB_06da7430, slots +0x04 and
 // +0x08 of PTR_FUN_06db4498 (ctor FUN_06d9bad0, routing header 0x10012). Eight sub-types

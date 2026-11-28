@@ -10,12 +10,10 @@
 #include "common_goods.h"
 #include "common_misc.h" // malloc_strcpy / malloc_strfree
 #include "dacom.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstdio>
 #include <cstring>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp (Common IAT PTR 0639902c).
-int CallDacomStricmp(const char* Left, const char* Right);
 
 // ---------------------------------------------------------------------------
 // Room sub-structure implementations

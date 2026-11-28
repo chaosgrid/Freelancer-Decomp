@@ -19,11 +19,6 @@
 #include "../include/common_server.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "server_internal.h"
 
-// DAT_06d8fb14 (IServerImpl.cpp) and FUN_06d43650 (pub::Controller::_SendMessage
-// with a zero id; Server_ControllerDispatch, common_server_controller.h) -- the Ship
-// IObjAffect bodies use both.
-extern IClient* g_pClientInterface;
-
 // ---------------------------------------------------------------------------
 // Ship -- .text:06d00e80 / create .text:06d01040
 // ---------------------------------------------------------------------------

@@ -83,12 +83,12 @@ bool NnError::Create(Win3D* NewParent, void* Data)
     Vector OkayPosition = {NnFloatBits(0xbcbc6a7f), NnFloatBits(0xbdb851ec), -1.0f};
     OkayText = CreateTextControl("ErrorOkayText", "ButtonText", &OkayPosition, nullptr,
                                  NnFloatBits(0x3e21cac1), NnFloatBits(0x3d75c28f),
-                                 NnFloatBits(0x3fa00000), 0x411, 1, 0, 0);
+                                 NnFloatBits(0x3fa00000), 0x411, 1, 0, 0); // "OK"
 
     Vector TitlePosition = {NnFloatBits(0xbe6c8b44), NnFloatBits(0x3def9db2), -1.0f};
     Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &TitlePosition, nullptr,
                               NnFloatBits(0x3ee66666), NnFloatBits(0x3d75c28f),
-                              NnFloatBits(0x3f99999a), 0x3e8, 1, 0, 1);
+                              NnFloatBits(0x3f99999a), 0x3e8, 1, 0, 1); // "Neural Net properties"
     // The same Font::String poke on the title.
     FFontString* const TitleFont = Title->GetFontString();
     if (TitleFont->bMultiLine != 1)

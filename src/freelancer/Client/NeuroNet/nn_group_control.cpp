@@ -177,48 +177,62 @@ bool NnGroupControl::Create(Win3D* NewParent, void* Data)
     Field2d2 = 1;
 
     // The 25 texts, in retail's order.
-    LoadGroupText(Texts[kNnGroupTextInviteFrom], 0, 0x60064u,
+    LoadGroupText(Texts[kNnGroupTextInviteFrom], 0, 0x60064u, // "You have received a group invitation from:"
                   L"DEBUG - You have received a group invitation from:");
-    LoadGroupText(Texts[kNnGroupTextTradeFrom], 0, 0x6006fu,
+    LoadGroupText(Texts[kNnGroupTextTradeFrom], 0, 0x6006fu, // "You have received a trade request from:"
                   L"DEBUG - You have received a trade request from:");
     LoadGroupText(Texts[kNnGroupTextLeaveGroup], kTextStyleButton, 0x60020u, L"DEBUG - Leave Group");
+    // 0x60013u: "ACCEPT INVITATION"
     LoadGroupText(Texts[kNnGroupTextAccept], kTextStyleButton, 0x60013u, L"DEBUG - Accept");
+    // 0x6001au: "DECLINE INVITATION"
     LoadGroupText(Texts[kNnGroupTextDecline], kTextStyleButton, 0x6001au, L"DEBUG - Decline");
+    // 0x60014u: "ACCEPT REQUEST"
     LoadGroupText(Texts[kNnGroupTextAcceptTrade], kTextStyleButton, 0x60014u, L"DEBUG - Accept Trade");
+    // 0x6001bu: "DECLINE REQUEST"
     LoadGroupText(Texts[kNnGroupTextDeclineTrade], kTextStyleButton, 0x6001bu, L"DEBUG - Decline Trade");
+    // 0x6006du: "There are no outstanding trade requests or group invitations."
     LoadGroupText(Texts[kNnGroupTextNoInvitations], kTextStyleBody, 0x6006du,
                   L"DEBUG - There are no outstanding group invitations.");
-    LoadGroupText(Texts[kNnGroupTextInviteSent], kTextStyleNotice, 0x60065u,
+    LoadGroupText(Texts[kNnGroupTextInviteSent], kTextStyleNotice, 0x60065u, // "Group invitation sent to:"
                   L"DEBUG - Group invitation sent to:");
-    LoadGroupText(Texts[kNnGroupTextJoinedGroup], kTextStyleNotice, 0x60067u,
+    LoadGroupText(Texts[kNnGroupTextJoinedGroup], kTextStyleNotice, 0x60067u, // "You have joined into a group with:"
                   L"DEBUG - You have joined into a group with:");
     LoadGroupText(Texts[kNnGroupTextNewMember], kTextStyleNotice, 0x60066u, L"DEBUG - New group member:");
-    LoadGroupText(Texts[kNnGroupTextLeftGroup], kTextStyleNotice, 0x60069u,
+    LoadGroupText(Texts[kNnGroupTextLeftGroup], kTextStyleNotice, 0x60069u, // "You have left your group."
                   L"DEBUG - You have left your group.");
-    LoadGroupText(Texts[kNnGroupTextMemberLeft], kTextStyleNotice, 0x60068u,
+    LoadGroupText(Texts[kNnGroupTextMemberLeft], kTextStyleNotice, 0x60068u, // "A group member has left:"
                   L"DEBUG - A group member has left:");
+    // 0x60060u: "You must abort or complete your current mission before you ca..."
     LoadGroupText(Texts[kNnGroupTextAbortMission], kTextStyleNotice, 0x60060u,
                   L"DEBUG - You must abort or complete your mission.");
+    // 0x60061u: "The following player is on a mission and cannot be invited to..."
     LoadGroupText(Texts[kNnGroupTextJoinFailedMission], kTextStyleNotice, 0x60061u,
                   L"DEBUG - A player failed to join your group due to already being involved "
                   L"in a mission: ");
+    // 0x6005bu: "You cannot invite yourself to join a group."
     LoadGroupText(Texts[kNnGroupTextCannotInviteSelf], kTextStyleNotice, 0x6005bu,
                   L"DEBUG - You cannot invite yourself to join a group.");
     LoadGroupText(Texts[kNnGroupTextGroupFull], kTextStyleNotice, 0x60059u, L"DEBUG - Your group is full.");
+    // 0x6005au: "You cannot invite a player already in your group:"
     LoadGroupText(Texts[kNnGroupTextAlreadyInYourGroup], kTextStyleNotice, 0x6005au,
                   L"DEBUG - You cannot invite a player already in your group.");
+    // 0x6005eu: "You cannot join your own group."
     LoadGroupText(Texts[kNnGroupTextCannotJoinOwnGroup], kTextStyleNotice, 0x6005eu,
                   L"DEBUG - You cannot join your own group.");
+    // 0x60062u: "You have not received an invitation:"
     LoadGroupText(Texts[kNnGroupTextNotInvited], kTextStyleNotice, 0x60062u,
                   L"DEBUG - You have not received an invitation to this group:");
+    // 0x6005du: "You are already a member of the group:"
     LoadGroupText(Texts[kNnGroupTextAlreadyMember], kTextStyleNotice, 0x6005du,
                   L"DEBUG - You are already a member of this group:");
+    // 0x6005cu: "Sorry, but that group is now full:"
     LoadGroupText(Texts[kNnGroupTextGroupNowFull], kTextStyleNotice, 0x6005cu,
                   L"DEBUG - Sorry, but this group is now full:");
+    // 0x6005fu: "You cannot leave your group since you are not in a group."
     LoadGroupText(Texts[kNnGroupTextNotInGroup], kTextStyleNotice, 0x6005fu,
                   L"DEBUG - You cannot leave your group because you are not in a group.");
     LoadGroupText(Texts[kNnGroupTextPlayerDied], kTextStyleNotice, 0x60051u, L"DEBUG - A player has died:");
-    LoadGroupText(Texts[kNnGroupTextAttentionRequired], 0, 0x60012u,
+    LoadGroupText(Texts[kNnGroupTextAttentionRequired], 0, 0x60012u, // "ATTENTION REQUIRED"
                   L"DEBUG - ATTENTION REQUIRED");
 
     RequestDisplay = static_cast<RichTextWin*>(
@@ -241,6 +255,7 @@ bool NnGroupControl::Create(Win3D* NewParent, void* Data)
         Vector const Position = {-0.11f, -0.03f, 0.0f};
         Vector const Half = {0.089f, 0.021f, 0.0f};
         BtnAccept = CreateRichTextWireButtonControl(
+            // 0x1b80: "Accept the offer"
             "BtnAccept", "ui_select_item", &Position, &Half, 0, 0, 0x1b80, 0, 0, 0);
         RDLRefNode Ref(Texts[kNnGroupTextAccept]);
         (*BtnAccept->TextWinRef)->AppendNode(Ref);
@@ -250,6 +265,7 @@ bool NnGroupControl::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.12f, -0.03f, 0.0f};
         Vector const Half = {0.089f, 0.021f, 0.0f};
         BtnDecline = CreateRichTextWireButtonControl(
+            // 0x1b81: "Decline the offer"
             "BtnDecline", "ui_select_item", &Position, &Half, 0, 0, 0x1b81, 0, 0, 0);
         RDLRefNode Ref(Texts[kNnGroupTextDecline]);
         (*BtnDecline->TextWinRef)->AppendNode(Ref);
@@ -260,6 +276,7 @@ bool NnGroupControl::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.089f, 0.021f, 0.0f};
         RichTextWireButtonControl* const Leave =
             CreateRichTextWireButtonControl(
+                // 0x1b82: "Leave your current group"
                 "BtnLeave", "ui_select_item", &Position, &Half, 0, 0, 0x1b82, 0, 0, 0);
         BtnLeave = Leave;
         RDLRefNode Ref(Texts[kNnGroupTextLeaveGroup]);
@@ -270,7 +287,7 @@ bool NnGroupControl::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.02f, 0.02f, 0.0f};        // 0x3ca3d70a
         BtnClose = CreateButtonControl("BtnClose", "Interface\\NeuroNet\\Inventory\\X.3db",
                                        nullptr, "ui_select_item", nullptr, &Position, nullptr,
-                                       &Half, 0, 0, 0, 0, 0x409, 0, 0);
+                                       &Half, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
     }
     // AttentionTitle, 0.46 x 0.035 at {-0.23, 0.035 + 0.2, 0}.
     {

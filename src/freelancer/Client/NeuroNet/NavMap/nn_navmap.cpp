@@ -473,6 +473,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {-0.26f, 0.295f, 0.0f};
         UniverseButton = CreateButtonControl(
             "NavMapUniverseButton", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_universebutton.3db",
+            // 0x219c: "Universe Map"
             nullptr, "ui_select_item", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x219c, 0,
             0);
     }
@@ -480,12 +481,14 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {-0.214f, 0.295f, 0.0f};
         LabelButton = CreateButtonControl(
             "NavMapLabelButton", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_labels.3db", nullptr,
+            // 0x416: "Toggle Labels"
             "ui_select_item", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x416, 0, 0);
     }
     {
         Vector const Position = {0.258f, 0.295f, 0.0f};
         CloseButton = CreateButtonControl(
             "NavMapCloseButton", "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
+            // 0x409: "Close"
             "ui_select_item", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x409, 0, 0);
     }
 
@@ -497,6 +500,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         {
             Vector const Position = {-0.76f, 0.47f, 0.0f};
             MissionBriefingText = CreateTextControl("MissionBriefingText", "MissionObjective",
+                                                    // 0x627: "MISSION BRIEFING"
                                                     &Position, nullptr, 1.48f, 0.06f, 4.0f, 0x627,
                                                     1, 0, 1);
         }
@@ -504,12 +508,13 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
             Vector const HalfExtents = {0.153f, 0.036f, 0.0f};
             Vector const Position = {-0.004f, -0.443f, 0.0f};
             ContinueButton = CreateWireButtonControl("NavMapContinueButton", "ui_select_item",
+                                                     // 0x326: "Continue with your mission"
                                                      &Position, &HalfExtents, 0, 0, 0x326, 0, 0);
         }
         {
             Vector const Position = {-0.76f, -0.418f, 0.0f};
             ContinueText = CreateTextControl("NavMapContinueText", "ButtonText", &Position,
-                                             nullptr, 1.51f, 0.03f, 3.0f, 0x48e, 1, 0, 1);
+                                             nullptr, 1.51f, 0.03f, 3.0f, 0x48e, 1, 0, 1); // "CONTINUE"
         }
         RegisterEvent(USER_CANCEL); // FUN_005760d0
     }
@@ -518,6 +523,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.212f, 0.295f, 0.0f};
         ShipButton = CreateButtonControl(
             "NavMapShipButton", "Interface\\neuronet\\inventory\\gotoship.3db", nullptr,
+            // 0x4de: "Player Location"
             "ui_select_item", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x4de, 0, 0);
     }
     {
@@ -528,13 +534,13 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {-0.314f, -0.222f, 0.0f};
         DebugText = CreateTextControl("NavMapDebugText", "Normal", &Position, nullptr, 0.64f,
-                                      0.06f, 2.2f, 0x4d2, 1, 0, 1);
+                                      0.06f, 2.2f, 0x4d2, 1, 0, 1); // "TELEPORT TO?"
     }
     DebugText->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteAmber), 1);
     {
         Vector const Position = {-0.314f, -0.222f, 0.0f};
         NoBestPathText = CreateTextControl("NavMapNoBestPathText", "Normal", &Position, nullptr,
-                                           0.64f, 0.06f, 2.2f, 0x573, 1, 0, 1);
+                                           0.64f, 0.06f, 2.2f, 0x573, 1, 0, 1); // "No best path."
     }
     NoBestPathText->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteAmber), 1);
 
@@ -543,6 +549,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.092f, 0.295f, 0.0f};
         LegendFilter = CreateButtonControl(
             "NavMapLegendFilter", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legendtoggle.3db",
+            // 0x54e: "Legend"
             nullptr, "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x54e,
             0, 0);
     }
@@ -550,6 +557,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.138f, 0.295f, 0.0f};
         BaseListFilter = CreateButtonControl(
             "NavMapBaseListFilter", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_knownbases.3db",
+            // 0x3c7: "Base List"
             nullptr, "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x3c7,
             0, 0);
     }
@@ -558,6 +566,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         PhysicalFilter = CreateButtonControl(
             "NavMapPhysicalFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_physical.3db", nullptr,
+            // 0x4d3: "Physical Map"
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x4d3, 0, 0);
     }
     PhysicalFilter->SetProperty(kWinPropLit, 1, 0);
@@ -566,12 +575,14 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         PoliticalFilter = CreateButtonControl(
             "NavMapPoliticalFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_political.3db", nullptr,
+            // 0x4d4: "Political Map"
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x4d4, 0, 0);
     }
     {
         Vector const Position = {0.0f, 0.295f, 0.0f};
         PatrolFilter = CreateButtonControl(
             "NavMapPatrolFilter", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_patrol.3db",
+            // 0x521: "Patrol Path Map"
             nullptr, "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x521,
             0, 0);
     }
@@ -580,6 +591,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         MineableFilter = CreateButtonControl(
             "NavMapmineableFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_minablezonefilter.3db", nullptr,
+            // 0x54f: "Mineable Zones Map"
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x54f, 0, 0);
     }
     {
@@ -587,12 +599,14 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         MissionFilter = CreateButtonControl(
             "NavMapMissionFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_missions.3db", nullptr,
+            // 0x522: "Mission Zones"
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x522, 0, 0);
     }
     {
         Vector const Position = {0.161f, 0.246f, 0.0f};
         AllFilter = CreateButtonControl(
             "NavMapAllFilter", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_allzonefilter.3db",
+            // 0x559: "Neutral"
             nullptr, "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x559,
             0, 0);
     }
@@ -602,6 +616,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         HostileFilter = CreateButtonControl(
             "NavMapHostileFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_hostilezonefilter.3db", nullptr,
+            // 0x55a: "Hostile"
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x55a, 0, 0);
     }
     HostileFilter->SetProperty(kWinPropHide, 1, 0);
@@ -610,6 +625,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         FriendlyFilter = CreateButtonControl(
             "NavMapFriendlyFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_friendlyzonefilter.3db", nullptr,
+            // 0x55b: "Friendly"
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, 0x55b, 0, 0);
     }
     FriendlyFilter->SetProperty(kWinPropHide, 1, 0);
@@ -620,39 +636,43 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
     Vector const WaypointPosition = {-0.68f, 0.228f, 0.0f};
     InZoomButton = CreateButtonControl(
         "NavMapInZoom", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_zoomin.cmp", nullptr,
+        // 0x4d5: "Zoom In"
         "ui_select_item", nullptr, &ZoomPosition, nullptr, &ToolHalf, 0, 0, 0, 0, 0x4d5, 0, 0);
     ScaleToolButtonMesh(InZoomButton);
     OutZoomButton = CreateButtonControl(
         "NavMapOutZoom", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_zoomout.cmp", nullptr,
+        // 0x4d6: "Zoom Out"
         "ui_select_item", nullptr, &ZoomPosition, nullptr, &ToolHalf, 0, 0, 0, 0, 0x4d6, 0, 0);
     ScaleToolButtonMesh(OutZoomButton);
     SetWaypointButton = CreateButtonControl(
         "NavMapSetWaypointButton", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_addwaypoint.cmp",
         nullptr, "ui_select_item", nullptr, &WaypointPosition, nullptr, &ToolHalf, 0, 0, 0, 0,
-        0x4d7, 0, 0);
+        0x4d7, 0, 0); // "Set Waypoint"
     ScaleToolButtonMesh(SetWaypointButton);
     BestPathButton = CreateButtonControl(
         "NavMapBestPathButton", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_shortestpath.cmp",
         nullptr, "ui_select_item", nullptr, &WaypointPosition, nullptr, &ToolHalf, 0, 0, 0, 0,
-        0x56e, 0, 0);
+        0x56e, 0, 0); // "Set Best Path"
     ScaleToolButtonMesh(BestPathButton);
     JumpGateButton = CreateButtonControl(
         "NavMapJumpGateButton", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_jumptosystem.cmp",
         nullptr, "ui_select_item", nullptr, &WaypointPosition, nullptr, &ToolHalf, 0, 0, 0, 0,
-        0x571, 0, 0);
+        0x571, 0, 0); // "Switch To System Map"
     ScaleToolButtonMesh(JumpGateButton);
     SelectObjectButton = CreateButtonControl(
         "NavMapSelectObjectButton",
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_selectorhand.cmp", nullptr, "ui_select_item",
-        nullptr, &WaypointPosition, nullptr, &ToolHalf, 0, 0, 0, 0, 0x572, 0, 0);
+        nullptr, &WaypointPosition, nullptr, &ToolHalf, 0, 0, 0, 0, 0x572, 0, 0); // "Target Object"
     ScaleToolButtonMesh(SelectObjectButton);
     InfoButton = CreateButtonControl(
         "NavMapInfo", "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_info.cmp", nullptr,
+        // 0x4d9: "Information"
         "ui_select_item", nullptr, &ZoomPosition, nullptr, &ToolHalf, 0, 0, 0, 0, 0x4d9, 0, 0);
     ScaleToolButtonMesh(InfoButton);
     ClearWaypointButton = CreateButtonControl(
         "NavMapClearWaypointButton",
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_subtractwaypoint.cmp", nullptr,
+        // 0x4d8: "Clear Waypoint"
         "ui_select_item", nullptr, &WaypointPosition, nullptr, &ToolHalf, 0, 0, 0, 0, 0x4d8, 0, 0);
     ScaleToolButtonMesh(ClearWaypointButton);
 
@@ -678,6 +698,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const HalfExtents = {0.146f, 0.026f, 0.0f};
         Vector const Position = {kNavMapPanelBaseB - 0.516f, -0.237f, 0.0f};
         ClearAllWaypointsButton = CreateWireButtonControl(
+            // 0x327: "Clear all player waypoints"
             "NavMapClearAllWaypointsButton", "ui_select_item", &Position, &HalfExtents, 0, 0, 0x327,
             0, 0);
     }
@@ -685,19 +706,20 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {kNavMapPanelBaseB - 0.659f, -0.209f, 0.0f};
         ClearAllWaypointsText = CreateTextControl("NavMapClearAllWaypointsText", "ButtonText",
                                                   &Position, nullptr, 0.288f, 0.03f, 1.9f,
-                                                  0x219d, 1, 0, 1);
+                                                  0x219d, 1, 0, 1); // "Clear All Waypoints"
     }
     {
         Vector const HalfExtents = {0.133f, 0.026f, 0.0f};
         Vector const Position = {kNavMapPanelBaseA + 0.53f, -0.23f, 0.0f};
         AbortMissionButton = CreateWireButtonControl(
+            // 0x328: "Abort the current mission"
             "NavMapAbortMissionButton", "ui_select_item", &Position, &HalfExtents, 0, 0, 0x328, 0,
             0);
     }
     {
         Vector const Position = {kNavMapPanelBaseA + 0.397f, -0.206f, 0.0f};
         AbortMissionText = CreateTextControl("NavMapAbortMissionText", "ButtonText", &Position,
-                                             nullptr, 0.266f, 0.03f, 1.9f, 0x4da, 1, 0, 1);
+                                             nullptr, 0.266f, 0.03f, 1.9f, 0x4da, 1, 0, 1); // "Abort Mission"
     }
     AbortMissionButton->SetProperty(kWinPropHide, 1, 0);
     AbortMissionText->SetProperty(kWinPropHide, 1, 0);
@@ -705,23 +727,24 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const HalfExtents = {0.067f, 0.026f, 0.0f};
         Vector const Position = {kNavMapPanelBaseA + 0.447f, -0.23f, 0.0f};
         AbortYesButton = CreateWireButtonControl("NavMapAbortYesButton", "ui_select_item",
-                                                 &Position, &HalfExtents, 0, 0, 0x329, 0, 0);
+                                                 &Position, &HalfExtents, 0, 0, 0x329, 0, 0); // "Abort the mission"
     }
     {
         Vector const Position = {kNavMapPanelBaseA + 0.381f, -0.206f, 0.0f};
         AbortYesText = CreateTextControl("NavMapAbortYesText", "ButtonText", &Position, nullptr,
-                                         0.132f, 0.03f, 1.9f, 0x4dc, 1, 0, 1);
+                                         0.132f, 0.03f, 1.9f, 0x4dc, 1, 0, 1); // "YES"
     }
     {
         Vector const HalfExtents = {0.067f, 0.026f, 0.0f};
         Vector const Position = {kNavMapPanelBaseA + 0.617f, -0.23f, 0.0f};
         AbortNoButton = CreateWireButtonControl("NavMapAbortNoButton", "ui_select_item",
+                                                // 0x32a: "Don't abort the mission"
                                                 &Position, &HalfExtents, 0, 0, 0x32a, 0, 0);
     }
     {
         Vector const Position = {kNavMapPanelBaseA + 0.55f, -0.206f, 0.0f};
         AbortNoText = CreateTextControl("NavMapAbortNoText", "ButtonText", &Position, nullptr,
-                                        0.132f, 0.03f, 1.9f, 0x4dd, 1, 0, 1);
+                                        0.132f, 0.03f, 1.9f, 0x4dd, 1, 0, 1); // "NO"
     }
     AbortYesButton->SetProperty(kWinPropHide, 1, 0);
     AbortYesText->SetProperty(kWinPropHide, 1, 0);
@@ -776,25 +799,25 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {-0.055f, -0.09f, 0.0f};
         FactionLabels[0] = CreateTextControl("NavMapLibertyLabel", "SubHeader", &Position,
-                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e1, 0, 0, 1);
+                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e1, 0, 0, 1); // "LIBERTY"
     }
     FactionLabels[0]->SetProperty(kWinPropHide, 1, 0);
     {
         Vector const Position = {-0.245f, -0.123f, 0.0f};
         FactionLabels[1] = CreateTextControl("NavMapBretoniaLabel", "SubHeader", &Position,
-                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e2, 0, 0, 1);
+                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e2, 0, 0, 1); // "BRETONIA"
     }
     FactionLabels[1]->SetProperty(kWinPropHide, 1, 0);
     {
         Vector const Position = {0.005f, 0.121f, 0.0f};
         FactionLabels[2] = CreateTextControl("NavMapKusariLabel", "SubHeader", &Position,
-                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e3, 0, 0, 1);
+                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e3, 0, 0, 1); // "KUSARI"
     }
     FactionLabels[2]->SetProperty(kWinPropHide, 1, 0);
     {
         Vector const Position = {0.065f, -0.15f, 0.0f};
         FactionLabels[3] = CreateTextControl("NavMapRheinlandLabel", "SubHeader", &Position,
-                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e4, 0, 0, 1);
+                                             nullptr, 0.132f, 0.03f, 1.9f, 0x4e4, 0, 0, 1); // "RHEINLAND"
     }
     FactionLabels[3]->SetProperty(kWinPropHide, 1, 0);
 
@@ -849,12 +872,12 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.0f, -0.254f, 0.0f};
         CloseInfocardButton = CreateWireButtonControl("NavMapCloseInfocardButton",
                                                       "ui_select_item", &Position, &HalfExtents, 0,
-                                                      0, 0x32b, 0, 0);
+                                                      0, 0x32b, 0, 0); // "Close the Infocard"
     }
     {
         Vector const Position = {-0.133f, -0.229f, 0.0f};
         CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &Position,
-                                              nullptr, 0.266f, 0.03f, 1.9f, 0x3a1, 1, 0, 1);
+                                              nullptr, 0.266f, 0.03f, 1.9f, 0x3a1, 1, 0, 1); // "CLOSE"
     }
     CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
     CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
@@ -880,12 +903,12 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {-0.261f, 0.219f, 0.0f};
         BaseTitleText = CreateTextControl("NavMapBaseTitleText", "SubHeader", &Position, nullptr,
-                                          0.279f, 0.03f, 1.9f, 0x3cc, 0, 0, 1);
+                                          0.279f, 0.03f, 1.9f, 0x3cc, 0, 0, 1); // "BASE NAMES"
     }
     {
         Vector const Position = {0.016f, 0.219f, 0.0f};
         SystemTitleText = CreateTextControl("NavMapSystemTitleText", "SubHeader", &Position,
-                                            nullptr, 0.219f, 0.03f, 1.9f, 0x3cd, 0, 0, 1);
+                                            nullptr, 0.219f, 0.03f, 1.9f, 0x3cd, 0, 0, 1); // "SYSTEM NAMES"
     }
 
     // "Clear all waypoints" is hidden with no waypoints or in best-path mode.

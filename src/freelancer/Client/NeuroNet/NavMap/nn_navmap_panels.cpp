@@ -329,6 +329,7 @@ void NeuroNetNavMap::RefreshObjectives()
             {
                 // "Waypoint %d", the system line ("\n" + ids 0x54c formatted with the system
                 // name) and the sector ("\n" + FUN_0048dc10).
+                // 0x54b: "Player Waypoint %d"
                 GetIdsStringWWithRawFallback(0x54b, G_NnTextScratchA, G_NnTextScratchCapacity);
                 _swprintf(G_NnTextScratchB, G_NnTextScratchA, Record->AutoId);
                 wchar_t Sector[0x100];
@@ -337,7 +338,7 @@ void NeuroNetNavMap::RefreshObjectives()
                     Universe::get_system(Record->SystemId);
                 if (System != nullptr)
                 {
-                    GetIdsStringWWithRawFallback(0x54c, G_NnTextScratchA,
+                    GetIdsStringWWithRawFallback(0x54c, G_NnTextScratchA, // "%s System"
                                                  G_NnTextScratchCapacity);
                     wcscat(G_NnTextScratchB, L"\n");
                     wchar_t SystemName[0x100];
@@ -397,7 +398,7 @@ void NeuroNetNavMap::RefreshObjectives()
 
         if (Kind == kObjectiveStateNumbered)
         {
-            GetIdsStringWWithRawFallback(0x4df, G_NnTextScratchA, G_NnTextScratchCapacity);
+            GetIdsStringWWithRawFallback(0x4df, G_NnTextScratchA, G_NnTextScratchCapacity); // "OBJECTIVE %d "
             _swprintf(G_NnTextScratchB, G_NnTextScratchA, StopNumber);
             ++StopNumber;
         }

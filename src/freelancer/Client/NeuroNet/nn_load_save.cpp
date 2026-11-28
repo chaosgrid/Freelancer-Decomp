@@ -151,18 +151,23 @@ bool NnLoadSave::Create(Win3D* NewParent, void* Data)
     Vector const ButtonHalf = {NnFloatBits(0x3db645a2), NnFloatBits(0x3cac0831), 0.0f};
     Vector const SavePosition = {ButtonX, ButtonY, ZFar};
     Buttons[0] = CreateButtonControl("LoadSave_SaveGame", kButtonMesh, nullptr, nullptr, nullptr,
+                                     // 0x58c: "Save the game with the typed description"
                                      &SavePosition, nullptr, &ButtonHalf, 0, 0, 1, 0, 0x58c, 0, 0);
     Buttons[1] = CreateButtonControl("LoadSave_LoadGame", kButtonMesh, nullptr, nullptr, nullptr,
+                                     // 0x58d: "Load the selected savegame"
                                      &SavePosition, nullptr, &ButtonHalf, 0, 0, 1, 0, 0x58d, 0, 0);
     Vector const DeletePosition = {ButtonX, ButtonY - NnFloatBits(0x3dbb98c8), ZFar};
     Buttons[2] = CreateButtonControl("LoadSave_Delete", kButtonMesh, nullptr, nullptr, nullptr,
+                                     // 0x58e: "Delete the selected savegame"
                                      &DeletePosition, nullptr, &ButtonHalf, 0, 0, 1, 0, 0x58e, 0, 0);
     Vector const MainMenuPosition = {ButtonX, ButtonY - NnFloatBits(0x3e3b98c8), ZFar};
     Buttons[3] = CreateButtonControl("LoadSave_MainMenu", kButtonMesh, nullptr, nullptr, nullptr,
+                                     // 0x58f: "Return to the main menu"
                                      &MainMenuPosition, nullptr, &ButtonHalf, 0, 0, 1, 0, 0x58f, 0,
                                      0);
     Vector const ResumePosition = {ButtonX, ButtonY - NnFloatBits(0x3e8cb296), ZFar};
     Buttons[4] = CreateButtonControl("LoadSave_ResumeGame", kButtonMesh, nullptr, nullptr, nullptr,
+                                     // 0x590: "Return to game"
                                      &ResumePosition, nullptr, &ButtonHalf, 0, 0, 1, 0, 0x590, 0, 0);
 
     // No null test.
@@ -304,6 +309,7 @@ bool NnLoadSave::Create(Win3D* NewParent, void* Data)
         Vector const DescripHalf = {NnFloatBits(0x3e8a3d71), NnFloatBits(0x3ced9168), 0.0f};
         DescripButton = CreateButtonControl("LoadSave_DescripButton", kDescripButtonMesh, nullptr,
                                             nullptr, nullptr, &DescripPosition, nullptr,
+                                            // 0x596: "This specifies a description for the savegame"
                                             &DescripHalf, 0, 0, 1, 0, 0x596, 0, 0);
         DescripButton->SetMontageMode(1);
         DescripButton->SetProperty(kButtonPropNoMeshRender, 1, 0);
@@ -338,12 +344,12 @@ bool NnLoadSave::Create(Win3D* NewParent, void* Data)
     Vector const ClosePosition = {NnFloatBits(0x3ed47ae2), NnFloatBits(0x3e851eb8), ZFar};
     Vector const CloseHalf = {NnFloatBits(0x3ca3d70a), NnFloatBits(0x3ca3d70a), 0.0f};
     CloseButton = CreateButtonControl("LoadSave_Close", kCloseMesh, nullptr, nullptr, nullptr,
-                                      &ClosePosition, nullptr, &CloseHalf, 0, 1, 0, 0, 0x409, 0, 0);
+                                      &ClosePosition, nullptr, &CloseHalf, 0, 1, 0, 0, 0x409, 0, 0); // "Close"
     CloseButton->SetMontageMode(1);
 
     // The buffer is used even after a failed lookup.
     wchar_t PrefixText[0x100];
-    if (GetIdsStringWWithRawFallback(0x65d, PrefixText, 0x100) == 0)
+    if (GetIdsStringWWithRawFallback(0x65d, PrefixText, 0x100) == 0) // "save"
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: Failed to find string resource %d\n", kNnLoadSaveCpp,
               0x18e, 0x65d);
@@ -625,7 +631,7 @@ intptr_t NnLoadSave::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             ConfirmMode = kLoadSaveConfirmDelete;
             if (DescripEdit != nullptr)
                 DescripEdit->Deactivate(false); // FUN_0057c7d0(0)
-            GetIdsStringWWithRawFallback(0x75c, Format, 0x400);
+            GetIdsStringWWithRawFallback(0x75c, Format, 0x400); // "ARE YOU SURE YOU WANT TO DELETE %s?"
             // MSVCRT swprintf has no count in retail; the port bounds it by the buffer.
             swprintf(Text, 0x400, Format, Name);
             NnConfirmOpen(this, Text, "ConfirmPlayerText");
@@ -636,7 +642,7 @@ intptr_t NnLoadSave::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             // "Quit to the main menu?"; both lists stop taking clicks while it is up.
             if (bButtonEnabled[3] == 0)
                 return 0;
-            GetIdsStringWWithRawFallback(0x75b, Text, 0x400);
+            GetIdsStringWWithRawFallback(0x75b, Text, 0x400); // "QUIT TO MAIN MENU"
             ConfirmMode = kLoadSaveConfirmMainMenu;
             if (DescripEdit != nullptr)
                 DescripEdit->Deactivate(false);
@@ -730,7 +736,7 @@ void NnLoadSave::SaveGame()
     {
         // "Overwrite?"; retail inlines FUN_004889e0 here.
         wchar_t Text[0x400];
-        GetIdsStringWWithRawFallback(0x706, Text, 0x400);
+        GetIdsStringWWithRawFallback(0x706, Text, 0x400); // "Do you want to overwrite the existing save game?"
         ConfirmMode = kLoadSaveConfirmOverwrite;
         if (DescripEdit != nullptr)
             DescripEdit->Deactivate(false);
@@ -796,7 +802,7 @@ void NnLoadSave::RefreshSaveList()
             ConfirmMode = kLoadSaveConfirmSaveFailed;
             if (DescripEdit != nullptr)
                 DescripEdit->Deactivate(false);
-            NnErrorOpen(0x5cd, this);
+            NnErrorOpen(0x5cd, this); // "Save failed. Disk may be full."
         }
     }
     else

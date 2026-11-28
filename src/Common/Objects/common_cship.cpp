@@ -1938,8 +1938,6 @@ void CShip::stop_tradelane()
     LaneAct->stop(1);
 }
 
-extern COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* Obj);
-
 void CShip::request_exit_tradelane()
 {
     // FUN_062b1870. Actions is +0x2b0. Retail's null-LaneAction test after the -0x10 base

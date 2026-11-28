@@ -16,9 +16,6 @@
 static SLoginInfo GStaticLoginInfo = {};
 static SCreateCharacterInfo GStaticCreateCharacterInfo = {};
 
-IServer* RemoteClientGetServer();
-IChatServer* RemoteClientGetChatServer();
-
 static void DispatchClientPacket(unsigned int ClientId, FPacketBase* Packet)
 {
     IServer* Server = RemoteClientGetServer();

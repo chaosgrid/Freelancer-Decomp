@@ -19,6 +19,7 @@
 #include "common_server.h" // OWNERLIST_CARGODESC_EXPORTS
 #include "DALib.h"
 #include "dacom.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -26,9 +27,6 @@
 #include <map>
 #include <new>
 #include <vector>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp (Common IAT PTR 0639902c).
-int CallDacomStricmp(const char* Left, const char* Right);
 
 using CmnGoods::kPathChars;
 

@@ -190,25 +190,25 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.018f, 0.018f, 0.0f};     // 0x3c9374bc
         CloseButton = CreateButtonControl("PlayerInfoCloseButton", kCloseButtonMesh, nullptr,
                                           "ui_select_item", nullptr, &Position, nullptr, &Half, 0, 0,
-                                          0, 0, 0x409, 0, 0);
+                                          0, 0, 0x409, 0, 0); // "Close"
     }
     // ids 0x3a3 "PLAYER STATUS"
     {
         Vector const Position = {-0.418f, 0.257f, 0.0f}; // 0xbed60419, 0x3e839581
         CreateTextControl("PlayerInfoMainTitle", "PageHeader", &Position, nullptr, 0.839f, 0.03f,
-                          1.65f, 0x3a3, 1, 0, 1);
+                          1.65f, 0x3a3, 1, 0, 1); // "PLAYER STATUS"
     }
     // ids 0x632 "REPUTATION"
     {
         Vector const Position = {-0.405f, 0.21f, 0.0f}; // 0xbecf5c29, 0x3e570a3d
         CreateTextControl("PlayerInfoTitle", "SubHeader", &Position, nullptr, 0.35f, 0.03f, 1.65f,
-                          0x632, 1, 0, 1);
+                          0x632, 1, 0, 1); // "REPUTATION"
     }
     // ids 0x640 "STATS"
     {
         Vector const Position = {0.009f, 0.21f, 0.0f}; // 0x3c1374bc
         PlayerStatsTitle = CreateTextControl("PlayerStatsTitle", "SubHeader", &Position, nullptr,
-                                             0.355f, 0.03f, 1.65f, 0x640, 1, 0, 1);
+                                             0.355f, 0.03f, 1.65f, 0x640, 1, 0, 1); // "STATS"
     }
     // The infocard, created invisible.
     {
@@ -222,13 +222,13 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.133f, 0.026f, 0.0f};     // 0x3e083127, 0x3cd4fdf4
         CloseInfocardButton = CreateWireButtonControl("NavMapCloseInfocardButton",
                                                       "ui_select_item", &Position, &Half, 0, 0,
-                                                      0x32b, 0, 0);
+                                                      0x32b, 0, 0); // "Close the Infocard"
     }
     // ids 0x3a1 "CLOSE"; both hidden.
     {
         Vector const Position = {0.07f, -0.19f, 0.0f}; // 0x3d8f5c29, 0xbe428f5c
         CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &Position,
-                                              nullptr, 0.262f, 0.03f, 1.9f, 0x3a1, 1, 0, 1);
+                                              nullptr, 0.262f, 0.03f, 1.9f, 0x3a1, 1, 0, 1); // "CLOSE"
     }
     CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
     CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
@@ -624,11 +624,11 @@ void NnPlayerInfo::OnPlayerStats(FNnPlayerStatsBlock const* Stats,
     // ids 0x3e4 "Max Level" / 0x620 "Mission".
     int const Requirement = Stats->NextLevelRequirement;
     if (Requirement == 0x7fffffff)
-        GetIdsStringWWithRawFallback(0x3e4, G_NnTextScratchB, G_NnTextScratchCapacity);
+        GetIdsStringWWithRawFallback(0x3e4, G_NnTextScratchB, G_NnTextScratchCapacity); // "Max Level"
     else if (Requirement > 0)
         FormatGroupedNumber(G_NnTextScratchB, Requirement, -1);
     else
-        GetIdsStringWWithRawFallback(0x620, G_NnTextScratchB, G_NnTextScratchCapacity);
+        GetIdsStringWWithRawFallback(0x620, G_NnTextScratchB, G_NnTextScratchCapacity); // "Mission"
     SetScratchText(StatValues[2]); // +0x3a0
 
     // The faction list: each visited group (visit flags bit 0) that is no story faction.

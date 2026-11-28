@@ -42,10 +42,6 @@
 #include "../include/common_server_controller.h"
 #include <cstddef>
 
-// The IClient / IChatClient halves of rpclocal's Client object (.data:DAT_06d8fb14 /
-// DAT_06d8fb18), defined in IServerImpl.cpp.
-extern IClient* g_pClientInterface;
-
 namespace GlobalReputation = ::Reputation;
 
 // ===========================================================================
@@ -868,10 +864,6 @@ void PlayerData::queue_visit(unsigned int Key, unsigned char Flags) {
     State.visit_flags = Flags;
     visited_states.push_back(State);
 }
-
-// The counter block IServerImpl::GetServerStats copies out (.data:06d8f998); PlayerDB::logout
-// bumps +0x08. Defined in IServerImpl.cpp.
-extern ServerStats GServerStats;
 
 // PlayerData::flush_pending_visits -- retail FUN_06d4b450 (fastcall on the slot): commits the
 // pending visit queue (+0x3b8) into the persistent visit map (+0x3a0), adding the

@@ -13,6 +13,7 @@
 
 #include "common_spatial.h"
 #include "common_misc.h" // Geometry::Sphere / Geometry::Frustum
+#include "Core/common_dacom_stricmp.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -21,9 +22,6 @@
 #include <vector>
 
 #include "x87_trig.h" // X87Tan (BspPartition::QueryFrustum's FPTAN)
-
-// DACOM.DLL!stricmp, src/Common/common_dacom_stricmp.cpp.
-int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace
 {

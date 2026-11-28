@@ -911,7 +911,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
             }
         }
         if (KeyName[0] == L'\0')
-            GetIdsStringWWithRawFallback(0x3ae, KeyName, 256);
+            GetIdsStringWWithRawFallback(0x3ae, KeyName, 256); // "---"
     }
     else
     {
@@ -969,7 +969,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
                             static_cast<int>(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(0x4eb, Prefix + Len, static_cast<unsigned>(256 - Len));
+            GetIdsStringWWithRawFallback(0x4eb, Prefix + Len, static_cast<unsigned>(256 - Len)); // "Shift+"
         else
             wcscat(Prefix, L" + ");
     }
@@ -980,7 +980,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
                             static_cast<int>(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(0x4ec, Prefix + Len, static_cast<unsigned>(256 - Len));
+            GetIdsStringWWithRawFallback(0x4ec, Prefix + Len, static_cast<unsigned>(256 - Len)); // "Ctrl+"
         else
             wcscat(Prefix, L" + ");
     }
@@ -991,7 +991,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
                             static_cast<int>(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(0x4ed, Prefix + Len, static_cast<unsigned>(256 - Len));
+            GetIdsStringWWithRawFallback(0x4ed, Prefix + Len, static_cast<unsigned>(256 - Len)); // "Alt+"
         else
             wcscat(Prefix, L" + ");
     }
@@ -1004,5 +1004,5 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         wcscat(Dest, KeyName);
     }
     else
-        GetIdsStringWWithRawFallback(0x3ae, Dest, DestChars);
+        GetIdsStringWWithRawFallback(0x3ae, Dest, DestChars); // "---"
 }

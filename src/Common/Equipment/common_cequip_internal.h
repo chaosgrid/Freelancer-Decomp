@@ -14,9 +14,7 @@
 #include "common_cobject.h"   // CEqObj
 #include "common_goods.h"     // BaseWatcher (WatchedTarget)
 #include "DALib.h"            // DALib::Engine, FEngineJointBlock
-
-// DACOM.DLL!stricmp (Common IAT 0639902c), defined in common_dacom_stricmp.cpp.
-int CallDacomStricmp(const char* Left, const char* Right);
+#include "Core/common_dacom_stricmp.h"
 
 namespace CmnCequip
 {

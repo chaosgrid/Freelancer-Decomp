@@ -38,6 +38,7 @@
 #include "../include/dacom.h"                  // FDUMP
 #include "../include/rpc_iclient.h"            // IClient slots 91 / 92 / 97 / 98
 #include "../include/msvcrt_compat.h"          // MsvcrtAtoi (retail MSVCRT.DLL atoi wraps)
+#include "server_internal.h"
 
 #include <windows.h>
 #include <cstdint>
@@ -51,12 +52,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-// IServerImpl.cpp: the rpclocal client interface (DAT_06d8fb14) and the single-player
-// [Time] / feelings load (FUN_06d44810). The controller broadcast (FUN_06d43650,
-// Server_ControllerDispatch) is declared in common_server_controller.h.
-extern IClient* g_pClientInterface;
-void Server_LoadSinglePlayerState(INI_Reader& Reader);
 
 namespace {
 
@@ -722,7 +717,7 @@ bool PlayerData::auto_save() {
     if (bSkipNextAutosave == 0 && bAllowed) {
         char Name[0x200];
         safe_strcpy(Name, 0x200, "AutoSave");
-        return save_game(Name, nullptr, 0x65c);
+        return save_game(Name, nullptr, 0x65c); // "AUTO SAVE"
     }
     bSkipNextAutosave = 0;
     return false;

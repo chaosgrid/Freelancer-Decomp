@@ -12,10 +12,9 @@
 #include "x86math.h"      // I3DMathEngine::MulTransform
 #include "DALib.h"        // DALib::Engine
 #include "dacom.h"        // FDUMP
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstring>
-
-int CallDacomStricmp(const char* Left, const char* Right); // common_dacom_stricmp.cpp
 
 FlashLightSetInfo::FlashLightSetInfo()
 {

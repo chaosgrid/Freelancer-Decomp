@@ -26,12 +26,11 @@
 #include "../include/rpc_iclient.h"
 #include "../include/rpc_iclient_args.h"
 #include "../include/common_server_types.h"   // XSetTarget (IClient::SendCommonSetTarget)
+#include "server_internal.h"
 
 #include <cstdlib>
 #include <list>
 #include <vector>
-
-extern IClient* g_pClientInterface;
 
 // ===========================================================================
 // The bandwidth governor. Every phase of the observer update re-asks

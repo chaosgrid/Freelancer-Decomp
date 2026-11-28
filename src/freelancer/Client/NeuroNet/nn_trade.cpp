@@ -416,7 +416,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
 
     FormatTradeWidgetName("TitleText");
     TitleText = CreateTextControl(G_TradeWidgetName, "PageHeader", &Zero, "hp_title_text", 0.172f,
-                                  0.051f, 2.0f, 0x754, 1, 0, 0);
+                                  0.051f, 2.0f, 0x754, 1, 0, 0); // "TRADE"
 
     FormatTradeWidgetName("PlayerName");
     PlayerName = CreateTextControl(G_TradeWidgetName, "TradePlayerName", &Zero, "hp_player_name",
@@ -453,7 +453,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     FormatTradeWidgetName("PlayerCargoText");
     PlayerCargoText = CreateTextControl(G_TradeWidgetName, "SubHeader", &Zero, "hp_player_cargo_text",
                                         PlayerCargoFull->HalfExtents.x + PlayerCargoFull->HalfExtents.x,
-                                        0.051f, 1.25f, 0x755, 1, 0, 0);
+                                        0.051f, 1.25f, 0x755, 1, 0, 0); // "CARGO"
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
     FormatTradeWidgetName("PlayerCargoBarFull");
@@ -475,7 +475,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     FormatTradeWidgetName("TargetCargoText");
     TargetCargoText = CreateTextControl(G_TradeWidgetName, "SubHeader", &Zero, "hp_traget_cargo_text",
                                         TargetCargoFull->HalfExtents.x + TargetCargoFull->HalfExtents.x,
-                                        0.051f, 1.25f, 0x755, 1, 0, 0);
+                                        0.051f, 1.25f, 0x755, 1, 0, 0); // "CARGO"
 
     FormatTradeWidgetName("TargetCargoBarFull");
     TargetCargoEmpty = CreateStaticControl(G_TradeWidgetName, kCargoEmptyMesh, &Zero,
@@ -549,7 +549,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     AcceptTradeText = CreateTextControl(
         G_TradeWidgetName, "ButtonText", &Zero, "hp_center_trade_accept",
         AcceptTradeFrame->HalfExtents.x + AcceptTradeFrame->HalfExtents.x,
-        AcceptTradeFrame->HalfExtents.y + AcceptTradeFrame->HalfExtents.y, 2.0f, 0x756, 1, 0, 0);
+        AcceptTradeFrame->HalfExtents.y + AcceptTradeFrame->HalfExtents.y, 2.0f, 0x756, 1, 0, 0); // "ACCEPT TRADE"
 
     // The player's info card, hidden: frame, close button, a turning ship view (+0x518 bit 7
     // cleared), the item's name and a RichTextWin for the info text.
@@ -1519,7 +1519,7 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         List->SelectedItem = Item;
         SetTradeMark(Item, 1);
     }
-    ShowInfoCard(List, 1);
+    ShowInfoCard(List, 1); // " "
     List->Refresh(-1);
     return 0;
 }

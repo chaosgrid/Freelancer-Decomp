@@ -16,14 +16,12 @@
 #include "common_archetype.h" // CacheString (clear lives with the StringCache pool)
 
 #include "dacom.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <string.h>
 
 #include <map>
 #include <utility>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp, the import retail's StringCache tree calls.
-int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace
 {

@@ -287,7 +287,7 @@ bool ChatControl::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.02f, 0.02f, 0.0f};         // 0x3ca3d70a
         BtnCCClose = CreateButtonControl("BtnCCClose", "Interface\\NeuroNet\\Inventory\\X.3db",
                                          nullptr, "ui_select_item", nullptr, &Position, nullptr,
-                                         &Half, 0, 0, 0, 0, 0x409, 0, 0);
+                                         &Half, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
     }
 
     {

@@ -20,6 +20,9 @@ class RDLNode;
 unsigned int MakeChatId(unsigned int Id);
 // FUN_06d1b1b0's port (shared with the cheat report).
 void Server_RdlAppend(RenderDisplayList& Rdl, const RDLNode& Node);
+// The group-control chat channel, 0x00010004 (.data:DAT_06d8f5dc), which CPlayerGroup's
+// senders in server_classes.cpp use too.
+extern const unsigned int GGroupChatSourceId;
 
 // The 8-byte block FUN_06d190d0 sends through IChatClient::SendCommonChatMsg: the message
 // type and its ushort argument zero-extended.
@@ -58,6 +61,9 @@ extern "C" int __cdecl Server_ControllerSetTimer(unsigned int Flid, unsigned int
                                                  unsigned int Param2, float Timeout);
 // FUN_06d43820: is this FLID a live or pending controller.
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& Flid);
+unsigned int Server_ControllerCreate(const char* dll_path, const char* instance_name, void* parms,
+                                     unsigned int priority);
+void Server_ControllerDestroy(unsigned int flid);
 
 // dlls.cpp (server_dlls.cpp): the client DLL and the controller list, driven by
 // IServerImpl::Startup / Shutdown / Update.
@@ -68,6 +74,7 @@ IClient* Server_GetLoadedClientInterface();
 void Server_LoadInitialDlls(const char* IniPath);
 void Server_ControllerCleanup();
 void Server_TimerTick(float dt);
+extern char GDllPath[0x104]; // DAT_06d8f654, the path pub::DLL_LoadLibrary loads from
 
 // ServerSpace.cpp (server_serverspace.cpp)
 void Server_PlayerSubsystemInit(unsigned int max_players, unsigned int allow_pvp);
@@ -83,3 +90,16 @@ void Server_TimerFiring(float dt);
 // IServerImpl.cpp
 PlayerSlot* GetPlayerBySession(unsigned int session_id);
 void Server_FormatTString256(TString<256>* Out, char const* Fmt, ...);
+// The IClient / IChatClient halves of rpclocal's Client object (.data:DAT_06d8fb14 /
+// DAT_06d8fb18), set by IServerImpl::Startup: the interface the server talks back to the
+// client through.
+extern IClient* g_pClientInterface;
+extern IChatClient* g_pChatClientInterface;
+// The server clock: the running sum ElapseTime adds to (DAT_06d8fb28) and the base a loaded
+// game sets (DAT_06d8fb20).
+extern double g_ElapsedTimeAccum;
+extern double GServerTimeBase;
+// The counter block IServerImpl::GetServerStats copies out (.data:06d8f998).
+extern ServerStats GServerStats;
+// The single-player [Time] / feelings load (FUN_06d44810).
+void Server_LoadSinglePlayerState(INI_Reader& Reader);

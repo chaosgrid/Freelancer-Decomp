@@ -416,8 +416,8 @@ void NnPreferences::SetRowsHidden(bool bHide)
 void NnPreferences::ShowKeyDialog()
 {
     // FUN_004abfb0
-    SetTextIds(DialogButtonText[0], 0x5e8);
-    SetTextIds(DialogButtonText[1], 0x2148);
+    SetTextIds(DialogButtonText[0], 0x5e8); // "CONTINUE"
+    SetTextIds(DialogButtonText[1], 0x2148); // "CANCEL"
     ShowControl(SetKeyFrame);
     SetRowsHidden(true);
     ShowControl(OverwriteButton);
@@ -479,6 +479,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             for (int Index = 0; Index < 13; ++Index)
             {
                 if (Source == KeyRows[Index] || Source == KeyAltRows[Index])
+                    // 0x68c: "Select the key assignment you wish to change by left-clicking..."
                     NnRolloverShowIdsAtGlobal(0x68c, 0.0f, 0.2f); // FUN_004b6440
                 else if (Source == CommandRows[Index])
                     ShowRowTip(Index);
@@ -924,9 +925,9 @@ bool NnPreferences::TryBindKey(int Vk, unsigned Mods)
     Lookup.Modifiers = Key.Modifiers;
     KeyMapFormatBindingName(&Lookup, Name, 0x100);
     DialogText[0]->SetText(Name);
-    SetTextIds(DialogText[1], 0x5eb);
+    SetTextIds(DialogText[1], 0x5eb); // "IS ALREADY MAPPED TO"
     SetTextIds(DialogText[2], static_cast<unsigned>(Row.NameIds));
-    SetTextIds(DialogButtonText[0], 0x5e8);
+    SetTextIds(DialogButtonText[0], 0x5e8); // "CONTINUE"
     ShowKeyDialog();
     return true;
 }
@@ -1075,7 +1076,7 @@ void NnPreferences::EnterKeyMapPage()
         CurPage = kPrefPageKeyMap;
         bFlipping = 1;
         wchar_t Unused[0x40];
-        GetIdsStringWWithRawFallback(0x52f, Unused, 0x40);
+        GetIdsStringWWithRawFallback(0x52f, Unused, 0x40); // "CONTROLS"
         PageTexts[0]->TextColour = G_NnPaletteAmber;
         return;
     }
@@ -1102,7 +1103,7 @@ void NnPreferences::EnterKeyMapPage()
     ShowControl(DefaultsButton);
     ShowControl(DefaultsText);
     ShowControl(Title);
-    SetTextIds(Title, 0x691);
+    SetTextIds(Title, 0x691); // "CONTROL OPTIONS"
     SetRowsHidden(false);
     HideControl(CreditsText);
 }
@@ -1139,7 +1140,7 @@ void NnPreferences::EnterInterfacePage()
     ShowControl(DefaultsButton);
     ShowControl(DefaultsText);
     ShowControl(Title);
-    SetTextIds(Title, 0x68e);
+    SetTextIds(Title, 0x68e); // "GENERAL OPTIONS"
     SetRowsHidden(false);
     ProbeModes(-1);
 }
@@ -1166,7 +1167,7 @@ void NnPreferences::EnterVideoPage()
     ShowControl(DefaultsText);
     ShowControl(Title);
     ShowControl(StaticBar);
-    SetTextIds(Title, 0x68d);
+    SetTextIds(Title, 0x68d); // "PERFORMANCE OPTIONS"
     SetRowsHidden(false);
 }
 
@@ -1191,7 +1192,7 @@ void NnPreferences::EnterAudioPage()
     ShowControl(DefaultsButton);
     ShowControl(DefaultsText);
     ShowControl(Title);
-    SetTextIds(Title, 0x68f);
+    SetTextIds(Title, 0x68f); // "AUDIO OPTIONS"
     SetRowsHidden(false);
 }
 
@@ -1207,13 +1208,13 @@ void NnPreferences::EnterCreditsPage()
         PageTexts[4]->TextColour = G_NnPaletteAmber;
         return;
     }
-    SetTextIds(DefaultsText, 0x765);
+    SetTextIds(DefaultsText, 0x765); // "REPLAY"
     CreditsScroll = 0.0;
     ShowControl(CreditsText);
     ShowControl(DefaultsButton);
     ShowControl(DefaultsText);
     ShowControl(Title);
-    SetTextIds(Title, 0x532);
+    SetTextIds(Title, 0x532); // "CREDITS"
     SetRowsHidden(false);
 }
 
@@ -1337,7 +1338,7 @@ void NnPreferences::LeaveCreditsPage()
     // 0x004aefb9.
     HideControl(CreditsText);
     PageTexts[4]->TextColour = G_NnPaletteCyan;
-    SetTextIds(DefaultsText, 0x5e4);
+    SetTextIds(DefaultsText, 0x5e4); // "DEFAULT"
     HideControl(DefaultsButton);
     HideControl(DefaultsText);
     HideControl(Title);
@@ -1771,10 +1772,10 @@ void NnPreferences::BeginKeyCapture(int Row, bool bAlt)
     bKeyCapture = 1;
     Win3DPushCapture(this);
     CaptureRow = Entry;
-    SetTextIds(DialogText[0], 0x5e6);
+    SetTextIds(DialogText[0], 0x5e6); // "PRESS NEW KEY FOR"
     SetTextIds(DialogText[1], static_cast<unsigned>(Entry.NameIds));
-    SetTextIds(DialogButtonText[0], 0x698);
-    SetTextIds(DialogButtonText[1], 0x2148);
+    SetTextIds(DialogButtonText[0], 0x698); // "CLEAR"
+    SetTextIds(DialogButtonText[1], 0x2148); // "CANCEL"
     SetRowsHidden(true);
     ShowControl(SetKeyFrame);
     ShowControl(DialogText[0]);
@@ -1961,7 +1962,7 @@ void NnPreferences::ShowConfirmDialog(bool bShow)
         {
             bVideoConfirm = 1;
             wchar_t Text[0x40];
-            GetIdsStringWWithRawFallback(0x779, Text, 0x40);
+            GetIdsStringWWithRawFallback(0x779, Text, 0x40); // "REVERTING IN:"
             DialogText[1]->SetText(Text);
             HideControl(CreditsText);
         }
@@ -1971,11 +1972,11 @@ void NnPreferences::ShowConfirmDialog(bool bShow)
         }
     }
     wchar_t Question[0x40];
-    GetIdsStringWWithRawFallback(0x778, Question, 0x40);
+    GetIdsStringWWithRawFallback(0x778, Question, 0x40); // "DO YOU WANT TO KEEP THESE SETTINGS?"
     DialogText[0]->SetText(Question);
     ShowKeyDialog();
-    SetTextIds(DialogButtonText[0], 0x4dc);
-    SetTextIds(DialogButtonText[1], 0x4dd);
+    SetTextIds(DialogButtonText[0], 0x4dc); // "YES"
+    SetTextIds(DialogButtonText[1], 0x4dd); // "NO"
 }
 
 void NnPreferences::CancelChanges()
@@ -2134,16 +2135,16 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
         // 0x57d and 0x5ca.
         if (Id == 0x538)
         {
-            SetPerfOptionValue(FindPerfOptionByIds(0x583), Scaled);
+            SetPerfOptionValue(FindPerfOptionByIds(0x583), Scaled); // "INTERFACE VOLUME"
         }
         else if (Id == 0x539)
         {
-            SetPerfOptionValue(FindPerfOptionByIds(0x584), Scaled);
+            SetPerfOptionValue(FindPerfOptionByIds(0x584), Scaled); // "AMBIANCE VOLUME"
         }
         else if (Id == 0x57c)
         {
-            SetPerfOptionValue(FindPerfOptionByIds(0x57d), Scaled);
-            SetPerfOptionValue(FindPerfOptionByIds(0x5ca), Scaled);
+            SetPerfOptionValue(FindPerfOptionByIds(0x57d), Scaled); // "NEBULA DETAIL"
+            SetPerfOptionValue(FindPerfOptionByIds(0x5ca), Scaled); // "Sun Effects"
         }
     }
 
@@ -2368,9 +2369,9 @@ void NnPreferences::SetToggleOption(int Id, int Value, int Row)
         {
             bVideoConfirm = 1;
             wchar_t Text[0x40];
-            GetIdsStringWWithRawFallback(0x778, Text, 0x40);
+            GetIdsStringWWithRawFallback(0x778, Text, 0x40); // "DO YOU WANT TO KEEP THESE SETTINGS?"
             DialogText[0]->SetText(Text);
-            GetIdsStringWWithRawFallback(0x779, Text, 0x40);
+            GetIdsStringWWithRawFallback(0x779, Text, 0x40); // "REVERTING IN:"
             DialogText[1]->SetText(Text);
             ShowKeyDialog();
             for (int Index = 0; Index < 14; ++Index)
@@ -2803,7 +2804,7 @@ void NnPreferences::RefreshRows(int Id)
             // The "apply" button, live while a different mode is selected.
             ShowControl(SmallButton[Index]);
             ShowControl(SmallButtonText[Index]);
-            GetIdsStringWWithRawFallback(0x60b, Text, 0x40);
+            GetIdsStringWWithRawFallback(0x60b, Text, 0x40); // "APPLY"
             SmallButtonText[Index]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
             if (SelWidth == CurWidth && bSel32 == bCur32)
             {
@@ -2978,7 +2979,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         CloseButton = CreateButtonControl("PreferencesCloseButton",
                                           "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
                                           "ui_select_item", nullptr, &ClosePosition, nullptr,
-                                          &CloseExtents, 0, 0, 0, 0, 0x409, 0, 0);
+                                          &CloseExtents, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
         TitlePosition.y = NnFloatBits(0x3e7ced91);
     }
     else
@@ -2989,7 +2990,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
     // 0.481 x 0.06, scale 1.75.
     Title = CreateTextControl("Screen Title", "PageHeader", &TitlePosition, nullptr,
                               NnFloatBits(0x3ef645a2), NnFloatBits(0x3d75c28f), NnFloatBits(0x3fe00000),
-                              0x4f8, 1, 0, 1);
+                              0x4f8, 1, 0, 1); // "OPTIONS"
     Title->TextColour = G_NnPaletteCyan;
 
     // The page column's origin and step.
@@ -3058,22 +3059,22 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         float const TextScale = NnFloatBits(0x3fa00000);
 
         PageTexts[1] = CreateTextControl("InterfaceText", "ButtonText", &Position, nullptr, TextWidth,
-                                         TextHeight, TextScale, 0x52e, 1, 0, 1);
+                                         TextHeight, TextScale, 0x52e, 1, 0, 1); // "GENERAL"
         PageTexts[1]->SetProperty(kTextPropClickable, 1, 0);
 
         Position.y = static_cast<float>(TextBase - static_cast<double>(Step));
         PageTexts[0] = CreateTextControl("keymapText", "ButtonText", &Position, nullptr, TextWidth, TextHeight,
-                                         TextScale, 0x52f, 1, 0, 1);
+                                         TextScale, 0x52f, 1, 0, 1); // "CONTROLS"
         PageTexts[0]->SetProperty(kTextPropClickable, 1, 0);
 
         Position.y = static_cast<float>(TextBase - static_cast<double>(Step2));
         PageTexts[2] = CreateTextControl("VideoText", "ButtonText", &Position, nullptr, TextWidth, TextHeight,
-                                         TextScale, 0x5e2, 1, 0, 1);
+                                         TextScale, 0x5e2, 1, 0, 1); // "PERFORMANCE"
         PageTexts[2]->SetProperty(kTextPropClickable, 1, 0);
 
         Position.y = static_cast<float>(TextBase - static_cast<double>(Step3));
         PageTexts[3] = CreateTextControl("AudioText", "ButtonText", &Position, nullptr, TextWidth, TextHeight,
-                                         TextScale, 0x5e3, 1, 0, 1);
+                                         TextScale, 0x5e3, 1, 0, 1); // "AUDIO"
         PageTexts[3]->SetProperty(kTextPropClickable, 1, 0);
 
         unsigned MainMenuIds = 0x58b;
@@ -3081,7 +3082,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         {
             Position.y = static_cast<float>(TextBase - static_cast<double>(Step) * 4.0);
             PageTexts[4] = CreateTextControl("CreditsText", "ButtonText", &Position, nullptr, TextWidth,
-                                             TextHeight, TextScale, 0x532, 1, 0, 1);
+                                             TextHeight, TextScale, 0x532, 1, 0, 1); // "CREDITS"
             PageTexts[4]->SetProperty(kTextPropClickable, 1, 0);
             MainMenuIds = 0x533;
         }
@@ -3131,7 +3132,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         OptToggle[Index] = CreateToggleButtonControl(
             Name, "Interface\\NeuroNet\\Inventory\\check.3db",
             "Interface\\NeuroNet\\Inventory\\repairblackbox.3db", "ui_shipview_select", nullptr,
-            &TogglePosition, nullptr, &ToggleExtents, 0, 0, 0, 0, 0x65f, 0x67a);
+            &TogglePosition, nullptr, &ToggleExtents, 0, 0, 0, 0, 0x65f, 0x67a); // "ENABLED"; "DISABLED"
         OptToggle[Index]->SetProperty(kButtonPropGlow, 1, 0);
         memcpy(OptToggle[Index]->Colour, &G_NnPaletteGrey, 4);
 
@@ -3212,11 +3213,13 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
 
         Vector const CancelTextPosition = {NnFloatBits(0x3e9a1cac), NnFloatBits(0xbe981062), 0.0f};
         CancelText = CreateTextControl("opt_cancel_txt", "ItemName", &CancelTextPosition, nullptr,
+                                       // 0x2148: "CANCEL"
                                        NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, 0x2148, 1, 0,
                                        0);
         Vector const DefaultsTextPosition = {NnFloatBits(0xbc75c28f), NnFloatBits(0xbe981062),
                                              0.0f};
         DefaultsText = CreateTextControl("opt_set_defaults_txt", "ItemName", &DefaultsTextPosition, nullptr,
+                                         // 0x5e4: "DEFAULT"
                                          NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, 0x5e4, 1, 0,
                                          0);
     }
@@ -3279,13 +3282,13 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         float const TabTextScale = NnFloatBits(0x3f666666);
         Vector Position = {NnFloatBits(0xbce56042), NnFloatBits(0x3e400000), 0.0f};
         GroupTexts[0] = CreateTextControl("IGroup_Txt_Row1", "ItemName", &Position, nullptr, TabTextWidth,
-                                          TabTextHeight, TabTextScale, 0x76e, 1, 0, 0);
+                                          TabTextHeight, TabTextScale, 0x76e, 1, 0, 0); // "SHIP CONTROLS"
         Position.x = NnFloatBits(0x3e178d50);
         GroupTexts[1] = CreateTextControl("IGroup_Txt_Row2", "ItemName", &Position, nullptr, TabTextWidth,
-                                          TabTextHeight, TabTextScale, 0x76f, 1, 0, 0);
+                                          TabTextHeight, TabTextScale, 0x76f, 1, 0, 0); // "USER INTERFACE"
         Position.x = NnFloatBits(0x3ea5e354);
         GroupTexts[2] = CreateTextControl("IGroup_Txt_Row3", "ItemName", &Position, nullptr, TabTextWidth,
-                                          TabTextHeight, TabTextScale, 0x770, 1, 0, 0);
+                                          TabTextHeight, TabTextScale, 0x770, 1, 0, 0); // "MULTIPLAYER"
         for (int Group = 0; Group < 3; ++Group)
             GroupTexts[Group]->SetProperty(kTextPropClickable, 1, 0);
     }
@@ -3344,9 +3347,11 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
     {
         Vector Position = {NnFloatBits(0x3e2e147b), NnFloatBits(0x3e1cac08), 0.0f};
         KeyColumn1 = CreateTextControl("keymap_col1", "ItemName", &Position, nullptr, NnFloatBits(0x3e147ae1),
+                                       // 0x763: "PRIMARY"
                                        NnFloatBits(0x3c8b4396), NnFloatBits(0x3f8ccccd), 0x763, 1, 0, 0);
         Position.x = NnFloatBits(0x3ea1cac1);
         KeyColumn2 = CreateTextControl("keymap_col2", "ItemName", &Position, nullptr, NnFloatBits(0x3e147ae1),
+                                       // 0x764: "SECONDARY"
                                        NnFloatBits(0x3c8b4396), NnFloatBits(0x3f8ccccd), 0x764, 1, 0, 0);
     }
 
@@ -3389,7 +3394,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
     {
         HideControl(CreditsText);
         PageTexts[4]->TextColour = G_NnPaletteCyan;
-        SetTextIds(DefaultsText, 0x5e4);
+        SetTextIds(DefaultsText, 0x5e4); // "DEFAULT"
         HideControl(DefaultsButton);
         HideControl(DefaultsText);
         HideControl(Title);
@@ -3410,7 +3415,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         float const DialogScale = NnFloatBits(0x3fc00000);
         Vector Position = {NnFloatBits(0xbc343958), NnFloatBits(0x3da3d70a), 0.0f};
         DialogText[0] = CreateTextControl("SetKeyFrameText1", "ConfirmText", &Position, nullptr, DialogWidth,
-                                          DialogHeight, DialogScale, 0x5e6, 1, 0, 0);
+                                          DialogHeight, DialogScale, 0x5e6, 1, 0, 0); // "PRESS NEW KEY FOR"
         Position.y = NnFloatBits(0x3d23d70a);
         DialogText[1] = CreateTextControl("SetKeyFrameText2", "ConfirmText", &Position, nullptr, DialogWidth,
                                           DialogHeight, DialogScale, 0, 1, 0, 0);
@@ -3432,10 +3437,10 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
             static_cast<unsigned char>(DialogCancelButton->WireState2 | kWire2FlushBatchers);
         DialogButtonText[0] = CreateTextControl("keymap_keyBtnText1", "ButtonText", &LeftPosition, nullptr,
                                                 NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f),
-                                                NnFloatBits(0x3fc00000), 0x5e8, 1, 0, 0);
+                                                NnFloatBits(0x3fc00000), 0x5e8, 1, 0, 0); // "CONTINUE"
         DialogButtonText[1] = CreateTextControl("keymap_keyBtnText2", "ButtonText", &RightPosition, nullptr,
                                                 NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f),
-                                                NnFloatBits(0x3fc00000), 0x2148, 1, 0, 0);
+                                                NnFloatBits(0x3fc00000), 0x2148, 1, 0, 0); // "CANCEL"
     }
 
     HideControl(DialogText[0]);

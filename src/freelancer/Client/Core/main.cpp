@@ -352,7 +352,7 @@ namespace
     void __cdecl ClientFatalError(unsigned int Id, const char* Text)
     {
         wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(0xd1, Caption, 0x100) == 0)
+        if (GetIdsStringWWithRawFallback(0xd1, Caption, 0x100) == 0) // "Freelancer Fatal Error"
             wcscpy(Caption, L"Freelancer Fatal Error");
 
         wchar_t Message[0x1000];
@@ -381,7 +381,7 @@ namespace
     bool __cdecl ClientCriticalWarning(unsigned int Id, const char* Text)
     {
         wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(0xd2, Caption, 0x100) == 0)
+        if (GetIdsStringWWithRawFallback(0xd2, Caption, 0x100) == 0) // "Freelancer Critical Warning"
             wcscpy(Caption, L"Freelancer Critical Warning");
 
         wchar_t Message[0x1000];
@@ -439,10 +439,11 @@ namespace
     __declspec(noreturn) void EulaLoadFailureExit()
     {
         wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(0xd1, Caption, 0x100) == 0)
+        if (GetIdsStringWWithRawFallback(0xd1, Caption, 0x100) == 0) // "Freelancer Fatal Error"
             wcscpy(Caption, L"Freelancer Fatal Error");
 
         wchar_t Message[0x1000];
+        // 0xd9: "Freelancer appears to be missing your EULA (end user license..."
         if (GetIdsStringWWithRawFallback(0xd9, Message, 0x1000) == 0)
             wcscpy(Message, L"Freelancer has encountered a fatal error and will now terminate.\n");
 

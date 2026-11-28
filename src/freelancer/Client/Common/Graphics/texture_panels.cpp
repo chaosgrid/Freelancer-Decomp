@@ -1161,7 +1161,7 @@ void FTexturePanels::Load(char const* IniPath,
 
     // The perf option with IDS 0x658 (high_detail_textures, FUN_005b3770) drops the detail
     // shape when its applied value is below 0.4f (DAT_005d9638) or unordered.
-    FPerfOption const* const HighDetail = FindPerfOptionByIds(0x658);
+    FPerfOption const* const HighDetail = FindPerfOptionByIds(0x658); // "TEXTURE DETAIL"
     if (HighDetail != nullptr && !(HighDetail->Applied >= 0.4f))
         DetailShape = nullptr;
 

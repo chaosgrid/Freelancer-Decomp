@@ -46,10 +46,6 @@
 
 namespace GlobalReputation = ::Reputation;
 
-// The IClient the server talks back to (DAT_06d8fb14). Defined in IServerImpl.cpp and set
-// by IServerImpl::Startup; several pub:: exports dispatch straight into its vtable.
-extern IClient* g_pClientInterface;
-
 // The guard every pub::Player export opens with (e.g. SetMsnID .text:06d56461):
 // id != 0, id-1 < Players.MaxPlayers (DAT_06d90264), and a non-zero client id at
 // PlayerData+0x348 (stride 0x418). Retail has no "active" flag; occupancy is the client id.
@@ -57,15 +53,6 @@ static bool IsValidPlayer(unsigned int player_id) {
     if (player_id == 0 || (player_id - 1) >= PlayerDB_GetMaxPlayers()) return false;
     return Players[player_id].client_id != 0;
 }
-
-// Forward declarations for functions defined in server_dlls.cpp
-unsigned int Server_ControllerCreate(const char* dll_path, const char* instance_name, void* parms, unsigned int priority);
-void Server_ControllerDestroy(unsigned int flid);
-
-// Game time accumulator defined in IServerImpl.cpp (updated by ElapseTime)
-extern double g_ElapsedTimeAccum;   // DAT_06d8fb28, IServerImpl.cpp
-extern double GServerTimeBase;      // DAT_06d8fb20, IServerImpl.cpp
-extern char GDllPath[0x104];        // DAT_06d8f654, server_dlls.cpp (pub::DLL_LoadLibrary)
 
 int GReportedFreeTerminal = 0;
 namespace pub {

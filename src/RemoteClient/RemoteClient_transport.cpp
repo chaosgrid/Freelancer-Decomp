@@ -65,9 +65,6 @@ namespace
     };
 }
 
-void HandleClientPacket(unsigned int ClientId, FPacketBase* Packet);
-IServer* RemoteClientGetServer();
-
 double CClientImpl::GetLinkSaturation(unsigned int ClientId)
 {
     CDPClientProxy* Proxy = FindProxy(ClientId);

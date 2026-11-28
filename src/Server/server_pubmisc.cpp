@@ -33,14 +33,6 @@
 #include "../include/common_ini.h"
 #include "../include/common_server_controller.h"
 
-// The IClient the server talks back to (DAT_06d8fb14). Defined in IServerImpl.cpp and set
-// by IServerImpl::Startup; several pub:: exports dispatch straight into its vtable.
-extern IClient* g_pClientInterface;
-
-// Game time accumulator defined in IServerImpl.cpp (updated by ElapseTime)
-extern double g_ElapsedTimeAccum;   // DAT_06d8fb28, IServerImpl.cpp
-extern double GServerTimeBase;      // DAT_06d8fb20, IServerImpl.cpp
-
 static unsigned int g_TimerCount = 0;            // DAT_06d9046c
 
 // Timer node of the FUN_06d5df60 timer list.

@@ -63,8 +63,8 @@ bool HUD_CruiseProgress::Create(Win3D* NewParent, void* Data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIdsStringWWithRawFallback(0x585, ChargingCaption, 0x30);
-    GetIdsStringWWithRawFallback(0x64f, CountdownCaption, 0x30);
+    GetIdsStringWWithRawFallback(0x585, ChargingCaption, 0x30); // "CRUISE ENGINE CHARGING - WEAPONS OFF-LINE"
+    GetIdsStringWWithRawFallback(0x64f, CountdownCaption, 0x30); // "Cruise Disrupted"
 
     return Win3D::Create(NewParent, Data);
 }

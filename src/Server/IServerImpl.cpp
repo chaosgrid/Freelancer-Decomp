@@ -85,7 +85,7 @@ void Server_LoadSinglePlayerState(INI_Reader& Reader) {
 
 // .data:06d8f998, the 11-dword counter block GetServerStats copies out. Startup zero-fills
 // it; Login bumps +0x04 / +0x0c, PlayerDB::logout +0x08 (server_playerdb.cpp),
-// AbortMission +0x1c.
+// AbortMission +0x1c, EqObj::destroy +0x10 (.text:06ce825f).
 ServerStats GServerStats = {};
 // .data:DAT_06d8f9c8 -- [Freelancer] initial_world. Read also by
 // PlayerDB::create_restart_file, hence external linkage.
@@ -93,7 +93,6 @@ char g_InitialWorldPath[260] = {0};
 
 static void Server_ReadWorldIni(const char* config_path);
 static void Server_LoadWorldState();
-unsigned int Server_ControllerCreate(const char* dll_path, const char* instance_name, void* parms, unsigned int priority);
 
 PlayerSlot* GetPlayerBySession(unsigned int session_id) {
     return PlayerDB_GetPlayer(session_id);

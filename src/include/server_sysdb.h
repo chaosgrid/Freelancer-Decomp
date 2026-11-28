@@ -514,10 +514,8 @@ public:
     // caller (FUN_06d07690 for ships, FUN_06d07b90 for loot, ...) and these five
     // only forward it. All five record types are published in
     // src/include/server_createinfo.h, the one declaration rpclocal's marshallers
-    // read too. The ship notifier takes its CShipCreateInfo by type, because it
-    // WRITES a field of it (+0xd4, .text:06cf66a0); the other four only forward
-    // theirs and still take it as `void*`.
-    // TODO(port): type the other four once their callers build the records.
+    // read too. The ship notifier writes a field of its record (+0xd4,
+    // .text:06cf66a0); the other four only forward theirs.
     void create_ship_for_player(CShipCreateInfo* Info, GameObject* Obj);
 
     // FUN_06cf66f0 (.text:06cf66f0, `RET 0x8`) -- CREATESOLAR for one view: nothing when

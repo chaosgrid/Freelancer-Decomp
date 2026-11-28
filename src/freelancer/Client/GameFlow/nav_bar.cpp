@@ -221,18 +221,21 @@ namespace
         if (!bEngine)
         {
             NnVoiceEnqueue(G_NavBarVoiceNoEngine, 0);
+            // 0x49d: "Your ship must have a mounted engine to launch."
             NnRolloverShowIdsGlobal(0x49d, NnFloatBits(0x41000000));
             return false;
         }
         if (!bPower)
         {
             NnVoiceEnqueue(G_NavBarVoiceNoPower, 0);
+            // 0x49e: "Your ship must have a mounted power plant to launch."
             NnRolloverShowIdsGlobal(0x49e, NnFloatBits(0x41000000));
             return false;
         }
         if (!bScanner)
         {
             NnVoiceEnqueue(G_NavBarVoiceNoScanner, 0);
+            // 0x49f: "Your ship must have a mounted scanner to launch."
             NnRolloverShowIdsGlobal(0x49f, NnFloatBits(0x41000000));
             return false;
         }

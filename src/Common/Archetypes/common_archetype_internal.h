@@ -16,8 +16,7 @@
 #include "common_ini.h"     // INI_Reader
 #include "DALib.h"          // FEngineName (via engine/engbase.h; DALib.h must come first, it
                             // declares the distinct IEngine2 before engbase.h is seen)
-
-int CallDacomStricmp(const char* Left, const char* Right);  // common_dacom_stricmp.cpp
+#include "Core/common_dacom_stricmp.h"
 
 namespace Archetype
 {

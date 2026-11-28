@@ -592,7 +592,7 @@ bool HUD_ContactList::Create(Win3D* NewParent, void* Data)
     // The formation-list title, hidden.
     Vector const TitlePos = {-0.189f, 0.043f, 0.0f};   // 0xbe418937, 0x3d3020c5
     FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &TitlePos, nullptr, 0.269f,
-                                       0.015f, 1.7f, 0x60d, 1, 0, 1);
+                                       0.015f, 1.7f, 0x60d, 1, 0, 1); // "FORMATION"
     FormationTitle->Flags = static_cast<unsigned char>(FormationTitle->Flags & ~(kWin3DActive | kWin3DVisible));
 
     for (int Index = 0; Index < 8; ++Index)
@@ -634,7 +634,7 @@ bool HUD_ContactList::Create(Win3D* NewParent, void* Data)
             0.0f};
         Icons[Index] = CreateButtonControl(ControlName, "Interface\\hud\\HUD_contactwaypoint.3db",
                                            nullptr, "ui_select_item", nullptr, &IconPos, nullptr,
-                                           &IconHalf, 0, 1, 0, 0, 1, 0, 0);
+                                           &IconHalf, 0, 1, 0, 0, 1, 0, 0); // " "
     }
 
     Vector const FilterHalf = {0.014f, 0.014f, 0.0f};  // 0x3c656042
@@ -642,24 +642,24 @@ bool HUD_ContactList::Create(Win3D* NewParent, void* Data)
     ImportantButton = CreateButtonControl("ImportantFilterButton",
                                           "interface\\HUD\\HUD_contactimportant.3db", nullptr,
                                           "ui_filter_select", nullptr, &ImportantPos, nullptr,
-                                          &FilterHalf, 0, 1, 0, 0, 0x623, 0, 0);
+                                          &FilterHalf, 0, 1, 0, 0, 0x623, 0, 0); // "Important"
     Vector const ShipsPos = {-0.094f, 0.024f, 0.0f};
     ShipsButton = CreateButtonControl("ShipsFilterButton", "interface\\HUD\\HUD_contactship.3db",
                                       nullptr, "ui_filter_select", nullptr, &ShipsPos, nullptr,
-                                      &FilterHalf, 0, 1, 0, 0, 0x4fc, 0, 0);
+                                      &FilterHalf, 0, 1, 0, 0, 0x4fc, 0, 0); // "Ships"
     Vector const SolarPos = {-0.06f, 0.024f, 0.0f};
     SolarButton = CreateButtonControl("SolarFilterButton",
                                       "interface\\HUD\\HUD_contactstation.3db", nullptr,
                                       "ui_filter_select", nullptr, &SolarPos, nullptr, &FilterHalf,
-                                      0, 1, 0, 0, 0x4fd, 0, 0);
+                                      0, 1, 0, 0, 0x4fd, 0, 0); // "Solars"
     Vector const LootPos = {-0.026f, 0.024f, 0.0f};
     LootButton = CreateButtonControl("LootFilterButton", "interface\\HUD\\HUD_contactloot.3db",
                                      nullptr, "ui_filter_select", nullptr, &LootPos, nullptr,
-                                     &FilterHalf, 0, 1, 0, 0, 0x520, 0, 0);
+                                     &FilterHalf, 0, 1, 0, 0, 0x520, 0, 0); // "Loot"
     Vector const AllPos = {0.008f, 0.024f, 0.0f};
     AllButton = CreateButtonControl("AllFilterButton", "interface\\HUD\\HUD_contactall.3db",
                                     nullptr, "ui_filter_select", nullptr, &AllPos, nullptr,
-                                    &FilterHalf, 0, 1, 0, 0, 0x624, 0, 0);
+                                    &FilterHalf, 0, 1, 0, 0, 0x624, 0, 0); // "All"
 
     // The "all" button is hidden in single player.
     AllButton->SetProperty(kWinPropHide, SinglePlayer() ? 1u : 0u, 0);
@@ -1983,17 +1983,17 @@ void HUD_ContactList::Draw()
                 {
                     FPlayerWaypointRecord* const Record = GetPlayerWaypointRetail(Entry.Index);
                     wchar_t Format[0x40];
-                    GetIdsStringWWithRawFallback(0x444, Format, 0x40);
+                    GetIdsStringWWithRawFallback(0x444, Format, 0x40); // "Player Waypoint %d"
                     swprintf(Name, 0x100, Format, Record->AutoId);
                 }
                 else
                 {
-                    GetIdsStringWWithRawFallback(0x442, Name, 0xff);
+                    GetIdsStringWWithRawFallback(0x442, Name, 0xff); // "Waypoint"
                 }
             }
             else if (Entry.Kind == kContactBestPathWaypoint)
             {
-                GetIdsStringWWithRawFallback(0x443, Name, 0xff);
+                GetIdsStringWWithRawFallback(0x443, Name, 0xff); // "Mission Waypoint"
             }
             else
             {

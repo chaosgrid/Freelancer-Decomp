@@ -129,7 +129,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.02f, 0.02f, 0.0f};
         CancelButton = CreateButtonControl("ShipTraderCancelButton", kShipTraderCloseMesh, nullptr,
                                            "ui_select_item", nullptr, &Position, nullptr, &Half, 0,
-                                           0, 0, 0, 0x2148, 0, 0);
+                                           0, 0, 0, 0x2148, 0, 0); // "CANCEL"
     }
 
     // At most three rows.
@@ -274,12 +274,13 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.642f, -0.472f, 0.0f};
         Vector const Half = {0.15f, 0.026f, 0.0f};
         BuyButton = CreateWireButtonControl("ShipTraderBuyButton", "ui_select_item", &Position, &Half,
+                                            // 0x325: "Select this ship for purchase and proceed to equipment transfer."
                                             0, 0, 0x325, 0, 0);
     }
     {
         Vector const Position = {0.64f, -0.465f, 0.0f};
         BuyText = CreateTextControl("ShipTraderBuytext", "ButtonText", &Position, nullptr, 0.198f,
-                                    0.03f, 1.6f, 0x39a, 1, 0, 0);
+                                    0.03f, 1.6f, 0x39a, 1, 0, 0); // "SELECT SHIP"
     }
 
     {
@@ -300,6 +301,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         PlayerCash = CreateTextControl("PlayerCash", "Normal", &Position, nullptr, 0.413f, 0.03f,
                                        1.6f, 0, 1, 0, 0);
         wchar_t CashText[0x100];
+        // 0x476: "CREDITS $"
         FormatGroupedNumber(CashText, static_cast<int>(GetPlayerCreditsRetail()), 0x476); // FUN_004c4ce0
         PlayerCash->SetProperty(kTextPropSetText, PointerArg(CashText), 0);
     }
@@ -308,7 +310,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {1.07f, -0.085f, 0.0f};
         CreateTextControl("ShipTraderTitle", "PageHeader", &Position, nullptr, 0.422f, 0.03f, 1.6f,
-                          0x460, 1, 0, 0);
+                          0x460, 1, 0, 0); // "DEALER SHIPS"
     }
 
     // The player's current ship.
@@ -320,7 +322,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         {
             Vector const Position = {0.235f, -0.085f, 0.0f};
             CreateTextControl("ShipTraderCurrentShipText", "PageHeader", &Position, nullptr, 0.41f,
-                              0.03f, 1.6f, 0x62e, 1, 0, 0);
+                              0.03f, 1.6f, 0x62e, 1, 0, 0); // "PLAYER SHIP"
         }
         Archetype::Ship const* const Ship = Archetype::GetShip(PlayerShipArchId);
         if (Ship != nullptr)
@@ -413,6 +415,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {0.657f, -0.217f, 0.0f};
         WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &Position, nullptr, 0.35f, 0.06f,
+                                        // 0x485: "Browse available ships on the right. Click continue when y..."
                                         1.4f, 0x485, 0, 0, 0);
         MakeMultiLine(WelcomeHelp);
     }
@@ -426,11 +429,11 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         wchar_t BaseName[0x40];   // [ESP+0x1c0]
         wchar_t Format[0x40] = {}; // [ESP+0x2c0] -- retail does not test this load
         wchar_t Title[0x100];     // [ESP+0x340]
-        if (GetIdsStringWWithRawFallback(0x48d, Dealer, 0x40) == 0)
+        if (GetIdsStringWWithRawFallback(0x48d, Dealer, 0x40) == 0) // "SHIP DEALER"
             Dealer[0] = 0;
         if (GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseNameIds), BaseName, 0x40) == 0)
             BaseName[0] = 0;
-        GetIdsStringWWithRawFallback(0x477, Format, 0x3f);
+        GetIdsStringWWithRawFallback(0x477, Format, 0x3f); // "WELCOME TO THE %s %s"
         swprintf(Title, 0x100, Format, BaseName, Dealer);
         CharUpperW(Title);
         WelcomeText->SetProperty(kTextPropSetText, PointerArg(Title), 0);
@@ -439,6 +442,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {0.657f, -0.438f, 0.0f};
         ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &Position, nullptr, 0.37f, 0.06f, 1.4f,
+                                      // 0x49a: "The trade in value of your ship plus your equipment, cargo an..."
                                       0x49a, 0, 0, 0);
         ErrorHelp->SetProperty(kWinPropHide, 1, 0);
         MakeMultiLine(ErrorHelp);
@@ -842,6 +846,7 @@ void NnShipTrader::SelectRow(int Row)
     if (Status == kShipRowRankTooLow)
     {
         // Ids 0x61b with the required rank level.
+        // 0x61b: "You must be level %d to purchase this."
         GetIdsStringWWithRawFallback(0x61b, G_NnTextScratchA, G_NnTextScratchCapacity); // FUN_004347e0
         swprintf(G_NnTextScratchB, 0x1000, G_NnTextScratchA,
                  RowDword(offsetof(NnShipTrader, RowRequiredLevels), Selected));

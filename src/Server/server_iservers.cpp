@@ -29,8 +29,6 @@
 #include <cstring>
 #include <cstddef>
 
-extern IClient* g_pClientInterface;
-
     // SystemSwitchOutComplete -- retail .text:06cef600: the player's ship has finished the
     // jump-out animation at a gate/hole; move it into the destination system at the arrival
     // object.

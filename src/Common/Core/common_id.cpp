@@ -8,14 +8,12 @@
 #include "common_server_types.h"
 
 #include "dacom.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <new>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp, the import the CHARACTER_ID comparisons call.
-int CallDacomStricmp(const char* Left, const char* Right);
 
 // Retail FLIDMaker CRC state, 0x41c bytes.
 struct FFlidCrcState

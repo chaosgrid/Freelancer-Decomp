@@ -39,8 +39,6 @@
 #include <list>
 #include <map>
 #include "server_internal.h"
-// .data:06d8f998 (IServerImpl.cpp) -- EqObj::destroy bumps +0x10 (.text:06ce825f).
-extern ServerStats GServerStats;
 
 // ---------------------------------------------------------------------------
 // EqObj::get_damage_list -- .text:06ceb210.

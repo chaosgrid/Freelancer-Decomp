@@ -10,6 +10,7 @@
 #include "common_ini.h"  // INI_Reader (activate)
 #include "common_misc.h" // File (the log node's embedded file)
 #include "dacom.h"       // FDUMP
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -19,9 +20,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-
-// DACOM.DLL!stricmp through the isolated TU common_dacom_stricmp.cpp.
-int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace
 {

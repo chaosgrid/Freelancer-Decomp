@@ -112,7 +112,7 @@ void FormatGroupedNumber(wchar_t* Out, int Value, int PrefixIds)
 {
     // 004779a0.
     if (PrefixIds < 0)
-        GetIdsStringWWithRawFallback(0x2140, Out, 0xff);
+        GetIdsStringWWithRawFallback(0x2140, Out, 0xff); // "$"
     else if (PrefixIds != 0)
         GetIdsStringWWithRawFallback(static_cast<unsigned>(PrefixIds), Out, 0xff);
     else
@@ -385,8 +385,8 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
                 // No zone -- a grid cell id: ids 0x331b, ids 1, column, row.
                 if (ZoneId > 0x3f)
                     break;
-                MiscUtilAppendIds(&Cursor, End, 0x331b);
-                MiscUtilAppendIds(&Cursor, End, 1);
+                MiscUtilAppendIds(&Cursor, End, 0x331b); // "Sector"
+                MiscUtilAppendIds(&Cursor, End, 1); // " "
                 MiscUtilAppendIds(&Cursor, End, (ZoneId & 7) + 0x514);
                 MiscUtilAppendIds(&Cursor, End, ((ZoneId >> 3) & 7) + 0x506);
                 break;
@@ -404,7 +404,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             if (ZoneId > 0x3f)
                 break;
             MiscUtilAppendIds(&Cursor, End, static_cast<unsigned>(Variant * 200) + 0x50fa0);
-            MiscUtilAppendIds(&Cursor, End, 1);
+            MiscUtilAppendIds(&Cursor, End, 1); // " "
             MiscUtilAppendIds(&Cursor, End, (ZoneId & 7) + 0x514);
             MiscUtilAppendIds(&Cursor, End, ((ZoneId >> 3) & 7) + 0x506);
             break;

@@ -7,6 +7,7 @@
 #include "common_newchar.h"
 
 #include "common_misc.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstdio>
 #include <cstring>
@@ -44,8 +45,6 @@ namespace
 
     static_assert(sizeof(IStateGraph) == kStateGraphStride, "IStateGraph stride 0x72c");
 }
-
-int CallDacomStricmp(const char* Left, const char* Right);
 
 void __cdecl pub::StateGraph::Free()
 {

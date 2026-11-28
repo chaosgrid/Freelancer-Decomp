@@ -20,15 +20,13 @@
 #include "common_newchar.h" // RtcSlider::validate_setting (RoomData priority tokens)
 #include "DALib.h"
 #include "dacom.h"
+#include "Core/common_dacom_stricmp.h"
 #include <d3d9types.h>   // D3DLIGHT_DIRECTIONAL (the light blob embeds a D3DLIGHT8)
 #include "x86math.h"        // I3DMathEngine::TransformMatrix (RoomData set_script lights)
 
 #include <cmath>
 #include <cstring>
 #include <vector>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp (Common IAT PTR 0639902c).
-int CallDacomStricmp(const char* Left, const char* Right);
 
 using CmnGoods::kPathChars;
 using CmnGoods::MallocCopy;

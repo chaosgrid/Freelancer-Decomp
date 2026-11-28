@@ -14,14 +14,12 @@
 #include "common_goods.h"
 #include "common_ini.h"  // StringAlloc
 #include "common_misc.h" // SUBOBJ_ID_NONE
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstddef>
 #include <list>
 #include <new>
 #include <vector>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp (Common IAT PTR 0639902c).
-int CallDacomStricmp(const char* Left, const char* Right);
 
 // ---------------------------------------------------------------------------
 // EquipDesc

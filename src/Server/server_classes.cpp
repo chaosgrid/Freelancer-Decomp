@@ -41,14 +41,6 @@ class IClient;
 // Retail reaches IServerImpl members through the exported `Server` object; this file takes
 // the same object from GetServerInterface() / GetChatServerInterface() (Server + 4).
 
-// The IClient / IChatClient halves of rpclocal's Client object (.data:DAT_06d8fb14 /
-// DAT_06d8fb18), defined in IServerImpl.cpp.
-extern IClient* g_pClientInterface;
-extern IChatClient* g_pChatClientInterface;
-
-// .data:DAT_06d8f5dc -- the group-control chat channel, 0x00010004 (CRT initializer
-// 0x06d189c0 also sets the channel byte). Defined in server_chat.cpp.
-extern const unsigned int GGroupChatSourceId;
 // .data:DAT_06d9042c -- the channel CPlayerGroup::DeliverChat stamps on every copy,
 // 0x00010003 (CRT initializer 0x06d5b190), the group chat channel.
 static const unsigned int GDeliverChatSourceId = 0x00010003u;

@@ -40,10 +40,6 @@
 #include "../include/common_server_controller.h"
 #include "../include/common_animdb.h"     // AnimDB::Update (FUN_06d10320)
 
-// The IClient / IChatClient halves of rpclocal's Client object (.data:DAT_06d8fb14 /
-// DAT_06d8fb18), defined in IServerImpl.cpp.
-extern IClient* g_pClientInterface;
-
 // LAB_06d06a40 -- SrvTractor's vtable slot 0 (.rdata:06d65544).
 void SrvTractor::notify(Event Code, void* Param)
 {

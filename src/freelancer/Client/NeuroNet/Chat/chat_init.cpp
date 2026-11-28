@@ -545,17 +545,17 @@ void ChatInit()
     // loaded -- no debug fallback here.
     {
         RenderDisplayList Label;
-        if (LoadIdsIntoRdl(0x6003du, Label))
+        if (LoadIdsIntoRdl(0x6003du, Label)) // "System Channel"
             G_ChatChannelTable->AddChannel(G_ChatIdChannel1, Label);
     }
     {
         RenderDisplayList Label;
-        if (LoadIdsIntoRdl(0x60036u, Label))
+        if (LoadIdsIntoRdl(0x60036u, Label)) // "Group Channel"
             G_ChatChannelTable->AddChannel(G_ChatIdChannel3, Label);
     }
     {
         RenderDisplayList Label;
-        if (LoadIdsIntoRdl(0x60035u, Label))
+        if (LoadIdsIntoRdl(0x60035u, Label)) // "Console Channel"
             G_ChatChannelTable->AddChannel(G_ChatIdNone, Label);
     }
 

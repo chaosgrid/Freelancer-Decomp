@@ -773,9 +773,6 @@ static_assert(sizeof(IObjRW) == 0x0C, "IObjRW is two vtable pointers plus Watcha
 // Retail's ClassHierarchyDescriptor for IObjInspectImpl (.rdata:063a8b40, numBaseClasses 6,
 // base array .rdata:063a8b24) lists IObjInspectImpl, IObjRW, IObjInspect, IObjAffect,
 // Watchable, CBase -- i.e. `IObjInspectImpl : IObjRW, CBase`.
-//
-// TODO: the AI side still passes this object around as `void*` in the Behavior family's
-// `SetContext(void*, void*, void*)` signatures (Behavior::OwnerContext itself is an IObjRW*).
 struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
 {
     IObjInspectImpl();

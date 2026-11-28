@@ -26,10 +26,6 @@
 #include <windows.h>
 #include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
 
-// The IClient the server talks back to (DAT_06d8fb14). Defined in IServerImpl.cpp and set
-// by IServerImpl::Startup; several pub:: exports dispatch straight into its vtable.
-extern IClient* g_pClientInterface;
-
 // ===========================================================================
 // pub::GF exports (Game Framework) -- gf/pubGF.cpp. Every object the family
 // creates lives in the BaseDB (FUN_06d15650 = GetBaseDB(), src/Server/server_basedb.cpp).

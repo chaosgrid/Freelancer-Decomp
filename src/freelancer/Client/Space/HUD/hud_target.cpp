@@ -681,7 +681,7 @@ namespace
             GetIdsStringWWithRawFallback((unsigned)System->GetStridName(),
                                          G_NnTextScratchA, G_NnTextScratchCapacity);
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
-            GetIdsStringWWithRawFallback(0x561, G_NnTextScratchA, G_NnTextScratchCapacity);
+            GetIdsStringWWithRawFallback(0x561, G_NnTextScratchA, G_NnTextScratchCapacity); // "System,"
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
         }
         NavMapSectorName(&Object->WorldPosition, G_NnTextScratchA); // FUN_0048dc10
@@ -802,7 +802,7 @@ void NavMapSectorName(Vector const* Pos, wchar_t* Out)
     float const RowCoord = Scale * Pos->z + 2700.0f; // DAT_005d2ef4
     float const ColumnCoord = Scale * Pos->x;
     wchar_t Format[0x40];
-    GetIdsStringWWithRawFallback(0x54d, Format, 0x40);
+    GetIdsStringWWithRawFallback(0x54d, Format, 0x40); // "Sector %s%s"
 
     // The first band (from -99999, DAT_005d2ef0, step 33333, DAT_005d2eec) the coordinate lies
     // below, capped at 8; equal and NaN step on.
@@ -1095,7 +1095,7 @@ bool HudBuildObjectCaption(CSimple const* Object, FHudWideText* Out, int Mode,
         if (Mode == kCaptionName || Mode == kCaptionNameAndLocation)
         {
             GetIdsStringWWithRawFallback(ShortName, Line, G_NnTextScratchCapacity);
-            GetIdsStringWWithRawFallback(0x562, Scratch, G_NnTextScratchCapacity);
+            GetIdsStringWWithRawFallback(0x562, Scratch, G_NnTextScratchCapacity); // "Base"
             wcscat(Line, Scratch);
             if (Mode == kCaptionNameAndLocation)
             {

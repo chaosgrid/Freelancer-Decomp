@@ -207,7 +207,7 @@ void NnArrivalText::ShowBaseArrival(float ArrivalTime)
 
     // Base and system names go into the two halves of scratch A.
     wchar_t Format[kArrivalFormatChars];
-    GetIdsStringWWithRawFallback(0x55c, Format, kArrivalFormatChars);
+    GetIdsStringWWithRawFallback(0x55c, Format, kArrivalFormatChars); // "%s, %s System."
     int const Half = G_NnTextScratchCapacity / 2;
     wchar_t* const SecondHalf = G_NnTextScratchA + Half;
     GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseIds), G_NnTextScratchA, Half);
@@ -253,7 +253,7 @@ void NnArrivalText::ShowSystemArrival(bool bResetDelay)
     wchar_t Format[kArrivalFormatChars];
     if (RegionIds != 0)
     {
-        GetIdsStringWWithRawFallback(0x55e, Format, kArrivalFormatChars);
+        GetIdsStringWWithRawFallback(0x55e, Format, kArrivalFormatChars); // "%s System, %s Space."
         int const Half = G_NnTextScratchCapacity / 2;
         wchar_t* const SecondHalf = G_NnTextScratchA + Half;
         GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemIds), G_NnTextScratchA, Half);
@@ -264,7 +264,7 @@ void NnArrivalText::ShowSystemArrival(bool bResetDelay)
     }
     else
     {
-        GetIdsStringWWithRawFallback(0x55d, Format, kArrivalFormatChars);
+        GetIdsStringWWithRawFallback(0x55d, Format, kArrivalFormatChars); // "%s System."
         GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemIds), G_NnTextScratchA,
                                      G_NnTextScratchCapacity / 2);
         _swprintf(G_NnTextScratchB, Format, G_NnTextScratchA);
@@ -287,7 +287,7 @@ void NnArrivalText::ShowNamedArrival(unsigned NameIds)
         return;
 
     wchar_t Format[kArrivalFormatChars];
-    GetIdsStringWWithRawFallback(0x55c, Format, kArrivalFormatChars);
+    GetIdsStringWWithRawFallback(0x55c, Format, kArrivalFormatChars); // "%s, %s System."
     int const Half = G_NnTextScratchCapacity / 2;
     wchar_t* const SecondHalf = G_NnTextScratchA + Half;
     GetIdsStringWWithRawFallback(NameIds, G_NnTextScratchA, Half);

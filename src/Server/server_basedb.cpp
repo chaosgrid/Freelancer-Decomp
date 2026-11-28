@@ -17,11 +17,9 @@
 #include "../include/common_text.h"            // FmtStr
 #include "../include/rpc_iclient.h"            // IClient
 #include "../include/dacom.h"                  // FDUMP
+#include "server_internal.h"
 #include <cstring>
 #include <stdexcept>
-
-// DAT_06d8fb14, owned by IServerImpl.cpp.
-extern IClient* g_pClientInterface;
 
 namespace
 {

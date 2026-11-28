@@ -171,3 +171,12 @@ public:
 extern "C" __declspec(dllexport) CClientImpl Client;
 
 CDPServer* CreateRemoteClientHost();
+
+struct IServer;
+class IChatServer;
+
+// RemoteClient_transport.cpp: the server the received calls are handed to.
+IServer* RemoteClientGetServer();
+IChatServer* RemoteClientGetChatServer();
+// RemoteClient_main.cpp: decodes one received packet and makes the call.
+void HandleClientPacket(unsigned int ClientId, class FPacketBase* Packet);

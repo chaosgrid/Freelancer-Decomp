@@ -209,7 +209,7 @@ static bool __cdecl CriticalWarning(unsigned int Code, const char* Text)
 {
 	wchar_t Title[0x100];
 	wchar_t Message[0x1000];
-	if (LoadIdsString(NULL, 0xd2, Title, 0x100) == 0)
+	if (LoadIdsString(NULL, 0xd2, Title, 0x100) == 0) // "Freelancer Critical Warning"
 	{
 		wcscpy(Title, L"Freelancer Critical Warning");
 	}

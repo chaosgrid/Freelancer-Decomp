@@ -220,7 +220,7 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
     // Ships for sale (category 3) -- the package's hull good's ship.
     if (bShips != 0)
     {
-        AppendSectionTitle(*Card, 0x669);
+        AppendSectionTitle(*Card, 0x669); // "Ships For Sale"
         std::list<FClientMarketGood const*> Goods;
         ClientMarketCollectCategory(&Market, &Goods, 3);
         int Listed = 0;
@@ -237,14 +237,14 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             ++Listed;
         }
         if (Listed == 0)
-            LoadIdsIntoRdl(0x67b, *Card);
+            LoadIdsIntoRdl(0x67b, *Card); // "-NONE-"
     }
 
     if (bCommodities != 0)
     {
         // The base's stocked commodities (category 0), by name, that sell
         // here at or below their good_buy price (GoodInfo +0x5c).
-        AppendSectionTitle(*Card, 0x668);
+        AppendSectionTitle(*Card, 0x668); // "Commodities Selling"
         std::list<FClientMarketGood const*> Commodities;
         ClientMarketCollectCategory(&Market, &Commodities, 0);
         NnHelpSortGoodsByName(&Commodities);
@@ -266,12 +266,12 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             ++Listed;
         }
         if (Listed == 0)
-            LoadIdsIntoRdl(0x67b, *Card);
+            LoadIdsIntoRdl(0x67b, *Card); // "-NONE-"
 
         // Every good of GoodList (a copy of its list, FUN_0053e430 /
         // FUN_0041d630) with an archetype whose price here is at or above its good_sell price
         // (GoodInfo +0x64).
-        AppendSectionTitle(*Card, 0x667);
+        AppendSectionTitle(*Card, 0x667); // "Commodities Buying"
         std::list<GoodInfo*> const* const AllGoods = GoodList_get()->get_list();
         std::list<GoodInfo*> Candidates(AllGoods->begin(), AllGoods->end());
         Listed = 0;
@@ -290,14 +290,14 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             ++Listed;
         }
         if (Listed == 0)
-            LoadIdsIntoRdl(0x67b, *Card);
+            LoadIdsIntoRdl(0x67b, *Card); // "-NONE-"
     }
 
     // The base's stocked equipment (category 1), by name, without
     // ammunition (Equipment vt+0x18 get_hp_type 3).
     if (bEquipment != 0)
     {
-        AppendSectionTitle(*Card, 0x66a);
+        AppendSectionTitle(*Card, 0x66a); // "Equipment For Sale"
         std::list<FClientMarketGood const*> Goods;
         ClientMarketCollectCategory(&Market, &Goods, 1);
         NnHelpSortGoodsByName(&Goods);
@@ -317,7 +317,7 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             ++Listed;
         }
         if (Listed == 0)
-            LoadIdsIntoRdl(0x67b, *Card);
+            LoadIdsIntoRdl(0x67b, *Card); // "-NONE-"
     }
 }
 
@@ -357,12 +357,12 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.018f, 0.018f, 0.0f};
         CloseButton = CreateButtonControl("PlayerInfoCloseButton", kCloseButtonMesh, nullptr,
                                           "ui_select_item", nullptr, &Position, nullptr, &Half, 0, 0,
-                                          0, 0, 0x409, 0, 0);
+                                          0, 0, 0x409, 0, 0); // "Close"
     }
     {
         Vector const Position = {-0.418f, 0.256f, 0.0f};
         Title = CreateTextControl("PlayerInfoTitle", "PageHeader", &Position, nullptr, 0.836f, 0.03f,
-                                  1.65f, 0x389, 1, 0, 1);
+                                  1.65f, 0x389, 1, 0, 1); // "CURRENT INFORMATION"
     }
     {
         Vector const Position = {-0.409f, 0.208f, 0.0f};
@@ -399,7 +399,7 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                 // ids 0x55c formatted with the base name and the system
                 // name, each loaded into one half of the first scratch buffer.
                 wchar_t Format[0x80]; // [ESP+0x158]
-                GetIdsStringWWithRawFallback(0x55c, Format, 0x80);
+                GetIdsStringWWithRawFallback(0x55c, Format, 0x80); // "%s, %s System."
                 int const Half = G_NnTextScratchCapacity / 2;
                 wchar_t* const SecondHalf = &G_NnTextScratchA[Half]; // DAT_0066ec60
                 GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseName), G_NnTextScratchA,
@@ -514,7 +514,7 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                 GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemName), G_NnTextScratchA,
                                              Capacity);
                 wcscpy(G_NnTextScratchB, G_NnTextScratchA);
-                GetIdsStringWWithRawFallback(0x561, G_NnTextScratchA, Capacity);
+                GetIdsStringWWithRawFallback(0x561, G_NnTextScratchA, Capacity); // "System,"
                 wcscat(G_NnTextScratchB, G_NnTextScratchA);
                 // Retail also pushes the capacity as a third argument;
                 // FUN_0048dc10 reads only the first two.
@@ -608,6 +608,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
         wcscat(G_NnTextScratchB, Name);
         CharUpperW(G_NnTextScratchB);
         Title->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
+        // 0xd6ef: "Unknown. No further data available."
         GetIdsStringWWithRawFallback(0xd6ef, G_NnTextScratchB, G_NnTextScratchCapacity);
         AppendScratchB(Card);
     }
@@ -628,7 +629,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
         GetShipPilotName(Target, &Pilot);
         if (Pilot.Text != nullptr && Pilot.Text[0] != L'\0')
         {
-            GetIdsStringWWithRawFallback(0x454, G_NnTextScratchA, Capacity);
+            GetIdsStringWWithRawFallback(0x454, G_NnTextScratchA, Capacity); // "Pilot:"
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
             wcscat(G_NnTextScratchB, Pilot.Text);
             wcscat(G_NnTextScratchB, kLineBreak);
@@ -639,7 +640,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
         if (Player != nullptr && (TypeBits & (OBJ_SHIP_MASK | OBJ_STATION)) != 0)
         {
             int const Attitude = GetAttitudeClass(Player, Object); // FUN_0045a490
-            GetIdsStringWWithRawFallback(0x455, G_NnTextScratchA, Capacity);
+            GetIdsStringWWithRawFallback(0x455, G_NnTextScratchA, Capacity); // "ATTITUDE:"
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
             unsigned AttitudeIds = 0;
             if (Attitude == -1)
@@ -663,7 +664,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
             float const MaxHitPts = Simple->get_max_hit_pts();
             int const Hull = static_cast<int>(static_cast<double>(Simple->get_hit_pts()) /
                                               static_cast<double>(MaxHitPts) * 100.0);
-            GetIdsStringWWithRawFallback(0x457, G_NnTextScratchA, Capacity);
+            GetIdsStringWWithRawFallback(0x457, G_NnTextScratchA, Capacity); // "Health:"
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
             FormatPercentLine(G_NnTextScratchA, Hull);
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
@@ -681,7 +682,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
                 {
                     int const Shield = static_cast<int>(static_cast<double>(ShieldCur) /
                                                         static_cast<double>(ShieldMax) * 100.0);
-                    GetIdsStringWWithRawFallback(0x464, G_NnTextScratchA, Capacity);
+                    GetIdsStringWWithRawFallback(0x464, G_NnTextScratchA, Capacity); // "Shield:"
                     wcscat(G_NnTextScratchB, G_NnTextScratchA);
                     FormatPercentLine(G_NnTextScratchA, Shield);
                     wcscat(G_NnTextScratchB, G_NnTextScratchA);
@@ -696,7 +697,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
                 unsigned const Group = Ship->get_group_name();
                 if (Group != 0)
                 {
-                    GetIdsStringWWithRawFallback(0x456, G_NnTextScratchA, Capacity);
+                    GetIdsStringWWithRawFallback(0x456, G_NnTextScratchA, Capacity); // "Faction:"
                     wcscat(G_NnTextScratchB, G_NnTextScratchA);
                     wchar_t GroupName[0x80]; // [ESP+0x148]
                     IdsIntoOrEmpty(Group, GroupName, 0x80);
@@ -727,7 +728,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
             {
                 if (bUserWaypoint != 0)
                 {
-                    GetIdsStringWWithRawFallback(0x465, G_NnTextScratchA, Capacity);
+                    GetIdsStringWWithRawFallback(0x465, G_NnTextScratchA, Capacity); // "PLAYER WAYPOINT"
                     wcscat(G_NnTextScratchB, G_NnTextScratchA);
                     FormatPercentLine(G_NnTextScratchA, WaypointIndex + 1);
                     wcscat(G_NnTextScratchB, G_NnTextScratchA);

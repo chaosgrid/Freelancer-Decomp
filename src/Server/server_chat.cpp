@@ -45,9 +45,6 @@
 #include <cstdarg>
 #include <cstdlib>
 
-// Retail .data:DAT_06d8fb18, defined in IServerImpl.cpp.
-extern IChatClient* g_pChatClientInterface;
-
 // FUN_06d19180: a CHAT_ID from a player/session id, bytes 2 and 3 zero (CHAT_ID{word}).
 // FUN_06d19ef0 is the same with word 0.
 unsigned int MakeChatId(unsigned int Id) { return Id & 0xffff; }

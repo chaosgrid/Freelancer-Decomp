@@ -12,12 +12,10 @@
 #include "common_misc.h"
 #include "DALib.h"
 #include "x86math.h" // I3DMathEngine::MulTransform (ComposeTransform)
+#include "Core/common_dacom_stricmp.h"
 
 #include <cstring>
 #include <new>
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp (Common IAT PTR 0639902c).
-int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace
 {

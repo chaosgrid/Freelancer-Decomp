@@ -9,6 +9,7 @@
 #include "common_ini.h"
 #include "common_misc.h" // GetFileSysPath
 #include "DALib.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -21,9 +22,6 @@ extern "C"
 {
     __declspec(dllimport) extern void(__cdecl* FDUMP)(int flags, const char* fmt, ...);
 }
-
-// common_dacom_stricmp.cpp: DACOM.DLL!stricmp (Common IAT PTR 0639902c).
-int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace
 {

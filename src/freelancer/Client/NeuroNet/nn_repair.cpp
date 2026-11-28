@@ -134,7 +134,7 @@ void NnRepair::ShowTotalCost()
 void NnRepair::ShowPlayerCash()
 {
     wchar_t Buffer[0x100];
-    FormatGroupedNumber(Buffer, static_cast<int>(GetPlayerCreditsRetail()), 0x476);
+    FormatGroupedNumber(Buffer, static_cast<int>(GetPlayerCreditsRetail()), 0x476); // "CREDITS $"
     PlayerCash->SetProperty(kTextPropSetText, PointerArg(Buffer), 0);
 }
 
@@ -148,20 +148,20 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.0f, -0.204f, 0.0f};
         Vector const Half = {0.133f, 0.026f, 0.0f};
         OkButton = CreateWireButtonControl("RepairOkButton", "ui_execute_transaction", &Position,
-                                           &Half, 0, 0, 0x438, 0, 0);
+                                           &Half, 0, 0, 0x438, 0, 0); // "Repair the selected items"
         OkButton->SetProperty(kWinPropHide, 1, 0);
     }
     {
         Vector const Position = {0.0f, -0.216f, 0.0f};
         RepairText = CreateTextControl("RepairText", "ButtonText", &Position, nullptr, 0.265f, 0.06f,
-                                       1.5f, 0x427, 1, 0, 0);
+                                       1.5f, 0x427, 1, 0, 0); // "REPAIR"
         RepairText->SetProperty(kWinPropHide, 1, 0);
     }
     {
         Vector const Position = {0.22f, 0.231f, 0.0f};
         Vector const Half = {0.02f, 0.02f, 0.0f};
         CancelButton = CreateButtonControl("RepairCancelButton", kCloseMesh, nullptr, kSelectSound,
-                                           nullptr, &Position, nullptr, &Half, 0, 0, 0, 0, 0x2148, 0,
+                                           nullptr, &Position, nullptr, &Half, 0, 0, 0, 0, 0x2148, 0, // "CANCEL"
                                            0);
     }
 
@@ -181,6 +181,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
             Vector const Position = {-0.215f, CheckY, 0.0f};
             CheckBoxes[Index] = CreateToggleButtonControl(Name, kCheckMesh, kBlackBoxMesh,
                                                           kSelectSound, nullptr, &Position, nullptr,
+                                                          // 0x43a: "Select/Unselect For Repair"
                                                           &Small, 0, 0, 1, 0, 0x43a, 0);
         }
         sprintf(Name, "RepairCheckBoxFrame%d", Index);
@@ -215,18 +216,19 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
         {
             Vector const Position = {-0.01f, RowY, 0.0f};
             ItemNames[Index] = CreateTextControl(Name, "ItemName", &Position, nullptr, 0.27f, 0.03f,
-                                                 1.2f, 0x3f6, 0, 0, 0);
+                                                 1.2f, 0x3f6, 0, 0, 0); // "Neural Net"
         }
         sprintf(Name, "RepairItemPrice%d", Index);
         {
             Vector const Position = {0.136f, RowY, 0.0f};
             ItemPrices[Index] = CreateTextControl(Name, "ItemName", &Position, nullptr, 0.105f, 0.03f,
-                                                  1.2f, 0x40e, 2, 0, 0);
+                                                  1.2f, 0x40e, 2, 0, 0); // "Change View"
         }
         sprintf(Name, "RepairItemDamage%d", Index);
         {
             Vector const Position = {-0.176f, DamageY, 0.001f};
             Vector const Half = {0.014f, 0.002f, 0.0f};
+            // 0x43c: "Item Health"
             ItemDamages[Index] = CreateCargoBarControl(Name, "", &Position, nullptr, &Half, 1, 0x43c,
                                                        G_NnPaletteGreen,
                                                        G_NnPaletteGreen);
@@ -240,6 +242,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
     }
     {
         Vector const Position = {0.01f, 0.233f, 0.0f};
+        // 0x4a8: "DAMAGED ITEMS"
         CreateTextControl("RepairList", "PageHeader", &Position, nullptr, 0.483f, 0.03f, 1.7f, 0x4a8,
                           1, 0, 0);
     }
@@ -248,7 +251,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.02f, 0.02f, 0.0f};
         ToggleChecks = CreateButtonControl("RepairToggleChecks", kCheckToggleMesh, nullptr,
                                            kSelectSound, nullptr, &Position, nullptr, &Half, 0, 0, 0,
-                                           0, 0x439, 0, 0);
+                                           0, 0x439, 0, 0); // "Toggle All Repair Selections"
     }
     {
         Vector const Position = {0.005f, 0.192f, 0.0f};
@@ -258,7 +261,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {-0.067f, -0.13f, 0.0f};
         CreateTextControl("RepairTotalCostText", "Normal", &Position, nullptr, 0.15f, 0.03f, 1.2f,
-                          0x4a9, 0, 0, 0);
+                          0x4a9, 0, 0, 0); // "Total Cost"
     }
     {
         Vector const Position = {0.12f, -0.13f, 0.0f};
@@ -268,6 +271,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {0.005f, -0.195f, 0.0f};
         NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &Position, nullptr, 0.488f,
+                                          // 0x4aa: "You don't have enough credits to repair the selected items."
                                           0.03f, 1.2f, 0x4aa, 1, 0, 0);
         NotEnoughCash->SetProperty(kWinPropHide, 1, 0);
     }

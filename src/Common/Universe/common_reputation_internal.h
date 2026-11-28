@@ -11,6 +11,7 @@
 // Nothing here is exported; everything is defined in common_reputation.cpp.
 
 #include "common_reputation.h"
+#include "Core/common_dacom_stricmp.h"
 
 #include <map>
 #include <vector>
@@ -35,6 +36,3 @@ namespace CmnReputation
     FGroup const* FindGroupConst(unsigned GroupId);
     void EnsureStoryFactionIds();
 }
-
-// The DACOM.DLL stricmp import retail calls (common_dacom_stricmp.cpp).
-int CallDacomStricmp(const char* Left, const char* Right);
