@@ -25,7 +25,8 @@
 struct IVP_Old_Sync_Rot_Z
 {
     Vector OldSyncRotSpeed;        // +0x00: core RotSpeed (+0x94..+0x9c) at sync time
-    float Field_0x0c;              // +0x0c: never written by 06347240
+    float Field_0x0c;              // +0x0c: 4th float of the OldSyncRotSpeed point; never written (06347240) or read
+                                   // (063473b0)
     IVP_U_Quat OldSyncQWorldFCore; // +0x10: core QWorldFCoreNext (+0xe4) at sync time
     // +0x20: 0 at allocation; FUN_063590e0 sets 1 when the impact system
     // pushes the core.

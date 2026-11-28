@@ -100,8 +100,8 @@ void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
     // FUN_004963d0.
     IEngine* const Engine = DALib::Engine;
     double const Zoom = static_cast<double>(ZoomScale);
-    double const PanX = static_cast<double>(PanOffset[0]) * Zoom;
-    double const PanY = static_cast<double>(PanOffset[1]) * Zoom;
+    double const PanX = static_cast<double>(PanOffset.x) * Zoom;
+    double const PanY = static_cast<double>(PanOffset.y) * Zoom;
 
     if (View == kNavMapViewSystemZoomed)
     {
@@ -113,9 +113,9 @@ void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
                sizeof(Xform));
         Xform.Rotation.E[0][0] = Scale;
         Xform.Rotation.E[1][1] = Scale;
-        Xform.Translation.x = static_cast<float>(static_cast<double>(ZoomedMeshPosition[0]) + PanX);
-        Xform.Translation.y = static_cast<float>(static_cast<double>(ZoomedMeshPosition[1]) + PanY);
-        Xform.Translation.z = ZoomedMeshPosition[2];
+        Xform.Translation.x = static_cast<float>(static_cast<double>(ZoomedMeshPosition.x) + PanX);
+        Xform.Translation.y = static_cast<float>(static_cast<double>(ZoomedMeshPosition.y) + PanY);
+        Xform.Translation.z = ZoomedMeshPosition.z;
         Engine->SetInstanceMatrix(ZoomedMapMesh2.EngineInstance, &Xform);
 
         // White, the alpha through a byte.
@@ -134,9 +134,9 @@ void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
            sizeof(Xform));
     Xform.Rotation.E[0][0] = Scale;
     Xform.Rotation.E[1][1] = Scale;
-    Xform.Translation.x = static_cast<float>(static_cast<double>(MeshPosition[0]) + PanX);
-    Xform.Translation.y = static_cast<float>(static_cast<double>(MeshPosition[1]) + PanY);
-    Xform.Translation.z = MeshPosition[2];
+    Xform.Translation.x = static_cast<float>(static_cast<double>(MeshPosition.x) + PanX);
+    Xform.Translation.y = static_cast<float>(static_cast<double>(MeshPosition.y) + PanY);
+    Xform.Translation.z = MeshPosition.z;
     Engine->SetInstanceMatrix(ZoomedMapMesh.EngineInstance, &Xform);
 
     ZoomedMapMesh.UserFloats[0] = 1.0f;
@@ -164,10 +164,10 @@ void NeuroNetNavMap::PlaceGridLabels()
         {
             // Zooming out of view 2.
             FromX = static_cast<float>(static_cast<double>(kNavMapGridOffsetX) -
-                                       static_cast<double>(TransitionDelta[0]));
+                                       static_cast<double>(TransitionDelta.x));
             ScaleTo = 1.0f;
             FromY = static_cast<float>(static_cast<double>(kNavMapGridOffsetNegY) -
-                                       static_cast<double>(TransitionDelta[1]));
+                                       static_cast<double>(TransitionDelta.y));
             ScaleFrom = kNavMapZoomedScale;
         }
         else
@@ -175,11 +175,11 @@ void NeuroNetNavMap::PlaceGridLabels()
             // Zooming in.
             ScaleFrom = 1.0f;
             ScaleTo = kNavMapZoomedScale;
-            ToX = static_cast<float>(static_cast<double>(TransitionDelta[0]) +
+            ToX = static_cast<float>(static_cast<double>(TransitionDelta.x) +
                                      static_cast<double>(kNavMapGridOffsetX));
             FromX = kNavMapGridOffsetX;
             FromY = kNavMapGridOffsetNegY;
-            ToY = static_cast<float>(static_cast<double>(TransitionDelta[1]) -
+            ToY = static_cast<float>(static_cast<double>(TransitionDelta.y) -
                                      static_cast<double>(kNavMapGridOffsetY));
         }
     }
@@ -187,9 +187,9 @@ void NeuroNetNavMap::PlaceGridLabels()
     {
         // Zoomed in, following the pan.
         ScaleTo = kNavMapZoomedScale;
-        FromX = static_cast<float>(static_cast<double>(PanOffset[0]) +
+        FromX = static_cast<float>(static_cast<double>(PanOffset.x) +
                                    static_cast<double>(kNavMapGridOffsetX));
-        FromY = static_cast<float>(static_cast<double>(PanOffset[1]) -
+        FromY = static_cast<float>(static_cast<double>(PanOffset.y) -
                                    static_cast<double>(kNavMapGridOffsetY));
         ScaleFrom = kNavMapZoomedScale;
     }
@@ -243,31 +243,31 @@ void NeuroNetNavMap::ZoomToClick()
     HideObjectTools(); // FUN_0049f0e0
 
     // The pan that puts the click at the centre, less the current pan.
-    double const HalfX = static_cast<double>(MapSize[0]) * 0.5;
-    double const HalfY = static_cast<double>(MapSize[1]) * 0.5;
-    TransitionDelta[2] = 0.0f;
-    TransitionDelta[0] = static_cast<float>(
-        HalfX - static_cast<double>(ClickU) * static_cast<double>(MapSize[0]));
-    TransitionDelta[1] = static_cast<float>(
-        HalfY - (1.0 - static_cast<double>(ClickV)) * static_cast<double>(MapSize[1]));
-    TransitionDelta[0] = static_cast<float>(static_cast<double>(TransitionDelta[0]) -
-                                            static_cast<double>(PanOffset[0]));
-    TransitionDelta[1] = static_cast<float>(static_cast<double>(TransitionDelta[1]) -
-                                            static_cast<double>(PanOffset[1]));
-    TransitionDelta[2] = static_cast<float>(static_cast<double>(TransitionDelta[2]) -
-                                            static_cast<double>(PanOffset[2]));
+    double const HalfX = static_cast<double>(MapSize.x) * 0.5;
+    double const HalfY = static_cast<double>(MapSize.y) * 0.5;
+    TransitionDelta.z = 0.0f;
+    TransitionDelta.x = static_cast<float>(
+        HalfX - static_cast<double>(ClickU) * static_cast<double>(MapSize.x));
+    TransitionDelta.y = static_cast<float>(
+        HalfY - (1.0 - static_cast<double>(ClickV)) * static_cast<double>(MapSize.y));
+    TransitionDelta.x = static_cast<float>(static_cast<double>(TransitionDelta.x) -
+                                            static_cast<double>(PanOffset.x));
+    TransitionDelta.y = static_cast<float>(static_cast<double>(TransitionDelta.y) -
+                                            static_cast<double>(PanOffset.y));
+    TransitionDelta.z = static_cast<float>(static_cast<double>(TransitionDelta.z) -
+                                            static_cast<double>(PanOffset.z));
 
     // A 1.5 s view-2 transition from the current pan; the distance goes
     // from MapExtentX / ZoomScale to MapExtentX * 5/43.
     TransitionTime = 0.0f;
-    TransitionStart[0] = PanOffset[0];
-    TransitionStart[1] = PanOffset[1];
+    TransitionStart.x = PanOffset.x;
+    TransitionStart.y = PanOffset.y;
     bTransition = 1;
     TransitionView = kNavMapViewSystemZoomed;
     TransitionDuration = kNavMapZoomSeconds;
-    TransitionStart[2] = PanOffset[2];
+    TransitionStart.z = PanOffset.z;
     double const Distance = static_cast<double>(MapExtentX) / static_cast<double>(ZoomScale);
-    TransitionDelta[2] = static_cast<float>(
+    TransitionDelta.z = static_cast<float>(
         static_cast<double>(MapExtentX) * kNavMapZoomedDistance - Distance);
     ZoomDistance = static_cast<float>(Distance);
 
@@ -361,9 +361,9 @@ void NeuroNetNavMap::EnterSystemView()
 
     // No pan, the flat mesh at full alpha, the items and the grid placed,
     // then every grid label shown.
-    PanOffset[0] = 0.0f;
-    PanOffset[1] = 0.0f;
-    PanOffset[2] = 0.0f;
+    PanOffset.x = 0.0f;
+    PanOffset.y = 0.0f;
+    PanOffset.z = 0.0f;
     SetMapMeshTransform(ViewMode, 1.0f); // FUN_004963d0
     PlaceItems();                        // FUN_00496600
     PlaceGridLabels();                   // FUN_0049fbf0
@@ -439,9 +439,9 @@ void NeuroNetNavMap::EnterUniverseView()
 
     // No pan, the items placed, the grid hidden, the title "Universe"
     // (ids 0x505).
-    PanOffset[0] = 0.0f;
-    PanOffset[1] = 0.0f;
-    PanOffset[2] = 0.0f;
+    PanOffset.x = 0.0f;
+    PanOffset.y = 0.0f;
+    PanOffset.z = 0.0f;
     PlaceItems(); // FUN_00496600
     for (int Index = 0; Index < 8; ++Index)
         GridLetters[Index]->SetProperty(kWinPropHide, 1, 0);

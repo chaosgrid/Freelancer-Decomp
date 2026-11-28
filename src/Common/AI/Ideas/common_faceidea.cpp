@@ -37,7 +37,7 @@ FaceIdea::FaceIdea()
     , Direction28{}
     , ZeroBlock34{}
     , Vector58{}
-    , Field64(0)
+    , bUseUpHint(0)
     , Opaque65{}
     , FacingTolerance(BitsToFloat(0x3dc90fdbu))
     // Retail calls FUN_062e5ba0(this->Object, 1.0f) here while Object is still
@@ -261,7 +261,7 @@ int FaceIdea::Update(float /*DeltaTime*/)
         double const AngularSq = (static_cast<double>(AngularVelocity.y) * AngularVelocity.y +
                                   static_cast<double>(AngularVelocity.z) * AngularVelocity.z) +
                                  static_cast<double>(AngularVelocity.x) * AngularVelocity.x;
-        if (Field64 == 0 || !(AngularSq < 0.01))
+        if (bUseUpHint == 0 || !(AngularSq < 0.01))
         {
             NoTargetFallback();
             break;
@@ -292,7 +292,7 @@ int FaceIdea::Update(float /*DeltaTime*/)
         //   this->0x64 != 0   : BuildOrientationBasis(.., &UpHintTriple)
         //   flag 0, gate true : SteeringFrameFromRelativeDir(.., ShipUp)
         //   flag 0, gate false: BuildOrientationBasis(.., nullptr)
-        bool const UseRawUpHint = Field64 != 0;
+        bool const UseRawUpHint = bUseUpHint != 0;
         bool Gate = false;
         if (!UseRawUpHint)
         {

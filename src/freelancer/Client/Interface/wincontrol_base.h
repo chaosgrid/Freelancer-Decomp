@@ -288,7 +288,7 @@ public:
     // are dwords that are an int, a flag or a pointer depending on Msg.
     virtual intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B);
     // slot 43 (+0xac) FUN_005a1380
-    virtual void AddAttachOffset(float const* Delta);
+    virtual void AddAttachOffset(Vector const* Delta);
     // slot 44 (+0xb0) FUN_00585090
     virtual bool NameEquals(char const* OtherName);
 
@@ -424,8 +424,8 @@ public:
     char HardpointName[0x100];      // +0x1d0
     unsigned char bCaptured;        // +0x2d0
     unsigned char bNoZEnable;       // +0x2d1
-    unsigned char Field2d2;         // +0x2d2 -- property 9 (FUN_005a13c0), also set 1 by some
-                                    //  subclasses (FUN_00599f60); no reader found
+    unsigned char Field2d2;         // +0x2d2 -- property 9 (FUN_005a13c0) and 1 by several subclasses; never read in
+                                    // the exe
     unsigned char bIdentityHitOrientation; // +0x2d3
     // +0x2d4 -- not written by the ctor and never read by WinControl itself: the HUD panels park
     // a child's rest Offset here (HUD_Target 0x004e0ee0.., HUD_ContactList 0x004d38e7) and hand

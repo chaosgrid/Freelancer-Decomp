@@ -58,8 +58,8 @@ FClientGameobj* ClientObjDb_FindByCObject(CObject const* Obj);
 unsigned ClientObjDb_GetRegisteredCount();
 unsigned ClientObjDb_GetSize();
 
-bool ClientObjDb_TryGetWorldPosById(unsigned NicknameId, float OutPos[3]);
-bool ClientObjDb_TryGetWorldPosByArchetypeId(unsigned ArchetypeId, float OutPos[3]);
+bool ClientObjDb_TryGetWorldPosById(unsigned NicknameId, Vector* OutPos);
+bool ClientObjDb_TryGetWorldPosByArchetypeId(unsigned ArchetypeId, Vector* OutPos);
 
 // FUN_00540e90 -- FreeSpatial(DAT_00678ae0) and null it (StarSysLoadIni entry).
 void ClientObjDb_FreeSpatial();
@@ -72,7 +72,7 @@ void ClientObjDb_ClearExcept(std::list<FClientGameobj*> const* Keep);
 void ClientObjDb_RebuildSpatial();
 
 unsigned ClientObjDb_GetSolarCount();
-bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, float OutPos[3]);
+bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, Vector* OutPos);
 
 // FUN_00540fc0 -- first Gameobj of ManagerKind bucket *Kind (1..10), null for any other kind
 // or an empty bucket. The rest of the chain follows FClientGameobj::ListNext.

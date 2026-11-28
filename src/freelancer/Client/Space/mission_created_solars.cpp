@@ -32,7 +32,7 @@ void LoadMissionCreatedSolars()
 
     unsigned BaseId = 0;
     int IdsInfo = 0;
-    float Pos[3] = {0.0f, 0.0f, 0.0f};
+    Vector Pos = {0.0f, 0.0f, 0.0f};
     while (Reader.read_header())
     {
         if (!Reader.is_header("MissionCreatedSolar"))
@@ -55,9 +55,9 @@ void LoadMissionCreatedSolars()
             }
             else if (Reader.is_value("pos"))
             {
-                Pos[0] = Reader.get_value_float(0);
-                Pos[1] = Reader.get_value_float(1);
-                Pos[2] = Reader.get_value_float(2);
+                Pos.x = Reader.get_value_float(0);
+                Pos.y = Reader.get_value_float(1);
+                Pos.z = Reader.get_value_float(2);
                 bHasPos = true;
             }
 
@@ -67,9 +67,9 @@ void LoadMissionCreatedSolars()
 
             FMissionCreatedSolar Record;
             Record.BaseId = BaseId;
-            Record.Pos[0] = Pos[0];
-            Record.Pos[1] = Pos[1];
-            Record.Pos[2] = Pos[2];
+            Record.Pos.x = Pos.x;
+            Record.Pos.y = Pos.y;
+            Record.Pos.z = Pos.z;
             Record.IdsInfo = IdsInfo;
             G_MissionCreatedSolars.push_back(Record);
             bHasBase = false;
@@ -79,7 +79,7 @@ void LoadMissionCreatedSolars()
     }
 }
 
-bool FindMissionCreatedSolar(unsigned BaseId, float* OutPos, int* OutIdsInfo)
+bool FindMissionCreatedSolar(unsigned BaseId, Vector* OutPos, int* OutIdsInfo)
 {
     // FUN_00476fe0
     LoadMissionCreatedSolars();
@@ -90,9 +90,9 @@ bool FindMissionCreatedSolar(unsigned BaseId, float* OutPos, int* OutIdsInfo)
         FMissionCreatedSolar const& Record = G_MissionCreatedSolars[Index];
         if (Record.BaseId != BaseId)
             continue;
-        OutPos[0] = Record.Pos[0];
-        OutPos[1] = Record.Pos[1];
-        OutPos[2] = Record.Pos[2];
+        OutPos->x = Record.Pos.x;
+        OutPos->y = Record.Pos.y;
+        OutPos->z = Record.Pos.z;
         *OutIdsInfo = Record.IdsInfo;
         return true;
     }

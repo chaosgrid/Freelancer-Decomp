@@ -85,7 +85,7 @@ void ClearPlayerShipWatcher();
 // NOT RETAIL (port accessor): the CShip of the watched player gameobj, or null.
 CShip* GetPlayerShipObject();
 // NOT RETAIL (port accessor): that CShip's world position, zero without one.
-void GetPlayerShipWorldPosition3(float OutPos3[3]);
+void GetPlayerShipWorldPosition3(Vector* OutPos3);
 // DAT_00678b96: cleared by the spawn before IServer::PlayerLaunch, set by the IClient launch
 // handler, waited on by FUN_0054ab40.
 void SetPlayerLaunchAcknowledged(bool bAcknowledged);

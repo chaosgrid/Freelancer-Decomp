@@ -81,7 +81,7 @@ void SystemManagerGunGroupManager::Construct()
     GunFireNoBurstIntervalTime = 2.0f;
     AutoTurretNoBurstIntervalTime = 2.0f;
 
-    Field_0x10 = 0;
+    TargetType = 0;
     CruiseHeldTime = 0.0f;
     GunCount = 0;
     bFireAllGuns = 0;

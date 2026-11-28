@@ -141,7 +141,7 @@ bool TrailBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemM
     MatchThrottle.SetMaxBearing(3.14159274f);                       // ICF fold 063275d0
     MatchThrottle.SetCatchUpRange(CatchUpRange244);                 // FUN_062d6740
     if (!OwnerContext->is_player())
-        MatchThrottle.SetFlag3b(true);                              // FUN_062d6730
+        MatchThrottle.SetAllowAfterburner(true);                              // FUN_062d6730
     Move.SetContext(OwnerContext, SysMgr, Manager);
     Move.SetMode(kMoveModeTradelane);                                                // FUN_062d5980
     Afterburner.SetContext(OwnerContext, SysMgr, Manager);
@@ -170,7 +170,7 @@ void TrailBehavior::OnEngage()
         // The owner's own cruise state into MatchThrottle's +0x38.
         bool bCruise = false;
         OwnerContext->is_cruise_active(bCruise);
-        MatchThrottle.SetFlag38(bCruise);                           // FUN_062d6700
+        MatchThrottle.SetMatchCruise(bCruise);                           // FUN_062d6700
     }
 
     bDirectionSet22c = 0;
@@ -212,7 +212,7 @@ void TrailBehavior::OnDisengage()
     bHasDirectiveTarget1e0 = 0;
     DirectiveTarget.set(nullptr);
     Face.Commit();
-    MatchThrottle.SetFlag39(true);                                  // FUN_062d6710
+    MatchThrottle.SetKeepThrottleOnCommit(true);                                  // FUN_062d6710
     MatchThrottle.Commit();
     Move.Commit();
     Afterburner.Commit();
@@ -241,7 +241,7 @@ int TrailBehavior::OnEvaluateReadiness(float Unused)
                 Leader->get_type(LeaderType);
                 if ((LeaderType & (OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL)) != 0)
                 {
-                    Readiness = Flag29 ? 3 : Result;
+                    Readiness = bDisabled ? 3 : Result;
                     return Readiness;
                 }
                 if ((RefreshNavFlags(NavOf(Sys)) & OBJ_SHIP_MASK) != 0)
@@ -249,7 +249,7 @@ int TrailBehavior::OnEvaluateReadiness(float Unused)
                 // FUN_062e1aa0 against pi/2 (.rdata:0639f5d4); >= or unordered falls through.
                 if (BearingAngleToIface(Leader, OwnerContext) < 1.5707964f)
                 {
-                    Readiness = Flag29 ? 3 : 2;
+                    Readiness = bDisabled ? 3 : 2;
                     return Readiness;
                 }
             }
@@ -258,7 +258,7 @@ int TrailBehavior::OnEvaluateReadiness(float Unused)
             Result = 1;
     }
 
-    Readiness = Flag29 ? 3 : Result;
+    Readiness = bDisabled ? 3 : Result;
     return Readiness;
 }
 
@@ -548,11 +548,11 @@ bool TrailBehavior::OnApplyDirective(void* DirectiveOp)
         {
             DirectiveTarget.set(reinterpret_cast<Watchable const*>(static_cast<char*>(Target) + 8));
             bHasDirectiveTarget1e0 = 1;
-            Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
             return true;
         }
     }
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -584,9 +584,9 @@ void TrailBehavior::set_direction(Vector const& Dir)
 }
 
 // ----------------------------------------------------------------------------
-// Slot 14, LAB_062cb2a0: forwards to MatchThrottle2Idea::SetFlag38 (FUN_062d6700).
+// Slot 14, LAB_062cb2a0: forwards to MatchThrottle2Idea::SetMatchCruise (FUN_062d6700).
 // ----------------------------------------------------------------------------
 void TrailBehavior::set_cruise(bool bOn)
 {
-    MatchThrottle.SetFlag38(bOn);
+    MatchThrottle.SetMatchCruise(bOn);
 }

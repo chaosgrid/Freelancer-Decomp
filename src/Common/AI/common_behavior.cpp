@@ -37,7 +37,7 @@ float Behavior_GetProjectedThrottle(IObjInspect const* Obj, float Value, ThrustE
 // site has already called through the same pointer.
 void Behavior::ReleaseDirectiveTarget()
 {
-    Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
 }
 
 // FUN_062e5af0. Same shape as Behavior_GetProjectedThrottle, slot 0xd8 (get_speed).
@@ -215,10 +215,10 @@ Transform const* Behavior_GetTransform(IObjInspect const* Node)
 // ============================================================================
 
 // FUN_062d2020, the vptr store aside; stores in retail order. Retail leaves BehaviorMgr and
-// bits 2..7 of Flags28 as operator new left them; the port zeroes them first.
+// bits 2..7 of StateFlags as operator new left them; the port zeroes them first.
 Behavior::Behavior(int InTypeId)
     : BehaviorMgr(nullptr)
-    , Flags28(0)
+    , StateFlags(0)
 {
     TypeId = InTypeId;
     OwnerId = 0;
@@ -226,8 +226,8 @@ Behavior::Behavior(int InTypeId)
     SysMgr = nullptr;
     ObjectDb = nullptr;
     DeltaTime = 0.0f;
-    Flag29 = 0;
-    Flags28 = static_cast<unsigned char>(Flags28 & ~(kBehaviorFlagDisengageRequested | kBehaviorFlagDirectiveAccepted));
+    bDisabled = 0;
+    StateFlags = static_cast<unsigned char>(StateFlags & ~(kBehaviorFlagDisengageRequested | kBehaviorFlagDirectiveAccepted));
     Readiness = 2;
     UpdateResult = kBehaviorUpdateRunning;
 }
@@ -242,7 +242,7 @@ void Behavior::SetObjectDb(IObjDB* InObjectDb)
 // IBehaviorManager::set_current_directive.
 void Behavior::cancel_notify()
 {
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
 }
 
 // Vtable slot 3 (+0x0c), FUN_062d20d0.
@@ -250,7 +250,7 @@ void Behavior::OnEngage()
 {
     Readiness = 1;
     UpdateResult = kBehaviorUpdateRunning;
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDisengageRequested);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDisengageRequested);
     DeltaTime = 0.0f;
 }
 
@@ -260,7 +260,7 @@ void Behavior::OnDisengage()
     PathfindManager* const Pathfind = BehaviorMgr->Pathfind;
     if (Pathfind != nullptr)
         Pathfind->AvoidExcludeId = 0;
-    Flag29 = 0;
+    bDisabled = 0;
 }
 
 // FUN_062d2090, RET 0xc. get_id is IObjInspect slot 0x20.

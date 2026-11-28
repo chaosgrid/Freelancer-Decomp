@@ -340,7 +340,7 @@ GENRESULT DACOM_API FThornDeformable::StartIk(void* DescArg, Vector* Position, M
     AimDesc.TargetPos = &Aim.Target.Pos.x;
     AimDesc.TargetOrient = &Aim.Target.Orient.E[0][0];
     AimDesc.Damping = Desc->Damping;
-    AimDesc.Field1C = 0;
+    AimDesc.LockCount = 0;
     if (Desc->bPointAt != 0)
     {
         AimDesc.Flags = EventFlags | kIkAimOrientationTarget;

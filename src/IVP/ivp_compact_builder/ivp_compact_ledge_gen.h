@@ -46,7 +46,8 @@ public:
     int32_t n_edges;                                 // +0x18 counted by prepare, not read
     int32_t n_triangles;                             // +0x1c
     IVP_Hash* edge_hash;                             // +0x20 edge pointer -> compact edge unit
-    uint32_t Field_0x24;                             // +0x24 zeroed by the ctor only (TODO name)
+    uint32_t Field_0x24;                             // +0x24 zeroed by the ctor (FUN_0637a2e0) only; no other access in
+                                                     // the class
     IVP_Compact_Ledge* compact_ledge;                // +0x28
     IVP_U_Vector<IVP_Triangle>* triangles;           // +0x2c
 };

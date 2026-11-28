@@ -86,7 +86,7 @@ public:
     // FUN_00465ab0 (RET 0xc) -- one player's two rows of the private list.
     void RenderPrivateRow(unsigned Row, FChatControlEntry const* Entry, bool bEnabled);
 
-    int Field_0x32c;                        // +0x32c ctor 0; TODO: meaning (no other access)
+    int Field_0x32c;                        // +0x32c ctor 0 (FUN_00464dc0); no other access
     int TableGeneration;                    // +0x330
     RenderDisplayList HistoryTitleText;     // +0x334
     RenderDisplayList BroadcastTitleText;   // +0x340

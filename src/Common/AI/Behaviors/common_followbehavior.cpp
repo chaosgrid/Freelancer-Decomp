@@ -32,7 +32,7 @@ FollowBehavior::FollowBehavior(int InTypeId)
     Offset290.x = 0.0f;
     Offset290.y = 0.0f;
     Offset290.z = 0.0f;
-    Flag285 = 0;
+    bLeaderLeftSystem = 0;
 }
 
 // Slot 3, FUN_062ccc80.
@@ -64,15 +64,15 @@ int FollowBehavior::OnEvaluateReadiness(float Value)
 {
     (void)Value;
     IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target()));
-    if ((Flags28 & kBehaviorFlagDirectiveAccepted) == 0 || Lead == nullptr)
+    if ((StateFlags & kBehaviorFlagDirectiveAccepted) == 0 || Lead == nullptr)
     {
-        Readiness = (Flag29 != 0) ? 3 : 2;
+        Readiness = (bDisabled != 0) ? 3 : 2;
         return Readiness;
     }
     if (IsWithinInterceptRangeOfIface(&SysMgr->SelfTarget, Lead, EngageRange))
-        Readiness = (Flag29 != 0) ? 3 : 1;
+        Readiness = (bDisabled != 0) ? 3 : 1;
     else
-        Readiness = (Flag29 != 0) ? 3 : 0;
+        Readiness = (bDisabled != 0) ? 3 : 0;
     return Readiness;
 }
 
@@ -123,14 +123,14 @@ bool FollowBehavior::OnApplyDirective(void* Param)
             SysMgr->FormationLeaders.SetFollowLeader(
                 ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target())));
 
-            Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
             return true;
         }
 
         EngageRange = Op->EngageRange;
     }
 
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -288,9 +288,9 @@ void FollowBehavior::UpdateFollowerSteering()
             {
                 Weight = 1.0f;
                 bUpdateMatchThrottle = false;
-                MatchThrottle.SetFlag39(0);
+                MatchThrottle.SetKeepThrottleOnCommit(0);
                 MatchThrottle.Commit();
-                MatchThrottle.SetFlag39(Flag28c);
+                MatchThrottle.SetKeepThrottleOnCommit(bKeepThrottleOnCommit);
             }
 
             // Column 2 of LeaderBasis.

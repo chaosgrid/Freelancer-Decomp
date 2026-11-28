@@ -393,7 +393,7 @@ namespace AlchemyImpl
 
     // FUN_06244b20.
     FFxTextureWrapper::FFxTextureWrapper()
-        : TexCrc(0), Handle(-1), FrameCount(0), Field_0x20(0)
+        : TexCrc(0), Handle(-1), FrameCount(0), Flags(0)
     {
         Frame[0] = 0.0f;
         Frame[1] = 0.0f;

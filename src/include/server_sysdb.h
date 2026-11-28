@@ -335,7 +335,7 @@ public:
     virtual ~Observer();
 
     // +0x00  vptr (.rdata:06d66988)
-    unsigned int Field_0x04;          // +0x04  never written by either constructor
+    unsigned int Field_0x04;          // +0x04  written by neither constructor (FUN_06cf51e0, FUN_06d0f6d0), never read
     FObserverTrackedList Tracked;     // +0x08 .. +0x13
     // +0x14 .. +0x27 -- retail's _Tree: a std::set<unsigned int> of object ids (0x14-byte
     // nodes, value at +0x0C). FUN_06cf6950, the per-player FLPACKET_SERVER_DAMAGEOBJECT

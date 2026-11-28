@@ -426,7 +426,7 @@ void CEShieldIntruderChecker::Attach(CEShield* Shield)
     PhySys::PhantomParms Parms;
     Parms.SystemId = 0;
     Parms.bPhysicalUnmoveable = 0;
-    Parms.Flag05 = 0;
+    Parms.bResolveCompoundMindists = 0;
     Parms.Position.x = 0.0f;
     Parms.Position.y = 0.0f;
     Parms.Position.z = 0.0f;
@@ -441,7 +441,7 @@ void CEShieldIntruderChecker::Attach(CEShield* Shield)
     Parms.SystemId = Body->PhysicsSystemId;
     Shield->GetConnectionPosition(&Parms.Position, &Parms.Orientation);
     Parms.Listener = this;
-    Parms.Flag05 = 1;
+    Parms.bResolveCompoundMindists = 1;
 
     // The part is looked up by the CRC half of the root instance's name.
     FEngineName Name;

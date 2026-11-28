@@ -68,14 +68,14 @@ namespace
     // A frustum plane normalised as every projection rebuild does it (FUN_00410190, or its body
     // inlined), at full precision with the same association. No zero guard: one component is
     // always exactly 1.0f.
-    void NormalizePlane(float* V)
+    void NormalizePlane(Vector* V)
     {
-        const double Len = sqrt(static_cast<double>(V[0]) * V[0] + static_cast<double>(V[1]) * V[1] +
-                                static_cast<double>(V[2]) * V[2]);
+        const double Len = sqrt(static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y +
+                                static_cast<double>(V->z) * V->z);
         const double Inv = 1.0 / Len;
-        V[0] = static_cast<float>(Inv * V[0]);
-        V[1] = static_cast<float>(Inv * V[1]);
-        V[2] = static_cast<float>(Inv * V[2]);
+        V->x = static_cast<float>(Inv * V->x);
+        V->y = static_cast<float>(Inv * V->y);
+        V->z = static_cast<float>(Inv * V->z);
     }
 
     // The X frustum plane and XScale, as all six rebuilds inline them. XScale is skipped unless
@@ -83,10 +83,10 @@ namespace
     // in five of them and the float the "fovy" property stored in the sixth.
     void RebuildPlaneX(FSpaceCamera* Cam, double TanX)
     {
-        Cam->PlaneX[0] = 1.0f;
-        Cam->PlaneX[1] = 0.0f;
-        Cam->PlaneX[2] = static_cast<float>(TanX);
-        NormalizePlane(Cam->PlaneX);
+        Cam->PlaneX.x = 1.0f;
+        Cam->PlaneX.y = 0.0f;
+        Cam->PlaneX.z = static_cast<float>(TanX);
+        NormalizePlane(&Cam->PlaneX);
         if (TanX > 0.0)
             Cam->XScale = static_cast<float>(static_cast<double>(Cam->HalfWidth) / TanX);
     }
@@ -95,10 +95,10 @@ namespace
     // every other rebuild by the float it stored.
     void RebuildPlaneY(FSpaceCamera* Cam, double TanY)
     {
-        Cam->PlaneY[0] = 0.0f;
-        Cam->PlaneY[1] = 1.0f;
-        Cam->PlaneY[2] = static_cast<float>(TanY);
-        NormalizePlane(Cam->PlaneY);
+        Cam->PlaneY.x = 0.0f;
+        Cam->PlaneY.y = 1.0f;
+        Cam->PlaneY.z = static_cast<float>(TanY);
+        NormalizePlane(&Cam->PlaneY);
         if (TanY > 0.0)
             Cam->YScale = static_cast<float>(-(static_cast<double>(Cam->HalfHeight) / TanY));
     }
@@ -312,7 +312,7 @@ void FSpaceCamera::Construct()
     }
 
     bViewDirty = 1;
-    FlagBC = 0;
+    bCut = 0;
 
     Aspect = kDefaultAspect;
     HalfWidth = kDefaultHalfWidth;
@@ -446,7 +446,7 @@ void InstallSpaceCamera(FGameCamera* NewCam, bool bForce)
     // A cut raises +0xbc on the active camera, re-read from the controller -- null after a
     // switch to nothing, so no flag then.
     if (SpaceCameraIsHardCut(Saved, Current, bWasNone) && G_SpaceApp.ActiveCamera != nullptr)
-        G_SpaceApp.ActiveCamera->FlagBC = 1;
+        G_SpaceApp.ActiveCamera->bCut = 1;
 }
 
 bool SpaceCameraLoadCockpit(const char* CockpitIniPath)
@@ -596,7 +596,7 @@ void RaiseActiveSpaceCameraCut()
 {
     // FUN_0054bd50.
     if (G_SpaceApp.ActiveCamera != nullptr)
-        G_SpaceApp.ActiveCamera->FlagBC = 1;
+        G_SpaceApp.ActiveCamera->bCut = 1;
 }
 
 bool IsSpaceCameraControllerReady()
@@ -853,16 +853,16 @@ int DACOM_API FSpaceCamera::ClassifySphere(const Vector* Center, float Radius)
 
     // The left/right pair, folded into one test by taking |x|. The distance is never rounded
     // to float.
-    const double DistX = static_cast<double>(fabsf(Center->x)) * this->PlaneX[0] +
-                         static_cast<double>(this->PlaneX[2]) * Center->z;
+    const double DistX = static_cast<double>(fabsf(Center->x)) * this->PlaneX.x +
+                         static_cast<double>(this->PlaneX.z) * Center->z;
     if (DistX > Radius)
         return kSphereOutside;
     if (DistX > -Radius)
         Result = kSphereStraddling;
 
     // The top/bottom pair, same shape.
-    const double DistY = static_cast<double>(fabsf(Center->y)) * this->PlaneY[1] +
-                         static_cast<double>(this->PlaneY[2]) * Center->z;
+    const double DistY = static_cast<double>(fabsf(Center->y)) * this->PlaneY.y +
+                         static_cast<double>(this->PlaneY.z) * Center->z;
     if (DistY > Radius)
         return kSphereOutside;
     if (DistY > -Radius)

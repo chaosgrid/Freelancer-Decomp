@@ -2404,15 +2404,15 @@ namespace Archetype
         Intensity = 0.0f;
         BulbSize = 1.0f;
         GlowSize = 1.0f;
-        MinColor[0] = 0.0f;
-        MinColor[1] = 0.0f;
-        MinColor[2] = 0.0f;
-        GlowColor[0] = 0.0f;
-        GlowColor[1] = 0.0f;
-        GlowColor[2] = 0.0f;
-        Color[0] = 0.0f;
-        Color[1] = 0.0f;
-        Color[2] = 0.0f;
+        MinColor.r = 0.0f;
+        MinColor.g = 0.0f;
+        MinColor.b = 0.0f;
+        GlowColor.r = 0.0f;
+        GlowColor.g = 0.0f;
+        GlowColor.b = 0.0f;
+        Color.r = 0.0f;
+        Color.g = 0.0f;
+        Color.b = 0.0f;
         FlareConeCos[0] = -1.0f;
         FlareConeCos[1] = -1.0f;
         BlinkDuration = 0.3f;
@@ -2433,16 +2433,16 @@ namespace Archetype
             float R = Reader->get_value_float(0) * kColorScale;
             float G = Reader->get_value_float(1) * kColorScale;
             float B = Reader->get_value_float(2) * kColorScale;
-            Color[0] = R;
-            Color[1] = G;
-            Color[2] = B;
+            Color.r = R;
+            Color.g = G;
+            Color.b = B;
             // The copy into glow_color happens only while all three glow components are
             // still exactly 0.0 (unordered skips too), so a `color=` line seeds an unset glow.
-            if (GlowColor[0] == 0.0f && GlowColor[1] == 0.0f && GlowColor[2] == 0.0f)
+            if (GlowColor.r == 0.0f && GlowColor.g == 0.0f && GlowColor.b == 0.0f)
             {
-                GlowColor[0] = R;
-                GlowColor[1] = G;
-                GlowColor[2] = B;
+                GlowColor.r = R;
+                GlowColor.g = G;
+                GlowColor.b = B;
             }
             return true;
         }
@@ -2452,9 +2452,9 @@ namespace Archetype
             float R = Reader->get_value_float(0);
             float G = Reader->get_value_float(1);
             float B = Reader->get_value_float(2);
-            GlowColor[0] = R * kColorScale;
-            GlowColor[1] = G * kColorScale;
-            GlowColor[2] = B * kColorScale;
+            GlowColor.r = R * kColorScale;
+            GlowColor.g = G * kColorScale;
+            GlowColor.b = B * kColorScale;
             return true;
         }
 
@@ -2463,9 +2463,9 @@ namespace Archetype
             float R = Reader->get_value_float(0);
             float G = Reader->get_value_float(1);
             float B = Reader->get_value_float(2);
-            MinColor[0] = R * kColorScale;
-            MinColor[1] = G * kColorScale;
-            MinColor[2] = B * kColorScale;
+            MinColor.r = R * kColorScale;
+            MinColor.g = G * kColorScale;
+            MinColor.b = B * kColorScale;
             return true;
         }
 
@@ -2529,26 +2529,26 @@ namespace Archetype
         FCliObj::Redefine(Donor);
 
         FCliEQLight* Src = static_cast<FCliEQLight*>(Donor);
-        if (!(Src->Color[0] == Color[0]) || !(Src->Color[1] == Color[1]) ||
-            !(Src->Color[2] == Color[2]))
+        if (!(Src->Color.r == Color.r) || !(Src->Color.g == Color.g) ||
+            !(Src->Color.b == Color.b))
         {
-            Color[0] = Src->Color[0];
-            Color[1] = Src->Color[1];
-            Color[2] = Src->Color[2];
+            Color.r = Src->Color.r;
+            Color.g = Src->Color.g;
+            Color.b = Src->Color.b;
         }
-        if (!(Src->GlowColor[0] == GlowColor[0]) || !(Src->GlowColor[1] == GlowColor[1]) ||
-            !(Src->GlowColor[2] == GlowColor[2]))
+        if (!(Src->GlowColor.r == GlowColor.r) || !(Src->GlowColor.g == GlowColor.g) ||
+            !(Src->GlowColor.b == GlowColor.b))
         {
-            GlowColor[0] = Src->GlowColor[0];
-            GlowColor[1] = Src->GlowColor[1];
-            GlowColor[2] = Src->GlowColor[2];
+            GlowColor.r = Src->GlowColor.r;
+            GlowColor.g = Src->GlowColor.g;
+            GlowColor.b = Src->GlowColor.b;
         }
-        if (!(Src->MinColor[0] == MinColor[0]) || !(Src->MinColor[1] == MinColor[1]) ||
-            !(Src->MinColor[2] == MinColor[2]))
+        if (!(Src->MinColor.r == MinColor.r) || !(Src->MinColor.g == MinColor.g) ||
+            !(Src->MinColor.b == MinColor.b))
         {
-            MinColor[0] = Src->MinColor[0];
-            MinColor[1] = Src->MinColor[1];
-            MinColor[2] = Src->MinColor[2];
+            MinColor.r = Src->MinColor.r;
+            MinColor.g = Src->MinColor.g;
+            MinColor.b = Src->MinColor.b;
         }
         if (!(Src->AvgDelay == AvgDelay))
             AvgDelay = Src->AvgDelay;
@@ -2577,15 +2577,15 @@ namespace Archetype
         FCliEQLight* Src = static_cast<FCliEQLight*>(Donor);
         int SavedRef = RefCount;
         AssignRootMembers(Src);
-        Color[0] = Src->Color[0];
-        Color[1] = Src->Color[1];
-        Color[2] = Src->Color[2];
-        GlowColor[0] = Src->GlowColor[0];
-        GlowColor[1] = Src->GlowColor[1];
-        GlowColor[2] = Src->GlowColor[2];
-        MinColor[0] = Src->MinColor[0];
-        MinColor[1] = Src->MinColor[1];
-        MinColor[2] = Src->MinColor[2];
+        Color.r = Src->Color.r;
+        Color.g = Src->Color.g;
+        Color.b = Src->Color.b;
+        GlowColor.r = Src->GlowColor.r;
+        GlowColor.g = Src->GlowColor.g;
+        GlowColor.b = Src->GlowColor.b;
+        MinColor.r = Src->MinColor.r;
+        MinColor.g = Src->MinColor.g;
+        MinColor.b = Src->MinColor.b;
         BulbSize = Src->BulbSize;
         GlowSize = Src->GlowSize;
         AvgDelay = Src->AvgDelay;

@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <new>
+#include "color_rgb.h"
 
 namespace
 {
@@ -625,28 +626,28 @@ void FGateTunnel::Update(float Dt)
     // An enabled tunnel light flickers in colour and direction.
     if (Light != nullptr && (Light->Flags & kLightFlagEnabled) != 0)
     {
-        float Colour[3] = {0.8f, 0.8f, 1.0f};
+        FColorRGB Colour = {0.8f, 0.8f, 1.0f};
         float const RandA = static_cast<float>(static_cast<double>(rand()) * kRandHalfUnit);
         double const Dim =
             1.0 - static_cast<double>(rand()) * RandA * static_cast<double>(kRandHalfUnit);
-        Colour[0] = static_cast<float>(Colour[0] * Dim);
-        Colour[1] = static_cast<float>(Colour[1] * Dim);
-        Colour[2] = static_cast<float>(Colour[2] * Dim);
+        Colour.r = static_cast<float>(Colour.r * Dim);
+        Colour.g = static_cast<float>(Colour.g * Dim);
+        Colour.b = static_cast<float>(Colour.b * Dim);
 
         // Truncated and clamped to [0, 255], packed with alpha 0xff.
-        float Scaled[3];
-        ScaleVec3(Scaled, Colour, 255.0f);
-        int Blue = static_cast<int>(Scaled[2]);
+        FColorRGB Scaled;
+        ScaleVec3(&Scaled.r, &Colour.r, 255.0f);
+        int Blue = static_cast<int>(Scaled.b);
         if (Blue < 0)
             Blue = 0;
         else if (Blue > 0xff)
             Blue = 0xff;
-        int Green = static_cast<int>(Scaled[1]);
+        int Green = static_cast<int>(Scaled.g);
         if (Green < 0)
             Green = 0;
         else if (Green > 0xff)
             Green = 0xff;
-        int Red = static_cast<int>(Scaled[0]);
+        int Red = static_cast<int>(Scaled.r);
         if (Red < 0)
             Red = 0;
         else if (Red > 0xff)
@@ -911,24 +912,24 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
         float const OffsetG1 = static_cast<float>(ColorOffsetG.Sample(Next));
         float const OffsetB0 = static_cast<float>(ColorOffsetR.Sample(T));
         double const OffsetB1 = ColorOffsetR.Sample(Next);
-        float Colour0[3];
-        float Colour1[3];
-        Colour0[0] = static_cast<float>(static_cast<double>(Layer->Color.x) + OffsetR0);
-        Colour0[1] = static_cast<float>(static_cast<double>(Layer->Color.y) + OffsetG0);
-        Colour0[2] = static_cast<float>(static_cast<double>(Layer->Color.z) + OffsetB0);
-        Colour1[0] = static_cast<float>(static_cast<double>(Layer->Color.x) + OffsetR1);
-        Colour1[1] = static_cast<float>(static_cast<double>(Layer->Color.y) + OffsetG1);
-        Colour1[2] = static_cast<float>(static_cast<double>(Layer->Color.z) + OffsetB1);
+        FColorRGB Colour0;
+        FColorRGB Colour1;
+        Colour0.r = static_cast<float>(static_cast<double>(Layer->Color.x) + OffsetR0);
+        Colour0.g = static_cast<float>(static_cast<double>(Layer->Color.y) + OffsetG0);
+        Colour0.b = static_cast<float>(static_cast<double>(Layer->Color.z) + OffsetB0);
+        Colour1.r = static_cast<float>(static_cast<double>(Layer->Color.x) + OffsetR1);
+        Colour1.g = static_cast<float>(static_cast<double>(Layer->Color.y) + OffsetG1);
+        Colour1.b = static_cast<float>(static_cast<double>(Layer->Color.z) + OffsetB1);
 
         // Scaled by the brightness curve.
         double const Brightness0 = SampleWithFloatFraction(&Brightness, T);
-        Colour0[0] = static_cast<float>(Colour0[0] * Brightness0);
-        Colour0[1] = static_cast<float>(Colour0[1] * Brightness0);
-        Colour0[2] = static_cast<float>(Brightness0 * Colour0[2]);
+        Colour0.r = static_cast<float>(Colour0.r * Brightness0);
+        Colour0.g = static_cast<float>(Colour0.g * Brightness0);
+        Colour0.b = static_cast<float>(Brightness0 * Colour0.b);
         double const Brightness1 = SampleWithFloatFraction(&Brightness, Next);
-        Colour1[0] = static_cast<float>(Colour1[0] * Brightness1);
-        Colour1[1] = static_cast<float>(Colour1[1] * Brightness1);
-        Colour1[2] = static_cast<float>(Brightness1 * Colour1[2]);
+        Colour1.r = static_cast<float>(Colour1.r * Brightness1);
+        Colour1.g = static_cast<float>(Colour1.g * Brightness1);
+        Colour1.b = static_cast<float>(Brightness1 * Colour1.b);
 
         Win3DBindTexture(reinterpret_cast<void*>(TextureFrame[0]));
         Win3DBegin(kWin3DTriangleStrip);
@@ -962,7 +963,7 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
             Win3DTexCoord2f(static_cast<float>(static_cast<double>(Angle) + Layer->UOffset),
                             static_cast<float>(static_cast<double>(T) * Layer->VScale +
                                                Layer->VOffset));
-            Win3DColor4f(Colour0[0], Colour0[1], Colour0[2], Alpha0);
+            Win3DColor4f(Colour0.r, Colour0.g, Colour0.b, Alpha0);
             Win3DVertex3f(static_cast<float>(static_cast<double>(Frame0.Translation.x) + Rotated0.x),
                           static_cast<float>(static_cast<double>(Frame0.Translation.y) + Rotated0.y),
                           static_cast<float>(static_cast<double>(Frame0.Translation.z) + Rotated0.z));
@@ -970,7 +971,7 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
             Win3DTexCoord2f(static_cast<float>(static_cast<double>(Angle) + Layer->UOffset),
                             static_cast<float>(static_cast<double>(Next) * Layer->VScale +
                                                Layer->VOffset));
-            Win3DColor4f(Colour1[0], Colour1[1], Colour1[2], Alpha1);
+            Win3DColor4f(Colour1.r, Colour1.g, Colour1.b, Alpha1);
             Win3DVertex3f(static_cast<float>(static_cast<double>(Frame1.Translation.x) + Rotated1.x),
                           static_cast<float>(static_cast<double>(Frame1.Translation.y) + Rotated1.y),
                           static_cast<float>(static_cast<double>(Frame1.Translation.z) + Rotated1.z));

@@ -535,7 +535,7 @@ public:
     unsigned int ShipId;
     unsigned int TargetId;
     unsigned int SecondId;
-    unsigned char Field_0x10;
+    unsigned char bFlag;
 };
 
 class FRpcRequestCancelPacket : public FPacketBase {
@@ -552,7 +552,8 @@ public:
     unsigned char EventType;
     unsigned int ShipId;
     unsigned int TargetId;
-    unsigned char Field_0x0c;
+    unsigned char Field_0x0c; // +0x0c  <- IServer::RequestCancel Arg3 (byte); lands in DockCancel msg[2], which Content
+                              // never reads
 };
 
 
@@ -807,8 +808,8 @@ public:
     static int Factory(FPacketBase** OutPacket) {
         return RpcWirePacketFactory<FRpcDebugDestroyObjectPacket>(OutPacket);
     }
-    unsigned int Field_0x00; // TODO: native debug payload meaning.
-    unsigned short Field_0x04; // TODO: native debug payload meaning.
+    unsigned int Field_0x00; // codec-only: DBGDESTROYOBJECT has no sender in release and its receiver FDUMPs
+    unsigned short Field_0x04; // codec-only: DBGDESTROYOBJECT has no sender in release and its receiver FDUMPs
 };
 
 class FRpcDebugConsolePacket : public FPacketBase {
@@ -821,7 +822,7 @@ public:
     static int Factory(FPacketBase** OutPacket) {
         return RpcWirePacketFactory<FRpcDebugConsolePacket>(OutPacket);
     }
-    unsigned int Field_0x00; // TODO: native console packet's leading DWORD meaning.
+    unsigned int Field_0x00; // codec-only: DBGCONSOLE has no sender in release and its receiver FDUMPs
     unsigned char Command[128];
 };
 
@@ -836,7 +837,7 @@ public:
     static int Factory(FPacketBase** OutPacket) {
         return RpcWirePacketFactory<FRpcDebugRelocateShipPacket>(OutPacket);
     }
-    unsigned int Field_0x00; // TODO: native relocation packet's leading DWORD meaning.
+    unsigned int Field_0x00; // codec-only: DBGRELOCATE_SHIP has no sender in release and its receiver FDUMPs
     Vector Position;
 };
 

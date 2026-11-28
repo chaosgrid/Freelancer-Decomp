@@ -675,7 +675,7 @@ void FClientGameobj::SpawnSurfaceHitEffect(unsigned SourceId, FEffectArch* Effec
         }
         else
         {
-            // The slot: the first empty or dying (Flags08 bit 1) one, else the one whose +0x78
+            // The slot: the first empty or dying (EffectFlags bit 1) one, else the one whose +0x78
             // is lowest strictly below 100.0f, else slot 0.
             int Chosen = 0;
             float Best = kHitEffectReplaceCeiling;
@@ -683,7 +683,7 @@ void FClientGameobj::SpawnSurfaceHitEffect(unsigned SourceId, FEffectArch* Effec
             for (Index = 0; Index < kHitEffectSlotCount; ++Index)
             {
                 FParticleEffect* const Slot = HitEffects[Index];
-                if (Slot == nullptr || (Slot->Flags08 & kEffectFlagDeactivated) != 0)
+                if (Slot == nullptr || (Slot->EffectFlags & kEffectFlagDeactivated) != 0)
                 {
                     Chosen = Index;
                     break;
@@ -1605,9 +1605,9 @@ FClientSolarGameobj::FClientSolarGameobj()
     DockScript.Length = 0;
     DockScript.Data[0] = '\0';
     bTradeLaneIdle = 1;
-    BurnColor[0] = 1.0f;
-    BurnColor[1] = 1.0f;
-    BurnColor[2] = 1.0f;
+    BurnColor.r = 1.0f;
+    BurnColor.g = 1.0f;
+    BurnColor.b = 1.0f;
     JumpEffectId.clear();
     JumpGateEffect = nullptr;
 }
@@ -1748,7 +1748,7 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
         {
             Vector Centre;
             const float Radius = GetPhysicalRadius(Centre);
-            NebulaVolume::NoteOpaqueSphere(&Centre.x, Radius);
+            NebulaVolume::NoteOpaqueSphere(&Centre, Radius);
         }
 #endif
     }
@@ -1899,9 +1899,9 @@ void FClientSolarGameobj::ReadIni(INI_Reader& Reader)
             float const Red = Reader.get_value_float(0);
             float const Blue = Reader.get_value_float(2);
             float const kInv255 = 1.0f / 255.0f; // DAT_005c7f68
-            BurnColor[0] = Red * kInv255;
-            BurnColor[1] = Green * kInv255;
-            BurnColor[2] = Blue * kInv255;
+            BurnColor.r = Red * kInv255;
+            BurnColor.g = Green * kInv255;
+            BurnColor.b = Blue * kInv255;
         }
         else if (Reader.is_value("dock_script"))
         {
@@ -2138,7 +2138,7 @@ namespace
         // Alive: a particle without the deactivated bit, an active sound, or a light with no
         // animation keys.
         FParticleEffect* const LiveParticle = static_cast<FParticleEffect*>(Companion[2]);
-        if (LiveParticle != nullptr && (LiveParticle->Flags08 & kEffectFlagDeactivated) == 0u)
+        if (LiveParticle != nullptr && (LiveParticle->EffectFlags & kEffectFlagDeactivated) == 0u)
             return true;
         ISoundSource* const LiveSound = static_cast<ISoundSource*>(Companion[1]);
         if (LiveSound != nullptr && LiveSound->IsActive() != 0)
@@ -4477,13 +4477,13 @@ void FClientGuidedGameobj::GetConstEffectTransform(Transform* Out)
         (Object->get_archetype()->EngineIndex);
     if (DALib::Renderer->GetBounds(MeshId, 1.0f, Extents) != 0)
     {
-        float Center[3];
+        Vector Center;
         const ArchetypeIndex MeshIdAgain =
             (Object->get_archetype()->EngineIndex);
-        if (DALib::Renderer->GetCentroid(MeshIdAgain, 1.0f, Center) != 0)
+        if (DALib::Renderer->GetCentroid(MeshIdAgain, 1.0f, &Center) != 0)
         {
-            Local.Translation.x = Center[0];
-            Local.Translation.y = Center[1];
+            Local.Translation.x = Center.x;
+            Local.Translation.y = Center.y;
             Local.Translation.z = Extents[4];
         }
     }

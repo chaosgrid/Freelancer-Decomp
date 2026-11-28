@@ -51,8 +51,8 @@ public:
 // there (the single-triangle path 0636c800 passes {0, 2, points}).
 struct IVP_Template_Triangle_Points
 {
-    int32_t Field_0x00;            // +0x00 0 at the only caller (TODO name)
-    int32_t Field_0x04;            // +0x04 2 at the only caller (TODO name)
+    int32_t Field_0x00;            // +0x00 0 at the only caller (0636c800); not read by the ctor 0636db00
+    int32_t Field_0x04;            // +0x04 2 at the only caller (0636c800); not read by the ctor 0636db00
     IVP_U_Float_Point* points;     // +0x08
 };
 

@@ -19,12 +19,13 @@
 // NN base-info code.
 
 #include <vector>
+#include "math3d.h"
 
 // One record, 0x14 bytes.
 struct FMissionCreatedSolar
 {
     unsigned BaseId; // +0x00 CreateID(base)
-    float Pos[3];    // +0x04 pos
+    Vector Pos;    // +0x04 pos
     int IdsInfo;     // +0x10 ftol(ids_info)
 };
 
@@ -40,4 +41,4 @@ void LoadMissionCreatedSolars();
 
 // FUN_00476fe0 -- load, then the first record for BaseId: its position into OutPos
 // (3 floats) and its ids_info into OutIdsInfo. False (nothing written) when there is none.
-bool FindMissionCreatedSolar(unsigned BaseId, float* OutPos, int* OutIdsInfo);
+bool FindMissionCreatedSolar(unsigned BaseId, Vector* OutPos, int* OutIdsInfo);

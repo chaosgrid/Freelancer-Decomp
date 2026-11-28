@@ -388,7 +388,8 @@ public:
     // +0x08 -- every retail packet constructor zeroes it, but the connection queues (VC6
     // std::deque<CDAPacket*>, FPacketQueue in src/rpclocal/rpc_transport.h) do not use it.
     // TODO: no reader of this field has been found anywhere in rpclocal; semantics unknown.
-    FPacketBase* Field_0x08;    // +0x08  purpose unproven, retail only ever writes 0
+    FPacketBase* Field_0x08;    // +0x08  zeroed by every packet ctor; no reader in rpclocal, RemoteClient or
+                                // RemoteServer
     unsigned int PacketId;      // +0x0c  Channel << 16 | Opcode
     // The marshalling scratch the codec slots run on. Encode's entry (e.g. 0x06d97d20) sets
     // {0, capacity, *buffer pointer, 0}, then FUN_06da3720 walks the payload, per field:

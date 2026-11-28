@@ -142,7 +142,7 @@ static_assert(sizeof(IVP_Event_Manager) == 0x08, "retail operator new(8), :06360
 class IVP_Sim_Unit_Manager
 {
 public:
-    uint32_t Field_0x00;            // +0x00: zeroed by the ctor; unidentified.
+    uint32_t Field_0x00;            // +0x00: zeroed by the ctor (FUN_063608a0 rep stosd); no reader
     IVP_Event_Manager* EventManager; // +0x04: vtable 063a558c
     IVP_Priority_Pool* EventPool;   // +0x08: new(0x14) + FUN_06362ef0(p, 0x10)
     IVP_Time_Event_PSI* PsiEvent;   // +0x0C: vtable 063a574c
@@ -429,7 +429,8 @@ public:
     // transactions (State++ ... reset_chunks).
     IVP_U_Memory*         short_term_mem;        // +0xA0: first half
     IVP_U_Memory*         sim_unit_mem;          // +0xA4: second half
-    float                 field_a8;              // +0xA8
+    float                 field_a8;              // +0xA8: zeroed by the ctor's block clear (FUN_0634bf50), no other
+                                                 // access found
     float                 delta_time;            // +0xAC. delta_PSI_time,
                                                   // default 1/66 s; set with
                                                   // inv_delta_time by
@@ -441,7 +442,7 @@ public:
     float                 gravity_x;             // +0xB4 (0)
     float                 gravity_y;             // +0xB8 (9.83f)
     float                 gravity_z;             // +0xBC (0)
-    float                 field_c0;              // +0xC0
+    float                 field_c0;              // +0xC0: 4th float of the gravity point (+0xB4); never written or read
     float                 gravity_length;        // +0xC4: |gravity|, set by
                                                   // FUN_0634cb20.
     IVP_U_Vector<IVP_Listener_Collision> collision_listeners; // +0xC8
@@ -455,7 +456,8 @@ public:
     // +0xF0: the literal 10 (EDI is reloaded with 10 after the SAR of the
     // memory-block size, so it is not a half-count). No reader of
     // IVP_Environment+0xF0 found in Common.dll; meaning unknown.
-    int32_t               field_f0;              // +0xF0. Literal 10.
+    int32_t               field_f0;              // +0xF0: the literal 10 from the ctor (.text:0634c5f1); no reader in
+                                                 // Common.dll
     // +0xF4: always the IVP_Environment_Manager singleton &DAT_0658aa00. The
     // ctor appends `this` to its Environments vector and the destructor
     // removes it.
@@ -480,7 +482,7 @@ public:
     // The ctor seeds 10; every unit step decrements it and on 0 reseeds
     // 15 - ftol(rand * -5.0f) and runs the motion/sleep check FUN_063495e0.
     int16_t               next_movement_check;   // +0x118
-    int16_t               field_11a;             // +0x11A
+    int16_t               field_11a;             // +0x11A: never accessed (zero from the ctor's block clear)
     int32_t               sim_substate;          // +0x11C
     // +0x120: pow(0.9f, delta_time), set by the ctor; each tick scales every
     // core pair's IntegratedAntiEnergy by it (FUN_06355cc0).
@@ -490,12 +492,12 @@ public:
     // Parms->CollisionDelegatorRoot or a new IVP_Collision_Delegator_Root_Mindist
     // (FUN_06360df0).
     IVP_U_Vector<IVP_Collision_Delegator_Root> collision_delegator_roots; // +0x12C
-    float                 field_134;             // +0x134
-    float                 field_138;             // +0x138
+    float                 field_134;             // +0x134: zeroed by the ctor's block clear; never read
+    float                 field_138;             // +0x138: zeroed by the ctor's block clear; never read
     // +0x13C: singly-linked list freed by the destructor (FUN_0634cd20).
     // Nothing in Common.dll links a node in, so it is empty in practice.
     IVP_Env_Buffer_Node*  buffer_node_list;      // +0x13C
-    float                 field_140;             // +0x140
+    float                 field_140;             // +0x140: zeroed by the ctor's block clear; never accessed
     int32_t               state_magic;           // +0x144 (0x1E240 = 123456)
 
     // FUN_0634bbe0: drains the whole wake/event queue (ivp_environment.cpp).

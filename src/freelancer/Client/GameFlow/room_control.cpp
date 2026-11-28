@@ -414,9 +414,9 @@ FRoomRuntime::FRoomRuntime()
     for (Index = 0; Index < 0x80; ++Index)
         FrameLights[Index] = nullptr;
 
-    FrameAmbient[0] = 0.0f;
-    FrameAmbient[1] = 0.0f;
-    FrameAmbient[2] = 0.0f;
+    FrameAmbient.r = 0.0f;
+    FrameAmbient.g = 0.0f;
+    FrameAmbient.b = 0.0f;
     GfFogReset(); // FUN_004546d0
 
     SingleLightIndex = 0;
@@ -673,7 +673,7 @@ namespace
     {
         RoomCameraMath()->MatrixToQuaternion(Runtime->CameraToQuat,
                                              Info->Frame.Orient);
-        memcpy(Runtime->CameraToPos, &Info->Frame.Pos, sizeof(Runtime->CameraToPos));
+        memcpy(&Runtime->CameraToPos, &Info->Frame.Pos, sizeof(Runtime->CameraToPos));
         Runtime->CameraToHalfFovX = Info->Fov;
         Runtime->CameraToZNear = Info->NearPlane;
         Runtime->CameraToZFar = Info->FarPlane;
@@ -682,7 +682,7 @@ namespace
         const float* const Orient = reinterpret_cast<const float*>(Camera->GetOrientation());
         RoomCameraMath()->MatrixToQuaternion(Runtime->CameraFromQuat,
                                              *reinterpret_cast<Matrix const*>(Orient));
-        memcpy(Runtime->CameraFromPos, Camera->GetPosition(), sizeof(Runtime->CameraFromPos));
+        memcpy(&Runtime->CameraFromPos, Camera->GetPosition(), sizeof(Runtime->CameraFromPos));
         Runtime->CameraFromHalfFovX = Camera->GetHalfFovXDeg();
         Runtime->CameraFromZNear = Camera->GetZNear();
         return Camera->GetZFar();
@@ -690,7 +690,7 @@ namespace
 
     // FUN_00556cd0 on the +0x500 camera with {Orient, Pos} (orientation first, as retail packs
     // the 0x30-byte frame on its stack), then FUN_00556ce0 / 556e00 / 556f10.
-    void ApplyRoomCameraFrame(FRoomRuntime* Runtime, Matrix const& Orient, float const* Pos,
+    void ApplyRoomCameraFrame(FRoomRuntime* Runtime, Matrix const& Orient, Vector const* Pos,
                               float HalfFovX, float ZNear, float ZFar)
     {
         float Transform[12];
@@ -728,14 +728,14 @@ namespace
         Quaternion FromQuat;
         RoomCameraMath()->MatrixToQuaternion(FromQuat,
                                              *Camera->GetOrientation());
-        float FromPos[3];
-        memcpy(FromPos, Camera->GetPosition(), sizeof(FromPos));
+        Vector FromPos;
+        memcpy(&FromPos, Camera->GetPosition(), sizeof(FromPos));
         float const FromHalfFovX = Camera->GetHalfFovXDeg();
         float const FromZNear = Camera->GetZNear();
         float const FromZFar = Camera->GetZFar();
-        return CameraMoveNear(Info->Frame.Pos.x, FromPos[0], kCameraPosEps) &&
-               CameraMoveNear(Info->Frame.Pos.y, FromPos[1], kCameraPosEps) &&
-               CameraMoveNear(Info->Frame.Pos.z, FromPos[2], kCameraPosEps) &&
+        return CameraMoveNear(Info->Frame.Pos.x, FromPos.x, kCameraPosEps) &&
+               CameraMoveNear(Info->Frame.Pos.y, FromPos.y, kCameraPosEps) &&
+               CameraMoveNear(Info->Frame.Pos.z, FromPos.z, kCameraPosEps) &&
                CameraMoveNear(Info->Fov, FromHalfFovX, kCameraFovEps) &&
                CameraMoveNear(Info->NearPlane, FromZNear, kCameraPosEps) &&
                CameraMoveNear(Info->FarPlane, FromZFar, kCameraPosEps) &&
@@ -760,7 +760,7 @@ bool FRoomRuntime::SnapCamera(char const* CameraName)
     // The destination goes back through the quaternion (slot 0x54), as retail.
     Matrix Orient;
     RoomCameraMath()->QuaternionToMatrix(Orient, CameraToQuat);
-    ApplyRoomCameraFrame(this, Orient, CameraToPos, CameraToHalfFovX,
+    ApplyRoomCameraFrame(this, Orient, &CameraToPos, CameraToHalfFovX,
                          CameraToZNear, CameraToZFar);
     return true;
 }
@@ -791,9 +791,9 @@ bool FRoomRuntime::TrackCamera(char const* CameraName, FRoomCameraDoneCallback D
     double const kPosEps = kCameraPosEps;
     double const kFovEps = kCameraFovEps;
     double const kQuatEps = kCameraQuatEps;
-    if (CameraMoveNear(CameraToPos[0], CameraFromPos[0], kPosEps) &&
-        CameraMoveNear(CameraToPos[1], CameraFromPos[1], kPosEps) &&
-        CameraMoveNear(CameraToPos[2], CameraFromPos[2], kPosEps) &&
+    if (CameraMoveNear(CameraToPos.x, CameraFromPos.x, kPosEps) &&
+        CameraMoveNear(CameraToPos.y, CameraFromPos.y, kPosEps) &&
+        CameraMoveNear(CameraToPos.z, CameraFromPos.z, kPosEps) &&
         CameraMoveNear(CameraToHalfFovX, CameraFromHalfFovX, kFovEps) &&
         CameraMoveNear(CameraToZNear, CameraFromZNear, kPosEps) &&
         CameraMoveNear(CameraToZFar, FromZFar, kPosEps) &&
@@ -828,7 +828,7 @@ void FRoomRuntime::UpdateCameraMove(float Delta)
         G_bNnKeepPanelOpen = 0;
         Matrix Orient;
         RoomCameraMath()->QuaternionToMatrix(Orient, CameraToQuat);
-        ApplyRoomCameraFrame(this, Orient, CameraToPos, CameraToHalfFovX,
+        ApplyRoomCameraFrame(this, Orient, &CameraToPos, CameraToHalfFovX,
                              CameraToZNear, CameraToZFar);
         if (CameraDone != nullptr)
             CameraDone(CameraDoneA, CameraDoneB, 0);
@@ -843,20 +843,20 @@ void FRoomRuntime::UpdateCameraMove(float Delta)
 
     // Pos = (To - From) * T + From. x's product and z's difference are rounded to floats on the
     // way, y stays on the x87 stack throughout.
-    double const DeltaX = static_cast<double>(CameraToPos[0]) -
-                          static_cast<double>(CameraFromPos[0]);
-    double const DeltaY = static_cast<double>(CameraToPos[1]) -
-                          static_cast<double>(CameraFromPos[1]);
-    float const DeltaZ = static_cast<float>(static_cast<double>(CameraToPos[2]) -
-                                            static_cast<double>(CameraFromPos[2]));
+    double const DeltaX = static_cast<double>(CameraToPos.x) -
+                          static_cast<double>(CameraFromPos.x);
+    double const DeltaY = static_cast<double>(CameraToPos.y) -
+                          static_cast<double>(CameraFromPos.y);
+    float const DeltaZ = static_cast<float>(static_cast<double>(CameraToPos.z) -
+                                            static_cast<double>(CameraFromPos.z));
     float const ScaledX = static_cast<float>(DeltaX * static_cast<double>(T));
-    float Pos[3];
-    Pos[0] = static_cast<float>(static_cast<double>(ScaledX) +
-                                static_cast<double>(CameraFromPos[0]));
-    Pos[1] = static_cast<float>(DeltaY * static_cast<double>(T) +
-                                static_cast<double>(CameraFromPos[1]));
-    Pos[2] = static_cast<float>(static_cast<double>(DeltaZ) * static_cast<double>(T) +
-                                static_cast<double>(CameraFromPos[2]));
+    Vector Pos;
+    Pos.x = static_cast<float>(static_cast<double>(ScaledX) +
+                                static_cast<double>(CameraFromPos.x));
+    Pos.y = static_cast<float>(DeltaY * static_cast<double>(T) +
+                                static_cast<double>(CameraFromPos.y));
+    Pos.z = static_cast<float>(static_cast<double>(DeltaZ) * static_cast<double>(T) +
+                                static_cast<double>(CameraFromPos.z));
 
     // Slerp (slot 0x58), back to a matrix (slot 0x54).
     Quaternion Quat;
@@ -865,7 +865,7 @@ void FRoomRuntime::UpdateCameraMove(float Delta)
     RoomCameraMath()->QuaternionToMatrix(Orient, Quat);
     float Transform[12];
     memcpy(Transform, &Orient, sizeof(float) * 9);
-    memcpy(Transform + 9, Pos, sizeof(float) * 3);
+    memcpy(Transform + 9, &Pos, sizeof(float) * 3);
     RoomCameraSetTransform(Camera, Transform);
 
     // Each (To - From) * T + From rounded once.
@@ -897,7 +897,7 @@ bool FRoomRuntime::OnEvent(unsigned MsgId)
     G_bNnKeepPanelOpen = 0;
     Matrix Orient;
     RoomCameraMath()->QuaternionToMatrix(Orient, CameraToQuat);
-    ApplyRoomCameraFrame(this, Orient, CameraToPos, CameraToHalfFovX, CameraToZNear,
+    ApplyRoomCameraFrame(this, Orient, &CameraToPos, CameraToHalfFovX, CameraToZNear,
                          CameraToZFar);
     if (CameraDone != nullptr)
         CameraDone(CameraDoneA, CameraDoneB, 0);
@@ -1847,17 +1847,17 @@ void FRoomRuntime::CollectLights(ICamera* /*Camera*/)
 
     if (bSingleLight != 0)
     {
-        FrameAmbient[0] = 0.0f;
-        FrameAmbient[1] = 0.0f;
-        FrameAmbient[2] = 0.0f;
+        FrameAmbient.r = 0.0f;
+        FrameAmbient.g = 0.0f;
+        FrameAmbient.b = 0.0f;
         FrameLights[0] = RoomLights[SingleLightIndex];
         FrameLightCount = 1;
         return;
     }
 
-    FrameAmbient[0] = Room->AmbientColor.x;
-    FrameAmbient[1] = Room->AmbientColor.y;
-    FrameAmbient[2] = Room->AmbientColor.z;
+    FrameAmbient.r = Room->AmbientColor.x;
+    FrameAmbient.g = Room->AmbientColor.y;
+    FrameAmbient.b = Room->AmbientColor.z;
     FrameLightCount = 0;
 
     int Index = 0;
@@ -2030,8 +2030,8 @@ namespace
             int const* Override = Object->GetAmbientOverride();
             if (Override == nullptr)
             {
-                GfSetSceneAmbient(Room->FrameAmbient[0], Room->FrameAmbient[1],
-                                  Room->FrameAmbient[2]);
+                GfSetSceneAmbient(Room->FrameAmbient.r, Room->FrameAmbient.g,
+                                  Room->FrameAmbient.b);
             }
             else
             {
@@ -2098,29 +2098,29 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
     {
         // Engine slot 36 (+0x90): the instance position.
         const Vector* InstancePos = DALib::Engine->GetInstancePosition(Instance);
-        float Pos[3] = {InstancePos->x, InstancePos->y, InstancePos->z};
-        float Direction[3];
+        Vector Pos = {InstancePos->x, InstancePos->y, InstancePos->z};
+        Vector Direction;
         if (Data->bGlareLightWorldSpaceDir)
         {
             // +0x10d: the world-space direction (+0x11c) as it is.
-            Direction[0] = Data->GlareLightDirection.x;
-            Direction[1] = Data->GlareLightDirection.y;
-            Direction[2] = Data->GlareLightDirection.z;
+            Direction.x = Data->GlareLightDirection.x;
+            Direction.y = Data->GlareLightDirection.y;
+            Direction.z = Data->GlareLightDirection.z;
         }
         else
         {
             // FUN_00423b60(out, instance position, light position +0x110), FUN_0041a390.
-            Direction[0] = Pos[0] - Data->GlareLightPosition.x;
-            Direction[1] = Pos[1] - Data->GlareLightPosition.y;
-            Direction[2] = Pos[2] - Data->GlareLightPosition.z;
-            RoomVec3Normalize(Direction);
+            Direction.x = Pos.x - Data->GlareLightPosition.x;
+            Direction.y = Pos.y - Data->GlareLightPosition.y;
+            Direction.z = Pos.z - Data->GlareLightPosition.z;
+            RoomVec3Normalize(&Direction);
         }
         float Color[3] = {Data->GlareLightColor.x, Data->GlareLightColor.y,
                           Data->GlareLightColor.z};
         IFLAppearance* Appearance = nullptr;
         if (DALib::Engine->QueryInterface(Iids::FLAppearance,
                                           reinterpret_cast<void**>(&Appearance)) >= 0)
-            Appearance->SetDirectionalLight(Direction, Color);
+            Appearance->SetDirectionalLight(&Direction.x, Color);
         // FUN_00526a20: release and clear.
         if (Appearance != nullptr)
             Appearance->Release();

@@ -147,9 +147,9 @@ UiScroll::UiScroll()
     InverseLayout_.Rotation.E[0][0] = 1.0f;
     InverseLayout_.Rotation.E[1][1] = 1.0f;
     InverseLayout_.Rotation.E[2][2] = 1.0f;
-    ScrollOffset_[0] = 0.0f;
-    ScrollOffset_[1] = 0.0f;
-    ScrollOffset_[2] = 0.0f;
+    ScrollOffset_.x = 0.0f;
+    ScrollOffset_.y = 0.0f;
+    ScrollOffset_.z = 0.0f;
     DefaultPage_ = Page_;
 
     if (!G_bScrollShapesLoaded)
@@ -182,9 +182,9 @@ void UiScroll::SetPosition(Vector const* NewPosition)
 {
     // LAB_00595f90 (RET 4): NewPosition + (offset + scroll offset), then the inverse into
     // +0x3dc. x87: the X and Y sums stay double; Z's sum is rounded to float first.
-    double const SumX = static_cast<double>(Offset.x) + ScrollOffset_[0];
-    double const SumY = static_cast<double>(Offset.y) + ScrollOffset_[1];
-    float const SumZ = static_cast<float>(static_cast<double>(Offset.z) + ScrollOffset_[2]);
+    double const SumX = static_cast<double>(Offset.x) + ScrollOffset_.x;
+    double const SumY = static_cast<double>(Offset.y) + ScrollOffset_.y;
+    float const SumZ = static_cast<float>(static_cast<double>(Offset.z) + ScrollOffset_.z);
     Vector Local;
     Local.x = static_cast<float>(SumX + NewPosition->x);
     Local.y = static_cast<float>(static_cast<double>(NewPosition->y) + SumY);
@@ -438,17 +438,17 @@ void UiScroll::SetScrollOffset(Vector const* Offset)
     // FUN_005972d0: old position - old offset + new offset, handed to WinControl::SetPosition
     // directly (not through the vftable). x87: Z's difference is rounded to float first; X and
     // Y stay double.
-    float const OldX = ScrollOffset_[0];
-    float const OldY = ScrollOffset_[1];
-    float const OldZ = ScrollOffset_[2];
-    ScrollOffset_[0] = Offset->x;
-    ScrollOffset_[1] = Offset->y;
-    ScrollOffset_[2] = Offset->z;
+    float const OldX = ScrollOffset_.x;
+    float const OldY = ScrollOffset_.y;
+    float const OldZ = ScrollOffset_.z;
+    ScrollOffset_.x = Offset->x;
+    ScrollOffset_.y = Offset->y;
+    ScrollOffset_.z = Offset->z;
     float const DeltaZ = static_cast<float>(static_cast<double>(Position.z) - OldZ);
     Vector Moved;
-    Moved.x = static_cast<float>(static_cast<double>(Position.x) - OldX + ScrollOffset_[0]);
-    Moved.y = static_cast<float>(static_cast<double>(Position.y) - OldY + ScrollOffset_[1]);
-    Moved.z = static_cast<float>(static_cast<double>(DeltaZ) + ScrollOffset_[2]);
+    Moved.x = static_cast<float>(static_cast<double>(Position.x) - OldX + ScrollOffset_.x);
+    Moved.y = static_cast<float>(static_cast<double>(Position.y) - OldY + ScrollOffset_.y);
+    Moved.z = static_cast<float>(static_cast<double>(DeltaZ) + ScrollOffset_.z);
     WinControl::SetPosition(&Moved);
 }
 
@@ -963,21 +963,21 @@ intptr_t UiScroll::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // A -> float[3], the new scroll offset: move by its change (each difference and sum
         // rounded to float), then the inverse.
         float const* const NewOffset = reinterpret_cast<float const*>(A);
-        float Old[3];
-        Old[0] = ScrollOffset_[0];
-        Old[1] = ScrollOffset_[1];
-        Old[2] = ScrollOffset_[2];
-        ScrollOffset_[0] = NewOffset[0];
-        ScrollOffset_[1] = NewOffset[1];
-        ScrollOffset_[2] = NewOffset[2];
-        float Base[3];
-        Base[0] = static_cast<float>(static_cast<double>(Position.x) - Old[0]);
-        Base[1] = static_cast<float>(static_cast<double>(Position.y) - Old[1]);
-        Base[2] = static_cast<float>(static_cast<double>(Position.z) - Old[2]);
+        Vector Old;
+        Old.x = ScrollOffset_.x;
+        Old.y = ScrollOffset_.y;
+        Old.z = ScrollOffset_.z;
+        ScrollOffset_.x = NewOffset[0];
+        ScrollOffset_.y = NewOffset[1];
+        ScrollOffset_.z = NewOffset[2];
+        Vector Base;
+        Base.x = static_cast<float>(static_cast<double>(Position.x) - Old.x);
+        Base.y = static_cast<float>(static_cast<double>(Position.y) - Old.y);
+        Base.z = static_cast<float>(static_cast<double>(Position.z) - Old.z);
         Vector Moved;
-        Moved.x = static_cast<float>(static_cast<double>(Base[0]) + ScrollOffset_[0]);
-        Moved.y = static_cast<float>(static_cast<double>(Base[1]) + ScrollOffset_[1]);
-        Moved.z = static_cast<float>(static_cast<double>(Base[2]) + ScrollOffset_[2]);
+        Moved.x = static_cast<float>(static_cast<double>(Base.x) + ScrollOffset_.x);
+        Moved.y = static_cast<float>(static_cast<double>(Base.y) + ScrollOffset_.y);
+        Moved.z = static_cast<float>(static_cast<double>(Base.z) + ScrollOffset_.z);
         WinControl::SetPosition(&Moved);
         Transform Inverse;
         float Scratch = 0.0f;

@@ -60,8 +60,7 @@ public:
     WinControl* CloseButton;  // +0x32c "PlayerInfoCloseButton"
     RichTextWin* Text;        // +0x330 "PlayerInfoText"
     WinControl* Title;        // +0x334 "PlayerInfoTitle"
-    unsigned Field_0x338;     // +0x338 TODO: not written or read by any NN_Help code (the
-                              //        ctor leaves it unwritten)
+    unsigned Field_0x338;     // +0x338 not written or read by any NN_Help code (the ctor leaves it unwritten)
 
 private:
     NnHelp(NnHelp const&) = delete;

@@ -64,8 +64,8 @@ struct FContentNpcShipParams : public FContentShipParams
     ID_String Pilot;                                     // +0x100 cleared
     float Longevity = -1.0f;                             // +0x104 DAT_06fb956c -> ship +0x1bc
     float InitialLifeTime = 24.0f;                       // +0x108 -> ship +0x1c8
-    float Field_0x10c = 500.0f;                          // +0x10c 500 (ctor FUN_06f33500), copied;
-                                                         // the ship ctor reads it into +0x1c0
+    float Field_0x10c = 500.0f;                          // +0x10c 500 (ctor FUN_06f33500), copied; ship ctor
+                                                         // FUN_06f336a0 moves it to ship +0x1c0, never read
     int DockIndex = -1;                                // +0x110 TODO: no reader in TU43
     // +0x114: an object id; when set, the guide starts only if the object's type has a bit
     // of 0xc40.

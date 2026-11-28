@@ -202,7 +202,7 @@ public:
     float Alpha;                        // +0x474
     unsigned char bKeepScrolledToEnd;   // +0x478
     unsigned char Pad479[3];            // +0x479
-    float AttachOffset[3];              // +0x47c
+    Vector AttachOffset;              // +0x47c
 
 protected:
     // The ToolTip half of Update / UpdateInactive.
@@ -386,8 +386,9 @@ public:
     // +0x4a0 / +0x4a4 -- always written together with the caret (SetText, ClearText); every edit
     // path (FUN_0057c9b0, LAB_0057ceb0) requires them equal. Writers: the ctor, FUN_0057be30,
     // FUN_0057bff0 (0) and FUN_0057c0e0 (the count); none stores two different values.
-    int Field_0x4a0;                    // +0x4a0
-    int Field_0x4a4;                    // +0x4a4
+    int SelectionStart;                 // +0x4a0 selection start: collapsed to the caret with +0x4a4; key / char edits
+                                        // run only when it is empty
+    int SelectionEnd;                   // +0x4a4 selection end: see SelectionStart
     int Field_0x4a8;                    // +0x4a8 -- ctor 4; nothing in this class reads it
     unsigned char bCaretVisible;        // +0x4ac
     float CaretTimer;                   // +0x4b0

@@ -192,22 +192,22 @@ namespace
         }
         Size = Size * kSqrt2;
 
-        float Where[3];
+        Vector Where;
         if (HasInstance(Button))
         {
             const Vector* const Placed = Button->MeshHolder.GetPosition(); // FUN_00420fb0
-            Where[0] = Placed->x;
-            Where[1] = Placed->y;
-            Where[2] = Placed->z;
+            Where.x = Placed->x;
+            Where.y = Placed->y;
+            Where.z = Placed->z;
         }
         else
         {
-            Where[0] = Button->Offset.x + Button->Position.x;
-            Where[1] = Button->Position.y + Button->Offset.y;
-            Where[2] = Button->Position.z + Button->Offset.z;
+            Where.x = Button->Offset.x + Button->Position.x;
+            Where.y = Button->Position.y + Button->Offset.y;
+            Where.z = Button->Position.z + Button->Offset.z;
         }
 
-        if (NnMontageDrawTileAt(Tile, Where, Rgba, Size, 0, 0.0f)) // FUN_00559900
+        if (NnMontageDrawTileAt(Tile, &Where.x, Rgba, Size, 0, 0.0f)) // FUN_00559900
             return;
         if (!HasInstance(Button))
             return;

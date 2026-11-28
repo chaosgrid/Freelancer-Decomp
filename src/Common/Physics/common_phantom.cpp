@@ -103,7 +103,7 @@ namespace
     {
         IVP_Template_Phantom PhantomTemplate;
         PhantomTemplate.manage_intruding_objects = 1;
-        PhantomTemplate.client_data = (void*)(uintptr_t)Parms.Flag05;
+        PhantomTemplate.client_data = (void*)(uintptr_t)Parms.bResolveCompoundMindists;
         NewPhantom->Body->convert_to_phantom(&PhantomTemplate);
 
         PhySys::CObjectCB* const Listener = Parms.Listener;

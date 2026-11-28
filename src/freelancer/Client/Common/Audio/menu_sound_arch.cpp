@@ -2457,9 +2457,9 @@ namespace
         // LAB_0052f3e0 -- slot 12.
         GENRESULT DACOM_API GetPosition(Vector* Out) override
         {
-            Out->x = ThrusterPosition[0];
-            Out->y = ThrusterPosition[1];
-            Out->z = ThrusterPosition[2];
+            Out->x = ThrusterPosition.x;
+            Out->y = ThrusterPosition.y;
+            Out->z = ThrusterPosition.z;
             return GR_OK;
         }
         // LAB_0052f430 -- slot 15.
@@ -2513,13 +2513,13 @@ namespace
             : FSoundSource(1, OldFlags), Ship(InShip), Field_0x40(0), bExterior(1),
               InteriorArch(nullptr), ExteriorArch(nullptr)
         {
-            ThrusterPosition[0] = 0.0f;
-            ThrusterPosition[1] = 0.0f;
-            ThrusterPosition[2] = 0.0f;
+            ThrusterPosition.x = 0.0f;
+            ThrusterPosition.y = 0.0f;
+            ThrusterPosition.z = 0.0f;
         }
 
         FClientEquippedObj* Ship;        // retail +0x30  the ship gameobj (ctor argument)
-        float ThrusterPosition[3];       // retail +0x34  written by FUN_0052f110
+        Vector ThrusterPosition;       // retail +0x34  written by FUN_0052f110
         int Field_0x40;                  // retail +0x40  zeroed by the ctor; no other access in
                                          //               005ddbfc's slots or 0052f110
         unsigned char bExterior;         // retail +0x44  1 = exterior (3D), 0 = interior
@@ -2639,9 +2639,9 @@ void TickClientThrusterSound(ISoundSource* Sound, float /*Dt*/)
 
     // 1/Count stays on the FPU.
     double const InvCount = 1.0 / static_cast<double>(Count);
-    Self->ThrusterPosition[0] = static_cast<float>(static_cast<double>(SumX) * InvCount);
-    Self->ThrusterPosition[1] = static_cast<float>(static_cast<double>(SumY) * InvCount);
-    Self->ThrusterPosition[2] = static_cast<float>(static_cast<double>(SumZ) * InvCount);
+    Self->ThrusterPosition.x = static_cast<float>(static_cast<double>(SumX) * InvCount);
+    Self->ThrusterPosition.y = static_cast<float>(static_cast<double>(SumY) * InvCount);
+    Self->ThrusterPosition.z = static_cast<float>(static_cast<double>(SumZ) * InvCount);
 
     if (Self->IsActive() == 0)
         Self->Start(ThrusterCurrentArch(Self), 0);
@@ -3251,9 +3251,9 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
             ICamera* const VelSrc = G_SoundListenerObject;
             if (VelSrc != nullptr)
             {
-                float Vel[3] = {};
-                VelSrc->GetVelocity(reinterpret_cast<Vector*>(Vel));
-                Sound->SetListenerVelocity(reinterpret_cast<Vector*>(Vel));
+                Vector Vel = {};
+                VelSrc->GetVelocity(&Vel);
+                Sound->SetListenerVelocity(&Vel);
             }
         }
     }

@@ -96,9 +96,9 @@ void NeuroNetNavMap::BuildSystemItems()
             Ring.PrevRing.Length = 0;
             Ring.PrevRing.Data[0] = '\0';
             Ring.Nickname = Object.Nickname.Data;
-            Ring.Pos[0] = Object.Pos.x;
-            Ring.Pos[1] = Object.Pos.y;
-            Ring.Pos[2] = Object.Pos.z;
+            Ring.Pos.x = Object.Pos.x;
+            Ring.Pos.y = Object.Pos.y;
+            Ring.Pos.z = Object.Pos.z;
             Ring.ArchetypeId = Object.ArchetypeId;
             Ring.NextRing = Object.NextRing.Data;
             Ring.PrevRing = Object.PrevRing.Data; // FUN_00417c50(data, 0x20, prev_ring)
@@ -197,7 +197,7 @@ void NeuroNetNavMap::BuildLaneSegments()
             continue;
         First.Nickname.Data[0] = '\0';
         TString<32> Name = First.NextRing;
-        float Pos[3] = {First.Pos[0], First.Pos[1], First.Pos[2]};
+        Vector Pos = {First.Pos.x, First.Pos.y, First.Pos.z};
 
         for (;;)
         {
@@ -221,22 +221,22 @@ void NeuroNetNavMap::BuildLaneSegments()
 
             FNavMapSegment Segment;
             double const EndScale = static_cast<double>(SystemScale);
-            float const EndX = static_cast<float>(static_cast<double>(Next->Pos[0]) * EndScale);
-            float const EndY = static_cast<float>(static_cast<double>(Next->Pos[1]) * EndScale);
-            float const EndZ = static_cast<float>(static_cast<double>(Next->Pos[2]) * EndScale);
+            float const EndX = static_cast<float>(static_cast<double>(Next->Pos.x) * EndScale);
+            float const EndY = static_cast<float>(static_cast<double>(Next->Pos.y) * EndScale);
+            float const EndZ = static_cast<float>(static_cast<double>(Next->Pos.z) * EndScale);
             double const StartScale = static_cast<double>(SystemScale);
-            Segment.Start[0] = static_cast<float>(static_cast<double>(Pos[0]) * StartScale);
-            Segment.Start[1] = static_cast<float>(static_cast<double>(Pos[1]) * StartScale);
-            Segment.Start[2] = static_cast<float>(static_cast<double>(Pos[2]) * StartScale);
-            Segment.End[0] = EndX;
-            Segment.End[1] = EndY;
-            Segment.End[2] = EndZ;
+            Segment.Start.x = static_cast<float>(static_cast<double>(Pos.x) * StartScale);
+            Segment.Start.y = static_cast<float>(static_cast<double>(Pos.y) * StartScale);
+            Segment.Start.z = static_cast<float>(static_cast<double>(Pos.z) * StartScale);
+            Segment.End.x = EndX;
+            Segment.End.y = EndY;
+            Segment.End.z = EndZ;
             LaneSegments.push_back(Segment); // FUN_004a3680(last, 1, &Segment)
 
             Next->Nickname.Data[0] = '\0';
-            Pos[0] = Next->Pos[0];
-            Pos[1] = Next->Pos[1];
-            Pos[2] = Next->Pos[2];
+            Pos.x = Next->Pos.x;
+            Pos.y = Next->Pos.y;
+            Pos.z = Next->Pos.z;
             if (Next->NextRing.Data[0] == '\0')
                 break;
             Name = Next->NextRing.Data; // strlen, clamped to 0x1f, copied, NUL

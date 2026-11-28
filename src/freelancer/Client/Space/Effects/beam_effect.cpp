@@ -91,7 +91,7 @@ namespace
 FBeamEffect::FBeamEffect(unsigned TypeId) : FEffectBase(TypeId)
 {
     Arch = nullptr;
-    Flags70 = 0;
+    BeamFlags = 0;
     std::memset(Pad71, 0, sizeof(Pad71));
     CullRadius = 50.0f;
     Age = -1.0f;
@@ -138,7 +138,7 @@ unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
     if (TypeInfo != nullptr)
         This->Priority = TypeInfo->Priority;
 
-    This->Flags08 = static_cast<unsigned char>(This->Flags08 & ~kEffectFlagDeactivated);
+    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags & ~kEffectFlagDeactivated);
     // Inlined FUN_004f7af0.
     EffectTypeListLink(This);
 
@@ -161,7 +161,7 @@ unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
     // Texture miss: frozen and marked dead.
     EffectTypeListLink(This);
     AsEffect(This)->FreezeToWorld();
-    This->Flags08 = static_cast<unsigned char>(This->Flags08 | kEffectFlagDeactivated);
+    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
     return 0;
 }
 
@@ -186,11 +186,11 @@ void FBeamEffect::Kill()
     FBeamEffect* const This = this;
     FEffectBase* const Base = AsEffect(This);
 
-    if ((This->Flags70 & kBeamFlagHit) != 0u)
+    if ((This->BeamFlags & kBeamFlagHit) != 0u)
     {
         EffectTypeListLink(This);
         Base->FreezeToWorld();
-        This->Flags08 = static_cast<unsigned char>(This->Flags08 | kEffectFlagDeactivated);
+        This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
         return;
     }
 
@@ -201,7 +201,7 @@ void FBeamEffect::Kill()
         {
             EffectTypeListLink(This);
             Base->FreezeToWorld();
-            This->Flags08 = static_cast<unsigned char>(This->Flags08 | kEffectFlagDeactivated);
+            This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
         }
         else
         {
@@ -222,7 +222,7 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     FBeamEffect* const This = this;
     // No code_beam texture: the visibility bit as it stands.
     if (G_BeamEffectTexture == nullptr)
-        return static_cast<unsigned char>(This->Flags70 & kBeamFlagVisible);
+        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
 
     // Below the perf level (or unordered) the beam is killed (FUN_004f7bd0 inlined).
     float const Perf = GetPerfGenericEffectPerf();
@@ -230,9 +230,9 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     {
 // FUN_004f7bd0 — Effect's own vtable slot +4 (kill / stop), shared by the base table
 // 0x005d9aac, 0x005d9d84 and 0x005da3f8. Link if needed, then the FUN_004f7db0 body inlined
-// (except that the empty-watcher branch calls FUN_004f7bd0 itself), then Flags08 |= 2.
+// (except that the empty-watcher branch calls FUN_004f7bd0 itself), then EffectFlags |= 2.
         AsEffect(This)->FEffectBase::Kill();
-        return static_cast<unsigned char>(This->Flags70 & kBeamFlagVisible);
+        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
     }
 
     Vector WorldPos;
@@ -248,7 +248,7 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     float const NegZ = -ViewPos.z;
     float const FarEdge = NegZ + Radius;
     if (!(CamIface->GetZNear() < FarEdge))
-        return static_cast<unsigned char>(This->Flags70 & kBeamFlagVisible);
+        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
 
     // The pbubble test: NegZ - Radius must be strictly inside Near + (Far - Near) * (1 - perf)
     // (NaN leaves).
@@ -259,20 +259,20 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
                                 static_cast<float>(1.0 - static_cast<double>(Perf)) +
                             TypeInfo->PbubbleNear;
     if (!(Threshold > NearDistance))
-        return static_cast<unsigned char>(This->Flags70 & kBeamFlagVisible);
+        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
 
     // The two side planes (camera +0x80/+0x88 and +0x90/+0x94): outside when the plane distance
     // is greater than the radius or NaN.
-    float const DistX = fabsf(ViewPos.x) * Cam->PlaneX[0] + ViewPos.z * Cam->PlaneX[2];
-    float const DistY = fabsf(ViewPos.y) * Cam->PlaneY[1] + ViewPos.z * Cam->PlaneY[2];
+    float const DistX = fabsf(ViewPos.x) * Cam->PlaneX.x + ViewPos.z * Cam->PlaneX.z;
+    float const DistY = fabsf(ViewPos.y) * Cam->PlaneY.y + ViewPos.z * Cam->PlaneY.z;
     if (!(DistX <= Radius) || !(DistY <= Radius))
     {
-        This->Flags70 = static_cast<unsigned char>(This->Flags70 & ~kBeamFlagVisible);
-        return static_cast<unsigned char>(This->Flags70 & kBeamFlagVisible);
+        This->BeamFlags = static_cast<unsigned char>(This->BeamFlags & ~kBeamFlagVisible);
+        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
     }
 
-    This->Flags70 = static_cast<unsigned char>(This->Flags70 | kBeamFlagVisible);
-    return static_cast<unsigned char>(This->Flags70 & kBeamFlagVisible);
+    This->BeamFlags = static_cast<unsigned char>(This->BeamFlags | kBeamFlagVisible);
+    return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
 }
 
 // LAB_004f9c20 — vtable[+0x18].
@@ -302,7 +302,7 @@ unsigned char FBeamEffect::TickDraw(float Dt, FSpaceCamera* Cam)
 
     // FUN_004f7bd0 inlined, then the dead bit retail sets again (already set by the kill).
     AsEffect(This)->FEffectBase::Kill();
-    This->Flags08 = static_cast<unsigned char>(This->Flags08 | kEffectFlagDeactivated);
+    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
     return 0;
 }
 
@@ -310,7 +310,7 @@ unsigned char FBeamEffect::TickDraw(float Dt, FSpaceCamera* Cam)
 unsigned char FBeamEffect::BuildGeometry(FSpaceCamera* Cam)
 {
     FBeamEffect* const This = this;
-    This->Flags70 = static_cast<unsigned char>(This->Flags70 & ~kBeamFlagVisible);
+    This->BeamFlags = static_cast<unsigned char>(This->BeamFlags & ~kBeamFlagVisible);
     if (!BeamGeometryOptionEnabled())
         return 0;
 
@@ -348,7 +348,7 @@ unsigned char FBeamEffect::BuildGeometry(FSpaceCamera* Cam)
 
     FBeamEffectArch* const Arch = This->Arch;
 
-    if ((This->Flags70 & kBeamFlagHit) != 0u)
+    if ((This->BeamFlags & kBeamFlagHit) != 0u)
     {
         This->BuildSingleSegment(UseXform, 0.0f, Intensity);
         return 1;
@@ -373,7 +373,7 @@ int FBeamEffect::BuildSingleSegment(Transform const* WorldXform, float T, float 
     FEffectVertexBatch* const Batch = &G_EffectVertexBatch;
 
     float NearR = Arch->RadiusNear;
-    if (T == 0.0f && (Flags70 & kBeamFlagUseLookDir) != 0u)
+    if (T == 0.0f && (BeamFlags & kBeamFlagUseLookDir) != 0u)
     {
         if (!IsFirstPersonCameraCurrent())
             NearR = Arch->RadiusNearAlt;

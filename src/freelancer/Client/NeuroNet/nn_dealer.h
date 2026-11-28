@@ -144,8 +144,9 @@ public:
     NnInventory* Inventory;          // +0x974 -- the inventory this dealer sits next to
     int TradeMode;                   // +0x978 -- ENnTradeMode; 1 (ctor); ProcessMessage 0xef02 resets it to 0
     int ShipPackageGoodId;                    // +0x97c
-    int Field980;                    // +0x980 -- 1
-    unsigned char Field984;          // +0x984 -- 0
+    int Field980;                    // +0x980 -- vestigial: ctor 1; NN_Inventory's SetProperty sets 1 with the trade
+                                     // mode; never read
+    unsigned char Field984;          // +0x984 -- vestigial: ctor 0; a click on a row's ItemButton clears it; never read
     unsigned char Pad985[3];
     int Quantity;                    // +0x988 -- 1
     unsigned char bPreviewingShip;          // +0x98c -- 0; RestorePlayerShipView clears it
@@ -171,7 +172,7 @@ public:
     WinControl* TransferItemQuantity; // +0x9d0 "TransferItemQuantity"
     WinControl* ErrorHelp;           // +0x9d4 "ErrorHelp"
     WinControl* PlusMinus;           // +0x9d8 "PlusMinus"
-    int Field9dc;                    // +0x9dc -- no reference found in the listing
+    int Field9dc;                    // +0x9dc -- never accessed in retail (the port's ctor zero is its own)
     WinControl* ContinueButton;      // +0x9e0 "ContinueButton" (ship dealer only)
     WinControl* ContinueText;        // +0x9e4 "ContinueText" (ship dealer only)
     WinControl* ShipBuyProblem;      // +0x9e8 "ShipBuyProblem" (ship dealer with a ship)

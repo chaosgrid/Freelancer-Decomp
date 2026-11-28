@@ -78,14 +78,14 @@ public:
     // progress crosses a threshold.
     //
     // Structure, in retail order:
-    //   1. 062cf5f0-062cf62e  Guards. No EscortWatcher -> clear Flags28 bit 0x2 and return
+    //   1. 062cf5f0-062cf62e  Guards. No EscortWatcher -> clear StateFlags bit 0x2 and return
     //      UpdateResult = 3. No OwnerContext (or, re-tested, no EscortWatcher) -> return 3
-    //      WITHOUT touching Flags28. Retail re-reads +0x2c twice more; nothing in between can
+    //      WITHOUT touching StateFlags. Retail re-reads +0x2c twice more; nothing in between can
     //      change it, so the port evaluates it once.
     //   2. 062cf630-062cf6bd  Refresh the guide destination GuideDestination from GotoOp.GotoKind
     //      (retail reads it at raw offset +0x74 == GotoOp+0x0C):
     //        0 -> DestinationWatcher's world position via GetIfacePositionOrZero; if DestinationWatcher is unset,
-    //             clear Flags28 bit 0x2, NotifyBehaviorDone(0xe, 1) and return 2.
+    //             clear StateFlags bit 0x2, NotifyBehaviorDone(0xe, 1) and return 2.
     //        1 -> a straight copy of GotoOp.Destination (raw +0x78 == GotoOp+0x10).
     //        anything else -> GuideDestination is left at whatever the last tick put there.
     //   3. 062cf6c0-062cf729  ArrivalRadius = GotoOp.ArrivalRange (raw +0xb8); then three steering
@@ -124,7 +124,7 @@ public:
     //   8. 062cfbc7-062cfc66  Termination test: if the radial clearance to GuideDestination exceeds
     //      ArrivalRadius, or the intercept clearance to EscortWatcher exceeds GotoOp.TetherNearRange (raw
     //      +0xc8), the directive is still running -> UpdateResult = 1. Otherwise clear
-    //      Flags28 bit 0x2, NotifyBehaviorDone(0xe, 0) and finish with UpdateResult = 2.
+    //      StateFlags bit 0x2, NotifyBehaviorDone(0xe, 0) and finish with UpdateResult = 2.
     //      (GotoDelegate's slot-7 result == 2 skips straight to the intercept test.)
     //
     // Compare polarity: the pair at 062cfab4-062cfad0 runs two compares through one AH -- the
@@ -218,8 +218,8 @@ public:
                                     // (062cf8a5). The sampling-period accumulator.
     float LastSampleDistance;                 // +0x10c. Not touched by ctor. Distance to
                                      // GuideDestination at the last sampling tick.
-    float Field110;                  // +0x110. Not touched by ctor. OnApplyDirective:
-                                      // (float)DirectiveGuideOp::Field_AC.
+    float Field110;                  // +0x110. Not touched by ctor. OnApplyDirective FILDs DirectiveGuideOp::Field_AC
+                                     // into it; no reader
     float ProgressLowThreshold;                // +0x114. Ctor -10.0f; OnApplyDirective:
                                        // DirectiveGuideOp::ProgressLowThreshold.
     float ProgressHighThreshold;                // +0x118. Ctor 10.0f; OnApplyDirective:

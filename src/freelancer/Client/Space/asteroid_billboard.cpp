@@ -25,6 +25,7 @@
 
 #include <math.h>
 #include <string.h>
+#include "color_rgb.h"
 
 namespace
 {
@@ -77,11 +78,11 @@ namespace
     }
 
     // FUN_00411350: Out = -In.
-    void Negate3(float* Out, float const* In)
+    void Negate3(Vector* Out, float const* In)
     {
-        Out[0] = -In[0];
-        Out[1] = -In[1];
-        Out[2] = -In[2];
+        Out->x = -In[0];
+        Out->y = -In[1];
+        Out->z = -In[2];
     }
 
     // FUN_00411d60: three products, each stored as a float.
@@ -96,14 +97,14 @@ namespace
     }
 
     // FUN_00423b30: Out = A + B.
-    void Add3(float* Out, float const* A, float const* B)
+    void Add3(Vector* Out, float const* A, Vector const* B)
     {
-        float const Z = A[2] + B[2];
-        float const Y = A[1] + B[1];
-        float const X = A[0] + B[0];
-        Out[0] = X;
-        Out[1] = Y;
-        Out[2] = Z;
+        float const Z = A[2] + B->z;
+        float const Y = A[1] + B->y;
+        float const X = A[0] + B->x;
+        Out->x = X;
+        Out->y = Y;
+        Out->z = Z;
     }
 
     // FUN_004d7270 (Vector::operator+=).
@@ -116,22 +117,22 @@ namespace
 
     // FUN_0041a390: (x*x + y*y) + z*z, the reciprocal length kept unrounded, each product
     // stored as a float.
-    void Normalise3(float* V)
+    void Normalise3(Vector* V)
     {
-        double const Len = sqrt((static_cast<double>(V[0]) * V[0] +
-                                 static_cast<double>(V[1]) * V[1]) +
-                                static_cast<double>(V[2]) * V[2]);
+        double const Len = sqrt((static_cast<double>(V->x) * V->x +
+                                 static_cast<double>(V->y) * V->y) +
+                                static_cast<double>(V->z) * V->z);
         double const Inv = 1.0 / Len;
-        V[0] = static_cast<float>(Inv * V[0]);
-        V[1] = static_cast<float>(Inv * V[1]);
-        V[2] = static_cast<float>(Inv * V[2]);
+        V->x = static_cast<float>(Inv * V->x);
+        V->y = static_cast<float>(Inv * V->y);
+        V->z = static_cast<float>(Inv * V->z);
     }
 
     // FUN_004cbf40: (a.z*b.z + a.y*b.y) + a.x*b.x, returned unrounded.
-    double Dot3(float const* A, float const* B)
+    double Dot3(Vector const* A, float const* B)
     {
-        double const Sum = static_cast<double>(A[2]) * B[2] + static_cast<double>(A[1]) * B[1];
-        return Sum + static_cast<double>(A[0]) * B[0];
+        double const Sum = static_cast<double>(A->z) * B[2] + static_cast<double>(A->y) * B[1];
+        return Sum + static_cast<double>(A->x) * B[0];
     }
 
     // The reciprocal square root FUN_0054e900 inlines twice: magic 0x5f3759df minus the bits
@@ -164,16 +165,16 @@ namespace
     void AccumulateDirection(float* Out, float const* Forward, float const* Side,
                              float const* LightDir, float const* Ambient, float const* Color)
     {
-        float Offset[3];
-        Scale3(Offset, Side, kLightSideOffset);
-        float Dir[3];
-        Add3(Dir, Forward, Offset);
-        Normalise3(Dir);
-        float const Weight = LightWeight(Dot3(Dir, LightDir));
+        Vector Offset;
+        Scale3(&Offset.x, Side, kLightSideOffset);
+        Vector Dir;
+        Add3(&Dir, Forward, &Offset);
+        Normalise3(&Dir);
+        float const Weight = LightWeight(Dot3(&Dir, LightDir));
         AddInPlace3(Out, Ambient);
-        float Lit[3];
-        Scale3(Lit, Color, Weight);
-        AddInPlace3(Out, Lit);
+        FColorRGB Lit;
+        Scale3(&Lit.r, Color, Weight);
+        AddInPlace3(Out, &Lit.r);
     }
 
     // FUN_00521fa0's body, which FUN_0054e130 inlines on four outputs: 1.0 when not below 1.0
@@ -497,13 +498,13 @@ void BillboardApplyRenderStates(IRenderPipeline* Pipeline, unsigned const* Table
     }
 }
 
-void FAsteroidBillboardBlock::ComputeLighting(float const* Pos, float const* Forward,
-                                              float const* Up, float const* Right, float* OutCenter,
+void FAsteroidBillboardBlock::ComputeLighting(Vector const* Pos, Vector const* Forward,
+                                              float const* Up, Vector const* Right, float* OutCenter,
                                               float* OutCorner0, float* OutCorner1,
                                               float* OutCorner2, float* OutCorner3)
 {
     FEngineLight* Slots[16];
-    int const LightCount = SpaceCollectNearbyLights(Slots, 0x10, Pos, 100.0f, 0);
+    int const LightCount = SpaceCollectNearbyLights(Slots, 0x10, &Pos->x, 100.0f, 0);
 
     // D3DRS_AMBIENT bytes as floats into OutCorner0.
     unsigned char Ambient[3];
@@ -545,8 +546,8 @@ void FAsteroidBillboardBlock::ComputeLighting(float const* Pos, float const* For
     // Deviation: retail's direction and colour locals are not initialised, so a light that
     // FEngineLight::Sample rejects (not enabled) leaves the previous light's values -- or stack
     // garbage for the first one -- in them. They start at zero here.
-    float LightDir[3] = {0.0f, 0.0f, 0.0f};
-    float LightColor[3] = {0.0f, 0.0f, 0.0f};
+    Vector LightDir = {0.0f, 0.0f, 0.0f};
+    FColorRGB LightColor = {0.0f, 0.0f, 0.0f};
     float const Zero[3] = {0.0f, 0.0f, 0.0f};
     int Lit = 0;
     int SlotIndex = 0;
@@ -559,27 +560,27 @@ void FAsteroidBillboardBlock::ComputeLighting(float const* Pos, float const* For
         if (Light->Type != kLightDirectional)
             continue;
 
-        float LightAmbient[3] = {0.0f, 0.0f, 0.0f};
-        Light->Sample(Pos, LightDir, LightAmbient, LightColor);
+        FColorRGB LightAmbient = {0.0f, 0.0f, 0.0f};
+        Light->Sample(&Pos->x, &LightDir.x, &LightAmbient.r, &LightColor.r);
 
         // The colour times the tinted diffuse (+0x4c).
-        float const Cx = LightColor[0] * TintedDiffuse0;
-        float const Cy = LightColor[1] * TintedDiffuse1;
-        float const Cz = LightColor[2] * TintedDiffuse2;
-        LightColor[0] = Cx;
-        LightColor[1] = Cy;
-        LightColor[2] = Cz;
+        float const Cx = LightColor.r * TintedDiffuse0;
+        float const Cy = LightColor.g * TintedDiffuse1;
+        float const Cz = LightColor.b * TintedDiffuse2;
+        LightColor.r = Cx;
+        LightColor.g = Cy;
+        LightColor.b = Cz;
 
-        AccumulateDirection(OutCorner0, Forward, Right, LightDir, LightAmbient, LightColor);
-        float NegRight[3];
-        Negate3(NegRight, Right);
-        AccumulateDirection(OutCorner1, Forward, NegRight, LightDir, LightAmbient, LightColor);
-        AccumulateDirection(OutCorner2, Forward, Up, LightDir, LightAmbient, LightColor);
-        float NegUp[3];
-        Negate3(NegUp, Up);
-        AccumulateDirection(OutCorner3, Forward, NegUp, LightDir, LightAmbient, LightColor);
+        AccumulateDirection(OutCorner0, &Forward->x, &Right->x, &LightDir.x, &LightAmbient.r, &LightColor.r);
+        Vector NegRight;
+        Negate3(&NegRight, &Right->x);
+        AccumulateDirection(OutCorner1, &Forward->x, &NegRight.x, &LightDir.x, &LightAmbient.r, &LightColor.r);
+        AccumulateDirection(OutCorner2, &Forward->x, Up, &LightDir.x, &LightAmbient.r, &LightColor.r);
+        Vector NegUp;
+        Negate3(&NegUp, Up);
+        AccumulateDirection(OutCorner3, &Forward->x, &NegUp.x, &LightDir.x, &LightAmbient.r, &LightColor.r);
         // Forward + 0 -> the centre (retail writes the last add inline).
-        AccumulateDirection(OutCenter, Forward, Zero, LightDir, LightAmbient, LightColor);
+        AccumulateDirection(OutCenter, &Forward->x, Zero, &LightDir.x, &LightAmbient.r, &LightColor.r);
 
         ++Lit;
     }
@@ -592,22 +593,22 @@ void FAsteroidBillboardBlock::ComputeLighting(float const* Pos, float const* For
 }
 
 void BillboardEmitRock(FAsteroidBillboardBlock* /*Bb*/, FAsteroidBillboardRock* Rock,
-                       float const* Right, float const* Up, float const* CornerColor,
+                       Vector const* Right, float const* Up, FColorRGB const* CornerColor,
                        float const* CenterColor)
 {
     float const Size = Rock->HalfSize + Rock->HalfSize;
-    float RightScaled[3];
-    RightScaled[0] = Right[0] * Size;
-    RightScaled[1] = Right[1] * Size;
-    RightScaled[2] = Right[2] * Size;
-    float UpScaled[3];
-    UpScaled[0] = Up[0] * Size;
-    UpScaled[1] = Up[1] * Size;
-    UpScaled[2] = Up[2] * Size;
+    Vector RightScaled;
+    RightScaled.x = Right->x * Size;
+    RightScaled.y = Right->y * Size;
+    RightScaled.z = Right->z * Size;
+    Vector UpScaled;
+    UpScaled.x = Up[0] * Size;
+    UpScaled.y = Up[1] * Size;
+    UpScaled.z = Up[2] * Size;
 
     FAsteroidBillboardBatch& Batch = G_AsteroidBillboardBatch;
 
-    Batch.Color = PackColor(Rock->Alpha, CornerColor);
+    Batch.Color = PackColor(Rock->Alpha, &CornerColor->r);
 
     // The base UV pair from FlipU + 2 * FlipV.
     float U0 = 0.0f;
@@ -647,37 +648,37 @@ void BillboardEmitRock(FAsteroidBillboardBlock* /*Bb*/, FAsteroidBillboardRock* 
     }
 
     // A spans the base, B reaches the apex.
-    float A[3];
-    float B[3];
+    Vector A;
+    Vector B;
     if (Rock->bSwapAxes != 0)
     {
-        A[0] = RightScaled[0];
-        A[1] = RightScaled[1];
-        A[2] = RightScaled[2];
-        B[0] = UpScaled[0];
-        B[1] = UpScaled[1];
-        B[2] = UpScaled[2];
+        A.x = RightScaled.x;
+        A.y = RightScaled.y;
+        A.z = RightScaled.z;
+        B.x = UpScaled.x;
+        B.y = UpScaled.y;
+        B.z = UpScaled.z;
     }
     else
     {
-        A[0] = UpScaled[0];
-        A[1] = UpScaled[1];
-        A[2] = UpScaled[2];
-        B[0] = RightScaled[0];
-        B[1] = RightScaled[1];
-        B[2] = RightScaled[2];
+        A.x = UpScaled.x;
+        A.y = UpScaled.y;
+        A.z = UpScaled.z;
+        B.x = RightScaled.x;
+        B.y = RightScaled.y;
+        B.z = RightScaled.z;
     }
     // B times -1.0 (DAT_005c7500).
     if (Rock->bNegateApex != 0)
     {
-        B[0] = B[0] * -1.0f;
-        B[1] = B[1] * -1.0f;
-        B[2] = B[2] * -1.0f;
+        B.x = B.x * -1.0f;
+        B.y = B.y * -1.0f;
+        B.z = B.z * -1.0f;
     }
 
-    float const BaseLow[3] = {Rock->Pos[0] - A[0], Rock->Pos[1] - A[1], Rock->Pos[2] - A[2]};
-    float const BaseHigh[3] = {A[0] + Rock->Pos[0], A[1] + Rock->Pos[1], A[2] + Rock->Pos[2]};
-    float const Apex[3] = {B[0] + Rock->Pos[0], B[1] + Rock->Pos[1], B[2] + Rock->Pos[2]};
+    float const BaseLow[3] = {Rock->Pos.x - A.x, Rock->Pos.y - A.y, Rock->Pos.z - A.z};
+    float const BaseHigh[3] = {A.x + Rock->Pos.x, A.y + Rock->Pos.y, A.z + Rock->Pos.z};
+    float const Apex[3] = {B.x + Rock->Pos.x, B.y + Rock->Pos.y, B.z + Rock->Pos.z};
 
     Batch.U = U0;
     Batch.V = V0;
@@ -699,44 +700,44 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
     ICamera* const Cam = AsCamera(Camera);
 
     const Vector* const CamPosSource = Cam->GetPosition();
-    float CamPos[3] = {CamPosSource->x, CamPosSource->y, CamPosSource->z};
+    Vector CamPos = {CamPosSource->x, CamPosSource->y, CamPosSource->z};
 
     // Forward = -(orientation column 2).
     const Matrix* const Orient = Cam->GetOrientation();
-    float Forward[3];
-    Forward[0] = -Orient->E[0][2];
-    Forward[1] = -Orient->E[1][2];
-    Forward[2] = -Orient->E[2][2];
+    Vector Forward;
+    Forward.x = -Orient->E[0][2];
+    Forward.y = -Orient->E[1][2];
+    Forward.z = -Orient->E[2][2];
 
     // The centre of the rock sphere, SphereAhead ahead of the camera.
-    float FarCenter[3];
-    FarCenter[0] = static_cast<float>(static_cast<double>(Forward[0]) * SphereAhead + CamPos[0]);
-    FarCenter[1] = static_cast<float>(static_cast<double>(Forward[1]) * SphereAhead + CamPos[1]);
-    FarCenter[2] = static_cast<float>(static_cast<double>(Forward[2]) * SphereAhead + CamPos[2]);
+    Vector FarCenter;
+    FarCenter.x = static_cast<float>(static_cast<double>(Forward.x) * SphereAhead + CamPos.x);
+    FarCenter.y = static_cast<float>(static_cast<double>(Forward.y) * SphereAhead + CamPos.y);
+    FarCenter.z = static_cast<float>(static_cast<double>(Forward.z) * SphereAhead + CamPos.z);
 
     // Right = normalise(Forward x Up).
     float* const Up = this->Up;
     double const CrossX =
-        static_cast<double>(Forward[1]) * Up[2] - static_cast<double>(Forward[2]) * Up[1];
+        static_cast<double>(Forward.y) * Up[2] - static_cast<double>(Forward.z) * Up[1];
     double const CrossY =
-        static_cast<double>(Forward[2]) * Up[0] - static_cast<double>(Forward[0]) * Up[2];
-    float const CrossZ = static_cast<float>(static_cast<double>(Forward[0]) * Up[1] -
-                                            static_cast<double>(Forward[1]) * Up[0]);
+        static_cast<double>(Forward.z) * Up[0] - static_cast<double>(Forward.x) * Up[2];
+    float const CrossZ = static_cast<float>(static_cast<double>(Forward.x) * Up[1] -
+                                            static_cast<double>(Forward.y) * Up[0]);
     float const RightLenSq = static_cast<float>(
         (CrossX * CrossX + static_cast<double>(CrossZ) * CrossZ) + CrossY * CrossY);
     float const RightInv = static_cast<float>(BillboardInvSqrt(RightLenSq));
-    float Right[3];
-    Right[0] = static_cast<float>(CrossX * RightInv);
-    Right[1] = static_cast<float>(CrossY * RightInv);
-    Right[2] = CrossZ * RightInv;
+    Vector Right;
+    Right.x = static_cast<float>(CrossX * RightInv);
+    Right.y = static_cast<float>(CrossY * RightInv);
+    Right.z = CrossZ * RightInv;
 
     // Up = normalise(Right x Forward), written back into the block.
-    Up[0] = static_cast<float>(static_cast<double>(Right[1]) * Forward[2] -
-                               static_cast<double>(Right[2]) * Forward[1]);
-    Up[1] = static_cast<float>(static_cast<double>(Right[2]) * Forward[0] -
-                               static_cast<double>(Forward[2]) * Right[0]);
-    Up[2] = static_cast<float>(static_cast<double>(Forward[1]) * Right[0] -
-                               static_cast<double>(Right[1]) * Forward[0]);
+    Up[0] = static_cast<float>(static_cast<double>(Right.y) * Forward.z -
+                               static_cast<double>(Right.z) * Forward.y);
+    Up[1] = static_cast<float>(static_cast<double>(Right.z) * Forward.x -
+                               static_cast<double>(Forward.z) * Right.x);
+    Up[2] = static_cast<float>(static_cast<double>(Forward.y) * Right.x -
+                               static_cast<double>(Right.y) * Forward.x);
     float const UpLenSq = static_cast<float>(
         (static_cast<double>(Up[0]) * Up[0] + static_cast<double>(Up[1]) * Up[1]) +
         static_cast<double>(Up[2]) * Up[2]);
@@ -753,7 +754,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
     float Corner3[3];
     if (GetGameOption(kGameOptLighting) != 0)
     {
-        ComputeLighting(CamPos, Forward, this->Up, Right, CenterColor, Corner0,
+        ComputeLighting(&CamPos, &Forward, this->Up, &Right, CenterColor, Corner0,
                         Corner1, Corner2, Corner3);
     }
     else
@@ -776,7 +777,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
 
     // All doubles. The camera byte +0xbc re-scatters every rock.
     double const RadiusSq = static_cast<double>(SphereRadius) * SphereRadius;
-    unsigned char const bScatterAll = Camera->FlagBC;
+    unsigned char const bScatterAll = Camera->bCut;
     double const FadeSq = static_cast<double>(SphereFadeWidth) * SphereFadeWidth;
     double const InvFadeSq = 1.0 / FadeSq;
     double const InnerSq = RadiusSq - FadeSq;
@@ -819,16 +820,16 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
             for (RockIndex = 0; RockIndex < RockCount; ++RockIndex)
             {
                 FAsteroidBillboardRock* const Rock = &Rocks[RockIndex];
-                Vector const& RockPos = *reinterpret_cast<Vector const*>(Rock->Pos);
+                Vector const& RockPos = Rock->Pos;
                 double DistSq = 0.0;
 
                 if (bScatterAll != 0)
                 {
                     // Anywhere inside the sphere.
                     Vector const Offset = random_inside_sphere(SphereRadius);
-                    Rock->Pos[0] = static_cast<float>(static_cast<double>(FarCenter[0]) + Offset.x);
-                    Rock->Pos[1] = static_cast<float>(static_cast<double>(FarCenter[1]) + Offset.y);
-                    Rock->Pos[2] = static_cast<float>(static_cast<double>(FarCenter[2]) + Offset.z);
+                    Rock->Pos.x = static_cast<float>(static_cast<double>(FarCenter.x) + Offset.x);
+                    Rock->Pos.y = static_cast<float>(static_cast<double>(FarCenter.y) + Offset.y);
+                    Rock->Pos.z = static_cast<float>(static_cast<double>(FarCenter.z) + Offset.z);
 
                     // Outside the zone (immersion exactly 0) -> hidden.
                     if (ZoneRef != nullptr && ZoneRef->GetImmersion(RockPos) == 0.0f)
@@ -859,17 +860,17 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                         }
                     }
 
-                    double const Dx = static_cast<double>(Rock->Pos[0]) - FarCenter[0];
-                    double const Dy = static_cast<double>(Rock->Pos[1]) - FarCenter[1];
-                    double const Dz = static_cast<double>(Rock->Pos[2]) - FarCenter[2];
+                    double const Dx = static_cast<double>(Rock->Pos.x) - FarCenter.x;
+                    double const Dy = static_cast<double>(Rock->Pos.y) - FarCenter.y;
+                    double const Dz = static_cast<double>(Rock->Pos.z) - FarCenter.z;
                     DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
                 }
                 else
                 {
                     // Within RadiusSq + 10 (DAT_005c9ce8) the rock stays.
-                    double const Dx = static_cast<double>(Rock->Pos[0]) - FarCenter[0];
-                    double const Dy = static_cast<double>(Rock->Pos[1]) - FarCenter[1];
-                    double const Dz = static_cast<double>(Rock->Pos[2]) - FarCenter[2];
+                    double const Dx = static_cast<double>(Rock->Pos.x) - FarCenter.x;
+                    double const Dy = static_cast<double>(Rock->Pos.y) - FarCenter.y;
+                    double const Dz = static_cast<double>(Rock->Pos.z) - FarCenter.z;
                     DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
                     if (DistSq > RadiusSq + 10.0)
                     {
@@ -878,9 +879,9 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                         Vector const Dir = random_on_unit_sphere();
                         float const Radius = SphereRadius;
                         float const OffsetZ = static_cast<float>(static_cast<double>(Radius) * Dir.z);
-                        Rock->Pos[0] = static_cast<float>(static_cast<double>(Radius) * Dir.x + FarCenter[0]);
-                        Rock->Pos[1] = static_cast<float>(static_cast<double>(Radius) * Dir.y + FarCenter[1]);
-                        Rock->Pos[2] = static_cast<float>(static_cast<double>(OffsetZ) + FarCenter[2]);
+                        Rock->Pos.x = static_cast<float>(static_cast<double>(Radius) * Dir.x + FarCenter.x);
+                        Rock->Pos.y = static_cast<float>(static_cast<double>(Radius) * Dir.y + FarCenter.y);
+                        Rock->Pos.z = static_cast<float>(static_cast<double>(OffsetZ) + FarCenter.z);
                         Rock->Alpha = 0.0f;
 
                         if (ZoneRef != nullptr && ZoneRef->GetImmersion(RockPos) == 0.0f)
@@ -918,9 +919,9 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
 
                 // Depth along Forward; the unrounded value is compared, the float kept.
                 double const DepthD =
-                    (static_cast<double>(Rock->Pos[0] - CamPos[0]) * Forward[0] +
-                     static_cast<double>(Rock->Pos[2] - CamPos[2]) * Forward[2]) +
-                    static_cast<double>(Rock->Pos[1] - CamPos[1]) * Forward[1];
+                    (static_cast<double>(Rock->Pos.x - CamPos.x) * Forward.x +
+                     static_cast<double>(Rock->Pos.z - CamPos.z) * Forward.z) +
+                    static_cast<double>(Rock->Pos.y - CamPos.y) * Forward.y;
                 float const Depth = static_cast<float>(DepthD);
 
                 if (DepthD > SphereAhead)
@@ -972,8 +973,8 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                 int const Index =
                     static_cast<int>(Rocks[0].bFlipU) + static_cast<int>(Rock->bFlipV) * 2;
                 float const* const Pick = PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
-                float CornerColor[3] = {Pick[0], Pick[1], Pick[2]};
-                BillboardEmitRock(this, Rock, Right, this->Up, CornerColor, CenterColor);
+                FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};
+                BillboardEmitRock(this, Rock, &Right, this->Up, &CornerColor, CenterColor);
             }
 
             BatchFlush(Batch);
@@ -1021,8 +1022,8 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                                               static_cast<int>(Rock->bFlipV) * 2;
                             float const* const Pick =
                                 PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
-                            float CornerColor[3] = {Pick[0], Pick[1], Pick[2]};
-                            BillboardEmitRock(this, Rock, Right, this->Up, CornerColor, CenterColor);
+                            FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};
+                            BillboardEmitRock(this, Rock, &Right, this->Up, &CornerColor, CenterColor);
                         }
 
                         BatchFlush(Batch);

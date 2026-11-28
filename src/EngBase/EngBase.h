@@ -1028,7 +1028,8 @@ struct FHardpointObject : IHardpoint, IEngineComponent
     unsigned long LookupCount;
     unsigned long CacheHits;
     FHardpointMap Archetypes;
-    unsigned long Field_0x24; // TODO: meaning unknown; retail ctor stores 0, nothing else found
+    unsigned long Field_0x24; // +0x24 zeroed by the ctor (FUN_06625c70, .text:06625cd7); nothing else reads or writes
+                              // it
     FHardpointMap::iterator CachedNode;
     unsigned char bCacheValid;
     IEngine* Engine;

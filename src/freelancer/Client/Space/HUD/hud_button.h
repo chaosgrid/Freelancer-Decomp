@@ -71,9 +71,9 @@ struct WinButton : public WinObject
     unsigned char PadDD[3];
     float SpinAngle;             // +0xe0
     float SpinSpeed;             // +0xe4
-    float FieldE8;               // +0xe8
-    float FieldEC;               // +0xec
-    unsigned char ByteF0;        // +0xf0
+    float FieldE8;               // +0xe8  ctor 0.85f, never read
+    float FieldEC;               // +0xec  ctor 0.75f, never read
+    unsigned char ByteF0;        // +0xf0  ctor 0, never read
     unsigned char PadF1[3];
 };
 

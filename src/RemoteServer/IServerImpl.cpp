@@ -783,7 +783,7 @@ void IServerImpl::RequestEvent(int EventType, unsigned int ObjectId, unsigned in
     TypedPacket->ShipId = ObjectId;
     TypedPacket->TargetId = TargetId;
     TypedPacket->SecondId = SecondId;
-    TypedPacket->Field_0x10 = static_cast<unsigned char>(bFlag);
+    TypedPacket->bFlag = static_cast<unsigned char>(bFlag);
     this->PushToServer(Packet->AsRaw());
 }
 

@@ -369,9 +369,8 @@ public:
                                                    // space (TransformMatrix Source,
                                                    // .text:062d5023) and adds it to
                                                    // the cached nav centre.
-    unsigned char Field58;                              // +0x58. Ctor-zeroed byte.
-                                                         // SetEnabled(). No reader in
-                                                         // MoveIdea's own code.
+    unsigned char Field58;                              // +0x58. Ctor-zeroed; SetEnabled() (ICF fold .text:062d5a10)
+                                                        // stores Goto's +0x367 here; no reader
     // +0x59. Ctor default 1; SetField59(). Read only at 062d5692:
     // when the bearing is not below MaxThrustBearing, Update() calls
     // ThrustManager::SetEngineActive(bKillEngineOffBearing == 0).
@@ -462,11 +461,11 @@ public:
 
     // FUN_062d6700 / 062d6710 / 062d6720 / 062d6730: `MOV AL,[ESP+4]; MOV
     // [ECX+0x38+n],AL; RET 4` -- the raw argument byte is stored, not normalised
-    // (FollowBehavior::Slot27 passes Flag28c's byte through at 062cd205-062cd210).
-    void SetFlag38(unsigned char Value) { Flag38 = Value; }
-    void SetFlag39(unsigned char Value) { Flag39 = Value; }
-    void SetFlag3a(unsigned char Value) { Flag3a = Value; }
-    void SetFlag3b(unsigned char Value) { Flag3b = Value; }
+    // (FollowBehavior::Slot27 passes bKeepThrottleOnCommit's byte through at 062cd205-062cd210).
+    void SetMatchCruise(unsigned char Value) { bMatchCruise = Value; }
+    void SetKeepThrottleOnCommit(unsigned char Value) { bKeepThrottleOnCommit = Value; }
+    void SetMatchNudge(unsigned char Value) { bMatchNudge = Value; }
+    void SetAllowAfterburner(unsigned char Value) { bAllowAfterburner = Value; }
 
     // FUN_062d6740: `MOV EAX,[ESP+4]; MOV [ECX+0x58],EAX; RET 4`.
     void SetCatchUpRange(float Range) { CatchUpRange58 = Range; }
@@ -482,12 +481,14 @@ public:
     float Speed2c;                // +0x2c  ctor 0; Update: Speed4c / Speed50 or a travel distance
     float ThrottleBias30;         // +0x30  ctor 0; Update's throttle correction
     float MaxBearing34;           // +0x34  ctor pi/4 (0x3f490fdb)
-    unsigned char Flag38;         // +0x38  ctor 1: query the watched ship's cruise state
-    unsigned char Flag39;         // +0x39  ctor 0: Commit keeps cruise when set
-    unsigned char Flag3a;         // +0x3a  ctor 0: match the watched ship's nudge
-    unsigned char Flag3b;         // +0x3b  ctor 0: afterburner allowed
-    unsigned char Flag3c;         // +0x3c  ctor 1: catch up beyond CatchUpRange58
-    unsigned char Flag3d;         // +0x3d  catching up this tick (Update writes it)
+    unsigned char bMatchCruise;   // +0x38  ctor 1: follow the watched ship's cruise (SyncCruise, Update's
+                                  // is_cruise_active query)
+    unsigned char bKeepThrottleOnCommit; // +0x39  ctor 0: Commit leaves throttle and cruise alone when set
+    unsigned char bMatchNudge;    // +0x3a  ctor 0: copy the watched ship's nudge vector
+    unsigned char bAllowAfterburner; // +0x3b  ctor 0: afterburner allowed (else SetThrustersActive(false) unless
+                                     // Timers[4] is active)
+    unsigned char bAllowCatchUp;  // +0x3c  ctor 1: catch up (throttle 1.2, cruise) beyond CatchUpRange58
+    unsigned char bCatchingUp;    // +0x3d  catching up this tick (Update writes it); SyncCruise keeps cruise while set
     unsigned char Pad3e[2];
     float ClosingFloor40;         // +0x40  ctor -200.0f
     float ClosingBias44;          // +0x44  ctor -0.5f
@@ -503,8 +504,8 @@ static_assert(offsetof(MatchThrottle2Idea, Distance28) == 0x28, "MatchThrottle2I
 static_assert(offsetof(MatchThrottle2Idea, Speed2c) == 0x2c, "MatchThrottle2Idea::Speed2c offset");
 static_assert(offsetof(MatchThrottle2Idea, ThrottleBias30) == 0x30, "MatchThrottle2Idea::ThrottleBias30 offset");
 static_assert(offsetof(MatchThrottle2Idea, MaxBearing34) == 0x34, "MatchThrottle2Idea::MaxBearing34 offset");
-static_assert(offsetof(MatchThrottle2Idea, Flag38) == 0x38, "MatchThrottle2Idea::Flag38 offset");
-static_assert(offsetof(MatchThrottle2Idea, Flag3d) == 0x3d, "MatchThrottle2Idea::Flag3d offset");
+static_assert(offsetof(MatchThrottle2Idea, bMatchCruise) == 0x38, "MatchThrottle2Idea::bMatchCruise offset");
+static_assert(offsetof(MatchThrottle2Idea, bCatchingUp) == 0x3d, "MatchThrottle2Idea::bCatchingUp offset");
 static_assert(offsetof(MatchThrottle2Idea, ClosingFloor40) == 0x40, "MatchThrottle2Idea::ClosingFloor40 offset");
 static_assert(offsetof(MatchThrottle2Idea, Field48) == 0x48, "MatchThrottle2Idea::Field48 offset");
 static_assert(offsetof(MatchThrottle2Idea, Speed4c) == 0x4c, "MatchThrottle2Idea::Speed4c offset");
@@ -615,7 +616,8 @@ public:
     // watched node's up only when it is set (062d6959), case 2 takes the floats at
     // +0x6c/+0x78/+0x84 as the up hint when it is set (062d6c53). No writer other
     // than the ctor was found, so the meaning stays open.
-    unsigned char Field64;
+    unsigned char bUseUpHint; // +0x64. Ctor 0, never set in retail. Update: aim with an explicit up (case 1 target's
+                              // up, case 2 +0x6c/78/84)
     unsigned char Opaque65[0x8c - 0x65];          // +0x65, unconfirmed.
     // +0x8c. Ctor default 0.098175f (0x3dc90fdb);
     // SetAngleWeight8c(). Update() returns 1 (facing reached) when RemainingAngle is
@@ -666,7 +668,7 @@ static_assert(offsetof(FaceIdea, Position1c) == 0x1c, "FaceIdea::Position1c offs
 static_assert(offsetof(FaceIdea, Direction28) == 0x28, "FaceIdea::Direction28 offset");
 static_assert(offsetof(FaceIdea, ZeroBlock34) == 0x34, "FaceIdea::ZeroBlock34 offset");
 static_assert(offsetof(FaceIdea, Vector58) == 0x58, "FaceIdea::Vector58 offset");
-static_assert(offsetof(FaceIdea, Field64) == 0x64, "FaceIdea::Field64 offset");
+static_assert(offsetof(FaceIdea, bUseUpHint) == 0x64, "FaceIdea::bUseUpHint offset");
 static_assert(offsetof(FaceIdea, FacingTolerance) == 0x8c, "FaceIdea::FacingTolerance offset");
 static_assert(offsetof(FaceIdea, Field90) == 0x90, "FaceIdea::Field90 offset");
 static_assert(offsetof(FaceIdea, TurnThrottle) == 0x94, "FaceIdea::TurnThrottle offset");
@@ -846,8 +848,8 @@ struct FDirectionPicker
     // FUN_062d88e0 (RET 4). Retail's receiver is
     // the enclosing Idea (DodgeIdea at EvadeBehavior+0x30, BreakAwayIdea at +0x110 --
     // .text:062c8295/062c82b1), and it touches only the Idea's +0x28 and +0x30, i.e. this
-    // picker's Watcher (rel +0x14) and Flag1c (rel +0x1c): Watcher.set(Object ? Object+8 :
-    // null) with set()'s own dedup, then Flag1c = 1. Declared on the picker because both
+    // picker's Watcher (rel +0x14) and bAlongWatchedHeading (rel +0x1c): Watcher.set(Object ? Object+8 :
+    // null) with set()'s own dedup, then bAlongWatchedHeading = 1. Declared on the picker because both
     // receiving Idea classes hold it at +0x14 and the body reads nothing else.
     void SetWatchObject(void const* Object);
 
@@ -868,14 +870,14 @@ struct FDirectionPicker
     float WeightUp;             // rel +0x0c. Ctor default 1.0f.
     float WeightDown;           // rel +0x10. Ctor default 1.0f.
     BaseWatcher Watcher;        // rel +0x14, ends rel +0x1c.
-    unsigned char Flag1c;       // rel +0x1c. DodgeIdea's ctor writes 0,
-                                 // BreakAwayIdea's writes 1.
+    unsigned char bAlongWatchedHeading; // rel +0x1c. Set: aim along the watched object's forward (Dodge: also its
+                                        // speed); clear: opposite
     unsigned char Pad1d[3];     // rel +0x1d, alignment only.
 };
 static_assert(offsetof(FDirectionPicker, WeightLeft) == 0x04, "FDirectionPicker::WeightLeft offset");
 static_assert(offsetof(FDirectionPicker, WeightDown) == 0x10, "FDirectionPicker::WeightDown offset");
 static_assert(offsetof(FDirectionPicker, Watcher) == 0x14, "FDirectionPicker::Watcher offset");
-static_assert(offsetof(FDirectionPicker, Flag1c) == 0x1c, "FDirectionPicker::Flag1c offset");
+static_assert(offsetof(FDirectionPicker, bAlongWatchedHeading) == 0x1c, "FDirectionPicker::bAlongWatchedHeading offset");
 static_assert(sizeof(FDirectionPicker) == 0x20, "FDirectionPicker size (both derived ctors' shared region is +0x14..+0x34)");
 
 // DodgeIdea::DodgeStyle (+0xb4), named after the EvadeDodgeStyleWeight* personality keys
@@ -924,7 +926,7 @@ public:
     // ---- Confirmed own-data fields, ascending offset order. Every constant is
     // ---- the raw IEEE-754 dword the ctor stores, decoded from .text bytes. ----
     FDirectionPicker Picker;         // +0x14, ends +0x34. The second base; see
-                                      // FDirectionPicker above. Flag1c gets 0.
+                                      // FDirectionPicker above. bAlongWatchedHeading gets 0.
     // Field names from +0x34 on follow the personality keys both owners copy in, raw dword
     // for raw dword: EvadeBehavior::Slot3 (.text:062c8308-062c83f7, [EvadeDodgeBlock]) and
     // BuzzBehavior::RecomputeApproach (.text:062c5fa7-062c605b, [BuzzHeadTowardBlock]) store
@@ -974,7 +976,9 @@ public:
                                        // Writers (FUN_062d9490): EvadeBehavior::Slot3 passes the
                                        // owner's IObjInspect::get_throttle (062c82ed),
                                        // BuzzBehavior BuzzHeadTowardEngineThrottle.
-    unsigned char Field98;                                           // +0x98. Ctor-zeroed byte.
+    unsigned char Field98;                                           // +0x98. Ctor 0, no other writer. Update 062d7a63
+                                                                     // picks a point at +0x9c (else -column 2) by it;
+                                                                     // result unused
     unsigned char Opaque99[0xb4 - 0x99];                               // +0x99, untouched.
     // +0xb4. Ctor default 1. Update's two switches dispatch on it.
     // EvadeBehavior::PickDodgeStyle (FUN_062c8690) picks it from the EvadeDodgeStyleWeight*
@@ -983,8 +987,7 @@ public:
     int DodgeStyle;
     Vector VectorB8;                                                      // +0xb8, ends +0xc4.
                                                                            // Ctor-zeroed.
-    float FieldC4;                                                          // +0xc4. Ctor default
-                                                                             // 30.0f (0x41f00000).
+    float FieldC4;                                                          // +0xc4. Ctor 30.0f (0x41f00000); no reader
     float SlideThrottle;               // +0xc8. Ctor default 1.0f. Scales the
                                        // slide nudge (062d86d0..). EvadeDodgeSlideThrottle /
                                        // BuzzSlideThrottle (FUN_062d8930).
@@ -995,8 +998,10 @@ public:
     unsigned char bRollFlipDirection;  // +0xd8. Ctor-zeroed. Set: each style-3 reroll
                                        // negates VectorCc.z (062d8160). bEvadeDodgeCorkscrewRollFlipDirection /
                                        // bBuzzHeadTowardRollFlipDirection (FUN_062d8960).
-    unsigned char FlagD9;                                                          // +0xd9. Ctor-zeroed.
-    unsigned char FlagDa;                                                           // +0xda. Ctor-zeroed.
+    // +0xd9. Ctor-zeroed; no other access
+    unsigned char FlagD9;
+    // +0xda. Ctor 0. Set while Timers[4] (AfterburnerDamage) forces the afterburner on; switches it off after
+    unsigned char bDamageAfterburner;
     unsigned char PadDb;                                                             // +0xdb, alignment.
     float ChaseSpeedScale;                                                            // +0xdc. Ctor
                                                                                        // default 1.0f.
@@ -1061,7 +1066,7 @@ public:
     // FUN_062d9450, RET 4, non-virtual. One caller, .text:062c6caf, on
     // BuzzBehavior+0x258 (LEA at .text:062c6c8e; the same EDI dispatches to
     // LAB_062d8a50 at 062c6cbc). Picker.Watcher.set(Object ? Object + 8 : nullptr),
-    // then Picker.Flag1c = 0 -- cleared, unlike FaceIdea/MoveIdea's tag setters.
+    // then Picker.bAlongWatchedHeading = 0 -- cleared, unlike FaceIdea/MoveIdea's tag setters.
     void SetWatchObject(void const* Object);
 
     short GetKind() const override { return 0x52; }
@@ -1070,7 +1075,7 @@ public:
     void Commit() override;
 
     // ---- Fields ----
-    FDirectionPicker Picker;         // +0x14, ends +0x34. Flag1c gets 1 here.
+    FDirectionPicker Picker;         // +0x14, ends +0x34. bAlongWatchedHeading gets 1 here.
     // Names below follow the personality keys the owners copy in (EvadeBehavior::Slot3
     // .text:062c84aa-062c8568, [EvadeBreakBlock]; BuzzBehavior::Update .text:062c6c97,
     // [BuzzPassByBlock]; BaseFollowerBehavior .text:062cbe60, FormationExitRollOutrunThrottle).
@@ -1084,13 +1089,13 @@ public:
     float BreakAwayRange;               // +0x38. Ctor default 350.0f (0x43af0000). The range
                                         // Update() hands IsWithinInterceptRangeOfIface
                                         // (062d90d4 / 062d91dc). Evade and Buzz never set it.
-    unsigned char Flag3c;                // +0x3c. Ctor default 1.
+    unsigned char Flag3c;                // +0x3c. Ctor 1; no reader
     unsigned char Pad3d[3];               // +0x3d, alignment only.
     float Throttle;                     // +0x40. Ctor default 1.0f. Update()
                                         // passes it to ThrustManager::SetThrottle (062d8e31,
                                         // 062d9182). Its one writer is EvadeBehavior::Slot3 with
                                         // the owner's IObjInspect::get_throttle (062c8303).
-    unsigned char Flag44;                    // +0x44. Ctor-zeroed byte.
+    unsigned char Flag44;                    // +0x44. Ctor-zeroed; no other access
     unsigned char Pad45[3];                   // +0x45, alignment only.
     float AttemptReverseElapsed;        // +0x48. Ctor-zeroed. BreakStyle 2: DeltaTime sum (062d8dbb) compared
                                         // against AttemptReverseTime (062d8d8e).
@@ -1104,7 +1109,8 @@ public:
                                         // (FUN_062d93b0).
     float ReverseHoldTime;                              // +0x58. Ctor default 6.0f -- the
                                                          // cap on ReverseHoldElapsed.
-    unsigned char Flag5c;                                 // +0x5c. Ctor-zeroed byte.
+    unsigned char bReversing;                             // +0x5c. Latched once the reverse (throttle -1) has begun;
+                                                          // skips the start tests; cleared when past the beam
     unsigned char Pad5d[0x60 - 0x5d];                       // +0x5d, alignment only.
     Matrix Frame60;                                           // +0x60, ends +0x84. Not
                                                                // ctor-initialized. Update's
@@ -1143,7 +1149,7 @@ static_assert(offsetof(BreakAwayIdea, Flag44) == 0x44, "BreakAwayIdea::Flag44 of
 static_assert(offsetof(BreakAwayIdea, AttemptReverseTime) == 0x4c, "BreakAwayIdea::AttemptReverseTime offset");
 static_assert(offsetof(BreakAwayIdea, ReverseDistance) == 0x54, "BreakAwayIdea::ReverseDistance offset");
 static_assert(offsetof(BreakAwayIdea, ReverseHoldTime) == 0x58, "BreakAwayIdea::ReverseHoldTime offset");
-static_assert(offsetof(BreakAwayIdea, Flag5c) == 0x5c, "BreakAwayIdea::Flag5c offset");
+static_assert(offsetof(BreakAwayIdea, bReversing) == 0x5c, "BreakAwayIdea::bReversing offset");
 static_assert(offsetof(BreakAwayIdea, Frame60) == 0x60, "BreakAwayIdea::Frame60 offset");
 static_assert(offsetof(BreakAwayIdea, IntervalElapsed) == 0x84, "BreakAwayIdea::IntervalElapsed offset");
 static_assert(offsetof(BreakAwayIdea, AfterburnerDelay) == 0x8c, "BreakAwayIdea::AfterburnerDelay offset");

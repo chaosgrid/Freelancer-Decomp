@@ -403,12 +403,12 @@ namespace
 
     // Camera vt+0x0c -> world position. The slot is __stdcall with `this` on the stack, as in
     // space_camera.h.
-    void CameraReadPos(ICamera* Camera, float* Out3)
+    void CameraReadPos(ICamera* Camera, Vector* Out3)
     {
         const Vector* const Pos = Camera->GetPosition();
-        Out3[0] = Pos->x;
-        Out3[1] = Pos->y;
-        Out3[2] = Pos->z;
+        Out3->x = Pos->x;
+        Out3->y = Pos->y;
+        Out3->z = Pos->z;
     }
 } // namespace
 
@@ -610,7 +610,7 @@ float const* FTexturePanels::GetPiece(int Index)
 {
     // Signed compare: a negative index is not caught.
     if (Index < PieceCount)
-        return Pieces[Index].Center;
+        return &Pieces[Index].Center.x;
     FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kPlanetRingCppPath, 0x279, kPieceOutOfRange);
     return nullptr;
 }
@@ -729,17 +729,17 @@ double FTexturePanels::GetImmersion(Vector const& Point) const
 void FTexturePanels::Update(ICamera* Camera, float Dt)
 {
     // LAB_0050b210.
-    float CamPos[3];
-    CameraReadPos(Camera, CamPos);
+    Vector CamPos;
+    CameraReadPos(Camera, &CamPos);
 
     // Retail computes the zone-local camera position and, outside the zone, the surface point
     // -- both into the same local, which nothing reads afterwards. Slot 0 below gets the
     // camera's WORLD position.
     {
         Vector CamV;
-        CamV.x = CamPos[0];
-        CamV.y = CamPos[1];
-        CamV.z = CamPos[2];
+        CamV.x = CamPos.x;
+        CamV.y = CamPos.y;
+        CamV.z = CamPos.z;
         Transform ZoneXf;
         ZoneToTransform(*Zone, ZoneXf);
         Vector Local;
@@ -751,7 +751,7 @@ void FTexturePanels::Update(ICamera* Camera, float Dt)
         }
     }
 
-    Visibility = static_cast<float>(GetImmersion(*reinterpret_cast<Vector const*>(CamPos)));
+    Visibility = static_cast<float>(GetImmersion(CamPos));
 
     // FUN_00550d40 per clouds object.
     FTexturePanelsListNode* const Sentinel = ListSentinel;
@@ -1151,12 +1151,12 @@ void FTexturePanels::Load(char const* IniPath,
         }
 
         // DAT_005c75e8 is the double 0.5.
-        Piece->Center[0] = static_cast<float>((static_cast<double>(MaxX) + MinX) * 0.5);
-        Piece->Center[1] = static_cast<float>((static_cast<double>(MaxY) + MinY) * 0.5);
-        Piece->Center[2] = static_cast<float>((static_cast<double>(MaxZ) + MinZ) * 0.5);
-        double const Dx = static_cast<double>(MaxX) - Piece->Center[0];
-        double const Dy = static_cast<double>(MaxY) - Piece->Center[1];
-        double const Dz = static_cast<double>(MaxZ) - Piece->Center[2];
+        Piece->Center.x = static_cast<float>((static_cast<double>(MaxX) + MinX) * 0.5);
+        Piece->Center.y = static_cast<float>((static_cast<double>(MaxY) + MinY) * 0.5);
+        Piece->Center.z = static_cast<float>((static_cast<double>(MaxZ) + MinZ) * 0.5);
+        double const Dx = static_cast<double>(MaxX) - Piece->Center.x;
+        double const Dy = static_cast<double>(MaxY) - Piece->Center.y;
+        double const Dz = static_cast<double>(MaxZ) - Piece->Center.z;
         Piece->Radius = static_cast<float>(sqrt(Dx * Dx + Dy * Dy + Dz * Dz));
     }
 
@@ -1438,7 +1438,7 @@ void FNebulaClouds::DrawClouds(ICamera* Camera, void* ExclusionCtx)
 
         // FUN_00411d60 twice.
         float Wisp1[3];
-        ScaleVec3(Wisp1, LightningColor, Puff->LightningFlash);
+        ScaleVec3(Wisp1, &LightningColor.r, Puff->LightningFlash);
         float Wisp2[3];
         ScaleVec3(Wisp2, Wisp1, LightningIntensity);
 
@@ -1454,9 +1454,9 @@ void FNebulaClouds::DrawClouds(ICamera* Camera, void* ExclusionCtx)
             continue;
 
         float Col[3];
-        Col[0] = Puff->Color[0];
-        Col[1] = Puff->Color[1];
-        Col[2] = Puff->Color[2];
+        Col[0] = Puff->Color.r;
+        Col[1] = Puff->Color.g;
+        Col[2] = Puff->Color.b;
 
         // The wisp is added (FUN_004d7270) and each channel not ordered-less than 1 is set to 1.0f.
         if (DisableLightningFlash == 0 && LightningIntensity > 0.0f &&
@@ -1611,7 +1611,7 @@ void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, ICamera* Camera)
     Win3DSetDepthWrite(0);
 
     // FUN_00422440.
-    FogApplyColorAndRange(Nebula->FogColor, Nebula->FogStart, Nebula->FogEnd);
+    FogApplyColorAndRange(&Nebula->FogColor.r, Nebula->FogStart, Nebula->FogEnd);
     G_NebulaCloudsPassWord = 0;
     PipelineSetRenderState(DALib::Pipeline, D3DRS_CULLMODE, 1);
 

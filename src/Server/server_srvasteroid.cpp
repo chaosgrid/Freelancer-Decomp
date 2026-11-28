@@ -582,7 +582,7 @@ void MedMine::arm(float DetectRadius, unsigned int SystemId)
 
     PhySys::PhantomParms Parms;
     Parms.bPhysicalUnmoveable = 0;
-    Parms.Flag05 = 0;
+    Parms.bResolveCompoundMindists = 0;
     Parms.Name[0] = '\0';
     Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,

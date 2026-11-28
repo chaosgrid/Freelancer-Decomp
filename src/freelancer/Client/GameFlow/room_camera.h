@@ -92,11 +92,11 @@ public:
     float HalfHeight;            // +0x34
     float XScale;                // +0x38
     float YScale;                // +0x3c
-    float PlaneX[3];             // +0x40
-    float PlaneY[3];             // +0x4c
+    Vector PlaneX;             // +0x40
+    Vector PlaneY;             // +0x4c
     unsigned long RefCount;      // +0x58
     float Orient[9];             // +0x5c  row-major; followed by Pos -- together a Transform
-    float Pos[3];                // +0x80
+    Vector Pos;                // +0x80
     float View[12];              // +0x8c  GetViewTransform's output
 };
 
@@ -131,7 +131,7 @@ void RoomCameraSetZFar(FRoomCamera* Camera, float ZFar);
 void RoomCameraSetZFarValue(FRoomCamera* Camera, const float* ZFar);
 
 // FUN_0041a390 (thiscall on a float[3]) -- scale by 1 / |v|, no zero test.
-void RoomVec3Normalize(float* V);
+void RoomVec3Normalize(Vector* V);
 
 // DAT_006799bc -- the lazily acquired 3DMathEngine this retail TU shares: every use tests it and
 // fills it from FUN_005b73e0 when null -- FRoomCamera::Project, FRoomCamera::GetViewTransform and

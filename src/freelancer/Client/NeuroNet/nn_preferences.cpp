@@ -1434,7 +1434,8 @@ namespace
         int Height;      // +0x08
         int RefreshRate; // +0x0c
         int Format;      // +0x10 FUN_005b7010(0) before the call
-        int Field14;     // +0x14 FUN_005b7010(0) before the call
+        int Field14;     // +0x14 seeded with FUN_005b7010(0) before the call; rp8 FUN_06d084f2 writes only
+                         // +0x00..+0x10; never read
     };
 
 #ifdef FREELANCER_WIDESCREEN_SUPPORT

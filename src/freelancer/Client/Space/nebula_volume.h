@@ -121,7 +121,7 @@ namespace NebulaVolume
     void NoteStarGlow(Vector const* WorldPos, float Radius, float Alpha);
     // FClientSolarGameobj::SubmitDraw (planets and moons; the far bucket draws them without a depth
     // test): their bounding sphere ends the volume's rays like the scene depth would.
-    void NoteOpaqueSphere(float const* WorldCentre, float Radius);
+    void NoteOpaqueSphere(Vector const* WorldCentre, float Radius);
     // CliAsteroidTickOne's extended cube walk (AsteroidSpawnReach): its cubes fade out between
     // FadeEnd - FadeBand and FadeEnd (view depth, m) and still write depth while translucent;
     // the volume adds the medium behind them for the part they let through.

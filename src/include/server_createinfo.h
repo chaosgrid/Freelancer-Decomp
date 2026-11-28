@@ -480,7 +480,8 @@ struct FServerLootDesc
     Vector Velocity;                  // +0x38  .text:06d07c5b/06d07c60/06d07c66, vtable +0x54
     // The three tail bytes are written by three different places, which is why
     // they are three separate members and not one dword:
-    unsigned char Field_0x44;         // +0x44  caller, .text:06cf5786  MOV byte [ESP+0x114],1
+    unsigned char Field_0x44;         // +0x44  always 1 (callers 06cf5786, FUN_06d08e80, rpclocal FUN_06d840d0); never
+                                      // read, does not travel
     unsigned char bTemporary;         // +0x45  builder, .text:06d07c6f, CLoot+0xfd
     unsigned char bMarkedBy;          // +0x46  caller, .text:06cf57ba, is_marked_by(PlayerId)
     unsigned char Pad47;              // +0x47

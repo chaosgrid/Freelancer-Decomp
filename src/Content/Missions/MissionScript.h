@@ -148,7 +148,7 @@ struct FMissionScript : FMissionObject
     virtual void ApplyDesiredMissionState();
 
     // The per-mission ctor stores (+0x2b4, +0x2b8, +0x2c0, +0x2c4).
-    void SetChapter(int SlotCurrent, int SlotSucceed, unsigned int Value2c0, unsigned int Value2c4);
+    void SetChapter(int SlotCurrent, int SlotSucceed, unsigned int InTitleStringId, unsigned int Value2c4);
     // The tail of every mission ctor: FUN_06f24280 (open the DATA-relative ini; the result is
     // not tested), then LoadMission.
     void LoadMissionIni(char const* IniPath);
@@ -219,13 +219,15 @@ struct FMissionScript : FMissionObject
     int MissionState;                                         // +0x2ac desired (ctor 2)
     // +0x2b0: when 1, SetDesiredMissionState drops FAIL requests (06eb9730). The ctor's 0
     // (06eb7793) is the only write in content.dll.
-    unsigned char Field_0x2b0;
+    unsigned char bIgnoreFail; // +0x2b0: when 1, SetDesiredMissionState drops FAIL requests (06eb9730); only the ctor
+                               // writes it (0)
     int CampaignSlotCurrent;                                  // +0x2b4 (mission ctor)
     int CampaignSlotSucceed;                                  // +0x2b8 (mission ctor)
     int StoryCue;                                             // +0x2bc "story_cue" (ctor 0)
     // +0x2c0: 0x5528 + 0xc8 per story mission, written by each mission ctor (SetChapter,
     // 06ea18ec ..); no reader in content.dll.
-    unsigned int Field_0x2c0;
+    unsigned int TitleStringId; // +0x2c0: the story mission's title string id (21800 + 200 per mission), set by the
+                                // ctors; no reader
     unsigned int AcceptedObjectiveIds;                                 // +0x2c4 objective ids of the accepted offer
     // +0x2c8 (ctor 0): set with the cutscene clamps by Act_CallThorn / Act_StaticCam, cleared
     // by RevertStaticCam. No reader in TU21.

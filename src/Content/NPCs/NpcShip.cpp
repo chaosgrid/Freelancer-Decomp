@@ -83,10 +83,12 @@ namespace
         unsigned int ShipId;     // +0x00
         // +0x04: a field of the first queued directive, or 0. 0 fails the mission (FUN_06f0f150)
         // and lets FUN_06eb8f50 take +0x08.
-        unsigned int Field_0x04;
+        unsigned int bNoFailOnTimeout; // +0x04: the first queued directive's bNoFailOnTimeout (0 without one); 0 fails
+                                       // the mission (FUN_06f0f150)
         // +0x08: always 1; FUN_06eb8f50 maps 1 to the state message 0x5462 and uses any other
         // value as the message itself.
-        unsigned int Field_0x08;
+        unsigned int FailMessageId; // +0x08: the fail state message; always 1 here, FUN_06eb8f50 maps 1 to 0x5462, else
+                                    // StateMessageId = it
     };
 
     // Message 0x1004 (request_flee_destination) to SpaceSupport.
@@ -774,19 +776,19 @@ void FContentNpcShip::OnCommLineDone()
 
     FNpcShipCommDoneMsg Msg;
     Msg.ShipId = SpaceObjId;
-    Msg.Field_0x04 = 0;
-    Msg.Field_0x08 = 1;
+    Msg.bNoFailOnTimeout = 0;
+    Msg.FailMessageId = 1;
     if (!Directives.Items.empty())
     {
         FObjListDirective* First = Directives.Items.front();
         int DirectiveType = First->GetType();
         if (DirectiveType == OBJLIST_GOTO_SHIP || DirectiveType == OBJLIST_GOTO_SPLINE ||
             DirectiveType == OBJLIST_GOTO_VEC)
-            Msg.Field_0x04 = ReadDirectiveDword(First, 0x17c);
+            Msg.bNoFailOnTimeout = ReadDirectiveDword(First, 0x17c);
         else if (DirectiveType == OBJLIST_FOLLOW)
-            Msg.Field_0x04 = ReadDirectiveDword(First, 0x10c);
+            Msg.bNoFailOnTimeout = ReadDirectiveDword(First, 0x10c);
         else if (DirectiveType == OBJLIST_GUIDE || DirectiveType == OBJLIST_GUIDE_SHIP)
-            Msg.Field_0x04 = ReadDirectiveDword(First, 0x1c8);
+            Msg.bNoFailOnTimeout = ReadDirectiveDword(First, 0x1c8);
     }
     unsigned int Controller = ControllerId;
     pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::Msg0x1006, &Msg);

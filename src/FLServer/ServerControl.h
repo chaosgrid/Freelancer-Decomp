@@ -60,7 +60,8 @@ public:
 
 public:
 	char IniFileName[0x104];           // +0x000 "freelancer.ini"
-	char Field_0x104[0x104];           // +0x104 zeroed by the ctor, never written otherwise. TODO: meaning
+	char Field_0x104[0x104];           // +0x104 zeroed by the ctor (00401540, rep stos of 0x104 bytes), never read or
+                                    // written otherwise
 	char BandwidthLogPath[0x104];      // +0x208 "FLServerBWLog-%u.txt" from the command line; passed to CMainFrame
 	char IniDir[0x100];                // +0x30c _splitpath dir of SetIniPath's argument
 	char IniDrive[3];                  // +0x40c _splitpath drive
@@ -85,7 +86,7 @@ public:
 	                                   //        accepts a non-zero-level line only if Code>>4 is listed
 	int LogLevel;                      // +0x780 4; SetLogLevel accepts 1..7
 	GUID AppGuid;                      // +0x784 [Freelancer] AppGUID
-	bool Field_0x794;                  // +0x794 true. TODO: meaning
+	bool Field_0x794;                  // +0x794 set true by the ctor (00401501), never read
 	SStartupInfo StartupInfo;          // +0x798 handed to IServer::Startup
 	bool bLogOpen;                     // +0x9ac
 	bool bUnmaskFpuExceptions;         // +0x9ad false; command line /X; InitInstance and the server thread

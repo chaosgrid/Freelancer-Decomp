@@ -262,7 +262,8 @@ public:
     static IMEFocus* GetSingleton();
 
 public:
-    BYTE Field04;                    // +0x04: ctor copies HWND low byte, copy ctor copies byte
+    BYTE m_ListAllocator;            // +0x04: allocator byte of the box list (VC6 std::list); ctor stores a stack byte,
+                                     // copy ctor copies it
     FIMEBoxNode* m_ListHead;         // +0x08
     int m_NumBoxes;                  // +0x0c
     IMEInputBox* m_pActiveInputBox;  // +0x10

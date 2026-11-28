@@ -633,7 +633,7 @@ struct FGunGroupSlot
     float NoBurstTime;              // +0x10 ... then restarts at -NoBurstTime
     float FireInterval;             // +0x14
     float Phase;                    // +0x18 >= 0 inside a burst
-    unsigned char Field_0x1C;       // +0x1C only the ctor's zero store is known
+    unsigned char Field_0x1C;       // +0x1C 0 from the ctor (FUN_062e9330 puVar1[0x19]); no other access
 };
 static_assert(sizeof(FGunGroupSlot) == 0x20, "FGunGroupSlot sizeof 0x20");
 static_assert(offsetof(FGunGroupSlot, bAutoTurret) == 0x02, "FGunGroupSlot+0x02 bAutoTurret");
@@ -707,7 +707,8 @@ struct SystemManagerGunGroupManager
     // +0x08: a BaseWatcher on the current target. Raw bytes because the ctor memsets the whole
     // block; TargetWatcher() is the typed view.
     unsigned char TargetWatcherBytes[8];
-    unsigned Field_0x10;                // +0x10 bits 0x30000000 hold all fire; no writer in Common.dll
+    unsigned TargetType;                // +0x10 the target's OBJ_* type bits as read: LOOT/ASTEROID (0x30000000) change
+                                        // fire; never written (ctor 0)
     Vector AimOffset;                   // +0x14 the aim point in the target's own frame
     float AimRefreshTimer;              // +0x20 aim point recomputed once this is <= 0 (UpdateGunFireState)
     float CruiseHeldTime;               // +0x24 how long the target has been cruising (UpdateTimers)
@@ -855,7 +856,7 @@ struct SystemManagerGunGroupManager
 static_assert(sizeof(SystemManagerGunGroupManager) == 0x1238,
     "SystemManagerGunGroupManager must match retail's 0x1238-byte sub-object (SystemManager+0x12C)");
 static_assert(offsetof(SystemManagerGunGroupManager, TargetWatcherBytes) == 0x08, "GunGroups+0x08 TargetWatcher");
-static_assert(offsetof(SystemManagerGunGroupManager, Field_0x10) == 0x10, "GunGroups+0x10");
+static_assert(offsetof(SystemManagerGunGroupManager, TargetType) == 0x10, "GunGroups+0x10");
 static_assert(offsetof(SystemManagerGunGroupManager, AimOffset) == 0x14, "GunGroups+0x14 AimOffset");
 static_assert(offsetof(SystemManagerGunGroupManager, AimRefreshTimer) == 0x20, "GunGroups+0x20 AimRefreshTimer");
 static_assert(offsetof(SystemManagerGunGroupManager, CruiseHeldTime) == 0x24, "GunGroups+0x24 CruiseHeldTime");
@@ -1043,13 +1044,15 @@ struct FFormationLeaderState
     // copies out (BaseFollowerBehavior::Slot7's FollowerDirectiveOrder).
     unsigned OrderObjectId;               // +0xA8 the dock candidate's id
     unsigned OrderSecondObjectId;         // +0xAC a second object's id
-    unsigned ValueB0;                     // +0xB0 SetValueB0 / TryGetValueB0
-    unsigned ValueB4;                     // +0xB4 SetValueB4 / TryGetValueB4
+    unsigned LeaderExitGateId;            // +0xB0 the gate the formation leader left the system by (0 = none);
+                                          // bLeaderExitGateIdValid marks it
+    unsigned LeaderDockTargetId;          // +0xB4 the formation leader's dock target (dock request to a station /
+                                          // docking ring)
     unsigned OrderLaneParam;              // +0xB8 float bits, go_tradelane's 4th argument
     unsigned char Field_0xBC;             // +0xBC only ever cleared (with +0xBD..+0xC4)
     unsigned char bOrderPending;          // +0xBD; Update clears it once the leader leaves the lane
-    unsigned char bValueB0Valid;          // +0xBE
-    unsigned char bValueB4Valid;          // +0xBF
+    unsigned char bLeaderExitGateIdValid;          // +0xBE
+    unsigned char bLeaderDockTargetIdValid;          // +0xBF
     unsigned char bBreakingFormation;     // +0xC0 drives BreakFormationTimer
     unsigned char bLeaderIdleFormation;   // +0xC1 SyncFormationLeader: the leader's directive is {1, 0}
     unsigned char bOrderCommitDirectly;   // +0xC2
@@ -1085,10 +1088,10 @@ struct FFormationLeaderState
     bool IsIdAmongOwnerFormationFollowers(unsigned WantedId);
 
     // FUN_062ec590: +0xB4 = Value, +0xBF = Flag (stored as given).
-    void SetValueB4(unsigned int Value, unsigned char Flag);
+    void SetLeaderDockTargetId(unsigned int Value, unsigned char Flag);
 
     // FUN_062ec5b0: when +0xBF is set, *Out = +0xB4; returns +0xBF.
-    unsigned char TryGetValueB4(unsigned int* Out) const;
+    unsigned char TryGetLeaderDockTargetId(unsigned int* Out) const;
 
     // FUN_062ec5d0: +0xBD = P1, +0xA8 = P2, +0xAC = P3,
     // +0xC2 = P4, +0xB8 = P5 -- the order block GetDirectiveOrder copies out.
@@ -1100,10 +1103,10 @@ struct FFormationLeaderState
     void GetDirectiveOrder(FollowerDirectiveOrder* Out) const;
 
     // FUN_062ec650: +0xB0 = Value, +0xBE = (Value != 0).
-    void SetValueB0(unsigned int Value);
+    void SetLeaderExitGateId(unsigned int Value);
 
     // FUN_062ec680: when +0xBE is set, *Out = +0xB0; returns +0xBE.
-    bool TryGetValueB0(unsigned int* Out) const;
+    bool TryGetLeaderExitGateId(unsigned int* Out) const;
 
     // FUN_062ecab0: null while +0xC5 is set, else the formation leader.
     IObjRW* GetFormationLeader() const;

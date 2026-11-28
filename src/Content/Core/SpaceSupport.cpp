@@ -1016,7 +1016,7 @@ namespace
             Track.DangerMusic = 0;
             Track.BattleMusic = 0;
             Track.OverrideMusic = pub::GetNicknameId("music_death");
-            Track.Field10 = 1;
+            Track.bPlayOnce = 1;
             float Fade = -1.0f;
             std::memcpy(&Track.FadeBits, &Fade, sizeof(Fade));
             pub::Audio::SetMusic(Event->OwnerPlayer, Track);

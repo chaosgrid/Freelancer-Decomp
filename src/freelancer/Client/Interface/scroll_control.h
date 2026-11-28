@@ -82,7 +82,7 @@ public:
     bool MouseEvent(FWin3DMouseEvent const* Event) override;          // slot 19 LAB_00582c50
     void RefreshAttachment() override;                                // slot 35 FUN_00401e90
     intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override; // slot 42 FUN_005831b0
-    void AddAttachOffset(float const* Delta) override;                // slot 43 LAB_00583390
+    void AddAttachOffset(Vector const* Delta) override;                // slot 43 LAB_00583390
 
     // FUN_00580290 -- the thumb transform for the current value (valid only for
     // Min < Max and Min <= Value <= Max; otherwise bThumbValid is cleared and nothing moves).

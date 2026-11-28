@@ -20,7 +20,7 @@ struct FSpaceCamera;
 struct FGameLight;   // Common/engine_light.h
 struct ISoundSource; // soundmanager.h
 
-// FEffectBase::Flags08 (+0x08).
+// FEffectBase::EffectFlags (+0x08).
 enum EEffectFlag
 {
     kEffectFlagLive = 0x1,        // FCliEquipLight: set by the owner's effect-list sweep (FUN_004fd040), cleared by UpdateVisibility; IsAlive is this bit
@@ -49,7 +49,7 @@ struct FEffectBase
         float Pad04;               // +0x04
         FVisEffectArch* Vis;
     };
-    unsigned char Flags08;         // +0x08  bit0 live (light), bit1 deactivated
+    unsigned char EffectFlags;     // // +0x08  bit0 live (light), bit1 deactivated
     unsigned char Pad09[3];
     float Priority;                // +0x0C  1.0, or the type info's priority
     Transform LocalXform;         // +0x10 … +0x3F
@@ -67,7 +67,7 @@ struct FEffectBase
     // FUN_004f7db0 — detach the effect from its engine instance and keep it where it is. Nothing
     // when EngineIndex is -1. When the watcher is empty: link into the type bucket if needed, call
     // ITSELF (with the index still set and the watcher still empty that recurses without end;
-    // kept as retail), then Flags08 |= 2. Otherwise: +0x4c = CObject::get_velocity() of the instance's user data (IEngine +0x80,
+    // kept as retail), then EffectFlags |= 2. Otherwise: +0x4c = CObject::get_velocity() of the instance's user data (IEngine +0x80,
     // CObject vt+0x54), or zero; +0x10 = GetInstanceTransform(index) × local through
     // I3DMathEngine::MulTransform (DAT_00674f50); EngineIndex = -1.
     void FreezeToWorld();

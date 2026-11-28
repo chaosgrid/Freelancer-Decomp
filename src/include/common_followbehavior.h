@@ -64,7 +64,7 @@ public:
     unsigned char bLeaderInRange;   // +0x2a4. Ctor 1; UpdateFollowerSteering toggles it on range transitions.
     unsigned char Pad2a5[3];
     float Distance2a8;          // +0x2a8. Not ctor-set; OnApplyDirective: |Offset290|.
-    float Field2ac;             // +0x2ac. Ctor 150.0f.
+    float Field2ac;             // +0x2ac. Ctor 150.0f; no reader in .text:062ccaf0..062cd600
     float LeadClearanceScale;             // +0x2b0. Ctor 2.0f; UpdateFollowerSteering's weight factor.
     float EngageRange;             // +0x2b4. Ctor 400.0f; OnEvaluateReadiness's range; OnApplyDirective's failure path
                                 // copies the op's EngageRange.

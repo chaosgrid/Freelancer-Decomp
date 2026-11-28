@@ -56,12 +56,12 @@ MatchThrottle2Idea::MatchThrottle2Idea()
     , Speed2c(0.0f)
     , ThrottleBias30(0.0f)
     , MaxBearing34(0.78539819f)     // 0x3f490fdb
-    , Flag38(1)
-    , Flag39(0)
-    , Flag3a(0)
-    , Flag3b(0)
-    , Flag3c(1)
-    , Flag3d(0)
+    , bMatchCruise(1)
+    , bKeepThrottleOnCommit(0)
+    , bMatchNudge(0)
+    , bAllowAfterburner(0)
+    , bAllowCatchUp(1)
+    , bCatchingUp(0)
     , Pad3e{}
     , ClosingFloor40(-200.0f)
     , ClosingBias44(-0.5f)
@@ -109,7 +109,7 @@ void MatchThrottle2Idea::SyncCruise(float DeltaTime)
         return;
 
     ThrustManager& Thrust = Handle->Thrust;
-    if (Flag38 == 0)
+    if (bMatchCruise == 0)
     {
         Thrust.engage_cruise(false);
         return;
@@ -131,7 +131,7 @@ void MatchThrottle2Idea::SyncCruise(float DeltaTime)
         return;
     }
 
-    if (bEngaged != 0 && Flag3d == 0)
+    if (bEngaged != 0 && bCatchingUp == 0)
         Thrust.engage_cruise(true);
 }
 
@@ -141,7 +141,7 @@ void MatchThrottle2Idea::Commit()
     SystemManager* const Sys = Handle;
     Vector const Zero{ 0.0f, 0.0f, 0.0f };
     Sys->Thrust.SetNudgeDirection(Zero);
-    if (Flag39 == 0)
+    if (bKeepThrottleOnCommit == 0)
     {
         Sys->Thrust.SetThrottle(0.0f, kThrottleModeEngine);
         Sys->Thrust.engage_cruise(false);
@@ -177,7 +177,7 @@ void MatchThrottle2Idea::SetWatchAndDistance(void const* Object2, float Distance
 int MatchThrottle2Idea::Update(float DeltaTime)
 {
     (void)DeltaTime;
-    Flag3d = 0;
+    bCatchingUp = 0;
     IObjRW* const Watched = MatchWatched(Watcher);
     if (Watched == nullptr || Object == nullptr)
         return 3;
@@ -207,10 +207,10 @@ int MatchThrottle2Idea::Update(float DeltaTime)
     float const Distance = static_cast<float>(
         ((1.5f - ((static_cast<double>(Seed) * Seed) * DistSq) * 0.5f) * Seed) * DistSq);
 
-    // Flag38: ask whether the watched ship cruises / rides a lane (slot 23).
+    // bMatchCruise: ask whether the watched ship cruises / rides a lane (slot 23).
     bool bWatchedCruise = false;
     bool bWatchedLane = false;
-    if (Flag38 != 0)
+    if (bMatchCruise != 0)
         Watched->is_cruise_active(bWatchedCruise, bWatchedLane);
 
     Vector const WatchedVel = Watched->get_velocity();
@@ -369,13 +369,13 @@ int MatchThrottle2Idea::Update(float DeltaTime)
     else
     {
         // Catch up when too far behind.
-        if (Flag3c != 0 && Distance > CatchUpRange58)
+        if (bAllowCatchUp != 0 && Distance > CatchUpRange58)
         {
-            Flag3d = 1;
+            bCatchingUp = 1;
             Throttle = 1.2f;                                        // 0x3f99999a
             Mode = kThrottleModeCruise;
         }
-        if (Flag3b != 0 || Sys->Timers.IsTimer4Active())   // FUN_062e8850
+        if (bAllowAfterburner != 0 || Sys->Timers.IsTimer4Active())   // FUN_062e8850
         {
             if (!Sys->SelfTarget.Iface->is_player() && Mode == kThrottleModeEngine)
                 Sys->Thrust.SetThrustersActive(Throttle > 2.0f);
@@ -387,9 +387,9 @@ int MatchThrottle2Idea::Update(float DeltaTime)
         Sys->Thrust.SetThrottle(Throttle, Mode);
     }
 
-    // No nudge matching while PathfindManager::AvoidRecordKind bit 0 is set or Flag3a is
+    // No nudge matching while PathfindManager::AvoidRecordKind bit 0 is set or bMatchNudge is
     // clear.
-    if ((MatchPathfindOf(Context)->AvoidRecordKind & kAvoidRecordNudge) != 0 || Flag3a == 0)
+    if ((MatchPathfindOf(Context)->AvoidRecordKind & kAvoidRecordNudge) != 0 || bMatchNudge == 0)
         return 0;
 
     // The watched ship's nudge vector (slot 21); its length is compared unrounded.

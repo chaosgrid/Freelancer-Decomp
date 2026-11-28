@@ -121,7 +121,7 @@ public:
               unsigned char bNewNoZEnable, int NewToolTipIds, unsigned NewEdgeMask);
 
     Matrix WireOrientation;        // +0x32c
-    float WireCenter[3];           // +0x350
+    Vector WireCenter;           // +0x350
     unsigned char WireState;       // +0x35c
     unsigned char WireState2;      // +0x35d
     unsigned char bBlink;          // +0x35e

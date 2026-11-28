@@ -86,12 +86,12 @@ namespace
         Dst[6] = Src[2]; Dst[7] = Src[5]; Dst[8] = Src[8];
     }
 
-    void SetIdentity(float* Orientation9, float* Position3)
+    void SetIdentity(float* Orientation9, Vector* Position3)
     {
         Orientation9[0] = 1.0f; Orientation9[1] = 0.0f; Orientation9[2] = 0.0f;
         Orientation9[3] = 0.0f; Orientation9[4] = 1.0f; Orientation9[5] = 0.0f;
         Orientation9[6] = 0.0f; Orientation9[7] = 0.0f; Orientation9[8] = 1.0f;
-        Position3[0] = 0.0f; Position3[1] = 0.0f; Position3[2] = 0.0f;
+        Position3->x = 0.0f; Position3->y = 0.0f; Position3->z = 0.0f;
     }
 
     // The stored Watchable pointer minus eight (retail's inlined `Watchable::get()`).
@@ -187,9 +187,9 @@ unsigned long DACOM_API FScriptCamSink::Release()
 GENRESULT DACOM_API FScriptCamTransform::SetPosition(const Vector* Position3)
 {
     // LAB_0051e080.
-    Position[0] = Position3->x;
-    Position[1] = Position3->y;
-    Position[2] = Position3->z;
+    Position.x = Position3->x;
+    Position.y = Position3->y;
+    Position.z = Position3->z;
     return GR_OK;
 }
 
@@ -203,9 +203,9 @@ GENRESULT DACOM_API FScriptCamTransform::SetOrientation(const Matrix* Orientatio
 GENRESULT DACOM_API FScriptCamTransform::GetPosition(Vector* OutPosition3)
 {
     // LAB_0051e0c0.
-    OutPosition3->x = Position[0];
-    OutPosition3->y = Position[1];
-    OutPosition3->z = Position[2];
+    OutPosition3->x = Position.x;
+    OutPosition3->y = Position.y;
+    OutPosition3->z = Position.z;
     return GR_OK;
 }
 
@@ -222,8 +222,8 @@ FScriptCamObjectTransform::FScriptCamObjectTransform()
 {
     // Unlike the camera's sink, this one IS fully initialised (retail zeroes both watcher
     // dwords; BaseWatcher's default ctor does the same).
-    SetIdentity(OrientationA, PositionA);
-    SetIdentity(OrientationB, PositionB);
+    SetIdentity(OrientationA, &PositionA);
+    SetIdentity(OrientationB, &PositionB);
 }
 
 GENRESULT DACOM_API FScriptCamObjectTransform::SetPosition(const Vector* /*Position3*/)
@@ -246,16 +246,16 @@ GENRESULT DACOM_API FScriptCamObjectTransform::GetPosition(Vector* OutPosition3)
     {
         // Cached in the sink's SECOND position field.
         const Vector& World = Object->get_position();
-        PositionB[0] = World.x;
-        PositionB[1] = World.y;
-        PositionB[2] = World.z;
+        PositionB.x = World.x;
+        PositionB.y = World.y;
+        PositionB.z = World.z;
     }
 
     // That position in the FIRST transform's frame. The cache is used even with no object, so
     // a sink that lost its object keeps reporting the last place it saw it.
     Vector Local;
     ScriptCameraMathEngine()->InverseTransform(Local, AsTransform(OrientationA),
-                                               *reinterpret_cast<Vector const*>(PositionB));
+                                               PositionB);
     OutPosition3->x = Local.x;
     OutPosition3->y = Local.y;
     OutPosition3->z = Local.z;
@@ -302,7 +302,7 @@ void FScriptCamera::Construct()
     NameLength = 0;
     Name[0] = '\0';
 
-    SetIdentity(Orientation, Position);
+    SetIdentity(Orientation, &Position);
 
     // Retail installs the ScriptCamera vptr here.
 
@@ -392,7 +392,7 @@ void FScriptCamera::Setup(const char* ScriptName, IObjRW* Object, const float* T
     if (Transform12 != nullptr)
     {
         memcpy(Orientation, Transform12, 9 * sizeof(float));
-        memcpy(Position, Transform12 + 9, 3 * sizeof(float));
+        memcpy(&Position, Transform12 + 9, 3 * sizeof(float));
     }
 }
 
@@ -427,8 +427,8 @@ bool FScriptCamera::Activate(int const* ViewRect4)
     {
         unsigned long Size;
         const char* Name;
-        void* Field08;
-        void* Field0C;
+        void* OuterUnknown;
+        void* InnerUnknown;
         void* Field10;
     };
     static_assert(sizeof(FScriptAggDesc) == 0x14, "retail descriptor is 0x14 bytes");
@@ -439,8 +439,8 @@ bool FScriptCamera::Activate(int const* ViewRect4)
     FScriptAggDesc Desc;
     Desc.Size = 0x14;
     Desc.Name = kScriptEngineFactory;
-    Desc.Field08 = nullptr;
-    Desc.Field0C = nullptr;
+    Desc.OuterUnknown = nullptr;
+    Desc.InnerUnknown = nullptr;
     Desc.Field10 = nullptr;
 
     // Neither the instance nor any result is tested.
@@ -456,7 +456,7 @@ bool FScriptCamera::Activate(int const* ViewRect4)
     // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
     // the script sees the frame `main_object` is placed relative to. Sink pointer not tested.
     memcpy(ObjectTransform->OrientationA, Orientation, 9 * sizeof(float));
-    memcpy(ObjectTransform->PositionA, Position, 3 * sizeof(float));
+    memcpy(&ObjectTransform->PositionA, &Position, 3 * sizeof(float));
 
     // The stored name is a DATA-relative path.
     const char* const FullPath = GetFullFilename(this->Name);
@@ -533,16 +533,16 @@ void FScriptCamera::Update(float DeltaSeconds)
     Script->TickPlayback(DeltaMs);
 
     // The camera sink (+0xfc, no null test) is read back through its slots, not off the fields.
-    float LocalPosition[3];
+    Vector LocalPosition;
     float LocalOrientation[9];
-    CameraTransform->GetPosition(reinterpret_cast<Vector*>(LocalPosition));        // 0x14
+    CameraTransform->GetPosition(&LocalPosition);        // 0x14
     CameraTransform->GetOrientation(reinterpret_cast<Matrix*>(LocalOrientation));  // 0x18
 
     // The script's transform is composed ONTO the stored starting one, so a script written
     // around the origin lands wherever the setup put the camera.
     Transform Local;
     memcpy(&Local.Rotation, LocalOrientation, 9 * sizeof(float));
-    memcpy(&Local.Translation, LocalPosition, 3 * sizeof(float));
+    memcpy(&Local.Translation, &LocalPosition, 3 * sizeof(float));
     Transform World;
     ScriptCameraMathEngine()->MulTransform(World, AsTransform(Orientation), Local);
 

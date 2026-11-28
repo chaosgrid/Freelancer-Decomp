@@ -75,7 +75,7 @@ namespace
 
     // DAT_006732e4..ec / DAT_006732c0..e0 -- the player ship's last position and orientation,
     // written by the space frame through FUN_004c4a30 / FUN_004c4a60.
-    float G_PlayerLastPosition[3] = {};
+    Vector G_PlayerLastPosition = {};
     float G_PlayerLastOrientation[9] = {};
 
     // DAT_006728e4 / DAT_00672918 -- the selected character's comm and base Costume
@@ -531,15 +531,15 @@ void SetPlayerLocationIdRetail(unsigned LocationId)
 float const* GetPlayerLastPositionRetail()
 {
     // FUN_004c4a20.
-    return G_PlayerLastPosition;
+    return &G_PlayerLastPosition.x;
 }
 
 void SetPlayerLastPositionRetail(float const* Position)
 {
     // FUN_004c4a30.
-    G_PlayerLastPosition[0] = Position[0];
-    G_PlayerLastPosition[1] = Position[1];
-    G_PlayerLastPosition[2] = Position[2];
+    G_PlayerLastPosition.x = Position[0];
+    G_PlayerLastPosition.y = Position[1];
+    G_PlayerLastPosition.z = Position[2];
 }
 
 float const* GetPlayerLastOrientationRetail()

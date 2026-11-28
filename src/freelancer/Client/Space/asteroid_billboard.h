@@ -119,5 +119,5 @@ void BillboardApplyRenderStates(IRenderPipeline* Pipeline, unsigned const* Table
 // vertices in CornerColor with a corner-UV pair picked by the flip bits, the apex in
 // CenterColor at UV (0.5, 0.5), all at the rock's alpha.
 void BillboardEmitRock(FAsteroidBillboardBlock* Bb, FAsteroidBillboardRock* Rock,
-                       float const* Right, float const* Up, float const* CornerColor,
+                       Vector const* Right, float const* Up, FColorRGB const* CornerColor,
                        float const* CenterColor);

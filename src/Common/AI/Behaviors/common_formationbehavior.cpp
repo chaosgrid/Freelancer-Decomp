@@ -44,8 +44,8 @@ void FormationBehavior::OnEngage()
     (void)OwnerContext->get_formation_offset(Offset290);
     if (SysMgr->SelfTarget.Iface->is_player())
     {
-        Flag28c = 1;
-        MatchThrottle.SetFlag39(true);
+        bKeepThrottleOnCommit = 1;
+        MatchThrottle.SetKeepThrottleOnCommit(true);
         Move.SetField44(kMoveStopFlyThrough);                                         // FUN_062d88b0
     }
     bDirectionSet2a8 = 0;
@@ -66,7 +66,7 @@ void FormationBehavior::OnDisengage()
 int FormationBehavior::OnEvaluateReadiness(float Value)
 {
     (void)Value;
-    int Result = (Flag285 != 0) ? 1 : 2;
+    int Result = (bLeaderLeftSystem != 0) ? 1 : 2;
     FFormationLeaderState* const Rec = &SysMgr->FormationLeaders;   // +0x1364
     if (Rec->GetFollowLeader() != nullptr)
     {
@@ -81,7 +81,7 @@ int FormationBehavior::OnEvaluateReadiness(float Value)
     }
     if (ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target())) != nullptr)
         Result = 1;
-    Readiness = (Flag29 != 0) ? 3 : Result;
+    Readiness = (bDisabled != 0) ? 3 : Result;
     return Readiness;
 }
 
@@ -194,7 +194,7 @@ EvaluateResult FormationBehavior::evaluate(unsigned int Context)
 bool FormationBehavior::OnApplyDirective(void* DirectiveOp)
 {
     (void)DirectiveOp;
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 

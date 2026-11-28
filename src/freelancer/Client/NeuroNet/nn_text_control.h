@@ -115,13 +115,16 @@ public:
     float Width;                    // +0x32c
     float Height;                   // +0x330
     FFontString* FontString;        // +0x334 -- operator_new(0x34) + FUN_004144b0 in the ctor
-    int Field338;                   // +0x338 -- ctor -1; property 0x22 (A)
-    int Field33c;                   // +0x33c -- ctor -1; property 0x22 (B)
+    int Field338;                   // +0x338 -- ctor -1; property 0x22 A (callers pass 0); never read
+    int Field33c;                   // +0x33c -- ctor -1; property 0x22 B (nav map objectives 5, card titles / news
+                                    // ticker 1); never read
     int LineCount;                  // +0x340 -- ctor 0; Draw stores the line count; property 0x21
     int TextToolTipIds;             // +0x344 -- Init's 9th argument, INI "tooltip"; HitTest feeds it
     unsigned long TextColour;       // +0x348 -- ctor DAT_00679bb0 with the top byte forced 0xff
-    int Field34c;                   // +0x34c -- property 0x23 (A)
-    int Field350;                   // +0x350 -- property 0x23 (B)
+    int TrimLeft;                   // +0x34c -- property 0x23 A: left trim of the text box (float bits); Draw passes it
+                                    // to the glyph paint
+    int TrimRight;                  // +0x350 -- property 0x23 B: right trim of the text box (float bits); Draw passes
+                                    // it to the glyph paint
     unsigned char bHighlighted;     // +0x354 -- property 0xc (A != 0); Draw uses the amber colour
     unsigned char Pad355[3];
     int Justification;              // +0x358 -- Init's 8th argument, INI "justification"; HAlign

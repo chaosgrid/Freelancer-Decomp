@@ -488,8 +488,10 @@ public:
     float Heading;
     float TransScale;
     float MotionStartTime;
-    unsigned char Field_0x40; // Motion descriptor +0x40; meaning unknown.
-    int Field_0x50; // Motion descriptor +0x50; meaning unknown.
+    unsigned char Field_0x40; // +0x40 of the motion descriptor, copied through (FUN_06f43af0); never set by the loader
+                              // nor read by a control
+    int Field_0x50; // +0x50 of the motion descriptor, copied through (FUN_06f43af0); never set by the loader nor read
+                    // by a control
     float SubSceneStartTime;
     char* Hardpoint;
     char* ParentHardpoint;

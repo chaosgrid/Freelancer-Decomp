@@ -605,9 +605,9 @@ void SpaceAppArmDeathCamera()
     memcpy(&DeathBase->World, Src, 9 * sizeof(float));
     memcpy(&DeathBase->WorldPos, Src + 9, 3 * sizeof(float));
     memcpy(Death->ShakeOrientation, Src, 9 * sizeof(float));
-    Death->DriftPosition[0] = Src[9];
-    Death->DriftPosition[1] = Src[10];
-    Death->DriftPosition[2] = Src[11];
+    Death->DriftPosition.x = Src[9];
+    Death->DriftPosition.y = Src[10];
+    Death->DriftPosition.z = Src[11];
     Death->ShakeTimer = Death->ShakeDuration;
     Death->DriftSpeed = 1.0f;
 

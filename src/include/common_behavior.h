@@ -52,13 +52,13 @@ class SystemManager; // common_systemmanager.h -- Behavior::SysMgr (pointer-only
 // Callers: FUN_062d5a20 and MatchThrottle2Idea::Update.
 float Behavior_GetProjectedThrottle(IObjInspect const* Obj, float Value, ThrustEquipType Type);
 
-// FUN_062d21c0: `Target->Flags28 = (Target->Flags28 & ~0x02) | 0x01`.
+// FUN_062d21c0: `Target->StateFlags = (Target->StateFlags & ~0x02) | 0x01`.
 //
 // The receiver is the pointed-to object, not the behavior: at all five retail call sites
 // ECX is a pointer field's value ([ESI+0x2f0] DockBehavior's NavPilotPtr at 062c393d /
 // 062c3d3f, [ESI+0x40] at 062c7695, [ESI+0x60] / [ESI+0x64] at 062cf4ff / 062cf513),
 // each preceded by that pointer's OnDisengage (vtable +0x10). So the target is a
-// Behavior-family object and +0x28 the Flags28 byte FormationBehavior::OnApplyDirective
+// Behavior-family object and +0x28 the StateFlags byte FormationBehavior::OnApplyDirective
 // (LAB_062cd630) sets bit 0x2 of.
 class Behavior;
 
@@ -156,11 +156,11 @@ struct SystemManagerTimerTable;
    // FUN_062e8970
 
 // ============================================================================
-// Behavior::Flags28 (+0x28) bits.
-enum EBehaviorFlags28
+// Behavior::StateFlags (+0x28) bits.
+enum EBehaviorStateFlags
 {
     // Set by Behavior::ReleaseDirectiveTarget (FUN_062d21c0) and by the behaviors' own
-    // disengage paths (`Flags28 |= 1; OnDisengage(); Flags28 &= ~2`); cleared by OnEngage
+    // disengage paths (`StateFlags |= 1; OnDisengage(); StateFlags &= ~2`); cleared by OnEngage
     // (FUN_062d20d0). A behavior that sees it on its next OnUpdate finishes with result 2.
     kBehaviorFlagDisengageRequested = 0x1,
     // Set by the slot-10 (OnApplyDirective) overrides that accept a directive; cleared by
@@ -381,8 +381,9 @@ public:
     SystemManager* SysMgr;          // +0x24, the owner's SystemManager (binder)
     // +0x28: bit 0x1 is cleared by OnEngage and set by Behavior::ReleaseDirectiveTarget; bit 0x2
     // is set by the slot-10 overrides that accept a directive and cleared by cancel_notify.
-    unsigned char Flags28;          // +0x28
-    unsigned char Flag29;           // +0x29, cleared by OnDisengage; slot 5 answers 3 while set
+    unsigned char StateFlags;       // +0x28 EBehaviorStateFlags bits: 0x1 disengage requested, 0x2 directive accepted
+    unsigned char bDisabled;        // +0x29, only ever zeroed (ctor, OnDisengage) in retail; every slot 5 answers 3
+                                    // (ineligible) while set
 
     void ReleaseDirectiveTarget();
 };
@@ -395,8 +396,8 @@ static_assert(offsetof(Behavior, ObjectDb) == 0x18, "Behavior::ObjectDb offset")
 static_assert(offsetof(Behavior, DeltaTime) == 0x1c, "Behavior::DeltaTime offset");
 static_assert(offsetof(Behavior, BehaviorMgr) == 0x20, "Behavior::BehaviorMgr offset");
 static_assert(offsetof(Behavior, SysMgr) == 0x24, "Behavior::SysMgr offset");
-static_assert(offsetof(Behavior, Flags28) == 0x28, "Behavior::Flags28 offset");
-static_assert(offsetof(Behavior, Flag29) == 0x29, "Behavior::Flag29 offset");
+static_assert(offsetof(Behavior, StateFlags) == 0x28, "Behavior::StateFlags offset");
+static_assert(offsetof(Behavior, bDisabled) == 0x29, "Behavior::bDisabled offset");
 static_assert(sizeof(Behavior) == 0x2c, "Behavior size (CruiseBehavior, which adds nothing, is 0x2c)");
 
 // ============================================================================
@@ -504,10 +505,12 @@ public:
     // slow leader runs while it is set and clears it.
     unsigned char bPlayerCatchUp;
     unsigned char bGotoDelegateActive; // +0x284: GotoDelegate is running
-    unsigned char Flag285;          // +0x285: the record's +0xb0 order was consumed
+    unsigned char bLeaderLeftSystem; // +0x285: the leader left through a gate (record +0xb0 consumed); OnUpdate then
+                                     // returns busy
     unsigned char Pad286[2];
     int Field288;                   // +0x288: OnEngage zeroes it; no reader found in this class
-    unsigned char Flag28c;          // +0x28c: FormationBehavior::OnEngage sets it from is_player()
+    unsigned char bKeepThrottleOnCommit; // +0x28c: restored into MatchThrottle's bKeepThrottleOnCommit after
+                                         // FollowBehavior's forced Commit
     unsigned char Pad28d[3];
     // +0x290: FormationBehavior: the owner's get_formation_offset (OnEngage, UpdateFollowerSteering);
     // FollowBehavior: the follow offset its slot 10 copies from the directive op.
@@ -523,9 +526,9 @@ static_assert(offsetof(BaseFollowerBehavior, Afterburner) == 0x264, "BaseFollowe
 static_assert(offsetof(BaseFollowerBehavior, DockDelegate) == 0x278, "BaseFollowerBehavior::DockDelegate offset");
 static_assert(offsetof(BaseFollowerBehavior, GotoDelegate) == 0x27c, "BaseFollowerBehavior::GotoDelegate offset");
 static_assert(offsetof(BaseFollowerBehavior, bLeftTradeLane) == 0x280, "BaseFollowerBehavior::bLeftTradeLane offset");
-static_assert(offsetof(BaseFollowerBehavior, Flag285) == 0x285, "BaseFollowerBehavior::Flag285 offset");
+static_assert(offsetof(BaseFollowerBehavior, bLeaderLeftSystem) == 0x285, "BaseFollowerBehavior::bLeaderLeftSystem offset");
 static_assert(offsetof(BaseFollowerBehavior, Field288) == 0x288, "BaseFollowerBehavior::Field288 offset");
-static_assert(offsetof(BaseFollowerBehavior, Flag28c) == 0x28c, "BaseFollowerBehavior::Flag28c offset");
+static_assert(offsetof(BaseFollowerBehavior, bKeepThrottleOnCommit) == 0x28c, "BaseFollowerBehavior::bKeepThrottleOnCommit offset");
 static_assert(offsetof(BaseFollowerBehavior, Offset290) == 0x290, "BaseFollowerBehavior::Offset290 offset");
 static_assert(offsetof(BaseFollowerBehavior, Field29c) == 0x29c, "BaseFollowerBehavior::Field29c offset");
 static_assert(sizeof(BaseFollowerBehavior) == 0x2a0, "BaseFollowerBehavior size (base slot 4 writes +0x29c)");

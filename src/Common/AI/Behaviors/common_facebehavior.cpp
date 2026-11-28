@@ -22,7 +22,7 @@
 
 // FUN_062c88e0. FUN_062d2020 (Behavior's ctor), then the MoveIdea (+0x68, FUN_062d4e60),
 // FaceIdea (+0xe0, FUN_062d6750) and AfterburnerIdea (+0x1a0, FUN_062da500) members, then the
-// trailing own fields. Retail stores Flag1b4 (+0x1b4) itself, so the AfterburnerIdea's 0x14
+// trailing own fields. Retail stores bFaceAxisSet (+0x1b4) itself, so the AfterburnerIdea's 0x14
 // bytes end there.
 FaceBehavior::FaceBehavior(int InTypeId)
     : Behavior(InTypeId)
@@ -33,18 +33,18 @@ FaceBehavior::FaceBehavior(int InTypeId)
     , Move()
     , Face()
     , Afterburner()
-    , Flag1b4(0)
+    , bFaceAxisSet(0)
     , Pad1b5{}
     , FaceAxisX(0.0f)
     , FaceAxisY(0.0f)
     , FaceAxisZ(0.0f)
     , bKillEngine(1)
-    , Flag1c5(0)
+    , bLockedOn(0)
     , Pad1c6{}
     , EngineKillStateElapsed(0.0f)
     , Field1cc(0.0f)
     , Field1d0(0.9f)
-    , Flag1d4(0)
+    , bThrottleRequested(0)
     , Pad1d5{}
     , AfterburnerElapsed(0.0f)
 {
@@ -85,7 +85,7 @@ void FaceBehavior::OnEngage()
 {
     Behavior::OnEngage();                                              // FUN_062d20d0
 
-    Flag1c5 = 0;
+    bLockedOn = 0;
     EngineKillStateElapsed = 0.0f;
 
     SetAvoidanceAllowed(0, kAvoidanceObstacleNudge | kAvoidancePoint);                                            // FUN_062d21d0
@@ -93,7 +93,7 @@ void FaceBehavior::OnEngage()
     // FUN_062e91d0.
     SysMgr->Thrust.SetEngineActive(bKillEngine == 0);
 
-    Flag1b4 = 0;
+    bFaceAxisSet = 0;
     FaceAxisX = 0.0f;
     FaceAxisY = 0.0f;
     FaceAxisZ = 0.0f;
@@ -103,7 +103,7 @@ void FaceBehavior::OnEngage()
 // Slot 4, FUN_062c9380.
 void FaceBehavior::OnDisengage()
 {
-    if ((Flags28 & kBehaviorFlagDirectiveAccepted) == 0 && Watcher30.target() != nullptr)
+    if ((StateFlags & kBehaviorFlagDirectiveAccepted) == 0 && Watcher30.target() != nullptr)
     {
         Watcher30.set(nullptr);
     }
@@ -120,9 +120,9 @@ void FaceBehavior::OnDisengage()
 int FaceBehavior::OnEvaluateReadiness(float Unused)
 {
     (void)Unused;
-    if ((Flags28 & kBehaviorFlagDirectiveAccepted) != 0 && TargetKind2c == kFaceKindObject && GetWatchedRawBlock() != nullptr)
+    if ((StateFlags & kBehaviorFlagDirectiveAccepted) != 0 && TargetKind2c == kFaceKindObject && GetWatchedRawBlock() != nullptr)
     {
-        int const Mode = Flag29 ? 3 : 1;
+        int const Mode = bDisabled ? 3 : 1;
         Readiness = Mode;
         return Mode;
     }
@@ -160,7 +160,7 @@ int FaceBehavior::OnEvaluateReadiness(float Unused)
         }
     }
 
-    if (Flag29)
+    if (bDisabled)
         Result = 3;
     Readiness = Result;
     return Result;
@@ -209,9 +209,9 @@ static void EnsurePhysicalCacheFresh(SystemManager* Sys)
 int FaceBehavior::Update()
 {
     // Abort request, consumed here.
-    if (Flag1d4 != 0)
+    if (bThrottleRequested != 0)
     {
-        Flag1d4 = 0;
+        bThrottleRequested = 0;
         UpdateResult = kBehaviorUpdateFinished;
         return UpdateResult;
     }
@@ -273,7 +273,7 @@ int FaceBehavior::Update()
         // LAB_062c8f0a: re-validate the watch. AfterburnerIdea::Commit, afterburner off.
         Afterburner.Commit();
 
-        if (Flag1c5 != 0)
+        if (bLockedOn != 0)
         {
             // Strictly less keeps the accumulator running.
             if (EngineKillStateElapsed < EngineKill.EngineKillFaceTime)
@@ -320,7 +320,7 @@ int FaceBehavior::Update()
             else
             {
                 // LAB_062c8fec: locked on.
-                Flag1c5 = 1;
+                bLockedOn = 1;
                 EngineKillStateElapsed = 0.0f;
                 Result = 1;
 
@@ -342,7 +342,7 @@ int FaceBehavior::Update()
     {
     case kFaceKindObject:
     {
-        if (Flag1b4 != 0)
+        if (bFaceAxisSet != 0)
         {
             // Retail calls get_transform() and discards the result; kept so the call count
             // matches.
@@ -369,7 +369,7 @@ int FaceBehavior::Update()
     }
     case kFaceKindPoint:
     {
-        if (Flag1b4 != 0)
+        if (bFaceAxisSet != 0)
         {
             Vector const Col2 = MatrixColumn2(
                 Sys->SelfTarget.Iface->get_transform().Rotation);
@@ -466,7 +466,7 @@ bool FaceBehavior::OnApplyDirective(void* Message)
 {
     if (Message == nullptr)
     {
-        Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         return false;
     }
 
@@ -485,30 +485,30 @@ bool FaceBehavior::OnApplyDirective(void* Message)
                                    : nullptr);
         if (GetWatchedRawBlock() == nullptr)
         {
-            Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             return false;
         }
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
     case kFaceKindPoint:
     {
         TargetPosition5c = Op->FacePoint;
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
     case kFaceKindOrientation:
     {
         OrientMatrix38 = Op->Orientation;
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
     case kFaceKindAhead:
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
         TargetKind2c = kFaceKindAhead;
         return true;
     default:
-        Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         return false;
     }
 }
@@ -523,12 +523,12 @@ void FaceBehavior::set_direction(Vector const& Offset)
         float const MagnitudeSquared = Offset.x * Offset.x + Offset.y * Offset.y + Offset.z * Offset.z;
         if (TargetKind2c != kFaceKindObject || !(MagnitudeSquared > 0.0f))
         {
-            Flag1b4 = 0;
+            bFaceAxisSet = 0;
             return;
         }
     }
 
-    Flag1b4 = 1;
+    bFaceAxisSet = 1;
     FaceAxisX = -Offset.y;
     FaceAxisY = -Offset.x;
     FaceAxisZ = Offset.z;
@@ -560,7 +560,7 @@ void FaceBehavior::set_direction(Vector const& Offset)
 void FaceBehavior::set_throttle(float Throttle)
 {
     (void)Throttle;
-    Flag1d4 = 1;
+    bThrottleRequested = 1;
 }
 
 // Slot 21, LAB_062c89c0: drop the watch when the watched object is the one leaving.

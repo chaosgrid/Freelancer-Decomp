@@ -71,7 +71,7 @@ struct FRp9AggDesc
 struct FRp9Mode
 {
     int ModeIndex; // +0x00 an adapter mode index; < 0 lets select_mode pick one
-    int Field04;
+    int RefreshRate; // +0x04 refresh rate (the client always passes 60); select_mode / create_buffers do not read it
     int Width;
     int Height;
     int Format;
@@ -125,7 +125,8 @@ struct FRp9Adapter
     FRp9Identifier8 Identifier;        // +0x000 D3DADAPTER_IDENTIFIER8 shape
     D3DDISPLAYMODE DisplayMode;        // +0x42C GetAdapterDisplayMode (same layout in D3D8/9)
     FRp9Caps8 Caps;                    // +0x43C D3DCAPS8 shape
-    unsigned long Field510;            // +0x510 TODO: no writer found in RP8's startup either
+    unsigned long Field510;            // +0x510 right after the D3DCAPS8 (0xd4 bytes from +0x43c); never written, only
+                                       // copied out by get_device_info
     unsigned long CanRenderWindowed;   // +0x514 Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
     FRp9AdapterMode* Modes;            // +0x518 operator new(ModeCount * 0x1C)
     unsigned long ModeCount;           // +0x51C display-mode count (RP9 mode list)

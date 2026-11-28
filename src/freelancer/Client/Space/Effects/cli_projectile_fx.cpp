@@ -134,10 +134,10 @@ void FBeamEffect::SetProgressFromSpeed(float Speed)
 void FBeamEffect::SetHitFlags(bool bHit, bool bHitPlayer)
 {
     // FUN_004fc8f0: ((arg1 << 1) ^ f) & 2 ^ f, then ((arg2 << 2) ^ that) & 4 ^ that.
-    unsigned char Flags = Flags70;
+    unsigned char Flags = BeamFlags;
     Flags = static_cast<unsigned char>(((((bHit ? 1u : 0u) << 1) ^ Flags) & kBeamFlagHit) ^ Flags);
     Flags = static_cast<unsigned char>(((((bHitPlayer ? 1u : 0u) << 2) ^ Flags) & kBeamFlagHitPlayer) ^ Flags);
-    Flags70 = Flags;
+    BeamFlags = Flags;
 }
 
 void CliEffectCompanionInit(FEffectCompanion* Companion, FEffectArch* Arch, FEffectBase* Particle,
@@ -422,10 +422,10 @@ void CliEffectListDetachPart(FGameobjEffectListStorage* List, long PartIndex, FC
         bool bMoved = false;
         if (NewOwner != nullptr)
         {
-            // Still alive: a particle without the dead bit (Flags08 & 2), else an active sound,
+            // Still alive: a particle without the dead bit (EffectFlags & 2), else an active sound,
             // else a light with no animation keys (+0xd4).
             bool bAlive = false;
-            if (Particle != nullptr && (Particle->Flags08 & kEffectFlagDeactivated) == 0u)
+            if (Particle != nullptr && (Particle->EffectFlags & kEffectFlagDeactivated) == 0u)
                 bAlive = true;
             else if (Sound != nullptr && Sound->IsActive() != 0)
                 bAlive = true;
@@ -537,9 +537,9 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
                     BeamEffectConstruct(Beam, 0);
                 }
                 BeamAlloc = Beam;
-                // Flags70 bit 3 = bUseLookDir; no null test on the allocation.
-                Beam->Flags70 = static_cast<unsigned char>(
-                    (((bUseLookDir << 3) ^ Beam->Flags70) & kBeamFlagUseLookDir) ^ Beam->Flags70);
+                // BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
+                Beam->BeamFlags = static_cast<unsigned char>(
+                    (((bUseLookDir << 3) ^ Beam->BeamFlags) & kBeamFlagUseLookDir) ^ Beam->BeamFlags);
                 this->Companion.Effect = BeamAlloc;
                 BeamAlloc->AddRef();
             }
@@ -1686,7 +1686,7 @@ namespace
     bool LauncherCompanionAlive(FEffectCompanion const* Companion)
     {
         FEffectBase const* const Effect = Companion->Effect;
-        if (Effect != nullptr && (Effect->Flags08 & kEffectFlagDeactivated) == 0)
+        if (Effect != nullptr && (Effect->EffectFlags & kEffectFlagDeactivated) == 0)
             return true;
         ISoundSource* const Sound = Companion->Sound;
         if (Sound != nullptr && Sound->IsActive() != 0)

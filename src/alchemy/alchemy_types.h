@@ -125,7 +125,8 @@ namespace AlchemyImpl
         unsigned short VertCount;    // +0x04
         unsigned short IndexCount;   // +0x06
         unsigned char bInBegin;      // +0x08
-        unsigned short Field_0xA;    // +0x0a TODO: meaning unknown (zeroed, never incremented)
+        unsigned short Field_0xA;    // +0x0a zeroed with PrimCount by each per-frame update and the __xc init
+                                     // FUN_06240f40; never read
         unsigned short PrimCount;    // +0x0c
         FAlchemyVertex* LockedVerts;    // +0x10
         unsigned short* LockedIndices;  // +0x14
@@ -211,7 +212,8 @@ namespace AlchemyImpl
     struct FPooledBeamParticle
     {
         FPooledParticle Base;
-        IDAComponent* Field_0x30;   // +0x30
+        IDAComponent* Field_0x30;   // +0x30 always null for beams: spawn FUN_0620e430 stores 0, the shared emit/release
+                                    // only reset or Release it
     };
     static_assert(offsetof(FPooledBeamParticle, Field_0x30) == 0x30, "beam record +0x30");
     static_assert(sizeof(FPooledBeamParticle) == 0x34, "beam record stride 0x34");

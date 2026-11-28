@@ -66,7 +66,7 @@ DockBehavior::DockBehavior(int InTypeId)
     , Watcher324()
     , StateFlags32c(0)
     , Spline()
-    , Flag39b(0)
+    , bLaneDisruptedNotified(0)
 {
     ProxWatcher450.FarDistance = 0.0f;
     ProxWatcher450.NearDistance = 0.0f;
@@ -82,8 +82,8 @@ DockBehavior::~DockBehavior()
 // Slot 5, LAB_062c35c0. RET 4: the manager's float argument is not read.
 int DockBehavior::SetModeFromFlags()
 {
-    int Mode = (Flags28 & kBehaviorFlagDirectiveAccepted) ? 1 : 2;
-    if (Flag29 != 0)
+    int Mode = (StateFlags & kBehaviorFlagDirectiveAccepted) ? 1 : 2;
+    if (bDisabled != 0)
         Mode = 3;
     Readiness = Mode;
     return Mode;
@@ -134,7 +134,7 @@ IObjRW* DockBehavior::GetWatchedRawBlock() const
 // Slot 7, LAB_062c3b70.
 int DockBehavior::Update()
 {
-    if (Flags28 & kBehaviorFlagDisengageRequested)
+    if (StateFlags & kBehaviorFlagDisengageRequested)
     {
         UpdateResult = kBehaviorUpdateFinished;
         return kBehaviorUpdateFinished;
@@ -160,11 +160,11 @@ int DockBehavior::Update()
         Target->get_status(Health);
         if (Health > 0.0f)
         {
-            Flag39b = 0;
+            bLaneDisruptedNotified = 0;
         }
-        else if (Flag39b == 0)
+        else if (bLaneDisruptedNotified == 0)
         {
-            Flag39b = 1;
+            bLaneDisruptedNotified = 1;
             static_cast<IObjAffect*>(Owner)->slot_6c(kShipVoiceTradeLaneDisrupted, 0);
         }
     }
@@ -204,7 +204,7 @@ int DockBehavior::Update()
 bool DockBehavior::CopyDockOp(pub::AI::DirectiveDockOp* Out) const
 {
     std::memcpy(static_cast<void*>(Out), static_cast<void const*>(&DockOp), 0xb * 4);
-    return ((Flags28 >> 1) & 1) != 0;
+    return ((StateFlags >> 1) & 1) != 0;
 }
 
 // IObjAffect::RequestCB override on the secondary vtable, LAB_062c53f0. Retail's `this` is the
@@ -225,7 +225,7 @@ bool DockBehavior::OnResult(int Param1, int Param2, int Param3)
         if (bInvalidBlock || Param3 == -1)
         {
             EnterState(kDockStateFailed);
-            Flag39a = 0;
+            bRequestPending = 0;
             return false;
         }
 
@@ -245,7 +245,7 @@ bool DockBehavior::OnResult(int Param1, int Param2, int Param3)
             if (Param3 == -1)
             {
                 EnterState(kDockStateFailed);
-                Flag39a = 0;
+                bRequestPending = 0;
                 return false;
             }
             DockPointRadius = 16.0f;
@@ -255,7 +255,7 @@ bool DockBehavior::OnResult(int Param1, int Param2, int Param3)
         if (Param2 == 1)
         {
             EnterState(kDockStateFailed);
-            Flag39a = 0;
+            bRequestPending = 0;
             return false;
         }
         return false;
@@ -272,7 +272,7 @@ bool DockBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemMa
         return false;
 
     AbortFlag398 = 0;
-    Flag39b = 0;
+    bLaneDisruptedNotified = 0;
 
     // Each Idea's slot 0 gets (owner, SysMgr, Param2); retail passes the still-live
     // Param2, not a reload of BehaviorMgr (same value).
@@ -288,7 +288,7 @@ bool DockBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemMa
     DestPointOffset.x = 0.0f;
     DestPointOffset.y = 0.0f;
     DestPointOffset.z = 0.0f;
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
 
     // get_hardpoint (IObjInspect +0xc0) returns non-zero when there is no such hardpoint;
     // then the +0x430 offset is zeroed.
@@ -332,9 +332,9 @@ bool DockBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemMa
 void DockBehavior::RecomputeApproach()
 {
     // NavPilotPtr is zeroed raw, without its release sequence.
-    Flag399 = 0;
-    Flag39a = 0;
-    Flag39b = 0;
+    bTradeLaneExited = 0;
+    bRequestPending = 0;
+    bLaneDisruptedNotified = 0;
     GotoDirective.NavPilotPtr = nullptr;
 
     Behavior::OnEngage();   // FUN_062d20d0
@@ -453,7 +453,7 @@ void DockBehavior::Disengage()
         Move.SetField44(kMoveStopFlyThrough);                                    // FUN_062d88b0
 
         // request_exit_tradelane is called on a possibly-null CShip, as retail.
-        if (AbortFlag398 != 0 && Flag399 == 0)
+        if (AbortFlag398 != 0 && bTradeLaneExited == 0)
         {
             CObject const* const Obj = OwnerContext->cobject(); // +0x150
             CShip* Ship = nullptr;
@@ -462,7 +462,7 @@ void DockBehavior::Disengage()
             Ship->request_exit_tradelane();
         }
 
-        if (Flag39a != 0)
+        if (bRequestPending != 0)
             CancelOwnerRequest(kRequestEventTradelane);
     }
     else
@@ -471,7 +471,7 @@ void DockBehavior::Disengage()
         int const Level = (Sys->SelfTarget.Iface->is_player() && ModeState320 == kDockStateGoto) ? kMoveStopFlyThrough : kMoveStopThrottleCut;
         Move.SetField44(Level);                                // FUN_062d88b0
 
-        if ((Flags28 & kBehaviorFlagDisengageRequested) == 0)
+        if ((StateFlags & kBehaviorFlagDisengageRequested) == 0)
         {
             TerminalType = TERM_NONE;
             RequestedDockPortIndex = -1;
@@ -481,7 +481,7 @@ void DockBehavior::Disengage()
     }
 
     // LAB_062c3a9e, the shared tail.
-    Flag39a = 0;
+    bRequestPending = 0;
     AbortFlag398 = 0;
     GotoDirective.Idea.Commit();
     Face.Commit();
@@ -624,7 +624,7 @@ void DockBehavior::OnWatchedObjectDestroyed(void* Message)
         IObjRW const* const Obj = HeaderBlockFromWatched(Watched);
         if (Obj->get_id() != Lane->EntranceId)
             return;
-        Flag399 = 1;
+        bTradeLaneExited = 1;
         EnterState(kDockStateDone);
         return;
     }
@@ -632,7 +632,7 @@ void DockBehavior::OnWatchedObjectDestroyed(void* Message)
     if (TypeCode != FBehaviorManagerEvent::kEventObjectLeftSystem)
         return;
 
-    // A null payload is ignored; no Flag399 store on this path.
+    // A null payload is ignored; no bTradeLaneExited store on this path.
     if (Payload == nullptr)
         return;
     FBehaviorLeftSystemEvent const* const Left = static_cast<FBehaviorLeftSystemEvent const*>(Payload);
@@ -705,7 +705,7 @@ void DockBehavior::EnterState(int NewState)
             GotoDirective.NavPilotPtr);
         Pilot->OnApplyDirective(&Op);
         Pilot->OnEngage();
-        Pilot->Flag36c = 0;
+        Pilot->bWaitForFace = 0;
         return;
     }
     case kDockStateApproach:
@@ -902,16 +902,16 @@ void DockBehavior::EnterState(int NewState)
         StateTimer340 = 0.0f;
         return;
     case kDockStateDone:
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
         Disengage();
-        Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, 0);   // FUN_062d29a0
         return;
     case kDockStateFailed:
         // Same sequence, result 2.
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
         Disengage();
-        Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, 2);   // FUN_062d29a0
         return;
     default:
@@ -1038,7 +1038,7 @@ int DockBehavior::UpdateApproachTail()
         Watchable const* ProxWatched = ProxWatcher450.Watcher.target();
         if (bAborted ||
             ((ProxWatched != nullptr) && (ProxWatched != reinterpret_cast<Watchable const*>(8)) &&
-             ((ProxWatcher450.Flags14 & kProxZoneNear) == 0)))
+             ((ProxWatcher450.ZoneFlags & kProxZoneNear) == 0)))
         {
             Move.SetField44(kMoveStopThrottleCut);     // FUN_062d88b0
             Move.Commit();
@@ -1121,7 +1121,7 @@ int DockBehavior::UpdateApproachTail()
         }
 
         EnterState(kDockStateAwaitReply);
-        Flag39a = 1;
+        bRequestPending = 1;
 
         // The docking object is not null-tested.
         int const EngineQuery = static_cast<int>(HeaderBlockFromWatched(Watcher324.target())->get_id());
@@ -1226,7 +1226,7 @@ int DockBehavior::UpdateApproachTail()
             Move.SetField44(kMoveStopFlyThrough);   // FUN_062d88b0
             EnterState(10);
             AbortFlag398 = 1;
-            Flag39a = 1;
+            bRequestPending = 1;
             return UpdateResult;
         }
 
@@ -1277,7 +1277,7 @@ int DockBehavior::UpdateApproachTail()
 // FUN_062c4530. A jump table on ModeState320 - 2:
 //   mode 2       -> the range test
 //   modes 3, 6   -> the facing test, then the range test
-//   mode 8       -> range test only when Flag39a or ApproachClearedFlag334
+//   mode 8       -> range test only when bRequestPending or ApproachClearedFlag334
 //   modes 4/5/7 and anything else -> true
 // The range test is FUN_062e4500 (IsWithinInterceptRangeOfIface) on SystemManager+0x14fc and
 // the watched object with float(1000.0f (.data DAT_063ebdb4) * 1.05 (double DAT_0639f528)).
@@ -1308,7 +1308,7 @@ bool DockBehavior::CheckCanProceed()
         break;
     }
     case kDockStateSpline:
-        if (Flag39a == 0 && ApproachClearedFlag334 == 0)
+        if (bRequestPending == 0 && ApproachClearedFlag334 == 0)
             return false;
         break;
     case kDockStateApproach:
@@ -1507,7 +1507,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
     IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
     if (Watched == nullptr)
     {
-        Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+        StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
         return true;
     }
 
@@ -1538,7 +1538,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
     ProxWatcher450.NearDistance = DockOp.TetherNearRange;
     ProxWatcher450.FarDistance = DockOp.TetherFarRange;
     ProxWatcher450.Watcher.set(Prox != nullptr ? static_cast<Watchable const*>(Prox) : nullptr);
-    ProxWatcher450.Flags14 = 0;
+    ProxWatcher450.ZoneFlags = 0;
     ProxWatcher450.SavedFlags18 = 0;
     IObjRW* const ProxObj = ObjRwFromWatchable(const_cast<Watchable*>(ProxWatcher450.Watcher.target()));
     if (ProxObj != nullptr)
@@ -1565,7 +1565,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
         if (ProxWatcher450.CruiseSpeedRatio < 1.0f)
             ProxWatcher450.CruiseSpeedRatio = 1.0f;
     }
-    Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 

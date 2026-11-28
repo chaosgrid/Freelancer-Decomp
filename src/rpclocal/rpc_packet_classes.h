@@ -1836,18 +1836,18 @@ public:
         Wire.GotoDestination.y = 0.0f;          // +0x68
         Wire.GotoDestination.z = 0.0f;          // +0x6c
         Wire.GotoTargetId = 0;                  // +0x70
-        Wire.SplineP1.Field_0x00 = 0;           // +0x74
-        Wire.SplineP1.Field_0x04 = 0;           // +0x78
-        Wire.SplineP1.Field_0x08 = 0;           // +0x7c
-        Wire.SplineP2.Field_0x00 = 0;           // +0x80
-        Wire.SplineP2.Field_0x04 = 0;           // +0x84
-        Wire.SplineP2.Field_0x08 = 0;           // +0x88
-        Wire.SplineP0.Field_0x00 = 0;           // +0x8c
-        Wire.SplineP0.Field_0x04 = 0;           // +0x90
-        Wire.SplineP0.Field_0x08 = 0;           // +0x94
-        Wire.SplineP3.Field_0x00 = 0;           // +0x98
-        Wire.SplineP3.Field_0x04 = 0;           // +0x9c
-        Wire.SplineP3.Field_0x08 = 0;           // +0xa0
+        Wire.SplineP1.XBits = 0;           // +0x74
+        Wire.SplineP1.YBits = 0;           // +0x78
+        Wire.SplineP1.ZBits = 0;           // +0x7c
+        Wire.SplineP2.XBits = 0;           // +0x80
+        Wire.SplineP2.YBits = 0;           // +0x84
+        Wire.SplineP2.ZBits = 0;           // +0x88
+        Wire.SplineP0.XBits = 0;           // +0x8c
+        Wire.SplineP0.YBits = 0;           // +0x90
+        Wire.SplineP0.ZBits = 0;           // +0x94
+        Wire.SplineP3.XBits = 0;           // +0x98
+        Wire.SplineP3.YBits = 0;           // +0x9c
+        Wire.SplineP3.ZBits = 0;           // +0xa0
         Wire.GotoRange = 0.0f;                  // +0xa4
         Wire.GotoSpeed = 0.0f;                  // +0xa8
         Wire.bGotoFlyThrough = 0;               // +0xac
@@ -3778,9 +3778,9 @@ static_assert(offsetof(FPacket_FLPACKET_CLIENT_DBGDESTROYOBJECT, Wire) == 0x20u,
 class FPacket_FLPACKET_CLIENT_DBGRELOCATE_SHIP : public FPacketBase {
 public:
     FPacket_FLPACKET_CLIENT_DBGRELOCATE_SHIP() : FPacketBase(FLPACKET_CLIENT_DBGRELOCATE_SHIP) {
-        Wire.Field_0x04 = 0;                    // +0x24
-        Wire.Field_0x08 = 0;                    // +0x28
-        Wire.Field_0x0c = 0;                    // +0x2c
+        Wire.XBits = 0;                    // +0x24
+        Wire.YBits = 0;                    // +0x28
+        Wire.ZBits = 0;                    // +0x2c
     }
     unsigned int Encode(unsigned char** BufferHolder, unsigned int Capacity,
                         unsigned int* OutLength) override {   // 06db14f0

@@ -25,6 +25,7 @@
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/Thorn/gf_thorn_component.h"
+#include "color_rgb.h"
 
 struct FThorn_Scene : FThornComponent
 {
@@ -61,5 +62,5 @@ struct FThorn_Scene : FThornComponent
     virtual GENRESULT DACOM_API SetAmbient(float const* Rgb3);                    // 23 LAB_00453ec0
     virtual GENRESULT DACOM_API GetAmbient(float* OutRgb3);                       // 24 LAB_00454770
 
-    float Ambient[3]; // +0x6c
+    FColorRGB Ambient; // +0x6c
 };

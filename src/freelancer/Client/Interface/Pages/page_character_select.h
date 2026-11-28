@@ -130,7 +130,7 @@ public:
     RenderDisplayList MotdHeader;            // +0x374 -- IDS 0x60007, trailing paragraph cut
     // +0x380 (5 bytes): the constructor writes flags 0 and colour 0x52eaf5; nothing in the page
     // reads it; no reader identified.
-    TextRenderAttributes Field_0x380;
+    TextRenderAttributes Field_0x380; // +0x380 the ctor's attributes (flags 0, colour 0x52eaf5); no reader in the page
     TextRenderContext::Image* UpPip;         // +0x388 -- interface\intro\images\uppip.bmp
     TextRenderContext::Image* DownPip;       // +0x38c -- DownPip.bmp
     unsigned SortColumn;                     // +0x390 -- 0

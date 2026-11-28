@@ -621,7 +621,7 @@ namespace Audio {
         // +0x10: Content's Act_PlayMusic stores value 5 of its line (bool), the death music 1;
         // SetMusic (06d5eec0) passes it as a byte to IClient SET_MUSIC, and freelancer.exe
         // FUN_00553340 stores its negation (SETZ) beside the override tracks.
-        unsigned char Field10;
+        unsigned char bPlayOnce; // +0x10: the music plays once, not looping (Act_PlayMusic value 5; the death music 1)
         unsigned int FadeBits;
     };
 

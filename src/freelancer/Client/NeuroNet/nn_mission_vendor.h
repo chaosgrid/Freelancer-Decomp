@@ -85,7 +85,7 @@ public:
     // FUN_004379b0, ch2 0x20 GFMISSIONVENDORACCEPTANCE (client_iclient.cpp).
     static void OnAcceptResult(MissionVendorAcceptance const& Result);
 
-    float BasePosition[3];               // +0x330 {0, -0.1, -1.498}, set by Create
+    Vector BasePosition;               // +0x330 {0, -0.1, -1.498}, set by Create
     FResultCallback ResultCallback;      // +0x33c
     void* ResultContext;                 // +0x340
     unsigned char bCloseRequested;       // +0x344 OnAcceptResult -> Update

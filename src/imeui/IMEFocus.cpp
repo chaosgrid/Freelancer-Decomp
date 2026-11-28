@@ -189,7 +189,7 @@ static bool CheckAnyIME()
 IMEFocus::IMEFocus(HWND Window)
 {
     // Retail IMEFocus::IMEFocus @ 067112c0 — field order through +0x17.
-    Field04 = static_cast<BYTE>(reinterpret_cast<UINT_PTR>(Window));
+    m_ListAllocator = static_cast<BYTE>(reinterpret_cast<UINT_PTR>(Window));
 
     FIMEBoxNode* Dummy = new FIMEBoxNode();
     Dummy->Next = Dummy;
@@ -227,7 +227,7 @@ IMEFocus::IMEFocus(HWND Window)
 
 IMEFocus::IMEFocus(const IMEFocus& Other)
 {
-    Field04 = Other.Field04;
+    m_ListAllocator = Other.m_ListAllocator;
     FIMEBoxNode* Dummy = new FIMEBoxNode();
     Dummy->Next = Dummy;
     Dummy->Prev = Dummy;

@@ -254,7 +254,8 @@ namespace
         // SSPObjUpdateInfo::Timestamp.
         double ElapsedTime;                    // +0x00
         CShip* Ship;                           // +0x08  FUN_00541040 matches blocks on it
-        unsigned Field_0x0c;                   // +0x0c  never written by FUN_00540c30
+        unsigned Field_0x0c;                   // +0x0c  never read or written (alignment before the 8-aligned
+                                               // Simulation)
         CRemotePhysicsSimulation Simulation;   // +0x10
     };
 
@@ -563,7 +564,7 @@ unsigned ClientObjDb_GetSize()
     return ClientObjDb_GetRegisteredCount();
 }
 
-bool ClientObjDb_TryGetWorldPosById(unsigned NicknameId, float OutPos[3])
+bool ClientObjDb_TryGetWorldPosById(unsigned NicknameId, Vector* OutPos)
 {
     if (OutPos == nullptr || NicknameId == 0u)
         return false;
@@ -578,16 +579,16 @@ bool ClientObjDb_TryGetWorldPosById(unsigned NicknameId, float OutPos[3])
             if (Go->get_id() != NicknameId)
                 continue;
             Vector const& Pos = Go->get_position();
-            OutPos[0] = Pos.x;
-            OutPos[1] = Pos.y;
-            OutPos[2] = Pos.z;
+            OutPos->x = Pos.x;
+            OutPos->y = Pos.y;
+            OutPos->z = Pos.z;
             return true;
         }
     }
     return false;
 }
 
-bool ClientObjDb_TryGetWorldPosByArchetypeId(unsigned ArchetypeId, float OutPos[3])
+bool ClientObjDb_TryGetWorldPosByArchetypeId(unsigned ArchetypeId, Vector* OutPos)
 {
     if (OutPos == nullptr || ArchetypeId == 0u)
         return false;
@@ -603,9 +604,9 @@ bool ClientObjDb_TryGetWorldPosByArchetypeId(unsigned ArchetypeId, float OutPos[
             if (Arch == nullptr || Arch->Nickname.Id != ArchetypeId)
                 continue;
             Vector const& Pos = Go->get_position();
-            OutPos[0] = Pos.x;
-            OutPos[1] = Pos.y;
-            OutPos[2] = Pos.z;
+            OutPos->x = Pos.x;
+            OutPos->y = Pos.y;
+            OutPos->z = Pos.z;
             return true;
         }
     }
@@ -1019,7 +1020,7 @@ void ClientObjDb_RebuildSpatial()
     operator delete(Entries);
 }
 
-bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, float OutPos[3])
+bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, Vector* OutPos)
 {
     if (OutPos == nullptr)
         return false;
@@ -1032,9 +1033,9 @@ bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, float OutPos[3])
         if (Cursor == Index)
         {
             Vector const& Pos = Go->get_position();
-            OutPos[0] = Pos.x;
-            OutPos[1] = Pos.y;
-            OutPos[2] = Pos.z;
+            OutPos->x = Pos.x;
+            OutPos->y = Pos.y;
+            OutPos->z = Pos.z;
             return true;
         }
         ++Cursor;

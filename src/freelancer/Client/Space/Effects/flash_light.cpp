@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include "color_rgb.h"
 
 // DAT_006799c0 / DAT_006799c4 -- the "bulb" and "shine" textures of fx\efx.txm, the
 // ITextureLibrary2 records slot 12 hands out. Written by FUN_00557550 / FUN_005575e0, read by
@@ -95,20 +96,20 @@ namespace
         Win3DVertex3f(Corner.x, Corner.y, Corner.z);
 
         Win3DTexCoord2f(1.0f, 0.0f);
-        float RightEdge[3] = {Center->x + R->x, Center->y + R->y, Center->z + R->z};
-        Corner.x = U->x + RightEdge[0];
-        Corner.y = U->y + RightEdge[1];
-        Corner.z = U->z + RightEdge[2];
+        Vector RightEdge = {Center->x + R->x, Center->y + R->y, Center->z + R->z};
+        Corner.x = U->x + RightEdge.x;
+        Corner.y = U->y + RightEdge.y;
+        Corner.z = U->z + RightEdge.z;
         Win3DVertex3f(Corner.x, Corner.y, Corner.z);
 
         // Center + R is recomputed.
         Win3DTexCoord2f(1.0f, 1.0f);
-        RightEdge[0] = Center->x + R->x;
-        RightEdge[1] = Center->y + R->y;
-        RightEdge[2] = Center->z + R->z;
-        Corner.x = RightEdge[0] - U->x;
-        Corner.y = RightEdge[1] - U->y;
-        Corner.z = RightEdge[2] - U->z;
+        RightEdge.x = Center->x + R->x;
+        RightEdge.y = Center->y + R->y;
+        RightEdge.z = Center->z + R->z;
+        Corner.x = RightEdge.x - U->x;
+        Corner.y = RightEdge.y - U->y;
+        Corner.z = RightEdge.z - U->z;
         Win3DVertex3f(Corner.x, Corner.y, Corner.z);
 
         // Center - R - U: x and y keep Center - R unrounded, z rounds it to float first.
@@ -268,9 +269,9 @@ void FFlashLight::DrawShine(ICamera* Camera)
         }
     }
 
-    float Shade[3];
-    ScaleVec3(Shade, &GlowColor.x, static_cast<float>(Level));
-    Win3DColor3f(Shade[0], Shade[1], Shade[2]);
+    FColorRGB Shade;
+    ScaleVec3(&Shade.r, &GlowColor.x, static_cast<float>(Level));
+    Win3DColor3f(Shade.r, Shade.g, Shade.b);
 
     // The camera's first two columns (orientation read twice), scaled by GlowSize.
     const float* View = (const float*)Camera->GetOrientation();

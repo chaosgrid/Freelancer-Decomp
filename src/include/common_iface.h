@@ -1031,7 +1031,8 @@ struct FBehaviorTradelaneEvent
     unsigned char bFastExit;    // +0x02
     unsigned char Pad03;        // +0x03 -- never written
     float Speed;                // +0x04
-    unsigned int Field_0x08;    // +0x08 -- always 0 at both sites
+    unsigned int Field_0x08;    // +0x08 always 0 (Server sites, CShip::request_exit_tradelane, the client's two
+                                // builders); no reader
     unsigned int ShipId;        // +0x0c
     unsigned int EntranceId;    // +0x10
     unsigned int ExitId;        // +0x14
@@ -1060,7 +1061,7 @@ static_assert(sizeof(FBehaviorDamageEvent) == 0x24, "FBehaviorDamageEvent size")
 
 // The case-3 payload of IBehaviorManager::Slot00 ("a ship left the system"). Common's case 3
 // reads +0x08 (compared with the own and the leader's id), +0x04 (tested
-// against OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE) and +0x00 (SetValueB0);
+// against OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE) and +0x00 (SetLeaderExitGateId);
 // DockBehavior's Slot22 (LAB_062c54b0) reads +0x08. Built as three dwords by Server.dll's
 // StarSystem (dock id, the dock's get_type, ship id), GameObject (0, 0, ship id) and by
 // Freelancer.exe for the player's jump (gate id, the gate's get_type, ship id). Retail struct
@@ -1077,7 +1078,7 @@ static_assert(sizeof(FBehaviorLeftSystemEvent) == 0x0c, "FBehaviorLeftSystemEven
 
 // The case-5 payload of IBehaviorManager::Slot00 (a dock request). Common's case 5 reads
 // +0x08 (compared with the current leader's id), +0x04 & 0x120, +0x00 and byte +0x0c
-// (SetValueB4). Built by Server.dll's pub::SpaceObj::Dock (memset of 0x10 bytes, then
+// (SetLeaderDockTargetId). Built by Server.dll's pub::SpaceObj::Dock (memset of 0x10 bytes, then
 // ShipId, TargetId, the target's get_type and dock_port != -1). Retail struct name not
 // recovered.
 struct FBehaviorDockRequestEvent
@@ -1290,7 +1291,7 @@ public:
     // +0x169: DockingPortFlag (byte)
     // +0x16C: DockingPortStatus (int)
     // +0x174 .. +0x1C7: BehaviorDispatchTable[21] (array of behavior object pointers)
-    // +0x1C8: Flags1c8 (byte)
+    // +0x1C8: CombatAiFlags (byte)
 
     // +0x00 is the compiler's vptr (virtual Slot00 above), matching retail's vftable 063a037c.
     IStateGraph* StateGraph;            // +0x04
@@ -1392,10 +1393,11 @@ public:
     // +0x174 .. +0x1C7: the behavior dispatch table, indexed by CurrentBehaviorIndex.
     // 21 entries: UpdateBehaviorTick's loop walks 0x15 entries from +0x174 and indexes the
     // state graph's 21x21 transition matrix; the ctor FUN_062d2220 fills i = 0..0x14; and
-    // +0x174 + 21*4 == Flags1c8. Reads of +0x190 / +0x19C are entries 7 / 10 with the index
+    // +0x174 + 21*4 == CombatAiFlags. Reads of +0x190 / +0x19C are entries 7 / 10 with the index
     // constant-folded (guarded by CurrentBehaviorIndex == 7 / 0xa).
     Behavior* BehaviorDispatchTable[21]; // +0x174 .. +0x1C7
-    unsigned char Flags1c8;             // +0x1C8
+    unsigned char CombatAiFlags;        // +0x1C8 bit 0: run the NPC targeting / fire-control tick; cleared for the
+                                        // player and for solars
     unsigned char Pad1c9[3];
 };
 
@@ -1413,7 +1415,7 @@ static_assert(offsetof(IBehaviorManager, ManeuverMask) == 0xB8,
               "IBehaviorManager+0xB8 ManeuverMask -- pins BehaviorScores[21]'s end");
 static_assert(offsetof(IBehaviorManager, BehaviorDispatchTable) == 0x174,
               "IBehaviorManager+0x174 BehaviorDispatchTable");
-static_assert(offsetof(IBehaviorManager, Flags1c8) == 0x1C8,
+static_assert(offsetof(IBehaviorManager, CombatAiFlags) == 0x1C8,
               "IBehaviorManager+0x1C8 Flags1c8 -- pins BehaviorDispatchTable[21]'s end");
 static_assert(offsetof(IBehaviorManager, PendingDirectiveResult) == 0x118,
               "IBehaviorManager+0x118 PendingDirectiveResult");

@@ -73,7 +73,7 @@ public:
     int OnUpdate() override;
 
     // Slot 10, LAB_062c96e0 (RET 4): Op non-null and FUN_062e74a0(Sys+0x34, &Op.TargetId) non-null
-    // -> Flags28 |= 2, true; else Flags28 &= ~2, false.
+    // -> StateFlags |= 2, true; else StateFlags &= ~2, false.
     bool OnApplyDirective(void* DirectiveOp) override;
 
     // FUN_062c9810. Mode 0 aims at Target (or its subtarget),
@@ -94,11 +94,11 @@ public:
     float ScaleNear58;           // +0x58. OnEngage: StrafeParams.StrafeAttackThrottle (MoveIdea
                                  // scale when the bearing to the target is below pi/8).
     float ScaleFar5c;            // +0x5c. OnEngage: StrafeParams.StrafeTurnThrottle.
-    int Field60;                 // +0x60. Ctor/SetContext 2; OnEvaluateReadiness writes 1.
-    unsigned char Field64;       // +0x64. SetContext/OnEngage clear it.
+    int Field60;                 // +0x60. Ctor/SetContext 2; OnEvaluateReadiness writes 1; no reader
+    unsigned char Field64;       // +0x64. SetContext/OnEngage clear it; no reader
     unsigned char Pad65[0x68 - 0x65];
-    int Field68;                 // +0x68. SetContext: 999.
-    int Field6c;                 // +0x6c. SetContext: 0.
+    int Field68;                 // +0x68. SetContext: 999; no reader
+    int Field6c;                 // +0x6c. SetContext: 0; no reader
     MoveIdea Move;         // +0x70,  ctor FUN_062d4e60
     FaceIdea Face;         // +0xe8,  ctor FUN_062d6750
     AfterburnerIdea Afterburner;  // +0x1a8, ctor FUN_062da500

@@ -195,11 +195,11 @@ int LootBehavior::OnEvaluateReadiness(float Unused)
             (void)AcquireLootTarget(&Target);
         if (WatchedObject(Target.Watcher) != nullptr)
         {
-            Readiness = Flag29 ? 3 : 0;
+            Readiness = bDisabled ? 3 : 0;
             return Readiness;
         }
     }
-    Readiness = Flag29 ? 3 : 2;
+    Readiness = bDisabled ? 3 : 2;
     return Readiness;
 }
 
@@ -420,10 +420,10 @@ bool LootBehavior::OnApplyDirective(void* DirectiveOp)
     if (WatchedObject(Target.Watcher) != nullptr)
     {
         Target.bDirected = 1;
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     Flag16c = Op->Field_10;
     return false;
 }

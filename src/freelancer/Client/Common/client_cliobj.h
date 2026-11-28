@@ -7,6 +7,7 @@
 #pragma once
 
 #include "common_cliobj.h"
+#include "color_rgb.h"
 
 #include <cstddef>
 
@@ -429,9 +430,9 @@ namespace Archetype
         void Redefine(ICliObj* Donor) override;
         void Inherit(ICliObj* Donor) override;
 
-        float Color[3];          // +0x54 "color" / 255
-        float GlowColor[3];      // +0x60 "glow_color" / 255 (seeded by color while all zero)
-        float MinColor[3];       // +0x6c "min_color" / 255
+        FColorRGB Color;          // +0x54 "color" / 255
+        FColorRGB GlowColor;      // +0x60 "glow_color" / 255 (seeded by color while all zero)
+        FColorRGB MinColor;       // +0x6c "min_color" / 255
         float BulbSize;          // +0x78 "bulb_size", ctor 1
         float GlowSize;          // +0x7c "glow_size", ctor 1
         float AvgDelay;          // +0x80 "avg_delay", ctor 0

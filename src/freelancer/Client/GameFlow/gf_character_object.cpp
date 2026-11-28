@@ -605,16 +605,16 @@ void FCharacterObject::Update(double DeltaSeconds)
     }
 
     // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
-    float Pos[3];
-    memcpy(Pos, DALib::Engine->GetInstancePosition(GetEngineInstance()), sizeof(Pos));
+    Vector Pos;
+    memcpy(&Pos, DALib::Engine->GetInstancePosition(GetEngineInstance()), sizeof(Pos));
     Matrix Orient;
     memcpy(&Orient, DALib::Engine->GetInstanceOrientation(GetEngineInstance()), sizeof(Orient));
-    if (bHasLastPose == 0 || memcmp(LastPos, Pos, sizeof(Pos)) != 0 ||
+    if (bHasLastPose == 0 || memcmp(&LastPos, &Pos, sizeof(Pos)) != 0 ||
         memcmp(&LastOrient, &Orient, sizeof(Orient)) != 0)
     {
         bPoseDirty = 1;
     }
-    memcpy(LastPos, Pos, sizeof(Pos));
+    memcpy(&LastPos, &Pos, sizeof(Pos));
     memcpy(&LastOrient, &Orient, sizeof(Orient));
     bHasLastPose = 1;
 

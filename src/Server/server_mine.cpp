@@ -127,7 +127,7 @@ void Mine::arm()
     PhySys::PhantomParms Parms;
     Parms.SystemId = OwnerSystem->SystemInfo->NicknameId;
     Parms.bPhysicalUnmoveable = 0;
-    Parms.Flag05 = 1;
+    Parms.bResolveCompoundMindists = 1;
     Parms.Name[0] = '\0';
     Parms.Position = get_position();
     Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,

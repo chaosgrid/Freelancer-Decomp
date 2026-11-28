@@ -87,7 +87,7 @@ public:
     unsigned char bReached;        // +0x380 the "objective_reached" latch
     unsigned char Pad381[3];
     int Id;                        // +0x384 -1; the player waypoint's AutoId
-    int Field388;                  // +0x388 0; not read in this file
+    int Field388;                  // +0x388 0 (ctor), never read
     unsigned char bActive;         // +0x38c the waypoint is targeted
     unsigned char Pad38d[3];
 

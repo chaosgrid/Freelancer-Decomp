@@ -219,31 +219,31 @@ void FFirstPersonCamera::Attach(IObjRW* Object)
         Matrix const Head = Product;
 
         Vector const& ObjectPosition = static_cast<IObjInspect*>(Again)->get_position();
-        float Position[3] = {ObjectPosition.x, ObjectPosition.y, ObjectPosition.z};
+        Vector Position = {ObjectPosition.x, ObjectPosition.y, ObjectPosition.z};
 
         // + world rotation x hardpoint position.
         Vector Offset;
         FirstPersonMathEngine()->TransformMatrix(Offset, Space->World,
                                                  CockpitHpPosition);
-        Position[0] = Offset.x + Position[0];
-        Position[1] = Offset.y + Position[1];
-        Position[2] = Offset.z + Position[2];
+        Position.x = Offset.x + Position.x;
+        Position.y = Offset.y + Position.y;
+        Position.z = Offset.z + Position.z;
 
         // + head orientation x the cockpit mesh's camera-part position (+0x130).
         FirstPersonMathEngine()->TransformMatrix(Offset, Head, HeadPosition);
-        Position[0] = Offset.x + Position[0];
-        Position[1] = Offset.y + Position[1];
-        Position[2] = Offset.z + Position[2];
+        Position.x = Offset.x + Position.x;
+        Position.y = Offset.y + Position.y;
+        Position.z = Offset.z + Position.z;
 
         // +0x160 keeps the eye point; world = {head orientation, eye point}.
-        EyePosition.x = Position[0];
-        EyePosition.y = Position[1];
-        EyePosition.z = Position[2];
+        EyePosition.x = Position.x;
+        EyePosition.y = Position.y;
+        EyePosition.z = Position.z;
         Space->bViewDirty = 1;
         memcpy(&Space->World, &Head, 9 * sizeof(float));
-        Space->WorldPos.x = Position[0];
-        Space->WorldPos.y = Position[1];
-        Space->WorldPos.z = Position[2];
+        Space->WorldPos.x = Position.x;
+        Space->WorldPos.y = Position.y;
+        Space->WorldPos.z = Position.z;
     }
 
     bJustAttached = 1;
@@ -371,10 +371,10 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         Vector PivotOffset;
         FirstPersonMathEngine()->TransformMatrix(PivotOffset, HeadOrientation,
                                                  Pivot);
-        float Base[3];
-        Base[0] = HeadPosition.x - PivotOffset.x;
-        Base[1] = HeadPosition.y - PivotOffset.y;
-        Base[2] = HeadPosition.z - PivotOffset.z;
+        Vector Base;
+        Base.x = HeadPosition.x - PivotOffset.x;
+        Base.y = HeadPosition.y - PivotOffset.y;
+        Base.z = HeadPosition.z - PivotOffset.z;
 
         // The pivot pushed back by the lag, rolled, put back on the base.
         Vector Swing;
@@ -385,9 +385,9 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         FirstPersonMathEngine()->TransformMatrix(Swung, RollMatrix,
                                                  Swing);
         Vector Local;
-        Local.x = Swung.x + Base[0];
-        Local.y = Swung.y + Base[1];
-        Local.z = Swung.z + Base[2];
+        Local.x = Swung.x + Base.x;
+        Local.y = Swung.y + Base.y;
+        Local.z = Swung.z + Base.z;
 
         // Into the mesh's frame, onto the mesh position -> +0x160.
         Vector Moved;
@@ -490,14 +490,14 @@ void FFirstPersonCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
             // Object lighting for the cockpit mesh's bounding sphere, with the ship's slot 0x18c
             // draw state (0.999: DAT_005c8b68). A missing player reaches the slot call through
             // null, as in retail.
-            float Center[3];
-            const float Radius = Mesh.GetBoundingSphere(Center);
+            Vector Center;
+            const float Radius = Mesh.GetBoundingSphere(&Center.x);
             unsigned char Flag = 1;
             if (SpaceEffectPerfOneMinus() < 0.999)
                 Flag = 0;
             unsigned DrawStateB = 0;
             const unsigned DrawStateA = Ship->GetNebula(&DrawStateB);
-            SpaceApplyObjectLighting(Center, Radius, Space, DrawStateA, DrawStateB, Flag);
+            SpaceApplyObjectLighting(&Center, Radius, Space, DrawStateA, DrawStateB, Flag);
         }
 
         // The cockpit draws in depth range [0.75, 1], the world in [0, 0.75].

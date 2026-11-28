@@ -460,12 +460,12 @@ public:
     // +0x9c. Every CSimple can be watched through this embedded Watchable; watchers recover
     // the CSimple by subtracting 0x9c (TractorArm::GetTarget/SetTarget, CEGun's lock).
     Watchable SelfWatchable;    // +0x9c
-    // FlagsA0's bits.
+    // SimpleFlags's bits.
     enum
     {
         kSimpleFlagTargetable = 0x01,
     };
-    unsigned char FlagsA0;      // +0xa0  bit0 targetable (+0xa1..+0xa3: alignment, never written)
+    unsigned char SimpleFlags;  // // +0xa0  bit0 targetable (+0xa1..+0xa3: alignment, never written)
     // +0xa4 / +0xa8: set by update_zones, the smallest physical zone at the object's position
     // (Common ZONE, vftable 063a5094) and that zone's GetImmersion there.
     Universe::IZone* CurrentZone; // +0xa4
@@ -1451,7 +1451,7 @@ protected:
 public:
     // Listing 0x4a420. Returns archetype nickname ID (overrides CSimple).
     virtual unsigned get_name() const;
-    // .text:06287240: `(FlagsA0 & 1) && !(CloakPercent >= 1.0f)` (FCOMP vs DAT_0639a1d0 = 1.0f,
+    // .text:06287240: `(SimpleFlags & 1) && !(CloakPercent >= 1.0f)` (FCOMP vs DAT_0639a1d0 = 1.0f,
     // TEST AH,1 -> true when CloakPercent is below it or NaN).
     virtual bool is_targetable() const override;
     // Overrides of CObject's +0x5c / +0x60 (CEqObj vftable 0x0639beb8 / 0x0639bebc).

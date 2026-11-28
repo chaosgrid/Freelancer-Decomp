@@ -33,8 +33,8 @@ namespace
     // 0x006164f0 the live colour, 0x006164fc the default. Nothing in the exe ever writes the
     // default, so it stays the black it is in .data -- but the setters still copy it every time,
     // which is what clears a colour a previous FadeInColoured left behind.
-    float G_FadeColour[3] = {0.0f, 0.0f, 0.0f};
-    const float G_FadeDefaultColour[3] = {0.0f, 0.0f, 0.0f};
+    FColorRGB G_FadeColour = {0.0f, 0.0f, 0.0f};
+    const FColorRGB G_FadeDefaultColour = {0.0f, 0.0f, 0.0f};
 
     // The per-tick clamp is compared as the double 0.1 (.rdata 0x005c7720) and stored as the
     // float 0.1f.
@@ -52,17 +52,17 @@ namespace
 
     void ResetColourToDefault()
     {
-        G_FadeColour[0] = G_FadeDefaultColour[0];
-        G_FadeColour[1] = G_FadeDefaultColour[1];
-        G_FadeColour[2] = G_FadeDefaultColour[2];
+        G_FadeColour.r = G_FadeDefaultColour.r;
+        G_FadeColour.g = G_FadeDefaultColour.g;
+        G_FadeColour.b = G_FadeDefaultColour.b;
     }
 
     // Both coloured fades read the three floats with no null test.
     void CopyColour(const float* Colour3)
     {
-        G_FadeColour[0] = Colour3[0];
-        G_FadeColour[1] = Colour3[1];
-        G_FadeColour[2] = Colour3[2];
+        G_FadeColour.r = Colour3[0];
+        G_FadeColour.g = Colour3[1];
+        G_FadeColour.b = Colour3[2];
     }
 }
 
@@ -89,7 +89,7 @@ float GetFadeDuration()
 
 const float* GetFadeColour()
 {
-    return G_FadeColour;
+    return &G_FadeColour.r;
 }
 
 void SetFadeTarget(float Target, float Speed)
@@ -269,7 +269,7 @@ void DrawFade(ICamera* Cam)
         Bottom = Rect[3];
     }
 
-    Win3DColor4f(G_FadeColour[0], G_FadeColour[1], G_FadeColour[2], Level);
+    Win3DColor4f(G_FadeColour.r, G_FadeColour.g, G_FadeColour.b, Level);
 
     // Each corner pushed half a pixel outward.
     Win3DBegin(kWin3DQuads);

@@ -26,6 +26,7 @@
 #include <map>
 #include <new>
 #include <windows.h>
+#include "color_rgb.h"
 
 namespace
 {
@@ -127,9 +128,9 @@ namespace
             I3DMathEngine* const Math = AcquireSoftLightMath();
             Vector CamDir;
             Math->Rotate(CamDir, *View, *reinterpret_cast<Vector const*>(DirWorld));
-            Light->D3d.Direction[0] = CamDir.x;
-            Light->D3d.Direction[1] = CamDir.y;
-            Light->D3d.Direction[2] = -CamDir.z;
+            Light->D3d.Direction.x = CamDir.x;
+            Light->D3d.Direction.y = CamDir.y;
+            Light->D3d.Direction.z = -CamDir.z;
         }
 
         DALib::Pipeline->SetLight(&Light->D3d, (const D3DLIGHT8*)&Light->D3d);
@@ -178,12 +179,12 @@ namespace
     {
         // FUN_004114f0 / FUN_004115b0 — byte-identical bodies in retail.
         Light->D3d.Diffuse[3] = 1.f;
-        Light->Color[0] = static_cast<float>(RGB[0]) * (1.f / 255.f);
-        Light->Color[1] = static_cast<float>(RGB[1]) * (1.f / 255.f);
-        Light->Color[2] = static_cast<float>(RGB[2]) * (1.f / 255.f);
-        Light->D3d.Diffuse[0] = Light->Color[0];
-        Light->D3d.Diffuse[1] = Light->Color[1];
-        Light->D3d.Diffuse[2] = Light->Color[2];
+        Light->Color.r = static_cast<float>(RGB[0]) * (1.f / 255.f);
+        Light->Color.g = static_cast<float>(RGB[1]) * (1.f / 255.f);
+        Light->Color.b = static_cast<float>(RGB[2]) * (1.f / 255.f);
+        Light->D3d.Diffuse[0] = Light->Color.r;
+        Light->D3d.Diffuse[1] = Light->Color.g;
+        Light->D3d.Diffuse[2] = Light->Color.b;
         PushLightUpdate(Light);
     }
 }
@@ -220,9 +221,9 @@ FEngineLight::FEngineLight(int LightType)
     QueryPipelineLightState();
 
     memset(&this->D3d, 0, sizeof(this->D3d));
-    this->Color[0] = 1.f;
-    this->Color[1] = 1.f;
-    this->Color[2] = 1.f;
+    this->Color.r = 1.f;
+    this->Color.g = 1.f;
+    this->Color.b = 1.f;
     this->D3d.Attenuation1 = 1.f;
     this->AmbientCurve = nullptr;
     this->ZoneCurve = nullptr;
@@ -254,9 +255,9 @@ void FEngineLight::SetLight(FD3dLight8 const* Source)
     D3d.Theta = Source->Theta;
     D3d.Phi = Source->Phi;
 
-    Color[2] = D3d.Diffuse[2];
-    Color[0] = D3d.Diffuse[0];
-    Color[1] = D3d.Diffuse[1];
+    Color.b = D3d.Diffuse[2];
+    Color.r = D3d.Diffuse[0];
+    Color.g = D3d.Diffuse[1];
 
     if (D3d.Type != kLightDirectional)
     {
@@ -309,9 +310,9 @@ void FEngineLight::SetOrientation(float const* Orient9)
     {
         Vector Dir;
         ComputeDirection(&Dir, nullptr, nullptr);
-        D3d.Direction[0] = Dir.x;
-        D3d.Direction[1] = Dir.y;
-        D3d.Direction[2] = -Dir.z;
+        D3d.Direction.x = Dir.x;
+        D3d.Direction.y = Dir.y;
+        D3d.Direction.z = -Dir.z;
     }
 
     PushLightUpdate(this);
@@ -451,9 +452,9 @@ void FEngineLight::SetDirection(Vector const* Dir3)
     // FUN_00411470 (thiscall, RET 4). No null test.
     if (Type != kLightPoint)
     {
-        D3d.Direction[0] = Dir3->x;
-        D3d.Direction[1] = Dir3->y;
-        D3d.Direction[2] = -Dir3->z;
+        D3d.Direction.x = Dir3->x;
+        D3d.Direction.y = Dir3->y;
+        D3d.Direction.z = -Dir3->z;
     }
     Orient.E[0][2] = -Dir3->x;
     Orient.E[1][2] = -Dir3->y;
@@ -513,22 +514,22 @@ void PackNibbleByte(unsigned int* Out, int Hi, unsigned int Lo)
     *Out = ((Shifted ^ Lo) & 0xfu) ^ Shifted;
 }
 
-unsigned char* EngineLightPackColorBytes(unsigned char* Out4, float const* Rgb3)
+unsigned char* EngineLightPackColorBytes(unsigned char* Out4, FColorRGB const* Rgb3)
 {
     // FUN_00411bc0 — __thiscall on the 4-byte output, RET 4. Each channel is _ftol'd and clamped
     // to [0, 0xFF]; retail converts index 2, then 1, then 0, and stores them back in place, so
     // Out4[i] comes from Rgb3[i]. Alpha is 0xFF.
-    int Blue = static_cast<int>(Rgb3[2]);
+    int Blue = static_cast<int>(Rgb3->b);
     if (Blue < 0)
         Blue = 0;
     else if (Blue > 0xff)
         Blue = 0xff;
-    int Green = static_cast<int>(Rgb3[1]);
+    int Green = static_cast<int>(Rgb3->g);
     if (Green < 0)
         Green = 0;
     else if (Green > 0xff)
         Green = 0xff;
-    int Red = static_cast<int>(Rgb3[0]);
+    int Red = static_cast<int>(Rgb3->r);
     if (Red < 0)
         Red = 0;
     else if (Red > 0xff)
@@ -661,13 +662,13 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
     // read highest index first, as retail does.
     if (_stricmp(Name, "pos") == 0)
     {
-        float Pos[3];
-        Pos[2] = static_cast<float>(ValueNum(Value, 2));
-        Pos[1] = static_cast<float>(ValueNum(Value, 1));
-        Pos[0] = static_cast<float>(ValueNum(Value, 0));
-        Position.x = Pos[0];
-        Position.y = Pos[1];
-        Position.z = Pos[2];
+        Vector Pos;
+        Pos.z = static_cast<float>(ValueNum(Value, 2));
+        Pos.y = static_cast<float>(ValueNum(Value, 1));
+        Pos.x = static_cast<float>(ValueNum(Value, 0));
+        Position.x = Pos.x;
+        Position.y = Pos.y;
+        Position.z = Pos.z;
         if (Type != kLightDirectional)
         {
             D3d.Position.x = Position.x;
@@ -686,21 +687,21 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
 
     if (_stricmp(Name, "color") == 0)
     {
-        float Rgb[3];
-        Rgb[2] = static_cast<float>(ValueNum(Value, 2));
-        Rgb[1] = static_cast<float>(ValueNum(Value, 1));
-        Rgb[0] = static_cast<float>(ValueNum(Value, 0));
+        FColorRGB Rgb;
+        Rgb.b = static_cast<float>(ValueNum(Value, 2));
+        Rgb.g = static_cast<float>(ValueNum(Value, 1));
+        Rgb.r = static_cast<float>(ValueNum(Value, 0));
         // Through a clamped byte quad and back, so the colour is quantised to 1/255 steps.
         unsigned char Packed[4];
-        EngineLightPackColorBytes(Packed, Rgb);
+        EngineLightPackColorBytes(Packed, &Rgb);
         float Color[3];
         float const* const Unpacked = EngineLightUnpackColorBytes(Packed, Color);
-        this->Color[0] = Unpacked[0];
-        this->Color[1] = Unpacked[1];
-        this->Color[2] = Unpacked[2];
-        D3d.Diffuse[0] = this->Color[0];
-        D3d.Diffuse[1] = this->Color[1];
-        D3d.Diffuse[2] = this->Color[2];
+        this->Color.r = Unpacked[0];
+        this->Color.g = Unpacked[1];
+        this->Color.b = Unpacked[2];
+        D3d.Diffuse[0] = this->Color.r;
+        D3d.Diffuse[1] = this->Color.g;
+        D3d.Diffuse[2] = this->Color.b;
         D3d.Diffuse[3] = 1.0f;
         PushLightUpdate(this);
         return true;
@@ -740,9 +741,9 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
         Dir.z = static_cast<float>(Dir.z * InvLength);
         if (Type != kLightPoint)
         {
-            D3d.Direction[0] = Dir.x;
-            D3d.Direction[1] = Dir.y;
-            D3d.Direction[2] = -Dir.z;
+            D3d.Direction.x = Dir.x;
+            D3d.Direction.y = Dir.y;
+            D3d.Direction.z = -Dir.z;
         }
         Vector Negated;
         Vec3Negate(&Negated, &Dir);                  // FUN_00411350
@@ -814,9 +815,9 @@ bool FEngineLight::GetEffectiveColor(float Dist, float* OutColor3)
     // DAT_005c89c8, a double.
     double const kInv255 = 1.0 / 255.0;
 
-    OutColor3[0] = Color[0];
-    OutColor3[1] = Color[1];
-    OutColor3[2] = Color[2];
+    OutColor3[0] = Color.r;
+    OutColor3[1] = Color.g;
+    OutColor3[2] = Color.b;
 
     bool bModified = false;
     if (ColorCurve != nullptr)
@@ -961,7 +962,7 @@ namespace
     }
 }
 
-bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, float* InOutAmbient)
+bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, FColorRGB* InOutAmbient)
 {
     // FUN_004104e0 (thiscall, RET 0xc). No argument is tested.
     bool bLit = false;
@@ -983,9 +984,9 @@ bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, float* InOutA
             {
                 if (Type != kLightPoint)
                 {
-                    D3d.Direction[0] = Dir.x;
-                    D3d.Direction[1] = Dir.y;
-                    D3d.Direction[2] = -Dir.z;
+                    D3d.Direction.x = Dir.x;
+                    D3d.Direction.y = Dir.y;
+                    D3d.Direction.z = -Dir.z;
                 }
                 Vector Neg;
                 Vec3Negate(&Neg, &Dir);
@@ -1020,11 +1021,11 @@ bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, float* InOutA
                     Reach.Max = D3d.Range;
                     Scale = static_cast<float>(AmbientCurve->Evaluate(Dist, &Reach));
                 }
-                float Scaled[3];
-                ScaleVec3(Scaled, Color, Scale);
-                InOutAmbient[0] += Scaled[0];
-                InOutAmbient[1] += Scaled[1];
-                InOutAmbient[2] += Scaled[2];
+                FColorRGB Scaled;
+                ScaleVec3(&Scaled.r, Color, Scale);
+                InOutAmbient->r += Scaled.r;
+                InOutAmbient->g += Scaled.g;
+                InOutAmbient->b += Scaled.b;
             }
 
             // Only an ordered "less" is unlit; unordered is lit.
@@ -1099,21 +1100,21 @@ void EngineLightApplyList(FEngineLight* const* Lights, unsigned Count, ICamera* 
     int Packed = 0;
     DALib::Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
     const float kInv255 = 1.0f / 255.0f;
-    float Ambient[3];
-    Ambient[0] = static_cast<float>((static_cast<unsigned>(Packed) >> 16) & 0xffu) * kInv255;
-    Ambient[1] = static_cast<float>((static_cast<unsigned>(Packed) >> 8) & 0xffu) * kInv255;
-    Ambient[2] = static_cast<float>(static_cast<unsigned>(Packed) & 0xffu) * kInv255;
+    FColorRGB Ambient;
+    Ambient.r = static_cast<float>((static_cast<unsigned>(Packed) >> 16) & 0xffu) * kInv255;
+    Ambient.g = static_cast<float>((static_cast<unsigned>(Packed) >> 8) & 0xffu) * kInv255;
+    Ambient.b = static_cast<float>(static_cast<unsigned>(Packed) & 0xffu) * kInv255;
 
     EngineLightClearRegisteredList();
 
     unsigned Index = 0;
     for (Index = 0; Index < Count; ++Index)
-        Lights[Index]->ApplyNearby(Camera, Pos3, Ambient);
+        Lights[Index]->ApplyNearby(Camera, Pos3, &Ambient);
 
     // Each float * 255.0 in double, truncated and clamped (G and B through FUN_004104c0).
-    int const R = ClampColorByte(static_cast<int>(static_cast<double>(Ambient[0]) * 255.0));
-    int const G = ClampColorByte(static_cast<int>(static_cast<double>(Ambient[1]) * 255.0));
-    int const B = ClampColorByte(static_cast<int>(static_cast<double>(Ambient[2]) * 255.0));
+    int const R = ClampColorByte(static_cast<int>(static_cast<double>(Ambient.r) * 255.0));
+    int const G = ClampColorByte(static_cast<int>(static_cast<double>(Ambient.g) * 255.0));
+    int const B = ClampColorByte(static_cast<int>(static_cast<double>(Ambient.b) * 255.0));
     unsigned Out = static_cast<unsigned>(R) | 0xffffff00u;
     Out = (Out << 8) | static_cast<unsigned>(G);
     Out = (Out << 8) | static_cast<unsigned>(B);

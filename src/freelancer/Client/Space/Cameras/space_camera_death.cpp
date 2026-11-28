@@ -125,12 +125,12 @@ void FDeathCamera::Attach(IObjRW* Object)
             reinterpret_cast<const unsigned char*>(this->Watched.target()));
     if (Watched == nullptr || (Watched - kWatchableOffset) == nullptr)
     {
-        BasePosition[0] = 0.0f;
-        BasePosition[1] = 0.0f;
-        BasePosition[2] = 0.0f;
-        DriftDirection[0] = kDeathFallbackDirectionX;
-        DriftDirection[1] = 0.0f;
-        DriftDirection[2] = 0.0f;
+        BasePosition.x = 0.0f;
+        BasePosition.y = 0.0f;
+        BasePosition.z = 0.0f;
+        DriftDirection.x = kDeathFallbackDirectionX;
+        DriftDirection.y = 0.0f;
+        DriftDirection.z = 0.0f;
         return;
     }
 
@@ -154,20 +154,20 @@ void FDeathCamera::Attach(IObjRW* Object)
 
     IObjInspect* const Inspect = Watchee;
     const Vector& World = Inspect->get_position();
-    BasePosition[0] = World.x;
-    BasePosition[1] = World.y;
-    BasePosition[2] = World.z;
+    BasePosition.x = World.x;
+    BasePosition.y = World.y;
+    BasePosition.z = World.z;
 
     const Vector Velocity = Inspect->get_velocity();
-    DriftDirection[0] = Velocity.x;
-    DriftDirection[1] = Velocity.y;
-    DriftDirection[2] = Velocity.z;
+    DriftDirection.x = Velocity.x;
+    DriftDirection.y = Velocity.y;
+    DriftDirection.z = Velocity.z;
 
     // The drift is CLAMPED, not normalised: a slow wreck drifts slowly, a fast one is capped.
     // The length stays double; only strictly above the cap is clamped (equal/unordered are not).
-    const double X = DriftDirection[0];
-    const double Y = DriftDirection[1];
-    const double Z = DriftDirection[2];
+    const double X = DriftDirection.x;
+    const double Y = DriftDirection.y;
+    const double Z = DriftDirection.z;
     const double Length = sqrt((X * X + Y * Y) + Z * Z);
     if (Length > static_cast<double>(MaxDriftSpeed))
     {
@@ -176,9 +176,9 @@ void FDeathCamera::Attach(IObjRW* Object)
         const double Cap = MaxDriftSpeed;
         const float InvY = static_cast<float>(Inv * Y);
         const float InvZ = static_cast<float>(Inv * Z);
-        DriftDirection[0] = static_cast<float>(Inv * X * Cap);
-        DriftDirection[1] = static_cast<float>(static_cast<double>(InvY) * Cap);
-        DriftDirection[2] = static_cast<float>(static_cast<double>(InvZ) * Cap);
+        DriftDirection.x = static_cast<float>(Inv * X * Cap);
+        DriftDirection.y = static_cast<float>(static_cast<double>(InvY) * Cap);
+        DriftDirection.z = static_cast<float>(static_cast<double>(InvZ) * Cap);
     }
 }
 
@@ -240,17 +240,17 @@ void FDeathCamera::Update(float DeltaSeconds)
     // step*dir.y and step*dir.z are rounded through float temporaries, step*dir.x is not. The
     // accumulator -- not the base position -- becomes the world position.
     const double Step = static_cast<double>(DeltaSeconds) * static_cast<double>(DriftSpeed);
-    const float StepY = static_cast<float>(Step * static_cast<double>(DriftDirection[1]));
-    const float StepZ = static_cast<float>(Step * static_cast<double>(DriftDirection[2]));
-    DriftPosition[0] = static_cast<float>(Step * static_cast<double>(DriftDirection[0]) +
-                                               static_cast<double>(DriftPosition[0]));
-    DriftPosition[1] = static_cast<float>(static_cast<double>(StepY) +
-                                               static_cast<double>(DriftPosition[1]));
-    DriftPosition[2] = static_cast<float>(static_cast<double>(StepZ) +
-                                               static_cast<double>(DriftPosition[2]));
+    const float StepY = static_cast<float>(Step * static_cast<double>(DriftDirection.y));
+    const float StepZ = static_cast<float>(Step * static_cast<double>(DriftDirection.z));
+    DriftPosition.x = static_cast<float>(Step * static_cast<double>(DriftDirection.x) +
+                                               static_cast<double>(DriftPosition.x));
+    DriftPosition.y = static_cast<float>(static_cast<double>(StepY) +
+                                               static_cast<double>(DriftPosition.y));
+    DriftPosition.z = static_cast<float>(static_cast<double>(StepZ) +
+                                               static_cast<double>(DriftPosition.z));
 
-    Base->WorldPos.x = DriftPosition[0];
-    Base->WorldPos.y = DriftPosition[1];
-    Base->WorldPos.z = DriftPosition[2];
+    Base->WorldPos.x = DriftPosition.x;
+    Base->WorldPos.y = DriftPosition.y;
+    Base->WorldPos.z = DriftPosition.z;
     Base->bViewDirty = 1;
 }

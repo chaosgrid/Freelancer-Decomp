@@ -280,17 +280,17 @@ namespace
         unsigned long Magic;          // +0x00  0x20465455
         unsigned long Version;        // +0x04  0x101
         unsigned long TreeOffset;     // +0x08
-        unsigned long Unk0C;
-        unsigned long Unk10;
+        unsigned long TreeSize; // +0x0C  bytes of the node tree (a multiple of NodeSize)
+        unsigned long Unk10; // +0x10  never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest
         unsigned long NodeSize;       // +0x14  0x0C or 0x2C
         unsigned long StringOffset;   // +0x18
-        unsigned long Unk1C;
-        unsigned long Unk20;
+        unsigned long StringSize; // +0x1C  allocated bytes of the name block (DataOffset/TreeOffset - StringOffset)
+        unsigned long StringUsedSize; // +0x20  bytes of the name block in use (ends at the last name's NUL)
         unsigned long DataOffset;     // +0x24  IDataBuffer+4 → view; Read uses view[+0x24]
-        unsigned long Unk28;
-        unsigned long Unk2C;
-        unsigned long Unk30;
-        unsigned long Unk34;
+        unsigned long Unk28; // +0x28  never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long Unk2C; // +0x2C  never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long FileTimeLow; // +0x30  low dword of the FILETIME the exporter stamped (with +0x34)
+        unsigned long FileTimeHigh; // +0x34  high dword of the FILETIME (with +0x30)
     };
 
     // The UTF archive map: a local of LAB_06b72990 and the object's +4..+0x14 (FUN_06b71420

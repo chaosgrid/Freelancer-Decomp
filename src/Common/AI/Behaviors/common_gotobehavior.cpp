@@ -24,11 +24,11 @@ GotoBehavior::GotoBehavior(int InTypeId)
     , SplineMove()
     , SteerAxis{0, 0, 0}
     , UserThrottle(0)
-    , Flag2e8(0)
-    , Flag2e9(1)
-    , Flag2ea(0)
+    , bUserCruise(0)
+    , bUserEngineOn(1)
+    , bSteerAxisSet(0)
     , Flag2eb(0)
-    , Flag2ec(0)
+    , bBrakeReverse(0)
     , Pad2ed{}
     , Field2f0(1.5f)
     , GotoKind(kGotoKindNone)
@@ -39,26 +39,26 @@ GotoBehavior::GotoBehavior(int InTypeId)
     , ArrivalRange(200.0f)
     , MaxSpeed(-1.0f)
     , MaxThrottle(1.0f)
-    , Flag364(0)    // not written by retail's ctor; Update writes it before any read
-    , Flag365(1)
+    , bFarEnoughToCruise(0)    // not written by retail's ctor; Update writes it before any read
+    , bCruiseRangePending(1)
     , bFlyThrough(0)
     , Flag367(0)    // not written by retail's ctor; SetContext/OnApplyDirective set it before any read
-    , Flag368(0)
+    , bCruising(0)
     , Flag369(0)
     , bGotoCruise(0)
     , bGotoNoCruise(0)
-    , Flag36c(1)
+    , bWaitForFace(1)
     , Pad36d{}
     , Watcher370()
     , ProxNearDistance(0.0f)
     , ProxFarDistance(0.0f)
-    // ProxCruiseSpeedRatio/Flags384/SavedFlags388 are the tail of the shared 0x1c-byte
+    // ProxCruiseSpeedRatio/ProxZoneFlags/SavedFlags388 are the tail of the shared 0x1c-byte
     // proximity-watcher struct. Deviation: retail's FUN_062c29b0 zeroes only its first four
     // dwords and leaves these three uninitialised (as DockBehavior's ctor does at
-    // +0x460/+0x464/+0x468); they are zeroed here because Update reads Flags384 (062fe1c4) on
+    // +0x460/+0x464/+0x468); they are zeroed here because Update reads ProxZoneFlags (062fe1c4) on
     // a path reachable before FUN_062c2af0 writes it.
     , ProxCruiseSpeedRatio(0.0f)
-    , Flags384(0)
+    , ProxZoneFlags(0)
     , SavedFlags388(0)
     , GotoOp()
 {
@@ -93,7 +93,7 @@ void ProxWatcherInit(FProximityWatcher* Watcher, SystemManager* SysMgr, void* Ta
     Watcher->FarDistance = Far;
     IObjRW* const TargetObj = static_cast<IObjRW*>(Target);
     W->set(TargetObj != nullptr ? static_cast<Watchable const*>(TargetObj) : nullptr);
-    Watcher->Flags14 = 0;
+    Watcher->ZoneFlags = 0;
     Watcher->SavedFlags18 = 0;
     IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(W->target()));
     if (Watched == nullptr)
@@ -127,7 +127,7 @@ void ProxWatcherRecomputeZoneFlags(FProximityWatcher* Watcher, SystemManager* Sy
     if (Obj == nullptr)
         return;
 
-    unsigned* const ZoneFlags = &Watcher->Flags14;
+    unsigned* const ZoneFlags = &Watcher->ZoneFlags;
     unsigned* const SavedFlags = &Watcher->SavedFlags18;
 
     // Snapshot last tick's zones; the hysteresis bands below OR it back in.
@@ -205,7 +205,7 @@ double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerConte
     float const OwnerSpeed =
         Behavior_GetSpeed(OwnerContext, QueryValue, ThrustType); // FUN_062e5af0
 
-    unsigned const ZoneFlags = Watcher->Flags14;
+    unsigned const ZoneFlags = Watcher->ZoneFlags;
     double ZoneSpeed;
     if ((ZoneFlags & (kProxZoneOverlap | kProxZoneNear)) != 0)
     {
@@ -255,7 +255,7 @@ void ProxWatcherNotifyZoneChange(FProximityWatcher* Watcher, SystemManager* SysM
     // Three recognised transitions between last tick's snapshot (+0x18) and this tick's
     // zones (+0x14); anything else returns without notifying.
     unsigned const Saved = Watcher->SavedFlags18;
-    unsigned const ZoneFlags = Watcher->Flags14;
+    unsigned const ZoneFlags = Watcher->ZoneFlags;
 
     int Code;
     if ((Saved & kProxZoneFar) != 0 && (Saved & kProxZoneNear) == 0 && (ZoneFlags & kProxZoneNear) != 0)
@@ -559,17 +559,17 @@ void GotoBehavior::OnEngage()
 {
     Behavior::OnEngage();
     Flag369 = 0;
-    // Retail does not clear Flag368 before the call.
+    // Retail does not clear bCruising before the call.
     int const CruiseResult =
-        OwnerContext->is_cruise_active(reinterpret_cast<bool&>(Flag368));
+        OwnerContext->is_cruise_active(reinterpret_cast<bool&>(bCruising));
     // Mode 2 only when the flag came back set AND the call returned 0.
-    Move.SetMode((Flag368 != 0 && CruiseResult == 0) ? kMoveModeCruise : kMoveModeEngine);    // FUN_062d5980
-    Flag365 = 1;
-    Flag36c = 1;
+    Move.SetMode((bCruising != 0 && CruiseResult == 0) ? kMoveModeCruise : kMoveModeEngine);    // FUN_062d5980
+    bCruiseRangePending = 1;
+    bWaitForFace = 1;
     Move.SetAngle38(3.14159274f);                             // 0x40490fdb
     UserThrottle = MaxThrottle;
-    Flag2ea = 0;
-    Flag2ec = 0;
+    bSteerAxisSet = 0;
+    bBrakeReverse = 0;
     SetAvoidanceAllowed(1, kAvoidanceObstacleNudge | kAvoidancePoint);                                            // FUN_062d21d0
     SystemManager* const Sys = SysMgr;
     if (Sys->SelfTarget.Iface->is_player())
@@ -593,9 +593,9 @@ int GotoBehavior::OnEvaluateReadiness(float Value)
 {
     (void)Value;
     int Result = 2;
-    if ((Flags28 & kBehaviorFlagDirectiveAccepted) != 0)
-        Result = (Flag29 != 0) ? 3 : 1;
-    else if (Flag29 != 0)
+    if ((StateFlags & kBehaviorFlagDirectiveAccepted) != 0)
+        Result = (bDisabled != 0) ? 3 : 1;
+    else if (bDisabled != 0)
         Result = 3;
     Readiness = Result;
     return Result;
@@ -690,13 +690,13 @@ namespace
 int GotoBehavior::Update()
 {
     // A pending disengage request finishes the tick with 2.
-    if ((Flags28 & kBehaviorFlagDisengageRequested) != 0)
+    if ((StateFlags & kBehaviorFlagDisengageRequested) != 0)
     {
         UpdateResult = kBehaviorUpdateFinished;
         return kBehaviorUpdateFinished;
     }
 
-    if (OwnerContext == nullptr || (Flags28 & kBehaviorFlagDirectiveAccepted) == 0)
+    if (OwnerContext == nullptr || (StateFlags & kBehaviorFlagDirectiveAccepted) == 0)
     {
         UpdateResult = kBehaviorUpdateAborted;
         return kBehaviorUpdateAborted;
@@ -725,7 +725,7 @@ int GotoBehavior::Update()
     float Clearance = 0.0f;
     if (Elem->Iface->is_player())
     {
-        if (Flag2e8 != 0 && bGotoNoCruise == 0)
+        if (bUserCruise != 0 && bGotoNoCruise == 0)
             Throttle = 1.0f;
         else
             Throttle = UserThrottle;
@@ -736,7 +736,7 @@ int GotoBehavior::Update()
     {
         Clearance = static_cast<float>(GetSignedRadialClearanceToPoint(Elem, Destination));
 
-        if (Flag2ea != 0)
+        if (bSteerAxisSet != 0)
         {
             Vector const Dir = NegatedColumn2(Elem->Iface->get_transform().Rotation);
 
@@ -771,10 +771,10 @@ int GotoBehavior::Update()
             if (Clearance < ArrivalRange)
             {
                 // Arrived.
-                Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
-                Flag368 = 0;
+                StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+                bCruising = 0;
                 OnDisengage();
-                Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+                StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
                 BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
                 UpdateResult = kBehaviorUpdateFinished;
                 return kBehaviorUpdateFinished;
@@ -793,18 +793,18 @@ int GotoBehavior::Update()
         if (GotoWatchedObject(Watcher310) == nullptr)
         {
             // The watched object is gone. Retail disengages and reports twice.
-            Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
+            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
             OnDisengage();
-            Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
 
             if (Elem->Iface->is_player())
                 ObjAffectOf(OwnerContext)->slot_6c(3, 0);
 
-            Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
-            Flag368 = 0;
+            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+            bCruising = 0;
             OnDisengage();
-            Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
             UpdateResult = Result;
             return Result;
@@ -818,10 +818,10 @@ int GotoBehavior::Update()
             if (LengthSquaredXyz(Velocity) > 25.0)
             {
                 ObjAffectOf(OwnerContext)->slot_6c(2, 0);
-                Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
-                Flag368 = 0;
+                StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+                bCruising = 0;
                 OnDisengage();
-                Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+                StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
                 BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
                 UpdateResult = Result;
                 return Result;
@@ -833,7 +833,7 @@ int GotoBehavior::Update()
         ActiveTargetPos = WatchedPos;
         Clearance = static_cast<float>(GetInterceptClearanceOfIface(Elem, GotoWatchedObject(Watcher310)));
 
-        if (Flag2ea != 0)
+        if (bSteerAxisSet != 0)
         {
             // Here the FaceIdea faces the steering triple unconditionally.
             Vector const Dir = NegatedColumn2(Elem->Iface->get_transform().Rotation);
@@ -842,10 +842,10 @@ int GotoBehavior::Update()
 
             if (Clearance < ArrivalRange)
             {
-                Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
-                Flag368 = 0;
+                StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+                bCruising = 0;
                 OnDisengage();
-                Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+                StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
                 BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
                 UpdateResult = kBehaviorUpdateFinished;
                 return kBehaviorUpdateFinished;
@@ -893,7 +893,7 @@ int GotoBehavior::Update()
         {
             // Done with the spline: keep going while the watcher still has an object outside
             // zone 2 and bFlyThrough is clear.
-            if (GotoWatchedObject(Watcher370) != nullptr && (Flags384 & kProxZoneNear) == 0 && bFlyThrough == 0)
+            if (GotoWatchedObject(Watcher370) != nullptr && (ProxZoneFlags & kProxZoneNear) == 0 && bFlyThrough == 0)
             {
                 Result = 1;
                 UpdateResult = Result;
@@ -906,26 +906,26 @@ int GotoBehavior::Update()
     {
         Move.SetField44(bFlyThrough != 0 ? kMoveStopFlyThrough : kMoveStopThrottleCut);
 
-        // Once per goto (Flag365); unordered gives 0.
-        if (Flag365 != 0)
+        // Once per goto (bCruiseRangePending); unordered gives 0.
+        if (bCruiseRangePending != 0)
         {
-            Flag364 = (Clearance > 1750.0f) ? 1 : 0;
-            Flag365 = 0;
+            bFarEnoughToCruise = (Clearance > 1750.0f) ? 1 : 0;
+            bCruiseRangePending = 0;
         }
 
-        // For the player, Flag364 only while Flag2e8 is set; a non-zero value is then
+        // For the player, bFarEnoughToCruise only while bUserCruise is set; a non-zero value is then
         // confirmed by the pathfinder when there is one (FUN_062de160). bGotoCruise forces it on,
         // bGotoNoCruise forces it off.
         unsigned char bCruise;
         if (Elem->Iface->is_player())
         {
-            bCruise = Flag2e8;
-            if (Flag2e8 != 0)
-                bCruise = Flag364;
+            bCruise = bUserCruise;
+            if (bUserCruise != 0)
+                bCruise = bFarEnoughToCruise;
         }
         else
         {
-            bCruise = Flag364;
+            bCruise = bFarEnoughToCruise;
         }
         if (bCruise != 0 && BehaviorMgr->Pathfind != nullptr)
             bCruise = BehaviorMgr->Pathfind->IsCruiseUnobstructed() ? 1 : 0;
@@ -970,19 +970,19 @@ int GotoBehavior::Update()
                 bCruise = 0;
         }
 
-        if (bCruise != Flag368)
+        if (bCruise != bCruising)
         {
             if (bCruise != 0)
             {
                 Move.SetMode(kMoveModeCruise);
-                Flag368 = 1;
+                bCruising = 1;
             }
             else
             {
                 // SetRange3c is the DeviceTRC::bind_to_dc ICF fold.
                 Move.SetRange3c(ArrivalRange);
                 Move.SetMode(kMoveModeEngine);
-                Flag368 = 0;
+                bCruising = 0;
             }
         }
 
@@ -991,28 +991,28 @@ int GotoBehavior::Update()
         if (GotoWatchedObject(Watcher370) != nullptr)
         {
             Clearance = static_cast<float>(ProxWatcherComputeSpeedCap(
-                ProxWatcher, OwnerContext, SysMgr, Flag368 != 0 ? ThrustEquipCruise : ThrustEquipEngine, MaxThrottle));
+                ProxWatcher, OwnerContext, SysMgr, bCruising != 0 ? ThrustEquipCruise : ThrustEquipEngine, MaxThrottle));
             ThrustEquipType const QueryType =
-                (Flag368 != 0 && bTargetCruise != 0) ? ThrustEquipCruise : ThrustEquipEngine;
+                (bCruising != 0 && bTargetCruise != 0) ? ThrustEquipCruise : ThrustEquipEngine;
             if (Behavior_GetSpeed(Owner, Throttle, QueryType) > Clearance)
                 Throttle = Behavior_GetProjectedThrottle(Owner, Clearance, QueryType);
         }
 
         int const FaceResult = Face.Update(DeltaTime);
 
-        // For the player, Flag2ec sets throttle -1.0f (FUN_062e89a0) and a clear Flag2e9
+        // For the player, bBrakeReverse sets throttle -1.0f (FUN_062e89a0) and a clear bUserEngineOn
         // deactivates the engine (FUN_062e91d0), both dispatching index 0. Otherwise the
         // MoveIdea's own Update picks the index.
         unsigned int Index = 0;
         bool bRunMove = true;
         if (Elem->Iface->is_player())
         {
-            if (Flag2ec != 0)
+            if (bBrakeReverse != 0)
             {
                 Sys->Thrust.SetThrottle(-1.0f, kThrottleModeEngine);
                 bRunMove = false;
             }
-            else if (Flag2e9 == 0)
+            else if (bUserEngineOn == 0)
             {
                 Sys->Thrust.SetEngineActive(false);
                 bRunMove = false;
@@ -1033,10 +1033,10 @@ int GotoBehavior::Update()
         }
         if (Index == 1)
         {
-            // The face counts as done while Flag36c is clear. The player keeps going when
+            // The face counts as done while bWaitForFace is clear. The player keeps going when
             // neither cruise nor the face is pending.
             bool bFaceDone = (FaceResult == 1);
-            if (Flag36c == 0)
+            if (bWaitForFace == 0)
                 bFaceDone = true;
             if (Owner->is_player() && bCruise == 0 && !bFaceDone)
             {
@@ -1046,7 +1046,7 @@ int GotoBehavior::Update()
             }
 
             // Same keep-going test as the spline arm.
-            if (GotoWatchedObject(Watcher370) != nullptr && (Flags384 & kProxZoneNear) == 0 && bFlyThrough == 0)
+            if (GotoWatchedObject(Watcher370) != nullptr && (ProxZoneFlags & kProxZoneNear) == 0 && bFlyThrough == 0)
             {
                 Result = 1;
                 UpdateResult = Result;
@@ -1061,10 +1061,10 @@ int GotoBehavior::Update()
     }
 
     // LAB_062fe5ea: finish and report to the manager.
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
-    Flag368 = 0;
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+    bCruising = 0;
     OnDisengage();
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     if (Result == 2)
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
     else
@@ -1076,7 +1076,7 @@ int GotoBehavior::Update()
 // Slot 10, LAB_062fe670: apply a pub::AI::DirectiveGotoOp.
 bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
 {
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDisengageRequested);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDisengageRequested);
     // The whole op (0x1c dwords, vptr included).
     std::memcpy(static_cast<void*>(&GotoOp), DirectiveOp, sizeof(GotoOp));
     pub::AI::DirectiveGotoOp const& Op = *static_cast<pub::AI::DirectiveGotoOp const*>(DirectiveOp);
@@ -1114,7 +1114,7 @@ bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
         ActiveTargetPos = Spline.P2;
         break;
     default:
-        Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         return false;
     }
 
@@ -1152,17 +1152,17 @@ bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
     ProxWatcherInit(reinterpret_cast<FProximityWatcher*>(&Watcher370), SysMgr, ProxTarget,
                     ProxNear, ProxFar, ProxRatio);                  // FUN_062c29f0
 
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
-    Flag2ea = 0;
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    bSteerAxisSet = 0;
     return true;
 }
 
 // FUN_062fe940: copies the 0x70-byte op back out (the inverse of OnApplyDirective's copy),
-// vptr included, and returns Flags28 bit 0x2.
+// vptr included, and returns StateFlags bit 0x2.
 bool GotoBehavior::CopyGotoOp(pub::AI::DirectiveGotoOp* Out) const
 {
     std::memcpy(static_cast<void*>(Out), static_cast<void const*>(&GotoOp), sizeof(GotoOp));
-    return ((Flags28 >> 1) & 1) != 0;
+    return ((StateFlags >> 1) & 1) != 0;
 }
 
 // Retail's clamp to [-1, 1] (062fea1a, again for +0x2dc): NaN becomes -1.0f.
@@ -1193,11 +1193,11 @@ void GotoBehavior::set_direction(Vector const& Dir)
     }
     if (!bProceed)
     {
-        Flag2ea = 0;
+        bSteerAxisSet = 0;
         return;
     }
 
-    Flag2ea = 1;
+    bSteerAxisSet = 1;
     SteerAxis.x = -Dir.y;
     SteerAxis.z = 0.0f;
     SteerAxis.y = -Dir.x;
@@ -1220,7 +1220,7 @@ void GotoBehavior::set_throttle(float Throttle)
 {
     Flag2eb = 1;
     UserThrottle = Throttle;
-    Flag2e9 = 1;
+    bUserEngineOn = 1;
 }
 
 // Slot 14, LAB_062feb00.
@@ -1228,21 +1228,21 @@ void GotoBehavior::set_cruise(bool bOn)
 {
     if (bOn)
     {
-        Flag2e8 = 1;
+        bUserCruise = 1;
         UserThrottle = MaxThrottle;
-        Flag2e9 = 1;
+        bUserEngineOn = 1;
         return;
     }
-    if (Flag2e8 != 0)
+    if (bUserCruise != 0)
         UserThrottle = MaxThrottle;
     SysMgr->Thrust.engage_cruise(false);
-    Flag2e8 = 0;
-    Flag2e9 = 1;
+    bUserCruise = 0;
+    bUserEngineOn = 1;
 }
 
 // Slot 18, LAB_062feb60.
 void GotoBehavior::brake_reverse(bool bOn)
 {
-    Flag2ec = bOn ? 1 : 0;
+    bBrakeReverse = bOn ? 1 : 0;
 }
 

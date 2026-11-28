@@ -792,12 +792,12 @@ void HudTarget::DrawViewObject()
     {
         Where = WatchedObjRw(ViewObject)->get_position();
     }
-    float Screen[3];
-    if (static_cast<unsigned char>(AsCamera(&ViewCamera)->ProjectVec(reinterpret_cast<Vector*>(Screen), &Where)) == 0)
+    Vector Screen;
+    if (static_cast<unsigned char>(AsCamera(&ViewCamera)->ProjectVec(&Screen, &Where)) == 0)
     {
         return;
     }
-    SubTargetFlash.Draw(Win3DGetCamera(), Screen);
+    SubTargetFlash.Draw(Win3DGetCamera(), &Screen.x);
 }
 
 void HudTarget::UpdateLabels()
@@ -2150,7 +2150,7 @@ void HudTarget::GetSubTargetName(wchar_t* Out)
     wcscpy(Out, Name);
 }
 
-void HudTarget::NextHardpointScreenPos(float* OutScreen)
+void HudTarget::NextHardpointScreenPos(Vector* OutScreen)
 {
     // FUN_004e4f70: the cursor wraps before and after the step.
     if (HardpointCursor >= HardpointCount)
@@ -2193,13 +2193,13 @@ void HudTarget::NextHardpointScreenPos(float* OutScreen)
     if (Camera->ProjectVec(reinterpret_cast<Vector*>(OutScreen), reinterpret_cast<const Vector*>(WorldPoint)) == 0)
     {
         // Off screen: the camera's screen centre (+0x68 / +0x6c).
-        OutScreen[0] = ViewCamera.ScreenCenterX;
-        OutScreen[1] = ViewCamera.ScreenCenterY;
+        OutScreen->x = ViewCamera.ScreenCenterX;
+        OutScreen->y = ViewCamera.ScreenCenterY;
         return;
     }
     int const* const Viewport = Camera->GetViewport();
-    OutScreen[0] = OutScreen[0] - static_cast<float>(Viewport[0]);
-    OutScreen[1] = OutScreen[1] - static_cast<float>(Viewport[1]);
+    OutScreen->x = OutScreen->x - static_cast<float>(Viewport[0]);
+    OutScreen->y = OutScreen->y - static_cast<float>(Viewport[1]);
 }
 
 void HudTarget::DrawScanSweep()
@@ -2214,8 +2214,8 @@ void HudTarget::DrawScanSweep()
     if (bSweepRestart != 0)
     {
         bSweepRestart = 0;
-        NextHardpointScreenPos(SweepFrom);
-        NextHardpointScreenPos(SweepTo);
+        NextHardpointScreenPos(&SweepFrom);
+        NextHardpointScreenPos(&SweepTo);
         SweepTime = 0.0f;
         SweepTrailCount = 0;
     }
@@ -2225,17 +2225,17 @@ void HudTarget::DrawScanSweep()
     while (!(SweepTime < kSweepStep))
     {
         SweepTime = SweepTime - kSweepStep;
-        SweepFrom[0] = SweepTo[0];
-        SweepFrom[1] = SweepTo[1];
-        SweepFrom[2] = SweepTo[2];
-        NextHardpointScreenPos(SweepTo);
+        SweepFrom.x = SweepTo.x;
+        SweepFrom.y = SweepTo.y;
+        SweepFrom.z = SweepTo.z;
+        NextHardpointScreenPos(&SweepTo);
     }
     float const T = SweepTime * kSweepRate;
     // FUN_00422b80.
-    float const DeltaX = SweepTo[0] - SweepFrom[0];
-    float const DeltaY = SweepTo[1] - SweepFrom[1];
-    float const PointX = DeltaX * T + SweepFrom[0];
-    float const PointY = DeltaY * T + SweepFrom[1];
+    float const DeltaX = SweepTo.x - SweepFrom.x;
+    float const DeltaY = SweepTo.y - SweepFrom.y;
+    float const PointX = DeltaX * T + SweepFrom.x;
+    float const PointY = DeltaY * T + SweepFrom.y;
     float const X = static_cast<float>(floor(static_cast<double>(PointX) + kSweepRound));
     float const Y = static_cast<float>(floor(static_cast<double>(PointY) + kSweepRound));
 

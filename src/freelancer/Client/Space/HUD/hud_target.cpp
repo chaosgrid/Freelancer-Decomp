@@ -1562,20 +1562,20 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         HudTransformPoint(ViewXform, &Center, &ViewCenter);
         float const Axis[3] = {Xform.Rotation.E[0][2], Xform.Rotation.E[1][2],
                                Xform.Rotation.E[2][2]};
-        float Offset[3];
-        ScaleVec3(Offset, Axis, Distance);
+        Vector Offset;
+        ScaleVec3(&Offset.x, Axis, Distance);
         // Loot (class & 0x803) stands four times as far (DAT_005cfc9c).
         CObject* const ViewedObject = GetViewCObject();
         if (ViewedObject != nullptr &&
             (static_cast<unsigned>(ViewedObject->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
         {
-            Offset[0] = Offset[0] * 4.0f;
-            Offset[1] = Offset[1] * 4.0f;
-            Offset[2] = Offset[2] * 4.0f;
+            Offset.x = Offset.x * 4.0f;
+            Offset.y = Offset.y * 4.0f;
+            Offset.z = Offset.z * 4.0f;
         }
-        Xform.Translation.x = Center.x + Offset[0];
-        Xform.Translation.y = Center.y + Offset[1];
-        Xform.Translation.z = Center.z + Offset[2];
+        Xform.Translation.x = Center.x + Offset.x;
+        Xform.Translation.y = Center.y + Offset.y;
+        Xform.Translation.z = Center.z + Offset.z;
     }
     else
     {

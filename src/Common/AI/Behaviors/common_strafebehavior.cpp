@@ -119,11 +119,11 @@ bool StrafeBehavior::OnApplyDirective(void* DirectiveOp)
         unsigned const* const OpTarget = &static_cast<pub::AI::DirectiveStrafeOp const*>(DirectiveOp)->TargetId;
         if (SysMgr->Timers.FindVerifiedObject(OpTarget) != nullptr)
         {
-            Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
             return true;
         }
     }
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -157,7 +157,7 @@ int StrafeBehavior::OnEvaluateReadiness(float Unused)
             }
         }
     }
-    if (Flag29 != 0)
+    if (bDisabled != 0)
     {
         Readiness = 3;
         return 3;

@@ -29,7 +29,7 @@ namespace
 
     // The head of LAB_00450880 / LAB_00450940: to world through the script frame, into the slot,
     // FUN_00556cb0 when this slot is DAT_0066d100.
-    void StorePoolPosition(Csys const& Frame, int Slot, float const* Local3)
+    void StorePoolPosition(Csys const& Frame, int Slot, Vector const* Local3)
     {
         Vector const World = Frame.trans_from_frame(*reinterpret_cast<Vector const*>(Local3));
         FGfCameraSlot& Target = PoolSlotAt(Slot);
@@ -50,13 +50,13 @@ namespace
             RoomCameraSetOrientation(Target.Camera, Target.Orient);
     }
 
-    void LoadPoolPosition(Csys const& Frame, int Slot, float* Out3)
+    void LoadPoolPosition(Csys const& Frame, int Slot, Vector* Out3)
     {
         FGfCameraSlot const& Source = PoolSlotAt(Slot);
         Vector const Local = Frame.trans_to_frame(Source.Pos);
-        Out3[0] = Local.x;
-        Out3[1] = Local.y;
-        Out3[2] = Local.z;
+        Out3->x = Local.x;
+        Out3->y = Local.y;
+        Out3->z = Local.z;
     }
 
     void LoadPoolOrientation(Csys const& Frame, int Slot, float* Out9)
@@ -94,7 +94,7 @@ void FThornCamera::Register(FRoomCamera* Camera, int Priority, unsigned char bCa
 // LAB_00450940. The position first, then the rotation.
 GENRESULT DACOM_API FThornCamera::SetTransform(const Transform* Transform12)
 {
-    StorePoolPosition(Frame, PoolSlot, &Transform12->Translation.x);
+    StorePoolPosition(Frame, PoolSlot, &Transform12->Translation);
     StorePoolOrientation(Frame, PoolSlot, &Transform12->Rotation.E[0][0]);
     return GR_OK;
 }
@@ -102,7 +102,7 @@ GENRESULT DACOM_API FThornCamera::SetTransform(const Transform* Transform12)
 // LAB_00450aa0.
 GENRESULT DACOM_API FThornCamera::GetTransform(Transform* OutTransform12)
 {
-    LoadPoolPosition(Frame, PoolSlot, &OutTransform12->Translation.x);
+    LoadPoolPosition(Frame, PoolSlot, &OutTransform12->Translation);
     LoadPoolOrientation(Frame, PoolSlot, &OutTransform12->Rotation.E[0][0]);
     return GR_OK;
 }
@@ -110,7 +110,7 @@ GENRESULT DACOM_API FThornCamera::GetTransform(Transform* OutTransform12)
 // LAB_00450880.
 GENRESULT DACOM_API FThornCamera::SetPosition(const Vector* Position)
 {
-    StorePoolPosition(Frame, PoolSlot, &Position->x);
+    StorePoolPosition(Frame, PoolSlot, Position);
     return GR_OK;
 }
 
@@ -124,7 +124,7 @@ GENRESULT DACOM_API FThornCamera::SetOrientation(const Matrix* Orient9)
 // LAB_004509f0.
 GENRESULT DACOM_API FThornCamera::GetPosition(Vector* OutPosition)
 {
-    LoadPoolPosition(Frame, PoolSlot, &OutPosition->x);
+    LoadPoolPosition(Frame, PoolSlot, OutPosition);
     return GR_OK;
 }
 

@@ -82,8 +82,9 @@ extern unsigned long const G_ScreenQuadDefaultFrame[5];
 // each only above one pixel and with a colour that is not black) in the current container's
 // current node with its UV rect. Colours are RGB in 0..1. Sole caller: FUN_004fdda0.
 struct ICamera;
-unsigned char ScreenQuadEnqueueFlare(ICamera* Cam, float const* Position, float const* BulbColor,
-                                     float const* GlowColor, float BulbSize, float GlowSize);
+struct FColorRGB;
+unsigned char ScreenQuadEnqueueFlare(ICamera* Cam, float const* Position, FColorRGB const* BulbColor,
+                                     FColorRGB const* GlowColor, float BulbSize, float GlowSize);
 
 // FUN_00402e30 (cdecl, returns the current node) -- the 5-dword texture frame (handle, then the
 // u0 / v0 / u1 / v1 rect, as ITextureLibrary2 slot 22 fills it) copied into the container's key

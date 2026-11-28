@@ -128,8 +128,8 @@ namespace
     {
         unsigned Offset;    // +0x00 0
         unsigned Flags;     // +0x04 low byte (garbage & 0xf8) | 3: looping, spatial
-        float Pos[3];       // +0x08 the hardpoint instance's position
-        unsigned Field14;   // +0x14 0
+        Vector Pos;       // +0x08 the hardpoint instance's position
+        unsigned AttenuationDb; // +0x14 the source's attenuation in dB (float bits; 0 = 0.0)
     };
 }
 
@@ -442,15 +442,15 @@ void FObjectShip::Update(double DeltaSeconds)
         if (Loop.Instance != kRoomObjectNoInstance && Loop.Source != nullptr)
         {
             const float* const At = reinterpret_cast<const float*>(DALib::Engine->GetInstancePosition(Loop.Instance));
-            float Where[3] = {At[0], At[1], At[2]};
-            Loop.Source->SetPosition(Where);
+            Vector Where = {At[0], At[1], At[2]};
+            Loop.Source->SetPosition(&Where);
         }
         FObjectShipEngineSound& Rumble = RumbleSounds[Index];
         if (Rumble.Instance != kRoomObjectNoInstance && Rumble.Source != nullptr)
         {
             const Vector* const At = DALib::Engine->GetInstancePosition(Rumble.Instance);
-            float Where[3] = {At->x, At->y, At->z};
-            Rumble.Source->SetPosition(Where);
+            Vector Where = {At->x, At->y, At->z};
+            Rumble.Source->SetPosition(&Where);
         }
         EngineFx[Index].Update(Delta);
     }
@@ -598,10 +598,10 @@ void FObjectShip::StartEngineSound()
             FEngineSoundKey LoopKey;
             LoopKey.Offset = 0;
             LoopKey.Flags = 3;
-            LoopKey.Pos[0] = LoopAt->x;
-            LoopKey.Pos[1] = LoopAt->y;
-            LoopKey.Pos[2] = LoopAt->z;
-            LoopKey.Field14 = 0;
+            LoopKey.Pos.x = LoopAt->x;
+            LoopKey.Pos.y = LoopAt->y;
+            LoopKey.Pos.z = LoopAt->z;
+            LoopKey.AttenuationDb = 0;
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineCharacterLoopSound(Companion)),
                                 reinterpret_cast<unsigned*>(&LoopKey),
                                 &Loop.Source, 0);
@@ -612,10 +612,10 @@ void FObjectShip::StartEngineSound()
             FEngineSoundKey RumbleKey;
             RumbleKey.Offset = 0;
             RumbleKey.Flags = 3;
-            RumbleKey.Pos[0] = RumbleAt->x;
-            RumbleKey.Pos[1] = RumbleAt->y;
-            RumbleKey.Pos[2] = RumbleAt->z;
-            RumbleKey.Field14 = 0;
+            RumbleKey.Pos.x = RumbleAt->x;
+            RumbleKey.Pos.y = RumbleAt->y;
+            RumbleKey.Pos.z = RumbleAt->z;
+            RumbleKey.AttenuationDb = 0;
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineRumbleSound(Companion)),
                                 reinterpret_cast<unsigned*>(&RumbleKey),
                                 &Rumble.Source, 0);

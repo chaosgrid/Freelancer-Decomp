@@ -773,12 +773,12 @@ namespace AlchemyImpl
         {
             unsigned long Size;
             const char* NameAt4;
-            const char* Field8;
+            const char* Implementation;
         };
         FMathDesc12 Desc;
         Desc.Size = 0xC;
         Desc.NameAt4 = "3DMathEngine";
-        Desc.Field8 = nullptr;
+        Desc.Implementation = nullptr;
         void* Instance = nullptr;
         if (Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Instance) != GR_OK)
             return nullptr;

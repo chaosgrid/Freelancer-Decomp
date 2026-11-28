@@ -140,7 +140,8 @@ public:
     unsigned char bSaveAllowed;                // +0x33d
     unsigned char bListRefreshed;              // +0x33e
     unsigned char Pad33f;                      // +0x33f
-    unsigned char Byte340;                     // +0x340 -- VC6 vector allocator byte
+    unsigned char EntriesAllocator;            // +0x340 -- the VC6 std::vector allocator byte of Entries (retail
+                                               // +0x340..+0x34f)
     std::vector<FNnLoadSaveEntry> Entries;     // retail +0x344..+0x34c
     std::wstring SaveNamePrefix;               // retail +0x350 (allocator byte), +0x354..+0x35c
     int SaveNamePrefixLength;                  // retail +0x360
@@ -184,7 +185,7 @@ static_assert(sizeof(void*) != 4 || offsetof(NnLoadSave, ConfirmMode) == 0x338,
               "NN_LoadSave +0x338");
 static_assert(sizeof(void*) != 4 || offsetof(NnLoadSave, bExitToMainMenu) == 0x33c,
               "NN_LoadSave +0x33c");
-static_assert(sizeof(void*) != 4 || offsetof(NnLoadSave, Byte340) == 0x340,
+static_assert(sizeof(void*) != 4 || offsetof(NnLoadSave, EntriesAllocator) == 0x340,
               "NN_LoadSave +0x340");
 
 // FUN_00488970 (cdecl) -- unless an NN_LoadSave exists (FUN_0059d9c0), build one with Mode as

@@ -240,7 +240,7 @@ public:
     unsigned char bOpen;          // +0x00
     unsigned char Pad01[3];
     int Rect[4];                  // +0x04 -- screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
-    unsigned char Unknown14[0x10]; // +0x14..+0x23 never written
+    unsigned char Unknown14[0x10]; // +0x14..+0x23 never read or written
     Vector WinPos;               // +0x24 "win_pos" (ctor 0.3, 0.3, -1)
     Vector BtnPos;               // +0x30 "btn_pos" (ctor 0, 0, -2)
     float WinSizeX;               // +0x3c "win_size" (ctor 0.2)

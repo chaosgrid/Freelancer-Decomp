@@ -58,7 +58,7 @@ static_assert(sizeof(FBeamEffectArch) == 0x80, "BeamEffectArch 0x80");
 // Retail object through FUN_004f9540's last write at +0x80.
 // Transform at +0x10; BaseWatcher at +0x44 (FUN_004f9450 ADD ECX,0x44).
 // Link node at +0x60/+0x64/+0x68 (EffectTypeListLink); type id at +0x5C.
-// FBeamEffect::Flags70 (+0x70).
+// FBeamEffect::BeamFlags (+0x70).
 enum EBeamEffectFlag
 {
     kBeamFlagVisible = 0x1,     // frustum / pbubble visibility (UpdateVisibility)
@@ -80,7 +80,7 @@ struct FBeamEffect : FEffectBase
     ~FBeamEffect() override;
 
     FBeamEffectArch* Arch;         // +0x6C  from EffectArch.VisBeam
-    unsigned char Flags70;         // +0x70  bit0 visible, bit1 hit, bit2 hit the player,
+    unsigned char BeamFlags;       // // +0x70  bit0 visible, bit1 hit, bit2 hit the player,
                                    //        bit3 use look dir
     unsigned char Pad71[3];
     float CullRadius;              // +0x74  = 50.0; slot +8 hands it out as the sphere radius
@@ -102,7 +102,7 @@ struct FBeamEffect : FEffectBase
     // FUN_004fc8b0
     void SetProgressFromSpeed(float Speed);
 
-    // FUN_004fc8f0 -- Flags70 bit 1 = bHit, bit 2 = bHitPlayer (the other bits kept). Caller: Beam
+    // FUN_004fc8f0 -- BeamFlags bit 1 = bHit, bit 2 = bHitPlayer (the other bits kept). Caller: Beam
     // slot 101 LAB_0053f690 with (1, Other == player).
     void SetHitFlags(bool bHit, bool bHitPlayer);
 };
@@ -114,7 +114,7 @@ static_assert(offsetof(FBeamEffect, RefCount) == 0x58, "ref @ +0x58");
 static_assert(offsetof(FBeamEffect, EffectTypeId) == 0x5c, "type @ +0x5c");
 static_assert(offsetof(FBeamEffect, LinkPrev) == 0x60, "link @ +0x60");
 static_assert(offsetof(FBeamEffect, Arch) == 0x6c, "Arch @ +0x6c");
-static_assert(offsetof(FBeamEffect, Flags70) == 0x70, "Flags @ +0x70");
+static_assert(offsetof(FBeamEffect, BeamFlags) == 0x70, "Flags @ +0x70");
 
 struct FEffectArch; // vis_effect_arch.h
 struct FSpaceCamera; // space_camera.h

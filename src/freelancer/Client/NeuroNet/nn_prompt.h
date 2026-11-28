@@ -79,8 +79,8 @@ public:
     // StyleNode(0x828b), JustifyNode(1), then every node of Caption.
     void SetButtonRdl(int Which, RenderDisplayList const* Caption);
 
-    unsigned char Byte330;                // +0x330 -- no instruction writes it
-    unsigned char Byte331;                // +0x331 -- ctor 0
+    unsigned char Byte330;                // +0x330 -- never written or read by NN_Prompt's code
+    unsigned char Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
     unsigned char Pad332[2];              // +0x332
     int* Result;                          // +0x334
     std::wstring* EditText;               // +0x338

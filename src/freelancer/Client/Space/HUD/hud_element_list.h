@@ -165,7 +165,7 @@ struct HUD_Steer : public HUDItem
     // LAB_004c8680
     void Render(FSpaceCamera* Camera, float DeltaSeconds) override;
 
-    unsigned char Byte38;          // +0x38 -- the ctor clears it; nothing in the PE sets it
+    unsigned char Byte38;          // +0x38 -- ctor 0, never set; Slot1 (LAB_004c8670) returns it
     unsigned char Pad39[3];
     float Radius;                  // +0x3c "radius", 40.0f
     float Range;                   // +0x40 "range", 200.0f

@@ -62,13 +62,13 @@ DodgeIdea::DodgeIdea()
     , VectorCc{ BitsToFloat(0x3dcccccdu), 0.0f, 1.0f } // 0.1f, 0, 1.0f
     , bRollFlipDirection(0)
     , FlagD9(0)
-    , FlagDa(0)
+    , bDamageAfterburner(0)
     , PadDb(0)
     , ChaseSpeedScale(1.0f)
 {
     // Retail inlines the DirectionPicker init (+0x14..+0x33) identically to
-    // BreakAwayIdea's, except for Flag1c's constant.
-    Picker.Flag1c = 0;
+    // BreakAwayIdea's, except for bAlongWatchedHeading's constant.
+    Picker.bAlongWatchedHeading = 0;
 }
 
 // FUN_062d88c0.
@@ -242,7 +242,7 @@ int DodgeIdea::Update(float DeltaTime)
                 else
                 {
                     // A watched object replaces -column 2 with FUN_062e6150's result,
-                    // copied (Flag1c set) or negated (Flag1c clear).
+                    // copied (bAlongWatchedHeading set) or negated (bAlongWatchedHeading clear).
                     Matrix const& Current = *IfaceOrientation(Sys);
                     Vector Forward{ -Current.E[0][2], -Current.E[1][2], -Current.E[2][2] };
                     IObjRW* const Watched =
@@ -251,7 +251,7 @@ int DodgeIdea::Update(float DeltaTime)
                     {
                         Vector Direction;
                         GetNegatedIfaceDirection(&Direction, Watched);
-                        if (Picker.Flag1c != 0)
+                        if (Picker.bAlongWatchedHeading != 0)
                             Forward = Direction;
                         else
                             Forward = Vector{ -Direction.x, -Direction.y, -Direction.z };
@@ -318,7 +318,7 @@ int DodgeIdea::Update(float DeltaTime)
     if (Target != nullptr && !Sys->SelfTarget.Iface->is_player())
     {
         float const Clearance = static_cast<float>(GetInterceptClearanceOfIface(NavRecord, Target));
-        if (Picker.Flag1c != 0)
+        if (Picker.bAlongWatchedHeading != 0)
         {
             IObjInspect const* const SelfIface = ObjInspectOf(Object);
             float Value = Behavior_GetSpeed(ObjInspectOf(Target), 1.0f, ThrustEquipEngine);
@@ -342,15 +342,15 @@ int DodgeIdea::Update(float DeltaTime)
     // IsTimer5Active (byte flags at Timers+0x68 / +0x78).
     if (Sys->Timers.IsTimer4Active())
     {
-        FlagDa = 1;
+        bDamageAfterburner = 1;
         Sys->Thrust.SetThrustersActive(true);
         ThrottleCommand = 1.0f;
     }
     else
     {
-        if (FlagDa != 0)
+        if (bDamageAfterburner != 0)
             Sys->Thrust.SetThrustersActive(false);
-        FlagDa = 0;
+        bDamageAfterburner = 0;
     }
 
     Sys->Thrust.SetThrottle(ThrottleCommand, kThrottleModeEngine);

@@ -72,7 +72,7 @@ struct FSoundPcmSource
                                 //       block align
     unsigned long LoopStart;    // +0x08
     unsigned long LoopEnd;      // +0x0C
-    unsigned long Field_0x10;   // +0x10
+    unsigned long Field_0x10;   // +0x10 not read by CreateArchetypeFromSource (LAB_06ee2dc0)
     unsigned long ByteCount;    // +0x14
     void* Samples;              // +0x18
 };

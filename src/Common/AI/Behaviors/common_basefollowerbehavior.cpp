@@ -50,10 +50,10 @@ BaseFollowerBehavior::BaseFollowerBehavior(int InTypeId)
     , bDockDelegateActive(0)
     , bPlayerCatchUp(0)
     , bGotoDelegateActive(0)
-    , Flag285(0)
+    , bLeaderLeftSystem(0)
     , Pad286{}
     , Field288(0)
-    , Flag28c(0)
+    , bKeepThrottleOnCommit(0)
     , Pad28d{}
     , Offset290{ 0.0f, 0.0f, 0.0f }
     , Field29c(0)
@@ -103,8 +103,8 @@ BaseFollowerBehavior::~BaseFollowerBehavior()
 // ============================================================================
 
 // FFormationLeaderState members used here (common_gunconvergence.cpp): FUN_062ecaf0
-// GetCurrentLeader, 062ec5b0 TryGetValueB4, 062ec610 GetDirectiveOrder, 062ec650 SetValueB0,
-// 062ec680 TryGetValueB0, 062ecb20/062ecc00 FollowerDirectiveGateA/B. FUN_062e74a0 is
+// GetCurrentLeader, 062ec5b0 TryGetLeaderDockTargetId, 062ec610 GetDirectiveOrder, 062ec650 SetLeaderExitGateId,
+// 062ec680 TryGetLeaderExitGateId, 062ecb20/062ecc00 FollowerDirectiveGateA/B. FUN_062e74a0 is
 // SystemManagerTimerTable::FindVerifiedObject; FUN_062c50c0 is DockBehavior::SetDestPointOffset.
 // DockDelegate is BehaviorDispatchTable[7] (Dock).
 
@@ -118,7 +118,7 @@ int BaseFollowerBehavior::OnUpdate()
         return kBehaviorUpdateAborted;
     }
 
-    if (Flag285 != 0)
+    if (bLeaderLeftSystem != 0)
     {
         UpdateResult = kBehaviorUpdateBusy;
         return kBehaviorUpdateBusy;
@@ -212,8 +212,8 @@ int BaseFollowerBehavior::OnUpdate()
     // FUN_062ec5b0 answers the record's +0xbf latch and, when set, copies +0xb4 out;
     // retail never reads that copy.
     {
-        unsigned int PendingB4 = 0;
-        if (Rec->TryGetValueB4(&PendingB4) != 0)
+        unsigned int PendingDockTargetId = 0;
+        if (Rec->TryGetLeaderDockTargetId(&PendingDockTargetId) != 0)
         {
             MatchThrottle.Commit();
             Face.Commit();
@@ -375,11 +375,11 @@ int BaseFollowerBehavior::OnUpdate()
     }
 
     {
-        unsigned int PendingB0 = 0;
-        if (Rec->TryGetValueB0(&PendingB0))
+        unsigned int PendingExitGateId = 0;
+        if (Rec->TryGetLeaderExitGateId(&PendingExitGateId))
         {
-            Rec->SetValueB0(0);
-            Flag285 = 1;
+            Rec->SetLeaderExitGateId(0);
+            bLeaderLeftSystem = 1;
             UpdateResult = kBehaviorUpdateBusy;
             return kBehaviorUpdateBusy;
         }
@@ -471,8 +471,8 @@ bool BaseFollowerBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, 
         // Each Idea gets (this->Owner, this->Sys, Manager); the results are discarded.
         (void)Face.SetContext(OwnerContext, SysMgr, Manager);
         (void)MatchThrottle.SetContext(OwnerContext, SysMgr, Manager);
-        MatchThrottle.SetFlag3a(true);                              // FUN_062d6720
-        MatchThrottle.SetFlag3b(true);                              // FUN_062d6730
+        MatchThrottle.SetMatchNudge(true);                              // FUN_062d6720
+        MatchThrottle.SetAllowAfterburner(true);                              // FUN_062d6730
         (void)Move.SetContext(OwnerContext, SysMgr, Manager);
         (void)BreakAway.SetContext(OwnerContext, SysMgr, Manager);
         (void)Afterburner.SetContext(OwnerContext, SysMgr, Manager);
@@ -484,7 +484,7 @@ bool BaseFollowerBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, 
 void BaseFollowerBehavior::OnEngage()
 {
     Behavior::OnEngage();                                              // FUN_062d20d0
-    Flag285 = 0;
+    bLeaderLeftSystem = 0;
     Field288 = 0;
     bInTradeLane = 0;
     bLeftTradeLane = 0;

@@ -119,14 +119,16 @@ public:
     // rows blanked; otherwise only the row showing list item Index (when it is on screen).
     void Refresh(int Index);
 
-    unsigned Field04;             // +0x04 -- never written by the ctor; TODO: meaning
+    unsigned Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
+                                  // (004bf120..004bfb5f)
     WinControl* ScrollBar;        // +0x08 "ScrollBar" -- ScrollControl, its +0x2f0 = this
     WinControl* Parent;           // +0x0c
     std::vector<CTradeEquipListLine*> Lines; // +0x10 VC6 vector (allocator byte + 3 pointers)
     EquipDescList Items;          // +0x20 std::list<EquipDesc> (see note above)
     int TopIndex;                 // +0x2c -- the first list item shown; NN_Trade sets it
     int VisibleRows;              // +0x30
-    unsigned Field34;             // +0x34 -- never written by the ctor; TODO: meaning
+    unsigned Field34;             // +0x34 -- not written by the ctor; no access in CTradeEquipList's code
+                                  // (004bf120..004bfb5f)
     EquipDesc CreditsTemplate;    // +0x38 -- the credits entry SetMoney adds (count = credits)
     EquipDesc* SelectedItem;      // +0x58 -- NN_Trade's selection (it clears the byte at +0)
     unsigned char bInfoCard;      // +0x5c -- rows get an InfoCard button

@@ -26,13 +26,13 @@ struct FProximityWatcher
     float NearDistance;     // +0x08 near threshold. Ctor zeroes as a raw dword.
     float FarDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
     float CruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
-    unsigned Flags14;       // +0x14 3-bit distance-zone flags (EProxWatcherZone)
-    unsigned SavedFlags18;  // +0x18 previous-tick snapshot of Flags14
+    unsigned ZoneFlags;     // +0x14 EProxWatcherZone bits, recomputed by ProxWatcherRecomputeZoneFlags (FUN_062c2af0)
+    unsigned SavedFlags18;  // +0x18 previous-tick snapshot of ZoneFlags
 };
 static_assert(offsetof(FProximityWatcher, NearDistance) == 0x08, "FProximityWatcher::NearDistance offset");
 static_assert(offsetof(FProximityWatcher, FarDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
 static_assert(offsetof(FProximityWatcher, CruiseSpeedRatio) == 0x10, "FProximityWatcher::CruiseSpeedRatio offset");
-static_assert(offsetof(FProximityWatcher, Flags14) == 0x14, "FProximityWatcher::Flags14 offset");
+static_assert(offsetof(FProximityWatcher, ZoneFlags) == 0x14, "FProximityWatcher::ZoneFlags offset");
 static_assert(offsetof(FProximityWatcher, SavedFlags18) == 0x18, "FProximityWatcher::SavedFlags18 offset");
 static_assert(sizeof(FProximityWatcher) == 0x1c, "FProximityWatcher size");
 
@@ -97,14 +97,17 @@ public:
     // +0x2e4: a throttle. set_throttle (LAB_062feae0) stores its float argument here and
     // set_cruise / OnEngage copy MaxThrottle into it.
     float UserThrottle;                // +0x2e4. Zeroed by ctor.
-    unsigned char Flag2e8;          // +0x2e8. Zeroed by ctor.
-    unsigned char Flag2e9;           // +0x2e9. Set to 1 by ctor.
-    unsigned char Flag2ea;            // +0x2ea. Zeroed by ctor.
-    unsigned char Flag2eb;             // +0x2eb. Zeroed by ctor; FreeFlightBehavior's ctor
-                                        // sets it to 1.
-    unsigned char Flag2ec;              // +0x2ec. Zeroed by ctor.
+    unsigned char bUserCruise;      // +0x2e8. set_cruise() state (FreeFlight OnEngage: owner's is_cruise_active);
+                                    // player cruises only while set
+    unsigned char bUserEngineOn;     // +0x2e9. Ctor 1. engage_engine() state; a player goto with it clear switches the
+                                     // engine off
+    unsigned char bSteerAxisSet;      // +0x2ea. set_direction() set path: Update faces SteerAxis and moves along the
+                                      // own heading
+    unsigned char Flag2eb;             // +0x2eb. Ctor 0, set_throttle() and FreeFlightBehavior's ctor set 1; no reader
+    unsigned char bBrakeReverse;        // +0x2ec. brake_reverse() state (FreeFlight OnEngage: owner throttle < 0);
+                                        // player goto then reverses
     unsigned char Pad2ed[0x2f0 - 0x2ed]; // unconfirmed span
-    float Field2f0;               // +0x2f0. Set to 1.5f by ctor (retail: 0x3fc00000).
+    float Field2f0;               // +0x2f0. Set to 1.5f by ctor (0x3fc00000); no reader
     int GotoKind;                  // +0x2f4. Set to 3 by ctor. OnApplyDirective mirrors GotoOp's
                                    // GotoKind (0/1/2) into it.
     // +0x2f8: lead point. OnApplyDirective's spline case copies Spline.P2 here (.text:062fe750-062fe763);
@@ -122,18 +125,22 @@ public:
     float MaxSpeed;               // +0x35c. Set to -1.0f by ctor (retail: 0xbf800000); OnApplyDirective: GotoOp.MaxSpeed.
     float MaxThrottle;                // +0x360. Set to 1.0f by ctor (retail: 0x3f800000).
     // +0x364: Update()'s "far enough to cruise" byte -- written only at .text:062fe237 as
-    // (clearance > 1750.0f) while Flag365 is set, read at 062fe26e / 062fe27a. Not written by
+    // (clearance > 1750.0f) while bCruiseRangePending is set, read at 062fe26e / 062fe27a. Not written by
     // retail's ctor (value-initialised here).
-    unsigned char Flag364;
-    unsigned char Flag365;         // +0x365. Set to 1 by ctor.
+    unsigned char bFarEnoughToCruise; // +0x364. Update: (clearance > 1750.0f) taken once per goto; the cruise wish when
+                                      // not forced
+    unsigned char bCruiseRangePending; // +0x365. Ctor/OnEngage 1: Update takes the 1750.0f cruise-range test once, then
+                                       // clears it
     unsigned char bFlyThrough;          // +0x366. Zeroed by ctor. OnApplyDirective: GotoOp.bFlyThrough.
-    unsigned char Flag367;          // +0x367. Not ctor-written. SetContext sets 1, OnApplyDirective copies
-                                    // GotoOp.Field_59; both feed MoveIdea::SetEnabled.
-    unsigned char Flag368;         // +0x368. Zeroed by ctor.
-    unsigned char Flag369;          // +0x369. Zeroed by ctor.
+    unsigned char Flag367;          // +0x367. SetContext 1, OnApplyDirective GotoOp.Field_59; only forwarded to
+                                    // MoveIdea::Field58 (no reader)
+    unsigned char bCruising;       // +0x368. Move runs in cruise mode; Update switches MoveIdea mode when bCruise
+                                   // differs
+    unsigned char Flag369;          // +0x369. Zeroed by ctor and OnEngage; no reader
     unsigned char bGotoCruise;     // +0x36a. Zeroed by ctor; GotoOp.bGotoCruise, forces cruise on.
     unsigned char bGotoNoCruise;   // +0x36b. Zeroed by ctor; GotoOp.bGotoNoCruise, forces cruise off.
-    unsigned char Flag36c;              // +0x36c. Set to 1 by ctor.
+    unsigned char bWaitForFace;         // +0x36c. Ctor/OnEngage 1; DockBehavior clears it on its pilot. While clear the
+                                        // face counts as done
     unsigned char Pad36d[0x370 - 0x36d]; // unconfirmed span
 
     // +0x370 (ends +0x38c): the same 0x1c-byte proximity watcher DockBehavior embeds at +0x450
@@ -147,10 +154,9 @@ public:
                                    // threshold.
     float ProxCruiseSpeedRatio;    // +0x380. Struct +0x10. Written by ProxWatcherInit
                                    // (FUN_062c29f0); not zeroed by the shared ctor.
-    unsigned Flags384;             // +0x384. Struct +0x14. Distance-zone flags 0x1/0x2/0x4,
-                                   // recomputed by FUN_062c2af0. Bit 0x2 is read by Update's
-                                   // "clear to proceed" guard (.text:062fe1c4, 062fe5b6).
-    unsigned SavedFlags388;        // +0x388. Struct +0x18. Previous-tick snapshot of Flags384.
+    unsigned ProxZoneFlags;        // +0x384. Struct +0x14: EProxWatcherZone bits recomputed by FUN_062c2af0;
+                                   // kProxZoneNear gates arrival
+    unsigned SavedFlags388;        // +0x388. Struct +0x18. Previous-tick snapshot of ProxZoneFlags.
     pub::AI::DirectiveGotoOp GotoOp; // +0x38c (ends +0x3fc).
 
     // ------------------------------------------------------------------
@@ -174,7 +180,7 @@ public:
     // GotoOp) and dispatches on its GotoKind.
     bool OnApplyDirective(void* DirectiveOp) override;
     // FUN_062fe940 (thiscall, RET 4), not virtual: `REP MOVSD` of 0x1c dwords from GotoOp into
-    // *Out, then `(Flags28 >> 1) & 1`. Sole caller FleeBehavior's perform (.text:062c748f).
+    // *Out, then `(StateFlags >> 1) & 1`. Sole caller FleeBehavior's perform (.text:062c748f).
     bool CopyGotoOp(pub::AI::DirectiveGotoOp* Out) const;
     bool allow_user_steering() override { return true; }                            // 11 0627a710 `MOV AL,1; RET`
     void set_direction(Vector const& Dir) override;                    // 12 FUN_062fe970 (RET 4)
@@ -190,11 +196,11 @@ static_assert(offsetof(GotoBehavior, Face) == 0xa4, "GotoBehavior::Face offset")
 static_assert(offsetof(GotoBehavior, SplineMove) == 0x164, "GotoBehavior::SplineMove offset");
 static_assert(offsetof(GotoBehavior, SteerAxis) == 0x2d8, "GotoBehavior::SteerAxis offset");
 static_assert(offsetof(GotoBehavior, UserThrottle) == 0x2e4, "GotoBehavior::UserThrottle offset");
-static_assert(offsetof(GotoBehavior, Flag2e8) == 0x2e8, "GotoBehavior::Flag2e8 offset");
-static_assert(offsetof(GotoBehavior, Flag2e9) == 0x2e9, "GotoBehavior::Flag2e9 offset");
-static_assert(offsetof(GotoBehavior, Flag2ea) == 0x2ea, "GotoBehavior::Flag2ea offset");
+static_assert(offsetof(GotoBehavior, bUserCruise) == 0x2e8, "GotoBehavior::bUserCruise offset");
+static_assert(offsetof(GotoBehavior, bUserEngineOn) == 0x2e9, "GotoBehavior::bUserEngineOn offset");
+static_assert(offsetof(GotoBehavior, bSteerAxisSet) == 0x2ea, "GotoBehavior::bSteerAxisSet offset");
 static_assert(offsetof(GotoBehavior, Flag2eb) == 0x2eb, "GotoBehavior::Flag2eb offset");
-static_assert(offsetof(GotoBehavior, Flag2ec) == 0x2ec, "GotoBehavior::Flag2ec offset");
+static_assert(offsetof(GotoBehavior, bBrakeReverse) == 0x2ec, "GotoBehavior::bBrakeReverse offset");
 static_assert(offsetof(GotoBehavior, Field2f0) == 0x2f0, "GotoBehavior::Field2f0 offset");
 static_assert(offsetof(GotoBehavior, GotoKind) == 0x2f4, "GotoBehavior::GotoKind offset");
 static_assert(offsetof(GotoBehavior, ActiveTargetPos) == 0x2f8, "GotoBehavior::ActiveTargetPos offset");
@@ -205,19 +211,19 @@ static_assert(offsetof(GotoBehavior, Spline) == 0x318, "GotoBehavior::Spline off
 static_assert(offsetof(GotoBehavior, ArrivalRange) == 0x358, "GotoBehavior::ArrivalRange offset");
 static_assert(offsetof(GotoBehavior, MaxSpeed) == 0x35c, "GotoBehavior::MaxSpeed offset");
 static_assert(offsetof(GotoBehavior, MaxThrottle) == 0x360, "GotoBehavior::MaxThrottle offset");
-static_assert(offsetof(GotoBehavior, Flag364) == 0x364, "GotoBehavior::Flag364 offset");
-static_assert(offsetof(GotoBehavior, Flag365) == 0x365, "GotoBehavior::Flag365 offset");
+static_assert(offsetof(GotoBehavior, bFarEnoughToCruise) == 0x364, "GotoBehavior::bFarEnoughToCruise offset");
+static_assert(offsetof(GotoBehavior, bCruiseRangePending) == 0x365, "GotoBehavior::bCruiseRangePending offset");
 static_assert(offsetof(GotoBehavior, bFlyThrough) == 0x366, "GotoBehavior::bFlyThrough offset");
-static_assert(offsetof(GotoBehavior, Flag368) == 0x368, "GotoBehavior::Flag368 offset");
+static_assert(offsetof(GotoBehavior, bCruising) == 0x368, "GotoBehavior::bCruising offset");
 static_assert(offsetof(GotoBehavior, Flag369) == 0x369, "GotoBehavior::Flag369 offset");
 static_assert(offsetof(GotoBehavior, bGotoCruise) == 0x36a, "GotoBehavior::bGotoCruise offset");
 static_assert(offsetof(GotoBehavior, bGotoNoCruise) == 0x36b, "GotoBehavior::bGotoNoCruise offset");
-static_assert(offsetof(GotoBehavior, Flag36c) == 0x36c, "GotoBehavior::Flag36c offset");
+static_assert(offsetof(GotoBehavior, bWaitForFace) == 0x36c, "GotoBehavior::bWaitForFace offset");
 static_assert(offsetof(GotoBehavior, Watcher370) == 0x370, "GotoBehavior::Watcher370 offset");
 static_assert(offsetof(GotoBehavior, ProxNearDistance) == 0x378, "GotoBehavior::ProxNearDistance offset");
 static_assert(offsetof(GotoBehavior, ProxFarDistance) == 0x37c, "GotoBehavior::ProxFarDistance offset");
 static_assert(offsetof(GotoBehavior, ProxCruiseSpeedRatio) == 0x380, "GotoBehavior::ProxCruiseSpeedRatio offset");
-static_assert(offsetof(GotoBehavior, Flags384) == 0x384, "GotoBehavior::Flags384 offset (== Watcher370 + 0x14, the DockProximityWatcher::Flags14 slot read at .text:062fe1c4)");
+static_assert(offsetof(GotoBehavior, ProxZoneFlags) == 0x384, "GotoBehavior::ProxZoneFlags offset (== Watcher370 + 0x14, the DockProximityWatcher::Flags14 slot read at .text:062fe1c4)");
 static_assert(offsetof(GotoBehavior, SavedFlags388) == 0x388, "GotoBehavior::SavedFlags388 offset");
 static_assert(offsetof(GotoBehavior, GotoOp) == 0x38c, "GotoBehavior::GotoOp offset");
 static_assert(sizeof(GotoBehavior) == 0x3fc, "GotoBehavior size == retail operator_new(0x3fc)");
@@ -228,7 +234,7 @@ static_assert(sizeof(GotoBehavior) == 0x3fc, "GotoBehavior size == retail operat
 // TODO: make these member functions.
 // ============================================================================
 
-// The proximity watcher's zone flags (struct +0x14, FProximityWatcher::Flags14; +0x18 holds
+// The proximity watcher's zone flags (struct +0x14, FProximityWatcher::ZoneFlags; +0x18 holds
 // last tick's copy), set by ProxWatcherRecomputeZoneFlags (FUN_062c2af0).
 enum EProxWatcherZone
 {

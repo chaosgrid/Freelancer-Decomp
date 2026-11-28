@@ -132,7 +132,7 @@ void LaunchBehavior::Disengage()
 
     SetAvoidanceAllowed(1, kAvoidanceObstacleNudge | kAvoidancePoint);
 
-    Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
 
     BehaviorMgr->SetDirectiveResult(BEHAVIOR_LAUNCH, 0);
 }
@@ -140,10 +140,10 @@ void LaunchBehavior::Disengage()
 // Slot 5, LAB_062cd910.
 int LaunchBehavior::SetModeFromFlags()
 {
-    int Mode = (Flags28 & kBehaviorFlagDirectiveAccepted) ? 0 : 2;
+    int Mode = (StateFlags & kBehaviorFlagDirectiveAccepted) ? 0 : 2;
     if (UpdateResult == kBehaviorUpdateFinished || UpdateResult == kBehaviorUpdateAborted)
         Mode = 2;
-    if (Flag29 != 0)
+    if (bDisabled != 0)
     {
         Readiness = 3;
         return 3;
@@ -170,12 +170,12 @@ bool LaunchBehavior::ApplyDirective(void const* Param)
 
     if (RawBlock != nullptr)
     {
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
         UpdateResult = kBehaviorUpdateRunning;
         return true;
     }
 
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -337,7 +337,7 @@ int LaunchBehavior::Update()
             return kBehaviorUpdateBusy;
         }
 
-        Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+        StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
         UpdateResult = kBehaviorUpdateFinished;
         return kBehaviorUpdateFinished;
     }
@@ -352,7 +352,7 @@ int LaunchBehavior::Update()
             UpdateResult = kBehaviorUpdateBusy;
             return kBehaviorUpdateBusy;
         }
-        Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+        StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
         UpdateResult = kBehaviorUpdateFinished;
         return kBehaviorUpdateFinished;
     }

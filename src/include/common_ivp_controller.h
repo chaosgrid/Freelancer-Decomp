@@ -264,7 +264,8 @@ struct IVP_Controller_Motion_Parms
     float TorqueFactor;            // +0x08  default 0.8f
     float AngularDampFactor;       // +0x0c  default 1.0f
     float MaxTranslationForce[3];  // +0x10  default 1e6f each (0x49742400)
-    float Field_0x1c;              // +0x1c  default 0.0f; never read by FUN_06342c80
+    float Field_0x1c;              // +0x1c  default 0.0f; the 4th dword of MaxTranslationForce's point, never read by
+                                   // FUN_06342c80
     float MaxTorque;               // +0x20  default 1e6f
 };
 
@@ -408,9 +409,9 @@ public:
     float DeltaOrientation;             // +0xc0
     // +0xc4..+0xcc: copied from the parms' +0x2c..+0x34 by the ctor (FUN_06343050,
     // .text:06343083..06343095); no other instruction in 06342c00..06344000 reads them.
-    float Field_0xc4;                   // +0xc4
-    float Field_0xc8;                   // +0xc8
-    float Field_0xcc;                   // +0xcc
+    float Field_0xc4;                   // +0xc4  copy of the parms' +0x2c (10.0f); never read
+    float Field_0xc8;                   // +0xc8  copy of the parms' +0x30 (1e20f); never read
+    float Field_0xcc;                   // +0xcc  copy of the parms' +0x34 (5.0f); never read
 };
 
 static_assert(sizeof(IVP_Controller_Golem) == 0xd0,

@@ -161,9 +161,9 @@ BaseRichTextWin::BaseRichTextWin()
     ScreenRect[2] = 0;
     ScreenRect[0] = 0;
     Alpha = 1.0f;
-    AttachOffset[2] = 0.0f;
-    AttachOffset[1] = 0.0f;
-    AttachOffset[0] = 0.0f;
+    AttachOffset.z = 0.0f;
+    AttachOffset.y = 0.0f;
+    AttachOffset.x = 0.0f;
     bLayoutDirty = 1;
     bSurfaceDirty = 1;
 }
@@ -211,9 +211,9 @@ void BaseRichTextWin::SetPosition(Vector const* NewPosition)
 {
     // FUN_0057b0a0 (RET 4).
     Vector Moved;
-    Moved.x = AttachOffset[0] + NewPosition->x;
-    Moved.y = AttachOffset[1] + NewPosition->y;
-    Moved.z = AttachOffset[2] + NewPosition->z;
+    Moved.x = AttachOffset.x + NewPosition->x;
+    Moved.y = AttachOffset.y + NewPosition->y;
+    Moved.z = AttachOffset.z + NewPosition->z;
     WinControl::SetPosition(&Moved);
 }
 
@@ -231,9 +231,9 @@ bool BaseRichTextWin::Create(Win3D* NewParent, void* /*Data*/)
     ScreenRect[1] = 0;
     ScreenRect[2] = 0;
     ScreenRect[0] = 0;
-    AttachOffset[2] = 0.0f;
-    AttachOffset[1] = 0.0f;
-    AttachOffset[0] = 0.0f;
+    AttachOffset.z = 0.0f;
+    AttachOffset.y = 0.0f;
+    AttachOffset.x = 0.0f;
     bLayoutDirty = 1;
     bSurfaceDirty = 1;
     NormWidth = 0.4f;
@@ -666,15 +666,15 @@ void BaseRichTextWin::SetAttachOffset(Vector const* NewOffset)
 {
     // FUN_00579c40 (RET 4): move by the change of the offset. x and y stay double between the
     // subtraction and the addition; z is rounded to float in between.
-    float const Old[3] = {AttachOffset[0], AttachOffset[1], AttachOffset[2]};
-    AttachOffset[0] = NewOffset->x;
-    AttachOffset[1] = NewOffset->y;
-    AttachOffset[2] = NewOffset->z;
+    float const Old[3] = {AttachOffset.x, AttachOffset.y, AttachOffset.z};
+    AttachOffset.x = NewOffset->x;
+    AttachOffset.y = NewOffset->y;
+    AttachOffset.z = NewOffset->z;
     Vector Moved;
     float const DeltaZ = Position.z - Old[2];
-    Moved.x = static_cast<float>(static_cast<double>(Position.x) - Old[0] + AttachOffset[0]);
-    Moved.y = static_cast<float>(static_cast<double>(Position.y) - Old[1] + AttachOffset[1]);
-    Moved.z = DeltaZ + AttachOffset[2];
+    Moved.x = static_cast<float>(static_cast<double>(Position.x) - Old[0] + AttachOffset.x);
+    Moved.y = static_cast<float>(static_cast<double>(Position.y) - Old[1] + AttachOffset.y);
+    Moved.z = DeltaZ + AttachOffset.z;
     WinControl::SetPosition(&Moved);
 }
 
@@ -991,9 +991,9 @@ bool RichTextWin::Create(Win3D* NewParent, void* /*Data*/)
     ScreenRect[1] = 0;
     ScreenRect[2] = 0;
     ScreenRect[0] = 0;
-    AttachOffset[2] = 0.0f;
-    AttachOffset[1] = 0.0f;
-    AttachOffset[0] = 0.0f;
+    AttachOffset.z = 0.0f;
+    AttachOffset.y = 0.0f;
+    AttachOffset.x = 0.0f;
     bLayoutDirty = 1;
     bSurfaceDirty = 1;
     NormWidth = 0.4f;
@@ -1102,8 +1102,8 @@ namespace
 RichTextEditWin::RichTextEditWin()
     // FUN_0057b8d0.
     : Caret(0)
-    , Field_0x4a0(0)
-    , Field_0x4a4(0)
+    , SelectionStart(0)
+    , SelectionEnd(0)
     , Field_0x4a8(4)
     , bCaretVisible(1)
     , CaretTimer(0.5f)                       // DAT_005e4564
@@ -1300,7 +1300,7 @@ bool RichTextEditWin::OnKeyDown(FHudCmdRecord const* Record)
         return bResult;
 
     // Nothing is edited unless +0x4a0 == +0x4a4.
-    if (Field_0x4a0 == Field_0x4a4)
+    if (SelectionStart == SelectionEnd)
     {
         unsigned const Key = Record->Key;
         bResult = true;
@@ -1468,7 +1468,7 @@ bool RichTextEditWin::OnChar(FHudCmdRecord const* Record)
 
     // Inserted at the caret with the current attributes, unless +0x4a0 != +0x4a4 or the text is
     // at its (non-zero) maximum length.
-    if (Field_0x4a0 == Field_0x4a4 &&
+    if (SelectionStart == SelectionEnd &&
         !(MaxLength != 0 && static_cast<unsigned>(Cells.size()) >= static_cast<unsigned>(MaxLength)))
     {
         FRichEditCell Cell;
@@ -1586,8 +1586,8 @@ void RichTextEditWin::ClearText()
 {
     // FUN_0057bff0. An existing IME box is deleted and built again.
     Cells.clear();
-    Field_0x4a4 = 0;
-    Field_0x4a0 = 0;
+    SelectionEnd = 0;
+    SelectionStart = 0;
     Caret = 0;
     RebuildDisplay();
     if (ImeBox != nullptr)
@@ -1628,8 +1628,8 @@ void RichTextEditWin::SetText(wchar_t const* Text, TextRenderAttributes const* A
     }
 
     int const Count = static_cast<int>(Cells.size());
-    Field_0x4a4 = Count;
-    Field_0x4a0 = Count;
+    SelectionEnd = Count;
+    SelectionStart = Count;
     Caret = Count;
     RebuildDisplay();
 }

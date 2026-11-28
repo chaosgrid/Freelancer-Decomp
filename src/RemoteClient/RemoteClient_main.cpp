@@ -599,7 +599,7 @@ static void DispatchClientPacket(unsigned int ClientId, FPacketBase* Packet)
         case FlPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT):
         {
             const FRpcRequestEventPacket* Wire = static_cast<const FRpcRequestEventPacket*>(Packet);
-            const int Tail = static_cast<signed char>(Wire->Field_0x10);
+            const int Tail = static_cast<signed char>(Wire->bFlag);
             Server->RequestEvent(static_cast<int>(Wire->EventType), Wire->ShipId, Wire->TargetId, Wire->SecondId,
                                  static_cast<unsigned long>(Tail), ClientId);
             break;

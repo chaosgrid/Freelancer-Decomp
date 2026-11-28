@@ -120,7 +120,7 @@ int FleeBehavior::OnEvaluateReadiness(float Unused)
     // A flee already running answers 3 (with +0x29) or 0.
     if (bFleeActive != 0)
     {
-        if (Flag29 != 0)
+        if (bDisabled != 0)
         {
             Readiness = 3;
             return 3;
@@ -182,7 +182,7 @@ int FleeBehavior::OnEvaluateReadiness(float Unused)
         Result = 0;
     }
 
-    if (Flag29 != 0)
+    if (bDisabled != 0)
     {
         Readiness = 3;
         return 3;

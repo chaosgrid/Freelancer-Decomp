@@ -74,7 +74,7 @@ public:
     bool OnApplyDirective(void* DirectiveOp) override;
     // Slot 12, FUN_062cb170 (RET 4).
     void set_direction(Vector const& Dir) override;
-    // Slot 14, LAB_062cb2a0: `ADD ECX,0x2c; JMP FUN_062d6700` -- MatchThrottle2Idea::SetFlag38.
+    // Slot 14, LAB_062cb2a0: `ADD ECX,0x2c; JMP FUN_062d6700` -- MatchThrottle2Idea::SetMatchCruise.
     void set_cruise(bool bOn) override;
 
     // ---- TrailBehavior's own fields ----

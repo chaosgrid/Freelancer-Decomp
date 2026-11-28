@@ -50,12 +50,12 @@ bool ButtonMover::OnMoveStep(WinControl* /*Control*/, Vector const*)
 void ButtonMover::AddButton(WinControl* Control, Vector const* Start, Vector const* End)
 {
     FButtonMoveEntry Entry;
-    Entry.Start[0] = Start->x;
-    Entry.Start[1] = Start->y;
-    Entry.Start[2] = Start->z;
-    Entry.End[0] = End->x;
-    Entry.End[1] = End->y;
-    Entry.End[2] = End->z;
+    Entry.Start.x = Start->x;
+    Entry.Start.y = Start->y;
+    Entry.Start.z = Start->z;
+    Entry.End.x = End->x;
+    Entry.End.y = End->y;
+    Entry.End.z = End->z;
     Entry.Control = Control;
     Entries.push_back(Entry);
 }
@@ -92,13 +92,13 @@ void ButtonMover::Update()
     for (int Index = 0; Index < Count; ++Index)
     {
         FButtonMoveEntry const& Entry = Entries[Index];
-        float const Dz = Entry.End[2] - Entry.Start[2];
-        float const DxT = (Entry.End[0] - Entry.Start[0]) * T;
-        float const DyT = (Entry.End[1] - Entry.Start[1]) * T;
+        float const Dz = Entry.End.z - Entry.Start.z;
+        float const DxT = (Entry.End.x - Entry.Start.x) * T;
+        float const DyT = (Entry.End.y - Entry.Start.y) * T;
         Vector Position;
-        Position.x = DxT + Entry.Start[0];
-        Position.y = DyT + Entry.Start[1];
-        Position.z = Dz * T + Entry.Start[2];
+        Position.x = DxT + Entry.Start.x;
+        Position.y = DyT + Entry.Start.y;
+        Position.z = Dz * T + Entry.Start.z;
         if (!OnMoveStep(Entry.Control, &Position))
         {
             // Property 6 sets the control's position.
@@ -126,9 +126,9 @@ void ButtonMover::Finish()
     {
         FButtonMoveEntry const& Entry = Entries[Index];
         Vector Position;
-        Position.x = Entry.End[0];
-        Position.y = Entry.End[1];
-        Position.z = Entry.End[2];
+        Position.x = Entry.End.x;
+        Position.y = Entry.End.y;
+        Position.z = Entry.End.z;
         if (!OnMoveStep(Entry.Control, &Position))
         {
             Entry.Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Position), 0);

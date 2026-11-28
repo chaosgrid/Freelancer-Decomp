@@ -184,12 +184,12 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
     HitOffset.x = 0.0f;    // +0xc0
     HitOffset.y = 0.033f;
     HitOffset.z = -1.0f;
-    BasePosition[0] = 0.0f;
-    BasePosition[1] = -0.1f;
-    BasePosition[2] = -1.498f;
-    float const X = BasePosition[0];
-    float const Y = BasePosition[1];
-    float const Z = BasePosition[2];
+    BasePosition.x = 0.0f;
+    BasePosition.y = -0.1f;
+    BasePosition.z = -1.498f;
+    float const X = BasePosition.x;
+    float const Y = BasePosition.y;
+    float const Z = BasePosition.z;
     Vector const Zero = {0.0f, 0.0f, 0.0f};
 
     {
@@ -243,7 +243,7 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
             default: break;
             }
         }
-        Vector const Position = {-0.54f, -0.01f, BasePosition[2]};
+        Vector const Position = {-0.54f, -0.01f, BasePosition.z};
         CreateTextControl("MissionVendorNoMissions", "SubHeader", &Position, nullptr, 1.055f, 0.03f,
                           2.0f, Ids, 1, 0, 1);
         PushCancelHandler(0); // FUN_00576360
@@ -370,7 +370,7 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
     }
     // Fixed x / y, the base's z.
     {
-        Vector const Position = {-0.535f, -0.111f, BasePosition[2]};
+        Vector const Position = {-0.535f, -0.111f, BasePosition.z};
         Vector const Half = {0.03f, 0.03f, 0.0f};
         MissionIcon = CreateStaticControl("MissionVendorIcon", kHeadlineIconMesh, &Position, nullptr,
                                           &Half, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);

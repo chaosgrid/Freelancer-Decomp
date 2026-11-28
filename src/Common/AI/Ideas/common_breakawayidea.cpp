@@ -81,7 +81,7 @@ BreakAwayIdea::BreakAwayIdea()
     , ReverseHoldElapsed(0.0f)
     , ReverseDistance(100.0f)
     , ReverseHoldTime(6.0f)
-    , Flag5c(0)
+    , bReversing(0)
     , Pad5d{}
     , Frame60(0.0f, 0.0f, 0.0f,          // +0x60: not touched by retail's ctor (Update's
               0.0f, 0.0f, 0.0f,          // first reroll fills it before any read); zeroed
@@ -93,7 +93,7 @@ BreakAwayIdea::BreakAwayIdea()
     , TurnThrottle(1.0f)
     , RollThrottle(1.0f)
 {
-    Picker.Flag1c = 1;   // the one constant that differs from DodgeIdea
+    Picker.bAlongWatchedHeading = 1;   // the one constant that differs from DodgeIdea
 }
 
 // Own vtable slot 1 -- LAB_062d8a50 (no Ghidra decompile; ported from the raw
@@ -197,7 +197,7 @@ int BreakAwayIdea::Update(float DeltaTime)
         {
             AttemptReverseElapsed = 0.0f;
             ReverseHoldElapsed = 0.0f;
-            Flag5c = 0;
+            bReversing = 0;
             return 0;
         }
 
@@ -226,7 +226,7 @@ int BreakAwayIdea::Update(float DeltaTime)
             return 0;
         }
 
-        Flag5c = 0;
+        bReversing = 0;
         AttemptReverseElapsed += DeltaTime;
         return 0;
     }
@@ -246,13 +246,13 @@ int BreakAwayIdea::Update(float DeltaTime)
         }
 
         // Retail's second watcher test (`- 8 == 0`) can only fire on raw value 8
-        // and is folded into the null check. Picker.Flag1c picks the sign:
+        // and is folded into the null check. Picker.bAlongWatchedHeading picks the sign:
         // BreakAwayIdea's ctor sets it to 1 (negate), DodgeIdea's to 0.
         IObjRW* const Watched = WatchedObjectOf(Picker.Watcher);
         if (Watched != nullptr)
         {
             Vector const Col2 = MatrixColumn2(ObjInspectOf(Watched)->get_transform().Rotation);
-            if (Picker.Flag1c != 0)
+            if (Picker.bAlongWatchedHeading != 0)
             {
                 Aim.x = -Col2.x;
                 Aim.y = -Col2.y;
@@ -373,10 +373,10 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
         return 2;
     }
 
-    // Only evaluated while Flag5c is clear. 0xbf7ff972 == -0.9999f: the watched
+    // Only evaluated while bReversing is clear. 0xbf7ff972 == -0.9999f: the watched
     // object is almost exactly dead astern (~179.2 degree half-angle).
     bool bNearlyAstern = false;
-    if (Flag5c == 0)
+    if (bReversing == 0)
     {
         bNearlyAstern = IsPointOutsideHeadingCone(ObjInspectOf(Watched)->get_position(),
                                                   ObjInspectOf(Object),
@@ -386,19 +386,19 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
         Handle->Thrust.SetNudgeDirection(Sync);   // Handle+0x18 untested
     }
 
-    // Always runs, Flag5c or not.
+    // Always runs, bReversing or not.
     Vector ZeroVector{ 0.0f, 0.0f, 0.0f };
     Handle->Thrust.SetAxisThrottle(ZeroVector);
 
     // The ST0 return stays unrounded until the compare below.
     double const Clearance = NavInterceptClearanceOfIface(&Handle->SelfTarget, Watched);
 
-    if (Flag5c == 0)
+    if (bReversing == 0)
     {
         // Unordered counts as not-less.
         if (!(Clearance < ReverseDistance))
         {
-            Flag5c = 0;
+            bReversing = 0;
             return 2;
         }
 
@@ -409,13 +409,13 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
                                                        BitsToFloat(0xbf34fdf4u));
         if (!bAstern || bNearlyAstern)
         {
-            Flag5c = 0;
+            bReversing = 0;
             return 2;
         }
     }
-    // else: once Flag5c is latched, retail computes the clearance and discards it.
+    // else: once bReversing is latched, retail computes the clearance and discards it.
 
-    Flag5c = 1;
+    bReversing = 1;
     Handle->Thrust.SetThrottle(-1.0f, kThrottleModeEngine);
 
     // Retail re-reads the watcher rather than reusing the value.
@@ -431,7 +431,7 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
         return 0;
     }
 
-    Flag5c = 0;
+    bReversing = 0;
     return 1;
 }
 
@@ -448,7 +448,7 @@ void BreakAwayIdea::SetWatchObject(void const* Object2)
             : nullptr;
 
     Picker.Watcher.set(Target);
-    Picker.Flag1c = 0;           // unconditional
+    Picker.bAlongWatchedHeading = 0;           // unconditional
 }
 
 // Own vtable slot 4 -- LAB_062d93e0.

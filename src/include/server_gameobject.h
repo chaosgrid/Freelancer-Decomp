@@ -101,7 +101,7 @@ static_assert(sizeof(FInvincibility) == 0x0c, "FInvincibility is the 0x0c list v
 
 // +0x17c damage_sub_obj's record. Built by StarSystem FUN_06d0d730
 // (.text:06d0d7ad..06d0d7ca): +0 = the inflictor's id, +4 = the damaged
-// sub-object, +8 = the damage, +0xc = FUN_06d0d730's own third (byte) argument.
+// sub-object, +8 = the damage, +0xc = the low byte of FUN_06d0d730's first argument.
 // Read by .text:06ceeb04 (+4) / .text:06ceeb23 (+8) and EqObj .text:06ce926c /
 // .text:06ce92bc.
 struct FSubObjDamage
@@ -110,7 +110,8 @@ struct FSubObjDamage
     unsigned short SubObjId;    // +0x04
     unsigned short Pad06;
     float Damage;               // +0x08
-    unsigned char Field_0x0c;   // +0x0c  FUN_06d0d730's third (byte) argument; the readers above use +4 / +8 only
+    unsigned char Field_0x0c;   // +0x0c  low byte of FUN_06d0d730's record POINTER (06d0d7bc MOV AL,[ESP+0x44]); no
+                                // reader
     unsigned char Pad0d[3];
 };
 

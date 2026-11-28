@@ -48,7 +48,7 @@ public:
     // posed; a failed build FDUMPs a notice. Caller: PageCharacterCreate.
     void SetCostume(char const* Name);
 
-    std::string Field_0x7c;       // +0x07c
+    std::string Field_0x7c;       // +0x07c -- constructed and destroyed only
     FEngineCharacterBody Body;    // +0x08c
     FSpaceCamera Camera;          // +0x324
     float Width;                  // +0x3e4

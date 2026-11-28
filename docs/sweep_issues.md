@@ -2,7 +2,7 @@
 
 This is the list of every quirk, bug and deviation that the refactoring sweeps of November 2026 (phases 2 to 10) came across. It exists so that the owner can go through them one by one and decide: keep as retail, or fix. A fix is then recorded in [re/deviations.md](re/deviations.md).
 
-State: checked against the source on 2026-11-28 (commit a93eb9d). Nothing in the source was changed to produce it.
+State: checked against the source on 2026-11-28 (commit a93eb9d); nothing in the source was changed to produce it. The line numbers and member names were brought up to date after the later typing and naming pass of the same day. That pass added the entries XS-007 to XS-015: things its reviewers noticed while naming struct members. Those nine were reported by one reviewer each and were not checked a second time.
 
 ## How the list was made
 
@@ -86,18 +86,18 @@ The reviewers named these as the entries a player is most likely to notice:
 |---|---|
 | 1. Retail bugs the stock game reaches | 47 |
 | 2. Retail bugs where it is not known whether the stock game reaches them | 38 |
-| 3. Where the port differs from retail and no deviation is recorded | 36 |
+| 3. Where the port differs from retail and no deviation is recorded | 37 |
 | 4. Safety checks the port had and lost | 7 |
-| 5. Suspicions that could not be settled | 5 |
+| 5. Suspicions that could not be settled | 6 |
 | 6. Port differences that are already recorded | 2 |
 | 7. Retail bugs out of reach of the stock game | 59 |
-| 8. Retail oddities without effect | 25 |
-| 9. Wrong or misleading names and comments | 11 |
-| 10. Declarations whose type does not match the use | 12 |
-| 11. Code without a caller | 6 |
+| 8. Retail oddities without effect | 27 |
+| 9. Wrong or misleading names and comments | 12 |
+| 10. Declarations whose type does not match the use | 15 |
+| 11. Code without a caller | 7 |
 | 12. Build and repository | 2 |
 | 13. Port mistakes already corrected to retail | 20 |
-| **Total** | **270** |
+| **Total** | **279** |
 
 ## 1. Retail bugs the stock game reaches
 
@@ -205,7 +205,7 @@ When a toggle row is the one the player just clicked (its id equals the Id argum
 - **Effect:** After flipping an option away from its saved value the Cancel button stays greyed out (unless some other row differs), and flipping it back to the saved value lights Cancel. The state is corrected the next time UpdateDirty runs with Id -1 (for example after a row refresh).
 - **Reached by:** stock game: click any on/off option on the options page.
 - **A fix would be:** Test `Snapshot[Index] != Value` for the clicked row; risk: none beyond changing a visible quirk.
-- **Where:** src/freelancer/Client/NeuroNet/nn_preferences.cpp:2425 `NnPreferences::UpdateDirty`; retail FUN_004b1f30 0x004b204d
+- **Where:** src/freelancer/Client/NeuroNet/nn_preferences.cpp:2426 `NnPreferences::UpdateDirty`; retail FUN_004b1f30 0x004b204d
 - **Basis:** confidence high: read FUN_004b1f30 listing at 0x004b204d..0x004b205e (JP skips on unequal or unordered, falls to `MOV BL,1` on equal) and the port statement. Recorded so far: in a source comment: yes (source comment "Retail: equal marks it"); in deviations.md: no. From: phase2/RETAIL_QUIRKS 05_freelancer.
 - **Decision:**
 
@@ -218,7 +218,7 @@ The third colour offset of each strip is sampled from `ColorOffsetR` instead of 
 - **Effect:** The blue channel of the tunnel colour variation follows the red channel, and the z components of the tunnel's min and max colour have no effect.
 - **Reached by:** stock game: any jump through a gate with a tunnel.
 - **A fix would be:** Sample `ColorOffsetB`; risk: changes the look of the stock tunnels.
-- **Where:** src/freelancer/Client/Space/Effects/gate_tunnel.cpp:912 and :913 `FGateTunnel::EmitLayer`; retail FUN_004ffe50
+- **Where:** src/freelancer/Client/Space/Effects/gate_tunnel.cpp:913 and :914 `FGateTunnel::EmitLayer`; retail FUN_004ffe50
 - **Basis:** confidence high: read the port lines; phase 2 compared with retail. Recorded so far: in a source comment: yes (header comment "EmitLayer reads R for B"); in deviations.md: no. From: phase2/RETAIL_QUIRKS 06_freelancer.
 - **Decision:**
 
@@ -742,7 +742,7 @@ For every light the function takes a reference, detaches its animation (which ma
 - **Effect:** A light whose count was 0 or less when the system is left is destroyed twice and then enabled through a freed object, which corrupts the heap or crashes the client during the system change.
 - **Reached by:** unknown: a normal light has count 1 (the list's reference) and takes the safe path; a light would need to sit in the list with a count of zero, which no code seen so far produces. Only an over-released light (an extra Release by an effect) would trigger it.
 - **A fix would be:** Return the light to the next iteration right after a destroy (do not disable, release or relink a destroyed light).
-- **Where:** src/freelancer/Client/Common/engine_light.cpp:1584-1600 `GameLightLeaveSystem`; retail FUN_005383c0 (`jg` after the detach, `cmp edi,ebx; je 00538498`)
+- **Where:** src/freelancer/Client/Common/engine_light.cpp:1585-1601 `GameLightLeaveSystem`; retail FUN_005383c0 (`jg` after the detach, `cmp edi,ebx; je 00538498`)
 - **Basis:** confidence medium: read the port function against the phase 2 check of FUN_005383c0; I did not find a path that leaves a light with count 0 in the list. Recorded so far: in a source comment: yes ("Retail quirk"); in deviations.md: no. From: phase2/RETAIL_QUIRKS 01_freelancer (GameLightLeaveSystem).
 - **Decision:**
 
@@ -1315,7 +1315,7 @@ Reading `name` inside a [Group] block stores into `GroupNameIds[Group]` with `Gr
 - **Effect:** With a key list file whose keys are not in the expected order the page object is corrupted (the neighbouring member is overwritten), most likely a broken key-map page or a crash when it is opened. With the stock key list the order is fine.
 - **Reached by:** modded or bad data: a custom keylist ini with `name` before `group_num`, a group number above 2, or [Key] before [Group].
 - **A fix would be:** Bound-check the group number (0..2) before the store and start `Group` at a defined value; risk: none for valid files.
-- **Where:** src/freelancer/Client/NeuroNet/nn_preferences.cpp:1588 `NnPreferences::LoadKeyList` (group name store), :1577 (Group initial value); retail FUN_004af230
+- **Where:** src/freelancer/Client/NeuroNet/nn_preferences.cpp:1589 `NnPreferences::LoadKeyList` (group name store), :1578 (Group initial value); retail FUN_004af230
 - **Basis:** confidence medium: read the port loop and the retail anchor cited by phase 2 (retail check was done there); did not re-read the retail function. Recorded so far: in a source comment: yes (source comment "Retail: no bound; in deviations.md: Group -1 hits +0x828"); no. From: phase2/RETAIL_QUIRKS 05_freelancer.
 - **Decision:**
 
@@ -1353,7 +1353,7 @@ The port returns when the effect list sentinel is null and tests every node, wra
 - **Effect:** Nothing for a valid list; retail would fault on a null sentinel.
 - **Reached by:** never.
 - **A fix would be:** Remove the tests to match retail; risk: a crash where there is none now.
-- **Where:** src/freelancer/Client/Space/Effects/client_equip_fx.cpp:3104 `FClientGameobj::ClearEquipFx`; retail FUN_00533080
+- **Where:** src/freelancer/Client/Space/Effects/client_equip_fx.cpp:3105 `FClientGameobj::ClearEquipFx`; retail FUN_00533080
 - **Basis:** confidence medium: read the port and the retail function. Recorded so far: in a source comment: no; in deviations.md: no. From: phase7/client-space Null tests dropped.
 - **Decision:**
 
@@ -1545,6 +1545,19 @@ Case 2 of the face manoeuvre's update reads three floats at +0x6c, +0x78 and +0x
 - **Basis:** confidence medium: read the port constructor and the note above Update; the statement that retail leaves the bytes alone is from the phase 10 log, not re-read. Recorded so far: in a source comment: partly (the "no writer found" note above Update); in deviations.md: no. From: phase10/common "Left as byte offsets".
 - **Decision:**
 
+#### XS-007: Wait-for-ship directive constructor writes a field retail leaves alone
+
+*port-differs; Common.dll, AI directives*
+
+The port's default constructor zeroes the member at +0x10 (`Field_10`). Retail's constructor does not write that member. Nothing in Common.dll reads it.
+
+- **Effect:** None found: the member has no reader. The port's object starts with a defined value where retail's has whatever the memory held.
+- **Reached by:** never: the member is not read.
+- **A fix would be:** Drop the initialiser to match retail, or record the zeroing as a deliberate deviation.
+- **Where:** src/Common/Core/common_pub.cpp:865 `DirectiveWaitForShip::DirectiveWaitForShip`; retail default constructor at 062db250
+- **Basis:** confidence medium: reported by the phase 14 naming agent from the retail constructor; not re-read by the orchestrator. Recorded so far: in a source comment: no; in deviations.md: no. From: phase14/ai Noticed.
+- **Decision:**
+
 ### Part 3: Content.dll
 
 #### GA-019: Random mission tree path pick returns nothing for zero weight
@@ -1664,7 +1677,7 @@ Both field virtual functions have a third parameter `Dt` in the port that retail
 - **Effect:** None inside the module; the vtable signature differs from retail's stack layout (stdcall callee pops 12 not 8), so only an outside caller using retail's convention could misbehave.
 - **Reached by:** never.
 - **A fix would be:** drop the parameter; changes many signatures.
-- **Where:** src/alchemy/alchemy_types.h:879 `IGenericFx::BeginField` and 881 `ApplyFieldToVel`; retail FUN_062445c0 (calls slot +0xa4 with two arguments)
+- **Where:** src/alchemy/alchemy_types.h:881 `IGenericFx::BeginField` and 881 `ApplyFieldToVel`; retail FUN_062445c0 (calls slot +0xa4 with two arguments)
 - **Basis:** confidence high: decompiled FUN_062445c0; all overrides read. Recorded so far: in a source comment: yes (header comment); in deviations.md: no. From: phase2/BEHAVIOUR_CHANGES 26_render (TestParticleSpawn).
 - **Decision:**
 
@@ -1814,6 +1827,21 @@ The port returned errors on null Iid, Out, Instance, Desc, Desc->Name and InnerO
 
 Observations that could not be confirmed or refuted against the retail code in this pass.
 
+### Part 5: freelancer.exe
+
+#### XS-009: Nebula lightning bolts look as if they never draw
+
+*unverified; freelancer.exe, nebula lightning*
+
+The `[Lightning]` loader sets the bolt timer negative. The draw function returns unless the timer is zero or more. The agent found nothing in retail that advances the timer, so the bolts (not the cloud flashes, which use another timer) would never be drawn.
+
+- **Effect:** If true, the lightning bolt effect of nebulae is dead in retail and in the port alike. If an update exists that was not found, the port may lack it and the bolts would be missing only in the port.
+- **Reached by:** unknown.
+- **A fix would be:** Settle it by looking for a writer of +0x00 of the lightning record in retail outside the two functions, or by watching a nebula with lightning in the original game.
+- **Where:** src/freelancer/Client/Space/cli_nebula.h:226 `FNebulaLightning::Timer`; retail load FUN_00552570, draw FUN_005529b0
+- **Basis:** confidence low: one agent's search for a writer; the Ghidra listing of freelancer.exe has gaps, so a missing writer is possible. Recorded so far: in a source comment: partly (the member comment says only the load writes it); in deviations.md: no. From: phase14/client-space Noticed.
+- **Decision:**
+
 ### Part 5: Common.dll
 
 #### XS-005: Three different numberings of an attachment's fate after destruction
@@ -1907,7 +1935,7 @@ Reproduced retail bugs that need modified or damaged data, or that no path reach
 
 - **CA-002: Fifth costume accessory is built into the first animation name.** The accessory loop is bounded with "index above 4" instead of "index at or above 4", so index 4 is processed although the body has only four mesh holders (`Accessories[0..3]`). The holder pointer for index 4 points at the memory right behind the array, which is the first animation name string. *Effect:* The engine instance of the fifth accessory and its first material path are stored over the first animation name's length field and first bytes. The body keeps working, but the saved animation name is garbage until the next animation replaces it. *Fix:* Break when the index reaches 4 (`>= 4`). Where: src/freelancer/Client/Common/engine_character.cpp:571 `FEngineCharacterCache::FindOrCreate` and :431 `FEngineCharacterBody::Build`; retail FUN_004c9a80 004c9c34 `cmp dword ptr [esp+10h],4; ja 004C9D44`
 
-- **CA-004: Point light creation uses a null light when allocation fails.** When the block pool returns null the constructor is skipped, and the type, position, colour and range setters and the virtual `Enable` are then called on a null light. Separately, the warning printed when the light cannot be enabled passes the float range as a double to a `%d` field. *Effect:* Out of memory crashes the client at address 0. When a light cannot be enabled, the log line prints garbage instead of the range and the next argument is shifted. *Fix:* Return null when the pool block is null; pass `(int)Range` (or use `%f`) in the warning. Where: src/freelancer/Client/Common/engine_light.cpp:1270-1290 `GameLightCreatePoint`; retail FUN_00537af0
+- **CA-004: Point light creation uses a null light when allocation fails.** When the block pool returns null the constructor is skipped, and the type, position, colour and range setters and the virtual `Enable` are then called on a null light. Separately, the warning printed when the light cannot be enabled passes the float range as a double to a `%d` field. *Effect:* Out of memory crashes the client at address 0. When a light cannot be enabled, the log line prints garbage instead of the range and the next argument is shifted. *Fix:* Return null when the pool block is null; pass `(int)Range` (or use `%f`) in the warning. Where: src/freelancer/Client/Common/engine_light.cpp:1271-1291 `GameLightCreatePoint`; retail FUN_00537af0
 
 - **CA-012: Room with 64 characters overwrites the scene flags with a pointer.** A new room character is stored into the first empty one of 64 slots. When none is empty the slot index stays -1 and the pointer is stored at offset +0x514, the four scene flags directly in front of the array; the port copies the pointer bytes into `SceneFlags` explicitly. The character object is then not owned by any slot. *Effect:* The four scene flags (which include the "start script ran" flag) are overwritten with the bytes of the pointer and the character is never updated or deleted. *Fix:* Delete the new character and return when no slot is free. Where: src/freelancer/Client/GameFlow/room_control.cpp:1102 `FRoomRuntime::UpdateCharacter`; retail FUN_00449e60 (`mov [ebp+esi*4+518h],eax`, esi = -1)
 
@@ -1937,7 +1965,7 @@ Reproduced retail bugs that need modified or damaged data, or that no path reach
 
 - **CB-017: Jump ship effect error prints a hash as a string.** When the gate's `jump_tunnel` is not found, the error text "gate tunnel '%s' not found." is given the 32-bit hash id of the tunnel name, not a string. *Effect:* The error message formatter dereferences the hash as a pointer; it crashes or prints garbage, instead of logging the name. *Fix:* Pass the name string; risk: none. Where: src/freelancer/Client/Space/Effects/jump_effect.cpp:533 `FJumpShipEffect` constructor; retail FUN_00503440 0x0050378b..0x00503791
 
-- **CB-018: Exhaust nozzle average divides by zero when no nozzle resolves.** The average position is multiplied by `1.0 / Count` with no zero test. When the engine has nozzles but none of their hardpoints resolve, Count is 0 and the output becomes NaN (zero sum times infinity). *Effect:* The exhaust effect attachment point becomes NaN for that engine, so its exhaust and trail effects are placed at NaN. *Fix:* Return 0 for Count 0; risk: callers that expect a defined point must cope. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:1384 `CliEngineAvgNozzleLocalPos`; retail FUN_00528d70 0x00528f48
+- **CB-018: Exhaust nozzle average divides by zero when no nozzle resolves.** The average position is multiplied by `1.0 / Count` with no zero test. When the engine has nozzles but none of their hardpoints resolve, Count is 0 and the output becomes NaN (zero sum times infinity). *Effect:* The exhaust effect attachment point becomes NaN for that engine, so its exhaust and trail effects are placed at NaN. *Fix:* Return 0 for Count 0; risk: callers that expect a defined point must cope. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:1385 `CliEngineAvgNozzleLocalPos`; retail FUN_00528d70 0x00528f48
 
 - **CB-021: Seeker, mine and countermeasure id buffers have no bound.** Equipment ids are collected into a fixed stack array of 26 (seekers) or 24 (mines, countermeasures) 16-bit ids with no bound check on the count. *Effect:* A ship with more matching launchers than the array corrupts the stack of the key handler. *Fix:* Stop collecting at the array size; risk: none. Where: src/freelancer/Client/Space/HUD/hud_status_core.cpp:1916 `HUD_Status::FireSeekerGuns` (`Ids[26]`) and :2424 (`Ids[24]`, USER_LAUNCH_MINES / USER_LAUNCH_COUNTERMEASURES); retail FUN_004dd4e0, 0x004dbcfe, 0x004dbda0
 
@@ -2081,6 +2109,10 @@ Code that looks wrong, is retail, and changes nothing. Proposed: keep all, no de
 
 - **CO-048: Ledge soup compile ignores the result of building the compact surface.** `BuildCompactSurface` returns a status that is ignored; the compile goes on to build the tree and read the surface pointer unconditionally. A failed allocation would crash there. Where: src/IVP/ivp_compact_builder/ivp_surface_builder_ledge_soup.cpp:1449 `IVP_SurfaceBuilder_Ledge_Soup::Compile`; retail FUN_0636a0b0 (FUN_0636b190 then FUN_0636b740)
 
+- **XS-010: Switches that retail tests but never sets.** Each of these one-byte members is read and changes behaviour when non-zero, but no retail code ever stores a non-zero value: a behaviour "disabled" switch every readiness test honours, two evade switches that skip the dodge or the break phase, a face switch for aiming with an explicit up vector, a mission switch that drops FAIL requests, and a lock that refuses jettison. They were named in phase 14 from what their readers do. *Effect:* None: the code behind each switch never runs in the stock game. The names describe behaviour nobody has seen. Where: src/include/common_behavior.h:385 `Behavior::bDisabled`; src/include/common_evadebehavior.h:123 `EvadeBehavior::bSkipDodge` / `bSkipBreak`; src/include/common_idea.h:619 `FaceIdea::bUseUpHint`; src/Content/Missions/MissionScript.h:222 `FMissionScript::bIgnoreFail`; src/freelancer/Client/NeuroNet/nn_inventory.h:329 `NnInventory::bJettisonLocked`
+
+- **XS-011: Gun group retarget drops the target's type.** On a new target, retail asks for the target's object type and discards the result. Three readers test the member at +0x10 for the loot and asteroid type bits, but nothing ever writes it. The likeliest reading is a store into +0x10 that was lost in the shipped build; the port reproduces the dropped result. *Effect:* The loot / asteroid special handling in the gun group fire code never applies, in retail and in the port. Where: src/Common/AI/common_sysmgr_gungroups.cpp:327 `SystemManagerGunGroupManager::Retarget`; src/include/common_systemmanager.h:710 `TargetType`; retail FUN_062e9ae0
+
 ### Part 8: Content.dll
 
 - **GA-018: Random mission ship group spawn at a dock is dead and unchecked.** When the group has a dock target the function returns right after creating the ships and records nothing. The group name and arrival object id that would set a dock target are zeroed by the constructor (06f865e0) and never written in the random mission code, so the branch never runs. The record loop that follows walks the created-ship list in step with the record vector with no end test. *Effect:* None today; if a ship fails to be created, the loop would dereference the end node of the list. Where: src/Content/RandomMissions/RandomMissionMachine.cpp:1804-1814 `FRmRuntimeMachine::SpawnShipGroup`; retail 06f915a0 (cmp edi,ebp; jne 06f92320)
@@ -2125,27 +2157,29 @@ The code is right; the text around it is not. Proposed: correct all in one pass,
 
 ### Part 9: freelancer.exe
 
-- **CA-041: Orphan address comments in the nebula header.** Six one-line comments (`// FUN_00550180`, `// FUN_00550240`, ...) sit after the `G_CloudsMath` declaration with no declaration beside them; they are left over from converted declarations. *Effect:* Misleading to a reader; nothing else. *Fix:* Delete the six lines or attach them to the functions they name. Where: src/freelancer/Client/Space/cli_nebula.h:138-143
+- **CA-041: Orphan address comments in the nebula header.** Six one-line comments (`// FUN_00550180`, `// FUN_00550240`, ...) sit after the `G_CloudsMath` declaration with no declaration beside them; they are left over from converted declarations. *Effect:* Misleading to a reader; nothing else. *Fix:* Delete the six lines or attach them to the functions they name. Where: src/freelancer/Client/Space/cli_nebula.h:139-144
 
 - **CB-035: Reputation colour comment says nothing sets the trade request bit.** The comment says no instruction in the executable sets bit 2 of `ShipFlags`. It is set at client_iclient.cpp:606 (FUN_005a61c0) as `kShipFlagTradeRequest` and cleared at :619. *Effect:* A reader would think the purple trade-request colour can never show. *Fix:* Reword the comment. Where: src/freelancer/Client/Space/HUD/hud_target.cpp:1219 `HudReputationColor`
 
-- **CB-036: Equip light comment names an enumerator that does not exist.** The comment calls effect type 0x2e "EFT_EQUIP_LIGHT"; the enumerator in the tree and the retail table row is `EFT_FLASHLIGHT` (used at line 266). *Fix:* Reword the comment. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:73
+- **CB-036: Equip light comment names an enumerator that does not exist.** The comment calls effect type 0x2e "EFT_EQUIP_LIGHT"; the enumerator in the tree and the retail table row is `EFT_FLASHLIGHT` (used at line 266). *Fix:* Reword the comment. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:74
 
 - **CB-037: Asteroid cube vertex comment lists a specular colour.** The comment says the 0x2c-byte vertex is "pos/nrm/diff/spec/uv". FVF 0x252 is position, normal, diffuse and two texture coordinate sets; there is no specular, and the struct offsets (normal +0xc, diffuse +0x18, tex +0x1c) agree. *Fix:* Reword the comment. Where: src/freelancer/Client/Space/cli_asteroid.cpp:2017 `kCubeVertStride`
 
-- **CB-038: Exhaust effect locals named differently from the ini keys they hold.** The local names do not match the ini field they read (offsets +0x9c, +0xa0, +0xa4, +0xa8 are retail's). *Effect:* None; a reader looking for the trail effect finds the flame effect. *Fix:* Rename after the fields. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:1538 `TrailId` (flame_effect), :1544 `NpcId` (trail_effect), :1550 `PlayerId` (trail_effect_player), :2331 `BackfireId` (cruise_disrupt_effect) in `CliEngineAttachExhaustEffects` and the engine init
+- **CB-038: Exhaust effect locals named differently from the ini keys they hold.** The local names do not match the ini field they read (offsets +0x9c, +0xa0, +0xa4, +0xa8 are retail's). *Effect:* None; a reader looking for the trail effect finds the flame effect. *Fix:* Rename after the fields. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:1539 `TrailId` (flame_effect), :1545 `NpcId` (trail_effect), :1551 `PlayerId` (trail_effect_player), :2332 `BackfireId` (cruise_disrupt_effect) in `CliEngineAttachExhaustEffects` and the engine init
 
 - **CB-047: Trade quantity key handler calls the release bit "down".** Bit 0 of the key modifier byte is the key-release event (`kWin3DKeyReleased`, Interface/win3d.h:68) and bit 1 the press; the local `bDown` and the comment "key down" name bit 0 the wrong way round. The numeric `Mods & 1 / 2` tests were kept for this reason. *Effect:* None; the code is right. *Fix:* Rename to `bReleased` and use the enumerators. Where: src/freelancer/Client/NeuroNet/nn_trade.cpp:740 `NnTrade::KeyEvent` (`bDown`)
 
 ### Part 9: Common.dll
 
-- **CA-044: Loot-acquired payload comment lists the wrong field order.** The comment says the payload is `{loot, ship, good, sub-object, count}`. The struct is loot id, ship id, a 16-bit sub-object id, an unused 16-bit pad, good id, count. *Effect:* A reader of the enum is misled about the order. *Fix:* Correct the comment to the struct's order. Where: src/include/common_server_controller.h:50 (`LootAcquired = 0x18`); the real layout is `FLootAcquiredEvent` in src/include/server_gameobject.h:257-265
+- **CA-044: Loot-acquired payload comment lists the wrong field order.** The comment says the payload is `{loot, ship, good, sub-object, count}`. The struct is loot id, ship id, a 16-bit sub-object id, an unused 16-bit pad, good id, count. *Effect:* A reader of the enum is misled about the order. *Fix:* Correct the comment to the struct's order. Where: src/include/common_server_controller.h:50 (`LootAcquired = 0x18`); the real layout is `FLootAcquiredEvent` in src/include/server_gameobject.h:258-266
 
 - **CO-035: Header comments cite a listing file that no longer exists.** Nine comments give retail addresses as `Common.dll.txt:<address>`. The listing in the repository is `references/ghidra_export/common.dll.asm`; the addresses are right but the file name is not. *Effect:* A reader looking for the cited listing does not find it. *Fix:* Replace the prefix with the address only (or `common.dll.asm`). Where: src/include/common_reputation.h:57; :62; :66; :70; :227; :263; :450; :456; src/include/common_text.h:97 (comments beginning `Common.dll.txt:`)
 
+- **XS-012: Names that say something the code does not back.** Four names found wrong or unproven while naming their neighbours. `QueueLink` is said to link queued packets, but the queues are deques and nothing touches +0x08. `environment_name` and `client_data` hold the physics licence name and key that `create_environment` passes ("digitalanvil" and a number), which the Ipion SDK calls the customer name and code. `FEngineJointBlock::Axis` is an axis for hinge joints but holds a limit pair for sphere joints. `MoveIdea::SetEnabled` has its name from another class that shares the same folded code; on `MoveIdea` it stores a byte nothing reads. *Effect:* None at run time. A reader is told the wrong thing. *Fix:* Rename or comment the four: an unnamed field for `QueueLink`, the SDK's licence names for the two environment members, a note on `Axis` for sphere joints, and a neutral name for the `MoveIdea` setter. Where: src/include/common_server_types.h:344 `CDAPacket::QueueLink`; src/IVP/ivp_physics/ivp_environment.h:452 `IVP_Environment::environment_name` / `client_data`; src/include/engine/engbase.h:62 `FEngineJointBlock` (member `Axis`); `MoveIdea::SetEnabled` in src/include/common_idea.h
+
 ### Part 9: Content.dll
 
-- **CB-048: NPC flee-to-object state named "Type3" is a dock request.** `SetFleeObject` with `bType3` sets state 3, and the request answers `FleeDestDock` (dock with the object under the Dock behavior); the plain object state answers `FleeDestObject` (go to the object). The names do not say that. *Fix:* Rename (`bDock`, `kFleeStateDock`). Where: src/Content/NPCs/NpcShip.cpp:652 `FContentNpcShip::request_flee_destination` and :730 `SetFleeObject(..., bool bType3)`; src/Content/NPCs/NpcShip.h:182 `kFleeStateObjectType3`
+- **CB-048: NPC flee-to-object state named "Type3" is a dock request.** `SetFleeObject` with `bType3` sets state 3, and the request answers `FleeDestDock` (dock with the object under the Dock behavior); the plain object state answers `FleeDestObject` (go to the object). The names do not say that. *Fix:* Rename (`bDock`, `kFleeStateDock`). Where: src/Content/NPCs/NpcShip.cpp:654 `FContentNpcShip::request_flee_destination` and :732 `SetFleeObject(..., bool bType3)`; src/Content/NPCs/NpcShip.h:182 `kFleeStateObjectType3`
 
 - **GA-026: Loot record state 4 is named "destroyed other" but means tractored.** The enum comment says state 4 is a loot record's message 0x39 with any other cause. The only producer sets it for every destroy cause that is neither vanish (0) nor fuse (1); in practice that is cause 2, a crate tractored in (DestroyType, server_cobject.h:28-30). The vignette tests it together with the holder id to detect "a player picked up the critical loot". *Effect:* A reader would expect a destroyed loot item; the state really means "taken by a player". *Fix:* Rename to a "tractored" name and fix the comment. Where: src/Content/RandomMissions/RandomMissionMachine.h:128 `RmRecordDestroyedOther`; used at RandomMissionMachine.cpp:871 and RandomMissionVignette.cpp:1578
 
@@ -2157,17 +2191,21 @@ Proposed: retype where the compiled code stays the same; the rest stays and keep
 
 ### Part 10: freelancer.exe
 
-- **CA-042: Text control trim values are stored as int but hold floats.** Property 0x23 stores its two arguments as `int`, but they are the raw bits of two float trim values that are handed on as `void*` to `FFontStringDrawOrigin::DrawChildren` (whose pointer parameters carry floats). *Effect:* None at run time; the declaration hides what the members hold. *Fix:* Declare them as float and pass the bits through a named helper. Where: src/freelancer/Client/NeuroNet/nn_text_control.h:123-124 `NnTextControl::Field34c` / `Field350`; set at nn_text_control.cpp:866-867, used at :804-805
+- **CA-042: Text control trim values are stored as int but hold floats.** Property 0x23 stores its two arguments as `int`, but they are the raw bits of two float trim values that are handed on as `void*` to `FFontStringDrawOrigin::DrawChildren` (whose pointer parameters carry floats). *Effect:* None at run time; the declaration hides what the members hold. *Fix:* Declare them as float and pass the bits through a named helper. Where: src/freelancer/Client/NeuroNet/nn_text_control.h:124-125 `NnTextControl::TrimLeft` / `TrimRight`; set at nn_text_control.cpp:867-868, used at :805-806
 
 - **CB-041: Render slot body typed on the base camera but used on HUD cameras.** The function takes an `FSpaceCamera*` but is the draw slot of three `FHudCamera` subclasses and casts its parameter to `FGameCamera*` and `FHudCamera*` to call `DrawScene` directly. The two `DrawScene` bodies ignore their `LayerFlags` and `Param2` as retail does. *Effect:* None; the signature hides which classes can reach it. *Fix:* Make it a member of a shared HUD-camera base or take `FHudCamera*`. Where: src/freelancer/Client/Space/space_scene_obj_draw.cpp:2562 `SpaceCameraRenderSlot78`; retail FUN_0051b250
 
 - **CB-043: Effect list clear filter is an effect type id typed as a pointer.** The filter is compared with the first dword of the effect arch record (`FEffectArch::EffectType`, an int) through a `void*` cast, and the trade lane code passes the integer 0x28 cast to a pointer. In retail the test is `*(int*)Arch == param_1`. *Effect:* None at run time; the declaration hides that the filter is an effect type id. *Fix:* Declare the parameter `int EffectType` and compare with `Arch->EffectType`. Where: src/freelancer/Client/Space/Effects/cli_projectile_fx.cpp:318 and :332 `CliEffectListClear` (parameter `ArchFilter`); src/freelancer/Client/Space/Effects/tradelane_fx.cpp:1400 (passes 0x28 cast to a pointer); src/freelancer/Client/Common/Graphics/vis_effect_arch.h:78 `FEffectArch`
 
-- **CB-044: Camera flag read through the camera interface by raw offset.** `DrawClouds` reads byte 0xbc of the `ICamera*` it is given; that byte is `FSpaceCamera::FlagBC`, a field of the derived class. The two `Is...CameraCurrent` functions compare the listener `ICamera*` with a `void*` made from the `FSpaceCamera*` (an implicit conversion would adjust the pointer; the comparison relies on the interface sitting at offset 0). *Fix:* Take `FSpaceCamera*` in `DrawClouds` and compare after a proper cast. Where: src/freelancer/Client/Common/Graphics/texture_panels.cpp:1235 `FNebulaClouds::DrawClouds`; src/freelancer/Client/Space/Cameras/space_camera.cpp:638, :645 `IsFirstPersonCameraCurrent`, `IsDockingCameraCurrent`
+- **CB-044: Camera flag read through the camera interface by raw offset.** `DrawClouds` reads byte 0xbc of the `ICamera*` it is given; that byte is `FSpaceCamera::bCut` (the camera jumped this frame), a field of the derived class. The two `Is...CameraCurrent` functions compare the listener `ICamera*` with a `void*` made from the `FSpaceCamera*` (an implicit conversion would adjust the pointer; the comparison relies on the interface sitting at offset 0). *Fix:* Take `FSpaceCamera*` in `DrawClouds` and compare after a proper cast. Where: src/freelancer/Client/Common/Graphics/texture_panels.cpp:1235 `FNebulaClouds::DrawClouds`; src/freelancer/Client/Space/Cameras/space_camera.cpp:638, :645 `IsFirstPersonCameraCurrent`, `IsDockingCameraCurrent`
 
 - **CB-045: Script camera setup converts the watched object by raw offset.** The object is converted to its watchable base with a byte offset instead of an implicit conversion, because the conversion changed how `SetupSpaceScriptCamera` was inlined into the caller. *Fix:* Use the implicit conversion once the inlining no longer matters. Where: src/freelancer/Client/Space/Cameras/space_camera_script.cpp:357 `FScriptCamera::Setup` (uses `kWatchableOffset`)
 
-- **XS-001: Room ambient colour is declared float but used as integers.** A Thorn scene keeps an ambient colour of three values at +0x6c. The room code reads them as integers 0..255 and divides by 255; the scene class declares them `float Ambient[3]` and its two accessor slots (23 and 24, which nothing in the exe calls) take `float*`. The values arrive by a plain copy from the scene's description block, so the copy does not show the type; the only code that computes with them treats them as integers. *Effect:* None at run time: all accesses are copies or the integer read. A reader of `FThorn_Scene` is told the wrong type, and the room code needs a byte-offset cast to read it. *Fix:* Declare `int Ambient[3]`, give slots 23 / 24 `int` pointers and type `FRoomObject::AmbientSource` as `FThorn_Scene*`; expected to compile to the same code (copies), to be confirmed with the code comparison. Where: src/freelancer/Client/GameFlow/Thorn/gf_thorn_scene.h:64 `FThorn_Scene::Ambient`; src/freelancer/Client/GameFlow/room_control.cpp:1894 `FRoomObject::GetAmbientOverride`; retail FUN_00559590
+- **XS-001: Room ambient colour is declared float but used as integers.** A Thorn scene keeps an ambient colour of three values at +0x6c. The room code reads them as integers 0..255 and divides by 255; the scene class declares them `float Ambient[3]` and its two accessor slots (23 and 24, which nothing in the exe calls) take `float*`. The values arrive by a plain copy from the scene's description block, so the copy does not show the type; the only code that computes with them treats them as integers. *Effect:* None at run time: all accesses are copies or the integer read. A reader of `FThorn_Scene` is told the wrong type, and the room code needs a byte-offset cast to read it. *Fix:* Declare `int Ambient[3]`, give slots 23 / 24 `int` pointers and type `FRoomObject::AmbientSource` as `FThorn_Scene*`; expected to compile to the same code (copies), to be confirmed with the code comparison. Where: src/freelancer/Client/GameFlow/Thorn/gf_thorn_scene.h:65 `FThorn_Scene::Ambient`; src/freelancer/Client/GameFlow/room_control.cpp:1894 `FRoomObject::GetAmbientOverride`; retail FUN_00559590
+
+- **XS-008: Text render attributes are 4 bytes in the port and 8 in retail.** The port declares `TextRenderAttributes` as one dword. In retail the two attribute templates of the text button lie 8 bytes apart and the button reserves 8 bytes per attribute member, of which copies move only the first dword. The port makes up the difference with a separate unnamed member (`Field4c4`) behind the 4-byte struct. *Effect:* None at run time: the offsets are right and the second dword is never read. Other classes that hold a `TextRenderAttributes` followed by a pad may have the same split and are harder to recognise as one member. *Fix:* Give `TextRenderAttributes` its second dword and remove the separate pads where one follows; this changes the struct's size, so every holder needs its offsets re-checked with the code comparison. Where: src/include/common_text.h:369 `TextRenderAttributes`; src/freelancer/Client/Interface/ui_text_msg_button.h:51 `UiTextMsgButton::Field4c4`; retail templates DAT_0067dbac / DAT_0067dba4
+
+- **XS-013: Members that hold a float or a pointer but are declared as integers.** The phase 14 naming pass found members whose declared type is an integer although the value is a float (the four cited, plus the `XBits` / `YBits` / `ZBits` triples of `FRpcDirectiveBlock` and `FPayloadServerFourDwords`, which are one vector each) or a pointer (`FTextureQuery::Name` is a `char const*` in an `unsigned long`; `IVP_Anchor::l_anchor_object`, `IVP_Object_Polygon_Tetra::extra_points` and `IVP_Core_AxisLock::FixWheelConstraint` are pointers to physics classes). Three mission members (`ActDockRequest::Field_0x10`, `FMissionObject::Field_0x38`, `FMsnNpc::Field_0x0C`) are `ID_String` objects in retail. *Effect:* None at run time: the bits are copied unchanged. The code needs casts or bit copies where it uses the values, and the declarations mislead. *Fix:* Retype each member; a retype can change the compiled code (float copies go through the FPU), so each one needs the code comparison and may have to stay as it is. Where: src/freelancer/Client/NeuroNet/nn_player_info.h:45 `FNnPlayerStatsBlock::TotalCashEarned`; src/freelancer/Client/GameFlow/gf_object_ship.cpp:132 `FEngineSoundKey::AttenuationDb`; src/include/common_server.h:625 `Audio::Tryptich::FadeBits`; src/include/engine/engbase.h:62 `FEngineJointBlock::Min2` / `Max2`
 
 ### Part 10: Common.dll
 
@@ -2184,6 +2222,8 @@ Proposed: retype where the compiled code stays the same; the rest stays and keep
 ### Part 10: EngBase.dll
 
 - **XS-003: Joint block tail has two layouts, one declared.** The engine's joint record ends with seven dwords at +0x40. EngBase and Common use them as a rotation axis plus one minimum and maximum angle (a hinge). The character code in Deformable2 reads the same seven dwords as three pairs of limits: roll at +0x40 / +0x44, yaw at +0x4c / +0x50, pitch at +0x54 / +0x58. The struct declares only the hinge form, so the character code indexes a `float*`. *Effect:* None at run time; the tail is evidently a per-joint-type union and each side reads its own kind of joint. The declaration hides the second form. *Fix:* Declare the tail as a union of the hinge form and a three-pair limit form, and use the members in Deformable2. The code comparison decides whether it compiles to the same code. Where: src/include/engine/engbase.h:57 `FEngineJointBlock`; src/Deformable2/DeformIK.cpp:668 `IkEulerOutOfRange`, :942 `IkEulerClamp`; src/Deformable2/DeformableObject.cpp:1076
+
+- **XS-015: The same retail struct is declared more than once under different names.** The aim descriptor handed to the deformable interface is declared once in the shared header and again, with other member names and a longer tail, inside Deformable2. The 20-byte DACOM aggregate descriptor is declared three times: in dacom.h and as local mirrors in Thorn and in the client's script camera. *Effect:* None at run time: the layouts agree. A member named in one copy stays unnamed in the others, as happened in phase 14. *Fix:* Use the shared declaration in each place and delete the mirrors; expected to compile to the same code, to be confirmed with the code comparison. Where: src/include/engine/engbase.h:473 `FDeformAimDesc`; src/Deformable2/DeformableObject.cpp:940 `FAimDesc`; src/include/dacom.h:49 `FAGGDESC14`; src/Thorn/Thorn.h:36 `FThornAggDesc14`; src/freelancer/Client/Space/Cameras/space_camera_script.cpp:426 `FScriptAggDesc`
 
 ### Part 10: Thorn.dll
 
@@ -2203,6 +2243,8 @@ Proposed: one decision on whether helpers that exist only in the port are remove
 
 - **CO-049: Multi-ledge paths of the ledge soup builder are never used.** Both retail callers (the phantom box builder and the default pyramid part) insert one ledge with the default options, so the root hull, weld and several-ledge paths are ported but nothing reaches them. Where: src/IVP/ivp_compact_builder/ivp_surface_builder_ledge_soup.cpp:1412 `BuildRootConvexHull` and the weld / N-ledge paths; callers src/Common/Physics/common_phantom.cpp:168, src/Common/Physics/common_physys.cpp:328
 
+- **XS-014: Goods trade-response path has no user.** In retail, `add_good_item` has no caller in any module, the client never builds or sends a `TradeResponseInfo`, and the server forwards a trade response as controller message 0x3f, which Content does not handle. The port reproduces all of it. The member names of the two structs (`Price`, `OfferedGoods`, `RequestedGoods`) therefore rest on no use. *Effect:* None: the path cannot run. *Fix:* Keep (the functions are exported by retail). A comment on the structs saying that nothing uses them would spare the next reader the search. Where: src/include/common_goods.h:1133 `GoodDesc` / `TradeResponseInfo`; retail `add_good_item` at 0630a9d0, `IServerImpl::TradeResponse` at 06d45840
+
 ### Part 11: FLServer.exe
 
 - **GA-028: FLServer has an unused info dialog and an unwritten string array.** Retail contains a tree-view info dialog that nothing constructs, with a recursive refresh routine (00407600) that only calls itself, and a routine (0040c8e0) that adds a name to a 64-entry string array and has no caller. The port compiles the dialog but does not port the refresh routine, and keeps the string array (only freed by the destructor) that can never be filled. *Effect:* None; no user can reach the dialog or the array. Where: src/FLServer/ServerInfoDlg.h:8-17 `CServerInfoDlg`; src/FLServer/FLServer.h:94-98 `OwnedStrings` / `OwnedStringCount`; retail .text:00407600 and .text:0040c8e0
@@ -2213,7 +2255,7 @@ Proposed: one decision on whether helpers that exist only in the port are remove
 
 ### Part 11: Thorn.dll
 
-- **EN-064: Unused math and transform helpers in Thorn, alchemy and RendComp.** Each has no caller anywhere in the tree (searched by name across `src`). *Fix:* delete. Where: src/Thorn/Thorn.cpp:58 `ThornMath*`, 94 `ThornMatrixToQuat`; src/Thorn/SplinePath.cpp:2263 `ThornQuatMul`, `ThornQuatSlerp`, `ThornQuatToMatrix`; src/Thorn/ThornScene.cpp (anonymous namespace: `ApplyForwardCsys` 784, `PackXform` 393, `UnpackXform` 399, `Lerp3` 1062, `Lerp9` 1544, `CopyQuat4` 1580, `Copy12` 387, `Copy8` 311, `ApplyGeoPose` 2249); src/alchemy/alchemy_common.cpp:645 `TransformDirection`, `TransformPoint`, `GetDrawCameraPosition`, `GetDrawCameraOrientation`; src/alchemy/alchemy_appearances.cpp:301 `CameraSpaceVector`; src/alchemy/alchemy_genericfx.h:422 `GetNodeWorldXform`; src/RendComp/RendComp.cpp:33 `FRendCompXform`, `AsFloat12`
+- **EN-064: Unused math and transform helpers in Thorn, alchemy and RendComp.** Each has no caller anywhere in the tree (searched by name across `src`). *Fix:* delete. Where: src/Thorn/Thorn.cpp:58 `ThornMath*`, 94 `ThornMatrixToQuat`; src/Thorn/SplinePath.cpp:2263 `ThornQuatMul`, `ThornQuatSlerp`, `ThornQuatToMatrix`; src/Thorn/ThornScene.cpp (anonymous namespace: `ApplyForwardCsys` 784, `PackXform` 393, `UnpackXform` 399, `Lerp3` 1062, `Lerp9` 1544, `CopyQuat4` 1580, `Copy12` 387, `Copy8` 311, `ApplyGeoPose` 2249); src/alchemy/alchemy_common.cpp:645 `TransformDirection`, `TransformPoint`, `GetDrawCameraPosition`, `GetDrawCameraOrientation`; src/alchemy/alchemy_appearances.cpp:301 `CameraSpaceVector`; src/alchemy/alchemy_genericfx.h:423 `GetNodeWorldXform`; src/RendComp/RendComp.cpp:33 `FRendCompXform`, `AsFloat12`
 
 ## 12. Build and repository
 
@@ -2277,7 +2319,7 @@ History, nothing to decide. These edits changed what the port does, each backed 
 
 - **EN-020: Particle spawn test no longer queries each field.** The port used to QueryInterface and Release each field; phase 2 changed it to borrow the field pointers from the vector as retail does. *Effect:* History only. Where: src/alchemy/alchemy_genericfx.cpp:1103 `FGenericFxObjectBase::TestParticleSpawn`; retail FUN_062445c0
 
-- **EN-027: Appearance slot +0xA8 returned success, retail returns -7.** The base stub returned GR_OK; phase 2 made it return 0xfffffff9 as all eight retail appearances do. Nothing calls it. *Effect:* History only. Where: src/alchemy/alchemy_genericfx.h:292 `FGenericFxObjectBase::Pad42`; retail 062194f0 et al.
+- **EN-027: Appearance slot +0xA8 returned success, retail returns -7.** The base stub returned GR_OK; phase 2 made it return 0xfffffff9 as all eight retail appearances do. Nothing calls it. *Effect:* History only. Where: src/alchemy/alchemy_genericfx.h:293 `FGenericFxObjectBase::Pad42`; retail 062194f0 et al.
 
 - **EN-028: Dust appearance now reports its bounding sphere.** Dust used the base 0xfffffff9 return so an effect's bounds skipped dust nodes; phase 2 ported the real body. *Effect:* History only. Where: src/alchemy/alchemy_appearances.cpp:2982 `FLDustAppearance::GetBoundingSphere`
 

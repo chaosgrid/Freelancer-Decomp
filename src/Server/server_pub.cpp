@@ -1902,18 +1902,18 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
             Info.GotoMode = Goto->GotoKind;
             Info.GotoDestination = Goto->Destination;
             Info.GotoTargetId = Goto->TargetId;
-            Info.SplineP1.Field_0x00 = Goto->SplineP1X;
-            Info.SplineP1.Field_0x04 = Goto->SplineP1Y;
-            Info.SplineP1.Field_0x08 = Goto->SplineP1Z;
-            Info.SplineP2.Field_0x00 = Goto->SplineP2X;
-            Info.SplineP2.Field_0x04 = Goto->SplineP2Y;
-            Info.SplineP2.Field_0x08 = Goto->SplineP2Z;
-            Info.SplineP0.Field_0x00 = Goto->SplineP0X;
-            Info.SplineP0.Field_0x04 = Goto->SplineP0Y;
-            Info.SplineP0.Field_0x08 = Goto->SplineP0Z;
-            Info.SplineP3.Field_0x00 = Goto->SplineP3X;
-            Info.SplineP3.Field_0x04 = Goto->SplineP3Y;
-            Info.SplineP3.Field_0x08 = Goto->SplineP3Z;
+            Info.SplineP1.XBits = Goto->SplineP1X;
+            Info.SplineP1.YBits = Goto->SplineP1Y;
+            Info.SplineP1.ZBits = Goto->SplineP1Z;
+            Info.SplineP2.XBits = Goto->SplineP2X;
+            Info.SplineP2.YBits = Goto->SplineP2Y;
+            Info.SplineP2.ZBits = Goto->SplineP2Z;
+            Info.SplineP0.XBits = Goto->SplineP0X;
+            Info.SplineP0.YBits = Goto->SplineP0Y;
+            Info.SplineP0.ZBits = Goto->SplineP0Z;
+            Info.SplineP3.XBits = Goto->SplineP3X;
+            Info.SplineP3.YBits = Goto->SplineP3Y;
+            Info.SplineP3.ZBits = Goto->SplineP3Z;
             Info.GotoRange = Goto->ArrivalRange;
             Info.GotoSpeed = Goto->MaxSpeed;
             Info.bGotoFlyThrough = Goto->bFlyThrough;
@@ -2202,7 +2202,7 @@ SERVER_API int __cdecl Create(unsigned int SystemId, const Vector& Size, const V
     memset(&Parms, 0, sizeof(Parms));
     Parms.SystemId = SystemId;
     Parms.bPhysicalUnmoveable = 1;
-    Parms.Flag05 = 0;
+    Parms.bResolveCompoundMindists = 0;
     Parms.Name[0] = 0;
     Parms.Position = Pos;
     Parms.Orientation = Orient;
@@ -2228,7 +2228,7 @@ SERVER_API int __cdecl Create(unsigned int SystemId, float Radius, const Vector&
     memset(&Parms, 0, sizeof(Parms));
     Parms.SystemId = SystemId;
     Parms.bPhysicalUnmoveable = 1;
-    Parms.Flag05 = 0;
+    Parms.bResolveCompoundMindists = 0;
     Parms.Name[0] = 0;
     Parms.Position = Center;
     Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,

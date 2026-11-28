@@ -26,8 +26,8 @@ FreeFlightBehavior::~FreeFlightBehavior()
 void FreeFlightBehavior::OnEngage()
 {
     Behavior::OnEngage();
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
-    Flag365 = 1;
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    bCruiseRangePending = 1;
     Flag3fc = 0;
     Move.SetAngle38(3.14159274f);                             // 0x40490fdb
     ArrivalRange = 0.0f;
@@ -39,21 +39,21 @@ void FreeFlightBehavior::OnEngage()
     SystemManager* const Sys = SysMgr;
     SetAvoidanceAllowed(Sys->Thrust.bAutoAvoidance, kAvoidanceObstacleNudge | kAvoidancePoint);                   // FUN_062d21d0
     GotoKind = kGotoKindPoint;
-    Flag2ea = 1;
+    bSteerAxisSet = 1;
     SteerAxis.x = 0.0f;
     SteerAxis.y = 0.0f;
     SteerAxis.z = 0.0f;
     OwnerContext->get_throttle(UserThrottle);
-    OwnerContext->is_cruise_active(reinterpret_cast<bool&>(Flag2e8));
+    OwnerContext->is_cruise_active(reinterpret_cast<bool&>(bUserCruise));
     // Unordered keeps the throttle.
     if (UserThrottle < 0.0f)
     {
         UserThrottle = 1.0f;
-        Flag2ec = 1;
+        bBrakeReverse = 1;
     }
     else
     {
-        Flag2ec = 0;
+        bBrakeReverse = 0;
     }
     Destination.x = 1000000.0f;
     Destination.y = 1000000.0f;
@@ -77,18 +77,18 @@ EvaluateResult FreeFlightBehavior::evaluate(unsigned int Context)
 bool FreeFlightBehavior::OnApplyDirective(void* DirectiveOp)
 {
     (void)DirectiveOp;
-    Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
     SteerAxis.x = 0.0f;
     SteerAxis.y = 0.0f;
     SteerAxis.z = 0.0f;
     UserThrottle = 0.0f;
-    Flag2e8 = 0;
+    bUserCruise = 0;
     return true;
 }
 
 // Slot 15, LAB_062c7000.
 void FreeFlightBehavior::engage_engine(bool bOn)
 {
-    Flag2e9 = bOn ? 1 : 0;
-    Flag2e8 = 0;
+    bUserEngineOn = bOn ? 1 : 0;
+    bUserCruise = 0;
 }

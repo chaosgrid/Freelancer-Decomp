@@ -1151,7 +1151,7 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
     FuzzyRescale(&Unit, Step);
 
     // The colour, on both paths.
-    Win3DColor3f(Line->Color[0], Line->Color[1], Line->Color[2]);
+    Win3DColor3f(Line->Color.r, Line->Color.g, Line->Color.b);
 
     float const Jitter = Line->JitterScale * Line->Width;
     if (Line->Texture == nullptr)
@@ -1301,7 +1301,7 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
         // line strip.
         Win3DDisable(kWin3DTexture2D);
         Win3DDisable(kWin3DBlend);
-        Win3DColor3f(Line->Color[0], Line->Color[1], Line->Color[2]);
+        Win3DColor3f(Line->Color.r, Line->Color.g, Line->Color.b);
         Win3DBegin(kWin3DLineStrip);
         Win3DVertex3f(Line->Start.x, Line->Start.y, Line->Start.z);
         for (int Index = 1; Index < Count; ++Index)
@@ -1314,11 +1314,11 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
                                            static_cast<double>(Axis.y) * Axis.y);
             Quaternion Rotation;
             Rotation.w = static_cast<float>(cos(HalfAngle));
-            float Vec[3];
-            ScaleVec3(Vec, &Axis.x, static_cast<float>(sin(HalfAngle) / AxisLength));
-            Rotation.x = Vec[0];
-            Rotation.y = Vec[1];
-            Rotation.z = Vec[2];
+            Vector Vec;
+            ScaleVec3(&Vec.x, &Axis.x, static_cast<float>(sin(HalfAngle) / AxisLength));
+            Rotation.x = Vec.x;
+            Rotation.y = Vec.y;
+            Rotation.z = Vec.z;
 
             // Through DAT_006679d8 directly.
             Matrix Mat;
@@ -1360,11 +1360,11 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
             float const Sine = static_cast<float>(sin(HalfAngleExt));
             Quaternion Rotation;
             Rotation.w = static_cast<float>(cos(static_cast<double>(HalfAngle)));
-            float Vec[3];
-            ScaleVec3(Vec, &Axis.x, static_cast<float>(Sine / FuzzyVecLength(&Axis)));
-            Rotation.x = Vec[0];
-            Rotation.y = Vec[1];
-            Rotation.z = Vec[2];
+            Vector Vec;
+            ScaleVec3(&Vec.x, &Axis.x, static_cast<float>(Sine / FuzzyVecLength(&Axis)));
+            Rotation.x = Vec.x;
+            Rotation.y = Vec.y;
+            Rotation.z = Vec.z;
 
             Matrix Mat;
             Win3DTransformMathEngine()->QuaternionToMatrix(Mat, Rotation);

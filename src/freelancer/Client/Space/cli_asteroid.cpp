@@ -128,15 +128,15 @@ namespace
         Band->TintedDiffuse[0] = 1.0f;
         Band->TintedDiffuse[1] = 1.0f;
         Band->TintedDiffuse[2] = 1.0f;
-        Band->TintedAmbient[0] = 1.0f;
-        Band->TintedAmbient[1] = 1.0f;
-        Band->TintedAmbient[2] = 1.0f;
-        Band->ColorShift[0] = 1.0f;
-        Band->ColorShift[1] = 1.0f;
-        Band->ColorShift[2] = 1.0f;
-        Band->AmbientIncrease[0] = 0.0f;
-        Band->AmbientIncrease[1] = 0.0f;
-        Band->AmbientIncrease[2] = 0.0f;
+        Band->TintedAmbient.r = 1.0f;
+        Band->TintedAmbient.g = 1.0f;
+        Band->TintedAmbient.b = 1.0f;
+        Band->ColorShift.r = 1.0f;
+        Band->ColorShift.g = 1.0f;
+        Band->ColorShift.b = 1.0f;
+        Band->AmbientIncrease.r = 0.0f;
+        Band->AmbientIncrease.g = 0.0f;
+        Band->AmbientIncrease.b = 0.0f;
         Band->Shape = nullptr;
         Band->Zone = nullptr;
         Band->Particles = nullptr;
@@ -158,23 +158,23 @@ namespace
     }
 
     // FUN_0054d970(band, diffuse_tint, ambient_tint)
-    void BandApplyTints(FAsteroidBand* Band, float const* Diffuse, float const* Ambient)
+    void BandApplyTints(FAsteroidBand* Band, FColorRGB const* Diffuse, FColorRGB const* Ambient)
     {
-        float const* const Cs = Band->ColorShift;
-        Band->TintedDiffuse[0] = ClampTintUpper(Cs[0] * Diffuse[0]);
-        Band->TintedDiffuse[1] = ClampTintUpper(Cs[1] * Diffuse[1]);
-        Band->TintedDiffuse[2] = ClampTintUpper(Cs[2] * Diffuse[2]);
-        Band->TintedAmbient[0] = ClampTintUpper(Cs[0] * Ambient[0]);
-        Band->TintedAmbient[1] = ClampTintUpper(Cs[1] * Ambient[1]);
-        Band->TintedAmbient[2] = ClampTintUpper(Cs[2] * Ambient[2]);
+        FColorRGB const* const Cs = &Band->ColorShift;
+        Band->TintedDiffuse[0] = ClampTintUpper(Cs->r * Diffuse->r);
+        Band->TintedDiffuse[1] = ClampTintUpper(Cs->g * Diffuse->g);
+        Band->TintedDiffuse[2] = ClampTintUpper(Cs->b * Diffuse->b);
+        Band->TintedAmbient.r = ClampTintUpper(Cs->r * Ambient->r);
+        Band->TintedAmbient.g = ClampTintUpper(Cs->g * Ambient->g);
+        Band->TintedAmbient.b = ClampTintUpper(Cs->b * Ambient->b);
     }
 
     // FUN_0054dab0
-    void BandSetAmbientIncrease(FAsteroidBand* Band, float const* Rgb)
+    void BandSetAmbientIncrease(FAsteroidBand* Band, FColorRGB const* Rgb)
     {
-        Band->AmbientIncrease[0] = Rgb[0];
-        Band->AmbientIncrease[1] = Rgb[1];
-        Band->AmbientIncrease[2] = Rgb[2];
+        Band->AmbientIncrease.r = Rgb->r;
+        Band->AmbientIncrease.g = Rgb->g;
+        Band->AmbientIncrease.b = Rgb->b;
     }
 
     // FUN_0054c8b0 — the particle ring and its pieces (thiscall on the band).
@@ -221,9 +221,9 @@ namespace
             }
             else if (Reader.is_value("color_shift"))
             {
-                Band->ColorShift[0] = Reader.get_value_float(0);
-                Band->ColorShift[1] = Reader.get_value_float(1);
-                Band->ColorShift[2] = Reader.get_value_float(2);
+                Band->ColorShift.r = Reader.get_value_float(0);
+                Band->ColorShift.g = Reader.get_value_float(1);
+                Band->ColorShift.b = Reader.get_value_float(2);
             }
             else if (Reader.is_value("fade"))
             {
@@ -364,19 +364,19 @@ namespace
     // ambient (+0xc0), both clamped to 1.0 from above only.
     void CliDynamicAsteroidApplyParentTints(FCliDynamicAsteroid* Dyn, FCliAsteroid* Parent)
     {
-        float Diffuse[3];
-        Diffuse[0] = Parent->DiffuseColor0 * Dyn->ColorShift0;
-        Diffuse[1] = Dyn->ColorShift1 * Parent->DiffuseColor1;
-        Diffuse[2] = Dyn->ColorShift2 * Parent->DiffuseColor2;
-        Dyn->TintedDiffuse0 = Diffuse[0];
-        Dyn->TintedDiffuse1 = Diffuse[1];
-        Dyn->TintedDiffuse2 = Diffuse[2];
+        FColorRGB Diffuse;
+        Diffuse.r = Parent->DiffuseColor0 * Dyn->ColorShift0;
+        Diffuse.g = Dyn->ColorShift1 * Parent->DiffuseColor1;
+        Diffuse.b = Dyn->ColorShift2 * Parent->DiffuseColor2;
+        Dyn->TintedDiffuse0 = Diffuse.r;
+        Dyn->TintedDiffuse1 = Diffuse.g;
+        Dyn->TintedDiffuse2 = Diffuse.b;
 
-        float Ambient[3];
-        CliAsteroidMulColor(Ambient, &Dyn->ColorShift0, &Parent->AmbientColor0);
-        Dyn->TintedAmbient0 = Ambient[0];
-        Dyn->TintedAmbient1 = Ambient[1];
-        Dyn->TintedAmbient2 = Ambient[2];
+        FColorRGB Ambient;
+        CliAsteroidMulColor(&Ambient, &Dyn->ColorShift0, &Parent->AmbientColor0);
+        Dyn->TintedAmbient0 = Ambient.r;
+        Dyn->TintedAmbient1 = Ambient.g;
+        Dyn->TintedAmbient2 = Ambient.b;
 
         CliAsteroidClampColorToOne(&Dyn->TintedDiffuse0);
         CliAsteroidClampColorToOne(&Dyn->TintedAmbient0);
@@ -417,14 +417,14 @@ namespace
     }
 
     // FUN_0054fee0(bb, &DiffuseColor0, &AmbientColor0).
-    void BillboardApplyTints(FAsteroidBillboardBlock* Bb, float const* Diffuse, float const* Ambient)
+    void BillboardApplyTints(FAsteroidBillboardBlock* Bb, FColorRGB const* Diffuse, FColorRGB const* Ambient)
     {
-        Bb->TintedDiffuse0 = ClampTintUpper(Bb->ColorShift0 * Diffuse[0]);
-        Bb->TintedDiffuse1 = ClampTintUpper(Bb->ColorShift1 * Diffuse[1]);
-        Bb->TintedDiffuse2 = ClampTintUpper(Bb->ColorShift2 * Diffuse[2]);
-        Bb->TintedAmbient0 = ClampTintUpper(Ambient[0]);
-        Bb->TintedAmbient1 = ClampTintUpper(Ambient[1]);
-        Bb->TintedAmbient2 = ClampTintUpper(Ambient[2]);
+        Bb->TintedDiffuse0 = ClampTintUpper(Bb->ColorShift0 * Diffuse->r);
+        Bb->TintedDiffuse1 = ClampTintUpper(Bb->ColorShift1 * Diffuse->g);
+        Bb->TintedDiffuse2 = ClampTintUpper(Bb->ColorShift2 * Diffuse->b);
+        Bb->TintedAmbient0 = ClampTintUpper(Ambient->r);
+        Bb->TintedAmbient1 = ClampTintUpper(Ambient->g);
+        Bb->TintedAmbient2 = ClampTintUpper(Ambient->b);
     }
 
     // FUN_0054dbe0 — [AsteroidBillboards] values into the +0x19C block; `shape` is found in the
@@ -526,9 +526,9 @@ namespace
         for (Index = 0; Index < Bb->RockCount; ++Index)
         {
             FAsteroidBillboardRock* const Rock = &Bb->Rocks[Index];
-            Rock->Pos[0] = 0.0f;
-            Rock->Pos[1] = 0.0f;
-            Rock->Pos[2] = 0.0f;
+            Rock->Pos.x = 0.0f;
+            Rock->Pos.y = 0.0f;
+            Rock->Pos.z = 0.0f;
             // One unrounded chain, rounded to float once.
             Rock->HalfSize = static_cast<float>(
                 (static_cast<double>(rand()) * Range * 3.0517578125e-05 + Bb->SizeMin) * 0.5);
@@ -562,11 +562,11 @@ namespace
         }
     }
 
-    void ScaleRgb255(float* Out, float R, float G, float B)
+    void ScaleRgb255(FColorRGB* Out, float R, float G, float B)
     {
-        Out[0] = R * (1.0f / 255.0f);
-        Out[1] = G * (1.0f / 255.0f);
-        Out[2] = B * (1.0f / 255.0f);
+        Out->r = R * (1.0f / 255.0f);
+        Out->g = G * (1.0f / 255.0f);
+        Out->b = B * (1.0f / 255.0f);
     }
 
     // FUN_00524880 — always writes FillDetailScale; the rest only for a loaded field (bLoaded). No null
@@ -888,14 +888,14 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
                 // The field's own band (+0xfc).
                 bHasBand = 1;
                 BandParseIni(&this->Band, Reader, ShapeDBAt(ShapeDbStorage));
-                float Diffuse[3] = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
-                float Ambient[3] = {AmbientColor0, AmbientColor1, AmbientColor2};
-                BandApplyTints(&this->Band, Diffuse, Ambient);
-                float Inc[3];
-                ScaleRgb255(Inc, static_cast<float>(AmbientIncrease0),
+                FColorRGB Diffuse = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
+                FColorRGB Ambient = {AmbientColor0, AmbientColor1, AmbientColor2};
+                BandApplyTints(&this->Band, &Diffuse, &Ambient);
+                FColorRGB Inc;
+                ScaleRgb255(&Inc, static_cast<float>(AmbientIncrease0),
                             static_cast<float>(AmbientIncrease1),
                             static_cast<float>(AmbientIncrease2));
-                BandSetAmbientIncrease(&this->Band, Inc);
+                BandSetAmbientIncrease(&this->Band, &Inc);
             }
             else if (Reader.is_header("ExclusionBand"))
             {
@@ -940,9 +940,9 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
                 bHasBillboards = 1;
                 BillboardSetQuality(&Billboard, AsteroidDetailScalar());
                 BillboardParseIni(&Billboard, Reader, ShapeDBAt(ShapeDbStorage));
-                float Diffuse[3] = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
-                float Ambient[3] = {AmbientColor0, AmbientColor1, AmbientColor2};
-                BillboardApplyTints(&Billboard, Diffuse, Ambient);
+                FColorRGB Diffuse = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
+                FColorRGB Ambient = {AmbientColor0, AmbientColor1, AmbientColor2};
+                BillboardApplyTints(&Billboard, &Diffuse, &Ambient);
             }
             else if (Reader.is_header("DynamicAsteroids"))
             {
@@ -1057,14 +1057,14 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
         for (FAsteroidBand** It = BandBegin; It != BandEnd; ++It)
         {
             FAsteroidBand* const Band = *It;
-            float Diffuse[3] = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
-            float Ambient[3] = {AmbientColor0, AmbientColor1, AmbientColor2};
-            BandApplyTints(Band, Diffuse, Ambient);
-            float Inc[3];
-            ScaleRgb255(Inc, static_cast<float>(AmbientIncrease0),
+            FColorRGB Diffuse = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
+            FColorRGB Ambient = {AmbientColor0, AmbientColor1, AmbientColor2};
+            BandApplyTints(Band, &Diffuse, &Ambient);
+            FColorRGB Inc;
+            ScaleRgb255(&Inc, static_cast<float>(AmbientIncrease0),
                         static_cast<float>(AmbientIncrease1),
                         static_cast<float>(AmbientIncrease2));
-            BandSetAmbientIncrease(Band, Inc);
+            BandSetAmbientIncrease(Band, &Inc);
             BandBuildExclusionRings(Band);
             Band->FirstPiece = PieceCursor;
             int const PieceCount = Band->RenderParts;
@@ -1235,15 +1235,15 @@ void CliAsteroidClampColorToOne(float* Rgb)
     }
 }
 
-float* CliAsteroidMulColor(float* Out, float const* A, float const* B)
+FColorRGB* CliAsteroidMulColor(FColorRGB* Out, float const* A, float const* B)
 {
     // Products computed z, y, x, stored x, y, z.
     float const Z = A[2] * B[2];
     float const Y = A[1] * B[1];
     float const X = A[0] * B[0];
-    Out[0] = X;
-    Out[1] = Y;
-    Out[2] = Z;
+    Out->r = X;
+    Out->g = Y;
+    Out->b = Z;
     return Out;
 }
 
@@ -1279,10 +1279,10 @@ namespace
         int Rel = PieceIndex - Band->FirstPiece;
         if (Rel < 0)
             Rel = 0;
-        float const* const Center = Band->Pieces[Rel].Center;
-        OutXYZ[0] = Center[0];
-        OutXYZ[1] = Center[1];
-        OutXYZ[2] = Center[2];
+        Vector const* const Center = &Band->Pieces[Rel].Center;
+        OutXYZ[0] = Center->x;
+        OutXYZ[1] = Center->y;
+        OutXYZ[2] = Center->z;
         return OutXYZ;
     }
 
@@ -1309,9 +1309,9 @@ namespace
     void BandBakeLighting(FAsteroidBand* Band)
     {
         Vector const& ZoneVec = Band->Zone->GetPos();
-        float ZonePos[3] = {ZoneVec.x, ZoneVec.y, ZoneVec.z};
+        Vector ZonePos = {ZoneVec.x, ZoneVec.y, ZoneVec.z};
         FEngineLight* LightSlots[16];
-        int const LightCount = SpaceCollectNearbyLights(LightSlots, 16, ZonePos, 100.0f, 0);
+        int const LightCount = SpaceCollectNearbyLights(LightSlots, 16, &ZonePos.x, 100.0f, 0);
         if (LightCount == 0)
             return;
 
@@ -1320,13 +1320,13 @@ namespace
         unsigned char const* const AmbientBytes = StarSysAmbientColor();
         double const Green255 = static_cast<double>(AmbientBytes[1]) * kBandInv255;
         float const Blue255 = static_cast<float>(AmbientBytes[2]) * kBandInv255;
-        float Ambient[3];
-        Ambient[0] = (static_cast<float>(AmbientBytes[0]) * kBandInv255 + Band->AmbientIncrease[0]) *
-                     Band->TintedAmbient[0];
-        Ambient[1] = static_cast<float>((Green255 + Band->AmbientIncrease[1]) *
-                                        Band->TintedAmbient[1]);
-        Ambient[2] = static_cast<float>(
-            (static_cast<double>(Blue255) + Band->AmbientIncrease[2]) * Band->TintedAmbient[2]);
+        FColorRGB Ambient;
+        Ambient.r = (static_cast<float>(AmbientBytes[0]) * kBandInv255 + Band->AmbientIncrease.r) *
+                     Band->TintedAmbient.r;
+        Ambient.g = static_cast<float>((Green255 + Band->AmbientIncrease.g) *
+                                        Band->TintedAmbient.g);
+        Ambient.b = static_cast<float>(
+            (static_cast<double>(Blue255) + Band->AmbientIncrease.b) * Band->TintedAmbient.b);
 
         // Type 3 lights only, at most four: direction (normalised, no zero guard) then colour.
         // The sample's result is not read, and every sample adds to Ambient.
@@ -1338,7 +1338,7 @@ namespace
             if (Light->Type != kLightDirectional)
                 continue;
             float* const Dir = Lights[DirCount];
-            Light->Sample(ZonePos, Dir, Ambient, Dir + 3);
+            Light->Sample(&ZonePos.x, Dir, &Ambient.r, Dir + 3);
             ++DirCount;
             double const Inv =
                 1.0 / sqrt((static_cast<double>(Dir[0]) * Dir[0] + static_cast<double>(Dir[1]) * Dir[1]) +
@@ -1349,25 +1349,25 @@ namespace
         }
 
         float const Scale = Band->AmbientIntensity;
-        Ambient[0] = Ambient[0] * Scale;
-        Ambient[1] = Ambient[1] * Scale;
-        Ambient[2] = Ambient[2] * Scale;
+        Ambient.r = Ambient.r * Scale;
+        Ambient.g = Ambient.g * Scale;
+        Ambient.b = Ambient.b * Scale;
 
         double const SoftDenom = static_cast<double>(kBandLightSoft) + 1.0f;
         for (int P = 0; P < Band->ParticleCount; ++P)
         {
             FAsteroidBandParticle* const Part = &Band->Particles[P];
-            float Front[3] = {Ambient[0], Ambient[1], Ambient[2]};
-            float Back[3] = {Ambient[0], Ambient[1], Ambient[2]};
+            float Front[3] = {Ambient.r, Ambient.g, Ambient.b};
+            float Back[3] = {Ambient.r, Ambient.g, Ambient.b};
             for (int L = 0; L < DirCount; ++L)
             {
                 float const* const Dir = Lights[L];
                 float const* const Color = Lights[L] + 3;
-                float const* const N = Part->Normal;
+                Vector const* const N = &Part->Normal;
                 // Summed x, z, then y. The first test reads the unrounded dot, everything after
                 // it the float copy.
-                double const Dot = (static_cast<double>(Dir[0]) * N[0] + static_cast<double>(Dir[2]) * N[2]) +
-                                   static_cast<double>(Dir[1]) * N[1];
+                double const Dot = (static_cast<double>(Dir[0]) * N->x + static_cast<double>(Dir[2]) * N->z) +
+                                   static_cast<double>(Dir[1]) * N->y;
                 float const DotF = static_cast<float>(Dot);
                 if (-kBandLightSoft < Dot)
                 {
@@ -1403,9 +1403,9 @@ namespace
 
         // Only the offsets are rounded to float; the squared length (x*x + z*z, then + y*y)
         // stays unrounded.
-        float const Dx = CamPos->x - Part->Pos[0];
-        float const Dy = CamPos->y - Part->Pos[1];
-        float const Dz = CamPos->z - Part->Pos[2];
+        float const Dx = CamPos->x - Part->Pos.x;
+        float const Dy = CamPos->y - Part->Pos.y;
+        float const Dz = CamPos->z - Part->Pos.z;
         double const DistSq = (static_cast<double>(Dx) * Dx + static_cast<double>(Dz) * Dz) +
                               static_cast<double>(Dy) * Dy;
 
@@ -1441,9 +1441,9 @@ namespace
             return;
 
         // The unit offset dotted with the normal, summed z, y, then x.
-        float const* const N = Part->Normal;
+        Vector const* const N = &Part->Normal;
         double const Inv = 1.0 / sqrt(DistSq);
-        double const Dot = (Dz * Inv * N[2] + Dy * Inv * N[1]) + Dx * Inv * N[0];
+        double const Dot = (Dz * Inv * N->z + Dy * Inv * N->y) + Dx * Inv * N->x;
         Part->bFacing = (Dot > 0.0) ? 1 : 0;
         // |Dot| rounded to float; 0.3 at DAT_005d3e08, 0.5 at DAT_005c75e0, 5 at DAT_005e0a60.
         float const AbsDot = static_cast<float>(fabs(Dot));
@@ -1604,12 +1604,12 @@ namespace
                         float const U0 = static_cast<float>(UCursor) * InvVertInc;
                         float const U1 = static_cast<float>(UNext) * InvVertInc;
                         float const HalfH = PartA->HalfHeight;
-                        float const Ax = PartA->Pos[0];
-                        float const Ay = PartA->Pos[1];
-                        float const Az = PartA->Pos[2];
-                        float const Bx = PartB->Pos[0];
-                        float const By = PartB->Pos[1];
-                        float const Bz = PartB->Pos[2];
+                        float const Ax = PartA->Pos.x;
+                        float const Ay = PartA->Pos.y;
+                        float const Az = PartA->Pos.z;
+                        float const Bx = PartB->Pos.x;
+                        float const By = PartB->Pos.y;
+                        float const Bz = PartB->Pos.z;
 
                         Win3DColor4f(ColorA[0], ColorA[1], ColorA[2], AlphaA);
                         Win3DTexCoord2f(U0, 1.0f);
@@ -1664,7 +1664,7 @@ void FCliAsteroid::Update(FSpaceCamera* Cam, float Dt)
     // The exclusion timer (+0xd8): above 0.5 (DAT_00613848) or on a camera cut (the camera's
     // +0xbc byte), the exclusion manager is re-sorted around the camera.
     ExclusionSortTimer += Dt;
-    if (ExclusionSortTimer > 0.5f || Cam->FlagBC != 0)
+    if (ExclusionSortTimer > 0.5f || Cam->bCut != 0)
     {
         ExclusionSortTimer = 0.0f;
         if (ExclusionMgr != nullptr)
@@ -1953,13 +1953,13 @@ namespace
         // controller, StarSysApplyObjectLighting skips its fog block
         // (NebulaVolume::ReplacesObjectFog); the ambient lerp stays.
         const float* const CamPos = (const float*)Camera->GetPosition();
-        float Point[3];
-        Point[0] = AxisX + CamPos[0];
-        Point[1] = AxisY + CamPos[1];
-        Point[2] = AxisZ + CamPos[2];
+        Vector Point;
+        Point.x = AxisX + CamPos[0];
+        Point.y = AxisY + CamPos[1];
+        Point.z = AxisZ + CamPos[2];
         unsigned FogBits = 0;
         memcpy(&FogBits, &FogFactor, sizeof(FogBits));
-        SpaceApplyObjectLighting(Point, 250.0f, Cam, Field->FogNebula, FogBits, 1);
+        SpaceApplyObjectLighting(&Point, 250.0f, Cam, Field->FogNebula, FogBits, 1);
 
         unsigned char Ambient[3];
         EngineLightGetAmbientRgbBytes(Ambient);
@@ -2406,7 +2406,7 @@ namespace
         // DAT_006753b0 bits 0 and 1 guard two function-local statics whose atexit destructors
         // (LAB_00524720 / LAB_00524710) are empty: the cached eye position DAT_00675380 and
         // orientation DAT_0067538c.
-        static float s_CachedPos[3];
+        static Vector s_CachedPos;
         static float s_CachedOrient[9];
 
         // The two angles in radians (DAT_005c77f4), stored as floats; sine and cosine of pi/2
@@ -2447,7 +2447,7 @@ namespace
             Col0 = AsteroidVec(s_CachedOrient[0], s_CachedOrient[3], s_CachedOrient[6]);
             Col1 = AsteroidVec(s_CachedOrient[1], s_CachedOrient[4], s_CachedOrient[7]);
             Col2 = AsteroidVec(s_CachedOrient[2], s_CachedOrient[5], s_CachedOrient[8]);
-            Eye = AsteroidVec(s_CachedPos[0], s_CachedPos[1], s_CachedPos[2]);
+            Eye = AsteroidVec(s_CachedPos.x, s_CachedPos.y, s_CachedPos.z);
         }
         else
         {
@@ -2455,9 +2455,9 @@ namespace
             Col1 = AsteroidVec(Orient9.E[0][1], Orient9.E[1][1], Orient9.E[2][1]);
             Col2 = AsteroidVec(Orient9.E[0][2], Orient9.E[1][2], Orient9.E[2][2]);
             memcpy(s_CachedOrient, &Orient9, sizeof(s_CachedOrient));
-            s_CachedPos[0] = CamPos.x;
-            s_CachedPos[1] = CamPos.y;
-            s_CachedPos[2] = CamPos.z;
+            s_CachedPos.x = CamPos.x;
+            s_CachedPos.y = CamPos.y;
+            s_CachedPos.z = CamPos.z;
             Eye = CamPos;
         }
 
@@ -3045,17 +3045,17 @@ namespace
             Local.x = static_cast<float>(cos(Angle) * RadiusX);
             Local.y = 0.0f;
             Local.z = static_cast<float>(sin(Angle) * RadiusZ);
-            Part->Pos[0] = Local.x;
-            Part->Pos[1] = Local.y;
-            Part->Pos[2] = Local.z;
+            Part->Pos.x = Local.x;
+            Part->Pos.y = Local.y;
+            Part->Pos.z = Local.z;
             // Retail tests DAT_00679860 inside the loop and acquires it when still null.
             if (G_CloudsMath == nullptr)
                 G_CloudsMath = Acquire3DMathEngine();
             Vector World;
             G_CloudsMath->TransformMatrix(World, MathOrient, Local);
-            Part->Pos[0] = World.x + ZonePos.x;
-            Part->Pos[1] = World.y + ZonePos.y;
-            Part->Pos[2] = World.z + ZonePos.z;
+            Part->Pos.x = World.x + ZonePos.x;
+            Part->Pos.y = World.y + ZonePos.y;
+            Part->Pos.z = World.z + ZonePos.z;
             Part->HalfHeight = Band->Height;
         }
 
@@ -3073,15 +3073,15 @@ namespace
                 Next -= Count;
 
             FAsteroidBandParticle* const Cur = &Band->Particles[I - 1];
-            float const* const NextPos = Band->Particles[Next].Pos;
-            float const* const PrevPos = Band->Particles[Prev].Pos;
+            Vector const* const NextPos = &Band->Particles[Next].Pos;
+            Vector const* const PrevPos = &Band->Particles[Prev].Pos;
 
-            double const DxN = static_cast<double>(NextPos[0]) - Cur->Pos[0];
-            double const DyN = static_cast<double>(NextPos[1]) - Cur->Pos[1];
-            double const DzN = static_cast<double>(NextPos[2]) - Cur->Pos[2];
-            float const DxP = Cur->Pos[0] - PrevPos[0];
-            float const DyP = Cur->Pos[1] - PrevPos[1];
-            float const DzP = Cur->Pos[2] - PrevPos[2];
+            double const DxN = static_cast<double>(NextPos->x) - Cur->Pos.x;
+            double const DyN = static_cast<double>(NextPos->y) - Cur->Pos.y;
+            double const DzN = static_cast<double>(NextPos->z) - Cur->Pos.z;
+            float const DxP = Cur->Pos.x - PrevPos->x;
+            float const DyP = Cur->Pos.y - PrevPos->y;
+            float const DzP = Cur->Pos.z - PrevPos->z;
 
             double const ZeroN = DyN * 0.0;
             float const N1x = static_cast<float>(DzN - ZeroN);
@@ -3111,9 +3111,9 @@ namespace
             double const Sz = static_cast<double>(N2zU) + N1zU;
             double const InvN =
                 1.0 / sqrt((static_cast<double>(Sx) * Sx + Sz * Sz) + static_cast<double>(Sy) * Sy);
-            Cur->Normal[0] = static_cast<float>(Sx * InvN);
-            Cur->Normal[1] = static_cast<float>(Sy * InvN);
-            Cur->Normal[2] = static_cast<float>(Sz * InvN);
+            Cur->Normal.x = static_cast<float>(Sx * InvN);
+            Cur->Normal.y = static_cast<float>(Sy * InvN);
+            Cur->Normal.z = static_cast<float>(Sz * InvN);
         }
 
         // render_parts capped at half the particle count: an unrounded compare (NaN and equal
@@ -3154,24 +3154,24 @@ namespace
             if (BandDiffIsEven(Diff))
             {
                 // The two middle particles, summed then halved, each step rounded to float.
-                float const* const A = Band->Particles[Mid].Pos;
+                Vector const* const A = &Band->Particles[Mid].Pos;
                 int Mid2 = Mid + 1;
                 if (Mid2 >= Count)
                     Mid2 -= Count;
-                float const* const B = Band->Particles[Mid2].Pos;
-                Piece->Center[0] = A[0] + B[0];
-                Piece->Center[1] = A[1] + B[1];
-                Piece->Center[2] = A[2] + B[2];
-                Piece->Center[0] = Piece->Center[0] * 0.5f;
-                Piece->Center[1] = Piece->Center[1] * 0.5f;
-                Piece->Center[2] = Piece->Center[2] * 0.5f;
+                Vector const* const B = &Band->Particles[Mid2].Pos;
+                Piece->Center.x = A->x + B->x;
+                Piece->Center.y = A->y + B->y;
+                Piece->Center.z = A->z + B->z;
+                Piece->Center.x = Piece->Center.x * 0.5f;
+                Piece->Center.y = Piece->Center.y * 0.5f;
+                Piece->Center.z = Piece->Center.z * 0.5f;
             }
             else
             {
-                float const* const A = Band->Particles[Mid].Pos;
-                Piece->Center[0] = A[0];
-                Piece->Center[1] = A[1];
-                Piece->Center[2] = A[2];
+                Vector const* const A = &Band->Particles[Mid].Pos;
+                Piece->Center.x = A->x;
+                Piece->Center.y = A->y;
+                Piece->Center.z = A->z;
             }
 
             if (First >= Count)
@@ -3181,15 +3181,15 @@ namespace
 
             // The distances to the two end particles, (z*z + y*y) + x*x, unrounded; the larger
             // one is kept (the first on a tie or NaN).
-            float const* const P0 = Band->Particles[First].Pos;
-            float const* const P1 = Band->Particles[End].Pos;
-            double const D0x = static_cast<double>(Piece->Center[0]) - P0[0];
-            double const D0y = static_cast<double>(Piece->Center[1]) - P0[1];
-            double const D0z = static_cast<double>(Piece->Center[2]) - P0[2];
+            Vector const* const P0 = &Band->Particles[First].Pos;
+            Vector const* const P1 = &Band->Particles[End].Pos;
+            double const D0x = static_cast<double>(Piece->Center.x) - P0->x;
+            double const D0y = static_cast<double>(Piece->Center.y) - P0->y;
+            double const D0z = static_cast<double>(Piece->Center.z) - P0->z;
             double const Dist0 = sqrt((D0z * D0z + D0y * D0y) + D0x * D0x);
-            double const D1x = static_cast<double>(Piece->Center[0]) - P1[0];
-            double const D1y = static_cast<double>(Piece->Center[1]) - P1[1];
-            double const D1z = static_cast<double>(Piece->Center[2]) - P1[2];
+            double const D1x = static_cast<double>(Piece->Center.x) - P1->x;
+            double const D1y = static_cast<double>(Piece->Center.y) - P1->y;
+            double const D1z = static_cast<double>(Piece->Center.z) - P1->z;
             double const Dist1 = sqrt((D1z * D1z + D1y * D1y) + D1x * D1x);
             Piece->Radius = static_cast<float>(Dist1 > Dist0 ? Dist1 : Dist0);
         }

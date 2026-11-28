@@ -648,7 +648,7 @@ unsigned int FRpcRequestEventPacket::Encode(unsigned char** BufferHolder,
     if (!Stream.Put(&ShipId, 4u)) return kPacketEncodeOverflow;
     if (!Stream.Put(&TargetId, 4u)) return kPacketEncodeOverflow;
     if (!Stream.Put(&SecondId, 4u)) return kPacketEncodeOverflow;
-    if (!Stream.Put(&Field_0x10, 1u)) return kPacketEncodeOverflow;
+    if (!Stream.Put(&bFlag, 1u)) return kPacketEncodeOverflow;
     return Stream.FinishEncodeSuccess(OutLength);
 }
 
@@ -659,7 +659,7 @@ unsigned int FRpcRequestEventPacket::Decode(const unsigned char* Buffer,
     if (!RpcWireGetThenStore(Stream, ShipId)) return MarshalError;
     if (!RpcWireGetThenStore(Stream, TargetId)) return MarshalError;
     if (!RpcWireGetThenStore(Stream, SecondId)) return MarshalError;
-    if (!Stream.Get(&Field_0x10, 1u)) return MarshalError;
+    if (!Stream.Get(&bFlag, 1u)) return MarshalError;
     return Stream.Finish(OutLength, false);
 }
 

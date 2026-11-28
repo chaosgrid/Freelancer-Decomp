@@ -103,11 +103,11 @@ struct FHudSpherePick
 {
     Vector Origin;             // +0x00
     Vector Dir;                // +0x0c  unit
-    float Field18;              // +0x18  -1.0f (Setup); not read by the traced users
+    float Field18;              // +0x18  -1.0f (Setup), never read
     unsigned char Pad1c[0x30];  // +0x1c  never written by the traced users
-    unsigned char Field4c;      // +0x4c  ctor argument; not read by the traced users
+    unsigned char Field4c;      // +0x4c  ctor argument, never read
     unsigned char Pad4d[3];
-    int Field50;                // +0x50  -1; not read by the traced users
+    int Field50;                // +0x50  -1 (ctor, Setup), never read
     int HitCount;               // +0x54
     float BestKey;              // +0x58  -cosine of the best hit
     Vector HitPoint;           // +0x5c  ray point of the best hit
@@ -386,7 +386,7 @@ struct FHudSubTargetFlash
     float Timer;              // +0x04  counts down from Duration
     float Duration;           // +0x08  0.6f
     float BaseSize;           // +0x0c  16.0f
-    float Field10;            // +0x10  32.0f (never read by the traced users)
+    float Field10;            // +0x10  32.0f, never read
     float CornerFrac;         // +0x14  0.227f
     float TickFrac;           // +0x18  0.2727f
     float TickLenFrac;        // +0x1c  0.3636f
@@ -499,7 +499,7 @@ private:
     // FUN_004e49c0 -- the name of the flashing sub-target into Out (0x80 wide chars).
     void GetSubTargetName(wchar_t* Out);
     // FUN_004e4f70 -- the next hardpoint of HardpointNames projected to the screen.
-    void NextHardpointScreenPos(float* OutScreen);
+    void NextHardpointScreenPos(Vector* OutScreen);
     // FUN_004e50d0 -- the scan sweep across the hardpoints while NN_Scanner is up.
     void DrawScanSweep();
 
@@ -527,8 +527,8 @@ public:
     int HardpointCount;                    // +0x58c
     int HardpointCursor;                   // +0x590
     unsigned char bScannerOpen;            // +0x594
-    float SweepFrom[3];                    // +0x598
-    float SweepTo[3];                      // +0x5a4
+    Vector SweepFrom;                    // +0x598
+    Vector SweepTo;                      // +0x5a4
     float SweepTime;                       // +0x5b0
     unsigned char bSweepRestart;           // +0x5b4
     float SweepTrail[10][3];               // +0x5b8

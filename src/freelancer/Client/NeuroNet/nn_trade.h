@@ -107,7 +107,7 @@ public:
     CTradeEquipList* PlayerList;       // +0x338 "hp_player_inventory_list" (5 rows, card, hl)
     CTradeEquipListLine* QuantityLine; // +0x33c the item row of the quantity panel (no owner)
     WinControl* TradeClose;            // +0x340 "TradeClose" -- TRADE_closeinterfacex, hp_tradecancel
-    unsigned Field344;                 // +0x344 ctor 0; no other writer or reader in 004bfb60..004c3908. TODO: meaning
+    unsigned Field344;                 // +0x344 ctor 0 (FUN_004bfb60); no other access in 004bfb60..004c3908
     WinControl* QuantityTitle;         // +0x348 "QuantTitTxt"
     ScrollControl* QuantityBar;        // +0x34c "QuantScrollBar"
     WinControl* QuantityFrame;         // +0x350 "QuantFrame"
@@ -128,14 +128,14 @@ public:
     WinControl* TargetCardTitle;       // +0x388 "TICTitle"
     RichTextWin* TargetCardInfo;       // +0x38c "TICInfo"
     int Mode;                          // +0x390
-    unsigned Field394;                 // +0x394 not written by the ctor; no access in 004bfb60..004c3908. TODO: meaning
+    unsigned Field394;                 // +0x394 never accessed in 004bfb60..004c3908 (not even by the ctor)
     WinControl* PlayerName;            // +0x398 "PlayerName"
     WinControl* TargetName;            // +0x39c "TargetName"
     WinControl* TitleFrame;            // +0x3a0 "TitleFrame"
     WinControl* TitleArrow;            // +0x3a4 "TitleArrow"
     WinControl* TitleText;             // +0x3a8 "TitleText"
-    unsigned Field3ac;                 // +0x3ac ctor 0; no other access. TODO: meaning
-    unsigned Field3b0;                 // +0x3b0 ctor 0; no other access. TODO: meaning
+    unsigned Field3ac;                 // +0x3ac ctor 0 (FUN_004bfb60); no other access
+    unsigned Field3b0;                 // +0x3b0 ctor 0 (FUN_004bfb60); no other access
     WinControl* PlayerCargoText;       // +0x3b4 "PlayerCargoText"
     NnStaticControl* PlayerCargoFull;  // +0x3b8 "PlayerCargoBarFull" -- TRADE_cargofull
     WinControl* PlayerCargoEmpty;      // +0x3bc second "PlayerCargoBarFull" -- TRADE_cargoempty
@@ -147,7 +147,7 @@ public:
     WinControl* TargetCargoText;       // +0x3d8 "TargetCargoText"
     NnStaticControl* TargetCargoFull;  // +0x3dc "TargetCargoBarFull" -- TRADE_cargofull
     WinControl* TargetCargoEmpty;      // +0x3e0 second "TargetCargoBarFull" -- TRADE_cargoempty
-    unsigned Field3e4;                 // +0x3e4 never accessed in 004bfb60..004c3908 (the gap before the double). TODO: meaning
+    unsigned Field3e4;                 // +0x3e4 never accessed: alignment gap before the double at +0x3e8
     double TargetCargoUsed;            // +0x3e8
     double TargetHoldSize;             // +0x3f0
     int TargetNanobots;                // +0x3f8
@@ -158,8 +158,8 @@ public:
     int BatteriesOffered;              // +0x40c
     NnTextControl* PlayerAcceptedText; // +0x410 "PlayerAcceptedText"
     NnTextControl* TargetAcceptedText; // +0x414 "TargetAcceptedText"
-    unsigned char Byte418;             // +0x418 ctor 0; no other access. TODO: meaning
-    unsigned char Byte419;             // +0x419 ctor 0; no other access. TODO: meaning
+    unsigned char Byte418;             // +0x418 ctor 0 (FUN_004bfb60); no other access
+    unsigned char Byte419;             // +0x419 ctor 0 (FUN_004bfb60); no other access
     unsigned char Pad41a[2];
     WinControl* AcceptTradeFrame;      // +0x41c "AcceptTradeFrame"
     WinControl* AcceptTradeText;       // +0x420 "AcceptTradeText"

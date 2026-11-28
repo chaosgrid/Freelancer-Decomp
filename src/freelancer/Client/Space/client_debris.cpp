@@ -204,7 +204,7 @@ FClientDebrisGameobj::FClientDebrisGameobj()
     // The death method and the two lifetimes are left for Init.
     Explosion = nullptr;
     Remaining = 0.0f;
-    Field_0xbc = 1;
+    bNeverCulled = 1;
 }
 
 FClientDebrisGameobj::~FClientDebrisGameobj()
@@ -245,10 +245,10 @@ void FClientDebrisGameobj::update(float Dt)
         return;
     Remaining = Remaining - Dt;
 
-    // A vanishing piece (method 1) with Field_0xbc clear goes at once when it has lived
+    // A vanishing piece (method 1) with bNeverCulled clear goes at once when it has lived
     // longer than lifetime min.
     int const Method = DeathMethod;
-    if (Method == 1 && Field_0xbc == 0)
+    if (Method == 1 && bNeverCulled == 0)
     {
         if (LifetimeMax - Remaining > LifetimeMin)
             Remaining = 0.0f;
@@ -278,7 +278,7 @@ unsigned* FClientDebrisGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera,
     unsigned short const LowWord = static_cast<unsigned short>(Lod & 0xffffu);
     short const HighWord = static_cast<short>(static_cast<unsigned short>(Lod >> 16));
     if (LowWord < 3u || HighWord >= 2)
-        Field_0xbc = 0;
+        bNeverCulled = 0;
     *OutLod = Lod;
     return OutLod;
 }

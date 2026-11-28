@@ -35,14 +35,14 @@ struct FDeathCamera : FGameCamera
 
     // +0x0f8  the watched object's world position at the moment of attach. Written by the attach
     // slot and never read again in the exe.
-    float BasePosition[3];
+    Vector BasePosition;
 
     // +0x104  the direction the camera drifts in: the watched object's velocity, clamped to
     // MaxDriftSpeed. With no object at all this becomes (-1, 0, 0).
-    float DriftDirection[3];
+    Vector DriftDirection;
 
     float ShakeOrientation[9];       // +0x110  the matrix the shake rotates and the update copies
-    float DriftPosition[3];          // +0x134  the drift accumulator, copied into the world pos
+    Vector DriftPosition;          // +0x134  the drift accumulator, copied into the world pos
     float DriftSpeed;                // +0x140  controller writes 1.0f
     float ShakeTimer;                // +0x144  counts down; zero means finished
     float ShakeDuration;             // +0x148  controller writes 1.5f

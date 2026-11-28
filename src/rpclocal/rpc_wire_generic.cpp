@@ -460,7 +460,7 @@ unsigned int RpcEncodeWireDwordBlock12(FPacketBase& Packet, unsigned char** Buff
         return Stream.GetError();
     }
     // One bounds check guards the whole run.
-    Stream.PutBytes(&Wire->Field_0x04, 12u);
+    Stream.PutBytes(&Wire->XBits, 12u);
     if (Stream.Failed()) {
         return Stream.GetError();                                      // / 06db15e4
     }
@@ -484,7 +484,7 @@ unsigned int RpcDecodeWireDwordBlock12(FPacketBase& Packet, const unsigned char*
         return Stream.GetError();
     }
     Wire->Field_0x00 = Scratch;
-    if (!Stream.GetBytes(&Wire->Field_0x04, 12u)) {                    // 06dad897 / 06dad8b6
+    if (!Stream.GetBytes(&Wire->XBits, 12u)) {                    // 06dad897 / 06dad8b6
         return Stream.GetError();
     }
     if (Stream.Failed()) {

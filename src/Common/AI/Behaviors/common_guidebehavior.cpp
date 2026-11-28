@@ -74,8 +74,8 @@ void GuideBehavior::OnEngage()
     (void)FollowDelegate->OnApplyDirective(&FollowOp);
     // Retail writes the follow behavior's fields directly.
     BaseFollowerBehavior* const Follow = static_cast<BaseFollowerBehavior*>(FollowDelegate);
-    Follow->Flag28c = 1;
-    Follow->MatchThrottle.SetFlag39(true);
+    Follow->bKeepThrottleOnCommit = 1;
+    Follow->MatchThrottle.SetKeepThrottleOnCommit(true);
     Follow->Move.SetField44(kMoveStopFlyThrough);
     FollowDelegate->OnEngage();
     GuideDestination = GotoOp.Destination;
@@ -113,20 +113,20 @@ void GuideBehavior::OnDisengage()
 int GuideBehavior::OnEvaluateReadiness(float Value)
 {
     (void)Value;
-    if ((Flags28 & kBehaviorFlagDirectiveAccepted) != 0)
+    if ((StateFlags & kBehaviorFlagDirectiveAccepted) != 0)
     {
         IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(EscortWatcher.target()));
         if (Lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&SysMgr->SelfTarget, Lead, GuideRange))
-                Readiness = (Flag29 != 0) ? 3 : 1;
+                Readiness = (bDisabled != 0) ? 3 : 1;
             else
-                Readiness = (Flag29 != 0) ? 3 : 0;
+                Readiness = (bDisabled != 0) ? 3 : 0;
             return Readiness;
         }
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 1);
     }
-    Readiness = (Flag29 != 0) ? 3 : 2;
+    Readiness = (bDisabled != 0) ? 3 : 2;
     return Readiness;
 }
 
@@ -180,7 +180,7 @@ bool GuideBehavior::OnApplyDirective(void* DirectiveOp)
     }
     GuideRange = Op->GuideRange;
     bStartFollowing = Op->bStartFollowing;
-    Flags28 = static_cast<unsigned char>((Flags28 & ~kBehaviorFlagDirectiveAccepted) | (bResult ? static_cast<unsigned>(kBehaviorFlagDirectiveAccepted) : 0u));
+    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | (bResult ? static_cast<unsigned>(kBehaviorFlagDirectiveAccepted) : 0u));
     return bResult;
 }
 
@@ -243,7 +243,7 @@ int GuideBehavior::Update()
     if (ObjA == nullptr)
     {
         // Only this exit clears the flag bit.
-        Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         UpdateResult = kBehaviorUpdateAborted;
         return kBehaviorUpdateAborted;
     }
@@ -263,7 +263,7 @@ int GuideBehavior::Update()
         IObjRW* const ObjB = ObjRwFromWatchable(const_cast<Watchable*>(DestinationWatcher.target()));
         if (ObjB == nullptr)
         {
-            Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 1);
             UpdateResult = kBehaviorUpdateFinished;
             return kBehaviorUpdateFinished;
@@ -478,7 +478,7 @@ int GuideBehavior::Update()
         return kBehaviorUpdateRunning;
     }
 
-    Flags28 = static_cast<unsigned char>(Flags28 & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 0);
     UpdateResult = kBehaviorUpdateFinished;
     return kBehaviorUpdateFinished;

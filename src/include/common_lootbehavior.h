@@ -80,7 +80,8 @@ public:
     unsigned char bHasTractor164;   // +0x164, SetContext: the owner carries tractor equipment
     unsigned char Pad165[3];
     float TractorReach168;          // +0x168, SetContext: tractor range * 0.75
-    unsigned char Flag16c;          // +0x16c, ctor 1; OnApplyDirective's failure path copies DirectiveTractorBeamOp::Field_10
+    unsigned char Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::Field_10; no
+                                    // reader
     unsigned char Pad16d[3];
     float Field170;                 // +0x170, ctor 13.0f; no reader in this class's code
     FLootTarget Target;             // +0x174

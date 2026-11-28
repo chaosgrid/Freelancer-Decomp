@@ -87,16 +87,16 @@ static I3DMathEngine* G_SunRayMath = nullptr;
 // FUN_00511b90 nebula arm: walk the StarSys nebula list; each nebula's
 // slot 19 (+0x4c, GetZone) gives its zone, and the zone's +0x4c Intersect(cam, sun, &hit)
 // decides. Stops at the first hit.
-static bool StarSysNebulaSegmentHits(float const* From3, float const* To3)
+static bool StarSysNebulaSegmentHits(Vector const* From3, Vector const* To3)
 {
     Vector Start{};
-    Start.x = From3[0];
-    Start.y = From3[1];
-    Start.z = From3[2];
+    Start.x = From3->x;
+    Start.y = From3->y;
+    Start.z = From3->z;
     Vector End{};
-    End.x = To3[0];
-    End.y = To3[1];
-    End.z = To3[2];
+    End.x = To3->x;
+    End.y = To3->y;
+    End.z = To3->z;
     Vector Hit{};
 
     std::list<FNebulaEffect*>& Nebulae = StarSysNebulaList();
@@ -118,12 +118,12 @@ void FStarGlowDesc::InitDefaults(unsigned char OwnerTag)
         (void)OwnerTag;
         ShapeLen = 0;
         ShapeName[0] = 0;
-        InnerColor[0] = 1.0f;
-        InnerColor[1] = 1.0f;
-        InnerColor[2] = 1.0f;
-        OuterColor[0] = 1.0f;
-        OuterColor[1] = 1.0f;
-        OuterColor[2] = 1.0f;
+        InnerColor.r = 1.0f;
+        InnerColor.g = 1.0f;
+        InnerColor.b = 1.0f;
+        OuterColor.r = 1.0f;
+        OuterColor.g = 1.0f;
+        OuterColor.b = 1.0f;
         Scale = 1.0f;
         Alpha = 1.0f;
         Field44 = 0;
@@ -331,14 +331,14 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
 
         // Camera position copied.
         const float* const CamPosPtr = (const float*)((ICamera*)Cam)->GetPosition();
-        float CamPos[3] = {CamPosPtr[0], CamPosPtr[1], CamPosPtr[2]};
+        Vector CamPos = {CamPosPtr[0], CamPosPtr[1], CamPosPtr[2]};
 
         // Owner position copied.
         float const* const SunPosPtr = (float const*)&This->Owner->get_position();
-        float SunPos[3] = {SunPosPtr[0], SunPosPtr[1], SunPosPtr[2]};
+        Vector SunPos = {SunPosPtr[0], SunPosPtr[1], SunPosPtr[2]};
 
         // The nebula arm; a hit skips the asteroid arm.
-        if (StarSysNebulaSegmentHits(CamPos, SunPos))
+        if (StarSysNebulaSegmentHits(&CamPos, &SunPos))
             return 1.0f;
 
         // FUN_005201d0's field list; each field's zone Intersect(cam, sun, &hit), read
@@ -349,7 +349,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             float const* To;
             bool bHit;
         };
-        FAsteroidHitCtx Ctx = {CamPos, SunPos, false};
+        FAsteroidHitCtx Ctx = {&CamPos.x, &SunPos.x, false};
         CliAsteroidForEach(
             [](FCliAsteroid* Field, void* Raw) {
                 FAsteroidHitCtx* HitCtx = static_cast<FAsteroidHitCtx*>(Raw);
@@ -796,9 +796,9 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
     // never read). Each product and sum stays on the FPU and is rounded once. FUN_0050e6f0
     // inlines the same sequence for every other corona vertex, so it uses this too.
     void CoronaEmitVertex(FSunCoronaSlot const* Slot, float Sx, float Sy, float Scale,
-                          float const* Rgb, float IntensityMul)
+                          FColorRGB const* Rgb, float IntensityMul)
     {
-        Win3DColor4f(Rgb[0], Rgb[1], Rgb[2],
+        Win3DColor4f(Rgb->r, Rgb->g, Rgb->b,
                      static_cast<float>(static_cast<double>(kHalf) * Slot->Alpha * IntensityMul));
         Win3DTexCoord2f(Slot->U, Slot->V);
         float const Y = static_cast<float>(static_cast<double>(Scale) * Slot->Y + Sy);
@@ -829,9 +829,9 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         float const Cx = Sphere->ScreenX;
         float const Cy = Sphere->ScreenY;
         int const Lod = Body->Lod;
-        float const* const CenterRgb = Body->InnerColor;
-        float const* const MidRgb = Body->InteriorColor;
-        float const* const OuterRgb = Body->OuterColor;
+        FColorRGB const* const CenterRgb = &Body->InnerColor;
+        FColorRGB const* const MidRgb = &Body->InteriorColor;
+        FColorRGB const* const OuterRgb = &Body->OuterColor;
         // The centre is Slots[0], the ring slots k = 1..12 Slots[k], the mid ring slots
         // i = 0..11 InteriorSlots[i].
         FSunCoronaSlot const* const Centre = &Body->Slots[0];
@@ -1285,32 +1285,32 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
 
             // The colour lerps inner -> outer at the two fractions, with
             // retail's float roundings.
-            double const T0Outer0 = static_cast<double>(T0) * Elem->OuterColor[0];
-            double const T0Outer1 = static_cast<double>(T0) * Elem->OuterColor[1];
+            double const T0Outer0 = static_cast<double>(T0) * Elem->OuterColor.r;
+            double const T0Outer1 = static_cast<double>(T0) * Elem->OuterColor.g;
             double const T0Outer2F = static_cast<double>(static_cast<float>(
-                static_cast<double>(T0) * Elem->OuterColor[2]));
-            float const InnerColR = static_cast<float>(OneMinusT0 * Elem->InnerColor[0] + T0Outer0);
+                static_cast<double>(T0) * Elem->OuterColor.b));
+            float const InnerColR = static_cast<float>(OneMinusT0 * Elem->InnerColor.r + T0Outer0);
             float const InnerColG = static_cast<float>(
-                static_cast<double>(static_cast<float>(OneMinusT0 * Elem->InnerColor[1])) + T0Outer1);
+                static_cast<double>(static_cast<float>(OneMinusT0 * Elem->InnerColor.g)) + T0Outer1);
             float const InnerColB = static_cast<float>(
-                static_cast<double>(static_cast<float>(OneMinusT0 * Elem->InnerColor[2])) + T0Outer2F);
+                static_cast<double>(static_cast<float>(OneMinusT0 * Elem->InnerColor.b)) + T0Outer2F);
             double const T1Outer0F = static_cast<double>(static_cast<float>(
-                static_cast<double>(T1) * Elem->OuterColor[0]));
+                static_cast<double>(T1) * Elem->OuterColor.r));
             double const T1Outer1F = static_cast<double>(static_cast<float>(
-                static_cast<double>(T1) * Elem->OuterColor[1]));
+                static_cast<double>(T1) * Elem->OuterColor.g));
             double const T1Outer2F = static_cast<double>(static_cast<float>(
-                static_cast<double>(T1) * Elem->OuterColor[2]));
-            float const OuterColR = static_cast<float>(OneMinusT1 * Elem->InnerColor[0] + T1Outer0F);
+                static_cast<double>(T1) * Elem->OuterColor.b));
+            float const OuterColR = static_cast<float>(OneMinusT1 * Elem->InnerColor.r + T1Outer0F);
             float const OuterColG = static_cast<float>(
-                static_cast<double>(static_cast<float>(OneMinusT1 * Elem->InnerColor[1])) + T1Outer1F);
+                static_cast<double>(static_cast<float>(OneMinusT1 * Elem->InnerColor.g)) + T1Outer1F);
             float const OuterColB = static_cast<float>(
-                static_cast<double>(static_cast<float>(OneMinusT1 * Elem->InnerColor[2])) + T1Outer2F);
+                static_cast<double>(static_cast<float>(OneMinusT1 * Elem->InnerColor.b)) + T1Outer2F);
             float const InnerAlpha =
                 static_cast<float>(static_cast<double>(Alpha) * static_cast<double>(Alpha0));
 
             // Quad 1, base -> inner radius (base colour at alpha 0).
             Win3DTexCoord2f(Shape->U0, Shape->V0);
-            Win3DColor4f(Elem->InnerColor[0], Elem->InnerColor[1], Elem->InnerColor[2], 0.0f);
+            Win3DColor4f(Elem->InnerColor.r, Elem->InnerColor.g, Elem->InnerColor.b, 0.0f);
             Win3DVertex3f(BaseNegX, BaseNegY, 0.0f);
             Win3DTexCoord2f(UInner, Shape->V0);
             Win3DColor4f(InnerColR, InnerColG, InnerColB, InnerAlpha);
@@ -1319,7 +1319,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             Win3DColor4f(InnerColR, InnerColG, InnerColB, InnerAlpha);
             Win3DVertex3f(InnerPosX, InnerPosY, 0.0f);
             Win3DTexCoord2f(Shape->U0, Shape->V1);
-            Win3DColor4f(Elem->InnerColor[0], Elem->InnerColor[1], Elem->InnerColor[2], 0.0f);
+            Win3DColor4f(Elem->InnerColor.r, Elem->InnerColor.g, Elem->InnerColor.b, 0.0f);
             Win3DVertex3f(BasePosX, BasePosY, 0.0f);
 
             // Quad 2, inner -> outer radius.
@@ -1341,10 +1341,10 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             Win3DColor4f(OuterColR, OuterColG, OuterColB, Alpha);
             Win3DVertex3f(OuterNegX, OuterNegY, 0.0f);
             Win3DTexCoord2f(Shape->U1, Shape->V0);
-            Win3DColor4f(Elem->OuterColor[0], Elem->OuterColor[1], Elem->OuterColor[2], Alpha);
+            Win3DColor4f(Elem->OuterColor.r, Elem->OuterColor.g, Elem->OuterColor.b, Alpha);
             Win3DVertex3f(TipNegX, TipNegY, 0.0f);
             Win3DTexCoord2f(Shape->U1, Shape->V1);
-            Win3DColor4f(Elem->OuterColor[0], Elem->OuterColor[1], Elem->OuterColor[2], Alpha);
+            Win3DColor4f(Elem->OuterColor.r, Elem->OuterColor.g, Elem->OuterColor.b, Alpha);
             Win3DVertex3f(TipPosX, TipPosY, 0.0f);
             Win3DTexCoord2f(UOuter, Shape->V1);
             Win3DColor4f(OuterColR, OuterColG, OuterColB, Alpha);
@@ -1357,7 +1357,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
 
     // FUN_0050cd50 — Cam-basis oriented star_glow / star_center triangle fan (world verts).
     void StarGlowDrawBillboard(FStarGlowDesc* Desc, Vector const* Pos, float Scale,
-                               float const Right[3], float const Up[3], float Alpha)
+                               Vector const* Right, Vector const* Up, float Alpha)
     {
         // The only test is the shape (+0x48); no null tests on the
         // arguments and no shape lookup here (UpdateIntensity LAB_00511690 resolves it).
@@ -1376,9 +1376,9 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         Vector RightHalf;
         Vector UpHalf;
         Vector Tmp;
-        ScaleVec3(&Tmp.x, Right, Scale);
+        ScaleVec3(&Tmp.x, &Right->x, Scale);
         ScaleVec3(&RightHalf.x, &Tmp.x, Desc->Scale);
-        ScaleVec3(&Tmp.x, Up, Scale);
+        ScaleVec3(&Tmp.x, &Up->x, Scale);
         ScaleVec3(&UpHalf.x, &Tmp.x, Desc->Scale);
 
         // Corners (FUN_00423b30 = add, FUN_00423b60 = subtract):
@@ -1398,33 +1398,33 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
 
         // Centre = (((C0 + C1) + C2) + C3) * 0.25; the edge midpoints
         // are (C1 + C0), (C2 + C1), (C3 + C2), (C3 + C0), each * 0.5.
-        float Center[3];
-        float Edge01[3];
-        float Edge12[3];
-        float Edge23[3];
-        float Edge30[3];
+        Vector Center;
+        Vector Edge01;
+        Vector Edge12;
+        Vector Edge23;
+        Vector Edge30;
         AddVec3Local(&Tmp, &C0, &C1);
         AddVec3Local(&Tmp, &Tmp, &C2);
         AddVec3Local(&Tmp, &Tmp, &C3);
-        Center[0] = Tmp.x * 0.25f;
-        Center[1] = Tmp.y * 0.25f;
-        Center[2] = Tmp.z * 0.25f;
+        Center.x = Tmp.x * 0.25f;
+        Center.y = Tmp.y * 0.25f;
+        Center.z = Tmp.z * 0.25f;
         AddVec3Local(&Tmp, &C1, &C0);
-        Edge01[0] = Tmp.x * 0.5f;
-        Edge01[1] = Tmp.y * 0.5f;
-        Edge01[2] = Tmp.z * 0.5f;
+        Edge01.x = Tmp.x * 0.5f;
+        Edge01.y = Tmp.y * 0.5f;
+        Edge01.z = Tmp.z * 0.5f;
         AddVec3Local(&Tmp, &C2, &C1);
-        Edge12[0] = Tmp.x * 0.5f;
-        Edge12[1] = Tmp.y * 0.5f;
-        Edge12[2] = Tmp.z * 0.5f;
+        Edge12.x = Tmp.x * 0.5f;
+        Edge12.y = Tmp.y * 0.5f;
+        Edge12.z = Tmp.z * 0.5f;
         AddVec3Local(&Tmp, &C3, &C2);
-        Edge23[0] = Tmp.x * 0.5f;
-        Edge23[1] = Tmp.y * 0.5f;
-        Edge23[2] = Tmp.z * 0.5f;
+        Edge23.x = Tmp.x * 0.5f;
+        Edge23.y = Tmp.y * 0.5f;
+        Edge23.z = Tmp.z * 0.5f;
         AddVec3Local(&Tmp, &C3, &C0);
-        Edge30[0] = Tmp.x * 0.5f;
-        Edge30[1] = Tmp.y * 0.5f;
-        Edge30[2] = Tmp.z * 0.5f;
+        Edge30.x = Tmp.x * 0.5f;
+        Edge30.y = Tmp.y * 0.5f;
+        Edge30.z = Tmp.z * 0.5f;
 
         float const U0 = Shape->U0;
         float const V0 = Shape->V0;
@@ -1434,27 +1434,27 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         float const Vm = (V0 + V1) * 0.5f;
 
         Win3DBegin(kWin3DTriangleFan);
-        Win3DColor4f(Desc->InnerColor[0], Desc->InnerColor[1], Desc->InnerColor[2], Alpha);
+        Win3DColor4f(Desc->InnerColor.r, Desc->InnerColor.g, Desc->InnerColor.b, Alpha);
         Win3DTexCoord2f(Um, Vm);
-        Win3DVertex3f(Center[0], Center[1], Center[2]);
+        Win3DVertex3f(Center.x, Center.y, Center.z);
 
-        Win3DColor4f(Desc->OuterColor[0], Desc->OuterColor[1], Desc->OuterColor[2], Alpha);
+        Win3DColor4f(Desc->OuterColor.r, Desc->OuterColor.g, Desc->OuterColor.b, Alpha);
         Win3DTexCoord2f(U0, V0);
         Win3DVertex3f(C0.x, C0.y, C0.z);
         Win3DTexCoord2f(Um, V0);
-        Win3DVertex3f(Edge01[0], Edge01[1], Edge01[2]);
+        Win3DVertex3f(Edge01.x, Edge01.y, Edge01.z);
         Win3DTexCoord2f(U1, V0);
         Win3DVertex3f(C1.x, C1.y, C1.z);
         Win3DTexCoord2f(U1, Vm);
-        Win3DVertex3f(Edge12[0], Edge12[1], Edge12[2]);
+        Win3DVertex3f(Edge12.x, Edge12.y, Edge12.z);
         Win3DTexCoord2f(U1, V1);
         Win3DVertex3f(C2.x, C2.y, C2.z);
         Win3DTexCoord2f(Um, V1);
-        Win3DVertex3f(Edge23[0], Edge23[1], Edge23[2]);
+        Win3DVertex3f(Edge23.x, Edge23.y, Edge23.z);
         Win3DTexCoord2f(U0, V1);
         Win3DVertex3f(C3.x, C3.y, C3.z);
         Win3DTexCoord2f(U0, Vm);
-        Win3DVertex3f(Edge30[0], Edge30[1], Edge30[2]);
+        Win3DVertex3f(Edge30.x, Edge30.y, Edge30.z);
         Win3DTexCoord2f(U0, V0);
         Win3DVertex3f(C0.x, C0.y, C0.z);
         Win3DEnd();
@@ -1650,31 +1650,31 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         double const SumR = RzExt * RzExt + static_cast<double>(RyRaw) * RyRaw +
                             static_cast<double>(RxRaw) * RxRaw;
         double const InvR = 1.0 / sqrt(SumR);
-        float Right[3];
-        Right[0] = static_cast<float>(RxRaw * InvR);
-        Right[1] = static_cast<float>(RyRaw * InvR);
-        Right[2] = static_cast<float>(RzExt * InvR);
+        Vector Right;
+        Right.x = static_cast<float>(RxRaw * InvR);
+        Right.y = static_cast<float>(RyRaw * InvR);
+        Right.z = static_cast<float>(RzExt * InvR);
 
         // U = R x Dir.
-        float Up[3];
-        Up[0] = static_cast<float>(static_cast<double>(Right[1]) * DirZ -
-                                   static_cast<double>(Right[2]) * DirY);
-        Up[1] = static_cast<float>(static_cast<double>(Right[2]) * DirX -
-                                   static_cast<double>(DirZ) * Right[0]);
-        Up[2] = static_cast<float>(static_cast<double>(DirY) * Right[0] -
-                                   static_cast<double>(Right[1]) * DirX);
+        Vector Up;
+        Up.x = static_cast<float>(static_cast<double>(Right.y) * DirZ -
+                                   static_cast<double>(Right.z) * DirY);
+        Up.y = static_cast<float>(static_cast<double>(Right.z) * DirX -
+                                   static_cast<double>(DirZ) * Right.x);
+        Up.z = static_cast<float>(static_cast<double>(DirY) * Right.x -
+                                   static_cast<double>(Right.y) * DirX);
 
         // The quad scale is Radius * B.
         float const Scale = static_cast<float>(static_cast<double>(this->Radius) * B);
 
         // FUN_0050cd50 on the star_glow -- U is its 2nd vector argument, R its 3rd, which is the
         // port's (Right = R, Up = U) naming. No null test on the star_glow.
-        StarGlowDrawBillboard(this->StarGlow, &Pos, Scale, Right, Up, A);
+        StarGlowDrawBillboard(this->StarGlow, &Pos, Scale, &Right, &Up, A);
         // The star_center when present, with A * A.
         if (this->StarCenter != nullptr)
         {
             float const AlphaSq = static_cast<float>(static_cast<double>(A) * A);
-            StarGlowDrawBillboard(this->StarCenter, &Pos, Scale, Right, Up, AlphaSq);
+            StarGlowDrawBillboard(this->StarCenter, &Pos, Scale, &Right, &Up, AlphaSq);
         }
 
 #ifdef FREELANCER_RP9
@@ -1766,9 +1766,9 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             G_SunRayMath = Acquire3DMathEngine();
         Vector ViewPos;
         G_SunRayMath->TransformXform(ViewPos, *View, LocalPos);
-        this->WorldPos[0] = ViewPos.x;
-        this->WorldPos[1] = ViewPos.y;
-        this->WorldPos[2] = ViewPos.z;
+        this->WorldPos.x = ViewPos.x;
+        this->WorldPos.y = ViewPos.y;
+        this->WorldPos.z = ViewPos.z;
 
         // 1.0 is the double DAT_005c89b8.
         this->CoronaOcclusion =
@@ -1812,7 +1812,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
                            static_cast<float>(Vp[3]), static_cast<float>(Vp[1]), -1.0f, 0.0f);
 
         // View z >= 0 returns; less or unordered go on.
-        if (this->WorldPos[2] >= 0.0f)
+        if (this->WorldPos.z >= 0.0f)
             return;
 
         float const ScreenX = this->ScreenX;
@@ -1928,7 +1928,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         if (!(FadedExt * this->Intensity > 0.0))
             return;
         // Only an ordered +0x70 < 0 goes on.
-        if (!(this->WorldPos[2] < 0.0f))
+        if (!(this->WorldPos.z < 0.0f))
             return;
 
         // Enable 0xbe2, blend (5, 2), Disable 0xb44, Disable 0xb71.
@@ -2072,15 +2072,15 @@ FSunEffectBody* FSunEffectBody::Init()
         EdgeFlags[I] = 1;
     ShapeLen = 0;
     ShapeName[0] = 0;
-    InnerColor[0] = 1.0f;
-    InnerColor[1] = 1.0f;
-    InnerColor[2] = 1.0f;
-    InteriorColor[0] = 1.0f;
-    InteriorColor[1] = 1.0f;
-    InteriorColor[2] = 1.0f;
-    OuterColor[0] = 1.0f;
-    OuterColor[1] = 1.0f;
-    OuterColor[2] = 1.0f;
+    InnerColor.r = 1.0f;
+    InnerColor.g = 1.0f;
+    InnerColor.b = 1.0f;
+    InteriorColor.r = 1.0f;
+    InteriorColor.g = 1.0f;
+    InteriorColor.b = 1.0f;
+    OuterColor.r = 1.0f;
+    OuterColor.g = 1.0f;
+    OuterColor.b = 1.0f;
     InteriorRayTween = 1.0f;
     GlowFadeIn = 0.25f; // 0x3e800000
     GlowFadeOut = 0.25f;
@@ -2153,18 +2153,18 @@ int FStarGlowDesc::LoadFromIni(char const* IniPath, char const* Nickname)
                 float const G = Reader.get_value_float(1);
                 float const R = Reader.get_value_float(0);
                 float const B = Reader.get_value_float(2);
-                InnerColor[0] = R;
-                InnerColor[1] = G;
-                InnerColor[2] = B;
+                InnerColor.r = R;
+                InnerColor.g = G;
+                InnerColor.b = B;
             }
             else if (Reader.is_value("outer_color"))
             {
                 float const G = Reader.get_value_float(1);
                 float const R = Reader.get_value_float(0);
                 float const B = Reader.get_value_float(2);
-                OuterColor[0] = R;
-                OuterColor[1] = G;
-                OuterColor[2] = B;
+                OuterColor.r = R;
+                OuterColor.g = G;
+                OuterColor.b = B;
             }
             else if (Reader.is_value("alpha"))
             {
@@ -2233,18 +2233,18 @@ int FSunEffectBody::LensGlowLoadFromIni(char const* IniPath, char const* Nicknam
                 float const G = Reader.get_value_float(1);
                 float const R = Reader.get_value_float(0);
                 float const B = Reader.get_value_float(2);
-                InnerColor[0] = R;
-                InnerColor[1] = G;
-                InnerColor[2] = B;
+                InnerColor.r = R;
+                InnerColor.g = G;
+                InnerColor.b = B;
             }
             else if (Reader.is_value("outer_color"))
             {
                 float const G = Reader.get_value_float(1);
                 float const R = Reader.get_value_float(0);
                 float const B = Reader.get_value_float(2);
-                OuterColor[0] = R;
-                OuterColor[1] = G;
-                OuterColor[2] = B;
+                OuterColor.r = R;
+                OuterColor.g = G;
+                OuterColor.b = B;
             }
             else if (Reader.is_value("glow_fade_in_seconds"))
             {
@@ -2277,15 +2277,15 @@ int FSunEffectBody::LensGlowLoadFromIni(char const* IniPath, char const* Nicknam
         // Post-parse lerp of blended colour at +0x294..+0x29c.
         float const T = InteriorTween;
         float const OneMinus = 1.0f - T;
-        InteriorColor[0] =
-            OneMinus * InnerColor[0] +
-            T * OuterColor[0];
-        InteriorColor[1] =
-            OneMinus * InnerColor[1] +
-            T * OuterColor[1];
-        InteriorColor[2] =
-            OneMinus * InnerColor[2] +
-            T * OuterColor[2];
+        InteriorColor.r =
+            OneMinus * InnerColor.r +
+            T * OuterColor.r;
+        InteriorColor.g =
+            OneMinus * InnerColor.g +
+            T * OuterColor.g;
+        InteriorColor.b =
+            OneMinus * InnerColor.b +
+            T * OuterColor.b;
     }
     return bFound ? 0 : 1;
 }

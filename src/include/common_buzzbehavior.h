@@ -113,12 +113,12 @@ public:
 
     // Slot 4, FUN_062c60a0. Commit() on all five Ideas in order Face/A/C/D/E, then the
     // shared FUN_062d20f0 tail -- see IdleBehavior::Disengage() for why only its
-    // unconditional Flag29 clear is reproduced.
+    // unconditional bDisabled clear is reproduced.
     void Disengage();
 
     // Slot 5, FUN_062c60f0. While HeadAwayElapsed < MaxTimeToHeadAway, checks the SysMgr's
     // follower gate / target / type (FUN_062ecb20 / FUN_062ed5a0 / FUN_062e6200) to pick
-    // mode 1 (ready) or 2; otherwise resets the timer. Flag29 forces mode 3.
+    // mode 1 (ready) or 2; otherwise resets the timer. bDisabled forces mode 3.
     int EvaluateReadiness();
 
     // ------------------------------------------------------------------
@@ -231,8 +231,10 @@ public:
     // +0x2f4 (ends +0x300). RandomVector(1.0f) result, written by
     // RecomputeApproach(). No other reader found.
     Vector Field2f4;
-    float Field300;             // +0x300. Set to 300.0f by SetContext().
-    unsigned char Field304;     // +0x304. Set to 0 by both SetContext() and RecomputeApproach().
+    float Field300;             // +0x300. Set to 300.0f by SetContext() (062c5d27); no reader in
+                                // .text:062c5af0..062c6d30.
+    unsigned char Field304;     // +0x304. Zeroed by SetContext() and RecomputeApproach(); no reader in
+                                // .text:062c5af0..062c6d30.
     unsigned char Pad305[0x308 - 0x305];
     float FastPathElapsed;              // +0x308. Ctor-uninitialized (first real write is RecomputeApproach()'s
                                   // reset to 0); per-tick accumulator compared against FastPathMaxDuration in Update().

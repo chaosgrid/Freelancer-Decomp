@@ -188,7 +188,8 @@ struct FMeshArchetype : FDeformMesh
     FFaceGroup* FaceGroups;     // +0x1C counted body
     // Read only by slot 1 (LAB_065f8b60, added to +0x10). Nothing in deformable2.dll writes it,
     // so it stays 0 from the calloc of FUN_065f26f0.
-    unsigned long Field_0x20;   // +0x20 TODO: meaning (never written)
+    unsigned long ExtraVertexCount; // +0x20 extra vertices added to the capacity by slot 1 (LAB_065f8b60); never
+                                    // written, so 0 from the calloc
     int VertexCount;            // +0x24 Points bytes / 0xC
     void* Vertices;             // +0x28 count * 0x18
     FSkinPair* SkinPairs;       // +0x2C flattened id/weight
@@ -235,7 +236,7 @@ struct FMeshArchetype : FDeformMesh
 };
 
 static_assert(sizeof(FMeshArchetype) == 0x84, "mesh archetype must be 0x84");
-static_assert(offsetof(FMeshArchetype, Field_0x20) == 0x20, "never-written field +20");
+static_assert(offsetof(FMeshArchetype, ExtraVertexCount) == 0x20, "never-written field +20");
 static_assert(offsetof(FMeshArchetype, SkinPairs) == 0x2C, "skin pairs +2C");
 static_assert(offsetof(FMeshArchetype, SkinTable) == 0x30, "skin table +30");
 static_assert(offsetof(FMeshArchetype, BoneVerts) == 0x34, "bone vertex lists +34");

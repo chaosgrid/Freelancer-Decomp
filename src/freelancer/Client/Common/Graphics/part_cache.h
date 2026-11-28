@@ -42,7 +42,7 @@ struct FPartCacheEntry
     unsigned Tag;                   // +0x14  packed color written into vertex.Tag
     unsigned char bHidden;          // +0x18  set by MarkHidden
     unsigned char bActive;          // +0x19  ctor=1; ActivatePart sets 1
-    unsigned char Field1A;          // +0x1A  ctor=0
+    unsigned char Field1A;          // +0x1A  ctor (LAB_00405f80) 0; never read
     unsigned char bSkipWeightTest;  // +0x1B  IMesh path weight cull gate
 
     // FUN_004058b0 — free one entry's vertex/index buffers.

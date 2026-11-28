@@ -103,16 +103,16 @@ void FDockingCamera::Update(float DeltaSeconds)
     {
         const Vector& ShipPosition = Ship->get_position();
 
-        const float Ship3[3] = {ShipPosition.x, ShipPosition.y, ShipPosition.z};
+        const Vector Ship3 = {ShipPosition.x, ShipPosition.y, ShipPosition.z};
 
         // The camera's position comes through its slot 0x0c, not off the field.
         FSpaceCamera* const Base = this;
         const Vector* const CameraPosition = AsCamera(Base)->GetPosition();
 
         Vector Direction;
-        Direction.x = Ship3[0] - CameraPosition->x;
-        Direction.y = Ship3[1] - CameraPosition->y;
-        Direction.z = Ship3[2] - CameraPosition->z;
+        Direction.x = Ship3.x - CameraPosition->x;
+        Direction.y = Ship3.y - CameraPosition->y;
+        Direction.z = Ship3.z - CameraPosition->z;
 
         const Matrix Look = LookMatrixYup(Direction);
 

@@ -19,6 +19,7 @@
 //   +0x20 FUN_0052fbb0  scalar deleting destructor (FUN_004f8dd0, FUN_004f79c0(this, 0x84))
 
 #include "Space/Effects/effect_base.h"
+#include "color_rgb.h"
 
 struct FClientEquip;
 struct FTexShape;
@@ -33,7 +34,7 @@ struct FCliTractorBeam : FEffectBase
     unsigned char BuildGeometry(FSpaceCamera* Cam) override;
 
     FClientEquip* Owner;   // +0x6c the tractor's equipment-FX wrapper (FUN_00512be0)
-    float Color[3];        // +0x70 the CliEQTractor's color bytes / 255 (DAT_005c7f68)
+    FColorRGB Color;        // +0x70 the CliEQTractor's color bytes / 255 (DAT_005c7f68)
     FTexShape* LineShape;  // +0x7c G_EffectShapeDB "line" record
     FTexShape* BulbShape;  // +0x80 G_EffectShapeDB "bulb" record
 

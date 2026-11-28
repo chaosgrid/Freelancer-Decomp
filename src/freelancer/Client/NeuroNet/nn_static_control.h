@@ -80,11 +80,12 @@ public:
     float CurRoll;                 // +0x32c
     float CurPitch;                // +0x330
     float CurYaw;                  // +0x334
-    float StartYpr[3];             // +0x338 yaw, +0x33c pitch, +0x340 roll
+    Vector StartYpr;             // +0x338 yaw, +0x33c pitch, +0x340 roll
     unsigned char bNoMeshRender;   // +0x344
     unsigned char bNoWireRender;   // +0x345
     unsigned char bNoColoring;     // +0x346
-    unsigned char Field_0x347;     // +0x347 -- property 0xc; no reader found
+    unsigned char Field_0x347;     // +0x347 -- ctor 0; property 0xc (lit) stores A != 0; nothing in StaticControl reads
+                                   // it
     unsigned char bUseColours;     // +0x348
     unsigned char bEnableRotation; // +0x349
     unsigned char bNoClearRender;  // +0x34a

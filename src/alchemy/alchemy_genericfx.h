@@ -70,7 +70,8 @@ namespace AlchemyImpl
         int FrameCount;           // +0x1C ITextureLibrary +0x68
         // +0x20: zeroed by FUN_06244b20; no other access in alchemy.dll (every
         // `+ 0xd4]` operand on an appearance is a vtable call). TODO: meaning unknown.
-        unsigned long Field_0x20;
+        unsigned long Flags; // +0x20: the "T<n>_flags" dword of the unreferenced loader LAB_06244bd0; zeroed by
+                             // FUN_06244b20, never read
 
         FFxTextureWrapper();                        // FUN_06244b20
         void ReleaseHandle();                       // FUN_06244b50

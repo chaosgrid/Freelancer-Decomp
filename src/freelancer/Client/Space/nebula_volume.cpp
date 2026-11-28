@@ -1481,10 +1481,10 @@ namespace
                            FNoiseFrame* Out)
     {
         Universe::IZone const* const Zone = Nebula->Zone;
-        float ZoneRadius[3];
-        ZoneRadii(Zone, ZoneRadius);
-        float MinZoneRadius = ZoneRadius[0] < ZoneRadius[1] ? ZoneRadius[0] : ZoneRadius[1];
-        MinZoneRadius = ZoneRadius[2] < MinZoneRadius ? ZoneRadius[2] : MinZoneRadius;
+        Vector ZoneRadius;
+        ZoneRadii(Zone, &ZoneRadius.x);
+        float MinZoneRadius = ZoneRadius.x < ZoneRadius.y ? ZoneRadius.x : ZoneRadius.y;
+        MinZoneRadius = ZoneRadius.z < MinZoneRadius ? ZoneRadius.z : MinZoneRadius;
 
         // Base cell: cloud_scale_m, or cloud_scale_fog_distances x [Fog] distance kept below a
         // quarter of the zone's smallest radius; detail cell: puff_radius x detail_scale; the
@@ -1629,7 +1629,7 @@ namespace
         float HaloDensity;    // halo_density (0 = no halo)
         float SpanScale;      // the drawn bound: HaloEnd + Amplitude
         float NoiseFrequency; // noise tiles per unit of normalised radius
-        float NoiseOffset[3]; // per nebula, so two nebulae do not share one silhouette
+        Vector NoiseOffset; // per nebula, so two nebulae do not share one silhouette
     };
 
     void ComputeShellFrame(Universe::IZone const* Zone, FNebulaVolumeSettings const& S,
@@ -1663,9 +1663,9 @@ namespace
         Out->NoiseFrequency = (float)(1.0 / (4.0 * (double)(S.ShellNoiseScale > 0.05f ? S.ShellNoiseScale
                                                                                      : 0.05f)));
         const Vector& Pos = Zone->GetPos();
-        Out->NoiseOffset[0] = (float)(Frac((double)(Pos.x) * 1.37e-4 + 0.13));
-        Out->NoiseOffset[1] = (float)(Frac((double)(Pos.y) * 1.71e-4 + 0.47));
-        Out->NoiseOffset[2] = (float)(Frac((double)(Pos.z) * 1.19e-4 + 0.79));
+        Out->NoiseOffset.x = (float)(Frac((double)(Pos.x) * 1.37e-4 + 0.13));
+        Out->NoiseOffset.y = (float)(Frac((double)(Pos.y) * 1.71e-4 + 0.47));
+        Out->NoiseOffset.z = (float)(Frac((double)(Pos.z) * 1.19e-4 + 0.79));
     }
 
     // The shell at a point of the zone's unit space (no exterior term: that only thins what is
@@ -1677,9 +1677,9 @@ namespace
         if (Qd > (double)(Shell.NoiseStart))
         {
             float Noise[4];
-            SampleNoiseVolume(Local[0] * (double)(Shell.NoiseFrequency) + (double)(Shell.NoiseOffset[0]),
-                              Local[1] * (double)(Shell.NoiseFrequency) + (double)(Shell.NoiseOffset[1]),
-                              Local[2] * (double)(Shell.NoiseFrequency) + (double)(Shell.NoiseOffset[2]),
+            SampleNoiseVolume(Local[0] * (double)(Shell.NoiseFrequency) + (double)(Shell.NoiseOffset.x),
+                              Local[1] * (double)(Shell.NoiseFrequency) + (double)(Shell.NoiseOffset.y),
+                              Local[2] * (double)(Shell.NoiseFrequency) + (double)(Shell.NoiseOffset.z),
                               Noise);
             Qd += (double)(Shell.Amplitude) * (2.0 * (double)(Noise[3]) - 1.0);
         }
@@ -1919,8 +1919,8 @@ namespace
              Shell.CloudRise);
         Set4(RaymarchRegister(kRegHalo), Shell.HaloEnd, Shell.InvHalo, Shell.HaloDensity,
              Shell.SpanScale * Shell.SpanScale);
-        Set4(RaymarchRegister(kRegShellNoise), Shell.NoiseOffset[0], Shell.NoiseOffset[1],
-             Shell.NoiseOffset[2], Shell.NoiseFrequency);
+        Set4(RaymarchRegister(kRegShellNoise), Shell.NoiseOffset.x, Shell.NoiseOffset.y,
+             Shell.NoiseOffset.z, Shell.NoiseFrequency);
         double CamQSq = 0.0;
         for (int Row = 0; Row < 3; ++Row)
         {
@@ -2165,7 +2165,7 @@ namespace
                 float Tint[3] = {1.0f, 1.0f, 1.0f};
                 if (Star->StarGlow != nullptr)
                 {
-                    const float* const Inner = Star->StarGlow->InnerColor;
+                    const float* const Inner = &Star->StarGlow->InnerColor.r;
                     float Peak = Inner[0] > Inner[1] ? Inner[0] : Inner[1];
                     Peak = Inner[2] > Peak ? Inner[2] : Peak;
                     if (Peak > 0.0f)
@@ -2558,7 +2558,7 @@ namespace
             float const Gap = C->LightningGap;
             float const Duration = C->LightningDuration;
             float const Intensity = C->LightningIntensity;
-            memcpy(CloudColour, C->LightningColor, sizeof(CloudColour));
+            memcpy(CloudColour, &C->LightningColor, sizeof(CloudColour));
             if (Gap > 0.0f && Duration > 0.0f)
             {
                 Out->Gap = (double)(Gap) / kCloudLightningSources;
@@ -2570,7 +2570,7 @@ namespace
         float const BackDuration = Nebula->BackLightningDuration;
         float const BackIntensity = Nebula->BackLightningIntensity;
         float BackColour[3];
-        memcpy(BackColour, Nebula->BackLightningColor, sizeof(BackColour));
+        memcpy(BackColour, &Nebula->BackLightningColor, sizeof(BackColour));
         if (!(Out->Gap > 0.0) && BackGap > 0.0f && BackDuration > 0.0f)
         {
             Out->Gap = (double)(BackGap);
@@ -2585,7 +2585,7 @@ namespace
 
         float const DynamicDuration = Nebula->DynLightningDuration;
         float DynamicColour[3];
-        memcpy(DynamicColour, Nebula->DynLightningColor, sizeof(DynamicColour));
+        memcpy(DynamicColour, &Nebula->DynLightningColor, sizeof(DynamicColour));
         float const* Tint = nullptr;
         bool bWhiten = true;
         if (ColourPeak(S.LightningColour) > 0.0f)
@@ -2655,8 +2655,8 @@ namespace
         const Matrix& Orientation = Zone->GetOrientation();
         float Rows[3][3];
         ZoneLocalRows(Zone, Rows[0], Rows[1], Rows[2]);
-        float Radii[3];
-        ZoneRadii(Zone, Radii);
+        Vector Radii;
+        ZoneRadii(Zone, &Radii.x);
         FShellFrame Shell;
         ComputeShellFrame(Zone, S, &Shell);
         const double MinDistance = S.LightningMinDistance > 0.0f ? (double)(S.LightningMinDistance) : 0.0;
@@ -2740,9 +2740,9 @@ namespace
                 {
                     const double Pos = Row == 0 ? (double)(ZonePos.x) : (Row == 1 ? (double)(ZonePos.y)
                                                                                  : (double)(ZonePos.z));
-                    World[Row] = Pos + 0.95 * (Orientation.E[Row][0] * Radii[0] * P[0] +
-                                               Orientation.E[Row][1] * Radii[1] * P[1] +
-                                               Orientation.E[Row][2] * Radii[2] * P[2]);
+                    World[Row] = Pos + 0.95 * (Orientation.E[Row][0] * Radii.x * P[0] +
+                                               Orientation.E[Row][1] * Radii.y * P[1] +
+                                               Orientation.E[Row][2] * Radii.z * P[2]);
                 }
             }
 
@@ -3656,13 +3656,13 @@ void NebulaVolume::NoteStarGlow(Vector const* WorldPos, float Radius, float Alph
     Note.Alpha = Alpha;
 }
 
-void NebulaVolume::NoteOpaqueSphere(float const* WorldCentre, float Radius)
+void NebulaVolume::NoteOpaqueSphere(Vector const* WorldCentre, float Radius)
 {
     if (GEntryCount == 0 || WorldCentre == nullptr || !(Radius > 0.0f))
         return;
-    const double Dx = (double)(WorldCentre[0]) - GFrameCamPos[0];
-    const double Dy = (double)(WorldCentre[1]) - GFrameCamPos[1];
-    const double Dz = (double)(WorldCentre[2]) - GFrameCamPos[2];
+    const double Dx = (double)(WorldCentre->x) - GFrameCamPos[0];
+    const double Dy = (double)(WorldCentre->y) - GFrameCamPos[1];
+    const double Dz = (double)(WorldCentre->z) - GFrameCamPos[2];
     const double Dist = std::sqrt(Dx * Dx + Dy * Dy + Dz * Dz);
     // A camera inside the sphere: the scene depth has it (the shader ignores it too).
     if (!(Dist > (double)(Radius)))
@@ -3671,9 +3671,9 @@ void NebulaVolume::NoteOpaqueSphere(float const* WorldCentre, float Radius)
     for (int Index = 0; Index < GFarSphereCount; ++Index)
     {
         FFarSphereNote const& Note = GFarSpheres[Index];
-        if (Note.Centre[0] == (double)(WorldCentre[0]) &&
-            Note.Centre[1] == (double)(WorldCentre[1]) &&
-            Note.Centre[2] == (double)(WorldCentre[2]))
+        if (Note.Centre[0] == (double)(WorldCentre->x) &&
+            Note.Centre[1] == (double)(WorldCentre->y) &&
+            Note.Centre[2] == (double)(WorldCentre->z))
             return;
     }
     // Full: the largest on screen are kept (the smallest one is replaced).
@@ -3692,9 +3692,9 @@ void NebulaVolume::NoteOpaqueSphere(float const* WorldCentre, float Radius)
     else
         ++GFarSphereCount;
     FFarSphereNote& Note = GFarSpheres[Slot];
-    Note.Centre[0] = WorldCentre[0];
-    Note.Centre[1] = WorldCentre[1];
-    Note.Centre[2] = WorldCentre[2];
+    Note.Centre[0] = WorldCentre->x;
+    Note.Centre[1] = WorldCentre->y;
+    Note.Centre[2] = WorldCentre->z;
     Note.Radius = Radius;
     Note.Angular = Angular;
 }

@@ -579,8 +579,10 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
         Info.unmarshal(&Buffer);
 
         struct FTradeResponseMessage {
-            int Field00;                  // +0x00
-            int Field04;                  // +0x04
+            int Field00;                  // +0x00 TradeResponseInfo::Field00 copied in; no client builds the info, no
+                                          // controller reads message 0x3f
+            int Field04;                  // +0x04 TradeResponseInfo::Field04 copied in; no client builds the info, no
+                                          // controller reads message 0x3f
             bool bFlag08;                 // +0x08
             GoodDescList OfferedGoods;    // +0x0c
             GoodDescList RequestedGoods;  // +0x20

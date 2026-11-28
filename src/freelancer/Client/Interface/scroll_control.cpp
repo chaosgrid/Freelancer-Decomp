@@ -1230,25 +1230,25 @@ intptr_t ScrollControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
 }
 
-void ScrollControl::AddAttachOffset(float const* Delta)
+void ScrollControl::AddAttachOffset(Vector const* Delta)
 {
     // LAB_00583390 (RET 4): Delta onto the translation of every hardpoint transform; nothing
     // is re-laid out.
-    Back.Hp.Translation.x += Delta[0];
-    Back.Hp.Translation.y += Delta[1];
-    Back.Hp.Translation.z += Delta[2];
-    Next.Hp.Translation.x += Delta[0];
-    Next.Hp.Translation.y += Delta[1];
-    Next.Hp.Translation.z += Delta[2];
-    Prev.Hp.Translation.x += Delta[0];
-    Prev.Hp.Translation.y += Delta[1];
-    Prev.Hp.Translation.z += Delta[2];
-    ThumbHp0.Translation.x += Delta[0];
-    ThumbHp0.Translation.y += Delta[1];
-    ThumbHp0.Translation.z += Delta[2];
-    ThumbHp1.Translation.x += Delta[0];
-    ThumbHp1.Translation.y += Delta[1];
-    ThumbHp1.Translation.z += Delta[2];
+    Back.Hp.Translation.x += Delta->x;
+    Back.Hp.Translation.y += Delta->y;
+    Back.Hp.Translation.z += Delta->z;
+    Next.Hp.Translation.x += Delta->x;
+    Next.Hp.Translation.y += Delta->y;
+    Next.Hp.Translation.z += Delta->z;
+    Prev.Hp.Translation.x += Delta->x;
+    Prev.Hp.Translation.y += Delta->y;
+    Prev.Hp.Translation.z += Delta->z;
+    ThumbHp0.Translation.x += Delta->x;
+    ThumbHp0.Translation.y += Delta->y;
+    ThumbHp0.Translation.z += Delta->z;
+    ThumbHp1.Translation.x += Delta->x;
+    ThumbHp1.Translation.y += Delta->y;
+    ThumbHp1.Translation.z += Delta->z;
 }
 
 ScrollControl* WinControl::CreateScrollControl(

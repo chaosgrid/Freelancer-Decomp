@@ -91,7 +91,7 @@ int LargeShipBehavior::OnEvaluateReadiness(float Value)
             Mode = 1;
     }
 
-    if (Flag29 != 0)
+    if (bDisabled != 0)
     {
         Readiness = 3;
         return 3;

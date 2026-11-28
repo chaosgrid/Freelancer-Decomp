@@ -106,7 +106,8 @@ namespace
         DWORD Field44;                        // +0x44
         wchar_t FormalAppName[0x38];          // +0x48 G_CrashAppName
         wchar_t ModuleFileName[0x104];        // +0xb8 GetModuleFileNameA, widened
-        unsigned char Field2C0[0x1040 - 0x2c0];
+        unsigned char Field2C0[0x1040 - 0x2c0]; // +0x2c0..+0x103f never written (zero-filled mapping): the SDK's
+                                                // message / server / LCID-key strings
         char PidRegKey[0x104];                // +0x1040 the DigitalProductID value's path
         DWORD LcidUI;                         // +0x1144 LangID + 0x400
         char RegSubPath[0xc8];                // +0x1148 "Microsoft\PCHealth\ErrorReporting\DW"

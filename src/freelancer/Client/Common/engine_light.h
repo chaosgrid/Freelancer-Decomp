@@ -7,6 +7,7 @@
 #pragma once
 
 #include "math3d.h"
+#include "color_rgb.h"
 
 // Client light object — E:\FL\Scratch\Source\Client\cmn\EngineLight.cpp.
 //
@@ -48,7 +49,7 @@ struct FD3dLight8
     float Specular[4];    // +0x14
     float Ambient[4];     // +0x24
     Vector Position;      // +0x34 (light +0x40)
-    float Direction[3];   // +0x40 (light +0x4C)
+    Vector Direction;   // +0x40 (light +0x4C)
     float Range;          // +0x4C (light +0x58)
     float Falloff;        // +0x50 (light +0x5C)
     float Attenuation0;   // +0x54 (light +0x60)
@@ -84,7 +85,7 @@ struct FEngineLight
     FD3dLight8 D3d;       // +0x0C
     Matrix Orient;        // +0x74 3x3, identity from the ctor
     Vector Position;      // +0x98
-    float Color[3];       // +0xA4 mirror of D3d.Diffuse rgb, 1.0 from the ctor
+    FColorRGB Color;       // +0xA4 mirror of D3d.Diffuse rgb, 1.0 from the ctor
     int Type;             // +0xB0 1/2/3 kept, -2 kept, anything else becomes -1
     unsigned char Flags;  // +0xB4 bit 0 = dynamic light (FEngineLight::SetType; the nearby-light
                            // collect FUN_00537f40 passes it over unless asked for dynamic lights),
@@ -186,7 +187,7 @@ struct FEngineLight
     // when DAT_00610588 != 0 (soft path: camera slot +0x40 → TransformXform/Rotate via
     // Acquire3DMathEngine / DAT_006164ec, then SetLight). HW path (state 0) skips that arm.
     // Returns whether the light stayed lit.
-    bool ApplyNearby(ICamera* Camera, float const* Pos3, float* InOutAmbient);
+    bool ApplyNearby(ICamera* Camera, float const* Pos3, FColorRGB* InOutAmbient);
 };
 
 #include <stddef.h>
@@ -223,7 +224,7 @@ void ScaleVec3(float* Out, float const* V, float Scalar);
 void PackNibbleByte(unsigned int* Out, int Hi, unsigned int Lo);
 // FUN_00411bc0 — _ftol each of Rgb3 (0..255 scale), clamp to [0, 0xFF], store in the same
 // order (Out4[i] from Rgb3[i]) and set Out4[3] = 0xFF. Returns Out4.
-unsigned char* EngineLightPackColorBytes(unsigned char* Out4, float const* Rgb3);
+unsigned char* EngineLightPackColorBytes(unsigned char* Out4, FColorRGB const* Rgb3);
 // FUN_00411c80 — Bytes3[i] / 255 into OutRgb3[i]. Returns OutRgb3.
 float* EngineLightUnpackColorBytes(unsigned char const* Bytes3, float* OutRgb3);
 // FUN_00411cd0 — parse a [LightSource] type string. "AMBIENT"->-2, "POINT"->1, "CONE"->2,

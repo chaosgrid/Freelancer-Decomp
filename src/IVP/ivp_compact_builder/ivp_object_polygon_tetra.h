@@ -62,9 +62,9 @@ static_assert(sizeof(IVP_Tri_Edge) == 0x24, "IVP_Tri_Edge is 0x24 bytes");
 class IVP_Poly_Surface
 {
 public:
-    uint32_t Field_0x00;              // +0x00 never written (calloc zero) (TODO name)
+    uint32_t Field_0x00;              // +0x00 never written (calloc zero), never read
     IVP_Object_Polygon_Tetra* tetra;  // +0x04
-    uint32_t Field_0x08;              // +0x08 never written (calloc zero) (TODO name)
+    uint32_t Field_0x08;              // +0x08 never written (calloc zero), never read
 
     // 06379b00 (thiscall, RET 8): writes only tetra; the template surface
     // argument is not read.
@@ -86,7 +86,7 @@ public:
     IVP_Triangle* prev;            // +0x08
     IVP_Triangle* other_side;      // +0x0c the reversed copy (back side)
     IVP_Triangle* pierce_partner;  // +0x10 most anti-parallel front triangle (0637a2c9)
-    uint8_t Field_0x14;            // +0x14 set to 1 for every triangle of make_triangles, never read here (TODO name)
+    uint8_t Field_0x14;            // +0x14 set to 1 for every triangle by make_triangles (front and back), never read
     uint8_t is_back_side;          // +0x15 1 on the reversed copies
     uint8_t Pad_0x16[2];
     IVP_Poly_Surface* ivp_surface; // +0x18
@@ -223,7 +223,8 @@ public:
     int32_t n_points;                       // +0x3c
     IVP_Poly_Surface* surfaces;             // +0x40 calloc(n_surfaces, 0xc)
     int32_t n_surfaces;                     // +0x44
-    void* Field_0x48;                       // +0x48 chain freed by free_triangles (next at +0x18); no writer in this chain (TODO type)
+    void* extra_points;                     // +0x48 list of extra points (next at +0x18, after an IVP_Poly_Point),
+                                            // freed by free_triangles
     uint32_t Field_0x4c;                    // +0x4c zeroed by the ctor (TODO name)
 
 private:
@@ -237,5 +238,5 @@ private:
 };
 static_assert(offsetof(IVP_Object_Polygon_Tetra, edge_hash) == 0x18, "tetra edge_hash at +0x18");
 static_assert(offsetof(IVP_Object_Polygon_Tetra, triangles) == 0x30, "tetra triangles at +0x30");
-static_assert(offsetof(IVP_Object_Polygon_Tetra, Field_0x48) == 0x48, "tetra Field_0x48 at +0x48");
+static_assert(offsetof(IVP_Object_Polygon_Tetra, extra_points) == 0x48, "tetra extra_points at +0x48");
 static_assert(sizeof(IVP_Object_Polygon_Tetra) == 0x50, "IVP_Object_Polygon_Tetra is 0x50 bytes");

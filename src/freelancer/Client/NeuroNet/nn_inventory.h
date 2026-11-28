@@ -322,10 +322,14 @@ public:
     WinControl* CloseButton;          // +0x4d8 "Inventory_Close" (slot 45)
     WinControl* CargoLabel;           // +0x4dc "CargoLabel" (slot 45 stores it)
     unsigned char bShowShipInfoCard;           // +0x4e0
-    unsigned char Field4e1;           // +0x4e1 -- vestigial (only zeroed and passed to the empty 0x0053e4a0)
-    unsigned char Field4e2;           // +0x4e2 -- vestigial (only zeroed and passed to the empty 0x0053e4a0)
-    unsigned char Field4e3;           // +0x4e3 -- vestigial jettison-lock flag (tested == 0, never set to 1 in retail)
-    unsigned char Field4e4;           // +0x4e4 -- vestigial write-only confirm-dismissed flag
+    unsigned char Field4e1;           // +0x4e1 -- vestigial: only zeroed (ResetFields, ShowInfoCard); RefreshItemList
+                                      // hands it to the empty 0x0053e4a0
+    unsigned char Field4e2;           // +0x4e2 -- vestigial: only zeroed (ResetFields, dealer refreshes); passed to the
+                                      // empty 0x0053e4a0
+    unsigned char bJettisonLocked;    // +0x4e3 -- jettison refused while set; cleared by ResetFields and Close, never
+                                      // set to 1 in retail
+    unsigned char Field4e4;           // +0x4e4 -- vestigial: ResetFields 0; SetProperty 0x48 (open) sets 1 when a
+                                      // dealer is attached; never read
     unsigned char bNoTransaction;     // +0x4e5 -- 1 on open (0x48), 0 after a buy or sale; the
                                       // result callback's first argument
     unsigned char bSelectedSellable;           // +0x4e6
@@ -334,8 +338,8 @@ public:
     unsigned ShownInfoIds;                // +0x4ec
     int Field4f0;                     // +0x4f0 -- vestigial (only zeroed in ResetFields)
     EquipDesc* SelectedItem;          // +0x4f4 -- GetSelectedItem's cache (FUN_0047e790)
-    int Field4f8;                     // +0x4f8 -- unreferenced in retail Freelancer.exe
-    int Field4fc;                     // +0x4fc -- unreferenced in retail Freelancer.exe
+    int Field4f8;                     // +0x4f8 -- unreferenced in retail (not even by the ctor)
+    int Field4fc;                     // +0x4fc -- unreferenced in retail (not even by the ctor)
     FNnInventoryResultFn ResultFn;    // +0x500
     void* ResultArg;                  // +0x504
     wchar_t ToolTipText[0xff];        // +0x508 -- SetProperty 0x4f swprintf target

@@ -507,7 +507,7 @@ CEqObj::DockAnimInfo::DockAnimInfo()
 bool CEqObj::is_targetable() const
 {
     // FUN_06287240. CloakPercent (+0x140) NaN counts as targetable.
-    if ((FlagsA0 & kSimpleFlagTargetable) == 0)
+    if ((SimpleFlags & kSimpleFlagTargetable) == 0)
         return false;
     return !(CloakPercent >= 1.0f);
 }

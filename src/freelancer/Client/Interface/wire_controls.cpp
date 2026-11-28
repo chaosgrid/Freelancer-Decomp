@@ -100,9 +100,9 @@ namespace
         Info.Ids = Self->ToolTipIds;      // +0x00 <- +0xcc
         Info.IdsAlt = Self->ToolTipIds;   // +0x04 <- +0xcc
         Info.AuxField = Aux;              // +0x44
-        Info.WorldPos[0] = Self->WireCenter[0];   // +0x48 <- +0x350
-        Info.WorldPos[1] = Self->WireCenter[1];
-        Info.WorldPos[2] = Self->WireCenter[2];
+        Info.WorldPos[0] = Self->WireCenter.x;   // +0x48 <- +0x350
+        Info.WorldPos[1] = Self->WireCenter.y;
+        Info.WorldPos[2] = Self->WireCenter.z;
         Info.HalfExtents[0] = Self->HalfExtents.x; // +0x54 <- +0xb4
         Info.HalfExtents[1] = Self->HalfExtents.y;
         Info.HalfExtents[2] = Self->HalfExtents.z;
@@ -129,9 +129,9 @@ WireStaticControl::WireStaticControl()
 {
     // FUN_005a3210 after FUN_0059f860.
     SetIdentity9(&WireOrientation);
-    WireCenter[0] = 0.0f;
-    WireCenter[1] = 0.0f;
-    WireCenter[2] = 0.0f;
+    WireCenter.x = 0.0f;
+    WireCenter.y = 0.0f;
+    WireCenter.z = 0.0f;
     Colour[0] = 0;
     Colour[1] = 0;
     Colour[2] = 0;
@@ -186,15 +186,15 @@ void WireStaticControl::SetPosition(Vector const* NewPosition)
 
     if ((PositionFlags & kWinPositionAddOffset) != 0)
     {
-        WireCenter[0] = Offset.x + Position.x;
-        WireCenter[1] = Offset.y + Position.y;
-        WireCenter[2] = Offset.z + Position.z;
+        WireCenter.x = Offset.x + Position.x;
+        WireCenter.y = Offset.y + Position.y;
+        WireCenter.z = Offset.z + Position.z;
     }
     else
     {
-        WireCenter[0] = Position.x;
-        WireCenter[1] = Position.y;
-        WireCenter[2] = Position.z;
+        WireCenter.x = Position.x;
+        WireCenter.y = Position.y;
+        WireCenter.z = Position.z;
     }
 }
 
@@ -308,11 +308,11 @@ void WireStaticControl::Draw()
 
     float const Center[3] = {Position.x + Offset.x, Position.y + Offset.y,
                              Position.z + Offset.z};
-    WireCenter[0] = Center[0];
-    WireCenter[1] = Center[1];
-    WireCenter[2] = Center[2];
-    float CornerA[3] = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
-    float CornerB[3] = {-CornerA[0], CornerA[1], CornerA[2]};
+    WireCenter.x = Center[0];
+    WireCenter.y = Center[1];
+    WireCenter.z = Center[2];
+    Vector CornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
+    Vector CornerB = {-CornerA.x, CornerA.y, CornerA.z};
     unsigned long const Argb = (static_cast<unsigned long>(Rgba[3]) << 24) |
                                (static_cast<unsigned long>(Rgba[0]) << 16) |
                                (static_cast<unsigned long>(Rgba[1]) << 8) |
@@ -324,44 +324,44 @@ void WireStaticControl::Draw()
     // Bit 2, the bottom edge, (-hx, -hy) -> (hx, -hy).
     if ((EdgeMask & kWireEdgeBottom) != 0)
     {
-        Vector const To = {Center[0] + CornerB[0], Center[1] + CornerB[1],
-                           Center[2] + CornerB[2]};
-        Vector const From = {Center[0] + CornerA[0], Center[1] + CornerA[1],
-                             Center[2] + CornerA[2]};
+        Vector const To = {Center[0] + CornerB.x, Center[1] + CornerB.y,
+                           Center[2] + CornerB.z};
+        Vector const From = {Center[0] + CornerA.x, Center[1] + CornerA.y,
+                             Center[2] + CornerA.z};
         WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
     }
     // Bit 1, the right edge, (hx, -hy) -> (hx, hy).
-    CornerA[0] = -CornerA[0];
-    CornerA[1] = -CornerA[1];
+    CornerA.x = -CornerA.x;
+    CornerA.y = -CornerA.y;
     if ((EdgeMask & kWireEdgeRight) != 0)
     {
-        Vector const To = {Center[0] + CornerA[0], Center[1] + CornerA[1],
-                           Center[2] + CornerA[2]};
-        Vector const From = {Center[0] + CornerB[0], Center[1] + CornerB[1],
-                             Center[2] + CornerB[2]};
+        Vector const To = {Center[0] + CornerA.x, Center[1] + CornerA.y,
+                           Center[2] + CornerA.z};
+        Vector const From = {Center[0] + CornerB.x, Center[1] + CornerB.y,
+                             Center[2] + CornerB.z};
         WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
     }
     // Bit 0, the top edge, (hx, hy) -> (-hx, hy).
-    CornerB[0] = -CornerB[0];
-    CornerB[1] = -CornerB[1];
+    CornerB.x = -CornerB.x;
+    CornerB.y = -CornerB.y;
     if ((EdgeMask & kWireEdgeTop) != 0)
     {
-        Vector const To = {Center[0] + CornerB[0], Center[1] + CornerB[1],
-                           Center[2] + CornerB[2]};
-        Vector const From = {Center[0] + CornerA[0], Center[1] + CornerA[1],
-                             CornerA[2] + Center[2]};
+        Vector const To = {Center[0] + CornerB.x, Center[1] + CornerB.y,
+                           Center[2] + CornerB.z};
+        Vector const From = {Center[0] + CornerA.x, Center[1] + CornerA.y,
+                             CornerA.z + Center[2]};
         WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
     }
     // Bit 3, the left edge, (-hx, hy) -> (-hx, -hy).
-    CornerA[0] = -HalfExtents.x;
-    CornerA[1] = -HalfExtents.y;
-    CornerA[2] = -HalfExtents.z;
+    CornerA.x = -HalfExtents.x;
+    CornerA.y = -HalfExtents.y;
+    CornerA.z = -HalfExtents.z;
     if ((EdgeMask & kWireEdgeLeft) != 0)
     {
-        Vector const To = {CornerA[0] + Center[0], CornerA[1] + Center[1],
-                           CornerA[2] + Center[2]};
-        Vector const From = {Center[0] + CornerB[0], Center[1] + CornerB[1],
-                             Center[2] + CornerB[2]};
+        Vector const To = {CornerA.x + Center[0], CornerA.y + Center[1],
+                           CornerA.z + Center[2]};
+        Vector const From = {Center[0] + CornerB.x, Center[1] + CornerB.y,
+                             Center[2] + CornerB.z};
         WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
     }
 
@@ -425,9 +425,9 @@ void WireStaticControl::Init(Vector const* NewOffset, Vector const* NewHalfExten
     Offset.x = NewOffset->x;
     Offset.y = NewOffset->y;
     Offset.z = NewOffset->z;
-    WireCenter[0] = Offset.x + Position.x;
-    WireCenter[1] = Offset.y + Position.y;
-    WireCenter[2] = Offset.z + Position.z;
+    WireCenter.x = Offset.x + Position.x;
+    WireCenter.y = Offset.y + Position.y;
+    WireCenter.z = Offset.z + Position.z;
     HalfExtents.x = NewHalfExtents->x;
     HalfExtents.y = NewHalfExtents->y;
     HalfExtents.z = NewHalfExtents->z;

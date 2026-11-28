@@ -661,7 +661,7 @@ int FMeshArchetype::GetIndexCount()
 // does not test the mesh for null.
 int FMeshArchetype::GetVertexCapacity()
 {
-    return (int)Field_0x20 + PointIndexCount;
+    return (int)ExtraVertexCount + PointIndexCount;
 }
 
 // FUN_065f8b90 (via FUN_065f8b70, vtable slot 6). The stream buffers are deleted unconditionally.

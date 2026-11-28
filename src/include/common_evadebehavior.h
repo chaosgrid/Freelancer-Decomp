@@ -77,7 +77,7 @@ public:
     // EvadeBreak blocks (see the .cpp).
     void OnEngage() override;
 
-    // Slot 4, FUN_062c85e0: Flag2b5 = 0, Commit on Dodge, BreakAway, DodgeMissile and
+    // Slot 4, FUN_062c85e0: bDodgeMore = 0, Commit on Dodge, BreakAway, DodgeMissile and
     // Afterburner (not Face), then `JMP FUN_062d20f0` (Behavior::OnDisengage).
     void OnDisengage() override;
 
@@ -91,7 +91,7 @@ public:
     void PostUpdate() override;
 
     // Slot 10, LAB_062c8630 (RET 4): watch the op's target (FUN_062e74a0 on Sys+0x34) or,
-    // with no op, the closest hostile (SystemManagerTimerTable::FindClosestHostileTarget); Flags28 |= 2; true.
+    // with no op, the closest hostile (SystemManagerTimerTable::FindClosestHostileTarget); StateFlags |= 2; true.
     bool OnApplyDirective(void* DirectiveOp) override;
 
     // Slot 21, LAB_062c7870 (RET 4): drop the watched object when its id is Id.
@@ -116,10 +116,13 @@ public:
     float BreakTime2ac;          // +0x2ac. Ctor 3.0f; OnEngage: EvadeBreak.Field_00.
     float Elapsed2b0;            // +0x2b0. OnUpdate accumulates DeltaTime; SetContext/OnEngage zero
                                  // it; OnEvaluateReadiness/PostUpdate set it to DodgeTime2a8.
-    unsigned char Flag2b4;       // +0x2b4. OnEvaluateReadiness/PostUpdate: Timers[0].Active latch.
-    unsigned char Flag2b5;       // +0x2b5. PostUpdate: Timers[1].Active latch; OnDisengage clears it.
-    unsigned char Flag2b6;       // +0x2b6. Ctor 0; no other writer in the listing.
-    unsigned char Flag2b7;       // +0x2b7. Ctor 0; no other writer in the listing.
+    unsigned char bBreakDamageTriggered; // +0x2b4. Timers[0] (EvadeBreakDamageTrigger) active: Elapsed2b0 jumps to
+                                         // DodgeTime2a8 (skip the dodge)
+    unsigned char bDodgeMore;    // +0x2b5. Timers[1] (EvadeDodgeMoreDamageTrigger) latch: dodge with 3x cone and
+                                 // shorter interval
+    unsigned char bSkipDodge;    // +0x2b6. Ctor 0, never set in retail; OnUpdate skips the dodge mode while set
+    unsigned char bSkipBreak;    // +0x2b7. Ctor 0, never set in retail; OnUpdate finishes instead of entering the break
+                                 // mode while set
     float ConeCos2b8;            // +0x2b8. Ctor 0; OnEngage -cos(pi/3) when the dodge style is 2.
     float ConeCos2bc;            // +0x2bc. Ctor 0x3f34fdf4.
 };
@@ -134,8 +137,8 @@ static_assert(offsetof(EvadeBehavior, Watcher2a0) == 0x2a0, "EvadeBehavior::Watc
 static_assert(offsetof(EvadeBehavior, DodgeTime2a8) == 0x2a8, "EvadeBehavior::DodgeTime2a8 offset");
 static_assert(offsetof(EvadeBehavior, BreakTime2ac) == 0x2ac, "EvadeBehavior::BreakTime2ac offset");
 static_assert(offsetof(EvadeBehavior, Elapsed2b0) == 0x2b0, "EvadeBehavior::Elapsed2b0 offset");
-static_assert(offsetof(EvadeBehavior, Flag2b4) == 0x2b4, "EvadeBehavior::Flag2b4 offset");
-static_assert(offsetof(EvadeBehavior, Flag2b7) == 0x2b7, "EvadeBehavior::Flag2b7 offset");
+static_assert(offsetof(EvadeBehavior, bBreakDamageTriggered) == 0x2b4, "EvadeBehavior::bBreakDamageTriggered offset");
+static_assert(offsetof(EvadeBehavior, bSkipBreak) == 0x2b7, "EvadeBehavior::bSkipBreak offset");
 static_assert(offsetof(EvadeBehavior, ConeCos2b8) == 0x2b8, "EvadeBehavior::ConeCos2b8 offset");
 static_assert(offsetof(EvadeBehavior, ConeCos2bc) == 0x2bc, "EvadeBehavior::ConeCos2bc offset");
 static_assert(sizeof(EvadeBehavior) == 0x2c0, "EvadeBehavior size must match retail 0x2c0");

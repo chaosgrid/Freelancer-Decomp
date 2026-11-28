@@ -59,8 +59,9 @@ struct FEngineJointBlock
     float Max;            // +0x50
     // +0x54 / +0x58 are never written by FUN_062940c0 (stack garbage in retail); a revolute
     // joint does not use them.
-    unsigned long Field_0x54;
-    unsigned long Field_0x58;
+    unsigned long Min2; // +0x54  second limit pair, low (Cyl: slide; Sphere: the second axis); never written for Rev
+                        // (FUN_062940c0)
+    unsigned long Max2; // +0x58  second limit pair, high (with Min2)
 };
 static_assert(sizeof(FEngineJointBlock) == G_EngineJointPayloadDwords * sizeof(unsigned long),
               "FEngineJointBlock is the whole IEngine joint block");
@@ -478,7 +479,7 @@ struct FDeformAimDesc
     float* TargetPos;    // +0x10 three floats the aim follows
     float* TargetOrient; // +0x14 nine floats
     float Damping;       // +0x18
-    int Field1C;         // +0x1c freelancer passes 0; no reader identified
+    int LockCount;       // +0x1c number of locked joint ids that follow at +0x20 (freelancer passes 0)
 };
 
 // The part table IDeformable::Create / CreateAlias read (Deformable2 FUN_065f36c0):

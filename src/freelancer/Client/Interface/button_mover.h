@@ -28,15 +28,15 @@
 
 #include <vector>
 
-class Vector;
+#include "math3d.h"
 
 class WinControl;
 
 // Retail 0x1c-byte ButtonMover entry.
 struct FButtonMoveEntry
 {
-    float Start[3];      // +0x00
-    float End[3];        // +0x0c
+    Vector Start;      // +0x00
+    Vector End;        // +0x0c
     WinControl* Control; // +0x18
 };
 

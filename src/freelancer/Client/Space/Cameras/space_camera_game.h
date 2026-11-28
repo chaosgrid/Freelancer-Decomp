@@ -110,8 +110,8 @@ struct FGameCamera : FSpaceCamera
                                      //         0x00549cfe; read by FUN_0051b500)
     // +0xec..+0xf6: zeroed by the ctor; no access in the camera code (0x00516f00..0x0051e200)
     // but the ctor's stores.
-    unsigned       FieldEC;          // +0x0ec
-    unsigned       FieldF0;          // +0x0f0
+    unsigned       FieldEC;          // +0x0ec  ctor 0, never read
+    unsigned       FieldF0;          // +0x0f0  ctor 0, never read
     unsigned char  bFlagF4;          // +0x0f4
     unsigned char  bFlagF5;          // +0x0f5
     unsigned char  bFlagF6;          // +0x0f6

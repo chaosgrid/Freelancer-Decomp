@@ -64,10 +64,10 @@ EvadeBehavior::EvadeBehavior(int InTypeId)
     , DodgeTime2a8(0.0f)         // not written by the ctor; SetContext sets it
     , BreakTime2ac(3.0f)
     , Elapsed2b0(0.0f)           // not written by the ctor; SetContext sets it
-    , Flag2b4(0)
-    , Flag2b5(0)
-    , Flag2b6(0)
-    , Flag2b7(0)
+    , bBreakDamageTriggered(0)
+    , bDodgeMore(0)
+    , bSkipDodge(0)
+    , bSkipBreak(0)
     , ConeCos2b8(0.0f)
     , ConeCos2bc(0.707f)         // 0x3f34fdf4 (0.707f, not cos 45)
 {
@@ -232,7 +232,7 @@ void EvadeBehavior::OnEngage()
 // ----------------------------------------------------------------------------
 void EvadeBehavior::OnDisengage()
 {
-    Flag2b5 = 0;
+    bDodgeMore = 0;
     Dodge.Commit();
     BreakAway.Commit();
     DodgeMissile.Commit();
@@ -252,19 +252,19 @@ int EvadeBehavior::OnEvaluateReadiness(float Unused)
     // JobParams.bForceAttackFormation is Sys+0x1958.
     if (Sys->PersonalityData.JobParams.bForceAttackFormation != 0 && SysMgr->Timers.IsTimer0Active())
     {
-        Flag2b4 = 1;
+        bBreakDamageTriggered = 1;
         Elapsed2b0 = DodgeTime2a8;
         Result = 0;
     }
 
     if (Sys->Timers.HasMissileReactionTarget())   // FUN_062e8870
     {
-        Readiness = Flag29 ? 3 : 0;
+        Readiness = bDisabled ? 3 : 0;
         return Readiness;
     }
     if (Sys->FormationLeaders.FollowerDirectiveGateA())       // FUN_062ecb20
     {
-        Readiness = Flag29 ? 3 : 2;
+        Readiness = bDisabled ? 3 : 2;
         return Readiness;
     }
 
@@ -285,7 +285,7 @@ int EvadeBehavior::OnEvaluateReadiness(float Unused)
                 unsigned int const SelfId = Sys->SelfTarget.Iface->get_id();
                 if (Victim->get_id() == SelfId)
                 {
-                    Readiness = Flag29 ? 3 : 1;
+                    Readiness = bDisabled ? 3 : 1;
                     return Readiness;
                 }
             }
@@ -303,14 +303,14 @@ int EvadeBehavior::OnEvaluateReadiness(float Unused)
                     continue;
                 if (Victim->get_id() == Follower->get_id())
                 {
-                    Readiness = Flag29 ? 3 : 1;
+                    Readiness = bDisabled ? 3 : 1;
                     return Readiness;
                 }
             }
         }
     }
 
-    Readiness = Flag29 ? 3 : Result;
+    Readiness = bDisabled ? 3 : Result;
     return Readiness;
 }
 
@@ -320,13 +320,13 @@ int EvadeBehavior::OnEvaluateReadiness(float Unused)
 void EvadeBehavior::PostUpdate()
 {
     SystemManager* const Sys = SysMgr;
-    Flag2b4 = 0;
+    bBreakDamageTriggered = 0;
     if (Sys->PersonalityData.JobParams.bForceAttackFormation != 0)
-        Flag2b4 = SysMgr->Timers.IsTimer0Active() ? 1 : 0;    // FUN_062e8810
-    if (Flag2b4 != 0)
+        bBreakDamageTriggered = SysMgr->Timers.IsTimer0Active() ? 1 : 0;    // FUN_062e8810
+    if (bBreakDamageTriggered != 0)
         Elapsed2b0 = DodgeTime2a8;
-    if (Flag2b5 == 0)
-        Flag2b5 = SysMgr->Timers.IsTimer1Active() ? 1 : 0;    // FUN_062e8820
+    if (bDodgeMore == 0)
+        bDodgeMore = SysMgr->Timers.IsTimer1Active() ? 1 : 0;    // FUN_062e8820
 }
 
 // ----------------------------------------------------------------------------
@@ -358,13 +358,13 @@ int EvadeBehavior::OnUpdate()
         EvadeMode = kEvadeModeBreakReverse;
     }
     // Strictly less (unordered fails).
-    else if (Flag2b6 == 0 && Elapsed2b0 < DodgeTime2a8)
+    else if (bSkipDodge == 0 && Elapsed2b0 < DodgeTime2a8)
     {
         EvadeMode = kEvadeModeDodge;
     }
     else
     {
-        if (Flag2b7 != 0)
+        if (bSkipBreak != 0)
         {
             UpdateResult = kBehaviorUpdateFinished;
             return kBehaviorUpdateFinished;
@@ -422,7 +422,7 @@ int EvadeBehavior::OnUpdate()
             return kBehaviorUpdateBusy;
         }
 
-        if (Flag2b5 != 0)
+        if (bDodgeMore != 0)
         {
             pub::AI::Personality::EvadeDodgeUseStruct const& D = Pers.EvadeDodgeParams;
             // Angle * 3.0f (DAT_0639dfd4) clamped to pi/2 (DAT_0639f5d4); the compare uses the
@@ -533,7 +533,7 @@ bool EvadeBehavior::OnApplyDirective(void* DirectiveOp)
     Watcher2a0.set(Target != nullptr
                        ? reinterpret_cast<Watchable const*>(static_cast<char*>(Target) + 8)
                        : nullptr);
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 

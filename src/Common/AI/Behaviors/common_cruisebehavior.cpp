@@ -44,7 +44,7 @@ void CruiseBehavior::Disengage()
 // Slot 5, LAB_062ce3c0; ICF-shared with IdleBehavior::SetModeFromFlags.
 int CruiseBehavior::SetModeFromFlags()
 {
-    int const Mode = (Flag29 != 0) ? 3 : 1;
+    int const Mode = (bDisabled != 0) ? 3 : 1;
     Readiness = Mode;
     return Mode;
 }

@@ -16,6 +16,7 @@
 #include "common_misc.h" // DamageList
 #include "common_tstring.h" // TString (Solar +0xe8)
 #include "Common/Fonts/font_string.h" // FFontString (GameObject +0x48)
+#include "color_rgb.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -644,7 +645,7 @@ public:
     TString<0x104> DockScript;         // +0xe8 .. +0x1ef
     unsigned char bTradeLaneIdle;         // +0x1f0 ctor 1
     unsigned char Pad1f1[3];
-    float BurnColor[3];                // +0x1f4 ctor 1.0f x3; "burn_color" / 255 (ReadIni)
+    FColorRGB BurnColor;                // +0x1f4 ctor 1.0f x3; "burn_color" / 255 (ReadIni)
     ID_String JumpEffectId;             // +0x200 ctor ID_String::clear; "jump_effect" CreateID
     FJumpGateEffect* JumpGateEffect;                 // +0x204 ctor 0; the dtor runs FUN_00502e40 and frees it
 };

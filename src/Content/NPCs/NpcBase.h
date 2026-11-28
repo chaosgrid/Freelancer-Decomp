@@ -71,7 +71,8 @@ struct FSpaceObjPendingComm
     unsigned int Key;          // +0x00 the dialog line after which this one is spoken
     unsigned int TextId;       // +0x04 the line's id, SendComm's TextId
     unsigned int TargetId;     // +0x08 the addressee's SpaceObj id, SendComm's TargetId
-    unsigned int Field_0x0c;   // +0x0c not read by TU20 (TU28 loader writes 0)
+    unsigned int Field_0x0c;   // +0x0c 0 from the TU28 dialog loader; SendPendingComm (FUN_06eb6e00) only moves it when
+                               // erasing
 };
 
 static_assert(sizeof(FSpaceObjPendingComm) == 0x10, "FSpaceObjPendingComm size");

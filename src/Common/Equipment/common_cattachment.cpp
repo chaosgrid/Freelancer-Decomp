@@ -95,8 +95,8 @@ namespace
                         {
                             FEngineJointBlock Joint;
                             Joint.Type = kJointTypeRev;
-                            Joint.Field_0x54 = 0;  // retail: unwritten stack (see FEngineJointBlock)
-                            Joint.Field_0x58 = 0;
+                            Joint.Min2 = 0;  // retail: unwritten stack (see FEngineJointBlock)
+                            Joint.Max2 = 0;
                             Joint.ParentPos = ParentData.Position;
                             Joint.ChildPos = ChildData.Position;
                             I3DMathEngine* Math = Acquire3DMathEngine();  // DAT_063fc114

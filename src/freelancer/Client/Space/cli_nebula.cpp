@@ -5,6 +5,7 @@
 // Author: Giperion.
 
 #include "Space/cli_nebula.h"
+#include "color_rgb.h"
 
 #include "Space/Effects/cli_projectile_fx.h" // CliEffectCompanionArmStop / CliEffectCompanionClear (+0xe4)
 #include "Common/Graphics/client_mesh_load.h"
@@ -60,7 +61,7 @@ struct FNebulaZoneShell
     float UserData[5];    // +0x10 colour r, g, b; +0x1c; +0x20 alpha
     float ShellScalar;    // +0x24
     float MaxAlpha;       // +0x28
-    float Tint[3];        // +0x2c
+    FColorRGB Tint;        // +0x2c
 };
 static_assert(sizeof(FNebulaZoneShell) == 0x38, "zone_shell mesh is 0x38");
 static_assert(offsetof(FNebulaZoneShell, ShellScalar) == 0x24, "zone_shell +0x24");
@@ -283,9 +284,9 @@ namespace
         double const Flick =
             static_cast<double>(RFlick) * U0 * Intensity * 3.0517578125e-05f;
         // Red and green are stored as float, blue stays on the FPU.
-        float Cr = static_cast<float>(Flick * Nebula->DynLightningColor[0]);
-        float Cg = static_cast<float>(Flick * Nebula->DynLightningColor[1]);
-        double Cb = Flick * Nebula->DynLightningColor[2];
+        float Cr = static_cast<float>(Flick * Nebula->DynLightningColor.r);
+        float Cg = static_cast<float>(Flick * Nebula->DynLightningColor.g);
+        double Cb = Flick * Nebula->DynLightningColor.b;
         // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0.
         if (!(Cr < 1.0f))
             Cr = 1.0f;
@@ -398,9 +399,9 @@ namespace
         double const T = static_cast<double>(RTint) * kCloudsRandScale;
         float const Py = static_cast<float>(Dy * T);
         float const Pz = static_cast<float>(Dz * T);
-        Puff->Color[0] = static_cast<float>(Dx * T + MinCorner.x);
-        Puff->Color[1] = Py + MinCorner.y;
-        Puff->Color[2] = Pz + MinCorner.z;
+        Puff->Color.r = static_cast<float>(Dx * T + MinCorner.x);
+        Puff->Color.g = Py + MinCorner.y;
+        Puff->Color.b = Pz + MinCorner.z;
 
         int const RIndex = rand();
         Puff->ShapeIndex = (RIndex * WeightCount) / 32768;
@@ -903,12 +904,12 @@ namespace
                 // ignored.
                 if (ColorCount < 2)
                 {
-                    float Color[3];
-                    ReadColor255(Reader, Color);
+                    FColorRGB Color;
+                    ReadColor255(Reader, &Color.r);
                     float* const Dest = ColorCount == 0 ? &Clouds->PuffColorA.x : &Clouds->PuffColorB.x;
-                    Dest[0] = Color[0];
-                    Dest[1] = Color[1];
-                    Dest[2] = Color[2];
+                    Dest[0] = Color.r;
+                    Dest[1] = Color.g;
+                    Dest[2] = Color.b;
                     if (ColorCount == 0)
                     {
                         float* const Second = &Clouds->PuffColorB.x;
@@ -979,7 +980,7 @@ namespace
             }
             else if (Reader.is_value("lightning_color"))
             {
-                ReadColor255(Reader, Clouds->LightningColor);
+                ReadColor255(Reader, &Clouds->LightningColor.r);
             }
             else if (Reader.is_value("lightning_gap"))
             {
@@ -999,7 +1000,7 @@ namespace
             }
             else if (Reader.is_value("llight_color"))
             {
-                ReadColor255(Reader, Clouds->LLightColor);
+                ReadColor255(Reader, &Clouds->LLightColor.r);
             }
             else if (Reader.is_value("lightning_intensity"))
             {
@@ -1129,7 +1130,7 @@ namespace
             }
             else if (Reader.is_value("color"))
             {
-                ReadColor255(Reader, Nebula->ExteriorColor);
+                ReadColor255(Reader, &Nebula->ExteriorColor.r);
             }
             else if (Reader.is_value("shape"))
             {
@@ -1213,7 +1214,7 @@ namespace
             else if (Reader.is_value("color"))
             {
                 // Only a value below 1.0 is kept; anything else (>=, NaN) becomes 1.0f.
-                float* const Color = Nebula->FogColor;
+                float* const Color = &Nebula->FogColor.r;
                 ReadColor255(Reader, Color);
                 for (int I = 0; I < 3; ++I)
                     Color[I] = (Color[I] < 1.0f) ? Color[I] : 1.0f;
@@ -1238,7 +1239,7 @@ namespace
             }
             else if (Reader.is_value("color"))
             {
-                ReadColor255(Reader, Nebula->BackLightningColor);
+                ReadColor255(Reader, &Nebula->BackLightningColor.r);
             }
             else if (Reader.is_value("intensity"))
             {
@@ -1257,7 +1258,7 @@ namespace
             else if (Reader.is_value("duration"))
                 Nebula->DynLightningDuration = Reader.get_value_float(0);
             else if (Reader.is_value("color"))
-                ReadColor255(Reader, Nebula->DynLightningColor);
+                ReadColor255(Reader, &Nebula->DynLightningColor.r);
             else if (Reader.is_value("ambient_intensity"))
                 Nebula->DynAmbientIntensity = Reader.get_value_float(0);
             else if (Reader.is_value("intensity_increase"))
@@ -1399,9 +1400,9 @@ namespace
                 float const ScaledB = static_cast<float>(Bl * (1.0f / 255.0f));
                 float const ScaledG = static_cast<float>(G * (1.0f / 255.0f));
                 float const ScaledR = static_cast<float>(R * (1.0f / 255.0f));
-                Shell->Tint[0] = (ScaledR < 1.0f) ? ScaledR : 1.0f;
-                Shell->Tint[1] = (ScaledG < 1.0f) ? ScaledG : 1.0f;
-                Shell->Tint[2] = (ScaledB < 1.0f) ? ScaledB : 1.0f;
+                Shell->Tint.r = (ScaledR < 1.0f) ? ScaledR : 1.0f;
+                Shell->Tint.g = (ScaledG < 1.0f) ? ScaledG : 1.0f;
+                Shell->Tint.b = (ScaledB < 1.0f) ? ScaledB : 1.0f;
             }
         }
     }
@@ -1418,9 +1419,9 @@ namespace
                 Lightning->Gap = Reader.get_value_float(0);
             else if (Reader.is_value("color"))
             {
-                Lightning->Color[0] = Reader.get_value_float(0) * (1.0f / 255.0f);
-                Lightning->Color[1] = Reader.get_value_float(1) * (1.0f / 255.0f);
-                Lightning->Color[2] = Reader.get_value_float(2) * (1.0f / 255.0f);
+                Lightning->Color.r = Reader.get_value_float(0) * (1.0f / 255.0f);
+                Lightning->Color.g = Reader.get_value_float(1) * (1.0f / 255.0f);
+                Lightning->Color.b = Reader.get_value_float(2) * (1.0f / 255.0f);
             }
             else if (Reader.is_value("size"))
                 Lightning->Size = Reader.get_value_float(0);
@@ -1454,75 +1455,75 @@ namespace
     // inlined vector helpers (FUN_00423b60, FUN_00423b30, FUN_00411d60) each store float.
     void LightningDrawSegment(FNebulaLightningSegment const* Seg, float const* Eye)
     {
-        float const* const A = Seg->A;
-        float const* const B = Seg->B;
+        Vector const* const A = &Seg->A;
+        Vector const* const B = &Seg->B;
 
-        float EyeMinusA[3];
-        EyeMinusA[0] = Eye[0] - A[0];
-        EyeMinusA[1] = Eye[1] - A[1];
-        EyeMinusA[2] = Eye[2] - A[2];
+        Vector EyeMinusA;
+        EyeMinusA.x = Eye[0] - A->x;
+        EyeMinusA.y = Eye[1] - A->y;
+        EyeMinusA.z = Eye[2] - A->z;
 
-        float BA[3];
-        BA[0] = B[0] - A[0];
-        BA[1] = B[1] - A[1];
-        BA[2] = B[2] - A[2];
+        Vector BA;
+        BA.x = B->x - A->x;
+        BA.y = B->y - A->y;
+        BA.z = B->z - A->z;
 
         // Both products and the difference stay on the FPU, one float store (a float*float
         // product is exact in double).
-        float Cross[3];
-        Cross[0] = static_cast<float>(static_cast<double>(EyeMinusA[2]) * BA[1] -
-                                      static_cast<double>(BA[2]) * EyeMinusA[1]);
-        Cross[1] = static_cast<float>(static_cast<double>(BA[2]) * EyeMinusA[0] -
-                                      static_cast<double>(EyeMinusA[2]) * BA[0]);
-        Cross[2] = static_cast<float>(static_cast<double>(EyeMinusA[1]) * BA[0] -
-                                      static_cast<double>(BA[1]) * EyeMinusA[0]);
+        Vector Cross;
+        Cross.x = static_cast<float>(static_cast<double>(EyeMinusA.z) * BA.y -
+                                      static_cast<double>(BA.z) * EyeMinusA.y);
+        Cross.y = static_cast<float>(static_cast<double>(BA.z) * EyeMinusA.x -
+                                      static_cast<double>(EyeMinusA.z) * BA.x);
+        Cross.z = static_cast<float>(static_cast<double>(EyeMinusA.y) * BA.x -
+                                      static_cast<double>(BA.y) * EyeMinusA.x);
 
         // The sum is stored to float first.
-        float Mid[3];
-        Mid[0] = (A[0] + B[0]) * 0.5f;
-        Mid[1] = (A[1] + B[1]) * 0.5f;
-        Mid[2] = (A[2] + B[2]) * 0.5f;
+        Vector Mid;
+        Mid.x = (A->x + B->x) * 0.5f;
+        Mid.y = (A->y + B->y) * 0.5f;
+        Mid.z = (A->z + B->z) * 0.5f;
 
-        float HalfChord[3];
-        HalfChord[0] = Mid[0] - A[0];
-        HalfChord[1] = Mid[1] - A[1];
-        HalfChord[2] = Mid[2] - A[2];
+        Vector HalfChord;
+        HalfChord.x = Mid.x - A->x;
+        HalfChord.y = Mid.y - A->y;
+        HalfChord.z = Mid.z - A->z;
 
         // Both lengths and the quotient stay on the FPU; no zero test in retail.
-        double const LenHalf = sqrt(static_cast<double>(HalfChord[0]) * HalfChord[0] +
-                                    static_cast<double>(HalfChord[1]) * HalfChord[1] +
-                                    static_cast<double>(HalfChord[2]) * HalfChord[2]);
-        double const LenCross = sqrt(static_cast<double>(Cross[0]) * Cross[0] +
-                                     static_cast<double>(Cross[1]) * Cross[1] +
-                                     static_cast<double>(Cross[2]) * Cross[2]);
+        double const LenHalf = sqrt(static_cast<double>(HalfChord.x) * HalfChord.x +
+                                    static_cast<double>(HalfChord.y) * HalfChord.y +
+                                    static_cast<double>(HalfChord.z) * HalfChord.z);
+        double const LenCross = sqrt(static_cast<double>(Cross.x) * Cross.x +
+                                     static_cast<double>(Cross.y) * Cross.y +
+                                     static_cast<double>(Cross.z) * Cross.z);
         double const Scale = LenHalf / LenCross;
-        Cross[0] = static_cast<float>(Cross[0] * Scale);
-        Cross[1] = static_cast<float>(Cross[1] * Scale);
-        Cross[2] = static_cast<float>(Cross[2] * Scale);
+        Cross.x = static_cast<float>(Cross.x * Scale);
+        Cross.y = static_cast<float>(Cross.y * Scale);
+        Cross.z = static_cast<float>(Cross.z * Scale);
 
         float const K = 1.15f; // DAT_005db09c
-        float Edge[3];
-        Edge[0] = A[0] - Mid[0];
-        Edge[1] = A[1] - Mid[1];
-        Edge[2] = A[2] - Mid[2];
-        Edge[0] *= K;
-        Edge[1] *= K;
-        Edge[2] *= K;
-        Cross[0] *= K;
-        Cross[1] *= K;
-        Cross[2] *= K;
+        Vector Edge;
+        Edge.x = A->x - Mid.x;
+        Edge.y = A->y - Mid.y;
+        Edge.z = A->z - Mid.z;
+        Edge.x *= K;
+        Edge.y *= K;
+        Edge.z *= K;
+        Cross.x *= K;
+        Cross.y *= K;
+        Cross.z *= K;
 
         // The UV block (+0x18) is read without a null test.
         float const* const UvBase = Seg->Uvs;
 
         Win3DTexCoord2f(UvBase[2], UvBase[3]); // +8, +0xc
-        Win3DVertex3f(Mid[0] + Edge[0], Mid[1] + Edge[1], Mid[2] + Edge[2]);
+        Win3DVertex3f(Mid.x + Edge.x, Mid.y + Edge.y, Mid.z + Edge.z);
         Win3DTexCoord2f(UvBase[4], UvBase[3]); // +0x10, +0xc
-        Win3DVertex3f(Mid[0] + Cross[0], Mid[1] + Cross[1], Mid[2] + Cross[2]);
+        Win3DVertex3f(Mid.x + Cross.x, Mid.y + Cross.y, Mid.z + Cross.z);
         Win3DTexCoord2f(UvBase[4], UvBase[5]); // +0x10, +0x14
-        Win3DVertex3f(Mid[0] - Edge[0], Mid[1] - Edge[1], Mid[2] - Edge[2]);
+        Win3DVertex3f(Mid.x - Edge.x, Mid.y - Edge.y, Mid.z - Edge.z);
         Win3DTexCoord2f(UvBase[2], UvBase[5]); // +8, +0x14
-        Win3DVertex3f(Mid[0] - Cross[0], Mid[1] - Cross[1], Mid[2] - Cross[2]);
+        Win3DVertex3f(Mid.x - Cross.x, Mid.y - Cross.y, Mid.z - Cross.z);
     }
 
     // FUN_005529b0 — the lightning flash draw.
@@ -1543,11 +1544,11 @@ namespace
         double const Jitter = static_cast<double>(rand()) * 3.0517578125e-05f;
         float const Intensity = Lightning->Intensity;
         float const Red =
-            static_cast<float>(static_cast<double>(Lightning->Color[0]) * Jitter * Intensity);
+            static_cast<float>(static_cast<double>(Lightning->Color.r) * Jitter * Intensity);
         float const Green = static_cast<float>(
-            static_cast<double>(static_cast<float>(Lightning->Color[1] * Jitter)) * Intensity);
+            static_cast<double>(static_cast<float>(Lightning->Color.g * Jitter)) * Intensity);
         float const Blue = static_cast<float>(
-            static_cast<double>(static_cast<float>(Lightning->Color[2] * Jitter)) * Intensity);
+            static_cast<double>(static_cast<float>(Lightning->Color.b * Jitter)) * Intensity);
 
         Win3DApplyCamera(Camera);
 
@@ -1821,8 +1822,8 @@ void FNebulaEffect::DrawFogOverlay(FSpaceCamera* Camera)
         Win3DDisable(kWin3DCullFace);
         Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
         Win3DBegin(kWin3DQuads);
-        float const* Rgb = This->FogColor;
-        Win3DColor4f(Rgb[0], Rgb[1], Rgb[2], Alpha);
+        FColorRGB const* Rgb = &This->FogColor;
+        Win3DColor4f(Rgb->r, Rgb->g, Rgb->b, Alpha);
         // The viewport rect is used with no null test.
         int const* const Vp = Cam->GetViewport();
         Win3DVertex3f(0.0f, 0.0f, 0.0f);
@@ -1897,7 +1898,7 @@ void FNebulaEffect::DrawExteriorBitsPass(FSpaceCamera* Camera)
     if (T < 0.0)
         T = 0.0;
     float const FogEnd = static_cast<float>((T + 1.0) * FogDist + FarZ);
-    FogApplyColorAndRange(This->FogColor, FarZ, FogEnd);
+    FogApplyColorAndRange(&This->FogColor.r, FarZ, FogEnd);
 
     SetMaterialBatchBinOrder(1u, -1);
     DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
@@ -1949,9 +1950,9 @@ void FNebulaEffect::DrawExclusionShell(FSpaceCamera* Camera)
         Alpha = 1.0f;
 
     FNebulaZoneShell* const Shell = This->ActiveExclusionShell;
-    Shell->UserData[0] = Shell->Tint[0];
-    Shell->UserData[1] = Shell->Tint[1];
-    Shell->UserData[2] = Shell->Tint[2];
+    Shell->UserData[0] = Shell->Tint.r;
+    Shell->UserData[1] = Shell->Tint.g;
+    Shell->UserData[2] = Shell->Tint.b;
     Shell->UserData[4] = static_cast<float>(Alpha * Shell->MaxAlpha);
 
     Exclusion::NebulaExclusionZone* const Excl = This->ActiveExclusionZone;
@@ -2054,26 +2055,26 @@ float FNebulaEffect::GetSunBurnthroughScaler()
 float* FNebulaEffect::CopyFogRgb(float* OutRgb3)
 {
     FNebulaEffect* const This = this;
-    float const* Src = This->FogColor;
-    OutRgb3[0] = Src[0];
-    OutRgb3[1] = Src[1];
-    OutRgb3[2] = Src[2];
+    FColorRGB const* Src = &This->FogColor;
+    OutRgb3[0] = Src->r;
+    OutRgb3[1] = Src->g;
+    OutRgb3[2] = Src->b;
     return OutRgb3;
 }
 
 // LAB_005094b0 — fog RGB with the background-lightning flicker (or a plain copy of +0x2a0
 // when idle). No test of `this` or of the out pointer; every exit returns Out.
-float* FNebulaEffect::FillFogRgb(float* OutRgb3)
+FColorRGB* FNebulaEffect::FillFogRgb(FColorRGB* OutRgb3)
 {
     FNebulaEffect* const This = this;
     // Copy when the period is <= 0; a NaN period goes on.
     float const Period = This->BackLightningDuration;
     if (Period <= 0.0f)
     {
-        float const* Src = This->FogColor;
-        OutRgb3[0] = Src[0];
-        OutRgb3[1] = Src[1];
-        OutRgb3[2] = Src[2];
+        FColorRGB const* Src = &This->FogColor;
+        OutRgb3->r = Src->r;
+        OutRgb3->g = Src->g;
+        OutRgb3->b = Src->b;
         return OutRgb3;
     }
 
@@ -2103,10 +2104,10 @@ float* FNebulaEffect::FillFogRgb(float* OutRgb3)
 
     if (This->bBackLightningFlash == 0)
     {
-        float const* Src = This->FogColor;
-        OutRgb3[0] = Src[0];
-        OutRgb3[1] = Src[1];
-        OutRgb3[2] = Src[2];
+        FColorRGB const* Src = &This->FogColor;
+        OutRgb3->r = Src->r;
+        OutRgb3->g = Src->g;
+        OutRgb3->b = Src->b;
         return OutRgb3;
     }
 
@@ -2118,11 +2119,11 @@ float* FNebulaEffect::FillFogRgb(float* OutRgb3)
     // The green and blue products are stored as float before the base is added; the red
     // product stays on the FPU. (Retail compares green's unrounded sum below, which clamps
     // to the same value.)
-    float const GreenProduct = static_cast<float>(Scale * This->BackLightningColor[1]);
-    float const BlueProduct = static_cast<float>(Scale * This->BackLightningColor[2]);
-    float R = static_cast<float>(Scale * This->BackLightningColor[0] + This->FogColor[0]);
-    float G = GreenProduct + This->FogColor[1];
-    float Bv = BlueProduct + This->FogColor[2];
+    float const GreenProduct = static_cast<float>(Scale * This->BackLightningColor.g);
+    float const BlueProduct = static_cast<float>(Scale * This->BackLightningColor.b);
+    float R = static_cast<float>(Scale * This->BackLightningColor.r + This->FogColor.r);
+    float G = GreenProduct + This->FogColor.g;
+    float Bv = BlueProduct + This->FogColor.b;
     // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0f.
     if (!(R < 1.0f))
         R = 1.0f;
@@ -2130,9 +2131,9 @@ float* FNebulaEffect::FillFogRgb(float* OutRgb3)
         G = 1.0f;
     if (!(Bv < 1.0f))
         Bv = 1.0f;
-    OutRgb3[0] = R;
-    OutRgb3[1] = G;
-    OutRgb3[2] = Bv;
+    OutRgb3->r = R;
+    OutRgb3->g = G;
+    OutRgb3->b = Bv;
     return OutRgb3;
 }
 
@@ -2301,17 +2302,17 @@ FNebulaEffect::FNebulaEffect()
     BackLightningGap = 10.0f;      // 0x41200000
     BackLightningDuration = 0.5f;  // 0x3f000000
     BackLightningTimer = -1.0f;    // 0xbf800000
-    BackLightningColor[0] = 0.25f; // 0x3e800000
-    BackLightningColor[1] = 0.25f;
-    BackLightningColor[2] = 0.25f;
+    BackLightningColor.r = 0.25f; // 0x3e800000
+    BackLightningColor.g = 0.25f;
+    BackLightningColor.b = 0.25f;
     BackLightningIntensity = 1.0f;
 
     DynLightningGap = 3.0f;       // 0x40400000
     DynLightningDuration = 0.5f;  // 0x3f000000
     DynLightningTimer = -1.0f;    // 0xbf800000
-    DynLightningColor[0] = 1.0f;
-    DynLightningColor[1] = 1.0f;
-    DynLightningColor[2] = 1.0f;
+    DynLightningColor.r = 1.0f;
+    DynLightningColor.g = 1.0f;
+    DynLightningColor.b = 1.0f;
     DynAmbientIntensity = 0.25f;  // 0x3e800000
     DynIntensityIncrease = 0.75f; // 0x3f400000
 
@@ -2385,9 +2386,9 @@ void FNebulaEffect::OrientExteriorBits(float Tx, float Ty, float Tz)
         // D = normalize(Rel - anchor). The z difference is squared as unrounded * float. Dx and
         // Dz are stored as floats, Dy stays on the FPU; the dot below uses the unrounded Dz, the
         // cross the stored one.
-        double const A = static_cast<double>(RelX) - Bit->Offset[0];
-        double const Bv = static_cast<double>(RelY) - Bit->Offset[1];
-        double const C = static_cast<double>(RelZ) - Bit->Offset[2];
+        double const A = static_cast<double>(RelX) - Bit->Offset.x;
+        double const Bv = static_cast<double>(RelY) - Bit->Offset.y;
+        double const C = static_cast<double>(RelZ) - Bit->Offset.z;
         float const CF = static_cast<float>(C);
         float const Inv = static_cast<float>(1.0f / sqrt((C * CF + Bv * Bv) + A * A));
         float const Dx = static_cast<float>(A * Inv);
@@ -2397,22 +2398,22 @@ void FNebulaEffect::OrientExteriorBits(float Tx, float Ty, float Tz)
 
         // Only strictly above 0.25 re-aims.
         double const Dot =
-            fabs((DzExt * Bit->Axis[2] + Dy * Bit->Axis[1]) + static_cast<double>(Dx) * Bit->Axis[0]);
+            fabs((DzExt * Bit->Axis.z + Dy * Bit->Axis.y) + static_cast<double>(Dx) * Bit->Axis.x);
         if (Dot > 0.25)
         {
             // N = D x O, on the FPU.
-            double const Cx = Dy * Bit->Axis[2] - static_cast<double>(DzF) * Bit->Axis[1];
-            double const Cy = static_cast<double>(DzF) * Bit->Axis[0] - static_cast<double>(Dx) * Bit->Axis[2];
-            double const Cz = static_cast<double>(Dx) * Bit->Axis[1] - Dy * Bit->Axis[0];
+            double const Cx = Dy * Bit->Axis.z - static_cast<double>(DzF) * Bit->Axis.y;
+            double const Cy = static_cast<double>(DzF) * Bit->Axis.x - static_cast<double>(Dx) * Bit->Axis.z;
+            double const Cz = static_cast<double>(Dx) * Bit->Axis.y - Dy * Bit->Axis.x;
             float const CzF = static_cast<float>(Cz);
             float const CInv = static_cast<float>(1.0f / sqrt((Cz * CzF + Cy * Cy) + Cx * Cx));
             float const Ncx = static_cast<float>(Cx * CInv);
             double const Ncy = Cy * CInv;
             double const Ncz = static_cast<double>(CzF) * CInv;
             // O = N x D.
-            Bit->Axis[0] = static_cast<float>(Ncy * DzF - Ncz * Dy);
-            Bit->Axis[1] = static_cast<float>(Ncz * Dx - static_cast<double>(DzF) * Ncx);
-            Bit->Axis[2] = static_cast<float>(Dy * Ncx - Ncy * Dx);
+            Bit->Axis.x = static_cast<float>(Ncy * DzF - Ncz * Dy);
+            Bit->Axis.y = static_cast<float>(Ncz * Dx - static_cast<double>(DzF) * Ncx);
+            Bit->Axis.z = static_cast<float>(Dy * Ncx - Ncy * Dx);
         }
     }
 }
@@ -2424,9 +2425,9 @@ namespace
                           FNebulaExteriorBit* Bit)
     {
         Vector const Surface = Zone->GetSurfacePoint(Point);
-        Bit->Offset[0] = Surface.x - ZonePos.x;
-        Bit->Offset[1] = Surface.y - ZonePos.y;
-        Bit->Offset[2] = Surface.z - ZonePos.z;
+        Bit->Offset.x = Surface.x - ZonePos.x;
+        Bit->Offset.y = Surface.y - ZonePos.y;
+        Bit->Offset.z = Surface.z - ZonePos.z;
     }
 
     // FUN_00506600's pull-in step: the factor on the FPU, no zero test. Len is the caller's
@@ -2435,9 +2436,9 @@ namespace
     {
         double const Margin = static_cast<double>(Nebula->MoveBitPercent) * Nebula->BitRadius;
         double const Shrink = (Len - Margin) / Len;
-        Bit->Offset[0] = static_cast<float>(Shrink * Bit->Offset[0]);
-        Bit->Offset[1] = static_cast<float>(Shrink * Bit->Offset[1]);
-        Bit->Offset[2] = static_cast<float>(Shrink * Bit->Offset[2]);
+        Bit->Offset.x = static_cast<float>(Shrink * Bit->Offset.x);
+        Bit->Offset.y = static_cast<float>(Shrink * Bit->Offset.y);
+        Bit->Offset.z = static_cast<float>(Shrink * Bit->Offset.z);
     }
 }
 
@@ -2540,9 +2541,9 @@ void FNebulaEffect::Rebuild()
         int const RAngle = rand();
         double const Angle =
             static_cast<double>(RAngle) * 3.0517578125e-05f * 6.2831854820251465;
-        Bit->Axis[0] = static_cast<float>(sin(Angle));
-        Bit->Axis[1] = static_cast<float>(cos(Angle));
-        Bit->Axis[2] = 0.0f;
+        Bit->Axis.x = static_cast<float>(sin(Angle));
+        Bit->Axis.y = static_cast<float>(cos(Angle));
+        Bit->Axis.z = 0.0f;
         // The weights accumulate on the FPU. No match leaves +0x10 as it was.
         int const RPick = rand();
         float const Pick = static_cast<float>(static_cast<double>(RPick) * 3.0517578125e-05f);
@@ -2601,21 +2602,21 @@ void FNebulaEffect::Rebuild()
             for (int BitIndex = 0; BitIndex < SliceBits; ++BitIndex)
             {
                 // x is kept unrounded for the point; the offset is overwritten by the projection.
-                Bit->Offset[1] = CosLat;
+                Bit->Offset.y = CosLat;
                 double const Angle =
                     static_cast<double>(BitIndex) * 6.2831854820251465 / BitsD + Phase;
                 double const DirX = cos(Angle) * SinLat;
-                Bit->Offset[0] = static_cast<float>(DirX);
+                Bit->Offset.x = static_cast<float>(DirX);
                 float const DirZ = static_cast<float>(sin(Angle) * SinLat);
-                Bit->Offset[2] = DirZ;
+                Bit->Offset.z = DirZ;
                 Vector Point;
                 Point.x = static_cast<float>(ZonePos.x + DirX);
                 Point.y = PointY;
                 Point.z = ZonePos.z + DirZ;
                 NebulaBitProject(Zone, Point, ZonePos, Bit);
-                double const Len = sqrt((static_cast<double>(Bit->Offset[2]) * Bit->Offset[2] +
-                                         static_cast<double>(Bit->Offset[1]) * Bit->Offset[1]) +
-                                        static_cast<double>(Bit->Offset[0]) * Bit->Offset[0]);
+                double const Len = sqrt((static_cast<double>(Bit->Offset.z) * Bit->Offset.z +
+                                         static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
+                                        static_cast<double>(Bit->Offset.x) * Bit->Offset.x);
                 NebulaBitShrink(this, Bit, Len);
                 ++Bit;
             }
@@ -2628,18 +2629,18 @@ void FNebulaEffect::Rebuild()
     Point.y = ZonePos.y + 1.0f;
     Point.z = ZonePos.z;
     NebulaBitProject(Zone, Point, ZonePos, Bit);
-    double const TopLen = sqrt((static_cast<double>(Bit->Offset[2]) * Bit->Offset[2] +
-                                static_cast<double>(Bit->Offset[1]) * Bit->Offset[1]) +
-                               static_cast<double>(Bit->Offset[0]) * Bit->Offset[0]);
+    double const TopLen = sqrt((static_cast<double>(Bit->Offset.z) * Bit->Offset.z +
+                                static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
+                               static_cast<double>(Bit->Offset.x) * Bit->Offset.x);
     NebulaBitShrink(this, Bit, TopLen);
     ++Bit;
 
     // The -Y cap; this length sums (x^2 + y^2) + z^2.
     Point.y = ZonePos.y - 1.0f;
     NebulaBitProject(Zone, Point, ZonePos, Bit);
-    double const BottomLen = sqrt((static_cast<double>(Bit->Offset[0]) * Bit->Offset[0] +
-                                   static_cast<double>(Bit->Offset[1]) * Bit->Offset[1]) +
-                                  static_cast<double>(Bit->Offset[2]) * Bit->Offset[2]);
+    double const BottomLen = sqrt((static_cast<double>(Bit->Offset.x) * Bit->Offset.x +
+                                   static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
+                                  static_cast<double>(Bit->Offset.z) * Bit->Offset.z);
     NebulaBitShrink(this, Bit, BottomLen);
 }
 
@@ -2674,9 +2675,9 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
     CamPos.x = CamPosPtr->x;
     CamPos.y = CamPosPtr->y;
     CamPos.z = CamPosPtr->z;
-    // The camera's cut flag, byte +0xbc of the camera object (FSpaceCamera::FlagBC, raised by
+    // The camera's cut flag, byte +0xbc of the camera object (FSpaceCamera::bCut, raised by
     // FUN_0054bd50 when the view jumps); retail reads it raw.
-    unsigned char const CameraCut = Camera->FlagBC;
+    unsigned char const CameraCut = Camera->bCut;
 
     // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when the +0x58
     // timer is above 1.0 or the camera cut, then restart that timer.
@@ -2834,11 +2835,11 @@ namespace
     }
 
     // FUN_00507ea0 (thiscall on the vector).
-    void NebulaScaleVec3(float* V, float S)
+    void NebulaScaleVec3(Vector* V, float S)
     {
-        V[0] = S * V[0];
-        V[1] = S * V[1];
-        V[2] = S * V[2];
+        V->x = S * V->x;
+        V->y = S * V->y;
+        V->z = S * V->z;
     }
 
     // The FUN_005074e0 fog-sheet edge: normalize, then scale to the zone's reach * 1.15f
@@ -2877,52 +2878,52 @@ void FNebulaEffect::DrawFillSheets(float CamX, float CamY, float CamZ)
     Vector const Size = Zone->GetSize();
     Vector const ZonePos = Zone->GetPos();
     Matrix const Orient = Zone->GetOrientation();
-    float Col0[3] = {Orient.E[0][0], Orient.E[1][0], Orient.E[2][0]};
-    float Col1[3] = {Orient.E[0][1], Orient.E[1][1], Orient.E[2][1]};
-    float Col2[3] = {Orient.E[0][2], Orient.E[1][2], Orient.E[2][2]};
+    Vector Col0 = {Orient.E[0][0], Orient.E[1][0], Orient.E[2][0]};
+    Vector Col1 = {Orient.E[0][1], Orient.E[1][1], Orient.E[2][1]};
+    Vector Col2 = {Orient.E[0][2], Orient.E[1][2], Orient.E[2][2]};
 
     // The longer of columns 0 / 2 is axis A; the other is B, used only for the second sheet's
     // fade.
-    float AxisA[3];
-    float AxisB[3];
+    Vector AxisA;
+    Vector AxisB;
     float ExtA;
     if (Size.x > Size.z)
     {
-        AxisA[0] = Col0[0];
-        AxisA[1] = Col0[1];
-        AxisA[2] = Col0[2];
+        AxisA.x = Col0.x;
+        AxisA.y = Col0.y;
+        AxisA.z = Col0.z;
         ExtA = Size.x;
-        AxisB[0] = Col2[0];
-        AxisB[1] = Col2[1];
-        AxisB[2] = Col2[2];
+        AxisB.x = Col2.x;
+        AxisB.y = Col2.y;
+        AxisB.z = Col2.z;
     }
     else
     {
-        AxisA[0] = Col2[0];
-        AxisA[1] = Col2[1];
-        AxisA[2] = Col2[2];
+        AxisA.x = Col2.x;
+        AxisA.y = Col2.y;
+        AxisA.z = Col2.z;
         ExtA = Size.z;
-        AxisB[0] = Col0[0];
-        AxisB[1] = Col0[1];
-        AxisB[2] = Col0[2];
+        AxisB.x = Col0.x;
+        AxisB.y = Col0.y;
+        AxisB.z = Col0.z;
     }
 
-    float Look[3];
-    Look[0] = CamX - ZonePos.x;
-    Look[1] = CamY - ZonePos.y;
-    Look[2] = CamZ - ZonePos.z;
+    Vector Look;
+    Look.x = CamX - ZonePos.x;
+    Look.y = CamY - ZonePos.y;
+    Look.z = CamZ - ZonePos.z;
     float const LookLenSq = static_cast<float>(
-        (static_cast<double>(Look[1]) * Look[1] + static_cast<double>(Look[0]) * Look[0]) +
-        static_cast<double>(Look[2]) * Look[2]);
+        (static_cast<double>(Look.y) * Look.y + static_cast<double>(Look.x) * Look.x) +
+        static_cast<double>(Look.z) * Look.z);
     double const LookInv = NebulaInvSqrt(LookLenSq);
-    Look[0] = static_cast<float>(Look[0] * LookInv);
-    Look[1] = static_cast<float>(Look[1] * LookInv);
-    Look[2] = static_cast<float>(Look[2] * LookInv);
+    Look.x = static_cast<float>(Look.x * LookInv);
+    Look.y = static_cast<float>(Look.y * LookInv);
+    Look.z = static_cast<float>(Look.z * LookInv);
 
     // The upper clamp tests the unrounded value, the lower one the stored float.
-    double const DotA = fabs((static_cast<double>(AxisA[1]) * Look[1] +
-                              static_cast<double>(AxisA[0]) * Look[0]) +
-                             static_cast<double>(AxisA[2]) * Look[2]);
+    double const DotA = fabs((static_cast<double>(AxisA.y) * Look.y +
+                              static_cast<double>(AxisA.x) * Look.x) +
+                             static_cast<double>(AxisA.z) * Look.z);
     double const FaceARaw = ((1.0 - DotA) - static_cast<double>(0.0001f)) * 204.08163f;
     float FaceA = static_cast<float>(FaceARaw);
     if (FaceARaw > 1.0)
@@ -2931,23 +2932,23 @@ void FNebulaEffect::DrawFillSheets(float CamX, float CamY, float CamZ)
         FaceA = 0.0f;
 
     Vector EdgeA;
-    EdgeA.x = static_cast<float>(static_cast<double>(AxisA[2]) * Look[1] -
-                                  static_cast<double>(Look[2]) * AxisA[1]);
-    EdgeA.y = static_cast<float>(static_cast<double>(Look[2]) * AxisA[0] -
-                                  static_cast<double>(AxisA[2]) * Look[0]);
-    EdgeA.z = static_cast<float>(static_cast<double>(AxisA[1]) * Look[0] -
-                                  static_cast<double>(Look[1]) * AxisA[0]);
+    EdgeA.x = static_cast<float>(static_cast<double>(AxisA.z) * Look.y -
+                                  static_cast<double>(Look.z) * AxisA.y);
+    EdgeA.y = static_cast<float>(static_cast<double>(Look.z) * AxisA.x -
+                                  static_cast<double>(AxisA.z) * Look.x);
+    EdgeA.z = static_cast<float>(static_cast<double>(AxisA.y) * Look.x -
+                                  static_cast<double>(Look.y) * AxisA.x);
     NebulaSheetEdge(Zone, &EdgeA);
 
     double const AxisScale = static_cast<double>(ExtA) * 1.15f;
-    AxisA[0] = static_cast<float>(AxisA[0] * AxisScale);
-    AxisA[1] = static_cast<float>(AxisA[1] * AxisScale);
-    AxisA[2] = static_cast<float>(AxisA[2] * AxisScale);
+    AxisA.x = static_cast<float>(AxisA.x * AxisScale);
+    AxisA.y = static_cast<float>(AxisA.y * AxisScale);
+    AxisA.z = static_cast<float>(AxisA.z * AxisScale);
 
     // FaceB from column 1, the same two clamps.
-    double const DotY = fabs((static_cast<double>(Col1[1]) * Look[1] +
-                              static_cast<double>(Col1[0]) * Look[0]) +
-                             static_cast<double>(Col1[2]) * Look[2]);
+    double const DotY = fabs((static_cast<double>(Col1.y) * Look.y +
+                              static_cast<double>(Col1.x) * Look.x) +
+                             static_cast<double>(Col1.z) * Look.z);
     double const FaceBRaw = ((1.0 - DotY) - static_cast<double>(0.2f)) * 5.0f;
     float FaceB = static_cast<float>(FaceBRaw);
     if (FaceBRaw > 1.0)
@@ -2957,9 +2958,9 @@ void FNebulaEffect::DrawFillSheets(float CamX, float CamY, float CamZ)
     // Refined by axis B; the unrounded value is clamped at 0.
     if (FaceB > 0.0)
     {
-        double const DotB = fabs((static_cast<double>(AxisB[1]) * Look[1] +
-                                  static_cast<double>(AxisB[0]) * Look[0]) +
-                                 static_cast<double>(AxisB[2]) * Look[2]);
+        double const DotB = fabs((static_cast<double>(AxisB.y) * Look.y +
+                                  static_cast<double>(AxisB.x) * Look.x) +
+                                 static_cast<double>(AxisB.z) * Look.z);
         double const Refined = ((1.0 - DotB) - static_cast<double>(0.2f)) * FaceB * 5.0f;
         FaceB = static_cast<float>(Refined);
         if (Refined < 0.0)
@@ -2967,14 +2968,14 @@ void FNebulaEffect::DrawFillSheets(float CamX, float CamY, float CamZ)
     }
 
     Vector EdgeB;
-    EdgeB.x = static_cast<float>(static_cast<double>(Col1[2]) * Look[1] -
-                                  static_cast<double>(Col1[1]) * Look[2]);
-    EdgeB.y = static_cast<float>(static_cast<double>(Look[2]) * Col1[0] -
-                                  static_cast<double>(Col1[2]) * Look[0]);
-    EdgeB.z = static_cast<float>(static_cast<double>(Col1[1]) * Look[0] -
-                                  static_cast<double>(Look[1]) * Col1[0]);
+    EdgeB.x = static_cast<float>(static_cast<double>(Col1.z) * Look.y -
+                                  static_cast<double>(Col1.y) * Look.z);
+    EdgeB.y = static_cast<float>(static_cast<double>(Look.z) * Col1.x -
+                                  static_cast<double>(Col1.z) * Look.x);
+    EdgeB.z = static_cast<float>(static_cast<double>(Col1.y) * Look.x -
+                                  static_cast<double>(Look.y) * Col1.x);
     NebulaSheetEdge(Zone, &EdgeB);
-    NebulaScaleVec3(Col1, Size.y * 1.15f);
+    NebulaScaleVec3(&Col1, Size.y * 1.15f);
 
     Win3DDisable(kWin3DLightingCap);
     Win3DDisable(kWin3DCullFace);
@@ -2985,57 +2986,57 @@ void FNebulaEffect::DrawFillSheets(float CamX, float CamY, float CamZ)
     Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
     Win3DBegin(kWin3DQuads);
 
-    float const* const Fog = FogColor;
-    float V[3];
-    float T[3];
+    FColorRGB const* const Fog = &FogColor;
+    Vector V;
+    Vector T;
 
     // Sheet A.
     if (FaceA > 0.0)
     {
-        Win3DColor4f(Fog[0], Fog[1], Fog[2], FaceA);
+        Win3DColor4f(Fog->r, Fog->g, Fog->b, FaceA);
         Win3DTexCoord2f(Shape->U0, Shape->V0);
-        T[0] = ZonePos.x + EdgeA.x;
-        T[1] = ZonePos.y + EdgeA.y;
-        T[2] = ZonePos.z + EdgeA.z;
-        Win3DVertex3f(T[0] - AxisA[0], T[1] - AxisA[1], T[2] - AxisA[2]);
+        T.x = ZonePos.x + EdgeA.x;
+        T.y = ZonePos.y + EdgeA.y;
+        T.z = ZonePos.z + EdgeA.z;
+        Win3DVertex3f(T.x - AxisA.x, T.y - AxisA.y, T.z - AxisA.z);
         Win3DTexCoord2f(Shape->U1, Shape->V0);
-        Win3DVertex3f(T[0] + AxisA[0], T[1] + AxisA[1], T[2] + AxisA[2]);
+        Win3DVertex3f(T.x + AxisA.x, T.y + AxisA.y, T.z + AxisA.z);
         Win3DTexCoord2f(Shape->U1, Shape->V1);
-        T[0] = ZonePos.x - EdgeA.x;
-        T[1] = ZonePos.y - EdgeA.y;
-        T[2] = ZonePos.z - EdgeA.z;
-        Win3DVertex3f(T[0] + AxisA[0], T[1] + AxisA[1], T[2] + AxisA[2]);
+        T.x = ZonePos.x - EdgeA.x;
+        T.y = ZonePos.y - EdgeA.y;
+        T.z = ZonePos.z - EdgeA.z;
+        Win3DVertex3f(T.x + AxisA.x, T.y + AxisA.y, T.z + AxisA.z);
         Win3DTexCoord2f(Shape->U0, Shape->V1);
-        Win3DVertex3f(T[0] - AxisA[0], T[1] - AxisA[1], T[2] - AxisA[2]);
+        Win3DVertex3f(T.x - AxisA.x, T.y - AxisA.y, T.z - AxisA.z);
     }
 
     // Sheet B. The last corner keeps x and y on the FPU across both subtractions; its z is
     // rounded in between.
     if (FaceB > 0.0)
     {
-        Win3DColor4f(Fog[0], Fog[1], Fog[2], FaceB);
+        Win3DColor4f(Fog->r, Fog->g, Fog->b, FaceB);
         Win3DTexCoord2f(Shape->U0, Shape->V0);
-        T[0] = ZonePos.x + EdgeB.x;
-        T[1] = EdgeB.y + ZonePos.y;
-        T[2] = EdgeB.z + ZonePos.z;
-        Win3DVertex3f(T[0] - Col1[0], T[1] - Col1[1], T[2] - Col1[2]);
+        T.x = ZonePos.x + EdgeB.x;
+        T.y = EdgeB.y + ZonePos.y;
+        T.z = EdgeB.z + ZonePos.z;
+        Win3DVertex3f(T.x - Col1.x, T.y - Col1.y, T.z - Col1.z);
         Win3DTexCoord2f(Shape->U1, Shape->V0);
-        Win3DVertex3f(T[0] + Col1[0], T[1] + Col1[1], T[2] + Col1[2]);
+        Win3DVertex3f(T.x + Col1.x, T.y + Col1.y, T.z + Col1.z);
         Win3DTexCoord2f(Shape->U1, Shape->V1);
-        T[0] = ZonePos.x - EdgeB.x;
-        T[1] = ZonePos.y - EdgeB.y;
-        T[2] = ZonePos.z - EdgeB.z;
-        V[0] = T[0] + Col1[0];
-        V[1] = T[1] + Col1[1];
-        V[2] = T[2] + Col1[2];
-        Win3DVertex3f(V[0], V[1], V[2]);
+        T.x = ZonePos.x - EdgeB.x;
+        T.y = ZonePos.y - EdgeB.y;
+        T.z = ZonePos.z - EdgeB.z;
+        V.x = T.x + Col1.x;
+        V.y = T.y + Col1.y;
+        V.z = T.z + Col1.z;
+        Win3DVertex3f(V.x, V.y, V.z);
         Win3DTexCoord2f(Shape->U0, Shape->V1);
-        V[0] = static_cast<float>(
-            (static_cast<double>(ZonePos.x) - EdgeB.x) - static_cast<double>(Col1[0]));
-        V[1] = static_cast<float>(
-            (static_cast<double>(ZonePos.y) - EdgeB.y) - static_cast<double>(Col1[1]));
-        V[2] = (ZonePos.z - EdgeB.z) - Col1[2];
-        Win3DVertex3f(V[0], V[1], V[2]);
+        V.x = static_cast<float>(
+            (static_cast<double>(ZonePos.x) - EdgeB.x) - static_cast<double>(Col1.x));
+        V.y = static_cast<float>(
+            (static_cast<double>(ZonePos.y) - EdgeB.y) - static_cast<double>(Col1.y));
+        V.z = (ZonePos.z - EdgeB.z) - Col1.z;
+        Win3DVertex3f(V.x, V.y, V.z);
     }
 
     // Lighting is left off.
@@ -3096,15 +3097,15 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
                 FNebulaExteriorBit* const Cur = &ExteriorBits[I];
                 if (!bPrevCached)
                 {
-                    float const Dx = (ZonePos.x + Prev->Offset[0]) - CamPos.x;
-                    float const Dy = (ZonePos.y + Prev->Offset[1]) - CamPos.y;
-                    float const Dz = (ZonePos.z + Prev->Offset[2]) - CamPos.z;
+                    float const Dx = (ZonePos.x + Prev->Offset.x) - CamPos.x;
+                    float const Dy = (ZonePos.y + Prev->Offset.y) - CamPos.y;
+                    float const Dz = (ZonePos.z + Prev->Offset.z) - CamPos.z;
                     PrevDistSq = static_cast<double>(Dx) * Dx + static_cast<double>(Dy) * Dy +
                                  static_cast<double>(Dz) * Dz;
                 }
-                float const Cx = (ZonePos.x + Cur->Offset[0]) - CamPos.x;
-                float const Cy = (ZonePos.y + Cur->Offset[1]) - CamPos.y;
-                float const Cz = (ZonePos.z + Cur->Offset[2]) - CamPos.z;
+                float const Cx = (ZonePos.x + Cur->Offset.x) - CamPos.x;
+                float const Cy = (ZonePos.y + Cur->Offset.y) - CamPos.y;
+                float const Cz = (ZonePos.z + Cur->Offset.z) - CamPos.z;
                 double const CurDistSq = static_cast<double>(Cx) * Cx +
                                          static_cast<double>(Cy) * Cy +
                                          static_cast<double>(Cz) * Cz;
@@ -3181,13 +3182,13 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
 
     Win3DBegin(kWin3DQuads);
 
-    float ToCam[3] = { CamPos.x - ZonePos.x, CamPos.y - ZonePos.y, CamPos.z - ZonePos.z };
+    Vector ToCam = { CamPos.x - ZonePos.x, CamPos.y - ZonePos.y, CamPos.z - ZonePos.z };
     {
         float const InvLen =
-            1.0f / sqrtf(ToCam[0] * ToCam[0] + ToCam[2] * ToCam[2] + ToCam[1] * ToCam[1]);
-        ToCam[0] *= InvLen;
-        ToCam[1] *= InvLen;
-        ToCam[2] *= InvLen;
+            1.0f / sqrtf(ToCam.x * ToCam.x + ToCam.z * ToCam.z + ToCam.y * ToCam.y);
+        ToCam.x *= InvLen;
+        ToCam.y *= InvLen;
+        ToCam.z *= InvLen;
     }
 
     // The count is re-read per iteration.
@@ -3196,8 +3197,8 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
     {
         float A = BaseAlpha;
 
-        float const P[3] = {ZonePos.x + Bit->Offset[0], ZonePos.y + Bit->Offset[1],
-                            ZonePos.z + Bit->Offset[2]};
+        float const P[3] = {ZonePos.x + Bit->Offset.x, ZonePos.y + Bit->Offset.y,
+                            ZonePos.z + Bit->Offset.z};
         float const V[3] = { P[0] - CamPos.x, P[1] - CamPos.y, P[2] - CamPos.z };
 
         // A point on or behind the eye plane is skipped.
@@ -3216,11 +3217,11 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
         int const Mode = bCullBackBits;
         if (Mode != 0 || EdgeFade < 1.0f)
         {
-            float const Sx = Bit->Offset[0];
-            float const Sy = Bit->Offset[1];
-            float const Sz = Bit->Offset[2];
+            float const Sx = Bit->Offset.x;
+            float const Sy = Bit->Offset.y;
+            float const Sz = Bit->Offset.z;
             float const Inv = 1.0f / sqrtf(Sx * Sx + Sz * Sz + Sy * Sy);
-            float const Dot = ToCam[0] * (Sx * Inv) + ToCam[2] * (Sz * Inv) + ToCam[1] * (Sy * Inv);
+            float const Dot = ToCam.x * (Sx * Inv) + ToCam.z * (Sz * Inv) + ToCam.y * (Sy * Inv);
             if (Mode == 0)
             {
                 if (Dot < 0.1f)
@@ -3237,10 +3238,10 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
 
         // Q = V x axis and H = Q x V, each scaled to the radius.
         float const R = Bit->Radius;
-        float const* const Axis = Bit->Axis;
-        float Qx = V[1] * Axis[2] - V[2] * Axis[1];
-        float Qy = V[2] * Axis[0] - V[0] * Axis[2];
-        float Qz = V[0] * Axis[1] - V[1] * Axis[0];
+        Vector const* const Axis = &Bit->Axis;
+        float Qx = V[1] * Axis->z - V[2] * Axis->y;
+        float Qy = V[2] * Axis->x - V[0] * Axis->z;
+        float Qz = V[0] * Axis->y - V[1] * Axis->x;
         float const QScale = R / sqrtf(Qx * Qx + Qz * Qz + Qy * Qy);
         Qx *= QScale;
         Qy *= QScale;
@@ -3259,9 +3260,9 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
             continue;
 
         // The additive path premultiplies the colour.
-        float const Cr = ExteriorColor[0];
-        float const Cg = ExteriorColor[1];
-        float const Cb = ExteriorColor[2];
+        float const Cr = ExteriorColor.r;
+        float const Cg = ExteriorColor.g;
+        float const Cb = ExteriorColor.b;
         if (bHasAlpha)
             Win3DColor4f(Cr, Cg, Cb, A);
         else

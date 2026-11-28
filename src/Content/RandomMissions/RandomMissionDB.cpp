@@ -985,7 +985,7 @@ namespace
         Music.DangerMusic = 0;
         Music.BattleMusic = 0;
         Music.OverrideMusic = pub::GetNicknameId(Nickname);
-        Music.Field10 = 1;
+        Music.bPlayOnce = 1;
         std::memcpy(&Music.FadeBits, &GRmMusicFade, sizeof(float));
         return Music;
     }

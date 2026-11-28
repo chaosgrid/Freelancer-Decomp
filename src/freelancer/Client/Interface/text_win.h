@@ -63,12 +63,12 @@ public:
     unsigned long ColorInactive;    // +0x0dc -- DAT_00679b94
     // +0xe0 / +0xe2 / +0xe3 / +0xe4 / +0xe5: written (InitTextDefaults, Rollover, ToolTip,
     // TextMsgButton::SetFlagsE4E5), never read in the exe.
-    unsigned char FlagE0;           // +0x0e0
+    unsigned char FlagE0;           // +0x0e0 -- InitTextDefaults 0, Rollover 0, ToolTip 1; never read
     unsigned char bDrawBackground;  // +0x0e1 -- Rollover / ToolTip Draw: the filled, outlined box
-    unsigned char FlagE2;           // +0x0e2
-    unsigned char FlagE3;           // +0x0e3
-    unsigned char FieldE4;          // +0x0e4 -- not written by TextWin
-    unsigned char FieldE5;          // +0x0e5 -- not written by TextWin
+    unsigned char FlagE2;           // +0x0e2 -- InitTextDefaults 1; never read
+    unsigned char FlagE3;           // +0x0e3 -- InitTextDefaults 0, TextMsgButton FUN_005753b0 1; never read
+    unsigned char FieldE4;          // +0x0e4 -- TextMsgButton FUN_005753b0 only; never read
+    unsigned char FieldE5;          // +0x0e5 -- TextMsgButton FUN_005753b0 only; never read
     unsigned char bEnabled;         // +0x0e6 -- Draw: idle / pulse colour, else ColorInactive
     unsigned char PadE7;            // +0x0e7
     unsigned HAlign;                // +0x0e8 -- Font::String draw-origin HAlign (1 centre, 2 right)

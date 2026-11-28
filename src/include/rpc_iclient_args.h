@@ -184,9 +184,9 @@ static_assert(sizeof(FCommonUpdateObjectInfo) == 0x2c, "UPDATEOBJECT arg struct 
 // DirectiveGotoOp fields whose meaning is not recovered, so they stay three dwords.
 // ---------------------------------------------------------------------------
 struct FRpcDirectiveBlock {
-    unsigned int Field_0x00;        // +0x00
-    unsigned int Field_0x04;        // +0x04
-    unsigned int Field_0x08;        // +0x08
+    unsigned int XBits;             // +0x00  spline control point x (float bits)
+    unsigned int YBits;             // +0x04  spline control point y (float bits)
+    unsigned int ZBits;             // +0x08  spline control point z (float bits)
 };
 static_assert(sizeof(FRpcDirectiveBlock) == 0x0c, "FUN_06d8f510 moves exactly three dwords");
 
@@ -202,7 +202,8 @@ enum EServerDirectiveKind {
 
 struct FPayloadServerSetDirective {
     unsigned int DirectiveKind;        // +0x00  EServerDirectiveKind (see above); never seeded
-    unsigned int Field_0x04;        // +0x04  always 0 from SubmitDirective
+    unsigned int Field_0x04;        // +0x04  0 from the ctor seed (SubmitDirective never sets it); the client receiver
+                                    // never reads it
     unsigned char bDockApproachCleared;       // +0x08  a byte on both sides (06d8a4b4); dock op+0x14
     unsigned char Pad_0x09[3];      // +0x09  retail leaves these three bytes untouched
     float DelaySeconds;               // +0x0c  delay op+0x0c (DelaySeconds)
@@ -226,7 +227,8 @@ struct FPayloadServerSetDirective {
     float GotoRange;               // +0x84  goto op+0x50
     float GotoSpeed;               // +0x88  goto op+0x54
     unsigned char bGotoFlyThrough;  // +0x8c  goto op+0x58 (bFlyThrough)
-    unsigned char Field_0x8d;       // +0x8d  goto op+0x59 (Field_59, meaning unknown)
+    unsigned char Field_0x8d;       // +0x8d  goto op+0x59 (Field_59): relayed into the client's GotoOp, which no
+                                    // common.dll code reads
     unsigned char bGotoCruise;       // +0x8e  goto op+0x5a
     unsigned char bGotoNoCruise;       // +0x8f  goto op+0x5b
     unsigned char bGotoDisableAvoidance; // +0x90  goto op+0x6c (bDisableAvoidance)

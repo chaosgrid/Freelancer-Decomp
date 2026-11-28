@@ -878,7 +878,7 @@ void NnInventory::ResetFields()
     LastCollisionRevision = -1;
     Field4e1 = 0;
     Field4e2 = 0;
-    Field4e3 = 0;
+    bJettisonLocked = 0;
     Field4e4 = 0;
     bNoTransaction = 0;
     bShowShipInfoCard = 0;
@@ -1015,7 +1015,7 @@ void NnInventory::Close()
 
     Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);
 
-    Field4e3 = 0;
+    bJettisonLocked = 0;
     if (ResultFn != nullptr)
     {
         ResultFn(bNoTransaction, ResultArg);
@@ -2268,9 +2268,9 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Info.IdsAlt = static_cast<int>(reinterpret_cast<intptr_t>(Control));
         Info.Ids = 0;
         WireStaticControl const* const Wire = static_cast<WireStaticControl const*>(ItemButton[Row]);
-        Info.WorldPos[0] = Wire->WireCenter[0];
-        Info.WorldPos[1] = Wire->WireCenter[1];
-        Info.WorldPos[2] = Wire->WireCenter[2];
+        Info.WorldPos[0] = Wire->WireCenter.x;
+        Info.WorldPos[1] = Wire->WireCenter.y;
+        Info.WorldPos[2] = Wire->WireCenter.z;
         Info.HalfExtents[0] = ItemButton[Row]->HalfExtents.x;
         Info.HalfExtents[1] = ItemButton[Row]->HalfExtents.y;
         Info.HalfExtents[2] = ItemButton[Row]->HalfExtents.z;
@@ -2516,7 +2516,7 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         {
             // Jettison the chosen quantity. The item is not null-tested.
             ShowQuantityControls(false);
-            if (SelectedIndex != -1 && Field4e3 == 0)
+            if (SelectedIndex != -1 && bJettisonLocked == 0)
             {
                 EquipDesc* const Item = GetSelectedItem();
                 if (!Item->bEquipped)
@@ -2698,7 +2698,7 @@ void NnInventory::JettisonSelected()
     // FUN_0047e650. The selected item is not null-tested.
     if (SelectedIndex == -1)
         return;
-    if (Field4e3 != 0)
+    if (bJettisonLocked != 0)
         return;
     EquipDesc* Item = GetSelectedItem();
     if (Item->bEquipped)
@@ -2719,7 +2719,7 @@ void NnInventory::JettisonSelected()
     ShowQuantityControls(false);
     if (SelectedIndex == -1)
         return;
-    if (Field4e3 != 0)
+    if (bJettisonLocked != 0)
         return;
     Item = GetSelectedItem();
     if (Item->bEquipped)

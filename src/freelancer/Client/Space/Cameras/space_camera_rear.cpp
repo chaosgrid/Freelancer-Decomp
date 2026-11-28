@@ -90,15 +90,15 @@ void FRearViewCamera::Update(float DeltaSeconds)
             ViewPosition);
 
         Vector const& ShipPos = Object->get_position();
-        float Position[3];
-        Position[0] = Offset.x + ShipPos.x;
-        Position[1] = Offset.y + ShipPos.y;
-        Position[2] = Offset.z + ShipPos.z;
+        Vector Position;
+        Position.x = Offset.x + ShipPos.x;
+        Position.y = Offset.y + ShipPos.y;
+        Position.z = Offset.z + ShipPos.z;
 
         memcpy(&Space->World, &Orientation, 9 * sizeof(float));
-        Space->WorldPos.x = Position[0];
-        Space->WorldPos.y = Position[1];
-        Space->WorldPos.z = Position[2];
+        Space->WorldPos.x = Position.x;
+        Space->WorldPos.y = Position.y;
+        Space->WorldPos.z = Position.z;
         Space->bViewDirty = 1;
     }
 

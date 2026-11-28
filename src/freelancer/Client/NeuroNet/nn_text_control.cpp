@@ -80,8 +80,8 @@ NnTextControl::NnTextControl()
     Field338 = -1;
     Field33c = -1;
     LineCount = 0;
-    Field34c = 0;
-    Field350 = 0;
+    TrimLeft = 0;
+    TrimRight = 0;
     TextToolTipIds = 0;
     bClickable = 0;
     bColourOverride = 0;
@@ -801,8 +801,8 @@ void NnTextControl::Draw()
         TextWinProjectPoint(&World, &Origin.X, &Origin.Y);
     }
     Origin.DrawChildren(FontString,
-                        reinterpret_cast<void*>(static_cast<intptr_t>(Field34c)),
-                        reinterpret_cast<void*>(static_cast<intptr_t>(Field350)));
+                        reinterpret_cast<void*>(static_cast<intptr_t>(TrimLeft)),
+                        reinterpret_cast<void*>(static_cast<intptr_t>(TrimRight)));
     Win3DDisable(kWin3DDepthTest);
 }
 
@@ -863,8 +863,8 @@ intptr_t NnTextControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Field338 = static_cast<int>(A);
         return 0;
     case 0x23:
-        Field34c = static_cast<int>(A);
-        Field350 = static_cast<int>(B);
+        TrimLeft = static_cast<int>(A);
+        TrimRight = static_cast<int>(B);
         return 0;
     case kTextPropClickable:
         bClickable = static_cast<unsigned char>(A != 0 ? 1 : 0);

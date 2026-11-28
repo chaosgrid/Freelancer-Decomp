@@ -44,7 +44,7 @@ void IdleBehavior::Disengage()
 // Slot 5, LAB_062ce3c0.
 int IdleBehavior::SetModeFromFlags()
 {
-    int const Mode = (Flag29 != 0) ? 3 : 1;
+    int const Mode = (bDisabled != 0) ? 3 : 1;
     Readiness = Mode;
     return Mode;
 }
@@ -69,7 +69,7 @@ int IdleBehavior::Update()
 // its own method rather than a cast to that unrelated type.
 bool IdleBehavior::RequestFlag()
 {
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 

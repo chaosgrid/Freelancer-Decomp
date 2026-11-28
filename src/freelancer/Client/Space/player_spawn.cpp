@@ -314,20 +314,20 @@ CShip* GetPlayerShipObject()
     return static_cast<CShip*>(Obj);
 }
 
-void GetPlayerShipWorldPosition3(float OutPos3[3])
+void GetPlayerShipWorldPosition3(Vector* OutPos3)
 {
     // NOT RETAIL (port accessor for the HUD scanner): the player CShip's world position.
-    OutPos3[0] = 0.f;
-    OutPos3[1] = 0.f;
-    OutPos3[2] = 0.f;
+    OutPos3->x = 0.f;
+    OutPos3->y = 0.f;
+    OutPos3->z = 0.f;
 
     CShip* const Ship = GetPlayerShipObject();
     if (Ship == nullptr)
         return;
 
-    OutPos3[0] = Ship->WorldPosition.x;
-    OutPos3[1] = Ship->WorldPosition.y;
-    OutPos3[2] = Ship->WorldPosition.z;
+    OutPos3->x = Ship->WorldPosition.x;
+    OutPos3->y = Ship->WorldPosition.y;
+    OutPos3->z = Ship->WorldPosition.z;
 }
 
 void SetPlayerLaunchAcknowledged(bool bAcknowledged)

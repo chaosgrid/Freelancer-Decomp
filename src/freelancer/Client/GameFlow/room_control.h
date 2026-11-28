@@ -21,6 +21,7 @@
 #include <list>
 #include <stdint.h>
 #include <vector>
+#include "color_rgb.h"
 
 struct ICamera;
 class RoomData;
@@ -291,7 +292,7 @@ struct FRoomRuntime : public FRoomObject, public EventHandler
     // +0x2E8: the per-frame light list FUN_0044b450 builds (at most 0x80).
     FGfLightWrapper* FrameLights[0x80];
     int FrameLightCount;                // +0x4E8
-    float FrameAmbient[3];              // +0x4EC RoomData+0xd8..+0xe0, or 0 in single-light mode
+    FColorRGB FrameAmbient;              // +0x4EC RoomData+0xd8..+0xe0, or 0 in single-light mode
     int SingleLightIndex;               // +0x4F8 index into RoomLights for single-light mode
     unsigned char bSingleLight;         // +0x4FC
     unsigned char Pad4FD[3];            // +0x4FD .. +0x4FF
@@ -338,12 +339,12 @@ struct FRoomRuntime : public FRoomObject, public EventHandler
     unsigned char Pad1341[3];
     float CameraMoveElapsed;            // +0x1344
     Quaternion CameraToQuat;           // +0x1348
-    float CameraToPos[3];               // +0x1358
+    Vector CameraToPos;               // +0x1358
     float CameraToHalfFovX;             // +0x1364
     float CameraToZNear;                // +0x1368
     float CameraToZFar;                 // +0x136c
     Quaternion CameraFromQuat;         // +0x1370
-    float CameraFromPos[3];             // +0x1380
+    Vector CameraFromPos;             // +0x1380
     float CameraFromHalfFovX;           // +0x138c
     float CameraFromZNear;              // +0x1390
     float CameraFromZFar;               // +0x1394

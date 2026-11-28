@@ -74,7 +74,7 @@ public:
     // lifetime countdown -- explode (slot 108) or vanish (slot 87) at 0.
     void update(float Dt) override;
     // Slot 95 (+0x17c), FUN_005300f0: GameObject's LOD pick; a picked LOD whose low word is
-    // below 3, or whose high word is 2 or more, clears Field_0xbc.
+    // below 3, or whose high word is 2 or more, clears bNeverCulled.
     unsigned* PickLod(unsigned* OutLod, FSpaceCamera* Camera, unsigned const* CachedLod) override;
     // Slot 108 (+0x1b0), LAB_005305a0: with an explosion, Action_Explode into the action list;
     // without one, GameObject's slot 108.
@@ -92,9 +92,8 @@ public:
     float LifetimeMax;                   // retail +0xb0  FDebrisArch +0x04
     Archetype::Explosion* Explosion;     // retail +0xb4  GetExplosion(record +0x0c)
     float Remaining;                     // retail +0xb8  rand between min and max, counts down
-    unsigned char Field_0xbc;            // retail +0xbc  ctor 1; FUN_005300f0 clears it when the
-                                         //  picked LOD's low word < 3 or high word >= 2; update
-                                         //  (DeathMethod 1) ends the piece early while clear
+    unsigned char bNeverCulled;          // retail +0xbc  ctor 1; PickLod clears it when the pick is out of view or
+                                         // beyond the LOD range
     unsigned char Padbd[3];
 };
 

@@ -48,7 +48,8 @@ public:
     RenderDisplayList CaptionBodyList;     // +0x4a8
     RenderDisplayList TextBodyList;        // +0x4b4
     TextRenderAttributes CaptionAttrs;     // +0x4c0
-    unsigned Field4c4;                     // +0x4c4 -- never written
+    unsigned Field4c4;                     // +0x4c4 -- the upper half of retail's 8-byte CaptionAttrs; never read or
+                                           // written
 
 private:
     UiTextMsgButton(UiTextMsgButton const&) = delete;

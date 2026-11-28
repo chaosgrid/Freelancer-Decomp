@@ -118,7 +118,7 @@ namespace
     {
         Effect->LocalXform = DustXform;
         Effect->SetIntensity(Intensity);
-        Effect->Flags08 = static_cast<unsigned char>(Effect->Flags08 | 1);
+        Effect->EffectFlags = static_cast<unsigned char>(Effect->EffectFlags | 1);
         EffectTypeListLink(Effect);
     }
 }

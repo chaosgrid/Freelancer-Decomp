@@ -235,7 +235,8 @@ namespace PhySys
         unsigned SystemId;          // +0x00
         unsigned char bPhysicalUnmoveable; // +0x04  -> the body template's FlagsHi, as CreateParms+0x1c
 
-        unsigned char Flag05;       // +0x05
+        unsigned char bResolveCompoundMindists; // +0x05 phantom client_data: 1 = a recursive (compound) mindist is
+                                                // resolved to its ledge pair, not tracked
         char Name[10];              // +0x06 .. +0x0f  collision-group name
         Vector Position;            // +0x10
         Matrix Orientation;         // +0x1c

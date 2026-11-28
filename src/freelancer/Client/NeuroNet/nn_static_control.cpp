@@ -174,9 +174,9 @@ NnStaticControl::NnStaticControl()
 {
     // FUN_00587e40 after FUN_0059f860.
     Camera.Construct();
-    StartYpr[0] = 0.0f;
-    StartYpr[1] = 0.0f;
-    StartYpr[2] = 0.0f;
+    StartYpr.x = 0.0f;
+    StartYpr.y = 0.0f;
+    StartYpr.z = 0.0f;
     Pad34d[0] = 0;
     Pad34d[1] = 0;
     Pad34d[2] = 0;
@@ -196,24 +196,24 @@ void NnStaticControl::SetPosition(Vector const* NewPosition)
     RequestedPosition.y = NewPosition->y;
     RequestedPosition.z = NewPosition->z;
 
-    float Placed[3];
+    Vector Placed;
     if ((PositionFlags & kWinPositionAddOffset) != 0)
     {
         Vector Attach;
         GetAttachPosition(&Attach); // slot 41
-        Placed[0] = Attach.x + NewPosition->x;
-        Placed[1] = Attach.y + NewPosition->y;
-        Placed[2] = Attach.z + NewPosition->z;
+        Placed.x = Attach.x + NewPosition->x;
+        Placed.y = Attach.y + NewPosition->y;
+        Placed.z = Attach.z + NewPosition->z;
     }
     else
     {
-        Placed[0] = NewPosition->x;
-        Placed[1] = NewPosition->y;
-        Placed[2] = NewPosition->z;
+        Placed.x = NewPosition->x;
+        Placed.y = NewPosition->y;
+        Placed.z = NewPosition->z;
     }
-    Position.x = Placed[0];
-    Position.y = Placed[1];
-    Position.z = Placed[2];
+    Position.x = Placed.x;
+    Position.y = Placed.y;
+    Position.z = Placed.z;
 
     if (HasInstance(this))
     {
@@ -385,12 +385,12 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
             float const Pitch = static_cast<float>(Ini->get_value_float(1));
             float const Yaw = static_cast<float>(Ini->get_value_float(0));
             float const Roll = static_cast<float>(Ini->get_value_float(2));
-            StartYpr[0] = Yaw;
-            StartYpr[1] = Pitch;
-            StartYpr[2] = Roll;
-            CurYaw = StartYpr[0];
-            CurPitch = StartYpr[1];
-            CurRoll = StartYpr[2];
+            StartYpr.x = Yaw;
+            StartYpr.y = Pitch;
+            StartYpr.z = Roll;
+            CurYaw = StartYpr.x;
+            CurPitch = StartYpr.y;
+            CurRoll = StartYpr.z;
         }
     }
 
@@ -425,15 +425,15 @@ void NnStaticControl::Update()
     // all three snap back.
     float const Pitch = CurPitch;
     float const Roll = CurRoll;
-    double const DYaw = static_cast<double>(StartYpr[0]) - static_cast<double>(CurYaw);
-    double const DPitch = static_cast<double>(StartYpr[1]) - static_cast<double>(Pitch);
-    double const DRoll = static_cast<double>(StartYpr[2]) - static_cast<double>(Roll);
+    double const DYaw = static_cast<double>(StartYpr.x) - static_cast<double>(CurYaw);
+    double const DPitch = static_cast<double>(StartYpr.y) - static_cast<double>(Pitch);
+    double const DRoll = static_cast<double>(StartYpr.z) - static_cast<double>(Roll);
     double const Eps = static_cast<double>(kAngleEpsilon);
     if (!(DYaw * DYaw <= Eps) || !(DPitch * DPitch <= Eps) || !(DRoll * DRoll <= Eps))
     {
-        CurPitch = StartYpr[1];
-        CurYaw = StartYpr[0];
-        CurRoll = StartYpr[2];
+        CurPitch = StartYpr.y;
+        CurYaw = StartYpr.x;
+        CurRoll = StartYpr.z;
         SetOrientation(&Identity); // slot 7
     }
     Win3D::Update();
@@ -680,7 +680,7 @@ intptr_t NnStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (HasInstance(this))
             TurnInstanceAngle(this, 0, 1, CurRoll, FloatFromBits(A));
         CurRoll = FloatFromBits(A);
-        StartYpr[2] = FloatFromBits(A);
+        StartYpr.z = FloatFromBits(A);
         return 0;
     case kStaticPropGetRoll:
         return BitsFromFloat(CurRoll);
@@ -689,7 +689,7 @@ intptr_t NnStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (HasInstance(this))
             TurnInstanceAngle(this, 1, 2, CurPitch, FloatFromBits(A));
         CurPitch = FloatFromBits(A);
-        StartYpr[1] = FloatFromBits(A);
+        StartYpr.y = FloatFromBits(A);
         return 0;
     case kStaticPropGetPitch:
         return BitsFromFloat(CurPitch);
@@ -698,7 +698,7 @@ intptr_t NnStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (HasInstance(this))
             TurnInstanceAngle(this, 2, 0, CurYaw, FloatFromBits(A));
         CurYaw = FloatFromBits(A);
-        StartYpr[0] = FloatFromBits(A);
+        StartYpr.x = FloatFromBits(A);
         return 0;
     case kStaticPropGetYaw:
         return BitsFromFloat(CurYaw);
@@ -707,9 +707,9 @@ intptr_t NnStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // A new engine instance handed in.
         MeshHolder.ReleaseWithAnim();
         MeshHolder.EngineInstance = A;
-        StartYpr[0] = 0.0f;
-        StartYpr[1] = 0.0f;
-        StartYpr[2] = 0.0f;
+        StartYpr.x = 0.0f;
+        StartYpr.y = 0.0f;
+        StartYpr.z = 0.0f;
         CurRoll = 0.0f;
         CurPitch = 0.0f;
         CurYaw = 0.0f;
@@ -803,10 +803,10 @@ void NnStaticControl::Init(char const* NewMeshPath, Vector const* NewOffset, cha
     bRenderToWindow = bNewRenderToWindow;
     bNoClearRender = bNewNoClearRender;
     bEnableRotation = bNewEnableRotation;
-    StartYpr[0] = NewStartYpr->x;
-    StartYpr[1] = NewStartYpr->y;
-    StartYpr[2] = NewStartYpr->z;
-    CurYaw = StartYpr[0];
-    CurPitch = StartYpr[1];
-    CurRoll = StartYpr[2];
+    StartYpr.x = NewStartYpr->x;
+    StartYpr.y = NewStartYpr->y;
+    StartYpr.z = NewStartYpr->z;
+    CurYaw = StartYpr.x;
+    CurPitch = StartYpr.y;
+    CurRoll = StartYpr.z;
 }

@@ -103,8 +103,8 @@ class IVP_U_Active_Float : public IVP_U_Active_Value
 public:
     IVP_U_Vector<IVP_U_Active_Float_Listener> Listeners; // +0x0c
     IVP_U_Active_Value_Manager* Manager;                 // +0x14: set by insert_active_float
-    uint32_t Field_0x18;                                 // +0x18: zeroed by the ctor, no other
-                                                         // access found yet. TODO.
+    uint32_t Field_0x18;                                 // +0x18: zeroed by the ctor (FUN_06361e80, .text:06361eb3); no
+                                                         // other access
     float DoubleValue;                                   // +0x1c
 
     // FUN_06361e80 (thiscall, RET 4).
@@ -129,7 +129,8 @@ class IVP_U_Active_Int : public IVP_U_Active_Value
 public:
     IVP_U_Vector<IVP_U_Active_Int_Listener> Listeners; // +0x0c
     IVP_U_Active_Value_Manager* Manager;               // +0x14: set by insert_active_int
-    uint32_t Field_0x18;                               // +0x18: zeroed by the ctor. TODO.
+    uint32_t Field_0x18;                               // +0x18: zeroed by the ctor (FUN_06361f00, .text:06361f33); no
+                                                       // other access
     int32_t IntValue;                                  // +0x1c
 
     // FUN_06361f00 (thiscall, RET 4).

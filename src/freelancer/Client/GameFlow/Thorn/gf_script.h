@@ -116,7 +116,7 @@ void GfSetSceneAmbient(float R, float G, float B);
 // Directional: 3.0, taken. Range 0: 0, not taken. Point: 2 - dist^2/range^2. Spot: the same,
 // unless Pos3 lies outside the half cone (cos(Phi/2)), when the cosine of the angle replaces
 // the 2. Radius is passed by retail and never read.
-bool GfLightScore(FD3dLight8 const* D3d, float const* LightPos3, Vector const* Dir3,
+bool GfLightScore(FD3dLight8 const* D3d, Vector const* LightPos3, Vector const* Dir3,
                   float const* Pos3, float Radius, float* OutScore);
 
 // FUN_00557170 (cdecl) -- every wrapper of List that holds a light of this Group and scores,

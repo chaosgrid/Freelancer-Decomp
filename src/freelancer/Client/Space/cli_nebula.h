@@ -18,6 +18,7 @@
 #include "Space/Effects/effect_base.h" // FEffectCompanion
 #include "common_universe.h"
 #include "Common/Graphics/texture_shapes.h"
+#include "color_rgb.h"
 
 #include <cstddef>
 #include <map>
@@ -32,7 +33,7 @@ struct FSpaceCamera;
 struct FNebulaCloudPuff
 {
     Vector Position;          // +0x00
-    float Color[3];           // +0x0c lerp of puff_colora / puff_colorb
+    FColorRGB Color;           // +0x0c lerp of puff_colora / puff_colorb
     float Size;               // +0x18 puff_radius * detail * [0.8, 1.2)
     int ShapeIndex;           // +0x1c into PuffShapes, by puff_weights
     float LightningAnchor[3]; // +0x20 position when the timer crossed zero
@@ -68,7 +69,7 @@ struct FNebulaClouds
     Vector Up;                                 // +0x6c billboard up, re-squared to the camera per draw
     Vector PuffColorA;                         // +0x78 puff_colora
     Vector PuffColorB;                         // +0x84 puff_colorb
-    float LightningColor[3];                   // +0x90 lightning_color
+    FColorRGB LightningColor;                   // +0x90 lightning_color
     float LightningGap;                        // +0x9c lightning_gap
     float LightningDuration;                   // +0xa0 lightning_duration
     float LightningSize;                       // +0xa4 lightning_size
@@ -81,7 +82,7 @@ struct FNebulaClouds
     float MaxDistance;                         // +0xc0 max_distance
     Universe::IZoneImmersion const* Owner;     // +0xc4 the nebula zone or the TexturePanels
     float LLightRange;                         // +0xc8 llight_range
-    float LLightColor[3];                      // +0xcc llight_color
+    FColorRGB LLightColor;                      // +0xcc llight_color
     float Unknown_0xd8;                        // +0xd8 never read or written
     float LightningIntensity;                  // +0xdc lightning_intensity
     float Fade;                                // +0xe0 visibility / FullVisibility, clamped to [0, 1]
@@ -187,7 +188,7 @@ struct INebula
     virtual float GetSunBurnthroughIntensity() = 0;
     virtual float GetSunBurnthroughScaler() = 0;
     virtual float* CopyFogRgb(float* OutRgb3) = 0;
-    virtual float* FillFogRgb(float* OutRgb3) = 0;
+    virtual FColorRGB* FillFogRgb(FColorRGB* OutRgb3) = 0;
     virtual float GetFogStart() = 0;
     virtual float FogFactor(float const* CamPos3) = 0;
     virtual float GetFogEnd() = 0;
@@ -202,18 +203,18 @@ struct INebula
 // One exterior bit (0x20, the FUN_00506600 buffer): a billboard on the zone surface.
 struct FNebulaExteriorBit
 {
-    float Offset[3];  // +0x00 from the zone centre
+    Vector Offset;  // +0x00 from the zone centre
     float Radius;     // +0x0c
     FTexShape* Shape; // +0x10 weighted pick of the [Exterior] shapes
-    float Axis[3];    // +0x14 billboard axis, re-aimed square to the camera (FUN_00507340)
+    Vector Axis;    // +0x14 billboard axis, re-aimed square to the camera (FUN_00507340)
 };
 static_assert(sizeof(FNebulaExteriorBit) == 0x20, "exterior bit 0x20");
 
 // One [Lightning] bolt segment (0x1c): two end points and the texture UVs.
 struct FNebulaLightningSegment
 {
-    float A[3];         // +0x00
-    float B[3];         // +0x0c
+    Vector A;         // +0x00
+    Vector B;         // +0x0c
     float const* Uvs;   // +0x18 read at +8 / +0xc / +0x10 / +0x14
 };
 static_assert(sizeof(FNebulaLightningSegment) == 0x1c, "lightning segment 0x1c");
@@ -225,14 +226,14 @@ struct FNebulaLightning
     float Timer;                           // +0x00 negative countdown, only written by the load
     float Unknown_0x04[4];                 // +0x04 never read or written
     float Intensity;                       // +0x14
-    float Unknown_0x18;                    // +0x18 zeroed by the load
-    float Color[3];                        // +0x1c color
+    float Unknown_0x18;                    // +0x18 zeroed by the load, never read
+    FColorRGB Color;                        // +0x1c color
     float Gap;                             // +0x28 gap
     float Size;                            // +0x2c size
     float Duration;                        // +0x30 duration
     float Unknown_0x34;                    // +0x34 never read or written
     FTextureRef const* Texture;            // +0x38 zeroed by the load
-    float Unknown_0x3c[3];                 // +0x3c zeroed by the load
+    float Unknown_0x3c[3];                 // +0x3c zeroed by the load, never read
     FNebulaLightningSegment Segments[8];   // +0x48
     int SegmentAge[8];                     // +0x128 a segment draws while below 3
     Universe::IZone* Zone;                 // +0x148 zeroed by the load, then the nebula zone
@@ -261,7 +262,7 @@ struct FNebulaEffect : INebula
     float GetSunBurnthroughIntensity() override;
     float GetSunBurnthroughScaler() override;
     float* CopyFogRgb(float* OutRgb3) override;
-    float* FillFogRgb(float* OutRgb3) override;
+    FColorRGB* FillFogRgb(FColorRGB* OutRgb3) override;
     float GetFogStart() override;
     float FogFactor(float const* CamPos3) override;
     float GetFogEnd() override;
@@ -294,7 +295,7 @@ struct FNebulaEffect : INebula
     float ExteriorShapeWeights[8];                   // +0x80 [Exterior] shape_weights
     int ExteriorShapeCount;                          // +0xa0
     float BitRadius;                                 // +0xa4 [Exterior] bit_radius
-    float ExteriorColor[3];                          // +0xa8 [Exterior] color
+    FColorRGB ExteriorColor;                          // +0xa8 [Exterior] color
     float Opacity;                                   // +0xb4 [Exterior] opacity
     float BitAlpha;                                  // +0xb8 Opacity scaled by the detail level
     int PlaneSlices;                                 // +0xbc [Exterior] plane_slices
@@ -313,7 +314,7 @@ struct FNebulaEffect : INebula
     float BackLightningGap;                          // +0x250 [BackgroundLightning] gap
     float BackLightningDuration;                     // +0x254 [BackgroundLightning] duration
     float BackLightningTimer;                        // +0x258
-    float BackLightningColor[3];                     // +0x25c [BackgroundLightning] color
+    FColorRGB BackLightningColor;                     // +0x25c [BackgroundLightning] color
     float BackLightningIntensity;                    // +0x268 [BackgroundLightning] intensity
     unsigned char bBackLightningFlash;               // +0x26c set while the background flashes
     unsigned char Pad26D[3];
@@ -321,13 +322,13 @@ struct FNebulaEffect : INebula
     float DynLightningGap;                           // +0x274 [DynamicLightning] gap
     float DynLightningDuration;                      // +0x278 [DynamicLightning] duration
     float DynLightningTimer;                         // +0x27c
-    float DynLightningColor[3];                      // +0x280 [DynamicLightning] color
+    FColorRGB DynLightningColor;                      // +0x280 [DynamicLightning] color
     float DynAmbientIntensity;                       // +0x28c [DynamicLightning] ambient_intensity
     float DynIntensityIncrease;                      // +0x290 [DynamicLightning] intensity_increase
     float InsideFade;                                // +0x294 0 outside, 1 one fog span inside the zone
     float FogDistance;                                // +0x298 [Fog] distance
     float FogNear;                                    // +0x29c [Fog] near
-    float FogColor[3];                               // +0x2a0 [Fog] color
+    FColorRGB FogColor;                               // +0x2a0 [Fog] color
     float FogStart;                                  // +0x2ac current fog start
     float FogEnd;                                    // +0x2b0 current fog end
     float MaxCloudsReach;                            // +0x2b4 largest max_distance / 2 + puff_radius

@@ -43,7 +43,7 @@ void DrasticEvadeBehavior::OnEngage()
 void DrasticEvadeBehavior::OnDisengage()
 {
     Behavior::OnDisengage();
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
 }
 
 // Slot 5, LAB_062c8760.
@@ -51,9 +51,9 @@ int DrasticEvadeBehavior::OnEvaluateReadiness(float Unused)
 {
     (void)Unused;
     int Result = 2;
-    if ((Flags28 & kBehaviorFlagDirectiveAccepted) != 0)
+    if ((StateFlags & kBehaviorFlagDirectiveAccepted) != 0)
         Result = 0;
-    if (Flag29 != 0)
+    if (bDisabled != 0)
         Result = 3;
     Readiness = Result;
     return Result;
@@ -110,7 +110,7 @@ bool DrasticEvadeBehavior::OnApplyDirective(void* DirectiveOp)
     EvadeMode = static_cast<int>(Op->Mode);
     if (EvadeMode == kDrasticEvadeNudge)
         std::memcpy(&NudgeOffset, &Op->NudgeX, sizeof(NudgeOffset));   // three float-bit dwords
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
     DurationThreshold30 = Op->Duration;
     return true;
 }

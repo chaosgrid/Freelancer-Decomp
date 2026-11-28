@@ -103,8 +103,8 @@ struct FMsnNpc
     unsigned int Affiliation;  // +0x00 affiliation, pub::Reputation::GetReputationGroup
     int IndividualName;        // +0x04 individual_name
     ID_String NpcShipArch;     // +0x08 npc_ship_arch
-    ID_String Field_0x0C;      // +0x0C cleared by the ctor; not written by the parser.
-                               // TODO: meaning from its readers (TU21/TU61).
+    ID_String Field_0x0C;      // +0x0C ID_String cleared by the ctor (FUN_06f31430); no [NPC] key or reader fills or
+                               // reads it
     Costume Appearance;        // +0x10 space_costume
     unsigned int Voice;        // +0x44 voice, pub::GetVoiceID
     ID_String Nickname;        // +0x48 nickname

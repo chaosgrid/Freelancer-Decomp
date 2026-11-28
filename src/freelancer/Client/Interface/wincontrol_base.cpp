@@ -415,10 +415,10 @@ void WinControl::Slot30(unsigned /*A*/)
 void WinControl::SetOffset(float X, float Y, float Z)
 {
     // FUN_005a0250.
-    float Delta[3];
-    Delta[0] = X - Offset.x;
-    Delta[1] = Y - Offset.y;
-    Delta[2] = Z - Offset.z;
+    Vector Delta;
+    Delta.x = X - Offset.x;
+    Delta.y = Y - Offset.y;
+    Delta.z = Z - Offset.z;
     Offset.x = X;
     Offset.y = Y;
     Offset.z = Z;
@@ -426,7 +426,7 @@ void WinControl::SetOffset(float X, float Y, float Z)
     {
         WinControl* const ChildControl = Child->AsWinControl();
         if (ChildControl != nullptr)
-            ChildControl->AddAttachOffset(Delta);
+            ChildControl->AddAttachOffset(&Delta);
     }
     if (Parent != nullptr)
         SetPosition(&Parent->Position);
@@ -673,12 +673,12 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
 }
 
-void WinControl::AddAttachOffset(float const* Delta)
+void WinControl::AddAttachOffset(Vector const* Delta)
 {
     // FUN_005a1380.
-    AttachPosition.x = AttachPosition.x + Delta[0];
-    AttachPosition.y = Delta[1] + AttachPosition.y;
-    AttachPosition.z = Delta[2] + AttachPosition.z;
+    AttachPosition.x = AttachPosition.x + Delta->x;
+    AttachPosition.y = Delta->y + AttachPosition.y;
+    AttachPosition.z = Delta->z + AttachPosition.z;
 }
 
 bool WinControl::NameEquals(char const* OtherName)

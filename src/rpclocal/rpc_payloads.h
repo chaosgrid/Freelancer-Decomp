@@ -573,9 +573,9 @@ static_assert(sizeof(FPayloadServerSetRemoveItem) == 0x0c, "SETREMOVEITEM payloa
 // payload 0x10: four dwords, the view of the shared shape-6 codec (rpc_wire_generic.cpp).
 struct FPayloadServerFourDwords {
     unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
-    unsigned int Field_0x0c;
+    unsigned int XBits;
+    unsigned int YBits;
+    unsigned int ZBits;
 };
 static_assert(sizeof(FPayloadServerFourDwords) == 0x10, "four-dword payload 0x10");
 
@@ -1677,23 +1677,24 @@ static_assert(sizeof(FPayloadClientMineAsteroid) == 0x1c, "MINEASTEROID payload 
 // The type is registered but never built in release (the ch3 dispatcher answers it with an
 // FDUMP), so the remaining dwords have only codec-proven widths and keep Field_0xNN names.
 struct FPayloadClientDbgCreateShip {
-    unsigned int Field_0x00;        // +0x00  dword
-    unsigned int Field_0x04;        // +0x04  dword
-    unsigned int Field_0x08;        // +0x08  dword
-    unsigned int Field_0x0c;        // +0x0c  dword
-    unsigned int Field_0x10;        // +0x10  dword
-    Vector Field_0x14;              // +0x14  FUN_06d8f510
-    Vector Field_0x20;              // +0x20  FUN_06d8f510
+    unsigned int Field_0x00;        // +0x00  dword; codec-only (no sender in release, the ch3 dispatcher FDUMPs the
+                                    // type)
+    unsigned int Field_0x04;        // +0x04  dword; codec-only (no sender in release)
+    unsigned int Field_0x08;        // +0x08  dword; codec-only (no sender in release)
+    unsigned int Field_0x0c;        // +0x0c  dword; codec-only (no sender in release)
+    unsigned int Field_0x10;        // +0x10  dword; codec-only (no sender in release)
+    Vector Field_0x14;              // +0x14  FUN_06d8f510; codec-only (no sender in release)
+    Vector Field_0x20;              // +0x20  FUN_06d8f510; codec-only (no sender in release)
     Quaternion Orientation;         // +0x2c  FUN_06d8f4f0, ctor default {1,0,0,0}
-    unsigned int Field_0x3c;        // +0x3c  dword
+    unsigned int Field_0x3c;        // +0x3c  dword; codec-only (no sender in release)
     wchar_t* NameChars;             // +0x40  packet-owned
     unsigned int NameCharCount;     // +0x44  in wide characters
     unsigned int BlockASize;        // +0x48  in bytes
     unsigned int BlockBSize;        // +0x4c  in bytes
-    unsigned int Field_0x50;        // +0x50  dword
-    unsigned int Field_0x54;        // +0x54  dword
-    unsigned int Field_0x58;        // +0x58  dword
-    unsigned int Field_0x5c;        // +0x5c  dword
+    unsigned int Field_0x50;        // +0x50  dword; codec-only (no sender in release)
+    unsigned int Field_0x54;        // +0x54  dword; codec-only (no sender in release)
+    unsigned int Field_0x58;        // +0x58  dword; codec-only (no sender in release)
+    unsigned int Field_0x5c;        // +0x5c  dword; codec-only (no sender in release)
     unsigned int DwordArrayCount;   // +0x60  element count, not a byte count
     unsigned int* DwordArray;       // +0x64  packet-owned
     void* BlockA;                   // +0x68  packet-owned
@@ -1706,8 +1707,8 @@ static_assert(sizeof(FPayloadClientDbgCreateShip) == 0x70, "DBGCREATESHIP payloa
 // with an FDUMP). The codec pair LAB_06db12c0 / LAB_06db13e0 touches a dword at +0x00 and a
 // word at +0x04 and nothing else; meanings are unknown.
 struct FPayloadClientDbgDestroyObject {
-    unsigned int Field_0x00;      // +0x00  dword
-    unsigned short Field_0x04;    // +0x04  word
+    unsigned int Field_0x00;      // +0x00  dword; codec-only (no sender in release, the dispatcher FDUMPs the type)
+    unsigned short Field_0x04;    // +0x04  word; codec-only (no sender in release, the dispatcher FDUMPs the type)
     unsigned short Pad_0x06;      // +0x06  neither direction touches it
 };
 static_assert(sizeof(FPayloadClientDbgDestroyObject) == 0x08, "DBGDESTROYOBJECT payload 0x08");
@@ -1732,7 +1733,7 @@ static_assert(sizeof(FPayloadClientBlob) == 0x08, "TRADERESPONSE payload 0x08");
 //
 // Debug-only type with no sender in rpclocal, so nothing fixes the dword's meaning.
 struct FPayloadClientDbgConsole {
-    unsigned int Field_0x00;      // +0x00  TODO: name unknown, no sender in rpclocal
+    unsigned int Field_0x00;      // +0x00  codec-only: no sender in release, the dispatcher FDUMPs the type
     char Text_0x04[128];          // +0x04  fixed 128-byte run, sent in full
 };
 static_assert(sizeof(FPayloadClientDbgConsole) == 0x84, "DBGCONSOLE payload 0x84");
@@ -1760,7 +1761,8 @@ struct FPayloadClientRequestCancel {
     unsigned char Pad_0x01[3];
     unsigned int ShipId;
     unsigned int TargetId;
-    unsigned char Field_0x0c;     // +0x0c  <- ulong, truncated
+    unsigned char Field_0x0c;     // +0x0c  <- IServer::RequestCancel Arg3 (byte); lands in DockCancel msg[2], which
+                                  // Content never reads
     unsigned char Pad_0x0d[3];
 };
 static_assert(sizeof(FPayloadClientRequestCancel) == 0x10, "REQUEST_CANCEL payload 0x10");

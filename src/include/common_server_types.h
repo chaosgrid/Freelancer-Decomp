@@ -83,7 +83,8 @@ struct SLoginInfo {
     wchar_t AccountName[40];    // +0x00: account/character name (wide), 0x50 bytes
     // +0x50: not written by rpclocal's Login sender (0x06d8cc70, which copies only +0x00,
     // +0xA0 and +0xC0); no reader identified.
-    unsigned char Field_0x50[0x50];
+    unsigned char Field_0x50[0x50]; // +0x50: never written by the client (CLoginMgr::Login 005aa510 leaves it
+                                    // uninitialised) nor copied by rpclocal
     // +0xA0: the second wide string; only its 16-character width is confirmed (the name is
     // the port's).
     wchar_t Password[16];     // +0xA0: second wide string, 0x20 bytes
@@ -220,9 +221,12 @@ struct SGFGoodSellInfo {
 // Server.dll copies the three dwords unread, with the session id, into controller message
 // 0x1e (GFGoodVaporized); no reader of them identified.
 struct SGFGoodVaporizedInfo {
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
+    unsigned int Field_0x00; // +0x00 relayed unread into controller message 0x1e; no client sender of IServer slot 42
+                             // found
+    unsigned int Field_0x04; // +0x04 relayed unread into controller message 0x1e; no client sender of IServer slot 42
+                             // found
+    unsigned int Field_0x08; // +0x08 relayed unread into controller message 0x1e; no client sender of IServer slot 42
+                             // found
 };
 
 // SSPObjUpdateInfo — 0x30 bytes. Slot 52.

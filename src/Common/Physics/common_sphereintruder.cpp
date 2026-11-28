@@ -61,7 +61,7 @@ void SphereIntruderChecker::check_sphere(unsigned SystemId, Vector const& Center
     memset(&Parms, 0, sizeof(Parms));  // +0x07..+0x0f are uninitialised in retail; never read
     Parms.SystemId = SystemId;
     Parms.bPhysicalUnmoveable = 0;
-    Parms.Flag05 = 0;
+    Parms.bResolveCompoundMindists = 0;
     Parms.Name[0] = '\0';
     Parms.Position = Center;
     Parms.Orientation.E[0][0] = 1.0f;

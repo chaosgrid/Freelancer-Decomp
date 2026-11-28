@@ -151,7 +151,7 @@ protected:
     unsigned long ArrowHotColor_;      // +0x410 — DAT_00679bb0
     unsigned long BarIdleColor_;       // +0x414 — DAT_00679bb0
     unsigned long BarHotColor_;        // +0x418 — DAT_00679bb0
-    float ScrollOffset_[3];            // +0x41c
+    Vector ScrollOffset_;            // +0x41c
     float DefaultPage_;                // +0x428 — ctor +0x3cc (0), payload +0x10, SetPage
     bool bHorizontal_;                 // +0x42c — payload +0x18
 };

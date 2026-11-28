@@ -12,14 +12,14 @@
 // two vtables and writes nothing else; the port zero-initialises every field.
 InstantTradeLaneBehavior::InstantTradeLaneBehavior(int InTypeId)
     : Behavior(InTypeId)
-    , State30(kItlStateStart)
+    , LaneState(kItlStateStart)
     , EntranceRing(nullptr)
     , ExitRing(nullptr)
     , LaneStart3c()
     , LaneEnd48()
-    , Flags54(0)
+    , bInTradeLane(0)
     , Flag55(0)
-    , Flag56(0)
+    , bLaneRequestActive(0)
     , Pad57(0)
     , LaneSpeed(0)
 {
@@ -39,8 +39,8 @@ bool InstantTradeLaneBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Para
     if (bInstalled)
     {
         Flag55 = 0;
-        Flag56 = 0;
-        Flags54 = 0;
+        bLaneRequestActive = 0;
+        bInTradeLane = 0;
         EntranceRing = nullptr;
         ExitRing = nullptr;
         LaneSpeed = 0;
@@ -55,7 +55,7 @@ void InstantTradeLaneBehavior::TurnOff()
     if (OwnerContext == nullptr)
         return;
     SetAvoidanceAllowed(0, kAvoidanceObstacleNudge | kAvoidancePoint);                                                    // FUN_062d21d0
-    State30 = kItlStateStart;
+    LaneState = kItlStateStart;
     Behavior::OnEngage();
     SysMgr->Thrust.engage_cruise(false);
 }
@@ -67,14 +67,14 @@ void InstantTradeLaneBehavior::RequestExitTradeLane()
     if (OwnerContext == nullptr)
         return;
 
-    bool const bWasStatusSet = (Flags54 != 0);
+    bool const bWasStatusSet = (bInTradeLane != 0);
     Flag55 = 0;
-    Flag56 = 0;
-    Flags28 |= kBehaviorFlagDisengageRequested;
+    bLaneRequestActive = 0;
+    StateFlags |= kBehaviorFlagDisengageRequested;
 
     if (bWasStatusSet)
     {
-        Flags54 = 0;
+        bInTradeLane = 0;
 
         CObject const* const Obj = OwnerContext->cobject();
 
@@ -99,7 +99,7 @@ int InstantTradeLaneBehavior::UpdateMode()
 
     if (OwnerContext != nullptr)
     {
-        if (Flags54 != 0)
+        if (bInTradeLane != 0)
             Mode = 1;
 
         if (EntranceRing != nullptr)
@@ -113,18 +113,18 @@ int InstantTradeLaneBehavior::UpdateMode()
         }
     }
 
-    if (Flag29 != 0)
+    if (bDisabled != 0)
         Mode = 3;
 
     Readiness = Mode;
     return Mode;
 }
 
-// Slot 7, LAB_062cefb0: a 7-way switch on State30.
+// Slot 7, LAB_062cefb0: a 7-way switch on LaneState.
 int InstantTradeLaneBehavior::Update()
 {
     // The exit-tradelane bit is already set.
-    if (Flags28 & kBehaviorFlagDisengageRequested)
+    if (StateFlags & kBehaviorFlagDisengageRequested)
     {
         UpdateResult = kBehaviorUpdateFinished;
         return UpdateResult;
@@ -138,7 +138,7 @@ int InstantTradeLaneBehavior::Update()
 
     // States above 6 join case 1. The vtable calls below are on OwnerContext (ECX is never
     // reloaded after the guard), not on this object.
-    switch (State30)
+    switch (LaneState)
     {
     case kItlStateStart:
     {
@@ -158,8 +158,8 @@ int InstantTradeLaneBehavior::Update()
         }
 
         UpdateResult = kBehaviorUpdateRunning;
-        State30 = kItlStateEnter;
-        Flag56 = 1;
+        LaneState = kItlStateEnter;
+        bLaneRequestActive = 1;
         Flag55 = 0;
         return kBehaviorUpdateRunning;
     }
@@ -173,7 +173,7 @@ int InstantTradeLaneBehavior::Update()
         if (AffectResult != 0)
         {
             UpdateResult = kBehaviorUpdateRunning;
-            State30 = kItlStateFailed;
+            LaneState = kItlStateFailed;
             return kBehaviorUpdateRunning;
         }
 
@@ -182,8 +182,8 @@ int InstantTradeLaneBehavior::Update()
         BehaviorMgr->QueueNotification(OwnerContext, 0, 0.0f);
 
         UpdateResult = kBehaviorUpdateBusy;
-        Flags54 = 1;
-        State30 = kItlStateInLane;
+        bInTradeLane = 1;
+        LaneState = kItlStateInLane;
         return kBehaviorUpdateBusy;
     }
 
@@ -191,10 +191,10 @@ int InstantTradeLaneBehavior::Update()
     case kItlStateFailed:
     {
         // Retail picks the constant at the case label, before the virtual OnDisengage call,
-        // so it must not be re-derived from State30 afterwards.
-        int const ManagerArg118 = (State30 == kItlStateFailed) ? 2 : 0;
+        // so it must not be re-derived from LaneState afterwards.
+        int const ManagerArg118 = (LaneState == kItlStateFailed) ? 2 : 0;
 
-        Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDisengageRequested);
+        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
         OnDisengage();
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, ManagerArg118);    // FUN_062d29a0
         UpdateResult = kBehaviorUpdateFinished;
@@ -215,7 +215,7 @@ int InstantTradeLaneBehavior::Update()
 // the manager at +0x20.
 bool InstantTradeLaneBehavior::AttachDirective(void* Directive)
 {
-    Flags28 &= ~kBehaviorFlagDisengageRequested;
+    StateFlags &= ~kBehaviorFlagDisengageRequested;
 
     pub::AI::DirectiveInstantTradelaneOp const* const Op =
         static_cast<pub::AI::DirectiveInstantTradelaneOp const*>(Directive);
@@ -227,9 +227,9 @@ bool InstantTradeLaneBehavior::AttachDirective(void* Directive)
     LaneSpeed = *reinterpret_cast<float const*>(&Op->LaneSpeed);   // float bits
 
     if (EntranceRing != nullptr)
-        Flags28 |= kBehaviorFlagDirectiveAccepted;
+        StateFlags |= kBehaviorFlagDirectiveAccepted;
     else
-        Flags28 &= ~kBehaviorFlagDirectiveAccepted;
+        StateFlags &= ~kBehaviorFlagDirectiveAccepted;
 
     return EntranceRing != nullptr;
 }
@@ -247,7 +247,7 @@ void InstantTradeLaneBehavior::HandleTargetEvent(void* Event)
         return;
 
     // Set regardless of EntranceRing; its null test gates only the cancel below.
-    State30 = kItlStateLeftLane;
+    LaneState = kItlStateLeftLane;
 
     if (EntranceRing == nullptr)
         return;
@@ -265,29 +265,29 @@ bool InstantTradeLaneBehavior::OnResult(int /*Param1*/, int /*Param2*/, int Para
 
     if (Param3 != -1)
     {
-        Flag56 = 1;
-        State30 = kItlStateEnter;
+        bLaneRequestActive = 1;
+        LaneState = kItlStateEnter;
         return false;
     }
 
-    State30 = kItlStateFailed;
+    LaneState = kItlStateFailed;
 
-    // Retail also re-tests Flag55 here, which is dead since it was just zeroed; only Flag56
+    // Retail also re-tests Flag55 here, which is dead since it was just zeroed; only bLaneRequestActive
     // gates the block.
-    if (Flag56 != 0)
+    if (bLaneRequestActive != 0)
     {
         // Same (2, &SavedId, 0) shape as HandleTargetEvent; both calls unguarded in retail.
         unsigned SavedId = EntranceRing->get_id();
         (void)OwnerContext->request_cancel(kRequestEventTradelane, &SavedId, 0);
 
         Flag55 = 0;
-        Flag56 = 0;
+        bLaneRequestActive = 0;
     }
 
-    if (Flags54 != 0)
+    if (bInTradeLane != 0)
     {
-        Flags54 = 0;
-        State30 = kItlStateFailed;
+        bInTradeLane = 0;
+        LaneState = kItlStateFailed;
     }
 
     return false;

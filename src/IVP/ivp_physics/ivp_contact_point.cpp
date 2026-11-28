@@ -730,7 +730,7 @@ namespace
                 const double OppInvMass = OppCore->InvMass; // +0x40, re-read through the lock owner each time
                 const double Pressure = Contact->NowFrictionPressure;
 
-                if (Lock->Field_0x64 != nullptr)
+                if (Lock->FixWheelConstraint != nullptr)
                 {
                     // G = ((Impulse1Sq + Impulse0Sq) * Gain) * Gain kept (and a
                     // float copy); <= FL*FL or unordered -> LAB_063545eb.

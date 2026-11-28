@@ -22,7 +22,7 @@ FThorn_Scene::FThorn_Scene(Csys const& ScriptFrame, FGfScript* InOwner, FThornEn
     int Index = 0;
     for (Index = 0; Index < 15; ++Index)
         Blob[Index] = Desc->SceneBlob[Index];
-    memcpy(Ambient, Blob, sizeof(Ambient));
+    memcpy(&Ambient, Blob, sizeof(Ambient));
 }
 
 // LAB_00454450.
@@ -141,17 +141,17 @@ InstanceIndex FThorn_Scene::GetEngineInstance()
 // LAB_00453ec0 (ICF-shared with Thorn_Psys geo slot 3).
 GENRESULT DACOM_API FThorn_Scene::SetAmbient(float const* Rgb3)
 {
-    Ambient[0] = Rgb3[0];
-    Ambient[1] = Rgb3[1];
-    Ambient[2] = Rgb3[2];
+    Ambient.r = Rgb3[0];
+    Ambient.g = Rgb3[1];
+    Ambient.b = Rgb3[2];
     return GR_OK;
 }
 
 // LAB_00454770 (ICF-shared with Thorn_Psys geo slot 5).
 GENRESULT DACOM_API FThorn_Scene::GetAmbient(float* OutRgb3)
 {
-    OutRgb3[0] = Ambient[0];
-    OutRgb3[1] = Ambient[1];
-    OutRgb3[2] = Ambient[2];
+    OutRgb3[0] = Ambient.r;
+    OutRgb3[1] = Ambient.g;
+    OutRgb3[2] = Ambient.b;
     return GR_OK;
 }

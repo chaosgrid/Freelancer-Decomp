@@ -20,6 +20,7 @@
 #include "common_universe.h"
 #include "render/IRenderPipeline.h"  // FRpVertexSrcDesc
 #include "Common/Graphics/texture_shapes.h"
+#include "color_rgb.h"
 
 #include <cstddef>
 
@@ -31,7 +32,7 @@ struct FSpaceCamera;
 #pragma pack(push, 1)
 struct FAsteroidBillboardRock
 {
-    float Pos[3];                     // +0x00 zeroed by FUN_0054de10, placed by FUN_0054e900
+    Vector Pos;                     // +0x00 zeroed by FUN_0054de10, placed by FUN_0054e900
     float HalfSize;                   // +0x0C (rand * (SizeMax - SizeMin) / 32768 + SizeMin) / 2
     float Alpha;                      // +0x10 1.0 at creation, recomputed every draw
     unsigned char bVisible;           // +0x14
@@ -97,8 +98,8 @@ struct FAsteroidBillboardBlock
     // its tinted diffuse colour weighted by how far the light faces each of the five directions
     // Forward + Right, Forward - Right, Forward + Up, Forward - Up and Forward; each output
     // clamped to 1.0 per component.
-    void ComputeLighting(float const* Pos, float const* Forward, float const* Up,
-                         float const* Right, float* OutCenter, float* OutCorner0, float* OutCorner1,
+    void ComputeLighting(Vector const* Pos, Vector const* Forward, float const* Up,
+                         Vector const* Right, float* OutCenter, float* OutCorner0, float* OutCorner1,
                          float* OutCorner2, float* OutCorner3);
 
     // FUN_0054e900 (thiscall on the billboard block). The field tick passes the field's
@@ -118,9 +119,9 @@ static_assert(offsetof(FAsteroidBillboardBlock, AmbientIntensity) == 0x70, "bill
 #pragma pack(push, 1)
 struct FAsteroidBandParticle
 {
-    float Pos[3];                     // +0x00 on the ring, in world space
+    Vector Pos;                     // +0x00 on the ring, in world space
     float HalfHeight;                 // +0x0C 1000 at creation, then the band's halved height
-    float Normal[3];                  // +0x10 from the two neighbours
+    Vector Normal;                  // +0x10 from the two neighbours
     float ColorFront[3];              // +0x1C FUN_0054cfb0: drawn when bFacing (1.0 at creation)
     float ColorBack[3];               // +0x28 FUN_0054cfb0: drawn otherwise (0.2 at creation)
     float Fade;                       // +0x34 FUN_0054c420 (1.0 at creation)
@@ -138,7 +139,7 @@ struct FAsteroidBandPiece
 {
     int FirstParticle;                // +0x00
     int EndParticle;                  // +0x04 one past the last; may equal the particle count
-    float Center[3];                  // +0x08 the middle particle, or the middle two averaged
+    Vector Center;                  // +0x08 the middle particle, or the middle two averaged
     float Radius;                     // +0x14 the larger distance to the two end particles
 };
 #pragma pack(pop)
@@ -154,9 +155,9 @@ struct FAsteroidBand
     Universe::IZone* Zone;            // +0x04 the field's zone, or the exclusion band's "zone"
     float AmbientIntensity;           // +0x08 ambient_intensity
     float TintedDiffuse[3];           // +0x0C FUN_0054d970: color_shift * field diffuse
-    float TintedAmbient[3];           // +0x18 FUN_0054d970: color_shift * field ambient
-    float ColorShift[3];              // +0x24 color_shift
-    float AmbientIncrease[3];         // +0x30 FUN_0054dab0: the field's ambient_increase / 255
+    FColorRGB TintedAmbient;           // +0x18 FUN_0054d970: color_shift * field ambient
+    FColorRGB ColorShift;              // +0x24 color_shift
+    FColorRGB AmbientIncrease;         // +0x30 FUN_0054dab0: the field's ambient_increase / 255
     FAsteroidBandParticle* Particles; // +0x3C
     float TextureAspect;              // +0x40 texture_aspect * 1.15
     int ParticleCount;                // +0x44
@@ -436,7 +437,7 @@ void CliAsteroidDestroyAll();
 // is clamped from below. Used for the dynamic asteroid tints and the billboard centre colour.
 void CliAsteroidClampColorToOne(float* Rgb);
 // FUN_00522000 — Out = A * B per component; returns Out.
-float* CliAsteroidMulColor(float* Out, float const* A, float const* B);
+FColorRGB* CliAsteroidMulColor(FColorRGB* Out, float const* A, float const* B);
 // FUN_0051feb0 — the vertex source descriptor over stride-0x2c FVF 0x252 vertices. Used by
 // the field mesh merge and the dynamic asteroid parse.
 void CliAsteroidFillVertexSource(FRpVertexSrcDesc* Desc, void* Verts, unsigned short VertCount);

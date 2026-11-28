@@ -87,7 +87,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* Owner)
     memset(Opaque171, 0, sizeof(Opaque171));
     for (int Index = 0; Index < 21; ++Index)
         BehaviorDispatchTable[Index] = nullptr;
-    Flags1c8 = 0;
+    CombatAiFlags = 0;
     memset(Pad1c9, 0, sizeof(Pad1c9));
 
     // The current-directive storage (two zero dwords and a -1), the attack-override timer pair.
@@ -126,7 +126,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* Owner)
     Pathfind = nullptr;
     BehaviorDirty = 0;
     bScanState = 1;
-    Flags1c8 = static_cast<unsigned char>(Flags1c8 | 1);
+    CombatAiFlags = static_cast<unsigned char>(CombatAiFlags | 1);
     for (int Index = 0; Index < 5; ++Index)
         DirectiveCallbacks[Index] = nullptr;
     ContentCbPtr = nullptr;
@@ -550,21 +550,21 @@ void IBehaviorManager::set_state_graph(int GraphId, bool bForce)
     }
 
     // The watched object (called with no null test): for the player the graph id becomes 0
-    // and Flags1c8 bit 0 is cleared.
+    // and CombatAiFlags bit 0 is cleared.
     int EffectiveGraphId = GraphId;
     IObjInspect const* const Self = ObjRwFromWatchable(WatchablePtr);
     if (Self->is_player())
     {
-        Flags1c8 &= 0xFE;
+        CombatAiFlags &= 0xFE;
         EffectiveGraphId = 0;
     }
 
     // get_type (+0x88) writes into bForce's own stack slot; any type bit other than 0x200
-    // clears Flags1c8 bit 0 too.
+    // clears CombatAiFlags bit 0 too.
     unsigned int Type = static_cast<unsigned int>(bForce);   // the reused param_2 dword
     ObjRwFromWatchable(WatchablePtr)->get_type(Type);
     if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-        Flags1c8 &= 0xFE;
+        CombatAiFlags &= 0xFE;
 
     IStateGraph const* NewGraph = pub::StateGraph::get_state_graph_internal(EffectiveGraphId);
     if (NewGraph == StateGraph)
@@ -1101,8 +1101,8 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
     // live watched object.
     bool const ExternalIfaceFlag = Sys->SelfTarget.Iface->is_player();
 
-    // Flags1c8 bit 0 gates both the attack-override timer and the target branch after it.
-    if ((Flags1c8 & 1) != 0)
+    // CombatAiFlags bit 0 gates both the attack-override timer and the target branch after it.
+    if ((CombatAiFlags & 1) != 0)
     {
         // The sum is stored rounded but compared unrounded; fmod runs on the rounded value.
         // Only a strictly greater sum wraps and fires FUN_062ed780 (Sys+0x142C).
@@ -1710,7 +1710,7 @@ bool IBehaviorManager::SetCurrentBehavior(int NewIndex, bool bForce, void* Direc
 // LAB_062d3f90 -- vftable 063a037c slot 0, the only virtual of retail IBehaviorManager.
 // thiscall, RET 4; jump table at .text:062d42f0 (8 entries). `Rec` is Sys+0x1364 and `Data`
 // is [Event+4]. The Rec helpers are FFormationLeaderState members: FUN_062ec590
-// SetValueB4, FUN_062ec5d0 SetDirectiveOrder, FUN_062ec650 SetValueB0, FUN_062ec6a0
+// SetLeaderDockTargetId, FUN_062ec5d0 SetDirectiveOrder, FUN_062ec650 SetLeaderExitGateId, FUN_062ec6a0
 // SuppressCurrentLeader.
 void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
 {
@@ -1772,7 +1772,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
             static_cast<CShip*>(const_cast<CObject*>(WatchedCobj))->leaving_system_update(LeftId);
 
         if (LeftId == Sys->SelfTarget.Iface->get_id())
-            Rec->SetValueB0(0);
+            Rec->SetLeaderExitGateId(0);
 
         Sys->ClearFormationLeaderWatcherIfTarget(static_cast<int>(LeftId));
 
@@ -1796,7 +1796,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
                 IObjRW* const Self = ObjRwFromWatchable(WatchablePtr);
                 unsigned int const LeaderId = Leader->get_id();
                 if (LeaderId != Self->get_id())
-                    Rec->SetValueB0(Left->GateId);
+                    Rec->SetLeaderExitGateId(Left->GateId);
             }
             // Behavior slot 22 (+0x58); the entry is not null-tested.
             BehaviorDispatchTable[CurrentBehaviorIndex]->OnEvent(
@@ -1847,7 +1847,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
             return;
         if ((Request->TargetType & 0x120u) == 0)
             return;
-        Rec->SetValueB4(Request->TargetId,
+        Rec->SetLeaderDockTargetId(Request->TargetId,
                         Request->bHasPort);
         return;
     }

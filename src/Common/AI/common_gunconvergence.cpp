@@ -62,12 +62,12 @@ FFormationLeaderState::FFormationLeaderState()
     BreakFormationTimer = 0.0f;
     ForceAttackCycleTimer = 0.0f;
     bOrderPending = 0;
-    bValueB0Valid = 0;
-    ValueB0 = 0;
+    bLeaderExitGateIdValid = 0;
+    LeaderExitGateId = 0;
     bOrderCommitDirectly = 0;
 
-    bValueB4Valid = 0;
-    ValueB4 = 0;
+    bLeaderDockTargetIdValid = 0;
+    LeaderDockTargetId = 0;
     OrderLaneParam = 0;
     OrderObjectId = 0;
     OrderSecondObjectId = 0;
@@ -215,8 +215,8 @@ static void ClearLeaderStateBytes(FFormationLeaderState& B)
 {
     B.Field_0xBC = 0;
     B.bOrderPending = 0;
-    B.bValueB0Valid = 0;
-    B.bValueB4Valid = 0;
+    B.bLeaderExitGateIdValid = 0;
+    B.bLeaderDockTargetIdValid = 0;
     B.bBreakingFormation = 0;
     B.bLeaderIdleFormation = 0;
     B.bOrderCommitDirectly = 0;
@@ -370,7 +370,7 @@ void FFormationLeaderState::SyncFormationLeader()
 
     // The owning ship is re-read without a null test (retail's null arm reads [4]).
     if (bReleaseRequested == 0 && bLeaderSuppressed == 0 && IsWatchingObject(FormationLeaderWatcher) &&
-        bValueB0Valid == 0)
+        bLeaderExitGateIdValid == 0)
     {
         IObjRW* const Ship = WatchedObject(Owner->Watcher);
         static_cast<IObjAffect*>(Ship)->slot_6c(kShipVoiceFormationLost, 0);
@@ -387,18 +387,18 @@ void FFormationLeaderState::SyncFormationLeader()
 
 // FUN_062ec590, RET 8. The flag is stored as given, not derived from the value. Sole caller:
 // IBehaviorManager::OnEvent case 5.
-void FFormationLeaderState::SetValueB4(unsigned int Value, unsigned char Flag)
+void FFormationLeaderState::SetLeaderDockTargetId(unsigned int Value, unsigned char Flag)
 {
-    ValueB4 = Value;
-    bValueB4Valid = Flag;
+    LeaderDockTargetId = Value;
+    bLeaderDockTargetIdValid = Flag;
 }
 
 // FUN_062ec5b0. Single call site: BaseFollowerBehavior::OnUpdate (0x062cb8ec).
-unsigned char FFormationLeaderState::TryGetValueB4(unsigned int* Out) const
+unsigned char FFormationLeaderState::TryGetLeaderDockTargetId(unsigned int* Out) const
 {
-    unsigned char const Valid = bValueB4Valid;
+    unsigned char const Valid = bLeaderDockTargetIdValid;
     if (Valid)
-        *Out = ValueB4;
+        *Out = LeaderDockTargetId;
     return Valid;
 }
 
@@ -426,25 +426,25 @@ void FFormationLeaderState::GetDirectiveOrder(FollowerDirectiveOrder* Out) const
 
 // FUN_062ec650, RET 4. Callers: IBehaviorManager::OnEvent case 3 and
 // BaseFollowerBehavior::OnUpdate (.text:062cbb18).
-void FFormationLeaderState::SetValueB0(unsigned int Value)
+void FFormationLeaderState::SetLeaderExitGateId(unsigned int Value)
 {
     if (Value == 0)
     {
-        ValueB0 = 0;
-        bValueB0Valid = 0;
+        LeaderExitGateId = 0;
+        bLeaderExitGateIdValid = 0;
         return;
     }
-    ValueB0 = Value;
-    bValueB0Valid = 1;
+    LeaderExitGateId = Value;
+    bLeaderExitGateIdValid = 1;
 }
 
 // FUN_062ec680, RET 4. The getter half of FUN_062ec650; BaseFollowerBehavior::OnUpdate is its
 // only caller.
-bool FFormationLeaderState::TryGetValueB0(unsigned int* Out) const
+bool FFormationLeaderState::TryGetLeaderExitGateId(unsigned int* Out) const
 {
-    if (bValueB0Valid != 0)
-        *Out = ValueB0;
-    return bValueB0Valid != 0;
+    if (bLeaderExitGateIdValid != 0)
+        *Out = LeaderExitGateId;
+    return bLeaderExitGateIdValid != 0;
 }
 
 // FUN_062ecc00, RET 0. Gate B.

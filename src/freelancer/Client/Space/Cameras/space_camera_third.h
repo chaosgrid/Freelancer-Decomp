@@ -52,10 +52,10 @@ struct FThirdPersonCamera : FHudCamera
 
     // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, -4.0f) and identity. The
     // solver adds the position to the look offset; the orientation is never read back.
-    float HardpointPos[3];              // +0x100
+    Vector HardpointPos;              // +0x100
     float HardpointOrient[9];           // +0x10c
 
-    float TranslationCache[3];          // +0x130  the placement FUN_00518f20 produced; it is
+    Vector TranslationCache;          // +0x130  the placement FUN_00518f20 produced; it is
                                         //         also what the output transform's translation
                                         //         is copied from
     unsigned char bCameraLevelEnabled;  // +0x13c  gates the auto-level branch; ctor sets 1

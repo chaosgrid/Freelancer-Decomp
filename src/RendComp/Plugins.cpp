@@ -1672,8 +1672,7 @@ public:
                                   //       exe's level_of_detail option writes it
     int LevelMin;                 // +0x1C 3, lower clamp of FUN_06c2c430
     int LevelMax;                 // +0x20 9, upper clamp of FUN_06c2c430 (Set/GetMaxTessellationLevel)
-    int Field_0x24;               // +0x24 0. TODO: meaning (FUN_06c2b230 writes 0; no other
-                                  //       access in the sphere code)
+    int Field_0x24;               // +0x24 0 (FUN_06c2b230); no other access in the sphere code
     int CachedLevel;              // +0x28 -1, level of the current tessellation (FUN_06c2c430)
     std::list<FSphereMaterialSlot*> MaterialSlots; // +0x2C..+0x34 (VC6 list: allocator, head, size)
     std::list<void*> List_0x38;   // +0x38..+0x40: built by the ctor and freed by the dtor; no

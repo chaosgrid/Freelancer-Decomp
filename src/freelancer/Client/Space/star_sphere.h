@@ -14,6 +14,7 @@
 // (FUN_0050d300); glow descriptors at +0x10/+0x0c are 0x50 (star_glow / star_center).
 
 #include <cstddef>
+#include "color_rgb.h"
 
 #include "math3d.h"
 
@@ -35,10 +36,10 @@ struct FStarGlowDesc
     unsigned ShapeLen;       // +0x00  FUN_00417c50 return length
     char ShapeName[0x20];    // +0x04
     float Scale;             // +0x24
-    float InnerColor[3];     // +0x28
-    float OuterColor[3];     // +0x34
+    FColorRGB InnerColor;     // +0x28
+    FColorRGB OuterColor;     // +0x34
     float Alpha;             // +0x40
-    unsigned Field44;        // +0x44  zeroed by the ctor, never read
+    unsigned Field44;        // +0x44  zeroed by the ctor and Load's inline init (0x00511202), never read
     FTexShape const* Shape;  // +0x48  resolved from ShapeName on first use (LAB_00511690)
     unsigned char bShapeAlpha; // +0x4c the shape's texture has alpha
     unsigned char Pad4D[3];
@@ -72,9 +73,9 @@ struct FSunEffectBody
     FSunCoronaSlot Slots[13];          // +0x000 the centre (0) and the rim ring (1..12)
     FSunCoronaSlot InteriorSlots[12];  // +0x138 between the centre and the rim, interior_tween
     int EdgeFlags[12];                 // +0x258 diagonal choice per interior quad (LOD >= 3)
-    float InnerColor[3];               // +0x288 inner_color
-    float InteriorColor[3];            // +0x294 inner / outer lerp by interior_tween
-    float OuterColor[3];               // +0x2a0 outer_color
+    FColorRGB InnerColor;               // +0x288 inner_color
+    FColorRGB InteriorColor;            // +0x294 inner / outer lerp by interior_tween
+    FColorRGB OuterColor;               // +0x2a0 outer_color
     float RadiusScale;                 // +0x2ac radius_scale
     int Lod;                           // +0x2b0 0..MaxLod, from the pixel size
     int MaxLod;                        // +0x2b4 max_LOD
@@ -114,8 +115,8 @@ struct FStarSpine
     float Sin;               // +0x04 direction, sin(...)
     float Length;            // +0x08 times radius_scale at load
     float Width;             // +0x0c times radius_scale at load
-    float InnerColor[3];     // +0x10 the colour at the base
-    float OuterColor[3];     // +0x1c the colour at the tip
+    FColorRGB InnerColor;     // +0x10 the colour at the base
+    FColorRGB OuterColor;     // +0x1c the colour at the tip
     float Alpha;             // +0x28
 };
 static_assert(offsetof(FStarSpine, Length) == 0x08, "spine length +0x08");
@@ -197,13 +198,13 @@ struct FStarSphere
     float IntensityFadeOut;          // +0x24  default 1
     float ZoneOcclusionFadeIn;       // +0x28  default 2
     float ZoneOcclusionFadeOut;      // +0x2c  default 2
-    float Field30;                   // +0x30  pi
+    float Field30;                   // +0x30  pi (ctor), never read
     float ZoneOcclusion;             // +0x34  approaches FUN_00511b90
     float CoronaOcclusion;           // +0x38  1 − FUN_0050f2a0(SunBody), the hidden corona share
     unsigned char Pad3C[0x24];       // +0x3c .. +0x5f
     float Dt;                        // +0x60  UpdateIntensity stores Dt
     float Intensity;                 // +0x64  default 1
-    float WorldPos[3];               // +0x68 .. +0x70  owner position in VIEW space (Draw)
+    Vector WorldPos;               // +0x68 .. +0x70  owner position in VIEW space (Draw)
     float Pad74;                     // +0x74
     float ScreenDepth;               // +0x78  Project OutZ
     float ScreenX;                   // +0x7c  Project OutX

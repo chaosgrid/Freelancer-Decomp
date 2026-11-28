@@ -60,7 +60,7 @@ struct FZonePopulation
     // +0x20 "encounter" (EncounterParams.h); element dtor FUN_06ef93c0 / its twin
     // FUN_06ef94e0, insert FUN_06efa050.
     std::vector<FZoneEncounter> Encounters;
-    float Field_0x30 = -1.0f;                           // +0x30 see +0x1c
+    float Field_0x30 = -1.0f;                           // +0x30 -1.0f from the ctor FUN_06ef8f90 only; see +0x1c
     bool bPopulationAdditive = true;                    // +0x34 "population_additive"
     int MaxBattleSize = 0;                              // +0x38 "max_battle_size"
     float ReliefTime = 15.0f;                           // +0x3c "relief_time"

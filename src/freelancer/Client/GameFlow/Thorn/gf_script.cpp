@@ -249,7 +249,7 @@ void GfSetSceneAmbient(float R, float G, float B)
     EngineLightSetAmbientRgbBytes(Rgb);
 }
 
-bool GfLightScore(FD3dLight8 const* D3d, float const* LightPos3, Vector const* Dir3,
+bool GfLightScore(FD3dLight8 const* D3d, Vector const* LightPos3, Vector const* Dir3,
                   float const* Pos3, float /*Radius*/, float* OutScore)
 {
     // FUN_005586f0 (cdecl; the fifth argument is never read). The x87 sequence is modelled at
@@ -272,9 +272,9 @@ bool GfLightScore(FD3dLight8 const* D3d, float const* LightPos3, Vector const* D
 
     // dx / dy are stored as floats, dz is kept on the stack and multiplied by its stored float;
     // sum order (dz*dz + dx*dx) + dy*dy.
-    float const Dx = static_cast<float>(static_cast<double>(Pos3[0]) - LightPos3[0]);
-    float const Dy = static_cast<float>(static_cast<double>(Pos3[1]) - LightPos3[1]);
-    double const DzWide = static_cast<double>(Pos3[2]) - LightPos3[2];
+    float const Dx = static_cast<float>(static_cast<double>(Pos3[0]) - LightPos3->x);
+    float const Dy = static_cast<float>(static_cast<double>(Pos3[1]) - LightPos3->y);
+    double const DzWide = static_cast<double>(Pos3[2]) - LightPos3->z;
     float const Dz = static_cast<float>(DzWide);
     double const DistSq =
         (DzWide * Dz + static_cast<double>(Dx) * Dx) + static_cast<double>(Dy) * Dy;
@@ -330,7 +330,7 @@ void GfLightsSelectNearest(FGfLightWrapper* const* List, int Count, float const*
         Vector Dir;
         Vector* DirOut = Light->ComputeDirection(&Dir, nullptr, nullptr);
         float Score = 0.0f;
-        if (!GfLightScore(&Light->D3d, &Light->Position.x, DirOut, Pos3, Radius, &Score))
+        if (!GfLightScore(&Light->D3d, &Light->Position, DirOut, Pos3, Radius, &Score))
             continue;
 
         // The arrays run from the highest score down.

@@ -354,14 +354,14 @@ namespace
 
             // Each intermediate is stored as a float.
             const float InvDist = static_cast<float>(1.0 / Dist);
-            float Dir[3];
-            Dir[0] = static_cast<float>(InvDist * Dx);
-            Dir[1] = static_cast<float>(InvDist * Dy);
-            Dir[2] = static_cast<float>(InvDist * Dz);
+            Vector Dir;
+            Dir.x = static_cast<float>(InvDist * Dx);
+            Dir.y = static_cast<float>(InvDist * Dy);
+            Dir.z = static_cast<float>(InvDist * Dz);
 
             // Dist beyond the zone's extent along that direction (greater or unordered) scores
             // (Dist - hit)^2, otherwise 0.
-            const float ZoneHit = (float)Zone->GetRadiusAlong(*reinterpret_cast<Vector const*>(Dir));
+            const float ZoneHit = (float)Zone->GetRadiusAlong(Dir);
             float Score = 0.0f;
             if (!(Dist <= ZoneHit))
             {
@@ -897,8 +897,8 @@ namespace
             {
                 float const FogEnd = Nebula->FogFactor(Pos3);
                 float const FogStart = Nebula->GetFogStart();
-                float FogColor[3];
-                float const* const FogRgb = Nebula->CopyFogRgb(FogColor);
+                FColorRGB FogColor;
+                float const* const FogRgb = Nebula->CopyFogRgb(&FogColor.r);
                 FogApplyColorAndRange(FogRgb, FogStart, FogEnd);
             }
         }
@@ -924,7 +924,7 @@ namespace
         while (Node != List->Head)
         {
             FEffectCompanion* const Companion = &Node->Companion;
-            bool bKeep = Companion->Effect != nullptr && (Companion->Effect->Flags08 & 2u) == 0;
+            bool bKeep = Companion->Effect != nullptr && (Companion->Effect->EffectFlags & 2u) == 0;
             if (!bKeep && Companion->Sound != nullptr && Companion->Sound->IsActive() != 0)
                 bKeep = true;
             if (!bKeep && Companion->Light != nullptr && Companion->Light->Anim.Keys == nullptr)
@@ -944,7 +944,7 @@ namespace
 
             if (Companion->Effect != nullptr)
             {
-                Companion->Effect->Flags08 = static_cast<unsigned char>(Companion->Effect->Flags08 | 1u);
+                Companion->Effect->EffectFlags = static_cast<unsigned char>(Companion->Effect->EffectFlags | 1u);
                 EffectTypeListLink(Companion->Effect);
             }
             Node = Node->Next;
@@ -1407,7 +1407,7 @@ namespace
 
             // No null test on the node's effect or on anything read through it.
             FEffectBase* const E = static_cast<FEffectBase*>(Effect);
-            if ((E->Flags08 & 2u) != 0)
+            if ((E->EffectFlags & 2u) != 0)
             {
                 // LAB_004f7910 — already dead: unlink + release (signed DEC, slot +0x20 at <= 0).
                 EffectTypeListUnlinkAndRelease(Effect);
@@ -1438,7 +1438,7 @@ namespace
                 // The inlined FUN_004f7af0 link.
                 EffectTypeListLink(Effect);
                 static_cast<FEffectBase*>(Effect)->FreezeToWorld();
-                E->Flags08 = static_cast<unsigned char>(E->Flags08 | 2u);
+                E->EffectFlags = static_cast<unsigned char>(E->EffectFlags | 2u);
             }
             else
             {
@@ -1454,7 +1454,7 @@ namespace
 
             // A dead effect goes straight to the unlink; a live one asks slot +0x10 (IsAlive)
             // and is unlinked only when that returns 0.
-            if ((E->Flags08 & 2u) == 0)
+            if ((E->EffectFlags & 2u) == 0)
             {
                 if (TypedEffect->IsAlive() != 0)
                     continue;
@@ -1831,27 +1831,27 @@ namespace
                 for (int Piece = 0; Piece < Pieces; ++Piece)
                 {
                     // FUN_00524740; the result is not tested.
-                    float World[3] = {};
-                    Field->GetPiecePos(Piece, World);
+                    Vector World = {};
+                    Field->GetPiecePos(Piece, &World.x);
 
                     if (G_PanelPieceMath == nullptr)
                         G_PanelPieceMath = Acquire3DMathEngine();
                     Vector ViewPoint;
                     G_PanelPieceMath->TransformXform(ViewPoint, *View,
-                                                     *reinterpret_cast<Vector const*>(World));
-                    float ViewPoint3[3] = {ViewPoint.x, ViewPoint.y, ViewPoint.z};
+                                                     World);
+                    Vector ViewPoint3 = {ViewPoint.x, ViewPoint.y, ViewPoint.z};
 
                     // FUN_005247f0 radius; a sphere class below 3 skips the piece.
                     float const Radius = Field->GetPieceRadius(Piece);
                     unsigned short const Class =
-                        static_cast<unsigned short>(LocalCam->ClassifySphere((const Vector*)ViewPoint3, Radius));
+                        static_cast<unsigned short>(LocalCam->ClassifySphere((const Vector*)&ViewPoint3, Radius));
                     if (Class < 3)
                         continue;
 
                     // Kept as a double.
-                    double const Px = static_cast<double>(World[0]) - CamPos[0];
-                    double const Py = static_cast<double>(World[1]) - CamPos[1];
-                    double const Pz = static_cast<double>(World[2]) - CamPos[2];
+                    double const Px = static_cast<double>(World.x) - CamPos[0];
+                    double const Py = static_cast<double>(World.y) - CamPos[1];
+                    double const Pz = static_cast<double>(World.z) - CamPos[2];
                     double DistSq = (Pz * Pz + Px * Px) + Py * Py;
 
                     // RangeSq strictly below DistSq -> bucket 2.
@@ -1968,9 +1968,9 @@ namespace
                 Vector ViewCenter;
                 G_PanelPieceMath->TransformXform(ViewCenter, *View,
                                                  *reinterpret_cast<Vector const*>(Center));
-                float ViewCenter3[3] = {ViewCenter.x, ViewCenter.y, ViewCenter.z};
+                Vector ViewCenter3 = {ViewCenter.x, ViewCenter.y, ViewCenter.z};
                 unsigned short const Class =
-                    static_cast<unsigned short>(Cam->ClassifySphere(reinterpret_cast<const Vector*>(ViewCenter3), Radius));
+                    static_cast<unsigned short>(Cam->ClassifySphere(&ViewCenter3, Radius));
                 if (Class < kSphereStraddling)
                     continue;
 
@@ -2027,11 +2027,11 @@ double SpaceEffectPerfOneMinus()
     return EffectPerfOneMinus();
 }
 
-void SpaceApplyObjectLighting(float const* Pos3, float Radius, ICamera* Camera, unsigned NebulaBits,
+void SpaceApplyObjectLighting(Vector const* Pos3, float Radius, ICamera* Camera, unsigned NebulaBits,
                               unsigned FogFactorBits, unsigned char Flag)
 {
     // FUN_005554d0 -- the body is StarSysApplyObjectLighting above.
-    StarSysApplyObjectLighting(Pos3, Radius, Camera, NebulaBits, FogFactorBits, Flag);
+    StarSysApplyObjectLighting(&Pos3->x, Radius, Camera, NebulaBits, FogFactorBits, Flag);
 }
 
 void FSpaceCamera::SetNearFar(float ZNear, float ZFar)
@@ -2324,7 +2324,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
                 Gc->ClearColor[1] = B1;
                 Gc->ClearColor[2] = B2;
             }
-            Cam->FlagBC = 0;
+            Cam->bCut = 0;
             return;
         }
     }
@@ -2504,13 +2504,13 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
             if (G_FieldEnclosure != kFieldEnclosureNone)
             {
                 // FUN_00422440 with a black fog colour; the fog end is evaluated first.
-                float Rgb[3] = {0.0f, 0.0f, 0.0f};
+                FColorRGB Rgb = {0.0f, 0.0f, 0.0f};
                 float* const CamPos = (float*)Camera->GetPosition();
                 const float FogEnd =
                     G_FieldController->FogFactor(CamPos);
                 const float FogStart =
                     G_FieldController->GetFogStart();
-                FogApplyColorAndRange(Rgb, FogStart, FogEnd);
+                FogApplyColorAndRange(&Rgb.r, FogStart, FogEnd);
             }
             else
             {
@@ -2540,15 +2540,15 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
         // timer and rand()).
         if (G_FieldController->GetInsideFade() >= 1.0f)
         {
-            float Col[3];
-            G_FieldController->FillFogRgb(Col);
+            FColorRGB Col;
+            G_FieldController->FillFogRgb(&Col);
 #ifdef FREELANCER_RP9
             if (!NebulaVolume::ShowsRealBackground())
 #endif
             {
-                ClearR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col[0]) * 255.0f));
-                ClearG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col[1]) * 255.0f));
-                ClearB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col[2]) * 255.0f));
+                ClearR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.r) * 255.0f));
+                ClearG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.g) * 255.0f));
+                ClearB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.b) * 255.0f));
             }
         }
     }
@@ -2556,7 +2556,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     Gc->ClearColor[0] = ClearR;
     Gc->ClearColor[1] = ClearG;
     Gc->ClearColor[2] = ClearB;
-    Cam->FlagBC = 0;
+    Cam->bCut = 0;
 }
 
 void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)

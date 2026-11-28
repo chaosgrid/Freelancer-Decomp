@@ -201,7 +201,7 @@ namespace
 // Positions
 // ----------------------------------------------------------------------------------------
 
-float* NavMapBasePosition(float* Out, unsigned BaseId, unsigned SystemId)
+Vector* NavMapBasePosition(Vector* Out, unsigned BaseId, unsigned SystemId)
 {
     // FUN_0048d780 (cdecl) -- FUN_00491e10 without the cache.
     Universe::ISystem const* const System = Universe::get_system(SystemId);
@@ -223,38 +223,38 @@ float* NavMapBasePosition(float* Out, unsigned BaseId, unsigned SystemId)
                 continue;
             if (Object.DockWith != BaseId)
                 continue;
-            Out[0] = Object.Pos.x;
-            Out[1] = Object.Pos.y;
-            Out[2] = Object.Pos.z;
+            Out->x = Object.Pos.x;
+            Out->y = Object.Pos.y;
+            Out->z = Object.Pos.z;
             return Out;
         }
 
         // A base a mission created.
-        float Pos[3];
+        Vector Pos;
         int IdsInfo;
-        if (FindMissionCreatedSolar(BaseId, Pos, &IdsInfo))
+        if (FindMissionCreatedSolar(BaseId, &Pos, &IdsInfo))
         {
-            Out[0] = Pos[0];
-            Out[1] = Pos[1];
-            Out[2] = Pos[2];
+            Out->x = Pos.x;
+            Out->y = Pos.y;
+            Out->z = Pos.z;
             return Out;
         }
     }
-    Out[0] = 0.0f;
-    Out[1] = 0.0f;
-    Out[2] = 0.0f;
+    Out->x = 0.0f;
+    Out->y = 0.0f;
+    Out->z = 0.0f;
     return Out;
 }
 
-float* NeuroNetNavMap::CachedBasePosition(float* Out, unsigned BaseId,
+Vector* NeuroNetNavMap::CachedBasePosition(Vector* Out, unsigned BaseId,
                                           Universe::ISystem const* System)
 {
     // FUN_00491e10.
     if (CachedObjectId == BaseId)
     {
-        Out[0] = CachedObjectPosition[0];
-        Out[1] = CachedObjectPosition[1];
-        Out[2] = CachedObjectPosition[2];
+        Out->x = CachedObjectPosition.x;
+        Out->y = CachedObjectPosition.y;
+        Out->z = CachedObjectPosition.z;
         return Out;
     }
 
@@ -276,30 +276,30 @@ float* NeuroNetNavMap::CachedBasePosition(float* Out, unsigned BaseId,
                 continue;
             if (Object.DockWith != BaseId)
                 continue;
-            CachedObjectPosition[0] = Object.Pos.x;
-            CachedObjectPosition[1] = Object.Pos.y;
-            CachedObjectPosition[2] = Object.Pos.z;
+            CachedObjectPosition.x = Object.Pos.x;
+            CachedObjectPosition.y = Object.Pos.y;
+            CachedObjectPosition.z = Object.Pos.z;
             CachedObjectId = BaseId;
-            Out[0] = Object.Pos.x;
-            Out[1] = Object.Pos.y;
-            Out[2] = Object.Pos.z;
+            Out->x = Object.Pos.x;
+            Out->y = Object.Pos.y;
+            Out->z = Object.Pos.z;
             return Out;
         }
 
         // A base a mission created -- not cached.
-        float Pos[3];
+        Vector Pos;
         int IdsInfo;
-        if (FindMissionCreatedSolar(BaseId, Pos, &IdsInfo))
+        if (FindMissionCreatedSolar(BaseId, &Pos, &IdsInfo))
         {
-            Out[0] = Pos[0];
-            Out[1] = Pos[1];
-            Out[2] = Pos[2];
+            Out->x = Pos.x;
+            Out->y = Pos.y;
+            Out->z = Pos.z;
             return Out;
         }
     }
-    Out[0] = 0.0f;
-    Out[1] = 0.0f;
-    Out[2] = 0.0f;
+    Out->x = 0.0f;
+    Out->y = 0.0f;
+    Out->z = 0.0f;
     return Out;
 }
 
@@ -353,11 +353,11 @@ void NeuroNetNavMap::PlayerMapPosition(Vector* OutPos, float* OutHeading)
         {
             Universe::ISystem const* const System =
                 Universe::get_system(GetPlayerStarSystemIdRetail());
-            float Pos[3];
-            float const* const Result = CachedBasePosition(Pos, Base->NicknameId, System);
-            OutPos->x = Result[0];
-            OutPos->y = Result[1];
-            OutPos->z = Result[2];
+            Vector Pos;
+            Vector const* const Result = CachedBasePosition(&Pos, Base->NicknameId, System);
+            OutPos->x = Result->x;
+            OutPos->y = Result->y;
+            OutPos->z = Result->z;
         }
     }
     else
@@ -560,15 +560,15 @@ void NavMapSetGroupPositions(void const* Data)
         {
             // Docked -- the base's position (FUN_0048d780). The member is kept unless all three
             // components lie within 128 of the origin (an unordered compare keeps it).
-            float Pos[3];
-            NavMapBasePosition(Pos, Record->BaseId, Record->SystemId);
-            if (!(fabs(static_cast<double>(Pos[0])) < kNearOrigin) ||
-                !(fabs(static_cast<double>(Pos[1])) < kNearOrigin) ||
-                !(fabs(static_cast<double>(Pos[2])) < kNearOrigin))
+            Vector Pos;
+            NavMapBasePosition(&Pos, Record->BaseId, Record->SystemId);
+            if (!(fabs(static_cast<double>(Pos.x)) < kNearOrigin) ||
+                !(fabs(static_cast<double>(Pos.y)) < kNearOrigin) ||
+                !(fabs(static_cast<double>(Pos.z)) < kNearOrigin))
             {
-                Member.Pos[0] = Pos[0];
-                Member.Pos[1] = Pos[1];
-                Member.Pos[2] = Pos[2];
+                Member.Pos.x = Pos.x;
+                Member.Pos.y = Pos.y;
+                Member.Pos.z = Pos.z;
                 Member.BaseId = Record->BaseId;
                 Member.SystemId = Record->SystemId;
                 Member.RepId = Record->RepId;
@@ -578,13 +578,13 @@ void NavMapSetGroupPositions(void const* Data)
         }
 
         // In space -- the record's own position under the same 128.0 test.
-        if (!(fabs(static_cast<double>(Record->Pos[0])) < kNearOrigin) ||
-            !(fabs(static_cast<double>(Record->Pos[1])) < kNearOrigin) ||
-            !(fabs(static_cast<double>(Record->Pos[2])) < kNearOrigin))
+        if (!(fabs(static_cast<double>(Record->Pos.x)) < kNearOrigin) ||
+            !(fabs(static_cast<double>(Record->Pos.y)) < kNearOrigin) ||
+            !(fabs(static_cast<double>(Record->Pos.z)) < kNearOrigin))
         {
-            Member.Pos[0] = Record->Pos[0];
-            Member.Pos[1] = Record->Pos[1];
-            Member.Pos[2] = Record->Pos[2];
+            Member.Pos.x = Record->Pos.x;
+            Member.Pos.y = Record->Pos.y;
+            Member.Pos.z = Record->Pos.z;
             Member.BaseId = 0;
             Member.SystemId = Record->SystemId;
             Member.RepId = Record->RepId;
@@ -613,9 +613,9 @@ int NeuroNetNavMap::GroupMemberAt(Vector const* MapPos)
         FNavMapGroupMember const& Member = G_NavMapGroupPositions[static_cast<size_t>(Index)];
         if (Member.SystemId != CurrentSystem->GetId())
             continue;
-        double const Dx = static_cast<double>(MapPos->x) - static_cast<double>(Member.Pos[0]);
-        double const Dy = static_cast<double>(MapPos->y) - static_cast<double>(Member.Pos[1]);
-        double const Dz = static_cast<double>(MapPos->z) - static_cast<double>(Member.Pos[2]);
+        double const Dx = static_cast<double>(MapPos->x) - static_cast<double>(Member.Pos.x);
+        double const Dy = static_cast<double>(MapPos->y) - static_cast<double>(Member.Pos.y);
+        double const Dz = static_cast<double>(MapPos->z) - static_cast<double>(Member.Pos.z);
         if (Dx * Dx + Dz * Dz + Dy * Dy <= static_cast<double>(Radius2))
             return Member.RepId;
     }
@@ -696,12 +696,12 @@ bool NeuroNetNavMap::MapPointUnderCursor(Vector* OutMapPos)
     GetClientSoftwareCursor(&MouseX, &MouseY, nullptr); // DAT_00616840 / DAT_00616844
     float const ScreenX = static_cast<float>(MouseX);
     float const ScreenY = static_cast<float>(MouseY);
-    double const Dx = static_cast<double>(MouseX) - static_cast<double>(ScreenRectMin[0]);
+    double const Dx = static_cast<double>(MouseX) - static_cast<double>(ScreenRectMin.x);
     float const Dy = static_cast<float>(static_cast<double>(MouseY) -
-                                        static_cast<double>(ScreenRectMin[1]));
+                                        static_cast<double>(ScreenRectMin.y));
     if (!(Dx >= 0.0) || !(Dy >= 0.0f))
         return false;
-    if (!(Dx < static_cast<double>(ScreenRectSize[0])) || !(Dy < ScreenRectSize[1]))
+    if (!(Dx < static_cast<double>(ScreenRectSize.x)) || !(Dy < ScreenRectSize.y))
         return false;
 
     if (ViewMode == kNavMapViewSystem || ViewMode == kNavMapViewUniverse)
@@ -713,8 +713,8 @@ bool NeuroNetNavMap::MapPointUnderCursor(Vector* OutMapPos)
         double const K = kNavMapPlaneDepth / static_cast<double>(Ray.z);
         double const A = static_cast<double>(Ray.x) * K;
         double const B = static_cast<double>(Ray.y) * K;
-        float const V = static_cast<float>(-(B / (static_cast<double>(MapSize[1]) * 0.5)));
-        OutMapPos->x = static_cast<float>(A / (static_cast<double>(MapSize[0]) * 0.5) *
+        float const V = static_cast<float>(-(B / (static_cast<double>(MapSize.y) * 0.5)));
+        OutMapPos->x = static_cast<float>(A / (static_cast<double>(MapSize.x) * 0.5) *
                                           static_cast<double>(MapExtentX));
         OutMapPos->y = 0.0f;
         OutMapPos->z = static_cast<float>(static_cast<double>(V) *
@@ -731,27 +731,27 @@ bool NeuroNetNavMap::MapPointUnderCursor(Vector* OutMapPos)
     double const K = kNavMapPlaneDepth / static_cast<double>(Ray.z);
     double const A = static_cast<double>(Ray.x) * K;
     float const B = static_cast<float>(static_cast<double>(Ray.y) * K);
-    double const U = A / (static_cast<double>(MapSize[0]) * 0.5) * 0.5 + 0.5;
-    double const V = -1.0 / (static_cast<double>(MapSize[1]) * 0.5) * static_cast<double>(B) *
+    double const U = A / (static_cast<double>(MapSize.x) * 0.5) * 0.5 + 0.5;
+    double const V = -1.0 / (static_cast<double>(MapSize.y) * 0.5) * static_cast<double>(B) *
                          0.5 +
                      0.5;
     double const InvZoom = 1.0 / static_cast<double>(ZoomScale);
-    float const ZoomedX = static_cast<float>(static_cast<double>(MapSize[0]) * InvZoom);
-    float const ZoomedY = static_cast<float>(static_cast<double>(MapSize[1]) * InvZoom);
+    float const ZoomedX = static_cast<float>(static_cast<double>(MapSize.x) * InvZoom);
+    float const ZoomedY = static_cast<float>(static_cast<double>(MapSize.y) * InvZoom);
     float const FracX = static_cast<float>(U * static_cast<double>(ZoomedX));
     float const HalfZoomedY = static_cast<float>(static_cast<double>(ZoomedY) * 0.5);
     double const LocalX = static_cast<double>(FracX) - static_cast<double>(ZoomedX) * 0.5;
     float const LocalY = static_cast<float>(V * static_cast<double>(ZoomedY) -
                                             static_cast<double>(HalfZoomedY));
-    float const NegPanY = -PanOffset[1];
-    double const PannedX = LocalX - static_cast<double>(PanOffset[0]);
+    float const NegPanY = -PanOffset.y;
+    double const PannedX = LocalX - static_cast<double>(PanOffset.x);
     double const PannedY = static_cast<double>(LocalY) - static_cast<double>(NegPanY);
-    float const HalfY = static_cast<float>(static_cast<double>(MapSize[1]) * 0.5);
-    float const SumX = static_cast<float>(static_cast<double>(MapSize[0]) * 0.5 + PannedX);
+    float const HalfY = static_cast<float>(static_cast<double>(MapSize.y) * 0.5);
+    float const SumX = static_cast<float>(static_cast<double>(MapSize.x) * 0.5 + PannedX);
     double const SumY = static_cast<double>(HalfY) + PannedY;
-    double const FracY = SumY / static_cast<double>(MapSize[1]);
+    double const FracY = SumY / static_cast<double>(MapSize.y);
     OutMapPos->x = static_cast<float>(
-        ((static_cast<double>(SumX) / static_cast<double>(MapSize[0])) * 2.0 - 1.0) *
+        ((static_cast<double>(SumX) / static_cast<double>(MapSize.x)) * 2.0 - 1.0) *
         static_cast<double>(MapExtentX));
     OutMapPos->y = 0.0f;
     OutMapPos->z = static_cast<float>((FracY * 2.0 - 1.0) * static_cast<double>(MapExtentZ));
@@ -766,12 +766,12 @@ bool NeuroNetNavMap::CursorRayPoint(Vector* OutPoint)
     GetClientSoftwareCursor(&MouseX, &MouseY, nullptr);
     float const ScreenX = static_cast<float>(MouseX);
     float const ScreenY = static_cast<float>(MouseY);
-    double const Dx = static_cast<double>(MouseX) - static_cast<double>(ScreenRectMin[0]);
+    double const Dx = static_cast<double>(MouseX) - static_cast<double>(ScreenRectMin.x);
     float const Dy = static_cast<float>(static_cast<double>(MouseY) -
-                                        static_cast<double>(ScreenRectMin[1]));
+                                        static_cast<double>(ScreenRectMin.y));
     if (!(Dx >= 0.0) || !(Dy >= 0.0f))
         return false;
-    if (!(Dx < static_cast<double>(ScreenRectSize[0])) || !(Dy < ScreenRectSize[1]))
+    if (!(Dx < static_cast<double>(ScreenRectSize.x)) || !(Dy < ScreenRectSize.y))
         return false;
 
     // The cursor on the Win3D camera's near plane, turned by the camera
@@ -860,15 +860,15 @@ FNavMapItem* NeuroNetNavMap::ItemAt(Vector const* MapPos, unsigned char bSkipWay
 // Waypoint markers
 // ----------------------------------------------------------------------------------------
 
-bool NeuroNetNavMap::ResolveBestPathWaypoint(int Index, float* OutPos, unsigned* OutSystem)
+bool NeuroNetNavMap::ResolveBestPathWaypoint(int Index, Vector* OutPos, unsigned* OutSystem)
 {
     // FUN_004a0800. The cached answer while the waypoint's hash matches.
     unsigned const Hash = BestPathWaypointHash(Index); // FUN_004c5530
     if (Hash == CachedWaypointHash)
     {
-        OutPos[0] = CachedWaypointPos[0];
-        OutPos[1] = CachedWaypointPos[1];
-        OutPos[2] = CachedWaypointPos[2];
+        OutPos->x = CachedWaypointPos.x;
+        OutPos->y = CachedWaypointPos.y;
+        OutPos->z = CachedWaypointPos.z;
         *OutSystem = CachedWaypointSystem;
         return true;
     }
@@ -891,12 +891,12 @@ bool NeuroNetNavMap::ResolveBestPathWaypoint(int Index, float* OutPos, unsigned*
             // 'N' -- a nav marker: {system, ?, position}.
             FmtStr::NavMarker const* const Marker = Token->Marker;
             *OutSystem = Marker->SystemId;
-            OutPos[0] = Marker->Position.x;
-            OutPos[1] = Marker->Position.y;
-            OutPos[2] = Marker->Position.z;
-            CachedWaypointPos[0] = Marker->Position.x;
-            CachedWaypointPos[1] = Marker->Position.y;
-            CachedWaypointPos[2] = Marker->Position.z;
+            OutPos->x = Marker->Position.x;
+            OutPos->y = Marker->Position.y;
+            OutPos->z = Marker->Position.z;
+            CachedWaypointPos.x = Marker->Position.x;
+            CachedWaypointPos.y = Marker->Position.y;
+            CachedWaypointPos.z = Marker->Position.z;
             CachedWaypointSystem = *OutSystem;
             CachedWaypointHash = Hash;
             return true;
@@ -929,13 +929,13 @@ bool NeuroNetNavMap::ResolveBestPathWaypoint(int Index, float* OutPos, unsigned*
                     continue;
                 if (Object.DockWith != BaseId)
                     continue;
-                OutPos[0] = Object.Pos.x;
-                OutPos[1] = Object.Pos.y;
-                OutPos[2] = Object.Pos.z;
+                OutPos->x = Object.Pos.x;
+                OutPos->y = Object.Pos.y;
+                OutPos->z = Object.Pos.z;
                 *OutSystem = System->GetId();
-                CachedWaypointPos[0] = OutPos[0];
-                CachedWaypointPos[1] = OutPos[1];
-                CachedWaypointPos[2] = OutPos[2];
+                CachedWaypointPos.x = OutPos->x;
+                CachedWaypointPos.y = OutPos->y;
+                CachedWaypointPos.z = OutPos->z;
                 CachedWaypointSystem = *OutSystem;
                 CachedWaypointHash = Hash;
                 return true;
@@ -1044,11 +1044,11 @@ bool NeuroNetNavMap::RefreshWaypointItems()
         bool bResolved = Waypoint->ResolvePosition(&Pos, &SystemId);
         if (!bResolved)
         {
-            float Resolved[3];
-            bResolved = ResolveBestPathWaypoint(Index, Resolved, &SystemId);
-            Pos.x = Resolved[0];
-            Pos.y = Resolved[1];
-            Pos.z = Resolved[2];
+            Vector Resolved;
+            bResolved = ResolveBestPathWaypoint(Index, &Resolved, &SystemId);
+            Pos.x = Resolved.x;
+            Pos.y = Resolved.y;
+            Pos.z = Resolved.z;
         }
         if (!bResolved)
         {
@@ -1131,28 +1131,28 @@ void NeuroNetNavMap::PlaceItems()
     // and its corner (the pan scaled, less the half size scaled), with retail's float stores.
     double const Zoom = static_cast<double>(ZoomScale);
     float const ZoomLess1 = static_cast<float>(Zoom - 1.0);
-    float const NegHalfX = static_cast<float>(-(static_cast<double>(MapSize[0]) * 0.5));
-    float const NegHalfY = static_cast<float>(-(static_cast<double>(MapSize[1]) * 0.5));
-    float const HalfZ = static_cast<float>(static_cast<double>(MapSize[2]) * 0.5);
+    float const NegHalfX = static_cast<float>(-(static_cast<double>(MapSize.x) * 0.5));
+    float const NegHalfY = static_cast<float>(-(static_cast<double>(MapSize.y) * 0.5));
+    float const HalfZ = static_cast<float>(static_cast<double>(MapSize.z) * 0.5);
     float const NegHalfZ = -HalfZ;
-    float const GrowX = static_cast<float>(static_cast<double>(MapSize[0]) * 0.5 *
+    float const GrowX = static_cast<float>(static_cast<double>(MapSize.x) * 0.5 *
                                            static_cast<double>(ZoomLess1));
-    double const GrowY = static_cast<double>(MapSize[1]) * 0.5 * static_cast<double>(ZoomLess1);
+    double const GrowY = static_cast<double>(MapSize.y) * 0.5 * static_cast<double>(ZoomLess1);
     double const GrowZ = static_cast<double>(HalfZ) * static_cast<double>(ZoomLess1);
     float const CornerX0 = static_cast<float>(static_cast<double>(NegHalfX) -
                                               static_cast<double>(GrowX));
     float const CornerY0 = static_cast<float>(static_cast<double>(NegHalfY) - GrowY);
     double const CornerZ0 = static_cast<double>(NegHalfZ) - GrowZ;
-    float const PanY = static_cast<float>(static_cast<double>(PanOffset[1]) * Zoom);
-    float const PanZ = static_cast<float>(static_cast<double>(PanOffset[2]) * Zoom);
-    float const OriginX = static_cast<float>(static_cast<double>(PanOffset[0]) * Zoom +
+    float const PanY = static_cast<float>(static_cast<double>(PanOffset.y) * Zoom);
+    float const PanZ = static_cast<float>(static_cast<double>(PanOffset.z) * Zoom);
+    float const OriginX = static_cast<float>(static_cast<double>(PanOffset.x) * Zoom +
                                              static_cast<double>(CornerX0));
     float const OriginY = static_cast<float>(static_cast<double>(PanY) +
                                              static_cast<double>(CornerY0));
     float const OriginZ = static_cast<float>(static_cast<double>(PanZ) + CornerZ0);
-    float const FrameX = static_cast<float>(static_cast<double>(MapSize[0]) * Zoom);
-    float const FrameY = static_cast<float>(static_cast<double>(MapSize[1]) * Zoom);
-    float const FrameZ = static_cast<float>(static_cast<double>(MapSize[2]) * Zoom);
+    float const FrameX = static_cast<float>(static_cast<double>(MapSize.x) * Zoom);
+    float const FrameY = static_cast<float>(static_cast<double>(MapSize.y) * Zoom);
+    float const FrameZ = static_cast<float>(static_cast<double>(MapSize.z) * Zoom);
 
     IEngine* const Engine = DALib::Engine;
     for (std::list<FNavMapItem*>::iterator It = Items.begin(); It != Items.end(); ++It)
@@ -1242,7 +1242,7 @@ void NeuroNetNavMap::PlaceItems()
                     HalfFrom = 1.0;
                 double const SizeFrom = Size / HalfFrom;
                 double HalfTo = static_cast<double>(MapExtentX) /
-                                (static_cast<double>(TransitionDelta[2]) +
+                                (static_cast<double>(TransitionDelta.z) +
                                  static_cast<double>(ZoomDistance)) *
                                 0.5;
                 if (HalfTo < 1.0)
@@ -1400,7 +1400,7 @@ void NeuroNetNavMap::Update()
     MapCorner1[0] = MapOrigin[0];
     MapCorner1[1] = MapOrigin[1];
     MapCorner1[2] = MapOrigin[2];
-    MapCorner1[0] = static_cast<float>(static_cast<double>(MapSize[0]) +
+    MapCorner1[0] = static_cast<float>(static_cast<double>(MapSize.x) +
                                        static_cast<double>(MapCorner1[0]));
     MapCorner2[0] = MapOrigin[0];
     MapCorner2[1] = MapOrigin[1];
@@ -1408,11 +1408,11 @@ void NeuroNetNavMap::Update()
     {
         // FUN_00422b80: the Vector built from the three rounded sums, then copied in.
         float const X = static_cast<float>(static_cast<double>(MapCorner2[0]) +
-                                           static_cast<double>(MapSize[0]));
+                                           static_cast<double>(MapSize.x));
         float const Y = static_cast<float>(static_cast<double>(MapCorner2[1]) +
-                                           static_cast<double>(MapSize[1]));
+                                           static_cast<double>(MapSize.y));
         float const Z = static_cast<float>(static_cast<double>(MapCorner2[2]) +
-                                           static_cast<double>(MapSize[2]));
+                                           static_cast<double>(MapSize.z));
         MapCorner2[0] = X;
         MapCorner2[1] = Y;
         MapCorner2[2] = Z;
@@ -1420,7 +1420,7 @@ void NeuroNetNavMap::Update()
     MapCorner3[0] = MapOrigin[0];
     MapCorner3[1] = MapOrigin[1];
     MapCorner3[2] = MapOrigin[2];
-    MapCorner3[1] = static_cast<float>(static_cast<double>(MapSize[1]) +
+    MapCorner3[1] = static_cast<float>(static_cast<double>(MapSize.y) +
                                        static_cast<double>(MapCorner3[1]));
 
     // The first frame after Draw builds the system view; a requested focus
@@ -1435,17 +1435,17 @@ void NeuroNetNavMap::Update()
         {
             G_bNavMapRequestedPos = 0;
             double const Scale = static_cast<double>(SystemScale);
-            G_NavMapRequestedPos[0] =
-                static_cast<float>(static_cast<double>(G_NavMapRequestedPos[0]) * Scale);
-            G_NavMapRequestedPos[1] =
-                static_cast<float>(static_cast<double>(G_NavMapRequestedPos[1]) * Scale);
-            G_NavMapRequestedPos[2] =
-                static_cast<float>(Scale * static_cast<double>(G_NavMapRequestedPos[2]));
+            G_NavMapRequestedPos.x =
+                static_cast<float>(static_cast<double>(G_NavMapRequestedPos.x) * Scale);
+            G_NavMapRequestedPos.y =
+                static_cast<float>(static_cast<double>(G_NavMapRequestedPos.y) * Scale);
+            G_NavMapRequestedPos.z =
+                static_cast<float>(Scale * static_cast<double>(G_NavMapRequestedPos.z));
             ClickU = static_cast<float>(
-                (static_cast<double>(G_NavMapRequestedPos[0]) + static_cast<double>(MapExtentX)) /
+                (static_cast<double>(G_NavMapRequestedPos.x) + static_cast<double>(MapExtentX)) /
                 (static_cast<double>(MapExtentX) + static_cast<double>(MapExtentX)));
             ClickV = static_cast<float>(
-                (static_cast<double>(G_NavMapRequestedPos[2]) + static_cast<double>(MapExtentZ)) /
+                (static_cast<double>(G_NavMapRequestedPos.z) + static_cast<double>(MapExtentZ)) /
                 (static_cast<double>(MapExtentZ) + static_cast<double>(MapExtentZ)));
             ZoomToClick(); // FUN_0049f1a0
         }
@@ -1570,15 +1570,15 @@ void NeuroNetNavMap::Update()
                     // (map units back to system units).
                     float const InvScale =
                         static_cast<float>(1.0 / static_cast<double>(SystemScale));
-                    float Pos[3];
-                    Pos[0] = static_cast<float>(static_cast<double>(MapPos.x) *
+                    Vector Pos;
+                    Pos.x = static_cast<float>(static_cast<double>(MapPos.x) *
                                                 static_cast<double>(InvScale));
-                    Pos[1] = static_cast<float>(static_cast<double>(InvScale) *
+                    Pos.y = static_cast<float>(static_cast<double>(InvScale) *
                                                 static_cast<double>(MapPos.y));
-                    Pos[2] = static_cast<float>(static_cast<double>(InvScale) *
+                    Pos.z = static_cast<float>(static_cast<double>(InvScale) *
                                                 static_cast<double>(MapPos.z));
                     Universe::IZone const* const Zone =
-                        NavMapZoneAt(CurrentSystem, Pos, 1, 0, bDebugShowAll); // FUN_004a1b50
+                        NavMapZoneAt(CurrentSystem, &Pos.x, 1, 0, bDebugShowAll); // FUN_004a1b50
                     if (Zone != nullptr)
                     {
                         FToolTipHoverInfo Record;
@@ -1615,32 +1615,32 @@ void NeuroNetNavMap::Update()
         if (bDragging != 0)
         {
             double const MoveX = static_cast<double>(MouseX - DragMouseX) * 2.0 /
-                                 static_cast<double>(ScreenRectSize[0]);
+                                 static_cast<double>(ScreenRectSize.x);
             double const MoveY = static_cast<double>(DragMouseY - MouseY) * 2.0 /
-                                 static_cast<double>(ScreenRectSize[1]);
+                                 static_cast<double>(ScreenRectSize.y);
             float const PanScale = static_cast<float>(
-                static_cast<double>(MapSize[0]) /
+                static_cast<double>(MapSize.x) /
                 (static_cast<double>(ZoomScale) + static_cast<double>(ZoomScale)));
             float const PanX = static_cast<float>(MoveX * static_cast<double>(PanScale));
             double const PanY = MoveY * static_cast<double>(PanScale);
             double const PanZ = static_cast<double>(PanScale) * 0.0;
-            PanOffset[0] = static_cast<float>(static_cast<double>(PanX) +
-                                              static_cast<double>(PanOffset[0]));
-            PanOffset[1] = static_cast<float>(PanY + static_cast<double>(PanOffset[1]));
-            PanOffset[2] = static_cast<float>(PanZ + static_cast<double>(PanOffset[2]));
+            PanOffset.x = static_cast<float>(static_cast<double>(PanX) +
+                                              static_cast<double>(PanOffset.x));
+            PanOffset.y = static_cast<float>(PanY + static_cast<double>(PanOffset.y));
+            PanOffset.z = static_cast<float>(PanZ + static_cast<double>(PanOffset.z));
 
             // Each bound only when strictly passed;
             // the upper one is tested only when the lower one was not.
-            float const HalfX = static_cast<float>(static_cast<double>(MapSize[0]) * 0.5);
-            float const HalfY = static_cast<float>(static_cast<double>(MapSize[1]) * 0.5);
-            if (-HalfX > PanOffset[0])
-                PanOffset[0] = -HalfX;
-            else if (PanOffset[0] > HalfX)
-                PanOffset[0] = HalfX;
-            if (-HalfY > PanOffset[1])
-                PanOffset[1] = -HalfY;
-            else if (PanOffset[1] > HalfY)
-                PanOffset[1] = HalfY;
+            float const HalfX = static_cast<float>(static_cast<double>(MapSize.x) * 0.5);
+            float const HalfY = static_cast<float>(static_cast<double>(MapSize.y) * 0.5);
+            if (-HalfX > PanOffset.x)
+                PanOffset.x = -HalfX;
+            else if (PanOffset.x > HalfX)
+                PanOffset.x = HalfX;
+            if (-HalfY > PanOffset.y)
+                PanOffset.y = -HalfY;
+            else if (PanOffset.y > HalfY)
+                PanOffset.y = HalfY;
 
             SetMapMeshTransform(ViewMode, 1.0f); // FUN_004963d0
             DragMouseX = MouseX;
@@ -1660,31 +1660,31 @@ void NeuroNetNavMap::Update()
     Corner.y = static_cast<float>(static_cast<double>(G_NavMapScreenRectOffset[1]) +
                                    static_cast<double>(MapCorner2[1]));
     Corner.z = -1.25f;
-    AsCamera(SceneCamera)->Project(&ScreenRectMin[0], &ScreenRectMin[1], &ScreenRectMin[2],
+    AsCamera(SceneCamera)->Project(&ScreenRectMin.x, &ScreenRectMin.y, &ScreenRectMin.z,
                                    &Corner);
-    ScreenRectMin[0] = static_cast<float>(floor(static_cast<double>(ScreenRectMin[0])));
-    ScreenRectMin[1] = static_cast<float>(floor(static_cast<double>(ScreenRectMin[1])));
+    ScreenRectMin.x = static_cast<float>(floor(static_cast<double>(ScreenRectMin.x)));
+    ScreenRectMin.y = static_cast<float>(floor(static_cast<double>(ScreenRectMin.y)));
     Corner.x = static_cast<float>(static_cast<double>(G_NavMapScreenRectOffset[0]) +
                                    static_cast<double>(MapCorner2[0]));
     Corner.y = static_cast<float>(static_cast<double>(G_NavMapScreenRectOffset[1]) +
                                    static_cast<double>(MapCorner0[1]));
-    float Far[3];
-    AsCamera(SceneCamera)->Project(&Far[0], &Far[1], &Far[2], &Corner);
-    Far[0] = static_cast<float>(floor(static_cast<double>(Far[0])));
-    Far[1] = static_cast<float>(floor(static_cast<double>(Far[1])));
-    ScreenRectSize[0] = static_cast<float>(static_cast<double>(Far[0]) -
-                                           static_cast<double>(ScreenRectMin[0]));
-    ScreenRectSize[1] = static_cast<float>(static_cast<double>(Far[1]) -
-                                           static_cast<double>(ScreenRectMin[1]));
-    ScreenRectSize[2] = static_cast<float>(static_cast<double>(Far[2]) -
-                                           static_cast<double>(ScreenRectMin[2]));
+    Vector Far;
+    AsCamera(SceneCamera)->Project(&Far.x, &Far.y, &Far.z, &Corner);
+    Far.x = static_cast<float>(floor(static_cast<double>(Far.x)));
+    Far.y = static_cast<float>(floor(static_cast<double>(Far.y)));
+    ScreenRectSize.x = static_cast<float>(static_cast<double>(Far.x) -
+                                           static_cast<double>(ScreenRectMin.x));
+    ScreenRectSize.y = static_cast<float>(static_cast<double>(Far.y) -
+                                           static_cast<double>(ScreenRectMin.y));
+    ScreenRectSize.z = static_cast<float>(static_cast<double>(Far.z) -
+                                           static_cast<double>(ScreenRectMin.z));
     int Viewport[4];
-    Viewport[0] = static_cast<int>(ScreenRectMin[0]); // ftol
-    Viewport[1] = static_cast<int>(ScreenRectMin[1]);
-    Viewport[2] = static_cast<int>(static_cast<double>(ScreenRectSize[0]) +
-                                   static_cast<double>(ScreenRectMin[0]));
-    Viewport[3] = static_cast<int>(static_cast<double>(ScreenRectSize[1]) +
-                                   static_cast<double>(ScreenRectMin[1]));
+    Viewport[0] = static_cast<int>(ScreenRectMin.x); // ftol
+    Viewport[1] = static_cast<int>(ScreenRectMin.y);
+    Viewport[2] = static_cast<int>(static_cast<double>(ScreenRectSize.x) +
+                                   static_cast<double>(ScreenRectMin.x));
+    Viewport[3] = static_cast<int>(static_cast<double>(ScreenRectSize.y) +
+                                   static_cast<double>(ScreenRectMin.y));
     Camera.ZNear = SceneCamera->ZNear; // FUN_0040fb60: the two stores
     Camera.ZFar = SceneCamera->ZFar;
     Camera.SetHalfFovX(SceneCamera->HalfFovXDeg); // FUN_0040f8c0
@@ -1818,23 +1818,23 @@ void NeuroNetNavMap::Update()
         else
         {
             // A zoom pans / scales towards the target.
-            PanOffset[0] = static_cast<float>(static_cast<double>(Ease) *
-                                              static_cast<double>(TransitionDelta[0]));
-            PanOffset[1] = static_cast<float>(static_cast<double>(Ease) *
-                                              static_cast<double>(TransitionDelta[1]));
-            PanOffset[2] = static_cast<float>(static_cast<double>(Ease) *
-                                              static_cast<double>(TransitionDelta[2]));
+            PanOffset.x = static_cast<float>(static_cast<double>(Ease) *
+                                              static_cast<double>(TransitionDelta.x));
+            PanOffset.y = static_cast<float>(static_cast<double>(Ease) *
+                                              static_cast<double>(TransitionDelta.y));
+            PanOffset.z = static_cast<float>(static_cast<double>(Ease) *
+                                              static_cast<double>(TransitionDelta.z));
             bRebuild = 1;
             double const Distance =
-                static_cast<double>(ZoomDistance) + static_cast<double>(PanOffset[2]);
-            PanOffset[2] = 0.0f;
+                static_cast<double>(ZoomDistance) + static_cast<double>(PanOffset.z);
+            PanOffset.z = 0.0f;
             ZoomScale = static_cast<float>(static_cast<double>(MapExtentX) / Distance);
-            PanOffset[0] = static_cast<float>(static_cast<double>(PanOffset[0]) +
-                                              static_cast<double>(TransitionStart[0]));
-            PanOffset[1] = static_cast<float>(static_cast<double>(PanOffset[1]) +
-                                              static_cast<double>(TransitionStart[1]));
-            PanOffset[2] = static_cast<float>(static_cast<double>(PanOffset[2]) +
-                                              static_cast<double>(TransitionStart[2]));
+            PanOffset.x = static_cast<float>(static_cast<double>(PanOffset.x) +
+                                              static_cast<double>(TransitionStart.x));
+            PanOffset.y = static_cast<float>(static_cast<double>(PanOffset.y) +
+                                              static_cast<double>(TransitionStart.y));
+            PanOffset.z = static_cast<float>(static_cast<double>(PanOffset.z) +
+                                              static_cast<double>(TransitionStart.z));
             if (TransitionView != kNavMapViewUniverse)
             {
                 if (ViewMode == kNavMapViewSystemZoomed)

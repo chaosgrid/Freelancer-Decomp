@@ -96,9 +96,9 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
     // value-initialises it (no field is read before it is written).
     Vector const Source = Tractor->GetSourcePos();
     FWin3DFuzzyLine Line = {};
-    Line.Color[0] = Self->Color[0];
-    Line.Color[1] = Self->Color[1];
-    Line.Color[2] = Self->Color[2];
+    Line.Color.r = Self->Color.r;
+    Line.Color.g = Self->Color.g;
+    Line.Color.b = Self->Color.b;
     Line.Texture = Self->LineShape->Texture;
     Line.JitterScale = kLineJitterScale;
     const Vector* const Eye = AsCamera(Cam)->GetPosition();
@@ -154,7 +154,7 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
         float const Radius =
             static_cast<float>(Loot->get_physical_radius_r(RadiusCentre) * kLootRadiusScale);
         float const Reach = LootDistance - Radius;
-        float EndPoint[3] = {Tip.x, Tip.y, Tip.z};
+        Vector EndPoint = {Tip.x, Tip.y, Tip.z};
         float const Excess = TipDistance - Reach;
 
         // Strictly past the shell (not NaN) the end stops on it -- unscaled when |ToLoot|^2 is
@@ -174,25 +174,25 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
                 ShellY = static_cast<float>(ToLoot[1] * Scale);
                 ShellZ = ToLoot[2] * Scale;
             }
-            EndPoint[0] = ShellX + Source.x;
-            EndPoint[1] = ShellY + Source.y;
-            EndPoint[2] = static_cast<float>(ShellZ + Source.z);
+            EndPoint.x = ShellX + Source.x;
+            EndPoint.y = ShellY + Source.y;
+            EndPoint.z = static_cast<float>(ShellZ + Source.z);
         }
 
         // Two draws: the first (rounded) moves y, the second (unrounded) moves x.
         float const JitterY = static_cast<float>(RandomScaled(kEndJitter));
         double const JitterX = RandomScaled(kEndJitter);
-        EndPoint[0] = static_cast<float>(EndPoint[0] + JitterX);
-        EndPoint[1] = EndPoint[1] + JitterY;
+        EndPoint.x = static_cast<float>(EndPoint.x + JitterX);
+        EndPoint.y = EndPoint.y + JitterY;
 
         // The straight beam, source -> end.
         Line.bCurved = 0;
         Line.Start.x = Source.x;
         Line.Start.y = Source.y;
         Line.Start.z = Source.z;
-        Line.End.x = EndPoint[0];
-        Line.End.y = EndPoint[1];
-        Line.End.z = EndPoint[2];
+        Line.End.x = EndPoint.x;
+        Line.End.y = EndPoint.y;
+        Line.End.z = EndPoint.z;
         Line.Width = kBeamWidth;
         Win3DDrawFuzzyLine(&Line);
 
@@ -246,9 +246,9 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
                 Line.Control.x = Centre[0];
                 Line.Control.y = Centre[1];
                 Line.Control.z = Centre[2];
-                Line.Start.x = EndPoint[0];
-                Line.Start.y = EndPoint[1];
-                Line.Start.z = EndPoint[2];
+                Line.Start.x = EndPoint.x;
+                Line.Start.y = EndPoint.y;
+                Line.Start.z = EndPoint.z;
                 Line.Width = 1.0f;
                 Line.bCurved = 1;
                 Win3DDrawFuzzyLine(&Line);
@@ -267,9 +267,9 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
 FCliTractorBeam::FCliTractorBeam() : FEffectBase(kTractorBeamEffectType)
 {
     Owner = nullptr;
-    Color[0] = 0.0f;
-    Color[1] = 0.0f;
-    Color[2] = 0.0f;
+    Color.r = 0.0f;
+    Color.g = 0.0f;
+    Color.b = 0.0f;
     LineShape = nullptr;
     BulbShape = nullptr;
 }
@@ -292,9 +292,9 @@ unsigned char FCliTractorBeam::Init(FClientEquip* Owner)
     // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.
     unsigned char const* const Comp =
         reinterpret_cast<unsigned char const*>(Owner->Equip->Arch->Companion);
-    Color[0] = static_cast<float>(Comp[0x54]) * kByteToUnit;
-    Color[1] = static_cast<float>(Comp[0x55]) * kByteToUnit;
-    Color[2] = static_cast<float>(Comp[0x56]) * kByteToUnit;
+    Color.r = static_cast<float>(Comp[0x54]) * kByteToUnit;
+    Color.g = static_cast<float>(Comp[0x55]) * kByteToUnit;
+    Color.b = static_cast<float>(Comp[0x56]) * kByteToUnit;
 
     // The inlined ShapeDB find FDUMPs a miss (cmn\ShapeDB.h line 0xf2).
     LineShape = G_EffectShapeDB.Find("line");

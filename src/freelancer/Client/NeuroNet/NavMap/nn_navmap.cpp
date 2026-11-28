@@ -54,7 +54,7 @@ unsigned char G_bNavMapNoBestPath = 0;    // DAT_006720a8
 // DAT_00672048 -- LAB_0048d730 constructs it empty and registers LAB_0048d760 (free) with atexit.
 std::vector<FNavMapGroupMember> G_NavMapGroupPositions;
 unsigned G_NavMapRequestedSystem = 0;     // DAT_006720c4
-float G_NavMapRequestedPos[3] = {0.0f, 0.0f, 0.0f}; // DAT_00672084..8c
+Vector G_NavMapRequestedPos = {0.0f, 0.0f, 0.0f}; // DAT_00672084..8c
 unsigned char G_bNavMapRequestedPos = 0;  // DAT_006720c8
 // DAT_0067203c..44 -- the XC-table initializer LAB_00494900 stores 0.005f / 0.048f / 0.
 float G_NavMapScreenRectOffset[3] = {0.005f, 0.048f, 0.0f};
@@ -162,9 +162,9 @@ NeuroNetNavMap::NeuroNetNavMap()
     ShipMarkerSize = 5000.0f;
     WaypointMarkerSize = 4500.0f;
 
-    MapLabelOrigin[0] = 0.0f;
-    MapLabelOrigin[1] = 0.0f;
-    MapLabelOrigin[2] = 0.0f;
+    MapLabelOrigin.x = 0.0f;
+    MapLabelOrigin.y = 0.0f;
+    MapLabelOrigin.z = 0.0f;
     MapRotation.E[0][0] = 1.0f;
     MapRotation.E[0][1] = 0.0f;
     MapRotation.E[0][2] = 0.0f;
@@ -203,26 +203,26 @@ NeuroNetNavMap::NeuroNetNavMap()
         BestPathItems[Index] = nullptr;
     }
 
-    MeshPosition[0] = 0.0f;
-    MeshPosition[1] = 0.0f;
-    MeshPosition[2] = -0.71f;
-    ZoomedMeshPosition[0] = 0.0f;
-    ZoomedMeshPosition[1] = 0.0f;
-    ZoomedMeshPosition[2] = -0.55f;
+    MeshPosition.x = 0.0f;
+    MeshPosition.y = 0.0f;
+    MeshPosition.z = -0.71f;
+    ZoomedMeshPosition.x = 0.0f;
+    ZoomedMeshPosition.y = 0.0f;
+    ZoomedMeshPosition.z = -0.55f;
     CachedWaypointHash = 0;
 
-    ScreenRectSize[0] = 1.0f;
-    ScreenRectSize[1] = 1.0f;
-    ScreenRectSize[2] = 0.0f;
-    ScreenRectMin[0] = 0.0f;
-    ScreenRectMin[1] = 0.0f;
-    ScreenRectMin[2] = 0.0f;
+    ScreenRectSize.x = 1.0f;
+    ScreenRectSize.y = 1.0f;
+    ScreenRectSize.z = 0.0f;
+    ScreenRectMin.x = 0.0f;
+    ScreenRectMin.y = 0.0f;
+    ScreenRectMin.z = 0.0f;
     MapOrigin[0] = -0.234f;
     MapOrigin[1] = -0.234f;
     MapOrigin[2] = 0.0f;
-    MapSize[0] = 0.468f;
-    MapSize[1] = 0.468f;
-    MapSize[2] = 0.0f;
+    MapSize.x = 0.468f;
+    MapSize.y = 0.468f;
+    MapSize.z = 0.0f;
 
     MapExtentX = 112000.0f;
     MapExtentZ = 112000.0f;
@@ -246,9 +246,9 @@ NeuroNetNavMap::NeuroNetNavMap()
 
     G_bNavMapNoBestPath = 0;
 
-    TradeLaneCachePan[0] = 0.0f;
-    TradeLaneCachePan[1] = 0.0f;
-    TradeLaneCachePan[2] = 0.0f;
+    TradeLaneCachePan.x = 0.0f;
+    TradeLaneCachePan.y = 0.0f;
+    TradeLaneCachePan.z = 0.0f;
     NoBestPathTimer = 0.0f;
     GroupPollTimer = 0.0f;
     TradeLaneFrame = 0;
@@ -435,9 +435,9 @@ void NeuroNetNavMap::SetPosition(Vector const* NewPosition)
 {
     // LAB_004948a0.
     WinControl::SetPosition(NewPosition);
-    MapLabelOrigin[0] = NewPosition->x + 0.2f;
-    MapLabelOrigin[1] = NewPosition->y - 0.25f;
-    MapLabelOrigin[2] = NewPosition->z;
+    MapLabelOrigin.x = NewPosition->x + 0.2f;
+    MapLabelOrigin.y = NewPosition->y - 0.25f;
+    MapLabelOrigin.z = NewPosition->z;
 }
 
 bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
@@ -1029,7 +1029,7 @@ void NeuroNetNavMap::LoadMapResources()
     float Transform[12];
 
     // The first zoomed map at MeshPosition, its rotation scaled by 1.5.
-    Engine->SetInstancePosition(ZoomedMapMesh.EngineInstance, (const Vector*)MeshPosition);
+    Engine->SetInstancePosition(ZoomedMapMesh.EngineInstance, &MeshPosition);
     memcpy(Transform, Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance),
            sizeof(Transform));
     for (int Index = 0; Index < 9; ++Index)
@@ -1038,12 +1038,12 @@ void NeuroNetNavMap::LoadMapResources()
     Engine->UpdateInstance(ZoomedMapMesh.EngineInstance, 0, nullptr);
 
     // The second one only positioned.
-    Engine->SetInstancePosition(ZoomedMapMesh2.EngineInstance, (const Vector*)MeshPosition);
+    Engine->SetInstancePosition(ZoomedMapMesh2.EngineInstance, &MeshPosition);
     Engine->UpdateInstance(ZoomedMapMesh2.EngineInstance, 0, nullptr);
 
     // The pretty map, [0] * 1.175 and [4] * 1.5 (double constants
     // DAT_005d3c50 / DAT_005d3c48).
-    Engine->SetInstancePosition(PrettyMapMesh.EngineInstance, (const Vector*)MeshPosition);
+    Engine->SetInstancePosition(PrettyMapMesh.EngineInstance, &MeshPosition);
     memcpy(Transform, Engine->GetInstanceTransform(PrettyMapMesh.EngineInstance),
            sizeof(Transform));
     Transform[0] = static_cast<float>(static_cast<double>(Transform[0]) * 1.175);
@@ -1072,9 +1072,9 @@ void NeuroNetNavMap::InitialShow()
     bInitialShowDone = 1;
 
     LoadMapResources();
-    PanOffset[0] = 0.0f;
-    PanOffset[1] = 0.0f;
-    PanOffset[2] = 0.0f;
+    PanOffset.x = 0.0f;
+    PanOffset.y = 0.0f;
+    PanOffset.z = 0.0f;
 
     if (ViewMode != kNavMapViewUniverse)
     {
@@ -1129,13 +1129,13 @@ void NeuroNetNavMap::InitialShow()
         MapCorner0[Axis] = MapOrigin[Axis];
         MapCorner1[Axis] = MapOrigin[Axis];
     }
-    MapCorner1[0] = MapCorner1[0] + MapSize[0];
-    MapCorner2[0] = MapSize[0] + MapOrigin[0];
-    MapCorner2[1] = MapOrigin[1] + MapSize[1];
-    MapCorner2[2] = MapOrigin[2] + MapSize[2];
+    MapCorner1[0] = MapCorner1[0] + MapSize.x;
+    MapCorner2[0] = MapSize.x + MapOrigin[0];
+    MapCorner2[1] = MapOrigin[1] + MapSize.y;
+    MapCorner2[2] = MapOrigin[2] + MapSize.z;
     for (int Axis = 0; Axis < 3; ++Axis)
         MapCorner3[Axis] = MapOrigin[Axis];
-    MapCorner3[1] = MapSize[1] + MapCorner3[1];
+    MapCorner3[1] = MapSize.y + MapCorner3[1];
 
     // Everything on the filter row hidden.
     UniverseButton->SetProperty(kWinPropHide, 1, 0);
@@ -1298,9 +1298,9 @@ void NavMapRequestFocus(unsigned Id, unsigned char bZone)
                 float const Y = Pos.y;
                 float const Z = Pos.z;
                 unsigned const SystemId = System->GetId();
-                G_NavMapRequestedPos[0] = X;
-                G_NavMapRequestedPos[1] = Y;
-                G_NavMapRequestedPos[2] = Z;
+                G_NavMapRequestedPos.x = X;
+                G_NavMapRequestedPos.y = Y;
+                G_NavMapRequestedPos.z = Z;
                 G_bNavMapRequestedPos = 1;
                 G_NavMapRequestedSystem = SystemId;
                 return;
@@ -1341,9 +1341,9 @@ void NavMapRequestFocus(unsigned Id, unsigned char bZone)
             float const Y = Object.Pos.y;
             float const Z = Object.Pos.z;
             unsigned const SystemId = System->GetId();
-            G_NavMapRequestedPos[0] = X;
-            G_NavMapRequestedPos[1] = Y;
-            G_NavMapRequestedPos[2] = Z;
+            G_NavMapRequestedPos.x = X;
+            G_NavMapRequestedPos.y = Y;
+            G_NavMapRequestedPos.z = Z;
             G_bNavMapRequestedPos = 1;
             G_NavMapRequestedSystem = SystemId;
             return;

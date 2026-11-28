@@ -124,15 +124,15 @@ private:
 // both already scaled by SystemScale.
 struct FNavMapSegment
 {
-    float Start[3]; // +0x00
-    float End[3];   // +0x0c
+    Vector Start; // +0x00
+    Vector End;   // +0x0c
 };
 
 // One trade lane ring of the system view, 0x7c bytes (FUN_004917c0).
 struct FNavMapRing
 {
     TString<32> Nickname;  // +0x00 (FUN_00420750); FUN_004981f0 empties it when chained
-    float Pos[3];          // +0x24 unscaled
+    Vector Pos;          // +0x24 unscaled
     unsigned ArchetypeId;  // +0x30
     TString<32> NextRing;  // +0x34 next_ring (FUN_00420750)
     TString<32> PrevRing;  // +0x58 prev_ring (FUN_00417c50, capacity 0x20)
@@ -154,7 +154,7 @@ struct FNavMapLabelRect
 struct FNavMapBaseEntry
 {
     unsigned SystemId; // +0x00 ISystem slot 0
-    float Pos[3];      // +0x04 FSystemObject::Pos
+    Vector Pos;      // +0x04 FSystemObject::Pos
     int BaseIndex;     // +0x10
     int SystemIndex;   // +0x14
 };
@@ -167,8 +167,8 @@ struct FNavMapJumpLink
 {
     FNavMapItem* From;          // +0x00
     FNavMapItem* To;            // +0x04
-    unsigned char Field_0x08;   // +0x08 1 at creation (FUN_004976e0); not read by the draw
-                                //       (FUN_00497360, which reads only Kind)
+    unsigned char Field_0x08;   // +0x08 1 at creation (FUN_004976e0, the From->To pair; +0x09 is the To->From one);
+                                // never read
     unsigned char bBothWays;    // +0x09 set when the reverse pair is added
     unsigned char Pad0a[2];
     int Kind;                   // +0x0c 0; 1 = both ends on the waypoint route, 2 = both on
@@ -332,7 +332,7 @@ public:
     // FUN_00491e10 (RET 0xc) -- the position of the system object that docks with BaseId
     // (cached in CachedObjectId / CachedObjectPosition), else a mission-created solar's
     // (uncached), else zero. Returns Out.
-    float* CachedBasePosition(float* Out, unsigned BaseId, Universe::ISystem const* System);
+    Vector* CachedBasePosition(Vector* Out, unsigned BaseId, Universe::ISystem const* System);
     // FUN_004917c0 -- the system view: the extents, the item per shown [Object] (lane rings
     // gathered on the way), then the lane segments, the map zones, and no lanes when nothing
     // in the system has been visited.
@@ -390,7 +390,7 @@ public:
     bool RefreshWaypointItems();
     // FUN_004a0800 (RET 0xc) -- best-path waypoint Index's position and system from its 'S' /
     // 'B' / 'N' tokens (cached by BestPathWaypointHash).
-    bool ResolveBestPathWaypoint(int Index, float* OutPos, unsigned* OutSystem);
+    bool ResolveBestPathWaypoint(int Index, Vector* OutPos, unsigned* OutSystem);
     // FUN_004a1620 -- open / close the side panels with the visibility of their controls.
     void SyncSidePanels();
     // FUN_004a0a70 (RET 4) -- slide the side panels in (bOpen) or out over 0.4 s.
@@ -448,7 +448,7 @@ public:
     FClientMeshHolder ZoomedMapMesh;    // +0x350 zoomedmap_liberty.3db, rotation * 1.5
     FClientMeshHolder ZoomedMapMesh2;   // +0x378 zoomedmap_liberty.3db
     FClientMeshHolder PrettyMapMesh;    // +0x3a0 NAV_prettymap.3db, [0] * 1.175, [4] * 1.5
-    float MapLabelOrigin[3];            // +0x3c8 SetPosition: position + (0.2, -0.25, 0); [2] is label depth
+    Vector MapLabelOrigin;            // +0x3c8 SetPosition: position + (0.2, -0.25, 0); [2] is label depth
     Matrix MapRotation;                 // +0x3d4 ctor 3x3 identity rotation for BindMapModelview
     float ZoomScale;                    // +0x3f8 ctor 1.0f; the map's zoom (MapExtentX /
                                         //        (ZoomDistance + PanOffset z) at the end of a
@@ -458,15 +458,15 @@ public:
     unsigned char bInitialShowDone;     // +0x408 FUN_00491100's latch
     unsigned char Pad409[3];
     float MapOrigin[3];                 // +0x40c ctor {-0.234, -0.234, 0}
-    float MapSize[3];                   // +0x418 ctor {0.468, 0.468, 0}
-    float ScreenRectMin[3];             // +0x424 ctor zero; Update: the map frame's top-left in
+    Vector MapSize;                   // +0x418 ctor {0.468, 0.468, 0}
+    Vector ScreenRectMin;             // +0x424 ctor zero; Update: the map frame's top-left in
                                         //        pixels (Win3D camera projection, floored)
-    float ScreenRectSize[3];            // +0x430 ctor {1, 1, 0}; Update: its size in pixels
+    Vector ScreenRectSize;            // +0x430 ctor {1, 1, 0}; Update: its size in pixels
     float MapCorner0[3];                // +0x43c InitialShow: MapOrigin
     float MapCorner1[3];                // +0x448 InitialShow: MapOrigin + (MapSize.x, 0, 0)
     float MapCorner2[3];                // +0x454 InitialShow: MapOrigin + MapSize
     float MapCorner3[3];                // +0x460 InitialShow: MapOrigin + (0, MapSize.y, 0)
-    float PanOffset[3];                 // +0x46c InitialShow: zero. The map's pan in map-frame
+    Vector PanOffset;                 // +0x46c InitialShow: zero. The map's pan in map-frame
                                         //        units (x / y; Update's drag, clamped to half
                                         //        MapSize) and, during a zoom, the distance
                                         //        offset (z)
@@ -475,8 +475,8 @@ public:
     float TransitionEase;               // +0x47c Update: 0.5 - 0.5 cos(pi t / T)
     float TransitionTime;               // +0x480 t; ProcessMessage show: = TransitionDuration
     float TransitionDuration;           // +0x484 T (0.4 s a view switch, 1.5 s a zoom)
-    float TransitionDelta[3];           // +0x488 FUN_0049f1a0: the pan (and distance) to add
-    float TransitionStart[3];           // +0x494 FUN_0049f1a0: PanOffset at the start
+    Vector TransitionDelta;           // +0x488 FUN_0049f1a0: the pan (and distance) to add
+    Vector TransitionStart;           // +0x494 FUN_0049f1a0: PanOffset at the start
     float ZoomDistance;                 // +0x4a0 ctor 1.0f; FUN_0049f1a0: MapExtentX / ZoomScale
     int TransitionView;                 // +0x4a4 the view the transition ends in (0 / 1 / 2)
     float MapExtentX;                   // +0x4a8 ctor / universe view 112000.0f; the map's half
@@ -519,12 +519,12 @@ public:
                                         //        in a system view beams the player ship to the
                                         //        cursor and clears it. TODO: the writer of 1
     unsigned char Pad819[3];
-    float MeshPosition[3];              // +0x81c ctor {0, 0, -0.71}: the three map meshes
-    float ZoomedMeshPosition[3];        // +0x828 ctor {0, 0, -0.55}: ZoomedMapMesh2 origin in zoomed view
+    Vector MeshPosition;              // +0x81c ctor {0, 0, -0.71}: the three map meshes
+    Vector ZoomedMeshPosition;        // +0x828 ctor {0, 0, -0.55}: ZoomedMapMesh2 origin in zoomed view
     unsigned char bResourcesLoaded;     // +0x834 FUN_00490cd0's latch
     unsigned char Pad835[3];
     unsigned CachedObjectId;            // +0x838 ctor -1; FUN_00491e10's cache key
-    float CachedObjectPosition[3];      // +0x83c FUN_00491e10's cached position
+    Vector CachedObjectPosition;      // +0x83c FUN_00491e10's cached position
     // +0x848 -- the trade lane segments FUN_004981f0 chains out of LaneRings (VC6 vector of
     // 0x18-byte records, erase FUN_004a2fd0, insert FUN_004a3680).
     std::vector<FNavMapSegment> LaneSegments;
@@ -611,7 +611,7 @@ public:
     // +0xb9c..+0xbac -- FUN_004a0800's cache: the waypoint's BestPathWaypointHash and what it
     // resolved to.
     unsigned CachedWaypointHash;        // +0xb9c ctor 0
-    float CachedWaypointPos[3];         // +0xba0
+    Vector CachedWaypointPos;         // +0xba0
     unsigned CachedWaypointSystem;      // +0xbac
     float BlinkTimer;                   // +0xbb0 ctor 0; Update: wraps every second
     unsigned char bBlink;               // +0xbb4 ctor 0; toggled on each wrap
@@ -659,7 +659,7 @@ public:
     int TradeLaneVertexCount;           // +0xd48 ctor 0
     int TradeLaneIndexCount;            // +0xd4c ctor 0
     unsigned TradeLaneVbOffset;         // +0xd50 CopyVertices' out offset (FUN_004992b0)
-    float TradeLaneCachePan[3];         // +0xd54 ctor zero; PanOffset when built
+    Vector TradeLaneCachePan;         // +0xd54 ctor zero; PanOffset when built
     float TradeLaneCacheZoom;           // +0xd60 ctor -1.0f; ZoomScale when built
     unsigned TradeLaneCacheSystem;      // +0xd64 ctor 0; the system's id when built
     int TradeLaneCacheSegments;         // +0xd68 ctor 0; LaneSegments' count when built
@@ -744,7 +744,7 @@ extern unsigned char G_bNavMapNoBestPath;   // DAT_006720a8 -- ctor 0; IClient s
                                             // stores the best-path answer's byte;
                                             // Update shows NoBestPathText 8 s and clears it
 extern unsigned G_NavMapRequestedSystem;    // DAT_006720c4 -- the system InitialShow opens
-extern float G_NavMapRequestedPos[3];       // DAT_00672084..8c -- FUN_004a2aa0's focus point
+extern Vector G_NavMapRequestedPos;       // DAT_00672084..8c -- FUN_004a2aa0's focus point
 extern unsigned char G_bNavMapRequestedPos; // DAT_006720c8 -- set with it; Update consumes it
 extern float G_NavMapScreenRectOffset[3];      // DAT_0067203c..44 -- LAB_00494900 {0.005, 0.048,
                                             // 0}; Update reads [0] / [1]. TODO: meaning
@@ -761,7 +761,7 @@ void NavMapScaleMeshRotation(FMeshHolder* Holder, float Factor);
 
 // FUN_0048d780 (cdecl) -- FUN_00491e10 without the cache, the system looked up by id. Returns
 // Out.
-float* NavMapBasePosition(float* Out, unsigned BaseId, unsigned SystemId);
+Vector* NavMapBasePosition(Vector* Out, unsigned BaseId, unsigned SystemId);
 
 // FUN_004a1b50 (cdecl) -- the smallest zone of System's zone tree (ISystem slot 7, a 0.1 query
 // sphere at Pos) that holds Pos in its XZ plane (IZone slot 0x38): with bNamed only zones with
@@ -779,7 +779,7 @@ void NavMapPostPendingOpen();
 // One group member's map position (0x18 bytes), IClient slot 96 REQUEST_GROUP_POSITIONS.
 struct FNavMapGroupMember
 {
-    float Pos[3];      // +0x00 the record's own, or the docked base's (FUN_0048d780)
+    Vector Pos;      // +0x00 the record's own, or the docked base's (FUN_0048d780)
     unsigned BaseId;   // +0x0c the base it is docked at (0 in space)
     unsigned SystemId; // +0x10
     int RepId;         // +0x14 its reputation id (Reputation::Vibe::GetName)

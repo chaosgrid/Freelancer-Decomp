@@ -857,7 +857,7 @@ IVP_Object_Polygon_Tetra::IVP_Object_Polygon_Tetra(IVP_Template_Polygon* Templ)
     , n_points(0)
     , surfaces(nullptr)
     , n_surfaces(0)
-    , Field_0x48(nullptr)
+    , extra_points(nullptr)
     , Field_0x4c(0)
 {
     std::memset(Field_0x04, 0, sizeof(Field_0x04));
@@ -903,7 +903,7 @@ IVP_Object_Polygon_Tetra::~IVP_Object_Polygon_Tetra()
 
 // FUN_06379ff0: unlinks the head triangle
 // (next = 0xffffffff, n_triangles--) and deletes it through vtable slot 0
-// until the list is empty; then operator-deletes the Field_0x48 chain (next
+// until the list is empty; then operator-deletes the extra_points chain (next
 // pointer at +0x18) and clears it.
 void IVP_Object_Polygon_Tetra::free_triangles()
 {
@@ -927,14 +927,14 @@ void IVP_Object_Polygon_Tetra::free_triangles()
         delete Triangle;
     }
 
-    void* Node = Field_0x48;
+    void* Node = extra_points;
     while (Node != nullptr)
     {
         void* const Next = *reinterpret_cast<void**>(static_cast<uint8_t*>(Node) + 0x18);
         ::operator delete(Node);
         Node = Next;
     }
-    Field_0x48 = nullptr;
+    extra_points = nullptr;
 }
 
 // FUN_063799b0: key = {min(A, B), max(A, B)}

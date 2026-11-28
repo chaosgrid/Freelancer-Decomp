@@ -722,7 +722,7 @@ SERVER_API int __cdecl SetMusic(unsigned int PlayerId, const Tryptich& Track) {
     float Fade = 0.0f;
     memcpy(&Fade, &Track.FadeBits, sizeof(Fade));
     g_pClientInterface->SendServerSetMusic(PlayerId, Track.SpaceMusic, Track.DangerMusic, Track.BattleMusic,
-                                           Track.OverrideMusic, Track.Field10 != 0, Fade);
+                                           Track.OverrideMusic, Track.bPlayOnce != 0, Fade);
     return 0;
 }
 

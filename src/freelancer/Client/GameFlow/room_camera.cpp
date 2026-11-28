@@ -62,15 +62,15 @@ namespace
 
     // FUN_00556e00's second normalise loads the same three floats but sums
     // (y*y + z*z) + x*x.
-    void NormalizeYzx(float* V)
+    void NormalizeYzx(Vector* V)
     {
-        const double Len = sqrt((static_cast<double>(V[1]) * V[1] +
-                                 static_cast<double>(V[2]) * V[2]) +
-                                static_cast<double>(V[0]) * V[0]);
+        const double Len = sqrt((static_cast<double>(V->y) * V->y +
+                                 static_cast<double>(V->z) * V->z) +
+                                static_cast<double>(V->x) * V->x);
         const double Inv = 1.0 / Len;
-        V[0] = static_cast<float>(Inv * V[0]);
-        V[1] = static_cast<float>(Inv * V[1]);
-        V[2] = static_cast<float>(Inv * V[2]);
+        V->x = static_cast<float>(Inv * V->x);
+        V->y = static_cast<float>(Inv * V->y);
+        V->z = static_cast<float>(Inv * V->z);
     }
 
 #ifdef FREELANCER_WIDESCREEN_SUPPORT
@@ -104,9 +104,9 @@ FRoomCamera::FRoomCamera(ViewRect const& Viewport)
     Orient[0] = 1.0f;
     Orient[4] = 1.0f;
     Orient[8] = 1.0f;
-    Pos[0] = 0.0f;
-    Pos[1] = 0.0f;
-    Pos[2] = 0.0f;
+    Pos.x = 0.0f;
+    Pos.y = 0.0f;
+    Pos.z = 0.0f;
     for (Index = 0; Index < 12; ++Index)
         View[Index] = 0.0f;
     View[0] = 1.0f;
@@ -153,17 +153,17 @@ void FRoomCamera::InitFromViewRect(int const* ViewRect4)
     YScale = HalfHeight * kMinusFourThirds;
 
     HalfFovXDeg = static_cast<float>(atan2(1.0, 1.0) * kRadToDeg);
-    PlaneX[0] = 1.0f;
-    PlaneX[1] = 0.0f;
-    PlaneX[2] = 1.0f;
-    NormalizeXyz(PlaneX);
+    PlaneX.x = 1.0f;
+    PlaneX.y = 0.0f;
+    PlaneX.z = 1.0f;
+    NormalizeXyz(&PlaneX.x);
     XScale = HalfWidth / TanHalfFovX;
 
     HalfFovYDeg = static_cast<float>(atan2(static_cast<double>(TanHalfFovY), 1.0) * kRadToDeg);
-    PlaneY[0] = 0.0f;
-    PlaneY[2] = TanHalfFovY;
-    PlaneY[1] = 1.0f;
-    NormalizeXyz(PlaneY);
+    PlaneY.x = 0.0f;
+    PlaneY.z = TanHalfFovY;
+    PlaneY.y = 1.0f;
+    NormalizeXyz(&PlaneY.x);
     YScale = -(HalfHeight / TanHalfFovY);
 }
 
@@ -177,10 +177,10 @@ void FRoomCamera::RebuildPlaneX()
 #else
     HalfFovXDeg = static_cast<float>(atan2(static_cast<double>(TanHalfFovX), 1.0) * kRadToDeg);
 #endif
-    PlaneX[0] = 1.0f;
-    PlaneX[2] = TanHalfFovX;
-    PlaneX[1] = 0.0f;
-    NormalizeXyz(PlaneX);
+    PlaneX.x = 1.0f;
+    PlaneX.z = TanHalfFovX;
+    PlaneX.y = 0.0f;
+    NormalizeXyz(&PlaneX.x);
     XScale = HalfWidth / TanHalfFovX;
 }
 
@@ -188,10 +188,10 @@ void FRoomCamera::RebuildPlaneY()
 {
     // FUN_00556710.
     HalfFovYDeg = static_cast<float>(atan2(static_cast<double>(TanHalfFovY), 1.0) * kRadToDeg);
-    PlaneY[0] = 0.0f;
-    PlaneY[2] = TanHalfFovY;
-    PlaneY[1] = 1.0f;
-    NormalizeXyz(PlaneY);
+    PlaneY.x = 0.0f;
+    PlaneY.z = TanHalfFovY;
+    PlaneY.y = 1.0f;
+    NormalizeXyz(&PlaneY.x);
     YScale = -(HalfHeight / TanHalfFovY);
 }
 
@@ -232,7 +232,7 @@ unsigned long DACOM_API FRoomCamera::Release()
 
 const Vector* DACOM_API FRoomCamera::GetPosition()
 {
-    return reinterpret_cast<const Vector*>(Pos);
+    return &Pos;
 }
 
 const Matrix* DACOM_API FRoomCamera::GetOrientation()
@@ -359,15 +359,15 @@ int DACOM_API FRoomCamera::ClassifySphere(const Vector* Center, float Radius)
 
     // Side planes, against the float -R.
     const float NegRadius = -Radius;
-    double Dist = fabs(static_cast<double>(Center->x)) * static_cast<double>(PlaneX[0]) +
-                  static_cast<double>(PlaneX[2]) * Z;
+    double Dist = fabs(static_cast<double>(Center->x)) * static_cast<double>(PlaneX.x) +
+                  static_cast<double>(PlaneX.z) * Z;
     if (Dist > R)
         return kSphereOutside;
     if (!(Dist < static_cast<double>(NegRadius)))
         Result = kSphereStraddling;
 
-    Dist = fabs(static_cast<double>(Center->y)) * static_cast<double>(PlaneY[1]) +
-           static_cast<double>(PlaneY[2]) * Z;
+    Dist = fabs(static_cast<double>(Center->y)) * static_cast<double>(PlaneY.y) +
+           static_cast<double>(PlaneY.z) * Z;
     if (Dist > R)
         return kSphereOutside;
     if (!(Dist < static_cast<double>(NegRadius)))
@@ -392,7 +392,7 @@ const Transform* DACOM_API FRoomCamera::GetViewTransform()
     I3DMathEngine* Math = LightsCameraMath();
     Vector Rotated;
     Math->TransposeTransform(Rotated, *reinterpret_cast<Matrix const*>(Orient),
-                             *reinterpret_cast<Vector const*>(Pos));
+                             Pos);
 
     View[0] = Orient[0];
     View[1] = Orient[3];
@@ -442,9 +442,9 @@ void DACOM_API FRoomCamera::Slot21()
 void FRoomCamera::SetPosition(Vector const* Pos3)
 {
     // FUN_00556b70.
-    Pos[0] = Pos3->x;
-    Pos[1] = Pos3->y;
-    Pos[2] = Pos3->z;
+    Pos.x = Pos3->x;
+    Pos.y = Pos3->y;
+    Pos.z = Pos3->z;
 }
 
 void FRoomCamera::SetOrientation(float const* Orient9)
@@ -477,10 +477,10 @@ FRoomCamera* RoomCameraConstruct(float const* PosOrient12, Rect const& Viewport,
 #endif
     Cam->HalfFovXDeg = static_cast<float>(atan2(static_cast<double>(Tan), 1.0) * kRadToDeg);
     // FUN_00556480(+0x40, 1.0, 0, tan) then FUN_0041a390.
-    Cam->PlaneX[0] = 1.0f;
-    Cam->PlaneX[1] = 0.0f;
-    Cam->PlaneX[2] = Cam->TanHalfFovX;
-    NormalizeXyz(Cam->PlaneX);
+    Cam->PlaneX.x = 1.0f;
+    Cam->PlaneX.y = 0.0f;
+    Cam->PlaneX.z = Cam->TanHalfFovX;
+    NormalizeXyz(&Cam->PlaneX.x);
     Cam->XScale = Cam->HalfWidth / Cam->TanHalfFovX;
     Cam->Aspect = Cam->TanHalfFovX / Cam->TanHalfFovY;
 
@@ -491,11 +491,11 @@ FRoomCamera* RoomCameraConstruct(float const* PosOrient12, Rect const& Viewport,
     const double TanY = static_cast<double>(Cam->TanHalfFovX) / RectAspect;
     Cam->TanHalfFovY = static_cast<float>(TanY);
     Cam->HalfFovYDeg = static_cast<float>(atan2(TanY, 1.0) * kRadToDeg);
-    Cam->PlaneY[0] = 0.0f;
-    Cam->PlaneY[2] = Cam->TanHalfFovY;
-    Cam->PlaneY[1] = 1.0f;
+    Cam->PlaneY.x = 0.0f;
+    Cam->PlaneY.z = Cam->TanHalfFovY;
+    Cam->PlaneY.y = 1.0f;
     // FUN_00410190 returns the length; the ctor divides and scales inline.
-    NormalizeXyz(Cam->PlaneY);
+    NormalizeXyz(&Cam->PlaneY.x);
     Cam->ZNear = ZNear;
     Cam->YScale = -(Cam->HalfHeight / Cam->TanHalfFovY);
 
@@ -580,10 +580,10 @@ void RoomCameraSetHalfFovXValue(FRoomCamera* Camera, const float* HalfFovXDeg)
 #endif
     Camera->TanHalfFovX = static_cast<float>(TanX);
     Camera->HalfFovXDeg = static_cast<float>(atan2(Tan, 1.0) * kRadToDeg);
-    Camera->PlaneX[0] = 1.0f;
-    Camera->PlaneX[1] = 0.0f;
-    Camera->PlaneX[2] = static_cast<float>(TanX);
-    NormalizeXyz(Camera->PlaneX);
+    Camera->PlaneX.x = 1.0f;
+    Camera->PlaneX.y = 0.0f;
+    Camera->PlaneX.z = static_cast<float>(TanX);
+    NormalizeXyz(&Camera->PlaneX.x);
     Camera->XScale = Camera->HalfWidth / Camera->TanHalfFovX;
 
     // Inclusive edges, so both extents get +1 here.
@@ -594,10 +594,10 @@ void RoomCameraSetHalfFovXValue(FRoomCamera* Camera, const float* HalfFovXDeg)
     const double TanY = static_cast<double>(Camera->TanHalfFovX) / EdgeAspect;
     Camera->TanHalfFovY = static_cast<float>(TanY);
     Camera->HalfFovYDeg = static_cast<float>(atan2(TanY, 1.0) * kRadToDeg);
-    Camera->PlaneY[0] = 0.0f;
-    Camera->PlaneY[1] = 1.0f;
-    Camera->PlaneY[2] = static_cast<float>(TanY);
-    NormalizeXyz(Camera->PlaneY);
+    Camera->PlaneY.x = 0.0f;
+    Camera->PlaneY.y = 1.0f;
+    Camera->PlaneY.z = static_cast<float>(TanY);
+    NormalizeXyz(&Camera->PlaneY.x);
     Camera->YScale = -(Camera->HalfHeight / Camera->TanHalfFovY);
 }
 
@@ -628,10 +628,10 @@ void RoomCameraSetZNearValue(FRoomCamera* Camera, const float* ZNear)
     Camera->TanHalfFovX = static_cast<float>(TanX);
 #endif
     Camera->HalfFovXDeg = static_cast<float>(atan2(TanX, 1.0) * kRadToDeg);
-    Camera->PlaneX[0] = 1.0f;
-    Camera->PlaneX[2] = Camera->TanHalfFovX;
-    Camera->PlaneX[1] = 0.0f;
-    NormalizeXyz(Camera->PlaneX);
+    Camera->PlaneX.x = 1.0f;
+    Camera->PlaneX.z = Camera->TanHalfFovX;
+    Camera->PlaneX.y = 0.0f;
+    NormalizeXyz(&Camera->PlaneX.x);
     Camera->XScale = Camera->HalfWidth / Camera->TanHalfFovX;
     Camera->Aspect = Camera->TanHalfFovX / Camera->TanHalfFovY;
 
@@ -639,10 +639,10 @@ void RoomCameraSetZNearValue(FRoomCamera* Camera, const float* ZNear)
         tan((static_cast<double>(Camera->HalfFovYDeg) + Camera->HalfFovYDeg) * kPiOver360);
     Camera->TanHalfFovY = static_cast<float>(TanY);
     Camera->HalfFovYDeg = static_cast<float>(atan2(TanY, 1.0) * kRadToDeg);
-    Camera->PlaneY[0] = 0.0f;
-    Camera->PlaneY[2] = Camera->TanHalfFovY;
-    Camera->PlaneY[1] = 1.0f;
-    NormalizeYzx(Camera->PlaneY);
+    Camera->PlaneY.x = 0.0f;
+    Camera->PlaneY.z = Camera->TanHalfFovY;
+    Camera->PlaneY.y = 1.0f;
+    NormalizeYzx(&Camera->PlaneY);
 
     // 1 / TanHalfFovY is kept unrounded for both products.
     const double InvTanY = 1.0 / static_cast<double>(Camera->TanHalfFovY);
@@ -661,8 +661,8 @@ void RoomCameraSetZFarValue(FRoomCamera* Camera, const float* ZFar)
     Camera->ZFar = *ZFar;
 }
 
-void RoomVec3Normalize(float* V)
+void RoomVec3Normalize(Vector* V)
 {
     // FUN_0041a390.
-    NormalizeXyz(V);
+    NormalizeXyz(&V->x);
 }

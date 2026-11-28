@@ -657,8 +657,8 @@ namespace
     }
 }
 
-unsigned char ScreenQuadEnqueueFlare(ICamera* Cam, float const* Position, float const* BulbColor,
-                                     float const* GlowColor, float BulbSize, float GlowSize)
+unsigned char ScreenQuadEnqueueFlare(ICamera* Cam, float const* Position, FColorRGB const* BulbColor,
+                                     FColorRGB const* GlowColor, float BulbSize, float GlowSize)
 {
     // FUN_004038f0 (cdecl). Sole caller FUN_004fdda0. No argument is null-checked in retail.
     const float* const View = reinterpret_cast<const float*>(Cam->GetViewTransform());
@@ -717,9 +717,9 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* Cam, float const* Position, float 
     // FUN_00402f40, once for both quads.
     FScreenQuadBatchContainer* const C = EnsureBatchContainer();
 
-    EnqueueFlareQuad(C, Rect, BulbColor, BulbRadiusX, BulbRadiusY, ScreenX, ScreenY, DepthA,
+    EnqueueFlareQuad(C, Rect, &BulbColor->r, BulbRadiusX, BulbRadiusY, ScreenX, ScreenY, DepthA,
                      InvDepth);
-    EnqueueFlareQuad(C, Rect, GlowColor, GlowRadiusX, GlowRadiusY, ScreenX, ScreenY, DepthA,
+    EnqueueFlareQuad(C, Rect, &GlowColor->r, GlowRadiusX, GlowRadiusY, ScreenX, ScreenY, DepthA,
                      InvDepth);
 
     // 1 on every path past the near and size culls.

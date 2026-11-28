@@ -800,11 +800,11 @@ void StarSysGetFogColor(Vector const* Pos, unsigned char* OutRgb)
     FNebulaEffect* const Nebula = StarSysFindNebula(Pos, &Factor, nullptr);
     if (Nebula != nullptr && Factor >= 1.0f)
     {
-        float Rgb[3] = {0.0f, 0.0f, 0.0f};
-        Nebula->FillFogRgb(Rgb); // slot 13 (+0x34)
-        OutRgb[0] = FloatToByte(Rgb[0] * 255.0f);
-        OutRgb[1] = FloatToByte(Rgb[1] * 255.0f);
-        OutRgb[2] = FloatToByte(Rgb[2] * 255.0f);
+        FColorRGB Rgb = {0.0f, 0.0f, 0.0f};
+        Nebula->FillFogRgb(&Rgb); // slot 13 (+0x34)
+        OutRgb[0] = FloatToByte(Rgb.r * 255.0f);
+        OutRgb[1] = FloatToByte(Rgb.g * 255.0f);
+        OutRgb[2] = FloatToByte(Rgb.b * 255.0f);
         return;
     }
     OutRgb[0] = G_SpaceColor[0];

@@ -41,7 +41,7 @@ class IVP_Material
 public:
     // +0x04: written by no constructor (left uninitialized) and read by no
     // traced function.
-    uint32_t Field_0x04;
+    uint32_t Field_0x04; // +0x04: written by no constructor (left uninitialized) and read by no traced function
 
     // +0x08: SDK second_friction_x_enabled. Tested by FUN_063562d0 (pair
     // record SolverMode) and FUN_06353b50; zeroed by FUN_0634bec0.

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "math3d.h"
+#include "color_rgb.h"
 
 // Retail `E:\FL\Scratch\Source\Client\cmn\OpenGL.cpp` -- an OpenGL immediate-mode emulator
 // sitting on top of the D3D8-shaped IRenderPipeline. The source file names itself in the
@@ -244,7 +245,7 @@ struct FWin3DFuzzyLine
                              //       Control) rescaled to |Start - Control|
     Vector Control;        // +0x20 the arc's centre (read only when bCurved)
     Vector EyePos;         // +0x2c the camera position the textured quads turn towards
-    float Color[3];          // +0x38 Win3DColor3f
+    FColorRGB Color;          // +0x38 Win3DColor3f
     float Width;             // +0x44 segment length, and the arc's chord for the step angle
     float JitterScale;       // +0x48 RandomVector radius = JitterScale * Width
     float SideScale;         // +0x4c straight line only: the quad's side-vector scale

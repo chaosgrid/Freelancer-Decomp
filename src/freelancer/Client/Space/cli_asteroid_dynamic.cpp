@@ -704,7 +704,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
         ISoundSource* const Sound = static_cast<ISoundSource*>(Go->Companion[1]);
         FGameLight* const Light = static_cast<FGameLight*>(Go->Companion[3]);
         bool bLive = false;
-        if (Particle != nullptr && (Particle->Flags08 & kEffectFlagDeactivated) == 0u)
+        if (Particle != nullptr && (Particle->EffectFlags & kEffectFlagDeactivated) == 0u)
             bLive = true;
         else if (Sound != nullptr && Sound->IsActive() != 0)
             bLive = true;

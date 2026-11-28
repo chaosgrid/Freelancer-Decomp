@@ -45,7 +45,7 @@ enum EDockState
     kDockStateGoto = 1,         // flying to the target under the Goto behavior (NavPilotPtr)
     kDockStateApproach = 2,     // flying to InterceptPoint39c with the Move / Face ideas
     kDockStateRequest = 3,      // UpdateApproachTail issues the dock request (request_event)
-    kDockStateAwaitReply = 4,   // stopped while the request is pending (Flag39a); OnResult answers
+    kDockStateAwaitReply = 4,   // stopped while the request is pending (bRequestPending); OnResult answers
     kDockStateSpline = 8,       // trade lane / jump gate final approach on the spline (SplineMove)
     kDockStateCooldown = 0xb,   // waits StateTimer340, then Disengage + RecomputeApproach
     kDockStateDone = 0xc,       // finishes with SetDirectiveResult(BEHAVIOR_DOCK, 0)
@@ -90,7 +90,7 @@ public:
     // BaseWatcher destructors) and FUN_062d2080 (~Behavior) -- all compiler-generated.
     ~DockBehavior() override;
 
-    // Slot 5, LAB_062c35c0: mode = (Flags28 & 0x2) ? 1 : 2, 3 if Flag29; stored in
+    // Slot 5, LAB_062c35c0: mode = (StateFlags & 0x2) ? 1 : 2, 3 if bDisabled; stored in
     // Readiness and returned (RET 4).
     int SetModeFromFlags();
 
@@ -102,7 +102,7 @@ public:
     IObjRW* GetWatchedRawBlock() const;
 
     // Slot 7, LAB_062c3b70 (RET 0): early outs 2/3, the player-owner docking-target
-    // health latch (Flag39b, IObjAffect slot_6c), release of both Ideas while the target
+    // health latch (bLaneDisruptedNotified, IObjAffect slot_6c), release of both Ideas while the target
     // moves faster than sqrt(0.3), else the +0x450 proximity watcher (FUN_062c2af0 /
     // FUN_062c2d90) and UpdateApproachTail.
     int Update();
@@ -137,7 +137,7 @@ public:
 
     // FUN_062c3590, `RET 4`, sole caller FleeBehavior::Perform (.text:062c7403):
     // `REP MOVSD` of 0xb dwords from this+0x2f4 (DockOp) into *Out, then
-    // `(Flags28 >> 1) & 1`.
+    // `(StateFlags >> 1) & 1`.
     bool CopyDockOp(pub::AI::DirectiveDockOp* Out) const;
     // 24 / 26: both LAB_062c2fe0 -- Watcher324's object (target - 8) or null.
     IObjRW const* get_target() override { return GetWatchedRawBlock(); }
@@ -148,9 +148,9 @@ public:
     bool OnResult(int Param1, int Param2, int Param3) override;
 
     // Slot 1, LAB_062c31c0. The binder FUN_062d2090 (false when P1 or P3 is null) gates the
-    // rest: resets AbortFlag398/Flag39b, SetContext on Move/B/C with
+    // rest: resets AbortFlag398/bLaneDisruptedNotified, SetContext on Move/B/C with
     // (OwnerContext, SysMgr, raw Param2), zeroes Opaque444 (+0x444..+0x44c) and
-    // Flags28 bit 0x2, and when the "hpmount" hardpoint lookup fails rebuilds
+    // StateFlags bit 0x2, and when the "hpmount" hardpoint lookup fails rebuilds
     // OrientMatrix3d8 from the SysMgr's own target. Returns the binder's result.
     bool SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3) override;
 
@@ -174,11 +174,11 @@ public:
     //     else reset TerminalType/RequestedDockPortIndex/ApproachClearedFlag334 and cancel
     //     the owner's request.
     //   * Otherwise lock_maneuvers(false) and release NavPilotPtr, then by StateFlags32c's
-    //     sign bit: set -> Move.SetField44(2) (FUN_062d88b0), the AbortFlag398/Flag399
-    //     gated CShip::request_exit_tradelane and the Flag39a gated cancel; clear ->
+    //     sign bit: set -> Move.SetField44(2) (FUN_062d88b0), the AbortFlag398/bTradeLaneExited
+    //     gated CShip::request_exit_tradelane and the bRequestPending gated cancel; clear ->
     //     SetField44(2 when the owner is the player and ModeState320 == 1, else 0) and,
-    //     unless Flags28 bit 0, the resets.
-    //   * Shared tail LAB_062c3a9e: clear Flag39a/AbortFlag398, GotoDirective vtbl+0x10,
+    //     unless StateFlags bit 0, the resets.
+    //   * Shared tail LAB_062c3a9e: clear bRequestPending/AbortFlag398, GotoDirective vtbl+0x10,
     //     Face.Commit(), Move.Commit(), SetAvoidanceAllowed(1,3),
     //     GunGroups.SetShieldActive(1) (FUN_062e9a60), FUN_062d20f0, ModeState320 = 0.
     //     GotoWatcherPtr is not cleared here.
@@ -205,7 +205,7 @@ public:
     // a flag byte plus two vtbl+0x20 "get id" calls (OwnerContext's and
     // Watcher324's watched-block's) against Payload+0xc/+0x10; type 3 checks
     // SysMgr's nested +0x14fc/+0x84 sub-object's own vtbl+0x20 result
-    // against Payload+8. On a match, sets Flag399=1 and calls
+    // against Payload+8. On a match, sets bTradeLaneExited=1 and calls
     // `EnterState(0xc)`. Any other TypeCode, or a non-matching identity check, is a
     // silent no-op.
     void OnWatchedObjectDestroyed(void* Message);
@@ -303,10 +303,12 @@ public:
     Vector Facing38c;          // +0x38c (ends +0x398). Out-param 3 of the same call; input to
                                 // LookMatrixYup for OrientMatrix3d8.
     unsigned char AbortFlag398; // +0x398
-    unsigned char Flag399;      // +0x399. Cleared by RecomputeApproach()/Disengage(); set to 1 by
-                                 // OnWatchedObjectDestroyed()'s type-4 match branch.
-    unsigned char Flag39a;      // +0x39a. Read/cleared by RecomputeApproach()/Disengage().
-    unsigned char Flag39b;     // +0x39b. Zeroed by ctor.
+    unsigned char bTradeLaneExited; // +0x399. Set when the owner leaves the watched lane ring (slot 22); Disengage then
+                                    // skips request_exit_tradelane
+    unsigned char bRequestPending; // +0x39a. Set once the dock/lane request is sent or go_tradelane succeeds; Disengage
+                                   // cancels the request
+    unsigned char bLaneDisruptedNotified; // +0x39b. One-shot latch of the player's TradeLaneDisrupted voice (dock
+                                          // target status <= 0)
     // +0x39c (ends +0x3a8): a computed lead/intercept point. EnterState()'s cases 2 and 6
     // pass its address to the MoveIdea/FaceIdea setters (.text:062c416a / 062c4244 /
     // 062c4028).
@@ -352,7 +354,7 @@ public:
     // Absolute offsets: Watcher +0x450, NearDistance +0x458, FarDistance +0x45c,
     // CruiseSpeedRatio +0x460 (OnApplyDirective (FUN_062c3370) writes it: the op's +0x28 when
     // > 0, else own get_speed(1, 4) over the docking target's get_speed(1, 1), clamped up to
-    // 1.0f (FCOMP float at 062c3547)), Flags14 +0x464, SavedFlags18 +0x468.
+    // 1.0f (FCOMP float at 062c3547)), ZoneFlags +0x464, SavedFlags18 +0x468.
     typedef FProximityWatcher DockProximityWatcher;
     DockProximityWatcher ProxWatcher450; // +0x450, ends +0x46c
 
@@ -384,9 +386,9 @@ static_assert(offsetof(DockBehavior, Spline) == 0x348, "DockBehavior::Spline off
 static_assert(offsetof(DockBehavior, LaneNextRing) == 0x388, "DockBehavior::LaneNextRing offset");
 static_assert(offsetof(DockBehavior, Facing38c) == 0x38c, "DockBehavior::Facing38c offset");
 static_assert(offsetof(DockBehavior, AbortFlag398) == 0x398, "DockBehavior::AbortFlag398 offset");
-static_assert(offsetof(DockBehavior, Flag399) == 0x399, "DockBehavior::Flag399 offset");
-static_assert(offsetof(DockBehavior, Flag39a) == 0x39a, "DockBehavior::Flag39a offset");
-static_assert(offsetof(DockBehavior, Flag39b) == 0x39b, "DockBehavior::Flag39b offset");
+static_assert(offsetof(DockBehavior, bTradeLaneExited) == 0x399, "DockBehavior::bTradeLaneExited offset");
+static_assert(offsetof(DockBehavior, bRequestPending) == 0x39a, "DockBehavior::bRequestPending offset");
+static_assert(offsetof(DockBehavior, bLaneDisruptedNotified) == 0x39b, "DockBehavior::bLaneDisruptedNotified offset");
 static_assert(offsetof(DockBehavior, InterceptPoint39c) == 0x39c, "DockBehavior::InterceptPoint39c offset");
 static_assert(offsetof(DockBehavior, DestPoint3cc) == 0x3cc, "DockBehavior::DestPoint3cc offset");
 static_assert(offsetof(DockBehavior, OrientMatrix3d8) == 0x3d8, "DockBehavior::OrientMatrix3d8 offset");

@@ -1096,7 +1096,7 @@ ActPlayMusic::ActPlayMusic(FMissionScript* InMission)
     Music.DangerMusic = 0;
     Music.BattleMusic = 0;
     Music.OverrideMusic = 0;
-    Music.Field10 = 0;
+    Music.bPlayOnce = 0;
     float const NoFade = -1.0f;
     memcpy(&Music.FadeBits, &NoFade, sizeof(NoFade));
 }
@@ -1121,7 +1121,7 @@ void ActPlayMusic::Parse(INI_Reader& Reader)
         memcpy(&Music.FadeBits, &Fade, sizeof(Fade));
     }
     if (!Reader.is_value_empty(5) && _stricmp(Reader.get_value_string(5), "none") != 0)
-        Music.Field10 = Reader.get_value_bool(5) ? 1 : 0;
+        Music.bPlayOnce = Reader.get_value_bool(5) ? 1 : 0;
 }
 
 // LAB_06ecd310.

@@ -445,7 +445,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     IObjRW* UnusedTarget = nullptr;
     (void)OwnShip()->get_target(UnusedTarget);
 
-    if ((Field_0x10 & 0x30000000) != 0)
+    if ((TargetType & 0x30000000) != 0)
     {
         bOverride = 1;
         SpreadAngle = 0.0f;
@@ -545,7 +545,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         return 0;
 
     unsigned const ShipFlags = (unsigned)Sys->Targeting.SelectionPriority;
-    if ((Field_0x10 & 0x30000000) != 0)
+    if ((TargetType & 0x30000000) != 0)
         return 2;
 
     // Sys+0xdc, the fire-missiles damage reaction timer's Active byte.
@@ -721,7 +721,7 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
     if (!IsWatcherLive(Sys->Watcher))
         return 0;
 
-    if ((Field_0x10 & 0x30000000) != 0)
+    if ((TargetType & 0x30000000) != 0)
         return 2;
 
     // bAggressive is Sys+0xcc, the drop-mines damage reaction timer's Active byte. The

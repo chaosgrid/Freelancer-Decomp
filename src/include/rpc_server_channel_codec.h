@@ -1478,7 +1478,8 @@ struct FRpcServerCharacterRecord {
     unsigned int LocationId;        // +0x240 <- +0x268 LocationId
     unsigned int VoiceId;        // +0x244 <- +0x26c VoiceId
     unsigned int Rank;        // +0x248 <- +0x270 Rank
-    unsigned int Field_0x24c;        // +0x24c TODO: no writer but the ctors' zero; travels
+    unsigned int Field_0x24c;        // +0x24c zeroed by the record ctors, never filled by the sender nor read by the
+                                     // receiver; the codecs carry it
     unsigned int HullStatusBits;        // +0x250 <- +0x244 HullStatus bits (encoder FLD/FSTP)
     unsigned int NumKills;        // +0x254 <- +0x238 NumKills
     unsigned int NumMissionFailures;        // +0x258 <- +0x240 NumMissionFailures

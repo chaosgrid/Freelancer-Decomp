@@ -29,7 +29,7 @@ public:
     // slot 9 (+0x24) -- FUN_0059c010 (RET 8).
     bool Create(Win3D* NewParent, void* Payload) override;
 
-    float HalfExtent[3]; // +0x570
+    Vector HalfExtent; // +0x570
 
 private:
     UiShipViewControl(UiShipViewControl const&) = delete;

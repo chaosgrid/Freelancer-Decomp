@@ -1156,7 +1156,7 @@ struct COMMON_API GoodDesc
     unsigned GoodId;   // +0x00  default 0; match key for add_good_item's combine check
     int Count;         // +0x04  default -1; accumulated by add_good_item when combining
     float Price;       // +0x08  default 1.0
-    float Field0C;     // +0x0C  default 1.0 -- uncertain; always tracks Price's default
+    float Field0C;     // +0x0C default 1.0; add_good_item stores it, put_GoodDescList marshals it; nothing reads it
 };
 
 static_assert(sizeof(GoodDesc) == 0x10, "GoodDesc sizeof 0x10");
@@ -1264,8 +1264,9 @@ public:
     void marshal(class MarshalBuffer* Buf) const;
     void unmarshal(class MarshalBuffer* Buf);
 
-    int Field00;                    // +0x00  default 0
-    int Field04;                    // +0x04  retail leaves this uninitialized by the default ctor
+    int Field00;                    // +0x00 default 0; marshaled and forwarded (Server TradeResponse 06d45840, message
+                                    // 0x3f), never read
+    int Field04;                    // +0x04 not set by the ctor; marshaled and forwarded with message 0x3f, never read
     bool bFlag08;                   // +0x08  default false
     GoodDescList OfferedGoods;      // +0x0C
     GoodDescList RequestedGoods;    // +0x20

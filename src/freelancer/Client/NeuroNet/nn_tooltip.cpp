@@ -48,7 +48,7 @@ namespace
         float Y;
     };
 
-    FProjectedPoint ProjectUiPoint(float const Position[3])
+    FProjectedPoint ProjectUiPoint(Vector const* Position)
     {
         FProjectedPoint Point;
         float Depth;
@@ -252,7 +252,7 @@ void NnToolTipControl::Draw()
     Width = static_cast<float>(static_cast<unsigned>(Extent[0]));
     Height = static_cast<float>(static_cast<unsigned>(Extent[1]));
 
-    FProjectedPoint const Screen = ProjectUiPoint(&Position.x);
+    FProjectedPoint const Screen = ProjectUiPoint(&Position);
     if (bDrawBackground != 0)
     {
         float const PadW = Width + 3.0f;

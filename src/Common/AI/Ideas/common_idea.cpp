@@ -156,7 +156,7 @@ int IdleIdea::Update(float /*DeltaTime*/)
 
 // ----------------------------------------------------------------------------
 // FDirectionPicker -- the shared second base (+0x14..+0x33) of DodgeIdea and
-// BreakAwayIdea; retail inlines this init in both ctors. Flag1c is set by each
+// BreakAwayIdea; retail inlines this init in both ctors. bAlongWatchedHeading is set by each
 // derived ctor.
 // ----------------------------------------------------------------------------
 FDirectionPicker::FDirectionPicker()
@@ -166,13 +166,13 @@ FDirectionPicker::FDirectionPicker()
     , WeightUp(1.0f)
     , WeightDown(1.0f)
     , Watcher()
-    , Flag1c(0)       // each derived ctor overwrites this with its own constant
+    , bAlongWatchedHeading(0)       // each derived ctor overwrites this with its own constant
     , Pad1d{}
 {
 }
 
 // FUN_062d88e0 (RET 4). The receiver register is the Idea; +0x28 / +0x30 are this
-// picker's Watcher / Flag1c.
+// picker's Watcher / bAlongWatchedHeading.
 void FDirectionPicker::SetWatchObject(void const* Object)
 {
     // IObjRW -> Watchable.
@@ -181,7 +181,7 @@ void FDirectionPicker::SetWatchObject(void const* Object)
             ? reinterpret_cast<Watchable const*>(static_cast<unsigned char const*>(Object) + 8)
             : nullptr;
     Watcher.set(Target);
-    Flag1c = 1;            // unconditional
+    bAlongWatchedHeading = 1;            // unconditional
 }
 
 // FUN_062d76b0.

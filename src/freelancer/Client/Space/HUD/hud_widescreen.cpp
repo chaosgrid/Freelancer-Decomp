@@ -31,7 +31,7 @@ namespace
     float G_HudShift = 0.0f;
     float G_BaseScreenCenterX = 0.0f;
     float G_BaseView[9] = {};
-    float G_BaseViewPos[3] = {};
+    Vector G_BaseViewPos = {};
 
     // Children that stay centred inside a shifted window: HUD_Status's special-mode captions
     // (hud_status_core.cpp) span the whole screen from x = -0.513; NN_MainButton's
@@ -98,7 +98,7 @@ namespace
     void RestoreCamera(FSpaceCamera* Cam)
     {
         memcpy(&Cam->View, G_BaseView, sizeof(G_BaseView));
-        memcpy(&Cam->ViewPos, G_BaseViewPos, sizeof(G_BaseViewPos));
+        memcpy(&Cam->ViewPos, &G_BaseViewPos, sizeof(G_BaseViewPos));
         Cam->ScreenCenterX = G_BaseScreenCenterX;
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
@@ -120,7 +120,7 @@ namespace
         // depth 1) turns into ShiftPx on screen at every depth.
         Cam->GetViewTransform();
         memcpy(G_BaseView, &Cam->View, sizeof(G_BaseView));
-        memcpy(G_BaseViewPos, &Cam->ViewPos, sizeof(G_BaseViewPos));
+        memcpy(&G_BaseViewPos, &Cam->ViewPos, sizeof(G_BaseViewPos));
         G_BaseScreenCenterX = Cam->ScreenCenterX;
 
         double const S = static_cast<double>(ShiftPx) / static_cast<double>(Cam->XScale);

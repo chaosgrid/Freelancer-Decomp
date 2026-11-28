@@ -94,8 +94,8 @@ struct FSpaceCamera : ICamera
     float  HalfHeight;          // +0x074  240.0f
     float  XScale;              // +0x078  HalfWidth / tan(HalfFovX)
     float  YScale;              // +0x07c  -(HalfHeight / (0.75 * tan(HalfFovX)))
-    float  PlaneX[3];           // +0x080  normalise(1, 0, tan(HalfFovX))
-    float  PlaneY[3];           // +0x08c  normalise(0, 1, 0.75 * tan(HalfFovX))
+    Vector  PlaneX;           // +0x080  normalise(1, 0, tan(HalfFovX))
+    Vector  PlaneY;           // +0x08c  normalise(0, 1, 0.75 * tan(HalfFovX))
     float  HalfFovXDeg;         // +0x098  35.0f
     float  FovYDeg;             // +0x09c  atan(0.75 * tan(HalfFovX)) in degrees
     float  Aspect;              // +0x0a0  1.3333334f
@@ -106,7 +106,7 @@ struct FSpaceCamera : ICamera
     // two-argument twin FUN_0040fb80) that fills it in, deriving the aspect, the half-extents,
     // the screen centre and both frustum planes from it. Retail stores four INTS here.
     int    Viewport[4];
-    unsigned char FlagBC;       // +0x0bc  ctor sets 0
+    unsigned char bCut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
     unsigned char Pad0BD[3];
 
     // FUN_0040f150: explicit field initialization; the C++ object already owns its vptr.
@@ -206,7 +206,7 @@ FGameCamera* GetThirdPersonSpaceCamera();
 FGameCamera* GetTurretSpaceCamera();
 
 // FUN_0054bd50 (cdecl, no arguments) -- `if (DAT_00679738) DAT_00679738->+0xbc = 1`: the active
-// camera's FlagBC raised, the same flag a hard cut raises (FUN_00549bc0). Callers: the jump-in
+// camera's bCut raised, the same flag a hard cut raises (FUN_00549bc0). Callers: the jump-in
 // FUN_00543630 (0x0054368f), the asteroid and nebula detail options (0x005267fb, 0x00509b83).
 void RaiseActiveSpaceCameraCut();
 

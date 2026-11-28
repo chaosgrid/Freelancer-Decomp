@@ -504,7 +504,7 @@ int FMissionScript::MissionStateFromName(char const* Name)
 // LAB_06eb9730.
 void FMissionScript::SetDesiredMissionState(int State, unsigned int MadLibId)
 {
-    if (Field_0x2b0 == 1 && State == MissionStateFail)
+    if (bIgnoreFail == 1 && State == MissionStateFail)
         return;
     MissionState = State;
     StateMessageId = MadLibId;
@@ -602,11 +602,11 @@ FMissionScript::FMissionScript(unsigned int const* InControllerId,
     , StoryEvents(nullptr)
     , PreviousMissionState(G_MissionStateNoState)
     , MissionState(G_MissionStateNoState)
-    , Field_0x2b0(0)
+    , bIgnoreFail(0)
     , CampaignSlotCurrent(0)
     , CampaignSlotSucceed(0)
     , StoryCue(0)
-    , Field_0x2c0(0)
+    , TitleStringId(0)
     , AcceptedObjectiveIds(0)
     , bCutsceneActive(0)
     , bRepPopUpShown(0)
@@ -730,12 +730,12 @@ void FMissionScript::RevertStaticCam()
     SpacePopSetGcsClampEnabled(0);
 }
 
-void FMissionScript::SetChapter(int SlotCurrent, int SlotSucceed, unsigned int Value2c0,
+void FMissionScript::SetChapter(int SlotCurrent, int SlotSucceed, unsigned int InTitleStringId,
                                 unsigned int Value2c4)
 {
     CampaignSlotCurrent = SlotCurrent;
     CampaignSlotSucceed = SlotSucceed;
-    Field_0x2c0 = Value2c0;
+    TitleStringId = InTitleStringId;
     AcceptedObjectiveIds = Value2c4;
 }
 

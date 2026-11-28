@@ -104,7 +104,7 @@ struct ShipInfo {
     // Parms +0x0c HitPts.
     int HitPts;                      // +0xb0  request +0x68 (.text:06cf7ed4)
     // +0xb4  not read by Create; Content's NPC ship spawn (NpcShip.cpp) writes 0.
-    unsigned int Field_0xb4;
+    unsigned int Field_0xb4; // +0xb4  not read by pub::SpaceObj::Create; Content's NPC ship spawn writes 0
     // +0xb8  request +0xe8 (.text:06cf7ee1); when `& 0x3fffffff` is nonzero, FUN_06d0a880
     // passes it to FUN_06cef3b0(Id, 1) (.text:06d0ad30 / 06d0ad36), the mark list
     // pub::Player::MarkObj (06d54970) adds its client id to: the player the ship is marked for.

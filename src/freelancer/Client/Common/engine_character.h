@@ -79,7 +79,8 @@ struct FEngineCharacterBodyDesc
 
     int Count;                                   // +0x00
     FDeformPartDesc* Entries;                    // +0x04 = &Entry[0]
-    unsigned char Unknown08[0x60];               // +0x08 never written
+    unsigned char Unknown08[0x60];               // +0x08 never written or read (IDeformable::CreateAlias reads only
+                                                 // +0x00 / +0x04)
     FDeformPartDesc Entry[8];                    // +0x68
     FEngineCharacterPartPath Part[8];            // +0x128
 

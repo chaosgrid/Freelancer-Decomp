@@ -40,9 +40,10 @@ class UiScroll;
 struct FNnPlayerStatsBlock
 {
     int TotalMissions;          // +0x00 -- ids 0x64b "Total Missions:"
-    int Field_0x04;             // +0x04 not read by NN_PlayerInfo or NN_Dealer
-    int Field_0x08;             // +0x08 not read by NN_PlayerInfo or NN_Dealer
-    int Field_0x0c;             // +0x0c not read by NN_PlayerInfo or NN_Dealer
+    int RandomMissionsAborted;  // +0x04 -- random missions aborted (save key rm_aborted); not shown by NN_PlayerInfo
+    int RandomMissionsFailed;   // +0x08 -- random missions failed (save key rm_failed); not shown by NN_PlayerInfo
+    int TotalCashEarned;        // +0x0c -- total cash earned as a float (save key total_cash_earned); not shown by
+                                // NN_PlayerInfo
     float TotalTimeSeconds;     // +0x10 -- ids 0x646 "Total Time:"
     int SystemsVisited;         // +0x14 -- ids 0x647
     int BasesVisited;           // +0x18 -- ids 0x648
@@ -122,8 +123,8 @@ public:
     RichTextWin* FactionInfoCard;            // +0x400 "FactionInfoCard"
     WinControl* CloseInfocardButton;         // +0x404 "NavMapCloseInfocardButton"
     WinControl* CloseInfocardText;           // +0x408 "NavMapCloseInfocardText"
-    unsigned char Field_0x40c;               // +0x40c the factory payload's low byte;
-                                             //        nothing in the PE reads a byte here
+    unsigned char FactionsAllocator;         // +0x40c the VC6 std::vector allocator byte of Factions (retail
+                                             // +0x40c..+0x41b); never read
     std::vector<FNnPlayerInfoFaction> Factions; // +0x410 (retail begin / end / capacity)
     int FactionCount;                        // +0x41c -- kept next to the vector, as retail does
     int FirstRow;                            // +0x420 -- the scroll's value
@@ -147,7 +148,7 @@ static_assert(offsetof(NnPlayerInfo, StatValues) == 0x398, "NN_PlayerInfo +0x398
 static_assert(offsetof(NnPlayerInfo, StatHeadings) == 0x3cc, "NN_PlayerInfo +0x3cc");
 static_assert(offsetof(NnPlayerInfo, FactionInfoCard) == 0x400, "NN_PlayerInfo +0x400");
 static_assert(offsetof(NnPlayerInfo, CloseInfocardText) == 0x408, "NN_PlayerInfo +0x408");
-static_assert(offsetof(NnPlayerInfo, Field_0x40c) == 0x40c, "NN_PlayerInfo +0x40c");
+static_assert(offsetof(NnPlayerInfo, FactionsAllocator) == 0x40c, "NN_PlayerInfo +0x40c");
 
 // WINFACTORY<NN_PlayerInfo> (DAT_00672180). Its one slot FUN_004a9100 is not the generic
 // WINFACTORY<T>::Create: the ctor takes the payload's low byte.

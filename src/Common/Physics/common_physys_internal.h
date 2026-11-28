@@ -133,9 +133,9 @@ struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
 {
     float MaxDeltaPosition;        // +0x24  default 10.0f
     float DeltaOrientation;        // +0x28  default PI/2
-    float Field_0x2c;              // +0x2c  default 10.0f
-    float Field_0x30;              // +0x30  default 1e20f
-    float Field_0x34;              // +0x34  default 5.0f
+    float Field_0x2c;              // +0x2c  default 10.0f; only copied to IVP_Controller_Golem+0xc4 (never read there)
+    float Field_0x30;              // +0x30  default 1e20f; only copied to IVP_Controller_Golem+0xc8 (never read there)
+    float Field_0x34;              // +0x34  default 5.0f; only copied to IVP_Controller_Golem+0xcc (never read there)
 };
 
 static_assert(sizeof(FLControllerGolemParms) == 0x38, "FLControllerGolemParms 0x38");

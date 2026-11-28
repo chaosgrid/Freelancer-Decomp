@@ -88,8 +88,8 @@ struct IVP_Sweep_Frame_Cache
 {
     IVP_Real_Object *Object;            // +0x00
     IVP_Core *Core;                     // +0x04
-    int Field_0x08;                     // +0x08 -- purpose unknown, never written by the ctor
-    int Field_0x0c;                     // +0x0c -- purpose unknown, never written by the ctor
+    int Field_0x08;                     // +0x08 -- never written by Init (FUN_0635de90) nor read by the solvers
+    int Field_0x0c;                     // +0x0c -- never written by Init (FUN_0635de90) nor read by the solvers
     int32_t LastRefreshTick;            // +0x10 -- ctor: `= Source->LastRefreshTick`
     IVP_U_Matrix *FrameAtSlot[21];      // +0x14
     IVP_U_Matrix FrameStorage[21];      // +0x68
@@ -147,8 +147,8 @@ public:
 
     float MaxRelativeSpeed;   // +0x04
     float IMaxRelativeSpeed;  // +0x08
-    int Field_0x0c;           // +0x0c -- unidentified, see comment above
-    int Field_0x10;           // +0x10 -- unidentified, see comment above
+    int Field_0x0c;           // +0x0c -- never written by the drivers nor read by the solvers
+    int Field_0x10;           // +0x10 -- never written by the drivers nor read by the solvers
 };
 
 // ============================================================================

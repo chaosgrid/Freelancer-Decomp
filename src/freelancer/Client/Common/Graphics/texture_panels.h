@@ -24,7 +24,7 @@ struct FTexturePanelPiece
 {
     int FirstSegment; // +0x00  the previous piece's LastSegment (0 for piece 0)
     int LastSegment;  // +0x04  ftol(1e-4f + (P + 1) * NumSegments / PieceCount)
-    float Center[3];  // +0x08  (bbox max + bbox min) * 0.5 -- slot 7 GetPiece
+    Vector Center;  // +0x08  (bbox max + bbox min) * 0.5 -- slot 7 GetPiece
     float Radius;     // +0x14  |bbox max - Center| -- slot 8 GetPieceFloat
 };
 static_assert(sizeof(FTexturePanelPiece) == 0x18, "planet ring piece record 0x18");

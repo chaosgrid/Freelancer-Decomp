@@ -464,8 +464,8 @@ public:
         float FireMissilesDamageTriggerTime;        // +0x30  0.5
         float FireGunsDamageTriggerPercent;         // +0x34  1.0
         float FireGunsDamageTriggerTime;            // +0x38  1.0
-        float Field_3C;   // +0x3C  not written by retail ctor
-        float Field_40;   // +0x40  not written by retail ctor
+        float Field_3C;   // +0x3C  not written by retail ctor; copied by operator=; no loader key, no reader
+        float Field_40;   // +0x40  not written by retail ctor; copied by operator=; no loader key, no reader
 
         DamageReactionStruct();
         DamageReactionStruct& operator=(DamageReactionStruct const& Other);
@@ -971,10 +971,10 @@ public:
     float    Duration;             // +0x1C  1.0
     // +0x20..+0x2C  0: written by the ctor, copied by the copy ctor; DrasticEvadeBehavior
     // reads only +0x0c..+0x1c.
-    uint32_t Field_20;             // +0x20  0
-    uint32_t Field_24;             // +0x24  0
-    uint32_t Field_28;             // +0x28  0
-    uint32_t Field_2C;             // +0x2C  0
+    uint32_t Field_20;             // +0x20  0; ctor/copy ctor only, DrasticEvadeBehavior reads +0x0c..+0x1c
+    uint32_t Field_24;             // +0x24  0; ctor/copy ctor only, DrasticEvadeBehavior reads +0x0c..+0x1c
+    uint32_t Field_28;             // +0x28  0; ctor/copy ctor only, DrasticEvadeBehavior reads +0x0c..+0x1c
+    uint32_t Field_2C;             // +0x2C  0; ctor/copy ctor only, DrasticEvadeBehavior reads +0x0c..+0x1c
 
     DirectiveDrasticEvadeOp();
     DirectiveDrasticEvadeOp(DirectiveDrasticEvadeOp const& Other);
@@ -1087,7 +1087,8 @@ class COMMON_API DirectiveWaitForShip : public BaseOp
 {
 public:
     uint     ShipId;               // +0x0C  0      ship to wait for
-    uint32_t Field_10;             // +0x10  not written by retail default ctor
+    uint32_t Field_10;             // +0x10  not written by the retail default ctor (062db250); copy ctor only; no
+                                   // reader
 
     DirectiveWaitForShip();
     DirectiveWaitForShip(DirectiveWaitForShip const& Other);

@@ -29,7 +29,7 @@ class SystemManager;
 // Constructor FUN_062c88e0: FUN_062d2020, zeroes TargetKind2c/Watcher30, then
 //   +0x68  MoveIdea         FUN_062d4e60 (0x78 bytes)
 //   +0xe0  FaceIdea         FUN_062d6750 (0xc0 bytes)
-//   +0x1a0 AfterburnerIdea  FUN_062da500 (0x14 bytes, ends at Flag1b4)
+//   +0x1a0 AfterburnerIdea  FUN_062da500 (0x14 bytes, ends at bFaceAxisSet)
 // then the vptr (PTR_FUN_0639f95c) and the remaining own fields (see the field list). The
 // `CMP [this+0x30],0; JZ` right after the vptr store is always taken (dead, as in
 // LootBehavior).
@@ -80,16 +80,16 @@ public:
     bool SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3) override;
 
     // Slot 3, FUN_062c9320: Behavior::OnEngage (FUN_062d20d0), zeroes
-    // Flag1c5/EngineKillStateElapsed/Flag1b4/FaceAxisX/Y/Z/AfterburnerElapsed,
+    // bLockedOn/EngineKillStateElapsed/bFaceAxisSet/FaceAxisX/Y/Z/AfterburnerElapsed,
     // SetAvoidanceAllowed(0, 3), and FUN_062e91d0(SysMgr+0x18, bKillEngine == 0).
     void OnEngage() override;
 
-    // Slot 4, FUN_062c9380. Clears Watcher30 unless Flags28 bit 0x2; Commit() on Face
+    // Slot 4, FUN_062c9380. Clears Watcher30 unless StateFlags bit 0x2; Commit() on Face
     // and Afterburner (afterburner off); then FUN_062d20f0 (Behavior::OnDisengage).
     void OnDisengage() override;
 
-    // Slot 5, LAB_062c8c10 (RET 4, argument unread). Fast path: Flags28 bit 0x2,
-    // TargetKind2c == 1 and a live Watcher30 give Flag29 ? 3 : 1. Otherwise re-derives
+    // Slot 5, LAB_062c8c10 (RET 4, argument unread). Fast path: StateFlags bit 0x2,
+    // TargetKind2c == 1 and a live Watcher30 give bDisabled ? 3 : 1. Otherwise re-derives
     // Watcher30 (FUN_062e74a0) and runs the gate checks (+0x1364 FUN_062ecb20, the manager's
     // Pathfind +0x260/+0x264, +0x16e4 FUN_062e8280, a distance test against DAT_0639f9c8 and
     // FUN_062e8830); see the .cpp.
@@ -108,12 +108,12 @@ public:
     // Slot 10, LAB_062c8b30. Reads the DirectiveFaceOp's bKillEngine and Mode (kind 1..4)
     // into TargetKind2c: kind 1 re-points Watcher30 at FUN_062e74a0's result; kind 2 copies
     // a Vector from +0x14 into TargetPosition5c; kind 3 a Matrix from +0x20 into
-    // OrientMatrix38; kind 4 only sets the flag. Reached cases set Flags28 bit 0x2 and return
+    // OrientMatrix38; kind 4 only sets the flag. Reached cases set StateFlags bit 0x2 and return
     // true; a null Message or an out-of-range kind clears it and returns false.
     bool OnApplyDirective(void* DirectiveOp) override;
 
     // Slot 12, FUN_062c93c0. The gate is `Dot(Offset, Offset) > 0.0f` (DAT_06399408 == 0.0f,
-    // strictly greater). On the set path Flag1b4=1,
+    // strictly greater). On the set path bFaceAxisSet=1,
     // FaceAxisX=-Offset.y, FaceAxisY=-Offset.x, FaceAxisZ=Offset.z; then, when
     // IBehaviorManager::get_turn_sensitivity_factor() (FUN_062d4b20, manager +0x164) is
     // strictly greater than 0.0 (DAT_0639c430
@@ -160,9 +160,8 @@ public:
     // +0x1a0 (ctor .text:062c8934). Slot 0 in SetContext (.text:062c8b08), slot 4 in
     // OnDisengage (062c93b5) and Update (062c8f16), slot 1 in Update (062c8ec5).
     AfterburnerIdea Afterburner;
-    unsigned char Flag1b4;          // +0x1b4. Zeroed by ctor. Read/written directly by Update()
-                                     // and set_direction() (1 on the set path, cleared by
-                                     // OnEngage()/the clear path).
+    unsigned char bFaceAxisSet;     // +0x1b4. set_direction() set path: Update faces FaceAxisX/Y/Z instead of the
+                                    // target; OnEngage clears
     unsigned char Pad1b5[0x1b8 - 0x1b5];
     float FaceAxisX;                  // +0x1b8. Zeroed by ctor/OnEngage(). set_direction()
                                       // writes -Offset.y (pre-clamp) on the set path.
@@ -173,19 +172,18 @@ public:
     unsigned char bKillEngine;           // +0x1c4. Set to 1 by ctor. OnApplyDirective() overwrites it
                                       // from the op's bKillEngine; OnEngage() passes bKillEngine == 0 to
                                       // FUN_062e91d0.
-    unsigned char Flag1c5;           // +0x1c5. Zeroed by ctor/OnEngage(). Update()'s "resolved
-                                      // this tick" flag.
+    unsigned char bLockedOn;         // +0x1c5. Zeroed by ctor/OnEngage(). Set when the target is within pi/16; then
+                                     // EngineKillFaceTime runs
     unsigned char Pad1c6[0x1c8 - 0x1c6];
     // +0x1c8: seconds the current engine-kill state has been held (x87 accesses at
     // .text:062c8f26 / 062c8fd8 / 062c8fbe), compared against EngineKillParams'
     // EngineKillSearchTime / EngineKillFaceTime.
     float EngineKillStateElapsed;                  // +0x1c8. Zeroed by ctor/OnEngage().
-    float Field1cc;                  // +0x1cc. Zeroed by ctor; SetContext() stores
-                                      // Behavior_GetAngularSpeedXY(OwnerContext, 0, 1.0f).
+    float Field1cc;                  // +0x1cc. Zeroed by ctor; SetContext() stores Behavior_GetAngularSpeedXY(Owner, 0,
+                                     // 1.0f); no reader
     float Field1d0;                  // +0x1d0. Set to 0.9f by ctor. No other access found.
-    unsigned char Flag1d4;            // +0x1d4. Zeroed by ctor. Update()'s entry guard checks and
-                                       // clears it (early-out -> UpdateResult=2); set_throttle()
-                                       // (slot 13) sets it.
+    unsigned char bThrottleRequested; // +0x1d4. Set by set_throttle() (slot 13); Update consumes it and finishes with
+                                      // result 2
     unsigned char Pad1d5[0x1d8 - 0x1d5];
     // +0x1d8: seconds spent turning toward the target while the bearing is still wide
     // (.text:062c8ea6 / 062c8e68), capped by EngineKillParams.EngineKillAfterburnerTime.
@@ -199,16 +197,16 @@ static_assert(offsetof(FaceBehavior, TargetPosition5c) == 0x5c, "FaceBehavior::T
 static_assert(offsetof(FaceBehavior, Move) == 0x68, "FaceBehavior::Move offset");
 static_assert(offsetof(FaceBehavior, Face) == 0xe0, "FaceBehavior::Face offset");
 static_assert(offsetof(FaceBehavior, Afterburner) == 0x1a0, "FaceBehavior::Afterburner offset");
-static_assert(offsetof(FaceBehavior, Flag1b4) == 0x1b4, "FaceBehavior::Flag1b4 offset");
+static_assert(offsetof(FaceBehavior, bFaceAxisSet) == 0x1b4, "FaceBehavior::bFaceAxisSet offset");
 static_assert(offsetof(FaceBehavior, FaceAxisX) == 0x1b8, "FaceBehavior::FaceAxisX offset");
 static_assert(offsetof(FaceBehavior, FaceAxisY) == 0x1bc, "FaceBehavior::FaceAxisY offset");
 static_assert(offsetof(FaceBehavior, FaceAxisZ) == 0x1c0, "FaceBehavior::FaceAxisZ offset");
 static_assert(offsetof(FaceBehavior, bKillEngine) == 0x1c4, "FaceBehavior::bKillEngine offset");
-static_assert(offsetof(FaceBehavior, Flag1c5) == 0x1c5, "FaceBehavior::Flag1c5 offset");
+static_assert(offsetof(FaceBehavior, bLockedOn) == 0x1c5, "FaceBehavior::bLockedOn offset");
 static_assert(offsetof(FaceBehavior, EngineKillStateElapsed) == 0x1c8, "FaceBehavior::EngineKillStateElapsed offset");
 static_assert(offsetof(FaceBehavior, Field1cc) == 0x1cc, "FaceBehavior::Field1cc offset");
 static_assert(offsetof(FaceBehavior, Field1d0) == 0x1d0, "FaceBehavior::Field1d0 offset");
-static_assert(offsetof(FaceBehavior, Flag1d4) == 0x1d4, "FaceBehavior::Flag1d4 offset");
+static_assert(offsetof(FaceBehavior, bThrottleRequested) == 0x1d4, "FaceBehavior::bThrottleRequested offset");
 static_assert(offsetof(FaceBehavior, AfterburnerElapsed) == 0x1d8, "FaceBehavior::AfterburnerElapsed offset");
 static_assert(sizeof(FaceBehavior) >= 0x1dc, "FaceBehavior minimum size (largest field actually read/written this pass)");
 

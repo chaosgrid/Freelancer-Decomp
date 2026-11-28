@@ -23,7 +23,7 @@ class FClientGameobj; // client_gameobj.h
 // Same 0x84 footprint as BeamEffect, but +0x04 = VisEffect*, +0x6c = IFxEffect*,
 // +0x70 = FxNode*, +0x7c = Alchemy flags (bit2 created, bit3 ale loaded, bit4 start).
 
-// FParticleEffect::Flags7C (+0x7c).
+// FParticleEffect::ParticleFlags (+0x7c).
 enum EParticleEffectFlag
 {
     kParticleFlagVisible = 0x1,   // the result of UpdateVisibility
@@ -50,9 +50,9 @@ struct FParticleEffect : FEffectBase
     IDAComponent* FxNode;          // +0x70
     float Radius74;                // +0x74  from EffectTypeInfo.Radius
     float RunTime78;               // +0x78  from EffectTypeInfo.RunTime
-    unsigned char Flags7C;         // +0x7C  bit2=ale.eff, bit3=ale loaded, bit4=start
+    unsigned char ParticleFlags;   // // +0x7C  bit2=ale.eff, bit3=ale loaded, bit4=start
     unsigned char Pad7D[3];
-    float Float80;                 // +0x80  = 1.0; the ALCHEMY_LOD blend (FUN_0042dcd0)
+    float Lod;                     // +0x80  = 1.0; the ALCHEMY_LOD level (FUN_0042dcd0), handed to SetLod each tick
 
     // FUN_004f8110 — destroy and release the IFxEffect, detach and release the FxNode.
     void CleanupAlchemy();
@@ -69,7 +69,7 @@ static_assert(sizeof(FParticleEffect) == 0x84, "ParticleEffect 0x84");
 static_assert(offsetof(FParticleEffect, Vis) == 0x04, "Vis @ +0x04");
 static_assert(offsetof(FParticleEffect, FxEffect) == 0x6c, "FxEffect @ +0x6c");
 static_assert(offsetof(FParticleEffect, FxNode) == 0x70, "FxNode @ +0x70");
-static_assert(offsetof(FParticleEffect, Flags7C) == 0x7c, "Flags7C @ +0x7c");
+static_assert(offsetof(FParticleEffect, ParticleFlags) == 0x7c, "ParticleFlags @ +0x7c");
 
 // NPC cruise exhaust (made in FUN_00528980): sizeof 0x90 = ParticleEffect + float@+0x84.
 // Vtable PTR_FUN_005dd144 — Start/ArmDeath shared with trail; destroy = FUN_00528cc0
@@ -167,7 +167,7 @@ void CameraParticlesConstruct(FCameraParticles* This);
 // slot's FParticleEffect* type; nothing reads a ParticleEffect-only field through it.
 FEffectBase* CameraParticlesCreate();
 
-// FUN_00503330 — companion alive? (particle Flags08 bit1 clear / sound / light).
+// FUN_00503330 — companion alive? (particle EffectFlags bit1 clear / sound / light).
 unsigned char CreateEffectCompanionAlive(void* CompanionLocal);
 
 // FUN_00503070 — createeffect one-shot (particle, sound and light). A non-null ListOwner gets

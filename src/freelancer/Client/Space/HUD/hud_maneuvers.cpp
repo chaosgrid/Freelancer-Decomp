@@ -110,15 +110,15 @@ namespace
     // The ship's +0x10 / +0x1c / +0x28 (its orientation's third column) scaled by Scale, plus
     // its position. The x product is stored as a float before the add; y and z are added
     // unrounded.
-    void PointAlongShipZ(CShip const* Ship, float Scale, float* Out)
+    void PointAlongShipZ(CShip const* Ship, float Scale, Vector* Out)
     {
         float const Cx = Ship->Orientation.E[0][2];
         float const Cy = Ship->Orientation.E[1][2];
         float const Cz = Ship->Orientation.E[2][2];
         float const ScaledX = Cx * Scale;
-        Out[0] = ScaledX + Ship->WorldPosition.x;
-        Out[1] = static_cast<float>(static_cast<double>(Cy) * Scale + Ship->WorldPosition.y);
-        Out[2] = static_cast<float>(static_cast<double>(Cz) * Scale + Ship->WorldPosition.z);
+        Out->x = ScaledX + Ship->WorldPosition.x;
+        Out->y = static_cast<float>(static_cast<double>(Cy) * Scale + Ship->WorldPosition.y);
+        Out->z = static_cast<float>(static_cast<double>(Cz) * Scale + Ship->WorldPosition.z);
     }
 
     // The box transform the three hover tests share: identity with a zero position; a bound instance supplies its whole transform (Engine
@@ -857,14 +857,14 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
         }
         else
         {
-            float Point[3];
-            PointAlongShipZ(Ship, -10000.0f, Point);
+            Vector Point;
+            PointAlongShipZ(Ship, -10000.0f, &Point);
             Op.Mode = kFaceKindPoint;
             Op.TargetId = 0;
             Op.bKillEngine = 1;
-            Op.FacePoint.x = Point[0];
-            Op.FacePoint.y = Point[1];
-            Op.FacePoint.z = Point[2];
+            Op.FacePoint.x = Point.x;
+            Op.FacePoint.y = Point.y;
+            Op.FacePoint.z = Point.z;
         }
         bResult = Behavior->set_current_directive(Info, &Op);
         break;
@@ -911,11 +911,11 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
         {
             Op.GotoKind = kGotoKindPoint;
             Op.ArrivalRange = 500.0f;                                  // 0x43fa0000
-            float Point[3];
-            PointAlongShipZ(Ship, -100000.0f, Point);
-            Op.Destination.x = Point[0];
-            Op.Destination.y = Point[1];
-            Op.Destination.z = Point[2];
+            Vector Point;
+            PointAlongShipZ(Ship, -100000.0f, &Point);
+            Op.Destination.x = Point.x;
+            Op.Destination.y = Point.y;
+            Op.Destination.z = Point.z;
         }
         bResult = Behavior->set_current_directive(Info, &Op);
         if (Target == nullptr)

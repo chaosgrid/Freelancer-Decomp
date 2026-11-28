@@ -61,14 +61,15 @@ struct IVP_Core_AxisLock
     IVP_U_Point  ContactPoint;    // +0x48: world-space contact position, written by FUN_06354120
     float        ContactImpulse;  // +0x58: written by FUN_06354120 (0 on the in-cone path)
     IVP_Time     LastUpdateTime;  // +0x5c: copied verbatim from Environment::current_time (+0xF8)
-    void*        Field_0x64;      // +0x64: pointer/flag; non-null selects FUN_06354120's scaled branch
+    void*        FixWheelConstraint; // +0x64: the wheel's fix (brake) constraint; non-null selects the isotropic
+                                     // friction clamp in FUN_06354120
 };
 static_assert(offsetof(IVP_Core_AxisLock, Owner) == 0x04, "IVP_Core_AxisLock+0x04");
 static_assert(offsetof(IVP_Core_AxisLock, LockFrame) == 0x08, "IVP_Core_AxisLock+0x08");
 static_assert(offsetof(IVP_Core_AxisLock, ContactPoint) == 0x48, "IVP_Core_AxisLock+0x48");
 static_assert(offsetof(IVP_Core_AxisLock, ContactImpulse) == 0x58, "IVP_Core_AxisLock+0x58");
 static_assert(offsetof(IVP_Core_AxisLock, LastUpdateTime) == 0x5c, "IVP_Core_AxisLock+0x5c");
-static_assert(offsetof(IVP_Core_AxisLock, Field_0x64) == 0x64, "IVP_Core_AxisLock+0x64");
+static_assert(offsetof(IVP_Core_AxisLock, FixWheelConstraint) == 0x64, "IVP_Core_AxisLock+0x64");
 
 // IVP_Core::Flags: Ipion's five 2-bit IVP_BOOL bitfields, in declaration order
 // (fast_piling_allowed_flag, physical_unmoveable, is_in_wakeup_vec,

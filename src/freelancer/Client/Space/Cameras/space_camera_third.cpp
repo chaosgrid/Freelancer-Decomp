@@ -84,14 +84,14 @@ namespace
     }
 
     // FUN_00423b30: Out = A + B, z summed first, each sum rounded to float.
-    void Vec3AddStored(float* Out, const float* A, const float* B)
+    void Vec3AddStored(Vector* Out, const float* A, const float* B)
     {
         const float Z = static_cast<float>(static_cast<double>(A[2]) + B[2]);
         const float Y = static_cast<float>(static_cast<double>(A[1]) + B[1]);
         const float X = static_cast<float>(static_cast<double>(A[0]) + B[0]);
-        Out[0] = X;
-        Out[1] = Y;
-        Out[2] = Z;
+        Out->x = X;
+        Out->y = Y;
+        Out->z = Z;
     }
 
     // FUN_0051a0c0: Out = A x B, terms in double, rounded to float.
@@ -240,9 +240,9 @@ void FThirdPersonCamera::Construct()
     // FUN_00518600: HUDCamera's ctor, then the two vptrs, then the fields in retail's order.
     FHudCamera::Construct();
 
-    HardpointPos[0] = 0.0f;
-    HardpointPos[1] = 0.0f;
-    HardpointPos[2] = 0.0f;
+    HardpointPos.x = 0.0f;
+    HardpointPos.y = 0.0f;
+    HardpointPos.z = 0.0f;
 
     HardpointOrient[7] = 0.0f;   // +0x128
     HardpointOrient[6] = 0.0f;   // +0x124
@@ -379,16 +379,16 @@ void FThirdPersonCamera::Attach(IObjRW* Object)
         HardpointInfo Info;
         if (FindHardpoint_PS(WatchedObject(this)->get_index(), "HpCockpit", HardpointHandle, Info))
         {
-            HardpointPos[0] = Info.Position.x;
-            HardpointPos[1] = Info.Position.y;
-            HardpointPos[2] = Info.Position.z;
+            HardpointPos.x = Info.Position.x;
+            HardpointPos.y = Info.Position.y;
+            HardpointPos.z = Info.Position.z;
             memcpy(HardpointOrient, &Info.Orient, 9 * sizeof(float));
         }
         else
         {
-            HardpointPos[0] = 0.0f;
-            HardpointPos[1] = 0.0f;
-            HardpointPos[2] = -4.0f;   // 0xc0800000
+            HardpointPos.x = 0.0f;
+            HardpointPos.y = 0.0f;
+            HardpointPos.z = -4.0f;   // 0xc0800000
             HardpointOrient[8] = 1.0f;
             HardpointOrient[4] = 1.0f;
             HardpointOrient[0] = 1.0f;
@@ -422,9 +422,9 @@ void FThirdPersonCamera::Attach(IObjRW* Object)
     Space->WorldPos.x = View[9];
     Space->WorldPos.y = View[10];
     Space->WorldPos.z = View[11];
-    TranslationCache[0] = View[9];
-    TranslationCache[1] = View[10];
-    TranslationCache[2] = View[11];
+    TranslationCache.x = View[9];
+    TranslationCache.y = View[10];
+    TranslationCache.z = View[11];
     Space->bViewDirty = 1;
     bInitialised = 1;
 }
@@ -471,7 +471,7 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
     memcpy(M, ShipRot, sizeof(M));
 
     const Vector ShipPosRef = WatchedObject(this)->get_position();
-    float Pos[3] = {ShipPosRef.x, ShipPosRef.y, ShipPosRef.z};
+    Vector Pos = {ShipPosRef.x, ShipPosRef.y, ShipPosRef.z};
 
     // The speed, rounded to float.
     const Vector Velocity = WatchedObject(this)->get_velocity();
@@ -571,18 +571,18 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
 
     // The camera offset = hardpoint + ((look offset + extra offset) + (0, 0, look-ahead)), each
     // sum rounded to float.
-    Vector CameraOffset = {HardpointPos[0], HardpointPos[1], HardpointPos[2]};
-    float LookAheadOffset[3];
-    LookAheadOffset[0] = 0.0f;
-    LookAheadOffset[1] = 0.0f;
-    LookAheadOffset[2] = LookAhead;
-    float LookOffsetSum[3];
-    Vec3AddStored(LookOffsetSum, &LookOffsetX, &ExtraOffsetX);
-    float OffsetPlusLookAhead[3];
-    Vec3AddStored(OffsetPlusLookAhead, LookOffsetSum, LookAheadOffset);
-    CameraOffset.x = static_cast<float>(static_cast<double>(OffsetPlusLookAhead[0]) + CameraOffset.x);
-    CameraOffset.y = static_cast<float>(static_cast<double>(CameraOffset.y) + OffsetPlusLookAhead[1]);
-    CameraOffset.z = static_cast<float>(static_cast<double>(CameraOffset.z) + OffsetPlusLookAhead[2]);
+    Vector CameraOffset = {HardpointPos.x, HardpointPos.y, HardpointPos.z};
+    Vector LookAheadOffset;
+    LookAheadOffset.x = 0.0f;
+    LookAheadOffset.y = 0.0f;
+    LookAheadOffset.z = LookAhead;
+    Vector LookOffsetSum;
+    Vec3AddStored(&LookOffsetSum, &LookOffsetX, &ExtraOffsetX);
+    Vector OffsetPlusLookAhead;
+    Vec3AddStored(&OffsetPlusLookAhead, &LookOffsetSum.x, &LookAheadOffset.x);
+    CameraOffset.x = static_cast<float>(static_cast<double>(OffsetPlusLookAhead.x) + CameraOffset.x);
+    CameraOffset.y = static_cast<float>(static_cast<double>(CameraOffset.y) + OffsetPlusLookAhead.y);
+    CameraOffset.z = static_cast<float>(static_cast<double>(CameraOffset.z) + OffsetPlusLookAhead.z);
 
     // Every slerp below writes QSlerp and converts back from the copy QSlerpCopy, as retail does.
     Quaternion QSlerp;
@@ -726,9 +726,9 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         memcpy(ResetOrient, M, sizeof(M));
         Vector Offset;
         CockpitMathEngine()->TransformMatrix(Offset, AsMatrix(M), AsVector(&CameraOffset));
-        Pos[0] = static_cast<float>(static_cast<double>(Offset.x) + Pos[0]);
-        Pos[1] = static_cast<float>(static_cast<double>(Offset.y) + Pos[1]);
-        Pos[2] = static_cast<float>(static_cast<double>(Offset.z) + Pos[2]);
+        Pos.x = static_cast<float>(static_cast<double>(Offset.x) + Pos.x);
+        Pos.y = static_cast<float>(static_cast<double>(Offset.y) + Pos.y);
+        Pos.z = static_cast<float>(static_cast<double>(Offset.z) + Pos.z);
     }
     else
     {
@@ -740,17 +740,17 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         // the stack slot that still holds OffsetPlusLookAhead, so a getter that writes nothing
         // leaves that there.
         Vector Throttle;
-        Throttle.x = OffsetPlusLookAhead[0];
-        Throttle.y = OffsetPlusLookAhead[1];
-        Throttle.z = OffsetPlusLookAhead[2];
+        Throttle.x = OffsetPlusLookAhead.x;
+        Throttle.y = OffsetPlusLookAhead.y;
+        Throttle.z = OffsetPlusLookAhead.z;
         WatchedObject(this)->get_axis_throttle(Throttle);
         Vector Local;
         CockpitMathEngine()->TransposeTransform(Local, AsMatrix(M),
                                                 Throttle);
-        float LocalThrottle[3];
-        LocalThrottle[0] = Local.x;
-        LocalThrottle[1] = Local.y;
-        LocalThrottle[2] = Local.z;
+        Vector LocalThrottle;
+        LocalThrottle.x = Local.x;
+        LocalThrottle.y = Local.y;
+        LocalThrottle.z = Local.z;
 
         // ThrottleTurn = identity, turned by the throttle.
         float ThrottleTurn[9];
@@ -759,21 +759,21 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         ThrottleTurn[0] = 1.0f;
         ThrottleTurn[4] = 1.0f;
         ThrottleTurn[8] = 1.0f;
-        if (LocalThrottle[0] > 0.0f)
+        if (LocalThrottle.x > 0.0f)
         {
             RotatePitchRows(ThrottleTurn,
-                            -(static_cast<double>(LocalThrottle[0]) * VerticalTurnUpAngle));
+                            -(static_cast<double>(LocalThrottle.x) * VerticalTurnUpAngle));
             RotateYawRows(ThrottleTurn,
-                          -(static_cast<double>(LocalThrottle[1]) * HorizontalTurnAngle));
+                          -(static_cast<double>(LocalThrottle.y) * HorizontalTurnAngle));
         }
         else
         {
             // Not above zero, or NaN: the down angle, and yaw scaled by |x| * 0.8f + 1.0.
             RotatePitchRows(ThrottleTurn,
-                            -(static_cast<double>(LocalThrottle[0]) * VerticalTurnDownAngle));
-            const double Scale = fabs(static_cast<double>(LocalThrottle[0])) * kDownTurnYawScale + 1.0;
+                            -(static_cast<double>(LocalThrottle.x) * VerticalTurnDownAngle));
+            const double Scale = fabs(static_cast<double>(LocalThrottle.x)) * kDownTurnYawScale + 1.0;
             RotateYawRows(ThrottleTurn,
-                          Scale * -(static_cast<double>(LocalThrottle[1]) * HorizontalTurnAngle));
+                          Scale * -(static_cast<double>(LocalThrottle.y) * HorizontalTurnAngle));
         }
 
         float Product[9];
@@ -862,9 +862,9 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         // not the cockpit one.
         Vector Offset;
         Win3DTransformByMatrix(Offset, AsMatrix(M), AsVector(&CameraOffset));
-        Pos[0] = static_cast<float>(static_cast<double>(Offset.x) + Pos[0]);
-        Pos[1] = static_cast<float>(static_cast<double>(Pos[1]) + Offset.y);
-        Pos[2] = static_cast<float>(static_cast<double>(Pos[2]) + Offset.z);
+        Pos.x = static_cast<float>(static_cast<double>(Offset.x) + Pos.x);
+        Pos.y = static_cast<float>(static_cast<double>(Pos.y) + Offset.y);
+        Pos.z = static_cast<float>(static_cast<double>(Pos.z) + Offset.z);
 
         // The new level axis = -(ship rotation^T * M's column 2).
         Vector NewBack;
@@ -886,15 +886,15 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         memcpy(M, Slerped, sizeof(M));
     }
 
-    TranslationCache[0] = Pos[0];
-    TranslationCache[1] = Pos[1];
-    TranslationCache[2] = Pos[2];
+    TranslationCache.x = Pos.x;
+    TranslationCache.y = Pos.y;
+    TranslationCache.z = Pos.z;
     PrevSpeed = Speed;
     FHudCamera::ApplyShake(reinterpret_cast<Matrix*>(M));
     memcpy(Out12, M, 9 * sizeof(float));
-    Out12[9] = TranslationCache[0];
-    Out12[10] = TranslationCache[1];
-    Out12[11] = TranslationCache[2];
+    Out12[9] = TranslationCache.x;
+    Out12[10] = TranslationCache.y;
+    Out12[11] = TranslationCache.z;
     return true;
 }
 

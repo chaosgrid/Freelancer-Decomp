@@ -111,7 +111,7 @@ public:
     int ChannelTableGeneration;                 // +0x330
     CHAT_ID ShownFrom;                          // +0x334
     unsigned ShownShipId;                       // +0x338
-    int Field_0x33c;                            // +0x33c ctor 0; TODO: meaning (no other access)
+    int Field_0x33c;                            // +0x33c ctor 0 (FUN_0045fd70); no other access
     std::set<unsigned> GroupMembers;            // +0x340 keyed by CHAT_ID::Id
     std::list<FNnGroupRequest> Requests;        // +0x354
     RenderDisplayList Texts[kNnGroupTextCount]; // +0x360

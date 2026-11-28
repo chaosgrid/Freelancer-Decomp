@@ -53,7 +53,7 @@ void DelayBehavior::Disengage()
 // Slot 5; ICF-shared with CruiseBehavior/IdleBehavior::SetModeFromFlags().
 int DelayBehavior::SetModeFromFlags()
 {
-    int const Mode = (Flag29 != 0) ? 3 : 1;
+    int const Mode = (bDisabled != 0) ? 3 : 1;
     Readiness = Mode;
     return Mode;
 }
@@ -92,7 +92,7 @@ bool DelayBehavior::ApplyDirective(void const* Param)
     float Value = static_cast<pub::AI::DirectiveDelayOp const*>(Param)->DelaySeconds;
 
     DelayDuration = Value;
-    Flags28 = static_cast<unsigned char>(Flags28 | kBehaviorFlagDirectiveAccepted);
+    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
     DelayElapsed = Value; // retail writes the same value to both fields
 
     return true;

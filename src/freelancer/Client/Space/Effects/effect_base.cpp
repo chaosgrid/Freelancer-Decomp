@@ -243,7 +243,7 @@ void FEffectBase::FreezeToWorld()
         // Retail quirk kept: it calls itself with the index still set and the watcher still
         // empty, so it recurses until the stack runs out if this is reached.
         FreezeToWorld();
-        Flags08 = static_cast<unsigned char>(Flags08 | kEffectFlagDeactivated);
+        EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
         return;
     }
 
@@ -262,13 +262,13 @@ void FEffectBase::Kill()
         {
             // The same unbounded self-recursion as FUN_004f7db0's; kept as retail.
             This->FEffectBase::Kill();
-            This->Flags08 = static_cast<unsigned char>(This->Flags08 | kEffectFlagDeactivated);
+            This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
             return;
         }
         EffectBakeInstance(This);
     }
 
-    This->Flags08 = static_cast<unsigned char>(This->Flags08 | kEffectFlagDeactivated);
+    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
 }
 
 void FEffectBase::GetWorldTransform(Transform* Out) const

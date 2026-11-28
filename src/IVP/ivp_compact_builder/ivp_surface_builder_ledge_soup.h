@@ -144,8 +144,10 @@ private:
     RawPoint3f m_BBoxMin;                       // +0x30: ctor sets 0x49742400 (1e6f) per axis; SplitBuildNodeList reuses it as scratch.
     RawPoint3f m_BBoxMax;                       // +0x40: ctor sets 0xc9742400 (-1e6f) per axis; same scratch reuse.
     int32_t m_SplitAxis;                        // +0x50: axis (0/1/2) of the largest bbox extent, set by BuildLeafNodes() only when m_LeafCount > 1; never read.
-    uint8_t m_Unknown54[0x4];                   // +0x54..+0x57: unidentified.
-    uint32_t m_Unknown58;                       // +0x58: unidentified.
+    uint8_t m_Unknown54[0x4];                   // +0x54..+0x57: zeroed by the ctor's block clear (FUN_06369e70); never
+                                                // accessed
+    uint32_t m_Unknown58;                       // +0x58: zeroed by the ctor (explicit store .text:06369f06 after the
+                                                // block clear); never read
     IVP_U_Vector<void> m_VectorD;                // +0x5c: never used (see the class comment).
     IVP_U_Vector<void> m_VectorE;                // +0x64: never used.
     const int32_t* m_CompileOptions;                // +0x6c: the 4-dword options block; Compile() defaults a null one to {0,1,0,1} (both retail callers pass null).
@@ -156,7 +158,8 @@ private:
     IVP_VHash* m_VertexDedupIndex; // +0x7c: point hash (vtable 063a58f8, 0x10 bytes) built by BuildCompactSurface() when more than one ledge is merged with options[2]==0 and options[3] in {1,2}; deleted (slot 1, flag 1) after MergeLedgesIntoSurface().
 
     IVP_Compact_Ledgetree_Node* m_CompactNodeCursor; // +0x80: bump cursor into the blob's ledgetree node array; CompileNode() advances it by 0x1c.
-    uint8_t m_Unknown84[0x8];                   // +0x84..+0x8b: unidentified.
+    uint8_t m_Unknown84[0x8];                   // +0x84..+0x8b: zeroed by the ctor's block clear (FUN_06369e70); never
+                                                // accessed
     IVP_U_Vector<BuildNode> m_AllNodes;         // +0x8c: owns the BuildNodes (FreeBuildState frees them).
 
     // FUN_0636a720: AABB of a BuildNode list into caller-supplied outMin /

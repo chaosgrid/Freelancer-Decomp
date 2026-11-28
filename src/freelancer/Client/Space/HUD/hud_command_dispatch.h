@@ -238,7 +238,7 @@ struct FHudCmdRecord
     unsigned char bKeyDown;  // +0x18 -- DAT_0067c290: key down (FUN_00577850) / set by FUN_005763b0
     unsigned char bRepeat;   // +0x19 -- DAT_0067c291: auto-repeat key event (FUN_00577850)
     unsigned char bDoubleClick; // +0x1a -- mouse events: double click (FUN_0059d140 0059d184)
-    unsigned char Byte1B;    // +0x1b
+    unsigned char Byte1B;    // +0x1b -- never read or written
 };
 
 // FUN_00576240 -- &DAT_0067c278.
@@ -272,7 +272,7 @@ struct FSpaceCommand
     unsigned ObjectId;             // +0x10
     unsigned SubObjectId;          // +0x14
     unsigned char Pad18[0x0e];
-    unsigned char Byte26;          // +0x26 -- 1 at every poster; reader not identified
+    unsigned char Byte26;          // +0x26 -- 1 at every poster; never read
     unsigned char Pad27;
 };
 static_assert(sizeof(FSpaceCommand) == 0x28, "retail command record is 0x28 bytes");

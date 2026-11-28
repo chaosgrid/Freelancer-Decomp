@@ -70,7 +70,7 @@ public:
     // Event::Handler face LAB_004a5f40 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
     bool OnEvent(unsigned MsgId) override;
 
-    float BasePosition[3];               // +0x330 {0, -0.1, -1.498}, set by Create
+    Vector BasePosition;               // +0x330 {0, -0.1, -1.498}, set by Create
     FResultCallback ResultCallback;      // +0x33c
     void* ResultContext;                 // +0x340
     wchar_t* TickerText;                 // +0x344 _wcsdup (CRT free)

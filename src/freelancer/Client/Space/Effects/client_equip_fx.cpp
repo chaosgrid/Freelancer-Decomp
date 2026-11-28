@@ -53,6 +53,7 @@
 #include <new>
 #include <vector>
 #include <windows.h>
+#include "color_rgb.h"
 
 namespace
 {
@@ -332,9 +333,9 @@ namespace
                 Self->EngineLight = Light;
 
                 unsigned char Rgb[3];
-                Rgb[0] = LightColorByte(View->Color[0]);
-                Rgb[1] = LightColorByte(View->Color[1]);
-                Rgb[2] = LightColorByte(View->Color[2]);
+                Rgb[0] = LightColorByte(View->Color.r);
+                Rgb[1] = LightColorByte(View->Color.g);
+                Rgb[2] = LightColorByte(View->Color.b);
                 Light->SetColorBytesAlt(Rgb);
                 Light->SetRadius(View->Intensity);
 
@@ -375,15 +376,15 @@ namespace
         if (View->FlareConeCos[0] > View->FlareConeCos[1])
         {
             const Vector* const CamPos = AsCamera(Cam)->GetPosition();
-            float Dir[3];
-            Dir[0] = World.Translation.x - CamPos->x;
-            Dir[1] = World.Translation.y - CamPos->y;
-            Dir[2] = World.Translation.z - CamPos->z;
+            Vector Dir;
+            Dir.x = World.Translation.x - CamPos->x;
+            Dir.y = World.Translation.y - CamPos->y;
+            Dir.z = World.Translation.z - CamPos->z;
 
             // The fast inverse square root on the float length^2, one Newton step in double.
             float const LengthSq = static_cast<float>(
-                static_cast<double>(Dir[2]) * Dir[2] + static_cast<double>(Dir[1]) * Dir[1] +
-                static_cast<double>(Dir[0]) * Dir[0]);
+                static_cast<double>(Dir.z) * Dir.z + static_cast<double>(Dir.y) * Dir.y +
+                static_cast<double>(Dir.x) * Dir.x);
             int Bits = 0;
             std::memcpy(&Bits, &LengthSq, sizeof(Bits));
             Bits = 0x5f3759df - (Bits >> 1);
@@ -393,15 +394,15 @@ namespace
                 (kFastInvSqrtThreeHalves - static_cast<double>(Guess) * Guess * LengthSq *
                                                kFastInvSqrtHalf) *
                 Guess;
-            Dir[0] = static_cast<float>(Dir[0] * InvLength);
-            Dir[1] = static_cast<float>(Dir[1] * InvLength);
-            Dir[2] = static_cast<float>(Dir[2] * InvLength);
+            Dir.x = static_cast<float>(Dir.x * InvLength);
+            Dir.y = static_cast<float>(Dir.y * InvLength);
+            Dir.z = static_cast<float>(Dir.z * InvLength);
 
             // The dot with the forward column, (z + y) + x, rounded to float.
             float const Dot = static_cast<float>(
-                static_cast<double>(Dir[2]) * World.Rotation.E[2][2] +
-                static_cast<double>(Dir[1]) * World.Rotation.E[1][2] +
-                static_cast<double>(Dir[0]) * World.Rotation.E[0][2]);
+                static_cast<double>(Dir.z) * World.Rotation.E[2][2] +
+                static_cast<double>(Dir.y) * World.Rotation.E[1][2] +
+                static_cast<double>(Dir.x) * World.Rotation.E[0][2]);
 
             // Below the outer cosine no flare, between the two a linear fade, otherwise (NaN
             // too) full.
@@ -418,30 +419,30 @@ namespace
         }
 
         float const Brightness = Self->BlinkBrightness;
-        float Glow[3];
-        Glow[0] = Brightness * View->GlowColor[0];
-        Glow[1] = Brightness * View->GlowColor[1];
-        Glow[2] = Brightness * View->GlowColor[2];
+        FColorRGB Glow;
+        Glow.r = Brightness * View->GlowColor.r;
+        Glow.g = Brightness * View->GlowColor.g;
+        Glow.b = Brightness * View->GlowColor.b;
 
         // The bulb colour, min_color + brightness * (color - min_color); x and y go through a
         // float temporary, z stays unrounded.
-        float Span[3];
-        Span[0] = View->Color[0] - View->MinColor[0];
-        Span[1] = View->Color[1] - View->MinColor[1];
-        Span[2] = View->Color[2] - View->MinColor[2];
-        float const ScaledX = Brightness * Span[0];
-        float const ScaledY = Brightness * Span[1];
-        float Bulb[3];
-        Bulb[0] = ScaledX + View->MinColor[0];
-        Bulb[1] = ScaledY + View->MinColor[1];
-        Bulb[2] = static_cast<float>(static_cast<double>(Brightness) * Span[2] + View->MinColor[2]);
+        FColorRGB Span;
+        Span.r = View->Color.r - View->MinColor.r;
+        Span.g = View->Color.g - View->MinColor.g;
+        Span.b = View->Color.b - View->MinColor.b;
+        float const ScaledX = Brightness * Span.r;
+        float const ScaledY = Brightness * Span.g;
+        FColorRGB Bulb;
+        Bulb.r = ScaledX + View->MinColor.r;
+        Bulb.g = ScaledY + View->MinColor.g;
+        Bulb.b = static_cast<float>(static_cast<double>(Brightness) * Span.b + View->MinColor.b);
 
-        Glow[0] = Glow[0] * Fade;
-        Glow[1] = Glow[1] * Fade;
-        Glow[2] = Glow[2] * Fade;
+        Glow.r = Glow.r * Fade;
+        Glow.g = Glow.g * Fade;
+        Glow.b = Glow.b * Fade;
 
         float const Position[3] = {World.Translation.x, World.Translation.y, World.Translation.z};
-        ScreenQuadEnqueueFlare(AsCamera(Cam), Position, Bulb, Glow, View->BulbSize,
+        ScreenQuadEnqueueFlare(AsCamera(Cam), Position, &Bulb, &Glow, View->BulbSize,
                                View->GlowSize);
         return 1;
     }
@@ -472,15 +473,15 @@ namespace
     unsigned char FCliEquipLight::IsAlive()
     {
         FCliEquipLight* const Self = this;
-        return static_cast<unsigned char>(Self->Flags08 & kEffectFlagLive);
+        return static_cast<unsigned char>(Self->EffectFlags & kEffectFlagLive);
     }
 
     // Slot 5 -- LAB_004fdcf0 (both arguments unread): bit 0 cleared, its old value back.
     unsigned char FCliEquipLight::UpdateVisibility(float /*Dt*/, FSpaceCamera* /*Cam*/)
     {
         FCliEquipLight* const Self = this;
-        unsigned char const Flags = Self->Flags08;
-        Self->Flags08 = static_cast<unsigned char>(Flags & ~kEffectFlagLive);
+        unsigned char const Flags = Self->EffectFlags;
+        Self->EffectFlags = static_cast<unsigned char>(Flags & ~kEffectFlagLive);
         return static_cast<unsigned char>(Flags & kEffectFlagLive);
     }
 
@@ -588,7 +589,7 @@ namespace
             FEffectBase const* const Effect = static_cast<FEffectBase const*>(Companion[2]);
             ISoundSource* const Sound = static_cast<ISoundSource*>(Companion[1]);
             FGameLight const* const Light = static_cast<FGameLight const*>(Companion[3]);
-            if ((Effect != nullptr && (Effect->Flags08 & kEffectFlagDeactivated) == 0) ||
+            if ((Effect != nullptr && (Effect->EffectFlags & kEffectFlagDeactivated) == 0) ||
                 (Sound != nullptr && Sound->IsActive() != 0) ||
                 (Light != nullptr && Light->Anim.Keys == nullptr))
             {
@@ -601,7 +602,7 @@ namespace
         {
             // Nothing while any of the same three still runs, otherwise a fresh light.
             FEffectBase const* const Effect = static_cast<FEffectBase const*>(Companion[2]);
-            if (Effect != nullptr && (Effect->Flags08 & kEffectFlagDeactivated) == 0)
+            if (Effect != nullptr && (Effect->EffectFlags & kEffectFlagDeactivated) == 0)
                 return;
             ISoundSource* const Sound = static_cast<ISoundSource*>(Companion[1]);
             if (Sound != nullptr && Sound->IsActive() != 0)
@@ -1302,7 +1303,7 @@ namespace
 
     // FUN_00528d70 (on the wrapper): the average nozzle position in the HOST's
     // frame. Adds into *OutPos (the callers zero it) and returns how many nozzles resolved.
-    int CliEngineAvgNozzleLocalPos(FCliEngineEquipFx* Wrapper, float OutPos[3])
+    int CliEngineAvgNozzleLocalPos(FCliEngineEquipFx* Wrapper, Vector* OutPos)
     {
         // The equipment's nozzle vector (read with no class test): no element returns 0 with
         // *OutPos untouched.
@@ -1369,22 +1370,22 @@ namespace
             Transform Local;
             G_EngineNozzleMath->MulTransform(Local, Inverse, World);
             Transform const LocalCopy = Local;
-            OutPos[0] = static_cast<float>(static_cast<double>(LocalCopy.Translation.x) +
-                                           static_cast<double>(OutPos[0]));
+            OutPos->x = static_cast<float>(static_cast<double>(LocalCopy.Translation.x) +
+                                           static_cast<double>(OutPos->x));
             ++Count;
-            OutPos[1] = static_cast<float>(static_cast<double>(LocalCopy.Translation.y) +
-                                           static_cast<double>(OutPos[1]));
-            OutPos[2] = static_cast<float>(static_cast<double>(LocalCopy.Translation.z) +
-                                           static_cast<double>(OutPos[2]));
+            OutPos->y = static_cast<float>(static_cast<double>(LocalCopy.Translation.y) +
+                                           static_cast<double>(OutPos->y));
+            OutPos->z = static_cast<float>(static_cast<double>(LocalCopy.Translation.z) +
+                                           static_cast<double>(OutPos->z));
         }
 
         // Retail quirk kept: no test for 0. With no nozzle resolved this is 1/0 = +inf and the
         // sums (0) become NaN, which is what retail hands on (FUN_00528f90 keeps going for an
         // indestructible engine).
         double const Inv = 1.0 / static_cast<double>(Count);
-        OutPos[0] = static_cast<float>(Inv * static_cast<double>(OutPos[0]));
-        OutPos[1] = static_cast<float>(Inv * static_cast<double>(OutPos[1]));
-        OutPos[2] = static_cast<float>(Inv * static_cast<double>(OutPos[2]));
+        OutPos->x = static_cast<float>(Inv * static_cast<double>(OutPos->x));
+        OutPos->y = static_cast<float>(Inv * static_cast<double>(OutPos->y));
+        OutPos->z = static_cast<float>(Inv * static_cast<double>(OutPos->z));
         return Count;
     }
 
@@ -1422,8 +1423,8 @@ namespace
     {
         // FUN_00528f90 (on the wrapper). No nozzle resolved and the archetype not
         // indestructible (read with no class test) ends here.
-        float NozzleAvg[3] = {0.0f, 0.0f, 0.0f};
-        int const NozzleCount = CliEngineAvgNozzleLocalPos(Wrapper, NozzleAvg);
+        Vector NozzleAvg = {0.0f, 0.0f, 0.0f};
+        int const NozzleCount = CliEngineAvgNozzleLocalPos(Wrapper, &NozzleAvg);
         if (NozzleCount == 0 &&
             !static_cast<Archetype::Engine const*>(Wrapper->Equip->Arch)->bIndestructible)
         {
@@ -1438,9 +1439,9 @@ namespace
         PoseXform.Rotation.E[0][0] = 1.0f;
         PoseXform.Rotation.E[1][1] = 1.0f;
         PoseXform.Rotation.E[2][2] = 1.0f;
-        PoseXform.Translation.x = NozzleAvg[0];
-        PoseXform.Translation.y = NozzleAvg[1];
-        PoseXform.Translation.z = NozzleAvg[2];
+        PoseXform.Translation.x = NozzleAvg.x;
+        PoseXform.Translation.y = NozzleAvg.y;
+        PoseXform.Translation.z = NozzleAvg.z;
 
         // The companion (a null equipment gives a null companion that is read anyway): cone
         // angles +0x54 / +0x58 as unsigned ints to float, cone outside volume +0x5c raw.
@@ -2656,8 +2657,8 @@ namespace
     // is left and the engine is not indestructible (archetype +0x84, read without a test).
     void CliEngineRepositionSounds(FCliEngineEquipFx* Wrapper)
     {
-        float Avg[3] = {0.0f, 0.0f, 0.0f};
-        int const Count = CliEngineAvgNozzleLocalPos(Wrapper, Avg);
+        Vector Avg = {0.0f, 0.0f, 0.0f};
+        int const Count = CliEngineAvgNozzleLocalPos(Wrapper, &Avg);
         if (Count == 0 &&
             !static_cast<Archetype::Engine const*>(Wrapper->Equip->Arch)->bIndestructible)
         {
@@ -2669,9 +2670,9 @@ namespace
         Pose.Rotation.E[0][0] = 1.0f;
         Pose.Rotation.E[1][1] = 1.0f;
         Pose.Rotation.E[2][2] = 1.0f;
-        Pose.Translation.x = Avg[0];
-        Pose.Translation.y = Avg[1];
-        Pose.Translation.z = Avg[2];
+        Pose.Translation.x = Avg.x;
+        Pose.Translation.y = Avg.y;
+        Pose.Translation.z = Avg.z;
         // The host's index is read per emitter.
         for (int Index = 0; Index < 9; ++Index)
         {

@@ -166,17 +166,17 @@ public:
     ID_String ShipId;                          // +0x32c
     FClientMeshHolder ShipHolder;              // +0x330
     Matrix ObjectOrientation;                  // +0x358
-    float ObjectYpr[3];                        // +0x37c -- degrees
+    Vector ObjectYpr;                        // +0x37c -- degrees
     FSpaceCamera Camera;                       // +0x388 (0xc0)
     unsigned char Ambient[4];                  // +0x448 -- RGBA {0,0,0,0xff}
     FEngineLight* Lights[8];                   // +0x44c -- three used
     int LightCount;                            // +0x46c -- 3
-    float ViewSize[3];                         // +0x470
-    float AttachPos[3];                        // +0x47c -- the hardpoint position
-    float ViewOffset[3];                       // +0x488
+    Vector ViewSize;                         // +0x470
+    Vector AttachPos;                        // +0x47c -- the hardpoint position
+    Vector ViewOffset;                       // +0x488
     int ScreenRect[4];                         // +0x494 -- left, top, right, bottom
     float Distance;                            // +0x4a4 -- camera distance
-    float Center[3];                           // +0x4a8 -- bounds centre
+    Vector Center;                           // +0x4a8 -- bounds centre
     float FovY;                                // +0x4b4 -- 25.0
     long Instance;                             // +0x4b8 -- the framed engine instance (-1)
     unsigned char WireColor[4];                // +0x4bc
@@ -184,29 +184,29 @@ public:
     unsigned char Color4c4[4];                 // +0x4c4 -- {0xc3,0xb8,0x20,0xff}; no reader here
     EquipDescList Equipment;                   // +0x4c8 (retail VC6 list, 0xc bytes)
     FEquipVisualSet* Visuals;                  // +0x4d4
-    float RotAccum[3];                         // +0x4d8
-    float RotSpeed[3];                         // +0x4e4
+    Vector RotAccum;                         // +0x4d8
+    Vector RotSpeed;                         // +0x4e4
     int Field4f0;                              // +0x4f0 -- Reset -1, no reader in this class
-    int Field4f4;                              // +0x4f4 -- Reset 0
-    int Field4f8;                              // +0x4f8 -- Reset 0
+    int Field4f4;                              // +0x4f4 -- Reset 0, no reader in this class
+    int Field4f8;                              // +0x4f8 -- Reset 0, no reader in this class
     int SelHpClass;                            // +0x4fc
     Archetype::Equipment const* SelWeapon;     // +0x500
     Archetype::Equipment const* SelShield;     // +0x504
     long SelInstance;                          // +0x508
     float SelRadius;                           // +0x50c
     float SelExtent;                           // +0x510
-    int Field514;                              // +0x514 -- never written here
+    int Field514;                              // +0x514 -- never read or written
     // +0x518 -- bit2 show_rect, bit3 show_wireframe (also property 0x19), bit4 (SelectInstance),
     // bit5 (SelectHpClass / SelectEquipDesc / SelectGood). Win3D::Flags is +0x6c.
     unsigned char ViewFlags;
     unsigned char Pad519[3];                   // +0x519
     int Mode;                                  // +0x51c -- property 0x4c; ctor 2
-    float DragYpr[3];                          // +0x520
-    float DragLast[3];                         // +0x52c -- the last drag angles
+    Vector DragYpr;                          // +0x520
+    Vector DragLast;                         // +0x52c -- the last drag angles
     std::vector<FClientMeshHolder*> MountHolders; // +0x538 -- a marker per hardpoint
-    int Field548;                              // +0x548 -- never written here
+    int Field548;                              // +0x548 -- never read or written
     std::vector<int> HpTypes;                  // +0x54c -- the hp types of one hardpoint
-    unsigned char Byte55c;                     // +0x55c -- ctor 0
+    unsigned char Byte55c;                     // +0x55c -- ctor 0, never read
     std::vector<FShipViewHpEntry> HpList;      // +0x560
 
 private:

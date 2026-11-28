@@ -133,7 +133,7 @@ void Guided::arm()
     PhySys::PhantomParms Parms;
     Parms.SystemId = 0;
     Parms.bPhysicalUnmoveable = 0;
-    Parms.Flag05 = 0;
+    Parms.bResolveCompoundMindists = 0;
     Parms.Name[0] = '\0';
     Parms.Position.x = 0.0f;
     Parms.Position.y = 0.0f;
@@ -152,7 +152,7 @@ void Guided::arm()
     // The CObjectCB sub-object (+0x70) is the listener.
     Parms.Position = get_position();
     Parms.Listener = static_cast<PhySys::CObjectCB*>(this);
-    Parms.Flag05 = 1;
+    Parms.bResolveCompoundMindists = 1;
 
     float const Radius = static_cast<float>(std::sqrt(static_cast<double>(Arch->DetonationDistSq)));
     PhySys::CreatePhantom(Parms, Radius, Phantom);

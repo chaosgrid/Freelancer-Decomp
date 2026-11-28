@@ -227,8 +227,8 @@ public:
     IBehaviorManager* Owner;                   // +0x1C0
     unsigned int OwnerType;                    // +0x1C4 Owner object's IObjInspect::get_type (.text:062db57a)
     BaseWatcher Watcher1C8;                    // +0x1C8 destroyed by FUN_062d2530 (.text:062d259b)
-    Vector Field_1D0;                          // +0x1D0 ctor: 0 (stored z, y, x)
-    int Field_1DC;                             // +0x1DC ctor: 0
+    Vector Field_1D0;                          // +0x1D0 ctor: 0 (stored z, y, x); no reader
+    int Field_1DC;                             // +0x1DC ctor: 0; no reader
     // Three phase-offset clocks of Update (each ctor-seeded to rand() / 32768 * its period):
     // the zone probe (1 s), the ObstacleAvoidance tick (0.5 s, 0.1 s while it is active or has
     // a contact) and the RefreshAvoidance rebuild of the +0x214 record (0.1 s).
@@ -236,7 +236,7 @@ public:
     float ZoneProbePeriod;                     // +0x1E4 1.0f
     float AvoidanceTickTimer;                  // +0x1E8
     float AvoidanceTickPeriod;                 // +0x1EC 0.5f / 0.1f
-    int Field_1F0;                             // +0x1F0 ctor: 0
+    int Field_1F0;                             // +0x1F0 ctor: 0; no reader
     float MaxEngineSpeed;                      // +0x1F4 Owner get_speed(1.0f, Engine) (seeded 80.0f first)
     // get_distance_travelled(throttle 0, from speed, 1000, Engine): the coasting distance from
     // MaxEngineSpeed and from 300. 0 when get_speed answered -1. ClassifyObstaclePhase pads
@@ -271,7 +271,7 @@ public:
     // SelectObstacleDirection, bit 1 SelectAvoidancePoint and Update's heading blend / avoidance tick.
     unsigned char bObstacleNudgeAllowed;       // +0x24C
     unsigned char Pad24D[3];
-    int Field_250;                             // +0x250 ctor: 0x7f0000
+    int Field_250;                             // +0x250 ctor: 0x7f0000 (OBJ_SHIP_MASK); no reader
     unsigned char bAvoidPointAllowed;          // +0x254
     bool bNudgeObstacleFound;                  // +0x255 SelectObstacleDirection found one; ctor: 0
     unsigned char Pad256[2];
