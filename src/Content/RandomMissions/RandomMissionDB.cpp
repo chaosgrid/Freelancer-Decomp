@@ -35,6 +35,7 @@
 #include "common_server_controller.h"
 #include "common_csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
 #include "server_cobject.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
+#include "string_ids.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1356,9 +1357,7 @@ bool FRandomMissionObject::UpdatePathObjectives(FMissionPlayer* Player, bool* bC
     // BuildNnPath is FUN_06f5ea40; its result is not read.
     float const NoRange = 0.0f;
     BuildNnPath(System, &Position, &JumpPosition, &Legs, 0x19, &NoRange, 1);
-    // 1: " "
-    // 0x3318: "Dock with the marked jumpgate to reach the %S0 system."
-    *bChanged = BuildPathObjectives(System, &Legs, List, 0x330e + RmRandomBelow(5), 1, 0x3318,
+    *bChanged = BuildPathObjectives(System, &Legs, List, 0x330e + RmRandomBelow(5), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
                                     JumpObject, 0x5a, 9, 0x1a, nullptr);
     return *bChanged;
 }

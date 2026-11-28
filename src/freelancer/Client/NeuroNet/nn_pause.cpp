@@ -31,6 +31,7 @@
 
 #include "common_misc.h"           // SinglePlayer
 #include "dacom.h"                 // FDUMP
+#include "string_ids.h"
 
 #include <stdio.h>
 #include <windows.h>
@@ -329,7 +330,7 @@ void NnPause::DoAction(int Action)
     }
     case kPauseActionMainMenu:
         // "Quit?"; the answer comes back through slot 23 (0x3006).
-        GetIdsStringWWithRawFallback(0x75b, Text, 0x400); // "QUIT TO MAIN MENU"
+        GetIdsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, Text, 0x400);
         NnConfirmOpen(this, Text, nullptr);
         return;
     case kPauseActionExitGame:
@@ -339,7 +340,7 @@ void NnPause::DoAction(int Action)
         return;
     case 7:
         MenuNavSetIntroModeRequest(3);
-        GetIdsStringWWithRawFallback(0x76b, Text, 0x400); // "Do you want to leave this server and choose another?"
+        GetIdsStringWWithRawFallback(IDS_CONFIRM_LEAVE_SERVER, Text, 0x400);
         NnConfirmOpen(this, Text, nullptr);
         return;
     default:

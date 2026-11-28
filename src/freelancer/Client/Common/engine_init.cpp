@@ -50,6 +50,7 @@
 #include "Common/Graphics/render_ex.h"            // RenderEx::Startup (port-only Direct3D 9 extensions)
 #endif
 #include "render/IRenderPipeline.h"
+#include "string_ids.h"
 
 #include <float.h>
 #include <stdarg.h>
@@ -117,7 +118,7 @@ namespace
     __declspec(noreturn) void ShowEngineFatalError(unsigned int MessageIds)
     {
         wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(0xd1, Caption, 0x100) == 0) // "Freelancer Fatal Error"
+        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, Caption, 0x100) == 0)
             wcscpy(Caption, L"Freelancer Fatal Error");
         wchar_t Message[0x1000];
         if (GetIdsStringWWithRawFallback(MessageIds, Message, 0x1000) == 0)
@@ -375,14 +376,12 @@ namespace
             // Under 120 MB of RAM. The skip flag (DAT_0067a439) ends it here.
             if (GetSkipMachineWarnings())
                 goto Done;
-            // 0xcb: "Freelancer detected your system does not have the minimum me..."
-            LowMachineWarningAppendIds(Text, 0xcb);
+            LowMachineWarningAppendIds(Text, IDS_WARN_BELOW_MINIMUM_MEMORY);
         }
         else if (AvailVirtualMb < 0x190)
         {
             // Under 400 MB of free virtual memory.
-            // 0xd6: "Freelancer detected your system is low on virtual memory. Tr..."
-            LowMachineWarningAppendIds(Text, 0xd6);
+            LowMachineWarningAppendIds(Text, IDS_WARN_LOW_VIRTUAL_MEMORY);
         }
 
         // The pipeline's ability 0xf selects {none, 0xcd, 0xce, 0xcf} (a local table, indexed
@@ -412,31 +411,30 @@ namespace
             // The check box is checked and enabled while warnings are not skipped. Each missing
             // string becomes L"".
             wchar_t Buffer[0x100];
-            if (GetIdsStringWWithRawFallback(0xd2, Buffer, 0x100) == 0) // "Freelancer Critical Warning"
+            if (GetIdsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, Buffer, 0x100) == 0)
                 wcscpy(Buffer, L"");
             SetWindowTextW(Dialog, Buffer);
             SetWindowTextW(GetDlgItem(Dialog, 0x83), *reinterpret_cast<wchar_t**>(LParam));
 
             HWND const CheckBox = GetDlgItem(Dialog, 0x84);
-            // 0x86: "Perform this check every time the application runs?"
-            if (GetIdsStringWWithRawFallback(0x86, Buffer, 0x100) == 0)
+            if (GetIdsStringWWithRawFallback(IDS_STARTUP_CHECK_EVERY_TIME, Buffer, 0x100) == 0)
                 wcscpy(Buffer, L"");
             SetWindowTextW(CheckBox, Buffer);
             SendMessageA(CheckBox, BM_SETCHECK, GetSkipMachineWarnings() ? 0 : 1, 0);
             EnableWindow(CheckBox, GetSkipMachineWarnings() ? FALSE : TRUE);
 
             HWND const Label = GetDlgItem(Dialog, 0x85);
-            if (GetIdsStringWWithRawFallback(0x87, Buffer, 0x100) == 0) // "Would you like to continue?"
+            if (GetIdsStringWWithRawFallback(IDS_STARTUP_CONTINUE_QUESTION, Buffer, 0x100) == 0)
                 wcscpy(Buffer, L"");
             SetWindowTextW(Label, Buffer);
 
             HWND const YesButton = GetDlgItem(Dialog, 6);
-            if (GetIdsStringWWithRawFallback(0x4dc, Buffer, 0x100) == 0) // "YES"
+            if (GetIdsStringWWithRawFallback(IDS_YES, Buffer, 0x100) == 0)
                 wcscpy(Buffer, L"");
             SetWindowTextW(YesButton, Buffer);
 
             HWND const NoButton = GetDlgItem(Dialog, 7);
-            if (GetIdsStringWWithRawFallback(0x4dd, Buffer, 0x100) == 0) // "NO"
+            if (GetIdsStringWWithRawFallback(IDS_NO, Buffer, 0x100) == 0)
                 wcscpy(Buffer, L"");
             SetWindowTextW(NoButton, Buffer);
             return 1;
@@ -714,7 +712,7 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     Async::Startup();
     Timing::init();
     if (!StartupRenderPipeline())
-        ShowEngineFatalError(0xd7); // "Freelancer failed to initialize DirectX 8. Please try reboot..."
+        ShowEngineFatalError(IDS_ERR_DIRECTX_INIT_FAILED);
 #ifdef FREELANCER_RP9
     // Port-only: QueryInterface the Direct3D 9 extensions (RP9.dll) and read
     // DATA_EXTRA/VOLUMETRIC/volumetric.ini. With RP8 (DirectX8) the QI fails and nothing changes.
@@ -785,7 +783,7 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
 
     Mode.ApplyCmdlineOverrides(CommandLine);
     if (!SelectInitialRenderMode(g_client.window, &Mode, Mode.fullscreen))
-        ShowEngineFatalError(0xc9); // "Freelancer did not detect a 3D capable video card in your sys..."
+        ShowEngineFatalError(IDS_ERR_NO_3D_VIDEO_CARD);
 
     if (!bPerfOptionsCurrent)
     {

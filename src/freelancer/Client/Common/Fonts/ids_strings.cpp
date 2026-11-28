@@ -11,6 +11,7 @@
 #include "dacom.h"
 #include "Core/globals.h"
 #include "Common/misc_util.h" // FormatGroupedNumber (FUN_004779a0)
+#include "string_ids.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -340,8 +341,8 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
                     }
                     else
                     {
-                        AppendIdsStringOrWarn(&Cursor, End, 0x331b); // "Sector"
-                        AppendIdsStringOrWarn(&Cursor, End, 1); // " "
+                        AppendIdsStringOrWarn(&Cursor, End, IDS_SECTOR_PREFIX);
+                        AppendIdsStringOrWarn(&Cursor, End, IDS_BLANK);
                         AppendIdsStringOrWarn(&Cursor, End, (Zone & 7) + 0x514);
                         AppendIdsStringOrWarn(&Cursor, End, ((Zone >> 3) & 7) + 0x506);
                     }
@@ -355,7 +356,7 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
                     else
                     {
                         AppendIdsStringOrWarn(&Cursor, End, Override * 0xc8 + 0x50fa0);
-                        AppendIdsStringOrWarn(&Cursor, End, 1); // " "
+                        AppendIdsStringOrWarn(&Cursor, End, IDS_BLANK);
                         AppendIdsStringOrWarn(&Cursor, End, (Zone & 7) + 0x514);
                         AppendIdsStringOrWarn(&Cursor, End, ((Zone >> 3) & 7) + 0x506);
                     }

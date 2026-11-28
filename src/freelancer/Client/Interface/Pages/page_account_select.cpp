@@ -21,6 +21,7 @@
 
 #include "common_net.h"       // CPlayerAccount
 #include "common_text.h"
+#include "string_ids.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -86,10 +87,8 @@ bool PageAccountSelect::Create(Win3D* NewParent, void* /*Payload*/)
     RegisterEvent(USER_CANCEL); // FUN_005760d0 on the Event::Handler face
 
     // Inlined twice (the list clear FUN_0046c860, StyleNode 0x9ca4, FUN_0057da40, the cut).
-    // 0x60005: "Account ID / Your account ID is shown below. This ID is used..."
-    LoadStyledIds(ExplainText, kTextStyleBody, 0x60005);
-    // 0x601eb: "ESRB Notice: Game Experience May Change During Online Play. /..."
-    LoadStyledIds(EsrbNoticeText, kTextStyleBody, 0x601eb);
+    LoadStyledIds(ExplainText, kTextStyleBody, IDS_MP_ACCOUNT_ID_HELP);
+    LoadStyledIds(EsrbNoticeText, kTextStyleBody, IDS_MP_ESRB_NOTICE);
 
     // The key field: the hex-and-dash allow list shown upper case, '-' for anything refused.
     AccountId->SetFixedStyle(true);   // FUN_0057bdd0(1)
@@ -271,8 +270,7 @@ bool PageAccountSelect::SubmitTypedKey()
     if (!CPlayerAccount::SetTextKey(Narrow.data()))
     {
         // The "invalid key" error, run modally; the page stays.
-        // 0x76a: "The number you have entered is not a valid account id. Pleas..."
-        NnErrorRunModal(0x76a, false, nullptr); // FUN_00473cb0
+        NnErrorRunModal(IDS_ERR_ACCOUNT_ID_NOT_VALID, false, nullptr); // FUN_00473cb0
         LeaveDirection = 0;
         return true;
     }

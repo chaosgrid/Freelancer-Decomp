@@ -28,6 +28,7 @@
 #include "Interface/menu_enter_state.h"
 
 #include "common_text.h"
+#include "string_ids.h"
 
 #include <stdint.h>            // uintptr_t
 #include <stdlib.h>            // qsort
@@ -333,13 +334,13 @@ bool PageCharacterSelect::Create(Win3D* NewParent, void* /*Payload*/)
     }
 
     // In retail's order.
-    LoadIds(ServerNameText, 0x729); // "SERVER NAME"
-    LoadIds(DetailsHeader, 0x744); // "SERVER DESCRIPTION"
-    LoadIds(DetailsPassword, 0x750); // "This server requires a password to connect."
-    LoadIds(DetailsNoNewPlayers, 0x74f); // "Account creation is disabled on this server."
-    LoadIdsCut(TitleText, 0x6004e); // "SELECT A CHARACTER"
-    LoadIdsCut(MotdHeader, 0x60007); // "SERVER NEWS"
-    LoadIdsCut(DetailsRestricted, 0x6007c); // "OTHER INFORMATION"
+    LoadIds(ServerNameText, IDS_SERVER_NAME);
+    LoadIds(DetailsHeader, IDS_SERVER_DESCRIPTION);
+    LoadIds(DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
+    LoadIds(DetailsNoNewPlayers, IDS_ACCOUNT_CREATION_DISABLED_SERVER);
+    LoadIdsCut(TitleText, IDS_SELECT_A_CHARACTER);
+    LoadIdsCut(MotdHeader, IDS_SERVER_NEWS);
+    LoadIdsCut(DetailsRestricted, IDS_OTHER_INFORMATION);
 
     CharacterTable->SetFrameColor(ChromeColor());
     CharacterTable->SetGrabDistance(0.00400000019f);
@@ -798,14 +799,13 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         }
         else
         {
-            NnErrorRunModal(0x73b, false, nullptr); // "The server was unable to destroy that character."
+            NnErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
             G_LoginMgr.ReloadFactions();
             int const Relisted = G_LoginMgr.RequestCharacterInfo();
             if (Relisted != 1)
             {
                 if (Relisted != 2)
-                    // 0x73c: "The server was unable to report the characters available on y..."
-                    NnErrorRunModal(0x73c, false, nullptr);
+                    NnErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
                 Result = kMenuStateServerSelect;
             }
         }

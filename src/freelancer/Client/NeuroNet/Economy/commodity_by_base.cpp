@@ -34,6 +34,7 @@
 #include "common_goods.h"
 #include "common_universe.h"
 #include "x86math.h"
+#include "string_ids.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -331,15 +332,14 @@ void AppendCommodityTradeReport(RenderDisplayList* Card, unsigned ArchId)
 
         if (Row.bBaseSells)
         {
-            // 0x3e5: "-- Base Sells this Item"
-            GetIdsStringWWithRawFallback(0x3e5, G_NnTextScratchA, G_NnTextScratchCapacity);
+            GetIdsStringWWithRawFallback(IDS_BASE_SELLS_ITEM_SUFFIX, G_NnTextScratchA, G_NnTextScratchCapacity);
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
         }
 
         // ids 0x3dd (" (Best Known Price)") on the first row.
         if (Index == 0)
         {
-            GetIdsStringWWithRawFallback(0x3dd, G_NnTextScratchA, G_NnTextScratchCapacity); // "(Best Known Price)"
+            GetIdsStringWWithRawFallback(IDS_BEST_KNOWN_PRICE_SUFFIX, G_NnTextScratchA, G_NnTextScratchCapacity);
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
         }
 
@@ -388,7 +388,7 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
         NnFloatBits(0x3d75c28f), NnFloatBits(0x3fc00000), 0, 1, 0, 1);
 
     // ids 0x3d5, then " - " and the equipment's name when the archetype is equipment.
-    GetIdsStringWWithRawFallback(0x3d5, G_NnTextScratchB, G_NnTextScratchCapacity); // "TRADE ROUTE INFORMATION"
+    GetIdsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, G_NnTextScratchB, G_NnTextScratchCapacity);
     if (ArchId != 0)
     {
         Archetype::Equipment* const Equip = Archetype::GetEquipment(ArchId);
@@ -410,7 +410,7 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
         Vector const Extents = {NnFloatBits(0x3c9374bc), NnFloatBits(0x3c9374bc), 0.0f};
         CloseButton = CreateButtonControl("CommodityByBaseCloseButton", kCommodityByBaseCloseMesh,
                                           nullptr, "ui_select_item", nullptr, &Position, nullptr,
-                                          &Extents, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
+                                          &Extents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
     }
 
     // The four column titles; SetProperty is called without a null test.
@@ -418,28 +418,28 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
         Vector const Position = {kCbbPriceX, kCbbTitleY, 0.0f};
         PriceTitle = CreateTextControl("CommodityByBasePriceTitle", "SubHeader", &Position, nullptr,
                                        kCbbPriceWidth, kCbbTextHeight,
-                                       kCbbFontScale, 0x3d6, 0, 0, 1); // "PRICES"
+                                       kCbbFontScale, IDS_PRICES, 0, 0, 1);
         PriceTitle->SetProperty(kTextPropClickable, 1, 0);
     }
     {
         Vector const Position = {kCbbBaseX, kCbbTitleY, 0.0f};
         BaseTitle = CreateTextControl("CommodityByBaseBaseTitle", "SubHeader", &Position, nullptr,
                                       kCbbBaseWidth, kCbbTextHeight,
-                                      kCbbFontScale, 0x3cc, 0, 0, 1); // "BASE NAMES"
+                                      kCbbFontScale, IDS_BASE_NAMES, 0, 0, 1);
         BaseTitle->SetProperty(kTextPropClickable, 1, 0);
     }
     {
         Vector const Position = {kCbbSystemX, kCbbTitleY, 0.0f};
         SystemTitle = CreateTextControl("CommodityByBaseSystemTitle", "SubHeader", &Position,
                                         nullptr, kCbbSystemWidth, kCbbTextHeight,
-                                        kCbbFontScale, 0x3cd, 0, 0, 1); // "SYSTEM NAMES"
+                                        kCbbFontScale, IDS_SYSTEM_NAMES, 0, 0, 1);
         SystemTitle->SetProperty(kTextPropClickable, 1, 0);
     }
     {
         Vector const Position = {kCbbBuySellX, kCbbTitleY, 0.0f};
         BuySellTitle = CreateTextControl("CommodityByBaseBuySellTitle", "SubHeader", &Position,
                                          nullptr, kCbbPriceWidth, kCbbTextHeight,
-                                         kCbbFontScale, 0x3d8, 0, 0, 1); // "BASE SELLS"
+                                         kCbbFontScale, IDS_BASE_SELLS, 0, 0, 1);
         BuySellTitle->SetProperty(kTextPropClickable, 1, 0);
     }
 

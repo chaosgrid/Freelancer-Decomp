@@ -37,6 +37,7 @@
 #include "common_text.h"            // FmtStr, RenderDisplayList, StyleNode
 #include "dacom.h"                  // FDUMP
 #include "render/shading.h"         // IMaterialLibrary::DeleteGroup
+#include "string_ids.h"
 
 #include <new>
 #include <stdio.h>
@@ -203,12 +204,12 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
         CloseButton = CreateButtonControl("MissionVendorCloseButton",
                                           "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
                                           "ui_select_item", nullptr, &Position, nullptr, &Half, 0, 0,
-                                          0, 0, 0x72e, 0, 0); // "Close Job Board"
+                                          0, 0, IDS_TIP_CLOSE_JOB_BOARD, 0, 0);
     }
     {
         Vector const Position = {X - 0.6f, Y + 0.486f, Z};
         Title = CreateTextControl("MissionVendorTitle", "PageHeader", &Position, nullptr, 1.2f, 0.03f,
-                                  2.0f, 0x72b, 1, 0, 1); // "JOB BOARD"
+                                  2.0f, IDS_JOB_BOARD, 1, 0, 1);
     }
 
     // The offers of the base of the current room (FUN_0043a460's +0x34, 0x0048b8d1). Retail:
@@ -276,13 +277,13 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {X + 0.237f, Y + 0.105f, Z};
         CreateTextControl("MissionVendorAcceptText", "ButtonText", &Position, nullptr, 0.277f, 0.03f,
-                          2.0f, 0x3e9, 1, 0, 1); // "ACCEPT JOB"
+                          2.0f, IDS_ACCEPT_JOB, 1, 0, 1);
     }
     {
         Vector const Position = {X + 0.37f, Y + 0.078f, Z};
         Vector const Half = {0.133f, 0.026f, 0.0f};
         AcceptButton = CreateWireButtonControl("MissionVendorAcceptButton", "ui_execute_transaction",
-                                               &Position, &Half, 0, 0, 0x331, 0, 0); // "Accept Job"
+                                               &Position, &Half, 0, 0, IDS_TIP_ACCEPT_JOB, 0, 0);
     }
 
     float const Top[3] = {X - 0.39f, Y + 0.36f, Z};
@@ -307,14 +308,13 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
             Vector const Position = {RowPos[0] - 0.125f, RowPos[1], RowPos[2]};
             Vector const Half = {0.03f, 0.03f, 0.0f};
             IconFrames[Row] = CreateWireButtonControl(Name, "ui_select_item", &Position, &Half, 0, 0,
-                                                      0x72c, 0, 0); // "Select Mission"
+                                                      IDS_TIP_SELECT_MISSION, 0, 0);
         }
         sprintf(Name, "MissionVendorSummaryBox%d", Row);
         {
             Vector const Position = {RowPos[0] + 0.185f, RowPos[1], RowPos[2]};
             Vector const Half = {0.245f, 0.031f, 0.0f};
-            // 0x72c: "Select Mission"
-            SummaryBoxes[Row] = CreateWireButtonControl(Name, nullptr, &Position, &Half, 0, 0, 0x72c, 0,
+            SummaryBoxes[Row] = CreateWireButtonControl(Name, nullptr, &Position, &Half, 0, 0, IDS_TIP_SELECT_MISSION, 0,
                                                         0);
         }
         sprintf(Name, "MissionVendorSummaryDest%d", Row);
@@ -347,7 +347,7 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {X - 0.493f, Y + 0.0085f, Z};
         MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &Position, nullptr,
-                                          0.7f, 0.03f, 1.8f, 0x72f, 0, 0, 1); // "Mission Rejected"
+                                          0.7f, 0.03f, 1.8f, IDS_MISSION_REJECTED, 0, 0, 1);
     }
     {
         Vector const Position = {X - 0.494f, Y + 0.022f, Z};

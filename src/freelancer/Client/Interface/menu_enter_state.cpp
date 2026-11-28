@@ -53,6 +53,7 @@
 
 #include "common_net.h" // CPlayerAccount (cases 2 and 4)
 #include "common_misc.h" // SinglePlayer, SetMultiPlayer, GetFullFilename
+#include "string_ids.h"
 
 #include <math.h>
 #include <process.h>
@@ -290,7 +291,7 @@ namespace
                               0u, 1, 0, 0);
 
             wchar_t Format[0x100];
-            GetIdsStringWWithRawFallback(0x4f7u, Format, 0x100); // "VER. %d.%d"
+            GetIdsStringWWithRawFallback(IDS_VERSION_FORMAT, Format, 0x100);
             // The version word is the high half of g_client.packed_version (DAT_0067ecba).
             unsigned const VersionWord =
                 (static_cast<unsigned>(g_client.packed_version) >> 16) & 0xffffu;

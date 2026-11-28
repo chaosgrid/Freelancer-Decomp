@@ -22,6 +22,7 @@
 #include "NeuroNet/nn_text_control.h"
 
 #include "common_text.h"     // FmtStr, RenderDisplayList, StyleNode
+#include "string_ids.h"
 
 #include <stdint.h>
 #include <wchar.h>
@@ -91,7 +92,7 @@ bool NnOfferDialog::Create(Win3D* NewParent, void* Data)
     Vector const TitlePosition = {NnFloatBits(0xbed60419), NnFloatBits(0x3e818937), 0.0f};
     Title = CreateTextControl("OfferDialogTitle", "PageHeader", &TitlePosition, nullptr,
                               NnFloatBits(0x3f56c8b4), NnFloatBits(0x3d75c28f),
-                              NnFloatBits(0x3f99999a), 0x3e8, 1, 0, 1); // "Neural Net properties"
+                              NnFloatBits(0x3f99999a), IDS_NEURAL_NET_PROPERTIES, 1, 0, 1);
 
     // 0.785 x 0.34 at {-0.4, 0.181, 0}.
     Vector const TextOffset = {NnFloatBits(0xbecccccd), NnFloatBits(0x3e395810), 0.0f};
@@ -102,43 +103,42 @@ bool NnOfferDialog::Create(Win3D* NewParent, void* Data)
     Vector const ButtonExtents = {NnFloatBits(0x3db851ec), NnFloatBits(0x3cd4fdf4), 0.0f};
     Vector const AcceptPosition = {NnFloatBits(0xbe116873), NnFloatBits(0xbe570a3d), 0.0f};
     AcceptButton = CreateWireButtonControl("OfferDialogAcceptButton", kOfferDialogSelectSound,
-                                           &AcceptPosition, &ButtonExtents, 0, 0, 0x332, 0, 0); // "Accept the offer"
+                                           &AcceptPosition, &ButtonExtents, 0, 0, IDS_TIP_OFFER_ACCEPT, 0, 0);
 
     // {0.397, 0.231, 0}, half extents {0.018, 0.018, 0}.
     Vector const ClosePosition = {NnFloatBits(0x3ecb4396), NnFloatBits(0x3e6c8b44), 0.0f};
     Vector const CloseExtents = {NnFloatBits(0x3c9374bc), NnFloatBits(0x3c9374bc), 0.0f};
     CloseButton = CreateButtonControl("OfferDialogCloseButton", kOfferDialogCloseMesh, nullptr,
                                       kOfferDialogSelectSound, nullptr, &ClosePosition, nullptr,
-                                      &CloseExtents, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
+                                      &CloseExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
 
     // {0.13, -0.21, 0}
     Vector const DeclinePosition = {NnFloatBits(0x3e051eb8), NnFloatBits(0xbe570a3d), 0.0f};
     DeclineButton = CreateWireButtonControl("OfferDialogDeclineButton", kOfferDialogSelectSound,
-                                            // 0x333: "Decline the offer"
-                                            &DeclinePosition, &ButtonExtents, 0, 0, 0x333, 0, 0);
+                                            &DeclinePosition, &ButtonExtents, 0, 0, IDS_TIP_OFFER_DECLINE, 0, 0);
 
     // {-0.23, -0.188, 0}, 0.172 x 0.06, 1.5.
     Vector const AcceptTextPosition = {NnFloatBits(0xbe6b851f), NnFloatBits(0xbe408312), 0.0f};
     AcceptText = CreateTextControl("OfferDialogAcceptText", "ButtonText", &AcceptTextPosition,
                                    nullptr, NnFloatBits(0x3e3020c5), NnFloatBits(0x3d75c28f),
-                                   NnFloatBits(0x3fc00000), 0x4ad, 1, 0, 1); // "ACCEPT"
+                                   NnFloatBits(0x3fc00000), IDS_ACCEPT, 1, 0, 1);
 
     // {0.041, -0.188, 0}, 0.177 x 0.06.
     Vector const DeclineTextPosition = {NnFloatBits(0x3d27ef9e), NnFloatBits(0xbe408312),
                                         0.0f};
     DeclineText = CreateTextControl("OfferDialogDeclineText", "ButtonText", &DeclineTextPosition,
                                     nullptr, NnFloatBits(0x3e353f7d), NnFloatBits(0x3d75c28f),
-                                    NnFloatBits(0x3fc00000), 0x548, 1, 0, 1); // "DECLINE"
+                                    NnFloatBits(0x3fc00000), IDS_DECLINE, 1, 0, 1);
 
     Vector const Close2Position = {0.0f, NnFloatBits(0xbe570a3d), 0.0f};
     Close2Button = CreateWireButtonControl("OfferDialogClose2Button", kOfferDialogSelectSound,
-                                           &Close2Position, &ButtonExtents, 0, 0, 0x334, 0, 0); // "Close the window"
+                                           &Close2Position, &ButtonExtents, 0, 0, IDS_TIP_CLOSE_THE_WINDOW, 0, 0);
 
     // {-0.09, -0.19, 0}, 0.179 x 0.06.
     Vector const CloseTextPosition = {NnFloatBits(0xbdb851ec), NnFloatBits(0xbe428f5c), 0.0f};
     CloseText = CreateTextControl("OfferDialogCloseText", "ButtonText", &CloseTextPosition,
                                   nullptr, NnFloatBits(0x3e374bc7), NnFloatBits(0x3d75c28f),
-                                  NnFloatBits(0x3fc00000), 0x3a1, 1, 0, 1); // "CLOSE"
+                                  NnFloatBits(0x3fc00000), IDS_CLOSE, 1, 0, 1);
 
     // {0, 0, -1.288}
     Vector const WindowPosition = {0.0f, 0.0f, NnFloatBits(0xbfa4dd2f)};

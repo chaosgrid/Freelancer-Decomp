@@ -22,6 +22,7 @@
 #include "Interface/wire_controls.h"
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
 #include "NeuroNet/nn_button_control.h"
+#include "string_ids.h"
 
 #include <wchar.h>
 #include <windows.h>
@@ -144,7 +145,7 @@ bool NnPrompt::Create(Win3D* NewParent, void* Data)
     {
         Vector OkPosition = {0.0f, NnFloatBits(0xbd851eb8), -1.0f};
         PromptYes = CreateRichTextWireButtonControl(
-            "PromptOk", "ui_select_item", &OkPosition, &ButtonExtents, 0, 0, YesToolTip, 0x411, 0,
+            "PromptOk", "ui_select_item", &OkPosition, &ButtonExtents, 0, 0, YesToolTip, IDS_OK, 0,
             0);
     }
     else if (Mode == 1 || Mode == 2)

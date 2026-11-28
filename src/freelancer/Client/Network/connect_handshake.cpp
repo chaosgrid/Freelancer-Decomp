@@ -19,6 +19,7 @@
 #include "NeuroNet/nn_blocking_dialog.h"   // FUN_00474520 / FUN_00474590
 #include "NeuroNet/nn_network_operation.h" // FUN_00473ad0 / FUN_00473b60 / FUN_00473be0
 #include "Interface/win3d.h"                // Win3DUpdateAll / Win3DDrawAll
+#include "string_ids.h"
 
 // Retail .data:0067ea50 -- the DirectPlay connect HRESULT HandleConnectError records; zeroed
 // and polled by WaitForServerResponse.
@@ -73,8 +74,7 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
         else if (G_ConnectResult == 0)
         {
             // The NN_NetworkOperation wait.
-            // 0x736: "Please wait. The requested operation is taking longer than ex..."
-            NnNetworkOperationOpen(0x736); // FUN_00473ad0
+            NnNetworkOperationOpen(IDS_MP_PLEASE_WAIT); // FUN_00473ad0
             int ExitCode = 0;              // FUN_005b0b60's out slot
             while (*bResponse == 0)
             {

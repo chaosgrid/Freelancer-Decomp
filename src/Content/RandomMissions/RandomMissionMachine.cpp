@@ -35,6 +35,7 @@
 #include "common_pub.h"             // SetZoneBehaviorParams, SetPersonalityParams
 #include "common_server.h"
 #include "server_cobject.h"         // SolarInfo, LootInfo, CreateSolar, CreateLoot
+#include "string_ids.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -1429,7 +1430,7 @@ bool FRmRuntimeMachine::UpdatePathObjectives(FMissionPlayer* Player, bool* bChan
                 TargetObjectId = Buffer[0];
             }
             int const FirstType = State->ShipObject != nullptr ? 0x5a : 0x0a;
-            *bChanged = Mission->BuildPathObjectives(System, &Legs, List, Ids, 1, 1, // " "
+            *bChanged = Mission->BuildPathObjectives(System, &Legs, List, Ids, IDS_BLANK, IDS_BLANK,
                                                      TargetObjectId, FirstType, 9, 0xa,
                                                      bWhere ? &Where : nullptr);
         }

@@ -37,6 +37,7 @@
 #include "DALib.h"
 #include "dacom.h"
 #include "engine/engbase.h"
+#include "string_ids.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -286,7 +287,7 @@ bool HUD_Maneuvers::Create(Win3D* NewParent, void* Data)
     Vector const CruisePos = {0.0f, 0.297f, 0.0f};           // 0x3e981062
     CruiseButton = CreateButtonControl("ManeuverCruiseButton", "interface\\HUD\\hud_mnvrwarp.3db",
                                        nullptr, "ui_select_item", nullptr, &CruisePos, nullptr,
-                                       &ButtonHalf, 0, 1, 0, 0, 0xbf9, 0, USER_CRUISE); // "Cruise"
+                                       &ButtonHalf, 0, 1, 0, 0, IDS_TIP_CRUISE, 0, USER_CRUISE);
     CruiseButton->SetProperty(kWinPropHide, 1, 0);
 
     // Registered in this order.

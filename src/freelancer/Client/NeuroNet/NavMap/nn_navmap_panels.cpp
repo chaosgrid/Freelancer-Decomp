@@ -22,6 +22,7 @@
 #include "Interface/ui_scroll.h"
 #include "common_text.h"             // FmtStr, RenderDisplayList, StyleNode
 #include "common_universe.h"
+#include "string_ids.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -329,8 +330,7 @@ void NeuroNetNavMap::RefreshObjectives()
             {
                 // "Waypoint %d", the system line ("\n" + ids 0x54c formatted with the system
                 // name) and the sector ("\n" + FUN_0048dc10).
-                // 0x54b: "Player Waypoint %d"
-                GetIdsStringWWithRawFallback(0x54b, G_NnTextScratchA, G_NnTextScratchCapacity);
+                GetIdsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, G_NnTextScratchA, G_NnTextScratchCapacity);
                 _swprintf(G_NnTextScratchB, G_NnTextScratchA, Record->AutoId);
                 wchar_t Sector[0x100];
                 NavMapSectorName(&Record->Pos, Sector);
@@ -338,7 +338,7 @@ void NeuroNetNavMap::RefreshObjectives()
                     Universe::get_system(Record->SystemId);
                 if (System != nullptr)
                 {
-                    GetIdsStringWWithRawFallback(0x54c, G_NnTextScratchA, // "%s System"
+                    GetIdsStringWWithRawFallback(IDS_SYSTEM_NAME_FORMAT, G_NnTextScratchA,
                                                  G_NnTextScratchCapacity);
                     wcscat(G_NnTextScratchB, L"\n");
                     wchar_t SystemName[0x100];
@@ -398,7 +398,7 @@ void NeuroNetNavMap::RefreshObjectives()
 
         if (Kind == kObjectiveStateNumbered)
         {
-            GetIdsStringWWithRawFallback(0x4df, G_NnTextScratchA, G_NnTextScratchCapacity); // "OBJECTIVE %d "
+            GetIdsStringWWithRawFallback(IDS_OBJECTIVE_N, G_NnTextScratchA, G_NnTextScratchCapacity);
             _swprintf(G_NnTextScratchB, G_NnTextScratchA, StopNumber);
             ++StopNumber;
         }

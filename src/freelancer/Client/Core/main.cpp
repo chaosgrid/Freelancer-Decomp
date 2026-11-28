@@ -53,6 +53,7 @@
 #include "Common/Audio/voice_profiles.h"
 #ifdef FREELANCER_RP9
 #include "Common/Graphics/render_ex.h"        // RenderEx::Shutdown (port-only Direct3D 9 extensions)
+#include "string_ids.h"
 #endif
 
 #include <ctype.h>
@@ -204,11 +205,11 @@ namespace
         if (Block != nullptr)
         {
             memset(Block, 0, 0x714 * 4);
-            HANDLE const EventDone = CreateEventA(&Security, FALSE, FALSE, nullptr);
-            if (EventDone != nullptr)
+            HANDLE const EventAlive = CreateEventA(&Security, FALSE, FALSE, nullptr);
+            if (EventAlive != nullptr)
             {
-                HANDLE const EventAlive = CreateEventA(&Security, FALSE, FALSE, nullptr);
-                if (EventAlive != nullptr)
+                HANDLE const EventDone = CreateEventA(&Security, FALSE, FALSE, nullptr);
+                if (EventDone != nullptr)
                 {
                     HANDLE const Mutex = CreateMutexA(&Security, FALSE, nullptr);
                     if (Mutex != nullptr)
@@ -220,8 +221,8 @@ namespace
                         {
                             Block->ProcessId = GetCurrentProcessId();
                             Block->ThreadId = GetCurrentThreadId();
-                            Block->EventAlive = EventDone;
-                            Block->EventDone = EventAlive;
+                            Block->EventAlive = EventAlive;
+                            Block->EventDone = EventDone;
                             Block->Mutex = Mutex;
                             Block->Size = 0x1c50;
                             Block->ExceptionPointers = Info;
@@ -287,9 +288,9 @@ namespace
                                 bool bWaiting = true;
                                 do
                                 {
-                                    if (WaitForSingleObject(EventDone, 20000) == WAIT_OBJECT_0)
+                                    if (WaitForSingleObject(EventAlive, 20000) == WAIT_OBJECT_0)
                                     {
-                                        if (WaitForSingleObject(EventAlive, 1) == WAIT_OBJECT_0)
+                                        if (WaitForSingleObject(EventDone, 1) == WAIT_OBJECT_0)
                                         {
                                             bWaiting = false;
                                             if (Block->Result == 0x10)
@@ -310,12 +311,12 @@ namespace
                                         }
                                         else
                                         {
-                                            if (WaitForSingleObject(EventDone, 1) != WAIT_OBJECT_0)
+                                            if (WaitForSingleObject(EventAlive, 1) != WAIT_OBJECT_0)
                                             {
-                                                SetEvent(EventAlive);
+                                                SetEvent(EventDone);
                                                 bWaiting = false;
                                             }
-                                            else if (WaitForSingleObject(EventAlive, 1) ==
+                                            else if (WaitForSingleObject(EventDone, 1) ==
                                                      WAIT_OBJECT_0)
                                             {
                                                 bWaiting = false;
@@ -328,9 +329,9 @@ namespace
                         }
                         CloseHandle(Mutex);
                     }
-                    CloseHandle(EventAlive);
+                    CloseHandle(EventDone);
                 }
-                CloseHandle(EventDone);
+                CloseHandle(EventAlive);
             }
             UnmapViewOfFile(Block);
         }
@@ -352,7 +353,7 @@ namespace
     void __cdecl ClientFatalError(unsigned int Id, const char* Text)
     {
         wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(0xd1, Caption, 0x100) == 0) // "Freelancer Fatal Error"
+        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, Caption, 0x100) == 0)
             wcscpy(Caption, L"Freelancer Fatal Error");
 
         wchar_t Message[0x1000];
@@ -381,7 +382,7 @@ namespace
     bool __cdecl ClientCriticalWarning(unsigned int Id, const char* Text)
     {
         wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(0xd2, Caption, 0x100) == 0) // "Freelancer Critical Warning"
+        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, Caption, 0x100) == 0)
             wcscpy(Caption, L"Freelancer Critical Warning");
 
         wchar_t Message[0x1000];
@@ -439,12 +440,11 @@ namespace
     __declspec(noreturn) void EulaLoadFailureExit()
     {
         wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(0xd1, Caption, 0x100) == 0) // "Freelancer Fatal Error"
+        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, Caption, 0x100) == 0)
             wcscpy(Caption, L"Freelancer Fatal Error");
 
         wchar_t Message[0x1000];
-        // 0xd9: "Freelancer appears to be missing your EULA (end user license..."
-        if (GetIdsStringWWithRawFallback(0xd9, Message, 0x1000) == 0)
+        if (GetIdsStringWWithRawFallback(IDS_ERR_EULA_MISSING, Message, 0x1000) == 0)
             wcscpy(Message, L"Freelancer has encountered a fatal error and will now terminate.\n");
 
         ShutdownRenderMgr(true);

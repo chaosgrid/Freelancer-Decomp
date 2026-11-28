@@ -28,6 +28,7 @@
 #include "common_misc.h"              // SinglePlayer
 #include "common_universe.h"           // Universe::get_system / get_base, Archetype::GetShip
 #include "dacom.h"
+#include "string_ids.h"
 
 #include <ctime>
 #include <string>
@@ -534,10 +535,10 @@ void ChatInit()
     G_ChatRecentMessages = &G_ChatMessageStore->Recent;
     G_ChatInputTarget = G_ChatIdChannel1;
 
-    BuildPrefix(G_ChatPrefixNewPlayer, 0x60052u, L"DEBUG - New player:");
-    BuildPrefix(G_ChatPrefixDepartingPlayer, 0x60053u, L"DEBUG - Departing player:");
-    BuildPrefix(G_ChatPrefixNewAffiliation, 0x6004fu, L"DEBUG - New affiliation:");
-    BuildPrefix(G_ChatPrefixLostAffiliation, 0x60050u, L"DEBUG - Lost affiliation:");
+    BuildPrefix(G_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");
+    BuildPrefix(G_ChatPrefixDepartingPlayer, IDS_DEPARTING_PLAYER, L"DEBUG - Departing player:");
+    BuildPrefix(G_ChatPrefixNewAffiliation, IDS_NEW_AFFILIATION, L"DEBUG - New affiliation:");
+    BuildPrefix(G_ChatPrefixLostAffiliation, IDS_LOST_AFFILIATION, L"DEBUG - Lost affiliation:");
 
     G_ChatChannelTable = new FChatChannelTable();
 
@@ -545,17 +546,17 @@ void ChatInit()
     // loaded -- no debug fallback here.
     {
         RenderDisplayList Label;
-        if (LoadIdsIntoRdl(0x6003du, Label)) // "System Channel"
+        if (LoadIdsIntoRdl(IDS_SYSTEM_CHANNEL, Label))
             G_ChatChannelTable->AddChannel(G_ChatIdChannel1, Label);
     }
     {
         RenderDisplayList Label;
-        if (LoadIdsIntoRdl(0x60036u, Label)) // "Group Channel"
+        if (LoadIdsIntoRdl(IDS_GROUP_CHANNEL, Label))
             G_ChatChannelTable->AddChannel(G_ChatIdChannel3, Label);
     }
     {
         RenderDisplayList Label;
-        if (LoadIdsIntoRdl(0x60035u, Label)) // "Console Channel"
+        if (LoadIdsIntoRdl(IDS_CONSOLE_CHANNEL, Label))
             G_ChatChannelTable->AddChannel(G_ChatIdNone, Label);
     }
 

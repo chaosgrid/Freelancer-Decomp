@@ -29,6 +29,7 @@
 #include "common_text.h"
 #include "common_tstring.h"    // TString<32> (FUN_00420750)
 #include "common_universe.h"   // Universe::get_system
+#include "string_ids.h"
 
 #include <stdint.h>            // intptr_t
 #include <stdlib.h>            // free
@@ -310,11 +311,11 @@ bool PageCharacterSelectSingle::Create(Win3D* NewParent, void* /*Payload*/)
     HideWin3D(ScreenTitle);
 
     // No trailing-paragraph cut here.
-    LoadIds(MoneyLabelText, 0x594); // "CREDITS:"
-    LoadIds(RankLabelText, 0x5ec); // "LEVEL:"
-    LoadIds(LocationLabelText, 0x593); // "LOCATION:"
-    LoadIds(ShipLabelText, 0x591); // "SHIP:"
-    LoadIds(TitleText, 0x4f5); // "LOAD GAME"
+    LoadIds(MoneyLabelText, IDS_CREDITS_COLON);
+    LoadIds(RankLabelText, IDS_CHARACTER_LEVEL);
+    LoadIds(LocationLabelText, IDS_LOCATION);
+    LoadIds(ShipLabelText, IDS_SHIP_COLON);
+    LoadIds(TitleText, IDS_LOAD_GAME);
 
     MoneyLabel->ClearContent();
     AppendStyle(MoneyLabel, 0x5724);
@@ -549,7 +550,7 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
                 if (Destroyed != 2)
                 {
                     // The delete failed.
-                    NnErrorRunModal(0x73b, false, nullptr); // "The server was unable to destroy that character."
+                    NnErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
                     SlideT = -2.0;
                     G_LoginMgr.ReloadFactions();
                     int const Relisted = G_LoginMgr.RequestCharacterInfo();
@@ -559,8 +560,7 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
                         return true;
                     }
                     if (Relisted != 2)
-                        // 0x73c: "The server was unable to report the characters available on y..."
-                        NnErrorRunModal(0x73c, false, nullptr);
+                        NnErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
                 }
                 Result = kMenuStateServerSelect;
                 RefillLists();

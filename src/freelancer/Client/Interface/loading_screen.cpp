@@ -20,6 +20,7 @@
 
 #include "common_ini.h"
 #include "common_timing.h"       // Timing
+#include "string_ids.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -91,7 +92,7 @@ bool LoadingProgressBar::Create(Win3D* NewParent, void* Data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIdsStringWWithRawFallback(0x7c, Caption, 0x20); // "LOADING"
+    GetIdsStringWWithRawFallback(IDS_LOADING, Caption, 0x20);
     if (Text != nullptr)
         Text->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Caption), 0);
 

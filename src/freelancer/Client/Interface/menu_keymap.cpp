@@ -13,6 +13,7 @@
 #include "Space/HUD/hud_command_dispatch.h"
 #include "Common/Fonts/ids_strings.h"
 #include "Common/input_manager.h" // GetClientMouseButtons (DAT_00616850)
+#include "string_ids.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -911,7 +912,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
             }
         }
         if (KeyName[0] == L'\0')
-            GetIdsStringWWithRawFallback(0x3ae, KeyName, 256); // "---"
+            GetIdsStringWWithRawFallback(IDS_DASHES, KeyName, 256);
     }
     else
     {
@@ -969,7 +970,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
                             static_cast<int>(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(0x4eb, Prefix + Len, static_cast<unsigned>(256 - Len)); // "Shift+"
+            GetIdsStringWWithRawFallback(IDS_SHIFT, Prefix + Len, static_cast<unsigned>(256 - Len));
         else
             wcscat(Prefix, L" + ");
     }
@@ -980,7 +981,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
                             static_cast<int>(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(0x4ec, Prefix + Len, static_cast<unsigned>(256 - Len)); // "Ctrl+"
+            GetIdsStringWWithRawFallback(IDS_CTRL, Prefix + Len, static_cast<unsigned>(256 - Len));
         else
             wcscat(Prefix, L" + ");
     }
@@ -991,7 +992,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
                             static_cast<int>(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(0x4ed, Prefix + Len, static_cast<unsigned>(256 - Len)); // "Alt+"
+            GetIdsStringWWithRawFallback(IDS_ALT, Prefix + Len, static_cast<unsigned>(256 - Len));
         else
             wcscat(Prefix, L" + ");
     }
@@ -1004,5 +1005,5 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         wcscat(Dest, KeyName);
     }
     else
-        GetIdsStringWWithRawFallback(0x3ae, Dest, DestChars); // "---"
+        GetIdsStringWWithRawFallback(IDS_DASHES, Dest, DestChars);
 }

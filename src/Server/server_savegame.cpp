@@ -39,6 +39,7 @@
 #include "../include/rpc_iclient.h"            // IClient slots 91 / 92 / 97 / 98
 #include "../include/msvcrt_compat.h"          // MsvcrtAtoi (retail MSVCRT.DLL atoi wraps)
 #include "server_internal.h"
+#include "../include/string_ids.h"
 
 #include <windows.h>
 #include <cstdint>
@@ -717,7 +718,7 @@ bool PlayerData::auto_save() {
     if (bSkipNextAutosave == 0 && bAllowed) {
         char Name[0x200];
         safe_strcpy(Name, 0x200, "AutoSave");
-        return save_game(Name, nullptr, 0x65c); // "AUTO SAVE"
+        return save_game(Name, nullptr, IDS_AUTO_SAVE);
     }
     bSkipNextAutosave = 0;
     return false;

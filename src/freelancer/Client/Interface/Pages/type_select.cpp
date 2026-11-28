@@ -15,6 +15,7 @@
 
 #include "common_errorhandler.h" // ErrorHandler::log_last_error, SeverityWarning
 #include "common_text.h"  // RenderDisplayList
+#include "string_ids.h"
 
 #include <mmsystem.h>
 #include <string.h>
@@ -421,8 +422,7 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
         // declined -> true, nothing started, the latch left clear.
         if (G_bMultiplayerNoticeAccepted == 0)
         {
-            // 0x601eb: "ESRB Notice: Game Experience May Change During Online Play. /..."
-            if (!NnPromptRunYesNo(0x601eb, 0xc9b7, false, 0, 0))
+            if (!NnPromptRunYesNo(IDS_MP_ESRB_NOTICE, 0xc9b7, false, 0, 0))
                 return true;
         }
 
@@ -431,11 +431,11 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
         RenderDisplayList LanCaption;
         RenderDisplayList InternetCaption;
         RenderDisplayList Question;
-        if (LoadIdsIntoRdl(0x601ed, LanCaption)) // "LAN"
+        if (LoadIdsIntoRdl(IDS_LAN, LanCaption))
             RdlRemoveLastParagraph(LanCaption);
-        if (LoadIdsIntoRdl(0x601ec, InternetCaption)) // "INTERNET"
+        if (LoadIdsIntoRdl(IDS_INTERNET, InternetCaption))
             RdlRemoveLastParagraph(InternetCaption);
-        if (LoadIdsIntoRdl(0x601f0, Question)) // "Which type of multiplayer game do you want to play? / / Selec..."
+        if (LoadIdsIntoRdl(IDS_MP_GAME_TYPE_PROMPT, Question))
             RdlRemoveLastParagraph(Question);
 
         int Choice = -1;

@@ -2,14 +2,14 @@
 
 This is the list of every quirk, bug and deviation that the refactoring sweeps of November 2026 (phases 2 to 10) came across. It exists so that the owner can go through them one by one and decide: keep as retail, or fix. A fix is then recorded in [re/deviations.md](re/deviations.md).
 
-State: checked against the source on 2026-11-28 (commit 664711d plus the uncommitted declaration and string-comment cleanup of the same day). Nothing in the source was changed to produce it.
+State: checked against the source on 2026-11-28 (commit a93eb9d). Nothing in the source was changed to produce it.
 
 ## How the list was made
 
 The sweeps left about 680 findings in their logs. Five reviewers went through them and, for each one:
 
 - found the code as it is now (the logs predate thousands of renames),
-- dropped it if it no longer applies (64 items, listed in the appendix with the reason),
+- dropped it if it no longer applies (65 items, listed in the appendix with the reason),
 - checked a suspicion against the retail code where the log had not, and
 - wrote an entry saying what happens, when it matters, and what a fix would be.
 
@@ -92,12 +92,12 @@ The reviewers named these as the entries a player is most likely to notice:
 | 6. Port differences that are already recorded | 2 |
 | 7. Retail bugs out of reach of the stock game | 59 |
 | 8. Retail oddities without effect | 25 |
-| 9. Wrong or misleading names and comments | 12 |
+| 9. Wrong or misleading names and comments | 11 |
 | 10. Declarations whose type does not match the use | 12 |
 | 11. Code without a caller | 6 |
 | 12. Build and repository | 2 |
 | 13. Port mistakes already corrected to retail | 20 |
-| **Total** | **271** |
+| **Total** | **270** |
 
 ## 1. Retail bugs the stock game reaches
 
@@ -127,7 +127,7 @@ The filter has six conditions (ping, known login, version, allow-new-players, pa
 - **Effect:** The allow-new-players test in the server list filter is dead: it stays at its default (off) and the player cannot filter servers by it.
 - **Reached by:** stock game: the dialog never offers it.
 - **A fix would be:** Add a row for it (a new control; retail has none).
-- **Where:** src/freelancer/Client/Interface/server_filter_dialog.cpp:181-183 `ServerFilterDialog::ReadControls` / `WriteControls`; src/freelancer/Client/Interface/server_filter.cpp:71 `ServerFilter::Matches`; retail FUN_00562fd0 / FUN_005630f0
+- **Where:** src/freelancer/Client/Interface/server_filter_dialog.cpp:182-184 `ServerFilterDialog::ReadControls` / `WriteControls`; src/freelancer/Client/Interface/server_filter.cpp:71 `ServerFilter::Matches`; retail FUN_00562fd0 / FUN_005630f0
 - **Basis:** confidence high: phase 2 retail check; grep shows the field is touched only in server_filter.cpp. Recorded so far: in a source comment: yes; in deviations.md: no. From: phase2/RETAIL_QUIRKS 03_freelancer (server_filter_dialog Read/WriteControls).
 - **Decision:**
 
@@ -231,7 +231,7 @@ One contact record is appended per scanned object whose watcher and object are n
 - **Effect:** The wrong contact is shown as under the cursor (and acted on by the readers that use the scan entry), or a write one or more records past the contact vector's end.
 - **Reached by:** stock game, rare: a scanned object disappears from the scanner list between scans while another object is under the cursor.
 - **A fix would be:** Keep a separate hot index into the contact list; risk: readers must use the matching index.
-- **Where:** src/freelancer/Client/Space/HUD/hud_targetable_objects.cpp:752 `HudTargetableObjects::RebuildContacts` (and readers at :1020, :1523, :1654); retail FUN_004ed180
+- **Where:** src/freelancer/Client/Space/HUD/hud_targetable_objects.cpp:753 `HudTargetableObjects::RebuildContacts` (and readers at :1021, :1524, :1655); retail FUN_004ed180
 - **Basis:** confidence medium: read the loop; the retail index behaviour was confirmed in phase 2. Recorded so far: in a source comment: yes (source comment "the scan index doubles as the vector index"); in deviations.md: no. From: phase2/RETAIL_QUIRKS 07_freelancer.
 - **Decision:**
 
@@ -283,7 +283,7 @@ The two corner points are projected with the camera; when a projection fails the
 - **Effect:** A target box whose corner cannot be projected is placed at an arbitrary position for that frame.
 - **Reached by:** stock game, rare: a corner behind the camera while the box is drawn.
 - **A fix would be:** Return a defined rectangle (or skip drawing) on failure; risk: changes how off-screen boxes look.
-- **Where:** src/freelancer/Client/Space/HUD/hud_target.cpp:507 `HudProjectScreenRect`; retail FUN_004c71b0
+- **Where:** src/freelancer/Client/Space/HUD/hud_target.cpp:508 `HudProjectScreenRect`; retail FUN_004c71b0
 - **Basis:** confidence medium: read the port and the FUN_004c71b0 decompilation (outputs shared with the fallback values). Recorded so far: in a source comment: yes; in deviations.md: no. From: phase2/LEFT_OPEN 07_freelancer.
 - **Decision:**
 
@@ -820,7 +820,7 @@ The current base's market is taken from the location data and used without a nul
 - **Effect:** If the player is not docked at a base with a market or the dealer is open without a partner window, the dealer crashes the client with a null read.
 - **Reached by:** unknown: the dealer window is only built at a base with a market and with its partner; a modded base or a window created out of order would trigger it.
 - **A fix would be:** Return early when the market or partner is null.
-- **Where:** src/freelancer/Client/NeuroNet/nn_dealer.cpp:1334 `NnDealer::BuyShip` (market and `Inventory->SavedLoadout`); :1740 and :1815 `GetMaxBuyCount` (market, `Inventory->Mode`); :1512 `CanBuyGood` (`Inventory->Mode`); retail 00483ae0 / 004837a0 (004837eb) / 00482e00 (00482ea1)
+- **Where:** src/freelancer/Client/NeuroNet/nn_dealer.cpp:1315 `NnDealer::BuyShip` (market and `Inventory->SavedLoadout`); :1721 and :1796 `GetMaxBuyCount` (market, `Inventory->Mode`); :1493 `CanBuyGood` (`Inventory->Mode`); retail 00483ae0 / 004837a0 (004837eb) / 00482e00 (00482ea1)
 - **Basis:** confidence medium: phase 2 retail check of the three functions; read the port code. Recorded so far: in a source comment: yes (source comments "not null-tested"); in deviations.md: no. From: phase2/RETAIL_QUIRKS 04_freelancer (nn_dealer BuyShip, CanBuyGood, GetMaxBuyCount).
 - **Decision:**
 
@@ -833,7 +833,7 @@ On the "?" path the code uses the list pointer (`List->SelectedItem`, `ShowInfoC
 - **Effect:** If the button is not one of a list's rows (list pointer null) the client crashes when "?" is pressed.
 - **Reached by:** unknown: the list is found from the pressed button; whether a "?" button can exist without a list needs the creation code of the trade page (not traced).
 - **A fix would be:** Return when `List` is null; risk: none.
-- **Where:** src/freelancer/Client/NeuroNet/nn_trade.cpp:1511 `NnTrade::SetProperty` (case 0x26); retail FUN_004c2d50 0x004c3519
+- **Where:** src/freelancer/Client/NeuroNet/nn_trade.cpp:1512 `NnTrade::SetProperty` (case 0x26); retail FUN_004c2d50 0x004c3519
 - **Basis:** confidence low: read the port code and the retail address cited by phase 2; did not trace whether List can be null. Recorded so far: in a source comment: yes; in deviations.md: no. From: phase2/RETAIL_QUIRKS 05_freelancer.
 - **Decision:**
 
@@ -872,7 +872,7 @@ The object watched by the target panel is narrowed to a ship (`HudShipOfObjRw`, 
 - **Effect:** Pressing the tractor or group-invite key, or the panel's per-frame sync, crashes when the watched object is null or not a ship.
 - **Reached by:** unknown: the panel watches the player's own object; a null or non-ship watched object while the keys are live (death, loading) was not traced.
 - **A fix would be:** Return early on a null ship; risk: none.
-- **Where:** src/freelancer/Client/Space/HUD/hud_target_panel.cpp:1576 (USER_TRACTOR_BEAM), :1653 (USER_GROUP_INVITE), :1982 `HudTarget::SyncPlayerTarget`; retail 0x004e2aa5, 0x004e2c6d, FUN_004e3bd0
+- **Where:** src/freelancer/Client/Space/HUD/hud_target_panel.cpp:1575 (USER_TRACTOR_BEAM), :1652 (USER_GROUP_INVITE), :1981 `HudTarget::SyncPlayerTarget`; retail 0x004e2aa5, 0x004e2c6d, FUN_004e3bd0
 - **Basis:** confidence medium: read FUN_00543320 (returns 0 unless class bits 0x503 are set) and the port sites. Recorded so far: in a source comment: yes (source comments "Retail: no null test of the ship"); in deviations.md: no. From: phase2/RETAIL_QUIRKS 07_freelancer.
 - **Decision:**
 
@@ -1109,7 +1109,7 @@ The player state is found and tested only around `SetFlags`; the following `Coun
 - **Effect:** Removing a player whose state record is gone crashes the server.
 - **Reached by:** unknown: needs a player id without a content player state; the callers pass players that are in the mission.
 - **A fix would be:** Return when the state is null.
-- **Where:** src/Content/RandomMissions/RandomMissionDB.cpp:1217-1221 `FRandomMissionObject::RemoveMissionPlayer`; retail 06f4c830
+- **Where:** src/Content/RandomMissions/RandomMissionDB.cpp:1218-1222 `FRandomMissionObject::RemoveMissionPlayer`; retail 06f4c830
 - **Basis:** confidence medium: phase 2 listing; port read now. Recorded so far: in a source comment: yes (comment); in deviations.md: no. From: phase2/RETAIL_QUIRKS 15_Content.
 - **Decision:**
 
@@ -1277,7 +1277,7 @@ Retail's constructor does not initialise the table pointer and three flags (+0x5
 - **Effect:** If the global chat channel table is missing when the input line is created, retail uses an uninitialised pointer when the player presses the target switch key (crash or garbage); the port uses null (crash).
 - **Reached by:** unknown: needs the input line created before the channel table exists; the normal start order creates the table first.
 - **A fix would be:** Test `Table` in both functions.
-- **Where:** src/freelancer/Client/NeuroNet/Chat/chat_text_input.cpp:254 `ChatTextInputDisplay::ChatTextInputDisplay` (`Table(nullptr)` and the other members); :390 `NextTarget`; :446 `PrevTarget`; retail FUN_0046be40, FUN_0045e800, FUN_0045e940
+- **Where:** src/freelancer/Client/NeuroNet/Chat/chat_text_input.cpp:255 `ChatTextInputDisplay::ChatTextInputDisplay` (`Table(nullptr)` and the other members); :391 `NextTarget`; :447 `PrevTarget`; retail FUN_0046be40, FUN_0045e800, FUN_0045e940
 - **Basis:** confidence medium: phase 2 retail check (no null test) and the port constructor comment; the creation order was not traced. Recorded so far: in a source comment: yes (source comments); in deviations.md: no. From: phase2/RETAIL_QUIRKS 04_freelancer (chat_text_input NextTarget / PrevTarget).
 - **Decision:**
 
@@ -1479,7 +1479,7 @@ Retail's comparison of the text of two display lists leaves the cursor in the se
 - **Effect:** The character list in the client's character selection sorts names with a comparison that never reports equality and that depends on how many text runs each name has.
 - **Reached by:** stock game: every sort or lookup that uses this function.
 - **A fix would be:** Advance the second cursor after consuming a run; risk: changes the ordering of names.
-- **Where:** src/Common/Text/common_renderdisplaylist.cpp:419 `lex_compare`; users src/freelancer/Client/Interface/Pages/page_character_select.cpp:97, :105, :131; retail 0632a020 (0632a0ba..0632a0be, 0632a0fc, 0632a116)
+- **Where:** src/Common/Text/common_renderdisplaylist.cpp:419 `lex_compare`; users src/freelancer/Client/Interface/Pages/page_character_select.cpp:98, :106, :132; retail 0632a020 (0632a0ba..0632a0be, 0632a0fc, 0632a116)
 - **Basis:** confidence high: phase 2 retail check and port code read. Recorded so far: in a source comment: yes ("Two retail quirks reproduced"); in deviations.md: no. From: phase2/RETAIL_QUIRKS 12_Common.
 - **Decision:**
 
@@ -1569,7 +1569,7 @@ With no candidate record for the faction and difficulty, retail returns 0 and `B
 - **Effect:** Generating a random mission for a faction and difficulty without a bonus loot entry crashes.
 - **Reached by:** modded or bad data: shipped rmlootinfo.ini has two `faction = all` records with difficulty_range 0..100, so every difficulty has candidates.
 - **A fix would be:** Test the result in BuildRmShipGroup and skip the bonus loot.
-- **Where:** src/Content/RandomMissions/RandomMissionDB.cpp:587 `PickRmBonusLoot` (zero-sum guard); src/Content/RandomMissions/RandomMissionGen.cpp:2031 `BuildRmShipGroup` (`Bonus->Archetype`); retail 06f564d0
+- **Where:** src/Content/RandomMissions/RandomMissionDB.cpp:588 `PickRmBonusLoot` (zero-sum guard); src/Content/RandomMissions/RandomMissionGen.cpp:2031 `BuildRmShipGroup` (`Bonus->Archetype`); retail 06f564d0
 - **Basis:** confidence high: phase 2 checked the rmlootinfo.ini coverage and the retail return; port read now. Recorded so far: in a source comment: yes (comment); in deviations.md: no. From: phase2/RETAIL_QUIRKS 15_Content.
 - **Decision:**
 
@@ -1925,15 +1925,15 @@ Reproduced retail bugs that need modified or damaged data, or that no path reach
 
 - **CA-027: Broken trade lane ring chain hangs the nav map build.** For each lane chain the code looks for the ring named by the previous ring's `next_ring`. When no unused ring has that name, the scan restarts from the first ring and repeats with no bound. *Effect:* The client hangs (endless loop) when the nav map of such a system is built. *Fix:* Break out of the chain when no ring is found. Where: src/freelancer/Client/NeuroNet/NavMap/nn_navmap_build.cpp:207-221 `NeuroNetNavMap::BuildLaneSegments`; retail FUN_004981f0 (004982c1 `JL`, 004982c5 `JMP 00498290`)
 
-- **CA-028: Dealer buy limit divides by a package price of zero.** The count of affordable packages is credits divided by the package price (unsigned), with no test of the price. *Effect:* A market good priced at 0 crashes the client with a divide error when the dealer window computes the buy limit. *Fix:* Treat a zero price as unlimited credits. Where: src/freelancer/Client/NeuroNet/nn_dealer.cpp:1748 `NnDealer::GetMaxBuyCount`; retail FUN_004837a0 (0048381a `XOR EDX,EDX; DIV EDI`)
+- **CA-028: Dealer buy limit divides by a package price of zero.** The count of affordable packages is credits divided by the package price (unsigned), with no test of the price. *Effect:* A market good priced at 0 crashes the client with a divide error when the dealer window computes the buy limit. *Fix:* Treat a zero price as unlimited credits. Where: src/freelancer/Client/NeuroNet/nn_dealer.cpp:1729 `NnDealer::GetMaxBuyCount`; retail FUN_004837a0 (0048381a `XOR EDX,EDX; DIV EDI`)
 
 - **CA-039: Nav map debug teleport mode can never be switched on.** Retail has a debug mode where a click on the system map teleports the player ship ("TELEPORT TO?" text) controlled by the byte +0x818. The only store to that byte in the exe is the constructor's zero, so the mode is never on and the whole teleport branch cannot run. The port additionally stores 0 when the map is shown (nn_navmap.cpp:937), which has no counterpart in retail. *Effect:* None; the teleport beam code is unreachable and the debug text stays hidden. Where: src/freelancer/Client/NeuroNet/NavMap/nn_navmap_input.cpp:665-702 (release handler), nn_navmap.cpp:974, `bDebugTeleportMode`; also nn_navmap.cpp:937 (port store of 0 on show); retail NavMap constructor 0048e1c3 `MOV byte ptr [ESI+0x818],BL`
 
 - **CB-004: Edit control dereferences its parent without a null test on typing.** Backspace and the character path call `Parent->AsWinControl()` without testing `Parent`. The Enter path tests it (line 1041). *Effect:* An edit control that has no parent window crashes on the first Backspace or typed character instead of ignoring it. *Fix:* Add the same `Parent == nullptr` early return as Enter; risk: none. Where: src/freelancer/Client/NeuroNet/nn_text_control.cpp:1072 and :1127 `NnEditControl::KeyEvent`; retail LAB_0058b7a0 at 0x0058b9b7 and 0x0058bc5b
 
-- **CB-006: Repair list assumes every damaged collision group exists on the ship.** For each collision group in the player's saved damage list with health other than 1.0 the ship archetype is asked for the group by id and the result (`Group->Type`, `Group->HitPts`) is used without a null test. *Effect:* A saved collision group id that the ship archetype does not have (for example after a game data change) crashes the client when the repair screen opens. *Fix:* Skip the entry when the lookup returns null; risk: none. Where: src/freelancer/Client/NeuroNet/nn_repair.cpp:466 `NnRepair::PopulateList`; retail FUN_004b39b0
+- **CB-006: Repair list assumes every damaged collision group exists on the ship.** For each collision group in the player's saved damage list with health other than 1.0 the ship archetype is asked for the group by id and the result (`Group->Type`, `Group->HitPts`) is used without a null test. *Effect:* A saved collision group id that the ship archetype does not have (for example after a game data change) crashes the client when the repair screen opens. *Fix:* Skip the entry when the lookup returns null; risk: none. Where: src/freelancer/Client/NeuroNet/nn_repair.cpp:463 `NnRepair::PopulateList`; retail FUN_004b39b0
 
-- **CB-007: News ticker uses the commodity record without a null test.** For each commodity the base trades, the good is looked up by id (`GoodList::find_by_id`) and its name id is read immediately. *Effect:* A market entry whose good id is not in the goods list crashes the client when the news page builds its ticker. *Fix:* Skip entries with a null good; risk: none. Where: src/freelancer/Client/NeuroNet/nn_news.cpp:562 `NnNews::BuildTicker`; retail FUN_004a5890
+- **CB-007: News ticker uses the commodity record without a null test.** For each commodity the base trades, the good is looked up by id (`GoodList::find_by_id`) and its name id is read immediately. *Effect:* A market entry whose good id is not in the goods list crashes the client when the news page builds its ticker. *Fix:* Skip entries with a null good; risk: none. Where: src/freelancer/Client/NeuroNet/nn_news.cpp:561 `NnNews::BuildTicker`; retail FUN_004a5890
 
 - **CB-017: Jump ship effect error prints a hash as a string.** When the gate's `jump_tunnel` is not found, the error text "gate tunnel '%s' not found." is given the 32-bit hash id of the tunnel name, not a string. *Effect:* The error message formatter dereferences the hash as a pointer; it crashes or prints garbage, instead of logging the name. *Fix:* Pass the name string; risk: none. Where: src/freelancer/Client/Space/Effects/jump_effect.cpp:533 `FJumpShipEffect` constructor; retail FUN_00503440 0x0050378b..0x00503791
 
@@ -1943,13 +1943,13 @@ Reproduced retail bugs that need modified or damaged data, or that no path reach
 
 - **CB-022: Weapon group id lookup only bounds the output on a mismatch.** A matching launcher is stored into the output array without checking `Found` against the size (0x10 at both callers); the size is tested only when a name does not match. *Effect:* A ship with more than 16 launchers in one weapon group overruns the caller's 16-entry id array. *Fix:* Test `Found >= MaxIds` before the store; risk: none. Where: src/freelancer/Client/Space/HUD/hud_weapon_groups.cpp:188 `FWeaponGroups::GetGroupEquipIds`; retail FUN_004f5790 (store 0x004f58e8, test 0x004f58c8)
 
-- **CB-023: Maneuver panel reads four maneuvers without checking the list size.** The creator builds four buttons from the first four entries of the maneuver vector with a fixed loop and no size check. *Effect:* With fewer than four maneuvers defined the buttons read past the vector. *Fix:* Bound the loop by the vector size; risk: none. Where: src/freelancer/Client/Space/HUD/hud_maneuvers.cpp:268 `HUD_Maneuvers::Create`; retail FUN_004d7b50
+- **CB-023: Maneuver panel reads four maneuvers without checking the list size.** The creator builds four buttons from the first four entries of the maneuver vector with a fixed loop and no size check. *Effect:* With fewer than four maneuvers defined the buttons read past the vector. *Fix:* Bound the loop by the vector size; risk: none. Where: src/freelancer/Client/Space/HUD/hud_maneuvers.cpp:269 `HUD_Maneuvers::Create`; retail FUN_004d7b50
 
 - **CB-026: Unknown solar or asteroid archetype in system file is used as a name string.** When the lookup of a solar or asteroid archetype by nickname fails (or the kind is unknown) after an error is logged, the register that held the name pointer is still the "archetype", and the code calls the material preload and `AddRef` on it, reading the bytes of the name string as an archetype object. *Effect:* Crash or memory corruption (AddRef writes into the string) when a system loads. *Fix:* Skip the entry after the error; risk: none. Where: src/freelancer/Client/Space/star_sys.cpp:190 `PreloadObjectArchetype`; retail FUN_00553100 (0x005531ef)
 
-- **CB-029: Hazard warning update assumes the player object is a ship.** The per-frame update narrows the player's object to a simple (class bits 3) and then to a ship (0x503) and uses both results without null tests (`get_relative_health`, the scanner lookup in the equipment manager, `is_using_tradelane`). *Effect:* Crash if the player's object is not a ship while the update runs. *Fix:* Return when the ship is null; risk: none. Where: src/freelancer/Client/Space/HUD/hud_targetable_objects.cpp:4014, :4033, :4071 `FHudHazardWarning::Update`; retail FUN_004f4f50
+- **CB-029: Hazard warning update assumes the player object is a ship.** The per-frame update narrows the player's object to a simple (class bits 3) and then to a ship (0x503) and uses both results without null tests (`get_relative_health`, the scanner lookup in the equipment manager, `is_using_tradelane`). *Effect:* Crash if the player's object is not a ship while the update runs. *Fix:* Return when the ship is null; risk: none. Where: src/freelancer/Client/Space/HUD/hud_targetable_objects.cpp:4015, :4034, :4072 `FHudHazardWarning::Update`; retail FUN_004f4f50
 
-- **CB-032: Scanner sweep loop never ends if its timer becomes NaN.** The sweep advances to the next hardpoint while `!(SweepTime < kSweepStep)`; a NaN time takes the loop body forever because the subtraction keeps it NaN. *Effect:* The client hangs in the scanner screen. Where: src/freelancer/Client/Space/HUD/hud_target_panel.cpp:2226 `HudTarget::DrawScanSweep`; retail FUN_004e50d0 (0x004e5146 `FCOMP`, 0x004e5157 `JNP`)
+- **CB-032: Scanner sweep loop never ends if its timer becomes NaN.** The sweep advances to the next hardpoint while `!(SweepTime < kSweepStep)`; a NaN time takes the loop body forever because the subtraction keeps it NaN. *Effect:* The client hangs in the scanner screen. Where: src/freelancer/Client/Space/HUD/hud_target_panel.cpp:2225 `HudTarget::DrawScanSweep`; retail FUN_004e50d0 (0x004e5146 `FCOMP`, 0x004e5157 `JNP`)
 
 ### Part 7: Common.dll
 
@@ -1981,7 +1981,7 @@ Reproduced retail bugs that need modified or damaged data, or that no path reach
 
 - **GA-014: Mission save writes guide text as the fprintf format.** The ship's guide line (the stored `[MetaBehavior]` text) is passed directly as the format string of `fprintf`, and the pointer is cast to `FLineGuide` for any guide type. Any `%` in the text is interpreted as a conversion. *Effect:* A meta-behaviour line containing a percent sign makes the save read arguments that were not passed, garbling the saved text or crashing the save. *Fix:* `fprintf(File, "%s", ...)`. Where: src/Content/Missions/MissionSave.cpp:150 `SaveGuideOrDirectives`; retail the function containing "[MetaBehavior]"
 
-- **GA-017: Players-in-system target kinds loop forever.** The player iterator advances only past a player without a ship. As soon as a mission player has a ship, the loop never ends and keeps pushing the same player id into the line's list. *Effect:* The game thread hangs (and memory grows) when a random mission comm line targets these kinds. *Fix:* Advance the iterator on both branches. Where: src/Content/RandomMissions/RandomMissionMachine.cpp:1166-1182 `FRmRuntimeMachine::ResolveLine` (kinds PLAYERS_IN_SYSTEM and PLAYERS_OUT_OF_SYSTEM); retail LAB_06f89e90 table entries 06f8a138 (kind 10) and 06f8a0d3 (kind 11) (increment at 06f8a191 / 06f8a129)
+- **GA-017: Players-in-system target kinds loop forever.** The player iterator advances only past a player without a ship. As soon as a mission player has a ship, the loop never ends and keeps pushing the same player id into the line's list. *Effect:* The game thread hangs (and memory grows) when a random mission comm line targets these kinds. *Fix:* Advance the iterator on both branches. Where: src/Content/RandomMissions/RandomMissionMachine.cpp:1167-1183 `FRmRuntimeMachine::ResolveLine` (kinds PLAYERS_IN_SYSTEM and PLAYERS_OUT_OF_SYSTEM); retail LAB_06f89e90 table entries 06f8a138 (kind 10) and 06f8a0d3 (kind 11) (increment at 06f8a191 / 06f8a129)
 
 - **GA-021: Random mission objective build uses a null map for unknown kinds.** A first switch picks the target map for each objective key; the default case leaves the pointer null and the insert then uses it. Retail reads `[0+8]` the same way. *Effect:* An objective text name that is not in the table crashes the generator. *Fix:* Skip the objective in the default case. Where: src/Content/RandomMissions/RandomMissionGen.cpp:3064 `FRandomMissionGenerator::BuildObjectives` (`Map->Objectives.insert` with `Map` still null for the default case); retail 06f9dee0
 
@@ -2057,13 +2057,13 @@ Code that looks wrong, is retail, and changes nothing. Proposed: keep all, no de
 
 - **CA-025: Key modifier byte carries bits of a pointer.** The modifier byte is built on top of the low byte of the key record pointer argument masked with 0xe0, so bits 5 to 7 are address bits. Only bits 0 to 4 are defined (released, pressed, shift, control, alt). *Effect:* None seen: handlers test single bits 0..4 only (searched the interface for whole-byte compares of `*Modifiers`). Where: src/freelancer/Client/Interface/win3d.cpp:806-807 `Win3DDispatchKey`; retail FUN_0059dfd0 (0059DFD3 `mov al,[esp+10h]; and al,0E0h`)
 
-- **CA-040: Escape closes some dialogs on press and others on release.** The key modifier byte has bit 1 set for a key-down event. The ship trader acts when it is set (`test byte [eax],2; je` skips), the network wait dialog and the server filter dialog act when it is clear (`test byte [eax],2; jne` skips). So Escape closes the ship trader when pressed and the other two when released. *Effect:* Escape behaves slightly differently between dialogs; the key release that follows a press-closed dialog can reach the window underneath. Where: src/freelancer/Client/NeuroNet/nn_ship_trader.cpp:618 `NnShipTrader::KeyEvent`; src/freelancer/Client/NeuroNet/nn_network_operation.cpp:102 `NnNetworkOperation::KeyEvent`; src/freelancer/Client/Interface/server_filter_dialog.cpp:325 `ServerFilterDialog::KeyEvent`; retail LAB_004b89a0, LAB_00472450, FUN_00563530
+- **CA-040: Escape closes some dialogs on press and others on release.** The key modifier byte has bit 1 set for a key-down event. The ship trader acts when it is set (`test byte [eax],2; je` skips), the network wait dialog and the server filter dialog act when it is clear (`test byte [eax],2; jne` skips). So Escape closes the ship trader when pressed and the other two when released. *Effect:* Escape behaves slightly differently between dialogs; the key release that follows a press-closed dialog can reach the window underneath. Where: src/freelancer/Client/NeuroNet/nn_ship_trader.cpp:615 `NnShipTrader::KeyEvent`; src/freelancer/Client/NeuroNet/nn_network_operation.cpp:102 `NnNetworkOperation::KeyEvent`; src/freelancer/Client/Interface/server_filter_dialog.cpp:325 `ServerFilterDialog::KeyEvent`; retail LAB_004b89a0, LAB_00472450, FUN_00563530
 
-- **CB-003: Used-item price rounded three different ways in list, sale and loadout value.** A used, non-combinable item is worth 30 percent of the market price. The inventory list applies the rate to the health-scaled, truncated price and adds 0.49998999 (constant at 0x005d1910). The sell action and the loadout resale value add a different constant (0.49999, 0x005d1914) to the unit price first and scale by health and count afterwards; the resale value also truncates the unit price before multiplying. *Effect:* The price shown in the list for a damaged item can differ from the credits paid when it is sold, and from the trade-in value used by the ship dealer, by a credit or so. Where: src/freelancer/Client/NeuroNet/nn_inventory.cpp:4083 `NnInventory::RefreshItemList` (list price); :1515 `NnInventory::SellSelected` (cash received); :700 `NnLoadoutResaleValue` (trade-in value); retail FUN_0047d2f0 0x0047d70e, FUN_0047eea0, FUN_004c6f70
+- **CB-003: Used-item price rounded three different ways in list, sale and loadout value.** A used, non-combinable item is worth 30 percent of the market price. The inventory list applies the rate to the health-scaled, truncated price and adds 0.49998999 (constant at 0x005d1910). The sell action and the loadout resale value add a different constant (0.49999, 0x005d1914) to the unit price first and scale by health and count afterwards; the resale value also truncates the unit price before multiplying. *Effect:* The price shown in the list for a damaged item can differ from the credits paid when it is sold, and from the trade-in value used by the ship dealer, by a credit or so. Where: src/freelancer/Client/NeuroNet/nn_inventory.cpp:4072 `NnInventory::RefreshItemList` (list price); :1516 `NnInventory::SellSelected` (cash received); :701 `NnLoadoutResaleValue` (trade-in value); retail FUN_0047d2f0 0x0047d70e, FUN_0047eea0, FUN_004c6f70
 
-- **CB-008: Mission vendor counts offers of the room's base but lists the current base's.** `Create` counts the mission offers of the base of the current room (via the client location object) to decide between the "no missions" text and the list. `LoadOffers` then reads the offers of the base held in DAT_0066873c (the current base). *Effect:* Nothing when the two bases are the same, which is the case when docked; if they ever differ the vendor shows an empty list under a non-empty count or the reverse. Where: src/freelancer/Client/NeuroNet/nn_mission_vendor.cpp:215 `NnMissionVendor::Create` (count) and :397 `NnMissionVendor::LoadOffers`; retail 0x0048b8d1 and FUN_0048c770 0x0048c788
+- **CB-008: Mission vendor counts offers of the room's base but lists the current base's.** `Create` counts the mission offers of the base of the current room (via the client location object) to decide between the "no missions" text and the list. `LoadOffers` then reads the offers of the base held in DAT_0066873c (the current base). *Effect:* Nothing when the two bases are the same, which is the case when docked; if they ever differ the vendor shows an empty list under a non-empty count or the reverse. Where: src/freelancer/Client/NeuroNet/nn_mission_vendor.cpp:216 `NnMissionVendor::Create` (count) and :397 `NnMissionVendor::LoadOffers`; retail 0x0048b8d1 and FUN_0048c770 0x0048c788
 
-- **CB-030: Targetable objects destructor clears its text strings twice.** Each font string is cleared once at the start of the destructor body and cleared and destroyed again in the member destructor sequence; the port repeats this (explicit `ClearContents` then `Destroy`, then the member destructors on empty strings). *Effect:* None: the second clear works on an empty string. Where: src/freelancer/Client/Space/HUD/hud_targetable_objects.cpp:313 and :353 `HudTargetableObjects::~HudTargetableObjects`; retail FUN_004ea7b0
+- **CB-030: Targetable objects destructor clears its text strings twice.** Each font string is cleared once at the start of the destructor body and cleared and destroyed again in the member destructor sequence; the port repeats this (explicit `ClearContents` then `Destroy`, then the member destructors on empty strings). *Effect:* None: the second clear works on an empty string. Where: src/freelancer/Client/Space/HUD/hud_targetable_objects.cpp:314 and :354 `HudTargetableObjects::~HudTargetableObjects`; retail FUN_004ea7b0
 
 ### Part 8: Common.dll
 
@@ -2075,7 +2075,7 @@ Code that looks wrong, is retail, and changes nothing. Proposed: keep all, no de
 
 - **CO-030: Rect to RECT conversion subtracts two from the extent.** A rectangle given as left, top, width, height becomes a RECT with right = left + width - 2 and bottom = top + height - 2, and the reverse conversion adds 2. The view-rectangle conversion `Rect_to_ViewRect` uses -1 (inclusive edges); the RECT conversion neither matches a half-open RECT (-0) nor inclusive edges (-1). *Effect:* Rectangles that go through a RECT lose one extra pixel on the right and bottom edge compared with the inclusive convention. Where: src/Common/Text/common_rect.cpp:186 `Rect_to_RECT`; :197 `RECT_to_Rect`; retail 0631e580, 0631e5b0
 
-- **CO-033: System connection getter returns false even after copying the record.** The function copies the connection record when the index is in range and then returns false on every path, `XOR AL,AL`. Both callers read the record from the out parameter and do not use the return value. Where: src/Common/Universe/common_universe_system.cpp:317 `SYSTEM::GetConnection`; users src/Server/server_pub.cpp:1529, src/freelancer/Client/NeuroNet/NavMap/nn_navmap_panels.cpp:64; retail 0633b7b0
+- **CO-033: System connection getter returns false even after copying the record.** The function copies the connection record when the index is in range and then returns false on every path, `XOR AL,AL`. Both callers read the record from the out parameter and do not use the return value. Where: src/Common/Universe/common_universe_system.cpp:317 `SYSTEM::GetConnection`; users src/Server/server_pub.cpp:1529, src/freelancer/Client/NeuroNet/NavMap/nn_navmap_panels.cpp:65; retail 0633b7b0
 
 - **CO-047: Unused-object scan advances its cursor before testing it.** In the first pass the cursor is advanced to the next object before the test for a null current object; in the second pass the null test comes first. The walker accepts a null argument and restarts at the root, so a null cursor yields the first object instead of ending. *Effect:* The scan order differs slightly from the second pass; nothing is skipped or checked twice in a harmful way. Where: src/IVP/ivp_physics/ivp_cluster_manager.cpp:317 `IVP_Cluster_Manager::check_for_unused_objects`; retail FUN_0634b230 (0634b268..0634b278, 0634b2bc..0634b2c6)
 
@@ -2083,7 +2083,7 @@ Code that looks wrong, is retail, and changes nothing. Proposed: keep all, no de
 
 ### Part 8: Content.dll
 
-- **GA-018: Random mission ship group spawn at a dock is dead and unchecked.** When the group has a dock target the function returns right after creating the ships and records nothing. The group name and arrival object id that would set a dock target are zeroed by the constructor (06f865e0) and never written in the random mission code, so the branch never runs. The record loop that follows walks the created-ship list in step with the record vector with no end test. *Effect:* None today; if a ship fails to be created, the loop would dereference the end node of the list. Where: src/Content/RandomMissions/RandomMissionMachine.cpp:1803-1813 `FRmRuntimeMachine::SpawnShipGroup`; retail 06f915a0 (cmp edi,ebp; jne 06f92320)
+- **GA-018: Random mission ship group spawn at a dock is dead and unchecked.** When the group has a dock target the function returns right after creating the ships and records nothing. The group name and arrival object id that would set a dock target are zeroed by the constructor (06f865e0) and never written in the random mission code, so the branch never runs. The record loop that follows walks the created-ship list in step with the record vector with no end test. *Effect:* None today; if a ship fails to be created, the loop would dereference the end node of the list. Where: src/Content/RandomMissions/RandomMissionMachine.cpp:1804-1814 `FRmRuntimeMachine::SpawnShipGroup`; retail 06f915a0 (cmp edi,ebp; jne 06f92320)
 
 ### Part 8: RemoteServer.dll
 
@@ -2127,9 +2127,7 @@ The code is right; the text around it is not. Proposed: correct all in one pass,
 
 - **CA-041: Orphan address comments in the nebula header.** Six one-line comments (`// FUN_00550180`, `// FUN_00550240`, ...) sit after the `G_CloudsMath` declaration with no declaration beside them; they are left over from converted declarations. *Effect:* Misleading to a reader; nothing else. *Fix:* Delete the six lines or attach them to the functions they name. Where: src/freelancer/Client/Space/cli_nebula.h:138-143
 
-- **CA-043: Crash filter names the two Dr. Watson events the wrong way round.** The event stored at block offset +0x1c is the one the wait loop waits on for 20 seconds (dw15's alive ping); the event at +0x14, polled afterwards and set when giving up, is the "done" one. The locals are named the opposite way, so the code reads `Block->EventAlive = EventDone; Block->EventDone = EventAlive;`. *Effect:* None: the behaviour is right, but the names mislead. *Fix:* Swap the two local names. Where: src/freelancer/Client/Core/main.cpp:207-224 and :290-318 `ClientCrashFilter` (locals `EventDone` / `EventAlive`); retail FUN_005a54e0
-
-- **CB-035: Reputation colour comment says nothing sets the trade request bit.** The comment says no instruction in the executable sets bit 2 of `ShipFlags`. It is set at client_iclient.cpp:606 (FUN_005a61c0) as `kShipFlagTradeRequest` and cleared at :619. *Effect:* A reader would think the purple trade-request colour can never show. *Fix:* Reword the comment. Where: src/freelancer/Client/Space/HUD/hud_target.cpp:1218 `HudReputationColor`
+- **CB-035: Reputation colour comment says nothing sets the trade request bit.** The comment says no instruction in the executable sets bit 2 of `ShipFlags`. It is set at client_iclient.cpp:606 (FUN_005a61c0) as `kShipFlagTradeRequest` and cleared at :619. *Effect:* A reader would think the purple trade-request colour can never show. *Fix:* Reword the comment. Where: src/freelancer/Client/Space/HUD/hud_target.cpp:1219 `HudReputationColor`
 
 - **CB-036: Equip light comment names an enumerator that does not exist.** The comment calls effect type 0x2e "EFT_EQUIP_LIGHT"; the enumerator in the tree and the retail table row is `EFT_FLASHLIGHT` (used at line 266). *Fix:* Reword the comment. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:73
 
@@ -2137,7 +2135,7 @@ The code is right; the text around it is not. Proposed: correct all in one pass,
 
 - **CB-038: Exhaust effect locals named differently from the ini keys they hold.** The local names do not match the ini field they read (offsets +0x9c, +0xa0, +0xa4, +0xa8 are retail's). *Effect:* None; a reader looking for the trail effect finds the flame effect. *Fix:* Rename after the fields. Where: src/freelancer/Client/Space/Effects/client_equip_fx.cpp:1538 `TrailId` (flame_effect), :1544 `NpcId` (trail_effect), :1550 `PlayerId` (trail_effect_player), :2331 `BackfireId` (cruise_disrupt_effect) in `CliEngineAttachExhaustEffects` and the engine init
 
-- **CB-047: Trade quantity key handler calls the release bit "down".** Bit 0 of the key modifier byte is the key-release event (`kWin3DKeyReleased`, Interface/win3d.h:68) and bit 1 the press; the local `bDown` and the comment "key down" name bit 0 the wrong way round. The numeric `Mods & 1 / 2` tests were kept for this reason. *Effect:* None; the code is right. *Fix:* Rename to `bReleased` and use the enumerators. Where: src/freelancer/Client/NeuroNet/nn_trade.cpp:739 `NnTrade::KeyEvent` (`bDown`)
+- **CB-047: Trade quantity key handler calls the release bit "down".** Bit 0 of the key modifier byte is the key-release event (`kWin3DKeyReleased`, Interface/win3d.h:68) and bit 1 the press; the local `bDown` and the comment "key down" name bit 0 the wrong way round. The numeric `Mods & 1 / 2` tests were kept for this reason. *Effect:* None; the code is right. *Fix:* Rename to `bReleased` and use the enumerators. Where: src/freelancer/Client/NeuroNet/nn_trade.cpp:740 `NnTrade::KeyEvent` (`bDown`)
 
 ### Part 9: Common.dll
 
@@ -2165,7 +2163,7 @@ Proposed: retype where the compiled code stays the same; the rest stays and keep
 
 - **CB-043: Effect list clear filter is an effect type id typed as a pointer.** The filter is compared with the first dword of the effect arch record (`FEffectArch::EffectType`, an int) through a `void*` cast, and the trade lane code passes the integer 0x28 cast to a pointer. In retail the test is `*(int*)Arch == param_1`. *Effect:* None at run time; the declaration hides that the filter is an effect type id. *Fix:* Declare the parameter `int EffectType` and compare with `Arch->EffectType`. Where: src/freelancer/Client/Space/Effects/cli_projectile_fx.cpp:318 and :332 `CliEffectListClear` (parameter `ArchFilter`); src/freelancer/Client/Space/Effects/tradelane_fx.cpp:1400 (passes 0x28 cast to a pointer); src/freelancer/Client/Common/Graphics/vis_effect_arch.h:78 `FEffectArch`
 
-- **CB-044: Camera flag read through the camera interface by raw offset.** `DrawClouds` reads byte 0xbc of the `ICamera*` it is given; that byte is `FSpaceCamera::FlagBC`, a field of the derived class. The two `Is...CameraCurrent` functions compare the listener `ICamera*` with a `void*` made from the `FSpaceCamera*` (an implicit conversion would adjust the pointer; the comparison relies on the interface sitting at offset 0). *Fix:* Take `FSpaceCamera*` in `DrawClouds` and compare after a proper cast. Where: src/freelancer/Client/Common/Graphics/texture_panels.cpp:1234 `FNebulaClouds::DrawClouds`; src/freelancer/Client/Space/Cameras/space_camera.cpp:638, :645 `IsFirstPersonCameraCurrent`, `IsDockingCameraCurrent`
+- **CB-044: Camera flag read through the camera interface by raw offset.** `DrawClouds` reads byte 0xbc of the `ICamera*` it is given; that byte is `FSpaceCamera::FlagBC`, a field of the derived class. The two `Is...CameraCurrent` functions compare the listener `ICamera*` with a `void*` made from the `FSpaceCamera*` (an implicit conversion would adjust the pointer; the comparison relies on the interface sitting at offset 0). *Fix:* Take `FSpaceCamera*` in `DrawClouds` and compare after a proper cast. Where: src/freelancer/Client/Common/Graphics/texture_panels.cpp:1235 `FNebulaClouds::DrawClouds`; src/freelancer/Client/Space/Cameras/space_camera.cpp:638, :645 `IsFirstPersonCameraCurrent`, `IsDockingCameraCurrent`
 
 - **CB-045: Script camera setup converts the watched object by raw offset.** The object is converted to its watchable base with a byte offset instead of an implicit conversion, because the conversion changed how `SetupSpaceScriptCamera` was inlined into the caller. *Fix:* Use the implicit conversion once the inlining no longer matters. Where: src/freelancer/Client/Space/Cameras/space_camera_script.cpp:357 `FScriptCamera::Setup` (uses `kWatchableOffset`)
 
@@ -2237,7 +2235,7 @@ History, nothing to decide. These edits changed what the port does, each backed 
 
 - **CA-037: Activate-app override was a constant instead of the display flag.** A constant-false stand-in was replaced by the read of the display setting `present_when_inactive` (DAT_0067a438), as retail does. *Effect:* None: the byte is only ever cleared at start up, so the result did not change. Where: src/freelancer/Client/Common/window.cpp:143 `OnActivateApp`
 
-- **CB-009: Out-of-cargo-space voice line queued in trade screen.** The port had a stub that only logged "voice queue not ported" where retail enqueues the `insufficient_cargo_space` voice line. Phase 2 replaced it with `NnVoiceEnqueue(G_InsufficientCargoSpaceVoiceId, 0)`. *Effect:* The pilot voice line plays again. Where: src/freelancer/Client/NeuroNet/nn_trade.cpp:954 and :969 `NnTrade::SetMode`; retail FUN_004c1ae0
+- **CB-009: Out-of-cargo-space voice line queued in trade screen.** The port had a stub that only logged "voice queue not ported" where retail enqueues the `insufficient_cargo_space` voice line. Phase 2 replaced it with `NnVoiceEnqueue(G_InsufficientCargoSpaceVoiceId, 0)`. *Effect:* The pilot voice line plays again. Where: src/freelancer/Client/NeuroNet/nn_trade.cpp:955 and :970 `NnTrade::SetMode`; retail FUN_004c1ae0
 
 - **CB-010: Game camera constructor no longer zeroes bytes retail leaves alone.** The port wrote zero into +0xcc, the clear colour bytes and +0xf7 of the game camera and into the three bytes after +0x1a0 of the first-person camera; retail writes none of them. The ctor now leaves them, so heap-built cameras (HUD comm and target cameras) carry whatever the allocator returned. *Effect:* None: the clear colour is only used when the camera's clear-colour flag is set, which the constructor clears. Where: src/freelancer/Client/Space/Cameras/space_camera_game.cpp:124 `FGameCamera::Construct`; src/freelancer/Client/Space/Cameras/space_camera_first.cpp:112 `FFirstPersonCamera::Construct`; retail FUN_0051b2f0, FUN_00517180
 
@@ -2259,7 +2257,7 @@ History, nothing to decide. These edits changed what the port does, each backed 
 
 ### Part 13: Content.dll
 
-- **GA-024: Players-in-range comm target kept unordered distances.** The port used to keep a player whose distance compare was unordered (`!(d > 1e8)`); phase 2 changed it to keep only `d <= 1e8`, as retail does. It now does. *Effect:* Only differs for a NaN position. Where: src/Content/RandomMissions/RandomMissionMachine.cpp:1155-1160 `FRmRuntimeMachine::ResolveLine`; retail LAB_06f89e90 kind 8 (06f8a1a0, `test ah,41h; jp 06f8a264`)
+- **GA-024: Players-in-range comm target kept unordered distances.** The port used to keep a player whose distance compare was unordered (`!(d > 1e8)`); phase 2 changed it to keep only `d <= 1e8`, as retail does. It now does. *Effect:* Only differs for a NaN position. Where: src/Content/RandomMissions/RandomMissionMachine.cpp:1156-1161 `FRmRuntimeMachine::ResolveLine`; retail LAB_06f89e90 kind 8 (06f8a1a0, `test ah,41h; jp 06f8a264`)
 
 ### Part 13: Server.dll
 
@@ -2289,6 +2287,7 @@ History, nothing to decide. These edits changed what the port does, each backed 
 
 Items from the sweep logs that were checked against the current code and dropped, with the reason.
 
+- phase10/misc Suspected issues: the two Dr. Watson event locals in `ClientCrashFilter` (main.cpp) were named the wrong way round (was CA-043): fixed on 2026-11-28 by swapping the two local names; the compiled code is unchanged.
 - phase2/LEFT_OPEN 02_freelancer: "ISound slot 29 `IsFinished` may be the wrong sense": settled. `SourceIsFinished` (Common/Audio/menu_sound_arch.cpp:1256) answers 0 for a looping source and `Update` returns the negation ("still alive"), so the name is correct.
 - phase2/LEFT_OPEN 03_freelancer: dead `ApplyScreenQuadRenderStates` / `ScreenQuadSet*State` and the comment naming menu_ui_draw.cpp: the symbols are gone from the tree (grep finds none).
 - phase4/client-names Suspected issues: comments naming event id 0x10 "USER_CANCEL": already corrected in phase 4, code always tested 0x10.

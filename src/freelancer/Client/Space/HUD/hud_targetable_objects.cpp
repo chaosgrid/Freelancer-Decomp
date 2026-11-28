@@ -56,6 +56,7 @@
 #include "Interface/win3d_render.h"     // Win3DApplyCamera (FUN_00422950)
 #include "Interface/win3d_renderables.h" // Win3DImmedDrawLine (FUN_005a2940)
 #include "x86math.h"
+#include "string_ids.h"
 
 #include <cfloat>
 #include <cmath>
@@ -182,7 +183,7 @@ HudTargetableObjects::HudTargetableObjects(INI_Reader& /*Reader*/)
     Vector const RangePos = {0.003f, 0.0f, 0.0f};
     ReticleRangeText = CreateTextControl("ReticleRangeText", "HudSmall", &RangePos, nullptr,
                                          0.171f /* DAT_005d8f0c */, 0.03f,
-                                         1.0f, 0x453, 1, 0, 0); // "RANGE:"
+                                         1.0f, IDS_TARGET_RANGE, 1, 0, 0);
     ReticleRangeText->SetProperty(kWinPropHide, 1, 0);
     unsigned char const White[4] = {0xff, 0xff, 0xff, 0xff};
     ReticleRangeText->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(White), 1);
@@ -190,13 +191,13 @@ HudTargetableObjects::HudTargetableObjects(INI_Reader& /*Reader*/)
     // The four alert icons.
     Vector const MissilePos = {0.126f, 0.213f, -0.6f};
     MissileAlert = CreateAlert(this, "MissileAlert", "Interface\\hud\\HUD_missilealert.3db",
-                               &MissilePos, 0x4d0); // "Incoming Missile"
+                               &MissilePos, IDS_INCOMING_MISSILE);
     Vector const TrailPos = {-0.126f, 0.213f, -0.6f};
     TrailAlert = CreateAlert(this, "TrailAlert", "Interface\\hud\\HUD_trailalert.3db", &TrailPos,
-                             0x616); // "TRAIL ALERT"
+                             IDS_TRAIL_ALERT);
     Vector const RadiationPos = {0.126f, 0.177f, -0.6f};
     RadiationAlert = CreateAlert(this, "RadiationAlert", "Interface\\hud\\HUD_radiationalert.3db",
-                                 &RadiationPos, 0x617); // "RADIATION ALERT"
+                                 &RadiationPos, IDS_RADIATION_ALERT);
     Vector const LagPos = {-0.126f, 0.177f, -0.6f};
     LagAlert = CreateAlert(this, "LagAlert", "Interface\\multiplayer\\MULTI_lag.3db", &LagPos, 0);
 
@@ -283,11 +284,11 @@ HudTargetableObjects::HudTargetableObjects(INI_Reader& /*Reader*/)
 
     // The two waypoint captions, scaled to twice the reticle width.
     wchar_t Caption[0x80];
-    LoadLabelIds(0x442, Caption); // "Waypoint"
+    LoadLabelIds(IDS_WAYPOINT, Caption);
     WaypointLabel.SetFont(SmallFont);                 // FUN_004ea670
     WaypointLabel.SetScale(WaypointReticleWidth + WaypointReticleWidth, -1.0f);
     WaypointLabel.SetText(Caption);                   // FUN_00415860
-    LoadLabelIds(0x443, Caption); // "Mission Waypoint"
+    LoadLabelIds(IDS_MISSION_WAYPOINT, Caption);
     BestPathLabel.SetFont(SmallFont);                 // inlined FUN_004ea670
     BestPathLabel.SetScale(WaypointReticleWidth + WaypointReticleWidth, -1.0f);
     BestPathLabel.SetText(Caption);

@@ -15,6 +15,7 @@
 #include "Interface/win3d.h"
 #include "Interface/win3d_renderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
+#include "string_ids.h"
 
 // Retail DAT_0066dbc8 -- WINFACTORY<NN_NetworkOperation> static (LAB_00472120 -> FUN_00474600;
 // Create FUN_00474670; atexit LAB_00472140 -> FUN_00579380).
@@ -57,8 +58,7 @@ bool NnNetworkOperation::Create(Win3D* NewParent, void* Data)
     Vector TextPosition = {0.0f, NnFloatBits(0x3d71a9fc), -1.0f};
     ExitText = CreateTextControl("ExitText", "Normal", &TextPosition, nullptr,
                                  NnFloatBits(0x3eb851ec), NnFloatBits(0x3cf5c28f),
-                                 // 0x736: "Please wait. The requested operation is taking longer than ex..."
-                                 NnFloatBits(0x3fa00000), 0x736, 1, 0, 0);
+                                 NnFloatBits(0x3fa00000), IDS_MP_PLEASE_WAIT, 1, 0, 0);
 
     // The text's Font::String (+0x334) goes multi-line (re-laid out via +0x28 = 0). No null test
     // on the text.

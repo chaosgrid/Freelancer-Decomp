@@ -15,6 +15,7 @@
 #include "NeuroNet/nn_error.h"       // NnErrorRunModal (FUN_00473cb0)
 #include "Space/player_spawn.h"   // GetPlayerConnectionId (DAT_00673344)
 #include "Network/server_connect.h"
+#include "string_ids.h"
 
 // FUN_005a8770 (cdecl).
 bool ConnectToServer(char const* IniPath)
@@ -32,18 +33,15 @@ bool ConnectToServer(char const* IniPath)
         // A generic failure is not reported when the server already dropped us (DAT_0067ecbe).
         if (Result == 4)
         {
-            // 0x73e: "I'm sorry, but that server is currently full. Please try agai..."
-            NnErrorRunModal(0x73e, true, nullptr);
+            NnErrorRunModal(IDS_ERR_SERVER_FULL, true, nullptr);
         }
         else if (Result == 6)
         {
-            // 0x73f: "I'm sorry, but the password you entered is not correct for th..."
-            NnErrorRunModal(0x73f, true, nullptr);
+            NnErrorRunModal(IDS_ERR_WRONG_PASSWORD, true, nullptr);
         }
         else if (!G_bServerDisconnected)
         {
-            // 0x73d: "I'm sorry, but a connection could not be established to that..."
-            NnErrorRunModal(0x73d, true, nullptr);
+            NnErrorRunModal(IDS_ERR_CONNECT_FAILED, true, nullptr);
         }
     }
 
@@ -87,23 +85,19 @@ bool LoginToServer()
         // the server already dropped us (DAT_0067ecbe).
         if (G_LoginMgr.LoginStatus == kLoginBanned)
         {
-            // 0x742: "I'm sorry, but the account that you entered has been banned f..."
-            NnErrorRunModal(0x742, true, nullptr);
+            NnErrorRunModal(IDS_ERR_ACCOUNT_BANNED, true, nullptr);
         }
         else if (G_LoginMgr.LoginStatus == kLoginAlreadyLoggedIn)
         {
-            // 0x753: "I'm sorry, but that account is already in use on this server...."
-            NnErrorRunModal(0x753, true, nullptr);
+            NnErrorRunModal(IDS_ERR_ACCOUNT_IN_USE, true, nullptr);
         }
         else if (G_LoginMgr.LoginStatus == kLoginAccountLocked)
         {
-            // 0x743: "I'm sorry, but it you cannot access that account at this time..."
-            NnErrorRunModal(0x743, true, nullptr);
+            NnErrorRunModal(IDS_ERR_ACCOUNT_LOCKED_BY_ADMIN, true, nullptr);
         }
         else if (!G_bServerDisconnected)
         {
-            // 0x739: "I'm sorry, but the account name and password you provided are..."
-            NnErrorRunModal(0x739, true, nullptr);
+            NnErrorRunModal(IDS_ERR_ACCOUNT_NOT_VALID, true, nullptr);
         }
     }
 

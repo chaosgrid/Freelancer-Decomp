@@ -47,6 +47,7 @@
 #include "Interface/ui_scroll.h"
 #include "Interface/win3d.h"
 #include "x86math.h"
+#include "string_ids.h"
 
 #include <math.h>
 #include <cstdio>
@@ -694,7 +695,7 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
     Vector const OpenHalf = {0.02f, 0.02f, 0.0f};
     ToggleButton = CreateButtonControl("HudStatusOpen", "interface\\hud\\hud_ShipInfo_button.3db",
                                        nullptr, "ui_window_open", nullptr, &HomePosition,
-                                       nullptr, &OpenHalf, 0, 1, 0, 0, 0x3ff, 0, 0); // "Player Status"
+                                       nullptr, &OpenHalf, 0, 1, 0, 0, IDS_TIP_HUD_PLAYER_STATUS, 0, 0);
     ToggleButton->SetProperty(kButtonPropSpin, 1, 0);
 
     // Ten rows. Step = float(Index * 0.018f) (DAT_005d3ee8). The number column is -0.199f
@@ -723,7 +724,7 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
         sprintf(ControlName, "AmmoText%d", Index);
         Vector const AmmoPos = {0.458f, RowY, 0.0f};
         AmmoText[Index] = CreateTextControl(ControlName, "HudSmall", &AmmoPos, nullptr, 0.04f, 0.017f,
-                                            1.0f, 0x514, 0, 0, 1); // "0"
+                                            1.0f, IDS_ZERO, 0, 0, 1);
         AmmoText[Index]->SetProperty(kTextPropClickable, 1, 0);
 
         WeaponNumberText[Index]->SetProperty(kWinPropHide, 1, 0);
@@ -736,15 +737,15 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
     Vector const ClosePos = {0.383f, -0.307f, -0.5f};
     CloseButton = CreateButtonControl("StatusCloseButton", "interface\\NeuroNet\\Inventory\\x.3db",
                                       nullptr, "ui_select_item", nullptr, &ClosePos, nullptr,
-                                      &SmallHalf, 0, 1, 0, 0, 0x409, 0, 0); // "Close"
+                                      &SmallHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
 
     Vector const RepairPos = {0.341f, -0.371f, 0.0f};
     RepairButton = CreateButtonControl("HudRepairButton", "interface\\hud\\HUD_repairactivate.3db",
                                        nullptr, "ui_item_select", nullptr, &RepairPos, nullptr,
-                                       &SmallHalf, 0, 1, 0, 0, 0x43e, 0, USER_REPAIR_HEALTH); // "Start Nanobots"
+                                       &SmallHalf, 0, 1, 0, 0, IDS_TIP_START_NANOBOTS, 0, USER_REPAIR_HEALTH);
     Vector const RepairCountPos = {0.347f, -0.359f, 0.0f};
     RepairCountText = CreateTextControl("RepairCountText", "HudSmall", &RepairCountPos, nullptr,
-                                        0.034f, 0.03f, 0.8f, 0, 1, 0x4b2, 1); // "Nanobots Available"
+                                        0.034f, 0.03f, 0.8f, 0, 1, IDS_TIP_NANOBOTS_AVAILABLE, 1);
     RepairCountText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(kStatusCountPlaceholder),
                                  0x10);
 
@@ -752,11 +753,10 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
     UseBatteryButton = CreateButtonControl("UseBatteryButton",
                                            "interface\\hud\\HUD_shieldgaugeicon.3db", nullptr,
                                            "ui_item_select", nullptr, &BatteryPos, nullptr,
-                                           // 0x4b5: "Use Shield Battery"
-                                           &SmallHalf, 0, 1, 0, 0, 0x4b5, 0, USER_REPAIR_SHIELD);
+                                           &SmallHalf, 0, 1, 0, 0, IDS_TIP_USE_SHIELD_BATTERY, 0, USER_REPAIR_SHIELD);
     Vector const BatteryCountPos = {0.404f, -0.359f, 0.0f};
     BatteryCountText = CreateTextControl("BatteryCountText", "HudSmall", &BatteryCountPos, nullptr,
-                                         0.034f, 0.03f, 0.8f, 0, 1, 0x4b3, 1); // "Shield Batteries Available"
+                                         0.034f, 0.03f, 0.8f, 0, 1, IDS_TIP_SHIELD_BATTERIES_AVAILABLE, 1);
     BatteryCountText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(kStatusCountPlaceholder),
                                   0x10);
 
@@ -780,7 +780,7 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
     Vector const LootPos = {0.21f, -0.37f, 0.0f};
     LootButton = CreateButtonControl("LootButton", "interface\\HUD\\HUD_loot_bw.3db", nullptr,
                                      "ui_select_item", nullptr, &LootPos, nullptr, &SmallHalf, 0, 1,
-                                     0, 0, 0x3a2, 0, USER_COLLECT_LOOT); // "Collect Loot"
+                                     0, 0, IDS_TIP_COLLECT_LOOT, 0, USER_COLLECT_LOOT);
     LootButton->Flags &= ~(kWin3DActive | kWin3DVisible);
 
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -1673,7 +1673,7 @@ void HUD_Status::UpdateSpecialModeCaptions()
     // The cancel caption -- ids 0x62d as a format around the name of the key bound to the
     // command that leaves the mode ("???" when none is bound): 0xbf in the turret view, 0xf with
     // mouse flight unlocked, 0xc8 otherwise.
-    GetIdsStringWWithRawFallback(0x62d, G_StatusScratchFormat, // "PRESS %s TO RETURN TO FREE FLIGHT"
+    GetIdsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, G_StatusScratchFormat,
                                  G_NnTextScratchCapacity);
     wchar_t KeyName[0x100];
     wcscpy(KeyName, L"???"); // DAT_005d0214

@@ -32,6 +32,7 @@
 #include "common_misc.h"        // ParseGUID, WaitForServerRunPermission, GiveClientRunPermission
 #include "common_net.h"         // SetIsMPServer
 #include "common_timing.h"      // Timing
+#include "string_ids.h"
 
 #include <afxpriv.h>             // WM_INITIALUPDATE
 #include <float.h>
@@ -209,7 +210,7 @@ static bool __cdecl CriticalWarning(unsigned int Code, const char* Text)
 {
 	wchar_t Title[0x100];
 	wchar_t Message[0x1000];
-	if (LoadIdsString(NULL, 0xd2, Title, 0x100) == 0) // "Freelancer Critical Warning"
+	if (LoadIdsString(NULL, IDS_FREELANCER_CRITICAL_WARNING, Title, 0x100) == 0)
 	{
 		wcscpy(Title, L"Freelancer Critical Warning");
 	}

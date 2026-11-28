@@ -22,6 +22,7 @@
 #include "Interface/ui_page_desc.h"          // FUiPayloadTable
 #include "Interface/win3d.h"                 // Win3DReparent (FUN_0059dd00), Win3DFindByName (FUN_0059da10)
 #include "Interface/win_factory.h"
+#include "string_ids.h"
 
 #include <stdlib.h>
 #include <wchar.h>
@@ -246,18 +247,18 @@ bool ChatControl::Create(Win3D* NewParent, void* Data)
         StyleNode Style(0xfaa9);
         ChatAppendNodeClone(BroadcastTitleText, Style);
     }
-    LoadIdsTextIntoRdl(0x6002cu, BroadcastTitleText, L"DEBUG - Broadcast Channels");
+    LoadIdsTextIntoRdl(IDS_BROADCAST_CHANNELS, BroadcastTitleText, L"DEBUG - Broadcast Channels");
     {
         StyleNode Style(0xfaa9);
         ChatAppendNodeClone(HistoryTitleText, Style);
     }
-    LoadIdsTextIntoRdl(0x60032u, HistoryTitleText, L"DEBUG - Chat History");
+    LoadIdsTextIntoRdl(IDS_CHAT_HISTORY, HistoryTitleText, L"DEBUG - Chat History");
     {
         StyleNode Style(0xfaa9);
         ChatAppendNodeClone(PrivateTitleText, Style);
     }
-    LoadIdsTextIntoRdl(0x60033u, PrivateTitleText, L"DEBUG - Private Channels");
-    LoadIdsTextIntoRdl(0x60054u, NoneText, L"DEBUG - None");
+    LoadIdsTextIntoRdl(IDS_PRIVATE_CHANNELS, PrivateTitleText, L"DEBUG - Private Channels");
+    LoadIdsTextIntoRdl(IDS_MP_NONE, NoneText, L"DEBUG - None");
 
     // The headers have no debug fallback.
     for (unsigned Column = 0; Column < 4; ++Column)
@@ -287,7 +288,7 @@ bool ChatControl::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.02f, 0.02f, 0.0f};         // 0x3ca3d70a
         BtnCCClose = CreateButtonControl("BtnCCClose", "Interface\\NeuroNet\\Inventory\\X.3db",
                                          nullptr, "ui_select_item", nullptr, &Position, nullptr,
-                                         &Half, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
+                                         &Half, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
     }
 
     {

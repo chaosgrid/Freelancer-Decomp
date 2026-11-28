@@ -63,6 +63,7 @@
 #include "common_text.h"            // RenderDisplayList, StyleNode
 #include "common_ini.h"             // StringAlloc
 #include "common_misc.h"            // SUBOBJ_ID_NONE
+#include "string_ids.h"
 
 #include <windows.h>
 
@@ -1649,7 +1650,7 @@ void NnInventory::CreateControls()
         CloseButton = CreateButtonControl("Inventory_Close", // FUN_005a0c90
                                           "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
                                           "ui_select_item", nullptr, &ClosePosition, nullptr,
-                                          &CloseHalfExtents, 0, 1, 0, 0, 0x409, 0, 0); // "Close"
+                                          &CloseHalfExtents, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
         WinControlHalfExtentsFromMesh(&HalfExtents, &MeshHolder); // FUN_005a1340
         Base[0] = -0.43f;
         Base[1] = 0.258f;
@@ -1671,7 +1672,7 @@ void NnInventory::CreateControls()
     {
         Vector const TitlePosition = {-0.42f, 0.261f, 0.0f};
         CreateTextControl("PlayerTitle", "PageHeader", &TitlePosition, nullptr, 0.839f, 0.03f,
-                          1.65f, 0x213f, 1, 0, 1); // "INVENTORY"
+                          1.65f, IDS_INVENTORY, 1, 0, 1);
     }
     else
     {
@@ -1679,7 +1680,7 @@ void NnInventory::CreateControls()
         Vector const TitlePosition = {Base[0] + Delta[0], Base[1] + Delta[1],
                                       Base[2] + Delta[2]}; // FUN_00423b30
         CreateTextControl("PlayerTitle", "PageHeader", &TitlePosition, nullptr, 0.394f, 0.03f,
-                          1.65f, 0x213f, 1, 0, 0); // "INVENTORY"
+                          1.65f, IDS_INVENTORY, 1, 0, 0);
     }
 
     {
@@ -1757,8 +1758,7 @@ void NnInventory::CreateControls()
                 Base[0] + 0.171f,                
                 static_cast<float>(QuantityOffset + static_cast<double>(Base[1])), Base[2]};
             CreateTextControl(Name, "ItemName", &QuantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
-                              // 0xbcf: "Quantity"
-                              0, 0xbcf, 0); // FUN_005a0e30
+                              0, IDS_TIP_QUANTITY, 0); // FUN_005a0e30
         }
 
         // Mount / unmount toggle (FUN_005a0fb0).
@@ -1773,7 +1773,7 @@ void NnInventory::CreateControls()
             CreateToggleButtonControl(Name, "Interface\\neuronet\\inventory\\unmount.3db",
                                       "Interface\\neuronet\\inventory\\mount.3db", nullptr,
                                       nullptr, &TogglePosition, nullptr, &ToggleHalfExtents, 0, 0,
-                                      0, 0, 0x426, 0x425); // "Item is Unmounted"; "Item is Mounted"
+                                      0, 0, IDS_TIP_ITEM_IS_UNMOUNTED, IDS_TIP_ITEM_IS_MOUNTED);
         }
 
         // A horizontal cargo bar (FUN_005a1080) with the empty mesh path DAT_005c865c and the
@@ -1786,7 +1786,7 @@ void NnInventory::CreateControls()
                                    static_cast<double>(Base[1])),                
                 Base[2] + 0.001f};                               // DAT_005d1494
             Vector const DamageHalfExtents = {0.03f, 0.003f, 0.0f};
-            CreateCargoBarControl(Name, "", &DamagePosition, nullptr, &DamageHalfExtents, 1, 0x43c, // "Item Health"
+            CreateCargoBarControl(Name, "", &DamagePosition, nullptr, &DamageHalfExtents, 1, IDS_TIP_ITEM_HEALTH,
                                   G_NnPaletteGreen, G_NnPaletteGreen);
         }
 
@@ -1797,10 +1797,8 @@ void NnInventory::CreateControls()
                 static_cast<float>(static_cast<double>(RowY) - static_cast<double>(0.152f) +
                                    static_cast<double>(Base[1])),                
                 Base[2]};
-            // 0xbd4: "Unit Sell Price"
-            CreateTextControl(Name, "ItemName", &PricePosition, nullptr, 0.12f, 0.04f, 1.5f, 0xbd4,
-                              // 0xbd4: "Unit Sell Price"
-                              2, 0xbd4, 0); // FUN_005a0e30
+            CreateTextControl(Name, "ItemName", &PricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE,
+                              2, IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
         }
 
         if (Dealer != nullptr && Dealer->TradeMode == kTradeModeCommodity)
@@ -1846,20 +1844,20 @@ void NnInventory::CreateControls()
         Vector const WeaponsPosition = {FilterBase[0] + 0.226f, FilterY, FilterBase[2]};
         CreateButtonControl("Filter_Weapons", "Interface\\NeuroNet\\Inventory\\weaponsicon.3db",
                             nullptr, "ui_filter_select", nullptr, &WeaponsPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, 0x2135, 0, 0); // "Weapons"
+                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_WEAPONS, 0, 0);
         Vector const AmmoPosition = {FilterBase[0] + 0.26f, FilterY, FilterBase[2]};
         CreateButtonControl("Filter_Ammo", "Interface\\NeuroNet\\Inventory\\ammo.3db", nullptr,
                             "ui_filter_select", nullptr, &AmmoPosition, nullptr, &FilterHalfExtents,
-                            0, 1, 0, 0, 0x214a, 0, 0); // "Ammunition"
+                            0, 1, 0, 0, IDS_TIP_AMMUNITION, 0, 0);
         Vector const EquipmentPosition = {FilterBase[0] + 0.294f, FilterY, FilterBase[2]};
         CreateButtonControl("Filter_Equipment",
                             "Interface\\NeuroNet\\Inventory\\equipmenticon.3db", nullptr,
                             "ui_filter_select", nullptr, &EquipmentPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, 0x2142, 0, 0); // "External Equipment"
+                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_EXTERNAL_EQUIPMENT, 0, 0);
         Vector const CargoBayPosition = {FilterBase[0] + 0.33f, FilterY, FilterBase[2]};
         CreateButtonControl("Filter_CargoBay", "Interface\\NeuroNet\\Inventory\\cargobay.3db",
                             nullptr, "ui_filter_select", nullptr, &CargoBayPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, 0x2141, 0, 0); // "Internal Equipment"
+                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_INTERNAL_EQUIPMENT, 0, 0);
     }
 
     if (bShowCommodity != 0)
@@ -1868,7 +1866,7 @@ void NnInventory::CreateControls()
                                           FilterBase[2]};
         CreateButtonControl("Filter_Commodity", "Interface\\NeuroNet\\Inventory\\commodities.3db",
                             nullptr, "ui_filter_select", nullptr, &CommodityPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, 0x2138, 0, 0); // "Commodities"
+                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_COMMODITIES, 0, 0);
     }
 
     if (bOwnWindow != 0)
@@ -1876,12 +1874,11 @@ void NnInventory::CreateControls()
         Vector const RoutePosition = {Base[0] + 0.641f, Base[1] - 0.455f, Base[2]};
         Vector const RouteHalfExtents = {0.146f, 0.026f, 0.0f};
         TradeRouteButton = CreateWireButtonControl("TradeRouteButton", "ui_item_select",
-                                                   // 0x3d4: "Display known trade routes."
-                                                   &RoutePosition, &RouteHalfExtents, 0, 0, 0x3d4,
+                                                   &RoutePosition, &RouteHalfExtents, 0, 0, IDS_TIP_DISPLAY_KNOWN_TRADE_ROUTES,
                                                    0, 0); // +0x970
         Vector const RouteTextPosition = {Base[0] + 0.54f, Base[1] - 0.433f, Base[2]};
         TradeRouteText = CreateTextControl("TradeRouteText", "ButtonText", &RouteTextPosition,
-                                           nullptr, 0.201f, 0.06f, 1.6f, 0x3dc, 1, 0, // "TRADE ROUTES"
+                                           nullptr, 0.201f, 0.06f, 1.6f, IDS_TRADE_ROUTES, 1, 0,
                                            1); // +0x96c
     }
 
@@ -1909,8 +1906,7 @@ void NnInventory::CreateControls()
         Vector const LabelPosition = {FilterBase[0] + 0.166f, FilterBase[1] - 0.489f,
                                       FilterBase[2]};
         CargoLabel = CreateTextControl("CargoLabel", "Normal", &LabelPosition, nullptr, 0.26f,
-                                       // 0x43b: "Cargo Space"
-                                       0.06f, 1.5f, 0x43b, 0, 0, 0); // +0x4dc
+                                       0.06f, 1.5f, IDS_CARGO_SPACE, 0, 0, 0); // +0x4dc
     }
 
     // FUN_005a1020, created hidden.
@@ -1932,8 +1928,7 @@ void NnInventory::CreateControls()
         {
             Vector const TitlePosition = {0.027f, 0.202f, 0.0f};
             InfoCardTitle = CreateTextControl("Infocard_Title", "SubHeader", &TitlePosition, nullptr,
-                                              // 0x387: "SHIP INFOCARD"
-                                              0.364f, 0.016f, 1.4f, 0x387, 1, 0, 1); // +0x944
+                                              0.364f, 0.016f, 1.4f, IDS_SHIP_INFOCARD, 1, 0, 1); // +0x944
         }
         else if (Dealer != nullptr && Dealer->TradeMode != kTradeModeCommodity)
         {
@@ -1941,7 +1936,7 @@ void NnInventory::CreateControls()
             Vector const InfoHalfExtents = {0.012f, 0.012f, 0.0f};
             CreateButtonControl("ShipView_Info", "Interface\\NeuroNet\\Inventory\\question.3db",
                                 nullptr, "ui_open_infocard", nullptr, &InfoPosition, nullptr,
-                                &InfoHalfExtents, 0, 1, 0, 0, 0xbc4, 0, 0); // "View Ship Infocard"
+                                &InfoHalfExtents, 0, 1, 0, 0, IDS_TIP_VIEW_SHIP_INFOCARD, 0, 0);
         }
     }
 
@@ -1955,14 +1950,14 @@ void NnInventory::CreateControls()
         Vector const JettisonHalfExtents = {0.014f, 0.014f, 0.0f};
         CreateButtonControl("JettisonButton", "Interface\\NeuroNet\\Inventory\\INV_dump.3db",
                             nullptr, "ui_item_select", nullptr, &JettisonPosition, nullptr,
-                            &JettisonHalfExtents, 0, 1, 0, 0, 0xbc6, 0, 0); // "Jettison Cargo"
+                            &JettisonHalfExtents, 0, 1, 0, 0, IDS_TIP_JETTISON_CARGO, 0, 0);
     }
 
     // The jettison quantity panel, +0x91c..+0x938.
     {
         Vector const TitlePosition = {Base[0] + 0.62f, Base[1] - 0.121f, Base[2]};
         QuantityControl[0] = CreateTextControl("Inv_Jettison_Title", "SubHeader", &TitlePosition,
-                                               nullptr, 0.26f, 0.016f, 1.4f, 0x638, 1, 0, // "Jettison How Many?"
+                                               nullptr, 0.26f, 0.016f, 1.4f, IDS_JETTISON_HOW_MANY, 1, 0,
                                                0); // +0x91c
     }
     {
@@ -1976,7 +1971,7 @@ void NnInventory::CreateControls()
     {
         Vector const TextPosition = {Base[0] + 0.706f, Base[1] - 0.258f, Base[2]};
         QuantityControl[2] = CreateTextControl("JettisonQuantityText", "Normal", &TextPosition,
-                                               nullptr, 0.384f, 0.06f, 1.6f, 0x47a, 0, 0, // "Quantity:"
+                                               nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY, 0, 0,
                                                0); // +0x924
     }
     {
@@ -1992,25 +1987,21 @@ void NnInventory::CreateControls()
         Vector const CancelPosition = {Base[0] + 0.621f, Base[1] - 0.319f, Base[2]};
         QuantityControl[4] = CreateWireButtonControl("JettisonCancelButton", "ui_item_select",
                                                      &CancelPosition, &JettisonButtonHalfExtents, 0,
-                                                     // 0x639: "Don't jettison this item."
-                                                     0, 0x639, 0, 0); // +0x92c
+                                                     0, IDS_TIP_DONT_JETTISON_THIS_ITEM, 0, 0); // +0x92c
         Vector const CancelTextPosition = {Base[0] + 0.52f, Base[1] - 0.297f, Base[2]};
         QuantityControl[5] = CreateTextControl("JettisonCancelText", "ButtonText",
                                                &CancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
-                                               // 0x2148: "CANCEL"
-                                               0x2148, 1, 0, 1); // +0x930
+                                               IDS_DIALOG_CANCEL, 1, 0, 1); // +0x930
     }
     {
         Vector const AcceptPosition = {Base[0] + 0.621f, Base[1] - 0.391f, Base[2]};
         QuantityControl[6] = CreateWireButtonControl("JettisonAcceptButton", "ui_item_select",
                                                      &AcceptPosition, &JettisonButtonHalfExtents, 0,
-                                                     // 0x63a: "Jettison this item."
-                                                     0, 0x63a, 0, 0); // +0x934
+                                                     0, IDS_TIP_JETTISON_THIS_ITEM, 0, 0); // +0x934
         Vector const AcceptTextPosition = {Base[0] + 0.52f, Base[1] - 0.369f, Base[2]};
         QuantityControl[7] = CreateTextControl("JettisonAcceptText", "ButtonText",
                                                &AcceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
-                                               // 0x2146: "JETTISON"
-                                               0x2146, 1, 0, 1); // +0x938
+                                               IDS_JETTISON, 1, 0, 1); // +0x938
     }
     JettisonQuantity = 1;
     JettisonMaxQuantity = 100;
@@ -2222,8 +2213,7 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             float Capacity = 0.0f;
             float Used = 0.0f;
             Ship.GetCargoCapacityAndUsed(&Capacity, &Used); // FUN_004c63e0
-            // 0x49b: "Available Cargo Space %d units out of %d units."
-            GetIdsStringWWithRawFallback(0x49b, ToolTipFormat, 0xff);
+            GetIdsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, ToolTipFormat, 0xff);
             int const Free = static_cast<int>(static_cast<double>(Capacity) - Used); // ftol
             int const Total = static_cast<int>(Capacity);                             // ftol
             swprintf(ToolTipText, 0xff, ToolTipFormat, Free, Total);
@@ -3037,11 +3027,11 @@ bool NnInventory::FillItemRow(int* Counter, unsigned ArchId, int FilterMode, int
                     {
                         GetIdsStringWWithRawFallback(static_cast<unsigned>(Arch->IdsName), G_NnTextScratchB,
                                                      G_NnTextScratchCapacity);
-                        GetIdsStringWWithRawFallback(0x3df, G_NnTextScratchA, G_NnTextScratchCapacity); // "(Class"
+                        GetIdsStringWWithRawFallback(IDS_CLASS_OPEN, G_NnTextScratchA, G_NnTextScratchCapacity);
                         wcscat(G_NnTextScratchB, G_NnTextScratchA);
                         swprintf(G_NnTextScratchA, G_NnTextScratchCapacity, L"%d", ClassNumber); // PTR_DAT_005d0ec4
                         wcscat(G_NnTextScratchB, G_NnTextScratchA);
-                        GetIdsStringWWithRawFallback(0x3e0, G_NnTextScratchA, G_NnTextScratchCapacity); // ")"
+                        GetIdsStringWWithRawFallback(IDS_CLASS_CLOSE, G_NnTextScratchA, G_NnTextScratchCapacity);
                         wcscat(G_NnTextScratchB, G_NnTextScratchA);
                         NameText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
                         if (bTransfer != 0)
@@ -3693,7 +3683,7 @@ void NnInventory::ShowInfoCard(unsigned ArchId, unsigned Ids)
                     StyleNode Style(kTextStyleCardTitle);
                     RdlAppendNode(Labels, Style.Clone());
                 }
-                LoadIdsIntoRdl(0x6e1, Labels); // "Stats"
+                LoadIdsIntoRdl(IDS_INVENTORY_STATS, Labels);
                 AppendTextMaybeXmlRdl(L"\n", static_cast<unsigned>(wcslen(L"\n")), Labels, false);
                 {
                     StyleNode Style(kTextStyleBody);
@@ -3947,8 +3937,7 @@ void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned 
 
     if (PlayerCash != nullptr)
     {
-        // 0x476: "CREDITS $"
-        FormatGroupedNumber(ToolTipText, static_cast<int>(GetPlayerCreditsRetail()), 0x476); // FUN_004779a0(,FUN_004c4ce0(),)
+        FormatGroupedNumber(ToolTipText, static_cast<int>(GetPlayerCreditsRetail()), IDS_CREDITS_DOLLAR); // FUN_004779a0(,FUN_004c4ce0(),)
         PlayerCash->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
     }
 
@@ -4301,7 +4290,7 @@ void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned 
     else if (SelectedIndex == -1 && Dealer != nullptr && Dealer->SelectedIndex == -1)
     {
         if (Dealer->TradeMode == kTradeModeShip)
-            ShowInfoCard(0, 0x487); // "Your cargo and equipment have been automatically moved from y..."
+            ShowInfoCard(0, IDS_SHIP_DEALER_TRANSFER_HELP);
         else
             ClearInfoCard(); // FUN_0047e9e0
     }

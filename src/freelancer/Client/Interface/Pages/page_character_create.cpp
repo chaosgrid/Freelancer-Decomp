@@ -33,6 +33,7 @@
 #include "common_text.h"
 #include "common_universe.h"      // Archetype::GetShipID
 #include "dacom.h"                // FDUMP
+#include "string_ids.h"
 
 #include <stdint.h>               // uintptr_t
 #include <string.h>
@@ -183,14 +184,14 @@ bool PageCharacterCreate::Create(Win3D* NewParent, void* /*Payload*/)
     Back->GetToolTipHoverInfo()->IdsAlt = 0xadc;
     SelectShip->GetToolTipHoverInfo()->IdsAlt = 0xadd;
 
-    LoadIdsAlwaysCut(BackText, 0x60029); // "CANCEL"
-    LoadIdsAlwaysCut(SelectAnotherAccountText, 0x60028); // "Select Another Account"
-    LoadIdsAlwaysCut(NameLabelText, 0x6006c); // "ENTER NAME"
-    LoadIdsAlwaysCut(BaseLabelText, 0x6006b); // "STARTING LOCATION:"
-    LoadIdsAlwaysCut(ShipLabelText, 0x6006e); // "SHIP:"
-    LoadIdsAlwaysCut(LoadoutLabelText, 0x6006a); // "LOADOUT:"
-    LoadIdsAlwaysCut(MoneyLabelText, 0x60063); // "STARTING FUNDS:"
-    LoadIdsAlwaysCut(TitleText, 0x60034); // "CREATE A NEW CHARACTER"
+    LoadIdsAlwaysCut(BackText, IDS_MP_CANCEL);
+    LoadIdsAlwaysCut(SelectAnotherAccountText, IDS_SELECT_ANOTHER_ACCOUNT);
+    LoadIdsAlwaysCut(NameLabelText, IDS_ENTER_NAME);
+    LoadIdsAlwaysCut(BaseLabelText, IDS_STARTING_LOCATION);
+    LoadIdsAlwaysCut(ShipLabelText, IDS_MP_SHIP_COLON);
+    LoadIdsAlwaysCut(LoadoutLabelText, IDS_LOADOUT);
+    LoadIdsAlwaysCut(MoneyLabelText, IDS_STARTING_FUNDS);
+    LoadIdsAlwaysCut(TitleText, IDS_CREATE_A_NEW_CHARACTER);
 
     // NameLabel is not emptied first.
     AppendJustify(NameLabel, TextJustifyCenter);
@@ -409,7 +410,7 @@ void PageCharacterCreate::Confirm()
     if (Code == 4)
     {
         // Refused: the page stays.
-        NnErrorRunModal(0x738, false, nullptr); // "I'm sorry, but the character name you selected is already in..."
+        NnErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
         return;
     }
     LeaveDirection = 2;
@@ -581,8 +582,7 @@ void PageCharacterCreate::Update()
             }
             else if (Direction == 3)
             {
-                // 0x738: "I'm sorry, but the character name you selected is already in..."
-                NnErrorRunModal(0x738, false, nullptr);
+                NnErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
                 Result = 8;
             }
             else if (Direction == 1)

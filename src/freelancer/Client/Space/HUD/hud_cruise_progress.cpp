@@ -17,6 +17,7 @@
 #include "NeuroNet/nn_ui_pulse.h"
 #include "Space/player_behavior.h"
 #include "Space/space_letterbox.h"
+#include "string_ids.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -63,8 +64,8 @@ bool HUD_CruiseProgress::Create(Win3D* NewParent, void* Data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIdsStringWWithRawFallback(0x585, ChargingCaption, 0x30); // "CRUISE ENGINE CHARGING - WEAPONS OFF-LINE"
-    GetIdsStringWWithRawFallback(0x64f, CountdownCaption, 0x30); // "Cruise Disrupted"
+    GetIdsStringWWithRawFallback(IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, ChargingCaption, 0x30);
+    GetIdsStringWWithRawFallback(IDS_CRUISE_DISRUPTED, CountdownCaption, 0x30);
 
     return Win3D::Create(NewParent, Data);
 }

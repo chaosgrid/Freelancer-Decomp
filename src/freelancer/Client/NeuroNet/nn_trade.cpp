@@ -50,6 +50,7 @@
 #include "common_id.h"              // CreateID
 #include "common_server.h"          // IServer
 #include "common_text.h"            // RenderDisplayList, StyleNode
+#include "string_ids.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -416,7 +417,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
 
     FormatTradeWidgetName("TitleText");
     TitleText = CreateTextControl(G_TradeWidgetName, "PageHeader", &Zero, "hp_title_text", 0.172f,
-                                  0.051f, 2.0f, 0x754, 1, 0, 0); // "TRADE"
+                                  0.051f, 2.0f, IDS_TRADE, 1, 0, 0);
 
     FormatTradeWidgetName("PlayerName");
     PlayerName = CreateTextControl(G_TradeWidgetName, "TradePlayerName", &Zero, "hp_player_name",
@@ -1519,7 +1520,7 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         List->SelectedItem = Item;
         SetTradeMark(Item, 1);
     }
-    ShowInfoCard(List, 1); // " "
+    ShowInfoCard(List, IDS_BLANK);
     List->Refresh(-1);
     return 0;
 }

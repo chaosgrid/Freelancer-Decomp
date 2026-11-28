@@ -48,6 +48,7 @@
 #include "common_misc.h"          // SinglePlayer
 #include "common_universe.h"      // Universe::get_system / get_base / get_zone
 #include "dacom.h"                // FDUMP
+#include "string_ids.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -833,7 +834,7 @@ bool NeuroNetStoryStar::Create(Win3D* NewParent, void* Data)
         Vector const CloseExtents = {NnFloatBits(0x3c9374bc), NnFloatBits(0x3c9374bc), 0.0f};
         CloseButton = CreateButtonControl("StoryStarCloseButton", kStoryStarCloseMesh, nullptr,
                                           kSelectSound, nullptr, &ClosePosition, nullptr,
-                                          &CloseExtents, 0, 0, 0, 0, 0x409, 0, 0); // "Close"
+                                          &CloseExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
     }
     else
     {
@@ -869,33 +870,28 @@ bool NeuroNetStoryStar::Create(Win3D* NewParent, void* Data)
         {
             Vector const AutosavePosition = {NnFloatBits(0xbe8e5604), NnFloatBits(0xbe570a3d), 0.0f};
             LoadAutosaveButton = CreateWireButtonControl("LoadAutosaveButton", kSelectSound,
-                                                         // 0x320: "Load the autosave game"
-                                                         &AutosavePosition, &Extents, 0, 0, 0x320,
+                                                         &AutosavePosition, &Extents, 0, 0, IDS_TIP_LOAD_THE_AUTOSAVE_GAME,
                                                          0, 0);
             Vector const SavegamePosition = {NnFloatBits(0x3e8c49ba), NnFloatBits(0xbe570a3d), 0.0f};
             LoadSavegameButton = CreateWireButtonControl("LoadSavegameButton", kSelectSound,
-                                                         // 0x321: "Load a previously saved game"
-                                                         &SavegamePosition, &Extents, 0, 0, 0x321,
+                                                         &SavegamePosition, &Extents, 0, 0, IDS_TIP_LOAD_PREVIOUSLY_SAVED_GAME,
                                                          0, 0);
         }
         Vector const MainMenuPosition = {NnFloatBits(0xba83126f), NnFloatBits(0xbe570a3d), 0.0f};
         MainMenuButton = CreateWireButtonControl("MainMenuButton", kSelectSound, &MainMenuPosition,
-                                                 &Extents, 0, 0, 0x322, 0, 0); // "Go to the Main Menu"
+                                                 &Extents, 0, 0, IDS_TIP_GO_MAIN_MENU, 0, 0);
         if (!SinglePlayer())
         {
             Vector const RespawnPosition = {NnFloatBits(0xbe8e5604), NnFloatBits(0xbe178d50), 0.0f};
             RespawnButton = CreateWireButtonControl("RespawnButtonButton", kSelectSound,
-                                                    // 0x5d0: "Respawn at previous base"
-                                                    &RespawnPosition, &Extents, 0, 0, 0x5d0, 0, 0);
+                                                    &RespawnPosition, &Extents, 0, 0, IDS_TIP_RESPAWN_AT_PREVIOUS_BASE, 0, 0);
             Vector const NewPlayerPosition = {NnFloatBits(0xba83126f), NnFloatBits(0xbe178d50), 0.0f};
             NewPlayerButton = CreateWireButtonControl("NewPlayerButtonButton", kSelectSound,
-                                                      // 0x5d1: "Select a new player"
-                                                      &NewPlayerPosition, &Extents, 0, 0, 0x5d1, 0,
+                                                      &NewPlayerPosition, &Extents, 0, 0, IDS_TIP_SELECT_A_NEW_PLAYER, 0,
                                                       0);
             Vector const NewServerPosition = {NnFloatBits(0x3e8c49ba), NnFloatBits(0xbe178d50), 0.0f};
             NewServerButton = CreateWireButtonControl("NewServerButtonButton", kSelectSound,
-                                                      // 0x5d2: "Select a new server"
-                                                      &NewServerPosition, &Extents, 0, 0, 0x5d2, 0,
+                                                      &NewServerPosition, &Extents, 0, 0, IDS_TIP_SELECT_A_NEW_SERVER, 0,
                                                       0);
         }
 
@@ -907,29 +903,29 @@ bool NeuroNetStoryStar::Create(Win3D* NewParent, void* Data)
             Vector const AutosaveTextPosition = {NnFloatBits(0xbed16873), NnFloatBits(0xbe428f5c), 0.0f};
             LoadAutosaveText = CreateTextControl("LoadAutosaveText", kButtonTextStyle,
                                                  &AutosaveTextPosition, nullptr, TextWidth,
-                                                 TextHeight, TextArg6, 0x652, 1, 0, 1); // "LOAD AUTOSAVE"
+                                                 TextHeight, TextArg6, IDS_LOAD_AUTOSAVE, 1, 0, 1);
             Vector const SavegameTextPosition = {NnFloatBits(0x3e126e98), NnFloatBits(0xbe428f5c), 0.0f};
             LoadSavegameText = CreateTextControl("LoadSavegameText", kButtonTextStyle,
                                                  &SavegameTextPosition, nullptr, TextWidth,
-                                                 TextHeight, TextArg6, 0x653, 1, 0, 1); // "LOAD GAME"
+                                                 TextHeight, TextArg6, IDS_STORY_STAR_LOAD_GAME, 1, 0, 1);
         }
         Vector const MainMenuTextPosition = {NnFloatBits(0xbe051eb8), NnFloatBits(0xbe428f5c), 0.0f};
         MainMenuText = CreateTextControl("MainMenuText", kButtonTextStyle, &MainMenuTextPosition,
-                                         nullptr, TextWidth, TextHeight, TextArg6, 0x655, 1, 0, 1); // "MAIN MENU"
+                                         nullptr, TextWidth, TextHeight, TextArg6, IDS_MAIN_MENU, 1, 0, 1);
         if (!SinglePlayer())
         {
             Vector const RespawnTextPosition = {NnFloatBits(0xbed16873), NnFloatBits(0xbe03126f), 0.0f};
             RespawnText = CreateTextControl("RespawnTextText", kButtonTextStyle,
                                             &RespawnTextPosition, nullptr, TextWidth, TextHeight,
-                                            TextArg6, 0x751, 1, 0, 1); // "RESPAWN"
+                                            TextArg6, IDS_RESPAWN, 1, 0, 1);
             Vector const NewPlayerTextPosition = {NnFloatBits(0xbe051eb8), NnFloatBits(0xbe03126f), 0.0f};
             NewPlayerText = CreateTextControl("NewPlayerTextText", kButtonTextStyle,
                                               &NewPlayerTextPosition, nullptr, TextWidth,
-                                              TextHeight, TextArg6, 0x5ce, 1, 0, 1); // "NEW PLAYER"
+                                              TextHeight, TextArg6, IDS_NEW_PLAYER, 1, 0, 1);
             Vector const NewServerTextPosition = {NnFloatBits(0x3e126e98), NnFloatBits(0xbe03126f), 0.0f};
             NewServerText = CreateTextControl("NewServerTextText", kButtonTextStyle,
                                               &NewServerTextPosition, nullptr, TextWidth,
-                                              TextHeight, TextArg6, 0x5cf, 1, 0, 1); // "NEW SERVER"
+                                              TextHeight, TextArg6, IDS_NEW_SERVER, 1, 0, 1);
         }
     }
     else if (SinglePlayer())
@@ -938,17 +934,17 @@ bool NeuroNetStoryStar::Create(Win3D* NewParent, void* Data)
         Vector const Extents = {NnFloatBits(0x3e083127), NnFloatBits(0x3cd4fdf4), 0.0f};
         Vector const MissionPosition = {NnFloatBits(0xbe4fdf3b), NnFloatBits(0xbe570a3d), 0.0f};
         MissionButton = CreateWireButtonControl("MissionButton", kSelectSound, &MissionPosition,
-                                                &Extents, 0, 0, 0x323, 0, 0); // "View mission information"
+                                                &Extents, 0, 0, IDS_TIP_VIEW_MISSION_INFORMATION, 0, 0);
         Vector const MissionTextPosition = {NnFloatBits(0xbeab020c), NnFloatBits(0xbe408312), 0.0f};
         MissionText = CreateTextControl("MissionText", kButtonTextStyle, &MissionTextPosition,
                                         nullptr, NnFloatBits(0x3e883127), NnFloatBits(0x3cf5c28f),
-                                        2.0f, 0x628, 1, 0, 1); // "MISSION"
+                                        2.0f, IDS_STORY_STAR_MISSION, 1, 0, 1);
         Vector const LogPosition = {NnFloatBits(0x3e4dd2f2), NnFloatBits(0xbe570a3d), 0.0f};
         LogButton = CreateWireButtonControl("LogButton", kSelectSound, &LogPosition, &Extents, 0, 0,
-                                            0x324, 0, 0); // "View personal log"
+                                            IDS_TIP_VIEW_PERSONAL_LOG, 0, 0);
         Vector const LogTextPosition = {NnFloatBits(0x3d8b4396), NnFloatBits(0xbe408312), 0.0f};
         LogText = CreateTextControl("LogText", kButtonTextStyle, &LogTextPosition, nullptr,
-                                    NnFloatBits(0x3e89374c), NnFloatBits(0x3cf5c28f), 2.0f, 0x629, // "LOG"
+                                    NnFloatBits(0x3e89374c), NnFloatBits(0x3cf5c28f), 2.0f, IDS_LOG,
                                     1, 0, 1);
     }
 
@@ -1112,7 +1108,7 @@ void NeuroNetStoryStar::RebuildHistoryText()
     HistoryShownCount = static_cast<int>(G_StoryStarHistory.size());
     if (G_StoryStarHistory.size() == 0)
     {
-        LoadIdsIntoRdl(0x40f, Rdl); // "No Mission Information"
+        LoadIdsIntoRdl(IDS_NO_MISSION_INFORMATION, Rdl);
     }
     else
     {

@@ -23,6 +23,7 @@
 #include "common_server.h"         // IChatServer
 #include "dacom.h"                 // FDUMP, DACOM_CRC::GetCRC32
 #include "render/shading.h"        // ITextureLibrary2
+#include "string_ids.h"
 
 #include <string.h>
 
@@ -281,11 +282,11 @@ bool ChatTextInputDisplay::Create(Win3D* NewParent, void* /*Data*/)
 
     // The five target prefixes -- the IDS text with its last paragraph stripped, or
     // JustifyNode(1) + the English debug text.
-    LoadIdsTextIntoRdl(0x6003b, PrefixSystem, L"DEBUG - system");       // +0x56c
-    LoadIdsTextIntoRdl(0x6003a, PrefixLocal, L"DEBUG - local");         // +0x578
-    LoadIdsTextIntoRdl(0x60039, PrefixGroup, L"DEBUG - group");         // +0x584
-    LoadIdsTextIntoRdl(0x60038, PrefixConsole, L"DEBUG - console");     // +0x590
-    LoadIdsTextIntoRdl(0x6003c, PrefixUniverse, L"DEBUG - universe");   // +0x59c
+    LoadIdsTextIntoRdl(IDS_CHAT_SYSTEM, PrefixSystem, L"DEBUG - system");       // +0x56c
+    LoadIdsTextIntoRdl(IDS_CHAT_LOCAL, PrefixLocal, L"DEBUG - local");         // +0x578
+    LoadIdsTextIntoRdl(IDS_CHAT_GROUP, PrefixGroup, L"DEBUG - group");         // +0x584
+    LoadIdsTextIntoRdl(IDS_CHAT_CONSOLE, PrefixConsole, L"DEBUG - console");     // +0x590
+    LoadIdsTextIntoRdl(IDS_CHAT_UNIVERSE, PrefixUniverse, L"DEBUG - universe");   // +0x59c
 
     if (G_ChatChannelTable != nullptr)
         Table = G_ChatChannelTable;

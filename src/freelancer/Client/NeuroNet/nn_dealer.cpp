@@ -45,6 +45,7 @@
 #include "common_misc.h"            // SinglePlayer
 #include "common_tstring.h"
 #include "common_universe.h"
+#include "string_ids.h"
 
 #include <list>
 #include <stdio.h>
@@ -141,8 +142,7 @@ void NnDealer::CreateControls()
     {
         Vector const TitlePosition = {NnFloatBits(0x3f870a3e), -0.039f, 0.0f}; // 1.055
         CreateTextControl("PlayerTitle", "PageHeader", &TitlePosition, nullptr, 0.394f, 0.03f,
-                          // 0x2143: "DEALER"
-                          1.65f, 0x2143, 1, 0, 0); // FUN_005a0e30
+                          1.65f, IDS_DEALER, 1, 0, 0); // FUN_005a0e30
     }
 
     // The price column's x.
@@ -207,8 +207,7 @@ void NnDealer::CreateControls()
         {
             Vector const QuantityPosition = {1.01f, QuantityY, 0.0f};
             CreateTextControl(Name, "ItemName", &QuantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0, 0,
-                              // 0xbcf: "Quantity"
-                              0xbcf, 0); // FUN_005a0e30
+                              IDS_TIP_QUANTITY, 0); // FUN_005a0e30
         }
 
         sprintf(Name, "ItemPrice0%d", Number);
@@ -217,10 +216,8 @@ void NnDealer::CreateControls()
                 PriceX,
                 static_cast<float>(static_cast<double>(RowY) - static_cast<double>(0.152f)),                 
                 0.0f};
-            // 0xbd4: "Unit Sell Price"
-            CreateTextControl(Name, "ItemName", &PricePosition, nullptr, 0.12f, 0.04f, 1.5f, 0xbd4, 2,
-                              // 0xbd4: "Unit Sell Price"
-                              0xbd4, 0); // FUN_005a0e30
+            CreateTextControl(Name, "ItemName", &PricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, 2,
+                              IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
         }
 
         // "ItemGoodDeal0%d" -- the commodity dealer (trade mode 1) only.
@@ -263,7 +260,7 @@ void NnDealer::CreateControls()
         Vector const CloseHalfExtents = {0.02f, 0.02f, 0.0f};
         CloseButton = CreateButtonControl("Inventory_Close", "Interface\\NeuroNet\\Inventory\\x.3db",
                                           nullptr, "ui_select_item", nullptr, &ClosePosition,
-                                          nullptr, &CloseHalfExtents, 0, 1, 0, 0, 0x409, 0, 0); // "Close"
+                                          nullptr, &CloseHalfExtents, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
     }
 
     // "WelcomeText" -> +0x994, multi-line.
@@ -301,19 +298,19 @@ void NnDealer::CreateControls()
     unsigned HelpIds = 0;
     if (TradeMode == kTradeModeCommodity)
     {
-        if (GetIdsStringWWithRawFallback(0x48b, Title, 0x40) == 0) // "COMMODITY TRADER"
+        if (GetIdsStringWWithRawFallback(IDS_COMMODITY_TRADER, Title, 0x40) == 0)
             Title[0] = 0;
         HelpIds = 0x478;
     }
     else if (TradeMode == kTradeModeShip)
     {
-        if (GetIdsStringWWithRawFallback(0x486, Title, 0x40) == 0) // "Cargo Transfer"
+        if (GetIdsStringWWithRawFallback(IDS_CARGO_TRANSFER, Title, 0x40) == 0)
             Title[0] = 0;
         HelpIds = GetPlayerShipArchetypeIdRetail() != 0 ? 0x489 : 0x499; // FUN_004c3e10
     }
     else if (TradeMode == kTradeModeEquipment)
     {
-        if (GetIdsStringWWithRawFallback(0x48c, Title, 0x40) == 0) // "EQUIPMENT DEALER"
+        if (GetIdsStringWWithRawFallback(IDS_EQUIPMENT_DEALER, Title, 0x40) == 0)
             Title[0] = 0;
         HelpIds = 0x47d;
     }
@@ -345,7 +342,7 @@ void NnDealer::CreateControls()
                 if (GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseIds), BaseName, 0x40) ==
                     0)
                     BaseName[0] = 0;
-                GetIdsStringWWithRawFallback(0x477, Format, 0x3f); // "WELCOME TO THE %s %s"
+                GetIdsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, Format, 0x3f);
                 _swprintf(Welcome, Format, BaseName, Title);
                 CharUpperW(Welcome);
                 WelcomeString = Welcome;
@@ -358,7 +355,7 @@ void NnDealer::CreateControls()
     {
         Vector const BuyTextPosition = {0.683f, -0.081f, 0.0f};
         BuyText = CreateTextControl("BuyText", "ButtonText", &BuyTextPosition, nullptr, 0.164f,
-                                    0.06f, 2.0f, 0xbc8, 1, 0, 0); // "BUY"
+                                    0.06f, 2.0f, IDS_BUY, 1, 0, 0);
     }
 
     {
@@ -371,7 +368,7 @@ void NnDealer::CreateControls()
     {
         Vector const SellTextPosition = {0.601f, -0.081f, 0.0f};
         SellText = CreateTextControl("SellText", "ButtonText", &SellTextPosition, nullptr, 0.164f,
-                                     0.06f, 2.0f, 0xbc9, 1, 0, 0); // "SELL"
+                                     0.06f, 2.0f, IDS_SELL, 1, 0, 0);
     }
 
     {
@@ -387,8 +384,7 @@ void NnDealer::CreateControls()
         Vector const ButtonHalfExtents = {0.134f, 0.026f, 0.0f};
         BuySellTradeButton = CreateWireButtonControl("BuySellTradeButton", "ui_item_select",
                                                      &ButtonPosition, &ButtonHalfExtents, 0, 0,
-                                                     // 0xbc8: "BUY"
-                                                     0xbc8, 0, 0); // FUN_005a0d00
+                                                     IDS_BUY, 0, 0); // FUN_005a0d00
     }
 
     // The partner inventory's transfer panel, kept on this window
@@ -422,8 +418,7 @@ void NnDealer::CreateControls()
         Vector const QuantityPosition = {NnFloatBits(0x3f1be76c), -0.188f, 0.0f}; // 0.609
         TransferItemQuantity = CreateTextControl("TransferItemQuantity", "ItemName",
                                                  &QuantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
-                                                 // 0xbcf: "Quantity"
-                                                 0, 0xbcf, 0); // +0x9d0
+                                                 0, IDS_TIP_QUANTITY, 0); // +0x9d0
     }
     {
         // A horizontal cargo bar with the empty mesh path DAT_005c865c and the
@@ -431,7 +426,7 @@ void NnDealer::CreateControls()
         Vector const DamagePosition = {0.502f, NnFloatBits(0xbe4ac084), 0.001f}; // -0.198
         Vector const DamageHalfExtents = {0.03f, 0.003f, 0.0f};
         TransferItemDamage = CreateCargoBarControl("TransferItemDamage", "", &DamagePosition,
-                                                   nullptr, &DamageHalfExtents, 1, 0x43c, // "Item Health"
+                                                   nullptr, &DamageHalfExtents, 1, IDS_TIP_ITEM_HEALTH,
                                                    G_NnPaletteGreen,
                                                    G_NnPaletteGreen); // FUN_005a1080
         TransferItemDamage->SetProperty(kWinPropRenderFlags, kRenderArgNoWireRender, 0);
@@ -440,7 +435,7 @@ void NnDealer::CreateControls()
         // x = the price column + 0.728 (the float at 0x005d1b40).
         Vector const PricePosition = {PriceColumn + NnFloatBits(0x3f3a5e36), -0.192f, 0.0f};
         TransferItemPrice = CreateTextControl("TransferItemPrice", "ItemName", &PricePosition,
-                                              nullptr, 0.12f, 0.04f, 1.5f, 0xbd4, 2, 0xbd4, 0); // "Unit Sell Price"
+                                              nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, 2, IDS_UNIT_SELL_PRICE, 0);
     }
     {
         Vector const DealPosition = {0.8f, -0.188f, 0.001f};
@@ -470,7 +465,7 @@ void NnDealer::CreateControls()
     {
         Vector const PromptPosition = {0.648f, PromptY, 0.0f};
         QuantityPrompt = CreateTextControl("QuantityPrompt", "Normal", &PromptPosition, nullptr,
-                                           0.384f, 0.06f, 1.8f, 0x479, 1, 0, 0); // "Select Quantity"
+                                           0.384f, 0.06f, 1.8f, IDS_SELECT_QUANTITY, 1, 0, 0);
     }
 
     // "QuantitySlider" -> +0x9b8 (no null test before the two stores).
@@ -486,13 +481,13 @@ void NnDealer::CreateControls()
     {
         Vector const TextPosition = {0.706f, TextY, 0.0f};
         QuantityText = CreateTextControl("QuantityText", "Normal", &TextPosition, nullptr, 0.384f,
-                                         0.06f, 1.6f, 0x47a, 0, 0, 0); // "Quantity:"
+                                         0.06f, 1.6f, IDS_QUANTITY, 0, 0, 0);
         Vector const PricePosition = {0.706f, PriceY, 0.0f};
         QuantityPrice = CreateTextControl("QuantityPrice", "Normal", &PricePosition, nullptr,
-                                          0.384f, 0.06f, 1.6f, 0x47b, 0, 0, 0); // "Price:"
+                                          0.384f, 0.06f, 1.6f, IDS_PRICE, 0, 0, 0);
         Vector const TotalPosition = {0.706f, TotalY, 0.0f};
         QuantityTotal = CreateTextControl("QuantityTotal", "Normal", &TotalPosition, nullptr,
-                                          0.384f, 0.06f, 1.6f, 0x47c, 0, 0, 0); // "Total:"
+                                          0.384f, 0.06f, 1.6f, IDS_TOTAL, 0, 0, 0);
     }
 
     // "TransferPriceText" (+0x380) and "QuantityTotalText" (+0x9c8).
@@ -519,7 +514,7 @@ void NnDealer::CreateControls()
     {
         Vector const PlusMinusPosition = {0.677f, TotalY, 0.0f};
         PlusMinus = CreateTextControl("PlusMinus", "Normal", &PlusMinusPosition, nullptr, 0.05f,
-                                      0.06f, 1.8f, 0x481, 0, 0, 0); // "+"
+                                      0.06f, 1.8f, IDS_PLUS_SIGN, 0, 0, 0);
     }
 
     // "QuantityEdit" (FUN_005a0e90) -> +0x9cc, then properties 0x43 (1, 8)
@@ -545,12 +540,11 @@ void NnDealer::CreateControls()
         Vector const ButtonPosition = {0.645f, -0.473f, 0.0f};
         Vector const ButtonHalfExtents = {0.134f, 0.026f, 0.0f};
         ContinueButton = CreateWireButtonControl("ContinueButton", "ui_item_select",
-                                                 // 0x32c: "Proceed to the equipment transfer"
-                                                 &ButtonPosition, &ButtonHalfExtents, 0, 0, 0x32c, 0,
+                                                 &ButtonPosition, &ButtonHalfExtents, 0, 0, IDS_TIP_PROCEED_EQUIPMENT_TRANSFER, 0,
                                                  0); // FUN_005a0d00
         Vector const TextPosition = {0.643f, -0.4816f, 0.0f};
         ContinueText = CreateTextControl("ContinueText", "ButtonText", &TextPosition, nullptr,
-                                         0.265f, 0.06f, 1.8f, 0x48e, 1, 0, 0); // "CONTINUE"
+                                         0.265f, 0.06f, 1.8f, IDS_DEALER_CONTINUE, 1, 0, 0);
     }
 
     // The rest only when the player owns a ship.
@@ -563,15 +557,14 @@ void NnDealer::CreateControls()
         Vector const BackHalfExtents = {0.02f, 0.02f, 0.0f};
         BackToShipDealer = CreateButtonControl(
             "BackToShipDealer", "Interface\\neuronet\\inventory\\INV_goback.3db", nullptr,
-            // 0x39f: "Go back to the select a ship screen."
-            "ui_select_item", nullptr, &BackPosition, nullptr, &BackHalfExtents, 0, 1, 0, 0, 0x39f, 0,
+            "ui_select_item", nullptr, &BackPosition, nullptr, &BackHalfExtents, 0, 1, 0, 0, IDS_TIP_GO_BACK_SELECT_SHIP_SCREEN, 0,
             0);
     }
 
     {
         Vector const PricePosition = {1.051f, -0.072f, 0.0f};
         ShipDealerShipPrice = CreateTextControl("ShipDealerShipPrice", "SubHeader", &PricePosition,
-                                                nullptr, 0.403f, 0.03f, 1.4f, 0x3c9, 1, 0, 0); // "SHIP PRICE $"
+                                                nullptr, 0.403f, 0.03f, 1.4f, IDS_SHIP_PRICE, 1, 0, 0);
     }
 
     // "ShipBuyProblem" -> +0x9e8, multi-line, property 0x33 with the same
@@ -865,28 +858,17 @@ void NnDealer::Update()
                 // Why nothing can be bought.
                 switch (Reason)
                 {
-                // 0x47e: "You don't have enough cargo space to buy this item."
-                case kBuyReasonHoldFull: ShowErrorText(0x47e, 0); break;
-                // 0x47f: "You don't have enough credits to buy this item."
-                case kBuyReasonNoCredits: ShowErrorText(0x47f, 0); break;
-                // 0x480: "Before you can purchase anything you must own a ship."
-                case kBuyReasonNoShip: ShowErrorText(0x480, 0); break;
-                // 0x490: "You don't have enough cargo space to move this item."
-                case kBuyReasonShipHoldFull: ShowErrorText(0x490, 0); break;
-                // 0x61b: "You must be level %d to purchase this."
-                case kBuyReasonRankTooLow: ShowErrorText(0x61b, static_cast<int>(RankRequired)); break; // ftol
-                // 0x61c: "You must be on friendlier terms to purchase this."
-                case kBuyReasonFeelingTooLow: ShowErrorText(0x61c, 0); break;
-                // 0x637: "Your ship does not have a hard point capable of mounting this..."
-                case kBuyReasonNoHardpoint: ShowErrorText(0x637, 0); break;
-                // 0x63f: "Your ship doesn't have a free hard point for this equipment."
-                case kBuyReasonNoFreeHardpoint: ShowErrorText(0x63f, 0); break;
-                // 0x3a4: "Storage capacity for Nanobots is full."
-                case kBuyReasonNanobotLimit: ShowErrorText(0x3a4, 0); break;
-                // 0x3a5: "Storage capacity for Shield Batteries is full."
-                case kBuyReasonShieldBatteryLimit: ShowErrorText(0x3a5, 0); break;
-                // 0x3cf: "Storage capacity for this ammo is full."
-                case kBuyReasonAmmoLimit: ShowErrorText(0x3cf, 0); break;
+                case kBuyReasonHoldFull: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_BUY, 0); break;
+                case kBuyReasonNoCredits: ShowErrorText(IDS_ERR_NO_CREDITS_TO_BUY, 0); break;
+                case kBuyReasonNoShip: ShowErrorText(IDS_ERR_MUST_OWN_SHIP_TO_BUY, 0); break;
+                case kBuyReasonShipHoldFull: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
+                case kBuyReasonRankTooLow: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, static_cast<int>(RankRequired)); break; // ftol
+                case kBuyReasonFeelingTooLow: ShowErrorText(IDS_ERR_REPUTATION_TOO_LOW_TO_BUY, 0); break;
+                case kBuyReasonNoHardpoint: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
+                case kBuyReasonNoFreeHardpoint: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;
+                case kBuyReasonNanobotLimit: ShowErrorText(IDS_ERR_NANOBOTS_FULL, 0); break;
+                case kBuyReasonShieldBatteryLimit: ShowErrorText(IDS_ERR_SHIELD_BATTERIES_FULL, 0); break;
+                case kBuyReasonAmmoLimit: ShowErrorText(IDS_ERR_AMMO_FULL, 0); break;
                 default: break;
                 }
             }
@@ -908,7 +890,7 @@ void NnDealer::Update()
             Archetype::Equipment* const Shown = Archetype::GetEquipment(TransferItemArchId);
             if (Shown != nullptr && Shown->get_class_type() == Archetype::AClassEngine &&
                 TradeMode == kTradeModeShip)
-                ShowErrorText(0x52d, 0); // "You can't transfer engines between ships."
+                ShowErrorText(IDS_ERR_ENGINES_NOT_TRANSFERABLE, 0);
         }
         else
         {
@@ -918,7 +900,7 @@ void NnDealer::Update()
             {
                 EquipDesc* const PartnerItem = Inventory->GetSelectedItem();
                 if (PartnerItem != nullptr && PartnerItem->bMission) // +0x18
-                    ShowErrorText(0x575, 0); // "You can't sell mission cargo."
+                    ShowErrorText(IDS_ERR_MISSION_CARGO_NOT_SELLABLE, 0);
             }
             Archetype::Equipment* const Shown = Archetype::GetEquipment(TransferItemArchId);
             if (Shown != nullptr && Shown->get_class_type() == Archetype::AClassEngine)
@@ -951,7 +933,7 @@ void NnDealer::Update()
         int ShipPrice = ShipHullPrice - OwnResale + PartnerResale;
         if (ShipPrice < 0) // JNS
             ShipPrice = 0;
-        FormatGroupedNumber(ToolTipText, ShipPrice, 0x3c9); // "SHIP PRICE $"
+        FormatGroupedNumber(ToolTipText, ShipPrice, IDS_SHIP_PRICE);
         ShipDealerShipPrice->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
 
         int const Cost = ShipHullPrice - PlayerShipTradeInValue - OwnResale + PartnerResale;
@@ -960,8 +942,7 @@ void NnDealer::Update()
             ContinueButton->SetProperty(kWinPropHide, 1, 0);
             ContinueText->SetProperty(kWinPropHide, 1, 0);
             FormatGroupedNumber(ToolTipText, Cost - static_cast<int>(GetPlayerCreditsRetail()), -1);
-            // 0x630: "You need %s more credits to purchase the ship."
-            GetIdsStringWWithRawFallback(0x630, G_NnTextScratchA, G_NnTextScratchCapacity);
+            GetIdsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, G_NnTextScratchA, G_NnTextScratchCapacity);
             swprintf(G_NnTextScratchB, 0x1000, G_NnTextScratchA, ToolTipText);
             ShipBuyProblem->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
         }

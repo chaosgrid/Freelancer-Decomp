@@ -14,6 +14,7 @@
 
 #include "common_archetype.h"
 #include "common_goods.h"
+#include "string_ids.h"
 
 #include <cstdio>
 #include <cstring>
@@ -227,17 +228,17 @@ namespace
         const HpAttachmentType Hp = Gen->get_hp_type();
         EmitClassAndLevel(OutRdl, Hp, bEmitLabels, bEmitValues);
 
-        EmitIntStat(OutRdl, 0x6d8, Gen->MaxCapacity, bEmitLabels, bEmitValues); // "Shield Capacity:"
-        EmitIntStat(OutRdl, 0x6d9, Gen->RegenerationRate, bEmitLabels, bEmitValues); // "Regeneration Rate:"
-        EmitIntStat(OutRdl, 0x6da, Gen->RebuildPowerDraw, bEmitLabels, bEmitValues); // "Regen Power Drain:"
+        EmitIntStat(OutRdl, IDS_SHIELD_CAPACITY, Gen->MaxCapacity, bEmitLabels, bEmitValues);
+        EmitIntStat(OutRdl, IDS_REGENERATION_RATE, Gen->RegenerationRate, bEmitLabels, bEmitValues);
+        EmitIntStat(OutRdl, IDS_REGEN_POWER_DRAIN, Gen->RebuildPowerDraw, bEmitLabels, bEmitValues);
     }
 
     void BuildThruster(RenderDisplayList& OutRdl, Archetype::Thruster* Thruster, bool bEmitLabels,
                        bool bEmitValues)
     {
-        EmitIntStat(OutRdl, 0x3c6, Thruster->PowerUsage, bEmitLabels, bEmitValues); // "Thruster Drain:"
+        EmitIntStat(OutRdl, IDS_THRUSTER_DRAIN, Thruster->PowerUsage, bEmitLabels, bEmitValues);
 
-        EmitLabel(0x6dc, bEmitLabels); // "Thruster Top Speed:"
+        EmitLabel(IDS_THRUSTER_TOP_SPEED, bEmitLabels);
         wchar_t ValueBuf[256];
         if (!bEmitValues)
         {
@@ -290,8 +291,8 @@ namespace
         const float EnergyTotal =
             EnergyFromHullAndEnergy(HullTotal, ExplEnergy + Mun->EnergyDamage);
 
-        EmitIntStat(OutRdl, 0x6cf, HullTotal, bEmitLabels, bEmitValues); // "Hull Damage Per Shot:"
-        EmitIntStat(OutRdl, 0x6d0, EnergyTotal, bEmitLabels, bEmitValues); // "Shield Damage Per Shot:"
+        EmitIntStat(OutRdl, IDS_HULL_DAMAGE_PER_SHOT, HullTotal, bEmitLabels, bEmitValues);
+        EmitIntStat(OutRdl, IDS_SHIELD_DAMAGE_PER_SHOT, EnergyTotal, bEmitLabels, bEmitValues);
 
         // Range lines. MuzzleVelocity kept separately; guided path leaves SeekerRange on the
         // FPU for the first displayed value.
@@ -317,23 +318,21 @@ namespace
             }
         }
 
-        EmitIntStatWithUnit(OutRdl, 0x6d1, FirstRange, 0x6df, bEmitLabels, bEmitValues); // "Range:"; "m"
-        // 0x6d2: "Projectile Speed:"
-        // 0x6e0: "m/s"
-        EmitIntStatWithUnit(OutRdl, 0x6d2, SecondRange, 0x6e0, bEmitLabels, bEmitValues);
+        EmitIntStatWithUnit(OutRdl, IDS_STAT_RANGE, FirstRange, IDS_UNIT_METERS, bEmitLabels, bEmitValues);
+        EmitIntStatWithUnit(OutRdl, IDS_PROJECTILE_SPEED, SecondRange, IDS_UNIT_METERS_PER_SECOND, bEmitLabels, bEmitValues);
 
         float Refire = 0.0f;
         if (Gun->RefireDelay > 0.0f)
             Refire = 1.0f / Gun->RefireDelay;
-        EmitFloatStat(OutRdl, 0x6d3, Refire, bEmitLabels, bEmitValues); // "Refire Rate:"
+        EmitFloatStat(OutRdl, IDS_REFIRE_RATE, Refire, bEmitLabels, bEmitValues);
 
         if (Mun->Seeker == 0)
         {
-            EmitIntStat(OutRdl, 0x6d4, Gun->PowerUsage, bEmitLabels, bEmitValues); // "Energy Usage:"
+            EmitIntStat(OutRdl, IDS_ENERGY_USAGE, Gun->PowerUsage, bEmitLabels, bEmitValues);
         }
         else
         {
-            EmitFloatStat(OutRdl, 0x3d1, Mun->MaxAngularVelocity, bEmitLabels, bEmitValues); // "Turn Rate:"
+            EmitFloatStat(OutRdl, IDS_TURN_RATE, Mun->MaxAngularVelocity, bEmitLabels, bEmitValues);
         }
     }
 
@@ -354,18 +353,17 @@ namespace
         float ExplEnergy = 0.0f;
         LoadExplosionDamage(Mine->ExplosionArch, ExplHull, ExplEnergy);
 
-        EmitIntStat(OutRdl, 0x6cf, ExplHull, bEmitLabels, bEmitValues); // "Hull Damage Per Shot:"
-        // 0x6d0: "Shield Damage Per Shot:"
-        EmitIntStat(OutRdl, 0x6d0, EnergyFromHullAndEnergy(ExplHull, ExplEnergy), bEmitLabels,
+        EmitIntStat(OutRdl, IDS_HULL_DAMAGE_PER_SHOT, ExplHull, bEmitLabels, bEmitValues);
+        EmitIntStat(OutRdl, IDS_SHIELD_DAMAGE_PER_SHOT, EnergyFromHullAndEnergy(ExplHull, ExplEnergy), bEmitLabels,
                     bEmitValues);
-        EmitIntStatWithUnit(OutRdl, 0x3b1, Mine->TopSpeed, 0x6e0, bEmitLabels, bEmitValues); // "Top Speed:"; "m/s"
+        EmitIntStatWithUnit(OutRdl, IDS_TOP_SPEED, Mine->TopSpeed, IDS_UNIT_METERS_PER_SECOND, bEmitLabels, bEmitValues);
     }
 
     void BuildCounterMeasureStats(RenderDisplayList& OutRdl, Archetype::CounterMeasure* Cm,
                                   bool bEmitLabels, bool bEmitValues)
     {
-        EmitIntStatWithUnit(OutRdl, 0x6d6, Cm->Range, 0x6df, bEmitLabels, bEmitValues); // "Decoy Range:"; "m"
-        EmitPercentStat(OutRdl, 0x6d7, Cm->DiversionPctg, bEmitLabels, bEmitValues); // "Decoy Effectiveness:"
+        EmitIntStatWithUnit(OutRdl, IDS_DECOY_RANGE, Cm->Range, IDS_UNIT_METERS, bEmitLabels, bEmitValues);
+        EmitPercentStat(OutRdl, IDS_DECOY_EFFECTIVENESS, Cm->DiversionPctg, bEmitLabels, bEmitValues);
     }
 
     void BuildCmDropper(RenderDisplayList& OutRdl, Archetype::CounterMeasureDropper* Dropper,
@@ -395,13 +393,11 @@ namespace
         if (Explosion == nullptr)
             return;
 
-        EmitIntStat(OutRdl, 0x6cf, Explosion->HullDamage, bEmitLabels, bEmitValues); // "Hull Damage Per Shot:"
-        EmitIntStat(OutRdl, 0x6d0, // "Shield Damage Per Shot:"
+        EmitIntStat(OutRdl, IDS_HULL_DAMAGE_PER_SHOT, Explosion->HullDamage, bEmitLabels, bEmitValues);
+        EmitIntStat(OutRdl, IDS_SHIELD_DAMAGE_PER_SHOT,
                     EnergyFromHullAndEnergy(Explosion->HullDamage, Explosion->EnergyDamage),
                     bEmitLabels, bEmitValues);
-        // 0x6d5: "Explosion Range:"
-        // 0x6df: "m"
-        EmitIntStatWithUnit(OutRdl, 0x6d5, Explosion->Radius, 0x6df, bEmitLabels, bEmitValues);
+        EmitIntStatWithUnit(OutRdl, IDS_EXPLOSION_RANGE, Explosion->Radius, IDS_UNIT_METERS, bEmitLabels, bEmitValues);
     }
 
     void BuildDefaultNewline(RenderDisplayList& OutRdl)
@@ -442,10 +438,10 @@ void BuildDealerEquipmentStatText(RenderDisplayList& OutRdl, unsigned ArchId, bo
                        bEmitValues);
         break;
     case Archetype::AClassRepairKit:
-        BuildHitPtsConsumable(OutRdl, Equip, 0x6dd, bEmitLabels, bEmitValues); // "Repair Capacity:"
+        BuildHitPtsConsumable(OutRdl, Equip, IDS_REPAIR_CAPACITY, bEmitLabels, bEmitValues);
         break;
     case Archetype::AClassShieldBattery:
-        BuildHitPtsConsumable(OutRdl, Equip, 0x6de, bEmitLabels, bEmitValues); // "Energy Capacity:"
+        BuildHitPtsConsumable(OutRdl, Equip, IDS_ENERGY_CAPACITY, bEmitLabels, bEmitValues);
         break;
     case Archetype::AClassMunition:
     case Archetype::AClassMine:

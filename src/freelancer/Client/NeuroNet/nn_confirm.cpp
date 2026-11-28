@@ -19,6 +19,7 @@
 #include "Interface/wire_controls.h"
 
 #include "dacom.h"              // FDUMP
+#include "string_ids.h"
 
 #include <stdio.h>
 #include <wchar.h>
@@ -74,7 +75,7 @@ bool NnConfirm::Create(Win3D* NewParent, void* Data)
 
     Vector const TextPosition = {Base[0] + kTextOffsetX, Base[1] + kRowOffsetY, Base[2]};
     Text = CreateTextControl("Confirm_delTxt", Payload->Style, &TextPosition, nullptr,
-                             NnFloatBits(0x3ecccccd), NnFloatBits(0x3df5c28f), 1.0f, 0x4ad, 1, 0, // "ACCEPT"
+                             NnFloatBits(0x3ecccccd), NnFloatBits(0x3df5c28f), 1.0f, IDS_ACCEPT, 1, 0,
                              0);
 
     // The text's Font::String goes multi-line (re-laid out) unless it already is. No null test
@@ -98,10 +99,10 @@ bool NnConfirm::Create(Win3D* NewParent, void* Data)
 
     // The captions on the boxes' positions.
     YesText = CreateTextControl("Confirm_delBtnYesText", "ButtonText", &YesPosition, nullptr,
-                                NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, 0x4dc, 1, // "YES"
+                                NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, IDS_YES, 1,
                                 0, 0);
     NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &NoPosition, nullptr,
-                               NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, 0x4dd, 1, 0, // "NO"
+                               NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, IDS_NO, 1, 0,
                                0);
 
     DrawLayer = 0x6e;
@@ -235,8 +236,7 @@ void NnConfirmOpenFormatted(Win3D* Parent, wchar_t const* Name, char const* Styl
     // FUN_00488a80.
     wchar_t Format[0x400];
     wchar_t Formatted[0x400];
-    // 0x75c: "ARE YOU SURE YOU WANT TO DELETE %s?"
-    GetIdsStringWWithRawFallback(0x75c, Format, 0x400); // FUN_004347e0
+    GetIdsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, Format, 0x400); // FUN_004347e0
     swprintf(Formatted, 0x400, Format, Name);
 
     // A null Style becomes "ConfirmPlayerText" (DAT_00611aec); retail's following
