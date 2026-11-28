@@ -12,8 +12,8 @@
 #include "common_aisteer.h"        // BearingAngleToIface, GetInterceptClearanceOfIface,
                                    // BuildPerpendicularFrame, BuildOrientationBasis
 #include "common_iface.h"          // IObjInspect, ObjInspectOf
-#include "common_pub.h"            // pub::AI::Personality::EngineKillUseStruct
-#include "common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
+#include "common_pubai.h"            // pub::AI::Personality::EngineKillUseStruct
+#include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
 
 #include <cstdint>
 

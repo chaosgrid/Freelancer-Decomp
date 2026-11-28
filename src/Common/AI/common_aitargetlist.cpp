@@ -1,13 +1,16 @@
-// The AI's list of hostile candidate targets: building it from the scan list and finding the
-// closest hostile or trailing ship in it.
+// The AI's list of hostile candidate targets (building it from the scan list and finding the
+// closest hostile or trailing ship in it) and FAiTarget, the AI's cached record of one target.
 //
-// The functions are members of SystemManagerTimerTable (SystemManager+0x34) and FAiTargetVector;
-// the class write-up is in common_aitargetlist.h.
+// The list functions are members of SystemManagerTimerTable (SystemManager+0x34) and
+// FAiTargetVector; the class write-up is in common_aitargetlist.h. FAiTarget (the 0x88-byte
+// record) is declared in common_aisteer.h; its init, position and flag refresh, cached
+// attitude range and effective radius are defined here.
 //
 // Retail: Common.dll.
 
-#include "common_aitargetlist.h"
+#include "AI/common_aitargetlist.h"
 
+#include "common_aisteer.h"
 #include "common_systemmanager.h"   // SystemManager (Watcher at +0x08, owner FAiTarget at +0x14FC)
 #include "common_misc.h"
 #include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength
@@ -18,6 +21,91 @@
 #include <new>
 
 // See common_aitargetlist.h for the cluster writeup and per-function derivations.
+
+// FUN_062d09b0. Sets +0x80 / +0x84 and clears the four guard bytes +0x7c..+0x7f (retail order
+// 7d, 7c, 7e, 7f; no observable difference).
+void FAiTarget::Init(IObjInspect const* NewAttitudeRef, IObjInspect const* NewIface)
+{
+    AttitudeRefIface = const_cast<IObjInspect*>(NewAttitudeRef);
+    Iface = const_cast<IObjInspect*>(NewIface);
+    bAttitudeValid = 0;
+    bFlagsValid = 0;
+    bPosValid = 0;
+    bCornersValid = 0;
+}
+
+// FUN_062c47c0. Retail raises bPosValid before the vcall, unlike the get_type refresh below
+// which raises it after -- reproduced as written, since a re-entrant call would see a
+// different guard state. No null test on Iface.
+void FAiTarget::RefreshPos()
+{
+    if (bPosValid != 0)
+        return;
+    bPosValid = 1;
+    Iface->get_physical_radius(CachedRadius, CachedPos);
+}
+
+// FUN_062ca1b0. get_type is Iface slot 0x88. No null test.
+unsigned FAiTarget::GetFlags()
+{
+    if (bFlagsValid == 0)
+    {
+        Iface->get_type(CachedFlags);
+        bFlagsValid = 1;
+    }
+    return CachedFlags;
+}
+
+// FUN_062e6a80. Catalogued with the IUStateGraph cluster (see common_aisteer.h), but
+// it is a lazily cached accessor on the same Elem record, so it lives with the other
+// FAiTarget members.
+void FAiTarget::GetCachedRange(float* OutLow, float* OutHigh)
+{
+    if (bAttitudeValid == 0)
+    {
+        IObjInspect* const RefIface = AttitudeRefIface;
+        IObjInspect* const OtherIface = Iface;
+
+        CachedAttitude = 0.0f;
+        CachedReverseAttitude = 0.0f;
+
+        if (RefIface != nullptr && OtherIface != nullptr)
+        {
+            // Slot 27; 0 on success.
+            int const Result = RefIface->get_attitude_towards_symmetrical(
+                CachedAttitude, OtherIface, CachedReverseAttitude);
+            if (Result != 0)
+            {
+                // Retail re-zeroes both on failure (redundant, kept).
+                CachedAttitude = 0.0f;
+                CachedReverseAttitude = 0.0f;
+            }
+        }
+
+        bAttitudeValid = 1; // regardless of success/failure
+    }
+
+    *OutLow = CachedAttitude;
+    *OutHigh = CachedReverseAttitude;
+}
+
+// FUN_062e6070. Retail reuses its own incoming parameter slot as get_atmosphere_range's
+// out-parameter (Ghidra's unaff_ESI/unaff_retaddr). FAiTarget::RefreshPos is inlined.
+float GetAiTargetEffectiveRadius(FAiTarget* Target)
+{
+    Target->RefreshPos();
+
+    // Snapshotted before the second vtable call.
+    float const Radius = Target->CachedRadius;
+
+    // Pre-zeroed, so a failing get_atmosphere_range (Iface +0x140, no null test, return
+    // ignored) yields 0.0f.
+    float AtmosphereRange = 0.0f;
+    Target->Iface->get_atmosphere_range(AtmosphereRange);
+
+    // Equal and unordered return the radius.
+    return (AtmosphereRange > Radius) ? AtmosphereRange : Radius;
+}
 
 namespace
 {

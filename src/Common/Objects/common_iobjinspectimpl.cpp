@@ -6,16 +6,16 @@
 // Retail: Common.dll, Common\IObjImpl.cpp.
 
 #include "common_iface.h"
-#include "common_behavior.h"
+#include "AI/common_behavior.h"
 #include "common_aisteer.h"
 #include "common_cobjdb.h"
 #include "common_csys.h"
 #include "x86math.h"
 #include "common_goods.h"
-#include "common_aitargetlist.h"
+#include "AI/common_aitargetlist.h"
 #include "common_misc.h"
 #include "common_newchar.h"
-#include "common_pub.h"
+#include "common_pubai.h"
 #include "common_pathfind.h"
 #include "common_universe.h" // Universe::IZone (CSimple::CurrentZone, get_zone_props)
 #include "dacom.h"

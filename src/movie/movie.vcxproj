@@ -48,37 +48,26 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="MediaPlayer.h" />
-    <ClInclude Include="MovieSha.h" />
-    <ClInclude Include="MovieMod.h" />
-    <ClInclude Include="MovieAce.h" />
-    <ClInclude Include="MovieField.h" />
-    <ClInclude Include="MovieFieldMid.h" />
-    <ClInclude Include="MovieGraph.h" />
-    <ClInclude Include="MovieCca.h" />
-    <ClInclude Include="MovieWindow.h" />
-    <ClInclude Include="MovieD4.h" />
-    <ClInclude Include="MovieWide.h" />
     <ClInclude Include="MoviePlay.h" />
     <ClInclude Include="MovieObject.h" />
-    <ClInclude Include="MovieExp.h" />
-    <ClInclude Include="MovieFieldHigh.h" />
     <ClInclude Include="MovieRuntime.h" />
+    <ClInclude Include="crypto\MovieCrypto.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MediaPlayer.cpp" />
-    <ClCompile Include="MovieSha.cpp" />
-    <ClCompile Include="MovieMod.cpp" />
-    <ClCompile Include="MovieAce.cpp" />
-    <ClCompile Include="MovieExp.cpp" />
-    <ClCompile Include="MovieField.cpp" />
-    <ClCompile Include="MovieFieldHigh.cpp" />
-    <ClCompile Include="MovieFieldMid.cpp" />
-    <ClCompile Include="MovieGraph.cpp" />
+    <ClCompile Include="crypto\MovieSha.cpp" />
+    <ClCompile Include="crypto\MovieFieldRecord.cpp" />
+    <ClCompile Include="crypto\MovieRngRc4Md4.cpp" />
+    <ClCompile Include="crypto\MovieExp.cpp" />
+    <ClCompile Include="crypto\MovieField.cpp" />
+    <ClCompile Include="crypto\MovieFieldHigh.cpp" />
+    <ClCompile Include="crypto\MovieFieldMid.cpp" />
+    <ClCompile Include="crypto\MovieFieldOps.cpp" />
     <ClCompile Include="MovieRuntime.cpp" />
-    <ClCompile Include="MovieCca.cpp" />
-    <ClCompile Include="MovieWindow.cpp" />
-    <ClCompile Include="MovieD4.cpp" />
-    <ClCompile Include="MovieWide.cpp" />
+    <ClCompile Include="crypto\MovieRandomStream.cpp" />
+    <ClCompile Include="crypto\MovieKaratsuba.cpp" />
+    <ClCompile Include="crypto\MovieLimbMulKernels.cpp" />
+    <ClCompile Include="crypto\MovieLimbArith.cpp" />
     <ClCompile Include="MoviePlay.cpp" />
     <ClCompile Include="MovieObject.cpp" />
   </ItemGroup>

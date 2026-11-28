@@ -53,11 +53,11 @@
 // The port keeps retail's member order; the two std containers are the current STL, so offsets
 // past +0x340 are retail's in the comments only.
 
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Interface/list_box.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_server_types.h" // CHARACTER_ID
+#include "server_types.h" // CHARACTER_ID
 #include "server_characterset.h" // CCharacterSet::CharacterInfo
 
 #include <stddef.h>

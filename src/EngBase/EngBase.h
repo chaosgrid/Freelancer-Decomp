@@ -631,17 +631,17 @@ struct FTypedChannel
     // IChannel::StopGraph and the standalone pass of LAB_066157f0, cleared by FUN_06611f90.
     unsigned char PlayState;                         // +0x38
 
-    // Typed-channel members the mixer drives (EngBase.cpp).
+    // Typed-channel members the mixer drives (EngBaseTypedChannel.cpp).
     void ApplyFromArchetype();
     unsigned long Tick(float Dt);
 
-    // FUN_0661af70. Defined in EngBase.cpp.
+    // FUN_0661af70. Defined in EngBaseTypedChannel.cpp.
     unsigned long DACOM_API TimePlayable(const float* Time);
 
-    // FUN_0661ad90. Defined in EngBase.cpp.
+    // FUN_0661ad90. Defined in EngBaseTypedChannel.cpp.
     unsigned long DACOM_API TryBindIfTimeValid(const FPlayHeader* Header);
 
-    // FUN_0661b120. Defined in EngBase.cpp.
+    // FUN_0661b120. Defined in EngBaseTypedChannel.cpp.
     unsigned long Collect(float T0, float T1, unsigned long Mode, float* Buf, unsigned long Cap,
                           unsigned long* Count);
 };
@@ -1174,15 +1174,17 @@ char* FormatFdumpMessage(char* Buffer, const char* Format, ...);
 int DACOM_API EngBaseAggregationHook(void* Desc);
 GENRESULT DACOM_API StubRet8(void* This, void* A);
 GENRESULT DACOM_API StubRetC(void* This, void* A, void* B);
-bool IsTypedChannelType(unsigned long Type);
-FTypedChannel* NewTypedChannelWithOwner(unsigned long Type, IChannelOwner* Owner);
-FTypedChannel* NewTypedChannelWithArchetype(unsigned long Type, FChannelArchetypeObject* Archetype);
 int FileSystemOpenNode(IFileSystem* FileSystem, const char* Name);
 int FileSystemFindFirst(IFileSystem* FileSystem, const char* Pattern, WIN32_FIND_DATAA* FindData);
 int FileSystemFindNext(IFileSystem* FileSystem, int FindHandle, WIN32_FIND_DATAA* FindData);
 void FileSystemFindClose(IFileSystem* FileSystem, int FindHandle);
 void MathMulMatrix3(I3DMathEngine* Math, Matrix* Out, const Matrix* Left, const Matrix* Right);
 void MathTransformVec(I3DMathEngine* Math, Vector* Out, const Matrix* Rotation, const Vector* In);
+
+// EngBaseTypedChannel.cpp
+bool IsTypedChannelType(unsigned long Type);
+FTypedChannel* NewTypedChannelWithOwner(unsigned long Type, IChannelOwner* Owner);
+FTypedChannel* NewTypedChannelWithArchetype(unsigned long Type, FChannelArchetypeObject* Archetype);
 
 // EngBaseAnim.cpp
 extern const char* const G_FdumpFileAnim;

@@ -9,7 +9,7 @@
 #include "Interface/win3d_immediate.h"
 #include "dacom.h"
 #include "Common/Fonts/font_atlas.h"
-#include "NeuroNet/nn_montage_draw.h"
+#include "NeuroNet/Controls/nn_montage_draw.h"
 #include "Common/Graphics/screen_quad_state.h"
 #include "Space/Cameras/space_camera.h"
 #include "DALib.h"

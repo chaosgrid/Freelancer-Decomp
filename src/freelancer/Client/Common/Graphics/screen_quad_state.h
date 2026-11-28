@@ -136,7 +136,7 @@ void ScreenQuadFlush(IRenderPipeline* Pipe, unsigned long Key);
 extern unsigned char G_BigImageTilePointFilter;
 
 // FUN_00404720 (cdecl) -- the FBigImageDrawTile callback the exe hands to ximage's BigImage
-// (FBigImageDesc::DrawTile, render/IBigImage2.h): projection pushed and made 2D, the 2D screen-
+// (FBigImageDesc::DrawTile, ximage.h): projection pushed and made 2D, the 2D screen-
 // quad render states (five saved-and-restored, stage 0 filters saved and forced to point while
 // DAT_006101ec is set), the tile queued on the "image" material list (blend 2) with the frame
 // {TextureHandle, UvQuad[0], UvQuad[7], UvQuad[6], UvQuad[1]}, clipped to the surface, and when

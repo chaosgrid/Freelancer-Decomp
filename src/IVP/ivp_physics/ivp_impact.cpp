@@ -7,7 +7,6 @@
 #include "ivp_environment.h"
 #include "ivp_core.h"
 #include "ivp_real_object.h"
-#include "ivp_contact_point.h"                 // IVP_Ledge_Mindist::try_to_generate_managed_friction, the contact point helpers
 #include "ivp_cluster_manager.h"               // fire_event_pre_collision (FUN_0634b030)
 #include "ivp_listener.h"                      // IVP_Event_Collision
 #include "ivp_mindist_settings.h"

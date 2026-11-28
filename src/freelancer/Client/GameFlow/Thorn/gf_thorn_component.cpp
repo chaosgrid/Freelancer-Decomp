@@ -9,7 +9,7 @@
 #include "DALib.h"
 #include "common_goods.h"   // HardpointSummary
 #include "common_misc.h"    // malloc_strcpy / malloc_strfree
-#include "GameFlow/Thorn/gf_script_object.h"
+#include "GameFlow/Thorn/gf_script.h"
 
 #include <cstdint>
 #include <cstring>

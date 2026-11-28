@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class DrasticEvadeBehavior.
 
-#include "common_drasticevadebehavior.h"
+#include "AI/Behaviors/common_drasticevadebehavior.h"
 
 #include <cstring>
 

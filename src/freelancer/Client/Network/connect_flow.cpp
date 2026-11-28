@@ -1,20 +1,26 @@
-// The three connect paths of the client: start the server and connect, log in, or both, with an
-// error dialog on failure.
+// The three connect paths of the client (start the server and connect, log in, or both, with an
+// error dialog on failure) and the player list reset run before a connect and when it is torn
+// down.
 //
-// Retail: freelancer.exe, Client\main.cpp.
+// Retail: freelancer.exe, Client\main.cpp, FUN_004c4a80 and FUN_004c4bc0 (the list reset).
 
 #include "Network/connect_flow.h"
 
 #include "NeuroNet/Chat/chat_init.h"      // ChatResetForConnect (FUN_0046b2b0)
 #include "common_ini.h"     // RefreshLoadingProgress
-#include "common_server.h"  // IServer
+#include "server_pub.h"  // IServer
 #include "common_misc.h"    // SinglePlayer
-#include "Network/connect_lists.h"  // PreConnectReset (FUN_004c4a80)
+#include "NeuroNet/Missions/best_path.h"              // G_BestPaths -- DAT_0067294c
+#include "Core/player_state.h" // the player-state lists (DAT_00672960 / DAT_0067296c / ...)
+#include "common_goods.h"           // EquipDescList
+#include "NeuroNet/Missions/nn_story_star.h"          // StoryStarReset (FUN_004b9bb0), StoryStarSetRankUp (FUN_004b9b20)
 #include "Network/login_mgr.h"
-#include "NeuroNet/nn_error.h"       // NnErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/Dialogs/nn_error.h"       // NnErrorRunModal (FUN_00473cb0)
 #include "Space/player_spawn.h"   // GetPlayerConnectionId (DAT_00673344)
 #include "Network/server_connect.h"
 #include "string_ids.h"
+
+#include <list>
 
 // FUN_005a8770 (cdecl).
 bool ConnectToServer(char const* IniPath)
@@ -112,4 +118,33 @@ bool ConnectAndLogin(char const* IniPath)
         return false;
     }
     return LoginToServer();
+}
+
+namespace
+{
+    // The steps FUN_004c4a80 and FUN_004c4bc0 share, in retail order.
+    void ClearPlayerConnectLists()
+    {
+        GetPlayerCollisionGroupListRetail().clear(); // DAT_0067296c
+        // DAT_00672960; neither revision counter is touched.
+        GetPlayerEquipDescListRetail().Items.clear();
+        G_BestPaths.clear();                         // DAT_0067294c (FUN_004c5a80)
+        ClearPlayerVisitMapRetail();                 // DAT_00673320
+        StoryStarReset();
+        StoryStarSetRankUp(0);
+    }
+}
+
+void PreConnectReset()
+{
+    // FUN_004c4a80.
+    ClearPlayerShipArchAndHealthRetail(); // DAT_0067337c, DAT_00673380
+    ResetPlayerWaypointsRetail();         // FUN_004c46c0 inlined
+    ClearPlayerConnectLists();
+}
+
+void TeardownConnectLists()
+{
+    // FUN_004c4bc0: FUN_004c4a80 without the two stores and the waypoint reset.
+    ClearPlayerConnectLists();
 }

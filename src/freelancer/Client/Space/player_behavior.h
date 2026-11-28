@@ -21,7 +21,7 @@ void ResetPlayerBehaviorDirection();
 // FUN_004c7a30 -- IBehaviorManager::update_current_behavior_slide_strafe_burst.
 // Dir is Common's StrafeDir (common_cequip.h): 0 none, 1 left, 2 right, 3 up, 4 down. It is taken
 // as an int so that callers which only issue the command -- the docking camera among them -- do
-// not have to pull Common's equipment headers into their translation unit. See docs/re/deviations.md.
+// not have to pull Common's equipment headers into their translation unit. See docs/deviations.md.
 void SetPlayerStrafeBurst(int Dir);
 
 // FUN_004c7970 -- IBehaviorManager::update_current_behavior_afterburner.
@@ -84,7 +84,7 @@ bool IsMouseFlightUnlocked();
 // FUN_004c7c80 -- the toggle's raw state.
 bool IsMouseFlightLocked();
 
-// FUN_004c7c40 -- flip the toggle and play UI sound slot 0x1c (menu_ui_init.cpp).
+// FUN_004c7c40 -- flip the toggle and play UI sound slot 0x1c (ui_sounds.cpp).
 void ToggleMouseFlightLock();
 
 // FUN_004c80f0 -- the raw mouse-message hook FUN_0045a270 (NnMainButtonOnUnclaimedMouse)
@@ -112,7 +112,7 @@ void OnMouseFlightRawMessage(unsigned Msg);
 // the ship's current behavior index is 0x12. The name is identical-code folding: the target is
 // 0x0053e4a0, an empty function, and DAT_00674a58 is the HUD_Maneuvers singleton passed as
 // `this`. The call does nothing, so nothing is missing.
-// Caller: the space frame LAB_0054b000 (space_state.cpp SpaceApp::Update).
+// Caller: the space frame LAB_0054b000 (space_app.cpp SpaceApp::Update).
 void UpdateMouseFlightDirection();
 
 // FUN_004c7c60 -- true once UpdateMouseFlightDirection's hold timer (.data:00673550) has reached

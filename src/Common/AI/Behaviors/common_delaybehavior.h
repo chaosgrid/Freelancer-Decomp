@@ -1,0 +1,109 @@
+// DelayBehavior: the AI behavior that waits a number of seconds and then notifies its owner.
+//
+// Same shape as IdleBehavior (an IdleIdea at +0x2c) plus two floats at +0x40 / +0x44. The RTTI and
+// constructor notes are below the includes.
+//
+// Retail: Common.dll, class DelayBehavior.
+
+#pragma once
+
+#include "../../../include/common_exports.h"
+#include "../common_behavior.h"  // Behavior
+#include "../Ideas/common_idea.h"      // IdleIdea (Watcher2c)
+
+#include <cstddef>
+
+// ============================================================================
+// DelayBehavior -- AI "wait N seconds then notify" timer state (Behavior family)
+// ============================================================================
+//
+// RTTI: COL .rdata:0x063a9274 -> ".?AVDelayBehavior@@", numBaseClasses = 2 (self +
+// Behavior): single inheritance, like IdleBehavior/CruiseBehavior/NullBehavior.
+//
+// Constructor FUN_062d0a10: FUN_062d2020, then an IdleIdea at +0x2c (ctor FUN_062d9b10, as
+// in IdleBehavior), then the vtable. IdleBehavior's shape plus two floats at +0x40/+0x44.
+// ============================================================================
+
+class DelayBehavior : public Behavior
+{
+public:
+    // Retail's ctor argument is the behavior type id (20, "Delay"), pushed by the factory out of
+    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    explicit DelayBehavior(int InTypeId);
+    ~DelayBehavior() override;
+
+    // ------------------------------------------------------------------
+    // Vtable (.rdata:0x0639ff9c, 27 slots):
+    //   0  (0x00) FUN_062c7090        scalar-deleting-dtor thunk, ICF-shared
+    //   1  (0x04) LAB_062d0a70        SetContext()
+    //   3  (0x0c) FUN_062d0ac0        ResetTickState()
+    //   4  (0x10) FUN_062cd5e0        Disengage() (shared with IdleBehavior)
+    //   5  (0x14) LAB_062ce3c0        SetModeFromFlags() (shared with Cruise/Idle)
+    //   6  (0x18) LAB_062cf5e0        `MOV EAX,2; RET 4` (14-way fold)
+    //   7  (0x1c) FUN_062d0ae0        Update()
+    //  10  (0x28) LAB_062d0b40        ApplyDirective()
+    // The rest are Behavior's base entries (see common_behavior.h).
+    // ------------------------------------------------------------------
+
+    // Slot 1, LAB_062d0a70. The binder FUN_062d2090; on success
+    // Watcher2c.SetContext(OwnerContext, SysMgr, Param2), then zeroes
+    // DelayDuration and DelayElapsed.
+    bool SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3);
+
+    // Slot 3, FUN_062d0ac0: FUN_062d20d0 (Behavior::OnEngage), then DelayElapsed = 0.
+    void ResetTickState();
+
+    // Slot 4, FUN_062cd5e0 (shared with IdleBehavior::Disengage): Watcher2c.Commit(), then
+    // FUN_062d20f0 (Behavior::OnDisengage).
+    void Disengage();
+
+    // Slot 5, LAB_062ce3c0 (shared): `Readiness = Flag29 ? 3 : 1`, returned. RET 4.
+    int SetModeFromFlags();
+
+    // Slot 7, FUN_062d0ae0.
+    //   if (OwnerContext == nullptr) { UpdateResult = 3; return 3; }
+    //   Watcher2c.Update(DeltaTime);
+    //   DelayElapsed += DeltaTime;     // compared unrounded, strictly greater
+    //   if (DelayElapsed > DelayDuration) {
+    //       DelayElapsed = <float bit-pattern 0xccbebc20>;
+    //       BehaviorMgr->FUN_062d29a0(0x14, 0);   // writes manager +0x118/+0x11c
+    //   }
+    //   UpdateResult = 1;
+    //   return 1;
+    int Update();
+
+    // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
+    int OnUpdate() override { return Update(); }
+
+    // Slot 10, LAB_062d0b40. Sets both DelayDuration and DelayElapsed to Param->Field_0c
+    // (retail quirk: not DelayElapsed = 0 as SetContext/ResetTickState do), sets Flags28
+    // bit 0x2, returns true.
+    bool ApplyDirective(void const* Param);
+
+    // Slots 3/4/5/10 of the vftable (.rdata:0639ff9c); 5 and 10 are `RET 4`.
+    void OnEngage() override { ResetTickState(); }                      // 3 FUN_062d0ac0
+    void OnDisengage() override { Disengage(); }                           // 4 FUN_062cd5e0
+    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
+    bool OnApplyDirective(void* DirectiveOp) override { return ApplyDirective(DirectiveOp); } // 10
+
+public:
+    // ------------------------------------------------------------------
+    // Fields: Behavior's +0x04..+0x29, an IdleIdea, two floats. Retail size 0x48.
+    // ------------------------------------------------------------------
+
+    IdleIdea Watcher2c;        // +0x2c, 0x14 bytes (ctor FUN_062d9b10 at .text:062d0a42)
+    float DelayDuration;             // +0x40. Zeroed by SetContext(); set to Param->Field_0c by
+                               // ApplyDirective(); compared (FCOMP) against DelayElapsed in Update().
+    float DelayElapsed;             // +0x44. Zeroed by SetContext()/ResetTickState(); set to
+                               // Param->Field_0c by ApplyDirective(); accumulated by Update()
+                               // and reset to the bit-pattern 0xccbebc20 once it exceeds
+                               // DelayDuration.
+};
+
+static_assert(offsetof(DelayBehavior, Watcher2c) == 0x2c, "DelayBehavior::Watcher2c offset");
+static_assert(offsetof(DelayBehavior, DelayDuration) == 0x40, "DelayBehavior::DelayDuration offset");
+static_assert(offsetof(DelayBehavior, DelayElapsed) == 0x44, "DelayBehavior::DelayElapsed offset");
+
+// Retail object size from the factory's `PUSH 0x48` before operator_new. The upper bound
+// catches fields declared past the end of the retail object.
+static_assert(sizeof(DelayBehavior) <= 0x48, "DelayBehavior must not exceed its retail size 0x48");

@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class FreeFlightBehavior.
 
-#include "common_freeflightbehavior.h"
+#include "AI/Behaviors/common_freeflightbehavior.h"
 #include "common_systemmanager.h"  // SystemManager::Thrust (ThrustManager::bAutoAvoidance)
 
 // FUN_062c6d10. Flag3fc is not written by retail; it is value-initialised here and OnEngage

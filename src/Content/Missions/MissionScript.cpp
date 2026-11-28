@@ -10,17 +10,17 @@
 #include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Encounters/Encounters.h"
+#include "Encounters/Formations.h"
 #include "Missions/MissionAct.h"
 #include "Missions/MissionCnd.h"
 #include "Missions/MissionDialogs.h"
 #include "Missions/MissionObjList.h"     // CreateObjListDirective, FObjListAvoidance (FUN_06eb8d10)
-#include "Core/RefHandle.h"          // TRefHandle
-#include "NPCs/BehaviorCmds.h"       // FContentShipBase::SetDirectives
-#include "NPCs/DockQueues.h"
-#include "NPCs/NpcShips.h"
+#include "Core/ContentRef.h"          // TRefHandle
+#include "NPCs/ShipBase.h"       // FContentShipBase::SetDirectives
+#include "SpaceSupport/DockQueues.h"
+#include "NPCs/NpcArchetypes.h"
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
-#include "Encounters/Populators.h"
+#include "SpaceSupport/SpacePop.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Bases/RtcScripts.h"
 #include "Universe/SystemInfo.h"
@@ -28,8 +28,8 @@
 #include "common_id.h"
 #include "common_iface.h"
 #include "common_ini.h"
-#include "common_server.h"
-#include "common_server_controller.h"
+#include "server_pub.h"
+#include "server_controller.h"
 #include "server_gameobject.h"       // FLootAcquiredEvent (controller message 0x18)
 
 #include <cmath>

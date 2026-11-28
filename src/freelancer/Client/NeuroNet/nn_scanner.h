@@ -22,8 +22,8 @@
 //
 // WINFACTORY<NN_Scanner> vftable 0x005d56dc, Create FUN_004b7270 (see nn_scanner.cpp).
 
-#include "Core/event_handler.h"
-#include "NeuroNet/nn_inventory.h"
+#include "Interface/event_handler.h"
+#include "NeuroNet/Economy/nn_inventory.h"
 
 #include "common_goods.h"
 

@@ -8,8 +8,8 @@
 //
 // Retail: Server.dll, Server\FLChatServer.cpp.
 
-#include "../include/common_server.h"
-#include "../include/common_server_playerdb.h"
+#include "../include/server_pub.h"
+#include "../include/server_playerdata.h"
 #include "../include/common_text.h"
 #include "../include/common_net.h"          // IsMPServer
 #include "../include/server_sysdb.h"
@@ -47,7 +47,7 @@
 unsigned int MakeChatId(unsigned int Id) { return Id & 0xffff; }
 
 // The exported hook slots g_pPrivateChatHook / g_pSystemChatHook /
-// g_pUniverseChatHook are declared in common_server.h and defined further down this
+// g_pUniverseChatHook are declared in server_pub.h and defined further down this
 // file.
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ static const unsigned int GChatIdUniverse = 0x00010000u;
 static const unsigned int GChatIdSystem   = 0x00010001u;
 static const unsigned int GChatIdLocal    = 0x00010002u;
 static const unsigned int GChatIdGroup    = 0x00010003u;
-// server_classes.cpp's CPlayerGroup senders use the same global, hence extern.
+// server_playergroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GGroupChatSourceId = 0x00010004u;
 
 // FUN_06d19110 (cdecl): the control block to every active slot, through the IChatClient
@@ -294,7 +294,7 @@ void Server_RdlAppend(RenderDisplayList& Rdl, const RDLNode& Node) {
 
 // One list element, 8 bytes in retail: {rpattern*, callback}.
 //
-// DEVIATION (library substitution; docs/re/deviations.md, GRETA / std::wregex): retail's
+// DEVIATION (library substitution; docs/deviations.md, GRETA / std::wregex): retail's
 // pattern is a statically linked GRETA rpattern (ctor FUN_06d1be80, match FUN_06d1f300,
 // size 0x68) built with flags 0x8000 (C-string mode, case-sensitive, not multiline).
 // The std::wregex stand-in reproduces its semantics:
@@ -566,7 +566,7 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
     // out-parameter, which extract_text_from_buffer (Common.dll 0x0632a8a0) never writes
     // and nothing in SubmitChat's frame writes first. Retail tests stale stack, in practice
     // non-zero. The port seeds it non-zero, so the gate reduces to `Text[0] == '/'`
-    // (docs/re/deviations.md).
+    // (docs/deviations.md).
     unsigned int DecodedSize = 1;
     GChatReader.extract_text_from_buffer(GChatText, 0x400, DecodedSize,
                                          static_cast<const char*>(Data), Size);

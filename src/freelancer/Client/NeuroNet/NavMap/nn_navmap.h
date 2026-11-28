@@ -30,7 +30,7 @@
 
 #include "Interface/button_mover.h"
 #include "Common/Graphics/client_mesh_load.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Space/Cameras/space_camera.h"
 #include "Common/Graphics/texture_shapes.h"
 #include "Interface/wincontrol_base.h"

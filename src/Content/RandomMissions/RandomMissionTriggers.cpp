@@ -7,7 +7,7 @@
 
 #include "RandomMissions/RandomMissionRuntime.h"
 
-#include "NPCs/BehaviorCmds.h"           // FContentShipBase (FContentPlayerShip's base)
+#include "NPCs/ShipBase.h"           // FContentShipBase (FContentPlayerShip's base)
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
 #include "Core/ContentMessageRouter.h"   // GMessageRouter (DAT_06fcf254)
 #include "Core/ContentPlayerState.h"     // FContentPlayerState, FContentPlayerShip

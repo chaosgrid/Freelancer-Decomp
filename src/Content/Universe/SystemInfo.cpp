@@ -6,21 +6,21 @@
 
 #include "Universe/SystemInfo.h"
 
-#include "Bases/Cargo.h"              // GetHostileFactionShares (TU44 FUN_06f35190)
+#include "NPCs/Cargo.h"              // GetHostileFactionShares (TU44 FUN_06f35190)
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentSort.h"        // ContentSort (VC6 _Sort_0; TU58 instance FUN_06f7f370)
 #include "Core/ContentStaticIds.h"   // TU58 static-init thunks
-#include "NPCs/DockQueues.h"         // CollectFormationMembers (TU53 FUN_06f66220)
-#include "Encounters/Encounters.h"
+#include "SpaceSupport/DockQueues.h"         // CollectFormationMembers (TU53 FUN_06f66220)
+#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650), GetFormation (FUN_06f4f3d0)
 #include "Missions/MissionObject.h"      // IsSpaceObjTypeSet (TU53 FUN_06f683b0), FindObjectIdByName
 #include "NPCs/NpcShip.h"            // FContentNpcShip, FContentNpcShipParams (TU43)
-#include "Encounters/Populators.h"
+#include "SpaceSupport/SpacePop.h"
 #include "Encounters/RandomEncounters.h"   // FRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
-#include "Core/RefHandle.h"          // TRefHandle (FUN_06f28e10)
+#include "Core/ContentRef.h"          // TRefHandle (FUN_06f28e10)
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "server_cobject.h"     // pub::SpaceObj::Destroy, DESTROY_VANISH
 
 #include <algorithm>

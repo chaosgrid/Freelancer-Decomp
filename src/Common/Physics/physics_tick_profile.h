@@ -2,7 +2,7 @@
 // PhySys::SetTickProfile, or does nothing when profiling is not compiled in.
 //
 // Private to Common.dll, including its Ipion translation units. The profile types are in
-// common_tick_profile.h and the implementation is in common_tick_profile.cpp.
+// common_tick_profile.h and the implementation is in physics_tick_profile.cpp.
 //
 // Port-only: diagnostics added to measure the physics step.
 

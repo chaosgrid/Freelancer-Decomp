@@ -774,7 +774,7 @@ void WriteIdentity3x3(Matrix* Dest);
 // DeformablePartArchetype.cpp
 extern const char* const G_ParentNode;
 
-// Deformable2.cpp
+// Deformable2Helpers.cpp
 int FsFindFirst(IFileSystem* Fs, const char* Pattern, WIN32_FIND_DATAA* FindData);
 int FsFindNext(IFileSystem* Fs, int Finder, WIN32_FIND_DATAA* FindData);
 void FsFindClose(IFileSystem* Fs, int Finder);

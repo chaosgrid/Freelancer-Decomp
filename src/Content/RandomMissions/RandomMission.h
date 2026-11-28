@@ -11,10 +11,10 @@
 #pragma once
 
 #include "Bases/BaseDB.h"
-#include "Core/ContentRefObject.h"       // FContentRefObject
+#include "Core/ContentRef.h"       // FContentRefObject
 #include "RandomMissions/RandomMissionGen.h"
 #include "RandomMissions/RandomMissionOffer.h"     // FRmOffer (the +0x7c offers, TRmRef<FRmOffer>)
-#include "common_server_controller.h"
+#include "server_controller.h"
 #include "common_text.h"
 
 #include <cstdio>

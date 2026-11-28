@@ -7,9 +7,9 @@
 //
 // Retail: Common.dll, class LargeShipBehavior.
 
-#include "common_largeshipbehavior.h"
+#include "AI/Behaviors/common_largeshipbehavior.h"
 #include "common_aisteer.h"        // FAiTarget, FAiTarget::GetCachedRange, RaySphereIntersect
-#include "common_aitargetlist.h"   // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList (FUN_062e7580)
+#include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList (FUN_062e7580)
 #include "common_systemmanager.h"  // SystemManager, FAiTargetVector
 #include "common_ini.h"            // Vec3Assign (FUN_0628b030)
 #include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength
@@ -107,7 +107,7 @@ int LargeShipBehavior::OnEvaluateReadiness(float Value)
 // Update()'s FAiTarget helpers. Update()'s on-stack scratch is one ordinary FAiTarget
 // (0x88 bytes): the two arguments are pushed before the `LEA ECX,[ESP+0x60]`, so it and the
 // later `LEA ECX,[ESP+0x58]` are the same base. FAiTarget::Init (FUN_062d09b0) and
-// RefreshPos (FUN_062c47c0) are in common_aitarget.cpp.
+// RefreshPos (FUN_062c47c0) are in common_aitargetlist.cpp.
 // ============================================================================
 
 // The lazily-cached type-flags fetch retail inlines at six sites in Update(). Unlike

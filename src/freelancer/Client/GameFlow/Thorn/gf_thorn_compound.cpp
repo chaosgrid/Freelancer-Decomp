@@ -7,7 +7,7 @@
 #include "GameFlow/Thorn/gf_thorn_compound.h"
 
 #include "DALib.h"
-#include "GameFlow/Thorn/gf_script_object.h"
+#include "GameFlow/Thorn/gf_script.h"
 #include "GameFlow/room_control.h"
 #include "x86math.h"
 

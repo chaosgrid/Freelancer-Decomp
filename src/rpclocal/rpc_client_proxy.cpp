@@ -12,7 +12,7 @@
 #include "rpc_payloads.h"
 #include "rpc_iclient.h"
 #include "rpc_iclient_args.h"
-#include "common_server_types.h"
+#include "server_types.h"
 #include "common_reputation.h"  // Costume, by value in SendServerSendComm
 
 #include <cstdint>

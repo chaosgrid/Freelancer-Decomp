@@ -451,7 +451,7 @@ namespace CmnAsteroid
     };
 
     // Global registry (CmnAsteroid::Load/Unload/Find/Update/CreateAsteroidField), keyed
-    // by universe SystemId: the file-scope std::map at DAT_063fc294 (common_casteroid.cpp,
+    // by universe SystemId: the file-scope std::map at DAT_063fc294 (common_casteroidsystem.cpp,
     // GAsteroidSystems).
     COMMON_API int __cdecl Load(unsigned SystemId);
     COMMON_API int __cdecl Unload(unsigned SystemId);

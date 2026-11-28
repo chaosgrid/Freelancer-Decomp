@@ -2,29 +2,28 @@
 // it drives: entering and leaving a base, the base frame and its tick, mouse tracking over room
 // hotspots. The class is declared in gameflow.h.
 //
-// Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\Support.cpp.
+// Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\PlayerStateLoad.cpp.
 
 #include "GameFlow/gameflow.h"
 
 #include "GameFlow/character_info.h"         // LoadCharacterInfo / PreloadCharacterScripts / ...
 #include "NeuroNet/Chat/chat_init.h"              // ChatShowMsgWin (FUN_0046a4a0)
-#include "Interface/Pages/character_select_equip.h" // GetPlayerBaseIdRetail / SetPlayerBaseIdRetail / ...
+#include "Core/player_state.h" // GetPlayerBaseIdRetail / SetPlayerBaseIdRetail / ...
 #include "Common/client_cliobj.h"          // Archetype::ReleaseMaterialEntrySlot (FUN_0041b030)
 #include "Core/client_frame_tick.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140, FUN_0041b2e0
 #include "Core/client_state.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Common/Graphics/fade_to_black.h"
 #include "Space/Effects/flash_light.h"            // LoadFlashlightTextures / ReleaseFlashlightTextures
 #include "GameFlow/gf_character_object.h"    // ReleaseSharedCharacterLod (FUN_00443e90)
 #include "GameFlow/gf_hotspot.h"
-#include "GameFlow/Thorn/gf_script_object.h"       // G_GfScriptManager (DAT_0066d2d0)
+#include "GameFlow/Thorn/gf_script.h"       // G_GfScriptManager (DAT_0066d2d0)
 #include "Core/globals.h"
-#include "Space/HUD/hud_command_dispatch.h"   // HudCommandRecord (FUN_00576240)
-#include "Common/input_manager.h"
+#include "Interface/event_handler.h"   // HudCommandRecord (FUN_00576240)
+#include "Common/mouse.h"
 #include "Interface/loading_screen.h"         // FUN_00579190 / FUN_00579290
 #include "Core/main_command_handler.h"   // ClientQuitRequested (FUN_005b2c60)
-#include "Common/Audio/menu_sound_arch.h"        // TickClientSoundMixer (FUN_00428040)
-#include "Interface/menu_ui_widgets.h"
+#include "Common/Audio/sound_arch.h"        // TickClientSoundMixer (FUN_00428040)
 #include "GameFlow/location_controller.h"     // the LocationController (DAT_00668708)
 #include "NeuroNet/nn_arrival_text.h"        // NnArrivalTextShowBase (FUN_0045b2d0)
 #include "NeuroNet/nn_modal.h"               // NnSystemInit / NnSystemShutdown (FUN_0045a100 / FUN_0045a140)
@@ -62,10 +61,10 @@
 namespace
 {
     char const kGameflowCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
-    char const kSupportCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Support.cpp";
+    char const kSupportCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\PlayerStateLoad.cpp";
 
     // ------------------------------------------------------------------------------------
-    // supt\Support.cpp globals.
+    // supt\PlayerStateLoad.cpp globals.
     // ------------------------------------------------------------------------------------
     bool G_bGameflowMissionBriefing = false;   // DAT_006799dc -- the base frame answers 8
     bool G_bGameflowStateFive = false;         // DAT_006799dd -- the base frame answers 5, once

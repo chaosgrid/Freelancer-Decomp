@@ -8,28 +8,29 @@
 
 #include "alchemy.h"
 #include "GameFlow/anim_script_set.h"
-#include "Interface/Pages/character_select_equip.h" // GetPlayerShipArchetypeIdRetail / GetPlayerEquipDescListRetail
+#include "Core/player_state.h" // GetPlayerShipArchetypeIdRetail / GetPlayerEquipDescListRetail
 #include "NeuroNet/Economy/client_base_market.h"     // FClientMarket, GetClientLocationBaseMarket (FUN_0043a510)
 #include "Common/Graphics/fade_to_black.h"          // SetFadeImmediate (FUN_00412070), SetFadeTarget (FUN_00412050)
 #include "Space/Effects/flash_light.h"
 #include "GameFlow/gameflow.h"               // HoldGameflowTime / ClearHoveredHotspot / UnlockHotspotInput
-#include "Common/input_manager.h"          // MouseSetCursor (FUN_0041dde0), SetClientMouseCursorDrawFlag
+#include "Common/mouse.h"          // MouseSetCursor (FUN_0041dde0), SetClientMouseCursorDrawFlag
 #include "Space/space_letterbox.h"        // SetLetterboxTarget (FUN_0041a0f0)
 #include "GameFlow/object_prop.h"
 #include "Core/game_options.h"
 #include "Space/player_spawn.h"       // GetPlayerConnectionId (DAT_00673344)
 #include "Network/server_connect.h"     // GetLocalServerInterface (DAT_0067ecd0)
-#include "GameFlow/Thorn/gf_script.h"
+#include "GameFlow/Thorn/gf_thorn_light.h"
+#include "GameFlow/Thorn/gf_thorn_scene.h"
 #include "GameFlow/gf_character_object.h"
 #include "GameFlow/gf_object_ship.h"
-#include "GameFlow/Thorn/gf_script_object.h"
+#include "GameFlow/Thorn/gf_script.h"
 #include "GameFlow/location_controller.h"
 #include "GameFlow/mirror_property_bucket.h"
 #include "NeuroNet/nn_main_button.h"     // G_bNnKeepPanelOpen (DAT_0066d359)
 #include "GameFlow/room_camera.h"
 #include "GameFlow/room_control_hotspot.h" // RoomButton family (Client\Gf\RoomControlHotspot.cpp)
 #include "Common/client_cliobj.h"
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_light.h"
 #include "Core/perf_options.h"
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
@@ -43,7 +44,7 @@
 #include "common_iface.h"
 #include "common_misc.h"
 #include "common_newchar.h"
-#include "common_server.h"      // IServer
+#include "server_pub.h"      // IServer
 #include "dacom.h"
 #include "engine/engbase.h"
 #include "render/IFLAppearance.h"

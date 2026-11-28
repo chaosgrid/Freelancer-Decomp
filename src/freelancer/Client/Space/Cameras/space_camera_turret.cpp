@@ -15,9 +15,9 @@
 #include "common_ini.h"
 #include "dacom.h"
 #include "Core/globals.h"              // GetClientFrameTimeCapped (FUN_0042d680), G_RenderSurface*
-#include "Space/HUD/hud_command_dispatch.h" // HudCommandRecord (FUN_00576240)
+#include "Interface/event_handler.h" // HudCommandRecord (FUN_00576240)
 #include "Space/HUD/hud_target.h"           // HudIsMousePickBlocked (FUN_0045a740)
-#include "Common/input_manager.h"        // GetClientMouseButtons, GetClientSoftwareCursor
+#include "Common/mouse.h"        // GetClientMouseButtons, GetClientSoftwareCursor
 #include "Space/player_behavior.h"      // IsMouseFlightLocked (FUN_004c7c80)
 #include "x86math.h"
 

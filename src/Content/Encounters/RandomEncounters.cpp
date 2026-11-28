@@ -1,33 +1,34 @@
-// The TL_Attack and SP_Attack random encounter parameter objects and populators, and the
-// killable solar and vignette critical loot tables, declared in RandomEncounters.h.
+// The random encounter parameters and their factories (TU31) and the TL_Attack and SP_Attack
+// parameter objects and populators (TU59, TU60), declared in RandomEncounters.h.
 //
-// Retail: Content.dll, TU59, TU60 and TU62.
+// Retail: Content.dll, TU31 (06efb550-06efc9a7), TU59 (06f80410-06f81120) and TU60
+// (06f81120-06f83ec0).
 
 #include "Encounters/RandomEncounters.h"
 
-#include "Bases/Cargo.h"          // GetNpcClassFactions, GetVibeFeelingMask, FactionHasNpcClass
+#include "NPCs/Cargo.h"          // GetNpcClassFactions, GetVibeFeelingMask, FactionHasNpcClass
 #include "Core/ContentInternal.h"    // ContentAcquire3DMathEngine
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStaticIds.h"
-#include "NPCs/DockQueues.h"     // PlaceFormationBlocks (FUN_06f66c80)
+#include "SpaceSupport/DockQueues.h"     // PlaceFormationBlocks (FUN_06f66c80)
 #include "Encounters/EncounterParams.h"    // FEncounterShip
-#include "Encounters/Encounters.h"     // FindFormation (FUN_06efd1a0), SetMatrixIdentity
+#include "Encounters/Formations.h"     // FindFormation (FUN_06efd1a0), SetMatrixIdentity
 #include "Guides/Guides.h"         // FGuideDesc, FSpawnPlan
 #include "Missions/MissionObject.h"  // FMissionDirectiveList
 #include "NPCs/NpcNames.h"       // PickNpcNameGender, BuildNpcName, CreateNpcNameReputation
 #include "NPCs/NpcShip.h"        // FContentNpcShipParams, ApplyNpcShipArch, ApplyNpcShipFaction
-#include "NPCs/NpcShips.h"       // FNpcShipArch
+#include "NPCs/NpcArchetypes.h"       // FNpcShipArch
 #include "Encounters/PatrolPaths.h"    // FPatrolPath::GetZoneSegments
-#include "Core/RefHandle.h"      // TRefHandle (FUN_06f28e10 holders)
+#include "Core/ContentRef.h"      // TRefHandle (FUN_06f28e10 holders)
 #include "Missions/MissionCnd.h"     // GetObjectDistanceSq (FUN_06f242e0)
 #include "Missions/MissionObjList.h" // CreateObjListDirective, FObjListDelay (TU40)
 #include "Missions/ObjListDirective.h"
 #include "RandomMissions/RandomMissionDB.h"
-#include "Core/SpaceSupport.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
+#include "SpaceSupport/SpaceSupport.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
 #include "Universe/SystemInfo.h"     // FSystemInfo, FSystemZone
 #include "common_csys.h"    // Matrix (pub::SpaceObj::GetLocation)
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "common_weighted_vector.h"
 #include "msvcrt_compat.h"
 
@@ -40,317 +41,297 @@
 #include <string.h>
 
 // =======================================================================================
-// TU62 -- killable solars and vignette critical loot
+// TU31 -- random encounter parameters and the factories of their two halves
 // =======================================================================================
 
-std::map<unsigned int, FRmKillableSolar> GRmKillableSolars;   // DAT_06fd3c20
-std::vector<FRmCriticalLoot> GRmCriticalLoot;                  // DAT_06fd3c10
-
-std::pair<std::vector<unsigned int>::iterator, bool> __cdecl RmInsertUnique(
-    std::vector<unsigned int>* Values, unsigned int const& Value)
+namespace
 {
-    std::vector<unsigned int>::iterator It = std::find(Values->begin(), Values->end(), Value);
-    if (It != Values->end())
-        return std::make_pair(It, false);
-    // FUN_06f937c0, then retail runs the same find again; it always hits the element just
-    // appended.
-    Values->insert(Values->end(), Value);
-    return std::make_pair(Values->end() - 1, true);
-}
 
-// FUN_06f95040 -- RandomMissions\KillableSolars.ini, called by the generator ctor.
-void __cdecl LoadKillableSolars(INI_Reader* Reader)
-{
-    // GetMaxHitPoints out-slot, one frame slot for every section, so a failed lookup compares
-    // against the previous section's value (retail: indeterminate before the first successful
-    // call; the port starts from 0).
-    int MaxHitPoints = 0;
+    // DAT_06fb7b40: the turn of a spawned formation towards its target, (double)(float)pi.
+    double const GRandEncTurnAngle = 3.1415927410125732;
 
-    while (Reader->read_header())
+    // The weighted pick inlined three times in TU31 -- RandEncPickWeighted (RandomEncounters.h).
+    template <typename TElement>
+    typename std::list<TElement>::iterator PickWeighted(std::list<TElement>* Elements,
+                                                        float TElement::*Weight)
     {
-        if (!Reader->is_header("KillableSolar"))
-            continue;
-
-        FRmKillableSolar Entry;
-        Entry.Nickname.clear();
-        Entry.SolarType = -1;
-        Entry.StringId = 0;
-        Entry.bAnyFaction = 0;
-        Entry.ArchetypeId = 0;
-        Entry.LoadoutId = 0;
-        Entry.HitpointsMin = 0.0f;
-        Entry.HitpointsMax = 0.0f;
-        Entry.DifficultyMin = 0.0f;
-        Entry.DifficultyMax = 0.0f;
-        Entry.ZoneTypeMask = 0;
-        Entry.PilotChoices = 1;
-
-        while (Reader->read_value())
-        {
-            if (Reader->is_value("nickname"))
-            {
-                Entry.Nickname.Id = CreateID(Reader->get_value_string());
-            }
-            else if (Reader->is_value("solar_type"))
-            {
-                // Inline walk of PTR_s_big_solar_06fce748 (4 rows), null names skipped, DACOM
-                // stricmp; a miss leaves SolarType.
-                char const* Value = Reader->get_value_string();
-                for (unsigned int Index = 0; Index < 4; ++Index)
-                {
-                    if (GRmSolarTypes[Index].Name != nullptr &&
-                        _stricmp(Value, GRmSolarTypes[Index].Name) == 0)
-                    {
-                        Entry.SolarType = GRmSolarTypes[Index].Value;
-                        break;
-                    }
-                }
-            }
-            else if (Reader->is_value("string_id"))
-            {
-                Entry.StringId = Reader->get_value_int(0);
-            }
-            else if (Reader->is_value("faction"))
-            {
-                if (_stricmp(Reader->get_value_string(), "all") == 0)
-                {
-                    Entry.bAnyFaction = 1;
-                }
-                else
-                {
-                    Entry.bAnyFaction = 0;
-                    for (unsigned int Index = 0; !Reader->is_value_empty(Index); ++Index)
-                    {
-                        unsigned int GroupId;
-                        pub::Reputation::GetReputationGroup(GroupId, Reader->get_value_string(Index));
-                        RmInsertUnique(&Entry.Factions, GroupId);
-                    }
-                }
-            }
-            else if (Reader->is_value("archetype"))
-            {
-                Entry.ArchetypeId = pub::GetNicknameId(Reader->get_value_string());
-            }
-            else if (Reader->is_value("loadout"))
-            {
-                pub::GetLoadoutID(Entry.LoadoutId, Reader->get_value_string());
-            }
-            else if (Reader->is_value("hitpoints"))
-            {
-                // A missing second value copies the first.
-                Entry.HitpointsMin = static_cast<float>(Reader->get_value_int(0));
-                if (Reader->is_value_empty(1))
-                    Entry.HitpointsMax = Entry.HitpointsMin;
-                else
-                    Entry.HitpointsMax = static_cast<float>(Reader->get_value_int(1));
-            }
-            else if (Reader->is_value("difficulty"))
-            {
-                Entry.DifficultyMin = Reader->get_value_float(0);
-                Entry.DifficultyMax = Reader->get_value_float(1);
-            }
-            else if (Reader->is_value("only_allowed_in_zone_type"))
-            {
-                Entry.ZoneTypeMask = 0;
-                for (unsigned int Index = 0; !Reader->is_value_empty(Index); ++Index)
-                {
-                    char const* Value = Reader->get_value_string(Index);
-                    if (_stricmp(Value, "rock") == 0)
-                        Entry.ZoneTypeMask |= RM_ZONE_ROCK;
-                    else if (_stricmp(Value, "debris") == 0)
-                        Entry.ZoneTypeMask |= RM_ZONE_DEBRIS;
-                    else if (_stricmp(Value, "ice") == 0)
-                        Entry.ZoneTypeMask |= RM_ZONE_ICE;
-                    else if (_stricmp(Value, "lava") == 0)
-                        Entry.ZoneTypeMask |= RM_ZONE_LAVA;
-                    else if (_stricmp(Value, "crystal") == 0)
-                        Entry.ZoneTypeMask |= RM_ZONE_CRYSTAL;
-                    // Retail ends with a stricmp against "all" whose result is discarded.
-                }
-            }
-            else if (Reader->is_value("pilot_choices"))
-            {
-                Entry.PilotChoices = Reader->get_value_int(0);
-            }
-        }
-
-        // Reject incomplete or out-of-range entries; the !(...) forms keep retail's x87
-        // unordered (NaN) outcomes.
-        if (Entry.Nickname.IsEmpty())
-            continue;
-        if (Entry.SolarType == -1)
-            continue;
-        if (!Entry.bAnyFaction && Entry.Factions.empty())
-            continue;
-        if (Entry.ArchetypeId == 0 || Entry.LoadoutId == 0)
-            continue;
-        if (!(Entry.HitpointsMin > 0.0f))
-            continue;
-        if (!(Entry.HitpointsMax >= Entry.HitpointsMin))
-            continue;
-        if (!(Entry.DifficultyMin >= 0.0f))
-            continue;
-        if (!(Entry.DifficultyMin <= Entry.DifficultyMax))
-            continue;
-        if (!(Entry.DifficultyMax <= 100.0f))
-            continue;
-
-        // Clamp both hit point bounds to the archetype maximum when the upper bound exceeds it.
-        pub::GetMaxHitPoints(Entry.ArchetypeId, MaxHitPoints);
-        if (static_cast<double>(Entry.HitpointsMax) > static_cast<double>(MaxHitPoints))
-        {
-            Entry.HitpointsMin = static_cast<float>(MaxHitPoints);
-            Entry.HitpointsMax = static_cast<float>(MaxHitPoints);
-        }
-
-        // FUN_06f95ef0 insert-unique keyed by the nickname id.
-        GRmKillableSolars.insert(std::make_pair(Entry.Nickname.Id, Entry));
+        return RandEncPickWeighted(Elements, Weight);
     }
 }
 
-// FUN_06f956c0 -- random killable solar for (faction, solar type, zone mask, difficulty);
-// callers in TU63.
-FRmKillableSolar* __cdecl PickKillableSolar(unsigned int Faction, int SolarType,
-                                            unsigned int ZoneTypeMask, float Difficulty)
+// FUN_06efb550. +0x0c, +0x10 and +0x88 are left unset in retail (the port starts them at
+// 0 / null).
+FRandEncParams::FRandEncParams()
 {
-    // 8-byte candidate {entry, difficulty}; the float half is written and never read.
-    struct FCandidate
-    {
-        FRmKillableSolar* Entry;
-        float Difficulty;
-    };
-    std::vector<FCandidate> Candidates;
-
-    for (std::map<unsigned int, FRmKillableSolar>::iterator It = GRmKillableSolars.begin();
-         It != GRmKillableSolars.end(); ++It)
-    {
-        FRmKillableSolar& Entry = It->second;
-        if (!Entry.bAnyFaction &&
-            std::find(Entry.Factions.begin(), Entry.Factions.end(), Faction) == Entry.Factions.end())
-            continue;
-        if (Entry.SolarType != SolarType)
-            continue;
-        if (!(Entry.DifficultyMin <= Difficulty))
-            continue;
-        if (!(Difficulty <= Entry.DifficultyMax))
-            continue;
-        if ((Entry.ZoneTypeMask | ZoneTypeMask) != ZoneTypeMask)
-            continue;
-        FCandidate Candidate;
-        Candidate.Entry = &Entry;
-        Candidate.Difficulty = Difficulty;
-        Candidates.insert(Candidates.end(), Candidate);           // FUN_06f96770
-    }
-
-    if (Candidates.empty())
-        return nullptr;
-    // One candidate -> index 0 without calling rand; otherwise (rand() * Count) / 0x8000
-    // (signed division).
-    int Count = static_cast<int>(Candidates.size());
-    int Index = 0;
-    if (Count - 1 != 0)
-        Index = (rand() * Count) / 0x8000;
-    return Candidates[Index].Entry;
+    PilotId.clear();
 }
 
-// FUN_06f95890 -- RandomMissions\VignetteCriticalLoot.ini, called by the generator ctor.
-void __cdecl LoadVignetteCriticalLoot(INI_Reader* Reader)
+// FUN_06efb710: the member lists' destructors.
+FRandEncParams::~FRandEncParams()
 {
-    while (Reader->read_header())
+}
+
+// FUN_06efc2d0. bForced is not read. Each formation takes a weighted position out of the copy
+// of Positions, but its value is not read: every formation spawns at the same
+// PlaceFacingAnchor point (moved when occupied), turned 180 degrees towards the target.
+void FRandEncParams::Spawn(bool bForced)
+{
+    (void)bForced;
+    ShipNameCounter = 0;
+    ShipsSpawned = 0;
+    Vector TargetPosition;
+    Matrix TargetRotation;
+    pub::SpaceObj::GetLocation(TargetObjectId, TargetPosition, TargetRotation);
+    std::list<FRandEncPosition> FreePositions(Positions);
+
+    float const TurnCos = static_cast<float>(std::cos(GRandEncTurnAngle));
+    float const TurnSin = static_cast<float>(std::sin(GRandEncTurnAngle));
+    Matrix Turn;
+    Turn.E[0][0] = TurnCos;
+    Turn.E[0][1] = 0.0f;
+    Turn.E[0][2] = TurnSin;
+    Turn.E[1][0] = 0.0f;
+    Turn.E[1][1] = 1.0f;
+    Turn.E[1][2] = 0.0f;
+    Turn.E[2][0] = -TurnSin;
+    Turn.E[2][1] = 0.0f;
+    Turn.E[2][2] = TurnCos;
+
+    // The list, then the directive holder; the holder is released first at the end.
+    FMissionDirectiveList LeaderDirectives;
+    TRefHandle<FObjListDirective> Leader;
+    CreateObjListDirective(OBJLIST_GOTO_SHIP, &Leader.Pointer);
+    FObjListGotoShip* const Goto = static_cast<FObjListGotoShip*>(Leader.Pointer);
+    Goto->SetTarget(&GotoTargetId, 200.0f, -1.0f);
+    Goto->Op.bGotoCruise = 0;
+    Goto->Op.bFlyThrough = 1;
+    LeaderDirectives.Items.push_back(Leader.Pointer);
+    Leader->AddRef();
+
+    for (int Index = 0; Index < FormationsToSpawn; ++Index)
     {
-        if (!Reader->is_header("critical_loot"))
-            continue;
+        std::list<FRandEncPosition>::iterator const Picked =
+            PickWeighted(&FreePositions, &FRandEncPosition::Weight);
 
-        // push_back of a fresh record, then fill the new back() element. Retail leaves
-        // WhyDesired and ArchetypeId of the temporary unset (stack contents); the port zeroes
-        // them. The temporary dies right after the insert (FuncInfo_06fc6c20).
-        {
-            FRmCriticalLoot Fresh;
-            Fresh.WhyDesired[0] = 0;
-            Fresh.WhyDesired[1] = 0;
-            Fresh.Name = 0;
-            Fresh.ArchetypeId = 0;
-            Fresh.bAnyFaction = 0;
-            GRmCriticalLoot.insert(GRmCriticalLoot.end(), Fresh);   // FUN_06f969c0
-        }
-        FRmCriticalLoot* Record = &GRmCriticalLoot.back();
+        Transform Target;
+        Target.Rotation = TargetRotation;
+        Target.Translation.x = TargetPosition.x;
+        Target.Translation.y = TargetPosition.y;
+        Target.Translation.z = TargetPosition.z;
+        Transform Around;
+        SetMatrixIdentity(&Around.Rotation);
+        Around.Translation.x = 0.0f;
+        Around.Translation.y = 0.0f;
+        Around.Translation.z = 0.0f;
+        PlaceFacingAnchor(&Target, &SpawnAngle, &SpawnDistance, &Around);  // FUN_06f243d0
 
-        while (Reader->read_value())
+        FSystemInfo* const System = Player->GetSystemRecord();
+        if (System != nullptr && EmptyPosRadius > 0)
         {
-            if (Reader->is_value("faction"))
+            unsigned int const SystemId = System->SystemId;
+            float const Radius = static_cast<float>(EmptyPosRadius);
+            Vector Point;
+            Point.x = Around.Translation.x;
+            Point.y = Around.Translation.y;
+            Point.z = Around.Translation.z;
+            bool bEmpty = true;
+            pub::SpaceObj::IsPosEmpty(SystemId, Point, Radius, bEmpty);
+            if (!bEmpty)
             {
-                if (_stricmp(Reader->get_value_string(), "all") == 0)
-                {
-                    Record->bAnyFaction = 1;
-                }
-                else
-                {
-                    Record->bAnyFaction = 0;
-                    for (unsigned int Index = 0; !Reader->is_value_empty(Index); ++Index)
-                    {
-                        unsigned int GroupId;
-                        pub::Reputation::GetReputationGroup(GroupId, Reader->get_value_string(Index));
-                        RmInsertUnique(&Record->Factions, GroupId);
-                    }
-                }
-            }
-            else if (Reader->is_value("archetype"))
-            {
-                pub::GetEquipmentID(Record->ArchetypeId, Reader->get_value_string(0));
-            }
-            else if (Reader->is_value("name"))
-            {
-                Record->Name = Reader->get_value_int(0);
-            }
-            else if (Reader->is_value("why_desired"))
-            {
-                Record->WhyDesired[0] = Reader->get_value_int(0);
-                Record->WhyDesired[1] = Reader->get_value_int(1);
-            }
-            else if (Reader->is_value("type"))
-            {
-                // Each appended unique; other words ignored.
-                for (unsigned int Index = 0; !Reader->is_value_empty(Index); ++Index)
-                {
-                    if (_stricmp(Reader->get_value_string(Index), "destroy") == 0)
-                        RmInsertUnique(&Record->Types, RmCriticalLootDestroy);
-                    else if (_stricmp(Reader->get_value_string(Index), "tractor") == 0)
-                        RmInsertUnique(&Record->Types, RmCriticalLootTractor);
-                    else if (_stricmp(Reader->get_value_string(Index), "return") == 0)
-                        RmInsertUnique(&Record->Types, RmCriticalLootReturn);
-                }
+                // GetEmptyPos is handed a copy of the anchor transform.
+                Transform AroundTransform = Around;
+                pub::SpaceObj::PosSelectionType const Selection =
+                    pub::SpaceObj::POS_SEL_3D_VOLUME;
+                pub::SpaceObj::GetEmptyPos(SystemId, AroundTransform, Radius, Radius, Selection,
+                                           Point);
+                Around.Translation.x = Point.x;
+                Around.Translation.y = Point.y;
+                Around.Translation.z = Point.z;
             }
         }
+
+        // Retail unlinks the picked node unconditionally; with nothing picked that is the
+        // list's own head (undefined), which the port does not erase.
+        Transform Placement = Around;
+        if (Picked != FreePositions.end())
+            FreePositions.erase(Picked);
+        ContentMathEngine()->MulMatrix(Placement.Rotation, Turn, Target.Rotation);
+        SpawnFormation(&Placement, -1, &LeaderDirectives.Items, nullptr, nullptr, 0, DockTarget);
+    }
+    FormationsToSpawn = 0;
+    if (Leader.Pointer != nullptr)
+    {
+        Leader.Pointer->Release();
+        Leader.Pointer = nullptr;
     }
 }
 
-// FUN_06f95cd0 -- random critical loot record for (faction, type); caller in TU63.
-FRmCriticalLoot* __cdecl PickCriticalLoot(unsigned int Faction, unsigned int Type)
+// FUN_06efba30. Longevity 24.0f / -1.0f is DAT_06fb7ae0 / DAT_06fb7adc. The ship class id of
+// the chosen classes (FUN_06f580d0) forms a one-id line that is tried first, the classes
+// themselves second (FUN_06f35890 with level -1); no arch drops the blocks and returns false.
+// Retail also builds an unused name block (UnusedName: it has EH states) and an unused default
+// name request (FUN_06f31650; no destructor, no EH state, not reproduced).
+bool FRandEncParams::SpawnFormation(Transform const* Placement, int Count,
+                                    std::list<FObjListDirective*> const* Directives,
+                                    std::list<FRandEncShipChoice> const* Choices,
+                                    std::list<TString<0x30>>* Names, int Priority,
+                                    unsigned int DockTarget)
 {
-    std::vector<FRmCriticalLoot*> Candidates;
-    for (std::vector<FRmCriticalLoot>::iterator It = GRmCriticalLoot.begin();
-         It != GRmCriticalLoot.end(); ++It)
+    FSystemInfo* const System = Player->GetSystemRecord();
+    if (System == nullptr)
+        return false;
+    std::list<FRandEncFormation>::iterator const Picked =
+        PickWeighted(&Formations, &FRandEncFormation::Weight);
+    if (Picked == Formations.end())
+        return false;
+    FRandEncFormation& Formation = *Picked;
+    if (Count == -1)
     {
-        if (!It->bAnyFaction &&
-            std::find(It->Factions.begin(), It->Factions.end(), Faction) == It->Factions.end())
-            continue;
-        if (std::find(It->Types.begin(), It->Types.end(), Type) == It->Types.end())
-            continue;
-        Candidates.insert(Candidates.end(), &*It);               // FUN_06f937c0
+        int const Range = Formation.MaxCount - Formation.MinCount + 1;
+        Formation.Count = std::rand() * Range / 32768 + Formation.MinCount;
+    }
+    else
+    {
+        Formation.Count = Count;
     }
 
-    if (Candidates.empty())
-        return nullptr;
-    int Count = static_cast<int>(Candidates.size());
-    int Index = 0;
-    if (Count - 1 != 0)
-        Index = (rand() * Count) / 0x8000;
-    return Candidates[Index];
+    std::list<FContentNpcShipParams> Blocks;
+    ShipsSpawned += Formation.Count;
+    bool const bNoDockTarget = (DockTarget & GIdValueMask) == 0;
+    for (int Index = 0; Index < Formation.Count; ++Index)
+    {
+        FContentNpcShipParams Params;
+        // Never read; built right after the ship block, dies at the end of the iteration
+        // (dtor FUN_06ef4e60).
+        FNpcNameParams UnusedName;
+        if (Names == nullptr)
+        {
+            char Nickname[0x60];
+            std::sprintf(Nickname, "rand_enc_ship_%d", ShipNameCounter);
+            ++ShipNameCounter;
+            Params.Nickname = Nickname;
+        }
+        else
+        {
+            Params.Nickname = Names->front().Data;
+            Names->pop_front();
+        }
+        Params.ControllerId = ControllerId;
+        Params.Orientation = Placement->Rotation;
+        Params.Position.x = Placement->Translation.x;
+        Params.Position.y = Placement->Translation.y;
+        Params.Position.z = Placement->Translation.z;
+        Params.Longevity = bNoDockTarget ? 24.0f : -1.0f;
+        Params.Priority = Priority;
+        for (std::list<unsigned int>::iterator Label = Labels.begin(); Label != Labels.end();
+             ++Label)
+            Params.LabelIds.push_back(*Label);
+
+        // Retail reads the classes of the list's head when nothing is picked (undefined);
+        // the port leaves them empty.
+        FEncounterShip MemberLine;
+        if (Choices == nullptr)
+        {
+            std::list<FRandEncShipChoice>::iterator const Choice =
+                PickWeighted(&Formation.ShipChoices, &FRandEncShipChoice::Weight);
+            if (Choice != Formation.ShipChoices.end())
+                MemberLine.ShipClasses = Choice->ShipClasses;
+        }
+        else
+        {
+            std::list<FRandEncShipChoice>::const_iterator Choice = Choices->begin();
+            for (int Step = 0; Step < Index; ++Step)
+                ++Choice;
+            MemberLine.ShipClasses = Choice->ShipClasses;
+        }
+        ID_String ClassId;
+        ClassId.clear();
+        FindShipClassByMembers(&ClassId.Id, MemberLine.ShipClasses);
+        FEncounterShip ClassLine;
+        if (std::find(ClassLine.ShipClasses.begin(), ClassLine.ShipClasses.end(), ClassId.Id) ==
+            ClassLine.ShipClasses.end())
+            ClassLine.ShipClasses.insert(ClassLine.ShipClasses.end(), ClassId.Id);
+
+        FNpcShipArch* Arch = PickFactionShipLineArch(static_cast<unsigned int>(AttackerRep),
+                                                     &ClassLine, -1);
+        if (Arch == nullptr)
+            Arch = PickFactionShipLineArch(static_cast<unsigned int>(AttackerRep), &MemberLine, -1);
+        if (Arch == nullptr)
+            return false;
+
+        // The name block dies right after the level store, before the leader's directives.
+        {
+            FNpcNameParams Name;
+            PickNpcNameGender(static_cast<unsigned int>(AttackerRep), &Name);
+            FNpcNameRequest Request;
+            if (BuildNpcName(static_cast<unsigned int>(AttackerRep), &Request, &Name, true))
+            {
+                ApplyNpcShipFaction(static_cast<unsigned int>(AttackerRep), Name.Gender,
+                                    &Params);
+                ApplyNpcShipArch(&Params, Arch, nullptr, nullptr);
+                if (Params.ReputationHandle != nullptr)
+                    Params.ReputationHandle->Release();                     // FUN_06f28e10
+                Params.ReputationHandle = nullptr;
+                CreateNpcNameReputation(&Name, &Params.ReputationHandle);
+            }
+            Params.Level = Arch->Level;
+        }
+
+        // The leader's directives, each AddRef'ed.
+        if (Index == 0)
+        {
+            for (std::list<FObjListDirective*>::const_iterator It = Directives->begin();
+                 It != Directives->end(); ++It)
+            {
+                Params.Directives.Items.push_back(*It);
+                (*It)->AddRef();
+            }
+        }
+        Blocks.push_back(Params);                                          // FUN_06efc860
+    }
+
+    PlaceFormationBlocks(&Blocks, Formation.Formation, Placement);
+    System->CreateNpcShips(&Blocks, DockTarget, nullptr);
+    return true;
+}
+
+// FUN_06efb830.
+bool __cdecl CreateRandEncParams(char const* Name, FRandEncParams** Out)
+{
+    FRandEncParams* Created = nullptr;
+    if (_stricmp(Name, "TLParams") == 0)
+        Created = new FRandEncTLParams();                                  // new 0xbc, 06f81bb0
+    else if (_stricmp(Name, "SPParams") == 0)
+        Created = new FRandEncSPParams();                                  // new 0xc4, 06f804d0
+    *Out = Created;
+    return Created != nullptr;
+}
+
+// FUN_06efb8e0.
+bool __cdecl CreateRandEncParamsByType(int Type, FRandEncParams** Out)
+{
+    *Out = nullptr;
+    if (Type == kRandEncParamsSP)
+        *Out = new FRandEncSPParams();
+    else if (Type == kRandEncParamsTL)
+        *Out = new FRandEncTLParams();
+    return *Out != nullptr;
+}
+
+// FUN_06efb980: the 0xc-byte objects are built inline.
+bool __cdecl CreateRandEncPopulator(char const* Name, FRandEncPopulator** Out)
+{
+    FRandEncPopulator* Created = nullptr;
+    if (_stricmp(Name, "TLPzr") == 0)
+        Created = new FRandEncTLPopulator();
+    else if (_stricmp(Name, "SPPzr") == 0)
+        Created = new FRandEncSPPopulator();
+    *Out = Created;
+    return Created != nullptr;
 }
 
 // =======================================================================================
-// TU59 / TU60 -- the SP_Attack and TL_Attack parameter objects and populators (the TU31 base is
-// in RandomMissionDB.cpp)
+// TU59 / TU60 -- the SP_Attack and TL_Attack parameter objects and populators
 // =======================================================================================
 
 namespace

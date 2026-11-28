@@ -10,8 +10,8 @@
 // Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
-#include "NeuroNet/Economy/best_path.h"              // BestPathGetWaypointCount (FUN_004c4fb0), FUN_004c5040 / 5490
-#include "Interface/Pages/character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830), visit flags
+#include "NeuroNet/Missions/best_path.h"              // BestPathGetWaypointCount (FUN_004c4fb0), FUN_004c5040 / 5490
+#include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830), visit flags
 #include "Common/Graphics/client_mesh_load.h"       // FClientMeshHolder::LoadFromPath, FMeshHolder::Render / Position
 #include "Common/Fonts/font_atlas.h"             // FontAtlasSetDrawColor (FUN_00417780)
 #include "Common/Fonts/font_imp.h"               // FindMenuFontImp (FUN_004177b0)
@@ -21,18 +21,18 @@
 #include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
 #include "Space/HUD/hud_target.h"             // HudShipOfObjRw (FUN_00543320)
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Common/input_manager.h"          // GetClientSoftwareCursor (DAT_00616840 / 44)
-#include "NeuroNet/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
-#include "NeuroNet/nn_text_scratch.h"        // G_NnTextScratchB (DAT_0066fc60)
-#include "NeuroNet/nn_ui_pulse.h"            // NnUiPulseBlendArgb, NnReputationColorArgb, the palette
+#include "Common/mouse.h"          // GetClientSoftwareCursor (DAT_00616840 / 44)
+#include "NeuroNet/Economy/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
+#include "NeuroNet/Controls/nn_text_scratch.h"        // G_NnTextScratchB (DAT_0066fc60)
+#include "NeuroNet/Controls/nn_ui_pulse.h"            // NnUiPulseBlendArgb, NnReputationColorArgb, the palette
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"           // GetPlayerWaypointCountRetail (FUN_004c4690)
 #include "Interface/rich_text_win.h"          // RichTextWin : WinControl
 #include "Space/Cameras/space_camera.h"           // FSpaceCamera, AsCamera
-#include "Space/star_sphere.h"            // Win3DBindModelview (FUN_00422690)
+#include "Space/Environment/star_sphere.h"            // Win3DBindModelview (FUN_00422690)
 #include "Interface/text_win.h"               // TextWinProjectExtent / TextWinProjectPoint
 #include "Common/Graphics/texture_shapes.h"         // FTextureRef::GetGpuHandle (FUN_00425640)
-#include "Interface/ui_scroll.h"              // UiScroll : WinControl
+#include "Interface/UIPage/ui_scroll.h"              // UiScroll : WinControl
 #include "Interface/win3d.h"                  // kWin3DVisible, Win3DGetCamera
 #include "Interface/win3d_immediate.h"        // Win3DBegin / Vertex / Color / Viewport ...
 #include "Interface/win3d_render.h"           // Win3DApplyCamera (FUN_00422950)
@@ -48,7 +48,7 @@
 #include "DALib.h"                  // DALib::Engine / Pipeline
 #include "dacom.h"                  // FDUMP
 #include "engine/engbase.h"         // IEngine
-#include "font.h"                   // IFont
+#include "Common/Fonts/font.h"                   // IFont
 #include "render/IRenderPipeline.h"
 
 #include <math.h>

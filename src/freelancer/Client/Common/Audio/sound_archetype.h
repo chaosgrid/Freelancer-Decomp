@@ -1,6 +1,6 @@
 // Archetype::ISound, the interface every client sound archetype implements.
 //
-// Two implementations: Archetype::SoundImpl (the [Sound] archetypes of menu_sound_arch.cpp, port
+// Two implementations: Archetype::SoundImpl (the [Sound] archetypes of sound_arch.cpp, port
 // class FClientSoundArch) and VoiceMsg (one line of a voice profile, voice_profiles.h). Both
 // have the same 15 virtual slots, and the sound heap only ever talks to an archetype through
 // that table, which is how the comm HUD hands a VoiceMsg straight to the heap. The slot names

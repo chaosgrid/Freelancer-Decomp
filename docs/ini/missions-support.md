@@ -4,7 +4,7 @@ Supporting INI files read by `Content.dll` for the mission layer: bar RTC script
 
 ## File location / how it is found
 
-All files are opened with `OpenContentDataIni(relative path)` ([ContentDataPath.cpp:16](../../src/Content/Core/ContentDataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([Encounters.cpp:488](../../src/Content/Encounters/Encounters.cpp#L488)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:178](../../src/Content/Bases/BaseSupport.cpp#L178)).
+All files are opened with `OpenContentDataIni(relative path)` ([ContentDataPath.cpp:16](../../src/Content/Core/ContentDataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:37](../../src/Content/Core/GameTables.cpp#L37)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:178](../../src/Content/Bases/BaseSupport.cpp#L178)).
 
 Parsing is by `INI_Reader` (see [parsers.md](parsers.md)); keys and headers are case-insensitive, repeated keys are all delivered.
 
@@ -45,19 +45,19 @@ One section per character role.
 
 ## `specific_npc.ini`
 
-`missions\specific_npc.ini` defines the named story characters; read once by `FStoryLauncher` ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)). Every `[NPC]` section becomes a character description via `LoadNpcCharacterDesc` ([NpcShips.cpp:224](../../src/Content/NPCs/NpcShips.cpp#L224)); a repeated nickname keeps the first. The same keys are used for the character records of `mBases.ini` (`[GF_NPC]`, [systems-and-bases.md](systems-and-bases.md)). A record is "complete" only when its body part, voice and individual name are non-zero; the loader result is not tested, so incomplete records are stored anyway.
+`missions\specific_npc.ini` defines the named story characters; read once by `FStoryLauncher` ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)). Every `[NPC]` section becomes a character description via `LoadNpcCharacterDesc` ([NpcArchetypes.cpp:224](../../src/Content/NPCs/NpcArchetypes.cpp#L224)); a repeated nickname keeps the first. The same keys are used for the character records of `mBases.ini` (`[GF_NPC]`, [systems-and-bases.md](systems-and-bases.md)). A record is "complete" only when its body part, voice and individual name are non-zero; the loader result is not tested, so incomplete records are stored anyway.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0 | id | empty | Key of the record. | [NpcShips.cpp:192](../../src/Content/NPCs/NpcShips.cpp#L192) |
-| `base_appr` | 0: costume nickname | str | none | Starts from a named costume (`pub::GetCostumeID`); applied only if the name resolves. Later `head`/`body`/... override single parts. | [L159](../../src/Content/NPCs/NpcShips.cpp#L159) |
-| `head` | 0: body-part nickname | str | 0 | Head part (`pub::GF::GetBodyPart`, type 1). | [L166](../../src/Content/NPCs/NpcShips.cpp#L166) |
-| `body` | 0 | str | 0 | Body part (type 0). | [L171](../../src/Content/NPCs/NpcShips.cpp#L171) |
-| `lefthand`, `righthand` | 0 | str | 0 | Hand parts (types 2 and 3). | [L176](../../src/Content/NPCs/NpcShips.cpp#L176) |
-| `accessory` | 0: accessory nickname | str | none | Appends an accessory (repeatable, no bound check). | [L186](../../src/Content/NPCs/NpcShips.cpp#L186) |
-| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. | [L199](../../src/Content/NPCs/NpcShips.cpp#L199) |
-| `individual_name` | 0: string id | int | 0 | Display name. | [L204](../../src/Content/NPCs/NpcShips.cpp#L204) |
-| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Reputation group. | [L209](../../src/Content/NPCs/NpcShips.cpp#L209) |
+| `nickname` | 0 | id | empty | Key of the record. | [NpcArchetypes.cpp:192](../../src/Content/NPCs/NpcArchetypes.cpp#L192) |
+| `base_appr` | 0: costume nickname | str | none | Starts from a named costume (`pub::GetCostumeID`); applied only if the name resolves. Later `head`/`body`/... override single parts. | [L159](../../src/Content/NPCs/NpcArchetypes.cpp#L159) |
+| `head` | 0: body-part nickname | str | 0 | Head part (`pub::GF::GetBodyPart`, type 1). | [L166](../../src/Content/NPCs/NpcArchetypes.cpp#L166) |
+| `body` | 0 | str | 0 | Body part (type 0). | [L171](../../src/Content/NPCs/NpcArchetypes.cpp#L171) |
+| `lefthand`, `righthand` | 0 | str | 0 | Hand parts (types 2 and 3). | [L176](../../src/Content/NPCs/NpcArchetypes.cpp#L176) |
+| `accessory` | 0: accessory nickname | str | none | Appends an accessory (repeatable, no bound check). | [L186](../../src/Content/NPCs/NpcArchetypes.cpp#L186) |
+| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. | [L199](../../src/Content/NPCs/NpcArchetypes.cpp#L199) |
+| `individual_name` | 0: string id | int | 0 | Display name. | [L204](../../src/Content/NPCs/NpcArchetypes.cpp#L204) |
+| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Reputation group. | [L209](../../src/Content/NPCs/NpcArchetypes.cpp#L209) |
 
 ## Generic bar scripts (`genericScripts.ini`)
 
@@ -106,11 +106,11 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 ## `PTough.ini`
 
-`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([Support.cpp:130](../../src/Content/Core/Support.cpp#L130)): only the first `[PlayerToughnessScale]` section is read.
+`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([PlayerStateLoad.cpp:130](../../src/Content/Core/PlayerStateLoad.cpp#L130)): only the first `[PlayerToughnessScale]` section is read.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L147](../../src/Content/Core/Support.cpp#L147) |
+| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L147](../../src/Content/Core/PlayerStateLoad.cpp#L147) |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 
@@ -124,7 +124,7 @@ These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the s
 
 ## Story stage names
 
-Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `GContentStageNames` ([RandomMissionDB.cpp:75](../../src/Content/RandomMissions/RandomMissionDB.cpp#L75)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
+Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `GContentStageNames` ([RandomMissionDB.cpp:58](../../src/Content/RandomMissions/RandomMissionDB.cpp#L58)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
 
 | Name | Value | Name | Value | Name | Value |
 |---|---|---|---|---|---|

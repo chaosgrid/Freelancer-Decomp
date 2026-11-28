@@ -8,8 +8,8 @@ The sources are in `src/alchemy/`, the public types are in
 The source of behaviour is `references/ghidra_export/alchemy.dll.asm`; when operands are truncated,
 the original PE `EXE/alchemy.dll`. This document describes architecture and formats; address evidence,
 slots and source mappings are in the comments at the functions in `src/alchemy/`, open defects in
-[../sweep_issues.md](../sweep_issues.md). Shared debt — [deviations.md](deviations.md), contract rules —
-[cross_dll_protocol.md](cross_dll_protocol.md).
+[../sweep_issues.md](../sweep_issues.md). Shared debt — [deviations.md](../deviations.md), contract rules —
+[cross_dll_protocol.md](../cross_dll_protocol.md).
 
 ## Loading and shared state
 

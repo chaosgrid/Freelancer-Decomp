@@ -7,7 +7,7 @@
 //
 // Retail: Common.dll, class GotoBehavior.
 
-#include "common_gotobehavior.h"
+#include "AI/Behaviors/common_gotobehavior.h"
 #include "common_iface.h"   // IObjInspect / IObjRW, ObjInspectOf, ObjRwFromWatchable
 #include "common_csys.h"          // Transform, Matrix, Acquire3DMathEngine
 #include "common_systemmanager.h" // SystemManager: CachedPhysicalCenter/Radius, Flags1578, ExternalIface

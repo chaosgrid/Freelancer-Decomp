@@ -8,11 +8,11 @@
 #include "Core/ContentInternal.h"    // OpenContentDataIni, GContentNextUniqueId
 #include "Core/ContentSort.h"        // ContentSort (VC6 std::sort)
 #include "Core/ContentStaticIds.h"
-#include "NPCs/NpcShips.h"           // ParseSpaceCostume
+#include "NPCs/NpcArchetypes.h"           // ParseSpaceCostume
 #include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties, FVoiceProperties
 #include "common_ini.h"
-#include "common_server.h"
-#include "common_server_controller.h"   // pub::SetTimer, pub::Controller::TimerExpired
+#include "server_pub.h"
+#include "server_controller.h"   // pub::SetTimer, pub::Controller::TimerExpired
 
 #include <algorithm>
 #include <cstdlib>

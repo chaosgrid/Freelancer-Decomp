@@ -16,7 +16,7 @@
 #include "dacom.h"
 #include "engine/engbase.h"
 #include "Space/client_gameobj.h"   // FClientShipGameobj (+0x158 / +0x188, slot 0x18c)
-#include "Common/engine_light.h"     // EngineLightClearRegisteredList / EngineLightSetAmbientRgbBytes
+#include "Common/Graphics/engine_light.h"     // EngineLightClearRegisteredList / EngineLightSetAmbientRgbBytes
 #include "Core/game_options.h"     // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"          // CopyBoundedString (FUN_00417c50)
 #include "Space/Effects/jump_effect.h"      // FJumpShipEffect::Ambient (FUN_00504870)

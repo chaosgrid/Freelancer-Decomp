@@ -12,10 +12,10 @@
 #include "common_net.h"     // CommReferrable
 #include "common_id.h"      // ID_String
 #include "common_ini.h"     // Vector
-#include "common_server.h"  // pub::System::ZoneEnumerator
+#include "server_pub.h"  // pub::System::ZoneEnumerator
 #include "x86math.h"        // Matrix
 #include "Encounters/PatrolPaths.h"    // FPatrolPath (FSystemInfo +0x50)
-#include "NPCs/NpcCreate.h"      // FSolarNpc (FSystemInfo +0x88)
+#include "NPCs/SolarNpc.h"      // FSolarNpc (FSystemInfo +0x88)
 #include "Encounters/EncounterParams.h" // FZoneEncounter (zone +0x38), FEncounterParameters (+0x120)
 
 #include <cstdlib>
@@ -28,7 +28,7 @@ class INI_Reader;
 class FContentNpcShip;              // NpcShip.h (TU43)
 class FContentPlayerShip;           // ContentPlayerState.h (TU46)
 struct FContentNpcShipParams;       // NpcShip.h (TU43)
-struct FSpawnRequest;               // Populators.h (the SpacePop population request)
+struct FSpawnRequest;               // SpacePop.h (the SpacePop population request)
 struct FSystemInfo;
 struct FSystemZone;
 struct FZonePathLabel;

@@ -14,7 +14,7 @@
 #include "dacom.h"
 #include "DALib.h"
 #include "Space/Effects/effect_type_info.h"
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/Audio/sound_arch.h"
 #include "readfile.h"
 
 #include <map>

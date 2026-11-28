@@ -11,10 +11,10 @@
 
 #pragma once
 
-#include "NPCs/BehaviorCmds.h"
+#include "NPCs/ShipBase.h"
 #include "Guides/Guides.h"             // FGuideDescHandle (the +0xfc member)
 #include "common_id.h"          // ID_String
-#include "common_pub.h"         // pub::AI::ContentCallback, pub::AI::Personality
+#include "common_pubai.h"         // pub::AI::ContentCallback, pub::AI::Personality
 #include "common_reputation.h"  // Costume
 #include "server_cobject.h"     // pub::SpaceObj::CargoDesc
 
@@ -24,7 +24,7 @@
 class FContentGuide;            // Guides.h (TU37 guide, vtable base 06fb8240)
 struct FGuideDesc;              // Guides.h (TU37 guide description, vtable 06fb8224)
 class FGuideDescBase;           // Guides.h (head of FGuideDesc and of the [MetaBehavior] objects)
-struct FNpcShipArch;            // NpcShips.h (TU42)
+struct FNpcShipArch;            // NpcArchetypes.h (TU42)
 struct FContentPlayerState;     // ContentPlayerState.h
 class FContentNpcShip;
 
@@ -116,7 +116,7 @@ public:
     void OnDirectiveComplete(int CompletedBehavior, int DirectiveResult) override;
 
     // ContentCallback. follow_event (06f34240) and information_request (the Common import
-    // 06fa8f2a) keep the inline bodies of common_pub.h.
+    // 06fa8f2a) keep the inline bodies of common_pubai.h.
     void tether_object_event(uint ObjectId1, uint ObjectId2, TetherStatusType Status,
                              Vector const& Position) override;                 // 06f34250
     void lead_object_event(uint ObjectId1, uint ObjectId2, LeadProgressType Progress,

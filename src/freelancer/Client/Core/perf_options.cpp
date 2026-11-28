@@ -6,10 +6,10 @@
 // Retail: freelancer.exe, Client\PerfOptions.cpp.
 
 #include "Core/perf_options.h"
-#include "GameFlow/Thorn/gf_script_object.h" // LAB_004548f0 / FUN_00454910: one transition-script latch.
+#include "GameFlow/Thorn/gf_script.h" // LAB_004548f0 / FUN_00454910: one transition-script latch.
 
-#include "Space/cli_asteroid.h"
-#include "Space/cli_nebula.h"
+#include "Space/Environment/cli_asteroid.h"
+#include "Space/Environment/nebula.h"
 #include "Common/client_cliobj.h"
 #include "common_archetype.h"
 #include "common_ini.h"
@@ -23,14 +23,14 @@
 #include "Space/player_behavior.h"  // GetPlayerObjRW (FUN_0054baf0)
 #include "common_cobject.h"   // CShip / CEqObj::get_behavior_interface
 #include "common_iface.h"     // IBehaviorManager::set_turn_sensitivity
-#include "Common/input_manager.h"
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/mouse.h"
+#include "Common/Audio/sound_arch.h"
 #include "render/IRenderPipeline.h"
 #include "render/slots.h"          // Render::EPipelineState
 #include "render/shading.h"
-#include "Space/space_solar_world.h"
-#include "Space/star_sphere.h"
-#include "Space/star_sys.h"
+#include "Space/Environment/space_solar_world.h"
+#include "Space/Environment/star_sphere.h"
+#include "Space/Environment/star_sys.h"
 
 #include <math.h>
 #include <stdarg.h>

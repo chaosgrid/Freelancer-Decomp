@@ -4,7 +4,7 @@
 //
 // Retail: Server.dll.
 
-#include "../include/common_server.h"
+#include "../include/server_pub.h"
 #include "../include/common_id.h"
 #include "../include/common_goods.h"
 #include "../include/common_archetype.h"
@@ -25,7 +25,7 @@
 #include <cstdlib>     // rand, wcstombs
 #include "../include/server_iserverimpl.h"   // IServerImpl, Server
 #include "../include/common_ini.h"
-#include "../include/common_server_controller.h"
+#include "../include/server_controller.h"
 #include "../include/content.h"   // IDLL, CreateInstance / DestroyInstance (controller DLL entry points)
 #include <cstddef>
 

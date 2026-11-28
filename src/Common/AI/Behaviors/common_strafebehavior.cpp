@@ -6,13 +6,13 @@
 //
 // Retail: Common.dll, class StrafeBehavior.
 
-#include "common_strafebehavior.h"
+#include "AI/Behaviors/common_strafebehavior.h"
 
 #include "common_csys.h"           // Transform, Matrix, Acquire3DMathEngine
 #include "common_iface.h"          // IObjInspect, IObjRW, ObjRwFromWatchable, ObjInspectOf
 #include "common_systemmanager.h"  // SystemManager -- what SysMgr actually points at
 #include "common_misc.h"           // random_sphere_constrained_2
-#include "common_behavior.h"       // Behavior_GetIfaceMaxScalarAttribute and friends
+#include "AI/common_behavior.h"       // Behavior_GetIfaceMaxScalarAttribute and friends
 #include "common_aisteer.h"        // GetIfacePositionOrZero, GetObjectTypeOrZero, FAiTarget,
                                    // BearingAngleToIface
 #include "common_cobjdb.h"         // IObjDB::GetZoneDb
@@ -52,7 +52,7 @@ namespace
         return ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
     }
 
-    // The SystemManager+0x14fc self record (an FAiTarget, see common_aitarget.cpp).
+    // The SystemManager+0x14fc self record (an FAiTarget, see common_aitargetlist.cpp).
     FAiTarget* SelfRecord(SystemManager* Sys)
     {
         return &Sys->SelfTarget;

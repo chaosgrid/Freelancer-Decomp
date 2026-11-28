@@ -19,7 +19,7 @@
 #include "common_net.h"
 #include "common_phyarch.h"
 #include "common_misc.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "common_csys.h"  // Acquire3DMathEngine
 
 #include "dacom.h"
@@ -34,8 +34,8 @@
 #include "ivp_physics/ivp_material.h"
 #include "ivp_physics/ivp_listener.h"
 #include "ivp_physics/ivp_mindist_settings.h"
-#include "ivp_physics/ivp_mindist.h"
-#include "ivp_compact_builder/ivp_compact_ledge.h"
+#include "ivp_collision/ivp_mindist.h"
+#include "ivp_collision/ivp_compact_ledge.h"
 #include "ivp_compact_builder/ivp_surface_builder_pointsoup.h"
 #include "ivp_compact_builder/ivp_surface_builder_ledge_soup.h"
 #include "ivp_physics/ivp_surman_polygon.h"

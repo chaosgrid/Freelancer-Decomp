@@ -13,8 +13,8 @@
 #include "common_ini.h"      // Vector
 #include "common_net.h"      // CommReferrable
 #include "common_tstring.h"  // TString
-#include "Core/ContentRefObject.h" // FContentRefObject (vtable 06fb43f8)
-#include "NPCs/NpcShips.h"        // FNpcCharacterDesc
+#include "Core/ContentRef.h" // FContentRefObject (vtable 06fb43f8)
+#include "NPCs/NpcArchetypes.h"        // FNpcCharacterDesc
 
 #include <cstdio>
 #include <list>
@@ -204,7 +204,7 @@ extern bool GBaseMissionTypesInMultiplayer;
 // ---------------------------------------------------------------------------------------
 
 // The ref-counted offer objects a bar character carries derive from FContentRefObject
-// (ContentRefObject.h, vtable 06fb43f8); the derived dtors reset the vptr to it
+// (ContentRef.h, vtable 06fb43f8); the derived dtors reset the vptr to it
 // (FUN_06ea7b90 06ea7bde).
 
 // Bribe offer (new 0x24 in FUN_06ea8370 06ea893f, vtable 06fb443c: AddRef, Release,

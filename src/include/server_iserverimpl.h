@@ -19,15 +19,15 @@
 // (src/include/rpc_iserver.h). The two never meet in one translation unit: this header is for
 // Server.dll and its direct importers (FLServer.exe / RemoteClient.dll), rpc_iserver.h
 // for the rpclocal / RemoteServer proxies.
-// That is also why common_server.h does not include this header.
+// That is also why server_pub.h does not include this header.
 //
-// Closure: server_iserver.h (IServer, IChatServer, SERVER_API) and common_server_types.h
-// (ServerStats, the parameter structs). It must never reach common_server.h /
+// Closure: server_iserver.h (IServer, IChatServer, SERVER_API) and server_types.h
+// (ServerStats, the parameter structs). It must never reach server_pub.h /
 // common_cobject.h, so MFC translation units can include it.
 #pragma once
 
 #include "server_iserver.h"
-#include "common_server_types.h"
+#include "server_types.h"
 #include <list>
 
 // RemoteClient emits the inline members and tables; their virtual bodies still
@@ -47,7 +47,7 @@
 // IServerImpl -- retail .data:Server (06d8facc), TWELVE bytes: IServer vptr at +0x00
 // (??_7IServerImpl@@6BIServer@@@, .rdata:06d65bcc, 93 entries -- IServer's 92 plus
 // PushToServer), IChatServer vptr at +0x04 (??_7IServerImpl@@6BIChatServer@@@, one entry,
-// SubmitChat), one dword at +0x08. Bodies: src/Server/IServerImpl.cpp, server_iservers.cpp
+// SubmitChat), one dword at +0x08. Bodies: src/Server/server_iserverimpl.cpp, server_iservers.cpp
 // and server_chat.cpp (SubmitChat).
 // ===========================================================================
 struct SERVER_ISERVERIMPL_API IServerImpl : public IServer, public IChatServer {

@@ -6,12 +6,12 @@
 
 #include "Interface/wincontrol_base.h"
 
-#include "NeuroNet/nn_button_control.h"
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_text_control.h"
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
 #include "Interface/rich_text_win.h"
-#include "Interface/ui_page_desc.h"
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_page_desc.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
 

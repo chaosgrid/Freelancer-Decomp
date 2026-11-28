@@ -13,8 +13,8 @@
 #undef GetChatClientInterface
 #undef GetChatServerInterface
 #include "../include/rpc_packet.h"
-#include "../include/rpc_packet_codec.h"
-#include "../include/rpc_server_channel_codec.h"
+#include "../RemoteCommon/remote_packet_codecs.h"
+#include "../RemoteCommon/remote_server_channel_codecs.h"
 #include "../include/common_goods.h"
 #include <string.h>
 #include <cwchar>

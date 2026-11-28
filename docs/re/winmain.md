@@ -1,10 +1,10 @@
 # WinMain: client start-up order
 
-How `freelancer.exe` comes up to the game loop and in what order it depends on the other modules. Source: retail exe `WinMain` (`FUN_005b2f50`, source file `E:\FL\Scratch\Source\Client\main.cpp`); our code: `src/freelancer/Client/Core/main.cpp`, `src/freelancer/Client/Common/engine_init.cpp`. Per-function facts are in the comments at the functions in those files; exe gaps are in [freelancer.md](freelancer.md).
+How `freelancer.exe` comes up to the game loop and in what order it depends on the other modules. Source: retail exe `WinMain` (`FUN_005b2f50`, source file `E:\FL\Scratch\Source\Client\main.cpp`); our code: `src/freelancer/Client/Core/main.cpp`, `src/freelancer/Client/Core/engine_init.cpp`. Per-function facts are in the comments at the functions in those files; exe gaps are in [freelancer.md](freelancer.md).
 
 ## Order
 
-1. Mutex `FreelancerClient` (compiled only with `FL_SINGLE_INSTANCE`, see [deviations.md](deviations.md); the default build allows several clients on one machine); `SetCurrentDirectory` to the exe directory (the working directory set in VS has no effect after this).
+1. Mutex `FreelancerClient` (compiled only with `FL_SINGLE_INSTANCE`, see [deviations.md](../deviations.md); the default build allows several clients on one machine); `SetCurrentDirectory` to the exe directory (the working directory set in VS has no effect after this).
 2. Check for `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM`; if it is missing, retail starts `FLServer.exe` and exits.
 3. EULA (`FUN_005b2d60`, `RunEulaGate`): the third-party `EBUEula.dll` is loaded from `bin\` as is and its `EBUEula` export is called; refusal → return code 1.
 4. `CoInitialize`, `LoadLibrary(resources.dll)`, `DACOM_GetDllVersion`, spew log.

@@ -34,8 +34,8 @@ The output goes to `bin\`, which already holds the runtime configuration (`DACOM
 
 ### Optional features
 
-Port-only features are build switches in `src/Freelancer.Diagnostics.props` (also on the VS
-property page *Freelancer diagnostics*), or `/p:<Name>=0|1` on the MSBuild command line:
+Port-only features are build switches in `src/Freelancer.Features.props` (also on the VS
+property page *Freelancer features*), or `/p:<Name>=0|1` on the MSBuild command line:
 
 | Property | Default | What it does |
 |---|---|---|

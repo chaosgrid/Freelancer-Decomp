@@ -5,7 +5,7 @@
 
 #include "Interface/win_factory.h"
 
-#include "NeuroNet/nn_text_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
 
 #include <string.h>
 

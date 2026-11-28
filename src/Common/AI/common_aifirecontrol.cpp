@@ -19,7 +19,7 @@
 #include "common_systemmanager.h" // SystemManager, SystemManagerGunGroupManager
 #include "common_cobjdb.h"        // IObjDB::GetZoneDb
 #include "common_universe.h"      // Universe::ISystem
-#include "common_aitargetlist.h"  // SystemManagerTimerTable::BuildAiTargetList (HasTargetInForwardArc)
+#include "AI/common_aitargetlist.h"  // SystemManagerTimerTable::BuildAiTargetList (HasTargetInForwardArc)
 #include "x87_trig.h"             // X87Tan (062eabf0 FPTAN)
 
 #include <cmath>

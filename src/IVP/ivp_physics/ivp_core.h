@@ -367,7 +367,7 @@ public:
     // moves QWorldFCoreNext/MWorldFCore to the current time and -- gated on
     // `(Flags & 0xC0) == 0` -- refreshes RotSpeed from the PRE-interpolation
     // delta quaternion via asin. Full trace in ivp_core.cpp. Callers:
-    // IVP_Ledge_Mindist::do_impact (ivp_mindist_limiter.cpp) and
+    // IVP_Ledge_Mindist::do_impact (ivp_mindist.cpp) and
     // IVP_Impact_System::synchronize_core_if_simulated (ivp_impact.cpp).
     void recalc_interpolated_frame();
 

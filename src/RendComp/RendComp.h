@@ -84,7 +84,7 @@ struct FRenderPluginDesc
     IEngine* Engine;            // +0x0C DAT_06c37d4c
 
     // The object-building halves of the TriMesh (LAB_06c22210) and SphereMesh (LAB_06c2a3d0)
-    // factories, after PluginFactoryCreate's AGGDESC checks (Plugins.cpp).
+    // factories, after PluginFactoryCreate's AGGDESC checks (TriMeshPlugin.cpp, SphereMeshPlugin.cpp).
     GENRESULT CreateTriMesh(void** Out) const;
 };
 

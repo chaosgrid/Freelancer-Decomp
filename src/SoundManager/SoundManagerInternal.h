@@ -419,3 +419,19 @@ static_assert(offsetof(FSoundManager, Controlling) == 0x13C, "Controlling +0x13C
 static_assert(offsetof(FSoundManager, Inner) == 0x140, "Inner +0x140");
 static_assert(sizeof(FSoundManager) == 0x14C, "object is 0x14C");
 static_assert(sizeof(FSoundInner) == 0x0C, "inner is 0x0C");
+
+// One-slot sink WavLib hands the decoded sound to (slot 0, thiscall, RET 0xC). The only
+// implementation is FUN_06ee1240's stack object (vtable PTR_LAB_06ee9210, FArchetypeWavSink).
+// It is consumed while the file mapping (PCM) or the ACM output buffer is still live.
+class FWavSink
+{
+public:
+    virtual unsigned char Consume(const unsigned short* Fmt8, const void* Samples,
+                                  unsigned long ByteCount) = 0;
+};
+
+struct IFileSystem;
+
+// FUN_06ee8960 (WavLib.cpp): map the file through the file system, walk RIFF/WAVE and hand the
+// decoded sound to the sink. Returns the sink's result, 0 on any failure.
+unsigned char WavLibLoad(IFileSystem* FileSystem, FWavSink* Sink);

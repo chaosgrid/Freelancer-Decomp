@@ -14,12 +14,12 @@
 #include "common_csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
 #include "common_misc.h"      // ICamera, Geometry::Sphere
 #include "common_physys.h"    // GenerateCollisions / GetCollisions (FUN_0052fc20)
-#include "common_server.h"
+#include "server_pub.h"
 #include "common_universe.h"
-#include "Common/Audio/menu_sound_arch.h"  // GetClientSoundListenerObject (FUN_0040f130)
+#include "Common/Audio/sound_arch.h"  // GetClientSoundListenerObject (FUN_0040f130)
 #include "Space/player_spawn.h"     // GetPlayerConnectionId (DAT_00673344)
 #include "Network/server_connect.h"   // GetLocalServerInterface (DAT_0067ecd0)
-#include "Space/star_sys.h"
+#include "Space/Environment/star_sys.h"
 #include "x86math.h"          // I3DMathEngine::MatrixToQuaternion
 
 #include <cstdarg>
@@ -1045,7 +1045,7 @@ bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, Vector* OutPos)
 }
 
 // ===========================================================================
-// OwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/common_server.h.
+// OwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/server_pub.h.
 // Retail FreeLancer.exe exports its own copy of all six members (the same code as Common.dll's
 // and Server.dll's): ??0 (ord 2, .text:004c9770), copy ??0 (ord 1, .text:004c9790), ??1
 // (ord 14, .text:004ced60), ??4 (ord 15, .text:0041c1a0), ??_7 (ord 25, .rdata:005d711c) and

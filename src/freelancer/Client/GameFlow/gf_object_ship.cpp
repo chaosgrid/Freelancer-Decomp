@@ -6,13 +6,13 @@
 
 #include "GameFlow/gf_object_ship.h"
 
-#include "Interface/Pages/character_select_equip.h" // GetPlayerEquipDescListRetail (FUN_004c4060) & co.
+#include "Core/player_state.h" // GetPlayerEquipDescListRetail (FUN_004c4060) & co.
 #include "Common/client_cliobj.h"          // CliObjMaterialPaths, CliEngine*, CliObjRecomputeLodPickExplicit
 #include "Common/Graphics/fade_to_black.h"          // SetFadeImmediate (FUN_00412070), SetFadeTarget (FUN_00412050)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
 #include "GameFlow/gameflow.h"               // FUN_00558a30 / FUN_00558c00
-#include "GameFlow/Thorn/gf_script_object.h"       // G_GfScriptManager (DAT_0066d2d0)
-#include "Common/Audio/menu_sound_arch.h"        // LookupClientSoundArch (FUN_0042ae40), PlayClientSoundArch
+#include "GameFlow/Thorn/gf_script.h"       // G_GfScriptManager (DAT_0066d2d0)
+#include "Common/Audio/sound_arch.h"        // LookupClientSoundArch (FUN_0042ae40), PlayClientSoundArch
 #include "Common/misc_util.h"              // MiscUtilLoadEngineInstance (FUN_0041c540)
 #include "Common/Graphics/vis_effect_arch.h"        // FindEffectArch (FUN_0040f080)
 

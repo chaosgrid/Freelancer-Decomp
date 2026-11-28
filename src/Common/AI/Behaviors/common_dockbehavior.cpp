@@ -7,15 +7,15 @@
 //
 // Retail: Common.dll, class DockBehavior.
 
-#include "common_dockbehavior.h"
+#include "AI/Behaviors/common_dockbehavior.h"
 #include "common_misc.h"   // SinglePlayer() -- UpdateApproachTail()'s case 0xb calls it
 #include "common_systemmanager.h"  // SystemManagerGunGroupManager::SetShieldActive -- FUN_062e9a60
-#include "common_gotobehavior.h"   // ComputeFormationFollowerEnvelope / ProxWatcherComputeSpeedCap
+#include "AI/Behaviors/common_gotobehavior.h"   // ComputeFormationFollowerEnvelope / ProxWatcherComputeSpeedCap
 #include "common_aisteer.h"        // FindObjectDockingAtBase (FUN_062e7400) -- CheckClearanceProgress
 #include "common_csys.h"           // Transform, Acquire3DMathEngine -- SetContext's hpmount offset
 #include "x86math.h"               // I3DMathEngine::TransposeTransform, Vector, Matrix
 #include "common_cobject.h"        // CObject, CShip::request_exit_tradelane -- Disengage
-#include "common_server.h"         // DOCK_HOST_RESPONSE
+#include "server_pub.h"         // DOCK_HOST_RESPONSE
 
 #include <cmath>
 #include <cstdint>

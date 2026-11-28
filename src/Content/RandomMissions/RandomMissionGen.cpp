@@ -12,19 +12,19 @@
 #include "Encounters/RandomEncounters.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "RandomMissions/RandomMissionMachine.h"   // RmRecordFlagTarget
-#include "Bases/Cargo.h"              // GetFactionShipLineArchs (TU44 FUN_06f357d0)
+#include "NPCs/Cargo.h"              // GetFactionShipLineArchs (TU44 FUN_06f357d0)
 #include "Encounters/EncounterParams.h"    // FEncounterShip
-#include "Encounters/Encounters.h"         // FindFormation (FUN_06efd1a0)
+#include "Encounters/Formations.h"         // FindFormation (FUN_06efd1a0)
 #include "NPCs/FactionProps.h"       // GetFactionProps, GetFactionNames
 #include "NPCs/NpcNames.h"           // FNpcNameRequest, BuildNpcName
-#include "NPCs/NpcShips.h"           // FNpcShipArch
+#include "NPCs/NpcArchetypes.h"           // FNpcShipArch
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
 #include "RandomMissions/RandomMission.h"      // TRmRef overloads for the offer
 #include "RandomMissions/RandomMissionOffer.h"
 #include "Universe/SystemInfo.h"         // FSystemInfo::SystemId (GetRmZoneAtPosition)
 #include "common_ini.h"
 #include "common_misc.h"        // random_inside_ring (FUN_06f9c100)
-#include "common_server.h"
+#include "server_pub.h"
 #include "common_weighted_vector.h"
 #include "msvcrt_compat.h"
 

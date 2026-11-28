@@ -1469,7 +1469,7 @@ namespace Archetype
             return HpTypeNone;
         }
         // Deviation: retail also accepts Index == Count (one past the end); the port stops at
-        // Count like Gun::get_hp_type_by_index. See docs/re/deviations.md.
+        // Count like Gun::get_hp_type_by_index. See docs/deviations.md.
         if (Index >= 0 && (unsigned)Index < Count)
             return (HpAttachmentType)HpShieldTypesBegin[Index];
         return HpTypeNone;

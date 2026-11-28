@@ -3,21 +3,21 @@
 // Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
-#include "NeuroNet/Economy/best_path.h"              // BestPath* (FUN_004c4fb0 / 4ff0 / 5530 / 52d0 / 58e0)
+#include "NeuroNet/Missions/best_path.h"              // BestPath* (FUN_004c4fb0 / 4ff0 / 5530 / 52d0 / 58e0)
 #include "Interface/cargo_bar_control.h"      // ToolTipHoverInit / SetCaption
-#include "Interface/Pages/character_select_equip.h" // GetPlayerStarSystemIdRetail / BaseId / LastPosition
+#include "Core/player_state.h" // GetPlayerStarSystemIdRetail / BaseId / LastPosition
 #include "Common/Graphics/client_mesh_load.h"       // FClientMeshHolder::LoadFromPath (FUN_0059ec80)
 #include "Core/globals.h"                // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Space/HUD/hud_element_list.h"       // HudVectorAngle (FUN_0053eb10)
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Common/input_manager.h"          // GetClientSoftwareCursor, GetClientMouseButtons
+#include "Common/mouse.h"          // GetClientSoftwareCursor, GetClientMouseButtons
 #include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
-#include "Interface/menu_ui_init.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
-#include "Space/mission_created_solars.h" // FindMissionCreatedSolar (FUN_00476fe0)
-#include "NeuroNet/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
-#include "NeuroNet/nn_text_scratch.h"        // G_NnTextScratchB (DAT_0066fc60), capacity DAT_006119f8
-#include "NeuroNet/nn_tooltip.h"             // FUN_004be2d0 / FUN_004be2f0 / FUN_004be370
-#include "NeuroNet/nn_ui_pulse.h"            // G_NnPaletteCyan / _679b80
+#include "Interface/ui_sounds.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Space/Environment/mission_created_solars.h" // FindMissionCreatedSolar (FUN_00476fe0)
+#include "NeuroNet/Economy/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
+#include "NeuroNet/Controls/nn_text_scratch.h"        // G_NnTextScratchB (DAT_0066fc60), capacity DAT_006119f8
+#include "NeuroNet/Controls/nn_tooltip.h"             // FUN_004be2d0 / FUN_004be2f0 / FUN_004be370
+#include "NeuroNet/Controls/nn_ui_pulse.h"            // G_NnPaletteCyan / _679b80
 #include "Space/player_spawn.h"           // waypoints (FUN_004c4690 / 46a0), GetPlayerConnectionId
 #include "Space/Cameras/space_camera.h"           // FSpaceCamera, AsCamera, FUN_0040f8c0 / FUN_0040fb80
 #include "Interface/tooltip_hover.h"
@@ -26,7 +26,7 @@
 #include "common_csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
 #include "common_misc.h"            // Geometry::Sphere
 #include "common_reputation.h"      // Reputation::Vibe::GetAffiliation / GetName
-#include "common_server.h"          // IServer
+#include "server_pub.h"          // IServer
 #include "common_text.h"            // FmtStr
 #include "common_universe.h"
 #include "DALib.h"                  // DALib::Engine / Data

@@ -11,7 +11,7 @@
 // The Csys sweep-test family (Common.dll 0x0635d5b0-0x06360090 and the
 // solvers at 0x06369280-0x06369720): time-of-contact estimates between ledge
 // features (vertex / edge / face) and balls, reached from
-// IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320, ivp_mindist_limiter.cpp).
+// IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320, ivp_mindist.cpp).
 // The neighbouring range 0x0635cbd0-0x0635d360 is the IVP broadphase, ported
 // behaviourally in src/Common/common_physys.cpp, not here.
 //
@@ -83,7 +83,7 @@ class IVP_Environment;
 //   +0x68  FrameStorage[21] 21 * sizeof(IVP_U_Matrix); retail runs the vector
 //                           ctor iterator over it just before Init
 // ============================================================================
-// IVP_NarrowPhaseCacheSlot: the library's IVP_Cache_Object (common_ivp_real_object.h).
+// IVP_NarrowPhaseCacheSlot: the library's IVP_Cache_Object (ivp_real_object.h).
 struct IVP_NarrowPhaseCacheSlot;
 
 struct IVP_Sweep_Frame_Cache
@@ -267,7 +267,7 @@ static_assert(offsetof(IVP_Sweep_Estimator_Context, OutEvent) == 0x2c, "IVP_Swee
 // ============================================================================
 // The dispatch layer.
 //
-// IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320, ivp_mindist_limiter.cpp) builds
+// IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320, ivp_mindist.cpp) builds
 // the 0x34-byte context and calls `[Index*4 + DAT_0658af9c]` with
 // `Index = ShapeType[j] + ShapeType[i] * 4` (:0634f5ea).
 //

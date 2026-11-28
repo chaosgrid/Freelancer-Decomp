@@ -15,7 +15,7 @@
 #include "DALib.h"
 #include "common_reputation.h"
 #include "common_universe.h"
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/Audio/sound_arch.h"
 #include "GameFlow/location_controller.h"
 
 #include <stdarg.h>

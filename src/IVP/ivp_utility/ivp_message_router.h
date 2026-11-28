@@ -1,5 +1,5 @@
-// Declaration of IVP_Message_Router: the IVP library's diagnostic message router, with a
-// per-category level table.
+// Declaration of IVP_Message_Router, the IVP library's diagnostic message router with a
+// per-category level table, and of ivp_message, its error-message sink.
 //
 // The retail class name is not in the binary. The layout is in the block below.
 //
@@ -54,3 +54,7 @@ public:
 // destroyed through the atexit thunk 06392340 (both compiler generated for
 // this global).
 extern IVP_Message_Router G_IVPMessageRouter;
+
+// FUN_06356960, the IVP library's error-message sink (ivp_message_router.cpp). C linkage because the
+// vendored qhull sources call it too (they declare it in src/qhull/vendor/mem.h).
+extern "C" void ivp_message(const char* Format, ...);

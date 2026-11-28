@@ -453,38 +453,6 @@ bool IsTargetCoAlignedAndAhead(FAiTarget* Target, FAiTarget* Reference, float Co
     return Cosine < CosThreshold;
 }
 
-// FUN_062e6a80. Catalogued with the IUStateGraph cluster (see common_aisteer.h), but
-// it is a lazily cached accessor on the same Elem record, so it lives here.
-void FAiTarget::GetCachedRange(float* OutLow, float* OutHigh)
-{
-    if (bAttitudeValid == 0)
-    {
-        IObjInspect* const RefIface = AttitudeRefIface;
-        IObjInspect* const OtherIface = Iface;
-
-        CachedAttitude = 0.0f;
-        CachedReverseAttitude = 0.0f;
-
-        if (RefIface != nullptr && OtherIface != nullptr)
-        {
-            // Slot 27; 0 on success.
-            int const Result = RefIface->get_attitude_towards_symmetrical(
-                CachedAttitude, OtherIface, CachedReverseAttitude);
-            if (Result != 0)
-            {
-                // Retail re-zeroes both on failure (redundant, kept).
-                CachedAttitude = 0.0f;
-                CachedReverseAttitude = 0.0f;
-            }
-        }
-
-        bAttitudeValid = 1; // regardless of success/failure
-    }
-
-    *OutLow = CachedAttitude;
-    *OutHigh = CachedReverseAttitude;
-}
-
 // FUN_062e6150. Minus column 2 (the forward axis) of the iface's transform; zero on
 // null.
 void GetNegatedIfaceDirection(Vector* OutDir, IObjInspect const* Iface)

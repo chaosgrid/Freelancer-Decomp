@@ -6,6 +6,9 @@
 // ones are inline, the rest are defined in common_aisteer.cpp. Consumers write
 // `using namespace CmnAiSteer;` after their includes.
 //
+// VectorLengthX87 (retail FUN_06347e60) is shared by common_obstacleavoidance.cpp and
+// common_sysmgr_timertable.cpp and sits in an anonymous namespace.
+//
 // Port-only: none of these is an export of retail's Common.dll.
 
 #pragma once
@@ -15,6 +18,7 @@
 #include "common_iface.h"         // IObjInspect
 #include "common_systemmanager.h" // SystemManager
 
+#include <cmath>
 #include <cstring>
 
 namespace CmnAiSteer
@@ -78,5 +82,15 @@ namespace CmnAiSteer
     inline IObjRW* PathfindOwnerObject(IBehaviorManager const* Owner)
     {
         return ObjRwFromWatchable(Owner->WatchablePtr);
+    }
+}
+
+namespace
+{
+    // FUN_06347e60 as retail leaves it in ST0: sqrt((x*x + y*y) + z*z), never rounded.
+    double VectorLengthX87(Vector const& V)
+    {
+        return std::sqrt(((double)(V.x) * V.x + (double)(V.y) * V.y) +
+                         (double)(V.z) * V.z);
     }
 }

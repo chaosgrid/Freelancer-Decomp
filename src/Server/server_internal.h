@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "../include/common_server.h"
+#include "../include/server_pub.h"
 
 struct PlayerData;
 struct CEqObj;
@@ -16,7 +16,7 @@ unsigned int MakeChatId(unsigned int Id);
 // FUN_06d1b1b0's port (shared with the cheat report).
 void Server_RdlAppend(RenderDisplayList& Rdl, const RDLNode& Node);
 // The group-control chat channel, 0x00010004 (.data:DAT_06d8f5dc), which CPlayerGroup's
-// senders in server_classes.cpp use too.
+// senders in server_playergroup.cpp use too.
 extern const unsigned int GGroupChatSourceId;
 
 // The 8-byte block FUN_06d190d0 sends through IChatClient::SendCommonChatMsg: the message
@@ -29,8 +29,12 @@ struct FGroupMsgPayload {
 // ServerSpace.cpp (server_serverspace.cpp)
 void PlayerDB_LeaveSystem(PlayerData& Slot, unsigned int SessionId);
 
-// server_classes.cpp
+// server_account.cpp
 void PlayerDB_LeaveBase(PlayerData& Slot, unsigned int SessionId);
+
+// server_pubrep.cpp. Retail FUN_06d45b60 -- the vibe-id bitmap allocator
+// FUN_06d4a5d0 calls before Reputation::Vibe::Alloc (.text:06d4ace3).
+void Server_VibeID_Alloc(unsigned int* OutId);
 
 // PlayerDB.cpp (server_playerdb.cpp)
 unsigned short AccountNameFileXorKey();
@@ -50,7 +54,7 @@ void Server_SaveSinglePlayerState(ISave* Writer);
 
 // The controller list (dlls.cpp, server_dlls.cpp) and pub::SetTimer's body (pubMisc.cpp,
 // server_pubmisc.cpp). Server_ControllerDispatch, pub::Controller::_SendMessage's dispatch
-// core, is declared in common_server_controller.h.
+// core, is declared in server_controller.h.
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int Flid, float Interval);
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int Flid, unsigned int Param1,
                                                  unsigned int Param2, float Timeout);
@@ -82,7 +86,7 @@ void Server_StepSystems(float dt);
 // pubMisc.cpp (server_pubmisc.cpp)
 void Server_TimerFiring(float dt);
 
-// IServerImpl.cpp
+// server_iserverimpl.cpp
 PlayerSlot* GetPlayerBySession(unsigned int session_id);
 void Server_FormatTString256(TString<256>* Out, char const* Fmt, ...);
 // The IClient / IChatClient halves of rpclocal's Client object (.data:DAT_06d8fb14 /

@@ -2,15 +2,14 @@
 // IVP_Compact_Ledge_Solver, IVP_CLS).
 //
 // Every function takes the raw IVP_Compact_Ledge* (retail reads the point array as
-// `ledge + *(int*)ledge`); there is no {ledge, matrix} wrapper. The functions
-// calc_hesse_vec_object_not_normized and calc_unscaled_qr_vals_F_space are defined in
-// ivp_mindist_solve.cpp, the rest in ivp_compact_ledge_solver.cpp.
+// `ledge + *(int*)ledge`); there is no {ledge, matrix} wrapper. All of them are defined in
+// ivp_compact_ledge_solver.cpp.
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Solver.
 
 #pragma once
 
-#include "../ivp_compact_builder/ivp_compact_ledge.h"
+#include "ivp_compact_ledge.h"
 #include "../ivp_utility/ivp_math.h"
 #include "../ivp_physics/ivp_surface_manager.h" // IVP_SurfaceManager_OutList (IVP_U_BigVector)
 

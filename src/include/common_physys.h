@@ -60,7 +60,7 @@ class IVP_Time;
 class IVP_Mindist_Base;
 class IVP_Controller_Phantom;
 // The event every controller's do_simulation_controller receives; defined in
-// common_ivp_controller.h (only the name is needed here).
+// ivp_controller.h (only the name is needed here).
 class IVP_Event_Sim;
 
 // Retail's golem force controller, CObject+0x60. RTTI-confirmed global-scope class name (see
@@ -70,7 +70,7 @@ class FLControllerGolem;
 // IVP_Controller -- PhySys::Controller's base (retail CHD: PhySys::Controller,
 // IVP_Controller_Dependent, IVP_Controller) -- and the IVP_CONTROLLER_PRIORITY enum its
 // slot 5 returns (0x5dc, 06285c80).
-#include "common_ivp_controller.h"
+#include "ivp/ivp_controller.h"
 // IVP_Listener_Phantom -- PhyCollisionStateManager's base (RTTI COL 063a6948:
 // PhyCollisionStateManager, IVP_Listener_Phantom at 0).
 #include "../IVP/ivp_physics/ivp_phantom.h"
@@ -310,7 +310,7 @@ namespace PhySys
     // Retail's vftable has 7 slots, not 3+dtor -- confirmed via RTTI class hierarchy
     // (COL 0639b608 -> CHD 063a681c -> base array 063a680c): PhySys::Controller
     // derives from IVP_Controller_Dependent, which derives from IVP_Controller (the
-    // third-party Ipion physics SDK base, declared in common_ivp_controller.h).
+    // third-party Ipion physics SDK base, declared in ivp_controller.h).
     // The 3 extra vtable slots between
     // core_is_going_to_be_deleted_event and get_controller_priority are IVP_Controller's:
     // slot 1 (LAB_0627cd20, `FLD 1.0; RET`) and slot 3 (a `RET 0x8` no-op) are its
@@ -319,7 +319,7 @@ namespace PhySys
     // overrides it (CShip, CEEngine, CEThruster, CSteering, CNudgeEngine, CStrafeEngine,
     // JumpInAction, LaunchAction, LaneAction).
     //
-    // Slot order comes from IVP_Controller (common_ivp_controller.h); Server.dll's Mine /
+    // Slot order comes from IVP_Controller (ivp_controller.h); Server.dll's Mine /
     // Guided tables (.rdata:06d6622c / 06d66700) match .rdata:0639b60c:
     //   +0x00 core_is_going_to_be_deleted_event  this class (06285c30)
     //   +0x04 get_minimum_simulation_frequency    IVP_Controller's default (0627cd20, 1.0f)
@@ -453,8 +453,8 @@ namespace PhySys
     // core via IVP_Core::register_controller (FUN_06349020 -> FUN_06349180) and its destructor
     // detaches via FUN_06349030 -> FUN_06349110. It therefore derives from IVP_Controller, and
     // its full definition lives in common_controllergolem.cpp rather than here: this header is pulled
-    // into Server.dll and Freelancer.exe translation units (common_cobject.h, common_server.h,
-    // space_scene_load.cpp) that have no src/IVP include path, and dragging ivp_controller.h
+    // into Server.dll and Freelancer.exe translation units (common_cobject.h, server_pub.h,
+    // space_app.cpp) that have no src/IVP include path, and dragging ivp_controller.h
     // across that boundary is not worth it for three call sites. The three entry points below
     // are port-local free functions standing in for retail's __thiscall methods. None of the
     // four functions below is a retail export (all are FUN_ addresses), so none is COMMON_API.

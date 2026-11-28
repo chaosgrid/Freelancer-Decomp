@@ -9,32 +9,31 @@
 #include "Space/player_spawn.h"
 #include "Space/client_objdb.h"
 
-#include "Interface/Pages/character_select_equip.h"
+#include "Core/player_state.h"
 #include "Common/client_cliobj.h"   // Archetype::LoadMountedEquipmentCompanions / HookUpInstanceTreeMaterials
 #include "Space/Effects/client_fuse.h"
 #include "Space/client_gameobj.h"  // FClientShipGameobj (FUN_00543380)
 #include "Space/HUD/hud_waypoint.h"    // HudWaypointOnPlayerWaypointsCleared (FUN_004f4cd0)
 #include "Interface/loading_screen.h"  // LoadingScreenStart (FUN_00579290)
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_light.h"
 #include "common_archetype.h"
 #include "common_cobject.h"
 #include "common_goods.h"    // BaseWatcher, EquipDescVector
 #include "common_id.h"
 #include "common_ini.h"
 #include "common_reputation.h"
-#include "common_server.h"   // IServer (DAT_0067ecd0)
+#include "server_pub.h"   // IServer (DAT_0067ecd0)
 #include "common_misc.h"     // SinglePlayer
 #include "common_universe.h"
 #include "Space/Effects/gate_tunnel.h"     // GateTunnelIniLoad (FUN_004fe1c0)
 #include "Network/login_mgr.h"       // G_Server (DAT_0067ecd0)
 #include "Core/globals.h"         // g_display.gate_tunnels (DAT_0067a22c)
-#include "Interface/menu_keymap_config.h"
-#include "Common/Audio/menu_sound_arch.h"  // PreloadClientSoundArchesByCategory (FUN_0042acb0)
+#include "Interface/keymap.h"
+#include "Common/Audio/sound_arch.h"  // PreloadClientSoundArchesByCategory (FUN_0042acb0)
 #include "NeuroNet/nn_modal.h"         // NnSystemInit (FUN_0045a100)
 #include "Network/server_connect.h"
 #include "Space/Cameras/space_camera.h"
-#include "Space/space_scene_load.h"
-#include "Space/star_sys.h"
+#include "Space/Environment/star_sys.h"
 
 #include <cstddef>
 #include <list>
@@ -47,7 +46,7 @@
 namespace
 {
     // Retail globals touched by FUN_0054b520 / FUN_0054ab40.
-    // DAT_0067337c (ship archetype) lives in character_select_equip.cpp.
+    // DAT_0067337c (ship archetype) lives in player_state.cpp.
     static unsigned G_PlayerCharacterId = 0;       // DAT_00673378
     static unsigned G_PlayerConnectionId = 0;        // DAT_00673344
     static unsigned G_PlayerShipCharMirror = 0;    // DAT_00679774

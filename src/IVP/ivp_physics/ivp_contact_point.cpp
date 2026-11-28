@@ -4,7 +4,7 @@
 //
 // Retail: Common.dll (Ipion physics), IVP_Contact_Point and IVP_Friction_System members.
 
-#include "ivp_contact_point.h"
+#include "../ivp_collision/ivp_mindist.h"
 #include "ivp_environment.h"
 #include "ivp_material.h"
 #include "ivp_cluster_manager.h"   // fire_event_friction_created (FUN_0634b0e0)

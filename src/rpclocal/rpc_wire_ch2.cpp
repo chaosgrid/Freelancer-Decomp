@@ -1,6 +1,8 @@
 // Encode and Decode slots (vtable +0x04 and +0x08) of the large channel-2 packet types:
 // CREATELOOT, SETREPUTATION, MISCOBJUPDATE, SENDCOMM, CREATEGUIDED, CREATEMINE, CREATECOUNTER,
-// SETADDITEM, SETMISSIONOBJECTIVES and BURNFUSE.
+// SETADDITEM, SETMISSIONOBJECTIVES and BURNFUSE, and the smaller types LAUNCH, SYSTEM_SWITCH_IN,
+// SETGROUPFEELINGS, REQUESTSPACESCRIPT, REPLACEMISSIONOBJECTIVE, SET_CAMERA, LOADHINT,
+// SETDIRECTIVE, PLAYERLIST, OBJECTCARGOUPDATE, SET_MUSIC and DAMAGEOBJECT.
 //
 // Retail: rpclocal.dll, the codec slots of the packet classes.
 
@@ -1072,7 +1074,7 @@ unsigned int FPacket_FLPACKET_SERVER_CREATECOUNTER::Decode(const unsigned char* 
 //   * the decoder allocates before the bounds check, so a truncated packet leaves the
 //     block for the packet's destructor (as FUN_06da1620);
 //   * it does not free a previous Hardpoint first (SENDCOMM's decoder does), so a packet
-//     decoded twice leaks the first buffer (docs/re/deviations.md).
+//     decoded twice leaks the first buffer (docs/deviations.md).
 // ===========================================================================
 
 unsigned int FPacket_FLPACKET_SERVER_SETADDITEM::Encode(unsigned char** BufferHolder,
@@ -1337,6 +1339,745 @@ unsigned int FPacket_FLPACKET_SERVER_BURNFUSE::Decode(const unsigned char* Buffe
     }
     if (!Stream.GetByte(Wire.bLit)) {
         return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// Slot addresses (vtable, Encode and Decode labels) of the types below:
+//   ch2 0x07 LAUNCH                  vtable 06db50ec  enc LAB_06daab40  dec LAB_06daad40
+//   ch2 0x22 SYSTEM_SWITCH_IN        vtable 06db505c  enc LAB_06da9260  dec LAB_06da9430
+//   ch2 0x2b SETGROUPFEELINGS        vtable 06db3d30  enc LAB_06d91890  dec LAB_06d91a40
+//   ch2 0x32 REQUESTSPACESCRIPT      vtable 06db3ff8  enc LAB_06d986e0  dec LAB_06d98850
+//   ch2 0x34 REPLACEMISSIONOBJECTIVE vtable 06db512c  enc LAB_06dab4b0  dec LAB_06dab630
+//   ch2 0x4b SET_CAMERA              vtable 06db514c  enc LAB_06dab780  dec LAB_06dab960
+//   ch2 0x4d LOADHINT                vtable 06db3cd0  enc LAB_06d90a50  dec LAB_06d90ba0
+//   ch2 0x4e SETDIRECTIVE            vtable 06db509c  enc LAB_06d90d10  dec LAB_06d90f70
+//   ch2 0x52 PLAYERLIST              vtable 06db4038  enc LAB_06d99990  dec LAB_06d99b60
+//   ch2 0x55 OBJECTCARGOUPDATE       vtable 06db531c  enc LAB_06dad9b0  dec LAB_06dadb80
+//   ch2 0x57 SET_MUSIC               vtable 06db533c  enc LAB_06dadd60  dec LAB_06dadf30
+
+// ===========================================================================
+// ch2 0x55 and ch2 0x57 have equal-length bodies but different field lists:
+// ch2 0x55 is { dword, dword, word, word, float, byte } == 17 wire bytes; ch2 0x57 is
+// { dword, dword, dword, dword, byte, float } == 21.
+// ===========================================================================
+
+// ===========================================================================
+// The remaining 22 codec slots, and the twelve per-type dump slots.
+//
+// rpc_wire_ch1.cpp and rpc_wire_ch2.cpp hold the thirteen channel-1 / channel-2 pairs,
+// rpc_wire_ch3.cpp the nine channel-3 pairs and rpc_packet_dump.cpp the dumps. Every one of the
+// 162 registered types has its real vtable +0x04 / +0x08 body. The three retail asymmetries
+// they reproduce -- ch1 0x1b's second block length, ch2 0x2b's missing relation count and
+// ch2 0x32's unallocated destination -- are written up in docs/deviations.md.
+// ===========================================================================
+
+// ===========================================================================
+// ch2 0x07 FLPACKET_SERVER_LAUNCH -- LAB_06daab40 (213) / LAB_06daad40 (159).
+//
+// dword, dword, dword, Vector, Quaternion. The aggregates move through FUN_06d8f510 (three
+// dwords) and FUN_06d8f4f0 (four dwords) in index order -- the same bytes as the field list
+// below. (FUN_06d91160 is a third copy of the three-dword copier.)
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_LAUNCH::Encode(unsigned char** BufferHolder,
+                                                    unsigned int Capacity, unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.ShipId);
+    Stream.PutDword(Wire.LaunchObjId);
+    Stream.PutDword(Wire.LaunchPosIndex);
+    Stream.PutFloat(Wire.Position.x);                                     // /06daac6e
+    Stream.PutFloat(Wire.Position.y);
+    Stream.PutFloat(Wire.Position.z);
+    Stream.PutFloat(Wire.Orientation.w);                                  // /06daaccc
+    Stream.PutFloat(Wire.Orientation.x);
+    Stream.PutFloat(Wire.Orientation.y);
+    Stream.PutFloat(Wire.Orientation.z);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_LAUNCH::Decode(const unsigned char* Buffer, unsigned int Size,
+                                                    unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.ShipId);
+    Stream.GetDword(Wire.LaunchObjId);
+    Stream.GetDword(Wire.LaunchPosIndex);
+    // The aggregates are copied in dword by dword.
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.x));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.y));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.z));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.w));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.x));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.y));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.z));
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN -- LAB_06da9260 (190) / LAB_06da9430 (143).
+// The same shape as LAUNCH minus one leading dword.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_SYSTEM_SWITCH_IN::Encode(unsigned char** BufferHolder,
+                                                              unsigned int Capacity,
+                                                              unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.ShipId);
+    Stream.PutDword(Wire.JumpObjTypeBits);
+    Stream.PutFloat(Wire.Position.x);                                     // /06da935c
+    Stream.PutFloat(Wire.Position.y);
+    Stream.PutFloat(Wire.Position.z);
+    Stream.PutFloat(Wire.Orientation.w);                                  // /06da93ba
+    Stream.PutFloat(Wire.Orientation.x);
+    Stream.PutFloat(Wire.Orientation.y);
+    Stream.PutFloat(Wire.Orientation.z);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_SYSTEM_SWITCH_IN::Decode(const unsigned char* Buffer,
+                                                              unsigned int Size,
+                                                              unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.ShipId);
+    Stream.GetDword(Wire.JumpObjTypeBits);
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.x));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.y));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.z));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.w));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.x));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.y));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orientation.z));
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x2b FLPACKET_SERVER_SETGROUPFEELINGS -- LAB_06d91890 (180) / LAB_06d91a40 (223).
+//
+// The vtable is 06db3d30 (the constructor's second store), not the intermediate base
+// 06db4fbc it writes first.
+//
+// Retail bug, reproduced: the encoder never writes the relation count its own decoder
+// reads. It emits NameSize, the name bytes (skipped when NameSize == 0) and, if the list's
+// low size word is non-zero, each element's Feeling then GroupId -- but no count. The
+// decoder reads a word count after the name. The decoder's bounds checks stop a bogus
+// count; "fixing" it would put bytes on the wire retail does not (docs/deviations.md).
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_SETGROUPFEELINGS::Encode(unsigned char** BufferHolder,
+                                                              unsigned int Capacity,
+                                                              unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    if (!Stream.PutDword(Wire.NameSize)) {                                // 06d91903
+        return Stream.GetError();
+    }
+    if (Wire.NameSize != 0) {                                             // 06d91912
+        if (!Stream.PutBytes(Wire.Name, Wire.NameSize)) {                  // 06d91949
+            return Stream.GetError();
+        }
+    }
+    // Only the low word of the size is tested, so a list of exactly 0x10000 elements is
+    // treated as empty. Kept. The dummy is dereferenced untested.
+    if ((unsigned short)(Wire.Relations.Size & 0xffffu) != 0) {
+        for (const FRpcRelationNode* Node = Wire.Relations.Head->Next;
+             Node != Wire.Relations.Head && !Stream.Failed(); Node = Node->Next) {
+            const FRpcRelation* Relation = Node->Value;
+            if (Relation == nullptr) {
+                continue;
+            }
+            Stream.PutDword(Relation->FeelingBits);                        // FLD/FSTP
+            Stream.PutDword(Relation->GroupId);
+        }
+    }
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_SETGROUPFEELINGS::Decode(const unsigned char* Buffer,
+                                                              unsigned int Size,
+                                                              unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    if (!Stream.GetDword(Wire.NameSize)) {                                // 06d91aba
+        return Stream.GetError();
+    }
+    // Unconditional bare operator new, before the byte run's check.
+    Wire.Name = static_cast<char*>(
+        ::operator new(Wire.NameSize, std::nothrow));
+    if (!Stream.GetBytes(Wire.Name, Wire.NameSize)) {                     // 06d91afe
+        return Stream.GetError();
+    }
+    unsigned short Count = 0;
+    if (!Stream.GetWord(Count)) {                                         // 06d91b3b
+        return Stream.GetError();
+    }
+    for (unsigned short Index = 0; Index < Count; ++Index) {              // 06d91b4a
+        // Retail quirk: operator new(8) before the two reads; a failed bounds check leaks
+        // the element.
+        FRpcRelation* Relation = static_cast<FRpcRelation*>(
+            ::operator new(sizeof(FRpcRelation), std::nothrow));
+        if (!Stream.GetDword(Relation->FeelingBits)) {                     // 06d91b86
+            return Stream.GetError();
+        }
+        if (!Stream.GetDword(Relation->GroupId)) {                     // 06d91bae
+            return Stream.GetError();
+        }
+        // operator new(0xc) node; bumps the size at packet+0x30.
+        Wire.Relations.Link(Relation);
+    }
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT -- LAB_06d986e0 (148) / LAB_06d98850 (136).
+//
+// { dword ObjectId, dword NameSize, NameSize bytes }. Position and camera mode
+// (payload+0x08..+0x14) never reach the wire.
+//
+// Retail bug, reproduced: the decoder copies into Name (packet+0x38) without allocating
+// it, and the constructor zeroes it -- on a fresh packet a copy to address zero. Retail
+// gets away with it because this codec never runs in single player.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_REQUESTSPACESCRIPT::Encode(unsigned char** BufferHolder,
+                                                                unsigned int Capacity,
+                                                                unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.ObjectId);
+    if (!Stream.PutDword(Wire.NameSize)) {                                // 06d98787
+        return Stream.GetError();
+    }
+    if (Wire.NameSize != 0) {                                             // 06d98796 JBE
+        if (!Stream.PutBytes(Wire.Name, Wire.NameSize)) {                  // 06d987d4
+            return Stream.GetError();
+        }
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_REQUESTSPACESCRIPT::Decode(const unsigned char* Buffer,
+                                                                unsigned int Size,
+                                                                unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.ObjectId);
+    if (!Stream.GetDword(Wire.NameSize)) {                                // 06d988ea
+        return Stream.GetError();
+    }
+    if (Wire.NameSize != 0) {                                             // 06d988ed
+        // Bounds check, then an untested copy into packet+0x38: GetBytes.
+        if (!Stream.GetBytes(Wire.Name, Wire.NameSize)) {
+            return Stream.GetError();
+        }
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x34 FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE -- LAB_06dab4b0 (150) /
+// LAB_06dab630 (110).
+//
+// { dword, dword, dword TextSize, TextSize bytes }; the decoder reads the contiguous
+// {TextSize, TextBuffer} pair at payload+0x08 with FUN_06da1620.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE::Encode(unsigned char** BufferHolder,
+                                                                     unsigned int Capacity,
+                                                                     unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.MissionId);
+    Stream.PutDword(Wire.State);
+    if (!RpcPutSizedBlock(Stream, Wire.TextSize, Wire.TextBuffer)) {      // 06dab572/06dab5af
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE::Decode(const unsigned char* Buffer,
+                                                                     unsigned int Size,
+                                                                     unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.MissionId);
+    Stream.GetDword(Wire.State);
+    if (!RpcGetSizedBlock(Stream, Wire.TextSize, Wire.TextBuffer)) {      // 06dab6d0
+        return Stream.Failed() ? Stream.GetError()
+                               : FRpcMarshalStream::kDecodeOverrun;
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x4b FLPACKET_SERVER_SET_CAMERA -- LAB_06dab780 (190) / LAB_06dab960 (141).
+// Vector, Quaternion, float, float -- no leading scalars.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_SET_CAMERA::Encode(unsigned char** BufferHolder,
+                                                        unsigned int Capacity,
+                                                        unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(*reinterpret_cast<const unsigned int*>(&Wire.Position.x));   // /06dab81a
+    Stream.PutDword(*reinterpret_cast<const unsigned int*>(&Wire.Position.y));
+    Stream.PutDword(*reinterpret_cast<const unsigned int*>(&Wire.Position.z));
+    Stream.PutDword(*reinterpret_cast<const unsigned int*>(&Wire.Orient.w));     // /06dab878
+    Stream.PutDword(*reinterpret_cast<const unsigned int*>(&Wire.Orient.x));
+    Stream.PutDword(*reinterpret_cast<const unsigned int*>(&Wire.Orient.y));
+    Stream.PutDword(*reinterpret_cast<const unsigned int*>(&Wire.Orient.z));
+    // These two go through the x87 stack; the seven above are plain dword moves.
+    Stream.PutFloat(Wire.Fov);
+    Stream.PutFloat(Wire.Aspect);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_SET_CAMERA::Decode(const unsigned char* Buffer,
+                                                        unsigned int Size, unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.x));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.y));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Position.z));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orient.w));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orient.x));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orient.y));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Orient.z));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Fov));
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Aspect));
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x4d FLPACKET_SERVER_LOADHINT -- LAB_06d90a50 (134) / LAB_06d90ba0 (140).
+//
+// { dword Size, dword Kind, Size bytes } -- not the FUN_06da1620 pair: the block follows
+// both scalars. The decoder allocates by the size read first.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_LOADHINT::Encode(unsigned char** BufferHolder,
+                                                      unsigned int Capacity,
+                                                      unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.Size);
+    if (!Stream.PutDword(Wire.Kind)) {                                    // 06d90ae8
+        return Stream.GetError();
+    }
+    // No zero-length guard on either side of this type.
+    if (!Stream.PutBytes(Wire.Buffer, Wire.Size)) {                        // 06d90b25
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_LOADHINT::Decode(const unsigned char* Buffer,
+                                                      unsigned int Size, unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.Size);
+    if (!Stream.GetDword(Wire.Kind)) {                                    // 06d90c3c
+        return Stream.GetError();
+    }
+    // Unconditional, before the run's own bounds check.
+    Wire.Buffer = ::operator new(Wire.Size, std::nothrow);                // bare
+    if (!Stream.GetBytes(Wire.Buffer, Wire.Size)) {                       // 06d90c7f
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x4e FLPACKET_SERVER_SETDIRECTIVE -- LAB_06d90d10 (176) / LAB_06d90f70 (156).
+//
+// The whole 0x94-byte payload, no permutation. The encoder reserves 0x94 once, rebuilds
+// the struct on its stack field by field and copies it out with FUN_06d911b0 (a 0x94-byte
+// member-wise assignment); the decoder writes wire+n to payload+n.
+//
+// The three bytes after the byte fields at wire+0x08 and wire+0x90 are never touched:
+// retail's stack temporary ships stack residue there. PutGap / GetGap leave the
+// destination alone, the closest model.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_SETDIRECTIVE::Encode(unsigned char** BufferHolder,
+                                                          unsigned int Capacity,
+                                                          unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    // The four runs add up to exactly 0x94.
+    Stream.PutBytes(&Wire.DirectiveKind, 0x09u);                          // wire+0x00..0x08
+    Stream.PutGap(0x03u);                                                 // wire+0x09..0x0b
+    Stream.PutBytes(&Wire.DelaySeconds, 0x85u);                           // wire+0x0c..0x90
+    Stream.PutGap(0x03u);                                                 // wire+0x91..0x93
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_SETDIRECTIVE::Decode(const unsigned char* Buffer,
+                                                          unsigned int Size,
+                                                          unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetBytes(&Wire.DirectiveKind, 0x09u);                          // wire+0x00..0x08
+    Stream.GetGap(0x03u);
+    Stream.GetBytes(&Wire.DelaySeconds, 0x85u);                           // wire+0x0c..0x90
+    Stream.GetGap(0x03u);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x52 FLPACKET_SERVER_PLAYERLIST -- LAB_06d99990 (205) / LAB_06d99b60 (170).
+//
+// { dword Kind, dword PlayerId, byte bAlreadyPresent, byte N, 2*N bytes } where
+//
+//     N = (Name == nullptr) ? 0 : (unsigned char)(wcslen(Name) + 1)
+//
+// with the + 1 applied after truncation to a byte: the terminator is counted, and a name
+// of 255 wide characters wraps to N == 0 and travels as no name.
+//
+// The decoder uses MSVCRT malloc(2*N), untested; ~FPacket_FLPACKET_SERVER_PLAYERLIST frees
+// with ::free. When N is zero Name is left as it was.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_PLAYERLIST::Encode(unsigned char** BufferHolder,
+                                                        unsigned int Capacity,
+                                                        unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.Kind);
+    Stream.PutDword(Wire.PlayerId);
+    if (!Stream.PutByte(Wire.bAlreadyPresent)) {                               // 06d99a5f
+        return Stream.GetError();
+    }
+    unsigned char Count = 0;
+    if (Wire.Name != nullptr) {
+        unsigned int Length = 0;
+        while (Wire.Name[Length] != 0) {
+            ++Length;
+        }
+        Count = (unsigned char)(((unsigned char)(Length & 0xffu)) + 1u);
+    }
+    if (!Stream.PutByte(Count)) {                                         // 06d99a9f
+        return Stream.GetError();
+    }
+    if (Count != 0) {
+        if (!Stream.PutBytes(Wire.Name, (unsigned int)Count * 2u)) {       // 06d99add
+            return Stream.GetError();
+        }
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_PLAYERLIST::Decode(const unsigned char* Buffer,
+                                                        unsigned int Size, unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.Kind);
+    Stream.GetDword(Wire.PlayerId);
+    Stream.GetByte(Wire.bAlreadyPresent);
+    unsigned char Count = 0;
+    if (!Stream.GetByte(Count)) {                                         // 06d99c39
+        return Stream.GetError();
+    }
+    if (Count != 0) {                                                     // 06d99c40
+        const unsigned int Bytes = (unsigned int)Count * 2u;
+        // Never tested.
+        Wire.Name = static_cast<wchar_t*>(::malloc(Bytes));
+        if (!Stream.GetBytes(Wire.Name, Bytes)) {                         // 06d99c87
+            return Stream.GetError();
+        }
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE -- LAB_06dad9b0 (207) / LAB_06dadb80 (166).
+// dword, dword, word, word, float, byte. See the twin note at the head of this file.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_OBJECTCARGOUPDATE::Encode(unsigned char** BufferHolder,
+                                                               unsigned int Capacity,
+                                                               unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.ObjectId);
+    Stream.PutDword(Wire.ArchId);
+    Stream.PutWord(Wire.EquipId);
+    Stream.PutWord(Wire.Count);
+    Stream.PutFloat(Wire.Status);                                         // FLD/FSTP
+    Stream.PutByte(Wire.bMission);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_OBJECTCARGOUPDATE::Decode(const unsigned char* Buffer,
+                                                               unsigned int Size,
+                                                               unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.ObjectId);
+    Stream.GetDword(Wire.ArchId);
+    Stream.GetWord(Wire.EquipId);
+    Stream.GetWord(Wire.Count);
+    // Read back as a plain dword, not through the x87 stack.
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Status));
+    Stream.GetByte(Wire.bMission);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x57 FLPACKET_SERVER_SET_MUSIC -- LAB_06dadd60 (207) / LAB_06dadf30 (166).
+// dword, dword, dword, dword, byte, float. Not the same list as ch2 0x55.
+// ===========================================================================
+unsigned int FPacket_FLPACKET_SERVER_SET_MUSIC::Encode(unsigned char** BufferHolder,
+                                                       unsigned int Capacity,
+                                                       unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    Stream.PutDword(Wire.SpaceMusic);
+    Stream.PutDword(Wire.DangerMusic);
+    Stream.PutDword(Wire.BattleMusic);
+    Stream.PutDword(Wire.OverrideMusic);
+    Stream.PutByte(Wire.bNoLoop);
+    Stream.PutFloat(Wire.Fade);                                     // FLD/FSTP
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_SET_MUSIC::Decode(const unsigned char* Buffer,
+                                                       unsigned int Size, unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    Stream.GetDword(Wire.SpaceMusic);
+    Stream.GetDword(Wire.DangerMusic);
+    Stream.GetDword(Wire.BattleMusic);
+    Stream.GetDword(Wire.OverrideMusic);
+    Stream.GetByte(Wire.bNoLoop);
+    Stream.GetDword(*reinterpret_cast<unsigned int*>(&Wire.Fade));
+    if (Stream.Failed()) {
+        return Stream.GetError();
+    }
+    *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch2 0x05 FLPACKET_SERVER_DAMAGEOBJECT -- LAB_06d90480 / LAB_06d906c0, the slots of vtable
+// 06db3cb0 (ctor FUN_06d9c8d0, routing header 0x20005, dtor FUN_06d909b0).
+//
+// Payload: +0x00 ObjectId, then a DamageList in place at +0x04 (allocator byte, dummy at
+// +0x08, Size +0x0c, bDestroyed +0x10, Cause +0x14, InflictorId +0x18, InflictorOwner +0x1c).
+//
+// Wire layout -- THE ORDER IS NOT THE STRUCT ORDER; the list's count travels FOURTH:
+//     dword  payload+0x00  ObjectId
+//     byte   payload+0x10  bDestroyed
+//     dword  payload+0x14  Cause
+//     dword  payload+0x18  InflictorId
+//     word   payload+0x0c  Entries.Size (low word)
+//     per entry: word SubObjId, byte Fate (low byte), float HitPts
+// payload+0x1c (InflictorOwner) never travels.
+//
+// The encoder LOADS all three entry fields before writing any, so the float is read FIRST and
+// written LAST (its error exit pops the float still on the x87 stack). The decoder reads word,
+// byte, float into a stack temporary and only then allocates the node, so it leaks nothing.
+//
+// Retail seeds that temporary with SUBOBJ_ID_NONE, -1.0f, 0 using a WORD store into the first
+// DWORD slot, and copies the whole dword into the node: the upper two bytes (padding behind
+// SubObjId) carry stack residue. The port's DamageEntry ctor builds the node; nothing reads
+// that half.
+//
+// THE DECODER APPENDS: it never clears the list, the count is only the (unsigned) loop bound,
+// and the size is incremented per element.
+// ===========================================================================
+
+// 0x06d90480 / 0x06d906c0 -- ch2 0x05 DAMAGEOBJECT: three scalars, then the list's count
+// and one { word, byte, float } per DamageEntry.
+unsigned int FPacket_FLPACKET_SERVER_DAMAGEOBJECT::Encode(unsigned char** BufferHolder,
+                                                          unsigned int Capacity,
+                                                          unsigned int* OutLength) {
+    const DamageList& Damage = Wire.Damage;
+
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    if (!Stream.PutDword(Wire.ObjectId)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    // DamageList+0x0c, moved as a byte.
+    if (!Stream.PutByte(Damage.bDestroyed ? 1u : 0u)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (!Stream.PutDword(static_cast<unsigned int>(Damage.Cause))) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (!Stream.PutDword(Damage.InflictorId)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    // Only the LOW WORD of the list's size.
+    const unsigned int Count = static_cast<unsigned int>(Damage.Entries.size());
+    if (!Stream.PutWord((unsigned short)(Count & 0xffffu))) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    // The list the packet ctor built, walked untested.
+    for (std::list<DamageEntry>::const_iterator It = Damage.Entries.begin();
+         It != Damage.Entries.end(); ++It) {
+        if (!Stream.PutWord(It->SubObjId)) {
+            return FRpcMarshalStream::kEncodeOverflow;
+        }
+        // The low byte of the fate.
+        if (!Stream.PutByte((unsigned char)(static_cast<unsigned int>(It->Fate) & 0xffu))) {
+            return FRpcMarshalStream::kEncodeOverflow;
+        }
+        if (!Stream.PutFloat(It->HitPts)) {
+            return FRpcMarshalStream::kEncodeOverflow;
+        }
+    }
+    *OutLength = Stream.Length();
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+unsigned int FPacket_FLPACKET_SERVER_DAMAGEOBJECT::Decode(const unsigned char* Buffer,
+                                                          unsigned int Size,
+                                                          unsigned int* OutLength) {
+    DamageList& Damage = Wire.Damage;
+
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+
+    if (!Stream.GetDword(Wire.ObjectId)) {
+        return Stream.GetError();
+    }
+    unsigned char Destroyed = 0;
+    if (!Stream.GetByte(Destroyed)) {
+        return Stream.GetError();
+    }
+    Damage.bDestroyed = (Destroyed != 0);
+    unsigned int Cause = 0;
+    if (!Stream.GetDword(Cause)) {
+        return Stream.GetError();
+    }
+    Damage.Cause = static_cast<DamageCause>(Cause);
+    if (!Stream.GetDword(Damage.InflictorId)) {
+        return Stream.GetError();
+    }
+    unsigned short Count = 0;
+    if (!Stream.GetWord(Count)) {
+        return Stream.GetError();
+    }
+    for (unsigned int Index = 0; Index < (unsigned int)Count; ++Index) {
+        // Retail seeds the temporary with SUBOBJ_ID_NONE, -1.0f and 0; all three are
+        // overwritten below.
+        DamageEntry Entry;
+        if (!Stream.GetWord(Entry.SubObjId)) {
+            return Stream.GetError();
+        }
+        unsigned char Fate = 0;
+        if (!Stream.GetByte(Fate)) {
+            return Stream.GetError();
+        }
+        Entry.Fate = static_cast<DamageEntry::SubObjFate>(Fate);
+        if (!Stream.GetFloat(Entry.HitPts)) {
+            return Stream.GetError();
+        }
+        // The node is made only AFTER all three fields are in hand; the list is APPENDED to
+        // and its size (the port's DamageList::Count) incremented per element.
+        Damage.Entries.push_back(Entry);
+        ++Damage.Count;
     }
     *OutLength = Stream.Length();
     RpcRecordDecodedPacket(PacketId, Stream.Length());

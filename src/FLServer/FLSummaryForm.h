@@ -11,7 +11,7 @@
 
 #include <string>
 
-#include "common_server_types.h"   // ServerStats
+#include "server_types.h"   // ServerStats
 
 // Retail: CRuntimeClass .rdata:0041d69c ("FLSummaryForm"), object size 0x228, vtable
 // .rdata:0041d710, message map .rdata:0041d700.

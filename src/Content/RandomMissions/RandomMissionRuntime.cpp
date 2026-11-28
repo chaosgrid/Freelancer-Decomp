@@ -9,7 +9,7 @@
 
 #include "Core/ContentMessageRouter.h"   // GMessageRouter (DAT_06fcf254)
 #include "NPCs/FactionProps.h"           // GetFactionNames, FFactionNames
-#include "NPCs/NpcShips.h"               // GetSecondNameValues & co (TU42 name readers)
+#include "NPCs/NpcArchetypes.h"               // GetSecondNameValues & co (TU42 name readers)
 #include "Encounters/RandomEncounters.h"       // FRmKillableSolar, FRmCriticalLoot
 #include "RandomMissions/RandomMissionGen.h"       // GetRmZoneAtPosition
 #include "RandomMissions/RandomMissionOffer.h"
@@ -17,7 +17,7 @@
 #include "common_id.h"
 #include "common_ini.h"
 #include "common_net.h"
-#include "common_server.h"
+#include "server_pub.h"
 
 #include <string.h>
 

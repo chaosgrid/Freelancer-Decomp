@@ -9,7 +9,7 @@ DLL is responsible for a particular stage of the frame. Materials, textures and 
 The source of behaviour is the retail DLL listings (`references/ghidra_export/*.dll.asm`); per-function facts and retail
 addresses are in the comments at each function in `src/RP9`, `src/RendComp`, `src/Shading`, `src/flmaterials`
 and `src/ximage`, and the slot headers live in `src/include/render/`. Decided differences from retail are in
-[deviations.md](deviations.md), open defects in [../sweep_issues.md](../sweep_issues.md). The pipeline built from `src/`
+[deviations.md](../deviations.md), open defects in [../sweep_issues.md](../sweep_issues.md). The pipeline built from `src/`
 is the Direct3D 9 port of retail's `rp8.dll` (`RP9.dll`, described in [rp9.md](rp9.md)); there is no Direct3D 8
 project in the tree.
 
@@ -187,7 +187,7 @@ The creation descriptor is `FBigImageDesc` (0x2C bytes, **not** the common 0x14-
 
 ## Known limitations
 
-- Decided deviations from retail are in [deviations.md](deviations.md);
+- Decided deviations from retail are in [deviations.md](../deviations.md);
   open defects are in [../sweep_issues.md](../sweep_issues.md).
 - The repository has no pixel comparison with retail: the reference GPU captures of the menu (DXVK `.rdc`) live in the gitignored `EXE\`, and
   the frame comparison is done by the owner.

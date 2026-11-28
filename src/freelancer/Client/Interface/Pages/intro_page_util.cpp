@@ -5,7 +5,7 @@
 #include "Interface/Pages/intro_page_util.h"
 
 #include "Common/Fonts/ids_rdl.h"     // LoadIdsIntoRdl, RdlAppendNode, RdlClear, RdlRemoveLastParagraph
-#include "NeuroNet/nn_ui_pulse.h" // G_HudChromeColorRgba (DAT_00679bb4)
+#include "NeuroNet/Controls/nn_ui_pulse.h" // G_HudChromeColorRgba (DAT_00679bb4)
 #include "Interface/win3d.h"
 
 namespace IntroPageUtil

@@ -3,8 +3,8 @@
 The campaign story missions (`Mission_01a` … `Mission_13`, `GenericMission`) are INI scripts
 `DATA\MISSIONS\M01A\m01a.ini` … `M13\m13.ini`, executed by one and the same trigger engine.
 This document describes the script format and the engine's structure (TU21/TU38 in [content.md](content.md)); the arguments
-of each opcode are in [content_mission_opcodes.md](content_mission_opcodes.md). Code:
-`src/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionObject.*`, `MissionSave.cpp`,
+of each opcode are in [missions-conditions.md](../ini/missions-conditions.md) and [missions-actions.md](../ini/missions-actions.md). Code:
+`src/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionObject.*`, `MissionObjective.cpp`, `MissionSave.cpp`,
 `MissionDialogs.*` and `src/Content/Bases/RtcScripts.*`.
 
 ## Mission controller

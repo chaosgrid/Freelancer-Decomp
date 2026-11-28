@@ -41,7 +41,7 @@ I3DMathEngine* Server_Acquire3DMathEngine()
     return static_cast<I3DMathEngine*>(Engine);
 }
 
-// Deviation from retail (docs/re/deviations.md): retail keeps one lazily filled engine pointer
+// Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
 // per source file -- twelve in Server.dll, each filled by its own FUN_06d5ff70 call the first
 // time that file needs it -- and every user inlines the fetch. The port keeps one.
 I3DMathEngine* Server_MathEngine()

@@ -1,6 +1,6 @@
 // CAsteroid and CDynamicAsteroid: the asteroid game objects.
 //
-// The cubes that create them are in common_casteroid.cpp, the fields in
+// The cubes that create them are in common_casteroidsystem.cpp, the fields in
 // common_casteroidfield.cpp.
 //
 // Retail: Common.dll.

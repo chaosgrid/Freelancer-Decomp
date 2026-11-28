@@ -1,12 +1,14 @@
 // Thorn_Camera and Thorn_CameraReference: the objects CAMERA and MONITOR entities of a Thorn
 // script are bound to. RTTI .?AUThorn_Camera@@ / .?AUThorn_CameraReference@@.
 //
+// The Thorn camera pool (G_GfCameraPool) the cameras take their slots from is declared here too.
+//
 // Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp.
 
 #pragma once
 
 // A Thorn_Camera (operator new(0x70), ctor FUN_004507a0, identity vtable 0x005ccbbc) owns one
-// slot of the camera pool DAT_00668b00 (G_GfCameraPool, gf_script.h): its geo and camera facets
+// slot of the camera pool DAT_00668b00 (G_GfCameraPool, below): its geo and camera facets
 // write the slot, and push into the slot's room camera only while the slot is the active one.
 // A Thorn_CameraReference (operator new(0x70), ctor FUN_00450c60, identity vtable 0x005ccd5c)
 // holds another script's camera at +0x6c and forwards every facet call to it.
@@ -15,6 +17,51 @@
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
 class FRoomCamera;
+
+// The Thorn camera pool at .data 0x00668b00 (ScriptCamera.cpp unit, FUN_00450370 ..
+// FUN_00450680). Every non-reference Thorn camera and monitor takes a slot
+// (FUN_00450830); the slot with the highest priority among those allowed to be active
+// is the one whose position, orientation, fov and clip planes are pushed into its room
+// camera (FUN_00556cb0 .. FUN_00556f10).
+
+// One 0x40-byte pool slot.
+struct FGfCameraSlot
+{
+    FRoomCamera* Camera;     // +0x00  the room camera (RoomObject+0x500) this slot drives
+    Vector Pos;            // +0x04
+    float Orient[9];         // +0x10
+    float HalfFovXDeg;       // +0x34  35.0
+    float ZNear;             // +0x38  0.25
+    float ZFar;              // +0x3c  1e6
+};
+
+// The whole pool object, 0x4604 bytes at 0x00668b00.
+struct FGfCameraPool
+{
+    FGfCameraSlot Slots[0x100];        // +0x0000  DAT_00668b00
+    int Priority[0x100];               // +0x4000  DAT_0066cb00, -1 when free
+    unsigned char bCanBeActive[0x100]; // +0x4400  DAT_0066cf00
+    unsigned char bOccupied[0x100];    // +0x4500  DAT_0066d000
+    int ActiveIndex;                   // +0x4600  DAT_0066d100, -1 when none
+
+    // LAB_00450370 (static init) and LAB_00450440 (its atexit twin): every slot back to the
+    // defaults, every priority -1, both byte arrays 0, no active slot.
+    FGfCameraPool();
+    ~FGfCameraPool();
+    void Reset();
+
+    // FUN_00450580 (thiscall, RET 0xc). Takes the first free slot; returns -1 when all 256
+    // are taken. The new slot becomes active when it may and outranks the active one. Nothing
+    // is pushed into the camera here.
+    int Allocate(int SlotPriority, FRoomCamera* Camera, unsigned char bSlotCanBeActive);
+
+    // FUN_00450680 (thiscall, RET 4). Frees the slot; when it was the active one, the highest
+    // priority occupied slot that may be active takes over and its whole state is pushed into
+    // its camera.
+    void Free(int Slot);
+};
+
+extern FGfCameraPool G_GfCameraPool;
 
 struct FThornCamera : FThornComponent
 {

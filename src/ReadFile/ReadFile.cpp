@@ -21,7 +21,7 @@
 #include <new>
 #include <vector>
 
-// DacomStricmp.cpp: DACOM.DLL!stricmp, the import the retail UTF walker lookups call.
+// dacom_stricmp.cpp: DACOM.DLL!stricmp, the import the retail UTF walker lookups call.
 int CallDacomStricmp(const char* Left, const char* Right);
 
 namespace

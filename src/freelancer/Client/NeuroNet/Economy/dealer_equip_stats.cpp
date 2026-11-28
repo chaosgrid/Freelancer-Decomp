@@ -7,7 +7,7 @@
 
 #include "Common/Fonts/ids_rdl.h"
 #include "Common/Fonts/ids_strings.h"
-#include "NeuroNet/nn_text_scratch.h"
+#include "NeuroNet/Controls/nn_text_scratch.h"
 
 #include "common_archetype.h"
 #include "common_goods.h"

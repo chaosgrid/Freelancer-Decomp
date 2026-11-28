@@ -1,23 +1,23 @@
 // Server.dll's account database: ci_char_traits and CiString, CAccount, PlayerDB and the `Players`
 // singleton.
 //
-// Separate from common_server.h (which includes it) because FLServer.exe needs these types in MFC
+// Separate from server_pub.h (which includes it) because FLServer.exe needs these types in MFC
 // translation units, where Freelancer's CObject collides with MFC's; this header's include closure
-// must stay free of common_cobject.h. PlayerData is in common_server_playerdb.h.
+// must stay free of common_cobject.h. PlayerData is in server_playerdata.h.
 //
 // Retail: Server.dll, classes CAccount and PlayerDB.
 
 // Server.dll's account database: ci_char_traits / ci_wchar_traits, CiString / CiWString,
-// CAccount, PlayerDB and the `Players` singleton. Separate from common_server.h (which
+// CAccount, PlayerDB and the `Players` singleton. Separate from server_pub.h (which
 // includes it) because FLServer.exe needs these types in MFC translation units, where
 // Freelancer's `class CObject` (common_cobject.h) collides with MFC's CObject. This
 // header's include closure must stay free of common_cobject.h.
 #pragma once
 
 #include "server_exports.h"         // SERVER_API
-#include "common_server_types.h"    // SLoginInfo, SCreateCharacterInfo
+#include "server_types.h"    // SLoginInfo, SCreateCharacterInfo
 #include "common_net.h"             // CPlayerAccount (by value in PlayerDB at +0x10)
-#include "common_server_playerdb.h" // PlayerData (PlayerDB's slot array)
+#include "server_playerdata.h" // PlayerData (PlayerDB's slot array)
 #include <cstring>   // _strnicmp (ci_char_traits)
 #include <cwchar>    // _wcsnicmp (ci_wchar_traits)
 #include <list>
@@ -59,7 +59,7 @@ typedef std::basic_string<char, ci_char_traits> CiString;
 // ============================================================================
 // Retail Server.dll exports exactly these CAccount members: the four special members,
 // the vftable, AppendCharacterNames, DeleteCharacterFromID, ForceLogout and
-// InitFromFolder. The data is public and server_classes.cpp reads it directly, as
+// InitFromFolder. The data is public and server_account.cpp reads it directly, as
 // retail's PlayerDB code does with raw offsets.
 class SERVER_API CAccount {
 public:
@@ -117,10 +117,10 @@ public:
 // ============================================================================
 // PlayerData & PlayerDB
 // ============================================================================
-// PlayerData is defined in common_server_playerdb.h.
+// PlayerData is defined in server_playerdata.h.
 
 class SERVER_API PlayerDB {
-    // The port's own C accessor (common_server_playerdb.h) for the
+    // The port's own C accessor (server_playerdata.h) for the
     // allow-new-players flag at [this+0x0c]; not a retail function, and a friend
     // declaration exports nothing.
     friend bool __cdecl PlayerDB_AllowsNewPlayers();

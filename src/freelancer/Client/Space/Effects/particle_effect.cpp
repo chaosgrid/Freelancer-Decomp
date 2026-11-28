@@ -9,17 +9,17 @@
 
 #include "Common/Graphics/alchemy_float_forward.h"
 
-#include "Space/Effects/cli_projectile_fx.h"
+#include "Space/Effects/cli_launcher.h"
 #include "Space/client_gameobj.h"
 #include "Space/Effects/effect_base.h"
 #include "Space/Effects/effect_type_info.h"
 #include "Space/Effects/effect_type_list.h"
 #include "Space/Effects/effect_vertex_batch.h" // G_EffectMathEngine (DAT_00674f50)
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_light.h"
 #include "Common/Graphics/fade_to_black.h"       // FadeOutColoured / FadeInColoured / IsFadeOpaque (CameraParticles)
 #include "Core/game_options.h"
 #include "Core/globals.h"             // ShouldSkipLocalServerTick (FUN_0042d740)
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/Audio/sound_arch.h"
 #include "Core/perf_options.h"
 #include "Space/Cameras/space_camera.h"
 #include "Space/Cameras/space_camera_game.h" // FGameCamera: the first/third/turret cameras

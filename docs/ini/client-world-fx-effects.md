@@ -8,10 +8,10 @@ This page documents the client-side effect configuration files: the effect archi
 |---|---|---|
 | `effects` (repeatable) | `EffectArchLoadIni(path, false)` ([vis_effect_arch.cpp:749](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L749)) via `LoadClientDataValue` ([dataconfig_progress.cpp:130](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L130)) | Client start-up, in the order the keys appear in `[Data]`. |
 | `effect_shapes` | queued, loaded into the effect shape library (format in [client-ui-config.md](client-ui-config.md)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
-| `gate_tunnels` | `GateTunnelIniLoad` ([gate_tunnel.cpp:1029](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1029)); the value is captured by `DisplaySettings::LoadStartupConfig` ([startup_config.cpp:130](../../src/freelancer/Client/Core/startup_config.cpp#L130)) | At every system load of the player (space entry), before the system file is read ([space_state.cpp:839](../../src/freelancer/Client/Space/space_state.cpp#L839)). |
-| `jump_effect` | `JumpEffectIniLoad` ([jump_effect.cpp:210](../../src/freelancer/Client/Space/Effects/jump_effect.cpp#L210)); value captured as above | Each time a system is entered, before the system file is read ([space_scene_load.cpp:17](../../src/freelancer/Client/Space/space_scene_load.cpp#L17)). |
-| `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([client_fuse.cpp:888](../../src/freelancer/Client/Space/Effects/client_fuse.cpp#L888)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([space_state.cpp:837](../../src/freelancer/Client/Space/space_state.cpp#L837)). |
-| (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([engine_light.cpp:1309](../../src/freelancer/Client/Common/engine_light.cpp#L1309)) | At every system load of the player (space entry), before the system file is read ([space_state.cpp:834](../../src/freelancer/Client/Space/space_state.cpp#L834)). |
+| `gate_tunnels` | `GateTunnelIniLoad` ([gate_tunnel.cpp:1029](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1029)); the value is captured by `DisplaySettings::LoadStartupConfig` ([startup_config.cpp:130](../../src/freelancer/Client/Core/startup_config.cpp#L130)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:848](../../src/freelancer/Client/Space/space_app.cpp#L848)). |
+| `jump_effect` | `JumpEffectIniLoad` ([jump_effect.cpp:210](../../src/freelancer/Client/Space/Effects/jump_effect.cpp#L210)); value captured as above | Each time a system is entered, before the system file is read ([space_app.cpp:764](../../src/freelancer/Client/Space/space_app.cpp#L764)). |
+| `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([client_fuse.cpp:888](../../src/freelancer/Client/Space/Effects/client_fuse.cpp#L888)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:846](../../src/freelancer/Client/Space/space_app.cpp#L846)). |
+| (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([engine_light.cpp:1309](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1309)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:843](../../src/freelancer/Client/Space/space_app.cpp#L843)). |
 
 A file that does not open is skipped silently by all of these loaders (no message). Header and key names are case-insensitive; the notation (`str`, `id`, `float`, ...) is the one explained in [client-world-fx.md](client-world-fx.md#notation).
 
@@ -129,12 +129,12 @@ The `[EffectType]`/`[EffectLOD]` keys are also described by the chunk that owns 
 
 ## 2. Light animations: `fx\lightanim.ini`
 
-[LightAnimationLoad, engine_light.cpp:1309](../../src/freelancer/Client/Common/engine_light.cpp#L1309). Each `[LightAnim]` section is one animation; other headers are skipped. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without frames is still registered.
+[LightAnimationLoad, engine_light.cpp:1309](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1309). Each `[LightAnim]` section is one animation; other headers are skipped. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without frames is still registered.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | str (whole value), max 31 chars | empty | Animation name. | [L1326](../../src/freelancer/Client/Common/engine_light.cpp#L1326) |
-| `frame` | float, byte x3, float | - | `frame = <time>, <r>, <g>, <b>, <intensity>`. Repeatable; frames are kept in file order and the loader does not sort or check the times. `r`, `g`, `b` are 0..255 (low 8 bits of the truncated value). An `intensity` of 0 or less is replaced by 0.01. The last frame of the section is marked as the end. | [L1339](../../src/freelancer/Client/Common/engine_light.cpp#L1339) |
+| `name` | str (whole value), max 31 chars | empty | Animation name. | [L1326](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1326) |
+| `frame` | float, byte x3, float | - | `frame = <time>, <r>, <g>, <b>, <intensity>`. Repeatable; frames are kept in file order and the loader does not sort or check the times. `r`, `g`, `b` are 0..255 (low 8 bits of the truncated value). An `intensity` of 0 or less is replaced by 0.01. The last frame of the section is marked as the end. | [L1339](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1339) |
 
 Example (synthetic):
 
@@ -270,14 +270,14 @@ File layout: a `[fuse]` section starts a fuse; every following section up to the
 
 ### 5.1 `[fuse]` and keys common to all actions
 
-These are implemented in Common ([common_fuses.cpp:515](../../src/Common/Archetypes/common_fuses.cpp#L515), [:433](../../src/Common/Archetypes/common_fuses.cpp#L433)) and shared with the server; see [world-data.md](world-data.md).
+These are implemented in Common ([common_fuses.cpp:255](../../src/Common/Archetypes/common_fuses.cpp#L255), [:173](../../src/Common/Archetypes/common_fuses.cpp#L173)) and shared with the server; see [world-data.md](world-data.md).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` (`[fuse]`) | id (`str`) | empty | Fuse nickname (key of the database). | [common_fuses.cpp:525](../../src/Common/Archetypes/common_fuses.cpp#L525) |
-| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds; the burn progress advances by `dt / lifetime`. Not validated. | [common_fuses.cpp:527](../../src/Common/Archetypes/common_fuses.cpp#L527) |
-| `death_fuse` (`[fuse]`) | bool | false | The fuse is a death fuse. | [common_fuses.cpp:529](../../src/Common/Archetypes/common_fuses.cpp#L529) |
-| `at_t` (every action) | float, optional second float | 0 | Trigger time. With a second value the time is a random choice in the range `[first, second]`. Handled before the action's own keys. | [common_fuses.cpp:437](../../src/Common/Archetypes/common_fuses.cpp#L437) |
+| `name` (`[fuse]`) | id (`str`) | empty | Fuse nickname (key of the database). | [common_fuses.cpp:265](../../src/Common/Archetypes/common_fuses.cpp#L265) |
+| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds; the burn progress advances by `dt / lifetime`. Not validated. | [common_fuses.cpp:267](../../src/Common/Archetypes/common_fuses.cpp#L267) |
+| `death_fuse` (`[fuse]`) | bool | false | The fuse is a death fuse. | [common_fuses.cpp:269](../../src/Common/Archetypes/common_fuses.cpp#L269) |
+| `at_t` (every action) | float, optional second float | 0 | Trigger time. With a second value the time is a random choice in the range `[first, second]`. Handled before the action's own keys. | [common_fuses.cpp:177](../../src/Common/Archetypes/common_fuses.cpp#L177) |
 
 ### 5.2 `[start_explosion]`
 

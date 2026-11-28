@@ -18,11 +18,11 @@
 #include "Core/ContentStageNames.h"
 #include "Bases/GenericScripts.h"     // StartBarCharacterScript (FUN_06f00b60)
 #include "Bases/LootProps.h"          // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
-#include "Encounters/Populators.h"         // BasePopHasPlayer (FUN_06eb3390)
+#include "Bases/BasePop.h"                // BasePopHasPlayer (FUN_06eb3390)
 #include "RandomMissions/RandomMission.h"      // FRandomMissionLoader::CanAccept / Release
 #include "common_ini.h"
-#include "common_server.h"
-#include "common_server_controller.h"
+#include "server_pub.h"
+#include "server_controller.h"
 #include "common_text.h"        // FmtStr
 #include "common_tstring.h"
 

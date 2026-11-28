@@ -2,7 +2,7 @@
 
 When the player selects an item in the buy/sell window (equipment, ship), the window updates the
 description panel: name, IDS text and a block of statistics. The selection is handled by
-`NnInventory::ShowInfoCard(ArchId, Ids)` (`src/freelancer/Client/NeuroNet/nn_inventory.cpp`, retail
+`NnInventory::ShowInfoCard(ArchId, Ids)` (`src/freelancer/Client/NeuroNet/Economy/nn_inventory.cpp`, retail
 `FUN_0047ba90`; the trade window is `NN_Inventory` / `NN_Dealer`); the statistics text is built by
 `BuildDealerEquipmentStatText` (`src/freelancer/Client/NeuroNet/Economy/dealer_equip_stats.{h,cpp}`, retail `FUN_00484090`). Per-function
 notes are in the comments at those functions; open defects are in [sweep_issues.md](../sweep_issues.md).

@@ -8,9 +8,9 @@
 #include "Core/globals.h"
 #include "Common/Fonts/ids_rdl.h"      // LoadIdsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph (FUN_0057eb40)
 #include "Network/login_mgr.h"
-#include "Interface/menu_ui_init.h"
-#include "Interface/menu_enter_state.h"
-#include "NeuroNet/nn_prompt.h"    // NnPromptRunYesNo, NnPromptRunChoice
+#include "Interface/ui_sounds.h"
+#include "Interface/Pages/intro_focus.h"
+#include "NeuroNet/Dialogs/nn_prompt.h"    // NnPromptRunYesNo, NnPromptRunChoice
 
 #include "common_errorhandler.h" // ErrorHandler::log_last_error, SeverityWarning
 #include "common_text.h"  // RenderDisplayList

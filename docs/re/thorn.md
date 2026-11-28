@@ -8,14 +8,14 @@ the format itself is described separately in [thorn_thn_format.md](thorn_thn_for
 
 Sources are in `src/Thorn/`; the public contracts are `src/include/thorn_iface.h` and `thorn_controls.h`.
 Retail addresses and the exact arithmetic of each function are in the comments at the function; decided
-differences from retail are in the Thorn section of [deviations.md](deviations.md) and open defects in
-[sweep_issues.md](../sweep_issues.md). Rules for foreign interfaces: [cross_dll_protocol.md](cross_dll_protocol.md).
+differences from retail are in the Thorn section of [deviations.md](../deviations.md) and open defects in
+[sweep_issues.md](../sweep_issues.md). Rules for foreign interfaces: [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|
 | DACOM factories and engine facets | `Thorn.cpp`, `Thorn.h` |
 | Lua/native boundary and descriptors | `ThornLua.cpp`, `lua32/` |
-| Entities, events, playback | `ThornScene.h`, `ThornScene.cpp` |
+| Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp`, `ThornEntity.cpp`, `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
 | Control-interface calls and small helpers | `ThornControlCalls.h`, `ThornControlCalls.cpp`, `ThornModernAdapters.h`, `ThornModernAdapters.cpp` |
 | Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineMath.h` |
 
@@ -36,9 +36,10 @@ outer and a separate inner unknown; the curve factories do not use the descripto
 descriptor `FThornAggDesc14` (`Thorn.h`) is not the same as the descriptor with an IID: the two must not be
 swapped just because their sizes coincide.
 
-Who uses it: `Common` creates `IScriptEngine` through DACOM and hands it the file system; `RoomData`
-(`src/Common/Universe/common_roomdata.cpp`) pulls out descriptors and properties to build a room and releases the
-engine. The client script object (`src/freelancer/Client/GameFlow/Thorn/gf_script_object.cpp`, `gf_script_spawn.cpp`)
+Who uses it: `Common` creates `IScriptEngine` through DACOM and hands it the file system
+(`src/Common/Bases/common_thornscript.cpp`); `RoomData`
+(`src/Common/Bases/common_roomdata.cpp`) pulls out descriptors and properties to build a room and releases the
+engine. The client script object (`src/freelancer/Client/GameFlow/Thorn/gf_script.cpp`, `gf_script_spawn.cpp`)
 holds the engine, creates external objects from descriptors, binds them to entities and passes the time.
 
 ## Lua 3.2 and loading

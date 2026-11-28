@@ -17,8 +17,8 @@
 // loaded), +0xb4 Result, +0xb8 Preferences. The port's MasterWin does not reproduce retail's
 // byte layout, so the members of this and the other intro pages keep only retail's order.
 
-#include "Interface/ui_page.h"
-#include "Interface/ui_page_desc.h"
+#include "Interface/UIPage/ui_page.h"
+#include "Interface/UIPage/ui_page_desc.h"
 
 class WinControl;
 

@@ -6,29 +6,29 @@
 #include "Interface/Pages/page_character_create.h"
 
 #include "NeuroNet/Chat/chat_init.h"            // ChatGetBaseName (FUN_0046b890), ChatGetShipArchName (FUN_0046b6c0)
-#include "Common/engine_character.h"     // FEngineCharacterBody
+#include "Common/Graphics/engine_character.h"     // FEngineCharacterBody
 #include "Core/globals.h"              // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Common/Fonts/ids_rdl.h"              // RdlClear, LoadIdsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph
 #include "Interface/Pages/intro_page_util.h"
 #include "Network/login_mgr.h"            // G_LoginMgr (DAT_0067e7b8)
-#include "Interface/menu_ui_init.h"         // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
-#include "NeuroNet/nn_error.h"             // NnErrorRunModal (FUN_00473cb0)
+#include "Interface/ui_sounds.h"         // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
+#include "NeuroNet/Dialogs/nn_error.h"             // NnErrorRunModal (FUN_00473cb0)
 #include "Interface/Pages/page_character_select.h" // G_CharacterCreateSelection (DAT_0067bcf8)
 #include "Space/Cameras/space_camera.h"         // AsCamera, FSpaceCamera::SetHalfFovX (FUN_0040f8c0)
 #include "Space/space_scene_obj_draw.h" // FSpaceCamera::SetNearFar (FUN_0040fb60)
 #include "Interface/tooltip_hover.h"        // FToolTipHoverInfo
-#include "Interface/ui_rich_text_win.h"
-#include "Interface/ui_text_edit.h"
-#include "Interface/ui_text_msg_button.h"
-#include "Interface/ui_win_deform.h"
-#include "Interface/ui_win_object.h"
+#include "Interface/UIPage/ui_rich_text_win.h"
+#include "Interface/UIPage/ui_text_edit.h"
+#include "Interface/UIPage/ui_text_msg_button.h"
+#include "Interface/UIPage/ui_win_deform.h"
+#include "Interface/UIPage/ui_win_object.h"
 #include "Interface/win3d.h"                // Win3DGetCamera (FUN_0059da60), Win3DGetMouseRay (FUN_0059da70)
 #include "Interface/win3d_immediate.h"      // Win3DVec3Add (FUN_00423b30)
-#include "Interface/menu_enter_state.h"
+#include "Interface/Pages/intro_focus.h"
 
 #include "common_id.h"            // CreateID, ID_String
 #include "common_newchar.h"       // NewChar::TheDB, FNewCharPackage, FNewCharPilot
-#include "common_server_types.h"  // SCreateCharacterInfo
+#include "server_types.h"  // SCreateCharacterInfo
 #include "common_text.h"
 #include "common_universe.h"      // Archetype::GetShipID
 #include "dacom.h"                // FDUMP

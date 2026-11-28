@@ -12,15 +12,15 @@
 #include "Interface/Pages/intro_page_util.h"
 #include "Interface/loading_screen.h"    // LoadingScreenSetClear / LoadingScreenStart (FUN_00579280 / 290)
 #include "Network/login_mgr.h"         // G_LoginMgr (DAT_0067e7b8)
-#include "Interface/menu_ui_init.h"      // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
-#include "NeuroNet/nn_confirm.h"        // NnConfirmOpenFormatted (FUN_00488a80)
-#include "NeuroNet/nn_error.h"          // NnErrorRunModal (FUN_00473cb0)
+#include "Interface/ui_sounds.h"      // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
+#include "NeuroNet/Dialogs/nn_confirm.h"        // NnConfirmOpenFormatted (FUN_00488a80)
+#include "NeuroNet/Dialogs/nn_error.h"          // NnErrorRunModal (FUN_00473cb0)
 #include "NeuroNet/nn_load_save.h"      // NnLoadSaveEntryText (FUN_00488b70)
-#include "Interface/ui_list_box.h"
-#include "Interface/ui_rich_text_win.h"
-#include "Interface/ui_scroll.h"
-#include "Interface/ui_text_msg_button.h"
-#include "Interface/menu_enter_state.h"
+#include "Interface/UIPage/ui_list_box.h"
+#include "Interface/UIPage/ui_rich_text_win.h"
+#include "Interface/UIPage/ui_scroll.h"
+#include "Interface/UIPage/ui_text_msg_button.h"
+#include "Interface/Pages/intro_focus.h"
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
 
 #include "common_archetype.h"  // Archetype::GetShip

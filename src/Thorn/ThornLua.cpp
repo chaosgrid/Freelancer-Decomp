@@ -4,7 +4,8 @@
 // FThornLuaLoadParser (created by ThornCreateLuaLoadParser) reads the file, calls the script,
 // walks the global "entities" and "events" tables with Lua's foreach and fills FThornEntitySnap
 // and FThornEventDesc records, with the number conversions retail uses. The scene that receives
-// them is in ThornScene.cpp; the .thn layout is in docs/re/thorn_thn_format.md.
+// them is in ThornScene.cpp, ThornEvent.cpp and ThornEntity.cpp; the .thn layout is in
+// docs/re/thorn_thn_format.md.
 //
 // Retail: Thorn.dll, LuaScriptParser.cpp.
 

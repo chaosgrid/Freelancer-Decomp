@@ -86,7 +86,7 @@ gls_workaround.
   horizontally, the Win3D interface stays 4:3, the corner HUD windows are moved towards the screen
   edges by a camera shift (`Core/widescreen.h`, `Space/HUD/hud_widescreen.*`). This is the port's own mechanism that
   replaces the jflp recalculation and HudShift; it does not repeat them byte for byte. It is described
-  in [re/freelancer.md](re/freelancer.md), the deviations in [re/deviations.md](re/deviations.md).
+  in [re/freelancer.md](re/freelancer.md), the deviations in [deviations.md](deviations.md).
 - Everything else (`hd_edition.h`, `FL_HD_*`, the `FreelancerEdition` property, the `binhd\`
   directory, `FHdConfig`, plugin recognition in dacom) is **not implemented**.
 

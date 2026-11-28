@@ -17,7 +17,7 @@
 #include "Common/Graphics/client_mesh_load.h"
 #include "common_goods.h"  // BaseWatcher
 #include "common_tstring.h"
-#include "Space/HUD/hud_command_dispatch.h" // EUserCmd
+#include "Interface/event_handler.h" // EUserCmd
 
 class INI_Reader;
 struct IObjRW;

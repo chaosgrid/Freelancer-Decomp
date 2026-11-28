@@ -11,9 +11,9 @@
 #include "Interface/loading_screen.h"
 #include "Core/dataconfig_progress.h"
 #include "Core/globals.h"
-#include "Common/input_manager.h"
+#include "Common/mouse.h"
 #include "Network/login_mgr.h"
-#include "Interface/menu_enter_state.h"
+#include "Interface/Pages/intro_focus.h"
 #include "Interface/Pages/page_account_select.h"
 #include "Interface/Pages/page_character_create.h"        // PageCharacterCreate (DAT_0067a890)
 #include "Interface/Pages/page_character_select.h"        // PageCharacterSelect (DAT_0067b180)
@@ -25,13 +25,13 @@
 #include "Interface/mission_briefing.h"
 #include "Network/connect_flow.h"
 #include "GameFlow/gameflow.h"
-#include "Space/space_state.h"
-#include "Interface/Pages/character_select_equip.h" // GetPlayerBaseIdRetail (FUN_004c4810's DAT_00673358)
+#include "Space/space_app.h"
+#include "Core/player_state.h" // GetPlayerBaseIdRetail (FUN_004c4810's DAT_00673358)
 #include "Core/main_command_handler.h"   // SetClientQuitRequested (DAT_0067ecbd)
 #include "NeuroNet/nn_modal.h"               // G_bNnScreenUp (DAT_0067dcc8)
 #include "Space/player_spawn.h"           // ResetMissionOfferAnswerRetail (FUN_004c55b0)
 #include "Common/Graphics/fade_to_black.h"          // SetFadeImmediate / SetFadeTarget (FUN_00412070 / 00412050)
-#include "GameFlow/Thorn/gf_script_object.h"       // G_GfScriptManager (DAT_0066d2d0)
+#include "GameFlow/Thorn/gf_script.h"       // G_GfScriptManager (DAT_0066d2d0)
 #include "GameFlow/location_controller.h"     // ResetClientLocationController / EnterClientLocationBase
 #include "GameFlow/nav_bar.h"                // NavBarDestroy (FUN_00442130)
 #include "Common/Audio/sound_config.h"           // SetClientAudioMode (FUN_00428030)
@@ -39,8 +39,8 @@
 
 #include "common_universe.h"        // Universe::get_base_id
 
-#include "common_server.h"          // IServer (CharacterSkipAutosave)
-#include "common_server_types.h"    // CHARACTER_ID
+#include "server_pub.h"          // IServer (CharacterSkipAutosave)
+#include "server_types.h"    // CHARACTER_ID
 #include "dacom.h"                  // FDUMP
 
 #include <stdarg.h>
@@ -52,7 +52,7 @@
 namespace
 {
     // Retail IntroFocus (DAT_0067a598), RTTI .?AUIntroFocus@@ (COL 0x005f04a0): the vftable
-    // pointer, then FMenuNavState (menu_enter_state.h). Vftable 0x005e3034, fifteen slots:
+    // pointer, then FMenuNavState (intro_focus.h). Vftable 0x005e3034, fifteen slots:
     //   0 / 3 0x0043d8f0  1 / 2 / 4 0x004b50e0 (return false)  5 0x00401e90  6 0x0053e4a0
     //   7 LAB_00517320  8 / 9 / 10 0x00401e90  11 LAB_00437400
     //   12 FUN_00573860  13 LAB_00573c00  14 FUN_00573eb0

@@ -12,24 +12,24 @@
 #include "Core/globals.h"           // g_client (DAT_0067ecb8), g_display, GetClientFrameTimeCapped
 #include "Common/Fonts/ids_rdl.h"           // LoadIdsIntoRdl, RdlAppendNode, RdlClear, RdlRemoveLastParagraph
 #include "Common/Fonts/ids_strings.h"       // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Common/input_manager.h"     // MouseSetCursor (FUN_0041dde0)
+#include "Common/mouse.h"     // MouseSetCursor (FUN_0041dde0)
 #include "Interface/Pages/intro_page_util.h"   // the inline RDL / Win3D idioms shared with PageCharacterSelect
 #include "Interface/loading_screen.h"    // LoadingScreenStart (FUN_00579290)
 #include "Network/login_mgr.h"         // G_LoginMgr (DAT_0067e7b8), G_bInternetServerList
-#include "Interface/menu_ui_init.h"      // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot
-#include "NeuroNet/nn_prompt.h"         // NnPromptRunTextEntry (FUN_00473f70)
-#include "NeuroNet/nn_text_control.h"   // NnTextControl (TextControl, FUN_0058a110)
-#include "NeuroNet/nn_ui_pulse.h"       // G_HudChromeColorRgba (DAT_00679bb4)
+#include "Interface/ui_sounds.h"      // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot
+#include "NeuroNet/Dialogs/nn_prompt.h"         // NnPromptRunTextEntry (FUN_00473f70)
+#include "NeuroNet/Controls/nn_text_control.h"   // NnTextControl (TextControl, FUN_0058a110)
+#include "NeuroNet/Controls/nn_ui_pulse.h"       // G_HudChromeColorRgba (DAT_00679bb4)
 #include "Core/reg_key_stack.h"     // FRegKeyStack
 #include "Interface/server_filter_dialog.h" // ServerFilterDialogRun (FUN_005637b0)
 #include "Interface/tooltip_hover.h"     // FToolTipHoverInfo
-#include "Interface/ui_fast_table.h"
-#include "Interface/ui_rich_text_win.h"
-#include "Interface/ui_scroll.h"
-#include "Interface/ui_text_msg_button.h"
+#include "Interface/UIPage/ui_fast_table.h"
+#include "Interface/UIPage/ui_rich_text_win.h"
+#include "Interface/UIPage/ui_scroll.h"
+#include "Interface/UIPage/ui_text_msg_button.h"
 #include "Interface/win3d_immediate.h"   // Win3DVec3Add (FUN_00423b30)
 #include "Interface/win_factory.h"       // WinFactoryCreate (FUN_0059db20)
-#include "Interface/menu_enter_state.h"
+#include "Interface/Pages/intro_focus.h"
 
 #include "common_text.h"
 #include "string_ids.h"

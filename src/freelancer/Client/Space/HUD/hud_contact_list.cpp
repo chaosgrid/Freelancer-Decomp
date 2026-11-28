@@ -7,8 +7,8 @@
 
 #include "Space/HUD/hud_contact_list.h"
 
-#include "NeuroNet/Economy/best_path.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
-#include "Interface/Pages/character_select_equip.h"  // GetPlayerStarSystemIdRetail (FUN_004c4830), character name
+#include "NeuroNet/Missions/best_path.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
+#include "Core/player_state.h"  // GetPlayerStarSystemIdRetail (FUN_004c4830), character name
 #include "Space/client_gameobj.h"          // FClientGameobj, GameobjWatchList (DAT_0066d33c)
 #include "Common/Graphics/client_mesh_load.h"        // Win3DModelCachePreload (FUN_0059e980)
 #include "Space/client_objdb.h"            // ClientObjDb_* (FUN_00540fc0 / 00540a00 / 005416c0 ...)
@@ -18,24 +18,24 @@
 #include "Core/globals.h"                 // GetClientFrameTimeCapped, ShouldSkipLocalServerTick
 #include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
 #include "Space/HUD/hud_comm.h"                // HudCommIsWatchedObjectId (FUN_004cc880)
-#include "Space/HUD/hud_command_dispatch.h"    // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Interface/event_handler.h"    // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
 #include "Space/HUD/hud_status_core.h"         // G_HudTargetPanel (DAT_00674b04)
 #include "Space/HUD/hud_target.h"              // HudTarget, HudReputationColor, HudIsUnvisitedSolar ...
 #include "Space/HUD/hud_waypoint.h"            // GetHudWaypoint (DAT_00674bc8), HudWaypointSelect*
 #include "Common/Fonts/ids_strings.h"             // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Common/input_manager.h"           // cursor flag / position (FUN_0041dd90, DAT_00616840)
-#include "Interface/menu_ui_init.h"            // PlayOrRewindUiSoundSlot (FUN_005645c0)
-#include "Interface/menu_ui_widgets.h"         // RetailU32QueueSize / At (FUN_004c5890 / 004c58b0)
+#include "Common/mouse.h"           // cursor flag / position (FUN_0041dd90, DAT_00616840)
+#include "Interface/ui_sounds.h"            // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Space/player_group.h"         // RetailU32QueueSize / At (FUN_004c5890 / 004c58b0)
 #include "Common/misc_util.h"               // FmtStrSprintf (FUN_0041c970)
-#include "NeuroNet/nn_button_control.h"       // NnButtonControl::MontageTile (+0x338)
-#include "NeuroNet/nn_montage_draw.h"         // FindButtonMontageTile (FUN_0055a360)
-#include "NeuroNet/nn_text_control.h"         // NnTextControl (+0x334 Font::String)
-#include "NeuroNet/nn_ui_pulse.h"             // NnUiPulseBlendFromArgb (FUN_00561f20), palette
+#include "NeuroNet/Controls/nn_button_control.h"       // NnButtonControl::MontageTile (+0x338)
+#include "NeuroNet/Controls/nn_montage_draw.h"         // FindButtonMontageTile (FUN_0055a360)
+#include "NeuroNet/Controls/nn_text_control.h"         // NnTextControl (+0x334 Font::String)
+#include "NeuroNet/Controls/nn_ui_pulse.h"             // NnUiPulseBlendFromArgb (FUN_00561f20), palette
 #include "Space/player_behavior.h"         // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"            // player waypoints (FUN_004c4690 / 004c46a0)
 #include "Space/Cameras/space_camera.h"            // FSpaceCamera
 #include "Space/space_letterbox.h"         // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d.h"                   // Win3DGetCamera, Win3DTransformByMatrix
 #include "x86math.h"                 // Vector, Matrix, I3DMathEngine
 

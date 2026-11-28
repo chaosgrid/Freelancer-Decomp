@@ -7,13 +7,13 @@
 
 #include "common_systemmanager.h"
 #include "common_aisteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
-#include "common_behavior.h"  // Behavior_GetTransform (FUN_062e61f0)
+#include "AI/common_behavior.h"  // Behavior_GetTransform (FUN_062e61f0)
 #include "common_csys.h"      // Transform, Acquire3DMathEngine
 #include "x86math.h"          // I3DMathEngine::TransposeTransform / TransformMatrix, Vector, Matrix
 #include "common_misc.h"      // SUBOBJ_ID_NONE
 #include "common_iface.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
 #include "common_pathfind.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
-#include "common_aitargetlist.h" // ClearAiTargetVector, SystemManagerTimerTable::BuildAiTargetList (ScanGunGroupTargets)
+#include "AI/common_aitargetlist.h" // ClearAiTargetVector, SystemManagerTimerTable::BuildAiTargetList (ScanGunGroupTargets)
 #include "common_cobject.h"    // CEqObj::EquipManager / get_behavior_interface (ScanGunGroupTargets)
 #include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
 #include "common_cobjdb.h"     // IObjDB::FindById (SystemManagerTimerTable::AppendTimerListEntry)

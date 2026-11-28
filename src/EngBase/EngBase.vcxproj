@@ -47,6 +47,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="EngBase.h" />
+    <ClInclude Include="EngBaseInternal.h" />
     <ClInclude Include="..\include\dacom.h" />
   </ItemGroup>
   <ItemGroup>
@@ -57,6 +58,7 @@
     <ClCompile Include="EngBaseEngine.cpp" />
     <ClCompile Include="EngBaseHardPoint.cpp" />
     <ClCompile Include="EngBaseMixer.cpp" />
+    <ClCompile Include="EngBaseTypedChannel.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dacom\dacom.vcxproj">

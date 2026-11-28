@@ -13,8 +13,8 @@
 #include "Core/ContentInternal.h"        // SubtractVectors, SpacePopRemoveExclusionSphere
 #include "Core/ContentMessageRouter.h"   // GMessageRouter (DAT_06fcf254)
 #include "Core/ContentPlayerState.h"     // FContentPlayerState
-#include "NPCs/DockQueues.h"             // PlaceFormationBlocks
-#include "Encounters/Encounters.h"             // FindFormation
+#include "SpaceSupport/DockQueues.h"             // PlaceFormationBlocks
+#include "Encounters/Formations.h"             // FindFormation
 #include "Comms/Gcs.h"                    // MakeVoiceLineName
 #include "Guides/Guides.h"                 // FGuideDesc
 #include "Missions/MissionObject.h"          // CreateMissionObjective, FNNObjectiveType7
@@ -22,16 +22,16 @@
 #include "NPCs/NpcBase.h"                // FContentSpaceObj::GetPosition
 #include "NPCs/NpcNames.h"               // FNpcNameRequest, BuildNpcName, Create*Reputation
 #include "NPCs/NpcShip.h"                // FContentNpcShip, ApplyNpcShipArchById, ApplyNpcShipFaction
-#include "Core/RefHandle.h"              // TRefHandle
+#include "Core/ContentRef.h"              // TRefHandle
 #include "Encounters/RandomEncounters.h"       // FRmKillableSolar, FRmCriticalLoot
 #include "RandomMissions/RandomMissionObject.h"    // FRandomMissionObject
-#include "Encounters/SpacePaths.h"             // BuildNnPath
+#include "SpaceSupport/SpacePaths.h"             // BuildNnPath
 #include "Universe/SystemInfo.h"             // FSystemInfo, FindSystemInfo
 #include "common_csys.h"            // Transform (pub::SpaceObj::GetEmptyPos)
 #include "common_misc.h"            // SUBOBJ_ID_NONE
 #include "common_newchar.h"         // pub::StateGraph::get_state_graph
-#include "common_pub.h"             // SetZoneBehaviorParams, SetPersonalityParams
-#include "common_server.h"
+#include "common_pubai.h"             // SetZoneBehaviorParams, SetPersonalityParams
+#include "server_pub.h"
 #include "server_cobject.h"         // SolarInfo, LootInfo, CreateSolar, CreateLoot
 #include "string_ids.h"
 
@@ -1270,7 +1270,7 @@ void FRmRuntimeMachine::UpdatePlayerObjectives(unsigned int InPlayerId)
     // after the type 5 path objectives; it ends at a type 8 or 5 objective.
     std::list<FMissionObjective*>::iterator First = List.begin();
     bool bReplaced = false;
-    // Deviation (CONTENT-OBJECTIVE-END-ITERATOR, docs/re/deviations.md): retail 06f8b376 has
+    // Deviation (CONTENT-OBJECTIVE-END-ITERATOR, docs/deviations.md): retail 06f8b376 has
     // no end check and steps through the VC6 ring node (on an empty list, onto itself);
     // std::list forbids ++end(), so the port stays at end().
     if (Player->PlayerState->ShipObject == nullptr && First != List.end())

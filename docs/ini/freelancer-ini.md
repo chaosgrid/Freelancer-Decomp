@@ -26,14 +26,14 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 |---|---|---|---|---|
 | `data path` | path (directory) | client `..\Data`; server: none (the server only sets up the data file system if the key exists) | Root folder of the game data. The whole parameter string is used, up to 259 characters on the client. The key is `Data path` in the server code, and names are case-insensitive. A relative value is interpreted by the OS against the process working directory. | [startup_config.cpp](../../src/freelancer/Client/Core/startup_config.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
 | `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the dev file uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `RemoteServer.dll` regardless of this key. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [server_connect.cpp](../../src/freelancer/Client/Network/server_connect.cpp) |
-| `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server start-up (multiplayer) and when a restart file is created. | [IServerImpl.cpp](../../src/Server/IServerImpl.cpp) |
+| `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server start-up (multiplayer) and when a restart file is created. | [server_iserverimpl.cpp](../../src/Server/server_iserverimpl.cpp) |
 | `AppGUID` | string `{GUID}` | none | Application GUID for the list-server protocol, parsed with `ParseGUID`. Applied only if the key is present. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
 
 ## `[Startup]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start. Only the **first three** occurrences are kept (counted over the whole file); the rest are ignored. The path is joined as `<data path>\<value>`. | [startup_config.cpp](../../src/freelancer/Client/Core/startup_config.cpp), [engine_init.cpp](../../src/freelancer/Client/Common/engine_init.cpp) |
+| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start. Only the **first three** occurrences are kept (counted over the whole file); the rest are ignored. The path is joined as `<data path>\<value>`. | [startup_config.cpp](../../src/freelancer/Client/Core/startup_config.cpp), [engine_init.cpp](../../src/freelancer/Client/Core/engine_init.cpp) |
 
 ## `[ListServer]`
 

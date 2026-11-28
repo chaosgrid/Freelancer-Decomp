@@ -4,18 +4,18 @@
 
 #include "NPCs/CombatReputation.h"
 #include "Core/ContentStaticIds.h"     // TU56's 16 static-init thunks 06f6fd90-06f6ff70
-#include "NPCs/BehaviorCmds.h"         // FContentShipBase (FormationId, HasField120, Slot08)
+#include "NPCs/ShipBase.h"         // FContentShipBase (FormationId, HasField120, Slot08)
 #include "Core/ContentInternal.h"      // GSpaceSupportControllerId (DAT_06fd1c74)
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0), ...
 #include "NPCs/FactionProps.h"         // ApplyFactionReputationChange (FUN_06f50c50), GetFactionEventRate
 #include "NPCs/NpcBase.h"              // FContentSpaceObj, FSpaceObjAttacker (TU20)
 #include "NPCs/NpcShip.h"              // FContentNpcShip::CreationKind (+0x1b4)
-#include "Encounters/Populators.h"           // GSpacePopAttackClamp (DAT_06fd1c78)
-#include "Encounters/SpacePaths.h"           // FastLength (the 0x5f3759df length)
+#include "SpaceSupport/SpacePop.h"           // GSpacePopAttackClamp (DAT_06fd1c78)
+#include "SpaceSupport/SpacePaths.h"           // FastLength (the 0x5f3759df length)
 #include "Universe/SystemInfo.h"           // FSystemInfo (TU58), GetSystemInfos, FindSystemInfo
 #include "common_ini.h"           // Vector
-#include "common_server.h"
-#include "common_server_controller.h"
+#include "server_pub.h"
+#include "server_controller.h"
 #include "server_gameobject.h"    // FSubObjDamageEvent
 
 #include <algorithm>

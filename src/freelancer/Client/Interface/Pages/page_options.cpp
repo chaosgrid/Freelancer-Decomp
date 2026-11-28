@@ -5,10 +5,10 @@
 
 #include "Interface/Pages/page_options.h"
 
-#include "Interface/menu_ui_init.h"
+#include "Interface/ui_sounds.h"
 #include "Interface/win_factory.h"
 #include "Interface/wincontrol_base.h"
-#include "Interface/menu_enter_state.h"
+#include "Interface/Pages/intro_focus.h"
 
 namespace
 {

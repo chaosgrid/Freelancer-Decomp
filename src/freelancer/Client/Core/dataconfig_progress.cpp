@@ -18,8 +18,8 @@
 #include "Common/Graphics/graph_library.h"
 #include "Space/HUD/hud_element_list.h"
 #include "Common/Fonts/ids_strings.h"   // RegisterIdsResourceModule (FUN_0057d800)
-#include "Common/Fonts/menu_fonts_load.h"
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/Fonts/rich_fonts.h"
+#include "Common/Audio/sound_arch.h"
 #include "Common/Audio/sound_config.h"  // LoadClientSoundCfgIni (FUN_00427a70)
 #include "Common/Graphics/texture_shapes.h"
 #include "Common/Graphics/vis_effect_arch.h"

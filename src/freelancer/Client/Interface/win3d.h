@@ -6,6 +6,17 @@
 
 #pragma once
 
+// Where the retail GUI class hierarchy lives in the port:
+//   - win3d.{h,cpp}             -- Win3D (0x7c), the root, and the Win3D manager
+//   - wincontrol_base.{h,cpp}   -- WinControl : Win3D, IDataViewOwner (0x32c)
+//   - text_win / win_object / list_box -- TextWin, WinObject, ListBox : Win3D
+//   - rich_text_win.{h,cpp}     -- BaseRichTextWin : WinControl, RichTextWin, RichTextEditWin
+//   - ui_*.{h,cpp}              -- the PAGE_*.txt UI* widgets on those bases
+//   - ui_page.{h,cpp}           -- UIPage::Page / MasterWin : Win3D, IUIPage
+//   - win_factory               -- WINFACTORY<T> / FUN_0059db20
+// The Options Video/Audio/Credits screens are NeuroNet sub-panels (FUN_004a9790), not
+// WinControls.
+
 // Layout (ctor FUN_004b6790, inlined into every derived ctor):
 //   +0x00 vftable 0x005d5544 (28 slots)
 //   +0x04 LinkTree<Win3D>: parent +0x04, next sibling +0x08, first child +0x0c
@@ -251,7 +262,7 @@ bool Win3DUnregister(Win3D* Object);
 // FUN_0059dd00 -- unlink Child from its parent and append it as NewParent's last child.
 void Win3DReparent(Win3D* Child, Win3D* NewParent);
 // FUN_0059dfd0 -- key to the focus object (slot 20), else to every registered object until one
-// returns true. Record is the event record DAT_0067c278 (hud_command_dispatch.h).
+// returns true. Record is the event record DAT_0067c278 (event_handler.h).
 struct FHudCmdRecord;
 bool Win3DDispatchKey(FHudCmdRecord const* Record);
 // FUN_0059dd80 -- the topmost pickable root-visible registered object Ray hits.

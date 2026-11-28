@@ -241,6 +241,6 @@ public:
     int DACOM_API AddFaceGroupChannels(unsigned long Flags) override;                       // FUN_06c23970
     int DACOM_API RemoveFaceGroupChannels(unsigned long Flags) override;                       // LAB_06c23bd0
 
-    // FUN_06c25730. Defined in Plugins.cpp.
+    // FUN_06c25730. Defined in TriMeshPlugin.cpp.
     int CreateInstance(InstanceIndex InstId, FTriMeshAnim** Out);
 };

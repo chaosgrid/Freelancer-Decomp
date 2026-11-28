@@ -6,7 +6,7 @@
 
 #include "Core/ContentSort.h"   // ContentSort (the VC6 std::sort of LoadVoiceLines)
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 
 #include <algorithm>
 

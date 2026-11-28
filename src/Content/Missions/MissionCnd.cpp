@@ -11,12 +11,12 @@
 #include "Missions/MissionAct.h"
 #include "Missions/MissionScript.h"
 #include "NPCs/NpcShip.h"            // FContentNpcShip : FContentShipBase (Cnd_InTradelane)
-#include "NPCs/BehaviorCmds.h"       // FContentShipBase::HasField120
+#include "NPCs/ShipBase.h"       // FContentShipBase::HasField120
 #include "Bases/RtcScripts.h"
 #include "common_id.h"
 #include "common_iface.h"
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "server_gameobject.h"       // FSubObjDamageEvent (controller message 0xd)
 
 #include <cmath>

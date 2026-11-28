@@ -349,7 +349,7 @@ FScriptCamera::~FScriptCamera()
     // dead vptrs.
 
     // Retail's destructor never releases Script -- it relies on slot 0x68 having run. The port
-    // keeps that asymmetry deliberately; see docs/re/deviations.md.
+    // keeps that asymmetry deliberately; see docs/deviations.md.
 }
 
 void FScriptCamera::Setup(const char* ScriptName, IObjRW* Object, const float* Transform12)

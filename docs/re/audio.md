@@ -5,7 +5,7 @@ short sounds (effects, spatial sources, EAX), `SoundStreamer.dll` streams music 
 (WAV and MP3 through ACM). This page is for whoever touches the port's audio code or wires up the client's
 sound subsystems. Sources are in `src/SoundManager/`, `src/SoundStreamer/`; the public interfaces are
 `src/include/soundmanager.h`, `src/include/soundstreamer.h`. Slots and addresses are in the comments of those
-headers and of the two `.cpp` files, deviations from retail are in [deviations.md](deviations.md).
+headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`), deviations from retail are in [deviations.md](../deviations.md).
 
 Retail has neither Miles, nor `mss32`, nor a separate wrapper over `dsound.dll`: both DLLs create
 `CLSID_DirectSound` through `CoCreateInstance`. The video intro (`movie.dll`, DirectShow) is not part of
@@ -38,7 +38,7 @@ the `AddRef` it took from the manager).
 The object (`0x14C` bytes) exposes `ISoundManager` (56 slots), `ISoundManagerStatus` (4 slots; the client does not
 use it) and a nested sub-object at `+0x08` that lazily queries `IProfileParser` into a cache. Sound
 archetypes are separate `ISoundArchetype` objects (`0x30` bytes), created by the manager from WAV
-(uncompressed PCM or ACM through WavLib), not by the DACOM factory.
+(uncompressed PCM or ACM through WavLib, `src/SoundManager/WavLib.cpp`), not by the DACOM factory.
 
 INI sections (read by DACOM's built-in parser; its absence does not stop `StartupDevice` - the keys are simply
 skipped): `[SoundManager]` - `deviceID`, `3D_SW_Algorithm` (`BASIC`/`LIGHT`/`FULL`), `useNoHW`,
@@ -62,7 +62,7 @@ if the buffer has no DS3D), adds the archetype gain, the master gain and the cli
 as an error but not restored. Instance Play/Stop are slots 47/48; looping is taken from the client's
 source object.
 
-**Play key.** The manager does not create sources itself: the client (`src/freelancer/Client/Common/Audio/menu_sound_arch.cpp`)
+**Play key.** The manager does not create sources itself: the client (`src/freelancer/Client/Common/Audio/sound_arch.cpp`)
 passes its own `ISoundSource` object (`AttachPlayKey`), and the mixer polls it every tick (position,
 volume, range, whether it is alive). Slot 33 (WAV) takes an `IFileSystem*`, not a path.
 
@@ -107,7 +107,7 @@ The object (`0x7C` bytes) exposes `IStreamer2` (15 slots; `IStreamer` is the sam
 ## Client layer and data
 
 The client part (in retail `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp`, `Voice.cpp`) lives in
-`src/freelancer/Client/` (`Common/Audio/menu_sound_arch.cpp`, `Common/Audio/sound_config.cpp`,
+`src/freelancer/Client/` (`Common/Audio/sound_arch.cpp`, `Common/Audio/sound_config.cpp`,
 `Common/Audio/voice_profiles.cpp`, `GameFlow/Thorn/gf_thorn_sound.cpp`); it calls interface methods, not slot numbers. Thorn asks scene objects for
 `ISoundControl` - it is implemented by the client, not by these DLLs. The catalogs of sounds and voice-over are listed in
 `freelancer.ini` (`[Startup] sounds = audio\*.ini`, `voices = audio\voices_*.ini`) and live in
@@ -119,9 +119,9 @@ The client part (in retail `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp`, `Voice.
   interface).
 - The client moves the listener through `SetOrientationFromMatrix`, `SetListenerPosition` and
   `SetListenerVelocity` and then calls `MixerTick(nullptr)`, as retail does; `ISoundListenerPose` (camera pose,
-  velocity, coefficients) has no implementer in the port or in retail (`menu_sound_arch.cpp`, `soundmanager.h`).
+  velocity, coefficients) has no implementer in the port or in retail (`sound_arch.cpp`, `soundmanager.h`).
 - If the manager did not start, the Streamer creates its own DirectSound (as in retail), i.e. two DirectSound
   objects on one window.
-- The rest, per function, is in the comments in `src/SoundManager/SoundManager.cpp` and
+- The rest, per function, is in the comments in `src/SoundManager/SoundManager.cpp`, `src/SoundManager/WavLib.cpp` and
   `src/SoundStreamer/SoundStreamer.cpp` and in the SoundManager / SoundStreamer section of
-  [deviations.md](deviations.md).
+  [deviations.md](../deviations.md).

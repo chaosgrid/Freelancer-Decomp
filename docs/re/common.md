@@ -8,8 +8,9 @@ and the retail address of every function are in the comments at the function in 
 are in [sweep_issues.md](../sweep_issues.md).
 
 Related documents: [common_archetype.md](common_archetype.md) (archetypes and client companions),
-[common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](cross_dll_protocol.md);
-the `IBehaviorManager`/`IObjInspect` interfaces are declared in `src/include/common_iface.h`.
+[common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md);
+the `IBehaviorManager`/`IObjInspect` interfaces are declared in `src/include/common_behaviormanager.h` and
+`common_objinspect.h` (both reached through `common_iface.h`).
 
 ## Linking and conventions
 
@@ -31,22 +32,22 @@ the `IBehaviorManager`/`IObjInspect` interfaces are declared in `src/include/com
 ## Source layout
 
 One translation unit per retail class (or a tight group that retail keeps in one `.cpp`). The files are
-grouped in subdirectories of `src/Common/`: `Core`, `Text`, `Archetypes`, `Universe`, `Objects`,
-`Equipment`, `Physics` and `AI` (with `AI/Behaviors` and `AI/Ideas`); the table below names files without
-the subdirectory.
+grouped in subdirectories of `src/Common/`: `Core`, `Ini`, `Text`, `Archetypes`, `Bases`, `Universe`,
+`Reputation`, `Objects`, `Equipment`, `Physics` and `AI` (with `AI/Behaviors` and `AI/Ideas`); the table below
+names files without the subdirectory.
 
 | Subsystem | `src/Common/` files |
 |---|---|
-| Time, async, heap, errors | `common_timing`, `common_async`, `common_heap`, `common_errorhandler`, `common_constants` (`ReadConstants`), `common_misc` (paths, `SinglePlayer`, math, `DllMain`), `common_tick_profile`, `common_dacom_stricmp`, `msvcrt_atof` |
+| Time, async, heap, errors | `common_timing`, `common_async`, `common_heap`, `common_errorhandler`, `common_constants` (`ReadConstants`), `common_misc` (paths, `SinglePlayer`, math, `DllMain`), `common_dacom_stricmp`, `msvcrt_atof` |
 | IDs and INI | `common_id`, `common_ini`, `common_file`, `common_textfile` (`FileMap`, `LineParser32`, `TextFile32`), `common_stringcache`, `common_fmtstr` |
-| Data loading | `common_dataconfig`, `common_archetypeloader`, `common_goodinfo`, `common_loadout`, `common_equipdesc`, `common_basedata`, `common_baseproperties`, `common_roomdata`, `common_roominfo`, `common_universe*`, `common_zone`, `common_flashlightsetinfo`, `common_reputation`, `common_vibe`, `common_costume`, `common_fuses`, `common_newchar`, `common_rtcslider`, `common_pubstategraph` |
+| Data loading | `common_dataconfig`, `common_archetypeloader`, `common_goodinfo`, `common_loadout`, `common_equipdesc`, `common_basedata`, `common_baseproperties`, `common_roomdata`, `common_roominfo`, `common_thornscript` (the Thorn glue of rooms), `common_scriptbehavior` (a base character behaviour record), `common_flashlightsetinfo` (all in `Bases`), `common_universe*`, `common_zone`, `common_zone_cull`, `common_reputation`, `common_vibe`, `common_solarreps`, `common_costume` (the last four in `Reputation`), `common_fuses`, `common_petaldb`, `common_weaponmoddb`, `common_newchar`, `common_rtcslider`, `common_pubstategraph` |
 | Archetypes | `common_archetype`, `common_archetype_ships/_equipment/_weapons/_misc`, `common_phyarch` |
-| Objects | `common_cobject`, `common_engineobject`, `common_csimple`, `common_ceqobj`, `common_cship`, `common_csolar`, `common_cloot`, `common_cmine`, `common_cprojectile`, `common_cattachment`, `common_carchgroup`, `common_casteroid*`, `common_hierarchy`, `common_hardpointsummary`, `common_basewatcher`, `common_cobjdb` |
-| Equipment | `common_cequip` (`CEquip`, manager, traversal) and one file per class: `common_ce*.cpp`, `common_cattachedequip`, `common_tractorarm`, `common_csteering`, `common_laneaction`, `common_launchaction`, `common_damagelist`, `common_repairmanager`, `common_subobjectid` |
-| Physics | `common_physys*`, `common_physicalsystem`, `common_phycontroller`, `common_phycollisionstate`, `common_animdb`, `common_csys`, `common_spatial`, `common_crspline`, `common_controllergolem`, `common_phantom`, `common_sphereintruder`; IVP is in `src/IVP/` |
-| AI and the `pub::` contract | `common_behavior*`, `common_*behavior.cpp`, `common_*idea.cpp`, `common_ai*`, `common_scriptbehavior`, `common_aitargetlist`, `common_sysmgr_formationleader`, `common_obstacleavoidance`, `common_thrustmanager`, `common_systemmanager*`, `common_sysmgr_*`, `common_targetmanager`, `common_pathfind`, `common_aisteer`, `common_pub`, `common_iobjinspectimpl`, `common_actiondb` |
+| Objects | `common_cobject`, `common_engineobject`, `common_csimple`, `common_ceqobj`, `common_cship`, `common_csolar`, `common_cloot`, `common_cmine`, `common_cprojectile`, `common_cattachment`, `common_carchgroup`, `common_casteroid*`, `common_hierarchy` (instance hierarchy and `HardpointSummary`) |
+| Equipment | `common_cequip` (`CEquip`, manager, traversal) and one file per class: `common_ce*.cpp`, `common_cattachedequip`, `common_tractorarm`, `common_csteering`, `common_laneaction`, `common_launchaction`, `common_damagelist`, `common_subobjectid` |
+| Physics | `common_physys*`, `common_physicalsystem`, `common_phycontroller`, `common_phycollisionstate`, `common_animdb`, `common_csys`, `common_spatial`, `common_crspline`, `common_controllergolem`, `common_phantom`, `common_sphereintruder`, `physics_tick_profile`; IVP is in `src/IVP/` |
+| AI and the `pub::` contract | `common_behavior*`, `common_*behavior.cpp`, `common_*idea.cpp`, `common_ai*`, `common_aitargetlist` (also the `FAiTarget` record), `common_sysmgr_formationleader`, `common_obstacleavoidance`, `common_thrustmanager`, `common_systemmanager*`, `common_sysmgr_*`, `common_targetmanager`, `common_repairmanager`, `common_pathfind`, `common_aisteer`, `common_personality` and `common_directiveops` (the `pub::AI` structures and operations), `common_iobjinspectimpl`, `common_actiondb` |
 | Text and RDL | `common_rect`, `common_textrender`, `common_rdlnodes`, `common_renderdisplaylist`, `common_rdlio` |
-| Network-adjacent | `common_marshalbuffer`, `common_statemachine`, `common_watchable`, `common_mpcritsec`, `common_playeraccount`, `common_exclusionzone`, `common_deadreckonedvector`, `common_remotephysics`, `common_tradeoffer` |
+| Network-adjacent | `common_marshalbuffer`, `common_statemachine`, `common_watchable` (`Watchable`, `BaseWatcher`, `CommReferrable`), `common_mpcritsec`, `common_playeraccount`, `common_exclusionzone`, `common_deadreckonedvector`, `common_remotephysics`, `common_tradeoffer` |
 
 ## Data loading: `DataConfig`
 
@@ -103,7 +104,7 @@ case-insensitively. A value's parameters are a comma-separated list (`get_value_
 parameter is checked with `is_value_empty(i)`. The pointer from `get_value_string` is valid only until the
 next `read_value()` — loaders must copy strings immediately (costumes and rooms broke on this). Retail
 writes into several 0x100-byte buffers without bounds; the port keeps whole strings and truncates only
-beyond large limits (see the comments on the buffers in `src/Common/Text/common_ini.cpp`). The field layout of `INI_Reader` is retail's (the text half
+beyond large limits (see the comments on the buffers in `src/Common/Ini/common_ini.cpp`). The field layout of `INI_Reader` is retail's (the text half
 at `+0`, the BINI half at `+0x1428`, the format flag at `+0x1564`), but the sizes differ.
 
 ## File system and paths
@@ -234,7 +235,8 @@ scanner range, the radar and the HUD.
 
 `IBehaviorManager` (behaviours, ideas, `SystemManager`) and `pub::AI::*` (the `Personality` structures,
 the `Directive*Op` operations, `ContentCallback`/`DirectiveCallback`) are the contract between Common,
-Server and Content; it is declared in `src/include/common_pub.h` and `common_iface.h`. Content supplies its
+Server and Content; it is declared in `src/include/common_pubai.h` (the umbrella of `common_pubtypes.h`, `common_personality.h` and
+`common_directiveops.h`) and `common_behaviormanager.h`. Content supplies its
 own `ContentCallback` (see [content.md](content.md)), Server calls `set_content_callback` from
 `pub::AI::SubmitState`.
 
@@ -253,6 +255,6 @@ no vtable; when QPC and `GetTickCount` diverge by more than 50 ms, `GetTickCount
 
 - Physics: IVP is ported from the retail listing in `src/IVP`, and no part of it is marked as unported in the
   sources (see [common_physys.md](common_physys.md)).
-- Differences from retail that were decided on purpose are in [deviations.md](deviations.md); open defects are in
+- Differences from retail that were decided on purpose are in [deviations.md](../deviations.md); open defects are in
   [sweep_issues.md](../sweep_issues.md). Where this document and the listing `references/ghidra_export/common.dll.asm` disagree,
   the listing is right.

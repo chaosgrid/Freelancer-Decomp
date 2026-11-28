@@ -8,7 +8,7 @@
 
 #include "Space/Cameras/space_camera.h"
 #include "Space/space_letterbox.h"
-#include "Space/HUD/hud_command_dispatch.h" // EUserCmd
+#include "Interface/event_handler.h" // EUserCmd
 
 // Built inline by the controller (0x005493c1), slots LAB_0051e920 (0x64), LAB_0051e980 (0x68)
 // and LAB_0051e9d0 (0x74).

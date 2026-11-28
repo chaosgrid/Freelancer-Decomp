@@ -8,10 +8,10 @@
 #include "Core/client_frame_tick.h"   // BeginClientRenderFrame / EndClientRenderScene / Present...
 #include "Core/globals.h"             // RenderMgrFrameReady
 #include "Common/Fonts/ids_strings.h"         // GetIdsStringWWithRawFallback
-#include "Common/Graphics/image.h"
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_text_control.h"
-#include "NeuroNet/nn_ui_pulse.h"         // NnUiPulseIdleArgb
+#include "Interface/Pages/image.h"
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
+#include "NeuroNet/Controls/nn_ui_pulse.h"         // NnUiPulseIdleArgb
 #include "Interface/win3d.h"
 #include "Interface/win3d_immediate.h"     // Win3DSetPipelineClearColor
 #include "Interface/win3d_render.h"        // ClearWin3DBuffers

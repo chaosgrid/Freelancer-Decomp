@@ -6,7 +6,7 @@
 // Retail: Common.dll, Common\FLIDMaker.cpp.
 
 #include "common_id.h"
-#include "common_server_types.h"
+#include "server_types.h"
 
 #include "dacom.h"
 #include "Core/common_dacom_stricmp.h"
@@ -333,7 +333,7 @@ char const* ID_String::get_string() const
 
 // ---------------------------------------------------------------------------
 // CHARACTER_ID — the seven symbols retail Common.dll exports. See the export
-// table transcribed in common_server_types.h; all seven are COMMON_API there,
+// table transcribed in server_types.h; all seven are COMMON_API there,
 // so all seven must have exactly one out-of-line definition, here.
 // ---------------------------------------------------------------------------
 

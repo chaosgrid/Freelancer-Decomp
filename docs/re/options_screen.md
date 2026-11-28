@@ -12,11 +12,11 @@ notes are in the comments of `nn_preferences.h` and `nn_preferences.cpp`.
 | `<user>\PerfOptions.ini` | floating-point performance/sound parameters, optional `[Display]` section | `LoadPerfOptions` / `SavePerfOptions` (`perf_options.cpp`); the window saves through `SavePerfOptions("PerfOptions.ini")` |
 | `DATA\INTERFACE\optlist.ini` | list of rows for the three options pages (by IDS); seeds the defaults on first run | `NnPreferences` (`kOptListPath`), seeding — `NnPreferences::SeedGraphicsDefaults` |
 | `DATA\INTERFACE\keylist.ini` | groups and key list of the Controls page (`USER_*`) | `NnPreferences` (`kKeyListPath`) |
-| `DATA\INTERFACE\KeyMap.ini` | base `KeyCmd` entries and groups | `LoadKeyMapIni` (`menu_keymap.cpp`) |
+| `DATA\INTERFACE\KeyMap.ini` | base `KeyCmd` entries and groups | `LoadKeyMapIni` (`keymap.cpp`) |
 | `<user>\UserKeyMap.ini` | user overrides | `LoadUserKeyMapIni`, `SaveUserKeyMapIni`, path — `EnsureUserKeyMapPath` |
 
 Live editing of a binding on the Controls page is `UpdateKeyCmdBinding` over the `KeyCmd` table
-owned by `menu_keymap.cpp`.
+owned by `keymap.cpp`.
 
 ## What does not belong to the options screen
 

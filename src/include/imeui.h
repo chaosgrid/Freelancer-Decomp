@@ -1,7 +1,7 @@
 // The public surface of imeui.dll, the input-method editor box: CInputBox, IMEInputBox and
 // IMEFocus, which crosses into freelancer.exe.
 //
-// Declared once here; src/imeui/IMEFocus.h is a thin redirect. The retail layout of IMEFocus is
+// Declared once here. The retail layout of IMEFocus is
 // below: base sizeof 0x18, client wrapper sizeof 0x1c.
 //
 // Retail: imeui.dll, class IMEFocus.

@@ -1,7 +1,7 @@
 // GF: the client state for being docked at a base, and the Support-file functions it runs.
 // RTTI .?AUGF@@.
 //
-// Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\Support.cpp.
+// Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\PlayerStateLoad.cpp.
 
 #pragma once
 
@@ -16,7 +16,7 @@
 // for code 4, and slot 13 / slot 14 like every state; InitializeEngine sends it slot 8 and the
 // atexit teardown slot 9.
 //
-// Its slot bodies call into E:\FL\Scratch\Source\Client\supt\Support.cpp (the base frame's
+// Its slot bodies call into E:\FL\Scratch\Source\Client\supt\PlayerStateLoad.cpp (the base frame's
 // viewport call names it, line 0x222): entering and leaving a base (FUN_005588a0 /
 // FUN_00558a50), the base frame (FUN_00558c10) and its tick (FUN_00558ac0), and the mouse
 // tracking over room hotspots (gf_hotspot.h).

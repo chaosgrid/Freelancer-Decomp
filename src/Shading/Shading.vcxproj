@@ -60,6 +60,7 @@
   <ItemGroup>
     <ClCompile Include="Shading.cpp" />
     <ClCompile Include="Material.cpp" />
+    <ClCompile Include="BatchedMaterial.cpp" />
     <ClCompile Include="MaterialLibrary.cpp" />
     <ClCompile Include="MaterialRegex.cpp" />
     <ClCompile Include="MaterialBatcher.cpp" />

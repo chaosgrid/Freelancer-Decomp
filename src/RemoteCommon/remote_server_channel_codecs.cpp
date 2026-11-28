@@ -3,7 +3,7 @@
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
-#include "rpc_server_channel_codec.h"
+#include "remote_server_channel_codecs.h"
 #include "common_goods.h" // EquipDesc, EquipDescVector, StringAlloc (0x24/0x25)
 #include "common_text.h"
 #include "common_net.h" // IsMPServer (0x29 Encode)

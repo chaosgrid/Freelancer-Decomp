@@ -54,11 +54,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="RemoteClient_main.cpp" />
+    <ClCompile Include="RemoteClient_dispatch.cpp" />
     <ClCompile Include="ClientImpl.cpp" />
-    <ClCompile Include="rpc_server_channel_senders.cpp" />
+    <ClCompile Include="ClientImpl_serverchannel.cpp" />
     <ClCompile Include="RemoteClient_transport.cpp" />
-    <ClCompile Include="rpc_client_packets.cpp" />
+    <ClCompile Include="RemoteClient_packets.cpp" />
     <ClCompile Include="..\RemoteCommon\remote_packet_codecs.cpp" />
     <ClCompile Include="..\RemoteCommon\remote_server_channel_codecs.cpp" />
   </ItemGroup>

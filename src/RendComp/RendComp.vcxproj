@@ -53,18 +53,22 @@
   <ItemGroup>
     <ClInclude Include="RendComp.h" />
     <ClInclude Include="TriMesh.h" />
+    <ClInclude Include="RenderPlugin.h" />
+    <ClInclude Include="VMeshPart.h" />
     <ClInclude Include="..\include\render\rendcomp.h" />
     <ClInclude Include="..\include\dacom.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RendComp.cpp" />
     <ClCompile Include="RenderManager.cpp" />
-    <ClCompile Include="Plugins.cpp" />
     <ClCompile Include="TriMeshArchetype.cpp" />
+    <ClCompile Include="TriMeshPlugin.cpp" />
+    <ClCompile Include="SphereMeshPlugin.cpp" />
     <ClCompile Include="VMeshData.cpp" />
     <ClCompile Include="VMeshLibrary.cpp" />
     <ClCompile Include="VMeshWire.cpp" />
     <ClCompile Include="VMeshPart.cpp" />
+    <ClCompile Include="VMeshPlugin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dacom\dacom.vcxproj">

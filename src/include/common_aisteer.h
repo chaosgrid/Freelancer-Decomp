@@ -34,7 +34,7 @@
 // (ICRSplineSegment), common_aiintercept.cpp (intercept / clearance / heading cones /
 // GetIfacePositionOrZero), common_aifirecontrol.cpp (SustainedThresholdTimer, weapon fire
 // control, the CM-dropper watcher), common_airaycast.cpp (ray / box / capsule tests,
-// bearings), common_aisteer.cpp (steering frames, TurnHelper), common_aitarget.cpp
+// bearings), common_aisteer.cpp (steering frames, TurnHelper), common_aitargetlist.cpp
 // (FAiTarget), common_sysmgr_formationleader.cpp (the SystemManager+0x1364 block), the idea
 // Update bodies in common_faceidea.cpp / common_dodgeidea.cpp / common_splinemoveidea.cpp,
 // and common_idea.cpp (GenericWeightedPick). Shared file-local helpers:

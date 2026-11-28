@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class InstantTradeLaneBehavior.
 
-#include "common_itlbehavior.h"
+#include "AI/Behaviors/common_itlbehavior.h"
 #include "common_cobject.h"  // CObject::ObjectClass, CShip::request_exit_tradelane
 #include "common_systemmanager.h"  // SystemManager::Thrust -- TurnOff
 

@@ -6,7 +6,7 @@
 #include "rpc_transport.h"
 #include "rpc_payloads.h"
 #include "rpc_containers.h"
-#include "common_server_types.h"
+#include "server_types.h"
 #include "rpc_packet_classes.h"
 
 #include <new>
@@ -320,7 +320,7 @@ bool FRpcMarshalStream::PutBytes(const void* Source, unsigned int Count) {
 }
 
 // The cursor moves over Count bytes and nothing is written -- the three-byte holes of
-// ch2 0x4e SETDIRECTIVE (see rpc_wire_closeout.cpp), which retail fills from its own
+// ch2 0x4e SETDIRECTIVE (see rpc_wire_ch2.cpp), which retail fills from its own
 // uninitialised stack temporary. Same bounds check as PutBytes.
 bool FRpcMarshalStream::PutGap(unsigned int Count) {
     if (!Advance(Count, kEncodeOverflow)) {

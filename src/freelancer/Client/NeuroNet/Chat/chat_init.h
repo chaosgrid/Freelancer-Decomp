@@ -22,11 +22,11 @@
 //   DAT_0066da84  NnGroupControl*      -- NN_GroupControl (ChatInit builds it)
 //   DAT_0066da88  bool                 -- "chat window wanted" (FUN_0046a4a0)
 //
-// Chat addresses are CHAT_IDs (common_server_types.h): a dword whose low word is a player id
+// Chat addresses are CHAT_IDs (server_types.h): a dword whose low word is a player id
 // or channel number and whose byte 2 says "channel" (1) or "player" (0). Every comparison in
 // the listing is a full dword CMP, so the port compares CHAT_ID::Id.
 
-#include "common_server_types.h"
+#include "server_types.h"
 #include "common_text.h"
 
 #include <functional>

@@ -53,6 +53,7 @@
     <ClInclude Include="Thorn.h" />
     <ClInclude Include="..\include\thorn_iface.h" />
     <ClInclude Include="ThornScene.h" />
+    <ClInclude Include="ThornSceneInternal.h" />
     <ClInclude Include="ThornControlCalls.h" />
     <ClInclude Include="SplineMath.h" />
     <ClInclude Include="..\include\dacom.h" />
@@ -66,6 +67,10 @@
     <ClCompile Include="ThornModernAdapters.cpp" />
     <ClCompile Include="Thorn.cpp" />
     <ClCompile Include="ThornScene.cpp" />
+    <ClCompile Include="ThornEvent.cpp" />
+    <ClCompile Include="ThornEntity.cpp" />
+    <ClCompile Include="ThornSceneSave.cpp" />
+    <ClCompile Include="ThornSceneHelpers.cpp" />
     <!-- Keep the four scalar REVERB arguments as raw word transfers. -->
     <ClCompile Include="ThornControlCalls.cpp">
       <Optimization>MaxSpeed</Optimization>

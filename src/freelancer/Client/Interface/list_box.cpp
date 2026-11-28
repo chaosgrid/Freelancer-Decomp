@@ -7,8 +7,8 @@
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_imp.h"
 #include "Core/globals.h"
-#include "Common/input_manager.h"
-#include "NeuroNet/nn_ui_pulse.h"
+#include "Common/mouse.h"
+#include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Interface/text_win.h"
 #include "Interface/win3d_immediate.h"
 

@@ -9,10 +9,10 @@
 #include "Core/globals.h"           // GetClientElapsedTime (FUN_0042d660)
 #include "Space/HUD/hud_element_list.h"  // HudVec3ScaleByInverse (FUN_004c8b10)
 #include "Space/HUD/hud_target.h"        // HudTransformPoint (FUN_004e7090)
-#include "Common/input_manager.h"     // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "NeuroNet/nn_ui_pulse.h"       // G_NnPaletteCyan
+#include "Common/mouse.h"     // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
+#include "NeuroNet/Controls/nn_ui_pulse.h"       // G_NnPaletteCyan
 #include "Space/Cameras/space_camera.h"      // AsCamera, FSpaceCamera
-#include "Space/star_sphere.h"       // Win3DIdentityRotation3x3 (FUN_004215b0)
+#include "Space/Environment/star_sphere.h"       // Win3DIdentityRotation3x3 (FUN_004215b0)
 #include "Interface/win3d.h"
 #include "Interface/win3d_engine_submit.h" // FClientMeshHolder::FClientMeshHolder::SubmitWin3DEngineInstance, Win3DRayHitsAabbHalfExtents
 #include "Interface/win3d_immediate.h"   // Win3DDisable (FUN_00421ed0)

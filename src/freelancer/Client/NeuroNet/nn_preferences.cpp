@@ -11,23 +11,23 @@
 #include "Common/Fonts/ids_rdl.h"               // LoadIdsIntoRdl (FUN_0057da40)
 #include "Common/Fonts/ids_strings.h"           // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Network/login_mgr.h"             // G_Server (DAT_0067ecd0)
-#include "Interface/menu_keymap_config.h"
-#include "Common/Audio/menu_sound_arch.h"       // BindClientBackgroundMusic (FUN_00428ba0)
-#include "Interface/menu_ui_init.h"          // PlayUiSoundSlot / PlayUiSoundSlotFlag1 / StopUiSoundSlot
-#include "NeuroNet/nn_button_control.h"
+#include "Interface/keymap.h"
+#include "Common/Audio/sound_arch.h"       // BindClientBackgroundMusic (FUN_00428ba0)
+#include "Interface/ui_sounds.h"          // PlayUiSoundSlot / PlayUiSoundSlotFlag1 / StopUiSoundSlot
+#include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/nn_modal.h"              // G_bNnScreenUp (DAT_0067dcc8), NnModalResumeGame, NnFloatBits
 #include "Interface/cargo_bar_control.h"
 #include "Common/Fonts/font_string.h"           // FFontString::Construct (FUN_004144b0)
-#include "NeuroNet/nn_rollover.h"           // NnRolloverShowIdsAtGlobal / NnRolloverShowHoverAtGlobal
-#include "NeuroNet/nn_static_control.h"
+#include "NeuroNet/Controls/nn_rollover.h"           // NnRolloverShowIdsAtGlobal / NnRolloverShowHoverAtGlobal
+#include "NeuroNet/Controls/nn_static_control.h"
 #include "Interface/tooltip_hover.h"         // FToolTipHoverInfo, FToolTipHoverInfo::Reset (FUN_004963a0)
-#include "NeuroNet/nn_text_control.h"
-#include "NeuroNet/nn_ui_pulse.h"           // G_NnPaletteCyan / 679ba4 / 679b94
+#include "NeuroNet/Controls/nn_text_control.h"
+#include "NeuroNet/Controls/nn_ui_pulse.h"           // G_NnPaletteCyan / 679ba4 / 679b94
 #include "Core/perf_options.h"          // SavePerfOptions (FUN_005b3ec0), FindPerfOption*, ProbeMachineGraphicsLevel
 #include "Common/Graphics/pixel_format.h"          // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/player_spawn.h"          // GetPlayerConnectionId (DAT_00673344)
 #include "Interface/rich_text_win.h"
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "Core/widescreen.h"            // port-only (FREELANCER_WIDESCREEN_SUPPORT)
 #include "Interface/win3d.h"
 #include "Interface/win3d_renderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
@@ -36,7 +36,7 @@
 
 #include "common_csys.h"           // RotateMatrix
 #include "common_ini.h"            // INI_Reader
-#include "common_server.h"         // IServer::ReqDifficultyScale (slot 87)
+#include "server_pub.h"         // IServer::ReqDifficultyScale (slot 87)
 #include "common_misc.h"           // SinglePlayer
 #include "dacom.h"                 // FDUMP
 #include "DALib.h"

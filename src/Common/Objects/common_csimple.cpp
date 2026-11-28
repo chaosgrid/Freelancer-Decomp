@@ -10,7 +10,7 @@
 #include "common_cobjdb.h"
 #include "common_physys.h"
 #include "common_net.h"     // IsMPServer
-#include "common_server.h"  // CRemotePhysicsController
+#include "server_pub.h"  // CRemotePhysicsController
 #include "common_universe.h"
 
 #include "DALib.h"

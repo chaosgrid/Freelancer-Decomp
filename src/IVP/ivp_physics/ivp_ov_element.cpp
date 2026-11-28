@@ -9,10 +9,10 @@
 #include "ivp_environment.h"
 #include "ivp_real_object.h"
 
-#include "ivp_mindist.h" // IVP_Ledge_Mindist / IVP_Complex_Mindist (delegate_collisions_for_object)
+#include "../ivp_collision/ivp_mindist.h" // IVP_Ledge_Mindist / IVP_Complex_Mindist (delegate_collisions_for_object)
 #include "ivp_listener.h" // IVP_Collision_Filter (environment->collision_filter)
 #include "ivp_cluster_manager.h" // IVP_Universe_Manager (environment->universe_manager)
-#include "../ivp_compact_builder/ivp_compact_ledge.h"
+#include "../ivp_collision/ivp_compact_ledge.h"
 #include "../ivp_collision/ivp_oo_watcher.h" // IVP_OO_Watcher (delegate_collisions_for_object)
 #include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap (LAB_0634dc00)
 #include "../ivp_utility/ivp_crc32.h" // g_IVP_Crc32Table (IVP_OV_HashNodeKey)

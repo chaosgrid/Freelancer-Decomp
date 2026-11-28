@@ -17,7 +17,7 @@
 //   IVP_ListManager_CorePairEntry  = Ipion IVP_Friction_Core_Pair
 //   IVP_Ledge_Mindist              = Ipion IVP_Mindist
 
-#include "ivp_mindist.h"
+#include "../ivp_collision/ivp_mindist.h"
 
 // Ipion's IVP_Old_Sync_Rot_Z: the 0x24-byte record IVP_Core::OldSyncInfo
 // (+0x1b4) points at while an impact system runs. FUN_06347240 allocates it

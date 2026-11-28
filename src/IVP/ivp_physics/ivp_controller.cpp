@@ -156,7 +156,7 @@ void IVP_Controller_Reconcile_Associated_Cores(IVP_Environment* const* Environme
 
 // ============================================================================
 // IVP_Controller_Independent / IVP_Controller_Motion (declared, with their RTTI and
-// vftables, in common_ivp_controller.h). IVP_Controller_Golem (common_physys.cpp) derives
+// vftables, in ivp_controller.h). IVP_Controller_Golem (common_physys.cpp) derives
 // from Motion.
 // ============================================================================
 

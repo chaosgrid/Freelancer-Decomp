@@ -17,7 +17,7 @@
 // slide-out for commands 3 / 0xa / 0x10, and Update copies the command into +0x80 once the
 // buttons are gone.
 
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Interface/text_win.h"
 #include "Interface/win3d.h"
 

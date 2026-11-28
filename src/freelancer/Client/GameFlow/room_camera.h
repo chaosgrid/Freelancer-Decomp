@@ -5,7 +5,7 @@
 
 #pragma once
 
-// The Thorn camera pool (gf_script.h) that pushes the active script camera in is DAT_00668b00.
+// The Thorn camera pool (gf_thorn_camera.h) that pushes the active script camera in is DAT_00668b00.
 //
 // Retail class tree, three vtables stamped in turn by the ctor FUN_00556280:
 //   .rdata 0x005e1354  abstract base (FUN_005564a0 / dtor FUN_00556bd0): slots 0..4 and 16 are

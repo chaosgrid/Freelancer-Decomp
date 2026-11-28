@@ -11,10 +11,9 @@
 
 #include "Space/Effects/client_equip_fx.h"
 #include "Core/client_state.h"
-#include "Interface/menu_ui_widgets.h"
 #include "Space/cockpit_load.h"
 #include "GameFlow/gameflow.h"
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/Audio/sound_arch.h"
 #include "GameFlow/location_controller.h"
 #include "Common/Audio/sound_config.h"
 #include "Core/game_options.h"
@@ -25,15 +24,14 @@
 #include "Space/HUD/hud_element_list.h"
 #include "Network/login_mgr.h"             // G_Server (DAT_0067ecd0), DAT_0067ecbe / DAT_0067ecbf
 #include "Core/main_command_handler.h"  // DAT_0067ecbd (FUN_005b2c50 / FUN_005b2c60)
-#include "Interface/menu_enter_state.h"      // FUN_00564b10 / FUN_00564b20
-#include "NeuroNet/nn_error.h"              // FUN_00473cb0
+#include "Interface/Pages/intro_focus.h"      // FUN_00564b10 / FUN_00564b20
+#include "NeuroNet/Dialogs/nn_error.h"              // FUN_00473cb0
 #include "Space/player_behavior.h"
 #include "Network/server_connect.h"
 #include "Space/Cameras/space_camera.h"
-#include "Space/space_scene_load.h"
 #include "Space/space_scene_obj_draw.h"
-#include "Common/engine_light.h"
-#include "Space/star_sys.h"
+#include "Common/Graphics/engine_light.h"
+#include "Space/Environment/star_sys.h"
 #include "Space/Effects/tradelane_fx.h"
 #include "Interface/win3d.h"
 #include "Interface/win3d_immediate.h"

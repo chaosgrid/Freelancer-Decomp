@@ -7,31 +7,31 @@
 // Retail: Common.dll, class BehaviorTypes.
 
 #include "common_iface.h"
-#include "common_behavior.h" // class Behavior; also FormationBehavior, the id-10 registry entry
+#include "AI/common_behavior.h" // class Behavior; also FormationBehavior, the id-10 registry entry
 
 // The twenty concrete behavior classes the id 0..20 registry entries construct. BehaviorTypes'
 // create_behavior() has to see every one of them, so this is the one translation unit that
 // includes the whole family. FormationBehavior lives in common_behavior.h above.
-#include "common_buzzbehavior.h"
-#include "common_cruisebehavior.h"
-#include "common_delaybehavior.h"
-#include "common_dockbehavior.h"
-#include "common_drasticevadebehavior.h"
-#include "common_evadebehavior.h"
+#include "AI/Behaviors/common_buzzbehavior.h"
+#include "AI/Behaviors/common_cruisebehavior.h"
+#include "AI/Behaviors/common_delaybehavior.h"
+#include "AI/Behaviors/common_dockbehavior.h"
+#include "AI/Behaviors/common_drasticevadebehavior.h"
+#include "AI/Behaviors/common_evadebehavior.h"
 #include "common_facebehavior.h"
-#include "common_fleebehavior.h"
-#include "common_followbehavior.h"
-#include "common_freeflightbehavior.h"
-#include "common_gotobehavior.h"
-#include "common_guidebehavior.h"
-#include "common_idlebehavior.h"
-#include "common_itlbehavior.h"
-#include "common_largeshipbehavior.h"
-#include "common_launchbehavior.h"
-#include "common_lootbehavior.h"
-#include "common_nullbehavior.h"
-#include "common_strafebehavior.h"
-#include "common_trailbehavior.h"
+#include "AI/Behaviors/common_fleebehavior.h"
+#include "AI/Behaviors/common_followbehavior.h"
+#include "AI/Behaviors/common_freeflightbehavior.h"
+#include "AI/Behaviors/common_gotobehavior.h"
+#include "AI/Behaviors/common_guidebehavior.h"
+#include "AI/Behaviors/common_idlebehavior.h"
+#include "AI/Behaviors/common_itlbehavior.h"
+#include "AI/Behaviors/common_largeshipbehavior.h"
+#include "AI/Behaviors/common_launchbehavior.h"
+#include "AI/Behaviors/common_lootbehavior.h"
+#include "AI/Behaviors/common_nullbehavior.h"
+#include "AI/Behaviors/common_strafebehavior.h"
+#include "AI/Behaviors/common_trailbehavior.h"
 #include "Core/common_dacom_stricmp.h"
 
 #include <cstring>

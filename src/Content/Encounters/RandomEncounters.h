@@ -1,18 +1,19 @@
-// The parameters of a random encounter ([RandomEncounter] / [MsnRandEnc]), the factories of
-// its parameter object and populator, and the killable solar and vignette critical loot tables
-// of the random missions.
+// The parameters of a random encounter ([RandomEncounter] / [MsnRandEnc]) and the factories of
+// its parameter object and populator.
 //
-// The base classes are implemented in RandomMissionDB.cpp, the trade lane and space attack
-// classes in RandomEncounters.cpp.
+// The base classes, the trade lane and the space attack classes are implemented in
+// RandomEncounters.cpp. The killable solar and critical loot tables of the random missions are
+// declared in RandomMissionLoot.h, which this header includes.
 //
-// Retail: Content.dll, TU31 (06efb550-06efc9a7), TU59, TU60 and TU62.
+// Retail: Content.dll, TU31 (06efb550-06efc9a7), TU59 and TU60.
 
 #pragma once
 
 #include "Bases/BaseDB.h"
-#include "Core/ContentRefObject.h"   // FContentRefObject: the ref-counted base, vtable 06fb43f8
+#include "RandomMissions/RandomMissionLoot.h"   // the TU62 killable solar and critical loot tables
+#include "Core/ContentRef.h"   // FContentRefObject: the ref-counted base, vtable 06fb43f8
 #include "common_id.h"
-#include "common_server_controller.h" // pub::Controller::EMessage (Accept)
+#include "server_controller.h" // pub::Controller::EMessage (Accept)
 #include "common_tstring.h"
 #include "x86math.h"            // Transform
 
@@ -26,7 +27,7 @@
 class INI_Reader;
 class FObjListDirective;
 struct FContentPlayerState;
-struct FFormation;              // Encounters.h (TU31 formations.ini record)
+struct FFormation;              // Formations.h (TU31 formations.ini record)
 struct FSystemInfo;             // SystemInfo.h (TU58)
 struct FSystemZone;             // SystemInfo.h (TU64)
 
@@ -36,7 +37,7 @@ struct FSystemZone;             // SystemInfo.h (TU64)
 // "SPParams") and the populator ("TLPzr" / "SPPzr") that reads the section into it and
 // decides when it spawns. The TL ("TL_Attack", trade-lane attack) classes live in TU60
 // (06f81120-06f83ec0), the SP ("SP_Attack") classes in TU59 (06f80410-06f81120); their
-// bodies are in RandomEncounters.cpp, the TU31 base in RandomMissionDB.cpp. Retail has no
+// bodies are in RandomEncounters.cpp, as is the TU31 base. Retail has no
 // RTTI in Content.dll; the class names are the port's.
 // =======================================================================================
 
@@ -320,80 +321,3 @@ bool __cdecl CreateRandEncParams(char const* Name, FRandEncParams** Out);
 bool __cdecl CreateRandEncParamsByType(int Type, FRandEncParams** Out);
 // FUN_06efb980 (cdecl): "TLPzr" or "SPPzr" -> a new populator in *Out, else null.
 bool __cdecl CreateRandEncPopulator(char const* Name, FRandEncPopulator** Out);
-
-// Random-mission encounters, TU62 (06f94d10-06f97360): killable solars
-// (RandomMissions\KillableSolars.ini) and vignette critical loot
-// (RandomMissions\VignetteCriticalLoot.ini). Both loaders take an already opened INI_Reader;
-// the generator ctor FUN_06f9d550 opens and closes it.
-
-// ---------------------------------------------------------------------------------------
-// TU62 -- killable solars. DAT_06fd3c20: map<nickname id, entry>, static init LAB_06f94f30
-// (map ctor FUN_06f95e80), atexit FUN_06f94f60.
-// ---------------------------------------------------------------------------------------
-// FRmKillableSolar::ZoneTypeMask bits, one per "only_allowed_in_zone_type" keyword; the
-// TU63 pickers pass pub::System::GetNestedProperties' flags as the mask they must fit in.
-enum ERmZoneTypeBits : unsigned int
-{
-    RM_ZONE_ROCK = 0x40,
-    RM_ZONE_DEBRIS = 0x80,
-    RM_ZONE_ICE = 0x100,
-    RM_ZONE_LAVA = 0x200,
-    RM_ZONE_CRYSTAL = 0x800,
-};
-
-struct FRmKillableSolar             // map value, retail 0x40 bytes
-{
-    ID_String Nickname;             // +0x00 CreateID("nickname")
-    int SolarType;                  // +0x04 GRmSolarTypes value, -1 when absent/unknown
-    int StringId;                   // +0x08 "string_id"
-    unsigned char bAnyFaction;      // +0x0c "faction = all"
-    std::vector<unsigned int> Factions; // +0x10 (alloc byte) / +0x14..+0x1c reputation groups
-    unsigned int ArchetypeId;       // +0x20 pub::GetNicknameId("archetype")
-    unsigned int LoadoutId;         // +0x24 pub::GetLoadoutID("loadout")
-    float HitpointsMin;             // +0x28
-    float HitpointsMax;             // +0x2c
-    float DifficultyMin;            // +0x30
-    float DifficultyMax;            // +0x34
-    unsigned int ZoneTypeMask;      // +0x38 ERmZoneTypeBits
-    int PilotChoices;               // +0x3c default 1
-};
-
-extern std::map<unsigned int, FRmKillableSolar> GRmKillableSolars;
-
-void __cdecl LoadKillableSolars(INI_Reader* Reader);                                 // FUN_06f95040
-FRmKillableSolar* __cdecl PickKillableSolar(unsigned int Faction, int SolarType,
-                                            unsigned int ZoneTypeMask, float Difficulty); // FUN_06f956c0
-
-// ---------------------------------------------------------------------------------------
-// TU62 -- vignette critical loot. DAT_06fd3c10: vector of 0x34-byte records, static init
-// LAB_06f95810, atexit FUN_06f95840 (record dtor FUN_06f95ca0).
-// ---------------------------------------------------------------------------------------
-// The critical loot "type" words (FRmCriticalLoot::Types) and the mission's CriticalLootMode
-// (FRmLootSpawn / FRmLootRecord, 0 = none) PickCriticalLoot matches them against.
-enum ERmCriticalLootMode
-{
-    RmCriticalLootNone = 0,
-    RmCriticalLootDestroy = 1,      // "destroy"
-    RmCriticalLootTractor = 2,      // "tractor"
-    RmCriticalLootReturn = 3,       // "return"
-};
-
-struct FRmCriticalLoot              // retail 0x34 bytes
-{
-    int WhyDesired[2];              // +0x00 / +0x04 "why_desired" (two ints)
-    int Name;                       // +0x08 "name" (int)
-    unsigned int ArchetypeId;       // +0x0c pub::GetEquipmentID("archetype")
-    std::vector<unsigned int> Types; // +0x10 (alloc byte) / +0x14..+0x1c "type" (ERmCriticalLootMode)
-    unsigned char bAnyFaction;      // +0x20 "faction = all"
-    std::vector<unsigned int> Factions; // +0x24 (alloc byte) / +0x28..+0x30
-};
-
-extern std::vector<FRmCriticalLoot> GRmCriticalLoot;
-
-void __cdecl LoadVignetteCriticalLoot(INI_Reader* Reader);                           // FUN_06f95890
-FRmCriticalLoot* __cdecl PickCriticalLoot(unsigned int Faction, unsigned int Type);           // FUN_06f95cd0
-
-// FUN_06f95e00: vector<uint> insert-unique -- linear find; when absent insert at end and
-// return {position, true}, else {found, false}. Shared COMDAT, called from TU27/46/51/62/63.
-std::pair<std::vector<unsigned int>::iterator, bool> __cdecl RmInsertUnique(
-    std::vector<unsigned int>* Values, unsigned int const& Value);

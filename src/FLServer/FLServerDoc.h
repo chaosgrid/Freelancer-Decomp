@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "common_server_types.h"
+#include "server_types.h"
 
 // Retail: CreateObject .text:0040d800, ctor 0040d900, dtor 0040d990, vtable .rdata:0041d340,
 // CRuntimeClass .rdata:0041d2bc, message map .rdata:0041d338.

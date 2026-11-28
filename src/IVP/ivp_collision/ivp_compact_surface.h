@@ -16,7 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include "../ivp_compact_builder/ivp_compact_ledge.h"
+#include "ivp_compact_ledge.h"
 
 #pragma pack(push, 4)
 

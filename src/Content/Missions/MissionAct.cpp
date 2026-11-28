@@ -12,13 +12,13 @@
 #include "Core/ContentInternal.h"
 #include "Comms/Gcs.h"                // FormatTString64 (FUN_06eec2b0), PickVoiceLine (FUN_06eeb010)
 #include "Core/ContentPlayerState.h"
-#include "NPCs/DockQueues.h"         // RelocateShip, CollectFormationMembers, FormFormation (TU53)
-#include "Encounters/Encounters.h"         // FFormation, FindFormation (TU31)
+#include "SpaceSupport/DockQueues.h"         // RelocateShip, CollectFormationMembers, FormFormation (TU53)
+#include "Encounters/Formations.h"         // FFormation, FindFormation (TU31)
 #include "Guides/Guides.h"             // FMetaBehavior (Act_GiveMB)
 #include "NPCs/NpcShip.h"            // FContentNpcShip::SetGuideFromDesc (Act_GiveMB)
 #include "Missions/MissionDialogs.h"     // StartMissionDialog (FUN_06ef2a10)
 #include "Missions/MissionScript.h"
-#include "Encounters/Populators.h"
+#include "SpaceSupport/SpacePop.h"
 #include "Encounters/RandomEncounters.h"   // FRandEncPopulator::Reset (Act_EnableEnc)
 #include "RandomMissions/RandomMissionGen.h"
 #include "Universe/SystemInfo.h"
@@ -27,8 +27,8 @@
 #include "common_iface.h"
 #include "common_ini.h"
 #include "common_misc.h"    // SUBOBJ_ID_NONE
-#include "common_server.h"
-#include "common_server_controller.h"
+#include "server_pub.h"
+#include "server_controller.h"
 #include "common_text.h"
 
 #include <cmath>
@@ -279,7 +279,7 @@ void ActRpopAttClamp::Parse(INI_Reader& Reader)
     bClamp = ParseBoolSlot0(Reader);
 }
 
-// LAB_06ece7a0: DAT_06fd1c78 (Populators.cpp).
+// LAB_06ece7a0: DAT_06fd1c78 (SpacePop.cpp).
 bool ActRpopAttClamp::Execute()
 {
     SpacePopSetAttackClamp(bClamp);

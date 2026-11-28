@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="SpaceSupport">
+      <UniqueIdentifier>{7f7aafe4-86f3-4ec9-9659-8ed56b2bfd6b}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Bases">
       <UniqueIdentifier>{E48AAB4E-B022-5089-AC7D-18975EB13B27}</UniqueIdentifier>
     </Filter>
@@ -42,16 +45,22 @@
     <ClCompile Include="Core\ContentMessageRouter.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Support.cpp">
+    <ClCompile Include="Core\PlayerStateLoad.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\GameSupport.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\SpaceSupport.cpp">
+    <ClCompile Include="Core\GameTables.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="SpaceSupport\SpaceSupport.cpp">
+      <Filter>SpaceSupport</Filter>
+    </ClCompile>
     <ClCompile Include="Bases\BaseSupport.cpp">
+      <Filter>Bases</Filter>
+    </ClCompile>
+    <ClCompile Include="Bases\BasePop.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
     <ClCompile Include="Bases\GenericScripts.cpp">
@@ -72,8 +81,8 @@
     <ClCompile Include="Bases\LootProps.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Encounters\Populators.cpp">
-      <Filter>Encounters</Filter>
+    <ClCompile Include="SpaceSupport\SpacePop.cpp">
+      <Filter>SpaceSupport</Filter>
     </ClCompile>
     <ClCompile Include="Missions\Story.cpp">
       <Filter>Missions</Filter>
@@ -87,6 +96,9 @@
     <ClCompile Include="Missions\MissionObject.cpp">
       <Filter>Missions</Filter>
     </ClCompile>
+    <ClCompile Include="Missions\MissionObjective.cpp">
+      <Filter>Missions</Filter>
+    </ClCompile>
     <ClCompile Include="Missions\MissionScript.cpp">
       <Filter>Missions</Filter>
     </ClCompile>
@@ -97,6 +109,12 @@
       <Filter>Missions</Filter>
     </ClCompile>
     <ClCompile Include="RandomMissions\RandomMissionDB.cpp">
+      <Filter>RandomMissions</Filter>
+    </ClCompile>
+    <ClCompile Include="RandomMissions\RandomMissionObject.cpp">
+      <Filter>RandomMissions</Filter>
+    </ClCompile>
+    <ClCompile Include="RandomMissions\RandomMissionLoot.cpp">
       <Filter>RandomMissions</Filter>
     </ClCompile>
     <ClCompile Include="Encounters\RandomEncounters.cpp">
@@ -117,7 +135,10 @@
     <ClCompile Include="RandomMissions\RandomMissionGen.cpp">
       <Filter>RandomMissions</Filter>
     </ClCompile>
-    <ClCompile Include="Encounters\Encounters.cpp">
+    <ClCompile Include="Encounters\Formations.cpp">
+      <Filter>Encounters</Filter>
+    </ClCompile>
+    <ClCompile Include="Encounters\ZonePopulation.cpp">
       <Filter>Encounters</Filter>
     </ClCompile>
     <ClCompile Include="Universe\SystemInfo.cpp">
@@ -138,16 +159,16 @@
     <ClCompile Include="NPCs\PilotPersonalities.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
-    <ClCompile Include="NPCs\NpcShips.cpp">
+    <ClCompile Include="NPCs\NpcArchetypes.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
     <ClCompile Include="NPCs\NpcBase.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
-    <ClCompile Include="NPCs\BehaviorCmds.cpp">
+    <ClCompile Include="NPCs\ShipBase.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
-    <ClCompile Include="NPCs\NpcCreate.cpp">
+    <ClCompile Include="NPCs\SolarNpc.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
     <ClCompile Include="NPCs\NpcShip.cpp">
@@ -162,17 +183,17 @@
     <ClCompile Include="NPCs\CombatReputation.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
-    <ClCompile Include="Missions\DestroyMission.cpp">
-      <Filter>Missions</Filter>
+    <ClCompile Include="RandomMissions\DestroyMission.cpp">
+      <Filter>RandomMissions</Filter>
     </ClCompile>
     <ClCompile Include="NPCs\FactionProps.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
-    <ClCompile Include="NPCs\DockQueues.cpp">
-      <Filter>NPCs</Filter>
+    <ClCompile Include="SpaceSupport\DockQueues.cpp">
+      <Filter>SpaceSupport</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\Cargo.cpp">
-      <Filter>Bases</Filter>
+    <ClCompile Include="NPCs\Cargo.cpp">
+      <Filter>NPCs</Filter>
     </ClCompile>
     <ClCompile Include="Missions\MissionObjList.cpp">
       <Filter>Missions</Filter>
@@ -180,8 +201,11 @@
     <ClCompile Include="Comms\Gcs.cpp">
       <Filter>Comms</Filter>
     </ClCompile>
-    <ClCompile Include="Encounters\SpacePaths.cpp">
-      <Filter>Encounters</Filter>
+    <ClCompile Include="SpaceSupport\SpacePaths.cpp">
+      <Filter>SpaceSupport</Filter>
+    </ClCompile>
+    <ClCompile Include="SpaceSupport\NpcShipEvents.cpp">
+      <Filter>SpaceSupport</Filter>
     </ClCompile>
     <ClCompile Include="NPCs\NpcNames.cpp">
       <Filter>NPCs</Filter>
@@ -198,8 +222,8 @@
     <ClCompile Include="Missions\MissionSave.cpp">
       <Filter>Missions</Filter>
     </ClCompile>
-    <ClCompile Include="Encounters\SpawnPlacement.cpp">
-      <Filter>Encounters</Filter>
+    <ClCompile Include="SpaceSupport\SpawnPlacement.cpp">
+      <Filter>SpaceSupport</Filter>
     </ClCompile>
     <ClCompile Include="Guides\PatrolGuides.cpp">
       <Filter>Guides</Filter>
@@ -218,13 +242,16 @@
     <ClInclude Include="Core\ContentPlayerState.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="Core\ContentRefObject.h">
+    <ClInclude Include="Core\ContentRef.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Bases\BaseDB.h">
       <Filter>Bases</Filter>
     </ClInclude>
     <ClInclude Include="Bases\BaseSupport.h">
+      <Filter>Bases</Filter>
+    </ClInclude>
+    <ClInclude Include="Bases\BasePop.h">
       <Filter>Bases</Filter>
     </ClInclude>
     <ClInclude Include="Bases\GenericScripts.h">
@@ -239,6 +266,9 @@
     <ClInclude Include="Core\ContentStageNames.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\GameTables.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\ContentStaticIds.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -246,6 +276,12 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="RandomMissions\RandomMissionDB.h">
+      <Filter>RandomMissions</Filter>
+    </ClInclude>
+    <ClInclude Include="RandomMissions\RandomMissionInternal.h">
+      <Filter>RandomMissions</Filter>
+    </ClInclude>
+    <ClInclude Include="RandomMissions\RandomMissionLoot.h">
       <Filter>RandomMissions</Filter>
     </ClInclude>
     <ClInclude Include="Encounters\RandomEncounters.h">
@@ -260,11 +296,11 @@
     <ClInclude Include="RandomMissions\RandomMissionGen.h">
       <Filter>RandomMissions</Filter>
     </ClInclude>
-    <ClInclude Include="Encounters\Encounters.h">
+    <ClInclude Include="Encounters\Formations.h">
       <Filter>Encounters</Filter>
     </ClInclude>
-    <ClInclude Include="Encounters\Populators.h">
-      <Filter>Encounters</Filter>
+    <ClInclude Include="SpaceSupport\SpacePop.h">
+      <Filter>SpaceSupport</Filter>
     </ClInclude>
     <ClInclude Include="Universe\SystemInfo.h">
       <Filter>Universe</Filter>
@@ -281,19 +317,19 @@
     <ClInclude Include="NPCs\PilotPersonalities.h">
       <Filter>NPCs</Filter>
     </ClInclude>
-    <ClInclude Include="NPCs\NpcShips.h">
+    <ClInclude Include="NPCs\NpcArchetypes.h">
       <Filter>NPCs</Filter>
     </ClInclude>
     <ClInclude Include="NPCs\NpcBase.h">
       <Filter>NPCs</Filter>
     </ClInclude>
-    <ClInclude Include="NPCs\BehaviorCmds.h">
+    <ClInclude Include="NPCs\ShipBase.h">
       <Filter>NPCs</Filter>
     </ClInclude>
     <ClInclude Include="Missions\ObjListDirective.h">
       <Filter>Missions</Filter>
     </ClInclude>
-    <ClInclude Include="NPCs\NpcCreate.h">
+    <ClInclude Include="NPCs\SolarNpc.h">
       <Filter>NPCs</Filter>
     </ClInclude>
     <ClInclude Include="NPCs\NpcShip.h">
@@ -320,11 +356,11 @@
     <ClInclude Include="NPCs\FactionProps.h">
       <Filter>NPCs</Filter>
     </ClInclude>
-    <ClInclude Include="NPCs\DockQueues.h">
-      <Filter>NPCs</Filter>
+    <ClInclude Include="SpaceSupport\DockQueues.h">
+      <Filter>SpaceSupport</Filter>
     </ClInclude>
-    <ClInclude Include="Bases\Cargo.h">
-      <Filter>Bases</Filter>
+    <ClInclude Include="NPCs\Cargo.h">
+      <Filter>NPCs</Filter>
     </ClInclude>
     <ClInclude Include="Missions\MissionObjList.h">
       <Filter>Missions</Filter>
@@ -335,17 +371,14 @@
     <ClInclude Include="Comms\Gcs.h">
       <Filter>Comms</Filter>
     </ClInclude>
-    <ClInclude Include="Encounters\SpacePaths.h">
-      <Filter>Encounters</Filter>
+    <ClInclude Include="SpaceSupport\SpacePaths.h">
+      <Filter>SpaceSupport</Filter>
     </ClInclude>
     <ClInclude Include="NPCs\NpcNames.h">
       <Filter>NPCs</Filter>
     </ClInclude>
     <ClInclude Include="Guides\GuidesInternal.h">
       <Filter>Guides</Filter>
-    </ClInclude>
-    <ClInclude Include="Core\RefHandle.h">
-      <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Bases\RtcScripts.h">
       <Filter>Bases</Filter>
@@ -356,8 +389,8 @@
     <ClInclude Include="NPCs\CombatReputation.h">
       <Filter>NPCs</Filter>
     </ClInclude>
-    <ClInclude Include="Core\SpaceSupport.h">
-      <Filter>Core</Filter>
+    <ClInclude Include="SpaceSupport\SpaceSupport.h">
+      <Filter>SpaceSupport</Filter>
     </ClInclude>
     <ClInclude Include="RandomMissions\RandomMission.h">
       <Filter>RandomMissions</Filter>

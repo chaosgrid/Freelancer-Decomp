@@ -13,10 +13,10 @@
 #include "Comms/Gcs.h"
 
 #include "Bases/BaseDB.h"             // FindContentBaseInfo (FUN_06eac0c0)
-#include "NPCs/BehaviorCmds.h"       // FContentShipBase
+#include "NPCs/ShipBase.h"       // FContentShipBase
 #include "Core/ContentInternal.h"    // GContentNextUniqueId, GSpaceSupportControllerId, game time
 #include "Core/ContentPlayerState.h" // FindContentPlayerStateByShip (FUN_06f49bc0)
-#include "NPCs/DockQueues.h"         // FGcsLaunchEvent, CollectFormationMembers (FUN_06f66220)
+#include "SpaceSupport/DockQueues.h"         // FGcsLaunchEvent, CollectFormationMembers (FUN_06f66220)
 #include "Core/ContentSort.h"        // ContentSort (the VC6 std::sort of FUN_06f66440)
 #include "Core/ContentStaticIds.h"   // TU25's 16 static ids (06ed5a70-06ed5c50)
 #include "NPCs/FactionProps.h"       // GetFactionProps (FUN_06f50650)
@@ -28,8 +28,8 @@
 #include "RandomMissions/RandomMissionOffer.h" // FRmConversationBase (FUN_06ee9140's argument)
 #include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30), FSystemInfo, SendSpaceComm
 #include "Comms/Voices.h"             // FindVoiceLineDuration (FUN_06f67780)
-#include "common_server.h"
-#include "common_server_controller.h"   // pub::SetTimer, pub::Controller
+#include "server_pub.h"
+#include "server_controller.h"   // pub::SetTimer, pub::Controller
 
 #include <algorithm>
 #include <cmath>

@@ -12,7 +12,7 @@
 // Base +0x00..+0x2C = FUN_005593d0 RoomObject, registered in DAT_00679a10.
 
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "GameFlow/anim_script_set.h"
 #include "NeuroNet/Economy/client_base_market.h" // FClientMarket
 #include "common_goods.h"           // ShipPlaceInfo

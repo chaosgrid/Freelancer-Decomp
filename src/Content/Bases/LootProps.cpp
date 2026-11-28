@@ -6,7 +6,7 @@
 #include "Bases/LootProps.h"
 #include "Bases/BaseDB.h"
 #include "Bases/BaseSupport.h"        // FBaseVisit, FBaseVendorOffer
-#include "Bases/Cargo.h"              // GetVibeFeelingMask (FUN_06f35140)
+#include "NPCs/Cargo.h"              // GetVibeFeelingMask (FUN_06f35140)
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStaticIds.h"   // TU35 static IDs 06f03fa0..06f04180
 #include "Core/ContentDefaultId.h"   // TU35 06f041a0 (CreateID("default") -> DAT_06fd0590)
@@ -15,7 +15,7 @@
 #include "Universe/SystemInfo.h"         // FSystemInfo::SystemId
 #include "common_goods.h"       // MissionVendorOfferDescription
 #include "common_ini.h"
-#include "common_server.h"      // pub::GF::MissionVendorOffer*, ReportWhyMissionVendorEmpty
+#include "server_pub.h"      // pub::GF::MissionVendorOffer*, ReportWhyMissionVendorEmpty
 #include "common_text.h"        // FmtStr
 #include "common_weighted_vector.h" // weighted_vector<unsigned int> (vendor candidates)
 

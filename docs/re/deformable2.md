@@ -87,5 +87,5 @@ The shared factory base is freed separately, since there is no virtual destructo
 in its interface.
 
 Addresses, historical RE hypotheses and slot mappings are in the comments at the
-functions in `src/Deformable2/`; open defects are in [../sweep_issues.md](../sweep_issues.md). Shared debt is described in [deviations.md](deviations.md),
-and the client's substitutions in [substitutions.md](substitutions.md).
+functions in `src/Deformable2/`; open defects are in [../sweep_issues.md](../sweep_issues.md). Shared debt is described in [deviations.md](../deviations.md),
+and the client's substitutions in [substitutions.md](../substitutions.md).

@@ -9,7 +9,7 @@
 #include "Space/client_gameobj.h"  // FClientShipGameobj::GetObject
 #include "common_cobject.h"  // CObject::beam_object (vt+0x7c)
 #include "common_ini.h"
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_light.h"
 #include "Space/HUD/hud_target.h"      // HudTransformPoint (FUN_004e7090)
 #include "Space/Cameras/space_camera.h"    // AsCamera
 #include "Interface/win3d_immediate.h"

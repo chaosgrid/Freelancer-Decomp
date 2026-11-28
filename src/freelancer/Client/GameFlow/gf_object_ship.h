@@ -16,7 +16,7 @@
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "common_csys.h"
 #include "Space/Effects/equip_visual_set.h"
-#include "Common/Graphics/lights_camera.h"
+#include "Space/Effects/lights_camera.h"
 #include "GameFlow/room_control.h"
 
 class EquipDescList;

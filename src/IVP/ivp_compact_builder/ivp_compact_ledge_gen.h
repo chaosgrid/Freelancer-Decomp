@@ -13,7 +13,7 @@
 
 #include <cstdint>
 
-#include "ivp_compact_ledge.h"
+#include "../ivp_collision/ivp_compact_ledge.h"
 #include "../ivp_utility/ivp_u_vector.h"
 
 class FPolygonPointHash;

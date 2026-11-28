@@ -8,13 +8,13 @@
 #include "NeuroNet/Chat/chat_init.h"        // kTextStyleButton
 #include "Core/game_options.h"        // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"             // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/hud_command_dispatch.h" // HudPostCommand (FUN_005763b0)
+#include "Interface/event_handler.h" // HudPostCommand (FUN_005763b0)
 #include "Common/Fonts/ids_rdl.h"             // LoadIdsIntoRdl (FUN_0057da40), RdlAppendNode (FUN_0046c800)
-#include "Common/input_manager.h"       // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "Common/Audio/menu_sound_arch.h"     // LookupClientSoundArch / PlayClientSoundArchIfIdle
-#include "Interface/menu_ui_init.h"        // FindUiSoundSlot / PlayOrRewindUiSoundSlot / PlayUiRolloverSound
-#include "NeuroNet/nn_tooltip.h"          // NnToolTipHideGlobal (FUN_004be390)
-#include "NeuroNet/nn_ui_pulse.h"         // NnUiPulseReset / NnUiPulseBlendArgb / idle palette
+#include "Common/mouse.h"       // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
+#include "Common/Audio/sound_arch.h"     // LookupClientSoundArch / PlayClientSoundArchIfIdle
+#include "Interface/ui_sounds.h"        // FindUiSoundSlot / PlayOrRewindUiSoundSlot / PlayUiRolloverSound
+#include "NeuroNet/Controls/nn_tooltip.h"          // NnToolTipHideGlobal (FUN_004be390)
+#include "NeuroNet/Controls/nn_ui_pulse.h"         // NnUiPulseReset / NnUiPulseBlendArgb / idle palette
 #include "Space/Cameras/space_camera.h"        // FSpaceCamera (DAT_0067dbf8)
 #include "Interface/tooltip_hover.h"       // FToolTipHoverInfo / NnToolTipFeedHover (FUN_004be370)
 #include "Interface/win3d.h"

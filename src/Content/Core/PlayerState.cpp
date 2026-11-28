@@ -1,7 +1,7 @@
 // Per-player content state: construction, the player ship, location tracking, save, rumors,
 // vnpc records and the dock and tradelane access checks. See ContentPlayerState.h.
 //
-// Load, statistics and rank are in Support.cpp.
+// Load, statistics and rank are in PlayerStateLoad.cpp.
 //
 // Retail: Content.dll, TU46 (06f46940-06f4a780).
 
@@ -15,8 +15,8 @@
 #include "Universe/SystemInfo.h"
 #include "common_id.h"
 #include "common_newchar.h"       // pub::StateGraph::get_state_graph
-#include "common_server.h"
-#include "common_server_controller.h"
+#include "server_pub.h"
+#include "server_controller.h"
 
 #include <algorithm>
 #include <memory>

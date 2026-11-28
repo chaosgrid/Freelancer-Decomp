@@ -1,5 +1,5 @@
 // The random-mission static databases: the rank to difficulty table, ship classes, per-ship
-// mission properties and solar formations.
+// mission properties and solar formations (the bonus loot is in RandomMissionLoot.h).
 //
 // TU47 holds the rank -> difficulty table (missions\RankDiff.ini); TU51 the ship classes
 // (missions\shipclasses.ini), the per-ship mission properties (ships\shiparch.ini) and the
@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "RandomMissions/RandomMissionLoot.h"   // TU49 bonus loot
 #include "x86math.h"
 
 #include <list>
@@ -24,7 +25,7 @@ class INI_Reader;
 // interface sits at +4 -- the random mission (FRmMissionDataBase) and the TU61 offer. Users:
 // the TU47 mission object's +0x1f8, the DestroyMission +0x240, the offer local of
 // FUN_06ef09c0. Holders released through FUN_06f28e10 (interface at +0, e.g. an [ObjList]
-// directive) use the shared TRefHandle (RefHandle.h) instead. RmRefAddRef / RmRefRelease
+// directive) use the shared TRefHandle (ContentRef.h) instead. RmRefAddRef / RmRefRelease
 // overloads next to each held type (RandomMission.h) pick its +4 interface (found by
 // argument-dependent lookup at instantiation).
 // ---------------------------------------------------------------------------------------
@@ -140,29 +141,6 @@ extern std::list<unsigned int> GRmDestSystems;
 
 void __cdecl RegisterRmDestSystem(unsigned int SystemId);  // FUN_06f4d5e0
 void __cdecl ReleaseRmDestSystems();                       // FUN_06f4d650
-
-// ---------------------------------------------------------------------------------------
-// TU49 -- random-mission bonus loot (RandomMissions\RMLootInfo.ini).
-// DAT_06fd0d2c: map<reputation group id (0xffffffff = "all"), records>, static init
-// LAB_06f56040, atexit FUN_06f56070. DAT_06fd0d84: [Global] BonusLootDropChance.
-// ---------------------------------------------------------------------------------------
-struct FRmBonusLootEntry            // retail 0x18 bytes
-{
-    unsigned int Archetype;     // +0x00 pub::GetEquipmentID
-    int NumToDropMin;           // +0x04
-    int NumToDropMax;           // +0x08 = min when the second value is empty
-    float DifficultyMin;        // +0x0c
-    float DifficultyMax;        // +0x10
-    float Weight;               // +0x14 get_value_int converted to float
-};
-
-extern std::map<unsigned int, std::vector<FRmBonusLootEntry>> GRmBonusLoot;
-extern float GRmBonusLootDropChance;
-
-void __cdecl LoadRmLootInfo(INI_Reader* Reader);                                   // FUN_06f566a0
-void __cdecl LoadRmBonusLootSection(INI_Reader* Reader);                           // FUN_06f56160
-float __cdecl GetRmBonusLootDropChance();                                          // FUN_06f56150
-FRmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int Faction, float Difficulty); // FUN_06f564d0
 
 // ---------------------------------------------------------------------------------------
 // TU51 -- ship classes (DAT_06fd0ddc: map<class id, member ids>, static init

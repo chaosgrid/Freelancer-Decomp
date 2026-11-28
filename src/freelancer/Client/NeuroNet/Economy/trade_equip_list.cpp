@@ -6,13 +6,13 @@
 #include "NeuroNet/Economy/trade_equip_list.h"
 
 #include "Interface/cargo_bar_control.h"
-#include "Interface/Pages/character_select_equip.h" // GetPlayerEquipDescListRetail (FUN_004c4060), credits (FUN_004c4ce0)
+#include "Core/player_state.h" // GetPlayerEquipDescListRetail (FUN_004c4060), credits (FUN_004c4ce0)
 #include "Interface/scroll_control.h"
 #include "Common/client_cliobj.h"          // Archetype::CliObjMaterialPaths (companion +0x20)
-#include "NeuroNet/nn_button_control.h"
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_text_control.h"
-#include "Space/star_sphere.h"            // Win3DIdentityRotation3x3 (FUN_004215b0)
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
+#include "Space/Environment/star_sphere.h"            // Win3DIdentityRotation3x3 (FUN_004215b0)
 #include "Interface/win_factory.h"
 
 #include <stdint.h>

@@ -29,7 +29,7 @@ namespace
 {
     // .data 063eb7fc / 063eb7fd: byte flags initialised to 1 and never written in the module;
     // they gate populate_asteroids' grid and look-ahead candidates. 063eb7f0
-    // (GAsteroidObserverScan) is in common_casteroid.cpp.
+    // (GAsteroidObserverScan) is in common_casteroidsystem.cpp.
     bool GAsteroidGridSearch = true;
     bool GAsteroidAheadSearch = true;
 }
@@ -385,7 +385,7 @@ void CAsteroidField::load(INI_Reader& Reader, int CubeSizeParm)
 
 namespace
 {
-    // The nudge-then-ftol idiom (see NudgeTruncate in common_casteroid.cpp). Takes double
+    // The nudge-then-ftol idiom (see NudgeTruncate in common_casteroidsystem.cpp). Takes double
     // because populate_asteroids nudges one coordinate that is still unrounded on the x87 stack.
     inline int TruncWithEpsilon(double V)
     {

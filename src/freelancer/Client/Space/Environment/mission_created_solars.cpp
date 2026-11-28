@@ -1,0 +1,98 @@
+// Loader of Universe\MissionCreatedSolars.ini, on first use.
+//
+// The data and its readers are described in mission_created_solars.h.
+//
+// Retail: freelancer.exe, the MissionCreatedSolars loader (static init LAB_00476bf0).
+
+#include "Space/Environment/mission_created_solars.h"
+
+#include "common_id.h"    // CreateID
+#include "common_ini.h"   // INI_Reader
+#include "common_misc.h"  // GetFileSysPath
+
+std::vector<FMissionCreatedSolar> G_MissionCreatedSolars;
+unsigned char G_bMissionCreatedSolarsLoaded = 0;
+
+void LoadMissionCreatedSolars()
+{
+    // FUN_00476c40
+    if (G_bMissionCreatedSolarsLoaded != 0)
+        return;
+
+    // The latch first, then the path against no file system.
+    char Path[0x104];
+    G_bMissionCreatedSolarsLoaded = 1;
+    GetFileSysPath(Path, "Universe\\MissionCreatedSolars.ini", nullptr);
+
+    INI_Reader Reader;
+    if (!Reader.open(Path, false))
+        return;
+
+    unsigned BaseId = 0;
+    int IdsInfo = 0;
+    Vector Pos = {0.0f, 0.0f, 0.0f};
+    while (Reader.read_header())
+    {
+        if (!Reader.is_header("MissionCreatedSolar"))
+            continue;
+
+        bool bHasBase = false;
+        bool bHasInfo = false;
+        bool bHasPos = false;
+        while (Reader.read_value())
+        {
+            if (Reader.is_value("base"))
+            {
+                BaseId = CreateID(Reader.get_value_string());
+                bHasBase = true;
+            }
+            else if (Reader.is_value("ids_info"))
+            {
+                IdsInfo = static_cast<int>(Reader.get_value_float(0));
+                bHasInfo = true;
+            }
+            else if (Reader.is_value("pos"))
+            {
+                Pos.x = Reader.get_value_float(0);
+                Pos.y = Reader.get_value_float(1);
+                Pos.z = Reader.get_value_float(2);
+                bHasPos = true;
+            }
+
+            // All three seen -> push the record, start over (tested after every key).
+            if (!bHasBase || !bHasInfo || !bHasPos)
+                continue;
+
+            FMissionCreatedSolar Record;
+            Record.BaseId = BaseId;
+            Record.Pos.x = Pos.x;
+            Record.Pos.y = Pos.y;
+            Record.Pos.z = Pos.z;
+            Record.IdsInfo = IdsInfo;
+            G_MissionCreatedSolars.push_back(Record);
+            bHasBase = false;
+            bHasInfo = false;
+            bHasPos = false;
+        }
+    }
+}
+
+bool FindMissionCreatedSolar(unsigned BaseId, Vector* OutPos, int* OutIdsInfo)
+{
+    // FUN_00476fe0
+    LoadMissionCreatedSolars();
+
+    int const Count = static_cast<int>(G_MissionCreatedSolars.size());
+    for (int Index = 0; Index < Count; ++Index)
+    {
+        FMissionCreatedSolar const& Record = G_MissionCreatedSolars[Index];
+        if (Record.BaseId != BaseId)
+            continue;
+        OutPos->x = Record.Pos.x;
+        OutPos->y = Record.Pos.y;
+        OutPos->z = Record.Pos.z;
+        *OutIdsInfo = Record.IdsInfo;
+        return true;
+    }
+    return false;
+}

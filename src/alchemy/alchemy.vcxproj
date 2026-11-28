@@ -64,7 +64,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="alchemy.cpp" />
-    <ClCompile Include="alchemy_types.cpp" />
+    <ClCompile Include="alchemy_alechunk.cpp" />
     <ClCompile Include="alchemy_common.cpp" />
     <ClCompile Include="alchemy_math.cpp">
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>

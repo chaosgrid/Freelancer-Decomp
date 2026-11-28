@@ -14,7 +14,7 @@
 // 0x11..0x18 (06ee55f0) and 0x19 (06ee7b00); see QueueConversation.
 
 #include "common_ini.h"    // Vector
-#include "common_server_controller.h" // pub::Controller::EMessage
+#include "server_controller.h" // pub::Controller::EMessage
 #include "common_tstring.h" // TString
 
 #include <list>

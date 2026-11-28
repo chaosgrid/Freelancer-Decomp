@@ -3,7 +3,7 @@
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Ledge.
 
-#include "ivp_compact_ledge.h"
+#include "../ivp_collision/ivp_compact_ledge.h"
 
 #include <cstdint>
 #include <vector>

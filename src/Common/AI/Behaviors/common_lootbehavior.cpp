@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll, class LootBehavior.
 
-#include "common_lootbehavior.h"
+#include "AI/Behaviors/common_lootbehavior.h"
 
 #include "common_aisteer.h"        // FAiTarget
 #include "common_archetype.h"      // Archetype::Ship::HoldSize, Archetype::Root::get_class_type

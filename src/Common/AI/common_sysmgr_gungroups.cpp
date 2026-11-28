@@ -12,7 +12,7 @@
 #include "common_aisteer.h"   // FAiTarget, FAiTarget::GetCachedRange
 #include "common_misc.h"      // SUBOBJ_ID_NONE
 #include "common_iface.h"     // IObjInspect, IObjRW, ObjRwFromWatchable
-#include "common_aitargetlist.h" // SystemManagerTimerTable::BuildAiTargetList, GetAiTargetList (ScanAutoTurretTargets)
+#include "AI/common_aitargetlist.h" // SystemManagerTimerTable::BuildAiTargetList, GetAiTargetList (ScanAutoTurretTargets)
 #include "common_cobject.h"    // CEqObj::EquipManager / get_behavior_interface (ScanAutoTurretTargets)
 #include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanAutoTurretTargets)
 

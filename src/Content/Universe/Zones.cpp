@@ -10,7 +10,7 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h"   // TU64 static-init thunks
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 
 #include <cstring>
 

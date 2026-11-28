@@ -6,9 +6,9 @@
 //
 // Retail: Common.dll, class MatchThrottle2Idea.
 
-#include "common_idea.h"
+#include "AI/Ideas/common_idea.h"
 #include "common_aisteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
-#include "common_behavior.h"  // Behavior_GetProjectedThrottle / D8, Behavior_GetTimeToAccelerate / ...
+#include "AI/common_behavior.h"  // Behavior_GetProjectedThrottle / D8, Behavior_GetTimeToAccelerate / ...
 #include "common_cequip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
 #include "common_csys.h"      // Matrix / Transform
 #include "common_iface.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable

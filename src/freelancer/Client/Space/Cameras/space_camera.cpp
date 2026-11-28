@@ -22,17 +22,17 @@
 #include "Space/player_spawn.h"
 #include "Space/client_gameobj.h" // CloseRearAndTurretViewsForDocking (FUN_00549e30)
 #include "Network/server_connect.h"
-#include "Common/Audio/menu_sound_arch.h"
-#include "Common/input_manager.h"
+#include "Common/Audio/sound_arch.h"
+#include "Common/mouse.h"
 #include "Core/globals.h"         // g_client.window (DAT_0067eca0), G_RenderSurfaceWidth/Height
 #include "Space/player_behavior.h" // GetPlayerObjRW (the DAT_00679744 - 8 read, FUN_0054baf0)
-#include "Space/star_sys.h"        // StarSysGetFogColor (FUN_005552e0)
+#include "Space/Environment/star_sys.h"        // StarSysGetFogColor (FUN_005552e0)
 #include "Core/widescreen.h"      // port-only Hor+ (FREELANCER_WIDESCREEN_SUPPORT)
 
 #include "dacom.h"
 #include "common_csys.h"     // Acquire3DMathEngine (FUN_005b73e0)
 #include "common_iface.h"    // IObjRW (NotifyCinematicView)
-#include "common_server.h"   // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
+#include "server_pub.h"   // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
 #include "x86math.h"         // I3DMathEngine::InverseTransform (slot 0x3c)
 
 #include <math.h>
@@ -600,7 +600,7 @@ void RaiseActiveSpaceCameraCut()
 bool IsSpaceCameraControllerReady()
 {
     // DAT_00678ba0 = SpaceApp + 0x08 (read at 0x0054bcb0); written only by the space init
-    // (0x0054ab8e) and teardown (0x0054af8d), both in space_state.cpp.
+    // (0x0054ab8e) and teardown (0x0054af8d), both in space_app.cpp.
     return G_SpaceApp.bCameraReady != 0;
 }
 

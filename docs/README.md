@@ -13,13 +13,13 @@ your own installation of Freelancer (see [Local layout](#local-layout)).
 | You want to… | Read |
 |--------------|------|
 | Know what is configurable, and where each INI file is read | [ini/README.md](ini/README.md) — reference of every INI file, section and key the code reads |
-| Understand how the modules fit together | [re/dll_inventory.md](re/dll_inventory.md) — one table of every DLL, its role and its source directory |
-| Call into another module / find out what an interface slot is | [re/cross_dll_protocol.md](re/cross_dll_protocol.md) — the method |
-| See what the port does differently from retail | [re/deviations.md](re/deviations.md) — the ledger of known divergences; [re/substitutions.md](re/substitutions.md) explains the concept of "substitution" |
+| Understand how the modules fit together | [dll_inventory.md](dll_inventory.md) — one table of every DLL, its role and its source directory |
+| Call into another module / find out what an interface slot is | [cross_dll_protocol.md](cross_dll_protocol.md) — the method |
+| See what the port does differently from retail | [deviations.md](deviations.md) — the ledger of known divergences; [substitutions.md](substitutions.md) explains the concept of "substitution" |
 | See the retail bugs, quirks and open questions found in the code | [sweep_issues.md](sweep_issues.md) — one entry per finding: what happens, when it matters, a possible fix, and the owner's decision |
 | Work on one subsystem | the module documents below |
-| Find the retail function behind a piece of code | the comment at the function: it names the retail address (`FUN_xxxxxxxx`, `.text:xxxxxxxx`), which you look up in the Ghidra listing (see [Local layout](#local-layout)); [re/tracker_inventory_gaps.md](re/tracker_inventory_gaps.md) lists code the listing has no function for |
-| Follow the code rules when changing something | [re/refactoring.md](re/refactoring.md) — names, types, casts, what a behaviour-preserving change must prove |
+| Find the retail function behind a piece of code | the comment at the function: it names the retail address (`FUN_xxxxxxxx`, `.text:xxxxxxxx`), which you look up in the Ghidra listing (see [Local layout](#local-layout)); [re/ghidra_listing_gaps.md](re/ghidra_listing_gaps.md) lists code the listing has no function for |
+| Follow the code rules when changing something | [refactoring.md](refactoring.md) — names, types, casts, what a behaviour-preserving change must prove |
 
 ## Module documents (`re/`)
 
@@ -29,10 +29,10 @@ your own installation of Freelancer (see [Local layout](#local-layout)).
 | Rendering | [render](re/render.md) (pipeline, RendComp, ximage) · [shading](re/shading.md) (textures, materials, FLAppearance) · [alchemy](re/alchemy.md) (particles / FX) · [deformable2](re/deformable2.md) · [rp9](re/rp9.md) (the Direct3D 9 translation of retail's Direct3D 8 renderer) |
 | Audio | [audio](re/audio.md) |
 | Scripting | [thorn](re/thorn.md) (scene scripts, Lua 3.2) · [thorn_thn_format](re/thorn_thn_format.md) (`.thn` file format) |
-| Game data and logic | [common](re/common.md) · [common_archetype](re/common_archetype.md) · [common_physys](re/common_physys.md) · [content](re/content.md) · [mission script format](re/content_mission_script.md) · [mission opcodes](re/content_mission_opcodes.md) |
+| Game data and logic | [common](re/common.md) · [common_archetype](re/common_archetype.md) · [common_physys](re/common_physys.md) · [content](re/content.md) · [mission script format](re/content_mission_script.md) · [mission conditions](ini/missions-conditions.md) · [mission actions](ini/missions-actions.md) |
 | Client executable | [freelancer](re/freelancer.md) · [freelancer_cliobj](re/freelancer_cliobj.md) · [equip_fx_factory](re/equip_fx_factory.md) · [dealer_equip_stats](re/dealer_equip_stats.md) · [options_screen](re/options_screen.md) · [hd_edition](hd_edition.md) (widescreen) |
 | Server / network | [server](re/server.md) (Server.dll, FLServer, SP connection, remote DLLs) · [rpclocal](re/rpclocal.md) (local RPC packet protocol) |
-| Build and CRT | [crt_compat](re/crt_compat.md) (modern CRT/STL vs. the retail VC6 runtime) · [refactoring](re/refactoring.md) (code rules) |
+| Build and CRT | [crt_compat](crt_compat.md) (modern CRT/STL vs. the retail VC6 runtime) · [refactoring](refactoring.md) (code rules) |
 
 ## Local layout
 

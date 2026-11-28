@@ -8,8 +8,8 @@ The project never calls the Win32 profile API (`GetPrivateProfileString` and fri
 
 | Parser | Used for | Implemented in |
 |---|---|---|
-| `INI_Reader` (text and BINI) | `freelancer.ini`, every file listed in its `[Data]` section, every file found by name inside another INI, `InitialWorld.ini`, `.fl` save and template files (text only) | [common_ini.cpp](../../src/Common/Text/common_ini.cpp), [common_textfile.cpp](../../src/Common/Text/common_textfile.cpp), declared in [common_ini.h](../../src/include/common_ini.h) |
-| DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `FIniLexer` / `FIniDatabase` in [dacom.cpp](../../src/dacom/dacom.cpp) |
+| `INI_Reader` (text and BINI) | `freelancer.ini`, every file listed in its `[Data]` section, every file found by name inside another INI, `InitialWorld.ini`, `.fl` save and template files (text only) | [common_ini.cpp](../../src/Common/Ini/common_ini.cpp), [common_textfile.cpp](../../src/Common/Ini/common_textfile.cpp), declared in [common_ini.h](../../src/include/common_ini.h) |
+| DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `FIniLexer` / `FIniDatabase` in [dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp) |
 
 Modules that never read INI files at all: ximage, x86math, ReadFile, RemoteClient, RemoteServer, RemoteCommon, rpclocal, Editor, Thorn, IVP, qhull, zlib, MemoryDiagnostics, SoundStreamer, flmaterials, imeui, movie (no `INI_Reader` or `IProfileParser` use in their sources).
 

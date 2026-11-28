@@ -11,9 +11,8 @@
 #include "../ivp_utility/ivp_u_memory.h"
 #include "ivp_ov_element.h"
 #include "ivp_cluster_manager.h" // IVP_Cluster_Manager::fire_event_object_revived / _frozen (0634afd0 / 0634af70)
-#include "ivp_mindist.h" // IVP_Contact_Point / IVP_Impact_Solver_Long_Term / IVP_ListManager (063464a0 / 063465a0)
+#include "../ivp_collision/ivp_mindist.h" // IVP_Contact_Point / IVP_Impact_Solver_Long_Term / IVP_ListManager (063464a0 / 063465a0)
 #include "../ivp_collision/ivp_listmanager_topology.h" // contact-point helpers (063464a0 / 063465a0)
-#include "ivp_contact_point.h"    // IVP_Ledge_Mindist::try_to_generate_managed_friction (06356bc0)
 #include "ivp_impact.h"           // IVP_Old_Sync_Rot_Z (06347240 / 063473b0)
 #include "ivp_mindist_settings.h" // G_IVP_MindistSettings (DAT_0658ab2c)
 

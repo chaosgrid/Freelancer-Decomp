@@ -2,7 +2,7 @@
 // dock, formation, ...), one class per directive type.
 //
 // The loader FUN_06f25260 reads an [ObjList] section into a list of directives; the factory
-// FUN_06f24870 builds one directive per type; the TU50 ship (BehaviorCmds.h) runs them one
+// FUN_06f24870 builds one directive per type; the TU50 ship (ShipBase.h) runs them one
 // after the other through slot 3 (Execute). The TU37 guides build them through the factory
 // and the setters below. Every class derives from the abstract base of ObjListDirective.h
 // (vtable 06fb8314) and embeds one pub::AI op at +0x10c; slots 0-2 (AddRef / Release / sdd
@@ -18,7 +18,7 @@
 // them at 0 so no member is indeterminate.
 
 #include "Missions/ObjListDirective.h"
-#include "common_pub.h"       // pub::AI ops
+#include "common_pubai.h"       // pub::AI ops
 #include "common_tstring.h"   // TString
 
 #include <list>
@@ -26,7 +26,7 @@
 
 class INI_Reader;
 class FContentShipBase;
-struct FFormation;            // Encounters.h (TU31)
+struct FFormation;            // Formations.h (TU31)
 
 // The directive types of CreateObjListDirective, named after the [ObjList] keys LoadObjList
 // (FUN_06f25260) maps to them. 0x19 has no key (only PatrolGuides creates it); 0x17 / 0x18

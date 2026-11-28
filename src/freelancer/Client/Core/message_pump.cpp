@@ -4,8 +4,8 @@
 // Retail: freelancer.exe, Client\main.cpp (FUN_005b0b60).
 
 #include "Core/globals.h"
-#include "Common/input_manager.h"
-#include "Interface/menu_keymap_config.h" // KeyMapRouteInputMessage (FUN_00577850)
+#include "Common/mouse.h"
+#include "Interface/keymap.h" // KeyMapRouteInputMessage (FUN_00577850)
 
 #include "imeui.h"
 

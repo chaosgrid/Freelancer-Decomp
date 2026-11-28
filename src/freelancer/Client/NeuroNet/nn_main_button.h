@@ -40,7 +40,7 @@
 //   +0x52c..+0x52f four bytes, size 0x530
 
 #include "Interface/button_mover.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Interface/wincontrol_base.h"
 
 // NN_MainButton::SetGroupButtonMesh's argument: the group button's icon mesh.

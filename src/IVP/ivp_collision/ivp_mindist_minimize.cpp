@@ -12,8 +12,8 @@
 #include <cstring>
 
 #include "ivp_compact_ledge_solver.h"
-#include "../ivp_compact_builder/ivp_compact_ledge.h"
-#include "../ivp_physics/ivp_mindist.h"
+#include "ivp_compact_ledge.h"
+#include "ivp_mindist.h"
 #include "../ivp_physics/ivp_real_object.h"
 #include "../../include/common_ini.h" // Vector (IVP_Ledge_Mindist::SeparatingNormal)
 #include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap: retail's `MOV dword ptr [0],0`

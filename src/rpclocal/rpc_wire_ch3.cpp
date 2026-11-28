@@ -1,6 +1,6 @@
 // Encode and Decode slots of nine channel-3 (client to server) packet types: LOGIN,
-// MUNCOLLISION, OBJCOLLISION, REQADDITEM, REQMODIFYITEM, SAVEGAME, MINEASTEROID, REQUEST_EVENT
-// and CREATENEWCHAR.
+// MUNCOLLISION, OBJCOLLISION, REQADDITEM, REQMODIFYITEM, SAVEGAME, MINEASTEROID, REQUEST_EVENT,
+// CREATENEWCHAR and DBGCREATESHIP.
 //
 // Retail: rpclocal.dll, the codec slots of the packet classes.
 
@@ -35,7 +35,7 @@
 // vs +0x04).
 //
 // ch2 0x55 OBJECTCARGOUPDATE and ch2 0x57 SET_MUSIC are another equal-length pair, but
-// genuinely different field lists (rpc_wire_closeout.cpp).
+// genuinely different field lists (rpc_wire_ch2.cpp).
 // ===========================================================================
 
 // Inline wcslen (retail calls MSVCRT), avoiding _CRT_SECURE_NO_WARNINGS.
@@ -484,7 +484,7 @@ unsigned int FPacket_FLPACKET_CLIENT_REQUEST_EVENT::Decode(const unsigned char* 
 // through FUN_06da14f0 / FUN_06da1580 (PutWideString / GetWideString), the module's only
 // users: word length without the NUL, a JC bounds test that rejects a string exactly
 // filling the buffer, and -- for a zero length -- a buffer pointer left un-advanced (see
-// rpc_transport.h and docs/re/deviations.md).
+// rpc_transport.h and docs/deviations.md).
 // ===========================================================================
 unsigned int FPacket_FLPACKET_CLIENT_CREATENEWCHAR::Encode(unsigned char** BufferHolder,
                                                            unsigned int Capacity,
@@ -534,6 +534,195 @@ unsigned int FPacket_FLPACKET_CLIENT_CREATENEWCHAR::Decode(const unsigned char* 
         return Stream.GetError();
     }
     *OutLength = Stream.Length();
+    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// ===========================================================================
+// ch3 0x22 FLPACKET_CLIENT_DBGCREATESHIP -- LAB_06db0560 (+0x04) and LAB_06db0b30 (+0x08), the
+// slots of vtable PTR_FUN_06db5d54 (set by ctor FUN_06da0e20 with routing header 0x30022;
+// dtor FUN_06db0500). The layout is set out on FPayloadClientDbgCreateShip in rpc_payloads.h.
+//
+// Encode's arg1 is a pointer TO the buffer pointer; decode's arg1 IS the buffer.
+//
+// No quantizer: every field travels at its natural width; the two Vectors and the Quaternion
+// go out as raw dwords through the plain 3- and 4-dword copiers.
+//
+// The zero-count shortcut is in both directions: each of the four blocks is skipped on a zero
+// COUNT, so it consumes no bytes and, on the decode side, allocates nothing and leaves the
+// pointer as the constructor left it.
+// ===========================================================================
+
+// ===========================================================================
+// ch3 0x22 FLPACKET_CLIENT_DBGCREATESHIP -- LAB_06db0560 / LAB_06db0b30, slots +0x04
+// and +0x08 of PTR_FUN_06db5d54 (ctor FUN_06da0e20, routing header 0x30022). The payload
+// layout is on FPayloadClientDbgCreateShip in rpc_payloads.h.
+//
+// This type has no sender in the release image, so the codecs are reachable only from
+// the network Encode/Decode path, never from the single-player queue.
+// ===========================================================================
+// LAB_06db0560 -- DBGCREATESHIP, packet vtable +0x04.
+unsigned int FPacket_FLPACKET_CLIENT_DBGCREATESHIP::Encode(unsigned char** BufferHolder,
+                                                           unsigned int Capacity,
+                                                           unsigned int* OutLength) {
+    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
+    // The two routing bytes; the cursor starts at 2.
+    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+
+    // Five plain dwords.
+    if (!Stream.PutDword(Wire.Field_0x00) ||
+        !Stream.PutDword(Wire.Field_0x04) ||
+        !Stream.PutDword(Wire.Field_0x08) ||
+        !Stream.PutDword(Wire.Field_0x0c) ||
+        !Stream.PutDword(Wire.Field_0x10)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+
+    // Two twelve-byte runs through FUN_06d8f510 (a plain three-dword move), in memory order.
+    if (!Stream.PutBytes(&Wire.Field_0x14, (unsigned int)sizeof(Vector)) ||
+        !Stream.PutBytes(&Wire.Field_0x20, (unsigned int)sizeof(Vector))) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    // Sixteen bytes through FUN_06d8f4f0, the four-dword move.
+    if (!Stream.PutBytes(&Wire.Orientation, (unsigned int)sizeof(Quaternion))) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (!Stream.PutDword(Wire.Field_0x3c)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+
+    // The wide name -- the CHARACTER count, then count*2 bytes. Retail does not null-check
+    // the pointer.
+    if (!Stream.PutDword(Wire.NameCharCount)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (Wire.NameCharCount != 0 &&
+        !Stream.PutBytes(Wire.NameChars, Wire.NameCharCount * 2u)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+
+    // Two BYTE blocks, count then bytes.
+    if (!Stream.PutDword(Wire.BlockASize)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (Wire.BlockASize != 0 && !Stream.PutBytes(Wire.BlockA, Wire.BlockASize)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (!Stream.PutDword(Wire.BlockBSize)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (Wire.BlockBSize != 0 && !Stream.PutBytes(Wire.BlockB, Wire.BlockBSize)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+
+    // Four more plain dwords.
+    if (!Stream.PutDword(Wire.Field_0x50) ||
+        !Stream.PutDword(Wire.Field_0x54) ||
+        !Stream.PutDword(Wire.Field_0x58) ||
+        !Stream.PutDword(Wire.Field_0x5c)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+
+    // The dword array -- the ELEMENT count, then count*4 bytes.
+    if (!Stream.PutDword(Wire.DwordArrayCount)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+    if (Wire.DwordArrayCount != 0 &&
+        !Stream.PutBytes(Wire.DwordArray, Wire.DwordArrayCount * 4u)) {
+        return FRpcMarshalStream::kEncodeOverflow;
+    }
+
+    *OutLength = Stream.Length();
+    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See FPacketWireStats.
+    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    return 0;
+}
+
+// LAB_06db0b30 -- DBGCREATESHIP, packet vtable +0x08.
+//
+// Retail allocates each block BEFORE the bounds check that guards the copy and stores the
+// pointer at once; the packet's destructor FUN_06db0500 frees it, so a half-decoded packet
+// still releases cleanly.
+unsigned int FPacket_FLPACKET_CLIENT_DBGCREATESHIP::Decode(const unsigned char* Buffer,
+                                                           unsigned int Size,
+                                                           unsigned int* OutLength) {
+    // The buffer is taken WITHOUT a dereference; the routing word is already gone.
+    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+
+    if (!Stream.GetDword(Wire.Field_0x00) ||
+        !Stream.GetDword(Wire.Field_0x04) ||
+        !Stream.GetDword(Wire.Field_0x08) ||
+        !Stream.GetDword(Wire.Field_0x0c) ||
+        !Stream.GetDword(Wire.Field_0x10)) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+
+    if (!Stream.GetBytes(&Wire.Field_0x14, (unsigned int)sizeof(Vector)) ||
+        !Stream.GetBytes(&Wire.Field_0x20, (unsigned int)sizeof(Vector))) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+    if (!Stream.GetBytes(&Wire.Orientation, (unsigned int)sizeof(Quaternion))) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+    if (!Stream.GetDword(Wire.Field_0x3c)) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+
+    // The wide name.
+    if (!Stream.GetDword(Wire.NameCharCount)) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+    if (Wire.NameCharCount != 0) {
+        const unsigned int NameBytes = Wire.NameCharCount * 2u;
+        Wire.NameChars = static_cast<wchar_t*>(
+            ::operator new(NameBytes, std::nothrow));              // untested
+        if (!Stream.GetBytes(Wire.NameChars, NameBytes)) {
+            return FRpcMarshalStream::kDecodeOverrun;
+        }
+    }
+
+    // The two byte blocks.
+    if (!Stream.GetDword(Wire.BlockASize)) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+    if (Wire.BlockASize != 0) {
+        Wire.BlockA = ::operator new(Wire.BlockASize, std::nothrow);    // untested
+        if (!Stream.GetBytes(Wire.BlockA, Wire.BlockASize)) {
+            return FRpcMarshalStream::kDecodeOverrun;
+        }
+    }
+    if (!Stream.GetDword(Wire.BlockBSize)) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+    if (Wire.BlockBSize != 0) {
+        Wire.BlockB = ::operator new(Wire.BlockBSize, std::nothrow);    // untested
+        if (!Stream.GetBytes(Wire.BlockB, Wire.BlockBSize)) {
+            return FRpcMarshalStream::kDecodeOverrun;
+        }
+    }
+
+    if (!Stream.GetDword(Wire.Field_0x50) ||
+        !Stream.GetDword(Wire.Field_0x54) ||
+        !Stream.GetDword(Wire.Field_0x58) ||
+        !Stream.GetDword(Wire.Field_0x5c)) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+
+    // The dword array.
+    if (!Stream.GetDword(Wire.DwordArrayCount)) {
+        return FRpcMarshalStream::kDecodeOverrun;
+    }
+    if (Wire.DwordArrayCount != 0) {
+        const unsigned int ArrayBytes = Wire.DwordArrayCount * 4u;
+        Wire.DwordArray = static_cast<unsigned int*>(
+            ::operator new(ArrayBytes, std::nothrow));               // untested
+        if (!Stream.GetBytes(Wire.DwordArray, ArrayBytes)) {
+            return FRpcMarshalStream::kDecodeOverrun;
+        }
+    }
+
+    *OutLength = Stream.Length();
+    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See FPacketWireStats.
     RpcRecordDecodedPacket(PacketId, Stream.Length());
     return 0;
 }

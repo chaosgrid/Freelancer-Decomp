@@ -10,7 +10,7 @@
 #pragma once
 
 #include "common_net.h"
-#include "common_server_controller.h"
+#include "server_controller.h"
 
 #include <list>
 

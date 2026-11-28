@@ -53,7 +53,7 @@
 // Only the ORDER and the VALUES are retail's.
 // ===========================================================================
 
-#include "common_server_types.h"   // CHARACTER_ID
+#include "server_types.h"   // CHARACTER_ID
 #include "common_goods.h"          // EquipDesc, CollisionGroupDesc, Costume, OwnerList<T>
 
 #include <list>

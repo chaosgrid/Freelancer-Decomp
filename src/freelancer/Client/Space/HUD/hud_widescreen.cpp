@@ -11,7 +11,7 @@
 
 #include "Interface/button_mover.h"        // ButtonMover::IsActive
 #include "Space/HUD/hud_comm.h"            // HUD_Receiver
-#include "Common/input_manager.h"       // GetClientSoftwareCursor
+#include "Common/mouse.h"       // GetClientSoftwareCursor
 #include "NeuroNet/nn_main_button.h"      // NN_MainButton
 #include "Space/Cameras/space_camera.h"
 #include "Interface/Pages/type_select.h"         // TypeSelect (the main menu column)
@@ -32,7 +32,7 @@ namespace
     Vector G_BaseViewPos = {};
 
     // Children that stay centred inside a shifted window: HUD_Status's special-mode captions
-    // (hud_status_core.cpp) span the whole screen from x = -0.513; NN_MainButton's
+    // (hud_status.cpp) span the whole screen from x = -0.513; NN_MainButton's
     // "ScaledBackground" grows into the frame of the centred NeuroNet screen.
     bool IsCentredChild(Win3D const* Object)
     {

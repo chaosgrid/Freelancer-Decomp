@@ -20,7 +20,6 @@
 #include "readfile.h"          // IFileSystem (the inline "FileSystem" instance in FUN_0041aa50)
 #include "render/rendcomp.h"
 #include "render/shading.h"
-#include "Space/Cameras/ship_camera_params.h"
 #include "Common/Graphics/vis_effect_arch.h"
 
 #include <cstddef>
@@ -30,6 +29,32 @@
 #include <cstring>
 #include <map>
 #include <windows.h>
+
+// The turn-angle clamp of the camera block of a ship archetype's ini loader (the ini value handler
+// 0x0040763f, FCliShip::ReadUnknown below; the third-person camera's attach FUN_00518af0 reads the
+// block back). camera_angular_acceleration lands at +0x70 while
+// camera_angular_slerp_multiplier, which retail tests FIRST, lands at +0x74, and the three turn
+// angles are clamped before the degrees-to-radians conversion, not after.
+// Clamped to [0, 90] DEGREES and then converted to radians.
+namespace
+{
+    // .rdata 0x005c7474, 0x005c77f0, 0x005c77f4.
+    const float kMinTurnAngleDegrees = 0.0f;
+    const float kMaxTurnAngleDegrees = 90.0f;
+    const float kDegreesToRadians = 0.01745329238474369f;
+}
+
+static float ShipCameraClampTurnAngle(float Degrees)
+{
+    // Only a strictly negative value clamps to 0 and only a greater one to 90; retail keeps a
+    // NaN through both tests, so a NaN turn angle in the ini stays NaN all the way into the
+    // camera.
+    if (Degrees < kMinTurnAngleDegrees)
+        return kMinTurnAngleDegrees * kDegreesToRadians;
+    if (Degrees > kMaxTurnAngleDegrees)
+        return kMaxTurnAngleDegrees * kDegreesToRadians;
+    return Degrees * kDegreesToRadians;
+}
 
 namespace Archetype
 {
@@ -1797,7 +1822,7 @@ namespace Archetype
     }
 
     // LAB_00407560. The three turn angles go through
-    // ShipCameraClampTurnAngle (ship_camera_params.cpp): below 0.0 -> 0.0, above 90.0 ->
+    // ShipCameraClampTurnAngle (above): below 0.0 -> 0.0, above 90.0 ->
     // 90.0, NaN kept, then times DAT_005c77f4.
     bool FCliShip::ReadUnknown(INI_Reader* Reader)
     {

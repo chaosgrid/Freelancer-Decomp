@@ -20,7 +20,7 @@
 #include "Space/HUD/hud_damage_indicator.h"  // GetHudDamageIndicator (DAT_00674a10), FUN_004d6f00
 #include "Space/Effects/particle_effect.h"       // CliCreateEffectWorldOneShot (FUN_00503f40)
 #include "Space/player_behavior.h"       // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/star_sys.h"              // StarSysGetActiveSystemId (FUN_00554e90)
+#include "Space/Environment/star_sys.h"              // StarSysGetActiveSystemId (FUN_00554e90)
 #include "Common/Graphics/vis_effect_arch.h"       // FindEffectArch (FUN_0040f080)
 #include "x86math.h"               // Transform
 

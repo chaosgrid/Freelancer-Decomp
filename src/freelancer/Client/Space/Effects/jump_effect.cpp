@@ -1,13 +1,13 @@
 // The JumpShipEffect and JumpGateEffect: the effects a ship and a jump gate play during a jump,
 // and the loader of their ini sections.
 //
-// The classes are declared in jump_effect.h; the descriptors in space_env_fx.h.
+// The classes and the descriptors are declared in jump_effect.h.
 //
 // Retail: freelancer.exe, Client\Space\JumpEffect.cpp.
 
 #include "Space/Effects/jump_effect.h"
 
-#include "Space/Effects/cli_projectile_fx.h" // CliEffectCompanionArmStop / Clear, CliEffectListRemove
+#include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / Clear, CliEffectListRemove
 #include "Space/client_gameobj.h"
 #include "common_cobject.h"    // CObject / CSolar
 #include "common_goods.h"      // FindHardpoint_PS / HardpointToWorld / HardpointInfo

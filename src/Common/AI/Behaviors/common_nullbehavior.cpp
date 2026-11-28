@@ -4,7 +4,7 @@
 //
 // Retail: Common.dll, class NullBehavior.
 
-#include "common_nullbehavior.h"
+#include "AI/Behaviors/common_nullbehavior.h"
 
 // Retail has no dedicated ctor: the id-0 factory FUN_062d16d0 does `operator new(0x2c)`,
 // FUN_062d2020 with the type id, and installs the vtable (063a0244) inline. This constructor

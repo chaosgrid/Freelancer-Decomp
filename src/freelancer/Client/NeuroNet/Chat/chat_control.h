@@ -27,7 +27,7 @@
 //   +0x3c8 UIScrollTable "PrivateList", +0x3cc "BtnCCClose". Size 0x3d0.
 
 #include "NeuroNet/Chat/chat_init.h"
-#include "Interface/ui_fast_table.h"
+#include "Interface/UIPage/ui_fast_table.h"
 #include "Interface/wincontrol_base.h"
 
 #include "common_text.h"

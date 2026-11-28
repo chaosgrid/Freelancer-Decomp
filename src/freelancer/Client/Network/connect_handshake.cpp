@@ -6,17 +6,17 @@
 #include "Network/connect_handshake.h"
 
 #include "Core/client_frame_tick.h"    // BeginClientRenderFrame / EndClientRenderFrame
-#include "common_server.h"        // IServer
+#include "server_pub.h"        // IServer
 #include "dplay8_min.h"           // DPNERR_INVALIDPASSWORD, DPNERR_SESSIONFULL
 #include "common_misc.h"          // SinglePlayer
 #include "common_timing.h"        // Timing::read
 #include "Core/globals.h"              // PumpMessages, GetClientFrameTimeCapped
-#include "Space/HUD/hud_command_dispatch.h" // HudPostCommand (FUN_005763b0)
+#include "Interface/event_handler.h" // HudPostCommand (FUN_005763b0)
 #include "Network/login_mgr.h"
-#include "Interface/menu_enter_state.h"     // FUN_00564b10 / FUN_00564b20
+#include "Interface/Pages/intro_focus.h"     // FUN_00564b10 / FUN_00564b20
 #include "Network/server_connect.h"       // ShutdownServerConnection (FUN_005a8260)
-#include "NeuroNet/nn_blocking_dialog.h"   // FUN_00474520 / FUN_00474590
-#include "NeuroNet/nn_network_operation.h" // FUN_00473ad0 / FUN_00473b60 / FUN_00473be0
+#include "NeuroNet/Dialogs/nn_blocking_dialog.h"   // FUN_00474520 / FUN_00474590
+#include "NeuroNet/Dialogs/nn_network_operation.h" // FUN_00473ad0 / FUN_00473b60 / FUN_00473be0
 #include "Interface/win3d.h"                // Win3DUpdateAll / Win3DDrawAll
 #include "string_ids.h"
 

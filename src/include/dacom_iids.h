@@ -1,7 +1,7 @@
 // Every DACOM interface id used anywhere in the port, in one place.
 //
 // The strings come from the retail binaries (QueryInterface and CreateInstance call sites and
-// .rdata); a typo is a silent QueryInterface failure at runtime (docs/re/cross_dll_protocol.md).
+// .rdata); a typo is a silent QueryInterface failure at runtime (docs/cross_dll_protocol.md).
 
 #pragma once
 

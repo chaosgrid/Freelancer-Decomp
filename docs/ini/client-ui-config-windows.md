@@ -23,7 +23,7 @@ The scripts that drive the same windows (`PAGE_*` text files, character and base
 
 ## 1. Window definition format (`WinControl::LoadIni`)
 
-Source: [wincontrol_base.cpp:329](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L329). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [nav_bar.cpp:342](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L342)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
+Source: [wincontrol_base.cpp:329](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L329). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [nav_bar.cpp:341](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L341)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
 
 Layout of a definition file:
 
@@ -70,61 +70,61 @@ Each class below is created when a section has `class_name = <Class>`; keys afte
 
 ### 2.1 `ButtonControl`, `ToggleButtonControl`, `RichTextButtonControl`
 
-All three use the same parser ([nn_button_control.cpp:365](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L365)); `ToggleButtonControl` additionally uses `mesh2` as its second (toggled) model.
+All three use the same parser ([nn_button_control.cpp:365](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L365)); `ToggleButtonControl` additionally uses `mesh2` as its second (toggled) model.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [nn_button_control.cpp:377](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L377), [nn_button_control.cpp:494](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L494) |
-| `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). | [nn_button_control.cpp:382](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L382) |
-| `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. | [nn_button_control.cpp:387](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L387) |
-| `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. | [nn_button_control.cpp:396](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L396), [nn_button_control.cpp:227](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L227) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). | [nn_button_control.cpp:408](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L408) |
-| `hardpoint` | string | none | See above. | [nn_button_control.cpp:428](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L428) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [nn_button_control.cpp:452](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L452) |
-| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [nn_button_control.cpp:462](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L462) |
-| `action_button` | flag | off | Marks the button as an action button. | [nn_button_control.cpp:468](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L468) |
-| `no_color_change` | flag | off | Do not tint the button on hover/press. | [nn_button_control.cpp:474](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L474) |
-| `no_z_enable` | flag | off | Draw without depth test. | [nn_button_control.cpp:480](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L480) |
-| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [nn_button_control.cpp:485](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L485) |
-| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [nn_button_control.cpp:490](../../src/freelancer/Client/NeuroNet/nn_button_control.cpp#L490) |
+| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [nn_button_control.cpp:377](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L377), [nn_button_control.cpp:494](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L494) |
+| `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). | [nn_button_control.cpp:382](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L382) |
+| `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. | [nn_button_control.cpp:387](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L387) |
+| `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. | [nn_button_control.cpp:396](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L396), [nn_button_control.cpp:227](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L227) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). | [nn_button_control.cpp:408](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L408) |
+| `hardpoint` | string | none | See above. | [nn_button_control.cpp:428](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L428) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [nn_button_control.cpp:452](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L452) |
+| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [nn_button_control.cpp:462](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L462) |
+| `action_button` | flag | off | Marks the button as an action button. | [nn_button_control.cpp:468](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L468) |
+| `no_color_change` | flag | off | Do not tint the button on hover/press. | [nn_button_control.cpp:474](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L474) |
+| `no_z_enable` | flag | off | Draw without depth test. | [nn_button_control.cpp:480](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L480) |
+| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [nn_button_control.cpp:485](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L485) |
+| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [nn_button_control.cpp:490](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L490) |
 
 ### 2.2 `StaticControl`
 
-[nn_static_control.cpp:264](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L264). A (possibly rotating) model with no interaction.
+[nn_static_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L264). A (possibly rotating) model with no interaction.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Model. | [nn_static_control.cpp:276](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L276) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. | [nn_static_control.cpp:281](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L281) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_static_control.cpp:291](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L291) |
-| `hardpoint` | string | none | See above. | [nn_static_control.cpp:303](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L303) |
-| `no_z_enable` | flag | off | Draw without depth test. | [nn_static_control.cpp:331](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L331) |
-| `zclear` | flag | off | Clear the depth buffer before drawing. | [nn_static_control.cpp:336](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L336) |
-| `no_mesh_render` | flag | off | Do not draw the solid model. | [nn_static_control.cpp:341](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L341) |
-| `no_wire_render` | flag | off | Do not draw the wireframe. | [nn_static_control.cpp:346](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L346) |
-| `no_coloring` | flag | off | Do not apply the HUD colour tint. | [nn_static_control.cpp:351](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L351) |
-| `render_to_window` | flag | off | Render the model into the window's own viewport. | [nn_static_control.cpp:356](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L356) |
-| `no_clear_render` | flag | **on** | Do not clear the target before rendering (default is on; set `0` to clear). | [nn_static_control.cpp:361](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L361) |
-| `force_radius` | number | `0` | Override of the bounding radius used to fit the model in view. | [nn_static_control.cpp:366](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L366) |
-| `rotation_speed` | number | `0` | Rotation speed; `0` = does not rotate. | [nn_static_control.cpp:371](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L371) |
-| `enable_rotation` | flag | off | Allow rotation by the user. | [nn_static_control.cpp:376](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L376) |
-| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). | [nn_static_control.cpp:381](../../src/freelancer/Client/NeuroNet/nn_static_control.cpp#L381) |
+| `mesh` | string | none | Model. | [nn_static_control.cpp:276](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L276) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. | [nn_static_control.cpp:281](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L281) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_static_control.cpp:291](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L291) |
+| `hardpoint` | string | none | See above. | [nn_static_control.cpp:303](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L303) |
+| `no_z_enable` | flag | off | Draw without depth test. | [nn_static_control.cpp:331](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L331) |
+| `zclear` | flag | off | Clear the depth buffer before drawing. | [nn_static_control.cpp:336](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L336) |
+| `no_mesh_render` | flag | off | Do not draw the solid model. | [nn_static_control.cpp:341](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L341) |
+| `no_wire_render` | flag | off | Do not draw the wireframe. | [nn_static_control.cpp:346](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L346) |
+| `no_coloring` | flag | off | Do not apply the HUD colour tint. | [nn_static_control.cpp:351](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L351) |
+| `render_to_window` | flag | off | Render the model into the window's own viewport. | [nn_static_control.cpp:356](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L356) |
+| `no_clear_render` | flag | **on** | Do not clear the target before rendering (default is on; set `0` to clear). | [nn_static_control.cpp:361](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L361) |
+| `force_radius` | number | `0` | Override of the bounding radius used to fit the model in view. | [nn_static_control.cpp:366](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L366) |
+| `rotation_speed` | number | `0` | Rotation speed; `0` = does not rotate. | [nn_static_control.cpp:371](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L371) |
+| `enable_rotation` | flag | off | Allow rotation by the user. | [nn_static_control.cpp:376](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L376) |
+| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). | [nn_static_control.cpp:381](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L381) |
 
 ### 2.3 `TextControl` and `EditControl`
 
-[nn_text_control.cpp:200](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L200). `EditControl` inherits the same parser (no override).
+[nn_text_control.cpp:200](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L200). `EditControl` inherits the same parser (no override).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)); an unknown nickname leaves the current font. | [nn_text_control.cpp:210](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L210) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_text_control.cpp:217](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L217) |
-| `hardpoint` | string | none | See above. | [nn_text_control.cpp:227](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L227) |
-| `width` | number | `0` | Text box width. | [nn_text_control.cpp:252](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L252) |
-| `height` | number | `0` | Text box height. | [nn_text_control.cpp:256](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L256) |
-| `font_scale` | – | – | Recognised and skipped (no effect). | [nn_text_control.cpp:260](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L260) |
-| `stringID` | number → int | none | String-resource id of the displayed text. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L264) |
-| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:268](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L268), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L321) |
-| `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [nn_text_control.cpp:272](../../src/freelancer/Client/NeuroNet/nn_text_control.cpp#L272) |
+| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)); an unknown nickname leaves the current font. | [nn_text_control.cpp:210](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L210) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_text_control.cpp:217](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L217) |
+| `hardpoint` | string | none | See above. | [nn_text_control.cpp:227](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L227) |
+| `width` | number | `0` | Text box width. | [nn_text_control.cpp:252](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L252) |
+| `height` | number | `0` | Text box height. | [nn_text_control.cpp:256](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L256) |
+| `font_scale` | – | – | Recognised and skipped (no effect). | [nn_text_control.cpp:260](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L260) |
+| `stringID` | number → int | none | String-resource id of the displayed text. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L264) |
+| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:268](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L268), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L321) |
+| `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [nn_text_control.cpp:272](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L272) |
 
 ### 2.4 `ScrollControl`
 
@@ -182,7 +182,7 @@ Note the colour convention differs between controls: `CargoBarControl` colours a
 
 ## 3. `[NavBar]` (in `navbar.ini`)
 
-The navigation bar on base screens ([nav_bar.cpp:342](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L342)). After `LoadIni`, the same file is opened again and the section `[NavBar]` is read ([nav_bar.cpp:346](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L346)): **every key is stored** as a pair *hotspot name → mesh path*. The key is the name of a hotspot (room object) in the current room; the value is the 3D model used for that hotspot's navigation button (value buffer is 128 bytes, the code copies without a length check — keep values below 127 characters). A hotspot with no entry uses `interface\baseside\unknown.3db` and the game remembers that choice for the session. There are no fixed key names and no validation.
+The navigation bar on base screens ([nav_bar.cpp:341](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L341)). After `LoadIni`, the same file is opened again and the section `[NavBar]` is read ([nav_bar.cpp:345](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L345)): **every key is stored** as a pair *hotspot name → mesh path*. The key is the name of a hotspot (room object) in the current room; the value is the 3D model used for that hotspot's navigation button (value buffer is 128 bytes, the code copies without a length check — keep values below 127 characters). A hotspot with no entry uses `interface\baseside\unknown.3db` and the game remembers that choice for the session. There are no fixed key names and no validation.
 
 ---
 
@@ -265,11 +265,11 @@ All four tables are tiny and share a shape: one section with a repeated `map` ke
 
 ### 5.1 `interface\Rollover.ini` — `[RolloverTable]`
 
-Maps a hover tooltip's string id to the id of the longer "rollover" help text ([nn_rollover.cpp:146](../../src/freelancer/Client/NeuroNet/nn_rollover.cpp#L146)).
+Maps a hover tooltip's string id to the id of the longer "rollover" help text ([nn_rollover.cpp:146](../../src/freelancer/Client/NeuroNet/Controls/nn_rollover.cpp#L146)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `map` | **repeated**; `a, b` | none | `a` = string id of the tooltip being shown (the hovered control's `tooltip` value), `b` = string id of the rollover text shown instead. Both are converted to integers. A repeated `a` keeps its **first** line. | [nn_rollover.cpp:163](../../src/freelancer/Client/NeuroNet/nn_rollover.cpp#L163) |
+| `map` | **repeated**; `a, b` | none | `a` = string id of the tooltip being shown (the hovered control's `tooltip` value), `b` = string id of the rollover text shown instead. Both are converted to integers. A repeated `a` keeps its **first** line. | [nn_rollover.cpp:163](../../src/freelancer/Client/NeuroNet/Controls/nn_rollover.cpp#L163) |
 
 ### 5.2 `interface\InfocardMap.ini` — `[InfocardMapTable]`
 
@@ -281,23 +281,23 @@ Extends object info cards ([infocard_map.cpp:12](../../src/freelancer/Client/Neu
 
 ### 5.3 `interface\KnowledgeMap.ini` — `[KnowledgeMapTable]`
 
-Makes reading a text reveal objects ([knowledge_map.cpp:54](../../src/freelancer/Client/NeuroNet/Economy/knowledge_map.cpp#L54)): when the text whose string id is `key` is shown, every object listed under the key gets its visit flags raised.
+Makes reading a text reveal objects ([knowledge_map.cpp:54](../../src/freelancer/Client/NeuroNet/Missions/knowledge_map.cpp#L54)): when the text whose string id is `key` is shown, every object listed under the key gets its visit flags raised.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `map` | **repeated**; `key, nickname, flags` | none | `key` = string id of the text (integer); `nickname` = object nickname (hashed with `CreateID`); `flags` = visit flags byte (low 8 bits of the integer). If `flags & 0x40` the nickname is interpreted as a **faction** nickname and resolved with `Reputation::get_id`. Several lines with the same `key` are all kept (newest first). | [knowledge_map.cpp:72](../../src/freelancer/Client/NeuroNet/Economy/knowledge_map.cpp#L72) |
+| `map` | **repeated**; `key, nickname, flags` | none | `key` = string id of the text (integer); `nickname` = object nickname (hashed with `CreateID`); `flags` = visit flags byte (low 8 bits of the integer). If `flags & 0x40` the nickname is interpreted as a **faction** nickname and resolved with `Reputation::get_id`. Several lines with the same `key` are all kept (newest first). | [knowledge_map.cpp:72](../../src/freelancer/Client/NeuroNet/Missions/knowledge_map.cpp#L72) |
 
 ### 5.4 `interface\ButtonMontage.ini` — `[Montage]`
 
-Describes the icon atlas that button models are drawn from ([nn_montage_draw.cpp:37](../../src/freelancer/Client/NeuroNet/nn_montage_draw.cpp#L37)). The textures themselves come from `Interface\ButtonTextures.ini`, a shape database ([client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)), whose shapes `Montage32`, `Montage64`, `HUD_targetingelement` and `HUD_talkelement` are looked up by name.
+Describes the icon atlas that button models are drawn from ([nn_montage_draw.cpp:37](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L37)). The textures themselves come from `Interface\ButtonTextures.ini`, a shape database ([client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)), whose shapes `Montage32`, `Montage64`, `HUD_targetingelement` and `HUD_talkelement` are looked up by name.
 
 Within each `[Montage]` section the keys are processed in order:
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `size` | int | `0` | Tile edge in pixels of the 256-pixel atlas page; tiles per row = `256 / size` (4 if `size <= 0`). Resets the tile cursor to the page origin. Selects the shape: `32` → `Montage32`, `64` → `Montage64`. | [nn_montage_draw.cpp:72](../../src/freelancer/Client/NeuroNet/nn_montage_draw.cpp#L72) |
-| `texture` | int | `0` | Atlas selector: `2` → `HUD_targetingelement`, `3` → `HUD_talkelement` (tile step fixed at `0.5`); any other value picks the shape by `size`. | [nn_montage_draw.cpp:82](../../src/freelancer/Client/NeuroNet/nn_montage_draw.cpp#L82) |
-| `num_pages` | int | – | Read and discarded. | [nn_montage_draw.cpp:86](../../src/freelancer/Client/NeuroNet/nn_montage_draw.cpp#L86) |
-| *any other key* | `<anything> [, scale]` | – | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first parameter is ignored; the optional second parameter is the icon scale (default `0`). | [nn_montage_draw.cpp:90](../../src/freelancer/Client/NeuroNet/nn_montage_draw.cpp#L90) |
+| `size` | int | `0` | Tile edge in pixels of the 256-pixel atlas page; tiles per row = `256 / size` (4 if `size <= 0`). Resets the tile cursor to the page origin. Selects the shape: `32` → `Montage32`, `64` → `Montage64`. | [nn_montage_draw.cpp:72](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L72) |
+| `texture` | int | `0` | Atlas selector: `2` → `HUD_targetingelement`, `3` → `HUD_talkelement` (tile step fixed at `0.5`); any other value picks the shape by `size`. | [nn_montage_draw.cpp:82](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L82) |
+| `num_pages` | int | – | Read and discarded. | [nn_montage_draw.cpp:86](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L86) |
+| *any other key* | `<anything> [, scale]` | – | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first parameter is ignored; the optional second parameter is the icon scale (default `0`). | [nn_montage_draw.cpp:90](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L90) |
 
 Because the tile name must equal a mesh path, `mesh = interface\...\example.3db` in a button section uses the montage tile named `interface\...\example.3db` when one exists.

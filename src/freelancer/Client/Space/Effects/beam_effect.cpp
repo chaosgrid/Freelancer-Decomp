@@ -2,7 +2,7 @@
 // billboard geometry it builds for a laser beam.
 //
 // The class and its archetype blob are declared in beam_effect.h; the equipment code that drives
-// beams (launchers, guns) is in cli_projectile_fx.cpp.
+// beams (launchers, guns) is in cli_launcher.cpp.
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp (class BeamEffect).
 
@@ -167,7 +167,7 @@ unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
     return 0;
 }
 
-// Beams are created by FUN_0053f340 (cli_projectile_fx.cpp) through FUN_004f79a0(0x84).
+// Beams are created by FUN_0053f340 (cli_launcher.cpp) through FUN_004f79a0(0x84).
 
 // LAB_004f9480 — slot +8, shared with ParticleEffect: the world translation out, returns +0x74.
 // Retail inlines FUN_004f7ef0's body.

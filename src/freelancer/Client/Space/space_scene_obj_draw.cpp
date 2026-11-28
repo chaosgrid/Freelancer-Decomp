@@ -12,9 +12,9 @@
 #include "Space/Effects/beam_effect.h"
 #include "Space/client_gameobj.h"
 #include "Common/client_cliobj.h" // CliObjGetArchLodGlobals (FUN_004022d0), CliObjEnvmapMaterial
-#include "Space/cli_asteroid.h"
-#include "Space/cli_nebula.h"
-#include "Space/Effects/cli_projectile_fx.h" // CliEffectCompanionClear (FUN_00502d90)
+#include "Space/Environment/cli_asteroid.h"
+#include "Space/Environment/nebula.h"
+#include "Space/Effects/cli_launcher.h" // CliEffectCompanionClear (FUN_00502d90)
 #include "Space/Effects/client_equip_fx.h"   // RemoveAppearanceInstanceValue (FUN_00532170)
 #include "Space/client_objdb.h"
 #include "common_archetype.h"
@@ -24,7 +24,7 @@
 #include "common_universe.h"
 #include "Space/Effects/effect_base.h"
 #include "Space/Effects/effect_vertex_batch.h"
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_light.h"
 #include "Space/Effects/effect_type_info.h"
 #include "Space/Effects/effect_type_list.h"
 #include "Core/game_options.h"
@@ -39,9 +39,9 @@
 #include "Space/player_behavior.h"
 #include "Core/perf_options.h"
 #include "Common/Graphics/screen_quad_state.h"
-#include "Space/star_sphere.h"    // StarSphereList (FUN_0050c620)
-#include "Space/star_sys.h"
-#include "Common/Graphics/texture_panels.h"
+#include "Space/Environment/star_sphere.h"    // StarSphereList (FUN_0050c620)
+#include "Space/Environment/star_sys.h"
+#include "Space/Environment/texture_panels.h"
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
 
@@ -827,7 +827,7 @@ namespace
         return OutCount;
     }
 
-    // FUN_00422440 is FogApplyColorAndRange (cli_nebula.cpp) and FUN_004102c0 is
+    // FUN_00422440 is FogApplyColorAndRange (nebula.cpp) and FUN_004102c0 is
     // EngineLightApplyList (engine_light.cpp).
 
     // FUN_005554d0: NebulaBits is the containing nebula (Gameobj +0x38), FogFactorBits the float

@@ -31,33 +31,33 @@ Only these two story missions write a section of their own ([StoryMissions.cpp:1
 
 ## `[mPlayer]`
 
-Content player state ([PlayerState.cpp:260](../../src/Content/Core/PlayerState.cpp#L260) writes, [Support.cpp:290](../../src/Content/Core/Support.cpp#L290) reads).
+Content player state ([PlayerState.cpp:260](../../src/Content/Core/PlayerState.cpp#L260) writes, [PlayerStateLoad.cpp:290](../../src/Content/Core/PlayerStateLoad.cpp#L290) reads).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `locked_gate` | 0: gate id | uint | none | Registers a gate lock for this player (repeatable). | [Support.cpp:294](../../src/Content/Core/Support.cpp#L294) |
-| `vnpc` | 0..3 | uint | none | A virtual NPC record `base id, npc id, ?, ?` (read as four unsigned numbers; the writer appends `; <base nickname>, <npc name>` as a comment after the numbers). | [Support.cpp:299](../../src/Content/Core/Support.cpp#L299) |
-| `rumor` | 0, 1 | uint | none | A rumor the player has heard: two unsigned numbers (roles not named in the source). | [Support.cpp:328](../../src/Content/Core/Support.cpp#L328) |
-| `can_dock` | 0 | bool | per-state default | Player docking allowed (`Act_PlayerCanDock`). | [Support.cpp:308](../../src/Content/Core/Support.cpp#L308) |
-| `dock_exception` | 0: object id | uint | none | Exception to `can_dock` (repeatable). | [Support.cpp:312](../../src/Content/Core/Support.cpp#L312) |
-| `can_tl` | 0 | bool | per-state default | Trade lanes allowed (`Act_PlayerCanTradelane`). | [Support.cpp:317](../../src/Content/Core/Support.cpp#L317) |
-| `tlr_exception` | 0, 1: ring ids | uint | none | Exception pair (repeatable). | [Support.cpp:321](../../src/Content/Core/Support.cpp#L321) |
-| `ship_type_killed` | 0: ship type id, 1: count | uint, int | none | Kill statistic per ship archetype (repeatable). | [Support.cpp:72](../../src/Content/Core/Support.cpp#L72) |
-| `rm_completed` / `rm_aborted` / `rm_failed` | 0: random-mission type (0..255), 1: count | uchar, int | none | Random-mission statistics per mission type (repeatable). | [Support.cpp:79](../../src/Content/Core/Support.cpp#L79) |
-| `total_cash_earned` | 0 | float | 0 | Statistic. | [Support.cpp:100](../../src/Content/Core/Support.cpp#L100) |
-| `total_time_played` | 0 | float | 0 | Statistic (seconds). | [Support.cpp:105](../../src/Content/Core/Support.cpp#L105) |
-| `sys_visited` / `base_visited` / `holes_visited` | 0: id | uint | none | Visited system / base / jump hole ids; duplicates are ignored (repeatable). | [Support.cpp:110](../../src/Content/Core/Support.cpp#L110) |
+| `locked_gate` | 0: gate id | uint | none | Registers a gate lock for this player (repeatable). | [PlayerStateLoad.cpp:294](../../src/Content/Core/PlayerStateLoad.cpp#L294) |
+| `vnpc` | 0..3 | uint | none | A virtual NPC record `base id, npc id, ?, ?` (read as four unsigned numbers; the writer appends `; <base nickname>, <npc name>` as a comment after the numbers). | [PlayerStateLoad.cpp:299](../../src/Content/Core/PlayerStateLoad.cpp#L299) |
+| `rumor` | 0, 1 | uint | none | A rumor the player has heard: two unsigned numbers (roles not named in the source). | [PlayerStateLoad.cpp:328](../../src/Content/Core/PlayerStateLoad.cpp#L328) |
+| `can_dock` | 0 | bool | per-state default | Player docking allowed (`Act_PlayerCanDock`). | [PlayerStateLoad.cpp:308](../../src/Content/Core/PlayerStateLoad.cpp#L308) |
+| `dock_exception` | 0: object id | uint | none | Exception to `can_dock` (repeatable). | [PlayerStateLoad.cpp:312](../../src/Content/Core/PlayerStateLoad.cpp#L312) |
+| `can_tl` | 0 | bool | per-state default | Trade lanes allowed (`Act_PlayerCanTradelane`). | [PlayerStateLoad.cpp:317](../../src/Content/Core/PlayerStateLoad.cpp#L317) |
+| `tlr_exception` | 0, 1: ring ids | uint | none | Exception pair (repeatable). | [PlayerStateLoad.cpp:321](../../src/Content/Core/PlayerStateLoad.cpp#L321) |
+| `ship_type_killed` | 0: ship type id, 1: count | uint, int | none | Kill statistic per ship archetype (repeatable). | [PlayerStateLoad.cpp:72](../../src/Content/Core/PlayerStateLoad.cpp#L72) |
+| `rm_completed` / `rm_aborted` / `rm_failed` | 0: random-mission type (0..255), 1: count | uchar, int | none | Random-mission statistics per mission type (repeatable). | [PlayerStateLoad.cpp:79](../../src/Content/Core/PlayerStateLoad.cpp#L79) |
+| `total_cash_earned` | 0 | float | 0 | Statistic. | [PlayerStateLoad.cpp:100](../../src/Content/Core/PlayerStateLoad.cpp#L100) |
+| `total_time_played` | 0 | float | 0 | Statistic (seconds). | [PlayerStateLoad.cpp:105](../../src/Content/Core/PlayerStateLoad.cpp#L105) |
+| `sys_visited` / `base_visited` / `holes_visited` | 0: id | uint | none | Visited system / base / jump hole ids; duplicates are ignored (repeatable). | [PlayerStateLoad.cpp:110](../../src/Content/Core/PlayerStateLoad.cpp#L110) |
 
 Unknown keys of `[mPlayer]` are handed to the statistics reader and ignored. After loading, the player rank and "money needed for next rank" are recalculated from the toughness table ([missions-support.md](missions-support.md#ptoughini)).
 
 ## `[locked_gates]`
 
-Written by `SaveContentGateLocks` and read by `LoadContentGateLocks` ([SpaceSupport.cpp:1277](../../src/Content/Core/SpaceSupport.cpp#L1277), [SpaceSupport.cpp:1254](../../src/Content/Core/SpaceSupport.cpp#L1254)).
+Written by `SaveContentGateLocks` and read by `LoadContentGateLocks` ([SpaceSupport.cpp:1277](../../src/Content/SpaceSupport/SpaceSupport.cpp#L1277), [SpaceSupport.cpp:1254](../../src/Content/SpaceSupport/SpaceSupport.cpp#L1254)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `locked_gate` | 0: gate id | uint | none | Gate locked for everybody (registered for player 0). | [L1262](../../src/Content/Core/SpaceSupport.cpp#L1262) |
-| `npc_locked_gate` | 0: gate id | uint | none | Gate locked for NPCs. | [L1267](../../src/Content/Core/SpaceSupport.cpp#L1267) |
+| `locked_gate` | 0: gate id | uint | none | Gate locked for everybody (registered for player 0). | [L1262](../../src/Content/SpaceSupport/SpaceSupport.cpp#L1262) |
+| `npc_locked_gate` | 0: gate id | uint | none | Gate locked for NPCs. | [L1267](../../src/Content/SpaceSupport/SpaceSupport.cpp#L1267) |
 
 The section is only written when at least one lock exists.
 
@@ -125,7 +125,7 @@ The `trigger` value is read three times with `get_value_int(0)` (each read parse
 | `[Decloaked]` | `decloaked` | 0 | str (47) | A decloaked object name (written as `decloaked= name`). | [L1056](../../src/Content/Missions/MissionSave.cpp#L1056) |
 | `[MsnVibeInfo]` | `vibe` | 0: name A or `empty`, 1: name B or `empty`, 2: rep A, 3: rep B, 4: attitude | str, str, int, int, float | One attitude relation between two parties; `empty` means the party is a reputation group (rep A / rep B) instead of an object. | [L1150](../../src/Content/Missions/MissionSave.cpp#L1150) |
 | `[RandomEncounter]` | `nickname`, `enabled`, `encounter_type` and the encounter parameter keys | | | Written by `SaveRandEncs` as `nickname = <name>`, `enabled = <0|1>, <count>`, then the encounter parameter dump; read by `LoadRandEncsSave`: `enabled` updates every `[MsnRandEnc]` of that name (not the name `RandomMission`); `encounter_type` (`TL_Attack` / `SP_Attack`, case-sensitive here) creates a new encounter only for the nickname `RandomMission`. Parameter keys: see [ai-and-encounters.md](ai-and-encounters.md). | [L1074](../../src/Content/Missions/MissionSave.cpp#L1074) |
-| `[NNObjective]` | as in mission scripts | | | Objectives, written by `SaveNNObjectives` at the end of `SaveMission` ([MissionObject.cpp:872](../../src/Content/Missions/MissionObject.cpp#L872)): `nickname = <numeric id>`, `type = <n>, <values>`, `state = <n>`, `hidden = 0|1`. | [MissionObject.cpp:796](../../src/Content/Missions/MissionObject.cpp#L796) |
+| `[NNObjective]` | as in mission scripts | | | Objectives, written by `SaveNNObjectives` at the end of `SaveMission` ([MissionObjective.cpp:630](../../src/Content/Missions/MissionObjective.cpp#L630)): `nickname = <numeric id>`, `type = <n>, <values>`, `state = <n>`, `hidden = 0|1`. | [MissionObjective.cpp:554](../../src/Content/Missions/MissionObjective.cpp#L554) |
 
 ## `[RandomMission]`
 

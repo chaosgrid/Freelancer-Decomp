@@ -10,7 +10,7 @@
 #include "common_archetype.h"   // Archetype::EqObj::bDockingCamera
 #include "common_cobject.h"     // CEqObj, CShip
 #include "Space/Effects/jump_effect.h"        // FJumpShipEffect (the Ship's +0x188)
-#include "Space/space_state.h"        // SetPendingLandBase (FUN_00548ef0)
+#include "Space/space_app.h"        // SetPendingLandBase (FUN_00548ef0)
 #include "Space/player_behavior.h"    // GetPlayerObjRW (FUN_0054baf0)
 
 #include <cmath>

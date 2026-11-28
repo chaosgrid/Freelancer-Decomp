@@ -31,7 +31,7 @@ struct IEngineInstance;
 
 struct IFileSystem;
 
-// Defined here rather than in common_cobject.h so that PlayerData (common_server_playerdb.h,
+// Defined here rather than in common_cobject.h so that PlayerData (server_playerdata.h,
 // +0x26c) can hold a std::list<CollisionGroupDesc> without the object layer.
 // sizeof 8; GetCollisionGroupDesc writes ushort id + float health.
 struct COMMON_API CollisionGroupDesc
@@ -645,7 +645,7 @@ namespace Archetype
         // bytes, like ShieldLinks, so bNomad/bDockingCamera stay at +0x80/+0x81.
         // Consumers: freelancer.exe FUN_00533e10 (EquippedObjScanFuseIgnitions,
         // client_equip_fx.cpp) compares HitPts against these thresholds and ignites the named
-        // fuse; Server.dll's EqObj sweep (server_gameobject.cpp) does the same against
+        // fuse; Server.dll's EqObj sweep (server_serverequip.cpp) does the same against
         // ServerFuseDB (FUN_06cfd4b0, server_fuse.cpp).
         std::vector<FGroupFuse>* Fuses;           // +0x74 heap (retail VC6 list dummy slot)
         unsigned char Pad78[8];                   // +0x78 unused (retail Head/Count remainder)

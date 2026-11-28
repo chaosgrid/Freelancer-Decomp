@@ -2,7 +2,7 @@
 // object's body follow the position samples sent by the server.
 //
 // PhySys::RCBegin, RCSet and RCEnd start, feed and stop the correction. The controller class is
-// declared in common_server.h (Server.dll dynamic_casts to it).
+// declared in server_pub.h (Server.dll dynamic_casts to it).
 //
 // Retail: Common.dll, classes CRemotePhysicsController and CRemotePhysicsSimulation.
 
@@ -14,7 +14,7 @@ using namespace CmnPhySys;
 // Remote Correction (RC) -- CRemotePhysicsController
 // ============================================================================
 //
-// The class is declared in common_server.h (public because Server.dll dynamic_casts to it);
+// The class is declared in server_pub.h (public because Server.dll dynamic_casts to it);
 // its RTTI, both vftables and its layout are documented there.
 //
 // All three controller methods begin or end by enqueueing this->Core for wakeup
@@ -183,7 +183,7 @@ void __cdecl PhySys::RCEnd(CSimple* Object)
 
 // CRemotePhysicsSimulation's eight members retail compiled into Common.dll, Server.dll and
 // freelancer.exe (GetSimulationTime, CalcPositionError, GetSampleCount, GetLatestUpdate,
-// GetSample, SetLogging, the copy constructor and operator=) are inline in common_server.h.
+// GetSample, SetLogging, the copy constructor and operator=) are inline in server_pub.h.
 
 // ============================================================================
 // CRemotePhysicsSimulation -- the seven members Common.dll exports and Server.dll
@@ -250,7 +250,7 @@ CRemotePhysicsSimulation::CRemotePhysicsSimulation()
 }
 
 // The copy constructor (FUN_062835b0, ordinal 179) and operator= (FUN_06283b30, ordinal 742)
-// are inline in common_server.h.
+// are inline in server_pub.h.
 
 // FUN_06291d50 (ordinal 571): only vptr stores; the class owns no heap memory.
 CRemotePhysicsSimulation::~CRemotePhysicsSimulation()

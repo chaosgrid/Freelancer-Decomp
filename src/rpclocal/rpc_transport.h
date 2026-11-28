@@ -118,7 +118,7 @@ public:
     // on its stream, so "set cursor to 2" equals "advance by 2".
     //
     // Reproduced on purpose: with a Capacity below 2, retail writes the two routing bytes
-    // past the end of the buffer and reports success (docs/re/deviations.md).
+    // past the end of the buffer and reports success (docs/deviations.md).
     void PutHeaderUnchecked(unsigned short Value);
     // ftol(Value * Scale) truncated into one byte. ftol truncates toward zero, as a plain
     // cast to long does.
@@ -157,7 +157,7 @@ public:
     //
     // Most codecs move both together. ch1 0x12 PLAYER_TRADE does not: its trailing dword is
     // always written and read, but the cursor bump for it depends on COMMON.DLL::IsMPServer,
-    // and the encoder and decoder disagree on which way round (see rpc_containers.cpp).
+    // and the encoder and decoder disagree on which way round (see rpc_wire_ch1.cpp).
     //
     // Reserve is the bare advance-and-check; ErrorCode is a parameter because retail's
     // PLAYER_TRADE decoder stores the encoder's 0x16 at one of its bounds checks
@@ -247,7 +247,7 @@ extern std::map<unsigned int, FPacketWireStats> GRpcPacketStats;
 
 // FUN_06da2820: builds the CREATESHIP / CREATESOLAR hardpoint-name dictionary
 // (.data:06dbbf64 map, .data:06dbbf78 count). The serializer's construction calls it last,
-// as in retail. Defined in rpc_containers.cpp.
+// as in retail. Defined in rpc_wire_createobject.cpp.
 void RpcBuildHardpointDictionary();
 
 

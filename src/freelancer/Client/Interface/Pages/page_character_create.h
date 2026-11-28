@@ -24,8 +24,8 @@
 // accessed and are not held.
 
 #include "common_text.h" // RenderDisplayList
-#include "Interface/ui_page.h"
-#include "Interface/ui_page_desc.h"
+#include "Interface/UIPage/ui_page.h"
+#include "Interface/UIPage/ui_page_desc.h"
 
 struct SCreateCharacterInfo;
 class UiRichTextWin;

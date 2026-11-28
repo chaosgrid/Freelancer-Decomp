@@ -6,7 +6,7 @@ wrapper (`ClientEquip`) and puts it into the object's list (`+0xb8`, count at `+
 to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and
 particles. This document describes the structure; per-function facts are in the comments at the functions.
 Port files, under `src/freelancer/Client/Space/`: `Effects/client_equip_fx.{h,cpp}` (factory, cleanup, rebuild),
-`client_gameobj.*` (list initialisation), `Effects/cli_projectile_fx.*` (firing, activation, explosion),
+`client_gameobj.*` (list initialisation), `client_equipped_obj.cpp` (equipment messages), `Effects/cli_launcher.*` (firing, activation, explosion),
 `Effects/cli_tractor_beam.cpp`.
 
 ## Structure
@@ -73,7 +73,7 @@ light driver. The `Light` wrapper reacts to the events `0xa/0xb/0xc` and is acti
 ## Known gaps
 
 - The ammo of the player's launchers is taken out of the inventory item after each shot
-  (`FCliLauncherFx::TryFire`, through `RemovePlayerEquipRetail` in `Interface/Pages/character_select_equip.cpp`). Where
+  (`FCliLauncherFx::TryFire`, through `RemovePlayerEquipRetail` in `Core/player_state.cpp`). Where
   the port still differs from retail in this area, the comments at the functions in `client_equip_fx.cpp`,
-  `cli_projectile_fx.cpp` and `client_gameobj.cpp` say so; open defects are in
+  `cli_launcher.cpp`, `client_gameobj.cpp` and `client_equipped_obj.cpp` say so; open defects are in
   [sweep_issues.md](../sweep_issues.md).

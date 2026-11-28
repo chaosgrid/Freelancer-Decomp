@@ -11,7 +11,7 @@
 - `CImeUiFont_Base` / `CImeUiFont` — GDI font and string metrics; the base class has five slots (`SetHeight`, `SetColor`, `SetPosition`, `GetTextExtent`, `Draw`) and no virtual destructor. The separate `FSymbolFont` adds a sixth, `SetSymbol`; its empty height/position/draw and zero metrics are real retail behaviour.
 - Internal engine (`ImeUiCore.cpp`): IMM32 (`ImmGetCandidateList`, `ImmGetCompositionString`, `ImmNotifyIME`, `GetReadingString`), reading of legacy Chinese IMEs, composition, candidates, TSF and hiding/restoring the language bar (`ITfLangBarMgr`); the status bar and `GDrawFan` geometry are in `ImeUiToolbar.cpp`.
 
-The virtual method tables of `IMEFocus`, `CInputBox` and `IMEInputBox` contain 12, 11 and 14 slots; the abstract draw/caret slots remain pure virtual. All public classes and the appearance structure are declared once in `src/include/imeui.h`; `CCaret.h`, `CInputBox.h`, `IMEInputBox.h` and `IMEFocus.h` forward to it.
+The virtual method tables of `IMEFocus`, `CInputBox` and `IMEInputBox` contain 12, 11 and 14 slots; the abstract draw/caret slots remain pure virtual. All public classes and the appearance structure are declared once in `src/include/imeui.h`, which the sources include directly.
 
 ## Contracts that are easy to break
 

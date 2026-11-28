@@ -1,7 +1,7 @@
 // The public ABI of x86math.dll: I3DMathEngine, the DACOM 3DMathEngine component that does the
 // vector, matrix and quaternion work for everything.
 //
-// The interface is declared here and nowhere else (docs/re/cross_dll_protocol.md). The vtable
+// The interface is declared here and nowhere else (docs/cross_dll_protocol.md). The vtable
 // order is from x86math.dll. Types are in math3d.h.
 //
 // Retail: x86math.dll.

@@ -7,10 +7,9 @@
 
 #include "NeuroNet/Chat/chat_init.h"             // FChatChannelTable, G_ChatChannelTable, chat ids, ChatSetInputOpen
 #include "Space/Effects/effect_vertex_batch.h"   // FEffectVertexBatch (FUN_0046ebc0 / FUN_0046eab0 / FUN_0046e9c0)
-#include "Space/HUD/hud_command_dispatch.h"  // FHudCmdRecord, HudPostCommand (FUN_005763b0)
+#include "Interface/event_handler.h"  // FHudCmdRecord, HudPostCommand (FUN_005763b0)
 #include "Common/Fonts/ids_rdl.h"               // LoadIdsTextIntoRdl, RdlAppendNode, RdlClear
 #include "Network/login_mgr.h"             // G_ChatServer (DAT_0067ecd4)
-#include "Interface/menu_ui_widgets.h"
 #include "Interface/win3d.h"                 // Win3DFindByName (FUN_0059da10)
 #include "Common/misc_util.h"             // MiscUtilLoadTextureLibrary / MiscUtilReleaseTextureLibrary
 #include "NeuroNet/nn_group_control.h"      // NnGroupControl::GroupMembers
@@ -19,7 +18,7 @@
 #include "Interface/win_factory.h"
 
 #include "DALib.h"                 // DALib::TextureLib
-#include "common_server.h"         // IChatServer
+#include "server_pub.h"         // IChatServer
 #include "dacom.h"                 // FDUMP, DACOM_CRC::GetCRC32
 #include "render/shading.h"        // ITextureLibrary2
 #include "string_ids.h"

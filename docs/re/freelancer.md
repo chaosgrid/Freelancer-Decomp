@@ -9,12 +9,13 @@ functions in `src/freelancer/Client/` (retail listing `references/ghidra_export/
 `0x00400000`), and open defects are in [sweep_issues.md](../sweep_issues.md). Rendering, materials, scenes and physics live in other modules (RP8, RendComp, Shading,
 Thorn, EngBase, alchemy, Common) — the client gives them data and calls their interfaces rather than
 duplicating them. File names below are given without their directory; the sources are in the
-subdirectories `Common`, `Core`, `GameFlow`, `Interface`, `Network`, `NeuroNet` and `Space` of
-`src/freelancer/Client/`.
+subdirectories `Common` (`Audio`, `Fonts`, `Graphics`), `Core`, `GameFlow` (`Thorn`), `Interface` (`Pages`,
+`UIPage`), `Network`, `NeuroNet` (`Chat`, `Controls`, `Dialogs`, `Economy`, `Missions`, `NavMap`) and `Space`
+(`Cameras`, `Effects`, `Environment`, `HUD`) of `src/freelancer/Client/`.
 
 Related documents: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions of archetypes),
 [equip_fx_factory.md](equip_fx_factory.md) (equipment FX), [options_screen.md](options_screen.md),
-[dealer_equip_stats.md](dealer_equip_stats.md), [winmain.md](winmain.md), [deviations.md](deviations.md).
+[dealer_equip_stats.md](dealer_equip_stats.md), [winmain.md](winmain.md), [deviations.md](../deviations.md).
 
 ## Startup and the main loop
 
@@ -64,7 +65,7 @@ The character/server/account selection screens are `page_*.cpp`, the connection 
   `nn_button_control`, `nn_group_control`. Button captions are drawn by `font_atlas`/`font_imp`
   (`FontStringChild::Rasterize` uses `ETO_OPAQUE`, otherwise the letters of previous buttons remain in the shared
   bitmap).
-- **KeyMap**: `interface/KeyMap.ini` + the user's `UserKeyMap.ini` (`menu_keymap.cpp`); the controls
+- **KeyMap**: `interface/KeyMap.ini` + the user's `UserKeyMap.ini` (`keymap.cpp`); the controls
   settings page is part of `NN_Preferences` (`nn_preferences.*`, see
   [options_screen.md](options_screen.md)); `perf_options.cpp` is the performance options registry
   (`PerfOptions.ini` in the user directory; sections `[PerfVersion]`, `[PerfCount]`, `[PerfOptions]`,
@@ -76,7 +77,7 @@ The character/server/account selection screens are `page_*.cpp`, the connection 
 - **Transition scene setting**: the PerfOptions registry and the `FGfScriptSequence` player share one state
   `skip_transition_scripts` (a value below 0.5 enables auto-skip of landing and take-off; 1.0 shows the
   scenes).
-- **Sound**: `menu_sound_arch.cpp` is the client mixer, sources (`Sound::Source`, streaming, spatial),
+- **Sound**: `sound_arch.cpp` is the client mixer, sources (`Sound::Source`, streaming, spatial),
   ducking, bgm; `sound_config.cpp` is `audio\SoundCFG.ini` (`[CFG]`) and the Gf fader;
   `voice_profiles.cpp` is the voice registry (`[Data] voices=`, `[Voice]`, `[VoiceSound]`).
 
@@ -86,7 +87,7 @@ The character/server/account selection screens are `page_*.cpp`, the connection 
 `LoadHudElementsFromIni` (`hud_element_list.cpp`) reads it and creates elements from the section headers
 through a chain of factories; active elements receive the Notify/Event/Render/Shutdown broadcast, and the
 frame is drawn by `HudElementListRender`. Sections/classes: `[Steer]` (the mouse-flight arrow), `[Core]` and
-`[Status]` (ship gauges, `hud_status_core.cpp`, weapon groups — `hud_weapon_groups.cpp`), `[Target]`
+`[Status]` (ship gauges, `hud_core.cpp` and `hud_status.cpp`, weapon groups — `hud_weapon_groups.cpp`), `[Target]`
 (`hud_target*.cpp`), `[Targetable_Objects]` (brackets and lead markers, `hud_targetable_objects.cpp`),
 `[DamageIndicator]`, `[Receiver]` (`HUD_Comm`, radio queue and portrait, `hud_comm.cpp`),
 `[ContactList]`, `[Maneuvers]`, `[Waypoint]`, `[CruiseProgress]`. The `HUD=` path is remembered separately
@@ -95,12 +96,14 @@ from the registry load itself. In widescreen mode the corner HUD windows are mov
 
 ## Space
 
-- **Entering a system**: `space_scene_load.cpp` reads the system INI (`[Object]`, `[Archetype]`,
-  `[Nebula]`, stars, `star_sys`) and builds the furniture scene; in single player Server's
+- **Entering a system**: `star_sys.cpp` reads the system INI (`[Object]`, `[Archetype]`,
+  `[Nebula]`, stars) and builds the furniture scene (the head of the space connect, in `space_app.cpp`, loads the
+  jump-effect INI and the star archetypes first); in single player Server's
   `StarSystem::add_player` itself sends `CREATESHIP`/`CREATELOOT` (`IClient` slots 47/48), while
   `CREATESOLAR` is sent only in multiplayer. Poses of foreign objects from the `UPDATEOBJECT` packet arrive
   only in MP (in SP `Observer::send_object_update` returns at once, the objects share a process with the
-  server). Client game objects are `client_gameobj.*` (`FClientGameobj`, 0xac bytes; the solar object derived from it is 0x208), the `IObjDB`
+  server). Client game objects are `client_gameobj.*` (`FClientGameobj`, 0xac bytes), `client_equipped_obj.cpp` (the solar object derived from it, 0x208),
+  `client_ship_gameobj.cpp` and `client_munition.cpp` (projectiles, loot), the `IObjDB`
   registry is `client_objdb.cpp`, player spawn is `player_spawn.cpp`.
 - **Cameras**: the base class and derived ones (`space_camera_*`): first/third/rear/turret/script/static/
   docking/death; parameters from `shiparch.ini` and the `CliShip` companion (`camera_offset`, angles,
@@ -112,7 +115,7 @@ from the registry load itself. In widescreen mode the corner HUD windows are mov
   re-setting the camera perspective (`Win3DSetPerspective`). Flush order: meshes, asteroids
   (`cli_asteroid*.cpp` — field cubes, fading, immersion in the exclusion zone), nebulae, effects;
   `FUN_0051f950` is the mesh flush and the walk of the asteroid registry.
-- **Nebulae** (`cli_nebula.cpp`, retail `JumpEffect.cpp`): the `[Nebula]` section of the system INI
+- **Nebulae** (`nebula.cpp`, retail `JumpEffect.cpp`): the `[Nebula]` section of the system INI
   creates a 0x2d0 object; it loads the nebula file (`vtable[0](file, zone)`), holds two trees (`+0x04`
   nodes of 0x5c, `+0x38` nodes of 0x18 with meshes), the zone shell (`Exclusion::NebulaExclusionZone`)
   and lightning (billboard segments); jump gates are `gate_tunnel.cpp`. Planet rings
@@ -148,7 +151,7 @@ The SP server runs in the client process (`Server.dll` + `rpclocal`), the client
 `client_iclient*.cpp` (`IClient`, ~90 slots; packets `CREATE*`, `UPDATEOBJECT`, `DESTROY*`,
 `LAND`/`LAUNCH`, `SYSTEM_SWITCH_*`, `SETREPUTATION` …). The server sends the answer to `RequestCreateShip`
 by a direct call of `REQUESTCREATESHIPRESP` (slot 61), not by a controller message. `connect_flow.cpp`
-builds the connection, `character_select_equip.cpp` builds equipment from `Loadout`/`EquipDescList`,
+builds the connection, `player_state.cpp` builds equipment from `Loadout`/`EquipDescList`,
 `player_spawn.cpp` handles the first space.
 
 ## Widescreen mode
@@ -158,7 +161,7 @@ client): cameras work as "Hor+" — half of the horizontal angle means the angle
 height, and with a full-width viewport and a surface wider than 4:3 the frustum is widened by the factor
 `WidescreenHorPlusScale`; the vertical angle and the whole Win3D interface stay as on 4:3, and the extra
 width is added at the sides (`widescreen.h`, `hud_widescreen.*`). With the value 0 a retail 4:3 client is
-built. Deviations from retail are recorded in [deviations.md](deviations.md).
+built. Deviations from retail are recorded in [deviations.md](../deviations.md).
 See also [../hd_edition.md](../hd_edition.md).
 
 ## Code outside the Ghidra inventory
@@ -195,7 +198,7 @@ comment at the nearest function of the port. Known ranges:
 
 - Not all `WinControl` classes (≈98 in retail) and NeuroNet screens are ported, or ported in full;
   the places where the port does its own thing instead of calling ported modules are analysed in
-  [substitutions.md](substitutions.md) and recorded in [deviations.md](deviations.md).
+  [substitutions.md](../substitutions.md) and recorded in [deviations.md](../deviations.md).
 - The per-function notes of the client (including `SpaceApp::Update`, camera placement,
   `JumpEffect`, tradelane FX) are in the comments at the functions in `src/freelancer/Client/`; where they
   disagree with this document, the comments are right.

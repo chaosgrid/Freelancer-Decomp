@@ -5,23 +5,23 @@
 
 #include "Encounters/EncounterParams.h"
 
-#include "Bases/Cargo.h"      // TU44 GetShipLineFactions / GetNpcArchFactions / GetFactionFeelingMask
+#include "NPCs/Cargo.h"      // TU44 GetShipLineFactions / GetNpcArchFactions / GetFactionFeelingMask
 #include "Core/ContentStaticIds.h"   // TU29's 16 static-init thunks
 #include "Core/ContentInternal.h"    // GetContentGameTime
 #include "Core/ContentPlayerState.h" // FContentPlayerShip, FindContentPlayerStateByShip (TU46)
-#include "NPCs/DockQueues.h"         // CountNpcShipsNear, PlaceFormationBlocks (TU53)
-#include "Encounters/Encounters.h"         // FindFormation (TU31)
+#include "SpaceSupport/DockQueues.h"         // CountNpcShipsNear, PlaceFormationBlocks (TU53)
+#include "Encounters/Formations.h"         // FindFormation (TU31)
 #include "NPCs/FactionProps.h"       // GetFactionProps (TU48)
 #include "Comms/Gcs.h"                // GetGcsHandler, FGcsDockHailHandler (TU25)
 #include "Guides/Guides.h"
 #include "NPCs/NpcNames.h"           // TU42 name generation
 #include "NPCs/NpcShip.h"            // FContentNpcShip, FContentNpcShipParams (TU43)
-#include "NPCs/NpcShips.h"           // FindNpcShipArch, GNpcShipArchs (TU42)
-#include "Encounters/Populators.h"         // FSpawnRequest, SpacePopClampBlockAttitudes (TU52)
-#include "Core/SpaceSupport.h"       // PlaceSpawnFormation (TU53 FUN_06f65f10)
+#include "NPCs/NpcArchetypes.h"           // FindNpcShipArch, GNpcShipArchs (TU42)
+#include "SpaceSupport/SpacePop.h"         // FSpawnRequest, SpacePopClampBlockAttitudes (TU52)
+#include "SpaceSupport/SpaceSupport.h"       // PlaceSpawnFormation (TU53 FUN_06f65f10)
 #include "Universe/SystemInfo.h"
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "common_tstring.h"
 #include "x86math.h"            // Transform
 

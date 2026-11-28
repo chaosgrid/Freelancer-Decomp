@@ -10,26 +10,26 @@
 #include "GameFlow/character_info.h"   // GetCharacterInfoDb (FUN_004356c0), AcquireScriptByName (FUN_00434e90)
 #include "Space/client_gameobj.h"   // FClientGameobj : IObjInspectImpl
 #include "Space/client_objdb.h"     // ClientObjDb_FindObject (FUN_005416c0)
-#include "Common/engine_character.h" // G_EngineCharacterCache (DAT_006735b4), FEngineCharacterBody
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_character.h" // G_EngineCharacterCache (DAT_006735b4), FEngineCharacterBody
+#include "Common/Graphics/engine_light.h"
 #include "Common/Fonts/font_string.h"      // FFontString
 #include "Core/game_options.h"     // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"          // GetClientFrameTimeCapped, ShouldSkipLocalServerTick
 #include "Space/HUD/hud_target.h"       // GetShipPilotName, GetObjectIdsName, HudProjectScreenRect
 #include "Common/Fonts/ids_strings.h"      // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Network/login_mgr.h"        // G_Server (DAT_0067ecd0)
-#include "Common/Audio/menu_sound_arch.h"
-#include "Interface/menu_ui_init.h"     // PlayOrRewindUiSoundSlot (FUN_005645c0)
-#include "NeuroNet/nn_button_control.h"
-#include "NeuroNet/nn_text_control.h"
-#include "NeuroNet/nn_text_scratch.h"  // G_NnTextScratchB (DAT_0066fc60)
-#include "NeuroNet/nn_ui_pulse.h"      // G_HudChromeColorRgba (DAT_00679bb4), G_NnPaletteCyan
+#include "Common/Audio/sound_arch.h"
+#include "Interface/ui_sounds.h"     // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
+#include "NeuroNet/Controls/nn_text_scratch.h"  // G_NnTextScratchB (DAT_0066fc60)
+#include "NeuroNet/Controls/nn_ui_pulse.h"      // G_HudChromeColorRgba (DAT_00679bb4), G_NnPaletteCyan
 #include "Core/perf_options.h"     // GetPerfOptionSlot (FUN_005b3510)
 #include "Space/player_behavior.h"  // GetPlayerObjRW (FUN_0054baf0)
 #include "Common/Audio/sound_config.h"     // the [CFG] comm ducking / dialogue pan values
 #include "Space/Cameras/space_camera.h"     // AsCamera, FSpaceCamera::SetHalfFovX, FSpaceCamera::SetViewportEx
 #include "Space/space_letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
-#include "Space/star_sphere.h"      // Win3DBindModelview (FUN_00422690), Win3DIdentityRotation3x3
+#include "Space/Environment/star_sphere.h"      // Win3DBindModelview (FUN_00422690), Win3DIdentityRotation3x3
 #include "Common/Audio/voice_profiles.h"   // LookupClientVoice (FUN_00430ab0), FVoiceProfile, FVoiceMsg
 #include "Interface/win_factory.h"      // WinFactoryCreate (FUN_0059db20)
 #include "Interface/win3d_immediate.h"
@@ -42,7 +42,7 @@
 #include "common_iface.h"     // IObjRW, IObjInspectImpl, ObjRwFromWatchable
 #include "common_ini.h"       // INI_Reader, Vector
 #include "common_misc.h"      // ICamera
-#include "common_server.h"    // IServer (G_Server, CommComplete)
+#include "server_pub.h"    // IServer (G_Server, CommComplete)
 #include "soundmanager.h"     // ISoundSource
 
 #include "DALib.h"

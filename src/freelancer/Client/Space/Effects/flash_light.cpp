@@ -7,7 +7,7 @@
 
 #include "Space/Effects/flash_light.h"
 
-#include "Common/engine_light.h"   // ScaleVec3 (FUN_00411d60)
+#include "Common/Graphics/engine_light.h"   // ScaleVec3 (FUN_00411d60)
 #include "Core/game_options.h"
 #include "Common/misc_util.h"      // MiscUtilLoadTextureLibrary (FUN_0041c7e0)
 #include "Interface/win3d_immediate.h"

@@ -11,7 +11,7 @@
 //   FUN_004632f0 AddTradeRequest FUN_00463630 HandleInviteMessage
 //   DAT_0066d8f4 WINFACTORY<NN_GroupControl> (registrar FUN_0046bf90, create FUN_0046c000)
 
-#include "NeuroNet/nn_button_control.h"
+#include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/nn_group_control.h"
 
 #include "Space/client_gameobj.h"
@@ -21,7 +21,7 @@
 #include "Network/login_mgr.h"         // G_Server (DAT_0067ecd0), G_ChatServer (DAT_0067ecd4)
 #include "NeuroNet/nn_main_button.h"    // NN_MainButton::SetGroupButtonAlert / SetGroupButtonMesh
 #include "NeuroNet/nn_modal.h"          // G_NnMainButton (DAT_0066d3f0), NnMainButtonOnModalOpen
-#include "NeuroNet/nn_ui_pulse.h"       // G_HudChromeColorRgba (DAT_00679bb4)
+#include "NeuroNet/Controls/nn_ui_pulse.h"       // G_HudChromeColorRgba (DAT_00679bb4)
 #include "Space/player_behavior.h"   // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"      // GetPlayerConnectionId / GetPlayerCharacterId
 #include "Interface/rich_text_win.h"
@@ -30,7 +30,7 @@
 
 #include "common_cobject.h"
 #include "common_iface.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "dacom.h"
 #include "string_ids.h"
 

@@ -3,14 +3,14 @@
 //
 // The retail object is 0x10c bytes (FUN_06f46b90), kept in a map keyed by player id. Offsets
 // below are the retail ones; containers are current std types (no retail ABI). The class is
-// implemented in PlayerState.cpp (state, save, access) and Support.cpp (load, stats, rank).
+// implemented in PlayerState.cpp (state, save, access) and PlayerStateLoad.cpp (load, stats, rank).
 //
 // Retail: Content.dll, TU46 (06f46940-06f4a780).
 
 #pragma once
 
-#include "NPCs/BehaviorCmds.h"    // FContentShipBase (TU50)
-#include "Core/ContentRefObject.h" // FContentRefObject (vtable 06fb43f8)
+#include "NPCs/ShipBase.h"    // FContentShipBase (TU50)
+#include "Core/ContentRef.h" // FContentRefObject (vtable 06fb43f8)
 
 #include <cstdio>
 #include <list>

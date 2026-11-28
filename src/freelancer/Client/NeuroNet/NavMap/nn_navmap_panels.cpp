@@ -5,17 +5,17 @@
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "NeuroNet/Chat/chat_init.h"                 // kTextStyleBody
-#include "NeuroNet/Economy/best_path.h"               // BestPathGetWaypointCount / BestPathGetWaypoint / First
-#include "Interface/Pages/character_select_equip.h"  // GetPlayerStarSystemIdRetail, GetPlayerVisitFlagsRetail
+#include "NeuroNet/Missions/best_path.h"               // BestPathGetWaypointCount / BestPathGetWaypoint / First
+#include "Core/player_state.h"  // GetPlayerStarSystemIdRetail, GetPlayerVisitFlagsRetail
 #include "Space/HUD/hud_target.h"              // NavMapSectorName (FUN_0048dc10)
 #include "Common/Fonts/ids_rdl.h"                 // AppendTextMaybeXmlRdl (FUN_0057e2c0)
 #include "Common/Fonts/ids_strings.h"             // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Common/misc_util.h"               // FmtStrSprintf (FUN_0041c970)
-#include "NeuroNet/nn_text_scratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
-#include "NeuroNet/nn_ui_pulse.h"             // G_NnPaletteCyan
+#include "NeuroNet/Controls/nn_text_scratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
+#include "NeuroNet/Controls/nn_ui_pulse.h"             // G_NnPaletteCyan
 #include "Space/player_spawn.h"            // GetPlayerWaypointCountRetail / GetPlayerWaypointRetail
 #include "Interface/rich_text_win.h"
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "common_text.h"             // FmtStr, RenderDisplayList, StyleNode
 #include "common_universe.h"
 #include "string_ids.h"

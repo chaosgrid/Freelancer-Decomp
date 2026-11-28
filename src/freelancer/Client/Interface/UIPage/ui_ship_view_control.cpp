@@ -1,0 +1,101 @@
+// UIShipViewControl: creation and transform of the PAGE_*.page ship preview widget. Declared
+// in ui_ship_view_control.h.
+//
+// Retail: freelancer.exe, UIWin.cpp.
+
+#include "Interface/UIPage/ui_ship_view_control.h"
+
+#include "Interface/UIPage/ui_page.h"
+#include "Interface/UIPage/ui_page_desc.h"
+#include "Interface/win_factory.h"
+
+#include "x86math.h"
+
+namespace
+{
+    // .data 0x006156f4 / 0x00615704 -- the rect and wire RGBA Create sets; both tables hold the
+    // same four floats and nothing writes them.
+    float const kUiShipViewRectColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
+    float const kUiShipViewWireColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
+}
+
+UiShipViewControl::UiShipViewControl()
+{
+    // Inlined into FUN_0059ccf0. Retail leaves +0x570..+0x578 as heap bytes until Create; the
+    // port starts them at 0.
+    HalfExtent.x = 0.0f;
+    HalfExtent.y = 0.0f;
+    HalfExtent.z = 0.0f;
+}
+
+UiShipViewControl::~UiShipViewControl()
+{
+    // FUN_0059bff0.
+}
+
+bool UiShipViewControl::Create(Win3D* NewParent, void* Payload)
+{
+    // FUN_0059c010 (RET 8): ShipViewControl's Create with no INI reader.
+    bool const bCreated = ShipViewControl::Create(NewParent, nullptr);
+    if (!bCreated)
+        return bCreated;
+
+    if (Payload != nullptr)
+    {
+        FUiPayloadBounds const* const Bounds = static_cast<FUiPayloadBounds const*>(Payload);
+        HalfExtent.z = 0.0f;
+        HalfExtent.x = Bounds->Right * 0.5f;
+        HalfExtent.y = Bounds->Bottom * -0.5f;
+    }
+
+    Vector Vector;
+    Vector.x = 0.0f;
+    Vector.y = 0.0f;
+    Vector.z = 30.0f;
+    SetRotSpeed(&Vector);
+    Vector.x = 0.0f;
+    Vector.y = 270.0f;
+    Vector.z = 0.0f;
+    SetObjectYpr(&Vector);
+    Vector.x = 0.0f;
+    Vector.y = 0.0f;
+    Vector.z = 0.0f;
+    SetAttachPosition(&Vector);
+    SetShowRect(false);
+    SetShowWireframe(true);
+    SetRectColor(kUiShipViewRectColor);
+    SetWireColor(kUiShipViewWireColor);
+    return bCreated;
+}
+
+void UiShipViewControl::SetTransform(Transform const* NewXform)
+{
+    // LAB_0059c100 (RET 4). The half extent turned by the rotation is the view size; that plus
+    // the translation (each sum rounded to float) is the box's corner, the position.
+    float Block[12];
+    float const* const XformFloats = &NewXform->Rotation.E[0][0];
+    for (int Index = 0; Index < 12; ++Index)
+        Block[Index] = XformFloats[Index];
+    float const Translation[3] = {NewXform->Translation.x, NewXform->Translation.y,
+                                  NewXform->Translation.z};
+
+    Vector Turned;
+    Vector Source;
+    Source.x = HalfExtent.x;
+    Source.y = HalfExtent.y;
+    Source.z = HalfExtent.z;
+    UiWidgetMathEngine()->TransformMatrix(Turned, NewXform->Rotation, Source);
+
+    Vector Corner;
+    Corner.x = Turned.x + Translation[0];
+    Corner.y = Turned.y + Translation[1];
+    Corner.z = Turned.z + Translation[2];
+    float const ViewExtent[3] = {Turned.x, Turned.y, Turned.z};
+
+    SetOrientation(reinterpret_cast<Matrix const*>(Block));
+    SetPosition(&Corner);
+    SetViewSize(ViewExtent);
+}
+
+// DAT_0067da3c.
+WINFACTORY<UiShipViewControl> G_UIShipViewControlFactory("UIShipViewControl");

@@ -380,7 +380,7 @@ static bool DeliverCreateMine(const FPacket_FLPACKET_SERVER_CREATEMINE& Packet, 
     Info.OwnerId = Wire.OwnerId;
     Info.SubObjId = Wire.SubObjId;
     // Deviation: retail leaves this half of the local as stack garbage; the port zeroes it
-    // (docs/re/deviations.md).
+    // (docs/deviations.md).
     Info.Pad0e = 0;
     RpcCh2SetFloatBits(Info.Position.x, Wire.PosXBits);
     RpcCh2SetFloatBits(Info.Position.y, Wire.PosYBits);

@@ -10,9 +10,9 @@
 #include "ivp_core.h"
 #include "ivp_anomaly_manager.h"
 #include "ivp_material.h"
-#include "ivp_active_value.h"
+#include "../ivp_utility/ivp_active_value.h"
 #include "ivp_real_object.h"
-#include "ivp_mindist.h" // IVP_Ledge_Mindist / IVP_Synapse_Real (IVP_Anomaly_Manager::inter_penetration)
+#include "../ivp_collision/ivp_mindist.h" // IVP_Ledge_Mindist / IVP_Synapse_Real (IVP_Anomaly_Manager::inter_penetration)
 #include "../ivp_collision/ivp_collision.h" // IVP_Collision_Delegator_Root(_Mindist): collision_delegator_roots elements
 #include "../ivp_collision/ivp_mindist_minimize.h" // IVP_Mindist_Minimize_Solver::init_mms_function_table (06353940)
 #include "../ivp_collision/ivp_ledge_sweep_solver.h" // IVP_InitSweepEstimatorTable
@@ -24,7 +24,7 @@
 #include "../ivp_utility/ivp_math.h"
 #include "../ivp_utility/ivp_u_memory.h"
 #include "../ivp_utility/ivp_u_vector.h"
-#include "../ivp_utility/ivp_message.h"
+#include "../ivp_utility/ivp_message_router.h"
 #include <cmath>
 #include <cstdlib>
 #include <cstring>

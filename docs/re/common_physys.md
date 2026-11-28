@@ -50,10 +50,10 @@ individual functions are in the comments at the function.
 
 | Directory | Contents |
 |---|---|
-| `ivp_physics` | environment, cores, objects, controllers, contact point/friction, impulses, materials, listeners, simulation manager |
-| `ivp_collision` | mindist (creation, minimization, solver), listmanager, ray/sphere queries, ledge solvers |
+| `ivp_physics` | environment, cores, objects, controllers, contact point/friction, impulses, materials, listeners, hull manager, simulation manager |
+| `ivp_collision` | mindist (creation, minimization, manager, complex mindist, contact frame), listmanager topology, ray/sphere queries, ledge solvers |
 | `ivp_compact_builder` | compact hull builders (pointsoup, ledgesoup, polygon_convex) |
-| `ivp_utility` | hashes, vectors, memory, messages |
+| `ivp_utility` | hashes, vectors, memory, active values, message router |
 
 Retail <-> Ipion correspondences confirmed by the listing: `IVP_ListManager` = IVP_Friction_System,
 the contact point is `IVP_Contact_Point` and its contact frame `IVP_Impact_Solver_Long_Term` (0xd8), both
@@ -66,5 +66,5 @@ friction solver (Dantzig-like). The sources carry no marker for unported parts o
 - There is no home-grown solver beside IVP; object motion is provided by IVP only.
 - Retail's `Heap::Malloc` pools are replaced by `new`; containers are modern STL; `CEquipManager` stores
   its lists by pointer.
-- Decided differences from retail are in [deviations.md](deviations.md); open defects are in
+- Decided differences from retail are in [deviations.md](../deviations.md); open defects are in
   [sweep_issues.md](../sweep_issues.md).

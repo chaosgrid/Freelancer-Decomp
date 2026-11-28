@@ -5,7 +5,7 @@ material libraries, the batcher, material animation, base material types) and `f
 game materials and the `FLAppearance` component). It is meant to explain where a given
 material comes from, what the `IMaterial` contract is, and where the data lives. For the overall stack layout and the pipeline see
 [render.md](render.md). Per-function facts, slots and retail addresses are in the comments at the functions in `src/Shading` and `src/flmaterials`;
-decided differences from retail are in [deviations.md](deviations.md) and open defects in [../sweep_issues.md](../sweep_issues.md).
+decided differences from retail are in [deviations.md](../deviations.md) and open defects in [../sweep_issues.md](../sweep_issues.md).
 
 Sources: `src/Shading/`, `src/flmaterials/`; public interfaces are `src/include/render/IMaterial.h`,
 `IBatchedMaterial.h`, `IFLAppearance.h`, `shading.h`, `factory_names.h`. `Deformable2.dll` implements
@@ -116,8 +116,8 @@ reference, `GetTextureFrame` returns the GPU handle and the frame UVs.
 
 `MaterialBatcher` (`IMaterialBatcher2`) reads `BufferSize` and `Bin1SortOrder` and the `[BatchedMaterials]` rules
 (regex on `Type` or `name`), accumulates matching materials in two "bins" and sorts them on flush
-(`IMB_SO_PRIM_BACK_TO_FRONT`, etc.). An `IMaterialLibrary` lives inside it. `BatchedMaterial` is a wrapper
-that redirects the `IMaterial` slots to an inner material.
+(`IMB_SO_PRIM_BACK_TO_FRONT`, etc.). An `IMaterialLibrary` lives inside it. `BatchedMaterial` (`BatchedMaterial.cpp`)
+is a wrapper that redirects the `IMaterial` slots to an inner material.
 
 `MaterialAnimation` (`IMatAnimLibrary`) loads UV animation data from `MaterialAnim` nodes
 (`MACount`, `MAFlags`, `MADeltas`, `MAKeys`) and creates instances updated by the tick; a material with
@@ -136,4 +136,4 @@ of the scene, an array of override materials, and the draw methods for service o
   and `src/flmaterials/flmaterials.h`; the RS/TSS values per family were checked against the listing but have not been
   compared on a real render.
 - Pixel comparison with retail and running the client is done by the project owner.
-- Details and divergences are in the Shading and flmaterials sections of [deviations.md](deviations.md).
+- Details and divergences are in the Shading and flmaterials sections of [deviations.md](../deviations.md).

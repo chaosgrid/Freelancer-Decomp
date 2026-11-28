@@ -11,7 +11,7 @@
 
 #pragma once
 
-#include "Core/ContentRefObject.h"   // FContentRefObject (the ref-counted base 06fb43f8)
+#include "Core/ContentRef.h"   // FContentRefObject (the ref-counted base 06fb43f8)
 #include "common_tstring.h"
 
 #include <cstdio>
@@ -62,7 +62,7 @@ public:
 // the head); FUN_06ecfa90 is that teardown as an unwind action.
 // Used by the mission ship slot (+0x58), the [ObjList] map (+0x100), the guides' directive
 // lists and the ship base's queue (FContentShipBase::Directives, +0x158). Lives here rather
-// than in MissionObject.h so that BehaviorCmds.h can hold one.
+// than in MissionObject.h so that ShipBase.h can hold one.
 class FMissionDirectiveList
 {
 public:

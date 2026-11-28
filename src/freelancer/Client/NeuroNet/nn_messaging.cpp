@@ -5,10 +5,10 @@
 
 #include "NeuroNet/nn_messaging.h"
 
-#include "Common/Audio/menu_sound_arch.h"  // PlayClientSoundArchIfIdle (FUN_004285f0), SetClientSoundSourceType
+#include "Common/Audio/sound_arch.h"  // PlayClientSoundArchIfIdle (FUN_004285f0), SetClientSoundSourceType
 #include "Space/player_behavior.h"  // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/space_letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
-#include "Space/star_sys.h"         // StarSysHasVoiceMessage (FUN_00553660), StarSysPreloadVoiceMessage
+#include "Space/Environment/star_sys.h"         // StarSysHasVoiceMessage (FUN_00553660), StarSysPreloadVoiceMessage
 #include "Common/Audio/voice_profiles.h"   // LookupClientVoice (FUN_00430ab0), FVoiceProfile, FVoiceMsg
 
 #include "common_id.h"        // CreateID

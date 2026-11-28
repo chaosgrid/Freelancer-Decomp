@@ -7,24 +7,24 @@
 
 #include "NeuroNet/Chat/chat_init.h"         // ChatAppendRdlCopy, ChatGetServerMotd*, ChatGetShip/SystemName
 #include "Network/connect_flow.h"      // ConnectToServer (FUN_005a8770)
-#include "Common/engine_light.h"      // ScaleVec3 (FUN_00411d60)
+#include "Common/Graphics/engine_light.h"      // ScaleVec3 (FUN_00411d60)
 #include "Core/globals.h"           // g_display (DAT_00679d04), GetClientFrameTimeCapped
 #include "Common/Fonts/ids_rdl.h"           // AppendTextAsRdl, LoadIdsIntoRdl, RdlClear, RdlRemoveLastParagraph
 #include "Interface/Pages/intro_page_util.h"
 #include "Interface/loading_screen.h"    // LoadingScreenSetClear / LoadingScreenStart (FUN_00579280 / 290)
 #include "Network/login_mgr.h"         // G_LoginMgr (DAT_0067e7b8)
-#include "Interface/menu_ui_init.h"      // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
-#include "NeuroNet/nn_confirm.h"        // NnConfirmOpenFormatted (FUN_00488a80)
-#include "NeuroNet/nn_error.h"          // NnErrorRunModal (FUN_00473cb0)
+#include "Interface/ui_sounds.h"      // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
+#include "NeuroNet/Dialogs/nn_confirm.h"        // NnConfirmOpenFormatted (FUN_00488a80)
+#include "NeuroNet/Dialogs/nn_error.h"          // NnErrorRunModal (FUN_00473cb0)
 #include "Core/reg_key_stack.h"     // FRegKeyStack
 #include "Network/server_connect.h"    // ShutdownServerConnection (FUN_005a8260)
 #include "Interface/tooltip_hover.h"     // FToolTipHoverInfo
-#include "Interface/ui_fast_table.h"
-#include "Interface/ui_rich_text_win.h"
-#include "Interface/ui_scroll.h"
-#include "Interface/ui_text_msg_button.h"
+#include "Interface/UIPage/ui_fast_table.h"
+#include "Interface/UIPage/ui_rich_text_win.h"
+#include "Interface/UIPage/ui_scroll.h"
+#include "Interface/UIPage/ui_text_msg_button.h"
 #include "Interface/win3d_immediate.h"   // Win3DVec3Add (FUN_00423b30)
-#include "Interface/menu_enter_state.h"
+#include "Interface/Pages/intro_focus.h"
 
 #include "common_text.h"
 #include "string_ids.h"

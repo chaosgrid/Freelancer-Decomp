@@ -6,21 +6,21 @@
 #include "NeuroNet/nn_pause.h"
 
 #include "Core/globals.h"               // IsClientServerTickPaused (FUN_0042d730), SetClientServerTickPause
-#include "GameFlow/Thorn/gf_script_object.h"      // G_GfScriptManager (DAT_0066d2d0), CanSkipAll (FUN_004568a0)
-#include "Space/HUD/hud_command_dispatch.h"  // HudPushInputFocus / HudPopInputFocus / HudPostCommand
+#include "GameFlow/Thorn/gf_script.h"      // G_GfScriptManager (DAT_0066d2d0), CanSkipAll (FUN_004568a0)
+#include "Interface/event_handler.h"  // HudPushInputFocus / HudPopInputFocus / HudPostCommand
 #include "Space/HUD/hud_target.h"
 #include "Common/Fonts/ids_strings.h"           // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Common/input_manager.h"         // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
+#include "Common/mouse.h"         // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
 #include "Interface/wire_controls.h"          // WireButtonControl::WireState2 (+0x35d)
-#include "Interface/menu_enter_state.h"      // MenuNavSetIntroModeRequest (FUN_00564b10, DAT_0067c200)
+#include "Interface/Pages/intro_focus.h"      // MenuNavSetIntroModeRequest (FUN_00564b10, DAT_0067c200)
 #include "NeuroNet/nn_load_save.h"           // OpenNnLoadSave (FUN_00488970)
 #include "GameFlow/location_controller.h"    // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/nav_bar.h"               // NavBarCloseService (FUN_004424f0)
-#include "NeuroNet/nn_confirm.h"            // NnConfirmOpen (FUN_004889e0)
-#include "NeuroNet/nn_inventory.h"          // IsPlayerDockedRetail (FUN_004c4810)
+#include "NeuroNet/Dialogs/nn_confirm.h"            // NnConfirmOpen (FUN_004889e0)
+#include "NeuroNet/Economy/nn_inventory.h"          // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_modal.h"              // G_bNnScreenUp, NnMainButtonOnModalOpen, NnFloatBits
-#include "NeuroNet/nn_rollover.h"           // NnRolloverHideGlobal (FUN_004b65a0)
-#include "NeuroNet/nn_text_control.h"
+#include "NeuroNet/Controls/nn_rollover.h"           // NnRolloverHideGlobal (FUN_004b65a0)
+#include "NeuroNet/Controls/nn_text_control.h"
 #include "Space/player_behavior.h"       // GetPlayerObjRW (FUN_0054baf0)
 #include "Interface/win3d.h"
 #include "Interface/win3d_renderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)

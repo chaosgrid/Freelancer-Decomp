@@ -31,5 +31,5 @@ The `ILua` facet (slot 3): call a global Lua function `(name, out_rec*, argc, ar
 
 ## Known deviations
 
-- `luaV_tostring` prints a number via the UCRT `sprintf("%.16g")`, retail uses MSVCRT: for `1e20` this yields `"1e+20"` and `"1e+020"`. The result is interned and visible to Lua; the deviation is recorded in [crt_compat.md](crt_compat.md).
+- `luaV_tostring` prints a number via the UCRT `sprintf("%.16g")`, retail uses MSVCRT: for `1e20` this yields `"1e+20"` and `"1e+020"`. The result is interned and visible to Lua; the deviation is recorded in [crt_compat.md](../crt_compat.md).
 - The port knows nothing about `FL_DevOnlyLibs.ini` (it is not in the repository); what retail-dev loaded through it is not proven.

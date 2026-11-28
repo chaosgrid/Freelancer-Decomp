@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class FormationBehavior.
 
-#include "common_behavior.h"
+#include "AI/common_behavior.h"
 #include "AI/common_behavior_internal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)
 #include "common_aisteer.h"
 #include "common_systemmanager.h" // SystemManager -- SysMgr's real type

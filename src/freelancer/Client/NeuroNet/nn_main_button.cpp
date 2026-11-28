@@ -7,21 +7,21 @@
 
 #include "Common/Graphics/client_mesh_load.h"    // FClientMeshHolder::ReleaseWithAnim (FUN_0059eee0), FClientMeshHolder::LoadFromPath (FUN_0059ec80)
 #include "Core/globals.h"             // IsClientServerTickPaused (FUN_0042d730), GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/hud_command_dispatch.h" // HudPostCommand (FUN_005763b0), Hud{Push,Remove}CancelHandler
+#include "Interface/event_handler.h" // HudPostCommand (FUN_005763b0), Hud{Push,Remove}CancelHandler
 #include "Space/HUD/hud_target.h"          // HudIsMousePickBlocked (FUN_0045a740)
 #include "GameFlow/location_controller.h"  // IsClientLocationInTransition (DAT_00668761)
-#include "Common/input_manager.h"       // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0), MouseSetCursor
+#include "Common/mouse.h"       // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0), MouseSetCursor
 #include "Network/login_mgr.h"           // G_Server (DAT_0067ecd0)
-#include "Interface/menu_ui_init.h"        // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Interface/ui_sounds.h"        // PlayOrRewindUiSoundSlot (FUN_005645c0)
 #include "GameFlow/nav_bar.h"             // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/nn_messaging.h"        // NnVoiceTick (FUN_00489e00)
 #include "NeuroNet/nn_modal.h"            // G_NnMainButton, G_bNnScreenUp, NnFloatBits
 #include "NeuroNet/NavMap/nn_navmap.h"           // NavMapPostPendingOpen (FUN_004a2a80)
-#include "NeuroNet/nn_button_control.h"
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_story_star.h"       // StoryStarTick (FUN_004bc990), StoryStarRequeueLastObjective
-#include "NeuroNet/nn_trade.h"            // G_NnTrade (DAT_006724b4)
-#include "NeuroNet/nn_ui_pulse.h"         // G_NnPaletteRed (DAT_00679ba8)
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Missions/nn_story_star.h"       // StoryStarTick (FUN_004bc990), StoryStarRequeueLastObjective
+#include "NeuroNet/Economy/nn_trade.h"            // G_NnTrade (DAT_006724b4)
+#include "NeuroNet/Controls/nn_ui_pulse.h"         // G_NnPaletteRed (DAT_00679ba8)
 #include "Space/player_spawn.h"        // GetPlayerConnectionId (DAT_00673344)
 #include "Space/space_letterbox.h"     // SetLetterboxTarget (FUN_0041a0f0), IsLetterboxVisible (FUN_0041a3e0)
 #include "Interface/win3d.h"               // Win3DFindByName, Win3DReparent, Win3DDeleteTree, Win3DDrawChildrenOf
@@ -29,7 +29,7 @@
 
 #include "DALib.h"
 #include "common_csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_server.h"       // IServer
+#include "server_pub.h"       // IServer
 #include "common_misc.h"         // SinglePlayer
 #include "engine/engbase.h"
 #include "x86math.h"

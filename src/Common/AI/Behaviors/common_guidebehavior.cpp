@@ -6,8 +6,8 @@
 //
 // Retail: Common.dll, class GuideBehavior.
 
-#include "common_guidebehavior.h"
-#include "common_gotobehavior.h"   // EGotoKind
+#include "AI/Behaviors/common_guidebehavior.h"
+#include "AI/Behaviors/common_gotobehavior.h"   // EGotoKind
 #include "common_pathfind.h" // PathfindManager (IBehaviorManager+0x0C)
 #include "common_systemmanager.h" // SystemManager::Targeting / ExternalIface (NotifyManagerGuideEvent)
 
@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <cstring>
 
-// FUN_062cf230. Embedded ops: GotoOp at +0x68, FollowOp at +0xd8 (common_pub.h).
+// FUN_062cf230. Embedded ops: GotoOp at +0x68, FollowOp at +0xd8 (common_pubai.h).
 GuideBehavior::GuideBehavior(int InTypeId)
     : Behavior(InTypeId)
     , EscortWatcher()

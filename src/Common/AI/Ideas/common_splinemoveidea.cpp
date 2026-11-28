@@ -6,14 +6,14 @@
 //
 // Retail: Common.dll, class SplineMoveIdea.
 
-#include "common_idea.h"
+#include "AI/Ideas/common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"
 #include "common_aisteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/common_aisteer_internal.h"
-#include "common_behavior.h"
+#include "AI/common_behavior.h"
 #include "common_cequip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
 #include "common_csys.h"      // Matrix / Transform
-#include "common_gotobehavior.h" // FormationFollowerEnvelope (SplineMoveIdea::Update)
+#include "AI/Behaviors/common_gotobehavior.h" // FormationFollowerEnvelope (SplineMoveIdea::Update)
 #include "common_iface.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
 #include "common_pathfind.h"  // PathfindManager (IBehaviorManager::Pathfind)
 #include "common_systemmanager.h" // SystemManager / ThrustManager (BaseIdea::Handle)

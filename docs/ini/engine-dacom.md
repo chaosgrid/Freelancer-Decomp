@@ -4,13 +4,13 @@ This document is the full reference for the engine configuration file that the D
 
 **File location / how it is found.** The client calls `DALib::Startup(window, nullptr)`, which uses `DACOM.INI` in the current working directory if it is readable, and otherwise `DACOM.INI` in the directory of `DALib.dll`. The server (`FLServer.exe`) calls `DALib::Startup(NULL, "DACOMsrv.ini")`, a path relative to the working directory. An explicit path is passed straight to `SetINIConfig`. If the file cannot be loaded `DALib::Startup` fails. In this repository the development copies live in `bin\` (`DACOM.INI`, `dacomsrv.ini`); the `bin_debug\` and `binasan\` copies are generated from them by `src/copy_dev_ini.py`, which rewrites the absolute path of the repository's `bin\` directory to the output directory, so only `bin\*.ini` should be edited. Game data configuration (`freelancer.ini`, `[Data]`) is a different file and a different parser, see [freelancer-ini.md](freelancer-ini.md) and [parsers.md](parsers.md).
 
-Source files: [dacom.cpp](../../src/dacom/dacom.cpp), [DALib.cpp](../../src/DALib/DALib.cpp), and the consumers listed per section below. "Not validated" means the code applies no range or enumeration check to the value.
+Source files: [dacom.cpp](../../src/dacom/dacom.cpp), [dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp), [DALib.cpp](../../src/DALib/DALib.cpp), and the consumers listed per section below. "Not validated" means the code applies no range or enumeration check to the value.
 
 ---
 
 ## 1. File grammar (`IProfileParser`, implemented in `dacom.dll`)
 
-The parser is the engine's own: `FIniLexer` ([dacom.cpp](../../src/dacom/dacom.cpp#L336)) tokenises, `FIniDatabase::Parse` ([dacom.cpp](../../src/dacom/dacom.cpp#L658)) builds a database of sections, and `FProfileParserObject` ([dacom.cpp](../../src/dacom/dacom.cpp#L797)) exposes it. The whole file is read into memory first (`fopen` with `"rb"`). It is **not** the `INI_Reader` used for game data and it is **not** the Win32 `GetPrivateProfile*` API (the project never calls the latter).
+The parser is the engine's own: `FIniLexer` ([dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp#L186)) tokenises, `FIniDatabase::Parse` ([dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp#L508)) builds a database of sections, and `FProfileParserObject` ([dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp#L619)) exposes it. The whole file is read into memory first (`fopen` with `"rb"`). It is **not** the `INI_Reader` used for game data and it is **not** the Win32 `GetPrivateProfile*` API (the project never calls the latter).
 
 **Tokens.**
 
@@ -43,14 +43,14 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L366), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L209), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [Plugins.cpp](../../src/RendComp/Plugins.cpp#L208), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1541), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L657).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L366), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1541), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L657).
 
 ---
 
 ## 2. Start-up sequence and the sections that drive it
 
 1. `DALib::Startup` loads the file (above) with `SetINIConfig(path, 0)`.
-2. `FCOManager::LoadConfiguration` ([dacom.cpp](../../src/dacom/dacom.cpp#L1466)) reads `[DACOM]` and then loads the DLLs in `[Libraries]`. It runs once per process.
+2. `FCOManager::LoadConfiguration` ([dacom.cpp](../../src/dacom/dacom.cpp#L570)) reads `[DACOM]` and then loads the DLLs in `[Libraries]`. It runs once per process.
 3. `DALib::Startup` creates the `SystemContainer`, which reads `[System]` and creates the listed components (section 5).
 4. The engine (`EngBase`) reads `[Engine]`; the render manager (`RendComp`) reads `[RenderManager]` (sections 6, 7). Each component reads its own section when it initialises (sections 8 to 13).
 
@@ -60,24 +60,24 @@ Failures in a component are logged and skipped rather than aborting, unless note
 
 ## 3. `[DACOM]`
 
-Read by `FCOManager::LoadConfiguration` ([dacom.cpp](../../src/dacom/dacom.cpp#L1466)).
+Read by `FCOManager::LoadConfiguration` ([dacom.cpp](../../src/dacom/dacom.cpp#L570)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [dacom.cpp](../../src/dacom/dacom.cpp#L1482) |
-| `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [dacom.cpp](../../src/dacom/dacom.cpp#L1548) |
+| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [dacom.cpp](../../src/dacom/dacom.cpp#L586) |
+| `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [dacom.cpp](../../src/dacom/dacom.cpp#L652) |
 
-**Environment variable `DACOM`.** Unless ignored as above, if the process environment contains `DACOM`, its text **replaces** `DllPath` entirely (it is used verbatim as the search directory, whatever the INI said). It is read with `getenv("DACOM")` ([dacom.cpp](../../src/dacom/dacom.cpp#L1559)); there is no other environment variable.
+**Environment variable `DACOM`.** Unless ignored as above, if the process environment contains `DACOM`, its text **replaces** `DllPath` entirely (it is used verbatim as the search directory, whatever the INI said). It is read with `getenv("DACOM")` ([dacom.cpp](../../src/dacom/dacom.cpp#L663)); there is no other environment variable.
 
 ---
 
 ## 4. `[Libraries]`
 
-Loaded by `FCOManager::LoadLibraries` ([dacom.cpp](../../src/dacom/dacom.cpp#L1580)) and `AddLibrary` ([dacom.cpp](../../src/dacom/dacom.cpp#L1295)).
+Loaded by `FCOManager::LoadLibraries` ([dacom.cpp](../../src/dacom/dacom.cpp#L684)) and `AddLibrary` ([dacom.cpp](../../src/dacom/dacom.cpp#L399)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The dev file lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [dacom.cpp](../../src/dacom/dacom.cpp#L1583) |
+| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The dev file lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [dacom.cpp](../../src/dacom/dacom.cpp#L687) |
 
 If the section is missing the manager logs "[Libraries] group not found" and stays uninitialised (`SetINIConfig` still reports success, so `DALib::Startup` goes on without any library). **No fallback**: a name that cannot be resolved through `DllPath` is never looked up anywhere else (in particular not in `EXE\`).
 
@@ -123,11 +123,11 @@ A missing section logs "[RenderManager] section not found!" and the manager fail
 
 ### 7.2 `[TriMesh]`
 
-Read by `TriMeshPluginReadProfile` ([Plugins.cpp](../../src/RendComp/Plugins.cpp#L208)).
+Read by `TriMeshPluginReadProfile` ([TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the dev files write `tristrips` (matching is case-insensitive). | [Plugins.cpp](../../src/RendComp/Plugins.cpp#L233) |
+| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the dev files write `tristrips` (matching is case-insensitive). | [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L65) |
 
 ---
 
@@ -198,27 +198,27 @@ Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L185
 
 ## 9. `[SoundManager]` and `[AudioProperties]`
 
-Read in `FSoundManager::StartupDevice` ([SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3044)). Many defaults are the *current value of a flag bit*, which comes from the start-up flags the caller passes: `DALib::Startup` calls `StartupDevice` with `kSoundFlagHw2D | kSoundFlagHw3D | kSoundFlagRightHanded | kSoundFlagAlgLight` (0x113), i.e. software algorithm `LIGHT`, right-handed coordinates, 3D hardware and 2D hardware enabled, and no `useEAX` / `createAll2DInSoftware` / `useNoHW`; the defaults below are computed for that call. Integer keys use the retail integer parser (1.1).
+Read in `FSoundManager::StartupDevice` ([SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2768)). Many defaults are the *current value of a flag bit*, which comes from the start-up flags the caller passes: `DALib::Startup` calls `StartupDevice` with `kSoundFlagHw2D | kSoundFlagHw3D | kSoundFlagRightHanded | kSoundFlagAlgLight` (0x113), i.e. software algorithm `LIGHT`, right-handed coordinates, 3D hardware and 2D hardware enabled, and no `useEAX` / `createAll2DInSoftware` / `useNoHW`; the defaults below are computed for that call. Integer keys use the retail integer parser (1.1).
 
 ### 9.1 `[SoundManager]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 40 characters). The all-zero GUID selects the default device. A malformed text is not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3177) |
-| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive, first 32 characters read). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3206) |
-| `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3251) |
-| `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3263) |
-| `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3273) |
-| `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The retail comment lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3296) |
-| `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3309) |
-| `use2DHW` | bool | 1 | Use hardware 2D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3312) |
-| `use3DHW` | bool | 1 | Use hardware 3D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3318) |
-| `ALLOW_HW_TO_SW` | bool | 0 | Allow a hardware sound to be re-created in software; effective only if `use2DHW` or `use3DHW` is on. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3324) |
-| `ALLOW_SW_TO_HW` | bool | 0 | The reverse; same condition. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3330) |
-| `FORCE_FREQ_CONTROL_TO_SW` | bool | 1 | Force frequency-controlled sounds into software buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3336) |
-| `NEVER_SET_START_POS` | bool | 0 | Never set the start position of a buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3338) |
-| `DISPLAY_EXTRA_DEBUG_INFO` | bool | 0 | Extra sound debug notices. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3340) |
-| `max3DPan` | int | 100 (0x64) | Stored as the float `value * 100` (3D pan range). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3345) |
+| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 40 characters). The all-zero GUID selects the default device. A malformed text is not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2901) |
+| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive, first 32 characters read). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2930) |
+| `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2975) |
+| `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2987) |
+| `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2997) |
+| `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The retail comment lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3020) |
+| `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3033) |
+| `use2DHW` | bool | 1 | Use hardware 2D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3036) |
+| `use3DHW` | bool | 1 | Use hardware 3D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3042) |
+| `ALLOW_HW_TO_SW` | bool | 0 | Allow a hardware sound to be re-created in software; effective only if `use2DHW` or `use3DHW` is on. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3048) |
+| `ALLOW_SW_TO_HW` | bool | 0 | The reverse; same condition. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3054) |
+| `FORCE_FREQ_CONTROL_TO_SW` | bool | 1 | Force frequency-controlled sounds into software buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3060) |
+| `NEVER_SET_START_POS` | bool | 0 | Never set the start position of a buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3062) |
+| `DISPLAY_EXTRA_DEBUG_INFO` | bool | 0 | Extra sound debug notices. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3064) |
+| `max3DPan` | int | 100 (0x64) | Stored as the float `value * 100` (3D pan range). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3069) |
 
 ### 9.2 `[AudioProperties]` (EAX reverb)
 
@@ -226,12 +226,12 @@ Float keys use a separate parser: the longest prefix of `0123456789eE.+-` is tak
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `useEAX` | bool | 0 | Enable the EAX reverb flag. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3076) |
-| `reverbBaseEnvironment` | int | 0 | EAX base environment preset. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3096) |
-| `reverbMasterVolume` | float | 0.0 | Reverb master volume. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3112) |
-| `reverbDecayTime` | float | 0.1 | Reverb decay time. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3128) |
-| `reverbDamping` | float | 1.0 | Reverb damping. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3144) |
-| `reverbMix` | float, stored as int | 0 | Truncated to an integer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3160) |
+| `useEAX` | bool | 0 | Enable the EAX reverb flag. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2800) |
+| `reverbBaseEnvironment` | int | 0 | EAX base environment preset. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2820) |
+| `reverbMasterVolume` | float | 0.0 | Reverb master volume. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2836) |
+| `reverbDecayTime` | float | 0.1 | Reverb decay time. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2852) |
+| `reverbDamping` | float | 1.0 | Reverb damping. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2868) |
+| `reverbMix` | float, stored as int | 0 | Truncated to an integer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2884) |
 
 None of the numeric ranges are validated.
 

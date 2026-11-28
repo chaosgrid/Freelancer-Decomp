@@ -10,7 +10,7 @@
 
 #include "MoviePlay.h"
 #include "MediaPlayer.h"
-#include "MovieGraph.h"
+#include "crypto/MovieCrypto.h"
 
 #include <dshow.h>
 #include <servprov.h>
@@ -301,7 +301,7 @@ HRESULT STDMETHODCALLTYPE FAuthorizer::GetCert(DWORD Index, BYTE** CertOut)
 }
 
 // FUN_06ac2549. IWMAuthorizer::GetSharedData. RET 0x14.
-// Calls Movie_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30 (MovieGraph.h).
+// Calls Movie_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30 (MovieCrypto.h).
 HRESULT STDMETHODCALLTYPE FAuthorizer::GetSharedData(DWORD CertIndex, const BYTE* SharedData, BYTE* Cert, BYTE** OutShared)
 {
 	if (Cert == nullptr || SharedData == nullptr || OutShared == nullptr)

@@ -17,7 +17,7 @@ The registry of server-side client proxies is shared by the module, not per serv
 zlib streams are created lazily and independently for receiving and sending, and are reset
 after each operation.
 Sending coalesces the queued messages into batches; the handling of a message larger than one batch is not
-ported (see the `CDPClientProxy::SendMsgs` entry in [deviations.md](deviations.md)).
+ported (see the `CDPClientProxy::SendMsgs` entry in [deviations.md](../deviations.md)).
 
 The GUN wrapper obtains a COM factory from the library at the given path and owns the
 references of the connection and of additional facets. Release is moved to a worker thread;

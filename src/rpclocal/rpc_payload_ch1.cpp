@@ -94,7 +94,7 @@ static bool DeliverUpdateObject(const FPacket_FLPACKET_COMMON_UPDATEOBJECT& Pack
 // ===========================================================================
 // ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
 // Sender 0x06d8b310 (IClient+0x000, RET 8), receiver case 2.
-// Argument struct = XFireWeaponInfo (see common_server_types.h).
+// Argument struct = XFireWeaponInfo (see server_types.h).
 // ===========================================================================
 static bool MarshalFireWeapon(FPacket_FLPACKET_COMMON_FIREWEAPON& Packet, const unsigned int* Args,
                               unsigned int ArgCount) {

@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-#include "ivp_compact_ledge.h"
+#include "../ivp_collision/ivp_compact_ledge.h"
 
 class IVP_Template_Polygon;
 

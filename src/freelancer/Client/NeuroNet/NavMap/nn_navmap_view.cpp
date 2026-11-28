@@ -5,12 +5,12 @@
 // Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
-#include "Interface/Pages/character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
+#include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
 #include "DALib.h"                  // DALib::Engine
 #include "engine/engbase.h"         // IEngine
-#include "Interface/menu_ui_init.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Interface/ui_sounds.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
 #include "Interface/rich_text_win.h"          // RichTextWin : WinControl
-#include "Interface/ui_scroll.h"              // UiScroll : WinControl
+#include "Interface/UIPage/ui_scroll.h"              // UiScroll : WinControl
 #include "Interface/win3d.h"                  // kWin3DVisible
 #include "common_universe.h"
 #include "x86math.h"                // Transform

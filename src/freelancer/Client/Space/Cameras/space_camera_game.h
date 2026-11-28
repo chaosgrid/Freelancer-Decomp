@@ -22,16 +22,16 @@
 // Calling conventions: the camera vtable MIXES two. Slots 0x00..0x44 take `this` as an explicit
 // stack argument (0x0051b431 calls slot 0x18 as `push edi; call [ecx+0x18]`); 0x48 and 0x4c are
 // __thiscall (0x0051b3fe). The port reproduces the mix (space_camera.h: DACOM_API/stdcall for
-// 0x00..0x44, plain virtual for GetVelocity and SetProperty; see docs/re/deviations.md).
+// 0x00..0x44, plain virtual for GetVelocity and SetProperty; see docs/deviations.md).
 
 #include "Space/Cameras/space_camera.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 
 #include "common_goods.h"    // BaseWatcher — retail type at FGameCamera+0xc0
 
 #include <stddef.h>
 
-struct FSpaceCommand; // HUD/hud_command_dispatch.h
+struct FSpaceCommand; // HUD/event_handler.h
 
 // Extra vtable slots the GameCamera layer adds past the base's twenty, with the retail
 // addresses of the implementations each concrete class installs.

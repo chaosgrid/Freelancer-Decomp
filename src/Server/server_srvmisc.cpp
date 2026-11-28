@@ -3,7 +3,7 @@
 //
 // Retail: Server.dll.
 
-#include "../include/common_server.h"
+#include "../include/server_pub.h"
 #include "../include/common_goods.h"
 #include "../include/common_universe.h"
 #include "../include/common_archetype.h"

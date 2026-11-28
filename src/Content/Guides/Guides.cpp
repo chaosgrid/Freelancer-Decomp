@@ -9,18 +9,18 @@
 #include "Guides/Guides.h"
 #include "Guides/GuidesInternal.h"
 #include "Bases/BaseDB.h"               // FindContentBaseInfo (FGuideDesc::FindTargetBase)
-#include "NPCs/BehaviorCmds.h"         // FContentShipBase directive list
-#include "NPCs/DockQueues.h"           // GetShipDockingTarget, CollectFormationMembers
+#include "NPCs/ShipBase.h"         // FContentShipBase directive list
+#include "SpaceSupport/DockQueues.h"           // GetShipDockingTarget, CollectFormationMembers
 #include "Missions/MissionObject.h"        // FNnPathLeg, FMissionDirectiveList
 #include "Missions/MissionObjList.h"       // CreateObjListDirective and the directive setters
 #include "NPCs/NpcShip.h"              // FContentNpcShip
-#include "Encounters/SpacePaths.h"           // BuildNnPath, BuildPathDirectives, the wander helpers
+#include "SpaceSupport/SpacePaths.h"           // BuildNnPath, BuildPathDirectives, the wander helpers
 #include "Universe/SystemInfo.h"
 #include "Core/ContentStaticIds.h"     // TU37's 16 static-init thunks 06f05d00-06f05ee0
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
 #include "common_id.h"            // CreateID
 #include "common_ini.h"
-#include "common_server.h"        // pub::GetNicknameId, pub::SpaceObj, pub::Zone
+#include "server_pub.h"        // pub::GetNicknameId, pub::SpaceObj, pub::Zone
 
 #include <cmath>
 #include <cstdint>

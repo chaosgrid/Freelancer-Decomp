@@ -6,7 +6,7 @@
 #include "GameFlow/object_prop.h"
 
 #include "Common/client_cliobj.h"
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_light.h"
 #include "Core/game_options.h"
 #include "Common/misc_util.h"
 

@@ -4,7 +4,7 @@
 //
 // Retail: Server.dll.
 
-#include "../include/common_server.h"
+#include "../include/server_pub.h"
 #include "../include/common_id.h"
 #include "../include/common_goods.h"
 #include "../include/common_universe.h"
@@ -13,7 +13,7 @@
 #include "../include/common_cobjdb.h"
 #include "../include/common_csys.h"
 #include "../include/common_cobject.h"
-#include "../include/common_server_playerdb.h"
+#include "../include/server_playerdata.h"
 #include "../include/server_exports.h"
 #include "../include/server_basedb.h"
 #include "../include/common_physys.h"
@@ -31,7 +31,7 @@
 #include <cstdlib>     // rand, wcstombs
 #include "../include/server_iserverimpl.h"   // IServerImpl, Server
 #include "../include/common_ini.h"
-#include "../include/common_server_controller.h"
+#include "../include/server_controller.h"
 
 static unsigned int g_TimerCount = 0;            // DAT_06d9046c
 

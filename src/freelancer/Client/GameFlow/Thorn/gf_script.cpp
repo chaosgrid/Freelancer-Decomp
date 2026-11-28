@@ -1,508 +1,503 @@
-// The Thorn camera pool, the script light registry and the room fog and ambient state shared by
-// the Thorn script components, as declared in gf_script.h.
+// FGfScript (one loaded .thn script bound to its room), the Gf mirror property database, and
+// the helpers the sequence runs over a loaded script's IScriptEngine.
 //
-// Also the small helpers Gf scripts use on an IScriptEngine (character animations, background
-// audio lookup, touching the entities of a script).
+// The classes are declared in gf_script.h; the sequence and the manager are in
+// gf_script_sequence.cpp, entity spawning is in gf_script_spawn.cpp.
 //
-// Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp and Client\Gf\ScriptLight.cpp.
+// Retail: freelancer.exe, Client\Gf\Script.cpp and Client\Gf\MirrorDatabase.cpp.
 
 #include "GameFlow/Thorn/gf_script.h"
 
-#include "GameFlow/character_info.h" // GetCharacterInfoDb (FUN_004356c0)
-#include "Common/engine_light.h"
-#include "Core/game_options.h"
-#include "GameFlow/room_camera.h"
-#include "Interface/win3d_immediate.h"
+#include "GameFlow/Thorn/gf_script_internal.h"
 
 #include "DALib.h"
-#include "common_newchar.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
+#include "GameFlow/character_info.h"
+#include "common_goods.h" // ThornScriptLoad / ThornScriptDestroy
+#include "common_ini.h"   // RefreshLoadingProgress
+#include "common_misc.h"  // malloc_strcpy / malloc_strfree, SpaceflightLocationID
+#include "server_pub.h" // IServer::RTCDone / MissionResponse
+#include "dacom.h"
+#include "Common/Graphics/fade_to_black.h"
+#include "GameFlow/gameflow.h"
+#include "GameFlow/gf_character_object.h" // FCharacterObject (slot 3, deleting dtor)
+#include "GameFlow/Thorn/gf_thorn_camera.h"
+#include "GameFlow/Thorn/gf_thorn_light.h"
+#include "GameFlow/Thorn/gf_thorn_scene.h"
+#include "GameFlow/Thorn/gf_thorn_component.h"
+#include "GameFlow/Thorn/gf_thorn_sound.h"
+#include "Common/mouse.h"
+#include "NeuroNet/Missions/knowledge_map.h"  // KnowledgeMapLookupFmtStr (FUN_00459ad0)
+#include "Network/login_mgr.h"      // G_Server (DAT_0067ecd0)
+#include "NeuroNet/NavMap/nn_navmap.h"      // NavMapRequestFocus (FUN_004a2aa0)
+#include "NeuroNet/Dialogs/nn_offer_dialog.h"
+#include "Interface/win_factory.h"    // WinFactoryCreate (FUN_0059db20)
+#include "Common/Audio/sound_arch.h"
+#include "GameFlow/location_controller.h"
+#include "NeuroNet/nn_arrival_text.h"
+#include "GameFlow/object_prop.h"
+#include "Space/player_spawn.h"   // GetPlayerConnectionId (DAT_00673344)
+#include "GameFlow/room_camera.h"
+#include "GameFlow/room_control.h"
+#include "Common/Audio/sound_archetype.h"
+#include "Common/Audio/sound_config.h"
+#include "soundmanager.h"
+#include "Space/space_letterbox.h"
 #include "thorn_iface.h"
 
 #include <math.h>
-#include <stddef.h>
 #include <string.h>
-#include <cstring>
-
-static_assert(sizeof(FGfCameraSlot) == 0x40, "pool slot stride 0x40");
-static_assert(offsetof(FGfCameraSlot, Orient) == 0x10, "slot orientation +0x10");
-static_assert(offsetof(FGfCameraSlot, HalfFovXDeg) == 0x34, "slot fov +0x34");
-static_assert(offsetof(FGfCameraPool, Priority) == 0x4000, "pool priorities +0x4000");
-static_assert(offsetof(FGfCameraPool, bCanBeActive) == 0x4400, "pool flags +0x4400");
-static_assert(offsetof(FGfCameraPool, bOccupied) == 0x4500, "pool occupancy +0x4500");
-static_assert(offsetof(FGfCameraPool, ActiveIndex) == 0x4600, "pool active +0x4600");
 
 namespace
 {
-    // The slot defaults every writer of the pool uses (static init, Allocate, Free).
-    void ResetSlot(FGfCameraSlot& Slot)
+    // The play key FUN_00428680 takes (six dwords; flags byte at +4: bit 0 loop, bit 1 spatial,
+    // bit 2 streamer).
+    struct FScriptSoundKey
     {
-        Slot.Camera = nullptr;
-        Slot.Pos.x = 0.0f;
-        Slot.Pos.y = 0.0f;
-        Slot.Pos.z = 0.0f;
-        int Index = 0;
-        for (Index = 0; Index < 9; ++Index)
-            Slot.Orient[Index] = 0.0f;
-        Slot.Orient[0] = 1.0f;
-        Slot.Orient[4] = 1.0f;
-        Slot.Orient[8] = 1.0f;
-        Slot.HalfFovXDeg = 35.0f;
-        Slot.ZNear = 0.25f;
-        Slot.ZFar = 1000000.0f;
+        unsigned Offset;
+        unsigned Flags;
+        unsigned Rest[4];
+    };
+
+    unsigned char MakeKeyFlags(unsigned char bStreamer, unsigned char bSpatial,
+                               unsigned char bLoop)
+    {
+        // Retail's three bit-field inserts into a byte whose low three bits were cleared.
+        unsigned char Flags = 0;
+        Flags = static_cast<unsigned char>(Flags ^ (((bStreamer << 2) ^ Flags) & 4));
+        Flags = static_cast<unsigned char>(Flags ^ (((bSpatial << 1) ^ Flags) & 2));
+        Flags = static_cast<unsigned char>(Flags ^ ((bLoop ^ Flags) & 1));
+        return Flags;
     }
-
-    // DAT_0066d130 / DAT_0066d230.
-    const int kGfLightRegistrySize = 0x40;
-    FGfLightWrapper* G_GfLightRegistry[kGfLightRegistrySize] = {};
-    unsigned char G_GfLightEnabled[kGfLightRegistrySize] = {};
 }
 
-// Retail builds this object in LAB_00450370 from the _initterm table and resets it again in
-// LAB_00450440 at exit; a static object with a ctor and a dtor is that pair.
-FGfCameraPool G_GfCameraPool;
+// =========================================================================================
+// FGfScript
+// =========================================================================================
 
-FGfCameraPool::FGfCameraPool()
+// FUN_0044eab0. +0x34, +0x5c and +0x60 are not written by retail here (FUN_0044ece0 /
+// FUN_0044f720 write them before anything reads them); the port zeroes them.
+FGfScript::FGfScript()
+    : Sequence(nullptr),
+      bPropsToRoom(0),
+      bSoundsUseFade(0)
 {
-    Reset();
+    Init();
 }
 
-FGfCameraPool::~FGfCameraPool()
-{
-    // LAB_00450440 runs the slot loop twice (defaults first, then defaults with the priority
-    // and byte arrays); the second pass alone leaves the same state.
-    Reset();
-}
-
-void FGfCameraPool::Reset()
+// FUN_0044eb20. Spawned objects are deleted through identity slot 13 (the scalar deleting dtor).
+FGfScript::~FGfScript()
 {
     int Index = 0;
-    for (Index = 0; Index < 0x100; ++Index)
+    for (Index = 0; Index < SpawnedCount; ++Index)
     {
-        ResetSlot(Slots[Index]);
-        Priority[Index] = -1;
-        bCanBeActive[Index] = 0;
-        bOccupied[Index] = 0;
+        if (Spawned[Index] != nullptr)
+            delete Spawned[Index];
+        Spawned[Index] = nullptr;
     }
-    ActiveIndex = -1;
+    delete[] Spawned;
+    Spawned = nullptr;
+    SoundEvents.clear();
 }
 
-int FGfCameraPool::Allocate(int SlotPriority, FRoomCamera* Camera, unsigned char bSlotCanBeActive)
+// FUN_0044ebf0. +0x34, +0x5c and +0x60 are not touched.
+void FGfScript::Init()
 {
-    // FUN_00450580.
-    int Slot = 0;
-    for (Slot = 0; Slot < 0x100; ++Slot)
-    {
-        if (bOccupied[Slot] == 0)
-            break;
-    }
-    if (Slot == 0x100)
-        return -1;
-
-    ResetSlot(Slots[Slot]);
-    Slots[Slot].Camera = Camera;
-    Priority[Slot] = SlotPriority;
-    bCanBeActive[Slot] = bSlotCanBeActive;
-    bOccupied[Slot] = 1;
-
-    // An empty pool compares against -0x100 (signed).
-    int ActivePriority = -0x100;
-    if (ActiveIndex != -1)
-        ActivePriority = Priority[ActiveIndex];
-    if (bSlotCanBeActive != 0 && SlotPriority > ActivePriority)
-        ActiveIndex = Slot;
-    return Slot;
+    SetIdentityCsys(Frame);
+    Room = nullptr;
+    Mirror = nullptr;
+    Engine = nullptr;
+    Duration = 0;
+    bPaused = 0;
+    bTornDown = 0;
+    Spawned = nullptr;
+    SpawnedCount = 0;
+    bFinished = 0;
+    bPlayerActor = 0;
+    PlayerCharacter = nullptr;
+    SetIdentityCsys(PlayerCsys);
+    PlayerFloorHeight = 0.0f;
+    PlayerDeformInstance = nullptr;
+    BindMode = 0;
+    bLoop = 0;
+    bOwnScript = 0;
+    bApplySpatial = 1;
+    Priority = 0;
+    bFade = 0;
+    bFadeStarted = 0;
+    Name = nullptr;
+    ScriptFile = nullptr;
 }
 
-void FGfCameraPool::Free(int Slot)
+// FUN_0044ece0 (RET 8).
+void FGfScript::SetRoom(FRoomRuntime* InRoom, FGfScriptSequence* InSequence)
 {
-    // FUN_00450680. No range check, as retail.
-    const bool bWasActive = Slot == ActiveIndex;
-    ResetSlot(Slots[Slot]);
-    Priority[Slot] = -1;
-    bCanBeActive[Slot] = 0;
-    bOccupied[Slot] = 0;
-    if (!bWasActive)
+    Room = InRoom;
+    Sequence = InSequence;
+}
+
+// FUN_0044ed00. The engine is not tested for null. The spawned objects themselves stay (the
+// dtor deletes them).
+void FGfScript::Teardown()
+{
+    if (bTornDown != 0)
         return;
-
-    int Best = -1;
-    int BestPriority = -0x100;
+    StopScriptSounds();
     int Index = 0;
-    for (Index = 0; Index < 0x100; ++Index)
+    for (Index = 0; Index < SpawnedCount; ++Index)
     {
-        if (bOccupied[Index] == 0 || bCanBeActive[Index] == 0)
+        FThornComponent* const Object = Spawned[Index];
+        if (Object == nullptr)
             continue;
-        if (Priority[Index] > BestPriority)
-        {
-            BestPriority = Priority[Index];
-            Best = Index;
-        }
+        Object->SetScene(nullptr);
+        Spawned[Index]->Stop();
+        Engine->DetachEntity(Index);
     }
-    ActiveIndex = Best;
-    if (Best == -1)
-        return;
-
-    // FUN_00556cb0 / cc0 / ce0 / e00 / f10.
-    FGfCameraSlot& Next = Slots[Best];
-    RoomCameraSetPosition(Next.Camera, &Next.Pos);
-    RoomCameraSetOrientation(Next.Camera, Next.Orient);
-    RoomCameraSetHalfFovX(Next.Camera, Next.HalfFovXDeg);
-    RoomCameraSetZNear(Next.Camera, Next.ZNear);
-    RoomCameraSetZFar(Next.Camera, Next.ZFar);
+    Engine = nullptr;
+    Sequence->ClearProps();
+    Mirror = nullptr;
+    malloc_strfree(&Name);
+    malloc_strfree(&ScriptFile);
+    bTornDown = 1;
 }
 
-int GfLightRegistryCount()
+// FUN_0044f270. Every early exit leaves the rest of Out as it was, including the fields
+// already written.
+bool FGfScript::CollectSoundEvent(int EventId, FGfScriptSoundEvent* Out)
 {
-    // FUN_00452f70.
-    return kGfLightRegistrySize;
-}
-
-FGfLightWrapper* GfLightRegistryGet(int Index)
-{
-    // FUN_00452f80: only an enable byte of exactly 1 returns the slot.
-    if (G_GfLightEnabled[Index] != 1)
-        return nullptr;
-    return G_GfLightRegistry[Index];
-}
-
-int GfLightRegistryAdd(FGfLightWrapper* Wrapper, bool bOn)
-{
-    // Inlined in FUN_00452fa0: the first null slot of DAT_0066d130.
-    int Index = 0;
-    for (Index = 0; Index < kGfLightRegistrySize; ++Index)
-    {
-        if (G_GfLightRegistry[Index] == nullptr)
-        {
-            G_GfLightRegistry[Index] = Wrapper;
-            G_GfLightEnabled[Index] = bOn ? 1 : 0;
-            return Index;
-        }
-    }
-    return -1;
-}
-
-void GfLightRegistrySetEnabled(int Index, bool bOn)
-{
-    // Thorn_Light's D3D-light slot 3, LAB_00453310. The caller tests the index for -1 first.
-    G_GfLightEnabled[Index] = bOn ? 1 : 0;
-}
-
-bool GfLightRegistryIsEnabled(int Index)
-{
-    // Thorn_Light's D3D-light slot 6, LAB_004533f0. The byte only ever holds 0 or 1.
-    return G_GfLightEnabled[Index] != 0;
-}
-
-void GfLightRegistryRemove(int Index)
-{
-    // LAB_00453100. No range check, as retail.
-    G_GfLightRegistry[Index] = nullptr;
-    G_GfLightEnabled[Index] = 0;
-}
-
-FGfLightWrapper* GfLightWrapperCreate(Csys const* Frame12, FD3dLight8 const* Source,
-                                      Vector const* Direction, unsigned char Group)
-{
-    // FUN_00556fd0: operator new(8), both fields zeroed.
-    FGfLightWrapper* Wrapper = new FGfLightWrapper;
-    Wrapper->Light = nullptr;
-    Wrapper->Group = 0;
-    // The 0xc8 light, its source, position and look-at orientation, then the enable through its
-    // slot 1 -- all of it is EngineLightCreate.
-    Wrapper->Light = EngineLightCreate(Frame12, Source, Direction);
-    Wrapper->Group = Group;
-    return Wrapper;
-}
-
-void GfLightWrapperDestroy(FGfLightWrapper** Field)
-{
-    // FUN_00557130.
-    FGfLightWrapper* Wrapper = *Field;
-    if (Wrapper == nullptr)
-        return;
-    if (Wrapper->Light != nullptr)
-        EngineLightDestroy(Wrapper->Light);
-    Wrapper->Light = nullptr;
-    Wrapper->Group = 0;
-    delete Wrapper;
-    *Field = nullptr;
-}
-
-void GfSetSceneAmbient(float R, float G, float B)
-{
-    // FUN_00556f20.
-    unsigned char Rgb[3];
-    if (GetGameOption(kGameOptLighting) == 0)
-    {
-        Rgb[0] = 0xff;
-        Rgb[1] = 0xff;
-        Rgb[2] = 0xff;
-        EngineLightSetAmbientRgbBytes(Rgb);
-        return;
-    }
-    // Per channel * 255.0 (.rdata 0x005c89c0) + 0.5 (.rdata 0x005c75e8), floor, low byte kept.
-    Rgb[0] = static_cast<unsigned char>(
-        static_cast<int>(floor(static_cast<double>(R) * 255.0 + 0.5)));
-    Rgb[1] = static_cast<unsigned char>(
-        static_cast<int>(floor(static_cast<double>(G) * 255.0 + 0.5)));
-    Rgb[2] = static_cast<unsigned char>(
-        static_cast<int>(floor(static_cast<double>(B) * 255.0 + 0.5)));
-    EngineLightSetAmbientRgbBytes(Rgb);
-}
-
-bool GfLightScore(FD3dLight8 const* D3d, Vector const* LightPos3, Vector const* Dir3,
-                  float const* Pos3, float /*Radius*/, float* OutScore)
-{
-    // FUN_005586f0 (cdecl; the fifth argument is never read). The x87 sequence is modelled at
-    // the 53-bit precision control MSVC runs with: every float store is a float rounding below,
-    // every value left on the stack stays a double.
-    if (D3d->Type == kLightDirectional)
-    {
-        // Directional: always taken.
-        *OutScore = 3.0f;
-        return true;
-    }
-
-    // Only an exact zero (not a NaN) is "not taken".
-    double const RangeSq = static_cast<double>(D3d->Range) * static_cast<double>(D3d->Range);
-    if (RangeSq == 0.0)
-    {
-        *OutScore = 0.0f;
+    if (Engine == nullptr)
         return false;
-    }
-
-    // dx / dy are stored as floats, dz is kept on the stack and multiplied by its stored float;
-    // sum order (dz*dz + dx*dx) + dy*dy.
-    float const Dx = static_cast<float>(static_cast<double>(Pos3[0]) - LightPos3->x);
-    float const Dy = static_cast<float>(static_cast<double>(Pos3[1]) - LightPos3->y);
-    double const DzWide = static_cast<double>(Pos3[2]) - LightPos3->z;
-    float const Dz = static_cast<float>(DzWide);
-    double const DistSq =
-        (DzWide * Dz + static_cast<double>(Dx) * Dx) + static_cast<double>(Dy) * Dy;
-
-    // 2.0f is DAT_005d55b4; a point light keeps it.
-    double Base = 2.0;
-    if (D3d->Type != kLightPoint)
-    {
-        // The cone test runs unless DistSq < 1e-5 (DAT_005c75f0).
-        if (!(DistSq < 1e-5))
-        {
-            double const Dot = (static_cast<double>(Dir3->z) * Dz +
-                                static_cast<double>(Dir3->y) * Dy) +
-                               static_cast<double>(Dx) * Dir3->x;
-            double const CosAngle = Dot / sqrt(DistSq);
-            float const CosAngleStored = static_cast<float>(CosAngle);
-            // 2.0 is kept only when the angle is strictly inside the half cone.
-            double const CosHalfPhi = cos(static_cast<double>(D3d->Phi) * 0.5);
-            if (!(CosAngle > CosHalfPhi))
-                Base = CosAngleStored;
-        }
-    }
-
-    *OutScore = static_cast<float>(Base - DistSq / RangeSq);
+    FThornEventDesc const* const Event =
+        static_cast<FThornEventDesc const*>(Engine->GetEventById(EventId));
+    if (Event->Type != kThornTypeStartSound)
+        return false;
+    Out->StartMs = Event->StartMs;
+    Out->EndMs = Event->StartMs + Event->DurationMs;
+    Out->bLoop = static_cast<unsigned char>((static_cast<unsigned>(Event->Flags) >> 3) & 1);
+    int const EntityIndex = Event->PrimaryIndex;
+    FThornEntitySnap const* const Snap =
+        static_cast<FThornEntitySnap const*>(Engine->GetEntityDesc(EntityIndex));
+    if (Snap->Type != kThornEntitySound)
+        return false;
+    if ((Snap->Flags & 1) != 0)
+        return false;
+    Out->bSpatial = static_cast<unsigned char>((static_cast<unsigned>(Snap->Flags) >> 1) & 1);
+    if (_stricmp(Snap->TemplateName, "PlayerShipSound") == 0)
+        return false;
+    FThornComponent* const Object = Spawned[EntityIndex];
+    if (Object == nullptr)
+        return false;
+    FThornSound* const Sound = static_cast<FThornSound*>(Object);
+    Out->Arch = Sound->Arch;
+    Out->Sound = Sound;
     return true;
 }
 
-void GfLightsSelectNearest(FGfLightWrapper* const* List, int Count, float const* Pos3,
-                           float Radius, unsigned char Group, int MaxCount,
-                           FEngineLight** OutLights, float* OutScores, int* InOutCount)
+// FUN_0044f310.
+void FGfScript::CollectSoundEvents()
 {
-    // FUN_00557170 (cdecl).
+    if (Engine == nullptr)
+        return;
+    int const Count = static_cast<int>(Engine->GetEventCount());
     int Index = 0;
-    for (Index = 0; Index < *InOutCount; ++Index)
-    {
-        OutLights[Index] = nullptr;
-        OutScores[Index] = 0.0f;
-    }
-    *InOutCount = 0;
-
     for (Index = 0; Index < Count; ++Index)
     {
-        FGfLightWrapper* Wrapper = List[Index];
-        if (Wrapper == nullptr)
+        FThornEventDesc const* const Event =
+            static_cast<FThornEventDesc const*>(Engine->GetEventByIndex(Index));
+        FGfScriptSoundEvent Local;
+        memset(&Local, 0, sizeof(Local));
+        if (!CollectSoundEvent(Event->UniqueId, &Local))
             continue;
-        FEngineLight* Light = Wrapper->Light;
-        if (Light == nullptr)
-            continue;
-        if (Wrapper->Group != Group)
-            continue;
+        Local.EventId = Event->UniqueId;
+        Local.Handle = nullptr;
+        Local.bStarted = 0;
+        SoundEvents.push_back(Local);
+    }
+}
 
-        // FUN_00411370, then FUN_005586f0.
-        Vector Dir;
-        Vector* DirOut = Light->ComputeDirection(&Dir, nullptr, nullptr);
-        float Score = 0.0f;
-        if (!GfLightScore(&Light->D3d, &Light->Position, DirOut, Pos3, Radius, &Score))
+// FUN_0044f410. A node is marked started even without an archetype.
+void FGfScript::StartScriptSounds()
+{
+    std::list<FGfScriptSoundEvent>::iterator It = SoundEvents.begin();
+    for (; It != SoundEvents.end(); ++It)
+    {
+        FGfScriptSoundEvent& Node = *It;
+        if (Node.bStarted != 0)
             continue;
-
-        // The arrays run from the highest score down.
-        int const Used = *InOutCount;
-        int Slot = 0;
-        while (Slot < Used && Score < OutScores[Slot])
-            ++Slot;
-        int Move = 0;
-        for (Move = Used; Move > Slot; --Move)
+        Archetype::ISound* const Arch = Node.Arch;
+        if (Arch != nullptr)
         {
-            OutLights[Move] = OutLights[Move - 1];
-            OutScores[Move] = OutScores[Move - 1];
+            if (Arch->IsStreamer() == 0)
+            {
+                Arch->Acquire();
+            }
+            else
+            {
+                FScriptSoundKey Key;
+                memset(&Key, 0, sizeof(Key));
+                Key.Flags = MakeKeyFlags(Arch->IsStreamer(), Node.bSpatial, Node.bLoop);
+                ISoundSource* Handle = nullptr;
+                PlayClientSoundArch(Arch, reinterpret_cast<unsigned*>(&Key),
+                                    &Handle, 1);
+                Node.Handle = Handle;
+            }
         }
-        OutLights[Slot] = Light;
-        OutScores[Slot] = Score;
-        ++*InOutCount;
+        Node.bStarted = 1;
     }
-
-    // The count is cut to MaxCount only at the end.
-    if (*InOutCount > MaxCount)
-        *InOutCount = MaxCount;
 }
 
-void GfLightsApplyNearest(FGfLightWrapper* const* List, int Count, InstanceIndex Instance,
-                          unsigned char Group, ICamera* Camera)
+// FUN_0044f500. The engine is not tested; IsHoldingScript is FUN_00457380.
+int FGfScript::GetSoundTailMs()
 {
-    // FUN_005572b0 (cdecl).
-    const Vector* Pos = DALib::Engine->GetInstancePosition(Instance);
-    // Radius 10000.0f (DAT_005e129c), at most 4 lights, 0x40-entry arrays with the in/out count
-    // seeded to 0x40.
-    FEngineLight* Lights[0x40];
-    float Scores[0x40];
-    int Selected = 0x40;
-    float const PosCopy[3] = {Pos->x, Pos->y, Pos->z};
-    GfLightsSelectNearest(List, Count, PosCopy, 10000.0f, Group, 4, Lights, Scores, &Selected);
-    // FUN_004102c0.
-    EngineLightApplyList(Lights, static_cast<unsigned>(Selected), Camera, nullptr);
-}
-
-// ---------------------------------------------------------------------------
-// DAT_0066d2a8 -- the room fog state.
-// ---------------------------------------------------------------------------
-
-FGfFogState G_GfFog = {0, 0, 0.0f, 0.0f, 0.0f, 0, 0};
-
-void GfFogReset()
-{
-    // FUN_004546d0 (and the static initializer LAB_00454220, same seven stores).
-    G_GfFog.bOn = 0;
-    G_GfFog.Color = 0;
-    G_GfFog.Start = 0.0f;
-    G_GfFog.End = 0.0f;
-    G_GfFog.Density = 0.0f;
-    G_GfFog.TableMode = 0;
-    G_GfFog.VertexMode = 0;
-}
-
-void GfFogSetOn(unsigned char bOn)
-{
-    // LAB_00454450: RtcSlider::is_enabled("fog") is always asked first; on only when both.
-    bool const bSlider = RtcSlider::is_enabled("fog");
-    G_GfFog.bOn = (bOn != 0 && bSlider) ? 1 : 0;
-}
-
-bool GfFogIsActive()
-{
-    // FUN_00454700 (LAB_00454480 writes the same answer through its out byte).
-    if (G_GfFog.bOn == 0)
-        return false;
-    if (GetGameOption(kGameOptEffectsGroup) == 0)
-        return false;
-    if (GetGameOption(kGameOptNebula) == 0)
-        return false;
-    if (G_GfFog.TableMode == 0)
-        return true;
-    // The call's result is not looked at.
-    unsigned long Ability = 0;
-    DALib::Pipeline->QueryDeviceAbility(0xd, &Ability);
-    return Ability != 0;
-}
-
-void GfFogSetColor(int const* Rgb3)
-{
-    // LAB_00454500: the low byte of each int, 0x00RRGGBB.
-    unsigned const R = static_cast<unsigned>(Rgb3[0]) & 0xffu;
-    unsigned const G = static_cast<unsigned>(Rgb3[1]) & 0xffu;
-    unsigned const B = static_cast<unsigned>(Rgb3[2]) & 0xffu;
-    G_GfFog.Color = (((R << 8) | G) << 8) | B;
-}
-
-void GfFogGetColor(int* Rgb3)
-{
-    // LAB_00454530.
-    Rgb3[0] = static_cast<int>((G_GfFog.Color >> 16) & 0xffu);
-    Rgb3[1] = static_cast<int>((G_GfFog.Color >> 8) & 0xffu);
-    Rgb3[2] = static_cast<int>(G_GfFog.Color & 0xffu);
-}
-
-void GfFogSetRange(float Start, float End, float Density)
-{
-    // LAB_00454570.
-    GfFogSetRangeValue(&Start, &End, &Density);
-}
-
-void GfFogSetRangeValue(const float* Start, const float* End, const float* Density)
-{
-    // LAB_00454570 loads all three DWORDs before publishing any global.
-    unsigned int RangeWords[3];
-    std::memcpy(&RangeWords[0], Start, sizeof(RangeWords[0]));
-    std::memcpy(&RangeWords[1], End, sizeof(RangeWords[1]));
-    std::memcpy(&RangeWords[2], Density, sizeof(RangeWords[2]));
-    std::memcpy(&G_GfFog.Start, &RangeWords[0], sizeof(RangeWords[0]));
-    std::memcpy(&G_GfFog.End, &RangeWords[1], sizeof(RangeWords[1]));
-    std::memcpy(&G_GfFog.Density, &RangeWords[2], sizeof(RangeWords[2]));
-}
-
-void GfFogGetRange(float* Start, float* End, float* Density)
-{
-    // LAB_004545a0.
-    *Start = G_GfFog.Start;
-    *End = G_GfFog.End;
-    *Density = G_GfFog.Density;
-}
-
-void GfFogSetMode(unsigned char bTable, unsigned Mode)
-{
-    // LAB_004545d0: the mode goes to the table slot or the vertex slot, the other is zeroed.
-    if (bTable != 0)
+    int Tail = 0;
+    int const Clock = Engine->GetClockMs();
+    std::list<FGfScriptSoundEvent>::iterator It = SoundEvents.begin();
+    for (; It != SoundEvents.end(); ++It)
     {
-        G_GfFog.TableMode = Mode;
-        G_GfFog.VertexMode = 0;
-        return;
+        if (It->Sound == nullptr)
+            continue;
+        if (!It->Sound->IsHoldingScript())
+            continue;
+        int const Remaining = It->EndMs - Clock;
+        if (Remaining > Tail)
+            Tail = Remaining;
     }
-    G_GfFog.TableMode = 0;
-    G_GfFog.VertexMode = Mode;
+    return Tail;
 }
 
-void GfFogGetMode(unsigned char* bTable, unsigned* Mode)
+// FUN_0044f550. A node is marked not started even without an archetype.
+void FGfScript::StopScriptSounds()
 {
-    // LAB_00454600: a non-zero vertex mode wins.
-    if (G_GfFog.VertexMode != 0)
+    std::list<FGfScriptSoundEvent>::iterator It = SoundEvents.begin();
+    for (; It != SoundEvents.end(); ++It)
     {
-        *bTable = 0;
-        *Mode = G_GfFog.VertexMode;
-        return;
+        FGfScriptSoundEvent& Node = *It;
+        if (Node.bStarted == 0)
+            continue;
+        Archetype::ISound* const Arch = Node.Arch;
+        if (Arch != nullptr)
+        {
+            if (Arch->IsStreamer() == 0)
+            {
+                Arch->Release();
+            }
+            else if (Node.Handle != nullptr)
+            {
+                ISoundSource* const Handle = Node.Handle;
+                Handle->Stop();
+                Handle->Release();
+                Node.Handle = nullptr;
+            }
+        }
+        Node.bStarted = 0;
     }
-    *bTable = 1;
-    *Mode = G_GfFog.TableMode;
 }
 
-void GfFogApply()
+// FUN_0044f5c0.
+void FGfScript::RemoveSoundEvent(ISoundSource* Handle)
 {
-    // FUN_00454760 -> FUN_00454250(this = DAT_0066d2a8). The gate is FUN_00454700's, inlined.
-    if (!GfFogIsActive())
-    {
-        Win3DDisable(kWin3DFog); // FUN_00421ed0
+    if (Handle == nullptr)
         return;
+    std::list<FGfScriptSoundEvent>::iterator It = SoundEvents.begin();
+    for (; It != SoundEvents.end(); ++It)
+    {
+        if (It->Handle == Handle)
+        {
+            SoundEvents.erase(It);
+            return;
+        }
     }
-    IRenderPipeline* Pipe = DALib::Pipeline;
-    int Bits = 0;
-    Pipe->SetRenderState(D3DRS_FOGENABLE, 1);
-    Pipe->SetRenderState(D3DRS_FOGCOLOR, static_cast<int>(G_GfFog.Color));
-    memcpy(&Bits, &G_GfFog.Start, sizeof(Bits));
-    Pipe->SetRenderState(D3DRS_FOGSTART, Bits);
-    memcpy(&Bits, &G_GfFog.End, sizeof(Bits));
-    Pipe->SetRenderState(D3DRS_FOGEND, Bits);
-    memcpy(&Bits, &G_GfFog.Density, sizeof(Bits));
-    Pipe->SetRenderState(D3DRS_FOGDENSITY, Bits);
-    Pipe->SetRenderState(D3DRS_FOGTABLEMODE, static_cast<int>(G_GfFog.TableMode));
-    Pipe->SetRenderState(D3DRS_FOGVERTEXMODE, static_cast<int>(G_GfFog.VertexMode));
+}
+
+// FUN_0044f610. A held handle is restarted (FUN_0042a2a0, result dropped). Otherwise a new
+// source is started (FUN_00428680, bAltStart 0) and answered, not stored in any node.
+ISoundSource* FGfScript::PlayStreamedSoundEvent(int EventId, int Offset)
+{
+    ISoundSource* Result = nullptr;
+    std::list<FGfScriptSoundEvent>::iterator It = SoundEvents.begin();
+    for (; It != SoundEvents.end(); ++It)
+    {
+        if (It->EventId != EventId)
+            continue;
+        if (It->Handle != nullptr)
+        {
+            ISoundSource* const Handle = It->Handle;
+            RestartClientStreamedSound(Handle, It->Arch, Offset);
+            It->bStarted = 0;
+            return Handle;
+        }
+        break;
+    }
+
+    FGfScriptSoundEvent Local;
+    memset(&Local, 0, sizeof(Local));
+    if (CollectSoundEvent(EventId, &Local))
+    {
+        Archetype::ISound* const Arch = Local.Arch;
+        FScriptSoundKey Key;
+        memset(&Key, 0, sizeof(Key));
+        Key.Flags = MakeKeyFlags(Arch->IsStreamer(), Local.bSpatial, Local.bLoop);
+        Key.Offset = static_cast<unsigned>(Offset);
+        PlayClientSoundArch(Arch, reinterpret_cast<unsigned*>(&Key), &Result, 0);
+    }
+    return Result;
+}
+
+// FUN_0044f720. The name is copied into +0xa0 without freeing the old one (retail); the file
+// is freed first.
+void FGfScript::Start(IScriptEngine* InEngine, char const* InScriptFile, int InBindMode,
+                      unsigned char bInLoop, unsigned char bInOwnScript,
+                      unsigned char bInApplySpatial, int InPriority, unsigned char bInFade,
+                      char const* InName, unsigned char bInPropsToRoom,
+                      unsigned char bInSoundsUseFade)
+{
+    Engine = InEngine;
+    BindMode = InBindMode;
+    bOwnScript = bInOwnScript;
+    bApplySpatial = bInApplySpatial;
+    bLoop = bInLoop;
+    bPropsToRoom = bInPropsToRoom;
+    bFade = bInFade;
+    Priority = InPriority;
+    bFadeStarted = 0;
+    bSoundsUseFade = bInSoundsUseFade;
+    malloc_strcpy(&Name, InName);
+    malloc_strfree(&ScriptFile);
+    malloc_strcpy(&ScriptFile, InScriptFile);
+    if (Engine == nullptr)
+        return;
+    Duration = Engine->GetScriptDuration();
+    Spawn();
+    CollectSoundEvents();
+    StartScriptSounds();
+    Engine->SetLooping(bLoop);
+    Engine->StartPlayback(0);
+    Engine->TickPlayback(0);
+}
+
+// FUN_0044f7f0. The clock compare is unsigned; the remaining time is loaded as an unsigned
+// 64-bit integer. The fade starts once the remaining seconds are not above the fade duration
+// DAT_0061650c (FUN_00412070 / FUN_00412050).
+bool FGfScript::Update(int Ms)
+{
+    if (Engine == nullptr)
+    {
+        bFinished = 1;
+        return bFinished != 0;
+    }
+    if (bFinished == 0)
+    {
+        if (bPaused == 0)
+        {
+            Engine->TickPlayback(GetSoundTailMs() + Ms);
+            int const Clock = Engine->GetClockMs();
+            if (bLoop == 0 && static_cast<unsigned>(Clock) >= static_cast<unsigned>(Duration))
+                bFinished = 1;
+            if (bFade != 0 && bFadeStarted == 0)
+            {
+                unsigned const RemainingMs =
+                    static_cast<unsigned>(Duration) - static_cast<unsigned>(Clock);
+                // The first compare is on the unrounded product still on the x87 stack; the
+                // float copy feeds the rest.
+                double const SecondsExact = static_cast<double>(RemainingMs) * 0.001;
+                float const Seconds = static_cast<float>(SecondsExact);
+                if (!(SecondsExact > static_cast<double>(GetFadeDuration())))
+                {
+                    if (Seconds > 0.0f)
+                        SetFadeTarget(1.0f, static_cast<float>(1.0 / static_cast<double>(Seconds)));
+                    else
+                        SetFadeImmediate(1.0f);
+                    bFadeStarted = 1;
+                }
+            }
+        }
+        else
+        {
+            Engine->TickPlayback(Duration - Engine->GetClockMs());
+            if (bFade != 0)
+            {
+                SetFadeImmediate(1.0f);
+                bFadeStarted = 1;
+            }
+            bFinished = 1;
+            bPaused = 0;
+        }
+    }
+    if (bFinished != 0)
+    {
+        Engine->TickPlayback(100);
+        if (bFade != 0)
+        {
+            SetFadeImmediate(1.0f);
+            bFadeStarted = 1;
+        }
+    }
+    return bFinished != 0;
+}
+
+// FUN_0044f950.
+void FGfScript::Restart()
+{
+    if (Engine == nullptr)
+        return;
+    Engine->StopPlayback();
+    Engine->StartPlayback(0);
+}
+
+// FUN_0044f970.
+void FGfScript::DrawEffects(ICamera* Camera)
+{
+    int Index = 0;
+    for (Index = 0; Index < SpawnedCount; ++Index)
+    {
+        if (Spawned[Index] != nullptr)
+            Spawned[Index]->DrawEffects(Camera);
+    }
+}
+
+// FUN_0044f9a0. No null check on the entity or the sequence -- the callers only get here for an
+// index FUN_0044fdd0 / FUN_0044ff30 just used.
+void FGfScript::SetEntityPropDetached(int Index, unsigned char bDetached)
+{
+    InstanceIndex Instance = Spawned[Index]->GetEngineInstance();
+    Sequence->SetPropDetached(Instance, bDetached);
+}
+
+// FUN_0044f9d0.
+void FGfScript::Pause()
+{
+    bPaused = 1;
+}
+
+// FUN_0044f9e0. One more millisecond unless Scale < 1.0 (a NaN Scale counts as less).
+void FGfScript::Advance(float Scale)
+{
+    unsigned const RemainingMs =
+        static_cast<unsigned>(Duration) - static_cast<unsigned>(Engine->GetClockMs());
+    if (RemainingMs == 0)
+        return;
+    double const Scaled =
+        static_cast<double>(RemainingMs) * static_cast<double>(Scale) + 0.5;
+    int Ms = static_cast<int>(floor(Scaled));
+    if (!(static_cast<double>(Scale) < 1.0))
+        ++Ms;
+    Update(Ms);
+}
+
+// FUN_0044fa60. No check for a -1 instance on the way (the one caller tests the result
+// afterwards).
+InstanceIndex GfEngineInstanceAncestor(InstanceIndex Instance, int Levels)
+{
+    InstanceIndex Current = Instance;
+    if (Levels > 0)
+    {
+        int Remaining = Levels;
+        do
+        {
+            Current = DALib::Engine->GetInstanceParent(Current);
+            --Remaining;
+        } while (Remaining != 0);
+    }
+    return Current;
 }
 
 void GfScriptCharacterAnimations(IScriptEngine* Script, bool bAcquire)
@@ -564,4 +559,48 @@ void GfScriptTouchEntities(IScriptEngine* Script, bool bAcquire)
     int const Count = static_cast<int>(Script->GetEntityCount());
     for (int Index = 0; Index < Count; ++Index)
         Script->GetEntityDesc(Index);
+}
+
+// =========================================================================================
+// FGfMirrorDatabase
+// =========================================================================================
+
+// FUN_004539b0.
+FGfMirrorDatabase::FGfMirrorDatabase()
+{
+}
+
+// FUN_004539e0.
+FGfMirrorDatabase::~FGfMirrorDatabase()
+{
+    Entries.clear();
+}
+
+// FUN_00453a40. A null name is "" (DAT_005c865c).
+void FGfMirrorDatabase::Add(FCharacterObject* Object, char const* ObjName)
+{
+    FEntry Entry;
+    Entry.Object = Object;
+    Entry.Name = ObjName != nullptr ? ObjName : "";
+    Entries.push_back(Entry);
+}
+
+// FUN_00453b50.
+FCharacterObject* FGfMirrorDatabase::First() const
+{
+    if (Entries.empty())
+        return nullptr;
+    return Entries.front().Object;
+}
+
+// FUN_00453b60. A node with null string storage reads as "".
+FCharacterObject* FGfMirrorDatabase::Find(char const* ObjName) const
+{
+    std::list<FEntry>::const_iterator It = Entries.begin();
+    for (; It != Entries.end(); ++It)
+    {
+        if (_stricmp(It->Name.c_str(), ObjName) == 0)
+            return It->Object;
+    }
+    return nullptr;
 }

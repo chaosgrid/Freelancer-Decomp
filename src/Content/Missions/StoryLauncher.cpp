@@ -6,10 +6,10 @@
 
 #include "Core/ContentInternal.h"  // OpenContentDataIni (FUN_06f24280), G_ContentModule
 #include "Core/ContentStaticIds.h" // TU16 static IDs 06ea6d50..06ea6f30
-#include "NPCs/NpcShips.h"         // FNpcCharacterDesc, LoadNpcCharacterDesc, GSpecificNpcs (DAT_06fd081c)
+#include "NPCs/NpcArchetypes.h"         // FNpcCharacterDesc, LoadNpcCharacterDesc, GSpecificNpcs (DAT_06fd081c)
 #include "common_id.h"
 #include "common_ini.h"
-#include "common_server_controller.h"
+#include "server_controller.h"
 
 #include <new>
 #include <utility>

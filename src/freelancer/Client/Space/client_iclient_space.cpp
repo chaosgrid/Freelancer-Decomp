@@ -11,8 +11,8 @@
 
 #include "freelancer_client.h"
 
-#include "Interface/Pages/character_select_equip.h"   // player equip / collision / health setters (0x004c4xxx)
-#include "Space/Effects/cli_projectile_fx.h"        // FCliLauncherFx::FireDirect (the dropper tails, slots 49..51)
+#include "Core/player_state.h"   // player equip / collision / health setters (0x004c4xxx)
+#include "Space/Effects/cli_launcher.h"        // FCliLauncherFx::FireDirect (the dropper tails, slots 49..51)
 #include "Common/client_cliobj.h"            // Archetype::LoadMountedEquipmentCompanions (FUN_004252d0)
 #include "Space/Effects/client_equip_fx.h"          // FClientGameobj::FindEquipFx / CliTractorEquipFxDropLoot (slot 64)
 #include "Space/client_gameobj.h"           // FClientGameobj family
@@ -26,9 +26,9 @@
 #include "server_cobject.h"            // DestroyType
 #include "common_misc.h"              // DamageList, SUBOBJ_ID_NONE / SUBOBJ_ID_ROOT
 #include "common_physys.h"            // PhySys::AnyActive / RCSet / RCEnd
-#include "common_pub.h"               // pub::AI::Directive*Op (slot 100)
+#include "common_pubai.h"               // pub::AI::Directive*Op (slot 100)
 #include "common_reputation.h"        // Reputation::set / Vibe::SetAffiliation / SetRank
-#include "common_server_types.h"      // XFireWeaponInfo .. XJettisonCargo
+#include "server_types.h"      // XFireWeaponInfo .. XJettisonCargo
 #include "common_text.h"              // FmtStr (slot 47)
 #include "common_tstring.h"           // TString<16> (slot 82)
 #include "dacom.h"                    // FDUMP
@@ -37,25 +37,24 @@
 #include "Space/HUD/hud_waypoint.h"             // EqObjCreateParmsDefaults (FUN_004f4930, slot 46)
 #include "Space/HUD/hud_weapon_groups.h"        // G_WeaponGroups (DAT_00674c0c)
 #include "Common/misc_util.h"                // FmtStrSprintf (FUN_0041c970, slot 47)
-#include "Common/Audio/menu_sound_arch.h"          // LookupClientSoundArch / PlayClientSoundArch
-#include "Interface/menu_ui_widgets.h"          // RetailU32QueueClear / PushBack (slot 120)
+#include "Common/Audio/sound_arch.h"          // LookupClientSoundArch / PlayClientSoundArch
+#include "Space/player_group.h"          // RetailU32QueueClear / PushBack (slot 120)
 #include "NeuroNet/Chat/chat_init.h"                // ChatSetServerMotd (slot 115), player info (117..119)
-#include "NeuroNet/nn_inventory.h"             // ReqPlayerHullStatusRetail (FUN_004c4f50)
-#include "GameFlow/Thorn/gf_script_object.h"         // FGfScriptSequence::OnMissionOfferAnswered (FUN_004557d0)
+#include "NeuroNet/Economy/nn_inventory.h"             // ReqPlayerHullStatusRetail (FUN_004c4f50)
+#include "GameFlow/Thorn/gf_script.h"         // FGfScriptSequence::OnMissionOfferAnswered (FUN_004557d0)
 #include "NeuroNet/nn_messaging.h"             // NnVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/nn_mission_message.h"       // NnMissionMessagePopUp (slot 95), ShowScanNotice (109)
+#include "NeuroNet/Missions/nn_mission_message.h"       // NnMissionMessagePopUp (slot 95), ShowScanNotice (109)
 #include "NeuroNet/NavMap/nn_navmap.h"                // G_bNavMapNoBestPath (DAT_006720a8), FUN_0048d8a0
 #include "NeuroNet/nn_player_info.h"           // NnPlayerInfoOnPlayerStats (FUN_004a8e40, slot 94)
-#include "NeuroNet/nn_story_star.h"            // StoryStarLoadHistory (slot 97), StoryStarSetRankUp (117)
+#include "NeuroNet/Missions/nn_story_star.h"            // StoryStarLoadHistory (slot 97), StoryStarSetRankUp (117)
 #include "Space/player_behavior.h"          // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"             // IsPlayerShipId, player ids, waypoints
 #include "rpc_iclient_args.h"         // the slot argument structs shared with Server / rpclocal
 #include "server_createinfo.h"        // CEqObjCreateInfo (slots 46 / 47)
 #include "server_sysdb.h"             // FMineExplosion (SendServerExplodeAsteroidMine)
 #include "Space/Cameras/space_camera.h"             // SetupSpaceScriptCamera / RequestSpaceCameraMode
-#include "Space/space_state.h"              // EnterBaseFromDock
 #include "Space/space_app.h"                // SpaceAppArmDeathCamera / SetStaticCameraTransform
-#include "Space/star_sys.h"                 // StarSysSetMusicOverride / StarSysClearMusicOverride
+#include "Space/Environment/star_sys.h"                 // StarSysSetMusicOverride / StarSysClearMusicOverride
 #include "Space/Effects/tradelane_fx.h"             // the trade-lane receivers (slots 6, 7, 56)
 #include "x86math.h"                  // I3DMathEngine
 

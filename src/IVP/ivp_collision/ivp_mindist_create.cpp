@@ -9,8 +9,8 @@
 #include "ivp_mindist_create.h"
 
 #include "ivp_collision.h"                            // IVP_Collision, IVP_Collision_Delegator
-#include "../ivp_compact_builder/ivp_compact_ledge.h" // IVP_Compact_Ledge
-#include "../ivp_physics/ivp_mindist.h"               // IVP_Ledge_Mindist, IVP_Complex_Mindist
+#include "ivp_compact_ledge.h" // IVP_Compact_Ledge
+#include "ivp_mindist.h"               // IVP_Ledge_Mindist, IVP_Complex_Mindist
 #include "../ivp_physics/ivp_real_object.h"           // IVP_Real_Object, IVP_NarrowPhaseCacheSlot::transform_world_to_slot_space
 #include "../ivp_physics/ivp_surface_manager.h"       // IVP_SurfaceManager, IVP_SurfaceManager_OutList
 #include "../ivp_physics/ivp_environment.h"           // IVP_Environment

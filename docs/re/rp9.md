@@ -28,7 +28,7 @@ component, but no module in the tree registers it.
 - Comments with `rp8.dll` addresses are evidence for the retail D3D8 module, not a claim that the
   D3D9 calls are retail.
 - Places where D3D9 cannot reproduce `rp8.dll` exactly are marked `// RP9-GAP:` (list below).
-- The module has no retail listing of its own; [deviations.md](deviations.md) does not cover it.
+- The module has no retail listing of its own; [deviations.md](../deviations.md) does not cover it.
 
 ## Build and dependencies
 

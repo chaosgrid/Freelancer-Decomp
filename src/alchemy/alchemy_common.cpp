@@ -128,7 +128,7 @@ namespace AlchemyImpl
     // own, and not one of them is a node: ICamera (+0x0C/+0x10/+0x40) is Common.dll's and only
     // forward-declared here, the animation object (+0x20/+0x2C) is DALib's, and the "Extra2"
     // pose pair (+0x0C/+0x10) belongs to a mesh object whose interface has not been recovered.
-    // TODO: each needs its owner to publish, in the sense of docs/re/cross_dll_protocol.md.
+    // TODO: each needs its owner to publish, in the sense of docs/cross_dll_protocol.md.
 
     void CopyCString(char* Dest, unsigned long DestChars, const char* Src)
     {
@@ -753,7 +753,7 @@ namespace AlchemyImpl
         return Instance;
     }
 
-    // Deviation from retail (docs/re/deviations.md): retail keeps one lazily filled engine pointer
+    // Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
     // per source file, each filled by its own Create3DMath call the first time that file needs
     // it, and every user inlines the fetch. The port keeps one.
     I3DMathEngine* Shared3DMath()

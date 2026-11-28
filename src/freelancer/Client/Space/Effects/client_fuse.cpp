@@ -7,7 +7,7 @@
 
 #include "Space/Effects/client_fuse.h"
 
-#include "Space/Effects/cli_projectile_fx.h" // CliEffectListRemove (FUN_004fcef0), CliEffectCompanionClear
+#include "Space/Effects/cli_launcher.h" // CliEffectListRemove (FUN_004fcef0), CliEffectCompanionClear
 #include "Space/Effects/client_explosion.h" // Action_Explode::Create (FUN_005361e0)
 #include "Space/client_gameobj.h"   // FClientGameobj, ExplosionArchAddRef / Release
 #include "Space/client_objdb.h"     // ClientObjDb_GetKindHead (FUN_00540fc0)

@@ -8,9 +8,9 @@
 // Retail: Common.dll, class PathfindManager.
 
 #include "common_pathfind.h"
-#include "Physics/common_geometry_internal.h" // ClampPointToBoxSurface, MathTransposeTransformVia3DMathEngine
+#include "Core/common_geometry_internal.h" // ClampPointToBoxSurface, MathTransposeTransformVia3DMathEngine
 #include "common_aisteer.h"
-#include "common_behavior.h"      // GetIfacePositionOrZero
+#include "AI/common_behavior.h"      // GetIfacePositionOrZero
 #include "common_cequip.h"        // IObject::ThrustEquipEngine (PathfindManager ctor)
 #include "common_cobjdb.h"        // IObjDB::GetZoneDb (PathfindManager::SetObjectDb, FUN_062db7c0)
 #include "common_csys.h"          // Acquire3DMathEngine, Matrix

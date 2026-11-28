@@ -6,19 +6,17 @@ Client IDS live in separate code-free DLLs: `LoadLibrary("resources.dll")` from 
 
 ## Where the files come from
 
-Ghidra dump: `EXE/Disasm/DecompiledResources/<module>/<module>.rc` (+ sidecar HTML/ICO/BMP). **Ignore** the root `.rc` files in that folder (the dump overwrote same-named files).
-
-Import into `src/`: `src/Resources/import_decompiled_rc.py` converts Resource Hacker VERSIONINFO to `rc.exe` form and copies the sidecars.
+The resource scripts under `src/Resources/<module>/` were imported once from a Resource Hacker dump of the retail DLLs (`<module>.rc` plus sidecar HTML/ICO/BMP files): the VERSIONINFO blocks were converted to `rc.exe` form and the sidecars copied. The import script is no longer part of the repository; the scripts are maintained as source.
 
 ## Encoding
 
-The importer reads the exported `.rc` honouring the BOM and writes our script in
+The import read the exported `.rc` honouring the BOM and wrote our scripts in
 UTF-8. `ResourceDll.props` sets `rc.exe /c65001` for all resource DLLs and all
 configurations. The generated scripts also contain `#pragma code_page(65001)`,
 because the code projects do not include this property sheet.
 
 Non-ASCII Resource Hacker escape sequences denote character values:
-for example, `\xFC` in the name Saarbrücken is U+00FC. The importer writes such
+for example, `\xFC` in the name Saarbrücken is U+00FC. The scripts hold such
 characters directly in UTF-8 instead of replacing them with single-byte octal escapes:
 `rc.exe` decodes the latter through the code page, which under UTF-8 gives U+FFFD.
 

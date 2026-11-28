@@ -9,16 +9,16 @@
 
 #include "Space/Effects/client_equip_fx.h"
 
-#include "Space/Effects/cli_projectile_fx.h"
+#include "Space/Effects/cli_launcher.h"
 #include "Space/Effects/cli_tractor_beam.h" // CliTractorBeamCreate / FCliTractorBeam::Init (FUN_0052fa10)
 #include "Space/Effects/effect_base.h"
 #include "Space/Effects/effect_type_info.h" // EFT_FLASHLIGHT
-#include "Common/engine_light.h"
+#include "Common/Graphics/engine_light.h"
 #include "Space/Effects/particle_effect.h"
 #include "DALib.h"
 #include "engine/engbase.h"
-#include "Common/Audio/menu_sound_arch.h"
-#include "Interface/Pages/character_select_equip.h"
+#include "Common/Audio/sound_arch.h"
+#include "Core/player_state.h"
 #include "Common/client_cliobj.h" // CliTradeLaneAddEffectRef / CliTradeLaneReleaseEffectRef
 #include "Space/client_gameobj.h"
 #include "Space/client_objdb.h"

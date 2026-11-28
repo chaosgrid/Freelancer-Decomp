@@ -4,22 +4,22 @@
 // Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
-#include "NeuroNet/Economy/best_path.h"               // BestPathGetWaypointCount (FUN_004c4fb0)
-#include "NeuroNet/nn_button_control.h"
-#include "Interface/Pages/character_select_equip.h"  // GetPlayerStarSystemIdRetail, GetPlayerVisitFlagsRetail
+#include "NeuroNet/Missions/best_path.h"               // BestPathGetWaypointCount (FUN_004c4fb0)
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "Core/player_state.h"  // GetPlayerStarSystemIdRetail, GetPlayerVisitFlagsRetail
 #include "Common/Fonts/font_string.h"             // FFontString (the item label's dtor)
 #include "GameFlow/gameflow.h"                // IsMissionBriefingNavMapUp / RequestMissionBriefingContinue
-#include "Space/HUD/hud_command_dispatch.h"    // HudPostCommand (FUN_005763b0)
+#include "Interface/event_handler.h"    // HudPostCommand (FUN_005763b0)
 #include "Common/Fonts/ids_strings.h"             // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Network/login_mgr.h"               // G_Server (DAT_0067ecd0)
 #include "NeuroNet/nn_modal.h"                // NnFloatBits
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_text_control.h"         // NnTextControl (+0x334 Font::String)
-#include "NeuroNet/nn_text_scratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
-#include "NeuroNet/nn_ui_pulse.h"             // palette colours DAT_00679ba4 / DAT_00679bb0
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"         // NnTextControl (+0x334 Font::String)
+#include "NeuroNet/Controls/nn_text_scratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
+#include "NeuroNet/Controls/nn_ui_pulse.h"             // palette colours DAT_00679ba4 / DAT_00679bb0
 #include "Space/player_spawn.h"            // GetPlayerConnectionId, GetPlayerWaypointCountRetail
 #include "Interface/rich_text_win.h"
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d.h"                   // Win3DReparent, Win3DDeleteTree
 #include "Interface/win3d_engine_submit.h"     // Win3DRayHitsAabbHalfExtents (FUN_005a1130)
 #include "Interface/win_factory.h"
@@ -27,7 +27,7 @@
 #include "x86math.h"                 // Transform, I3DMathEngine
 #include "common_csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
 #include "common_id.h"               // CreateID
-#include "common_server.h"           // IServer
+#include "server_pub.h"           // IServer
 #include "common_misc.h"             // SinglePlayer, GetFileSysPath
 #include "common_universe.h"
 #include "dacom.h"

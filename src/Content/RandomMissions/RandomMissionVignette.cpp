@@ -10,18 +10,18 @@
 #include "RandomMissions/RandomMissionMachine.h"
 
 #include "Bases/BaseDB.h"                 // FContentBase, FindContentBaseInfo
-#include "NPCs/BehaviorCmds.h"           // FContentShipBase directives
+#include "NPCs/ShipBase.h"           // FContentShipBase directives
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance, SpacePop*
 #include "Core/ContentPlayerState.h"     // FContentPlayerState, FindContentPlayerState*
-#include "NPCs/DockQueues.h"             // RemoveFromFormation
+#include "SpaceSupport/DockQueues.h"             // RemoveFromFormation
 #include "Comms/Gcs.h"                    // GGcsConversationManager
 #include "Missions/MissionObjList.h"         // CreateObjListDirective, FObjListStayInRange, FObjListGotoVec
 #include "NPCs/NpcShip.h"                // FContentNpcShip
 #include "RandomMissions/RandomMissionObject.h"    // FRandomMissionObject
-#include "Core/RefHandle.h"              // TRefHandle
+#include "Core/ContentRef.h"              // TRefHandle
 #include "Universe/SystemInfo.h"             // FSystemInfo::SystemId
 #include "common_misc.h"            // SMM_TIMEOUT
-#include "common_server.h"
+#include "server_pub.h"
 #include "server_cobject.h"         // pub::SpaceObj::GetHealth
 #include "server_gameobject.h"      // FSubObjDamageEvent (controller message 0xd)
 

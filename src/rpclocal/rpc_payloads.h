@@ -6,7 +6,7 @@
 #pragma once
 
 #include "rpc_transport.h"
-#include "common_server_types.h"
+#include "server_types.h"
 // FmtStr::flatten / unflatten / ~FmtStr / Val::get_flattened_size are COMMON.DLL imports in
 // retail (.rdata:06db3008, 06db3094, 06db30dc, 06db30e0).
 #include "common_text.h"
@@ -906,7 +906,7 @@ static_assert(offsetof(FPayloadServerDamageObject, Damage) == sizeof(unsigned in
 // 0x04 + 0x04 + 0x0c == 0x34 - 0x20. Both sides hold an array of records on the caller's
 // side and a std::list on the wire.
 //
-// Retail transposition, reproduced (docs/re/deviations.md): the sender moves record+0x30 to
+// Retail transposition, reproduced (docs/deviations.md): the sender moves record+0x30 to
 // wire+0x38 and record+0x2c to wire+0x3c; the receiver moves wire+0x38 to record+0x2c and
 // wire+0x3c to record+0x30. The other sixteen moves are strict inverses.
 
@@ -1392,7 +1392,7 @@ extern const unsigned int GChannel2CodecCount;
 // Read from the sender (IServerImpl slot body, FUN_06d96300(Serializer, 3, Opcode,
 // &OutPacket)), the receiver (the channel-3 case of FUN_06d86a70, which calls one slot of
 // the real IServer, .data:DAT_06dbbd24) and the registry size; the IServer signatures in
-// common_server.h agree with every recovered field order. Where the sender permutes its
+// server_pub.h agree with every recovered field order. Where the sender permutes its
 // argument struct (OBJCOLLISION, BADLANDSOBJCOLLISION, REQMODIFYITEM, REQINVINCIBILITY,
 // CREATENEWCHAR) the receiver is the strict inverse.
 //
@@ -1402,7 +1402,7 @@ extern const unsigned int GChannel2CodecCount;
 // retail serializes the second argument.
 //
 // Marshal() argument convention for channel 3: Args[i] is the i-th dword argument
-// after this, in the order src/include/common_server.h declares it.
+// after this, in the order src/include/server_pub.h declares it.
 // ===========================================================================
 
 // --- generic shapes, reused by many opcodes -------------------------------
@@ -1557,7 +1557,7 @@ static_assert(sizeof(FPayloadClientMunCollision) == 0x1c, "MUNCOLLISION payload 
 // ch3 0x3a FLPACKET_CLIENT_DESTROYCHAR, size 0x220 -> payload 0x200.
 // Senders 0x06d8cd60 / 0x06d8ce90 do CHARACTER_ID::operator=(packet+0x20, arg); the
 // receiver passes packet+0x20 to IServer+0x50 / +0x5c. The payload is a CHARACTER_ID (0x200,
-// static_assert in common_server_types.h), so no wire struct is declared.
+// static_assert in server_types.h), so no wire struct is declared.
 
 // ch3 0x08 FLPACKET_CLIENT_REQUESTBASEINFO and 0x09 REQUESTLOCATIONINFO,
 // size 0x28 -> payload 0x08. Senders 0x06d8d500 / 0x06d8d550.

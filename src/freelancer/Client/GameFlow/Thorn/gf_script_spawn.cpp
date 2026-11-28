@@ -5,7 +5,7 @@
 //
 // Retail: freelancer.exe, Client\Gf\Script.cpp.
 
-#include "GameFlow/Thorn/gf_script_object.h"
+#include "GameFlow/Thorn/gf_script.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "common_csys.h"

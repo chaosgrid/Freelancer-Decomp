@@ -1,16 +1,16 @@
 // IServer (the 92-slot server interface), IChatServer, Server.dll's two C factories and its three
 // chat-hook data exports.
 //
-// Separate from common_server.h (which includes it) so that FLServer.exe's MFC code, whose CObject
+// Separate from server_pub.h (which includes it) so that FLServer.exe's MFC code, whose CObject
 // clashes with Freelancer's, can name IServer without seeing common_cobject.h. Closure:
-// common_server_types.h and server_exports.h.
+// server_types.h and server_exports.h.
 //
 // Retail: Server.dll, interface IServer.
 
 #pragma once
 
 #include "server_exports.h"
-#include "common_server_types.h"
+#include "server_types.h"
 #include <list>
 
 // ===========================================================================

@@ -9,8 +9,8 @@
 
 #include "freelancer_client.h"
 
-#include "NeuroNet/Economy/best_path.h"                // objective map slots 71 / 72 / 73 (DAT_0067294c)
-#include "Interface/Pages/character_select_equip.h"   // player-state setters (FUN_004c3e20 ..)
+#include "NeuroNet/Missions/best_path.h"                // objective map slots 71 / 72 / 73 (DAT_0067294c)
+#include "Core/player_state.h"   // player-state setters (FUN_004c3e20 ..)
 #include "NeuroNet/Chat/chat_init.h"                // ChatDispatchIncoming (FUN_0046a150), FUN_0046b500/0046b520
 #include "Space/client_gameobj.h"           // FClientGameobj / FClientShipGameobj
 #include "Space/client_objdb.h"             // ClientObjDb_FindObject (FUN_005416c0)
@@ -20,17 +20,17 @@
 #include "common_id.h"                // MakeId
 #include "common_net.h"               // MarshalBuffer
 #include "common_reputation.h"        // Reputation::Vibe
-#include "common_server.h"            // IServer (DAT_0067ecd0)
+#include "server_pub.h"            // IServer (DAT_0067ecd0)
 #include "common_misc.h"              // SinglePlayer
 #include "dacom.h"
 #include "Space/HUD/hud_target.h"               // G_bTradeRequested (DAT_00674b00)
 #include "Network/login_mgr.h"                // CLoginMgr G_LoginMgr (DAT_0067e7b8)
 #include "GameFlow/location_controller.h"       // LocationController setters (FUN_0043a5a0 ..)
 #include "Common/misc_util.h"                // FmtStrSprintf (FUN_0041c970)
-#include "NeuroNet/nn_mission_vendor.h"        // NnMissionVendor, G_MissionVendorNoMissionsReason
+#include "NeuroNet/Missions/nn_mission_vendor.h"        // NnMissionVendor, G_MissionVendorNoMissionsReason
 #include "NeuroNet/nn_modal.h"                 // NnMainButtonOnModalOpen (FUN_0045a460)
-#include "NeuroNet/nn_story_star.h"            // StoryStarOnMissionMessage (FUN_004b9c60, slot 70)
-#include "NeuroNet/nn_trade.h"                 // G_NnTrade (DAT_006724b4)
+#include "NeuroNet/Missions/nn_story_star.h"            // StoryStarOnMissionMessage (FUN_004b9c60, slot 70)
+#include "NeuroNet/Economy/nn_trade.h"                 // G_NnTrade (DAT_006724b4)
 #include "Space/player_behavior.h"          // SetTarget/StatusWindowNotification (FUN_004c83a0/b0)
 #include "Space/player_spawn.h"             // player ids (DAT_00673344 / DAT_00673378)
 #include "rpc_iclient_args.h"         // FServerSetReputationInfo (slot 66)

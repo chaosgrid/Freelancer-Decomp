@@ -9,9 +9,9 @@
 
 #include "NeuroNet/Economy/client_base_market.h"
 #include "GameFlow/mirror_property_bucket.h" // FLocationBaseRuntime::MissionOffers (+0x00)
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/Audio/sound_arch.h"
 #include "Common/Audio/sound_config.h"
-#include "Interface/Pages/character_select_equip.h" // SetPlayerBaseIdRetail / SetPlayerLocationIdRetail
+#include "Core/player_state.h" // SetPlayerBaseIdRetail / SetPlayerLocationIdRetail
 #include "GameFlow/gameflow.h"               // SetGameflowLocationBase (FUN_0043d590)
 #include "Network/login_mgr.h"              // WaitForServerResponse (FUN_005a89b0), G_bServerDisconnected
 #include "Core/main_command_handler.h"   // SetClientQuitRequested (FUN_005b2c50)
@@ -19,7 +19,7 @@
 #include "Interface/wincontrol_base.h"        // WinControl::SetProperty (slot 42)
 #include "GameFlow/nav_bar.h"                // NavBarDestroy (FUN_00442130)
 #include "NeuroNet/nn_arrival_text.h"        // NnArrivalTextDestroy (FUN_0045b380)
-#include "NeuroNet/nn_story_star.h"          // StoryStarForgetLastObjective (FUN_004b9b30)
+#include "NeuroNet/Missions/nn_story_star.h"          // StoryStarForgetLastObjective (FUN_004b9b30)
 #include "Space/player_spawn.h"           // GetPlayerConnectionId (DAT_00673344)
 #include "GameFlow/room_control.h"
 #include "Network/server_connect.h"         // GetLocalServerInterface (DAT_0067ecd0)
@@ -36,7 +36,7 @@
 #include "common_id.h"
 #include "common_iface.h"           // ScriptBehavior (the room state's +0x18 bucket)
 #include "common_ini.h"
-#include "common_server.h"          // IServer
+#include "server_pub.h"          // IServer
 #include "common_universe.h"
 #include "dacom.h"
 

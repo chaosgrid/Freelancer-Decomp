@@ -4,7 +4,7 @@
 // FThornScene owns the entity and event lists and the playback state. FThornEntity is one script
 // entity and FThornEvent one timed event with its descriptor; both are plain C++ classes, not
 // DACOM objects. The layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md.
-// The implementation is in ThornScene.cpp.
+// The implementation is in ThornScene.cpp, ThornEvent.cpp, ThornEntity.cpp and ThornSceneSave.cpp.
 //
 // Retail: Thorn.dll, the scene, entity and event classes.
 

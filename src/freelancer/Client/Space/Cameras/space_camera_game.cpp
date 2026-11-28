@@ -7,8 +7,8 @@
 
 #include "Space/Cameras/space_camera_game.h"
 
-#include "Interface/Pages/character_select_equip.h" // Get/SetPlayerVisitFlagsRetail, GetPlayerStarSystemIdRetail
-#include "Space/Effects/cli_projectile_fx.h"  // FCliEquipFirePacket, FClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
+#include "Core/player_state.h" // Get/SetPlayerVisitFlagsRetail, GetPlayerStarSystemIdRetail
+#include "Space/Effects/cli_launcher.h"  // FCliEquipFirePacket, FClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
 #include "Space/client_gameobj.h"     // FClientGameobj::ManagerKind (+0x1c)
 #include "Space/client_objdb.h"       // GetClientObjDb, ClientObjDb_GetKindHead (FUN_00540fc0)
 #include "common_misc.h"        // Geometry::Sphere
@@ -20,14 +20,14 @@
 #include "common_iface.h"       // IObjRW
 #include "Core/game_options.h"
 #include "Core/globals.h"            // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/hud_command_dispatch.h"
+#include "Interface/event_handler.h"
 #include "Space/HUD/hud_element_list.h"
 #include "Space/HUD/hud_target.h"         // HudIsMousePickBlocked (FUN_0045a740)
 #include "Space/HUD/hud_targetable_objects.h" // G_HudTargetableObjects (DAT_00674b70), FUN_004f1da0
-#include "Common/input_manager.h"      // MouseIsArrowCursor (FUN_0041ddb0)
+#include "Common/mouse.h"      // MouseIsArrowCursor (FUN_0041ddb0)
 #include "Common/Audio/sound_config.h" // EClientAudioMode
 #include "Space/Effects/jump_effect.h"        // FJumpShipEffect::ShakeAmplitude (FUN_00503e20)
-#include "Interface/menu_keymap_config.h" // (Un)RegisterAcceleratorGroup, KeyMapIsCommandHeld (FUN_005784a0)
+#include "Interface/keymap.h" // (Un)RegisterAcceleratorGroup, KeyMapIsCommandHeld (FUN_005784a0)
 #include "NeuroNet/nn_modal.h"          // G_bNnScreenUp (DAT_0067dcc8)
 #include "Space/player_behavior.h"    // ToggleMouseFlightLock, SetPlayerBehaviorDirectionGated
 #include "Space/player_spawn.h"       // GetPlayerConnectionId (DAT_00673344)
@@ -708,7 +708,7 @@ void FHudCamera::Update(float DeltaSeconds)
         Win3DBroadcast(kWinMsgConfirmAnswer, 0u, 0u);
 
         // The watched object's +4 is the adjustor whose slot 0x34 fires (FUN_00534870), called
-        // directly here as in cli_projectile_fx.
+        // directly here as in cli_launcher.
         unsigned char* const Held = const_cast<unsigned char*>(
             reinterpret_cast<const unsigned char*>(Watched.target()));
         unsigned char* const Object = (Held != nullptr) ? Held - kWatchableOffset : nullptr;

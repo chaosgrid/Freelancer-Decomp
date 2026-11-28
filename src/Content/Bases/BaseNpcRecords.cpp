@@ -13,7 +13,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 
 #include <cstdint>
 #include <cstring>

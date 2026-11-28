@@ -2,7 +2,7 @@
 // pose and the status interface, with their flags.
 //
 // Object size 0x14C; the IIDs are DACOM strings, not COM GUIDs. DALib holds the live manager in
-// DALib::Sound and freelancer drives it from menu_sound_arch.cpp. What is private to the port
+// DALib::Sound and freelancer drives it from sound_arch.cpp. What is private to the port
 // stays in src/SoundManager/SoundManagerInternal.h. See docs/re/audio.md.
 //
 // Retail: soundmanager.dll.
@@ -19,7 +19,7 @@
 // src/SoundManager/SoundManagerInternal.h.
 //
 // DALib holds the live manager in DALib::Sound and freelancer drives it from
-// menu_sound_arch.cpp (docs/re/cross_dll_protocol.md).
+// sound_arch.cpp (docs/cross_dll_protocol.md).
 
 // The listener/source vectors this interface takes are plain 3-float records (x86math.h's
 // Vector).

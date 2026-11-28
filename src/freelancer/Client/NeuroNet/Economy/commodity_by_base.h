@@ -27,7 +27,7 @@
 // (FUN_004a2aa0).
 
 #include "common_text.h" // RenderDisplayList
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Interface/wincontrol_base.h"
 
 #include <map>

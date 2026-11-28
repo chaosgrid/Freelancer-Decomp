@@ -6,16 +6,16 @@
 #include "Interface/Pages/page_account_select.h"
 
 #include "Core/globals.h"          // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/menu_ui_init.h"     // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot
+#include "Interface/ui_sounds.h"     // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot
 #include "Interface/Pages/intro_page_util.h" // AppendNodeClone, LoadStyledIds, HideWin3D / ShowWin3D
-#include "NeuroNet/nn_error.h"         // NnErrorRunModal (FUN_00473cb0)
-#include "NeuroNet/nn_ui_pulse.h"      // G_HudChromeColorRgba (DAT_00679bb4)
+#include "NeuroNet/Dialogs/nn_error.h"         // NnErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/Controls/nn_ui_pulse.h"      // G_HudChromeColorRgba (DAT_00679bb4)
 #include "Interface/tooltip_hover.h"    // FToolTipHoverInfo
-#include "Interface/ui_rich_text_win.h"
-#include "Interface/ui_text_edit.h"
-#include "Interface/ui_text_msg_button.h"
+#include "Interface/UIPage/ui_rich_text_win.h"
+#include "Interface/UIPage/ui_text_edit.h"
+#include "Interface/UIPage/ui_text_msg_button.h"
 #include "Interface/win3d_immediate.h"  // Win3DVec3Add (FUN_00423b30)
-#include "Interface/menu_enter_state.h"
+#include "Interface/Pages/intro_focus.h"
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
 
 #include "common_net.h"       // CPlayerAccount

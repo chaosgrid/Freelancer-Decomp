@@ -10,11 +10,11 @@
 #include "ClientImpl.h"
 #include "remoteclient.h"
 #include "dalib_net.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "server_iserverimpl.h"
 #include "rpc_packet.h"
-#include "rpc_packet_codec.h"
-#include "rpc_server_channel_codec.h"
+#include "../RemoteCommon/remote_packet_codecs.h"
+#include "../RemoteCommon/remote_server_channel_codecs.h"
 #include "msvcrt_compat.h"
 
 #include <cstdarg>

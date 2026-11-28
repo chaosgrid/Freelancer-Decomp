@@ -8,8 +8,8 @@
 
 #include "Core/game_options.h"
 #include "Space/Cameras/space_camera.h"
-#include "Space/star_sphere.h"
-#include "Common/engine_light.h"
+#include "Space/Environment/star_sphere.h"
+#include "Common/Graphics/engine_light.h"
 #include "Interface/win3d.h"
 
 #include "common_misc.h"

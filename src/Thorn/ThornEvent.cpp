@@ -1,0 +1,4472 @@
+// The Thorn event class: construction and teardown, the connect-string storage, the Start
+// handlers for event types 1 to 19, and the Tick and reset handlers that play an event back.
+//
+// FThornEvent and FThornConnectString are declared in ThornScene.h. The animation, csys and light
+// helpers the handlers share with the entity and scene code are in ThornSceneInternal.h.
+//
+// Retail: Thorn.dll, the event class of Src\THORN\Thorn.cpp.
+
+#include "ThornScene.h"
+#include "readfile.h"
+#include "ThornModernAdapters.h"
+#include "ThornControlCalls.h"
+
+#include <cmath>
+#include <cstdarg>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <malloc.h>
+#include <new>
+#include <memory>
+#include <string>
+#include <stdexcept>
+#include <vector>
+#include <windows.h>
+
+#include "ThornSceneInternal.h"
+
+namespace
+{
+    unsigned int G_NextEventId = 0; // DAT_06f61e24: module lifetime, wrapping counter.
+
+    void StoreIntBits(float* Slot, int Value)
+    {
+        if (Slot != nullptr)
+            std::memcpy(Slot, &Value, sizeof(Value));
+    }
+
+    // FUN_06f2ecc0: keep Z/Y/X differences on x87 until every input is read.
+    void Cross3(Vector* Result, const Vector* A, const Vector* B)
+    {
+        __asm
+        {
+            mov ecx, A
+            mov eax, B
+            fld dword ptr [ecx]
+            fmul dword ptr [eax+4]
+            fld dword ptr [ecx+4]
+            fmul dword ptr [eax]
+            fsubp st(1), st(0)
+            fld dword ptr [ecx+8]
+            fmul dword ptr [eax]
+            fld dword ptr [eax+8]
+            fmul dword ptr [ecx]
+            fsubp st(1), st(0)
+            fld dword ptr [ecx+4]
+            fmul dword ptr [eax+8]
+            fld dword ptr [ecx+8]
+            fmul dword ptr [eax+4]
+            mov eax, Result
+            fsubp st(1), st(0)
+            fstp dword ptr [eax]
+            fstp dword ptr [eax+4]
+            fstp dword ptr [eax+8]
+        }
+    }
+
+    // FUN_06f2ec80: (X*X + Y*Y) + Z*Z, then extended reciprocal.
+    void Normalize3(Vector* V)
+    {
+        const float One = 1.0f;
+        __asm
+        {
+            mov ecx, V
+            fld dword ptr [ecx+8]
+            fld dword ptr [ecx+4]
+            fld dword ptr [ecx]
+            fld st(0)
+            fmul st(0), st(1)
+            fld st(2)
+            fmul st(0), st(3)
+            faddp st(1), st(0)
+            fld st(3)
+            fmul st(0), st(4)
+            faddp st(1), st(0)
+            fsqrt
+            fstp st(3)
+            fstp st(0)
+            fstp st(0)
+            fdivr dword ptr One
+            mov eax, V
+            fld st(0)
+            fmul dword ptr [eax]
+            fstp dword ptr [eax]
+            fld st(0)
+            fmul dword ptr [eax+4]
+            fstp dword ptr [eax+4]
+            fmul dword ptr [eax+8]
+            fstp dword ptr [eax+8]
+        }
+    }
+
+    void WriteColumn(Matrix* M9, int Col, const Vector* V)
+    {
+        // FUN_06f2ed60/80/a0 interleave raw word reads and stores. Floating
+        // loads would quiet signalling NaNs in the Debug build.
+        for (int Index = 0; Index != 3; ++Index)
+        {
+            unsigned int Word;
+            std::memcpy(&Word, &V->x + Index, sizeof(Word));
+            std::memcpy(&M9->E[Index][Col], &Word, sizeof(Word));
+        }
+    }
+
+    // FUN_06f2ed00/20/40: column getters convert via x87, Z/Y/X load order.
+    void ReadColumn(const Matrix* M9, int Col, Vector* V)
+    {
+        const float* Source = &M9->E[0][Col];
+        __asm
+        {
+            mov ecx, Source
+            fld dword ptr [ecx+24]
+            mov eax, V
+            fld dword ptr [ecx+12]
+            fld dword ptr [ecx]
+            fstp dword ptr [eax]
+            fstp dword ptr [eax+4]
+            fstp dword ptr [eax+8]
+        }
+    }
+
+    GENRESULT SceneMathMulTransform(I3DMathEngine* Math, Transform* Out, const Transform* A, const Transform* B)
+    {
+        Transform LeftInput;
+        Transform RightInput;
+        Transform Result;
+        std::memcpy(&LeftInput, A, sizeof(LeftInput));
+        std::memcpy(&RightInput, B, sizeof(RightInput));
+        const GENRESULT Status = Math->MulTransform(Result, LeftInput, RightInput);
+        std::memcpy(Out, &Result, sizeof(Result));
+        return Status;
+    }
+
+    GENRESULT SceneMathRotate(I3DMathEngine* Math, Vector* Out, const Transform* Xform, const Vector* Source)
+    {
+        Transform TransformInput;
+        Vector SourceInput;
+        Vector Result;
+        std::memcpy(&TransformInput, Xform, sizeof(TransformInput));
+        std::memcpy(&SourceInput, Source, sizeof(SourceInput));
+        const GENRESULT Status = Math->Rotate(Result, TransformInput, SourceInput);
+        std::memcpy(Out, &Result, sizeof(Result));
+        return Status;
+    }
+
+    GENRESULT SceneQuatToMatrix(I3DMathEngine* Math, Matrix* Out, const Quaternion& Source)
+    {
+        Quaternion QuaternionInput;
+        Matrix MatrixResult;
+        std::memcpy(&QuaternionInput, &Source, sizeof(QuaternionInput));
+        const GENRESULT Status = Math->QuaternionToMatrix(MatrixResult, QuaternionInput);
+        std::memcpy(Out, &MatrixResult, sizeof(MatrixResult));
+        return Status;
+    }
+
+    // FUN_06f44ce0: takes an already prepared inverse; builds none and checks
+    // no pointers.
+    void MulTransformByPreparedInverse(const Transform* Inverse, Transform* Destination, const Transform* Source)
+    {
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        Transform Result;
+        SceneMathMulTransform(Math, &Result, Inverse, Source);
+        std::memcpy(Destination, &Result, sizeof(Result));
+    }
+
+    // Hardpoint callers use FUN_06f3b9a0 (math DAT_06f61e1c), then pass the
+    // inverse to FUN_06f44ce0 (math DAT_06f61e20); both caches are kept.
+    void MulXformByInverseCsys(const FThornCsys* Csys, Transform* Xform12)
+    {
+        Transform Inverse;
+        InvertParentCsys(&Inverse, Csys);
+        MulTransformByPreparedInverse(&Inverse, Xform12, Xform12);
+    }
+
+    // Csys math cache, Z/Y/X negate, raw transpose, then the event math cache.
+    void TransformFloorHardpoint(const FThornCsys* Parent, Transform* Hardpoint)
+    {
+        Vector NegativePosition;
+        TransposeTransformCsysPos(&NegativePosition, Parent);
+        NegateInverseOrientationWords(&NegativePosition);
+        unsigned int Transposed[9];
+        const int SourceIndices[9] = {0, 3, 6, 1, 4, 7, 2, 5, 8};
+        for (int Index = 0; Index < 9; ++Index)
+            std::memcpy(Transposed + Index, &Parent->Rotation.E[0][0] + SourceIndices[Index], sizeof(unsigned int));
+        Transform Inverse;
+        PackCsysWords(&Inverse, Transposed, &NegativePosition);
+        MulTransformByPreparedInverse(&Inverse, Hardpoint, Hardpoint);
+    }
+
+    // Each inlined axis normalization multiplies by the still-extended
+    // reciprocal and pops it last.
+    void NormalizeAxis3(Vector* V)
+    {
+        const float One = 1.0f;
+        __asm
+        {
+            mov ecx, V
+            fld dword ptr [ecx+8]
+            fld dword ptr [ecx+4]
+            fld dword ptr [ecx]
+            fld st(0)
+            fmul st(0), st(1)
+            fld st(2)
+            fmul st(0), st(3)
+            faddp st(1), st(0)
+            fld st(3)
+            fmul st(0), st(4)
+            faddp st(1), st(0)
+            fsqrt
+            fstp st(3)
+            fstp st(0)
+            fstp st(0)
+            fdivr dword ptr One
+            mov eax, V
+            fld dword ptr [eax]
+            fmul st(0), st(1)
+            fstp dword ptr [eax]
+            fld dword ptr [eax+4]
+            fmul st(0), st(1)
+            fstp dword ptr [eax+4]
+            fld dword ptr [eax+8]
+            fmul st(0), st(1)
+            fstp dword ptr [eax+8]
+            fstp st(0)
+        }
+    }
+
+    // Inlined in FUN_06f2e440: Up cross Front, Z/Y/X float stores.
+    // The initial basis differs only in the operand order of the final product.
+    void CrossAxisSide3(Vector* Result, const Vector* Up, const Vector* Front, bool bInitial)
+    {
+        const float* LastLeft = bInitial ? &Front->y : &Up->z;
+        const float* LastRight = bInitial ? &Up->z : &Front->y;
+        __asm
+        {
+            mov ecx, Up
+            mov edx, Front
+            mov eax, Result
+            fld dword ptr [edx+4]
+            fmul dword ptr [ecx]
+            fld dword ptr [ecx+4]
+            fmul dword ptr [edx]
+            fsubp st(1), st(0)
+            fstp dword ptr [eax+8]
+            fld dword ptr [ecx+8]
+            fmul dword ptr [edx]
+            fld dword ptr [edx+8]
+            fmul dword ptr [ecx]
+            fsubp st(1), st(0)
+            fstp dword ptr [eax+4]
+            fld dword ptr [edx+8]
+            fmul dword ptr [ecx+4]
+            mov ecx, LastLeft
+            mov edx, LastRight
+            fld dword ptr [ecx]
+            fmul dword ptr [edx]
+            fsubp st(1), st(0)
+            fstp dword ptr [eax]
+        }
+    }
+
+    // Inlined in FUN_06f2e440: Dir cross Side, Z/Y/X float stores.
+    void CrossAxisUp3(Vector* Result, const Vector* Dir, const Vector* Side)
+    {
+        __asm
+        {
+            mov ecx, Dir
+            mov edx, Side
+            mov eax, Result
+            fld dword ptr [edx+4]
+            fmul dword ptr [ecx]
+            fld dword ptr [ecx+4]
+            fmul dword ptr [edx]
+            fsubp st(1), st(0)
+            fstp dword ptr [eax+8]
+            fld dword ptr [ecx+8]
+            fmul dword ptr [edx]
+            fld dword ptr [edx+8]
+            fmul dword ptr [ecx]
+            fsubp st(1), st(0)
+            fstp dword ptr [eax+4]
+            fld dword ptr [edx+8]
+            fmul dword ptr [ecx+4]
+            fld dword ptr [edx+4]
+            fmul dword ptr [ecx+8]
+            fsubp st(1), st(0)
+            fstp dword ptr [eax]
+        }
+    }
+
+    bool AxisDotNotGreater(const Vector* Up, const Vector* Dir)
+    {
+        // DAT_06f5a248 = 3fefae147ae147ae (double 0.99).
+        const double Threshold = 0.99;
+        unsigned char bNotGreater;
+        __asm
+        {
+            mov ecx, Up
+            mov edx, Dir
+            fld dword ptr [ecx+8]
+            fmul dword ptr [edx+8]
+            fld dword ptr [ecx+4]
+            fmul dword ptr [edx+4]
+            faddp st(1), st(0)
+            fld dword ptr [ecx]
+            fmul dword ptr [edx]
+            faddp st(1), st(0)
+            fabs
+            fcomp qword ptr Threshold
+            fnstsw ax
+            test ah, 41h
+            setnz bNotGreater
+        }
+        // Not-greater includes unordered; greater takes the near-parallel fallback.
+        return bNotGreater != 0;
+    }
+
+    // FUN_06f2e440: look-at frame from direction + Lua up/front axis IDs (0..5).
+    void BuildAxisFrame(Matrix* Out9, const Vector* Direction, unsigned FrontAxis, unsigned UpAxis,
+                        const unsigned int* SceneFrontAxis, const unsigned int* SceneUpAxis)
+    {
+        static const Vector kAxisTable[6] = {
+            {1.0f, 0.0f, 0.0f},  {0.0f, 1.0f, 0.0f},  {0.0f, 0.0f, 1.0f},
+            {-1.0f, 0.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}};
+
+        int UpIdx = 1;
+        int FrontIdx = 2;
+        // A null or sentinel (6) scene up axis skips BOTH scene selections.
+        if (SceneUpAxis != nullptr && *SceneUpAxis != kThornAxisUnset)
+        {
+            UpIdx = static_cast<int>(*SceneUpAxis);
+            if (SceneFrontAxis != nullptr && *SceneFrontAxis != kThornAxisUnset)
+                FrontIdx = static_cast<int>(*SceneFrontAxis);
+        }
+
+        Vector TableFront;
+        Copy3(&TableFront, &kAxisTable[FrontIdx]);
+        Vector TableUp;
+        Copy3(&TableUp, &kAxisTable[UpIdx]);
+        Vector TableSide;
+        CrossAxisSide3(&TableSide, &TableUp, &TableFront, true);
+
+        Vector Dir;
+        Copy3(&Dir, Direction);
+        NormalizeAxis3(&Dir);
+
+        Vector UpVec;
+        Copy3(&UpVec, &TableUp);
+
+        if (FrontAxis > 2)
+            NegateVector3(&Dir, &Dir);
+        if (UpAxis > 2)
+            NegateVector3(&UpVec, &UpVec);
+
+        Vector OrthoUp;
+        Vector Side;
+        if (AxisDotNotGreater(&UpVec, &Dir))
+        {
+            CrossAxisSide3(&Side, &UpVec, &Dir, false);
+            NormalizeAxis3(&Side);
+            CrossAxisUp3(&OrthoUp, &Dir, &Side);
+            NormalizeAxis3(&OrthoUp);
+        }
+        else
+        {
+            // Near-parallel: build the final up directly from Dir x TableSide.
+            CrossAxisUp3(&OrthoUp, &Dir, &TableSide);
+            NormalizeAxis3(&OrthoUp);
+            CrossAxisSide3(&Side, &OrthoUp, &Dir, false);
+            NormalizeAxis3(&Side);
+        }
+
+        bool bCol0 = false;
+        bool bCol1 = false;
+        bool bCol2 = false;
+        bool bUpColumn0 = false;
+        switch (FrontAxis)
+        {
+        case kThornAxisX:
+        case kThornAxisNegX:
+            WriteColumn(Out9, 0, &Dir);
+            bCol0 = true;
+            break;
+        case kThornAxisY:
+        case kThornAxisNegY:
+            WriteColumn(Out9, 1, &Dir);
+            bCol1 = true;
+            break;
+        case kThornAxisZ:
+        case kThornAxisNegZ:
+            WriteColumn(Out9, 2, &Dir);
+            bCol2 = true;
+            break;
+        }
+        switch (UpAxis)
+        {
+        case kThornAxisX:
+        case kThornAxisNegX:
+            WriteColumn(Out9, 0, &OrthoUp);
+            bUpColumn0 = true;
+            break;
+        case kThornAxisY:
+        case kThornAxisNegY:
+            WriteColumn(Out9, 1, &OrthoUp);
+            bCol1 = true;
+            break;
+        case kThornAxisZ:
+        case kThornAxisNegZ:
+            WriteColumn(Out9, 2, &OrthoUp);
+            bCol2 = true;
+            break;
+        }
+
+        // Retail: up in column 0 skips the missing-X handling.
+        if (!bUpColumn0 && !bCol0)
+        {
+            Vector ColY;
+            Vector ColZ;
+            Vector ColX;
+            // Retail reads Z as raw DWORDs before the x87 Y getter.
+            std::memcpy(&ColZ.x, &Out9->E[0][2], 4);
+            std::memcpy(&ColZ.y, &Out9->E[1][2], 4);
+            std::memcpy(&ColZ.z, &Out9->E[2][2], 4);
+            ReadColumn(Out9, 1, &ColY);
+            Cross3(&ColX, &ColY, &ColZ);
+            Normalize3(&ColX);
+            WriteColumn(Out9, 0, &ColX);
+            return;
+        }
+        if (bCol1)
+        {
+            if (!bCol2)
+            {
+                Vector ColX;
+                Vector ColY;
+                Vector ColZ;
+                ReadColumn(Out9, 1, &ColY);
+                ReadColumn(Out9, 0, &ColX);
+                Cross3(&ColZ, &ColX, &ColY);
+                Normalize3(&ColZ);
+                WriteColumn(Out9, 2, &ColZ);
+            }
+            return;
+        }
+        Vector ColX;
+        Vector ColZ;
+        Vector ColY;
+        ReadColumn(Out9, 0, &ColX);
+        ReadColumn(Out9, 2, &ColZ);
+        Cross3(&ColY, &ColZ, &ColX);
+        Normalize3(&ColY);
+        WriteColumn(Out9, 1, &ColY);
+    }
+
+    // AUDIO tick: expects the caller's progress on the x87 stack at entry, as
+    // retail keeps it there. Plain C++ changed the FADDP/store and pop stages.
+    void AudioLerpFloat(const float* From, const float* To, float* Output)
+    {
+        __asm
+        {
+            mov eax, From
+            fld dword ptr [eax]
+            mov eax, To
+            fld dword ptr [eax]
+            fsub st(0), st(1)
+            fmul st(0), st(2)
+            fadd st(0), st(1)
+            mov eax, Output
+            fstp dword ptr [eax]
+            fstp st(0)
+        }
+    }
+
+    // AUDIO tick: the wrapped 32-bit difference is zero-extended into a qword
+    // FILD, while From is added signed. Progress is on ST(0) at entry.
+#pragma warning(push)
+#pragma warning(disable: 4716) // The x86 double result is left in ST(0).
+    __declspec(noinline) double ComputeAudioLerpInteger(int From, int To)
+    {
+        const unsigned int DifferenceBits = static_cast<unsigned int>(To) -
+                                            static_cast<unsigned int>(From);
+        const unsigned long long Difference = DifferenceBits;
+        __asm
+        {
+            fild qword ptr Difference
+            fmul st(0), st(1)
+            fiadd dword ptr From
+        }
+    }
+#pragma warning(pop)
+
+    // Signed 32-bit difference, times float U, plus From, all on x87; plain
+    // C++ spilled the operands to double.
+#pragma warning(push)
+#pragma warning(disable: 4716) // The x86 double result is left in ST(0).
+    __declspec(noinline) double ComputeLightColor(int From, int To, const float* U)
+    {
+        const unsigned int DifferenceBits = static_cast<unsigned int>(To) -
+                                            static_cast<unsigned int>(From);
+        const int Difference = static_cast<int>(DifferenceBits);
+        __asm
+        {
+            fild dword ptr Difference
+            mov eax, U
+            fmul dword ptr [eax]
+            fiadd dword ptr From
+        }
+    }
+#pragma warning(pop)
+
+    // FOG tick: both inputs stay on x87 through FSUB/FMUL/FADD. Plain C++
+    // reloads From or adds early float stores, which differ for SNaN/load order.
+    void FogLerpFloat(const float* From, const float* To, const float* U, float* ResultValue)
+    {
+        __asm
+        {
+            mov eax, From
+            fld dword ptr [eax]
+            mov eax, To
+            fld dword ptr [eax]
+            fsub st(0), st(1)
+            mov eax, U
+            fmul dword ptr [eax]
+            fadd st(0), st(1)
+            mov eax, ResultValue
+            fstp dword ptr [eax]
+            fstp st(0)
+        }
+    }
+
+    // FOG tick: int32 wrapped difference, FILD, FMUL/FIADD, then _ftol's chop
+    // to qword returning the low 32 bits. No float store.
+    int FogLerpInteger(int From, int To, const float* U)
+    {
+        int Difference;
+        long long Result;
+        unsigned short OldControl;
+        unsigned short ChopControl;
+        __asm
+        {
+            mov eax, To
+            sub eax, From
+            mov Difference, eax
+            fild Difference
+            mov eax, U
+            fmul dword ptr [eax]
+            fiadd From
+            fstcw OldControl
+            mov ax, OldControl
+            or ax, 0c00h
+            mov ChopControl, ax
+            fldcw ChopControl
+            fistp qword ptr Result
+            fldcw OldControl
+        }
+        return static_cast<int>(static_cast<unsigned int>(Result));
+    }
+
+    void CopyLightProps(FThornLightProps* Dst, const FThornLightProps* Src)
+    {
+        if (Dst == nullptr || Src == nullptr)
+            return;
+        std::memcpy(Dst, Src, sizeof(FThornLightProps));
+    }
+
+    void PackEntityLightProps(FThornLightProps* Out, const FThornEntity* Entity)
+    {
+        std::memset(Out, 0, sizeof(*Out));
+        if (Entity == nullptr)
+            return;
+        if (Entity->Snap.Type == kThornEntityScene || Entity->Snap.Type == kThornEntitySubScene)
+        {
+            Out->Color[0] = Entity->SceneAmbient[0];
+            Out->Color[1] = Entity->SceneAmbient[1];
+            Out->Color[2] = Entity->SceneAmbient[2];
+            return;
+        }
+        Out->Color[0] = static_cast<int>(Entity->LightColor[0]);
+        Out->Color[1] = static_cast<int>(Entity->LightColor[1]);
+        Out->Color[2] = static_cast<int>(Entity->LightColor[2]);
+        Copy3(&Out->Direction, &Entity->LightDirection);
+        Out->RangeTemp = Entity->LightRange;
+        Out->Range = Entity->LightRange;
+        Out->CutoffTemp = Entity->LightCutoff;
+        Out->Cutoff = Entity->LightCutoff;
+        Out->On = Entity->LightOn;
+        Out->Infinite = Entity->LightInfinite;
+        Out->Type = Entity->LightType;
+        Copy3(Out->Diffuse, Entity->LightDiffuse);
+        Out->Diffuse[3] = 1.0f;
+        Copy3(Out->Specular, Entity->LightSpecular);
+        Out->Specular[3] = 1.0f;
+        Copy3(Out->Ambient, Entity->LightAmbient);
+        Out->Ambient[3] = 1.0f;
+        Copy3(Out->Atten, Entity->LightAtten);
+        Out->Theta = Entity->LightTheta;
+    }
+
+    // Input-first signalling compare against 1.0; plain C++ reverses the
+    // operands or moves the FWAIT boundary.
+    bool IsLightInterpolationComplete(const float* U)
+    {
+        static const float One = 1.0f;
+        unsigned short Status;
+        __asm
+        {
+            mov eax, U
+            fld dword ptr [eax]
+            fcomp dword ptr One
+            fnstsw Status
+        }
+        // Less/unordered skip; equal/greater continue.
+        return (Status & 0x0100u) == 0;
+    }
+
+    // Keeps the X/Y differences on x87, rounds Z's difference and X's product
+    // to float, and stores each result before the next final FSTP. Plain C++
+    // changed these lifetimes in both Debug and Release.
+    void InterpolateLightDirection(Vector* Out, const Vector* From, const Vector* To, const float* U)
+    {
+        float Capture[3];
+        float DifferenceZ;
+        float DeltaX;
+        float Result[3];
+        __asm
+        {
+            mov eax, To
+            fld dword ptr [eax]
+            mov edx, From
+            mov ecx, dword ptr [edx]
+            mov dword ptr Capture, ecx
+            fsub dword ptr Capture
+            mov ecx, dword ptr [edx + 4]
+            fld dword ptr [eax + 4]
+            mov edx, dword ptr [edx + 8]
+            mov dword ptr Capture[4], ecx
+            fsub dword ptr Capture[4]
+            fld dword ptr [eax + 8]
+            mov dword ptr Capture[8], edx
+            fsub dword ptr Capture[8]
+            fstp dword ptr DifferenceZ
+            fxch st(1)
+            mov eax, U
+            fmul dword ptr [eax]
+            fstp dword ptr DeltaX
+            fmul dword ptr [eax]
+            fld dword ptr DifferenceZ
+            fmul dword ptr [eax]
+            fld dword ptr DeltaX
+            fadd dword ptr Capture
+            fstp dword ptr Result
+            mov eax, dword ptr Result
+            fxch st(1)
+            fadd dword ptr Capture[4]
+            mov ecx, Out
+            mov dword ptr [ecx], eax
+            fstp dword ptr Result[4]
+            mov eax, dword ptr Result[4]
+            fadd dword ptr Capture[8]
+            mov dword ptr [ecx + 4], eax
+            fstp dword ptr Result[8]
+            mov eax, dword ptr Result[8]
+            mov dword ptr [ecx + 8], eax
+        }
+    }
+
+    // LAB_06f45890 mask loop. Out starts as the live primary; Target is the
+    // target (or the live secondary).
+    void EvalLightProps(FThornLightProps* Out, const FThornLightProps* Capture,
+                        const FThornLightProps* Target, const volatile int* MaskOwner, const float* U)
+    {
+        int Mask = *MaskOwner;
+        if ((Mask & kThornLightBitRange) != 0)
+            FogLerpFloat(&Capture->Range, &Target->Range, U, &Out->Range);
+        if ((Mask & kThornLightBitCutoff) != 0)
+            FogLerpFloat(&Capture->Cutoff, &Target->Cutoff, U, &Out->Cutoff);
+        if ((Mask & kThornLightBitType) != 0 && IsLightInterpolationComplete(U))
+            Out->Type = Target->Type;
+        if ((Mask & kThornLightBitTheta) != 0)
+            FogLerpFloat(&Capture->Theta, &Target->Theta, U, &Out->Theta);
+        if ((Mask & kThornLightBitSpecular) != 0)
+        {
+            for (int Index = 0; Index < 3; ++Index)
+                FogLerpFloat(Capture->Specular + Index, Target->Specular + Index, U, Out->Specular + Index);
+        }
+        if ((Mask & kThornLightBitAmbient) != 0)
+        {
+            for (int Index = 0; Index < 3; ++Index)
+                FogLerpFloat(Capture->Ambient + Index, Target->Ambient + Index, U, Out->Ambient + Index);
+        }
+        if ((Mask & kThornLightBitDiffuse) != 0)
+        {
+            for (int Index = 0; Index < 3; ++Index)
+                FogLerpFloat(Capture->Diffuse + Index, Target->Diffuse + Index, U, Out->Diffuse + Index);
+        }
+        if ((Mask & kThornLightBitAtten) != 0)
+        {
+            for (int Index = 0; Index < 3; ++Index)
+                FogLerpFloat(Capture->Atten + Index, Target->Atten + Index, U, Out->Atten + Index);
+        }
+        if ((Mask & kThornLightBitColor) != 0)
+        {
+            Out->Color[0] = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
+                ComputeLightColor(Capture->Color[0], Target->Color[0], U))));
+            Out->Color[1] = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
+                ComputeLightColor(Capture->Color[1], Target->Color[1], U))));
+            Out->Color[2] = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
+                ComputeLightColor(Capture->Color[2], Target->Color[2], U))));
+        }
+        Mask = *MaskOwner; // Retail rereads the mask after the color conversions.
+        if ((Mask & kThornLightBitInfinite) != 0 && IsLightInterpolationComplete(U))
+            Out->Infinite = Target->Infinite;
+        if ((Mask & kThornLightBitDirection) != 0)
+            InterpolateLightDirection(&Out->Direction, &Capture->Direction, &Target->Direction, U);
+        if ((Mask & kThornLightBitOn) != 0 && IsLightInterpolationComplete(U))
+            Out->On = Target->On;
+    }
+
+    // Control calls go through the typed interfaces in src/include/thorn_controls.h.
+
+    void IdentityQuat4(Quaternion& Output)
+    {
+        Output.w = 1.0f;
+        Output.x = 0.0f;
+        Output.y = 0.0f;
+        Output.z = 0.0f;
+    }
+
+    // SPATIAL: math +0x50 writes straight into the event-owned destination, so
+    // a later FP exception leaves the components already written.
+    void SpatialMatrixToQuaternion(I3DMathEngine* Math, Quaternion& Destination, const void* Source)
+    {
+        Matrix MatrixInput;
+        std::memcpy(&MatrixInput, Source, sizeof(MatrixInput));
+        Math->MatrixToQuaternion(Destination, MatrixInput);
+    }
+
+    // LAB_06f46a40 (math +0x54): the GENRESULT is not tested and there is no
+    // identity fallback.
+    void Quat4ToMat9(Matrix* Out9, const Quaternion* Src4)
+    {
+        Quaternion Quat;
+        std::memcpy(&Quat, Src4, sizeof(Quat));
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        SceneQuatToMatrix(Math, Out9, Quat);
+    }
+
+    void SlerpQuat4(Quaternion* Out4, const Quaternion& From4, const Quaternion& To4, const float* U)
+    {
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        Quaternion FromQuat;
+        Quaternion ToQuat;
+        Quaternion ResultQuat;
+        // Inputs are read after the math cache is acquired; U stays a pointer.
+        std::memcpy(&FromQuat, &From4, sizeof(FromQuat));
+        std::memcpy(&ToQuat, &To4, sizeof(ToQuat));
+        Math->QuatSlerpValue(ResultQuat, FromQuat, ToQuat, U);
+        std::memcpy(Out4, &ResultQuat, sizeof(ResultQuat));
+    }
+
+    // Each subtraction/product stays on x87 until its final float store.
+    void LerpSpatialPosition(Vector* ResultPosition, const Vector* From, const Vector* To, const float* Scale)
+    {
+        __asm
+        {
+            mov eax, ResultPosition
+            mov ecx, From
+            mov edx, To
+            mov esi, Scale
+            fld dword ptr [edx]
+            fsub dword ptr [ecx]
+            fmul dword ptr [esi]
+            fadd dword ptr [ecx]
+            fstp dword ptr [eax]
+            fld dword ptr [edx+4]
+            fsub dword ptr [ecx+4]
+            fmul dword ptr [esi]
+            fadd dword ptr [ecx+4]
+            fstp dword ptr [eax+4]
+            fld dword ptr [edx+8]
+            fsub dword ptr [ecx+8]
+            fmul dword ptr [esi]
+            fadd dword ptr [ecx+8]
+            fstp dword ptr [eax+8]
+        }
+    }
+
+    // Stores the delta as float but adds old Applied to the still-extended
+    // delta before storing the new accumulator.
+    void AccumulateAxisDelta(const float* AnimT, const float* Angle, float* Applied, float* Delta)
+    {
+        __asm
+        {
+            mov eax, Applied
+            mov ecx, AnimT
+            mov edx, Angle
+            fld dword ptr [ecx]
+            fmul dword ptr [edx]
+            fsub dword ptr [eax]
+            mov ecx, Delta
+            fst dword ptr [ecx]
+            fadd dword ptr [eax]
+            fstp dword ptr [eax]
+        }
+    }
+
+    // FCOS is stored to float, FSIN stays on x87 through all three columns, and
+    // the radian product has no intermediate float store.
+    // Axis 0/3=X, 1/4=Y, 2/5=Z; unsigned >5 keeps identity without trig.
+    void InitializeEventFrameWords(Matrix* Frame);
+
+    void ApplyAxisRotFpu(Matrix* Orient9, const Quaternion& BaseQuat4, int AxisId, const float* DeltaDeg)
+    {
+        const unsigned int PiOver180Bits = 0x3c8efa35u;
+        const unsigned int Kind = static_cast<unsigned int>(AxisId);
+        Matrix Rot;
+        InitializeEventFrameWords(&Rot);
+        if (Kind <= 5u)
+        {
+            float CosValue;
+            __asm
+            {
+                mov eax, DeltaDeg
+                fld dword ptr [eax]
+                fmul dword ptr PiOver180Bits
+                fld st(0)
+                fcos
+                fstp dword ptr CosValue
+                fsin
+                mov edx, Kind
+                cmp edx, 0
+                je AxisXColumns
+                cmp edx, 3
+                je AxisXColumns
+                cmp edx, 1
+                je AxisYColumns
+                cmp edx, 4
+                je AxisYColumns
+                lea eax, Rot
+                add eax, 12
+                mov ecx, 3
+            AxisZLoop:
+                fld dword ptr [eax-12]
+                add eax, 4
+                dec ecx
+                fld dword ptr CosValue
+                fmul st(0), st(1)
+                fld st(2)
+                fmul dword ptr [eax-4]
+                fsubp st(1), st(0)
+                fstp dword ptr [eax-16]
+                fld dword ptr CosValue
+                fmul dword ptr [eax-4]
+                fxch st(1)
+                fmul st(0), st(2)
+                faddp st(1), st(0)
+                fstp dword ptr [eax-4]
+                jnz AxisZLoop
+                jmp AxisColumnsDone
+            AxisXColumns:
+                lea eax, Rot
+                add eax, 24
+                mov ecx, 3
+            AxisXLoop:
+                fld dword ptr [eax-12]
+                add eax, 4
+                dec ecx
+                fld dword ptr CosValue
+                fmul st(0), st(1)
+                fld st(2)
+                fmul dword ptr [eax-4]
+                fsubp st(1), st(0)
+                fstp dword ptr [eax-16]
+                fmul st(0), st(1)
+                fld dword ptr CosValue
+                fmul dword ptr [eax-4]
+                faddp st(1), st(0)
+                fstp dword ptr [eax-4]
+                jnz AxisXLoop
+                jmp AxisColumnsDone
+            AxisYColumns:
+                lea eax, Rot
+                add eax, 24
+                mov ecx, 3
+            AxisYLoop:
+                fld dword ptr [eax-24]
+                add eax, 4
+                dec ecx
+                fld st(1)
+                fmul dword ptr [eax-4]
+                fld st(1)
+                fmul dword ptr CosValue
+                faddp st(1), st(0)
+                fstp dword ptr [eax-28]
+                fld dword ptr CosValue
+                fmul dword ptr [eax-4]
+                fxch st(1)
+                fmul st(0), st(2)
+                fsubp st(1), st(0)
+                fstp dword ptr [eax-4]
+                jnz AxisYLoop
+            AxisColumnsDone:
+                fstp st(0)
+            }
+        }
+
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        Quaternion BaseQuaternion;
+        Matrix BaseMatrix;
+        std::memcpy(&BaseQuaternion, &BaseQuat4, sizeof(BaseQuaternion));
+        Math->QuaternionToMatrix(BaseMatrix, BaseQuaternion);
+        Matrix Base9;
+        std::memcpy(&Base9, &BaseMatrix, sizeof(BaseMatrix));
+        Math = AcquireSceneEventMathEngine();
+        Matrix ResultMatrix;
+        if (Kind <= 2u)
+            SceneMathMulMatrix(Math, &ResultMatrix, &Rot, &Base9);
+        else
+            SceneMathMulMatrix(Math, &ResultMatrix, &Base9, &Rot);
+        // Raw nine-word copy before the primary orientation callback.
+        std::memcpy(Orient9, &ResultMatrix, sizeof(ResultMatrix));
+    }
+
+    // FUN_06f43140(mask): IFogControl from packed +0x138. Bits 1 / 0xA / 0x70 / 4.
+    void ApplySceneFog(FThornEntity* Entity, unsigned char Mask)
+    {
+        if (Entity->FogControl == nullptr)
+            return;
+        const unsigned char* FogBytes = reinterpret_cast<const unsigned char*>(&Entity->LiveSceneBlob[7]);
+        if ((Mask & kThornFogBitOn) != 0)
+            Entity->FogControl->SetOn(FogBytes[0]);
+        if ((Mask & (kThornFogBitTable | kThornFogBitMode)) != 0)
+            Entity->FogControl->SetTableMode(FogBytes[1], Entity->LiveSceneBlob[11]);
+        if ((Mask & (kThornFogBitStart | kThornFogBitEnd | kThornFogBitDensity)) != 0)
+        {
+            float RangeValues[3];
+            std::memcpy(RangeValues, &Entity->LiveSceneBlob[12], sizeof(RangeValues));
+            Entity->FogControl->SetRangeValue(&RangeValues[0], &RangeValues[1], &RangeValues[2]);
+        }
+        if ((Mask & kThornFogBitColor) != 0)
+        {
+            // The packed block's int colour, not a float copy.
+            Entity->FogControl->SetColor(reinterpret_cast<const int*>(&Entity->LiveSceneBlob[8]));
+        }
+    }
+
+    // LAB_06f456e0 / LAB_06f45890 GET into the 0x24-dword blob, then copy.
+    void CaptureLiveLightProps(FThornEntity* Entity, FThornLightProps* Out)
+    {
+        if (Entity == nullptr || Out == nullptr)
+            return;
+        if (Entity->Snap.Type == kThornEntityLight)
+        {
+            // Retail GETs in place into the entity's persistent +0x160 blob and
+            // copies all 0x24 dwords out; with no control bound the blob is
+            // copied untouched. Seeding from LightEntityDescriptor keeps the
+            // RangeTemp/CutoffTemp/Unused words that have no normalized field.
+            std::memcpy(Out, &Entity->LightEntityDescriptor, sizeof(*Out));
+            if (Entity->D3dLightControl != nullptr)
+            {
+                // The D3DLIGHT8 that starts at Type (+0x28).
+                Entity->D3dLightControl->GetLight(&Out->Type);
+                Entity->D3dLightControl->GetOn(&Out->On);
+                Entity->D3dLightControl->GetDirection(&Out->Direction);
+            }
+            else if (Entity->LightControl != nullptr)
+            {
+                Entity->LightControl->GetColor(reinterpret_cast<float*>(Out->Color));
+                Entity->LightControl->GetDirection(&Out->Direction);
+                Entity->LightControl->GetRange(&Out->RangeTemp);
+                Entity->LightControl->GetCutoff(&Out->CutoffTemp);
+                Entity->LightControl->GetInfinite(&Out->Infinite);
+                Entity->LightControl->GetOn(&Out->On);
+                ConvertCompactLight(Out);
+            }
+            std::memcpy(&Entity->LightEntityDescriptor, Out, sizeof(Entity->LightEntityDescriptor));
+            return;
+        }
+        if (Entity->Snap.Type == kThornEntityScene)
+        {
+            // Retail GETs the ambient (ILightControl slot 9) in place at scene
+            // +0x11c and stages only those three dwords; the rest of its 0x24-
+            // dword copy is uninitialized stack. Deviation: the tail is defined
+            // here. Nothing reads it: the tick's SCENE sink copies only Color[0..2].
+            PackEntityLightProps(Out, Entity);
+            if (Entity->LightControl != nullptr)
+            {
+                FThornLightProps Live;
+                CopyLightProps(&Live, Out);
+                Entity->LightControl->GetColor(reinterpret_cast<float*>(&Live));
+                Entity->SceneAmbient[0] = Live.Color[0];
+                Entity->SceneAmbient[1] = Live.Color[1];
+                Entity->SceneAmbient[2] = Live.Color[2];
+                Out->Color[0] = Live.Color[0];
+                Out->Color[1] = Live.Color[1];
+                Out->Color[2] = Live.Color[2];
+            }
+            return;
+        }
+        // Other entity types: retail copies nothing. Deviation: the output is
+        // zeroed so callers stay deterministic.
+        std::memset(Out, 0, sizeof(*Out));
+    }
+
+    void GetLivePose(FThornEntity* Entity, Vector* Pos, Matrix* Orient)
+    {
+        Copy3(Pos, &Entity->Snap.Pos);
+        Copy9(Orient, &Entity->Snap.Orient);
+        if (Entity->GeoControl != nullptr)
+        {
+            Entity->GeoControl->GetPosition(Pos);
+            Entity->GeoControl->GetOrientation(Orient);
+        }
+    }
+
+    // Retail stores the position Z/Y/X and the target X/Y/Z; the child word
+    // is the first x87 operand.
+    void AddAttachOffset(Vector* Result, const Vector* ChildPosition, const Vector* OffsetVector, bool bReverseStores)
+    {
+        if (bReverseStores)
+        {
+            Result->z = ChildPosition->z + OffsetVector->z;
+            Result->y = ChildPosition->y + OffsetVector->y;
+            Result->x = ChildPosition->x + OffsetVector->x;
+        }
+        else
+        {
+            Result->x = ChildPosition->x + OffsetVector->x;
+            Result->y = ChildPosition->y + OffsetVector->y;
+            Result->z = ChildPosition->z + OffsetVector->z;
+        }
+    }
+
+    // Squared-length test keeps the Y/Z differences on x87. Zero exits;
+    // nonzero or unordered goes on to the look-at helper.
+    bool BuildAttachLookDirection(Vector* DirectionOut, const Vector* Target, const Vector* Origin)
+    {
+        unsigned char bUseDirection;
+        const float Zero = 0.0f;
+        __asm
+        {
+            mov ecx, Target
+            mov edx, Origin
+            mov eax, DirectionOut
+            fld dword ptr [ecx+8]
+            fsub dword ptr [edx+8]
+            fld dword ptr [ecx+4]
+            fsub dword ptr [edx+4]
+            fld dword ptr [ecx]
+            fsub dword ptr [edx]
+            fstp dword ptr [eax]
+            fst dword ptr [eax+4]
+            fld st(1)
+            fstp dword ptr [eax+8]
+            fld dword ptr [eax]
+            fmul dword ptr [eax]
+            fld st(1)
+            fmul st(0), st(2)
+            faddp st(1), st(0)
+            fld st(2)
+            fmul st(0), st(3)
+            faddp st(1), st(0)
+            fcomp dword ptr Zero
+            fnstsw ax
+            fstp st(0)
+            test ah, 44h
+            fstp st(0)
+            setp bUseDirection
+        }
+        return bUseDirection != 0;
+    }
+
+    // Identity written with raw MOVs, even with a pending x87 trap.
+    void InitializeEventFrameWords(Matrix* Frame)
+    {
+        static const unsigned int Words[9] = {
+            0x3f800000u, 0u, 0u, 0u, 0x3f800000u, 0u, 0u, 0u, 0x3f800000u};
+        std::memcpy(Frame, Words, sizeof(Words));
+    }
+    // The effector xform is event-owned and kept after the first hardpoint write.
+    void BuildIkPose(FThornEvent* Event, FThornEntity* Primary, FThornEntity** SecondaryEntry,
+                     Vector* Pos, Matrix* Orient)
+    {
+        if (Primary->CompoundControl != nullptr)
+        {
+            Primary->CompoundControl->GetHardpointXform(kThornTargetPart, Event->EndEffector,
+                                                      &Event->IkEffectorXform);
+            const FThornCsys* Parent = Event->ParentCsys;
+            if (Parent != nullptr)
+                MulXformByInverseCsys(Parent, &Event->IkEffectorXform);
+        }
+
+        // Only the local frame is initialized: slot 5 returns the position and
+        // neither IK body reads the secondary's orientation.
+        InitializeEventFrameWords(Orient);
+        std::memset(Pos, 0, sizeof(float) * 3);
+        const Vector* SecondaryPosition = (*SecondaryEntry)->InnerGetPos();
+        std::memcpy(Pos, SecondaryPosition, sizeof(float) * 3);
+
+        if (Event->TargetPart != nullptr && Event->TargetType != 0)
+        {
+            const int SecondaryType = (*SecondaryEntry)->Snap.Type;
+            if (SecondaryType == kThornEntityCompound || SecondaryType == kThornEntityDeformable)
+            {
+                ICompoundControl* Compound = (*SecondaryEntry)->CompoundControl;
+                if (Compound != nullptr)
+                {
+                    Transform Hardpoint;
+                    PackCsysWords(&Hardpoint, Orient, Pos);
+                    Compound->GetHardpointXform(Event->TargetType, Event->TargetPart, &Hardpoint);
+                    const FThornCsys* Parent = Event->ParentCsys;
+                    // With no parent the hardpoint result is ignored: the
+                    // secondary position and identity frame stay.
+                    if (Parent != nullptr)
+                    {
+                        MulXformByInverseCsys(Parent, &Hardpoint);
+                        std::memcpy(Orient, &Hardpoint.Rotation, sizeof(float) * 9);
+                        std::memcpy(Pos, &Hardpoint.Translation, sizeof(float) * 3);
+                    }
+                }
+            }
+        }
+
+        Vector StablePosition;
+        std::memcpy(&StablePosition, Pos, sizeof(StablePosition));
+        Vector Direction;
+        Direction.x = Pos->x - Event->IkEffectorXform.Translation.x;
+        Direction.y = Pos->y - Event->IkEffectorXform.Translation.y;
+        Direction.z = Pos->z - Event->IkEffectorXform.Translation.z;
+        BuildAxisFrame(Orient, &Direction, static_cast<unsigned>(Event->LookAtFrontAxis),
+                       static_cast<unsigned>(Event->LookAtUpAxis), Event->SceneFrontAxis,
+                       Event->SceneUpAxis);
+        const FThornCsys* Parent = Event->ParentCsys;
+        if (Parent != nullptr)
+        {
+            I3DMathEngine* Math = AcquireSceneEventMathEngine();
+            Vector WorldPosition;
+            SceneMathTransform(Math, &WorldPosition, Parent, &StablePosition);
+            std::memcpy(Pos, &WorldPosition, sizeof(WorldPosition));
+            // Retail rereads the parent and the math engine after the point transform.
+            Parent = Event->ParentCsys;
+            Math = AcquireSceneEventMathEngine();
+            Matrix WorldOrientation;
+            SceneMathMulMatrix(Math, &WorldOrientation, &Parent->Rotation, Orient);
+            std::memcpy(Orient, &WorldOrientation, sizeof(WorldOrientation));
+        }
+    }
+
+    unsigned char HrToAl(GENRESULT Hr)
+    {
+        return (Hr == GR_OK) ? 1 : 0;
+    }
+
+    unsigned char RetailStillRunningPredicate(int TimeMs, int EndTimeMs)
+    {
+        // LAB_06f483a0 / LAB_06f485e0: unsigned compare (JC), then a negative
+        // end time means unbounded. A signed compare differs for a negative
+        // clock or a high-bit end value.
+        const unsigned int TimeBits = static_cast<unsigned int>(TimeMs);
+        const unsigned int EndBits = static_cast<unsigned int>(EndTimeMs);
+        if (TimeBits < EndBits)
+            return 1;
+        if (EndTimeMs < 0)
+            return 1;
+        return 0;
+    }
+
+    void ApplyEndTime(FThornEvent* Event)
+    {
+        if ((Event->Desc.Flags & kThornFlagUseScriptDuration) != 0)
+            Event->EndTimeMs = -1;
+        else
+        {
+            const unsigned int EndBits = static_cast<unsigned int>(Event->Desc.DurationMs) +
+                                         static_cast<unsigned int>(Event->Desc.StartMs);
+            std::memcpy(&Event->EndTimeMs, &EndBits, sizeof(Event->EndTimeMs));
+        }
+    }
+
+    // FUN_06f423d0: GET slot 10 -> entity+0xf0, copy 8 dwords out.
+    void CaptureAudioFromEntity(FThornEntity* Entity, float* Out8)
+    {
+        Entity->CaptureAudioProps(Out8);
+    }
+
+    // FUN_06f43560: descriptor +0xc8 is untouched; +0xd0 is runtime state.
+    void ApplyPsysSparam(FThornEntity* Entity, const float* Value)
+    {
+        float Argument;
+        float* Runtime = &Entity->PsysRuntimeSparam;
+        __asm {
+            mov eax, Value
+            fld dword ptr [eax]
+            fst dword ptr Argument
+            mov edx, Runtime
+            fstp dword ptr [edx]
+        }
+        // The control is read only after the runtime float is stored.
+        IPSysControl* Control = Entity->PsysControl;
+        if (Control != nullptr)
+        {
+            // Slot 6; the argument was already rounded above.
+            Control->SetSparam(Argument);
+        }
+    }
+
+    // LAB_06f46a40: stores T as float but subtracts from the extended value;
+    // later compares reload the stored float.
+    void SpatialWrapScale(float* Last, const FThornExtendedProgress* Progress, float* RoundedProgress, float* ResultScale)
+    {
+        static const float Zero = 0.0f;
+        static const float One = 1.0f;
+        static const double OneDouble = 1.0;
+        float T;
+        float Delta;
+        float Scale;
+        __asm
+        {
+            mov ecx, Last
+            mov edx, Progress
+            fld tbyte ptr [edx]
+            fst T
+            fsub dword ptr [ecx]
+            fst Delta
+            fcomp Zero
+            fnstsw ax
+            test ah, 44h
+            // Equal: AH&44h=40h, odd parity -> JNP. Unordered=44h
+            // has even parity and continues to the T comparison.
+            jnp SpatialScaleZero
+            fld T
+            fcomp OneDouble
+            fnstsw ax
+            test ah, 05h
+            // Greater/equal=00h and unordered=05h have even parity.
+            // Less=01h has odd parity and enters the remainder branch.
+            jp SpatialScaleOne
+            fld One
+            fsub dword ptr [ecx]
+            fcom Zero
+            fnstsw ax
+            test ah, 44h
+            // Equal=40h (odd) falls through; nonzero/unordered (even)
+            // keeps the unrounded remainder on ST1 for FDIV.
+            jp SpatialScaleDivide
+            mov edx, T
+            fstp st(0)
+            mov Scale, 3f800000h
+            mov dword ptr [ecx], edx
+            jmp SpatialScaleDone
+        SpatialScaleDivide:
+            fld Delta
+            mov edx, T
+            fdiv st(0), st(1)
+            mov dword ptr [ecx], edx
+            fstp Scale
+            fstp st(0)
+            jmp SpatialScaleDone
+        SpatialScaleOne:
+            mov Scale, 3f800000h
+            jmp SpatialScaleDone
+        SpatialScaleZero:
+            mov Scale, 0
+        SpatialScaleDone:
+        }
+        // The initial FST dword feeds the later axis pass.
+        std::memcpy(RoundedProgress, &T, sizeof(T));
+        std::memcpy(ResultScale, &Scale, sizeof(Scale));
+    }
+
+    // FLOOR tick: extended T stays below Delta/Remain and is stored as float
+    // only by the conditional final Last update.
+    void FloorWrapScale(FThornEvent* Event, const FThornExtendedProgress* Progress, float* ScaleOutput)
+    {
+        float* Last = &Event->FloorWrapLast;
+        const float Zero = 0.0f;
+        const float One = 1.0f;
+        const double OneDouble = 1.0;
+        float Delta;
+        float Scale;
+        __asm
+        {
+            mov ecx, Last
+            mov edx, Progress
+            fld tbyte ptr [edx]
+            fld st(0)
+            fsub dword ptr [ecx]
+            fst Delta
+            fcomp Zero
+            fnstsw ax
+            test ah, 44h
+            // Equality=40h, odd parity -> JNP; unordered=44h continues.
+            jnp FloorScaleZero
+            fcom OneDouble
+            fnstsw ax
+            test ah, 05h
+            // Greater/equal=00h and unordered=05h -> even parity JP.
+            jp FloorScaleOne
+            fld One
+            fsub dword ptr [ecx]
+            fcom Zero
+            fnstsw ax
+            test ah, 44h
+            // Nonzero/unordered has even parity -> divide; zero falls through.
+            jp FloorScaleDivide
+            fstp st(0)
+            mov Scale, 3f800000h
+            fstp dword ptr [ecx]
+            jmp FloorScaleDone
+        FloorScaleDivide:
+            fld Delta
+            fdiv st(0), st(1)
+            fstp Scale
+            fstp st(0)
+            fstp dword ptr [ecx]
+            jmp FloorScaleDone
+        FloorScaleOne:
+            mov Scale, 3f800000h
+            jmp FloorScalePopT
+        FloorScaleZero:
+            mov Scale, 0
+        FloorScalePopT:
+            fstp st(0)
+        FloorScaleDone:
+        }
+        // Raw copy; avoids an x87 load of a denormal.
+        std::memcpy(ScaleOutput, &Scale, sizeof(Scale));
+    }
+
+    void InterpolateFloorHeight(const float* Capture, const float* Target, const float* ScaleSource, float* HeightOutput)
+    {
+        // Capture stays on x87 below the unrounded difference/product.
+        float Height;
+        __asm
+        {
+            mov ecx, Capture
+            fld dword ptr [ecx]
+            mov edx, Target
+            fld dword ptr [edx]
+            fsub st(0), st(1)
+            mov ecx, ScaleSource
+            fmul dword ptr [ecx]
+            fadd st(0), st(1)
+            fstp Height
+            fstp st(0)
+        }
+        std::memcpy(HeightOutput, &Height, sizeof(Height));
+    }
+
+    void EvaluateAnimT(FThornEvent* Event, int TimeMs, FThornExtendedProgress* Result)
+    {
+        // Progress is kept in 80 bits.
+        Event->EvaluateProgressExtended(TimeMs, Result, Event->Type == kThornTypeReverbPropAnim);
+    }
+
+    // Write the final float directly; returning it would add a reload/store.
+    void StoreAnimTValue(const FThornExtendedProgress* Progress, float* Output)
+    {
+        __asm
+        {
+            mov ecx, Progress
+            fld tbyte ptr [ecx]
+            mov ecx, Output
+            fstp dword ptr [ecx]
+        }
+    }
+
+    float StoreAnimT(const FThornExtendedProgress* Progress)
+    {
+        float Value;
+        StoreAnimTValue(Progress, &Value);
+        return Value;
+    }
+
+    void InterpolateCameraProps(float* ResultValues, const float* TargetValues,
+                                const float* CapturedValues,
+                                const FThornExtendedProgress* Progress, int Mask)
+    {
+        // The extended progress stays on x87 under each pair of loads; only the
+        // interpolated fields get float stores.
+        __asm
+        {
+            mov ecx, Progress
+            fld tbyte ptr [ecx]
+            mov ecx, CapturedValues
+            mov edx, TargetValues
+            mov edi, ResultValues
+            mov eax, Mask
+            test al, 1
+            jz CameraInterpolationAspect
+            fld dword ptr [ecx]
+            fld dword ptr [edx]
+            fsub st(0), st(1)
+            fmul st(0), st(2)
+            fadd st(0), st(1)
+            fstp dword ptr [edi]
+            fstp st(0)
+        CameraInterpolationAspect:
+            test al, 8
+            jz CameraInterpolationNear
+            fld dword ptr [ecx + 0ch]
+            fld dword ptr [edx + 0ch]
+            fsub st(0), st(1)
+            fmul st(0), st(2)
+            fadd st(0), st(1)
+            fstp dword ptr [edi + 0ch]
+            fstp st(0)
+        CameraInterpolationNear:
+            test al, 2
+            jz CameraInterpolationFar
+            fld dword ptr [ecx + 4]
+            fld dword ptr [edx + 4]
+            fsub st(0), st(1)
+            fmul st(0), st(2)
+            fadd st(0), st(1)
+            fstp dword ptr [edi + 4]
+            fstp st(0)
+        CameraInterpolationFar:
+            test al, 4
+            jz CameraInterpolationDone
+            fld dword ptr [ecx + 8]
+            fld dword ptr [edx + 8]
+            fsub st(0), st(1)
+            fmul st(0), st(2)
+            fadd st(0), st(1)
+            fstp dword ptr [edi + 8]
+            fstp st(0)
+        CameraInterpolationDone:
+            fstp st(0)
+        }
+    }
+
+    void CaptureCameraProps(FThornEntity* Entity, float* Out4)
+    {
+        if (Entity->CameraControl != nullptr)
+        {
+            // FUN_06f460f0 writes GET results into the runtime cache.
+            Entity->CameraControl->GetFov(&Entity->CameraRuntimeProps[0]);
+            Entity->CameraControl->GetNear(&Entity->CameraRuntimeProps[1]);
+            Entity->CameraControl->GetFar(&Entity->CameraRuntimeProps[2]);
+            Entity->CameraControl->GetAspect(&Entity->CameraRuntimeProps[3]);
+        }
+        // Forward raw DWORD copy.
+        for (int Index = 0; Index < 4; ++Index)
+        {
+            unsigned int Word;
+            std::memcpy(&Word, &Entity->CameraRuntimeProps[Index], sizeof(Word));
+            std::memcpy(&Out4[Index], &Word, sizeof(Word));
+        }
+    }
+
+    ISubtitleControl* SubtitleOf(FThornEntity* Entity)
+    {
+        if (Entity == nullptr)
+            return nullptr;
+        // FUN_06f49d70/06f49e20 pick the subtitle facet by entity type; other
+        // types get none even if a stale pointer exists.
+        const int Type = Entity->Snap.Type;
+        if (Type != kThornEntityDeformable &&
+            Type != kThornEntityCamera && Type != kThornEntityMonitor &&
+            Type != kThornEntitySound && Type != kThornEntityScene)
+            return nullptr;
+        return Entity->SubtitleControl;
+    }
+
+    // FUN_06f415f0: append Other unless already linked; returns 1 if added.
+    unsigned char AddMonitorLink(FThornEntity* Self, FThornEntity* Other)
+    {
+        FThornMonitorLinkNode* Sentinel = Self->MonitorLinks.Sentinel;
+        FThornMonitorLinkNode* Node = Sentinel->Next;
+        while (Node != Sentinel)
+        {
+            if (Node->Entity == Other)
+                return 0;
+            Node = Node->Next;
+        }
+        FThornMonitorLinkNode* Previous = Sentinel->Previous;
+        Node = new FThornMonitorLinkNode;
+        Node->Next = Sentinel;
+        // A null tail falls back to Node itself.
+        if (Previous == nullptr)
+            Previous = Node;
+        Node->Previous = Previous;
+        Sentinel->Previous = Node;
+        Previous->Next = Node;
+        Node->Entity = Other;
+        ++Self->MonitorLinks.Count;
+        return 1;
+    }
+}
+
+
+bool FThornConnectString::Assign(const char* Source)
+{
+    const size_t SourceLength = std::strlen(Source);
+    // Retail's inline max_size/_Xlen check. Allocation is plain new[], not
+    // the VC6 reference-counted std::string buffer.
+    if (SourceLength > 0xfffffffdu)
+        throw std::length_error("Thorn descriptor string too long");
+    if (SourceLength == 0)
+    {
+        Reset();
+        return false;
+    }
+
+    if (Capacity > 31u || Capacity < SourceLength)
+    {
+        // Retail frees the old buffer before growing (trim=true), leaving an
+        // aliased source dangling; here it stays alive until copied.
+        std::unique_ptr<char[]> AliasedData;
+        const UINT_PTR SourceAddress = reinterpret_cast<UINT_PTR>(Source);
+        const UINT_PTR DataAddress = reinterpret_cast<UINT_PTR>(Data.get());
+        if (Data && SourceAddress >= DataAddress && SourceAddress - DataAddress <= Length)
+            AliasedData = std::move(Data);
+        Reset();
+        size_t NewCapacity = SourceLength | 31u;
+        if (NewCapacity > 0xfffffffdu)
+            NewCapacity = SourceLength;
+        try
+        {
+            Data.reset(new char[NewCapacity + 1u]);
+        }
+        catch (const std::bad_alloc&)
+        {
+            // The CRT's _Copy retries with the exact length. Its new-handler/COW
+            // exception behaviour is not reproduced.
+            NewCapacity = SourceLength;
+            Data.reset(new char[NewCapacity + 1u]);
+        }
+        Capacity = NewCapacity;
+        std::memcpy(Data.get(), Source, SourceLength);
+    }
+    else
+    {
+        // Own-buffer substrings move toward the start, like retail's forward
+        // REP copy.
+        std::memmove(Data.get(), Source, SourceLength);
+    }
+    Length = SourceLength;
+    Data[Length] = '\0';
+    return true;
+}
+
+char* FThornConnectString::GetPublishedData()
+{
+    // Owner data, or a static empty string (retail: the CRT's shared empty byte).
+    static char Empty[1] = {'\0'};
+    return Data ? Data.get() : Empty;
+}
+
+void FThornConnectString::Reset()
+{
+    Data.reset();
+    Length = 0;
+    Capacity = 0;
+}
+
+void FThornEvent::AdoptConnectStringStorage()
+{
+    // Strings arrive only through the setters, so nothing is adopted; the flag
+    // only routes cleanup.
+    bConnectStorageActive = true;
+}
+
+void FThornEvent::ReleaseConnectStringStorage()
+{
+    AdoptConnectStringStorage();
+    // Parent hardpoint first, then hardpoint; the common base releases no curve.
+    ConnectParentHardpointStorage.Reset();
+    ConnectHardpointStorage.Reset();
+}
+
+void FThornEvent::SetConnectHardpoint(const char* Name)
+{
+    AdoptConnectStringStorage();
+    Hardpoint = nullptr;
+    if (Name != nullptr)
+    {
+        ConnectHardpointStorage.Assign(Name);
+        Hardpoint = ConnectHardpointStorage.GetPublishedData();
+    }
+}
+
+void FThornEvent::SetConnectParentHardpoint(const char* Name)
+{
+    AdoptConnectStringStorage();
+    ParentHardpoint = nullptr;
+    if (Name != nullptr)
+    {
+        ConnectParentHardpointStorage.Assign(Name);
+        ParentHardpoint = ConnectParentHardpointStorage.GetPublishedData();
+    }
+}
+
+void FThornEvent::AdoptSpatialStringStorage()
+{
+    bSpatialStorageActive = true;
+}
+
+void FThornEvent::SetSpatialTargetPart(const char* Name)
+{
+    AdoptSpatialStringStorage();
+    TargetPart = nullptr;
+    // Null skips the assignment; otherwise the owner's data (or the empty
+    // string) is published. CRT capacity/COW/allocation-failure details are
+    // not reproduced.
+    if (Name != nullptr)
+    {
+        SpatialTargetPartStorage.Assign(Name);
+        TargetPart = SpatialTargetPartStorage.GetPublishedData();
+    }
+}
+
+void FThornEvent::AdoptFloorStringStorage()
+{
+    bFloorStorageActive = true;
+}
+
+void FThornEvent::SetFloorTargetPart(const char* Name)
+{
+    AdoptFloorStringStorage();
+    TargetPart = nullptr;
+    // Null skips the assignment: the owner survives while the descriptor
+    // pointer stays null.
+    if (Name != nullptr)
+    {
+        FloorTargetPartStorage.Assign(Name);
+        TargetPart = FloorTargetPartStorage.GetPublishedData();
+    }
+}
+
+void FThornEvent::ApplyFloorHeightDesc(const void* DescIn)
+{
+    AdoptFloorStringStorage();
+    ApplyCommonDesc(DescIn);
+    // Common descriptor, forced type, cleared target, then the incoming type
+    // is reread.
+    Desc.Type = kThornTypeFloorHeightAnim;
+    TargetPart = nullptr;
+    TargetType = 0;
+    const FThornFloorEventDesc* const In = static_cast<const FThornFloorEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeFloorHeightAnim)
+    {
+        std::memcpy(&FloorTarget, &In->FloorHeight, sizeof(FloorTarget));
+        SetFloorTargetPart(In->TargetPart);
+        TargetType = In->TargetType;
+    }
+    // Common timing/endpoints are mirrored after the payload.
+    FinalizeDesc();
+}
+
+void FThornEvent::ReleaseFloorOwnedState()
+{
+    AdoptFloorStringStorage();
+    try
+    {
+        if (ParamCurve != nullptr)
+        {
+            ParamCurve->Release();
+        }
+    }
+    catch (...)
+    {
+        // Retail's unwind also frees the string if the curve Release throws.
+        FloorTargetPartStorage.Reset();
+        throw;
+    }
+    FloorTargetPartStorage.Reset();
+}
+
+FThornEvent::FThornEvent()
+    : FThornEvent(0)
+{
+}
+
+FThornEvent::FThornEvent(int DescriptorStorageType)
+    : ParentCsys(nullptr), bOwnsParentCsys(0), SceneUpAxis(nullptr), SceneFrontAxis(nullptr), StartTimeMs(0), UniqueId(static_cast<int>(G_NextEventId++)), Type(0), PrimaryIndex(-1), SecondaryIndex(-1),
+      EndTimeMs(-1), Unused20(0), bFloorEventOwner(DescriptorStorageType == kThornTypeFloorHeightAnim), NativeEventType(DescriptorStorageType), UserEventDesc{}, FogDesc{}, PsysPropDesc{}, AudioPropDesc{}, LightDesc{}, ReverbDesc{}, CameraDesc{}, SetCameraDesc{}, FloorDesc{}, PathDesc{},
+      ParamCurve(DescriptorStorageType == kThornTypeFogPropAnim
+          ? FogDesc.Common.ParamCurve : DescriptorStorageType == kThornTypePsysPropAnim
+              ? PsysPropDesc.Common.ParamCurve : DescriptorStorageType == kThornTypeAudioPropAnim
+                  ? AudioPropDesc.Common.ParamCurve : DescriptorStorageType == kThornTypeLightPropAnim
+                      ? LightDesc.Common.ParamCurve : DescriptorStorageType == kThornTypeReverbPropAnim
+                          ? ReverbDesc.Common.ParamCurve : DescriptorStorageType == kThornTypeCameraPropAnim
+                              ? CameraDesc.Common.ParamCurve : DescriptorStorageType == kThornTypeSetCamera
+                                  ? SetCameraDesc.ParamCurve : DescriptorStorageType == kThornTypeFloorHeightAnim
+                                      ? FloorDesc.Common.ParamCurve : DescriptorStorageType == kThornTypePathAnim
+                                          ? PathDesc.Common.ParamCurve : UserEventDesc.Common.ParamCurve),
+      Desc(DescriptorStorageType == kThornTypeFogPropAnim
+          ? FogDesc.Common : DescriptorStorageType == kThornTypePsysPropAnim
+              ? PsysPropDesc.Common : DescriptorStorageType == kThornTypeAudioPropAnim
+                  ? AudioPropDesc.Common : DescriptorStorageType == kThornTypeLightPropAnim
+                      ? LightDesc.Common : DescriptorStorageType == kThornTypeReverbPropAnim
+                          ? ReverbDesc.Common : DescriptorStorageType == kThornTypeCameraPropAnim
+                              ? CameraDesc.Common : DescriptorStorageType == kThornTypeSetCamera
+                                  ? SetCameraDesc : DescriptorStorageType == kThornTypeFloorHeightAnim
+                                      ? FloorDesc.Common : DescriptorStorageType == kThornTypePathAnim
+                                          ? PathDesc.Common : UserEventDesc.Common),
+      PcurvePeriod(DescriptorStorageType == kThornTypeFogPropAnim
+          ? FogDesc.Common.ParamCurvePeriod : DescriptorStorageType == kThornTypePsysPropAnim
+              ? PsysPropDesc.Common.ParamCurvePeriod : DescriptorStorageType == kThornTypeAudioPropAnim
+                  ? AudioPropDesc.Common.ParamCurvePeriod : DescriptorStorageType == kThornTypeLightPropAnim
+                      ? LightDesc.Common.ParamCurvePeriod : DescriptorStorageType == kThornTypeReverbPropAnim
+                          ? ReverbDesc.Common.ParamCurvePeriod : DescriptorStorageType == kThornTypeCameraPropAnim
+                              ? CameraDesc.Common.ParamCurvePeriod : DescriptorStorageType == kThornTypeSetCamera
+                                  ? SetCameraDesc.ParamCurvePeriod : DescriptorStorageType == kThornTypeFloorHeightAnim
+                                      ? FloorDesc.Common.ParamCurvePeriod : DescriptorStorageType == kThornTypePathAnim
+                                          ? PathDesc.Common.ParamCurvePeriod : UserEventDesc.Common.ParamCurvePeriod), SpatialMask(0),
+      AxisRotAngle(0.0f), AxisRotAxis(1), AxisRotApplied(0.0f), SpatialWrapLast(0.0f),
+      bHasTargetPos(false),
+      bHasTargetOrient(false), bCaptured(false), UserEventString(nullptr), CamMask(CameraDesc.Mask), CamTarget(CameraDesc.Target), LightMask(LightDesc.Mask), LightTarget(LightDesc.Target),
+      StartPercent(PathDesc.StartPercent), StopPercent(PathDesc.StopPercent),
+      PercentDelta(PathDesc.PercentDelta), PathOffset(PathDesc.Offset), Animation(nullptr),
+      LockedBone(nullptr), TransTime(0.0f), TimeScale(1.0f), Weight(1.0f), Heading(0.0f),
+      TransScale(1.0f), MotionStartTime(0.0f), Field_0x40(0), Field_0x50(0), SubSceneStartTime(0.0f), Hardpoint(nullptr),
+      ParentHardpoint(nullptr), EndEffector(nullptr), LegacyTargetPart(nullptr),
+      TargetPart(DescriptorStorageType == kThornTypeFloorHeightAnim ? FloorDesc.TargetPart : LegacyTargetPart),
+      LegacyTargetType(0), TargetType(DescriptorStorageType == kThornTypeFloorHeightAnim ? FloorDesc.TargetType : LegacyTargetType),
+      LookAtUpAxis(PathDesc.LookAtUpAxis), LookAtFrontAxis(PathDesc.LookAtFrontAxis),
+      bPointAt(0), bMoveTo(0), IkId(0),
+      CountToRoot(0),
+      Damping(DescriptorStorageType == kThornTypeStartIk ? 1.0f : 0.0f),
+      TransitionDuration(DescriptorStorageType == kThornTypeStartIk ? 1.0f : 0.0f), SparamTarget(PsysPropDesc.Sparam), SparamCapture(0.0f), PsysMask(PsysPropDesc.Mask),
+      AudioMask(AudioPropDesc.Mask), AudioTarget(AudioPropDesc.Target), AudioCapture{}, FogMask(FogDesc.Mask), FogTarget(FogDesc.Target), FogCaptureOn(0), FogCaptureStart(0.0f), FogCaptureEnd(0.0f),
+      FogCaptureDensity(0.0f), ReverbMask(ReverbDesc.Mask), ReverbTarget(ReverbDesc.Target), FloorTarget(FloorDesc.FloorHeight), FloorCapture(0.0f),
+      FloorWrapLast(0.0f), Strid(0),
+      SoundStartTime(0)
+{
+    bIkStorageActive = NativeEventType == kThornTypeStartIk;
+    UserEventDesc.ExternalPayloadWord = 0;
+    std::memset(&Desc, 0, sizeof(Desc));
+    Desc.UniqueId = -1;
+    Desc.PrimaryIndex = -1;
+    Desc.SecondaryIndex = -1;
+    Desc.ParamCurvePeriod = -1;
+    StartPercent = 0.0f;
+    StopPercent = 1.0f;
+    PercentDelta = 1.0f;
+    LookAtUpAxis = 1;
+    LookAtFrontAxis = 5;
+    std::memset(&TargetPos, 0, sizeof(TargetPos));
+    IdentityOrient(&TargetOrient);
+    std::memset(&CapturePos, 0, sizeof(CapturePos));
+    IdentityOrient(&CaptureOrient);
+    IdentityQuat4(TargetQuat);
+    IdentityQuat4(CaptureQuat);
+    std::memset(CamTarget, 0, sizeof(CamTarget));
+    std::memset(CamCapture, 0, sizeof(CamCapture));
+    std::memset(&LightTarget, 0, sizeof(LightTarget));
+    std::memset(&LightCapture, 0, sizeof(LightCapture));
+    std::memset(&PathOffset, 0, sizeof(PathOffset));
+    std::memset(PointAt, 0, sizeof(PointAt));
+    std::memset(&AttachXform, 0, sizeof(AttachXform));
+    AttachXform.Rotation.E[0][0] = 1.0f;
+    AttachXform.Rotation.E[1][1] = 1.0f;
+    AttachXform.Rotation.E[2][2] = 1.0f;
+    // Retail audio defaults, written into the descriptor packet.
+    AudioTarget.Dmin = 50.0f;
+    AudioTarget.Dmax = 1000.0f;
+    AudioTarget.Ain = 0x168;
+    AudioTarget.Aout = 0x168;
+    std::memset(&FogTarget, 0, sizeof(FogTarget));
+    std::memset(FogCaptureColor, 0, sizeof(FogCaptureColor));
+    std::memset(&FogCapturePacked, 0, sizeof(FogCapturePacked));
+    // Deviation: retail (FUN_06f49070) leaves the four reverb target words
+    // unwritten on a type mismatch; here they are zeroed.
+    std::memset(ReverbCapture, 0, sizeof(ReverbCapture));
+}
+
+// Descriptor callbacks run inside construction, before the event joins MASTER.
+// If they throw, C++ unwinds the delegated constructor and the storage; retail's
+// per-type constructor unwind paths are not reproduced exactly.
+FThornEvent::FThornEvent(int Type, const void* Desc)
+    : FThornEvent(Type)
+{
+    FThornEvent* Event = this;
+    struct FConstructorUnwindStage
+    {
+        FThornEvent* Event;
+        bool bClearCurveOnFailure;
+        bool bCompleted;
+
+        ~FConstructorUnwindStage()
+        {
+            // Retail's typed constructor unwind destroys only the common base.
+            // This runs before the delegated destructor.
+            if (!bCompleted && bClearCurveOnFailure)
+                Event->ParamCurve = nullptr;
+        }
+    };
+    const bool bClearCurveOnFailure =
+        Type == kThornTypeLightPropAnim ||
+        Type == kThornTypeReverbPropAnim ||
+        Type == kThornTypePsysPropAnim ||
+        Type == kThornTypeFogPropAnim ||
+        Type == kThornTypeAudioPropAnim ||
+        Type == kThornTypeCameraPropAnim ||
+        Type == kThornTypeSubtitle ||
+        Type == kThornTypePathAnim ||
+        Type == kThornTypeFloorHeightAnim ||
+        Type == kThornTypeSpatialPropAnim ||
+        Type == kThornTypeAttachEntity;
+    FConstructorUnwindStage ConstructorUnwind = {Event, bClearCurveOnFailure, false};
+    // Each typed constructor overwrites the descriptor's ID with the event's
+    // own only after its setter callbacks.
+    if (Type == kThornTypeLightPropAnim)
+    {
+        Event->ApplyLightEventDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeReverbPropAnim)
+    {
+        Event->ApplyReverbPropAnimDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypePsysPropAnim)
+    {
+        Event->ApplyPsysPropAnimDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeFogPropAnim)
+    {
+        Event->ApplyFogPropAnimDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeAudioPropAnim)
+    {
+        Event->ApplyAudioPropAnimDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeSetCamera)
+    {
+        Event->ApplySetCameraDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeCameraPropAnim)
+    {
+        Event->ApplyCameraPropAnimDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeStartSubScene)
+    {
+        float StartTimeValue = 0.0f;
+        std::memcpy(&StartTimeValue, &static_cast<const FThornSubSceneEventDesc*>(Desc)->StartTime, sizeof(StartTimeValue));
+        Event->ApplySubSceneDesc(Desc, StartTimeValue);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeSubtitle)
+    {
+        Event->ApplySubtitleDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeUserEvent)
+    {
+        Event->bUserDescriptorOwner = true;
+        Event->ApplyUserEventDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeAttachEntity)
+    {
+        Event->ApplyAttachDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeConnectHardpoints)
+        Event->InitializeConnectDesc(Desc);
+    else if (Type == kThornTypePathAnim)
+    {
+        Event->ApplyPathAnimDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeSpatialPropAnim)
+    {
+        Event->ApplySpatialPropAnimDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeStartMotion)
+    {
+        Event->ApplyMotionDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeStartIk)
+    {
+        Event->ApplyStartIkDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeStartPsys)
+    {
+        Event->ApplyStartPsysDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeStartSound)
+    {
+        Event->ApplyStartSoundDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else if (Type == kThornTypeFloorHeightAnim)
+    {
+        Event->ApplyFloorHeightDesc(Desc);
+        Event->Desc.UniqueId = Event->UniqueId;
+    }
+    else
+        Event->ApplyDesc(Desc);
+
+
+    ConstructorUnwind.bCompleted = true;
+}
+
+void FThornEvent::DestroyNative(FThornEvent*& Event)
+{
+    if (Event == nullptr)
+        return;
+    // Retail's typed deleting destructors (FUN_06f43a50/FUN_06f43ea0, ...) map
+    // to the one destructor, which picks the type-specific string cleanup.
+    delete Event;
+    Event = nullptr;
+}
+
+FThornEvent::~FThornEvent() noexcept(false)
+{
+    struct FCommonCleanupStage
+    {
+        FThornEvent* Event;
+        ~FCommonCleanupStage() { Event->ParentCsys = nullptr; }
+    } CommonCleanup{this};
+    const int CleanupType = NativeEventType != 0 ? NativeEventType : Type;
+    if (NativeEventType == kThornTypeConnectHardpoints || bConnectStorageActive)
+    {
+        ReleaseConnectStringStorage();
+        return;
+    }
+    if (NativeEventType == kThornTypeStartMotion || bMotionStorageActive)
+    {
+        ReleaseMotionOwnedState();
+        return;
+    }
+    if (CleanupType == kThornTypeStartSound || CleanupType == kThornTypeStartSubScene ||
+        CleanupType == kThornTypeStartPsys)
+        return;
+
+    if (NativeEventType == kThornTypeStartIk || bIkStorageActive)
+    {
+        // FUN_06f43ec0: target string, end-effector string, then common base.
+        // The IK class never releases the copied curve.
+        ReleaseIkOwnedState();
+        ParentCsys = nullptr;
+        return;
+    }
+    if (&Desc == &FloorDesc.Common)
+    {
+        // FUN_06f494e0: curve Release, string teardown, then parent clear.
+        ReleaseFloorOwnedState();
+        ParentCsys = nullptr;
+        return;
+    }
+    if (&Desc == &SetCameraDesc)
+    {
+        // FUN_06f44e30 -> 06f44e50 -> 06f439a0: clears the borrowed parent; no
+        // curve Release.
+        ParentCsys = nullptr;
+        ParamCurve = nullptr;
+        return;
+    }
+    if (bUserDescriptorOwner)
+    {
+        // FUN_06f44be0 -> 06f439a0: clears the borrowed parent. USER never
+        // releases its copied curve, even on constructor failure.
+        ParentCsys = nullptr;
+        ParamCurve = nullptr;
+        return;
+    }
+    if (CleanupType == kThornTypeConnectHardpoints || bConnectStorageActive)
+        ReleaseConnectStringStorage();
+    if (bFloorStorageActive || CleanupType == kThornTypeFloorHeightAnim)
+        ReleaseFloorOwnedState();
+    else if (bSpatialStorageActive)
+        ReleaseSpatialOwnedState();
+    else if (&Desc == &CameraDesc.Common || CleanupType == kThornTypeCameraPropAnim)
+        ReleaseCameraOwnedState();
+    else if (CleanupType == kThornTypeAudioPropAnim)
+        ReleaseAudioOwnedState();
+    else if (CleanupType == kThornTypeSpatialPropAnim)
+        ReleaseSpatialOwnedState();
+    else if (bAttachStorageActive || CleanupType == kThornTypeAttachEntity)
+        ReleaseAttachOwnedState();
+    else if (ParamCurve != nullptr)
+    {
+        ParamCurve->Release();
+        ParamCurve = nullptr;
+    }
+    delete[] UserEventString;
+    UserEventString = nullptr;
+    delete[] Animation;
+    Animation = nullptr;
+    delete[] LockedBone;
+    LockedBone = nullptr;
+    if (!bConnectStorageActive)
+        delete[] Hardpoint;
+    Hardpoint = nullptr;
+    if (!bConnectStorageActive)
+        delete[] ParentHardpoint;
+    ParentHardpoint = nullptr;
+    if (CleanupType == kThornTypeStartMotion)
+        ReleaseMotionOwnedState();
+    if (!bSpatialStorageActive && CleanupType == kThornTypeStartIk)
+        ReleaseIkOwnedState();
+    else
+    {
+        delete[] EndEffector;
+        EndEffector = nullptr;
+    }
+    if (!bFloorStorageActive && !bSpatialStorageActive && !bAttachStorageActive && CleanupType != kThornTypeStartIk && CleanupType != kThornTypeSpatialPropAnim &&
+        CleanupType != kThornTypeAttachEntity)
+    {
+        delete[] TargetPart;
+        TargetPart = nullptr;
+    }
+    if (bOwnsParentCsys)
+        delete ParentCsys;
+    ParentCsys = nullptr;
+    bOwnsParentCsys = 0;
+}
+
+void FThornEvent::ApplyDesc(const void* DescIn)
+{
+    if (&Desc == &FloorDesc.Common)
+    {
+        ApplyFloorHeightDesc(DescIn);
+        return;
+    }
+    if (&Desc == &SetCameraDesc)
+    {
+        ApplySetCameraDesc(DescIn);
+        return;
+    }
+    if (&Desc == &ReverbDesc.Common)
+    {
+        ApplyReverbPropAnimDesc(DescIn);
+        return;
+    }
+    if (&Desc == &LightDesc.Common)
+    {
+        ApplyLightEventDesc(DescIn);
+        return;
+    }
+    if (&Desc == &AudioPropDesc.Common)
+    {
+        ApplyAudioPropAnimDesc(DescIn);
+        return;
+    }
+    // Fallback for types without a typed setter: common record only.
+    ApplyCommonDesc(DescIn);
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyCommonDesc(const void* DescIn)
+{
+    // FUN_06f438c0. Retail snapshots the common record before any callback.
+    FThornEventDesc Incoming;
+    std::memcpy(&Incoming, DescIn, sizeof(Incoming));
+    Desc.Type = Incoming.Type;
+    Desc.StartMs = Incoming.StartMs;
+    Desc.Flags = Incoming.Flags;
+    Desc.EventFlags = Incoming.EventFlags;
+    Desc.Field10 = Incoming.Field10;
+    Desc.UniqueId = Incoming.UniqueId;
+    Desc.DurationMs = Incoming.DurationMs;
+    Desc.PrimaryIndex = Incoming.PrimaryIndex;
+    Desc.SecondaryIndex = Incoming.SecondaryIndex;
+    if (ParamCurve != nullptr)
+        ParamCurve->Release();
+    ParamCurve = Incoming.ParamCurve;
+    if (ParamCurve != nullptr)
+        ParamCurve->AddRef();
+    PcurvePeriod = Incoming.ParamCurvePeriod;
+}
+
+void FThornEvent::FinalizeDesc()
+{
+    // The per-type ApplyDesc tail that follows FUN_06f438c0.
+    Type = Desc.Type;
+    StartTimeMs = Desc.StartMs;
+    PrimaryIndex = Desc.PrimaryIndex;
+    SecondaryIndex = Desc.SecondaryIndex;
+    // Every retail tail (FUN_06f465f0, FUN_06f48700, ...) sets +0x1c =
+    // DurationMs + StartMs unconditionally. USE_SCRIPT_DURATION -> -1 is the
+    // Start prologue's job (ApplyEndTime), which START_PSYS alone lacks.
+    const unsigned int EndBits = static_cast<unsigned int>(StartTimeMs) +
+                                 static_cast<unsigned int>(Desc.DurationMs);
+    std::memcpy(&EndTimeMs, &EndBits, sizeof(EndTimeMs));
+}
+
+void FThornEvent::ApplyUserEventDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeUserEvent;
+    const FThornUserEventDesc* const In = static_cast<const FThornUserEventDesc*>(DescIn);
+    UserEventDesc.ExternalPayloadWord = In->Common.Type == kThornTypeUserEvent
+        ? In->ExternalPayloadWord : 0u;
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplySubtitleDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeSubtitle;
+    // FUN_06f49d00: a mismatched descriptor keeps the existing subtitle id.
+    const FThornSubtitleEventDesc* const In = static_cast<const FThornSubtitleEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeSubtitle)
+        std::memcpy(&Strid, &In->Strid, sizeof(Strid));
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplySubSceneDesc(const void* DescIn, float StartTimeValue)
+{
+    (void)StartTimeValue;
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeStartSubScene;
+    const FThornSubSceneEventDesc* const In = static_cast<const FThornSubSceneEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeStartSubScene)
+        std::memcpy(&SubSceneStartTime, &In->StartTime, sizeof(SubSceneStartTime));
+    else
+        SubSceneStartTime = 0.0f;
+    FinalizeDesc();
+}
+
+void FThornEvent::InitializeConnectDesc(const void* DescIn)
+{
+    // FUN_06f48050 applies the descriptor twice, both times from the original
+    // input (callbacks from the first call may change it). Only the exposed
+    // pointers are cleared in between; the string owners survive.
+    ApplyConnectDesc(DescIn);
+    Hardpoint = nullptr;
+    ParentHardpoint = nullptr;
+    ApplyConnectDesc(DescIn);
+    Desc.UniqueId = UniqueId;
+}
+
+void FThornEvent::ApplyConnectDesc(const void* DescIn)
+{
+    // FUN_06f48190: common eleven words, force CONNECT, two owned strings.
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeConnectHardpoints;
+    AdoptConnectStringStorage();
+    // Clears the exposed pointers without destroying either owner.
+    Hardpoint = nullptr;
+    ParentHardpoint = nullptr;
+    const FThornConnectEventDesc* const In = static_cast<const FThornConnectEventDesc*>(DescIn);
+    const bool bMatchingType = In->Common.Type == kThornTypeConnectHardpoints;
+    if (bMatchingType)
+    {
+        const char* HardpointName = In->Hardpoint;
+        if (HardpointName != nullptr)
+            SetConnectHardpoint(HardpointName);
+        // The second name is read after the first string operation.
+        const char* ParentHardpointName = In->ParentHardpoint;
+        if (ParentHardpointName != nullptr)
+            SetConnectParentHardpoint(ParentHardpointName);
+    }
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyAttachDesc(const void* DescIn)
+{
+    bAttachStorageActive = true;
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeAttachEntity;
+    TargetPart = nullptr;
+    const FThornAttachEventDesc* const In = static_cast<const FThornAttachEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeAttachEntity)
+    {
+        std::memcpy(&PathOffset, &In->Offset, sizeof(PathOffset));
+        TargetType = In->TargetType;
+        LookAtUpAxis = In->UpAxis;
+        LookAtFrontAxis = In->FrontAxis;
+        const char* TargetPartName = In->TargetPart;
+        if (TargetPartName != nullptr)
+        {
+            AttachTargetPartStorage.Assign(TargetPartName);
+            TargetPart = AttachTargetPartStorage.GetPublishedData();
+        }
+    }
+    else
+    {
+        std::memset(&PathOffset, 0, sizeof(PathOffset));
+        TargetType = 0;
+        LookAtUpAxis = 1;
+        LookAtFrontAxis = 5;
+    }
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyPathAnimDesc(const void* DescIn)
+{
+    // FUN_06f450a0: common eleven words, force type 6, then dwords 11..18
+    // (floats copied as raw bits) or, on a mismatch, the constructor defaults.
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypePathAnim;
+    const FThornPathEventDesc* const In = static_cast<const FThornPathEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypePathAnim)
+    {
+        std::memcpy(&StartPercent, &In->StartPercent, sizeof(StartPercent));
+        std::memcpy(&StopPercent, &In->StopPercent, sizeof(StopPercent));
+        std::memcpy(&PercentDelta, &In->PercentDelta, sizeof(PercentDelta));
+        std::memcpy(&PathOffset, &In->Offset, sizeof(PathOffset));
+        LookAtUpAxis = In->LookAtUpAxis;
+        LookAtFrontAxis = In->LookAtFrontAxis;
+    }
+    else
+    {
+        StartPercent = 0.0f;
+        StopPercent = 1.0f;
+        PercentDelta = 1.0f;
+        PathOffset.x = 0.0f;
+        PathOffset.y = 0.0f;
+        PathOffset.z = 0.0f;
+        LookAtUpAxis = 1;
+        LookAtFrontAxis = 5;
+    }
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyLightEventDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    // The type is forced before the input is reread.
+    Desc.Type = kThornTypeLightPropAnim;
+    const FThornLightEventDesc* const In = static_cast<const FThornLightEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeLightPropAnim)
+    {
+        LightMask = In->Mask;
+        // Forward DWORD copy (REP MOVSD); stays defined if the input aliases
+        // the destination.
+        unsigned char* Destination = reinterpret_cast<unsigned char*>(&LightTarget);
+        const unsigned char* Source = reinterpret_cast<const unsigned char*>(&In->Target);
+        for (int Index = 0; Index < 0x24; ++Index)
+        {
+            unsigned int Word;
+            std::memcpy(&Word, Source + Index * sizeof(Word), sizeof(Word));
+            std::memcpy(Destination + Index * sizeof(Word), &Word, sizeof(Word));
+        }
+    }
+    else
+    {
+        // Only the mask is cleared; the previous target survives.
+        LightMask = 0;
+    }
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyMotionDesc(const void* DescIn)
+{
+    // FUN_06f43af0.
+    bMotionStorageActive = true;
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeStartMotion;
+    Animation = nullptr;
+    LockedBone = nullptr;
+    const FThornMotionEventDesc* const In = static_cast<const FThornMotionEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeStartMotion)
+    {
+        // Every scalar is stored before either string operation.
+        std::memcpy(&Heading, &In->Heading, sizeof(Heading));
+        Field_0x40 = In->Field40;
+        std::memcpy(&MotionStartTime, &In->StartTime, sizeof(MotionStartTime));
+        std::memcpy(&TimeScale, &In->TimeScale, sizeof(TimeScale));
+        Field_0x50 = In->Field50;
+        std::memcpy(&TransTime, &In->TransTime, sizeof(TransTime));
+        std::memcpy(&TransScale, &In->TransScale, sizeof(TransScale));
+        std::memcpy(&Weight, &In->Weight, sizeof(Weight));
+        const char* AnimationName = In->Animation;
+        if (AnimationName != nullptr)
+        {
+            MotionAnimationStorage.Assign(AnimationName);
+            Animation = MotionAnimationStorage.GetPublishedData();
+        }
+        const char* BoneName = In->LockedBone;
+        if (BoneName != nullptr)
+        {
+            MotionLockedBoneStorage.Assign(BoneName);
+            LockedBone = MotionLockedBoneStorage.GetPublishedData();
+        }
+    }
+    else
+    {
+        MotionStartTime = 0.0f;
+        TransTime = 0.0f;
+        TimeScale = 1.0f;
+        Weight = 1.0f;
+        Field_0x40 = 0;
+        Heading = -1.0f;
+        TransScale = 1.0f;
+        Field_0x50 = 0;
+    }
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplySpatialPropAnimDesc(const void* DescIn)
+{
+    // FUN_06f465f0. Pre-reset: +0x98 axis-rot angle = 0, +0x9c axis id = 1,
+    // +0x104 applied rotation = 0; common eleven words; forced type 7; +0x54
+    // mask, +0xa0 target-part c_str and +0xa4 target type cleared. Only an
+    // input type 7 carries the payload: Desc[11] mask, Desc[12..20] target
+    // orientation (+0x58), Desc[21..23] target position (+0x7c), Desc[24..27]
+    // quaternion (+0x88) when kThornFlagQuatOrient is set (else derived from
+    // the orientation through math +0x50), Desc[28] angle, Desc[29] axis,
+    // Desc[30] target part (VC6 basic_string at +0xa8), Desc[31] target type.
+    // The Lua loader (FUN_06f25340 case 7) writes the same slots.
+    AxisRotAngle = 0.0f;
+    AxisRotApplied = 0.0f;
+    AxisRotAxis = 1;
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeSpatialPropAnim;
+    SpatialMask = 0;
+    AdoptSpatialStringStorage();
+    TargetPart = nullptr; // Clears the pointer, not the owner.
+    TargetType = 0;
+    const FThornSpatialEventDesc* const In = static_cast<const FThornSpatialEventDesc*>(DescIn);
+    if (In->Common.Type != kThornTypeSpatialPropAnim)
+    {
+        FinalizeDesc();
+        return;
+    }
+    SpatialMask = In->Mask;
+    const bool bQuaternionOrientation = (Desc.Flags & kThornFlagQuatOrient) != 0;
+    // Forward word copy; stays defined if the input aliases this storage.
+    for (int Index = 0; Index < 9; ++Index)
+        std::memcpy(&TargetOrient.E[0][0] + Index, &In->Orient.E[0][0] + Index, 4);
+    for (int Index = 0; Index < 3; ++Index)
+        std::memcpy(&TargetPos.x + Index, &In->Position.x + Index, 4);
+    if (bQuaternionOrientation)
+    {
+        for (int Index = 0; Index < 4; ++Index)
+            std::memcpy(reinterpret_cast<unsigned char*>(&TargetQuat) + Index * 4,
+                        reinterpret_cast<const unsigned char*>(&In->Quaternion) + Index * 4, 4);
+    }
+    else
+    {
+        // Converts the descriptor's matrix, read after the engine is acquired,
+        // not the TargetOrient copy.
+        if (G_SceneEventMathEngine == nullptr)
+            G_SceneEventMathEngine = ThornAcquire3DMathEngine();
+        SpatialMatrixToQuaternion(G_SceneEventMathEngine, TargetQuat,
+            &In->Orient);
+    }
+    const char* TargetPartName = In->TargetPart;
+    // TargetPart was cleared before the math callback; a null name skips the
+    // assignment entirely.
+    if (TargetPartName != nullptr)
+    {
+        SpatialTargetPartStorage.Assign(TargetPartName);
+        TargetPart = SpatialTargetPartStorage.GetPublishedData();
+    }
+    // Read only after the string call, as retail does.
+    TargetType = In->TargetType;
+    std::memcpy(&AxisRotAngle, &In->AxisRotAngle, sizeof(AxisRotAngle));
+    AxisRotAxis = In->AxisRotAxis;
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyStartSoundDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeStartSound;
+    // The input is reread after the common callbacks and the forced type.
+    const FThornSoundEventDesc* const In = static_cast<const FThornSoundEventDesc*>(DescIn);
+    SoundStartTime = In->Common.Type == kThornTypeStartSound ? In->SoundStartTime : 0;
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplySetCameraDesc(const void* DescIn)
+{
+    // FUN_06f44e60: common record, force type 2, common tail.
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeSetCamera;
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyCameraPropAnimDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeCameraPropAnim;
+    // The input type is read after the common curve callbacks.
+    const FThornCameraEventDesc* const In = static_cast<const FThornCameraEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeCameraPropAnim)
+    {
+        CamMask = In->Mask;
+        for (int Index = 0; Index < 4; ++Index)
+            std::memcpy(CamTarget + Index, &In->Target[Index], 4);
+    }
+    else
+        CamMask = 0; // The four target words are kept on a mismatch.
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyStartPsysDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeStartPsys;
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyPsysPropAnimDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypePsysPropAnim;
+    // The input is reread after the common callbacks and the forced type.
+    const FThornPsysPropEventDesc* const In = static_cast<const FThornPsysPropEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypePsysPropAnim)
+    {
+        PsysMask = In->Mask;
+        // Raw DWORD read before its store.
+        unsigned int TargetBits;
+        std::memcpy(&TargetBits, &In->Sparam, sizeof(TargetBits));
+        std::memcpy(&SparamTarget, &TargetBits, sizeof(TargetBits));
+    }
+    else
+    {
+        PsysMask = 0;
+        const unsigned int ZeroBits = 0;
+        std::memcpy(&SparamTarget, &ZeroBits, sizeof(SparamTarget));
+    }
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyFogPropAnimDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeFogPropAnim;
+    // The input type is read after the common curve callbacks.
+    const FThornFogEventDesc* const In = static_cast<const FThornFogEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeFogPropAnim)
+    {
+        FogMask = In->Mask;
+        // Forward DWORD copy, flag bytes and padding included.
+        for (int Index = 0; Index < 8; ++Index)
+        {
+            unsigned int Word;
+            std::memcpy(&Word, reinterpret_cast<const unsigned char*>(&In->Target) + Index * 4, sizeof(Word));
+            std::memcpy(reinterpret_cast<unsigned char*>(&FogTarget) + Index * 4, &Word, sizeof(Word));
+        }
+    }
+    else
+        FogMask = 0;
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyReverbPropAnimDesc(const void* DescIn)
+{
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeReverbPropAnim;
+    // Type reread after the callbacks; four raw words copied in order.
+    const FThornReverbEventDesc* const In = static_cast<const FThornReverbEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeReverbPropAnim)
+    {
+        ReverbMask = In->Mask;
+        for (int Index = 0; Index < 4; ++Index)
+            std::memcpy(reinterpret_cast<unsigned char*>(&ReverbTarget) + Index * 4,
+                        reinterpret_cast<const unsigned char*>(&In->Target) + Index * 4, 4);
+    }
+    else
+        ReverbMask = 0;
+    FinalizeDesc();
+}
+
+void FThornEvent::ApplyAudioPropAnimDesc(const void* DescIn)
+{
+    // Raw defaults, written before the common curve callbacks.
+    AudioTarget.Ain = 0x168;
+    AudioTarget.Aout = 0x168;
+    const unsigned int ZeroBits = 0;
+    const unsigned int MinBits = 0x42480000;
+    const unsigned int MaxBits = 0x447a0000;
+    std::memcpy(&AudioTarget.Attenuation, &ZeroBits, 4);
+    std::memcpy(&AudioTarget.Pan, &ZeroBits, 4);
+    std::memcpy(&AudioTarget.Dmin, &MinBits, 4);
+    std::memcpy(&AudioTarget.Dmax, &MaxBits, 4);
+    std::memcpy(&AudioTarget.Atout, &ZeroBits, 4);
+    std::memcpy(&AudioTarget.Rmix, &ZeroBits, 4);
+    ApplyCommonDesc(DescIn);
+    Desc.Type = kThornTypeAudioPropAnim;
+    // Type reread after the callbacks; a mismatch clears only the mask.
+    const FThornAudioPropEventDesc* const In = static_cast<const FThornAudioPropEventDesc*>(DescIn);
+    if (In->Common.Type == kThornTypeAudioPropAnim)
+    {
+        AudioMask = In->Mask;
+        // Forward DWORD copy; defined for overlapping input.
+        for (int Index = 0; Index < 8; ++Index)
+        {
+            unsigned int Word;
+            std::memcpy(&Word, reinterpret_cast<const unsigned char*>(&In->Target) + Index * 4, 4);
+            std::memcpy(reinterpret_cast<unsigned char*>(&AudioTarget) + Index * 4, &Word, 4);
+        }
+    }
+    else
+        AudioMask = 0;
+    FinalizeDesc();
+}
+
+void FThornEvent::ReleaseAudioOwnedState()
+{
+    // FUN_06f47230: releases the +0x4c curve (ParamCurve) before the common
+    // event cleanup.
+    if (ParamCurve != nullptr)
+    {
+        ParamCurve->Release();
+        ParamCurve = nullptr;
+    }
+}
+
+void FThornEvent::ReleaseCameraOwnedState()
+{
+    // FUN_06f46010: releases the +0x4c curve (ParamCurve), then FUN_06f439a0.
+    if (ParamCurve != nullptr)
+    {
+        ParamCurve->Release();
+        ParamCurve = nullptr;
+    }
+}
+
+void FThornEvent::ReleaseSpatialOwnedState()
+{
+    // FUN_06f46550: releases the +0x4c curve, then frees the ref-counted
+    // target-part string at +0xac and clears its three words.
+    AdoptSpatialStringStorage();
+    try
+    {
+        if (ParamCurve != nullptr)
+        {
+            ParamCurve->Release();
+        }
+    }
+    catch (...)
+    {
+        // Retail's unwind also frees the string if the curve Release throws.
+        SpatialTargetPartStorage.Reset();
+        throw;
+    }
+    SpatialTargetPartStorage.Reset();
+    // As in retail, TargetPart is left stale; nothing reads it afterwards.
+}
+
+void FThornEvent::ReleaseAttachOwnedState()
+{
+    try
+    {
+        if (ParamCurve != nullptr)
+            ParamCurve->Release();
+    }
+    catch (...)
+    {
+        // Retail's unwind also frees the string if the curve Release throws.
+        AttachTargetPartStorage.Reset();
+        throw;
+    }
+    AttachTargetPartStorage.Reset();
+}
+
+void FThornEvent::ReleaseIkOwnedState()
+{
+    // FUN_06f43ec0 leaves the exposed descriptor pointers set.
+    IkTargetPartStorage.Reset();
+    IkEndEffectorStorage.Reset();
+}
+
+void FThornEvent::SetIkEndEffector(const char* Name)
+{
+    bIkStorageActive = true;
+    EndEffector = nullptr;
+    if (Name != nullptr)
+    {
+        IkEndEffectorStorage.Assign(Name);
+        EndEffector = IkEndEffectorStorage.GetPublishedData();
+    }
+}
+
+void FThornEvent::SetIkTargetPart(const char* Name)
+{
+    bIkStorageActive = true;
+    TargetPart = nullptr;
+    if (Name != nullptr)
+    {
+        IkTargetPartStorage.Assign(Name);
+        TargetPart = IkTargetPartStorage.GetPublishedData();
+    }
+}
+
+void FThornEvent::ReleaseMotionOwnedState()
+{
+    // FUN_06f43a70: locked bone, animation, then common base; no curve Release.
+    MotionLockedBoneStorage.Reset();
+    MotionAnimationStorage.Reset();
+}
+
+#pragma warning(push)
+#pragma warning(disable: 4716) // Preserve the retail extended ST(0) return.
+#pragma float_control(precise, off, push) // Keep the complete curve FMUL/FADD result in ST(0).
+float FThornEvent::EvaluateControlBackedCurve(float Scale, int TimeMs)
+{
+    // FUN_06f454f0. TEST AH,44h / JNP takes only ordered equality (equal 40h
+    // has odd parity; unordered 44h even).
+    const float Zero = 0.0f;
+    const float One = 1.0f;
+    bool bScaleZero;
+    __asm
+    {
+        fld Scale
+        fcomp Zero
+        fnstsw ax
+        test ah, 44h
+        setnp al
+        mov bScaleZero, al
+    }
+    if (bScaleZero)
+    {
+        __asm { fld One }
+    }
+    else
+    {
+        const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
+                                         static_cast<unsigned int>(Desc.StartMs);
+        const long long ExtendedElapsed = ElapsedBits;
+        const int Duration = Desc.DurationMs;
+        IParamCurve* Curve = ParamCurve;
+        float Ratio;
+        // The ratio is always computed and stored, even on the wrap path. FST
+        // does not pop: the unbound path uses the extended ST(0).
+        __asm
+        {
+            fild qword ptr ExtendedElapsed
+            fidiv Duration
+            fst Ratio
+        }
+        if (Curve != nullptr)
+        {
+            const int Period = PcurvePeriod;
+            __asm { fstp st(0) }
+            // StartPercent is read only after the callback.
+            if (Period > 0)
+                return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period) * Scale + StartPercent;
+            return Curve->Evaluate(Ratio) * Scale + StartPercent;
+        }
+        // The unbound quotient stays extended through both operations.
+        const float* StartPercentValue = &StartPercent;
+        __asm
+        {
+            fmul Scale
+            mov edx, StartPercentValue
+            fadd dword ptr [edx]
+        }
+    }
+}
+#pragma float_control(pop)
+#pragma warning(pop)
+
+namespace
+{
+    int GetIkDescriptorType(const FThornIkEventDesc* Descriptor)
+    {
+        return Descriptor->Desc[0];
+    }
+
+    int GetIkDescriptorType(const FThornStartIkDesc* Descriptor)
+    {
+        return Descriptor->Common.Type;
+    }
+
+    template <typename FDescriptor>
+    void ApplyIkPayload(FThornEvent* Event, const FDescriptor* Descriptor)
+    {
+        Event->Desc.Type = kThornTypeStartIk;
+        Event->bIkStorageActive = true;
+        // Cleared before the type gate and either string assignment.
+        Event->EndEffector = nullptr;
+        Event->TargetPart = nullptr;
+        if (GetIkDescriptorType(Descriptor) == kThornTypeStartIk)
+        {
+            Event->CountToRoot = Descriptor->CountToRoot;
+            Event->LookAtUpAxis = Descriptor->LookAtUpAxis;
+            Event->LookAtFrontAxis = Descriptor->LookAtFrontAxis;
+            CopyPoseWordsForward(&Event->Damping, &Descriptor->Damping, 1);
+            Event->bPointAt = Descriptor->bPointAt;
+            Event->bMoveTo = Descriptor->bMoveTo;
+            CopyPoseWordsForward(&Event->TransitionDuration, &Descriptor->TransitionDuration, 1);
+            if (Descriptor->EndEffector != nullptr)
+            {
+                Event->IkEndEffectorStorage.Assign(Descriptor->EndEffector);
+                Event->EndEffector = Event->IkEndEffectorStorage.GetPublishedData();
+            }
+            if (Descriptor->TargetPart != nullptr)
+            {
+                Event->IkTargetPartStorage.Assign(Descriptor->TargetPart);
+                Event->TargetPart = Event->IkTargetPartStorage.GetPublishedData();
+            }
+            Event->TargetType = Descriptor->TargetType;
+        }
+        else
+        {
+            Event->CountToRoot = 0;
+            Event->LookAtUpAxis = 1;
+            Event->LookAtFrontAxis = 5;
+            Event->Damping = 1.0f;
+            Event->bPointAt = 0;
+            Event->bMoveTo = 0;
+            Event->TransitionDuration = 1.0f;
+            Event->TargetType = 0;
+        }
+        Event->FinalizeDesc();
+    }
+}
+
+void FThornEvent::ApplyIkExtendedDesc(const FThornIkEventDesc* DescIn)
+{
+    ApplyCommonDesc(DescIn->Desc);
+    ApplyIkPayload(this, DescIn);
+}
+
+void FThornEvent::ApplyStartIkDesc(const void* DescIn)
+{
+    // FThornStartIkDesc has Key before CountToRoot; FThornIkEventDesc (the Lua
+    // parser's) has none. The payload is read after the common callback.
+    const FThornStartIkDesc* Descriptor = static_cast<const FThornStartIkDesc*>(DescIn);
+    ApplyCommonDesc(&Descriptor->Common);
+    ApplyIkPayload(this, Descriptor);
+}
+
+static FThornPathEventDesc* GetPathEventDesc(FThornEvent* Event)
+{
+    // LAB_06f4a4b0: the live PATH descriptor.
+    return Event != nullptr ? &Event->PathDesc : nullptr;
+}
+
+void* FThornEvent::GetDesc()
+{
+    if (&Desc == &PathDesc.Common)
+        return GetPathEventDesc(this);
+    if (&Desc == &FloorDesc.Common)
+        return &FloorDesc.Common;
+    if (&Desc == &SetCameraDesc)
+        return &SetCameraDesc;
+    // Live descriptor, even if Type has changed since (LAB_06f4a6d0).
+    if (&Desc == &CameraDesc.Common)
+        return &CameraDesc.Common;
+    if (&Desc == &ReverbDesc.Common)
+        return &ReverbDesc.Common;
+    if (&Desc == &LightDesc.Common)
+        return &LightDesc.Common;
+    if (&Desc == &AudioPropDesc.Common)
+        return &AudioPropDesc.Common;
+    if (Type == kThornTypeStartSubScene)
+    {
+        std::memcpy(&SubSceneDesc.Common, &Desc, sizeof(SubSceneDesc.Common));
+        std::memcpy(&SubSceneDesc.StartTime, &SubSceneStartTime, sizeof(SubSceneStartTime));
+        return &SubSceneDesc.Common;
+    }
+    if (Type == kThornTypeAttachEntity)
+    {
+        PackAttachDesc();
+        return &AttachDesc.Common;
+    }
+    if (Type == kThornTypeUserEvent)
+    {
+        return &UserEventDesc.Common;
+    }
+    if (Type == kThornTypeStartSound)
+    {
+        PackSoundDesc();
+        return &SoundDesc.Common;
+    }
+    // LAB_06f4a470: event +0x28. For START_MOTION the retail descriptor continues past the
+    // common eleven words (FUN_06f43af0 layout); hand out the packed copy.
+    if (Type == kThornTypeStartMotion)
+    {
+        PackMotionDesc();
+        return &MotionDesc.Common;
+    }
+    // START_IK's descriptor continues the same way (FUN_06f43f40 layout).
+    if (Type == kThornTypeStartIk)
+    {
+        PackIkDesc();
+        return &IkDesc.Common;
+    }
+    // CONNECT_HARDPOINTS' descriptor continues with the two hardpoint names.
+    if (Type == kThornTypeConnectHardpoints)
+    {
+        PackConnectDesc();
+        return &ConnectDesc.Common;
+    }
+    if (Type == kThornTypeSpatialPropAnim)
+    {
+        std::memcpy(&SpatialDesc.Common, &Desc, sizeof(SpatialDesc.Common));
+        SpatialDesc.Mask = SpatialMask;
+        std::memcpy(&SpatialDesc.Orient, &TargetOrient, sizeof(TargetOrient));
+        std::memcpy(&SpatialDesc.Position, &TargetPos, sizeof(TargetPos));
+        std::memcpy(&SpatialDesc.Quaternion, &TargetQuat, sizeof(TargetQuat));
+        std::memcpy(&SpatialDesc.AxisRotAngle, &AxisRotAngle, sizeof(AxisRotAngle));
+        SpatialDesc.AxisRotAxis = AxisRotAxis;
+        SpatialDesc.TargetPart = TargetPart;
+        SpatialDesc.TargetType = TargetType;
+        return &SpatialDesc.Common;
+    }
+    if (Type == kThornTypeReverbPropAnim)
+        return &ReverbDesc.Common;
+    if (Type == kThornTypeAudioPropAnim)
+    {
+        return &AudioPropDesc.Common;
+    }
+    if (Type == kThornTypePsysPropAnim)
+    {
+        // The live 13-word packet, not repacked (LAB_06f4a670).
+        return &PsysPropDesc.Common;
+    }
+    if (Type == kThornTypeFogPropAnim)
+    {
+        return &FogDesc.Common;
+    }
+    if (Type == kThornTypeSubtitle)
+    {
+        std::memcpy(&SubtitleDesc.Common, &Desc, sizeof(SubtitleDesc.Common));
+        std::memcpy(&SubtitleDesc.Strid, &Strid, sizeof(Strid));
+        return &SubtitleDesc.Common;
+    }
+    return &Desc;
+}
+
+void FThornEvent::PackAttachDesc()
+{
+    std::memcpy(&AttachDesc.Common, &Desc, sizeof(AttachDesc.Common));
+    std::memcpy(&AttachDesc.Offset, &PathOffset, sizeof(AttachDesc.Offset));
+    AttachDesc.TargetType = TargetType;
+    AttachDesc.UpAxis = LookAtUpAxis;
+    AttachDesc.FrontAxis = LookAtFrontAxis;
+    AttachDesc.TargetPart = TargetPart;
+}
+
+void FThornEvent::PackSoundDesc()
+{
+    std::memcpy(&SoundDesc.Common, &Desc, sizeof(SoundDesc.Common));
+    SoundDesc.SoundStartTime = SoundStartTime;
+}
+
+void FThornEvent::PackConnectDesc()
+{
+    // Event +0x28: the common words, then hardpoint (+0x54 = desc +0x2c) and parent_hardpoint
+    // (+0x58 = desc +0x30), the name pointers themselves (not copies).
+    std::memcpy(&ConnectDesc.Common, &Desc, sizeof(ConnectDesc.Common));
+    ConnectDesc.Hardpoint = Hardpoint;
+    ConnectDesc.ParentHardpoint = ParentHardpoint;
+}
+
+void FThornEvent::PackIkDesc()
+{
+    // FUN_06f43f40 (thorn_iface.h FThornStartIkDesc): the common words, then the event's own
+    // address at +0x2c, count_to_root +0x30, up +0x34, front +0x38, damping +0x3c,
+    // point_at +0x40, move_to +0x41, transition_duration +0x44, the two name strings' c_str at
+    // +0x48 / +0x4c (null without a name) and target_type +0x50.
+    std::memcpy(&IkDesc.Common, &Desc, sizeof(IkDesc.Common));
+    IkDesc.Key = this;
+    IkDesc.CountToRoot = CountToRoot;
+    IkDesc.LookAtUpAxis = LookAtUpAxis;
+    IkDesc.LookAtFrontAxis = LookAtFrontAxis;
+    std::memcpy(&IkDesc.Damping, &Damping, sizeof(Damping));
+    IkDesc.bPointAt = bPointAt;
+    IkDesc.bMoveTo = bMoveTo;
+    IkDesc.Pad42[0] = 0;
+    IkDesc.Pad42[1] = 0;
+    std::memcpy(&IkDesc.TransitionDuration, &TransitionDuration, sizeof(TransitionDuration));
+    IkDesc.EndEffector = EndEffector;
+    IkDesc.TargetPart = TargetPart;
+    IkDesc.TargetType = TargetType;
+}
+
+void FThornEvent::PackMotionDesc()
+{
+    // FUN_06f43af0's layout (thorn_iface.h FThornMotionEventDesc): the common words, then
+    // start_time +0x2c, trans_time +0x30, time_scale +0x34, weight +0x38, animation +0x3c,
+    // the byte +0x40, heading +0x44, locked_bone +0x48, trans_scale +0x4c, +0x50.
+    std::memcpy(&MotionDesc.Common, &Desc, sizeof(MotionDesc.Common));
+    std::memcpy(&MotionDesc.StartTime, &MotionStartTime, sizeof(MotionStartTime));
+    std::memcpy(&MotionDesc.TransTime, &TransTime, sizeof(TransTime));
+    std::memcpy(&MotionDesc.TimeScale, &TimeScale, sizeof(TimeScale));
+    std::memcpy(&MotionDesc.Weight, &Weight, sizeof(Weight));
+    MotionDesc.Animation = Animation;
+    // Field40/Field50: meaning unknown, copied through.
+    MotionDesc.Field40 = Field_0x40;
+    MotionDesc.Pad41[0] = 0;
+    MotionDesc.Pad41[1] = 0;
+    MotionDesc.Pad41[2] = 0;
+    std::memcpy(&MotionDesc.Heading, &Heading, sizeof(Heading));
+    MotionDesc.LockedBone = LockedBone;
+    std::memcpy(&MotionDesc.TransScale, &TransScale, sizeof(TransScale));
+    MotionDesc.Field50 = Field_0x50;
+}
+
+#pragma warning(push)
+#pragma warning(disable: 4716) // The retail result is returned explicitly in ST(0).
+float FThornEvent::EvaluateProgress(int TimeMs) const
+{
+    // LAB_06f4a450: USER_EVENT's progress is +0.
+    if (bUserDescriptorOwner)
+        return 0.0f;
+    // LAB_06f4a490: SET MONITOR's progress is +0, no curve call.
+    if (&Desc == &SetCameraDesc)
+        return 0.0f;
+    // FUN_06f49b90: the unbound quotient stays extended.
+    const int Duration = Desc.DurationMs;
+    const float One = 1.0f;
+    if (Duration == 0)
+    {
+        __asm { fld One }
+    }
+    else
+    {
+        const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
+                                          static_cast<unsigned int>(Desc.StartMs);
+        const long long ExtendedElapsed = ElapsedBits;
+        IParamCurve* Curve = ParamCurve;
+        if (Curve != nullptr)
+        {
+            const int Period = PcurvePeriod;
+            if (Period > 0)
+            {
+                return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period);
+            }
+            else
+            {
+                float Ratio;
+                __asm {
+                    fild qword ptr ExtendedElapsed
+                    fidiv Duration
+                    fstp Ratio
+                }
+                return Curve->Evaluate(Ratio);
+            }
+        }
+        else
+        {
+            __asm
+            {
+                fild qword ptr ExtendedElapsed
+                fidiv Duration
+            }
+        }
+    }
+}
+#pragma warning(pop)
+
+#pragma warning(push)
+#pragma warning(disable: 4716) // Return the reloaded ratio or curve's original ST(0).
+float FThornEvent::EvaluateProgressNoPeriodWrap(int TimeMs) const
+{
+    // FUN_06f493e0: unlike EvaluateProgress, this copy always stores the
+    // quotient as float, also on the unbound path.
+    const int Duration = Desc.DurationMs;
+    const float One = 1.0f;
+    if (Duration == 0)
+    {
+        __asm { fld One }
+    }
+    else
+    {
+        const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
+                                          static_cast<unsigned int>(Desc.StartMs);
+        const long long ExtendedElapsed = ElapsedBits;
+        IParamCurve* Curve = ParamCurve;
+        float Ratio;
+        __asm
+        {
+            fild qword ptr ExtendedElapsed
+            fidiv Duration
+            fstp Ratio
+        }
+        if (Curve != nullptr)
+        {
+            return Curve->Evaluate(Ratio);
+        }
+        else
+        {
+            __asm { fld Ratio }
+        }
+    }
+}
+#pragma warning(pop)
+
+void FThornEvent::EvaluateProgressExtended(int TimeMs, FThornExtendedProgress* Result,
+                                           bool bNoPeriodWrap) const
+{
+    const int Duration = Desc.DurationMs;
+    if (Duration == 0)
+    {
+        const float One = 1.0f;
+        __asm
+        {
+            fld One
+            mov edx, Result
+            fstp tbyte ptr [edx]
+        }
+        return;
+    }
+    IParamCurve* Curve = ParamCurve;
+    const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
+                                      static_cast<unsigned int>(Desc.StartMs);
+    const long long ExtendedElapsed = ElapsedBits;
+    if (!bNoPeriodWrap && Curve != nullptr)
+    {
+        const int Period = PcurvePeriod;
+        if (Period > 0)
+        {
+            // Keeps the wrap-evaluate result in 80 bits.
+            Curve->WrapEvaluateToExtended(static_cast<int>(ElapsedBits), Period, Result);
+            return;
+        }
+    }
+    if (!bNoPeriodWrap && Curve == nullptr)
+    {
+        __asm
+        {
+            fild qword ptr ExtendedElapsed
+            fidiv Duration
+            mov edx, Result
+            fstp tbyte ptr [edx]
+        }
+        return;
+    }
+    // The Evaluate branches take a float argument; NoPeriodWrap also rounds
+    // to float on the unbound path (FUN_06f493e0).
+    float Ratio;
+    __asm
+    {
+        fild qword ptr ExtendedElapsed
+        fidiv Duration
+        fstp Ratio
+    }
+    if (Curve != nullptr)
+    {
+        // The curve writes its 80-bit result directly.
+        Curve->EvaluateToExtended(&Ratio, Result);
+    }
+    else
+    {
+        __asm
+        {
+            fld Ratio
+            mov edx, Result
+            fstp tbyte ptr [edx]
+        }
+    }
+}
+
+const char* FThornEvent::TypeName() const
+{
+    // Retail event vtables (0x06f5b1cc .. 0x06f5b40c, 0x20 stride) have a
+    // slot-7 getter returning a literal:
+    //   LAB_06f4a3d0 "MOTION"            LAB_06f4a400 "IK"
+    //   LAB_06f4a430 "SOUND"             LAB_06f4a460 "USER_EVENT"
+    //   LAB_06f4a4a0 "SET MONITOR"       LAB_06f4a4d0 "PATH MOTION"
+    //   LAB_06f4a500 "LIGHT PROP ANIM"   LAB_06f4a530 "CAMERA PROP ANIM"
+    //   LAB_06f4a590 "SPATIAL PROP ANIM" LAB_06f4a560 "AUDIO PROP ANIM"
+    //   LAB_06f4a5d0 "ATTACH"            LAB_06f4a600 "CONNECT"
+    //   LAB_06f4a630 "START SUB-SCENE"   LAB_06f4a660 "START PSYS"
+    //   LAB_06f4a690 "PSYS PROP ANIM"    LAB_06f4a6c0 "FOG PROP ANIM"
+    //   LAB_06f4a6f0 "REVERB PROP ANIM"  LAB_06f4a720 "SPATIAL PROP ANIM"
+    //   LAB_06f4a750 "SUBTITLE"
+    // Type 18 (floor-height) reuses the "SPATIAL PROP ANIM" literal in retail.
+    switch (NativeEventType != 0 ? NativeEventType : Type)
+    {
+    case kThornTypeUserEvent:         return "USER_EVENT";
+    case kThornTypeSetCamera:         return "SET MONITOR";
+    case kThornTypeStartSound:        return "SOUND";
+    case kThornTypeLightPropAnim:     return "LIGHT PROP ANIM";
+    case kThornTypeCameraPropAnim:    return "CAMERA PROP ANIM";
+    case kThornTypePathAnim:          return "PATH MOTION";
+    case kThornTypeSpatialPropAnim:   return "SPATIAL PROP ANIM";
+    case kThornTypeAttachEntity:      return "ATTACH";
+    case kThornTypeConnectHardpoints: return "CONNECT";
+    case kThornTypeStartMotion:       return "MOTION";
+    case kThornTypeStartIk:           return "IK";
+    case kThornTypeStartSubScene:     return "START SUB-SCENE";
+    case kThornTypeStartPsys:         return "START PSYS";
+    case kThornTypePsysPropAnim:      return "PSYS PROP ANIM";
+    case kThornTypeAudioPropAnim:     return "AUDIO PROP ANIM";
+    case kThornTypeFogPropAnim:       return "FOG PROP ANIM";
+    case kThornTypeReverbPropAnim:    return "REVERB PROP ANIM";
+    case kThornTypeFloorHeightAnim:   return "SPATIAL PROP ANIM";
+    case kThornTypeSubtitle:          return "SUBTITLE";
+    default:
+        // Unreachable in retail: every concrete event vtable has a getter.
+        return "";
+    }
+}
+
+unsigned char FThornEvent::StartSetCamera(FThornScene* Scene)
+{
+    if (Scene == nullptr)
+        return 0;
+    FThornEntity* DestEnt = Scene->EntityAt(PrimaryIndex);
+    FThornEntity* SourceEnt = nullptr;
+    if (SecondaryIndex >= 0)
+        SourceEnt = Scene->EntityAt(SecondaryIndex);
+    // LAB_06f44ec0: a failed FUN_06f4aa40 lookup returns the scene sentinel;
+    // here it is nullptr.
+    if (DestEnt == nullptr || SourceEnt == nullptr)
+        return 0;
+
+    if (AddMonitorLink(SourceEnt, DestEnt) != 0)
+    {
+        UnbindMonitorChildren(DestEnt);
+        AddMonitorLink(DestEnt, SourceEnt);
+    }
+
+    float Props[4];
+    CaptureCameraProps(SourceEnt, Props);
+    ApplyCameraProps(DestEnt, Props);
+
+    // Retail calls the source's live pose getters (vtable +0x14/+0x18), not a
+    // cached descriptor copy.
+    Vector Position;
+    Matrix Orient;
+    GetLivePose(SourceEnt, &Position, &Orient);
+    DestEnt->InnerSetPos(&Position);
+    DestEnt->InnerSetOrient(&Orient);
+    return 0;
+}
+
+unsigned char FThornEvent::StartCameraPropAnim(FThornScene* Scene)
+{
+    // Only a CAMERA (3) primary is captured; otherwise the previous capture stays.
+    FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+    if (Primary != nullptr && Primary->Snap.Type == kThornEntityCamera)
+        CaptureCameraProps(Primary, CamCapture);
+    ApplyEndTime(this);
+    return 1;
+}
+
+unsigned char FThornEvent::StartSpatialPropAnim(FThornScene* Scene)
+{
+    // LAB_06f46910: the entity is reread from its entry before each getter.
+    AxisRotApplied = 0.0f;
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry != nullptr)
+    {
+        FThornEntity* Primary = *PrimaryEntry;
+        GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
+        CopyPoseWordsForward(&CapturePos, &Primary->Snap.Pos);
+        Primary = *PrimaryEntry;
+        GetRetailRelativeOrientation(Primary, &Primary->Snap.Orient);
+        CopyPoseWordsForward(&CaptureOrient, &Primary->Snap.Orient);
+        Primary = *PrimaryEntry;
+        GetRetailRelativeOrientation(Primary, &Primary->Snap.Orient);
+        // The third getter's result pointer is kept across the engine acquire.
+        const Matrix* QuaternionMatrix = &Primary->Snap.Orient;
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        SpatialMatrixToQuaternion(Math, CaptureQuat, QuaternionMatrix);
+    }
+    // The secondary ID is read after the primary callbacks.
+    if (SecondaryIndex != -1)
+    {
+        FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+        if (SecondaryEntry != nullptr)
+        {
+            FThornEntity* Secondary = *SecondaryEntry;
+            GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
+            CopyPoseWordsForward(&TargetPos, &Secondary->Snap.Pos);
+        }
+    }
+    SpatialWrapLast = 0.0f;
+    ApplyEndTime(this);
+    return 1;
+}
+
+unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
+{
+    // LAB_06f478f0: an OR AL,80h makes the apparent flags gate unconditional.
+    ApplyEndTime(this);
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry == nullptr)
+        return 1;
+    FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+    if (SecondaryEntry == nullptr)
+        return 1;
+
+    Transform Child;
+    IdentityOrient(&Child.Rotation);
+    Child.Translation.z = 0.0f;
+    Child.Translation.y = 0.0f;
+    Child.Translation.x = 0.0f;
+    FThornEntity* Secondary = *SecondaryEntry;
+    GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
+    CopyPoseWordsForward(&Child.Translation, &Secondary->Snap.Pos);
+    Secondary = *SecondaryEntry;
+    GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
+    CopyPoseWordsForward(&Child.Rotation, &Secondary->Snap.Orient);
+    if (TargetPart != nullptr && TargetType != 0)
+    {
+        const int SecondaryType = (*SecondaryEntry)->Snap.Type;
+        if (SecondaryType == kThornEntityCompound || SecondaryType == kThornEntityDeformable)
+        {
+            ICompoundControl* Compound = (*SecondaryEntry)->CompoundControl;
+            if (Compound != nullptr)
+            {
+                Compound->GetHardpointXform(TargetType, TargetPart, &Child);
+                const FThornCsys* Parent = ParentCsys;
+                if (Parent != nullptr)
+                    MulXformByInverseCsys(Parent, &Child);
+            }
+        }
+    }
+
+    Transform PrimaryXform;
+    IdentityOrient(&PrimaryXform.Rotation);
+    PrimaryXform.Translation.z = 0.0f;
+    PrimaryXform.Translation.y = 0.0f;
+    PrimaryXform.Translation.x = 0.0f;
+    FThornEntity* Primary = *PrimaryEntry;
+    GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
+    CopyPoseWordsForward(&PrimaryXform.Translation, &Primary->Snap.Pos);
+    Primary = *PrimaryEntry;
+    GetRetailRelativeOrientation(Primary, &Primary->Snap.Orient);
+    CopyPoseWordsForward(&PrimaryXform.Rotation, &Primary->Snap.Orient);
+
+    // The child is read only after the math engine is acquired.
+    Vector TransformedPosition;
+    I3DMathEngine* Math = AcquireSceneEventMathEngine();
+    Matrix ChildOrientation;
+    Vector ChildPosition;
+    Vector ChildInversePosition;
+    std::memcpy(&ChildOrientation, &Child.Rotation, sizeof(ChildOrientation));
+    std::memcpy(&ChildPosition, &Child.Translation, sizeof(ChildPosition));
+    Math->TransposeTransform(ChildInversePosition, ChildOrientation, ChildPosition);
+    std::memcpy(&TransformedPosition, &ChildInversePosition, sizeof(TransformedPosition));
+    Vector NegativePosition;
+    const Vector* PositionSource = &TransformedPosition;
+    Vector* PositionResult = &NegativePosition;
+    // Each Z/Y/X word is stored right after its FCHS.
+    __asm {
+        mov ecx, PositionSource
+        mov eax, PositionResult
+        fld dword ptr [ecx+8]
+        fchs
+        fstp dword ptr [eax+8]
+        fld dword ptr [ecx+4]
+        fchs
+        fstp dword ptr [eax+4]
+        fld dword ptr [ecx]
+        fchs
+        fstp dword ptr [eax]
+    }
+    // Raw DWORD transpose (via FUN_06f428b0); unlike FUN_06f3b670 there is no
+    // x87 load/store of the matrix words.
+    Transform InverseChild;
+    for (int Row = 0; Row < 3; ++Row)
+    {
+        for (int Column = 0; Column < 3; ++Column)
+        {
+            unsigned int Word;
+            std::memcpy(&Word, &Child.Rotation.E[Column][Row], sizeof(Word));
+            std::memcpy(&InverseChild.Rotation.E[Row][Column], &Word, sizeof(Word));
+        }
+    }
+    PackCsysWords(&InverseChild, &InverseChild, &NegativePosition);
+    Transform Result;
+    Math = AcquireSceneEventMathEngine();
+    SceneMathMulTransform(Math, &Result, &InverseChild, &PrimaryXform);
+    std::memcpy(&AttachXform, &Result, sizeof(Result));
+    return 1;
+}
+
+// LAB_06f48d40: signed key lookup, raw GET capture.
+unsigned char FThornEvent::StartFogPropAnim(FThornScene* Scene)
+{
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry != nullptr && (*PrimaryEntry)->Snap.Type == kThornEntityScene)
+    {
+        // The SCENE type getter (LAB_06f4a300) is a plain field read.
+        FThornEntity* Primary = *PrimaryEntry;
+        IFogControl* Control = Primary->FogControl;
+        if (Control != nullptr)
+            Control->GetPacked(reinterpret_cast<FThornFog8*>(&Primary->LiveSceneBlob[7]));
+        // Retail keeps the entity pointer captured before the GET.
+        std::memcpy(&FogCapturePacked, &Primary->LiveSceneBlob[7], sizeof(FogCapturePacked));
+    }
+    ApplyEndTime(this);
+    return 1;
+}
+
+// FUN_06f48de0: FOG tick.
+unsigned char FThornEvent::TickFogPropAnim(int TimeMs, FThornScene* Scene)
+{
+    if (FogMask != 0)
+    {
+        FThornFog8 Target;
+        std::memcpy(&Target, &FogTarget, sizeof(Target));
+        FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+        if (PrimaryEntry != nullptr)
+        {
+            FThornExtendedProgress Progress;
+            EvaluateProgressExtended(TimeMs, &Progress, false);
+            float U;
+            StoreAnimTValue(&Progress, &U);
+            if ((*PrimaryEntry)->Snap.Type == kThornEntityScene)
+            {
+                // Less and unordered skip the discrete fields.
+                const bool bSnapDiscrete = U >= 1.0f;
+                FThornEntity* Primary = *PrimaryEntry;
+                FThornSceneFogSnapshot Out;
+                std::memcpy(&Out, Primary->LiveSceneBlob, sizeof(Out));
+                FThornFog8* ResultFog = &Out.Fog;
+                const FThornFog8* Capture = &FogCapturePacked;
+                if (bSnapDiscrete)
+                {
+                    const unsigned int SnapMask = FogMask;
+                    if ((SnapMask & kThornFogBitOn) != 0) ResultFog->On = Target.On;
+                    if ((SnapMask & kThornFogBitTable) != 0) ResultFog->Table = Target.Table;
+                    if ((SnapMask & kThornFogBitMode) != 0) ResultFog->Mode = Target.Mode;
+                }
+                const unsigned int InterpolationMask = FogMask;
+                if ((InterpolationMask & kThornFogBitStart) != 0)
+                    FogLerpFloat(&Capture->Start, &Target.Start, &U, &ResultFog->Start);
+                if ((InterpolationMask & kThornFogBitEnd) != 0)
+                    FogLerpFloat(&Capture->End, &Target.End, &U, &ResultFog->End);
+                if ((InterpolationMask & kThornFogBitDensity) != 0)
+                    FogLerpFloat(&Capture->Density, &Target.Density, &U, &ResultFog->Density);
+                if ((InterpolationMask & kThornFogBitColor) != 0)
+                {
+                    ResultFog->Color[0] = FogLerpInteger(Capture->Color[0], Target.Color[0], &U);
+                    ResultFog->Color[1] = FogLerpInteger(Capture->Color[1], Target.Color[1], &U);
+                    ResultFog->Color[2] = FogLerpInteger(Capture->Color[2], Target.Color[2], &U);
+                }
+                // Mask 0; retail pushes a third argument that is unused.
+                ApplySceneBlob(Primary, &Out, 0);
+                ApplySceneFog(Primary, static_cast<unsigned char>(FogMask));
+            }
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::StartPsysPropAnim(FThornScene* Scene)
+{
+    // LAB_06f489a0: primary lookup only.
+    FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+    if (Primary != nullptr && Primary->Snap.Type == kThornEntityPsys)
+    {
+        IPSysControl* Control = Primary->PsysControl;
+        if (Control != nullptr)
+            Control->GetSparam(&Primary->PsysRuntimeSparam);
+        std::memcpy(&SparamCapture, &Primary->PsysRuntimeSparam, sizeof(SparamCapture));
+    }
+    // Flags/duration/start are read after the capture callbacks.
+    ApplyEndTime(this);
+    return 1;
+}
+
+unsigned char FThornEvent::StartReverbPropAnim(FThornScene* Scene)
+{
+    // LAB_06f491e0: primary lookup only.
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry != nullptr && (*PrimaryEntry)->Snap.Type == kThornEntityScene)
+    {
+        IReverbControl* Control = (*PrimaryEntry)->ReverbControl;
+        if (Control != nullptr)
+            Control->GetReverb(&ReverbCapture[0], &ReverbCapture[1],
+                              &ReverbCapture[2], &ReverbCapture[3]);
+        else
+        {
+            const unsigned int Defaults[4] = {0, 0, 0x3f800000, 0x3f800000};
+            std::memcpy(ReverbCapture, Defaults, sizeof(ReverbCapture));
+        }
+    }
+    // Flags/start/duration are read after the GET.
+    ApplyEndTime(this);
+    return 1;
+}
+
+unsigned char FThornEvent::TickReverbPropAnim(int TimeMs, FThornScene* Scene)
+{
+    // A zero mask skips the target read, lookup and progress callback.
+    if (ReverbMask != 0)
+    {
+        FThornReverb4 Target;
+        std::memcpy(&Target, &ReverbTarget, sizeof(Target));
+        FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+        if (PrimaryEntry != nullptr)
+        {
+            FThornExtendedProgress Progress;
+            EvaluateProgressExtended(TimeMs, &Progress, true);
+            float U;
+            StoreAnimTValue(&Progress, &U);
+            // The entry is reread after the progress callback.
+            FThornEntity* Primary = *PrimaryEntry;
+            FThornReverb4 Output;
+            std::memcpy(&Output, ReverbCapture, sizeof(Output));
+            if (Primary->Snap.Type == kThornEntityScene)
+            {
+                IReverbControl* Control = (*PrimaryEntry)->ReverbControl;
+                if (Control != nullptr)
+                {
+                    // Only U >= 1 (ordered) replaces the environment.
+                    if (U >= 1.0f && (ReverbMask & kThornReverbBitEnvironment) != 0)
+                        Output.Environment = Target.Environment;
+                    const int Mask = ReverbMask;
+                    // Same x87 kernel as the FOG floats.
+                    if ((Mask & kThornReverbBitVolume) != 0)
+                        FogLerpFloat(&ReverbCapture[1], &Target.Volume, &U, &Output.Volume);
+                    if ((Mask & kThornReverbBitDecay) != 0)
+                        FogLerpFloat(&ReverbCapture[2], &Target.Decay, &U, &Output.Decay);
+                    if ((Mask & kThornReverbBitDamping) != 0)
+                        FogLerpFloat(&ReverbCapture[3], &Target.Damping, &U, &Output.Damping);
+                    ThornSetReverbProperties(Control, &Output);
+                }
+            }
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::StartAudioPropAnim(FThornScene* Scene)
+{
+    // LAB_06f47320: primary lookup, SOUND (6) entities only.
+    FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+    if (Primary != nullptr && Primary->Snap.Type == kThornEntitySound)
+    {
+        float CapturedWords[8];
+        CaptureAudioFromEntity(Primary, CapturedWords);
+        std::memcpy(&AudioCapture, CapturedWords, sizeof(AudioCapture));
+    }
+    ApplyEndTime(this);
+    return 1;
+}
+
+unsigned char FThornEvent::TickAudioPropAnim(int TimeMs, FThornScene* Scene)
+{
+    // LAB_06f473a0: the target is copied before either lookup or the curve.
+    if (AudioMask != 0)
+    {
+        FThornAudio8 To;
+        std::memcpy(&To, &AudioTarget, sizeof(To));
+        if (SecondaryIndex != -1)
+        {
+            FThornEntity* Secondary = Scene->EntityAt(SecondaryIndex);
+            if (Secondary != nullptr && Secondary->Snap.Type == kThornEntitySound)
+                std::memcpy(&To, Secondary->Audio, sizeof(To)); // no foreign GET
+        }
+        FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+        if (PrimaryEntry != nullptr)
+        {
+            FThornExtendedProgress Progress;
+            EvaluateProgressExtended(TimeMs, &Progress, false);
+            // The 80-bit progress stays on the x87 stack for every term below.
+            const FThornExtendedProgress* ProgressValue = &Progress;
+            __asm
+            {
+                mov eax, ProgressValue
+                fld tbyte ptr [eax]
+            }
+            // The entity is read after the curve callback.
+            FThornEntity* Primary = *PrimaryEntry;
+            const int Mask = AudioMask;
+            FThornAudio8 Out;
+            std::memcpy(&Out, Primary->Audio, sizeof(Out));
+            if ((Mask & kThornAudioBitAttenuation) != 0)
+                AudioLerpFloat(&AudioCapture.Attenuation, &To.Attenuation, &Out.Attenuation);
+            if ((Mask & kThornAudioBitPan) != 0)
+                AudioLerpFloat(&AudioCapture.Pan, &To.Pan, &Out.Pan);
+            // Retail repeats these two, FP exception effects included.
+            if ((Mask & kThornAudioBitAttenuation) != 0)
+                AudioLerpFloat(&AudioCapture.Attenuation, &To.Attenuation, &Out.Attenuation);
+            if ((Mask & kThornAudioBitPan) != 0)
+                AudioLerpFloat(&AudioCapture.Pan, &To.Pan, &Out.Pan);
+            if ((Mask & kThornAudioBitDmin) != 0)
+                AudioLerpFloat(&AudioCapture.Dmin, &To.Dmin, &Out.Dmin);
+            if ((Mask & kThornAudioBitDmax) != 0)
+                AudioLerpFloat(&AudioCapture.Dmax, &To.Dmax, &Out.Dmax);
+            if ((Mask & kThornAudioBitAin) != 0)
+                Out.Ain = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
+                    ComputeAudioLerpInteger(AudioCapture.Ain, To.Ain))));
+            if ((Mask & kThornAudioBitAout) != 0)
+                Out.Aout = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
+                    ComputeAudioLerpInteger(AudioCapture.Aout, To.Aout))));
+            if ((Mask & kThornAudioBitAtout) != 0)
+                AudioLerpFloat(&AudioCapture.Atout, &To.Atout, &Out.Atout);
+            if ((Mask & kThornAudioBitRmix) != 0)
+                AudioLerpFloat(&AudioCapture.Rmix, &To.Rmix, &Out.Rmix);
+            // Pop the progress before the output callback.
+            __asm { fstp st(0) }
+            float OutWords[8];
+            std::memcpy(OutWords, &Out, sizeof(Out));
+            ApplyAudioProps(Primary, OutWords);
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::StartFloorHeightAnim(FThornScene* Scene)
+{
+    // FUN_06f497b0: primary capture, then the secondary lookup.
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry != nullptr && (*PrimaryEntry)->Snap.Type == kThornEntityDeformable)
+    {
+        FThornEntity* Primary = *PrimaryEntry;
+        ICompoundControl* Control = Primary->CompoundControl;
+        if (Control != nullptr)
+            Control->GetFloorHeight(&FloorCapture);
+        else
+        {
+            // One widened load feeds both stores; reloading would add a
+            // denormal exception between them.
+            const double Height = static_cast<double>(Primary->Snap.FloorHeight);
+            Primary->FloorHeight = static_cast<float>(Height);
+            FloorCapture = static_cast<float>(Height);
+        }
+    }
+    if (SecondaryIndex != -1)
+    {
+        FThornEntity* Secondary = Scene->EntityAt(SecondaryIndex);
+        if (Secondary != nullptr)
+        {
+            GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
+            std::memcpy(&FloorTarget, &Secondary->Snap.Pos.y, sizeof(FloorTarget));
+        }
+    }
+    const unsigned int Zero = 0;
+    std::memcpy(&FloorWrapLast, &Zero, sizeof(Zero));
+    ApplyEndTime(this);
+    return 1;
+}
+
+unsigned char FThornEvent::Start(FThornScene* Scene, int TimeMs)
+{
+    if (NativeEventType == kThornTypeStartIk)
+    {
+        ApplyEndTime(this);
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        if (Primary == nullptr)
+            return 0;
+        FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+        if (SecondaryEntry == nullptr || Primary->IkControl == nullptr)
+            return 0;
+        Vector Pos;
+        Matrix Orient;
+        BuildIkPose(this, Primary, SecondaryEntry, &Pos, &Orient);
+        PackIkDesc();
+        return HrToAl(Primary->IkControl->StartIk(&IkDesc.Common, &Pos, &Orient));
+    }
+    if (NativeEventType == kThornTypeStartSubScene)
+    {
+        ApplyEndTime(this);
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        if (Primary == nullptr || Primary->ScriptControl == nullptr)
+            return 0;
+        IScriptControl* Control = Primary->ScriptControl;
+        const __int64 Converted = static_cast<__int64>(SubSceneStartTime);
+        const unsigned int LowWord = static_cast<unsigned int>(Converted);
+        int StartValue;
+        std::memcpy(&StartValue, &LowWord, sizeof(StartValue));
+        return HrToAl(Control->Start(StartValue));
+    }
+    if (NativeEventType == kThornTypeStartPsys)
+    {
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        if (Primary == nullptr || Primary->PsysControl == nullptr)
+            return 0;
+        return HrToAl(Primary->PsysControl->Start());
+    }
+    if (&Desc == &FloorDesc.Common)
+        return StartFloorHeightAnim(Scene);
+    if (&Desc == &ReverbDesc.Common)
+        return StartReverbPropAnim(Scene);
+    if (&Desc == &FogDesc.Common)
+        return StartFogPropAnim(Scene);
+    if (&Desc == &PsysPropDesc.Common)
+        return StartPsysPropAnim(Scene);
+    if (&Desc == &AudioPropDesc.Common)
+        return StartAudioPropAnim(Scene);
+    if (Type < kThornEventTypeMin || Type > kThornEventTypeMax)
+    {
+        ThornFdump("Start attempted on event with unknown type\n");
+        return 0;
+    }
+    if (Type == kThornTypeUserEvent)
+    {
+        ApplyEndTime(this);
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        if (Primary == nullptr || Primary->UserEventControl == nullptr)
+            return 0;
+        IUserEventControl* Control = Primary->UserEventControl;
+        // Retail passes event +0x28 directly, not through the GetDesc virtual.
+        return HrToAl(Control->StartUserEvent(&UserEventDesc));
+    }
+    if (Type == kThornTypeCameraPropAnim)
+        return StartCameraPropAnim(Scene);
+    if (Type == kThornTypeSpatialPropAnim)
+        return StartSpatialPropAnim(Scene);
+    if (Type == kThornTypeAttachEntity)
+        return StartAttachEntity(Scene);
+    if (Scene == nullptr)
+        return 0;
+
+
+    FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+    FThornEntity* Secondary = nullptr;
+    if (SecondaryIndex >= 0)
+        Secondary = Scene->EntityAt(SecondaryIndex);
+
+    if (Type == kThornTypeSetCamera)
+        return StartSetCamera(Scene);
+
+    if (Type == kThornTypePathAnim)
+    {
+        // LAB_06f45160: only the percent delta and end time; the parent Csys
+        // is not touched.
+        PercentDelta = StopPercent - StartPercent;
+        ApplyEndTime(this);
+        return 1;
+    }
+
+    if (Type == kThornTypeStartMotion)
+    {
+        ApplyEndTime(this);
+        if (Primary == nullptr || Primary->CompoundControl == nullptr)
+            return 0;
+        // LAB_06f43cd0: slot 3 with event +0x28, the whole motion descriptor.
+        return HrToAl(Primary->CompoundControl->StartMotion(GetDesc()));
+    }
+
+    if (Type == kThornTypeStartSound)
+    {
+        ApplyEndTime(this);
+        if (Primary == nullptr || Primary->SoundControl == nullptr)
+            return 0;
+        return HrToAl(Primary->SoundControl->StartSound(GetDesc(), TimeMs));
+    }
+
+
+    if (Type == kThornTypeLightPropAnim)
+    {
+        // LAB_06f456e0: GET into the entity blob, copy 0x24 dwords -> event +0xe8.
+        if (Primary != nullptr && (Primary->Snap.Type == kThornEntityLight ||
+                                   Primary->Snap.Type == kThornEntityScene))
+        {
+            CaptureLiveLightProps(Primary, &LightCapture);
+            UnpackEntityLightProps(Primary, &LightCapture);
+        }
+        ApplyEndTime(this);
+        return 1;
+    }
+
+
+    if (Type == kThornTypeSubtitle)
+    {
+        ISubtitleControl* Sub = SubtitleOf(Primary);
+        if (Sub != nullptr)
+            Sub->ShowSubtitle(Strid);
+        ApplyEndTime(this);
+        return 1;
+    }
+
+    if (Type == kThornTypeConnectHardpoints)
+    {
+        ApplyEndTime(this);
+        if (Primary == nullptr || Primary->CompoundControl == nullptr)
+            return 0;
+        return HrToAl(Primary->CompoundControl->ConnectHardpoints(GetDesc()));
+    }
+
+    if (Type == kThornTypeStartIk)
+    {
+        // LAB_06f44140: both lookups + IIKControl; inverse after the hardpoint;
+        // FUN_06f2e440; forward Csys; slot 3. Returns 0 on a miss.
+        ApplyEndTime(this);
+        if (Primary == nullptr || Secondary == nullptr || Primary->IkControl == nullptr)
+            return 0;
+        Vector Pos;
+        Matrix Orient;
+        BuildIkPose(this, Primary, &Secondary, &Pos, &Orient);
+        // Event +0x28: the descriptor, IK fields included.
+        return HrToAl(Primary->IkControl->StartIk(GetDesc(), &Pos, &Orient));
+    }
+
+    if (Type == kThornTypeStartPsys)
+    {
+        // LAB_06f48760 is the one retail Start without the end-time prologue:
+        // EndTimeMs stays as ApplyDesc (FUN_06f48700) left it, StartTime +
+        // DurationMs, so a START_PSYS with USE_SCRIPT_DURATION ends at its own
+        // start time rather than running unbounded. Retail quirk, kept.
+        if (Primary == nullptr || Primary->PsysControl == nullptr)
+            return 0;
+        return HrToAl(Primary->PsysControl->Start());
+    }
+
+    if (Type == kThornTypeReverbPropAnim)
+    {
+        // LAB_06f491e0: type 9 GET slot 4; NULL control -> 0, 0, 1.0, 1.0.
+        if (Primary != nullptr && Primary->Snap.Type == kThornEntityScene)
+        {
+            if (Primary->ReverbControl != nullptr)
+            {
+                Primary->ReverbControl->GetReverb(&ReverbCapture[0], &ReverbCapture[1],
+                                                  &ReverbCapture[2], &ReverbCapture[3]);
+            }
+            else
+            {
+                StoreIntBits(&ReverbCapture[0], 0);
+                ReverbCapture[1] = 0.0f;
+                ReverbCapture[2] = 1.0f;
+                ReverbCapture[3] = 1.0f;
+            }
+        }
+        ApplyEndTime(this);
+        return 1;
+    }
+
+    return 0;
+}
+
+void FThornEvent::DispatchSubtitleControl(FThornScene* Scene, bool bShow)
+{
+    FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+    ISubtitleControl* Control = SubtitleOf(Primary);
+    if (Control == nullptr)
+        return;
+
+    if (bShow)
+        Control->ShowSubtitle(Strid);
+    else
+        Control->HideSubtitle(Strid);
+}
+
+unsigned char FThornEvent::Stop(FThornScene* Scene)
+{
+    // Dispatch on the constructed type: retail's vtable does not follow Type.
+    switch (NativeEventType)
+    {
+    case kThornTypeStartMotion:
+    case kThornTypeStartSound:
+    case kThornTypeStartIk:
+    case kThornTypeConnectHardpoints:
+    case kThornTypeStartSubScene:
+    case kThornTypeStartPsys:
+    {
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        if (Primary == nullptr)
+            return 0;
+        switch (NativeEventType)
+        {
+        case kThornTypeStartMotion:
+            if (Primary->CompoundControl != nullptr)
+            {
+                ICompoundControl* Control = Primary->CompoundControl;
+                PackMotionDesc();
+                Control->StopMotion(&MotionDesc.Common);
+            }
+            break;
+        case kThornTypeStartSound:
+            if (Primary->SoundControl != nullptr)
+                Primary->SoundControl->StopSound(&Desc);
+            break;
+        case kThornTypeStartIk:
+            // The secondary lookup comes first, even for negative keys.
+            if (Scene->EntityAt(SecondaryIndex) != nullptr && Primary->IkControl != nullptr)
+            {
+                IIKControl* Control = Primary->IkControl;
+                PackIkDesc();
+                Control->StopIk(&IkDesc.Common);
+            }
+            break;
+        case kThornTypeConnectHardpoints:
+            if (Primary->CompoundControl != nullptr)
+            {
+                ICompoundControl* Control = Primary->CompoundControl;
+                PackConnectDesc();
+                Control->DisconnectHardpoints(&ConnectDesc.Common);
+            }
+            break;
+        case kThornTypeStartSubScene:
+            if (Primary->ScriptControl != nullptr)
+                Primary->ScriptControl->Stop();
+            break;
+        case kThornTypeStartPsys:
+            if (Primary->PsysControl != nullptr)
+                Primary->PsysControl->StopEffect();
+            break;
+        }
+        return 0;
+    }
+    case kThornTypeSubtitle:
+        DispatchSubtitleControl(Scene, false);
+        return 0;
+    }
+
+    // These Stop slots return 0 without touching the scene: FOG LAB_06f4a6b0,
+    // REVERB LAB_06f4a6e0, CAMERA LAB_06f4a520, LIGHT LAB_06f4a4f0, SET
+    // MONITOR LAB_06f4a480.
+    if (&Desc == &FogDesc.Common)
+        return 0;
+    if (&Desc == &ReverbDesc.Common)
+        return 0;
+    if (&Desc == &CameraDesc.Common)
+        return 0;
+    if (&Desc == &LightDesc.Common)
+        return 0;
+    if (&Desc == &SetCameraDesc)
+        return 0;
+    if (&Desc == &AudioPropDesc.Common)
+        return 0;
+    if (Type == kThornTypeUserEvent)
+    {
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        if (Primary != nullptr && Primary->UserEventControl != nullptr)
+        {
+            IUserEventControl* Control = Primary->UserEventControl;
+                Control->StopUserEvent(&UserEventDesc);
+        }
+        return 0;
+    }
+    if (Scene == nullptr)
+        return 0;
+    FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+
+    if (Type == kThornTypeStartMotion && Primary != nullptr && Primary->CompoundControl != nullptr)
+        Primary->CompoundControl->StopMotion(GetDesc());
+    else if (Type == kThornTypeStartSound && Primary != nullptr && Primary->SoundControl != nullptr)
+        Primary->SoundControl->StopSound(&Desc);
+    else if (Type == kThornTypeStartSubScene && Primary != nullptr &&
+             Primary->ScriptControl != nullptr)
+        Primary->ScriptControl->Stop();
+    else if (Type == kThornTypeStartPsys && Primary != nullptr && Primary->PsysControl != nullptr)
+        Primary->PsysControl->StopEffect();
+    else if (Type == kThornTypeConnectHardpoints && Primary != nullptr &&
+             Primary->CompoundControl != nullptr)
+    {
+        Primary->CompoundControl->DisconnectHardpoints(GetDesc());
+    }
+    else if (Type == kThornTypeStartIk && Primary != nullptr && Primary->IkControl != nullptr)
+    {
+        // LAB_06f44860: both indices must resolve before IIKControl slot 4;
+        // a missing secondary silently skips the stop.
+        if (SecondaryIndex >= 0 && Scene->EntityAt(SecondaryIndex) != nullptr)
+            Primary->IkControl->StopIk(GetDesc());
+    }
+    else if (Type == kThornTypeSubtitle)
+    {
+        ISubtitleControl* Sub = SubtitleOf(Primary);
+        if (Sub != nullptr)
+            Sub->HideSubtitle(Strid);
+    }
+    return 0;
+}
+
+unsigned char FThornEvent::TickCameraPropAnim(int TimeMs, FThornScene* Scene)
+{
+    if (CamMask != 0)
+    {
+        float TargetValues[4];
+        for (int Index = 0; Index < 4; ++Index)
+            std::memcpy(&TargetValues[Index], &CamTarget[Index], sizeof(float));
+        // Only -1 skips; any other signed ID goes through the lookup.
+        if (SecondaryIndex != -1)
+        {
+            FThornEntity* Secondary = Scene->EntityAt(SecondaryIndex);
+            if (Secondary != nullptr && Secondary->Snap.Type == kThornEntityCamera)
+                CaptureCameraProps(Secondary, TargetValues);
+        }
+        FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+        if (PrimaryEntry != nullptr)
+        {
+            FThornExtendedProgress Progress;
+            // Period-aware progress, whatever Type says by now.
+            EvaluateProgressExtended(TimeMs, &Progress, false);
+            // The entry found before the curve callback is reread after it
+            // (no fresh lookup); the primary's runtime cache is used, no GET.
+            FThornEntity* Primary = *PrimaryEntry;
+            float ResultValues[4];
+            for (int Index = 0; Index < 4; ++Index)
+                std::memcpy(&ResultValues[Index], &Primary->CameraRuntimeProps[Index], sizeof(float));
+            InterpolateCameraProps(ResultValues, TargetValues, CamCapture, &Progress, CamMask);
+            ApplyCameraProps(Primary, ResultValues);
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::TickPsysPropAnim(int TimeMs, FThornScene* Scene)
+{
+    // LAB_06f48a40: the secondary's runtime sparam is read (no GetSparam)
+    // before the primary lookup and the curve callback.
+    if (PsysMask != 0)
+    {
+        float Target;
+        std::memcpy(&Target, &SparamTarget, sizeof(Target));
+        if (SecondaryIndex != -1)
+        {
+            FThornEntity* Secondary = Scene->EntityAt(SecondaryIndex);
+            if (Secondary != nullptr && Secondary->Snap.Type == kThornEntityPsys)
+                std::memcpy(&Target, &Secondary->PsysRuntimeSparam, sizeof(Target));
+        }
+        FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+        if (PrimaryEntry != nullptr)
+        {
+            FThornExtendedProgress Progress;
+            EvaluateProgressExtended(TimeMs, &Progress, false);
+            float Scale;
+            StoreAnimTValue(&Progress, &Scale);
+            // The primary's type and cache are read after the curve call.
+            if ((*PrimaryEntry)->Snap.Type == kThornEntityPsys)
+            {
+                FThornEntity* Primary = *PrimaryEntry;
+                float Result;
+                std::memcpy(&Result, &Primary->PsysRuntimeSparam, sizeof(Result));
+                if ((PsysMask & kThornPsysBitSparam) != 0)
+                {
+                    const float* Capture = &SparamCapture;
+                    __asm {
+                        mov edx, Capture
+                        fld dword ptr [edx]
+                        fld dword ptr Target
+                        fsub st(0), st(1)
+                        fmul dword ptr Scale
+                        fadd st(0), st(1)
+                        fstp dword ptr Result
+                        fstp st(0)
+                    }
+                }
+                ApplyPsysSparam(Primary, &Result);
+            }
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::TickLightPropAnim(int TimeMs, FThornScene* Scene)
+{
+    // LAB_06f45890: a zero mask skips all lookups and the curve.
+    if (LightMask == 0)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+
+    FThornLightProps Target;
+    std::memcpy(&Target, &LightTarget, sizeof(Target));
+    if (SecondaryIndex != -1)
+    {
+        FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+        if (SecondaryEntry != nullptr)
+        {
+            if ((*SecondaryEntry)->Snap.Type == kThornEntityLight)
+            {
+                FThornEntity* Secondary = *SecondaryEntry;
+                FThornLightProps& Live = Secondary->LightEntityDescriptor;
+                if (Secondary->D3dLightControl != nullptr)
+                {
+                    // The control is reread before each call.
+                    Secondary->D3dLightControl->GetLight(&Live.Type);
+                    Secondary->D3dLightControl->GetOn(&Live.On);
+                    Secondary->D3dLightControl->GetDirection(&Live.Direction);
+                }
+                else if (Secondary->LightControl != nullptr)
+                {
+                    Secondary->LightControl->GetColor(reinterpret_cast<float*>(Live.Color));
+                    Secondary->LightControl->GetDirection(&Live.Direction);
+                    Secondary->LightControl->GetRange(&Live.RangeTemp);
+                    Secondary->LightControl->GetCutoff(&Live.CutoffTemp);
+                    Secondary->LightControl->GetInfinite(&Live.Infinite);
+                    Secondary->LightControl->GetOn(&Live.On);
+                    ConvertCompactLightRetail(reinterpret_cast<const unsigned char*>(&Live),
+                                              reinterpret_cast<unsigned char*>(&Live.Type));
+                }
+                std::memcpy(&Target, &Live, sizeof(Target));
+            }
+            else if ((*SecondaryEntry)->Snap.Type == kThornEntityScene)
+            {
+                FThornEntity* Secondary = *SecondaryEntry;
+                if (Secondary->LightControl != nullptr)
+                    Secondary->LightControl->GetColor(reinterpret_cast<float*>(Secondary->LiveSceneBlob));
+                // Retail keeps color 2 in EBX rather than in the target copy;
+                // all three feed the colour interpolation either way.
+                std::memcpy(Target.Color, Secondary->LiveSceneBlob, sizeof(Target.Color));
+            }
+        }
+    }
+
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry != nullptr)
+    {
+        FThornExtendedProgress Progress;
+        EvaluateProgressExtended(TimeMs, &Progress, false);
+        float U;
+        StoreAnimTValue(&Progress, &U);
+
+        FThornLightProps Output = {};
+        if ((*PrimaryEntry)->Snap.Type == kThornEntityLight)
+            std::memcpy(&Output, &(*PrimaryEntry)->LightEntityDescriptor, sizeof(Output));
+        else if ((*PrimaryEntry)->Snap.Type == kThornEntityScene)
+        {
+            // Only the three colour words reach the scene sink; the rest is
+            // zeroed here instead of retail's stack garbage.
+            std::memcpy(Output.Color, (*PrimaryEntry)->LiveSceneBlob, sizeof(Output.Color));
+        }
+        EvalLightProps(&Output, &LightCapture, &Target, &LightMask, &U);
+        if ((*PrimaryEntry)->Snap.Type == kThornEntityLight)
+            ApplyEntityLightRuntimeProps(*PrimaryEntry, &Output);
+        else if ((*PrimaryEntry)->Snap.Type == kThornEntityScene)
+        {
+            unsigned int SceneSnapshot[15];
+            std::memcpy(SceneSnapshot, (*PrimaryEntry)->LiveSceneBlob, sizeof(SceneSnapshot));
+            std::memcpy(SceneSnapshot, Output.Color, sizeof(Output.Color));
+            // Retail passes -1 for both remaining arguments; the third is unused.
+            ApplySceneBlob(*PrimaryEntry, SceneSnapshot, 0xff);
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::TickSpatialPropAnim(int TimeMs, FThornScene* Scene)
+{
+    // LAB_06f46a40: a zero mask skips the progress call and lookups. SPATIAL's
+    // progress slot (LAB_06f47110) does not follow Type.
+    if (SpatialMask == 0)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+    FThornExtendedProgress Progress;
+    EvaluateProgressExtended(TimeMs, &Progress, false);
+    float U;
+    float Scale;
+    SpatialWrapScale(&SpatialWrapLast, &Progress, &U, &Scale);
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry != nullptr)
+    {
+        // The position is copied to +0xdc before the orientation getter.
+        FThornEntity* Primary = *PrimaryEntry;
+        GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
+        std::memcpy(&CapturePos, &Primary->Snap.Pos, sizeof(CapturePos));
+        Primary = *PrimaryEntry;
+        GetRetailRelativeOrientation(Primary, &Primary->Snap.Orient);
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        SpatialMatrixToQuaternion(Math, CaptureQuat, &Primary->Snap.Orient);
+
+        // The index is reread after the primary math callback.
+        FThornEntity** SecondaryEntry = SecondaryIndex != -1 ? Scene->FindEntityEntry(SecondaryIndex) : nullptr;
+        if (SecondaryEntry != nullptr)
+        {
+            FThornEntity* Secondary = *SecondaryEntry;
+            GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
+            std::memcpy(&TargetPos, &Secondary->Snap.Pos, sizeof(TargetPos));
+            Secondary = *SecondaryEntry;
+            GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
+            Math = AcquireSceneEventMathEngine();
+            SpatialMatrixToQuaternion(Math, TargetQuat, &Secondary->Snap.Orient);
+            if (TargetPart != nullptr && TargetType != 0)
+            {
+                const int SecondaryType = (*SecondaryEntry)->Snap.Type;
+                // The name is reread after the type getter.
+                const char* PartName = TargetPart;
+                if (PartName != nullptr &&
+                    (SecondaryType == kThornEntityCompound || SecondaryType == kThornEntityDeformable))
+                {
+                    ICompoundControl* Compound = (*SecondaryEntry)->CompoundControl;
+                    if (Compound != nullptr)
+                    {
+                        Transform HpXform;
+                        InitializeEventFrameWords(&HpXform.Rotation);
+                        std::memset(&HpXform.Translation, 0, sizeof(float) * 3);
+                        Compound->GetHardpointXform(TargetType, PartName, &HpXform);
+                        const FThornCsys* Parent = ParentCsys;
+                        if (Parent != nullptr)
+                            MulXformByInverseCsys(Parent, &HpXform);
+                        // All 12 words are copied and the quaternion rebuilt
+                        // even without a parent; the GENRESULT is ignored.
+                        std::memcpy(&TargetOrient, &HpXform.Rotation, sizeof(TargetOrient));
+                        std::memcpy(&TargetPos, &HpXform.Translation, sizeof(TargetPos));
+                        Math = AcquireSceneEventMathEngine();
+                        SpatialMatrixToQuaternion(Math, TargetQuat, &TargetOrient);
+                    }
+                }
+            }
+        }
+
+        if ((SpatialMask & kThornSpatialBitPos) != 0)
+        {
+            Vector Pos;
+            LerpSpatialPosition(&Pos, &CapturePos, &TargetPos, &Scale);
+            (*PrimaryEntry)->InnerSetPos(&Pos);
+        }
+
+        // Independent tests: with both bits set the orientation is written,
+        // then overwritten by the axis rotation.
+        if ((SpatialMask & kThornSpatialBitOrient) != 0)
+        {
+            Quaternion Quat;
+            Matrix Orient;
+            SlerpQuat4(&Quat, CaptureQuat, TargetQuat, &Scale);
+            Quat4ToMat9(&Orient, &Quat);
+            (*PrimaryEntry)->InnerSetOrient(&Orient);
+        }
+        if ((SpatialMask & kThornSpatialBitAxisRot) != 0)
+        {
+            Matrix Orient;
+            const int AxisId = AxisRotAxis;
+            float DeltaDeg;
+            AccumulateAxisDelta(&U, &AxisRotAngle, &AxisRotApplied, &DeltaDeg);
+            ApplyAxisRotFpu(&Orient, CaptureQuat, AxisId, &DeltaDeg);
+            (*PrimaryEntry)->InnerSetOrient(&Orient);
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::TickAttachEntity(int TimeMs, FThornScene* Scene)
+{
+    // LAB_06f47c30: no progress/curve call on this tick.
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry == nullptr)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+    FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+    if (SecondaryEntry == nullptr)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+
+    Transform Child;
+    IdentityOrient(&Child.Rotation);
+    Child.Translation.z = 0.0f;
+    Child.Translation.y = 0.0f;
+    Child.Translation.x = 0.0f;
+    FThornEntity* Secondary = *SecondaryEntry;
+    GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
+    Copy3(&Child.Translation, &Secondary->Snap.Pos);
+    Secondary = *SecondaryEntry;
+    GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
+    Copy9(&Child.Rotation, &Secondary->Snap.Orient);
+    if (TargetPart != nullptr && TargetType != 0)
+    {
+        const int SecondaryType = (*SecondaryEntry)->Snap.Type;
+        if (SecondaryType == kThornEntityCompound || SecondaryType == kThornEntityDeformable)
+        {
+            ICompoundControl* Compound = (*SecondaryEntry)->CompoundControl;
+            if (Compound != nullptr)
+            {
+                // Unlike SPATIAL there is no second part-name null test.
+                Compound->GetHardpointXform(TargetType, TargetPart, &Child);
+                const FThornCsys* Parent = ParentCsys;
+                if (Parent != nullptr)
+                    MulXformByInverseCsys(Parent, &Child);
+            }
+        }
+    }
+    if ((Desc.Flags & kThornFlagParentChild) != 0)
+    {
+        Transform Result;
+        SceneMathMulTransform(AcquireSceneEventMathEngine(), &Result, &Child, &AttachXform);
+        if ((Desc.Flags & kThornFlagPosition) != 0)
+            (*PrimaryEntry)->InnerSetPos(&Result.Translation);
+        if ((Desc.Flags & kThornFlagOrientation) != 0)
+            (*PrimaryEntry)->InnerSetOrient(&Result.Rotation);
+    }
+    else
+    {
+        if ((Desc.Flags & kThornFlagPosition) != 0)
+        {
+            Vector Offset;
+            Copy3(&Offset, &PathOffset);
+            if ((Desc.Flags & kThornFlagEntityRelative) != 0)
+            {
+                Vector Rotated;
+                SceneMathRotate(AcquireSceneEventMathEngine(), &Rotated, &Child, &Offset);
+                Copy3(&Offset, &Rotated);
+            }
+            Vector Position;
+            AddAttachOffset(&Position, &Child.Translation, &Offset, true);
+            (*PrimaryEntry)->InnerSetPos(&Position);
+        }
+        if ((Desc.Flags & kThornFlagOrientation) != 0)
+        {
+            if ((Desc.Flags & kThornFlagOrientRelative) != 0)
+            {
+                Transform Result;
+                SceneMathMulTransform(AcquireSceneEventMathEngine(), &Result, &Child, &AttachXform);
+                (*PrimaryEntry)->InnerSetOrient(&Result.Rotation);
+            }
+            else
+                (*PrimaryEntry)->InnerSetOrient(&Child.Rotation);
+        }
+        else if ((Desc.Flags & kThornFlagLookAt) != 0)
+        {
+            Vector Offset;
+            Copy3(&Offset, &PathOffset);
+            if ((Desc.Flags & kThornFlagEntityRelative) != 0)
+            {
+                Vector Rotated;
+                SceneMathRotate(AcquireSceneEventMathEngine(), &Rotated, &Child, &Offset);
+                Copy3(&Offset, &Rotated);
+            }
+            Vector Target;
+            AddAttachOffset(&Target, &Child.Translation, &Offset, false);
+            // The entity's relative position getter, parent inverse included.
+            FThornEntity* Primary = *PrimaryEntry;
+            GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
+            Vector Direction;
+            if (BuildAttachLookDirection(&Direction, &Target, &Primary->Snap.Pos))
+            {
+                Matrix Orientation;
+                BuildAxisFrame(&Orientation, &Direction, static_cast<unsigned>(LookAtFrontAxis),
+                               static_cast<unsigned>(LookAtUpAxis), SceneFrontAxis, SceneUpAxis);
+                (*PrimaryEntry)->InnerSetOrient(&Orientation);
+            }
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+// LAB_06f451a0: the secondary is captured before the progress call; the
+// primary is reread from its entry after each callback.
+unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
+{
+    FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
+    if (PrimaryEntry == nullptr)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+    FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+    if (SecondaryEntry == nullptr)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+    FThornEntity* Secondary = *SecondaryEntry;
+    if (Secondary->MotionPath == nullptr)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+
+    // PATH's progress slot is FUN_06f454f0; its extended result is stored once.
+    const float Percent = EvaluateControlBackedCurve(PercentDelta, TimeMs);
+    Vector Position;
+    Matrix Orientation;
+    FThornEntity* Primary = *PrimaryEntry;
+    GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
+    Copy3(&Position, &Primary->Snap.Pos);
+    Primary = *PrimaryEntry;
+    GetRetailRelativeOrientation(Primary, &Primary->Snap.Orient);
+    Copy9(&Orientation, &Primary->Snap.Orient);
+
+    Vector PathVector;
+    if ((Desc.Flags & kThornFlagPosition) != 0 &&
+        Secondary->MotionPath->GetPositionAt(Percent, &PathVector) == GR_OK)
+    {
+        Transform PathXform;
+        IdentityOrient(&PathXform.Rotation);
+        PathXform.Translation.x = 0.0f;
+        PathXform.Translation.y = 0.0f;
+        PathXform.Translation.z = 0.0f;
+        GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
+        Copy9(&PathXform.Rotation, &Secondary->Snap.Orient);
+        GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
+        Copy3(&PathXform.Translation, &Secondary->Snap.Pos);
+        Vector OffsetPosition;
+        // Offsets are read after both getters; Z/Y/X stores.
+        AddAttachOffset(&OffsetPosition, &PathVector, &PathOffset, true);
+        Vector WorldPosition;
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        SceneMathTransform(Math, &WorldPosition, &PathXform, &OffsetPosition);
+        Copy3(&Position, &WorldPosition);
+    }
+    if ((Desc.Flags & kThornFlagOrientation) != 0)
+    {
+        if ((Desc.Flags & kThornFlagLookAt) != 0)
+        {
+            if (Secondary->MotionPath->GetTangentAt(Percent, &PathVector) == GR_OK)
+            {
+                Transform PathXform;
+                IdentityOrient(&PathXform.Rotation);
+                PathXform.Translation.x = 0.0f;
+                PathXform.Translation.y = 0.0f;
+                PathXform.Translation.z = 0.0f;
+                GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
+                Copy9(&PathXform.Rotation, &Secondary->Snap.Orient);
+                Vector Rotated;
+                I3DMathEngine* Math = AcquireSceneEventMathEngine();
+                SceneMathRotate(Math, &Rotated, &PathXform, &PathVector);
+                Copy3(&PathVector, &Rotated);
+                BuildAxisFrame(&Orientation, &PathVector,
+                               static_cast<unsigned>(LookAtFrontAxis),
+                               static_cast<unsigned>(LookAtUpAxis), SceneFrontAxis, SceneUpAxis);
+            }
+        }
+        else
+        {
+            Quaternion QuaternionWords;
+            if (Secondary->MotionPath->GetOrientationAt(Percent, &QuaternionWords) == GR_OK)
+            {
+                Quaternion Quat;
+                std::memcpy(&Quat, &QuaternionWords, sizeof(Quat));
+                Matrix PathMatrix;
+                I3DMathEngine* Math = AcquireSceneEventMathEngine();
+                Math->QuaternionToMatrix(PathMatrix, Quat);
+                GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
+                // The getter's result pointer is kept across the next acquire.
+                const Matrix* SecondaryMatrix = &Secondary->Snap.Orient;
+                Math = AcquireSceneEventMathEngine();
+                Matrix Combined;
+                SceneMathMulMatrix(Math, &Combined, SecondaryMatrix, &PathMatrix);
+                Copy9(&Orientation, &Combined);
+            }
+        }
+    }
+    (*PrimaryEntry)->InnerSetOrient(&Orientation);
+    (*PrimaryEntry)->InnerSetPos(&Position);
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::TickFloorHeightAnim(int TimeMs, FThornScene* Scene)
+{
+    // FLOOR's progress slot does not follow Type.
+    FThornExtendedProgress Progress;
+    EvaluateProgressExtended(TimeMs, &Progress, false);
+    float Scale;
+    FloorWrapScale(this, &Progress, &Scale);
+    FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+    if (Primary != nullptr)
+    {
+        ICompoundControl* CaptureControl = Primary->CompoundControl;
+        if (CaptureControl != nullptr)
+            CaptureControl->GetFloorHeight(&FloorCapture);
+        else
+            std::memcpy(&FloorCapture, &Primary->FloorHeight, sizeof(FloorCapture));
+        // The secondary ID is read after the primary GET callback.
+        if (SecondaryIndex != -1)
+        {
+            FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+            if (SecondaryEntry != nullptr)
+            {
+                FThornEntity* Secondary = *SecondaryEntry;
+                GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
+                std::memcpy(&FloorTarget, &Secondary->Snap.Pos.y, sizeof(FloorTarget));
+                if (TargetPart != nullptr && TargetType != 0)
+                {
+                    const int SecondaryType = (*SecondaryEntry)->Snap.Type;
+                    if (TargetPart != nullptr &&
+                        (SecondaryType == kThornEntityCompound || SecondaryType == kThornEntityDeformable))
+                    {
+                        ICompoundControl* HardpointControl = (*SecondaryEntry)->CompoundControl;
+                        if (HardpointControl != nullptr)
+                        {
+                            Transform Hardpoint;
+                            IdentityOrient(&Hardpoint.Rotation);
+                            std::memset(&Hardpoint.Translation, 0, 3 * sizeof(float));
+                            HardpointControl->GetHardpointXform(TargetType, TargetPart, &Hardpoint);
+                            // One parent read serves both math calls.
+                            const FThornCsys* Parent = ParentCsys;
+                            if (Parent != nullptr)
+                                TransformFloorHardpoint(Parent, &Hardpoint);
+                            std::memcpy(&FloorTarget, &Hardpoint.Translation.y, sizeof(FloorTarget));
+                        }
+                    }
+                }
+            }
+        }
+        // Retail keeps the primary pointer from before the callbacks.
+        ICompoundControl* OutputControl = Primary->CompoundControl;
+        if (OutputControl != nullptr)
+        {
+            float Height;
+            InterpolateFloorHeight(&FloorCapture, &FloorTarget, &Scale, &Height);
+            ThornSetFloorHeight(OutputControl, &Height);
+            std::memcpy(&Primary->FloorHeight, &Height, sizeof(Height));
+        }
+    }
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}
+
+unsigned char FThornEvent::StillRunning(int TimeMs, FThornScene* Scene)
+{
+    const int EventType = NativeEventType != 0 ? NativeEventType : Type;
+    if (EventType == kThornTypeLightPropAnim)
+        return TickLightPropAnim(TimeMs, Scene);
+    if (EventType == kThornTypeStartIk)
+    {
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        if (Primary != nullptr)
+        {
+            FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
+            if (SecondaryEntry != nullptr && Primary->IkControl != nullptr)
+            {
+                Vector Pos;
+                Matrix Orient;
+                BuildIkPose(this, Primary, SecondaryEntry, &Pos, &Orient);
+                PackIkDesc();
+                Primary->IkControl->UpdateIk(&IkDesc.Common, &Pos, &Orient);
+            }
+        }
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+    }
+    // These tick slots only test the end time (LAB_06f43d50 etc.): no lookup,
+    // no curve call.
+    if (EventType == kThornTypeStartMotion || EventType == kThornTypeStartSound ||
+        EventType == kThornTypeConnectHardpoints || EventType == kThornTypeStartSubScene ||
+        EventType == kThornTypeStartPsys || EventType == kThornTypeSubtitle)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+    // LAB_06f44d30: USER_EVENT's tick only tests the end time.
+    if (bUserDescriptorOwner)
+        return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+    // LAB_06f44fb0: SET MONITOR is one-shot; its tick returns 0.
+    if (&Desc == &SetCameraDesc)
+        return 0;
+    if (bFloorEventOwner)
+        return TickFloorHeightAnim(TimeMs, Scene);
+    if (&Desc == &ReverbDesc.Common)
+        return TickReverbPropAnim(TimeMs, Scene);
+    if (&Desc == &FogDesc.Common)
+        return TickFogPropAnim(TimeMs, Scene);
+    if (&Desc == &PsysPropDesc.Common)
+        return TickPsysPropAnim(TimeMs, Scene);
+    if (&Desc == &AudioPropDesc.Common)
+        return TickAudioPropAnim(TimeMs, Scene);
+    if (Type == kThornTypeCameraPropAnim)
+        return TickCameraPropAnim(TimeMs, Scene);
+    if (Type == kThornTypePsysPropAnim)
+        return TickPsysPropAnim(TimeMs, Scene);
+    if (Type == kThornTypeSpatialPropAnim)
+        return TickSpatialPropAnim(TimeMs, Scene);
+    if (Type == kThornTypeAttachEntity)
+        return TickAttachEntity(TimeMs, Scene);
+    if (Type == kThornTypePathAnim)
+        return TickPathAnim(TimeMs, Scene);
+    if (Scene != nullptr)
+    {
+        FThornEntity* Primary = Scene->EntityAt(PrimaryIndex);
+        FThornEntity* Secondary = SecondaryIndex >= 0 ? Scene->EntityAt(SecondaryIndex) : nullptr;
+        // FOG skips the curve callback when its mask is zero.
+        const bool bSkipCurve = Type == kThornTypeFogPropAnim &&
+            (FogMask == 0 || Primary == nullptr);
+        FThornExtendedProgress Progress;
+        float U = 0.0f;
+        if (!bSkipCurve)
+        {
+            EvaluateAnimT(this, TimeMs, &Progress);
+            U = StoreAnimT(&Progress);
+        }
+
+        if (Type == kThornTypeStartIk && Primary != nullptr && Secondary != nullptr &&
+                 Primary->IkControl != nullptr)
+        {
+            // LAB_06f444f0: same pose build as Start; IIKControl slot 5.
+            Vector Pos;
+            Matrix Orient;
+            BuildIkPose(this, Primary, &Secondary, &Pos, &Orient);
+            Primary->IkControl->UpdateIk(GetDesc(), &Pos, &Orient);
+        }
+        else if (Type == kThornTypeReverbPropAnim && ReverbMask != 0 && Primary != nullptr &&
+                 Primary->ReverbControl != nullptr && Primary->Snap.Type == kThornEntityScene)
+        {
+            // LAB_06f49290: no secondary; environment snaps at U >= 1; bits 2/4/8 lerp.
+            float To[4];
+            std::memcpy(To, &ReverbTarget, sizeof(To));
+            float Out[4];
+            Out[0] = ReverbCapture[0];
+            Out[1] = ReverbCapture[1];
+            Out[2] = ReverbCapture[2];
+            Out[3] = ReverbCapture[3];
+            if (U >= 1.0f && (ReverbMask & kThornReverbBitEnvironment) != 0)
+                Out[0] = To[0];
+            if ((ReverbMask & kThornReverbBitVolume) != 0)
+                Out[1] = ReverbCapture[1] + (To[1] - ReverbCapture[1]) * U;
+            if ((ReverbMask & kThornReverbBitDecay) != 0)
+                Out[2] = ReverbCapture[2] + (To[2] - ReverbCapture[2]) * U;
+            if ((ReverbMask & kThornReverbBitDamping) != 0)
+                Out[3] = ReverbCapture[3] + (To[3] - ReverbCapture[3]) * U;
+            Primary->ReverbControl->SetReverb(BitsAsUInt(&Out[0]), Out[1], Out[2], Out[3]);
+        }
+
+    }
+
+    return RetailStillRunningPredicate(TimeMs, EndTimeMs);
+}

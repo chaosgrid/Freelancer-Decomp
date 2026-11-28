@@ -4,17 +4,16 @@
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp.
 
 #include "NeuroNet/Chat/chat_init.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 
-#include "Interface/Pages/character_select_equip.h"   // GetPlayerRepVibeRetail (FUN_004c4670)
+#include "Core/player_state.h"   // GetPlayerRepVibeRetail (FUN_004c4670)
 #include "NeuroNet/Chat/chat_msg_win.h"
 #include "NeuroNet/Chat/chat_text_input.h"          // ChatTextInputDisplay ("CTID")
-#include "Space/HUD/hud_command_dispatch.h"     // EventHandler::RegisterEvent / ~EventHandler
+#include "Interface/event_handler.h"     // EventHandler::RegisterEvent / ~EventHandler
 #include "Common/Fonts/ids_rdl.h"
 #include "Common/Fonts/ids_strings.h"              // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Interface/menu_ui_widgets.h"
 #include "NeuroNet/nn_group_control.h"
-#include "NeuroNet/nn_ui_pulse.h"              // G_HudChromeColorRgba (DAT_00679bb4), G_NnPaletteAmber
+#include "NeuroNet/Controls/nn_ui_pulse.h"              // G_HudChromeColorRgba (DAT_00679bb4), G_NnPaletteAmber
 #include "Space/player_spawn.h"             // GetPlayerConnectionId (DAT_00673344)
 #include "Interface/rich_text_win.h"
 #include "Interface/win_factory.h"

@@ -103,7 +103,7 @@ bool InitPlayerCockpitSlice()
 
     LoadHudElementsFromIni(); // FUN_004c73d0
 
-    // The rest of FUN_0054ab40 continues in space_state.cpp SpaceApp::Init.
+    // The rest of FUN_0054ab40 continues in space_app.cpp SpaceApp::Init.
     return true;
 }
 

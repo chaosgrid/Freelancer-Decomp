@@ -9,10 +9,10 @@
 #include "Missions/MissionObject.h"        // FNnPathLeg, FMissionDirectiveList
 #include "Missions/MissionObjList.h"       // the directive setters
 #include "NPCs/NpcShip.h"              // FContentNpcShip
-#include "Encounters/SpacePaths.h"           // BuildNnPath, BuildPathDirectives, FindEntryRing, FastLength
+#include "SpaceSupport/SpacePaths.h"           // BuildNnPath, BuildPathDirectives, FindEntryRing, FastLength
 #include "Universe/SystemInfo.h"
 #include "common_iface.h"         // BEHAVIOR_DOCK
-#include "common_server.h"        // pub::SpaceObj,pub::AI::lock_maneuvers, pub::GetNicknameId
+#include "server_pub.h"        // pub::SpaceObj,pub::AI::lock_maneuvers, pub::GetNicknameId
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
 
 #include <cstdint>

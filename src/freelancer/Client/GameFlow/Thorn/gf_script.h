@@ -1,173 +1,237 @@
-// The process-wide tables the Thorn script components share: the Thorn camera pool and the
-// script light registry, plus the light wrappers, nearest-light selection and room fog state
-// the Gf room draw uses.
+// What plays a Thorn script in a room: FGfScript (one loaded .thn bound to its room),
+// FGfScriptSequence (scripts played one after another) and FGfScriptManager (the list of live
+// sequences), plus the Gf mirror property database.
 //
-// The camera pool holds every non-reference Thorn camera and monitor; the slot with the
-// highest priority among those allowed to be active is pushed into its room camera. The light
-// registry holds the engine-light wrappers of the Thorn_Light objects (gf_thorn_light.h) for
-// the room's per-frame light list.
+// FGfScript and the mirror database are implemented in gf_script.cpp and gf_script_spawn.cpp; the
+// sequence and the manager are declared in gf_script_sequence.h (included at the end of this
+// header) and implemented in gf_script_sequence.cpp.
 //
-// Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp and Client\Gf\ScriptLight.cpp.
+// Retail: freelancer.exe, Client\Gf\Script.cpp, Client\Gf\ScriptSequence.cpp and
+// Client\Gf\MirrorDatabase.cpp.
 
 #pragma once
 
+//   * FGfScript (operator new(0xb4), ctor FUN_0044eab0) is one loaded .thn bound to its room:
+//     it spawns one Thorn object per entity (FUN_0044ed90, gf_script_spawn.cpp), keeps the
+//     script's streamed / preloaded sound events, and runs the IScriptEngine clock.
+//   * FGfScriptSequence (operator new(0x13c), ctor FUN_00454920) runs up to 0x20 scripts one
+//     after another (entries of 0x40 bytes) and owns what their spawns create: the props of
+//     COMPOUND entities (+0x130), the characters of DEFORMABLE entities (+0x124) and the
+//     character bindings (+0x114).
+//   * FGfScriptManager (the object at DAT_0066d2d0, vtable 0x005ce114) holds every live
+//     sequence: RoomControl creates them (FUN_00456540), the Gameflow tick advances them
+//     (FUN_00456650), the room draw draws their effects (FUN_00456740), the reference
+//     entities find the entity they name through it (FUN_00456790). Retail keeps the Gf audio
+//     fade in the same object (+0x10..+0x20); the port keeps that part in sound_config.cpp
+//     (GetClientAudioFade / SnapClientAudioFade / TickClientAudioFade), so FGfScriptManager
+//     itself does not carry those fields.
+//
+// Field offsets are retail's, in comments; the port's layout is not ABI (retail's VC6 lists and
+// FmtStr pairs are held as current-STL members).
+
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "common_csys.h"
+#include "common_text.h" // FmtStr
+#include "Interface/event_handler.h"
 
-// The two tables:
-//   * The Thorn camera pool at .data 0x00668b00 (ScriptCamera.cpp unit, FUN_00450370 ..
-//     FUN_00450680). Every non-reference Thorn camera and monitor takes a slot
-//     (FUN_00450830); the slot with the highest priority among those allowed to be active
-//     is the one whose position, orientation, fov and clip planes are pushed into its room
-//     camera (FUN_00556cb0 .. FUN_00556f10).
-//   * The script light registry at .data 0x0066d130 / 0x0066d230 (ScriptLight.cpp unit): 64
-//     engine-light wrappers and their enable bytes, filled by the Thorn_Light ctor
-//     (FUN_00452fa0), emptied by its release slot (LAB_00453100) and enumerated by the room's
-//     per-frame light list (FUN_0044b450 through FUN_00452f70 / FUN_00452f80).
+#include <list>
+#include <string>
 
-class FRoomCamera;
-struct FGfLightWrapper;
-
-// One 0x40-byte pool slot.
-struct FGfCameraSlot
+struct ISoundSource;
+namespace Archetype
 {
-    FRoomCamera* Camera;     // +0x00  the room camera (RoomObject+0x500) this slot drives
-    Vector Pos;            // +0x04
-    float Orient[9];         // +0x10
-    float HalfFovXDeg;       // +0x34  35.0
-    float ZNear;             // +0x38  0.25
-    float ZFar;              // +0x3c  1e6
-};
+    struct ISound;
+}
 
-// The whole pool object, 0x4604 bytes at 0x00668b00.
-struct FGfCameraPool
-{
-    FGfCameraSlot Slots[0x100];        // +0x0000  DAT_00668b00
-    int Priority[0x100];               // +0x4000  DAT_0066cb00, -1 when free
-    unsigned char bCanBeActive[0x100]; // +0x4400  DAT_0066cf00
-    unsigned char bOccupied[0x100];    // +0x4500  DAT_0066d000
-    int ActiveIndex;                   // +0x4600  DAT_0066d100, -1 when none
-
-    // LAB_00450370 (static init) and LAB_00450440 (its atexit twin): every slot back to the
-    // defaults, every priority -1, both byte arrays 0, no active slot.
-    FGfCameraPool();
-    ~FGfCameraPool();
-    void Reset();
-
-    // FUN_00450580 (thiscall, RET 0xc). Takes the first free slot; returns -1 when all 256
-    // are taken. The new slot becomes active when it may and outranks the active one. Nothing
-    // is pushed into the camera here.
-    int Allocate(int SlotPriority, FRoomCamera* Camera, unsigned char bSlotCanBeActive);
-
-    // FUN_00450680 (thiscall, RET 4). Frees the slot; when it was the active one, the highest
-    // priority occupied slot that may be active takes over and its whole state is pushed into
-    // its camera.
-    void Free(int Slot);
-};
-
-extern FGfCameraPool G_GfCameraPool;
-
-// FUN_00452f70 -- the registry's capacity, 0x40.
-int GfLightRegistryCount();
-
-// FUN_00452f80 -- the wrapper in slot Index when its enable byte is exactly 1, else null.
-// The wrapper is FUN_00556fd0's 8-byte { FEngineLight*, byte group }.
-FGfLightWrapper* GfLightRegistryGet(int Index);
-
-// FUN_00452fa0 tail: the first null slot takes the wrapper and the
-// enable byte bOn != 0; returns that index, or -1 when all 64 are taken.
-int GfLightRegistryAdd(FGfLightWrapper* Wrapper, bool bOn);
-
-// The enable byte of slot Index, written by Thorn_Light's D3D-light slot 3 (LAB_00453310) and
-// read by its slot 6 (LAB_004533f0). No range check, as retail.
-void GfLightRegistrySetEnabled(int Index, bool bOn);
-bool GfLightRegistryIsEnabled(int Index);
-
-// LAB_00453100 head: clear the slot and its enable byte. The caller then resets its index
-// to -1 and destroys the wrapper (FUN_00557130).
-void GfLightRegistryRemove(int Index);
-
-struct FEngineLight;
-struct FD3dLight8;
-class Csys;
-
-// FUN_00556fd0's 8-byte result: the engine light and the light group byte. Both the script
-// lights (FUN_00452fa0) and the room's own lights (FUN_004496b0, RoomControl+0xe4) are these.
-struct FGfLightWrapper
-{
-    FEngineLight* Light;     // +0x00
-    unsigned char Group;     // +0x04
-    unsigned char Pad05[3];
-};
-
-// FUN_00556fd0(Frame, Source, Direction, Group): operator new(8) zeroed, then the engine light
-// (EngineLightCreate: Frame12 = position + 3x3 orientation, Direction = the local direction
-// the orientation turns), then the group byte. Returns the wrapper.
-FGfLightWrapper* GfLightWrapperCreate(Csys const* Frame12, FD3dLight8 const* Source,
-                                      Vector const* Direction, unsigned char Group);
-
-// FUN_00557130(FGfLightWrapper** Field): nothing when *Field is null; otherwise the light is
-// released through its slot 0 when present, both wrapper fields cleared, the wrapper freed and
-// *Field nulled.
-void GfLightWrapperDestroy(FGfLightWrapper** Field);
-
-// FUN_00556f20(r, g, b) (cdecl, three floats by value): the scene ambient. With the LIGHTING
-// game option off it is full white; otherwise each channel is floor(c * 255 + 0.5) truncated to
-// a byte. Either way the three bytes go to FUN_00410240 (D3DRS_AMBIENT). Callers are the
-// RoomControl draw passes (room_control.cpp).
-void GfSetSceneAmbient(float R, float G, float B);
-
-// FUN_005586f0 (cdecl) -- how strongly a light reaches Pos3, for the nearest-light pick.
-// Directional: 3.0, taken. Range 0: 0, not taken. Point: 2 - dist^2/range^2. Spot: the same,
-// unless Pos3 lies outside the half cone (cos(Phi/2)), when the cosine of the angle replaces
-// the 2. Radius is passed by retail and never read.
-bool GfLightScore(FD3dLight8 const* D3d, Vector const* LightPos3, Vector const* Dir3,
-                  float const* Pos3, float Radius, float* OutScore);
-
-// FUN_00557170 (cdecl) -- every wrapper of List that holds a light of this Group and scores,
-// inserted into OutLights / OutScores from the highest score down; *InOutCount comes in as the
-// number of entries to clear and leaves as the count, cut to MaxCount at the end.
-void GfLightsSelectNearest(FGfLightWrapper* const* List, int Count, float const* Pos3,
-                           float Radius, unsigned char Group, int MaxCount,
-                           FEngineLight** OutLights, float* OutScores, int* InOutCount);
-
-// FUN_005572b0 (cdecl) -- the up to four best lights of Group for the engine instance's
-// position, applied through FUN_004102c0 with the camera and no position.
+class FObjectProp;
+class NnOfferDialog;
+struct FCharacterObject;
+struct FRoomObject;
+struct FRoomRuntime;
+struct FThornComponent;
+struct FThornEntitySnap;
+struct FThornSound;
 struct ICamera;
-void GfLightsApplyNearest(FGfLightWrapper* const* List, int Count, InstanceIndex Instance,
-                          unsigned char Group, ICamera* Camera);
+struct IScriptEngine;
+struct FGfScriptSequence;
+class FGfMirrorDatabase;
 
-// DAT_0066d2a8 -- the room fog state (ScriptFog unit). The Thorn fog facet (vtable
-// 0x005cdec0, LAB_00454450 .. LAB_00454600) writes it, FUN_00454250 applies it once per room
-// draw (FUN_00454760), FUN_00454700 tells the per-object draw whether fog is on, and the
-// RoomControl ctor clears it (FUN_004546d0).
-struct FGfFogState
+// One sound event a script plays or preloads (the 0x20-byte payload of a +0xa8 list node,
+// built by FUN_0044f310 from FUN_0044f270's five words).
+struct FGfScriptSoundEvent
 {
-    unsigned char bOn;       // +0x00 DAT_0066d2a8
-    unsigned Color;          // +0x04 DAT_0066d2ac, 0x00RRGGBB
-    float Start;             // +0x08 DAT_0066d2b0
-    float End;               // +0x0c DAT_0066d2b4
-    float Density;           // +0x10 DAT_0066d2b8
-    unsigned TableMode;      // +0x14 DAT_0066d2bc
-    unsigned VertexMode;     // +0x18 DAT_0066d2c0
+    Archetype::ISound* Arch; // +0x00 the sound entity's archetype (Thorn_Sound +0x7c)
+    FThornSound* Sound;      // +0x04 the Thorn_Sound that plays it
+    int StartMs;             // +0x08 the event's start
+    int EndMs;               // +0x0c start + duration
+    unsigned char bLoop;     // +0x10 event Flags bit 3
+    unsigned char bSpatial;  // +0x11 entity Flags bit 1
+    unsigned char Pad12[2];
+    int EventId;             // +0x14 the event's unique id
+    ISoundSource* Handle;    // +0x18 the streamed sound's source, or null
+    unsigned char bStarted;  // +0x1c
+    unsigned char Pad1D[3];
 };
 
-extern FGfFogState G_GfFog;
+struct FGfScript
+{
+    // FUN_0044eab0 -- the empty event list, then FUN_0044ebf0.
+    FGfScript();
+    // FUN_0044eb20 -- every spawned object deleted (identity slot 13), the table freed, the event
+    // list freed.
+    ~FGfScript();
 
-void GfFogReset();                                           // FUN_004546d0 / LAB_00454220
-void GfFogSetOn(unsigned char bOn);                          // LAB_00454450
-bool GfFogIsActive();                                        // FUN_00454700 / LAB_00454480
-void GfFogSetColor(int const* Rgb3);                         // LAB_00454500
-void GfFogGetColor(int* Rgb3);                               // LAB_00454530
-void GfFogSetRange(float Start, float End, float Density);
-void GfFogSetRangeValue(const float* Start, const float* End, const float* Density);   // LAB_00454570
-void GfFogGetRange(float* Start, float* End, float* Density); // LAB_004545a0
-void GfFogSetMode(unsigned char bTable, unsigned Mode);      // LAB_004545d0
-void GfFogGetMode(unsigned char* bTable, unsigned* Mode);    // LAB_00454600
-void GfFogApply();                                           // FUN_00454760 -> FUN_00454250
+    // FUN_0044ebf0 -- every field back to its default (+0x34 is not written).
+    void Init();
+    // FUN_0044ece0 (thiscall, RET 8) -- +0x30 / +0x34.
+    void SetRoom(FRoomRuntime* InRoom, FGfScriptSequence* InSequence);
+    // FUN_0044ed00 -- once: the script's sounds stopped, every spawned object told the scene
+    // is gone (slot 19), stopped (slot 14) and detached from the engine (slot 13), the
+    // sequence's props dropped (FUN_00455ca0), both names freed.
+    void Teardown();
+    // FUN_0044ed90 -- one Thorn object per entity of the engine (gf_script_spawn.cpp).
+    void Spawn();
+
+    // FUN_0044f270 (thiscall, RET 8) -- a START_SOUND event of a created, non-player sound
+    // entity: its archetype, object, span and flags into Out. False otherwise.
+    bool CollectSoundEvent(int EventId, FGfScriptSoundEvent* Out);
+    // FUN_0044f310 -- one list entry per event FUN_0044f270 accepts.
+    void CollectSoundEvents();
+    // FUN_0044f410 -- every entry not started yet: a plain archetype acquired (slot 3), a
+    // streamer started through FUN_00428680 (bAltStart 1); started either way.
+    void StartScriptSounds();
+    // FUN_0044f500 -- the longest time a held voice line still runs past the clock, 0 for none.
+    int GetSoundTailMs();
+    // FUN_0044f550 -- every started entry: an archetype released (slot 4), a streamed handle
+    // stopped and released; not started any more.
+    void StopScriptSounds();
+    // FUN_0044f5c0 (thiscall, RET 4) -- the first entry holding Handle leaves the list. Callers:
+    // Thorn_Sound's dtor and ISoundControl slot 4 (gf_thorn_sound.cpp).
+    void RemoveSoundEvent(ISoundSource* Handle);
+    // FUN_0044f610 (thiscall, RET 8) -- the streamed handle of EventId restarted at Offset
+    // (entry found, handle held), or a new source for it (FUN_00428680, bAltStart 0). Caller:
+    // Thorn_Sound's ISoundControl slot 3.
+    ISoundSource* PlayStreamedSoundEvent(int EventId, int Offset);
+
+    // FUN_0044f720 (thiscall, RET 0x2c) -- bind the engine and play: spawn, the sound events,
+    // IScriptEngine slots 20 (loop), 22 (start) and 26 (clock 0).
+    void Start(IScriptEngine* InEngine, char const* InScriptFile, int InBindMode,
+               unsigned char bInLoop, unsigned char bInOwnScript, unsigned char bInApplySpatial,
+               int InPriority, unsigned char bInFade, char const* InName,
+               unsigned char bInPropsToRoom, unsigned char bInSoundsUseFade);
+    // FUN_0044f7f0 (thiscall, RET 4) -- advance the clock by Ms (or run out a paused script);
+    // true once finished.
+    bool Update(int Ms);
+    // FUN_0044f950 -- IScriptEngine slots 23 (stop) and 22 (start 0).
+    void Restart();
+    // FUN_0044f970 (thiscall, RET 4) -- identity slot 18 on every spawned object.
+    void DrawEffects(ICamera* Camera);
+    // FUN_0044f9a0 (thiscall, RET 8) -- the prop behind entity Index is (un)detached: its
+    // engine instance (Thorn object slot 17) goes to the sequence's FUN_00455d20. Callers: the
+    // hardpoint connect / disconnect slots of Thorn_Compound and Thorn_Deformable, with 1 / 0.
+    void SetEntityPropDetached(int Index, unsigned char bDetached);
+    // FUN_0044f9d0 -- +0x44 = 1: the next Update runs the script out.
+    void Pause();
+    // FUN_0044f9e0 (thiscall, RET 4) -- Update by the remaining time scaled by Scale
+    // (rounded; one more millisecond unless Scale < 1).
+    void Advance(float Scale);
+
+    // --- the spawn's factories (gf_script_spawn.cpp) -----------------------------------
+    FThornComponent* SpawnScene(FThornEntitySnap const* Snap);                  // FUN_0044d630
+    void ApplySpecialMarker(FThornEntitySnap const* Snap, FThornComponent* Obj); // FUN_0044d6a0
+    FThornComponent* SpawnMarker(FThornEntitySnap const* Snap);                 // FUN_0044d810
+    FThornComponent* SpawnMonitor(FThornEntitySnap const* Snap);                // FUN_0044d9b0
+    void ApplySpecialCamera(FThornEntitySnap const* Snap, FThornComponent* Obj,
+                            float const* CameraProps4);                          // FUN_0044da40
+    FThornComponent* SpawnCamera(FThornEntitySnap const* Snap);                 // FUN_0044dba0
+    FThornComponent* SpawnCameraReference(FThornEntitySnap const* Snap);        // FUN_0044dc20
+    FThornComponent* SpawnCompound(int Index, FThornEntitySnap const* Snap);    // FUN_0044dd80
+    FThornComponent* SpawnDeformable(int Index, FThornEntitySnap const* Snap);  // FUN_0044ded0
+    FThornComponent* SpawnSound(int Index, FThornEntitySnap const* Snap);       // FUN_0044e030
+    FThornComponent* SpawnPlayerEngineSound(FThornEntitySnap const* Snap);      // FUN_0044e180
+    FThornComponent* SpawnSoundReference(FThornEntitySnap const* Snap);         // FUN_0044e1f0
+    FThornComponent* SpawnLight(FThornEntitySnap const* Snap);                  // FUN_0044e260
+    FThornComponent* SpawnLightReference(FThornEntitySnap const* Snap);         // FUN_0044e2d0
+    FThornComponent* SpawnPsys(FThornEntitySnap const* Snap);                   // FUN_0044e340
+    FThornComponent* SpawnPlayerEnginePsys(FThornEntitySnap const* Snap);       // FUN_0044e3c0
+    // FUN_0044e430 (thiscall, RET 0x1c) -- what a COMPOUND entity drives.
+    void ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* OutInstance,
+                               void** OutAnimScript, Csys* OutOffset, int* OutCategory,
+                               unsigned char* bOutUseScene);
+    // FUN_0044e870 (thiscall, RET 8) -- the character a DEFORMABLE entity drives.
+    FCharacterObject* ResolveCharacter(FThornEntitySnap const* Snap, char const* Actor);
+
+    Csys Frame;                       // +0x00 identity; every Thorn object's base ctor copies it
+    FRoomRuntime* Room;               // +0x30 the room this script plays in
+    FGfScriptSequence* Sequence;      // +0x34 the sequence that runs it
+    FGfMirrorDatabase* Mirror;        // +0x38 the sequence's +0x114 (FUN_00454fb0)
+    IScriptEngine* Engine;            // +0x3c
+    int Duration;                     // +0x40 IScriptEngine slot 17
+    unsigned char bPaused;            // +0x44 FUN_0044f9d0; Thorn_Sound slot 3 skips while set
+    unsigned char bTornDown;          // +0x45 FUN_0044ed00 ran
+    unsigned char Pad46[2];
+    FThornComponent** Spawned;        // +0x48 one Thorn object per entity, or null
+    int SpawnedCount;                 // +0x4c
+    int BindMode;                     // +0x50 how a DEFORMABLE's actor is found (FUN_0044e870)
+    unsigned char bLoop;              // +0x54 IScriptEngine slot 20
+    unsigned char bOwnScript;         // +0x55 a character's own script (FUN_00445340); handed
+                                      //       to CharacterObject FUN_004454e0 by the spawn (the
+                                      //       own script is kept) and to FUN_00445540 by
+                                      //       Thorn_Deformable's slot 14 (it is let go)
+    unsigned char bApplySpatial;      // +0x56 1: the spawn writes each entity's initial pose
+    unsigned char Pad57;
+    int Priority;                     // +0x58 camera pool priority ("priority" of the SCENE)
+    unsigned char bPropsToRoom;       // +0x5c a spawned prop goes to the room, not the sequence
+    unsigned char bFade;              // +0x5d fade to black at the end
+    unsigned char bFadeStarted;       // +0x5e
+    unsigned char bFinished;          // +0x5f
+    unsigned char bSoundsUseFade;     // +0x60 handed to every Thorn_Sound's +0x84
+    unsigned char bPlayerActor;       // +0x61 a DEFORMABLE bound the player
+    unsigned char Pad62[2];
+    Csys PlayerCsys;                  // +0x64 that DEFORMABLE's character frame (FUN_00452e40)
+    float PlayerFloorHeight;          // +0x94 the character's RoomObject floor height (slot 4)
+    void* PlayerDeformInstance;       // +0x98 FUN_00452eb0
+    FCharacterObject* PlayerCharacter; // +0x9c
+    char* Name;                       // +0xa0 malloc'd (FUN_0044f720)
+    char* ScriptFile;                 // +0xa4 malloc'd (FUN_0044f720)
+    std::list<FGfScriptSoundEvent> SoundEvents; // +0xa8 (head +0xac, size +0xb0)
+};
+
+// Gf\MirrorDatabase (0xc bytes at ScriptSequence +0x114): character objects by name -- the
+// characters a sequence plays with (RoomControl FUN_0044a540 adds the room's).
+// A list of {object, VC6 std::string}.
+class FGfMirrorDatabase
+{
+public:
+    // FUN_004539b0 -- the empty list.
+    FGfMirrorDatabase();
+    // FUN_004539e0 -- every node freed, the list gone.
+    ~FGfMirrorDatabase();
+
+    // FUN_00453a40 (thiscall, RET 8) -- append {Object, Name}; a null Name is "".
+    void Add(FCharacterObject* Object, char const* ObjName);
+    // FUN_00453b50 -- the first object, or null.
+    FCharacterObject* First() const;
+    // FUN_00453b60 (thiscall, RET 4) -- the first object whose name matches (stricmp), or null.
+    FCharacterObject* Find(char const* ObjName) const;
+
+    struct FEntry
+    {
+        FCharacterObject* Object; // node +0x08
+        std::string Name;         // node +0x0c
+    };
+
+    std::list<FEntry> Entries;    // +0x04 head, +0x08 size
+};
+
+// FUN_0044fa60 (cdecl) -- Levels times DALib::Engine slot 53 (the parent instance) up from
+// Instance; Levels not positive returns Instance itself. Caller: Thorn_Deformable's IK start
+// with the descriptor's count_to_root.
+InstanceIndex GfEngineInstanceAncestor(InstanceIndex Instance, int Levels);
 
 // ---------------------------------------------------------------------------------------
 // Thorn script scans the Gf script sequence runs over a loaded script (callers: the
-// ScriptSequence setup FUN_00455290 and its teardown, gf_script_object.cpp).
+// ScriptSequence setup FUN_00455290 and its teardown, gf_script.cpp).
 // ---------------------------------------------------------------------------------------
 struct IScriptEngine;
 
@@ -186,3 +250,5 @@ void GfScriptFindBackgroundAudio(IScriptEngine* Script, unsigned char* OutAmbien
 // pass a second byte -- 1 from the setup, 0 from the teardown, the same flag they give
 // FUN_0044fa90 -- and the body never reads it.
 void GfScriptTouchEntities(IScriptEngine* Script, bool bAcquire);
+
+#include "GameFlow/Thorn/gf_script_sequence.h"

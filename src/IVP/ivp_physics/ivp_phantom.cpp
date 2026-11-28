@@ -9,7 +9,7 @@
 
 #include "ivp_real_object.h"
 #include "ivp_environment.h"
-#include "ivp_mindist.h"   // IVP_Ledge_Mindist / IVP_Synapse_Real
+#include "../ivp_collision/ivp_mindist.h"   // IVP_Ledge_Mindist / IVP_Synapse_Real
 #include "ivp_ov_element.h" // IVP_Mindist_Manager::RecheckOvElement
 
 namespace

@@ -37,21 +37,21 @@
 #include "dalib_net.h"
 #include "Common/Fonts/ids_strings.h"
 #include "Interface/loading_screen.h"   // LoadingScreenShutdown (FUN_005791c0)
-#include "Interface/menu_keymap_config.h"
-#include "Common/Audio/menu_sound_arch.h"
-#include "Interface/menu_ui_init.h"
+#include "Interface/keymap.h"
+#include "Common/Audio/sound_arch.h"
+#include "Interface/ui_sounds.h"
 #include "Network/login_mgr.h"
 #include "Interface/mission_briefing.h"  // GetMissionBriefingState (FUN_0043d560)
-#include "NeuroNet/nn_error.h"
+#include "NeuroNet/Dialogs/nn_error.h"
 #include "NeuroNet/nn_modal.h"         // NnSystemShutdown (FUN_0045a140)
-#include "NeuroNet/nn_montage_draw.h"  // ClearButtonMontage (FUN_00559d20)
-#include "NeuroNet/nn_rollover.h"      // NnRolloverDestroyGlobal (FUN_004b6580)
-#include "NeuroNet/nn_tooltip.h"       // GetNnToolTipSingleton (DAT_0067244c)
-#include "Space/space_state.h"      // GetSpaceState (FUN_0054bd30)
+#include "NeuroNet/Controls/nn_montage_draw.h"  // ClearButtonMontage (FUN_00559d20)
+#include "NeuroNet/Controls/nn_rollover.h"      // NnRolloverDestroyGlobal (FUN_004b6580)
+#include "NeuroNet/Controls/nn_tooltip.h"       // GetNnToolTipSingleton (DAT_0067244c)
+#include "Space/space_app.h"      // GetSpaceState (FUN_0054bd30)
 #include "Interface/win3d.h"
 #include "Network/server_connect.h"
 #include "Common/Graphics/texture_shapes.h"   // ClearEffectShapesFiles (FUN_004f73b0)
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "Common/Audio/voice_profiles.h"
 #include "string_ids.h"
 

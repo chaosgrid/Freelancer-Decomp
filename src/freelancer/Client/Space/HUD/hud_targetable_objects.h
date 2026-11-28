@@ -22,7 +22,7 @@
 // reader calls through it without a null test.
 
 #include "Common/Graphics/client_mesh_load.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Common/Fonts/font_string.h"
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"

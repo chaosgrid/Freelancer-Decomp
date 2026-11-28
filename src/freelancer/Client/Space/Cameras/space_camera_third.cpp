@@ -10,7 +10,7 @@
 #include "Space/space_scene_obj_draw.h"
 
 #include "Space/client_gameobj.h"          // FClientShipGameobj::JumpState
-#include "Space/HUD/hud_command_dispatch.h"    // EventHandler::RegisterEvent (FUN_005760d0)
+#include "Interface/event_handler.h"    // EventHandler::RegisterEvent (FUN_005760d0)
 #include "Space/HUD/hud_target.h"              // HudIsMousePickBlocked (FUN_0045a740)
 #include "Common/client_cliobj.h"                  // Archetype::FCliShip (ship companion camera block)
 #include "Space/Cameras/space_camera_first.h"      // G_FirstPersonMathEngine (DAT_00675220)

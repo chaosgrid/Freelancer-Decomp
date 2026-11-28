@@ -1,7 +1,7 @@
 // The random-mission controller objects: FRandomMissionObject, the base of every random
 // mission controller, and FDestroyMission, the "DestroyMission" controller.
 //
-// FRandomMissionObject (TU47) has its bodies in RandomMissionDB.cpp; FDestroyMission (TU27) is
+// FRandomMissionObject (TU47) has its bodies in RandomMissionObject.cpp; FDestroyMission (TU27) is
 // the controller that CreateInstance (FUN_06eeec50) builds, with bodies in DestroyMission.cpp.
 // Retail layout: the TU38 mission object (0x1b0 bytes, FMissionObject) followed by a Common
 // StateMachineGroup at +0x1b0 (its StateMachine vtable at +0x1b0, its MessageHandler vtable at

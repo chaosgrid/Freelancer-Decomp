@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class FollowBehavior.
 
-#include "common_followbehavior.h"
+#include "AI/Behaviors/common_followbehavior.h"
 #include "common_iface.h" // IObjInspect / IObjAffect / ObjRwFromWatchable
 #include "common_aisteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface,
                              // GetInterceptClearanceOfIface, GetIfaceVectorMagnitude,

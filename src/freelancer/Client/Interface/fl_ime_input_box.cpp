@@ -6,7 +6,7 @@
 #include "Interface/fl_ime_input_box.h"
 
 #include "Interface/client_ime_focus.h"   // ClientConfirmPlayerFont, ClientIme*Key, ClientImeSwapFontMaterialKey
-#include "font.h"               // IFont::GetLogFont
+#include "Common/Fonts/font.h"               // IFont::GetLogFont
 #include "Common/Fonts/font_atlas.h"         // FontAtlasSetDrawColor (FUN_00417780)
 #include "Common/Fonts/font_string.h"        // FontStringChild, FFontStringDrawOrigin
 #include "Interface/rich_text_win.h"      // RichTextEditWin::SetText

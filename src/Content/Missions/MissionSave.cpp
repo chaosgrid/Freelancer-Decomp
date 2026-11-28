@@ -22,7 +22,7 @@
 
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentInternal.h"     // GIdValueMask
-#include "Encounters/Encounters.h"         // FFormation (NPC ship +0x150)
+#include "Encounters/Formations.h"         // FFormation (NPC ship +0x150)
 #include "Guides/GuidesInternal.h"     // FLineGuide: the save prints the guide's line (guide +0x18)
 #include "Missions/MissionObjList.h"     // LoadObjList (FUN_06f25260)
 #include "NPCs/NpcShip.h"
@@ -30,7 +30,7 @@
 #include "Encounters/RandomEncounters.h"
 #include "Universe/SystemInfo.h"         // FSystemInfo::SystemId (+0x48)
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "server_cobject.h"
 
 #include <algorithm>

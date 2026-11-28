@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class LaunchBehavior.
 
-#include "common_launchbehavior.h"
+#include "AI/Behaviors/common_launchbehavior.h"
 
 #include <cmath>
 #include <cstring>

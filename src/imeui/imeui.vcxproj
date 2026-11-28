@@ -51,11 +51,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="CCaret.h" />
     <ClInclude Include="CImeUiFont.h" />
-    <ClInclude Include="CInputBox.h" />
-    <ClInclude Include="IMEInputBox.h" />
-    <ClInclude Include="IMEFocus.h" />
     <ClInclude Include="ImeUiCore.h" />
   </ItemGroup>
   <ItemGroup>

@@ -29,7 +29,7 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)'=='Common' or '$(MSBuildProjectName)'=='freelancer'">
-    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Freelancer.Diagnostics.xml">
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Freelancer.Features.xml">
       <Context>PropertySheet</Context>
     </PropertyPageSchema>
   </ItemGroup>

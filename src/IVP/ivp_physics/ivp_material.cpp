@@ -4,7 +4,7 @@
 // Retail: Common.dll (Ipion physics), IVP_Material_Simple.
 
 #include "ivp_material.h"
-#include "ivp_mindist.h"
+#include "../ivp_collision/ivp_mindist.h"
 
 // ============================================================================
 // FUN_0634bec0. +0x04 is not written.

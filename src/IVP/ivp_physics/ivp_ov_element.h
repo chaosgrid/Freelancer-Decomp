@@ -300,16 +300,16 @@ public:
 
     // FUN_0634fec0: fully detaches a mindist (cancels its queued event,
     // unlinks it from this manager's list and both objects' synapse lists,
-    // removes it from ActiveMindists). Defined in ivp_mindist_limiter.cpp.
+    // removes it from ActiveMindists). Defined in ivp_mindist_manager.cpp.
     void DetachMindist(IVP_Ledge_Mindist* Mindist);
 
     // FUN_0634e9f0: called by IVP_Ledge_Mindist::init_mindist when neither
     // object has a phantom (+0x1c). Links the mindist in, runs the first
     // narrow-phase pass, then queues its event or hands it to slot 7.
-    // Defined in ivp_mindist_limiter.cpp.
+    // Defined in ivp_mindist_manager.cpp.
     void insert_exact_mindist(IVP_Ledge_Mindist* Mindist);
 
-    // FUN_0634eb00: the phantom variant. Defined in ivp_mindist_limiter.cpp.
+    // FUN_0634eb00: the phantom variant. Defined in ivp_mindist_manager.cpp.
     void insert_lazy_mindist(IVP_Ledge_Mindist* Mindist);
 
     // FUN_0634e960: push the mindist onto InvalidMindistHead and both synapses

@@ -22,7 +22,7 @@
 // FUN_004cf010, the unlink), vftable whose Create FUN_004d46a0 is operator new(0x478) +
 // FUN_004cf390.
 
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"
 

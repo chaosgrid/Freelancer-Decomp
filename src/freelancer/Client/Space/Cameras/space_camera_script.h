@@ -117,7 +117,7 @@ struct FScriptCamera : FGameCamera
     void Construct();
 
     // 0x0051dfc0. Releases the two sinks and unhooks both watchers. Retail's destructor does NOT
-    // release the script engine (slot 0x68 is expected to have); kept, see docs/re/deviations.md.
+    // release the script engine (slot 0x68 is expected to have); kept, see docs/deviations.md.
     void Destruct();
 
     // 0x0051e3b0. Points the camera at an object, under a script name, from a starting transform.

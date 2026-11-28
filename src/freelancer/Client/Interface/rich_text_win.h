@@ -51,12 +51,12 @@
 // RichTextWin adds +0x488 RenderDisplayList (the source), +0x494 LayoutRichText's last
 // argument (ctor 1); size 0x498.
 
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Interface/tooltip_hover.h"
 #include "Interface/wincontrol_base.h"
 
 #include "common_text.h"
-#include "render/IBigImage2.h"
+#include "ximage.h"
 
 #include <set>
 #include <stddef.h>

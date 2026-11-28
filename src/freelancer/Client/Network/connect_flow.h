@@ -1,6 +1,7 @@
-// Declarations of the connect paths: connect to the server, log in, or both.
+// Declarations of the connect paths (connect to the server, log in, or both) and of the
+// player list reset run before a connect and when it is torn down.
 //
-// Retail: freelancer.exe, the connect functions of the client.
+// Retail: freelancer.exe, Client\main.cpp and FUN_004c4a80 / FUN_004c4bc0.
 
 #pragma once
 
@@ -12,3 +13,7 @@
 bool ConnectToServer(char const* IniPath);
 bool LoginToServer();
 bool ConnectAndLogin(char const* IniPath);
+
+// Retail connect UI list teardown FUN_004c4a80 / FUN_004c4bc0.
+void PreConnectReset();
+void TeardownConnectLists();

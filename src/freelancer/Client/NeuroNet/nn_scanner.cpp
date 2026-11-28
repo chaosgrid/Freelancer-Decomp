@@ -7,7 +7,7 @@
 
 #include "Core/globals.h"         // IsClientServerTickPaused (FUN_0042d730)
 #include "Space/HUD/hud_target.h"      // HudIsMousePickBlocked (FUN_0045a740)
-#include "Interface/menu_ui_init.h"    // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Interface/ui_sounds.h"    // PlayOrRewindUiSoundSlot (FUN_005645c0)
 #include "NeuroNet/nn_modal.h"        // NnMainButtonOnModalOpen, NnMainButtonHasActivePanel, G_bNnScreenUp
 #include "Space/player_behavior.h" // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/space_letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)

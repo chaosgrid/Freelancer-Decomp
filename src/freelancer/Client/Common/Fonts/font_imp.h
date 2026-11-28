@@ -12,7 +12,7 @@
 // generation is DAT_006105b0.
 
 #include "common_tstring.h"
-#include "font.h"
+#include "Common/Fonts/font.h"
 
 #include <windows.h>
 

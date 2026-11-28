@@ -24,7 +24,7 @@
 #include <list>
 #include <map>
 
-struct FCliEquipFirePacket; // cli_projectile_fx.h
+struct FCliEquipFirePacket; // cli_launcher.h
 struct FEffectArch;         // vis_effect_arch.h
 struct FParticleEffect;
 struct FJumpGateEffect;     // Effects/jump_effect.h
@@ -33,7 +33,7 @@ struct FTradeLaneRingRuntime; // Effects/tradelane_fx.h
 struct FEquipFxListNode;    // Effects/client_equip_fx.h
 struct FFuseBurnNode;       // Effects/client_fuse.h
 struct FStarSphere;         // star_sphere.h (Solar +0xe4)
-struct FNebulaEffect;       // cli_nebula.h (Gameobj +0x38)
+struct FNebulaEffect;       // nebula.h (Gameobj +0x38)
 struct FSpaceCamera;        // Cameras/space_camera.h
 struct ISoundSource;
 namespace Archetype { struct ISound; }
@@ -98,7 +98,7 @@ enum EJumpState : int
 // GameObject+0x28 -- the gameobj's effect list: a VC6 std::list whose node is 0x18 bytes
 // (next, prev, then the 0x10-byte effect companion {slot0, ISoundSource*, particle, light}).
 // FUN_004fcea0 inserts, FUN_004fcef0 removes one, FUN_004fd0d0 clears, FUN_004fd040 sweeps
-// (cli_projectile_fx.h / space_scene_obj_draw.cpp).
+// (cli_launcher.h / space_scene_obj_draw.cpp).
 //
 // Two layers, as retail's EH tables show: FGameobjEffectListStorage is the bare list (ctor
 // inlined in FUN_005392d0, dtor FUN_0053aa40); FGameobjEffectList is the member whose
@@ -543,7 +543,7 @@ public:
     // spent (Fuse::IsSpent).
     virtual bool IsDeathFuseBurning();
     // 115 +0x1cc FUN_00534460: the equipment message -- 0x18 fire, 0x19 activate.
-    // Port: FClientEquippedObj::HandleEquipMsg (cli_projectile_fx.cpp).
+    // Port: FClientEquippedObj::HandleEquipMsg (cli_launcher.cpp).
     virtual unsigned char HandleEquipMsg(FCliEquipFirePacket const* Packet);
 
     // FUN_00533d10: a part that came off becomes a Debris gameobj (its [Debris] record by
@@ -713,7 +713,7 @@ public:
     // player drops this ship as its target.
     bool LightFuse(unsigned SourceId, ID_String const* FuseId, unsigned short SubObjId, float AtT,
                  float Lifetime) override;
-    // 115 +0x1cc FUN_00544d70. Port: FClientEquippedObj::ShipHandleEquipUpdate (cli_projectile_fx.cpp).
+    // 115 +0x1cc FUN_00544d70. Port: FClientEquippedObj::ShipHandleEquipUpdate (cli_launcher.cpp).
     unsigned char HandleEquipMsg(FCliEquipFirePacket const* Packet) override;
     // 116 +0x1d0 LAB_00545cc0: empty.
     virtual void PlayFireFailedSound();

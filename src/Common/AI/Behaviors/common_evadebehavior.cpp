@@ -6,13 +6,13 @@
 //
 // Retail: Common.dll, class EvadeBehavior.
 
-#include "common_evadebehavior.h"
+#include "AI/Behaviors/common_evadebehavior.h"
 
 #include "common_aisteer.h"        // IsPointOutsideHeadingCone, IsWithinInterceptRangeOfIface,
                                    // GetIfaceVectorMagnitude
 #include "common_csys.h"           // Transform
 #include "common_iface.h"          // IObjInspect, IObjRW, ObjInspectOf, ObjRwFromWatchable
-#include "common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
+#include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
 #include "common_systemmanager.h"  // SystemManager -- what SysMgr points at
 
 #include <cmath>

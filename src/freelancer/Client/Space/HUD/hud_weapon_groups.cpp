@@ -7,7 +7,7 @@
 
 #include "Space/HUD/hud_weapon_groups.h"
 
-#include "Space/HUD/hud_command_dispatch.h" // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Interface/event_handler.h" // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
 #include "Space/HUD/hud_element_list.h"     // USER_ACTIVATE_ITEM
 #include "Network/login_mgr.h"            // G_Server (DAT_0067ecd0)
 #include "Space/player_spawn.h"         // GetPlayerConnectionId (DAT_00673344)
@@ -15,7 +15,7 @@
 #include "common_cequip.h"
 #include "common_cobject.h"
 #include "common_iface.h"
-#include "common_server.h"
+#include "server_pub.h"
 
 #include <cstdio>
 #include <cstring>

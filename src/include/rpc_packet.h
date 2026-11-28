@@ -338,7 +338,7 @@ public:
 // The 162 concrete classes derive from this one -- see src/rpclocal/rpc_packet_registry.cpp. The
 // payload is theirs and starts at +0x20.
 //
-// class CDAPacket in src/include/common_server_types.h is the plain-struct mirror of
+// class CDAPacket in src/include/server_types.h is the plain-struct mirror of
 // this layout, so a FPacketBase* and a CDAPacket* are interchangeable by cast.
 // ===========================================================================
 class FPacketBase : public FRpcRefObject {

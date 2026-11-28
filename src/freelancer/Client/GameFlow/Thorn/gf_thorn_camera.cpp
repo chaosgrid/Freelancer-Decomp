@@ -1,16 +1,140 @@
 // Thorn_Camera and Thorn_CameraReference: the objects CAMERA and MONITOR entities are bound
 // to, driving a slot of the Thorn camera pool. The classes are declared in gf_thorn_camera.h.
 //
+// The Thorn camera pool (G_GfCameraPool) is defined here too.
+//
 // Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_camera.h"
 
 #include "dacom.h"
-#include "GameFlow/Thorn/gf_script.h"
 #include "GameFlow/room_camera.h"
 
+#include <stddef.h>
 #include <cstdint>
 #include <cstring>
+
+static_assert(sizeof(FGfCameraSlot) == 0x40, "pool slot stride 0x40");
+static_assert(offsetof(FGfCameraSlot, Orient) == 0x10, "slot orientation +0x10");
+static_assert(offsetof(FGfCameraSlot, HalfFovXDeg) == 0x34, "slot fov +0x34");
+static_assert(offsetof(FGfCameraPool, Priority) == 0x4000, "pool priorities +0x4000");
+static_assert(offsetof(FGfCameraPool, bCanBeActive) == 0x4400, "pool flags +0x4400");
+static_assert(offsetof(FGfCameraPool, bOccupied) == 0x4500, "pool occupancy +0x4500");
+static_assert(offsetof(FGfCameraPool, ActiveIndex) == 0x4600, "pool active +0x4600");
+
+namespace
+{
+    // The slot defaults every writer of the pool uses (static init, Allocate, Free).
+    void ResetSlot(FGfCameraSlot& Slot)
+    {
+        Slot.Camera = nullptr;
+        Slot.Pos.x = 0.0f;
+        Slot.Pos.y = 0.0f;
+        Slot.Pos.z = 0.0f;
+        int Index = 0;
+        for (Index = 0; Index < 9; ++Index)
+            Slot.Orient[Index] = 0.0f;
+        Slot.Orient[0] = 1.0f;
+        Slot.Orient[4] = 1.0f;
+        Slot.Orient[8] = 1.0f;
+        Slot.HalfFovXDeg = 35.0f;
+        Slot.ZNear = 0.25f;
+        Slot.ZFar = 1000000.0f;
+    }
+}
+
+// Retail builds this object in LAB_00450370 from the _initterm table and resets it again in
+// LAB_00450440 at exit; a static object with a ctor and a dtor is that pair.
+FGfCameraPool G_GfCameraPool;
+
+FGfCameraPool::FGfCameraPool()
+{
+    Reset();
+}
+
+FGfCameraPool::~FGfCameraPool()
+{
+    // LAB_00450440 runs the slot loop twice (defaults first, then defaults with the priority
+    // and byte arrays); the second pass alone leaves the same state.
+    Reset();
+}
+
+void FGfCameraPool::Reset()
+{
+    int Index = 0;
+    for (Index = 0; Index < 0x100; ++Index)
+    {
+        ResetSlot(Slots[Index]);
+        Priority[Index] = -1;
+        bCanBeActive[Index] = 0;
+        bOccupied[Index] = 0;
+    }
+    ActiveIndex = -1;
+}
+
+int FGfCameraPool::Allocate(int SlotPriority, FRoomCamera* Camera, unsigned char bSlotCanBeActive)
+{
+    // FUN_00450580.
+    int Slot = 0;
+    for (Slot = 0; Slot < 0x100; ++Slot)
+    {
+        if (bOccupied[Slot] == 0)
+            break;
+    }
+    if (Slot == 0x100)
+        return -1;
+
+    ResetSlot(Slots[Slot]);
+    Slots[Slot].Camera = Camera;
+    Priority[Slot] = SlotPriority;
+    bCanBeActive[Slot] = bSlotCanBeActive;
+    bOccupied[Slot] = 1;
+
+    // An empty pool compares against -0x100 (signed).
+    int ActivePriority = -0x100;
+    if (ActiveIndex != -1)
+        ActivePriority = Priority[ActiveIndex];
+    if (bSlotCanBeActive != 0 && SlotPriority > ActivePriority)
+        ActiveIndex = Slot;
+    return Slot;
+}
+
+void FGfCameraPool::Free(int Slot)
+{
+    // FUN_00450680. No range check, as retail.
+    const bool bWasActive = Slot == ActiveIndex;
+    ResetSlot(Slots[Slot]);
+    Priority[Slot] = -1;
+    bCanBeActive[Slot] = 0;
+    bOccupied[Slot] = 0;
+    if (!bWasActive)
+        return;
+
+    int Best = -1;
+    int BestPriority = -0x100;
+    int Index = 0;
+    for (Index = 0; Index < 0x100; ++Index)
+    {
+        if (bOccupied[Index] == 0 || bCanBeActive[Index] == 0)
+            continue;
+        if (Priority[Index] > BestPriority)
+        {
+            BestPriority = Priority[Index];
+            Best = Index;
+        }
+    }
+    ActiveIndex = Best;
+    if (Best == -1)
+        return;
+
+    // FUN_00556cb0 / cc0 / ce0 / e00 / f10.
+    FGfCameraSlot& Next = Slots[Best];
+    RoomCameraSetPosition(Next.Camera, &Next.Pos);
+    RoomCameraSetOrientation(Next.Camera, Next.Orient);
+    RoomCameraSetHalfFovX(Next.Camera, Next.HalfFovXDeg);
+    RoomCameraSetZNear(Next.Camera, Next.ZNear);
+    RoomCameraSetZFar(Next.Camera, Next.ZFar);
+}
 
 namespace
 {

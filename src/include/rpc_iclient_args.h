@@ -163,7 +163,7 @@ static_assert(sizeof(FCommonUpdateObjectInfo) == 0x2c, "UPDATEOBJECT arg struct 
 // Default construction is inlined at every one of SubmitDirective's six case entries (and
 // is rpclocal's FUN_06d84100): +0x18 = -1, +0x40 = 3, every other field 0, +0x00 unseeded.
 // +0x00 is the directive kind SubmitDirective stores last, and each kind fills only its own
-// fields from the op (the op offsets are common_pub.h's):
+// fields from the op (the op offsets are common_pubai.h's):
 //   0 DirectiveCancelOp  nothing
 //   1 DirectiveDelayOp   +0x0c = op+0x0c
 //   2 DirectiveDockOp    +0x10 = op+0x0c, +0x14 = op+0x10, byte +0x08 = op+0x14,

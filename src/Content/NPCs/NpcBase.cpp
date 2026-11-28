@@ -6,7 +6,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Universe/SystemInfo.h"
 #include "Core/ContentStaticIds.h"   // TU20's 16 static-init thunks 06eb6c00-06eb6de0
-#include "common_server.h"
+#include "server_pub.h"
 #include "server_cobject.h"     // pub::SpaceObj::Destroy, DestroyType
 
 // FUN_06eb7260. Nickname chars past [0] are left as they are.

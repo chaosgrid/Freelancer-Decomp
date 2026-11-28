@@ -8,13 +8,13 @@
 
 #include "Interface/fl_ime_input_box.h"
 #include "Core/globals.h"
-#include "Space/HUD/hud_command_dispatch.h"
+#include "Interface/event_handler.h"
 #include "Common/Fonts/ids_rdl.h"
 #include "Common/Graphics/pixel_format.h"   // PixelFormatFromD3D / PixelFormatFind
 #include "Common/Graphics/screen_quad_state.h"   // ScreenQuadDrawBigImageTile
-#include "Space/star_sphere.h"
-#include "Interface/ui_page_desc.h"
-#include "Interface/ui_scroll.h"
+#include "Space/Environment/star_sphere.h"
+#include "Interface/UIPage/ui_page_desc.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d_immediate.h"
 #include "Interface/win_factory.h"
 
@@ -22,7 +22,7 @@
 #include "common_csys.h"
 #include "dacom.h"
 #include "dacom_iids.h"
-#include "render/IBigImage2.h"
+#include "ximage.h"
 #include "render/IRenderPipeline.h"
 #include "x86math.h"
 

@@ -17,8 +17,8 @@
 #include "Core/globals.h"
 #include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
 #include "Space/HUD/hud_status_core.h"
-#include "Common/input_manager.h"
-#include "NeuroNet/nn_ui_pulse.h"
+#include "Common/mouse.h"
+#include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Space/player_behavior.h"
 #include "Space/space_letterbox.h"
 #include "Common/Graphics/texture_shapes.h"

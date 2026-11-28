@@ -4,8 +4,8 @@
 // Retail ctor FUN_06f0e3e0, vtable 06fb85d8 (29 slots, 0..28), object ends at +0x1b0. Derived
 // in retail by the TU21 script mission (FMissionScript, ctor FUN_06eb75a0, vtable 06fb4710) ->
 // GenericMission / Mission_01a..13 (StoryMissions.cpp), and by DestroyMission (TU27, ctor
-// FUN_06eef3d0). The implementation is MissionObject.cpp, with save and snapshot in
-// MissionSave.cpp.
+// FUN_06eef3d0). The implementation is MissionObject.cpp and MissionObjective.cpp, with save and
+// snapshot in MissionSave.cpp.
 //
 // Retail: Content.dll, TU38 (06f0e000-06f24080).
 
@@ -14,13 +14,13 @@
 #include "content.h"
 #include "Guides/Guides.h"             // FContentGuideHandle (mission ship slot +0x68)
 #include "NPCs/NpcShip.h"           // FContentNpcShip (TU43): the mission's NPC ships
-#include "NPCs/NpcShips.h"           // FNpcShipArchMap (TU42): the mission's npc_ship_file table
+#include "NPCs/NpcArchetypes.h"           // FNpcShipArchMap (TU42): the mission's npc_ship_file table
 #include "Missions/ObjListDirective.h"   // FMissionDirectiveList (ref-owning directive list)
 #include "Encounters/RandomEncounters.h"   // FRandEncShipChoice (TU31): the +0x8c record's ship choices
-#include "Core/RefHandle.h"          // TRefHandle ([MsnRandEnc] Params / Populator)
+#include "Core/ContentRef.h"          // TRefHandle ([MsnRandEnc] Params / Populator)
 #include "server_cobject.h"     // pub::SpaceObj::LootInfo ([MsnLoot] record)
 #include "common_id.h"
-#include "common_server.h"
+#include "server_pub.h"
 #include "common_text.h"
 #include "common_tstring.h"
 #include "x86math.h"

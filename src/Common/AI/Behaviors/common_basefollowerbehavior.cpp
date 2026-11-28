@@ -8,8 +8,8 @@
 //
 // Retail: Common.dll, class BaseFollowerBehavior.
 
-#include "common_behavior.h"
-#include "common_gotobehavior.h"   // EGotoKind
+#include "AI/common_behavior.h"
+#include "AI/Behaviors/common_gotobehavior.h"   // EGotoKind
 #include "AI/common_behavior_internal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)
 #include "common_aisteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
 #include "common_systemmanager.h" // SystemManager -- BaseFollowerBehavior::SysMgr's real type
@@ -19,7 +19,7 @@
 #include "common_iface.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
 #include "x86math.h"      // Vector, Matrix
 #include "common_pathfind.h" // PathfindManager
-#include "common_dockbehavior.h" // DockBehavior::SetDestPointOffset (FUN_062c50c0)
+#include "AI/Behaviors/common_dockbehavior.h" // DockBehavior::SetDestPointOffset (FUN_062c50c0)
 
 #include <cmath>
 #include <cstdint>

@@ -10,7 +10,7 @@
 #include "common_misc.h"   // SinglePlayer
 #include "common_timing.h" // Timing::Delta
 #include "dalib_net.h"
-#include "Common/Audio/menu_sound_arch.h" // PauseAllClientSounds / ResumePausedClientSounds (FUN_00428550 / 80)
+#include "Common/Audio/sound_arch.h" // PauseAllClientSounds / ResumePausedClientSounds (FUN_00428550 / 80)
 
 #include <windows.h>
 

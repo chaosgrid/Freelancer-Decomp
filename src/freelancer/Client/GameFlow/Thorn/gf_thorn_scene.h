@@ -1,5 +1,8 @@
 // Thorn_Scene: the object a SCENE entity of a Thorn script is bound to. RTTI .?AUThorn_Scene@@.
 //
+// The room ambient colour (GfSetSceneAmbient) and the room fog state (G_GfFog, GfFog*) are
+// declared here too.
+//
 // Retail: freelancer.exe, class Thorn_Scene.
 
 #pragma once
@@ -8,7 +11,7 @@
 //
 // A scene carries the ambient colour of the room (+0x6c, the first three dwords of the entity's
 // 0x3c-byte tail) and answers Thorn's fog and reverb facets. Neither facet looks at the object:
-// fog reads and writes the room fog state DAT_0066d2a8 (G_GfFog, gf_script.h), reverb goes
+// fog reads and writes the room fog state DAT_0066d2a8 (G_GfFog, below), reverb goes
 // straight to DALib::Sound's EAX preview. Its identity table is Thorn_Component's defaults plus
 // two stdcall slots of its own, 23 / 24 (the ambient colour set / get).
 //
@@ -23,6 +26,41 @@
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/Thorn/gf_thorn_component.h"
 #include "color_rgb.h"
+
+// FUN_00556f20(r, g, b) (cdecl, three floats by value): the scene ambient. With the LIGHTING
+// game option off it is full white; otherwise each channel is floor(c * 255 + 0.5) truncated to
+// a byte. Either way the three bytes go to FUN_00410240 (D3DRS_AMBIENT). Callers are the
+// RoomControl draw passes (room_control.cpp).
+void GfSetSceneAmbient(float R, float G, float B);
+
+// DAT_0066d2a8 -- the room fog state (ScriptFog unit). The Thorn fog facet (vtable
+// 0x005cdec0, LAB_00454450 .. LAB_00454600) writes it, FUN_00454250 applies it once per room
+// draw (FUN_00454760), FUN_00454700 tells the per-object draw whether fog is on, and the
+// RoomControl ctor clears it (FUN_004546d0).
+struct FGfFogState
+{
+    unsigned char bOn;       // +0x00 DAT_0066d2a8
+    unsigned Color;          // +0x04 DAT_0066d2ac, 0x00RRGGBB
+    float Start;             // +0x08 DAT_0066d2b0
+    float End;               // +0x0c DAT_0066d2b4
+    float Density;           // +0x10 DAT_0066d2b8
+    unsigned TableMode;      // +0x14 DAT_0066d2bc
+    unsigned VertexMode;     // +0x18 DAT_0066d2c0
+};
+
+extern FGfFogState G_GfFog;
+
+void GfFogReset();                                           // FUN_004546d0 / LAB_00454220
+void GfFogSetOn(unsigned char bOn);                          // LAB_00454450
+bool GfFogIsActive();                                        // FUN_00454700 / LAB_00454480
+void GfFogSetColor(int const* Rgb3);                         // LAB_00454500
+void GfFogGetColor(int* Rgb3);                               // LAB_00454530
+void GfFogSetRange(float Start, float End, float Density);
+void GfFogSetRangeValue(const float* Start, const float* End, const float* Density);   // LAB_00454570
+void GfFogGetRange(float* Start, float* End, float* Density); // LAB_004545a0
+void GfFogSetMode(unsigned char bTable, unsigned Mode);      // LAB_004545d0
+void GfFogGetMode(unsigned char* bTable, unsigned* Mode);    // LAB_00454600
+void GfFogApply();                                           // FUN_00454760 -> FUN_00454250
 
 struct FThorn_Scene : FThornComponent
 {

@@ -8,7 +8,7 @@
 #pragma once
 
 #include "ivp_great_matrix.h"
-#include "ivp_mindist.h"
+#include "../ivp_collision/ivp_mindist.h"
 #include "../ivp_utility/ivp_u_vector.h"
 
 class IVP_Environment;

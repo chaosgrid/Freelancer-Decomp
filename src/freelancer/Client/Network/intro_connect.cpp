@@ -5,18 +5,30 @@
 
 #include "Network/intro_connect.h"
 
-#include "Interface/Pages/character_select_equip.h" // GetPlayerBaseIdRetail (FUN_004c4810's DAT_00673358)
+#include "Core/player_state.h" // GetPlayerBaseIdRetail (FUN_004c4810's DAT_00673358)
 #include "Network/connect_flow.h"
 #include "Core/globals.h"
 #include "Core/client_state.h"
 #include "Network/login_mgr.h"
-#include "Network/menu_mp_session.h"
 
 #include "common_misc.h" // SinglePlayer
 #include "dacom.h" // FDUMP
 
 #include <string.h>
 #include <windows.h>
+
+// The multiplayer session test: whether a server record has a valid address and session.
+// FUN_005accb0 (cdecl): true when the server record's +0x28 and +0x98 are both non-zero. Sole
+// caller: FUN_005b20a0 with &DAT_0067e84c, the login manager's current server.
+static bool MenuMpSessionIsReady(FServerInfo const* Server)
+{
+    // FUN_005accb0. No null test on the argument.
+    if (Server->bAddressValid == 0)
+        return false;
+    if (Server->bSessionValid == 0)
+        return false;
+    return true;
+}
 
 int ComputeInitialEnvironment()
 {

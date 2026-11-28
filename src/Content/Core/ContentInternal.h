@@ -3,7 +3,7 @@
 // CreateInstance builds.
 //
 // Definitions are spread over Content.cpp, GameSupport.cpp, ContentDataPath.cpp,
-// Populators.cpp and SpaceSupport.cpp, as the comment on each declaration says.
+// BasePop.cpp, SpacePop.cpp and SpaceSupport.cpp, as the comment on each declaration says.
 //
 // Retail: Content.dll.
 
@@ -37,12 +37,12 @@ double __cdecl GetContentTimeDistance(double const* A, double const* B);
 
 class Vector;   // common_ini.h
 
-// Retail FUN_06eeaee0 (cdecl, COMDAT emitted in TU25; Populators.cpp): A - B returned by
+// Retail FUN_06eeaee0 (cdecl, COMDAT emitted in TU25; SpacePop.cpp): A - B returned by
 // value, each component rounded to float. 34 call sites across TU25, TU37, TU40, TU45, TU46,
 // TU52, TU53, TU54, TU58 and TU61.
 Vector __cdecl SubtractVectors(Vector const& A, Vector const& B);
 
-// Retail FUN_06f5aeb0 (cdecl, TU52; Populators.cpp): y = bits 0x5f3759df - (bits(Value)
+// Retail FUN_06f5aeb0 (cdecl, TU52; SpacePop.cpp): y = bits 0x5f3759df - (bits(Value)
 // SAR 1); returns (1.5f - ((y * y) * Value) * 0.5f) * y on the x87 stack (double here).
 // Callers in TU52 and TU53.
 double __cdecl FastReciprocalSqrt(float Value);

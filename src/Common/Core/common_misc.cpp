@@ -320,7 +320,7 @@ _GUID* __cdecl ParseGUID(char const* Text, _GUID* Out)
     }
 
     // Retail also strcpy's the tail into a stack buffer here and never reads it back; the copy
-    // is omitted, see docs/re/deviations.md.
+    // is omitted, see docs/deviations.md.
     Cursor += 1;
 
     char const* Field = Cursor;

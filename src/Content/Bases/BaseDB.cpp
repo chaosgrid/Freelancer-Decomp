@@ -18,14 +18,14 @@
 #include "Bases/LootProps.h"           // CreateBarMissionOffer (TU35 FUN_06f041c0)
 #include "RandomMissions/RandomMission.h"       // FRandomMissionLoader
 #include "RandomMissions/RandomMissionGen.h"    // RoundRmMoney (TU44 FUN_06f35b50)
-#include "Core/RefHandle.h"           // TRefHandle (FUN_06f28e10)
+#include "Core/ContentRef.h"           // TRefHandle (FUN_06f28e10)
 #include "Bases/RtcScripts.h"          // FCharacterEncounter (TU23)
 #include "Universe/SystemInfo.h"          // FindSystemInfo
 #include "common_iface.h"        // CharacterBehaviorDescription
 #include "common_goods.h"        // CharacterDescription
 #include "common_id.h"
 #include "common_ini.h"
-#include "common_server.h"
+#include "server_pub.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -570,7 +570,7 @@ namespace
     }
 }
 
-// FUN_06eacd40 (06eacd40-06eacd47). FContentRefObject (ContentRefObject.h) is defined
+// FUN_06eacd40 (06eacd40-06eacd47). FContentRefObject (ContentRef.h) is defined
 // here, in the TU that holds the retail body.
 unsigned int FContentRefObject::AddRef()
 {

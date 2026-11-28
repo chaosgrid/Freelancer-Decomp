@@ -12,10 +12,9 @@
 
 #pragma once
 
-#include "Core/ContentRefObject.h" // FContentRefObject (the ref-counted base 06fb43f8)
-#include "Core/RefHandle.h"        // TRefHandle
-#include "common_pub.h"       // pub::AI::ContentCallback flee enums, Vector
-#include "common_server_controller.h" // pub::Controller::EMessage (HandleEvent)
+#include "Core/ContentRef.h" // FContentRefObject (the ref-counted base 06fb43f8), TRefHandle
+#include "common_pubai.h"       // pub::AI::ContentCallback flee enums, Vector
+#include "server_controller.h" // pub::Controller::EMessage (HandleEvent)
 #include "common_tstring.h"   // TString
 
 #include <list>

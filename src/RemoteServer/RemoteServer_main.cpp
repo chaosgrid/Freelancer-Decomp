@@ -12,7 +12,7 @@
 #define REMOTESERVER_INSTANCE_DEFINITION
 #include "../include/rpc_iserver.h"
 #undef REMOTESERVER_INSTANCE_DEFINITION
-#include "../include/common_server.h"
+#include "../include/server_pub.h"
 #include "../include/rpc_iclient.h"
 #include "../include/freelancer_client.h"
 #include "../include/common_misc.h" // SinglePlayer
@@ -20,10 +20,10 @@
 #include "../include/common_archetype.h"
 #include "../include/dalib_net.h"
 #include "../include/rpc_packet.h"
-#include "../include/rpc_packet_codec.h"
-#include "../include/rpc_server_channel_codec.h" // Canonical hardpoint dictionary builder.
+#include "../RemoteCommon/remote_packet_codecs.h"
+#include "../RemoteCommon/remote_server_channel_codecs.h" // Canonical hardpoint dictionary builder.
 #include "../include/msvcrt_compat.h"
-#include "rpc_server_channel_receive_private.h"
+#include "RemoteServer_serverchannel_private.h"
 
 #include <list>
 #include <cstdio>

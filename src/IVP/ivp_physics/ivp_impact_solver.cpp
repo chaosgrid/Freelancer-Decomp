@@ -3,7 +3,7 @@
 //
 // Retail: Common.dll (Ipion physics), IVP_Impact_Solver (06356f30..0635867c).
 
-#include "ivp_mindist.h"
+#include "../ivp_collision/ivp_mindist.h"
 #include "ivp_mindist_settings.h"
 #include "ivp_environment.h"
 #include "ivp_anomaly_manager.h"

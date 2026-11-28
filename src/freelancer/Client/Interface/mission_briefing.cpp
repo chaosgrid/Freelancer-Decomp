@@ -6,18 +6,18 @@
 
 #include "Interface/mission_briefing.h"
 
-#include "NeuroNet/Economy/best_path.h"              // BestPathGetWaypointCount, G_BestPaths
-#include "Interface/Pages/character_select_equip.h" // SetPlayerBaseIdRetail, GetPlayerStarSystemIdRetail
+#include "NeuroNet/Missions/best_path.h"              // BestPathGetWaypointCount, G_BestPaths
+#include "Core/player_state.h" // SetPlayerBaseIdRetail, GetPlayerStarSystemIdRetail
 #include "NeuroNet/Chat/chat_init.h"              // ChatIsInputOpen
 #include "Core/client_frame_tick.h"
 #include "GameFlow/gameflow.h"               // DAT_00668780 / DAT_00668781 / DAT_00668784
-#include "Common/input_manager.h"          // MouseSetCursor, SetClientMouseCursorDrawFlag
+#include "Common/mouse.h"          // MouseSetCursor, SetClientMouseCursorDrawFlag
 #include "Interface/loading_screen.h"         // LoadingScreenReset
-#include "Common/Audio/menu_sound_arch.h"        // TickClientSoundMixer, SetClientBackgroundMusic
-#include "Interface/menu_ui_init.h"           // IsAnyUiSoundPlaying
+#include "Common/Audio/sound_arch.h"        // TickClientSoundMixer, SetClientBackgroundMusic
+#include "Interface/ui_sounds.h"           // IsAnyUiSoundPlaying
 #include "NeuroNet/nn_modal.h"               // NnSystemInit / NnSystemShutdown
-#include "NeuroNet/nn_static_control.h"      // StaticControl::Init
-#include "NeuroNet/nn_story_star.h"          // StoryStarReset
+#include "NeuroNet/Controls/nn_static_control.h"      // StaticControl::Init
+#include "NeuroNet/Missions/nn_story_star.h"          // StoryStarReset
 #include "Interface/win3d.h"                  // Win3DDrawAll, Win3DDeleteTree
 #include "Interface/win3d_render.h"           // ClearWin3DBuffersToColor
 #include "Interface/win_factory.h"            // WinFactoryCreate

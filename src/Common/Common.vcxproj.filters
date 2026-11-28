@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Ini">
+      <UniqueIdentifier>{5ef60e74-24e7-4e68-9348-4bfc985b0e57}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Reputation">
+      <UniqueIdentifier>{52eded4c-6ad5-4cde-8e6d-44df290ecb83}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Bases">
+      <UniqueIdentifier>{483deb9b-30c7-4aa3-b811-68549997d06a}</UniqueIdentifier>
+    </Filter>
     <Filter Include="AI">
       <UniqueIdentifier>{B3628DE0-F853-5A49-9701-6EFEEF236DE6}</UniqueIdentifier>
     </Filter>
@@ -54,11 +63,11 @@
     <ClCompile Include="Equipment\common_tractorarm.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_flashlightsetinfo.cpp">
-      <Filter>Archetypes</Filter>
+    <ClCompile Include="Bases\common_flashlightsetinfo.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_tradeoffer.cpp">
-      <Filter>Universe</Filter>
+    <ClCompile Include="Core\common_tradeoffer.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\common_timing.cpp">
       <Filter>Core</Filter>
@@ -94,9 +103,6 @@
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_utility\ivp_malloc.cpp">
-      <Filter>IVP\ivp_utility</Filter>
-    </ClCompile>
-    <ClCompile Include="..\IVP\ivp_utility\ivp_message.cpp">
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_utility\ivp_u_bigvector.cpp">
@@ -135,13 +141,16 @@
     <ClCompile Include="Physics\common_sphereintruder.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_tick_profile.cpp">
-      <Filter>Core</Filter>
+    <ClCompile Include="Physics\physics_tick_profile.cpp">
+      <Filter>Physics</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_physics\ivp_core.cpp">
       <Filter>IVP\ivp_physics</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_physics\ivp_real_object.cpp">
+      <Filter>IVP\ivp_physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\IVP\ivp_physics\ivp_hull_manager.cpp">
       <Filter>IVP\ivp_physics</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_physics\ivp_phantom.cpp">
@@ -183,7 +192,7 @@
     <ClCompile Include="..\IVP\ivp_physics\ivp_friction_solver.cpp">
       <Filter>IVP\ivp_physics</Filter>
     </ClCompile>
-    <ClCompile Include="..\IVP\ivp_physics\ivp_active_value.cpp">
+    <ClCompile Include="..\IVP\ivp_utility\ivp_active_value.cpp">
       <Filter>IVP\ivp_physics</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_physics\ivp_listener.cpp">
@@ -195,10 +204,16 @@
     <ClCompile Include="..\IVP\ivp_physics\ivp_cluster_manager.cpp">
       <Filter>IVP\ivp_physics</Filter>
     </ClCompile>
-    <ClCompile Include="..\IVP\ivp_collision\ivp_mindist_solve.cpp">
+    <ClCompile Include="..\IVP\ivp_collision\ivp_mindist.cpp">
       <Filter>IVP\ivp_collision</Filter>
     </ClCompile>
-    <ClCompile Include="..\IVP\ivp_collision\ivp_mindist_limiter.cpp">
+    <ClCompile Include="..\IVP\ivp_collision\ivp_mindist_manager.cpp">
+      <Filter>IVP\ivp_collision</Filter>
+    </ClCompile>
+    <ClCompile Include="..\IVP\ivp_collision\ivp_complex_mindist.cpp">
+      <Filter>IVP\ivp_collision</Filter>
+    </ClCompile>
+    <ClCompile Include="..\IVP\ivp_collision\ivp_contact_frame.cpp">
       <Filter>IVP\ivp_collision</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_collision\ivp_listmanager_topology.cpp">
@@ -276,7 +291,7 @@
     <ClCompile Include="Objects\common_hierarchy.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_casteroid.cpp">
+    <ClCompile Include="Objects\common_casteroidsystem.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
     <ClCompile Include="Objects\common_casteroidfield.cpp">
@@ -285,8 +300,8 @@
     <ClCompile Include="Physics\common_phyarch.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_cobjdb.cpp">
-      <Filter>Objects</Filter>
+    <ClCompile Include="Reputation\common_solarreps.cpp">
+      <Filter>Reputation</Filter>
     </ClCompile>
     <ClCompile Include="Equipment\common_cequip.cpp">
       <Filter>Equipment</Filter>
@@ -336,8 +351,8 @@
     <ClCompile Include="Equipment\common_cecloak.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_csteering.cpp">
-      <Filter>AI</Filter>
+    <ClCompile Include="Equipment\common_csteering.cpp">
+      <Filter>Equipment</Filter>
     </ClCompile>
     <ClCompile Include="Objects\common_laneaction.cpp">
       <Filter>Objects</Filter>
@@ -351,11 +366,11 @@
     <ClCompile Include="Text\common_stringcache.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_textfile.cpp">
-      <Filter>Text</Filter>
+    <ClCompile Include="Ini\common_textfile.cpp">
+      <Filter>Ini</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_ini.cpp">
-      <Filter>Text</Filter>
+    <ClCompile Include="Ini\common_ini.cpp">
+      <Filter>Ini</Filter>
     </ClCompile>
     <ClCompile Include="Core\common_dacom_stricmp.cpp">
       <Filter>Core</Filter>
@@ -393,6 +408,9 @@
     <ClCompile Include="Universe\common_zone.cpp">
       <Filter>Universe</Filter>
     </ClCompile>
+    <ClCompile Include="Universe\common_zone_cull.cpp">
+      <Filter>Universe</Filter>
+    </ClCompile>
     <ClCompile Include="Equipment\common_equipdesc.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
@@ -405,34 +423,37 @@
     <ClCompile Include="Archetypes\common_goodinfo.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_basedata.cpp">
-      <Filter>Universe</Filter>
+    <ClCompile Include="Bases\common_basedata.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_roomdata.cpp">
-      <Filter>Universe</Filter>
+    <ClCompile Include="Bases\common_roomdata.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_hardpointsummary.cpp">
-      <Filter>Archetypes</Filter>
+    <ClCompile Include="Bases\common_thornscript.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_roominfo.cpp">
-      <Filter>Universe</Filter>
+    <ClCompile Include="Bases\common_roominfo.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_baseproperties.cpp">
-      <Filter>Universe</Filter>
+    <ClCompile Include="Bases\common_baseproperties.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_basewatcher.cpp">
-      <Filter>AI</Filter>
+    <ClCompile Include="Reputation\common_costume.cpp">
+      <Filter>Reputation</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_costume.cpp">
-      <Filter>Objects</Filter>
+    <ClCompile Include="Reputation\common_reputation.cpp">
+      <Filter>Reputation</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_reputation.cpp">
-      <Filter>Universe</Filter>
-    </ClCompile>
-    <ClCompile Include="Universe\common_vibe.cpp">
-      <Filter>Universe</Filter>
+    <ClCompile Include="Reputation\common_vibe.cpp">
+      <Filter>Reputation</Filter>
     </ClCompile>
     <ClCompile Include="Archetypes\common_fuses.cpp">
+      <Filter>Archetypes</Filter>
+    </ClCompile>
+    <ClCompile Include="Archetypes\common_petaldb.cpp">
+      <Filter>Archetypes</Filter>
+    </ClCompile>
+    <ClCompile Include="Archetypes\common_weaponmoddb.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
     <ClCompile Include="Archetypes\common_newchar.cpp">
@@ -462,8 +483,8 @@
     <ClCompile Include="Text\common_rdlio.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_watchable.cpp">
-      <Filter>AI</Filter>
+    <ClCompile Include="Core\common_watchable.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\common_mpcritsec.cpp">
       <Filter>Core</Filter>
@@ -474,8 +495,8 @@
     <ClCompile Include="Core\common_statemachine.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_playeraccount.cpp">
-      <Filter>Universe</Filter>
+    <ClCompile Include="Core\common_playeraccount.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Universe\common_exclusionzone.cpp">
       <Filter>Universe</Filter>
@@ -486,8 +507,8 @@
     <ClCompile Include="AI\common_behaviormanager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_scriptbehavior.cpp">
-      <Filter>AI</Filter>
+    <ClCompile Include="Bases\common_scriptbehavior.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
     <ClCompile Include="AI\common_behaviortypes.cpp">
       <Filter>AI</Filter>
@@ -495,8 +516,11 @@
     <ClCompile Include="Objects\common_actiondb.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_pub.cpp">
-      <Filter>Core</Filter>
+    <ClCompile Include="AI\common_personality.cpp">
+      <Filter>AI</Filter>
+    </ClCompile>
+    <ClCompile Include="AI\common_directiveops.cpp">
+      <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="AI\common_aisteer.cpp">
       <Filter>AI</Filter>
@@ -514,9 +538,6 @@
       <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="AI\common_airaycast.cpp">
-      <Filter>AI</Filter>
-    </ClCompile>
-    <ClCompile Include="AI\common_aitarget.cpp">
       <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="AI\common_aitargetlist.cpp">
@@ -552,8 +573,8 @@
     <ClCompile Include="AI\common_sysmgr_gungroups.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_repairmanager.cpp">
-      <Filter>Equipment</Filter>
+    <ClCompile Include="AI\common_repairmanager.cpp">
+      <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="AI\common_thrustmanager.cpp">
       <Filter>AI</Filter>
@@ -561,8 +582,8 @@
     <ClCompile Include="Core\common_misc.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_file.cpp">
-      <Filter>Text</Filter>
+    <ClCompile Include="Ini\common_file.cpp">
+      <Filter>Ini</Filter>
     </ClCompile>
     <ClCompile Include="Core\common_heap.cpp">
       <Filter>Core</Filter>
@@ -683,8 +704,8 @@
     <ClInclude Include="..\include\common_dataconfig.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="Physics\common_geometry_internal.h">
-      <Filter>Physics</Filter>
+    <ClInclude Include="Core\common_geometry_internal.h">
+      <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Objects\common_cobject_internal.h">
       <Filter>Objects</Filter>
@@ -707,8 +728,8 @@
     <ClInclude Include="AI\Ideas\common_idea_internal.h">
       <Filter>AI\Ideas</Filter>
     </ClInclude>
-    <ClInclude Include="Universe\common_reputation_internal.h">
-      <Filter>Universe</Filter>
+    <ClInclude Include="Reputation\common_reputation_internal.h">
+      <Filter>Reputation</Filter>
     </ClInclude>
     <ClInclude Include="AI\common_behavior_internal.h">
       <Filter>AI</Filter>
@@ -737,10 +758,40 @@
     <ClInclude Include="..\include\common_spatial.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_zone.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="Universe\common_zone.h">
+      <Filter>Universe</Filter>
+    </ClInclude>
+    <ClInclude Include="Universe\common_zone_internal.h">
+      <Filter>Universe</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_goods.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_thornscript.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_hardpoint.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_roomdata.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_baseproperties.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_equipdesc.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_goodinfo.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_basedata.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_loadout.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_constants.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_reputation.h">
@@ -749,7 +800,19 @@
     <ClInclude Include="..\include\common_fuses.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\common_petaldb.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_weaponmoddb.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\common_newchar.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_rtcslider.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_pubstategraph.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_cliobj.h">
@@ -761,6 +824,9 @@
     <ClInclude Include="..\include\common_physys.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\common_remotephysics.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\common_tick_profile.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
@@ -768,6 +834,15 @@
       <Filter>Physics</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_cobject.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_deadreckonedvector.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_carchgroup.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_hierarchy.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_cheapset.h">
@@ -782,95 +857,137 @@
     <ClInclude Include="..\include\common_cequip.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\common_actions.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\common_text.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_net.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\common_watchable.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_marshalbuffer.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_statemachine.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_playeraccount.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_exclusionzone.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\common_iface.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_objinspect.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_targetmanager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_behaviormanager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_scriptbehavior.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_systemmanager.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_pub.h">
+    <ClInclude Include="..\include\common_repairmanager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_pubai.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_pubtypes.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_personality.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\common_directiveops.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_aisteer.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_aitargetlist.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\common_aitargetlist.h">
+      <Filter>AI</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_idea.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Ideas\common_idea.h">
+      <Filter>AI\Ideas</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_misc.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_behavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\common_behavior.h">
+      <Filter>AI</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_dockbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_dockbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_buzzbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_buzzbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_itlbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_itlbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_idlebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_idlebehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_followbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_followbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_drasticevadebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_drasticevadebehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_evadebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_evadebehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_trailbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_trailbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_launchbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_launchbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_cruisebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_cruisebehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_lootbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_lootbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_nullbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_nullbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_strafebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_strafebehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_delaybehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_delaybehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_fleebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_fleebehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_gotobehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_gotobehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_freeflightbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_freeflightbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_facebehavior.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_guidebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_guidebehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_largeshipbehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\common_largeshipbehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_compact_builder\ivp_surface_builder_pointsoup.h">
       <Filter>IVP\ivp_compact_builder</Filter>
@@ -924,9 +1041,6 @@
       <Filter>IVP\ivp_utility</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_utility\ivp_message_router.h">
-      <Filter>IVP\ivp_utility</Filter>
-    </ClInclude>
-    <ClInclude Include="..\IVP\ivp_utility\ivp_message.h">
       <Filter>IVP\ivp_utility</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_physics\ivp_great_matrix.h">
@@ -986,16 +1100,13 @@
     <ClInclude Include="..\IVP\ivp_collision\ivp_sphere_query.h">
       <Filter>IVP\ivp_collision</Filter>
     </ClInclude>
-    <ClInclude Include="..\IVP\ivp_compact_builder\ivp_compact_ledge.h">
+    <ClInclude Include="..\IVP\ivp_collision\ivp_compact_ledge.h">
       <Filter>IVP\ivp_compact_builder</Filter>
     </ClInclude>
-    <ClInclude Include="..\IVP\ivp_physics\ivp_active_value.h">
+    <ClInclude Include="..\IVP\ivp_utility\ivp_active_value.h">
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_physics\ivp_anomaly_manager.h">
-      <Filter>IVP\ivp_physics</Filter>
-    </ClInclude>
-    <ClInclude Include="..\IVP\ivp_physics\ivp_contact_point.h">
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_physics\ivp_controller.h">
@@ -1013,13 +1124,19 @@
     <ClInclude Include="..\IVP\ivp_physics\ivp_material.h">
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
-    <ClInclude Include="..\IVP\ivp_physics\ivp_mindist.h">
+    <ClInclude Include="..\IVP\ivp_collision\ivp_mindist.h">
+      <Filter>IVP\ivp_physics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\IVP\ivp_collision\ivp_mindist_internal.h">
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_physics\ivp_ov_element.h">
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_physics\ivp_real_object.h">
+      <Filter>IVP\ivp_physics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\IVP\ivp_physics\ivp_real_object_internal.h">
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_physics\ivp_simulation_unit.h">

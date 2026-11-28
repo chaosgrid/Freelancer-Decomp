@@ -58,13 +58,13 @@ void CmnPhySys::FLControllerGolemParms_Init(FLControllerGolemParms& Parms)
 }
 
 // IVP_Event_Sim, the context every controller's slot 4 receives (built by FUN_063499c0,
-// dispatched by FUN_063496a0), is declared in common_ivp_controller.h.
+// dispatched by FUN_063496a0), is declared in ivp_controller.h.
 static_assert(offsetof(IVP_Event_Sim, i_delta_time) == 0x04, "IVP_Event_Sim+0x04");
 static_assert(offsetof(IVP_Event_Sim, environment) == 0x08, "IVP_Event_Sim+0x08");
 
-// IVP_Controller_Golem is declared in common_ivp_controller.h. Retail has the abstract
+// IVP_Controller_Golem is declared in ivp_controller.h. Retail has the abstract
 // IVP_Controller_Golem (vftable 063a53dc) with two leaves, FLControllerGolem (0639c1c8) and
-// CRemotePhysicsController (0639ba38, common_server.h), over
+// CRemotePhysicsController (0639ba38, server_pub.h), over
 // IVP_Controller_Motion : IVP_Controller_Independent : IVP_Controller (CHDs 063a70d0 /
 // 063a6af8). Motion owns +0x04..+0x5c (ctor/dtor FUN_06342c80 / FUN_06342fd0), the golem layer
 // +0x60..+0xcc. The base classes have no data members, so the retail offsets hold in the port

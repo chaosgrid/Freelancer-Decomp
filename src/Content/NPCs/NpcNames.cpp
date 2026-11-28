@@ -1,7 +1,7 @@
 // Implementation of the NPC name builder declared in NpcNames.h.
 //
 // The mad-lib ids 0x3f17..0x3f24 are the name patterns the client formats; the name value
-// readers in NpcShips.h read the appended values back out of the two FmtStr.
+// readers in NpcArchetypes.h read the appended values back out of the two FmtStr.
 //
 // Retail: Content.dll, TU42 name part (06f31650-06f32000).
 
@@ -9,8 +9,8 @@
 
 #include "NPCs/FactionProps.h"
 #include "Core/ContentInternal.h"     // EObjectType
-#include "NPCs/NpcShips.h"            // FMsnNpc, the name value readers
-#include "common_server.h"       // pub::Reputation, pub::GetType, pub::GetShipArchSTRID
+#include "NPCs/NpcArchetypes.h"            // FMsnNpc, the name value readers
+#include "server_pub.h"       // pub::Reputation, pub::GetType, pub::GetShipArchSTRID
 
 #include <cstdint>
 

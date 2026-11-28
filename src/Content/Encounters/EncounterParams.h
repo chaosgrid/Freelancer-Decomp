@@ -19,10 +19,10 @@ class INI_Reader;
 struct FContentNpcShipParams;   // NpcShip.h (TU43)
 struct FDensityRestriction;     // SystemInfo.h (TU30 zone "density_restriction")
 struct FGuideDesc;              // Guides.h (TU37)
-struct FNpcShipArch;            // NpcShips.h (TU42)
+struct FNpcShipArch;            // NpcArchetypes.h (TU42)
 struct FSpaceObjPlacement;      // NpcBase.h (orientation + position)
 struct FSpawnPlan;              // Guides.h (FGuideDesc's +0x10 block; the spawn placement plan)
-struct FSpawnRequest;           // Populators.h (the SpacePop population request)
+struct FSpawnRequest;           // SpacePop.h (the SpacePop population request)
 struct FSystemZone;             // SystemInfo.h (TU64)
 
 // One formation reference of a permutation, retail 8 bytes: [Creation] "permutation =

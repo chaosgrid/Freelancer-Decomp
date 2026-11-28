@@ -1,18 +1,228 @@
 // Thorn_Light and Thorn_LightReference: the objects LIGHT entities are bound to. The classes
 // are declared in gf_thorn_light.h.
 //
+// The script light registry, the engine light wrapper and the nearest-light selection are defined
+// here too.
+//
 // Retail: freelancer.exe, Client\GF\ScriptLight.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_light.h"
 
 #include "dacom.h"
-#include "Common/engine_light.h"
+#include "DALib.h"
+#include "Common/Graphics/engine_light.h"
 #include "GameFlow/Thorn/gf_script.h"
-#include "GameFlow/Thorn/gf_script_object.h"
 #include "x86math.h"
 
+#include <math.h>
 #include <cstdint>
 #include <cstring>
+
+namespace
+{
+    // DAT_0066d130 / DAT_0066d230.
+    const int kGfLightRegistrySize = 0x40;
+    FGfLightWrapper* G_GfLightRegistry[kGfLightRegistrySize] = {};
+    unsigned char G_GfLightEnabled[kGfLightRegistrySize] = {};
+}
+
+int GfLightRegistryCount()
+{
+    // FUN_00452f70.
+    return kGfLightRegistrySize;
+}
+
+FGfLightWrapper* GfLightRegistryGet(int Index)
+{
+    // FUN_00452f80: only an enable byte of exactly 1 returns the slot.
+    if (G_GfLightEnabled[Index] != 1)
+        return nullptr;
+    return G_GfLightRegistry[Index];
+}
+
+int GfLightRegistryAdd(FGfLightWrapper* Wrapper, bool bOn)
+{
+    // Inlined in FUN_00452fa0: the first null slot of DAT_0066d130.
+    int Index = 0;
+    for (Index = 0; Index < kGfLightRegistrySize; ++Index)
+    {
+        if (G_GfLightRegistry[Index] == nullptr)
+        {
+            G_GfLightRegistry[Index] = Wrapper;
+            G_GfLightEnabled[Index] = bOn ? 1 : 0;
+            return Index;
+        }
+    }
+    return -1;
+}
+
+void GfLightRegistrySetEnabled(int Index, bool bOn)
+{
+    // Thorn_Light's D3D-light slot 3, LAB_00453310. The caller tests the index for -1 first.
+    G_GfLightEnabled[Index] = bOn ? 1 : 0;
+}
+
+bool GfLightRegistryIsEnabled(int Index)
+{
+    // Thorn_Light's D3D-light slot 6, LAB_004533f0. The byte only ever holds 0 or 1.
+    return G_GfLightEnabled[Index] != 0;
+}
+
+void GfLightRegistryRemove(int Index)
+{
+    // LAB_00453100. No range check, as retail.
+    G_GfLightRegistry[Index] = nullptr;
+    G_GfLightEnabled[Index] = 0;
+}
+
+FGfLightWrapper* GfLightWrapperCreate(Csys const* Frame12, FD3dLight8 const* Source,
+                                      Vector const* Direction, unsigned char Group)
+{
+    // FUN_00556fd0: operator new(8), both fields zeroed.
+    FGfLightWrapper* Wrapper = new FGfLightWrapper;
+    Wrapper->Light = nullptr;
+    Wrapper->Group = 0;
+    // The 0xc8 light, its source, position and look-at orientation, then the enable through its
+    // slot 1 -- all of it is EngineLightCreate.
+    Wrapper->Light = EngineLightCreate(Frame12, Source, Direction);
+    Wrapper->Group = Group;
+    return Wrapper;
+}
+
+void GfLightWrapperDestroy(FGfLightWrapper** Field)
+{
+    // FUN_00557130.
+    FGfLightWrapper* Wrapper = *Field;
+    if (Wrapper == nullptr)
+        return;
+    if (Wrapper->Light != nullptr)
+        EngineLightDestroy(Wrapper->Light);
+    Wrapper->Light = nullptr;
+    Wrapper->Group = 0;
+    delete Wrapper;
+    *Field = nullptr;
+}
+
+bool GfLightScore(FD3dLight8 const* D3d, Vector const* LightPos3, Vector const* Dir3,
+                  float const* Pos3, float /*Radius*/, float* OutScore)
+{
+    // FUN_005586f0 (cdecl; the fifth argument is never read). The x87 sequence is modelled at
+    // the 53-bit precision control MSVC runs with: every float store is a float rounding below,
+    // every value left on the stack stays a double.
+    if (D3d->Type == kLightDirectional)
+    {
+        // Directional: always taken.
+        *OutScore = 3.0f;
+        return true;
+    }
+
+    // Only an exact zero (not a NaN) is "not taken".
+    double const RangeSq = static_cast<double>(D3d->Range) * static_cast<double>(D3d->Range);
+    if (RangeSq == 0.0)
+    {
+        *OutScore = 0.0f;
+        return false;
+    }
+
+    // dx / dy are stored as floats, dz is kept on the stack and multiplied by its stored float;
+    // sum order (dz*dz + dx*dx) + dy*dy.
+    float const Dx = static_cast<float>(static_cast<double>(Pos3[0]) - LightPos3->x);
+    float const Dy = static_cast<float>(static_cast<double>(Pos3[1]) - LightPos3->y);
+    double const DzWide = static_cast<double>(Pos3[2]) - LightPos3->z;
+    float const Dz = static_cast<float>(DzWide);
+    double const DistSq =
+        (DzWide * Dz + static_cast<double>(Dx) * Dx) + static_cast<double>(Dy) * Dy;
+
+    // 2.0f is DAT_005d55b4; a point light keeps it.
+    double Base = 2.0;
+    if (D3d->Type != kLightPoint)
+    {
+        // The cone test runs unless DistSq < 1e-5 (DAT_005c75f0).
+        if (!(DistSq < 1e-5))
+        {
+            double const Dot = (static_cast<double>(Dir3->z) * Dz +
+                                static_cast<double>(Dir3->y) * Dy) +
+                               static_cast<double>(Dx) * Dir3->x;
+            double const CosAngle = Dot / sqrt(DistSq);
+            float const CosAngleStored = static_cast<float>(CosAngle);
+            // 2.0 is kept only when the angle is strictly inside the half cone.
+            double const CosHalfPhi = cos(static_cast<double>(D3d->Phi) * 0.5);
+            if (!(CosAngle > CosHalfPhi))
+                Base = CosAngleStored;
+        }
+    }
+
+    *OutScore = static_cast<float>(Base - DistSq / RangeSq);
+    return true;
+}
+
+void GfLightsSelectNearest(FGfLightWrapper* const* List, int Count, float const* Pos3,
+                           float Radius, unsigned char Group, int MaxCount,
+                           FEngineLight** OutLights, float* OutScores, int* InOutCount)
+{
+    // FUN_00557170 (cdecl).
+    int Index = 0;
+    for (Index = 0; Index < *InOutCount; ++Index)
+    {
+        OutLights[Index] = nullptr;
+        OutScores[Index] = 0.0f;
+    }
+    *InOutCount = 0;
+
+    for (Index = 0; Index < Count; ++Index)
+    {
+        FGfLightWrapper* Wrapper = List[Index];
+        if (Wrapper == nullptr)
+            continue;
+        FEngineLight* Light = Wrapper->Light;
+        if (Light == nullptr)
+            continue;
+        if (Wrapper->Group != Group)
+            continue;
+
+        // FUN_00411370, then FUN_005586f0.
+        Vector Dir;
+        Vector* DirOut = Light->ComputeDirection(&Dir, nullptr, nullptr);
+        float Score = 0.0f;
+        if (!GfLightScore(&Light->D3d, &Light->Position, DirOut, Pos3, Radius, &Score))
+            continue;
+
+        // The arrays run from the highest score down.
+        int const Used = *InOutCount;
+        int Slot = 0;
+        while (Slot < Used && Score < OutScores[Slot])
+            ++Slot;
+        int Move = 0;
+        for (Move = Used; Move > Slot; --Move)
+        {
+            OutLights[Move] = OutLights[Move - 1];
+            OutScores[Move] = OutScores[Move - 1];
+        }
+        OutLights[Slot] = Light;
+        OutScores[Slot] = Score;
+        ++*InOutCount;
+    }
+
+    // The count is cut to MaxCount only at the end.
+    if (*InOutCount > MaxCount)
+        *InOutCount = MaxCount;
+}
+
+void GfLightsApplyNearest(FGfLightWrapper* const* List, int Count, InstanceIndex Instance,
+                          unsigned char Group, ICamera* Camera)
+{
+    // FUN_005572b0 (cdecl).
+    const Vector* Pos = DALib::Engine->GetInstancePosition(Instance);
+    // Radius 10000.0f (DAT_005e129c), at most 4 lights, 0x40-entry arrays with the in/out count
+    // seeded to 0x40.
+    FEngineLight* Lights[0x40];
+    float Scores[0x40];
+    int Selected = 0x40;
+    float const PosCopy[3] = {Pos->x, Pos->y, Pos->z};
+    GfLightsSelectNearest(List, Count, PosCopy, 10000.0f, Group, 4, Lights, Scores, &Selected);
+    // FUN_004102c0.
+    EngineLightApplyList(Lights, static_cast<unsigned>(Selected), Camera, nullptr);
+}
 
 namespace
 {

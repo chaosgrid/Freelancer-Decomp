@@ -12,8 +12,8 @@
 #include "common_ini.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Common/input_manager.h"
-#include "NeuroNet/nn_ui_pulse.h"
+#include "Common/mouse.h"
+#include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Space/player_behavior.h"
 #include "Interface/win3d.h"
 

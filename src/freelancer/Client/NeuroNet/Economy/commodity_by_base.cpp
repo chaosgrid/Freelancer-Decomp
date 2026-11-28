@@ -6,26 +6,26 @@
 
 #include "NeuroNet/Economy/commodity_by_base.h"
 
-#include "Interface/Pages/character_select_equip.h" // GetPlayerVisitFlagsRetail (FUN_004c4da0)
+#include "Core/player_state.h" // GetPlayerVisitFlagsRetail (FUN_004c4da0)
 #include "Core/globals.h"                // IsClientServerTickPaused (FUN_0042d730)
-#include "Space/HUD/hud_command_dispatch.h"   // HudPostCommand (FUN_005763b0)
+#include "Interface/event_handler.h"   // HudPostCommand (FUN_005763b0)
 #include "Space/HUD/hud_target.h"             // HudIsMousePickBlocked (FUN_0045a740)
 #include "Common/Fonts/ids_rdl.h"                // AppendTextMaybeXmlRdl (FUN_0057e2c0)
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Common/input_manager.h"          // GetClientSoftwareCursor, GetClientMouseCursorDrawFlag
+#include "Common/mouse.h"          // GetClientSoftwareCursor, GetClientMouseCursorDrawFlag
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "GameFlow/nav_bar.h"                // NavBarHasServiceWindow (FUN_00442720), NavBarIsAnimating (FUN_00442790)
-#include "NeuroNet/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
+#include "NeuroNet/Economy/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_modal.h"               // NnFloatBits, NnMainButtonHasActivePanel, G_bNnScreenUp
 #include "NeuroNet/NavMap/nn_navmap.h"              // NavMapRequestFocus (FUN_004a2aa0)
-#include "NeuroNet/nn_button_control.h"
-#include "NeuroNet/nn_text_control.h"
-#include "NeuroNet/nn_text_scratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
-#include "NeuroNet/nn_ui_pulse.h"            // NnUiPulseBlendArgb (FUN_00561da0), palette colours
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
+#include "NeuroNet/Controls/nn_text_scratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
+#include "NeuroNet/Controls/nn_ui_pulse.h"            // NnUiPulseBlendArgb (FUN_00561da0), palette colours
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/Cameras/space_camera.h"           // FSpaceCamera
 #include "Space/space_letterbox.h"        // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d.h"                  // Win3DFindByName, Win3DDeleteTree, Win3DGetCamera
 #include "Interface/win_factory.h"
 

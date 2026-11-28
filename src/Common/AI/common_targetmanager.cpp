@@ -10,7 +10,7 @@
 #include "common_systemmanager.h" // SystemManager
 #include "common_aisteer.h"       // FAiTarget, ClampedDot3, FAiTarget::GetCachedRange, GetIfacePositionOrZero
 #include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength (retail's inlined x87 fast length)
-#include "common_aitargetlist.h"  // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList / SystemManagerTimerTable::ResetAiTargetList
+#include "AI/common_aitargetlist.h"  // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList / SystemManagerTimerTable::ResetAiTargetList
 #include "common_pathfind.h"      // PathfindManager user-zone probes (FUN_062ddcd0 / FUN_062db830)
 #include "common_cobject.h"       // CShip::get_targeted_enemy_count / get_formation_followers
 #include "common_cobjdb.h"        // IObjDB -- TargetManager::GetScanResponse's FindById call

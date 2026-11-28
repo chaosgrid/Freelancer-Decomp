@@ -182,4 +182,4 @@ For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data`
 - `userprops` is saved from the same native string collection that the property read and write operations use.
 - Diagnostic long event names, for example `START_LIGHT_PROPERTY_ANIM`, are not registered as Lua globals in place of the short names from the table above.
 
-The schema reader is in [ThornLua.cpp](../../src/Thorn/ThornLua.cpp), the text writer in [ThornScene.cpp](../../src/Thorn/ThornScene.cpp). The tables here describe the data format; they are not a report on the completeness of its handlers.
+The schema reader is in [ThornLua.cpp](../../src/Thorn/ThornLua.cpp), the text writer in [ThornSceneSave.cpp](../../src/Thorn/ThornSceneSave.cpp). The tables here describe the data format; they are not a report on the completeness of its handlers.

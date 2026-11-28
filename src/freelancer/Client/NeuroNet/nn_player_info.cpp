@@ -5,7 +5,7 @@
 
 #include "NeuroNet/nn_player_info.h"
 
-#include "Interface/Pages/character_select_equip.h" // GetPlayerRepVibeRetail (FUN_004c4670, the player's
+#include "Core/player_state.h" // GetPlayerRepVibeRetail (FUN_004c4670, the player's
                                     // vibe DAT_0061226c), GetPlayerVisitFlagsRetail
                                     // (FUN_004c4da0), SetPlayerVisitFlagsRetail (FUN_004c4e00)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
@@ -15,24 +15,24 @@
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "NeuroNet/nn_dealer.h"              // NnDealer::ApplyPlayerStatsFeeling (FUN_00483f30)
+#include "NeuroNet/Economy/nn_dealer.h"              // NnDealer::ApplyPlayerStatsFeeling (FUN_00483f30)
 #include "NeuroNet/nn_modal.h"               // NnMainButtonOnModalOpen (FUN_0045a460)
-#include "NeuroNet/nn_text_scratch.h"        // G_NnTextScratchB (DAT_0066fc60), G_NnTextScratchCapacity
-#include "NeuroNet/nn_ui_pulse.h"            // G_HudChromeColorRgba (DAT_00679bb4),
+#include "NeuroNet/Controls/nn_text_scratch.h"        // G_NnTextScratchB (DAT_0066fc60), G_NnTextScratchCapacity
+#include "NeuroNet/Controls/nn_ui_pulse.h"            // G_HudChromeColorRgba (DAT_00679bb4),
                                     // NnReputationColorArgb (FUN_0045a650),
                                     // NnUiPulseBlendFromArgb (FUN_00561f20)
 #include "Space/player_spawn.h"           // GetPlayerConnectionId (DAT_00673344)
 #include "Interface/rich_text_win.h"
-#include "Space/star_sphere.h"            // Win3DBindModelview (FUN_00422690)
-#include "Interface/ui_scroll.h"
+#include "Space/Environment/star_sphere.h"            // Win3DBindModelview (FUN_00422690)
+#include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d.h"                  // Win3DReparent (FUN_0059dd00), Win3DDeleteTree
                                     // (FUN_0043d2a0), Win3DGetCamera (DAT_0067dbf8)
 #include "Interface/win3d_immediate.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ...
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
-#include "NeuroNet/nn_button_control.h"
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_text_control.h"
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
 
 #include "DALib.h"
 #include "render/IRenderPipeline.h"
@@ -41,7 +41,7 @@
 #include "common_archetype.h"       // Archetype::GetShip
 #include "common_reputation.h"      // Reputation::get_id / get_name / get_info_card /
                                     // IsStoryFaction, Reputation::Vibe::GetAffiliation
-#include "common_server.h"          // IServer::RequestPlayerStats
+#include "server_pub.h"          // IServer::RequestPlayerStats
 #include "common_misc.h"            // SinglePlayer
 #include "common_text.h"            // RenderDisplayList, StyleNode
 #include "common_tstring.h"         // TString

@@ -26,7 +26,7 @@
 // is read by nn_group_control.cpp (RequestManeuver(0x13, 0) when the player's behaviour is 0xa,
 // formation) and by FUN_004c7cb0, which passes it to the no-op 0x0053e4a0.
 
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"
 

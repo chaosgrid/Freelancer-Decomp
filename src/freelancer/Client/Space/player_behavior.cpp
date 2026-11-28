@@ -15,8 +15,8 @@
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Space/HUD/hud_status_core.h" // HudStatusIsTurretView / HudStatusIsRearView (+0x5b9 / +0x5ba)
-#include "Common/input_manager.h"
-#include "Interface/menu_ui_init.h"
+#include "Common/mouse.h"
+#include "Interface/ui_sounds.h"
 #include "NeuroNet/nn_modal.h" // NnMainButtonHasActivePanel (FUN_0045a470)
 #include "Space/space_letterbox.h"
 #include "Interface/win3d.h" // Win3DGetHover (FUN_0059daa0)
@@ -293,7 +293,7 @@ void UpdateMouseFlightDirection()
         bSuppressMouseFlight = true;
     }
 
-    // DAT_00616850 bit 0 is the left button (input_manager.cpp).
+    // DAT_00616850 bit 0 is the left button (mouse.cpp).
     bool const bMouseButtonHeld = (GetClientMouseButtons() & 1u) == 1u;
 
     if ((!bMouseButtonHeld && !G_MouseFlightLocked) || bSuppressMouseFlight)

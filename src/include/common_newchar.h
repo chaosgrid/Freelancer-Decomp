@@ -1,10 +1,10 @@
-// Declarations of the new-character database, the RTC slider table and the state graph of
-// Common.dll: NewChar::Database, RtcSlider and pub::StateGraph (state_graph.db).
+// Declarations of the new-character database of Common.dll, NewChar::Database, and the umbrella
+// over common_rtcslider.h and common_pubstategraph.h.
 //
 // Linked into freelancer.exe; not MSVCP60 STL. See docs/re/common.md (NewChar, RtcSlider,
 // StateGraph).
 //
-// Retail: Common.dll, NewChar::Database, RtcSlider and pub::StateGraph.
+// Retail: Common.dll, NewChar::Database.
 
 #pragma once
 
@@ -275,67 +275,5 @@ namespace NewChar
     COMMON_API extern IDatabase* TheDB;
 }
 
-// ---------------------------------------------------------------------------
-// RtcSlider — DAT_063fbbc4 slider float, map at +4 (DAT_063fbbc8).
-// set → CompareMode 0 (enabled if Threshold <= slider).
-// set_less → CompareMode 1 (enabled if slider < Threshold).
-// ---------------------------------------------------------------------------
-struct FRtcSliderSetting
-{
-    unsigned NameId;
-    float Threshold;
-    int CompareMode;
-};
-
-namespace RtcSlider
-{
-    COMMON_API void __cdecl load(char const* Path);
-    COMMON_API bool __cdecl is_enabled(char const* Name);
-    COMMON_API bool __cdecl is_enabled(unsigned long NameCrc);
-    COMMON_API void __cdecl set_slider(float Value);
-    COMMON_API float __cdecl get_slider();
-    COMMON_API float __cdecl get_fps_cap();
-    COMMON_API float __cdecl get_default_fps_cap();
-    // 0x0627a710 ?validate_setting@RtcSlider@@YA_NPBD0@Z: `MOV AL,1; RET` (ICF-folded with
-    // AttachedEquipment::is_attached and four Directive*Op::validate). Both arguments are
-    // ignored. RoomData's loaders call it on every priority token before CreateID.
-    COMMON_API bool __cdecl validate_setting(char const* Name, char const* FileName);
-}
-
-// ---------------------------------------------------------------------------
-// pub::StateGraph — FUN_062df5d0 / FUN_062df7a0 / DAT_063fca18+DAT_063fca1c.
-// Record stride 0x72c: Id + Type + Name[0x40] + float[21][21].
-// ---------------------------------------------------------------------------
-enum
-{
-    kStateGraphBehaviors = 0x15,
-    kStateGraphNameChars = 0x40
-};
-
-struct IStateGraph
-{
-    int Id;
-    int Type;
-    char Name[kStateGraphNameChars];
-    float Weights[kStateGraphBehaviors][kStateGraphBehaviors];
-};
-
-namespace pub
-{
-    namespace StateGraph
-    {
-        enum Type
-        {
-            LEADER = 0,
-            ESCORT = 1
-        };
-
-        // Not exported by retail (see the FUN_062df5d0 / FUN_062df7a0 note above).
-        void __cdecl LoadFromFile(char const* Path);
-        void __cdecl Free();
-        COMMON_API void __cdecl refresh_state_graph();
-        COMMON_API int __cdecl get_state_graph(char const* Name, Type GraphType);
-        COMMON_API int __cdecl get_state_graph(int GraphId, Type GraphType);
-        COMMON_API IStateGraph const* __cdecl get_state_graph_internal(int GraphId);
-    }
-}
+#include "common_rtcslider.h"
+#include "common_pubstategraph.h"

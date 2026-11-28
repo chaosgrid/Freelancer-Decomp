@@ -15,7 +15,7 @@
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "common_csys.h"
 #include "GameFlow/Thorn/gf_thorn_component.h"
-#include "Common/Graphics/lights_camera.h"
+#include "Space/Effects/lights_camera.h"
 
 struct FVisEffectArch;
 

@@ -24,9 +24,9 @@
 #include "common_text.h"   // RenderDisplayList, TextRenderContext::Image
 #include "Network/login_mgr.h"     // FServerInfo
 #include "Interface/server_filter.h"
-#include "Interface/ui_fast_table.h" // UiFastTableRefCounter, FUiFastTableEdges
-#include "Interface/ui_page.h"
-#include "Interface/ui_page_desc.h"
+#include "Interface/UIPage/ui_fast_table.h" // UiFastTableRefCounter, FUiFastTableEdges
+#include "Interface/UIPage/ui_page.h"
+#include "Interface/UIPage/ui_page_desc.h"
 
 class UiFastTable;
 class UiRichTextWin;

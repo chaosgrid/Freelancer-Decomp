@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Space\Environment">
+      <UniqueIdentifier>{1b8e9b19-63bd-4598-8e33-300eca532041}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Interface\UIPage">
+      <UniqueIdentifier>{f435819e-e73d-4f2b-9022-e0b58696adb2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\Missions">
+      <UniqueIdentifier>{f165f552-a02e-410c-9f98-64677b0a427a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\Dialogs">
+      <UniqueIdentifier>{8878e511-dbef-484b-ae46-9a0da36fab69}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\Controls">
+      <UniqueIdentifier>{0d0c7b78-4ad0-4528-a048-f690e73e56fa}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Common">
       <UniqueIdentifier>{69EE06FF-3A60-5B4D-BFAE-E8D16662B53A}</UniqueIdentifier>
     </Filter>
@@ -99,46 +114,49 @@
     <ClCompile Include="Client\Interface\rich_text_win.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_page_desc.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_page_desc.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_page.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_page.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_rich_text_win.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_rich_text_win.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\win_factory.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_static_text.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_static_text.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_list_box.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_list_box.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_scroll.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_scroll.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_button_control.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_button_control.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_static_control.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_static_control.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_montage_draw.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_montage_draw.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_text_control.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_text_control.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\wire_controls.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_prompt.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Dialogs\nn_prompt.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_modal.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\nn_arrival_text.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_main_button.cpp">
@@ -150,20 +168,20 @@
     <ClCompile Include="Client\NeuroNet\Economy\infocard_map.cpp">
       <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\Economy\knowledge_map.cpp">
-      <Filter>NeuroNet\Economy</Filter>
+    <ClCompile Include="Client\NeuroNet\Missions\knowledge_map.cpp">
+      <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_messaging.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_mission_message.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Missions\nn_mission_message.cpp">
+      <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
     <ClCompile Include="Client\GameFlow\character_info.cpp">
       <Filter>GameFlow</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_exit.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Dialogs\nn_exit.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_help.cpp">
       <Filter>NeuroNet</Filter>
@@ -171,44 +189,41 @@
     <ClCompile Include="Client\NeuroNet\nn_player_info.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_offer_dialog.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Dialogs\nn_offer_dialog.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_pause.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_confirm.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Dialogs\nn_confirm.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_load_save.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_network_operation.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Dialogs\nn_network_operation.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_error.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Dialogs\nn_error.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_blocking_dialog.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Dialogs\nn_blocking_dialog.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\wincontrol_children.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_ui_pulse.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_ui_pulse.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_tooltip.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_tooltip.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_rollover.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_rollover.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_group_control.cpp">
       <Filter>NeuroNet</Filter>
-    </ClCompile>
-    <ClCompile Include="Client\Network\menu_mp_session.cpp">
-      <Filter>Network</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Fonts\font_string.cpp">
       <Filter>Common\Fonts</Filter>
@@ -219,29 +234,29 @@
     <ClCompile Include="Client\Common\Fonts\font_atlas.cpp">
       <Filter>Common\Fonts</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\menu_enter_state.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\Pages\intro_focus.cpp">
+      <Filter>Interface\Pages</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_text_msg_button.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_text_msg_button.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_text_edit.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_text_edit.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_win_deform.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_win_deform.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_ship_view_control.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_ship_view_control.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_win_object.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_win_object.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_table.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_table.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\ui_fast_table.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\Interface\UIPage\ui_fast_table.cpp">
+      <Filter>Interface\UIPage</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\mission_briefing.cpp">
       <Filter>Interface</Filter>
@@ -255,9 +270,6 @@
     <ClCompile Include="Client\Network\connect_handshake.cpp">
       <Filter>Network</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Network\connect_lists.cpp">
-      <Filter>Network</Filter>
-    </ClCompile>
     <ClCompile Include="Client\Network\login_mgr.cpp">
       <Filter>Network</Filter>
     </ClCompile>
@@ -265,6 +277,9 @@
       <Filter>Space</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\player_behavior.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\player_group.cpp">
       <Filter>Space</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\player_spawn.cpp">
@@ -276,6 +291,15 @@
     <ClCompile Include="Client\Space\client_gameobj.cpp">
       <Filter>Space</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\client_equipped_obj.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\client_ship_gameobj.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\client_munition.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\client_debris.cpp">
       <Filter>Space</Filter>
     </ClCompile>
@@ -285,8 +309,8 @@
     <ClCompile Include="Client\Space\client_land_action.cpp">
       <Filter>Space</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\Pages\character_select_equip.cpp">
-      <Filter>Interface\Pages</Filter>
+    <ClCompile Include="Client\Core\player_state.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Effects\client_equip_fx.cpp">
       <Filter>Space\Effects</Filter>
@@ -306,7 +330,7 @@
     <ClCompile Include="Client\Space\Effects\beam_effect.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\Effects\cli_projectile_fx.cpp">
+    <ClCompile Include="Client\Space\Effects\cli_launcher.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Effects\cli_tractor_beam.cpp">
@@ -326,9 +350,6 @@
     </ClCompile>
     <ClCompile Include="Client\Space\Effects\effect_type_list.cpp">
       <Filter>Space\Effects</Filter>
-    </ClCompile>
-    <ClCompile Include="Client\Space\Cameras\ship_camera_params.cpp">
-      <Filter>Space\Cameras</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Cameras\space_camera.cpp">
       <Filter>Space\Cameras</Filter>
@@ -369,46 +390,43 @@
     <ClCompile Include="Client\Interface\win3d_immediate.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\cli_asteroid.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\cli_asteroid.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\cli_asteroid_dynamic.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\cli_asteroid_dynamic.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\cli_asteroid_med.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\cli_asteroid_med.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\asteroid_billboard.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\asteroid_billboard.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\cli_nebula.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\nebula.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Graphics\texture_panels.cpp">
-      <Filter>Common\Graphics</Filter>
+    <ClCompile Include="Client\Space\Environment\texture_panels.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\star_sphere.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\star_sphere.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\star_sys.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\star_sys.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Graphics\part_cache.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\space_dust.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\space_dust.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\space_scene_obj_draw.cpp">
       <Filter>Space</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\space_scene_load.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\space_solar_world.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\space_solar_world.cpp">
-      <Filter>Space</Filter>
-    </ClCompile>
-    <ClCompile Include="Client\Space\space_state.cpp">
+    <ClCompile Include="Client\Space\space_app.cpp">
       <Filter>Space</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\win3d_render.cpp">
@@ -423,8 +441,8 @@
     <ClCompile Include="Client\Network\intro_connect.cpp">
       <Filter>Network</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Graphics\image.cpp">
-      <Filter>Common\Graphics</Filter>
+    <ClCompile Include="Client\Interface\Pages\image.cpp">
+      <Filter>Interface\Pages</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\loading_screen.cpp">
       <Filter>Interface</Filter>
@@ -462,7 +480,7 @@
     <ClCompile Include="Client\GameFlow\Thorn\gf_script.cpp">
       <Filter>GameFlow\Thorn</Filter>
     </ClCompile>
-    <ClCompile Include="Client\GameFlow\Thorn\gf_script_object.cpp">
+    <ClCompile Include="Client\GameFlow\Thorn\gf_script_sequence.cpp">
       <Filter>GameFlow\Thorn</Filter>
     </ClCompile>
     <ClCompile Include="Client\GameFlow\Thorn\gf_thorn_component.cpp">
@@ -501,14 +519,14 @@
     <ClCompile Include="Client\GameFlow\gf_object_ship.cpp">
       <Filter>GameFlow</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Graphics\lights_camera.cpp">
-      <Filter>Common\Graphics</Filter>
+    <ClCompile Include="Client\Space\Effects\lights_camera.cpp">
+      <Filter>Space\Effects</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Audio\menu_sound_arch.cpp">
+    <ClCompile Include="Client\Common\Audio\sound_arch.cpp">
       <Filter>Common\Audio</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\engine_light.cpp">
-      <Filter>Common</Filter>
+    <ClCompile Include="Client\Common\Graphics\engine_light.cpp">
+      <Filter>Common\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Graphics\graph_library.cpp">
       <Filter>Common\Graphics</Filter>
@@ -522,8 +540,8 @@
     <ClCompile Include="Client\Space\HUD\hud_element_list.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\HUD\hud_command_dispatch.cpp">
-      <Filter>Space\HUD</Filter>
+    <ClCompile Include="Client\Interface\event_handler.cpp">
+      <Filter>Interface</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\HUD\hud_comm.cpp">
       <Filter>Space\HUD</Filter>
@@ -534,13 +552,16 @@
     <ClCompile Include="Client\Interface\button_mover.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\HUD\hud_target_base.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\HUD\hud_target.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\HUD\hud_target_panel.cpp">
+    <ClCompile Include="Client\Space\HUD\hud_core.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\HUD\hud_status_core.cpp">
+    <ClCompile Include="Client\Space\HUD\hud_status.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\HUD\hud_weapon_groups.cpp">
@@ -567,8 +588,8 @@
     <ClCompile Include="Client\Space\Effects\jump_effect.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\Economy\best_path.cpp">
-      <Filter>NeuroNet\Economy</Filter>
+    <ClCompile Include="Client\NeuroNet\Missions\best_path.cpp">
+      <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\client_cliobj.cpp">
       <Filter>Common</Filter>
@@ -579,13 +600,13 @@
     <ClCompile Include="Client\Common\Graphics\client_mesh_load.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\engine_character.cpp">
-      <Filter>Common</Filter>
+    <ClCompile Include="Client\Common\Graphics\engine_character.cpp">
+      <Filter>Common\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\HUD\hud_button.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\input_manager.cpp">
+    <ClCompile Include="Client\Common\mouse.cpp">
       <Filter>Common</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\client_ime_focus.cpp">
@@ -603,20 +624,17 @@
     <ClCompile Include="Client\Core\perf_options.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\menu_ui_widgets.cpp">
-      <Filter>Interface</Filter>
+    <ClCompile Include="Client\NeuroNet\Economy\nn_repair.cpp">
+      <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_repair.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Missions\nn_story_star.cpp">
+      <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_story_star.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Economy\nn_ship_trader.cpp">
+      <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_ship_trader.cpp">
-      <Filter>NeuroNet</Filter>
-    </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_trade.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Economy\nn_trade.cpp">
+      <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\cargo_bar_control.cpp">
       <Filter>Interface</Filter>
@@ -633,11 +651,11 @@
     <ClCompile Include="Client\Interface\ship_view_control.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_inventory.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Economy\nn_inventory.cpp">
+      <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_dealer.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Economy\nn_dealer.cpp">
+      <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\Economy\commodity_by_base.cpp">
       <Filter>NeuroNet\Economy</Filter>
@@ -648,11 +666,11 @@
     <ClCompile Include="Client\Common\Graphics\swapped_material.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_mission_vendor.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Missions\nn_mission_vendor.cpp">
+      <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_news.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Missions\nn_news.cpp">
+      <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\NavMap\nn_navmap.cpp">
       <Filter>NeuroNet\NavMap</Filter>
@@ -675,19 +693,19 @@
     <ClCompile Include="Client\NeuroNet\NavMap\nn_navmap_input.cpp">
       <Filter>NeuroNet\NavMap</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\mission_created_solars.cpp">
-      <Filter>Space</Filter>
+    <ClCompile Include="Client\Space\Environment\mission_created_solars.cpp">
+      <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\nn_scanner.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
-    <ClCompile Include="Client\NeuroNet\nn_text_scratch.cpp">
-      <Filter>NeuroNet</Filter>
+    <ClCompile Include="Client\NeuroNet\Controls\nn_text_scratch.cpp">
+      <Filter>NeuroNet\Controls</Filter>
     </ClCompile>
     <ClCompile Include="Client\Core\main_command_handler.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\menu_keymap.cpp">
+    <ClCompile Include="Client\Interface\keymap.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Graphics\screen_quad_state.cpp">
@@ -708,22 +726,22 @@
     <ClCompile Include="Client\Core\main.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\window.cpp">
-      <Filter>Common</Filter>
+    <ClCompile Include="Client\Core\window.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Client\Core\message_pump.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\engine_init.cpp">
-      <Filter>Common</Filter>
+    <ClCompile Include="Client\Core\engine_init.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\menu_ui_init.cpp">
+    <ClCompile Include="Client\Interface\ui_sounds.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
     <ClCompile Include="Client\Core\dataconfig_progress.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Fonts\menu_fonts_load.cpp">
+    <ClCompile Include="Client\Common\Fonts\rich_fonts.cpp">
       <Filter>Common\Fonts</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Fonts\ids_strings.cpp">
@@ -815,9 +833,6 @@
     <ClInclude Include="Client\Interface\text_win.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Core\event_handler.h">
-      <Filter>Core</Filter>
-    </ClInclude>
     <ClInclude Include="Client\Interface\Pages\type_select.h">
       <Filter>Interface\Pages</Filter>
     </ClInclude>
@@ -839,44 +854,44 @@
     <ClInclude Include="Client\Interface\tooltip_hover.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_page_desc.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_page_desc.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_page.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_page.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_rich_text_win.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_rich_text_win.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\win_factory.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_static_text.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_static_text.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_list_box.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_list_box.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_scroll.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_scroll.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_button_control.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_button_control.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_static_control.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_static_control.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_montage_draw.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_montage_draw.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_text_control.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_text_control.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\wire_controls.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_prompt.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Dialogs\nn_prompt.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\nn_modal.h">
       <Filter>NeuroNet</Filter>
@@ -890,14 +905,14 @@
     <ClInclude Include="Client\NeuroNet\Economy\infocard_map.h">
       <Filter>NeuroNet\Economy</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\Economy\knowledge_map.h">
-      <Filter>NeuroNet\Economy</Filter>
+    <ClInclude Include="Client\NeuroNet\Missions\knowledge_map.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\nn_messaging.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_mission_message.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Missions\nn_mission_message.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Audio\sound_archetype.h">
       <Filter>Common\Audio</Filter>
@@ -905,8 +920,8 @@
     <ClInclude Include="Client\GameFlow\character_info.h">
       <Filter>GameFlow</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_exit.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Dialogs\nn_exit.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\nn_help.h">
       <Filter>NeuroNet</Filter>
@@ -914,56 +929,53 @@
     <ClInclude Include="Client\NeuroNet\nn_player_info.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_offer_dialog.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Dialogs\nn_offer_dialog.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\nn_pause.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_confirm.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Dialogs\nn_confirm.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\nn_load_save.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_network_operation.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Dialogs\nn_network_operation.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_error.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Dialogs\nn_error.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_blocking_dialog.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Dialogs\nn_blocking_dialog.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_ui_pulse.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_ui_pulse.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_text_msg_button.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_text_msg_button.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_text_edit.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_text_edit.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_win_deform.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_win_deform.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_ship_view_control.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_ship_view_control.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\vc6_sort.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_win_object.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_win_object.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_table.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_table.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\ui_fast_table.h">
-      <Filter>Interface</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Interface\menu_wincontrol_base.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\UIPage\ui_fast_table.h">
+      <Filter>Interface\UIPage</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\mission_briefing.h">
       <Filter>Interface</Filter>
@@ -980,19 +992,16 @@
     <ClInclude Include="Client\Network\connect_handshake.h">
       <Filter>Network</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Network\connect_lists.h">
-      <Filter>Network</Filter>
-    </ClInclude>
     <ClInclude Include="Client\Network\login_mgr.h">
       <Filter>Network</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\cockpit_load.h">
       <Filter>Space</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\menu_ui_init.h">
+    <ClInclude Include="Client\Interface\ui_sounds.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Fonts\menu_fonts_load.h">
+    <ClInclude Include="Client\Common\Fonts\rich_fonts.h">
       <Filter>Common\Fonts</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Fonts\font_atlas.h">
@@ -1016,14 +1025,11 @@
     <ClInclude Include="Client\Space\player_spawn.h">
       <Filter>Space</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\Effects\space_env_fx.h">
-      <Filter>Space\Effects</Filter>
+    <ClInclude Include="Client\Space\Environment\star_sphere.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\star_sphere.h">
-      <Filter>Space</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Space\star_sys.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\star_sys.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\effect_vertex_batch.h">
       <Filter>Space\Effects</Filter>
@@ -1034,7 +1040,7 @@
     <ClInclude Include="Client\Space\Effects\beam_effect.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\Effects\cli_projectile_fx.h">
+    <ClInclude Include="Client\Space\Effects\cli_launcher.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\cli_tractor_beam.h">
@@ -1067,40 +1073,34 @@
     <ClInclude Include="Client\Space\Effects\tradelane_fx.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\cli_asteroid.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\cli_asteroid.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\cli_asteroid_dynamic.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\cli_asteroid_dynamic.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\cli_asteroid_med.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\cli_asteroid_med.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\asteroid_billboard.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\asteroid_billboard.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\part_cache.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\menu_keymap_config.h">
+    <ClInclude Include="Client\Interface\keymap.h">
       <Filter>Interface</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\screen_quad_state.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\Pages\character_select_equip.h">
-      <Filter>Interface\Pages</Filter>
+    <ClInclude Include="Client\Core\player_state.h">
+      <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\space_dust.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\space_dust.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\space_scene_obj_draw.h">
-      <Filter>Space</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Space\space_scene_load.h">
-      <Filter>Space</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Space\space_state.h">
       <Filter>Space</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\win3d_render.h">
@@ -1112,20 +1112,17 @@
     <ClInclude Include="Client\Network\intro_connect.h">
       <Filter>Network</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\menu_ui_widgets.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\NeuroNet\Economy\nn_repair.h">
+      <Filter>NeuroNet\Economy</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_repair.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Missions\nn_story_star.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_story_star.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Economy\nn_ship_trader.h">
+      <Filter>NeuroNet\Economy</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_ship_trader.h">
-      <Filter>NeuroNet</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_trade.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Economy\nn_trade.h">
+      <Filter>NeuroNet\Economy</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\cargo_bar_control.h">
       <Filter>Interface</Filter>
@@ -1142,11 +1139,11 @@
     <ClInclude Include="Client\Interface\ship_view_control.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_inventory.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Economy\nn_inventory.h">
+      <Filter>NeuroNet\Economy</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_dealer.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Economy\nn_dealer.h">
+      <Filter>NeuroNet\Economy</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Economy\commodity_by_base.h">
       <Filter>NeuroNet\Economy</Filter>
@@ -1160,32 +1157,32 @@
     <ClInclude Include="Client\GameFlow\mirror_property_bucket.h">
       <Filter>GameFlow</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_mission_vendor.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Missions\nn_mission_vendor.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_news.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Missions\nn_news.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\NavMap\nn_navmap.h">
       <Filter>NeuroNet\NavMap</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\mission_created_solars.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\mission_created_solars.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\nn_scanner.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_text_scratch.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_text_scratch.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\main_command_handler.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Interface\menu_enter_state.h">
-      <Filter>Interface</Filter>
+    <ClInclude Include="Client\Interface\Pages\intro_focus.h">
+      <Filter>Interface\Pages</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Graphics\image.h">
-      <Filter>Common\Graphics</Filter>
+    <ClInclude Include="Client\Interface\Pages\image.h">
+      <Filter>Interface\Pages</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\loading_screen.h">
       <Filter>Interface</Filter>
@@ -1223,9 +1220,6 @@
     <ClInclude Include="Client\GameFlow\Thorn\gf_script.h">
       <Filter>GameFlow\Thorn</Filter>
     </ClInclude>
-    <ClInclude Include="Client\GameFlow\Thorn\gf_script_object.h">
-      <Filter>GameFlow\Thorn</Filter>
-    </ClInclude>
     <ClInclude Include="Client\GameFlow\Thorn\gf_thorn_component.h">
       <Filter>GameFlow\Thorn</Filter>
     </ClInclude>
@@ -1256,17 +1250,23 @@
     <ClInclude Include="Client\GameFlow\Thorn\gf_thorn_sound.h">
       <Filter>GameFlow\Thorn</Filter>
     </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\gf_script_internal.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\gf_script_sequence.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
     <ClInclude Include="Client\GameFlow\gf_object_ship.h">
       <Filter>GameFlow</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Graphics\lights_camera.h">
-      <Filter>Common\Graphics</Filter>
+    <ClInclude Include="Client\Space\Effects\lights_camera.h">
+      <Filter>Space\Effects</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Audio\menu_sound_arch.h">
+    <ClInclude Include="Client\Common\Audio\sound_arch.h">
       <Filter>Common\Audio</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\engine_light.h">
-      <Filter>Common</Filter>
+    <ClInclude Include="Client\Common\Graphics\engine_light.h">
+      <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\graph_library.h">
       <Filter>Common\Graphics</Filter>
@@ -1277,8 +1277,8 @@
     <ClInclude Include="Client\Common\Graphics\texture_shapes.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Graphics\texture_panels.h">
-      <Filter>Common\Graphics</Filter>
+    <ClInclude Include="Client\Space\Environment\texture_panels.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\vis_effect_arch.h">
       <Filter>Common\Graphics</Filter>
@@ -1286,8 +1286,8 @@
     <ClInclude Include="Client\Space\HUD\hud_element_list.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\HUD\hud_command_dispatch.h">
-      <Filter>Space\HUD</Filter>
+    <ClInclude Include="Client\Interface\event_handler.h">
+      <Filter>Interface</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\hud_comm.h">
       <Filter>Space\HUD</Filter>
@@ -1299,6 +1299,9 @@
       <Filter>Interface</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\hud_target.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\hud_target_base.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\hud_status_core.h">
@@ -1328,8 +1331,8 @@
     <ClInclude Include="Client\Space\Effects\jump_effect.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\Economy\best_path.h">
-      <Filter>NeuroNet\Economy</Filter>
+    <ClInclude Include="Client\NeuroNet\Missions\best_path.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\client_cliobj.h">
       <Filter>Common</Filter>
@@ -1337,13 +1340,22 @@
     <ClInclude Include="Client\Common\Graphics\client_mesh_load.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\engine_character.h">
-      <Filter>Common</Filter>
+    <ClInclude Include="Client\Common\Graphics\engine_character.h">
+      <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\hud_button.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\input_manager.h">
+    <ClInclude Include="Client\Space\HUD\hud_core.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\hud_status.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\hud_status_internal.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\mouse.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\perf_options.h">
@@ -1403,9 +1415,6 @@
     <ClInclude Include="Client\Interface\win3d_immediate.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Network\menu_mp_session.h">
-      <Filter>Network</Filter>
-    </ClInclude>
     <ClInclude Include="Client\NeuroNet\Chat\chat_init.h">
       <Filter>NeuroNet\Chat</Filter>
     </ClInclude>
@@ -1418,14 +1427,11 @@
     <ClInclude Include="Client\NeuroNet\nn_group_control.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_rollover.h">
-      <Filter>NeuroNet</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_rollover.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\nn_tooltip.h">
-      <Filter>NeuroNet</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Space\Cameras\ship_camera_params.h">
-      <Filter>Space\Cameras</Filter>
+    <ClInclude Include="Client\NeuroNet\Controls\nn_tooltip.h">
+      <Filter>NeuroNet\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Cameras\space_camera.h">
       <Filter>Space\Cameras</Filter>
@@ -1463,8 +1469,8 @@
     <ClInclude Include="Client\Space\Effects\client_fuse.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\cli_nebula.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Environment\nebula.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\client_gameobj.h">
       <Filter>Space</Filter>
@@ -1478,8 +1484,14 @@
     <ClInclude Include="Client\Space\space_letterbox.h">
       <Filter>Space</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\space_solar_world.h">
+    <ClInclude Include="Client\Space\player_group.h">
       <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\client_gameobj_internal.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\space_solar_world.h">
+      <Filter>Space\Environment</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

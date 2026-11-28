@@ -2,13 +2,13 @@
 // offers a bar character or a mission vendor makes from random missions.
 //
 // Both loot loaders are called from the game-table loader (LoadContentGameTables,
-// Encounters.cpp) with an open INI_Reader.
+// GameTables.cpp) with an open INI_Reader.
 //
 // Retail: Content.dll, TU35 (06f03fa0-06f056d0).
 
 #pragma once
 
-// Both loaders are called from the TU32 game-table loader FUN_06efe300 (Encounters.cpp).
+// Both loaders are called from the TU32 game-table loader FUN_06efe300 (GameTables.cpp).
 
 #include "common_id.h"
 

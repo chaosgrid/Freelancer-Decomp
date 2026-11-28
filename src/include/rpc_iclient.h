@@ -79,7 +79,7 @@ class CDAPacket;
 class CCharacterSet;                        // server_characterset.h
 class Vector;                               // common_ini.h
 struct BaseHint;                            // common_goods.h (COMMON_API)
-struct CHAT_ID;                             // common_server_types.h (by value)
+struct CHAT_ID;                             // server_types.h (by value)
 struct CollisionGroupDesc;                  // common_archetype.h (COMMON_API)
 struct Costume;                             // common_reputation.h (by value, 13 dwords)
 struct CSetMissionMessage;                  // rpc_iclient_args.h
@@ -110,14 +110,14 @@ struct FServerSetGroupFeelingsInfo;         // rpc_iclient_args.h
 struct FServerSetMissionObjectivesInfo;     // rpc_iclient_args.h
 struct FServerSetReputationInfo;            // rpc_iclient_args.h
 struct FServerSystemSwitchOutInfo;          // rpc_iclient_args.h
-struct XActivateCruise;                     // common_server_types.h
-struct XActivateEquip;                      // common_server_types.h
-struct XActivateThrusters;                  // common_server_types.h
-struct XFireWeaponInfo;                     // common_server_types.h
-struct XGoTradelane;                        // common_server_types.h
-struct XJettisonCargo;                      // common_server_types.h
-struct XSetTarget;                          // common_server_types.h
-struct XTractorObjects;                     // common_server_types.h
+struct XActivateCruise;                     // server_types.h
+struct XActivateEquip;                      // server_types.h
+struct XActivateThrusters;                  // server_types.h
+struct XFireWeaponInfo;                     // server_types.h
+struct XGoTradelane;                        // server_types.h
+struct XJettisonCargo;                      // server_types.h
+struct XSetTarget;                          // server_types.h
+struct XTractorObjects;                     // server_types.h
 // rpc_iclient_args.h:
 struct FPayloadServerAdjustAttitude;        // slot 67
 struct FPayloadServerCfgInterfaceNotification; // slot 76
@@ -134,7 +134,7 @@ struct FServerRepairObjectInfo;             // slot 84
 // So the macro is dllexport in those modules (and RemoteClient) and plain everywhere else
 // (Common.dll reaches this header through server_sysdb.h / server_basedb.h). Never
 // dllimport: each module defines its own copies of the special members
-// (src/rpclocal/rpc_client_proxy.cpp, src/Server/IServerImpl.cpp,
+// (src/rpclocal/rpc_client_proxy.cpp, src/Server/server_iserverimpl.cpp,
 // src/freelancer/Client/client_exports.cpp). The vftable is exported from the TU whose
 // constructor stamps it.
 //
@@ -320,7 +320,7 @@ virtual void SendServerGFCompleteMissionComputerList(unsigned int ClientId, unsi
 // Data/Size: a MarshalBuffer image (MissionVendorAcceptance); FUN_06d97b00 copies it.
     virtual void SendServerGFMissionVendorAcceptance(unsigned int ClientId, const unsigned char* Data, unsigned int Size) = 0;
     // +0x0a8  0x06d88af0  ch2 op 0x5a  FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY (size 0x24)
-// Reason is pub::GF::ReportWhyMissionVendorEmpty's MVEmptyReason (common_server.h), which
+// Reason is pub::GF::ReportWhyMissionVendorEmpty's MVEmptyReason (server_pub.h), which
     // has no fixed underlying type and so cannot be forward-declared here; the sender keeps
     // its low byte (06d88b0d MOV DL,byte ptr [ESP+0x10]).
     virtual void SendServerGFMissionVendorWhyEmpty(unsigned int ClientId, unsigned int Reason) = 0;

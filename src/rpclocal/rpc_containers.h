@@ -462,7 +462,7 @@ __declspec(dllexport) const FRpcMissionObjectiveRecord* RpcMissionObjectiveListA
 // imports them (.rdata:06db30b4, .rdata:06db310c). Their sizes follow the build, so the
 // wire header is not 0x7c bytes and each payload's tail follows it at
 // sizeof(FRpcCreateObjectWire); the retail tail offsets are kept as RELATIVE asserts
-// (rpc_containers.cpp).
+// (rpc_wire_createobject.cpp).
 struct FRpcCreateObjectHead {
     // 06d9cca2 (CREATESHIP) == 06d9e66b (CREATESOLAR).
     FRpcCreateObjectHead();
@@ -618,7 +618,7 @@ struct FPayloadServerCreateSolar {
     float Attitude;                 // +0x94    Reputation::Vibe::AttitudeTowards out
 };
 // Retail's payload is 0x98 (operator new(0xb8)); the port's is sizeof(FRpcCreateObjectWire)
-// + 0x1c, the tail offsets being asserted relative to Field_0x7c in rpc_containers.cpp.
+// + 0x1c, the tail offsets being asserted relative to Field_0x7c in rpc_wire_createobject.cpp.
 
 // The caller-side record is CSolarCreateInfo (src/include/server_createinfo.h). The
 // receiver static is .data:0x06dbb838; its one-time init (06d82c83) is that
@@ -675,7 +675,7 @@ struct FPayloadServerCreateShip {
     unsigned char Pad_0xc9[3];      // +0xc9
 };
 // Retail's payload is 0xcc (operator new(0xec)); the port's is sizeof(FRpcCreateObjectWire)
-// + 0x50, the tail offsets being asserted relative to Field_0x7c in rpc_containers.cpp.
+// + 0x50, the tail offsets being asserted relative to Field_0x7c in rpc_wire_createobject.cpp.
 
 // The caller-side record is CShipCreateInfo (src/include/server_createinfo.h). The
 // receiver static is .data:0x06dbb940; its one-time init (06d81fe3) is that type's
@@ -979,7 +979,7 @@ unsigned int RpcDecodeWireOwnedBuffer(FPacketBase& Packet, const unsigned char* 
 // A fixed 42-entry table in rpclocal's own .data (06dbb770..06dbb814), used by the
 // CREATESHIP / CREATESOLAR equipment codec to ship a common hardpoint name as one byte.
 // Codes run 1..42; 0 means "not in the table", and both directions fall back to the
-// literal string for it. The derivation and the whole table are in rpc_containers.cpp.
+// literal string for it. The derivation and the whole table are in rpc_wire_createobject.cpp.
 // RpcBuildHardpointDictionary (FUN_06da2820, declared in rpc_transport.h) builds it from
 // the serializer's construction (retail 06d95f07); both lookups read what it built.
 // ===========================================================================

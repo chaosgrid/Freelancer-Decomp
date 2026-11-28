@@ -5,13 +5,13 @@
 
 #include "Interface/ship_view_control.h"
 
-#include "Common/engine_light.h"      // FEngineLight, EngineLight*
+#include "Common/Graphics/engine_light.h"      // FEngineLight, EngineLight*
 #include "GameFlow/gf_object_ship.h"    // GfShipApplyCollisionDamage
 #include "Space/Effects/equip_visual_set.h"  // FEquipVisualSet
 #include "Core/globals.h"           // GetClientFrameTimeCapped
 #include "Space/HUD/hud_element_list.h"  // HudMatrixRotationY / RotateRows12 / RotateRows01
 #include "Space/HUD/hud_target.h"        // FHudInstanceBounds, HudInverseTransformPoint
-#include "NeuroNet/nn_ui_pulse.h"       // G_HudChromeColorRgba
+#include "NeuroNet/Controls/nn_ui_pulse.h"       // G_HudChromeColorRgba
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"      // Win3DApplyCamera
 #include "Interface/win_factory.h"

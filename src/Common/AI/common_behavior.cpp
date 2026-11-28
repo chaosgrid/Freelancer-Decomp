@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class Behavior.
 
-#include "common_behavior.h"
+#include "AI/common_behavior.h"
 #include "AI/common_behavior_internal.h" // CmnBehavior:: -- the shared follower helpers defined here
 #include "common_aisteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
 #include "common_systemmanager.h" // SystemManager -- BaseFollowerBehavior::SysMgr's real type

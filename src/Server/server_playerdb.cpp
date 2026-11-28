@@ -2,15 +2,15 @@
 // lookups, the message of the day, local user paths) and PlayerData, the record of one connected
 // client (cash, equipment, cargo, trade requests, cheat checks, character select).
 //
-// Saving and loading characters is in server_savegame.cpp.
+// Saving and loading characters is in server_characterfile.cpp.
 //
 // Retail: Server.dll, classes PlayerDB and PlayerData.
 
-#include "../include/common_server.h"
+#include "../include/server_pub.h"
 #include "../include/common_net.h"
 #include "../include/common_physys.h"
 #include "../include/common_id.h"
-#include "../include/common_server_playerdb.h"
+#include "../include/server_playerdata.h"
 #include "../include/server_savefile.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
 #include "../include/common_ini.h"
 #include "../include/common_misc.h"
@@ -41,7 +41,7 @@
 #include <wchar.h>
 #include "../include/server_iserverimpl.h"   // IServerImpl, Server
 #include "../include/server_cobject.h"
-#include "../include/common_server_controller.h"
+#include "../include/server_controller.h"
 #include <cstddef>
 
 namespace GlobalReputation = ::Reputation;
@@ -54,7 +54,7 @@ namespace GlobalReputation = ::Reputation;
 
 // Server_GetAccountsRoot -- retail FUN_06d460f0. Returns one static 0x104 buffer
 // (DAT_06d90158), so a caller can pass the result as _makepath's `dir` and reuse its
-// own locals. Declared in server_savefile.h (also used by server_savegame.cpp).
+// own locals. Declared in server_savefile.h (also used by server_characterfile.cpp).
 static char GAccountsRoot[260];
 
 // GCheatMessage / LoadCheatMessage -- retail .data:06d8d160 and FUN_06d46150, the last
@@ -406,7 +406,7 @@ void PlayerData::teardown() {
 // ===========================================================================
 
 // The one PlayerDB, `?Players@@3VPlayerDB@@A` (ordinal 352, .data:06d90260, CRT initializer
-// 0x06d50b10), defined near the bottom of this file and declared in common_server.h.
+// 0x06d50b10), defined near the bottom of this file and declared in server_pub.h.
 
 // PlayerData::PlayerData -- retail FUN_06d494f0, run by PlayerDB::init's __vec_new helper
 // FUN_06d601a8. Retail leaves as operator new returned: AccountName (+0x00),
@@ -732,7 +732,7 @@ void PlayerData::deselect_character(unsigned int SessionId) {
 
 // PlayerData::select_character -- retail FUN_06d4a5d0 (thiscall), only caller
 // IServerImpl::CharacterSelect. This is the head and the MP-only front; the shared tail is
-// PlayerData::load_selected_character (server_savegame.cpp). Players[sid] is recomputed from
+// PlayerData::load_selected_character (server_characterfile.cpp). Players[sid] is recomputed from
 // the argument rather than using `this`.
 bool PlayerData::select_character(CHARACTER_ID const& Id, unsigned int SessionId) {
     std::map<CHARACTER_ID, PlayerData::FSavedCharacter>::iterator Found =
@@ -1891,7 +1891,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
 // ===========================================================================
 // PlayerData's equipment-list family -- retail FUN_06d4ec10 / FUN_06d4eeb0 / FUN_06d4efc0 /
 // FUN_06d4f100 / FUN_06d4f170 / FUN_06d4fc30, thiscall members of PlayerData spelled as free
-// functions (declared in common_server_playerdb.h). Four of the six open with the MP gate
+// functions (declared in server_playerdata.h). Four of the six open with the MP gate
 // `!IsMPServer() || selected_character[0] != 0`.
 // ===========================================================================
 bool PlayerData::equip_gate_open() const {
@@ -2455,7 +2455,7 @@ static void InitServerAccount(CPlayerAccount& ServerAccount, unsigned int& OutSe
 // CAccount (operator new(0x38), InitFromFolder) in the name map; every "<dir>\*.fl" save
 // is registered lower-cased in the character-id map and its character NAME pushed onto the
 // account's list. Map values are bare CAccount* (flags at CAccount+0x30..+0x32, see
-// common_server.h).
+// server_pub.h).
 void PlayerDB::init(unsigned int MaxPlayers, bool bAllowNewPlayers) {
     free();
     m_bAllowNewPlayers = bAllowNewPlayers;
@@ -3373,7 +3373,7 @@ void PlayerDB::logout(unsigned int SessionId) {
     PlayerData& Slot = m_PlayerArray[SessionId - 1];
 
     // (1) MP only: FUN_06d4c430, the save-game writer (PlayerData::auto_save,
-    //     server_savegame.cpp) -- flush this session's character to disk before tearing
+    //     server_characterfile.cpp) -- flush this session's character to disk before tearing
     //     the slot down. Its own gates decide whether anything is written.
     if (!SinglePlayer()) {
         Slot.auto_save();

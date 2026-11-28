@@ -55,43 +55,47 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\common_server.h" />
-    <ClInclude Include="..\include\common_server_types.h" />
-    <ClInclude Include="..\include\server_savegame.h" />
+    <ClInclude Include="..\include\server_pub.h" />
+    <ClInclude Include="..\include\server_types.h" />
     <ClInclude Include="..\include\server_savefile.h" />
     <ClInclude Include="..\include\server_fuse.h" />
     <ClInclude Include="server_internal.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="IServerImpl.cpp" />
-    <ClCompile Include="server_iservers.cpp" />
+    <ClCompile Include="server_iserverimpl.cpp" />
+    <ClCompile Include="Space\server_iservers.cpp" />
     <ClCompile Include="server_pub.cpp" />
-    <ClCompile Include="server_classes.cpp" />
+    <ClCompile Include="server_pubplayer.cpp" />
+    <ClCompile Include="server_pubrep.cpp" />
+    <ClCompile Include="server_pubai.cpp" />
+    <ClCompile Include="server_pubphantom.cpp" />
     <ClCompile Include="server_chat.cpp" />
-    <ClCompile Include="server_gameobject.cpp" />
-    <ClCompile Include="server_observer.cpp" />
+    <ClCompile Include="server_playergroup.cpp" />
+    <ClCompile Include="server_account.cpp" />
+    <ClCompile Include="Space\server_serverequip.cpp" />
+    <ClCompile Include="Space\server_observer.cpp" />
     <ClCompile Include="server_createinfo.cpp" />
-    <ClCompile Include="server_savegame.cpp" />
+    <ClCompile Include="server_characterfile.cpp" />
     <ClCompile Include="server_savefile.cpp" />
     <ClCompile Include="server_fuse.cpp" />
-    <ClCompile Include="server_loot.cpp" />
-    <ClCompile Include="server_mine.cpp" />
-    <ClCompile Include="server_guided.cpp" />
-    <ClCompile Include="server_countermeasure.cpp" />
-    <ClCompile Include="server_basedb.cpp" />
+    <ClCompile Include="Space\server_loot.cpp" />
+    <ClCompile Include="Space\server_mine.cpp" />
+    <ClCompile Include="Space\server_guided.cpp" />
+    <ClCompile Include="Space\server_countermeasure.cpp" />
+    <ClCompile Include="gf\server_basedb.cpp" />
     <ClCompile Include="server_playerdb.cpp" />
-    <ClCompile Include="server_serverspace.cpp" />
-    <ClCompile Include="server_srvasteroid.cpp" />
-    <ClCompile Include="server_starsys.cpp" />
-    <ClCompile Include="server_eqobj.cpp" />
-    <ClCompile Include="server_gameobj.cpp" />
-    <ClCompile Include="server_ship.cpp" />
-    <ClCompile Include="server_solar.cpp" />
+    <ClCompile Include="Space\server_serverspace.cpp" />
+    <ClCompile Include="Space\server_srvasteroid.cpp" />
+    <ClCompile Include="Space\server_starsys.cpp" />
+    <ClCompile Include="Space\server_eqobj.cpp" />
+    <ClCompile Include="Space\server_gameobj.cpp" />
+    <ClCompile Include="Space\server_ship.cpp" />
+    <ClCompile Include="Space\server_solar.cpp" />
     <ClCompile Include="server_pubmisc.cpp" />
     <ClCompile Include="server_dlls.cpp" />
     <ClCompile Include="server_srvmisc.cpp" />
-    <ClCompile Include="server_pubspace.cpp" />
-    <ClCompile Include="server_pubgf.cpp" />
+    <ClCompile Include="Space\server_pubspace.cpp" />
+    <ClCompile Include="gf\server_pubgf.cpp" />
   </ItemGroup>
   <ItemGroup>
     <!-- Retail Server.dll imports DACOM.DLL::FDUMP at 97 call sites

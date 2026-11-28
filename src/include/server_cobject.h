@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "common_pub.h"
+#include "common_pubai.h"
 #include "common_csys.h"   // Matrix (ShipInfo / SolarInfo orientation)
 #include "common_metalist.h" // OwnerList<CargoDesc> (ShipInfo +0x5c)
 #include "server_exports.h"
@@ -57,7 +57,7 @@ namespace SpaceObj {
 // retail size is at least 0xc0. Members Create never reads are placeholders.
 
 // CargoDesc -- one element of ShipInfo's cargo list (forward-declared in
-// common_server.h for the OwnerList<CargoDesc> exports). Only the two dwords
+// server_pub.h for the OwnerList<CargoDesc> exports). Only the two dwords
 // FUN_06d5f990 reads are known; retail's full size is not recovered, and
 // nothing in the port allocates one.
 struct CargoDesc {

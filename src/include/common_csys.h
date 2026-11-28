@@ -88,7 +88,7 @@ COMMON_API Csys __cdecl DALib_Engine_get_csys(long Handle);
 // 0x06303c10, ?GetDirectionMatrix@@YA?AVMatrix@@ABVTransform@@ABVVector@@@Z.
 // Orthonormal basis whose column 2 points from Target back to the transform. Column 1 is
 // normally the transform's own column 1 orthogonalised against that direction; when the
-// two are (exactly) parallel retail falls back to column 0 -- see docs/re/deviations.md
+// two are (exactly) parallel retail falls back to column 0 -- see docs/deviations.md
 // for the abs()-on-a-float that decides which. Returns the transform's rotation unchanged
 // when the two positions coincide.
 COMMON_API Matrix __cdecl GetDirectionMatrix(Transform const& Xform, Vector const& Target);

@@ -6,7 +6,7 @@ server in the same process; the network game plays the same calls over DirectPla
 modules that make this work and the way they are connected; the packet protocol is covered in
 [rpclocal.md](rpclocal.md). It is needed by anyone working on the single-player campaign, the network mode or
 the dedicated server. Slots, argument layouts and retail addresses are in the `src/include/` headers and in the comments at the
-functions; decided divergences from retail are in [deviations.md](deviations.md) and open defects are in
+functions; decided divergences from retail are in [deviations.md](../deviations.md) and open defects are in
 [sweep_issues.md](../sweep_issues.md).
 
 | Module | Sources | Role |
@@ -32,7 +32,7 @@ hundred `pub::` namespace symbols from Server (object creation, players, market,
 player groups) — this is the contract between the game logic and the mission scripts.
 
 Game objects and databases (`PlayerDB`, `CObject`/`CEqObj`/`CShip`, `DataConfig`, `Reputation`, timers)
-live in `Common.dll`, and Server imports them; the port's facades are `src/include/server_*.h`, `common_server*.h`.
+live in `Common.dll`, and Server imports them; the port's facades are `src/include/server_*.h`, `server_pub*.h`.
 Details are in [common.md](common.md).
 
 `IServerImpl::Startup(SStartupInfo)` initialises timing, `PlayerDB` (maximum players, SP flag),
@@ -146,16 +146,16 @@ menus and dialogs are taken from there.
   and `CServerInfoDlg` exist as classes with no constructors in the call graph.
 - Header split: `server_iserver.h` (`IServer`, `IChatServer`, chat hooks) and
   `server_iserverimpl.h` (the `IServerImpl` of Server.dll) are separated so that MFC code does not pull in Freelancer's `CObject`
-  and the DX8 headers; `common_server.h` must not include `server_iserverimpl.h` (rpclocal declares its own
+  and the DX8 headers; `server_pub.h` must not include `server_iserverimpl.h` (rpclocal declares its own
   `IServerImpl`).
 
 ## Known limitations
 
 - `IServer` is exactly 92 slots (`+0x000..+0x16c`); the 93rd slot `PushToServer` (`+0x170`) belongs to each
   `IServerImpl`, not to the interface. Argument layouts (`XFireWeaponInfo`, `SSPObjUpdateInfo`, …) and signatures are in
-  `common_server.h`, `common_server_types.h` and `server_iserver.h`.
+  `server_pub.h`, `server_types.h` and `server_iserver.h`.
 - Where a `pub::SpaceObj`/`pub::Player` function differs from retail on purpose, the difference is described in
-  the Server.dll sections of [deviations.md](deviations.md); open defects are in [sweep_issues.md](../sweep_issues.md).
+  the Server.dll sections of [deviations.md](../deviations.md); open defects are in [sweep_issues.md](../sweep_issues.md).
 - All 162 packet types have their payload layout in `src/rpclocal/rpc_payload_ch*.cpp` (see [rpclocal.md](rpclocal.md)).
 - The SERVER-channel network paths need a "sender — codec — receiver" cross-check for each type; the presence of a
   class in the registry does not by itself prove a match with retail.

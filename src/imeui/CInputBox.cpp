@@ -5,7 +5,7 @@
 //
 // Retail: imeui.dll, class CInputBox.
 
-#include "CInputBox.h"
+#include "imeui.h"
 #include "ImeUiCore.h"
 #include <winnls.h>
 #include <cwchar>

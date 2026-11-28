@@ -6,8 +6,8 @@
 #include "NeuroNet/nn_help.h"
 
 #include "NeuroNet/Chat/chat_init.h"                // kTextStyleBody / kTextStyleCardTitle
-#include "NeuroNet/Economy/best_path.h"              // BestPathGetWaypoint (FUN_004c4ff0), FBestPathWaypoint
-#include "Interface/Pages/character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830),
+#include "NeuroNet/Missions/best_path.h"              // BestPathGetWaypoint (FUN_004c4ff0), FBestPathWaypoint
+#include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830),
                                     // GetPlayerBaseIdRetail (*FUN_004c4900),
                                     // GetPlayerVisitFlagsRetail (FUN_004c4da0)
 #include "NeuroNet/Economy/client_base_market.h"     // ClientMarketFill (FUN_00437de0),
@@ -29,16 +29,16 @@
 #include "GameFlow/location_controller.h"     // GetClientCurrentBaseStridName (FUN_0043bbe0)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0),
                                     // FmtStrSprintf (FUN_0041c970)
-#include "Space/mission_created_solars.h" // LoadMissionCreatedSolars (FUN_00476c40)
-#include "NeuroNet/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
+#include "Space/Environment/mission_created_solars.h" // LoadMissionCreatedSolars (FUN_00476c40)
+#include "NeuroNet/Economy/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_modal.h"               // NnMainButtonOnModalOpen (FUN_0045a460)
 #include "NeuroNet/NavMap/nn_navmap.h"              // NavMapZoneAt (FUN_004a1b50)
-#include "NeuroNet/nn_button_control.h"
-#include "NeuroNet/nn_text_control.h"
-#include "NeuroNet/nn_text_scratch.h"        // G_NnTextScratchA / B, G_NnTextScratchCapacity
+#include "NeuroNet/Controls/nn_button_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"
+#include "NeuroNet/Controls/nn_text_scratch.h"        // G_NnTextScratchA / B, G_NnTextScratchCapacity
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Interface/rich_text_win.h"
-#include "Space/star_sys.h"               // GetAttitudeClass (FUN_0045a490)
+#include "Space/Environment/star_sys.h"               // GetAttitudeClass (FUN_0045a490)
 #include "Interface/win3d.h"                  // Win3DReparent (FUN_0059dd00), Win3DDeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"
 

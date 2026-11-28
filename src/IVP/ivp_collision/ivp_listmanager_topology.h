@@ -20,16 +20,16 @@
 //     restitution/impulse-split math on a 0x6c-byte stack scratch.
 // FUN_06355bb0 (reset_time) and FUN_06356510/560/5c0 live in
 // ivp_friction_solver.cpp; FUN_06355c10 / FUN_063562d0 in
-// ivp_mindist_limiter.cpp.
+// ivp_contact_frame.cpp.
 
-#include "../ivp_physics/ivp_mindist.h"
+#include "ivp_mindist.h"
 #include "../ivp_physics/ivp_core.h"
 
 // IVP_Core_UnionFindGetFather is declared in ivp_core.h; do not redeclare it
 // with `extern "C"` (C2732).
 
 // FUN_0635a950: get_contact_point -- the existing record of a dist or a new
-// one (*OutTag 0 = found, 1 = created) (ivp_mindist_limiter.cpp).
+// one (*OutTag 0 = found, 1 = created) (ivp_listmanager_topology.cpp).
 IVP_Contact_Point* IVP_FindOrCreatePairRecord(IVP_Ledge_Mindist* Mindist, int32_t* OutTag);
 
 // ---------------------------------------------------------------------------
@@ -94,5 +94,5 @@ double IVP_SolveContactAxisEnergySplit(float A, float B, float C, float D, float
 
 // FUN_06358bb0: the two sides' IVP_Material* -- the object's
 // material, or the environment material manager's get_material_by_index for
-// a tagged feature. Implemented in ivp_mindist_limiter.cpp.
+// a tagged feature. Implemented in ivp_contact_frame.cpp.
 class IVP_Material;

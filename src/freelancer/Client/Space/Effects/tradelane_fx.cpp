@@ -7,7 +7,7 @@
 
 #include "Space/Effects/tradelane_fx.h"
 
-#include "Space/Effects/cli_projectile_fx.h"
+#include "Space/Effects/cli_launcher.h"
 #include "Space/Effects/client_equip_fx.h"
 #include "Common/client_cliobj.h"
 #include "Space/client_objdb.h"
@@ -16,7 +16,7 @@
 #include "common_csys.h"
 #include "common_id.h"
 #include "common_iface.h"
-#include "common_server_types.h"
+#include "server_types.h"
 #include "common_misc.h" // SinglePlayer
 #include "dacom.h"
 #include "Space/HUD/hud_target.h"

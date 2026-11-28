@@ -4,7 +4,7 @@
 //
 // Retail: rpclocal.dll, class IServerImpl.
 
-#include "common_server.h"
+#include "server_pub.h"
 #include "rpc_transport.h"      // FPacketBase, the registry and the queues
 #include "rpc_payloads.h"       // GRealServer / GRealChatServer, read by RpcDispatchToServer
 #include "rpc_packet_classes.h" // the channel-1 classes the IServer-direction marshallers fill
@@ -20,7 +20,7 @@
 // Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
 // one of three channels. The transport is in rpc_transport.{h,cpp}, the 162 packet types in
 // rpc_packet_registry.cpp, the exported 126-slot IClient in rpc_client_proxy.cpp and
-// HandlePacket in rpc_dispatch.cpp.
+// HandlePacket below.
 //
 // All 81 serializing IServerImpl slots (those calling FUN_06d96300) build a packet and hand
 // it to PushToServer; the pump in Update() drains the server-bound queue into Server.dll
@@ -135,7 +135,7 @@ static bool MarshalServerChatMsg(FPacket_FLPACKET_COMMON_CHATMSG& Packet, const 
 
 // ---------------------------------------------------------------------------
 // The buffer family in the IServer direction differs from the IClient direction (which
-// stores the caller's raw pair, docs/re/deviations.md): the IServerImpl senders 0x06d8e000
+// stores the caller's raw pair, docs/deviations.md): the IServerImpl senders 0x06d8e000
 // (0x13), 0x06d8e080 (0x16), 0x06d8e100 (0x18), 0x06d8e1c0 (0x17), 0x06d8e240 (0x19),
 // 0x06d8e2c0 (0x1c) and 0x06d8e340 (0x1a) copy the bytes into a packet-owned block
 // (payload+0x00), store the length (+0x04) and set the owns flag (+0x08 = 1); retail
@@ -944,6 +944,29 @@ void IServerImpl::HandlePacket(CDAPacket* pkt) {
     FPacketBase* Packet = reinterpret_cast<FPacketBase*>(pkt);
     RpcHandleIncomingPacket(Packet);
     Packet->Release();
+}
+
+// Anything outside channel 1 opcodes 1..0x1d and channel 2 opcodes 1..0x5b is dropped.
+// The real IClient inside freelancer.exe is at .data:0x06dbbcd8, the chat client at
+// .data:0x06dbbcd4.
+
+// ---------------------------------------------------------------------------
+// retail IServerImpl::HandlePacket (0x06d81170)
+// ---------------------------------------------------------------------------
+bool RpcHandleIncomingPacket(FPacketBase* Packet) {
+    // No packet test. Jump tables: channel 1 at .text:06d83cb0, channel 2 at .text:06d83b44;
+    // every slot holding 06d83b1f is the default branch.
+    //
+    // Every non-default slot of both tables has exactly one Deliver in GChannel1Codecs /
+    // GChannel2Codecs, and none of the default slots has one (ch1 defaults 3,6,7,9,a,b,c,d;
+    // ch2 defaults 9,c,12,18,1b,1c,36,3a,3b,50; 21 + 81 = 102 codecs). A missing codec
+    // therefore IS the default branch. Each case calls through the real client untested,
+    // so no null test here either.
+    const FRpcPayloadCodec* Codec = RpcFindPayloadCodec(Packet->GetChannel(), Packet->GetOpcode());
+    if (Codec == nullptr) {
+        return false;
+    }
+    return Codec->Deliver(Packet, GRealClient, GRealChatClient);
 }
 
 // ordinal 41, 0x06d84490. HandlePacket's caseD_3 calls it with (packet, the real client,

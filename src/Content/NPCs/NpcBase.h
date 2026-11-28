@@ -1,7 +1,7 @@
 // The base class of every space object Content tracks per system: solar NPCs and the ship
 // base (NPC ships and the player ship).
 //
-// Solar NPCs are TU24 (NpcCreate.h); the TU50 ship base (BehaviorCmds.h) is shared by the NPC
+// Solar NPCs are TU24 (SolarNpc.h); the TU50 ship base (ShipBase.h) is shared by the NPC
 // ships (TU43) and the player ship (TU46). Retail vtable 06fb464c has one slot (scalar
 // deleting dtor FUN_06eb7210), size 0x118. No RTTI in Content; the class name is the port's.
 //

@@ -33,7 +33,7 @@ struct FPerfDisplaySettings
 // callback. The port drops the vtable: retail's generic class (vtable 005d6d50) forwards
 // slot 1 to the +0x18 cdecl callback, and every other option's slot 1 is that option's own
 // apply body, so one function pointer covers both. Slot 0 is a no-op for every option in
-// the PE, so the "value parsed" hook is dropped too. See docs/re/deviations.md, PerfOptions.
+// the PE, so the "value parsed" hook is dropped too. See docs/deviations.md, PerfOptions.
 struct FPerfOption
 {
     char const* Name;           // +0x04

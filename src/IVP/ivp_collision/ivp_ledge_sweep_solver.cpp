@@ -40,8 +40,8 @@
 #include "ivp_ledge_sweep_solver.h"
 
 #include "../ivp_physics/ivp_real_object.h"
-#include "../ivp_physics/ivp_mindist.h"
-#include "../ivp_compact_builder/ivp_compact_ledge.h"
+#include "ivp_mindist.h"
+#include "ivp_compact_ledge.h"
 #include "ivp_compact_ledge_solver.h" // calc_hesse_vec_object_not_normized (FUN_0635b940)
 #include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte (IVP_Sweep_Frame_Cache::Init)
 
@@ -1110,7 +1110,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
 
     const float CombinedRadius = LedgeMindist->CombinedRadius; // +0x50
 
-    // Same ramp index as FUN_0634f320 (ivp_mindist_limiter.cpp).
+    // Same ramp index as FUN_0634f320 (ivp_mindist.cpp).
     const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
 

@@ -12,11 +12,11 @@
 
 #pragma once
 
-#include "Core/ContentRefObject.h"       // FContentRefObject: the ref-counted base, vtable 06fb43f8
+#include "Core/ContentRef.h"       // FContentRefObject: the ref-counted base, vtable 06fb43f8
 #include "Comms/Gcs.h"                    // FGcsConversation, FGcsPlayerListLine (TU25)
 #include "Missions/MissionObject.h"         // FMissionShip, FMissionLoot, FMissionSolar
 #include "NPCs/NpcNames.h"               // FNpcNameParams
-#include "NPCs/NpcShips.h"               // FMsnNpc
+#include "NPCs/NpcArchetypes.h"               // FMsnNpc
 #include "RandomMissions/RandomMissionRuntime.h"   // FRmParamText
 #include "common_id.h"
 #include "common_net.h"             // MessageHandler

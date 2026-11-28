@@ -9,8 +9,8 @@
 
 #include "common_ini.h"
 #include "Core/game_options.h"
-#include "NeuroNet/nn_tooltip.h"
-#include "NeuroNet/nn_ui_pulse.h"
+#include "NeuroNet/Controls/nn_tooltip.h"
+#include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Interface/win3d_engine_submit.h"
 #include "Interface/win3d_immediate.h"
 #include "Interface/win_factory.h"

@@ -9,7 +9,7 @@
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_imp.h"
 #include "Core/game_options.h"
-#include "NeuroNet/nn_ui_pulse.h"
+#include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Space/Cameras/space_camera.h"
 
 #include <math.h>

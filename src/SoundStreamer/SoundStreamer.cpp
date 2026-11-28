@@ -88,7 +88,7 @@ namespace
         Details.cbStruct = 0x398;
         if (acmDriverDetailsA(DriverId, &Details, 0) != 0)
             return TRUE;
-        // SOUND-ACM-DECODE-ONLY (docs/re/deviations.md): deviation, the decode-only codec is
+        // SOUND-ACM-DECODE-ONLY (docs/deviations.md): deviation, the decode-only codec is
         // accepted too. Owner-requested; remove only on owner instruction.
         if (strcmp(Details.szLongName, Search->Name) == 0 ||
             strcmp(Details.szLongName, "Fraunhofer IIS MPEG Layer-3 Codec (decode only)") == 0)

@@ -4,7 +4,7 @@
 //
 // Retail: Common.dll, class IdleBehavior.
 
-#include "common_idlebehavior.h"
+#include "AI/Behaviors/common_idlebehavior.h"
 
 // FUN_062cd530 (vtable .rdata:0639fc5c).
 IdleBehavior::IdleBehavior(int InTypeId)

@@ -73,7 +73,7 @@
 
 class StarSystem;   // server_sysdb.h -- retail GameObject+0x28 points at one
 class GameObject;
-struct PlayerData;  // common_server_playerdb.h (EqObj::player_of_ship)
+struct PlayerData;  // server_playerdata.h (EqObj::player_of_ship)
 class ServerEquip;  // Server.dll's per-equipment listener (EqObj+0x70 list); defined below EqObj
 // ServerFuse (Fuse + 8 bytes, vtable .rdata:06d65724) is held BY VALUE in
 // EqObj's +0x7c list, so its full definition is needed here.
@@ -1581,7 +1581,7 @@ public:
 // ".?AVMedMine@SrvAsteroid@@" (.data:06d88ac8). Created only by the StarSystem
 // factories FUN_06d09bb0 / FUN_06d09c80 on behalf of
 // SrvAsteroid::FSrvAsteroidCube::apply_marker (.text:06d04ab0) and kept in the
-// system's +0xc0 block (StarSystem::MedAsteroids). Bodies in server_classes.cpp.
+// system's +0xc0 block (StarSystem::MedAsteroids). Bodies in server_srvasteroid.cpp.
 //
 // Their vtables were dumped slot by slot against GameObject's (.rdata:06d657ec
 // main, .rdata:06d6576c IObjAffect, .rdata:06d65764 CBase). Everything not
@@ -1709,7 +1709,7 @@ void Ship_ForgetDockExited(Ship* ExitedShip);     // FUN_06d00180
 // CRT init LAB_06d002e0 builds it and registers FUN_06d00320 (its destructor)
 // with atexit. The system-transfer path (.text:06cfa4fa) parks an object here
 // when the target system is null; the lookup below searches it between the
-// cached system and SysDB::SysMap. Defined in src/Server/server_classes.cpp.
+// cached system and SysDB::SysMap. Defined in src/Server/Space/server_serverspace.cpp.
 // ---------------------------------------------------------------------------
 struct FInTransitObject
 {
@@ -1735,7 +1735,7 @@ void Server_PushInTransit(GameObject* Obj, PhySys::CreateParms const& Parms);
 
 // FUN_06cffdc0 (cdecl, no arguments; only caller FUN_06d001d0 at .text:06d001e2): the
 // pub::Phantom event pump -- controller events 0x2d / 0x2e for every id a phantom saw
-// enter / leave since the last tick. Defined in server_pub.cpp next to the phantom record.
+// enter / leave since the last tick. Defined in server_pubphantom.cpp next to the phantom record.
 void Server_PumpPhantomEvents();
 
 // ---------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 This page lists every place where the dedicated server (`FLServer.exe`) and the game-logic library (`Server.dll`, also used as the local server in single player) read INI-style files or other start-up configuration: `DACOMsrv.ini`, `freelancer.ini` (and its `SrvLocal-` twin), `InitialWorld.ini`, the character save files (`.fl`), new-character templates, fuse files, system/asteroid-field files opened on the server side, and the command line. Engine settings inside `DACOMsrv.ini` are described in [engine-dacom.md](engine-dacom.md); the shared `[Data]` table is in [freelancer-ini.md](freelancer-ini.md); the reader itself is in [parsers.md](parsers.md).
 
-**File location / how it is found.** `FLServer.exe` computes the ini path from its own location: `ServerControl.SetIniPath(<path of FLServer.exe>)` keeps the directory and sets the file names `freelancer.ini` and `SrvLocal-freelancer.ini` in the same directory ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DACOMsrv.ini` is passed to `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServer.cpp:574](../../src/FLServer/FLServer.cpp#L574)) and resolved by the DACOM loader (current directory). `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:126](../../src/Server/IServerImpl.cpp#L126)); for the single-player local server the host is the game client and the path is the client's `freelancer.ini`.
+**File location / how it is found.** `FLServer.exe` computes the ini path from its own location: `ServerControl.SetIniPath(<path of FLServer.exe>)` keeps the directory and sets the file names `freelancer.ini` and `SrvLocal-freelancer.ini` in the same directory ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DACOMsrv.ini` is passed to `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServer.cpp:574](../../src/FLServer/FLServer.cpp#L574)) and resolved by the DACOM loader (current directory). `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([server_iserverimpl.cpp:126](../../src/Server/server_iserverimpl.cpp#L126)); for the single-player local server the host is the game client and the path is the client's `freelancer.ini`.
 
 ---
 
@@ -51,18 +51,18 @@ The function returns whether a `Data path` was found; the start-up code does not
 
 ## `freelancer.ini` as read by `Server.dll`
 
-`IServerImpl::Startup` ([IServerImpl.cpp:109](../../src/Server/IServerImpl.cpp#L109)) runs, in order, with the ini path it was given:
+`IServerImpl::Startup` ([server_iserverimpl.cpp:109](../../src/Server/server_iserverimpl.cpp#L109)) runs, in order, with the ini path it was given:
 
 1. `DataConfig::startup(iniPath)` - walks every `[Data]` key ([freelancer-ini.md](freelancer-ini.md)); if it fails the following steps are skipped and `Startup` returns false.
 2. `Server_ReadWorldIni(iniPath)` - `[Freelancer] initial_world`.
 3. `Server_LoadInitialDlls(iniPath)` - `[Initial SP DLLs]` / `[Initial MP DLLs]`.
 4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
 
-### `[Freelancer] initial_world`  ([IServerImpl.cpp:698](../../src/Server/IServerImpl.cpp#L698))
+### `[Freelancer] initial_world`  ([server_iserverimpl.cpp:698](../../src/Server/server_iserverimpl.cpp#L698))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (the dev ini uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L704](../../src/Server/IServerImpl.cpp#L704) |
+| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (the dev ini uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L704](../../src/Server/server_iserverimpl.cpp#L704) |
 
 ### `[Initial SP DLLs]` and `[Initial MP DLLs]`  ([server_dlls.cpp:310](../../src/Server/server_dlls.cpp#L310))
 
@@ -83,7 +83,7 @@ DLL = Content.dll, SpaceSupport, NORMAL
 DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 ```
 
-### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:69](../../src/Server/IServerImpl.cpp#L69), [:720](../../src/Server/IServerImpl.cpp#L720))
+### `[Time]` and reputation in `InitialWorld.ini` / save files  ([server_iserverimpl.cpp:69](../../src/Server/server_iserverimpl.cpp#L69), [:720](../../src/Server/server_iserverimpl.cpp#L720))
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`; `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps: (1) find the first `[Time]` section and take the **first value line of it, whatever its key is called** (`float` `[0]`; the saved games write `seconds = <float>`; default 0 when there is no `[Time]` section) as the server clock base; (2) `Reputation::LoadFeelings` reads the `[Group]` reputation data from the same reader ([saves-and-initial-world.md](saves-and-initial-world.md)); (3) the reader, still open, is passed to all controller DLLs as the `LoadGame` message, so every controller reads its own sections from it ([missions.md](missions.md), [ai-and-encounters.md](ai-and-encounters.md), [saves-and-initial-world.md](saves-and-initial-world.md)). A missing initial-world file is not reported at the open call.
 
@@ -91,27 +91,27 @@ DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 
 ## System and base files on the server
 
-* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([server_pubmisc.cpp:545](../../src/Server/server_pubmisc.cpp#L545), [:561](../../src/Server/server_pubmisc.cpp#L561), [:1590](../../src/Server/server_pub.cpp#L1590)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
-* **Multiplayer system load** (`StarSystem::load`, [server_starsys.cpp:185](../../src/Server/server_starsys.cpp#L185)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
+* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([server_pubmisc.cpp:545](../../src/Server/server_pubmisc.cpp#L545), [:561](../../src/Server/server_pubmisc.cpp#L561), [:371](../../src/Server/server_pub.cpp#L371)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
+* **Multiplayer system load** (`StarSystem::load`, [server_starsys.cpp:185](../../src/Server/Space/server_starsys.cpp#L185)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
 
 ### Asteroid fields on the server
 
-`SrvAsteroidSystem::load` ([server_srvasteroid.cpp:221](../../src/Server/server_srvasteroid.cpp#L221), multiplayer system load only) reads every `[Asteroids]` section of the system file:
+`SrvAsteroidSystem::load` ([server_srvasteroid.cpp:221](../../src/Server/Space/server_srvasteroid.cpp#L221), multiplayer system load only) reads every `[Asteroids]` section of the system file:
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. | [L240](../../src/Server/server_srvasteroid.cpp#L240) |
-| `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. | [L248](../../src/Server/server_srvasteroid.cpp#L248) |
+| `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. | [L240](../../src/Server/Space/server_srvasteroid.cpp#L240) |
+| `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. | [L248](../../src/Server/Space/server_srvasteroid.cpp#L248) |
 
 If either value is empty the section is silently skipped. An unknown zone logs "AsteroidField linked to missing Zone (%s)" and the server then dereferences it (retail behaviour).
 
-`FSrvAsteroidField::load` ([server_srvasteroid.cpp:334](../../src/Server/server_srvasteroid.cpp#L334)) then opens the field file and makes a first pass over its `[Field]` section(s), reading these keys as **integers** (the number is parsed as a float and truncated, so `0.5` becomes 0):
+`FSrvAsteroidField::load` ([server_srvasteroid.cpp:334](../../src/Server/Space/server_srvasteroid.cpp#L334)) then opens the field file and makes a first pass over its `[Field]` section(s), reading these keys as **integers** (the number is parsed as a float and truncated, so `0.5` becomes 0):
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `cube_size` | int | 250 (or the field's current size) | Edge length of a grid cube. | [L350](../../src/Server/server_srvasteroid.cpp#L350) |
-| `fill_dist` | int | 0 | Distance around the player within which cubes are populated. (The value of the file is always applied, so an absent key gives 0.) | [L352](../../src/Server/server_srvasteroid.cpp#L352) |
-| `empty_cube_frequency` | int | 0 | Share of empty cubes; truncated to an integer on the server. | [L354](../../src/Server/server_srvasteroid.cpp#L354) |
+| `cube_size` | int | 250 (or the field's current size) | Edge length of a grid cube. | [L350](../../src/Server/Space/server_srvasteroid.cpp#L350) |
+| `fill_dist` | int | 0 | Distance around the player within which cubes are populated. (The value of the file is always applied, so an absent key gives 0.) | [L352](../../src/Server/Space/server_srvasteroid.cpp#L352) |
+| `empty_cube_frequency` | int | 0 | Share of empty cubes; truncated to an integer on the server. | [L354](../../src/Server/Space/server_srvasteroid.cpp#L354) |
 
 and then re-reads the file from the start with `CAsteroidField::load` for the `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` sections ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-casteroidfieldload)).
 
@@ -123,19 +123,19 @@ The repeated `[Data] fuses` keys (dev ini: `fx\fuse.ini` and `fx\fuse_*.ini`) ar
 
 **Structure.** A file is a series of `[fuse]` sections each followed by *action* sections, until the next `[fuse]` ([ServerFuse::Read, L78](../../src/Server/server_fuse.cpp#L78)). Headers other than `fuse` that appear outside a fuse are skipped. The fuse is stored under its `name`; if a fuse with the same name was already loaded the later one is discarded (first wins). An action section whose header is not in the list below is ignored. Actions are ordered by their trigger time `at_t`.
 
-### `[fuse]`  ([common_fuses.cpp:515](../../src/Common/Archetypes/common_fuses.cpp#L515))
+### `[fuse]`  ([common_fuses.cpp:255](../../src/Common/Archetypes/common_fuses.cpp#L255))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | id (whole value) | 0 | Fuse nickname. | [L525](../../src/Common/Archetypes/common_fuses.cpp#L525) |
-| `lifetime` | float | -1.0 | Duration of the fuse in seconds; the burn position advances by `dt / lifetime`. Not validated (a value of 0 or less is used as is). | [L527](../../src/Common/Archetypes/common_fuses.cpp#L527) |
-| `death_fuse` | bool | false | The fuse is a death fuse. | [L529](../../src/Common/Archetypes/common_fuses.cpp#L529) |
+| `name` | id (whole value) | 0 | Fuse nickname. | [L265](../../src/Common/Archetypes/common_fuses.cpp#L265) |
+| `lifetime` | float | -1.0 | Duration of the fuse in seconds; the burn position advances by `dt / lifetime`. Not validated (a value of 0 or less is used as is). | [L267](../../src/Common/Archetypes/common_fuses.cpp#L267) |
+| `death_fuse` | bool | false | The fuse is a death fuse. | [L269](../../src/Common/Archetypes/common_fuses.cpp#L269) |
 
 ### Keys of every action section
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `at_t` | float `[0]`, optional float `[1]` | -1.0 (unset) | Trigger position along the fuse timeline (0..1 of the lifetime). With a second value the position is a **random** value between the two, picked when the fuse ignites. | [common_fuses.cpp:437](../../src/Common/Archetypes/common_fuses.cpp#L437) |
+| `at_t` | float `[0]`, optional float `[1]` | -1.0 (unset) | Trigger position along the fuse timeline (0..1 of the lifetime). With a second value the position is a **random** value between the two, picked when the fuse ignites. | [common_fuses.cpp:177](../../src/Common/Archetypes/common_fuses.cpp#L177) |
 
 ### Action sections
 
@@ -178,50 +178,50 @@ Each section reads `at_t` plus the keys below; unknown keys are ignored. Names a
 
 Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates and `NewPlayer.fl` are INI **text** parsed with `INI_Reader::open_memory`; the BINI format is not recognised for them. Details of how the files are written and which controller sections they contain: [saves-and-initial-world.md](saves-and-initial-world.md). This section lists what `Server.dll` itself reads.
 
-**Container.** The first four bytes select the format ([server_savegame.cpp:301](../../src/Server/server_savegame.cpp#L301)): `FLS1` = scrambled text (the rest of the file is XOR-ed byte by byte with a key derived from the string "Gene..." and the byte index, `mask = (key[i & 3] + i) | 0x80`; [server_savefile.cpp:31](../../src/Server/server_savefile.cpp#L31)); `FLSG` = refused (the load fails); anything else = plain text from byte 0.
+**Container.** The first four bytes select the format ([server_characterfile.cpp:321](../../src/Server/server_characterfile.cpp#L321)): `FLS1` = scrambled text (the rest of the file is XOR-ed byte by byte with a key derived from the string "Gene..." and the byte index, `mask = (key[i & 3] + i) | 0x80`; [server_savefile.cpp:31](../../src/Server/server_savefile.cpp#L31)); `FLSG` = refused (the load fails); anything else = plain text from byte 0.
 
 **Locations.** Character saves are `<hash>.fl` (the hash is derived from the character name) under `<user data>\Accts[\MultiPlayer]\<account directory>`; `Restart.fl` and `AutoSave.fl` are in the same directory. `NewCharacter.fl` (single player), `MPNewCharacter.fl` (multiplayer) and `NewPlayer.fl` are looked up **beside the executable** (`bin\`; the build copies `mpnewcharacter.fl`).
 
-### `[Player]` section keys  ([PlayerData::load_save_record, server_savegame.cpp:289](../../src/Server/server_savegame.cpp#L289))
+### `[Player]` section keys  ([PlayerData::load_save_record, server_characterfile.cpp:309](../../src/Server/server_characterfile.cpp#L309))
 
 Only `[Player]` sections are read (other sections belong to the controller DLLs). Keys marked "repeat" may appear many times. Text between lines whose key is `/*` and `*/` is skipped (nesting is counted). At the start of every `[Player]` section the position, orientation, system, base, location, description, `descrip_strid`, weapon groups and visited list are reset, money is set to 1968 and `interface` to 3.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | hex text or plain text (whole value) | empty | Character name. If every character is a hex digit it is decoded as UTF-16 code units of four hex digits each (`0041` = `A`), otherwise it is read as plain multibyte text. | [L358](../../src/Server/server_savegame.cpp#L358) |
-| `description` | as `name` | empty | Save-game description. | [L364](../../src/Server/server_savegame.cpp#L364) |
-| `descrip_strid` | int | 0 | String id of a built-in description. | [L370](../../src/Server/server_savegame.cpp#L370) |
-| `tstamp` | int `[0]` high, int `[1]` low | 0, 0 | File-time stamp; both required, else both 0. | [L374](../../src/Server/server_savegame.cpp#L374) |
-| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L384](../../src/Server/server_savegame.cpp#L384) |
-| `system` | system nickname | 0 | Current system; unknown name logs "invalid system name". | [L400](../../src/Server/server_savegame.cpp#L400) |
-| `base` | base nickname | 0 | Docked base; unknown name logs an error. | [L410](../../src/Server/server_savegame.cpp#L410) |
-| `last_base` | base nickname | not reset | Last base visited; unknown name logs an error. | [L420](../../src/Server/server_savegame.cpp#L420) |
-| `location` | int | 0 | Location id inside the base (a "Deck2" location is mapped to "Deck"). | [L430](../../src/Server/server_savegame.cpp#L430) |
-| `rank` | int | not reset | Player rank. | [L434](../../src/Server/server_savegame.cpp#L434) |
-| `group` or `initial_rep` | group nickname (whole value, 15 chars) | - | Builds the player's relations to every reputation group from the group's feelings; a feeling of 1.0 or more is replaced by 0.95. Clears earlier `house` entries. | [L438](../../src/Server/server_savegame.cpp#L438) |
-| `rep_group` | group nickname (`[0]`) | - | The player's own group; an empty value means the empty group. | [L448](../../src/Server/server_savegame.cpp#L448) |
-| `house` | float `[0]` feeling, str `[1]` group | - | Adds one reputation entry (repeat). | [L456](../../src/Server/server_savegame.cpp#L456) |
-| `voice` | str (whole value, 31 chars) | empty | Voice nickname. | [L465](../../src/Server/server_savegame.cpp#L465) |
-| `com_body`, `com_head`, `com_lefthand`, `com_righthand`, `com_accessory`, `com_costume` | str (whole value) | - | Comm-window costume: body/head/hand part names from `bodyparts.ini`, accessory name (repeat), or a whole costume nickname. Unknown parts log warnings. **Matching of these key names is case-sensitive.** `com_hair` logs "hair is no longer a valid bodypart". | [L184](../../src/Server/server_savegame.cpp#L184) |
-| `body`, `head`, `lefthand`, `righthand`, `accessory`, `costume`, `hair` | as above | - | The same keys without the `com_` prefix describe the in-base costume (`hair` is warned about and ignored). | [L186](../../src/Server/server_savegame.cpp#L186) |
-| `money` | float truncated to int | 1968 | Credits. | [L494](../../src/Server/server_savegame.cpp#L494) |
-| `num_kills`, `num_misn_successes`, `num_misn_failures` | float truncated to int | 0 | Statistics. | [L496](../../src/Server/server_savegame.cpp#L496) |
-| `pos` | float x3 | 0, 0, 0 | Position in space. | [L502](../../src/Server/server_savegame.cpp#L502) |
-| `rotate` | float x3, degrees | identity | Euler angles. | [L506](../../src/Server/server_savegame.cpp#L506) |
-| `starting_ring` | id (whole value) | 0 | Trade-lane ring the player starts in. | [L513](../../src/Server/server_savegame.cpp#L513) |
-| `equip`, `base_equip` | `[0]` item, optional `[1]` hardpoint, optional `[2]` health | - | Mounted equipment in space / at the base (repeat); same line format as a loadout `equip` ([goods-loadouts-constants.md](goods-loadouts-constants.md#loadout-files-loadout)). | [L515](../../src/Server/server_savegame.cpp#L515), [L517](../../src/Server/server_savegame.cpp#L517) |
-| `cargo`, `base_cargo` | `[0]` item, `[1]` count, `[2]` hardpoint, `[3]` health, `[4]` mission flag | - | Cargo in space / at the base (repeat); same format as a loadout `cargo`. | [L519](../../src/Server/server_savegame.cpp#L519), [L521](../../src/Server/server_savegame.cpp#L521) |
-| `collision_group`, `base_collision_group` | `[0]` group `obj` name, `[1]` float health | - | Damage state of one ship collision group (repeat). Before `ship_archetype`, or for a name the ship does not have, a warning is logged and the line is skipped. | [L523](../../src/Server/server_savegame.cpp#L523), [L525](../../src/Server/server_savegame.cpp#L525) |
-| `wg` | raw line | - | Weapon-group text; each line is appended with a newline (repeat). | [L527](../../src/Server/server_savegame.cpp#L527) |
-| `hull_status`, `base_hull_status` | float | not reset | Hull state in space / at the base. | [L531](../../src/Server/server_savegame.cpp#L531) |
-| `visit` | int `[0]` id, int `[1]` flags (8 bit) | - | Visited system/base/hole entry (repeat). | [L535](../../src/Server/server_savegame.cpp#L535) |
-| `interface` | int | 3 | Interface-state bits. | [L540](../../src/Server/server_savegame.cpp#L540) |
-| `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L542](../../src/Server/server_savegame.cpp#L542) |
-| `logid` | - | - | Tested and ignored. | [L547](../../src/Server/server_savegame.cpp#L547) |
+| `name` | hex text or plain text (whole value) | empty | Character name. If every character is a hex digit it is decoded as UTF-16 code units of four hex digits each (`0041` = `A`), otherwise it is read as plain multibyte text. | [L378](../../src/Server/server_characterfile.cpp#L378) |
+| `description` | as `name` | empty | Save-game description. | [L384](../../src/Server/server_characterfile.cpp#L384) |
+| `descrip_strid` | int | 0 | String id of a built-in description. | [L390](../../src/Server/server_characterfile.cpp#L390) |
+| `tstamp` | int `[0]` high, int `[1]` low | 0, 0 | File-time stamp; both required, else both 0. | [L394](../../src/Server/server_characterfile.cpp#L394) |
+| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L404](../../src/Server/server_characterfile.cpp#L404) |
+| `system` | system nickname | 0 | Current system; unknown name logs "invalid system name". | [L420](../../src/Server/server_characterfile.cpp#L420) |
+| `base` | base nickname | 0 | Docked base; unknown name logs an error. | [L430](../../src/Server/server_characterfile.cpp#L430) |
+| `last_base` | base nickname | not reset | Last base visited; unknown name logs an error. | [L440](../../src/Server/server_characterfile.cpp#L440) |
+| `location` | int | 0 | Location id inside the base (a "Deck2" location is mapped to "Deck"). | [L450](../../src/Server/server_characterfile.cpp#L450) |
+| `rank` | int | not reset | Player rank. | [L454](../../src/Server/server_characterfile.cpp#L454) |
+| `group` or `initial_rep` | group nickname (whole value, 15 chars) | - | Builds the player's relations to every reputation group from the group's feelings; a feeling of 1.0 or more is replaced by 0.95. Clears earlier `house` entries. | [L458](../../src/Server/server_characterfile.cpp#L458) |
+| `rep_group` | group nickname (`[0]`) | - | The player's own group; an empty value means the empty group. | [L468](../../src/Server/server_characterfile.cpp#L468) |
+| `house` | float `[0]` feeling, str `[1]` group | - | Adds one reputation entry (repeat). | [L476](../../src/Server/server_characterfile.cpp#L476) |
+| `voice` | str (whole value, 31 chars) | empty | Voice nickname. | [L485](../../src/Server/server_characterfile.cpp#L485) |
+| `com_body`, `com_head`, `com_lefthand`, `com_righthand`, `com_accessory`, `com_costume` | str (whole value) | - | Comm-window costume: body/head/hand part names from `bodyparts.ini`, accessory name (repeat), or a whole costume nickname. Unknown parts log warnings. **Matching of these key names is case-sensitive.** `com_hair` logs "hair is no longer a valid bodypart". | [L204](../../src/Server/server_characterfile.cpp#L204) |
+| `body`, `head`, `lefthand`, `righthand`, `accessory`, `costume`, `hair` | as above | - | The same keys without the `com_` prefix describe the in-base costume (`hair` is warned about and ignored). | [L206](../../src/Server/server_characterfile.cpp#L206) |
+| `money` | float truncated to int | 1968 | Credits. | [L514](../../src/Server/server_characterfile.cpp#L514) |
+| `num_kills`, `num_misn_successes`, `num_misn_failures` | float truncated to int | 0 | Statistics. | [L516](../../src/Server/server_characterfile.cpp#L516) |
+| `pos` | float x3 | 0, 0, 0 | Position in space. | [L522](../../src/Server/server_characterfile.cpp#L522) |
+| `rotate` | float x3, degrees | identity | Euler angles. | [L526](../../src/Server/server_characterfile.cpp#L526) |
+| `starting_ring` | id (whole value) | 0 | Trade-lane ring the player starts in. | [L533](../../src/Server/server_characterfile.cpp#L533) |
+| `equip`, `base_equip` | `[0]` item, optional `[1]` hardpoint, optional `[2]` health | - | Mounted equipment in space / at the base (repeat); same line format as a loadout `equip` ([goods-loadouts-constants.md](goods-loadouts-constants.md#loadout-files-loadout)). | [L535](../../src/Server/server_characterfile.cpp#L535), [L537](../../src/Server/server_characterfile.cpp#L537) |
+| `cargo`, `base_cargo` | `[0]` item, `[1]` count, `[2]` hardpoint, `[3]` health, `[4]` mission flag | - | Cargo in space / at the base (repeat); same format as a loadout `cargo`. | [L539](../../src/Server/server_characterfile.cpp#L539), [L541](../../src/Server/server_characterfile.cpp#L541) |
+| `collision_group`, `base_collision_group` | `[0]` group `obj` name, `[1]` float health | - | Damage state of one ship collision group (repeat). Before `ship_archetype`, or for a name the ship does not have, a warning is logged and the line is skipped. | [L543](../../src/Server/server_characterfile.cpp#L543), [L545](../../src/Server/server_characterfile.cpp#L545) |
+| `wg` | raw line | - | Weapon-group text; each line is appended with a newline (repeat). | [L547](../../src/Server/server_characterfile.cpp#L547) |
+| `hull_status`, `base_hull_status` | float | not reset | Hull state in space / at the base. | [L551](../../src/Server/server_characterfile.cpp#L551) |
+| `visit` | int `[0]` id, int `[1]` flags (8 bit) | - | Visited system/base/hole entry (repeat). | [L555](../../src/Server/server_characterfile.cpp#L555) |
+| `interface` | int | 3 | Interface-state bits. | [L560](../../src/Server/server_characterfile.cpp#L560) |
+| `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L562](../../src/Server/server_characterfile.cpp#L562) |
+| `logid` | - | - | Tested and ignored. | [L567](../../src/Server/server_characterfile.cpp#L567) |
 
 `PlayerDB::ReadCharacterName` ([server_playerdb.cpp:3029](../../src/Server/server_playerdb.cpp#L3029)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PlayerLoad` message.
 
-### New-character templates  ([PlayerData::create_new_character, server_savegame.cpp:967](../../src/Server/server_savegame.cpp#L967))
+### New-character templates  ([PlayerData::create_new_character, server_characterfile.cpp:987](../../src/Server/server_characterfile.cpp#L987))
 
 `NewCharacter.fl` / `MPNewCharacter.fl` is copied section by section into the new character's file: every header and every `key = value` line is rewritten, with parameters re-joined by `, ` and substitutions applied. Placeholders are matched case-insensitively against the **whole parameter**; the ones the code knows are:
 

@@ -7,17 +7,17 @@
 
 #include "Space/HUD/hud_waypoint.h"
 
-#include "NeuroNet/Economy/best_path.h"
-#include "Interface/Pages/character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
+#include "NeuroNet/Missions/best_path.h"
+#include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
 #include "Space/client_gameobj.h"         // FClientGameobj, FClientSolarGameobj (FUN_005475b0)
 #include "Space/client_objdb.h"           // ClientObjDb_RegisterGameobj (FUN_00540c30)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
-#include "Space/HUD/hud_command_dispatch.h"   // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
-#include "Common/input_manager.h"          // GetClientMouseCursorDrawFlag (FUN_0041dd90)
+#include "Interface/event_handler.h"   // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Common/mouse.h"          // GetClientMouseCursorDrawFlag (FUN_0041dd90)
 #include "NeuroNet/nn_messaging.h"           // NnVoiceEnqueue (FUN_00489e80)
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"           // the player waypoint list, GetPlayerConnectionId
-#include "Space/star_sphere.h"            // Win3DIdentityRotation3x3 (FUN_004215b0)
+#include "Space/Environment/star_sphere.h"            // Win3DIdentityRotation3x3 (FUN_004215b0)
 
 #include "common_archetype.h"
 #include "common_cobject.h"

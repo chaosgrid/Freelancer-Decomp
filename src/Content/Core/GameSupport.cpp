@@ -13,16 +13,16 @@
 #include "Core/ContentStaticIds.h"   // TU33 static IDs 06efe8e0..06efeac0
 #include "Core/ContentDefaultId.h"   // TU33 06efeae0 (CreateID("default") -> DAT_06fcf3e8)
 #include "Bases/BaseDB.h"
-#include "NPCs/DockQueues.h"         // AllocateFormationId (FUN_06efeb00)
-#include "Encounters/Encounters.h"
+#include "SpaceSupport/DockQueues.h"         // AllocateFormationId (FUN_06efeb00)
+#include "Core/GameTables.h"
 #include "Missions/MissionObject.h"      // FNnPathLeg
-#include "Encounters/SpacePaths.h"         // BuildNnPath (FUN_06f5ea40)
-#include "Core/SpaceSupport.h"       // BuildBestPathLegs (FUN_06f5e910)
+#include "SpaceSupport/SpacePaths.h"         // BuildNnPath (FUN_06f5ea40)
+#include "SpaceSupport/SpaceSupport.h"       // BuildBestPathLegs (FUN_06f5e910)
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemConnections.h"  // InitSystemPathTables (TU41)
 #include "common_ini.h"
-#include "common_server.h"
-#include "common_server_controller.h"
+#include "server_pub.h"
+#include "server_controller.h"
 
 #include "RandomMissions/RandomMissionDB.h"   // GetShipMissionProperties (TU51)
 

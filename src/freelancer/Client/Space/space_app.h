@@ -1,6 +1,7 @@
 // SpaceApp: the in-flight client state, one static object at .data 0x00678b98 (handed out by
 // FUN_0054bd30), built by the static initializer LAB_00548f00 (FUN_00549300 on DAT_00678b98,
-// then atexit(LAB_00548f20) -> FUN_00548f30).
+// then atexit(LAB_00548f20) -> FUN_00548f30). Also declares the accessor of the state and the
+// pending land / jump / dock-entry requests the space frame consumes.
 //
 // RTTI .?AVSpaceApp@@ (COL .rdata 0x005e0550), bases IEnvironment and IInputEvent (primary vptr
 // .rdata 0x005e0554, 15 slots) and Event::Handler at +4 (vptr .rdata 0x005e0548, one slot:
@@ -15,7 +16,7 @@
 // them, FUN_00549bc0 installs one into +0xba0.
 
 #include "Core/client_environment.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Space/Cameras/space_camera_first.h"
 #include "Space/Cameras/space_camera_third.h"
 #include "Space/Cameras/space_camera_turret.h"
@@ -66,7 +67,7 @@ struct SpaceApp : public IEnvironment
     void Slot06(unsigned A) override;
     int GetEnvironmentType() override;
     void PreInit() override;
-    void Shutdown() override;          // FUN_0054ab20 -- SpaceApp::Shutdown (space_state.cpp)
+    void Shutdown() override;          // FUN_0054ab20 -- SpaceApp::Shutdown (space_app.cpp)
     void Slot10() override;
     void Resize(int Width, int Height) override; // LAB_0054a540
     bool Init(int Param) override;     // FUN_0054ab40 -- SpaceApp::Init
@@ -119,7 +120,7 @@ static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, PlayerPreference) == 0xba
 static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, bScriptCameraLatch) == 0xba8, "SpaceApp +0xba8");
 static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, bDockingActive) == 0xbab, "SpaceApp +0xbab");
 
-// DAT_00678b98 (space_state.cpp).
+// DAT_00678b98 (space_app.cpp).
 extern SpaceApp G_SpaceApp;
 
 // FUN_00549830: read cameras.ini and hand every entry of [WinCamera] (the Win3D camera
@@ -134,3 +135,24 @@ void SpaceAppArmDeathCamera();
 // FUN_0054bb50: the static camera's Csys (+0x9a4 +0x04, twelve floats) and view-dirty byte,
 // then "static" when the controller is up. Caller: IClient SET_CAMERA.
 void SetStaticCameraTransform(const float* Csys12);
+
+// Retail in-space client state singleton FUN_0054bd30 / DAT_00678b98 -- SpaceApp (space_app.h),
+// an IEnvironment. Its callers (the state machine FUN_005b2a30, InitializeEngine, the
+// teardown) only send it IEnvironment slots.
+struct SpaceApp;
+
+IEnvironment* GetSpaceState();
+
+// FUN_00548ef0 -- store the base a landing ship asked for (DAT_00679784). Callers: the Ship's
+// land request and the Land action's update.
+void SetPendingLandBase(unsigned const* BaseId);
+
+// FUN_00548ed0 -- store the system a jumping ship asked for (DAT_0067977c) and the byte argument
+// (DAT_00679780). Callers: the Ship's jump state 3 and the IClient system-switch-out handler's
+// helper FUN_00543750; both pass false. The space frame consumes it (FUN_0054a940).
+void SetPendingJumpSystem(unsigned const* SystemId, bool bFlag);
+
+// FUN_0054bc60 -- the player's ship landed on a dock the ObjDB knows: the base recorded
+// (FUN_004c4910), FUN_004c4a10(0), and the space frame's next state set to 4. Caller: the
+// IClient land handler with &dock CEqObj::DockingPointBaseId (+0x164).
+void EnterBaseFromDock(unsigned const* BaseId);

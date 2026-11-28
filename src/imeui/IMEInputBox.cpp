@@ -5,8 +5,8 @@
 //
 // Retail: imeui.dll, class IMEInputBox.
 
-#include "IMEInputBox.h"
-#include "IMEFocus.h"
+#include "imeui.h"
+#include "CImeUiFont.h"
 #include "ImeUiCore.h"
 
 IMEInputBox::IMEInputBox(const LOGFONTA* Font)

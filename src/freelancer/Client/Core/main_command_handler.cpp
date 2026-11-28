@@ -6,12 +6,11 @@
 // Retail: freelancer.exe, Client\main.cpp.
 
 #include "Core/main_command_handler.h"
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 
 #include "DALib.h"
 #include "common_misc.h" // GetScreenShotPath
 #include "dacom.h"
-#include "Space/HUD/hud_command_dispatch.h"
 #include "NeuroNet/nn_pause.h"              // NnPauseOpen (FUN_004a75c0)
 #include "render/IRenderPipeline.h"
 

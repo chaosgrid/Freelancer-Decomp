@@ -5,34 +5,34 @@
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "NeuroNet/Chat/chat_init.h"                 // kTextStyleBody / kTextStyleCardTitle
-#include "NeuroNet/Economy/best_path.h"               // G_BestPaths (DAT_00672950), BestPathGetFirst / HasText
-#include "Interface/Pages/character_select_equip.h"  // GetPlayerStarSystemIdRetail, GetPlayerVisitFlagsRetail
+#include "NeuroNet/Missions/best_path.h"               // G_BestPaths (DAT_00672950), BestPathGetFirst / HasText
+#include "Core/player_state.h"  // GetPlayerStarSystemIdRetail, GetPlayerVisitFlagsRetail
 #include "NeuroNet/Economy/commodity_by_base.h"       // IsCommodityByBaseListedName (FUN_004a2310)
 #include "GameFlow/gameflow.h"                // RequestMissionBriefingContinue (FUN_0043d580)
-#include "Space/HUD/hud_command_dispatch.h"    // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Interface/event_handler.h"    // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
 #include "Space/HUD/hud_waypoint.h"            // HudWaypointSelectPlayerWaypoint / BestPath
 #include "Common/Fonts/ids_rdl.h"                 // AppendTextMaybeXmlRdl (FUN_0057e2c0), LoadIdsIntoRdl
 #include "Common/Fonts/ids_strings.h"             // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "NeuroNet/Economy/infocard_map.h"            // InfocardMapFind (FUN_00458890)
 #include "NeuroNet/nn_help.h"                 // NnHelpAppendBaseGoods (FUN_00476080)
-#include "Common/input_manager.h"           // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
+#include "Common/mouse.h"           // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
 #include "Network/login_mgr.h"               // G_Server (DAT_0067ecd0)
-#include "Interface/menu_ui_init.h"            // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Interface/ui_sounds.h"            // PlayOrRewindUiSoundSlot (FUN_005645c0)
 #include "Common/misc_util.h"               // FmtStrSprintf (FUN_0041c970)
-#include "NeuroNet/nn_inventory.h"            // IsPlayerDockedRetail (FUN_004c4810)
+#include "NeuroNet/Economy/nn_inventory.h"            // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_modal.h"                // NnMainButtonOnModalOpen (FUN_0045a460)
-#include "NeuroNet/nn_story_star.h"           // StoryStarReset (FUN_004b9bb0)
-#include "NeuroNet/nn_text_scratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
-#include "NeuroNet/nn_tooltip.h"              // NnToolTipHideGlobal (FUN_004be390)
+#include "NeuroNet/Missions/nn_story_star.h"           // StoryStarReset (FUN_004b9bb0)
+#include "NeuroNet/Controls/nn_text_scratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
+#include "NeuroNet/Controls/nn_tooltip.h"              // NnToolTipHideGlobal (FUN_004be390)
 #include "Space/player_behavior.h"         // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"            // the player's waypoints, RequestBestPathRetail
 #include "Interface/rich_text_win.h"
-#include "Interface/ui_scroll.h"
+#include "Interface/UIPage/ui_scroll.h"
 #include "common_cobject.h"          // CObject::beam_object
 #include "common_iface.h"            // IObjRW, IObjInspectImpl
 #include "common_id.h"               // CreateID
 #include "common_misc.h"             // SUBOBJ_ID_NONE
-#include "common_server.h"           // IServer
+#include "server_pub.h"           // IServer
 #include "common_text.h"             // FmtStr, RenderDisplayList, StyleNode
 #include "common_universe.h"
 #include "dacom.h"                   // FDUMP

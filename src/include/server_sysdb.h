@@ -18,7 +18,7 @@
 // CRemotePhysicsSimulation. The tracked record embeds one BY VALUE, so the
 // definition has to be visible here and not only in the .cpp -- see the
 // tracker comment below for the `LEA ECX,[ESI + 0x8]` that settles it.
-#include "common_server.h"
+#include "server_pub.h"
 
 // server_gameobject.h -- what retail stores in the lists below. NOT SERVER_API:
 // retail Server.dll exports no GameObject symbol at all (EXE/Server.dll's export
@@ -388,7 +388,7 @@ public:
     //   and reads -0x14 off that (.text:06cf72f9/.text:06cf72ff and
     //   .text:06cf731e/.text:06cf7324), and 0x418 - 0x14 = 0x404. It is only ever
     //   tested for zero and compared between two players, which is exactly what
-    //   common_server_playerdb.h already names PlayerData::group_ptr, the
+    //   server_playerdata.h already names PlayerData::group_ptr, the
     //   CPlayerGroup*.
     bool should_be_visible(GameObject* Obj);
 
@@ -1635,11 +1635,11 @@ public:
     //     list is the one a player who cannot currently see the object receives.
     void damage_object(GameObject* Obj, DamageList* Damage);
 
-    // FUN_06ce34d0: the system's collision pass. Defined in IServerImpl.cpp.
+    // FUN_06ce34d0: the system's collision pass. Defined in server_iserverimpl.cpp.
     void process_collisions();
 
     // FUN_06ce3360: one side of a PhySys collision -> the wrapper and the sub-object it was hit
-    // on. Defined in IServerImpl.cpp.
+    // on. Defined in server_iserverimpl.cpp.
     void resolve_collision_side(CObject* Part, unsigned int PartId, GameObject** OutObj,
                                 unsigned short* OutSubObjId);
 
@@ -1705,7 +1705,7 @@ void SysDB_SetSystemLoaded(unsigned int system_id, bool loaded);
 // Server.dll does not name it; FLServer.exe does: its Server Configuration dialog
 // (.text:00406b70 -> FServerControl .text:00402390) fills info +0x210 from the
 // "Allow Players to Harm Other Players" checkbox, and the three readers drop
-// player-on-player damage while it is 0. Defined in src/Server/IServerImpl.cpp.
+// player-on-player damage while it is 0. Defined in src/Server/server_iserverimpl.cpp.
 extern unsigned char GbAllowPvp;
 
 // The one-entry cache of FUN_06d006c0 (the object lookup by id; see

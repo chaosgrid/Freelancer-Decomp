@@ -2,7 +2,7 @@
 // SearchPath.
 //
 // Every module that touches game data calls through it; it is declared here and nowhere else
-// (docs/re/cross_dll_protocol.md). FFileSystemDesc is the AGGDESC (size 0x30 or 0x34) that
+// (docs/cross_dll_protocol.md). FFileSystemDesc is the AGGDESC (size 0x30 or 0x34) that
 // DALib::OpenData and ReadFile.dll take.
 //
 // Retail: ReadFile.dll.

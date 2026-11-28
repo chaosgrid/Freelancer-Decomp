@@ -7,10 +7,10 @@
 #include "Core/ContentStaticIds.h"     // TU55 static IDs (DAT_06fd1d4c..DAT_06fd1d10)
 #include "Core/ContentInternal.h"     // EObjectType
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0)
-#include "NPCs/DockQueues.h"           // FGcsDockGrantedEvent (vtable 06fbbd70)
+#include "SpaceSupport/DockQueues.h"           // FGcsDockGrantedEvent (vtable 06fbbd70)
 #include "Comms/Gcs.h"                  // GGcsConversations (DAT_06fd1c08)
 #include "Universe/SystemInfo.h"           // FindSystemInfo (FUN_06f75f30)
-#include "common_server.h"        // pub::SpaceObj::GetType / Activate / LaneResponse
+#include "server_pub.h"        // pub::SpaceObj::GetType / Activate / LaneResponse
 
 #include <cstdint>
 

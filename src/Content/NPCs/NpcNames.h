@@ -2,7 +2,7 @@
 // (FactionProps.h), and the reputation handle an NPC ship gets from its name.
 //
 // The rest of the NPC name translation unit (npcships.ini, [NPC] blocks, name value readers)
-// is NpcShips.h. Reputation handle vtable 06fb940c.
+// is NpcArchetypes.h. Reputation handle vtable 06fb940c.
 //
 // Retail: Content.dll, TU42 name part (06f31650-06f32000).
 
@@ -12,7 +12,7 @@
 #include "common_reputation.h"     // kNoAffiliation
 #include "common_text.h"          // FmtStr
 
-struct FMsnNpc;                   // NpcShips.h
+struct FMsnNpc;                   // NpcArchetypes.h
 
 // The name request read by BuildNpcName (0x20 bytes).
 struct FNpcNameRequest

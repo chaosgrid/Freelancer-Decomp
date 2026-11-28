@@ -1,6 +1,6 @@
 # DACOM (dacom.dll)
 
-`dacom.dll` is the root of the whole architecture: the component manager `COManager` (`ICOManager`), the factory registry, the library loader driven by `DACOM.INI`, the built-in INI parser (`IProfileParser`) and the emergency output `FDUMP`. This document is for whoever touches module loading or parses INI files. The port is `src/dacom/dacom.cpp`, the public ABI is `src/include/dacom.h`; addresses and slots of individual functions are in the comments at the functions in `src/dacom/dacom.cpp` (listing: `references/ghidra_export/dacom.dll.asm`).
+`dacom.dll` is the root of the whole architecture: the component manager `COManager` (`ICOManager`), the factory registry, the library loader driven by `DACOM.INI`, the built-in INI parser (`IProfileParser`) and the emergency output `FDUMP`. This document is for whoever touches module loading or parses INI files. The port is `src/dacom/`: `dacom.cpp` (the manager, the library loader, the CRC, `DllMain`), `dacom_iniparser.cpp` (the built-in INI parser and its factories) and `dacom_regexp.cpp` (the `RegExp` component), with `dacom_internal.h` for what they share; the public ABI is `src/include/dacom.h`; addresses and slots of individual functions are in the comments at the functions in those files (listing: `references/ghidra_export/dacom.dll.asm`).
 
 ## Conventions
 

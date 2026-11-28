@@ -7,7 +7,7 @@
 #include "rpc_payloads.h"
 #include "rpc_packet_classes.h"
 #include "rpc_containers.h"
-#include "common_server.h"
+#include "server_pub.h"
 // EquipDesc and its setters (retail imports .rdata:06db3004, 06db3070..06db308c), used by
 // the two PLAYER_TRADE equipment sub-types.
 #include "common_goods.h"
@@ -29,7 +29,7 @@
 // FUN_06d96300(Serializer, 3, Opcode, &Out)), the receiver (the matching case here) and the
 // registry size (payload == operator new() size - 0x20). The 27 channel-1 and 53 channel-3
 // call sites reach 80 distinct IServerImpl slots whose arity and argument types match
-// common_server.h; the 13 untouched slots are lifecycle/connection 9..17, GetServerID (88),
+// server_pub.h; the 13 untouched slots are lifecycle/connection 9..17, GetServerID (88),
 // GetServerSig (89), DumpPacketStats (90) and PushToServer (92, IServerImpl's own virtual).
 //
 // ch3 0x0a GFREQUESTSHIPINFO is registered (size 0x20, payload 0) but has no sender and no
@@ -37,7 +37,7 @@
 //
 // The container types 0x16 REQEQUIPMENT, 0x17 REQCARGO and 0x36 REQCOLLISIONGROUPS use the
 // retail std::list wire layout from rpc_containers.{h,cpp}; the real EquipDescList /
-// std::list<CollisionGroupDesc> are handed to IServer (docs/re/deviations.md, "former
+// std::list<CollisionGroupDesc> are handed to IServer (docs/deviations.md, "former
 // bridges").
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ static unsigned int RpcCh3WideLength(const wchar_t* Text) {
 
 // ===========================================================================
 // Generic marshallers. The argument index is the position in the retail IServer
-// signature (src/include/common_server.h), NOT counting `this`.
+// signature (src/include/server_pub.h), NOT counting `this`.
 // ===========================================================================
 
 // payload+0x00 = Args[Index], by value.
@@ -967,7 +967,7 @@ static bool DeliverDbgRelocateShip(const FPacket_FLPACKET_CLIENT_DBGRELOCATE_SHI
 //
 // Both containers are the real Common types: retail imports the EquipDesc ctor, setters,
 // make_internal and is_internal by name (.rdata:06db3004, 06db3070..06db308c, 06db30d8)
-// and std::list<EquipDesc>::_Buynode (06db30ac). See docs/re/deviations.md.
+// and std::list<EquipDesc>::_Buynode (06db30ac). See docs/deviations.md.
 // ===========================================================================
 
 // Args[0] is the caller's EquipDescList, whose node chain is walked directly.
@@ -1194,7 +1194,7 @@ const FRpcServerCodec* RpcFindServerCodec(unsigned int Channel, unsigned int Opc
 // ===========================================================================
 // The channel-1 half of FUN_06d86a70: the channel-1 packet types delivered into IServer
 // instead of IClient. Wire structs are those of rpc_payload_ch1.cpp; the 27 call sites (19
-// plain cases plus the eight PLAYER_TRADE sub-types) match common_server.h's arities.
+// plain cases plus the eight PLAYER_TRADE sub-types) match server_pub.h's arities.
 // IServerImpl serializes all 81 retail senders (rpclocal.cpp); five channel-1 types need an
 // IServer-direction marshaller of their own (see the block comment above IServerImpl).
 // ===========================================================================

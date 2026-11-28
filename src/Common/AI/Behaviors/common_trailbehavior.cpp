@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll, class TrailBehavior.
 
-#include "common_trailbehavior.h"
+#include "AI/Behaviors/common_trailbehavior.h"
 
 #include "common_aisteer.h"        // FAiTarget, GetIfaceVectorMagnitude, GetIfacePositionOrZero,
                                    // ClampedDot3, BearingAngleToIface, IsAlignedAndOutsideHeadingCone,
@@ -13,7 +13,7 @@
 #include "common_csys.h"           // Transform, Acquire3DMathEngine
 #include "common_iface.h"          // IObjInspect, IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable
 #include "common_misc.h"           // PlayerTrailAvailable
-#include "common_pub.h"            // pub::AI::ContentCallback, TrailUseStruct
+#include "common_pubai.h"            // pub::AI::ContentCallback, TrailUseStruct
 #include "common_systemmanager.h"  // SystemManager -- what SysMgr points at
 #include "x86math.h"               // I3DMathEngine::TransformMatrix (+0x2c)
 

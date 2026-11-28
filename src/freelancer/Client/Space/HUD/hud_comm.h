@@ -32,7 +32,7 @@
 
 #include "Common/Graphics/client_mesh_load.h"   // FClientMeshHolder
 #include "common_reputation.h"  // Costume
-#include "common_server_types.h" // CommResult
+#include "server_types.h" // CommResult
 #include "Space/HUD/hud_element_list.h"   // HUDItem
 #include "Space/Cameras/space_camera_game.h"  // FGameCamera
 #include "Common/Graphics/texture_shapes.h"     // FTextureRef

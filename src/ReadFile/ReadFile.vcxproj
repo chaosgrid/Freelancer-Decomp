@@ -47,7 +47,7 @@
     <ClInclude Include="..\include\dacom.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="DacomStricmp.cpp" />
+    <ClCompile Include="dacom_stricmp.cpp" />
     <ClCompile Include="ReadFile.cpp" />
   </ItemGroup>
   <ItemGroup>

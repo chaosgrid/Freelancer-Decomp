@@ -6,7 +6,7 @@
 // +0x14 on the room camera) keeps meaning the angle on a 4:3 surface of the same height, and a
 // camera spanning the full surface width widens its frustum by the factor below. The vertical
 // angle and the Win3D interface stay as on 4:3 and the HUD corner windows are drawn out to the
-// edges (hud_widescreen.h). See docs/re/deviations.md (WIDESCREEN).
+// edges (hud_widescreen.h). See docs/deviations.md (WIDESCREEN).
 //
 // Port-only: FREELANCER_WIDESCREEN_SUPPORT.
 

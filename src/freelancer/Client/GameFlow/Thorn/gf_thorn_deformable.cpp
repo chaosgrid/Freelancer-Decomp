@@ -11,7 +11,7 @@
 #include "common_id.h"           // CreateID
 #include "common_misc.h"         // malloc_strfree
 #include "GameFlow/gf_character_object.h"
-#include "GameFlow/Thorn/gf_script_object.h"
+#include "GameFlow/Thorn/gf_script.h"
 
 #include <cstddef>
 #include <cstdint>

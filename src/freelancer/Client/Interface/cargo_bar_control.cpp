@@ -5,8 +5,8 @@
 #include "Interface/cargo_bar_control.h"
 
 #include "Common/Fonts/ids_strings.h"      // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "NeuroNet/nn_ui_pulse.h"      // G_HudChromeColorRgba (DAT_00679bb4)
-#include "Space/star_sphere.h"      // Win3DBindModelview (FUN_00422690)
+#include "NeuroNet/Controls/nn_ui_pulse.h"      // G_HudChromeColorRgba (DAT_00679bb4)
+#include "Space/Environment/star_sphere.h"      // Win3DBindModelview (FUN_00422690)
 #include "Interface/tooltip_hover.h"    // FToolTipHoverInfo, NnToolTipFeedHover (FUN_004be370)
 #include "Interface/win3d_engine_submit.h" // Win3DRayHitsAabbHalfExtents (FUN_005a1130)
 #include "Interface/win3d_immediate.h"

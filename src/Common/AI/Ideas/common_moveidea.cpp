@@ -6,10 +6,10 @@
 //
 // Retail: Common.dll, class MoveIdea.
 
-#include "common_idea.h"
+#include "AI/Ideas/common_idea.h"
 #include "AI/Ideas/common_idea_internal.h"
 #include "common_aisteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
-#include "common_behavior.h"
+#include "AI/common_behavior.h"
 #include "common_cequip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
 #include "common_csys.h"      // Matrix / Transform
 #include "common_iface.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable

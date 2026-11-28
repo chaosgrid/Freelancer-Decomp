@@ -28,7 +28,7 @@
 //   +0x360 the action of each button (1..7, see DoAction); unused rows are all zero
 //   size 0x374
 
-#include "Core/event_handler.h"
+#include "Interface/event_handler.h"
 #include "Interface/wincontrol_base.h"
 
 #include <stddef.h>

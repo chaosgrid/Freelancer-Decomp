@@ -6,30 +6,29 @@
 
 #include "GameFlow/nav_bar.h"
 
-#include "Interface/Pages/character_select_equip.h" // GetPlayerShipArchetypeIdRetail (FUN_004c3e10), visit flags
+#include "Core/player_state.h" // GetPlayerShipArchetypeIdRetail (FUN_004c3e10), visit flags
 #include "NeuroNet/Economy/client_base_market.h"     // GetClientCurrentLocationBaseData (FUN_0043b630)
 #include "Common/Graphics/fade_to_black.h"          // SetFadeTarget (FUN_00412050), GetFadeDuration (DAT_0061650c)
 #include "GameFlow/gameflow.h"               // RequestGameflowMissionBriefing (FUN_00558a30)
 #include "GameFlow/gf_character_object.h"    // FCharacterObject, PlacePlayerAtSetpoint (FUN_00435cf0)
 #include "GameFlow/gf_object_ship.h"         // GfObjectShip (FUN_00446be0), PlayLaunchScript (FUN_00447cd0)
-#include "GameFlow/Thorn/gf_script_object.h"       // G_GfScriptManager (DAT_0066d2d0), FGfScriptSequence
+#include "GameFlow/Thorn/gf_script.h"       // G_GfScriptManager (DAT_0066d2d0), FGfScriptSequence
 #include "Core/globals.h"                // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/hud_command_dispatch.h"   // HudPostCommand (FUN_005763b0)
+#include "Interface/event_handler.h"   // HudPostCommand (FUN_005763b0)
 #include "Space/HUD/hud_maneuvers.h"          // FHudNamedValue, FHudNamedValue::Lookup (FUN_004d9ca0)
 #include "Space/HUD/hud_target.h"             // HudIsMousePickBlocked (FUN_0045a740)
-#include "Common/input_manager.h"          // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
-#include "Interface/menu_ui_init.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
-#include "Interface/menu_ui_widgets.h"
-#include "NeuroNet/nn_rollover.h"            // NnRolloverShowIdsGlobal (FUN_004b62f0)
+#include "Common/mouse.h"          // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
+#include "Interface/ui_sounds.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "NeuroNet/Controls/nn_rollover.h"            // NnRolloverShowIdsGlobal (FUN_004b62f0)
 #include "GameFlow/location_controller.h"     // GetClientCurrentLocationRuntime (FUN_0043a460 / FUN_00438c00)
 #include "GameFlow/mirror_property_bucket.h"
-#include "NeuroNet/nn_button_control.h"      // NnButtonControl (+0x330 bits)
-#include "NeuroNet/nn_inventory.h"           // NnInventoryOpenDealer (FUN_00477ab0) / OpenShipDealer (FUN_00477bf0)
+#include "NeuroNet/Controls/nn_button_control.h"      // NnButtonControl (+0x330 bits)
+#include "NeuroNet/Economy/nn_inventory.h"           // NnInventoryOpenDealer (FUN_00477ab0) / OpenShipDealer (FUN_00477bf0)
 #include "NeuroNet/nn_messaging.h"           // NnVoiceEnqueue (FUN_00489e80)
 #include "NeuroNet/nn_modal.h"               // NnMainButtonOnModalOpen (FUN_0045a460), G_bNnScreenUp, NnFloatBits
-#include "NeuroNet/nn_repair.h"              // NnRepair::PlayerNeedsRepair (FUN_004b4510)
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_tooltip.h"             // NnToolTipHideGlobal (FUN_004be390)
+#include "NeuroNet/Economy/nn_repair.h"              // NnRepair::PlayerNeedsRepair (FUN_004b4510)
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Controls/nn_tooltip.h"             // NnToolTipHideGlobal (FUN_004be390)
 #include "GameFlow/room_control.h"
 #include "GameFlow/room_control_hotspot.h"  // EHotspotBehavior
 #include "Interface/win3d.h"                  // Win3DFindByName (FUN_0059da10), Win3DDeleteTree (FUN_0043d2a0)

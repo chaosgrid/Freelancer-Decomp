@@ -9,16 +9,16 @@
 #include "Interface/cargo_bar_control.h" // ToolTipHoverInit / ToolTipHoverSetCaption
 #include "Common/client_cliobj.h"     // PushMaterialPathPair, ResolveMaterialEntry, ReleaseMaterialEntrySlot
 #include "Core/game_options.h"      // GetGameOption (FUN_005792b0)
-#include "GameFlow/Thorn/gf_script_object.h"  // G_GfScriptManager (DAT_0066d2d0), FGfScriptSequence
+#include "GameFlow/Thorn/gf_script.h"  // G_GfScriptManager (DAT_0066d2d0), FGfScriptSequence
 #include "Core/globals.h"           // GetClientFrameTimeCapped (FUN_0042d680), G_RenderSurfaceWidth
-#include "Interface/Pages/character_select_equip.h" // GetPlayerVisitFlagsRetail / SetPlayerVisitFlagsRetail
-#include "Common/input_manager.h"     // MouseSetCursor (FUN_0041dde0)
+#include "Core/player_state.h" // GetPlayerVisitFlagsRetail / SetPlayerVisitFlagsRetail
+#include "Common/mouse.h"     // MouseSetCursor (FUN_0041dde0)
 #include "GameFlow/location_controller.h" // GetClientLocationRoomScriptBehaviors (FUN_0043ad50)
 #include "GameFlow/mirror_property_bucket.h"
 #include "Common/misc_util.h"         // MiscUtilLoadEngineInstance, MiscUtilLoadIdsCopy, MiscUtilSphereInView
 #include "GameFlow/nav_bar.h"           // NavBarCharacterClicked (FUN_00442810), NavBarOpenButton (FUN_00442200)
 #include "GameFlow/room_control_hotspot.h" // EHotspotBehavior
-#include "NeuroNet/nn_tooltip.h"        // NnToolTipHideGlobal (FUN_004be390)
+#include "NeuroNet/Controls/nn_tooltip.h"        // NnToolTipHideGlobal (FUN_004be390)
 #include "Space/player_spawn.h"      // GetPlayerConnectionId (DAT_00673344)
 #include "Network/server_connect.h"    // GetLocalServerInterface (DAT_0067ecd0)
 #include "Space/Cameras/space_camera.h"      // FSpaceCamera (DAT_0067dbf8)
@@ -33,7 +33,7 @@
 #include "common_misc.h"       // malloc_strcpy / malloc_strfree / malloc_wstrcpy / get_projected_bounding_sphere
 #include "common_newchar.h"    // RtcSlider
 #include "common_reputation.h" // CostumeDescriptions, DetailSwitchTable
-#include "common_server.h"     // IServer
+#include "server_pub.h"     // IServer
 #include "common_universe.h"   // Universe::get_base (FUN_00445720)
 #include "dacom.h"             // FDUMP, DACOM_CRC
 #include "engine/engbase.h"

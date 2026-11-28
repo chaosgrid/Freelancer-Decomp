@@ -7,9 +7,9 @@
 //
 // Retail: Common.dll, class FleeBehavior (Common\Ai\BehaviorClasses.cpp).
 
-#include "common_fleebehavior.h"
-#include "common_dockbehavior.h"     // DockBehavior::CopyDockOp (FUN_062c3590)
-#include "common_gotobehavior.h"     // GotoBehavior::CopyGotoOp (FUN_062fe940)
+#include "AI/Behaviors/common_fleebehavior.h"
+#include "AI/Behaviors/common_dockbehavior.h"     // DockBehavior::CopyDockOp (FUN_062c3590)
+#include "AI/Behaviors/common_gotobehavior.h"     // GotoBehavior::CopyGotoOp (FUN_062fe940)
 #include "common_aisteer.h"          // HasReadyWeaponSlot (FUN_062eb910)
 #include "common_systemmanager.h"    // SystemManager
 #include "dacom.h"                   // FDUMP

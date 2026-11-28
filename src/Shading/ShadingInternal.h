@@ -510,3 +510,17 @@ class FTextureLibrary;
 class FMaterialAnimation;
 
 void RegisterShadingComponents();
+
+// Shared by Material.cpp and BatchedMaterial.cpp.
+static I3DMathEngine* AcquireMathEngine()
+{
+    // FUN_06ed0b10 creates on every call; each caller owns its lazy global.
+    FMathDesc Desc;
+    Desc.Size = sizeof(Desc);
+    Desc.InterfaceName = "3DMathEngine";
+    Desc.Implementation = nullptr;
+    void* Created;
+    ICOManager* Manager = DACOM_Acquire();
+    Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Created);
+    return static_cast<I3DMathEngine*>(Created);
+}

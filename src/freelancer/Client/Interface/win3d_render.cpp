@@ -10,7 +10,7 @@
 #include "Core/globals.h"
 #include "render/IRenderPipeline.h"
 #include "render/slots.h"          // Render::EPipelineState
-#include "Space/space_state.h"
+#include "Space/space_app.h"
 #include "common_misc.h"
 
 #include <string.h>

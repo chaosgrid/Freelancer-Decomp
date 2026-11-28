@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class BuzzBehavior.
 
-#include "common_buzzbehavior.h"
+#include "AI/Behaviors/common_buzzbehavior.h"
 #include "common_misc.h"  // RandomVector
 #include "common_aisteer.h"  // FAiTarget + IsTargetCoAlignedAndAhead / GetInterceptClearance /
                               // IsWithinInterceptRange -- Update()'s three intercept probes.

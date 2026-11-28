@@ -8,7 +8,7 @@ or an `IClient`/`IServer` slot. For the overall picture of the modules and the c
 the headers and the comments in the code: the registry of all types is `src/rpclocal/rpc_packet_registry.cpp`, payloads are in
 `rpc_payloads.h`, `rpc_payload_ch1.cpp`, `rpc_payload_ch2.cpp` and `rpc_payload_ch3.cpp`, codec serializers are in
 `rpc_wire_*.cpp`, containers are in `rpc_containers.{h,cpp}`. Decided divergences from retail are in
-[deviations.md](deviations.md) and open defects are in [sweep_issues.md](../sweep_issues.md).
+[deviations.md](../deviations.md) and open defects are in [sweep_issues.md](../sweep_issues.md).
 
 ## What it is
 
@@ -56,7 +56,7 @@ There are **162** `FLPACKET_*` types in total; they are registered by three regi
 `FUN_06d9bc80` is channel 2, `FUN_06d9f100` is channel 3), and the registry is kept in `FPacketSerializer`
 (`RegisterType(Id, Name, Factory)`), created at `Startup` and shared by all instances in the DLL.
 The "opcode -> `IClient`/`IServer` slot" table is read from the dispatchers and not stored separately: in
-`rpc_dispatch.cpp` (server -> client) and `rpc_payload_ch3.cpp` (`RpcDispatchToServer`) each case is the Deliver column of the corresponding type's codec.
+`rpclocal.cpp` (`HandlePacket`, server -> client) and `rpc_payload_ch3.cpp` (`RpcDispatchToServer`) each case is the Deliver column of the corresponding type's codec.
 
 ## Delivery
 
@@ -82,4 +82,4 @@ The "opcode -> `IClient`/`IServer` slot" table is read from the dispatchers and 
 - The unpackers `HandleCharacterInfo` and `HandleDamageObject` (channel 2, op `0x03` / `0x05`) are called in retail
   bypassing `HandlePacket`.
 - The numeric output of `FPacket_FLPACKET_SERVER_LAUNCH::Dump` / `FPacket_FLPACKET_SERVER_CHARSELECTVERIFIED::Dump` (`rpc_packet_dump.cpp`) differs from MSVCP60 in the `float`/`double`
-  format (see [crt_compat.md](crt_compat.md)); binary serialization is not affected.
+  format (see [crt_compat.md](../crt_compat.md)); binary serialization is not affected.

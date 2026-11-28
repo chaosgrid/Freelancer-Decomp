@@ -7,10 +7,10 @@
 
 #include "Common/Graphics/fade_to_black.h"      // SetFadeTarget / SetFadeImmediate / GetFadeDuration
 #include "GameFlow/gf_object_ship.h"     // GfObjectShip (FUN_00446be0), PlayLaunchScript (FUN_00447cd0)
-#include "Common/input_manager.h"      // SetClientMouseCursorDrawFlag (FUN_0041dda0)
+#include "Common/mouse.h"      // SetClientMouseCursorDrawFlag (FUN_0041dda0)
 #include "GameFlow/location_controller.h" // ApplyClientLocationAudio / QueueClientLocationChange
 #include "GameFlow/nav_bar.h"            // NavBarCloseService (FUN_004424f0)
-#include "NeuroNet/nn_mission_vendor.h"  // NnMissionVendor::CloseWindow (FUN_0048c720)
+#include "NeuroNet/Missions/nn_mission_vendor.h"  // NnMissionVendor::CloseWindow (FUN_0048c720)
 #include "Interface/win3d.h"              // Win3DFindByName (FUN_0059da10), Win3DDeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"        // WinFactoryCreate (FUN_0059db20)
 

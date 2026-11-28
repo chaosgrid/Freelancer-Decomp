@@ -12,9 +12,9 @@
 #include "dacom.h"
 #include "GameFlow/gf_character_object.h" // FCharacterObject::ResolveBgcsContextToken (FUN_00445720)
 #include "GameFlow/gf_object_ship.h"
-#include "GameFlow/Thorn/gf_script_object.h"
+#include "GameFlow/Thorn/gf_script.h"
 #include "GameFlow/Thorn/gf_thorn_light.h" // ThornReference* forwarders shared by every reference class
-#include "Common/Audio/menu_sound_arch.h"
+#include "Common/Audio/sound_arch.h"
 #include "Common/Audio/sound_archetype.h"
 #include "Common/Audio/sound_config.h"
 #include "soundmanager.h"
@@ -29,7 +29,7 @@ namespace
 {
     char const* const GScriptSoundFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSound.cpp";
 
-    // The play key FUN_00428680 reads (menu_sound_arch.h): +0 start offset, +4 flags byte.
+    // The play key FUN_00428680 reads (sound_arch.h): +0 start offset, +4 flags byte.
     // Retail builds it on the stack and leaves the flags dword's upper bytes uninitialised; only
     // bits 0..2 are read.
     struct FSoundPlayKey

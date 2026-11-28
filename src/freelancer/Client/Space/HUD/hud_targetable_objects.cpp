@@ -7,16 +7,16 @@
 
 #include "Space/HUD/hud_targetable_objects.h"
 
-#include "NeuroNet/Economy/best_path.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
+#include "NeuroNet/Missions/best_path.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
 #include "Interface/cargo_bar_control.h" // ToolTipHoverInit
 #include "common_archetype.h" // Archetype::Munition
 #include "dalib_net.h"        // CDPClient::GetPingDelay
 #include "Core/game_options.h"     // GetGameOption (FUN_005792b0)
-#include "Interface/menu_ui_init.h"     // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Interface/ui_sounds.h"     // PlayOrRewindUiSoundSlot (FUN_005645c0)
 #include "NeuroNet/nn_messaging.h"     // NnVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/nn_tooltip.h"       // NnToolTipWasFedThisFrame (FUN_004be2d0)
+#include "NeuroNet/Controls/nn_tooltip.h"       // NnToolTipWasFedThisFrame (FUN_004be2d0)
 #include "Interface/tooltip_hover.h"    // FToolTipHoverInfo, NnToolTipFeedHover (FUN_004be370)
-#include "Interface/Pages/character_select_equip.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
+#include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
 #include "Space/client_gameobj.h"   // FClientGameobj::IsDead (player slot +0x158)
 #include "Common/Graphics/client_mesh_load.h"
 #include "Space/client_objdb.h"     // GetClientObjDb (DAT_00678a2c)
@@ -24,7 +24,7 @@
 #include "common_universe.h"  // Universe::ISystem
 #include "dacom.h"            // FDUMP
 #include "DALib.h"            // DALib::Pipeline
-#include "Common/engine_light.h"     // EngineLightClearRegisteredList (FUN_004101e0)
+#include "Common/Graphics/engine_light.h"     // EngineLightClearRegisteredList (FUN_004101e0)
 #include "common_cequip.h"
 #include "common_csys.h"      // Acquire3DMathEngine
 #include "common_iface.h"     // IObjRW, IObjInspect, ObjRwFromWatchable
@@ -35,23 +35,23 @@
 #include "Core/globals.h"          // G_RenderSurfaceWidth / G_RenderSurfaceHeight
 #include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
 #include "Space/HUD/hud_comm.h"         // HudCommIsWatchedObjectId (FUN_004cc880)
-#include "Space/HUD/hud_command_dispatch.h" // HudCommandRecord, FSpaceCommand, SpaceSendCommand
+#include "Interface/event_handler.h" // HudCommandRecord, FSpaceCommand, SpaceSendCommand
 #include "Space/HUD/hud_status_core.h"  // HudSampleShieldHitPoints (FUN_004d4b50)
 #include "Space/HUD/hud_target.h"       // G_HudObjectsMath, HudIsMousePickBlocked
 #include "Space/HUD/hud_waypoint.h"     // HudWaypointSelectPlayerWaypoint / HudWaypointSelectBestPath
 #include "Common/Fonts/ids_strings.h"      // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Common/input_manager.h"    // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "Common/Audio/menu_sound_arch.h"  // GetClientSoundListenerObject (FUN_0040f130)
-#include "NeuroNet/nn_montage_draw.h"  // FindButtonMontageTile (FUN_0055a360)
-#include "NeuroNet/nn_static_control.h"
-#include "NeuroNet/nn_text_control.h"  // NnTextControl (+0x334 Font::String, FUN_0058a5d0 / FUN_0058a5e0)
-#include "NeuroNet/nn_ui_pulse.h"      // G_NnPaletteRed
+#include "Common/mouse.h"    // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
+#include "Common/Audio/sound_arch.h"  // GetClientSoundListenerObject (FUN_0040f130)
+#include "NeuroNet/Controls/nn_montage_draw.h"  // FindButtonMontageTile (FUN_0055a360)
+#include "NeuroNet/Controls/nn_static_control.h"
+#include "NeuroNet/Controls/nn_text_control.h"  // NnTextControl (+0x334 Font::String, FUN_0058a5d0 / FUN_0058a5e0)
+#include "NeuroNet/Controls/nn_ui_pulse.h"      // G_NnPaletteRed
 #include "Space/player_behavior.h"  // GetPlayerObjRW, IsMouseFlightHoldThresholdReached, IsMouseFlightLocked
 #include "Space/player_spawn.h"     // GetPlayerWaypointCountRetail / GetPlayerWaypointRetail
 #include "Space/Cameras/space_camera.h"     // FSpaceCamera, AsCamera
 #include "Space/space_letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
-#include "Space/star_sphere.h"      // Win3DBindModelview (FUN_00422690)
-#include "Space/star_sys.h"         // StarSysGetActiveSystemId (FUN_00554e90), GetAttitudeClass
+#include "Space/Environment/star_sphere.h"      // Win3DBindModelview (FUN_00422690)
+#include "Space/Environment/star_sys.h"         // StarSysGetActiveSystemId (FUN_00554e90), GetAttitudeClass
 #include "Interface/win3d.h"            // Win3DGetHover
 #include "Interface/win3d_immediate.h"  // Win3DEnable / Win3DDisable / Win3DSetBlendFunc
 #include "Interface/win3d_render.h"     // Win3DApplyCamera (FUN_00422950)

@@ -15,7 +15,7 @@
 #include "dacom.h"              // FDUMP
 #include "GameFlow/gf_object_ship.h"     // ShipTransposeRotate (FUN_00447be0)
 #include "Space/Effects/particle_effect.h"    // CliCreateEffectOneShot (FUN_00503070)
-#include "Space/star_sys.h"           // StarSysGetActiveSystemId / StarSysFindNebula
+#include "Space/Environment/star_sys.h"           // StarSysGetActiveSystemId / StarSysFindNebula
 #include "Common/Graphics/vis_effect_arch.h"    // FindEffectArch (FUN_0040f080)
 #include "x86math.h"            // I3DMathEngine, Transform
 

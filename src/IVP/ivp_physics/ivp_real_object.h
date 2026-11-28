@@ -1,5 +1,5 @@
 // Forwarding header to the IVP object hierarchy declaration in
-// src/include/common_ivp_real_object.h.
+// src/include/ivp_real_object.h.
 //
 // The hierarchy is public Common.dll ABI (Server.dll and the client read IVP_Real_Object
 // fields), so it is declared once in src/include.
@@ -8,5 +8,5 @@
 
 #pragma once
 
-#include "../../include/common_ivp_real_object.h"
+#include "../../include/ivp/ivp_real_object.h"
 
