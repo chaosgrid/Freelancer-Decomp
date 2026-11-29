@@ -1826,6 +1826,10 @@ FRpcServerRequestSpaceScriptPacket::FRpcServerRequestSpaceScriptPacket()
     Position[2] = 0;
     Mode = 1;
     Name = nullptr;
+    // Retail leaves NameSize as the heap block held it, and SetName does not write it for an
+    // empty name; Encode then sends that value and, when it is not 0, copies that many bytes
+    // from the null Name. The port starts it at 0, the size of no name.
+    NameSize = 0;
 }
 
 // RC 06b43ed0.
@@ -1858,7 +1862,7 @@ unsigned int FRpcServerRequestSpaceScriptPacket::Encode(unsigned char** BufferHo
 
 // RC 06b44090: uncommitted check of the name block (0x17), free the old Name, allocate
 // (null -> 5). RS 06bf48f0: copies into Name with no allocation at all; the port's RS build
-// refuses a named request.
+// skips the name and keeps Name null.
 unsigned int FRpcServerRequestSpaceScriptPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -1875,9 +1879,10 @@ unsigned int FRpcServerRequestSpaceScriptPacket::Decode(const unsigned char* Buf
         if (!Stream.Get(Name, NameSize)) return MarshalError;
 #else
         // RS 06bf49af..06bf49bf copies the name to the packet's Name, which nothing allocated,
-        // and faults. The port refuses a named request.
-        MarshalError = kPacketDecodeOverrun;
-        return MarshalError;
+        // and faults. The port reads past the name's bytes when they lie inside the block and
+        // leaves Name null: the request is handled as one without a name.
+        if (!Stream.Reserve(NameSize, kPacketDecodeOverrun)) return MarshalError;
+        Stream.CommitReadPointer(NameSize);
 #endif
     }
     return Stream.Finish(OutLength, false);

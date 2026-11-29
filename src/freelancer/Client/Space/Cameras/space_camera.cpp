@@ -436,8 +436,8 @@ void InstallSpaceCamera(FGameCamera* NewCam, bool bForce)
 bool SpaceCameraLoadCockpit(const char* CockpitIniPath)
 {
     // 0x0054ad25: the in-flight init hands the SAME path to all four cockpit cameras, in this
-    // order. Deviation: retail ignores every return value; the port folds them so a caller can
-    // tell whether anything complained.
+    // order. Retail ignores every return value; the port folds them into its own result,
+    // which its one caller ignores (cockpit_load.cpp).
     bool bOk = true;
     G_SpaceApp.FirstPerson.Load(CockpitIniPath);
     bOk = G_SpaceApp.ThirdPerson.Load(CockpitIniPath) && bOk;

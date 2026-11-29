@@ -12,6 +12,8 @@
 #include "dacom.h"
 #include "math3d.h"
 
+#include <string.h> // memcpy (I3DMathEngineQuatSlerpRaw)
+
 // Digital Anvil I3DMathEngine — vtable order from EXE/Disasm/x86math.dll (PTR_FUN_06f73090).
 // Types are 3x3 row-major Matrix, Transform = Matrix + translation, Quaternion = (W,X,Y,Z).
 
@@ -68,9 +70,21 @@ struct I3DMathEngine : IDAComponent
                                                const Transform& Source) = 0;                    // +0x5C
     virtual GENRESULT DACOM_API InvSqrt(float& Dst, float X) = 0;                                // +0x60
     virtual GENRESULT DACOM_API Sqrt(float& Dst, float X) = 0;                                   // +0x64
-
-    // Modern port-only raw-F32 transport; original retail slots 0..25 are unchanged.
-    // The input word is consumed at the kernel FMUL, after the quaternion dot test.
-    virtual GENRESULT DACOM_API QuatSlerpValue(Quaternion& Dst, const Quaternion& A,
-                                              const Quaternion& B, const float* T) = 0;          // +0x68
 };
+
+// Port-only call helper, not part of the interface: QuatSlerp (+0x58) with the weight's 32 bits
+// put into the argument slot by an integer move, as retail's callers push it (thorn.dll
+// 06f248dd). A float argument can be passed through an x87 load and store, which turns a
+// signalling NaN into a quiet one. The slot's stack layout is the same for both types.
+inline GENRESULT I3DMathEngineQuatSlerpRaw(I3DMathEngine* Math, Quaternion& Dst,
+                                           const Quaternion& A, const Quaternion& B,
+                                           const float* T)
+{
+    typedef GENRESULT(DACOM_API * FQuatSlerpSlot)(I3DMathEngine*, Quaternion&, const Quaternion&,
+                                                   const Quaternion&, unsigned long);
+    unsigned long Bits;
+    memcpy(&Bits, T, sizeof(Bits));
+    FQuatSlerpSlot const Slot =
+        (*reinterpret_cast<FQuatSlerpSlot const* const*>(Math))[0x58 / sizeof(void*)];
+    return Slot(Math, Dst, A, B, Bits);
+}

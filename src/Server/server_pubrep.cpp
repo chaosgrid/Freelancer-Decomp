@@ -227,8 +227,9 @@ SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& ou
     int result = GlobalReputation::Vibe::AttitudeTowards(vibe1, vibe2, out_attitude);
     if (result == 0) return 0;
     if (result == -1) return -2;
-    // Deviation: for -2 retail returns the out pointer cast to int; the port returns -3.
     if (result == -2) return -3;
+    // Any other result: Common's -3 (the second vibe is unknown). Retail returns the address
+    // of out_attitude here (06d5f518); the port returns -3.
     return result;
 }
 
@@ -247,8 +248,9 @@ SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float att
         return 0;
     }
     if (result == -1) return -2;
-    // Deviation, as GetAttitude: retail returns a non-error value for -2.
     if (result == -2) return -3;
+    // Any other result: Common's -3 (the second vibe is unknown). Retail returns the raw bits
+    // of attitude here (06d5f57d; 0 for 0.0f); the port returns -3.
     return result;
 }
 

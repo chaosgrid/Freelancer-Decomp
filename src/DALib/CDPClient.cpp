@@ -58,8 +58,12 @@ CDPClient::CDPClient()
 
     Client->Initialize(this, &HandleClientMsg, 0);
 
+    // .text:065c2174..065c21a1: connect timeout 3000 ms, one retry, keep-alive after 5000 ms.
     DPN_CAPS Caps{};
     Caps.dwSize = sizeof(Caps);
+    Caps.dwConnectTimeout = 3000;
+    Caps.dwConnectRetries = 1;
+    Caps.dwKeepAliveTimeout = 5000;
     Client->SetCaps(&Caps, 0);
 }
 

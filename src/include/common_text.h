@@ -1267,8 +1267,9 @@ public:
     // No destructor: vftable 063a4538 is {read_buffer, read_file, extract_text_from_buffer}.
 
     // 0xcac30. Same SAX wiring as read_file, but wraps (Buffer, Size) in a BSTR and calls
-    // ISAXXMLReader::parse(VARIANT). Deviation: retail's OOM path throws a C++ exception; the
-    // port treats it as a parse failure (see common_rdlio.cpp).
+    // ISAXXMLReader::parse(VARIANT). A failed allocation of the BSTR copy or a failed
+    // VariantClear throws through _com_issue_error, as retail does (0632ad40, 0632ad8f; retail
+    // also at 0632ad09 when the _bstr_t wrapper cannot be allocated). See common_rdlio.cpp.
     virtual bool read_buffer(RenderDisplayList& Rdl, const char* Buffer, unsigned int Size);
     // 0xcbf80. Creates MSXML2's SAXXMLReader COM object, registers an ISAXContentHandler sink
     // (RdlxSaxContentHandler, common_rdlio.cpp), mbstowcs's Filename and calls parseURL.

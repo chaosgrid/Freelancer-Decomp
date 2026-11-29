@@ -535,7 +535,7 @@ protected:
     std::set<unsigned int> m_Invites;
 
     // Retail exports both protected statics: s_GroupIDToGroupPtrMap (ordinal 508,
-    // .data:06d90400) and s_uiGroupID (.data:06d90450). Deviation: retail's VC6 map spelled
+    // .data:06d90400) and s_uiGroupID (.data:06d90450). No retail ABI: retail's VC6 map spelled
     // its allocator with the mapped type; the port uses a plain std::map, so the decorated
     // name differs on purpose.
     typedef std::map<unsigned int, CPlayerGroup*> GroupMapType;

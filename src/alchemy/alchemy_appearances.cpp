@@ -874,6 +874,20 @@ namespace AlchemyImpl
         AdoptBillboardSet(&BuildBasicDescriptorRamps);
     }
 
+    // LAB_06219520: outer +0xf0 is the node's own live-instance count; four vertices each.
+    GENRESULT DACOM_API FxBasicAppearance::GetQueuedVertCount(unsigned long* Out)
+    {
+        *Out = LiveInstanceCount_ << 2;
+        return GR_OK;
+    }
+
+    // LAB_06219540: six indices per particle.
+    GENRESULT DACOM_API FxBasicAppearance::GetQueuedIndexCount(unsigned long* Out)
+    {
+        *Out = LiveInstanceCount_ * 6U;
+        return GR_OK;
+    }
+
     // FUN_06215d80: the basic constructor inline, FUN_06244120, then the +0xf0 set cache
     // (Descriptor_ here).
     GENRESULT DACOM_API FxBasicAppearance::CloneNode(IDAComponent** Out)
@@ -1440,6 +1454,20 @@ namespace AlchemyImpl
         AdoptBillboardSet(&BuildRectDescriptorRamps);
     }
 
+    // LAB_0623b2f0: as basic's (LAB_06219520), four vertices per particle.
+    GENRESULT DACOM_API FxRectAppearance::GetQueuedVertCount(unsigned long* Out)
+    {
+        *Out = LiveInstanceCount_ << 2;
+        return GR_OK;
+    }
+
+    // LAB_0623b310: six indices per particle.
+    GENRESULT DACOM_API FxRectAppearance::GetQueuedIndexCount(unsigned long* Out)
+    {
+        *Out = LiveInstanceCount_ * 6U;
+        return GR_OK;
+    }
+
     // FUN_06238050: as basic's clone.
     GENRESULT DACOM_API FxRectAppearance::CloneNode(IDAComponent** Out)
     {
@@ -1943,6 +1971,20 @@ namespace AlchemyImpl
     void FxPerpAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildPerpDescriptorRamps);
+    }
+
+    // LAB_06235b90: as basic's (LAB_06219520), four vertices per particle.
+    GENRESULT DACOM_API FxPerpAppearance::GetQueuedVertCount(unsigned long* Out)
+    {
+        *Out = LiveInstanceCount_ << 2;
+        return GR_OK;
+    }
+
+    // LAB_06235bb0: six indices per particle.
+    GENRESULT DACOM_API FxPerpAppearance::GetQueuedIndexCount(unsigned long* Out)
+    {
+        *Out = LiveInstanceCount_ * 6U;
+        return GR_OK;
     }
 
     // FUN_06232a00: as basic's clone.
@@ -4165,6 +4207,20 @@ namespace AlchemyImpl
         MeshPropertySet_ = Set;
     }
 
+    // LAB_06227230: the meshes draw themselves; nothing goes into a batched buffer.
+    GENRESULT DACOM_API FxMeshAppearance::GetQueuedVertCount(unsigned long* Out)
+    {
+        *Out = 0;
+        return GR_OK;
+    }
+
+    // LAB_06227240: 0, as the vertex count.
+    GENRESULT DACOM_API FxMeshAppearance::GetQueuedIndexCount(unsigned long* Out)
+    {
+        *Out = 0;
+        return GR_OK;
+    }
+
     // FUN_06224a90: as basic's clone, with the set cache at +0xc0.
     GENRESULT DACOM_API FxMeshAppearance::CloneNode(IDAComponent** Out)
     {
@@ -4579,6 +4635,21 @@ namespace AlchemyImpl
         ParticlePropertySet_ = static_cast<FFxParticleAppearancePropertySet*>(PropertySet_);
     }
 
+    // LAB_06232170: the records draw through their child effects; nothing goes into a
+    // batched buffer.
+    GENRESULT DACOM_API FxParticleAppearance::GetQueuedVertCount(unsigned long* Out)
+    {
+        *Out = 0;
+        return GR_OK;
+    }
+
+    // LAB_06232180: 0, as the vertex count.
+    GENRESULT DACOM_API FxParticleAppearance::GetQueuedIndexCount(unsigned long* Out)
+    {
+        *Out = 0;
+        return GR_OK;
+    }
+
     // FUN_0622f480: as basic's clone, with the set cache at +0xc0.
     GENRESULT DACOM_API FxParticleAppearance::CloneNode(IDAComponent** Out)
     {
@@ -4973,7 +5044,8 @@ namespace AlchemyImpl
                 float SlerpWeight;
                 std::memcpy(&SlerpWeight, &R->Blend, sizeof(SlerpWeight));
                 Quaternion Slerped;
-                ParticleMath()->QuatSlerpValue(Slerped,
+                // QuatSlerp (+0x58) with the weight pushed as a raw dword.
+                I3DMathEngineQuatSlerpRaw(ParticleMath(), Slerped,
                     R->BlendQuat,
                     R->VelQuat, &SlerpWeight);
                 std::memcpy(&R->BlendQuat, &Slerped, sizeof(Slerped));

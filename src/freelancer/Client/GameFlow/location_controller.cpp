@@ -568,7 +568,8 @@ namespace
 // Retail resolves the base/room record through the same map lookups as
 // FindLocationBaseEntry/FindLocationRoomEntry above (COMDAT-folded onto one map-find helper),
 // then reads or writes one field of the record. A miss FDUMPs (line 0x100 for bases, 0x110 for
-// rooms) and reads through null; the port makes the same read.
+// rooms) and reads through null in retail; the port's setters below skip a miss (the record is
+// dropped), the getters make the same read as retail.
 // ----------------------------------------------------------------------------------------
 
 void* GetClientLocationBaseRuntime(unsigned BaseId)
@@ -610,16 +611,17 @@ void SetClientLocationBaseStartLocation(unsigned BaseId, unsigned LocationId)
 {
     // FUN_0043a5a0.
     FLocationBaseEntry* const Entry = FindLocationBaseEntry(BaseId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->StartLocationId = LocationId;
 }
 
 void SetClientLocationBaseMissionListComplete(unsigned BaseId)
 {
     // FUN_0043aaf0. Caller: IClient slot 40 (LAB_00437990, ch2 0x10
-    // GFCOMPLETEMISSIONCOMPUTERLIST). Only a null runtime is guarded, not a lookup miss.
+    // GFCOMPLETEMISSIONCOMPUTERLIST). Retail guards only a null runtime, not a lookup miss
+    // (0043ab47).
     FLocationBaseEntry* const Entry = FindLocationBaseEntry(BaseId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->MissionOffers.bComplete = 1;
 }
 
@@ -627,7 +629,7 @@ void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& Offer)
 {
     // FUN_0043a960. Caller: IClient slot 39 (FUN_004378f0).
     FLocationBaseEntry* const Entry = FindLocationBaseEntry(Offer.BaseId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->MissionOffers.Upsert(Offer);
 }
 
@@ -636,7 +638,7 @@ void EraseClientLocationBaseMissionOffer(unsigned BaseId, unsigned long Key)
     // FUN_0043a9f0 (the erase is inlined MirrorDatabase.h 0xf6). Caller: IClient slot 38
     // (LAB_004378d0).
     FLocationBaseEntry* const Entry = FindLocationBaseEntry(BaseId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->MissionOffers.Erase(Key);
 }
 
@@ -644,7 +646,7 @@ void UpsertClientLocationBaseNews(NewsBroadcastProperties const& News)
 {
     // FUN_0043a6c0. Caller: IClient slot 44 (FUN_00437a70).
     FLocationBaseEntry* const Entry = FindLocationBaseEntry(News.BaseId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->News.Upsert(News);
 }
 
@@ -652,7 +654,7 @@ void EraseClientLocationBaseNews(unsigned BaseId, unsigned long Key)
 {
     // FUN_0043a750. Caller: IClient slot 43 (LAB_00437a50).
     FLocationBaseEntry* const Entry = FindLocationBaseEntry(BaseId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->News.Erase(Key);
 }
 
@@ -661,7 +663,7 @@ void SetClientLocationBaseNewsListComplete(unsigned BaseId)
     // FUN_0043a860. Caller: IClient slot 45 (LAB_00437b10, ch2 0x0e
     // GFCOMPLETENEWSBROADCASTLIST).
     FLocationBaseEntry* const Entry = FindLocationBaseEntry(BaseId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->News.bComplete = 1;
 }
 
@@ -674,11 +676,12 @@ void* GetClientLocationRoomState(unsigned LocationId)
 
 namespace
 {
-    // FUN_0043ab60's shape with the typed state.
+    // FUN_0043ab60's shape with the typed state. Retail reads the state through the null entry
+    // of an unknown room; the port answers no state, which the setters already skip.
     FLocationRoomState* FindClientLocationRoomState(unsigned LocationId)
     {
         FLocationRoomEntry* const Entry = FindLocationRoomEntry(LocationId);
-        return Entry->State;
+        return (Entry != nullptr) ? Entry->State : nullptr;
     }
 }
 
@@ -690,7 +693,7 @@ void UpsertClientLocationRoomCharacter(CharacterProperties const& Character)
     if (State != nullptr)
         State->Characters.Upsert(Character);
     FLocationRoomEntry* const Entry = FindLocationRoomEntry(Character.RoomId);
-    if (Entry->Runtime != nullptr)
+    if (Entry != nullptr && Entry->Runtime != nullptr)
         Entry->Runtime->UpdateCharacter(Character);
 }
 

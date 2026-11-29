@@ -505,46 +505,6 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // LAB_06219520 / LAB_06219540 (Basic +0xd0/+0xd4): live * 4 verts / * 6 idx.
-    // ComputeDrawBufferHints: Beam * 5 / * 0x18. Particle/Mesh not in max VB.
-    //
-    // FxSphereEmitter carries its own 4/6 copy of the two count slots (live count at
-    // this+0xf0, `<<2` / `*6`) although it is an emitter.
-    // TODO: Cone/Cube emitters' copies of these two slots have not been checked.
-    void AppearanceDrawUnits(const char* Factory, unsigned long* VertsPer,
-                             unsigned long* IndicesPer)
-    {
-        if (VertsPer != nullptr)
-            *VertsPer = 0;
-        if (IndicesPer != nullptr)
-            *IndicesPer = 0;
-        if (Factory == nullptr)
-            return;
-        if (_stricmp(Factory, "FLBeamAppearance") == 0)
-        {
-            if (VertsPer != nullptr)
-                *VertsPer = 5;
-            if (IndicesPer != nullptr)
-                *IndicesPer = 0x18;
-            return;
-        }
-        if (_stricmp(Factory, "FxParticleAppearance") == 0 ||
-            _stricmp(Factory, "FxMeshAppearance") == 0)
-            return;
-        if (_stricmp(Factory, "FxBasicAppearance") == 0 ||
-            _stricmp(Factory, "FxRectAppearance") == 0 ||
-            _stricmp(Factory, "FxPerpAppearance") == 0 ||
-            _stricmp(Factory, "FxOrientedAppearance") == 0 ||
-            _stricmp(Factory, "FLDustAppearance") == 0 ||
-            _stricmp(Factory, "FxSphereEmitter") == 0)
-        {
-            if (VertsPer != nullptr)
-                *VertsPer = 4;
-            if (IndicesPer != nullptr)
-                *IndicesPer = 6;
-        }
-    }
-
     void* AllocPoolItem(FAppearancePool* Pool);
     void FreePoolItem(FAppearancePool* Pool, void* Item);
 

@@ -180,9 +180,9 @@ void FRpcEquipWireHandle::Destroy() {
     Header->Head = nullptr;
     Header->Size = 0;
     ::operator delete(Header);
-    // Deviation: retail leaves the caller's handle pointing at the freed header. The port
-    // nulls it because RpcCreateObjectHeaderRelease runs on the receiver statics, whose handle
-    // is filled again by the next packet. Not a guard: nothing is skipped.
+    // Retail leaves the caller's handle pointing at the freed header; the port nulls it. The
+    // release runs on the receiver statics, whose handle is filled again by the next packet
+    // before anything reads it.
     List = nullptr;
 }
 

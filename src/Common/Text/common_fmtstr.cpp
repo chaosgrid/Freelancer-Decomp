@@ -33,6 +33,14 @@ void __cdecl AppendMissionLogData(FmtStr const* Fmt, unsigned char*& Buffer, int
 
 void __cdecl ExtractMissionLogData(FmtStr* Fmt, unsigned char*& Buffer, int& Remaining)
 {
+    // Retail (063137bb) passes a size of 0 to unflatten, which reads on past Remaining when the
+    // entry there is longer. The port empties Fmt (as unflatten of nothing does) and moves
+    // nothing when the entry does not fit in Remaining or nests deeper than 16 levels.
+    if (Remaining <= 0 || FmtStrFlatSize(Buffer, static_cast<unsigned int>(Remaining)) == 0)
+    {
+        Fmt->unflatten(nullptr, 0);
+        return;
+    }
     int Result = Fmt->unflatten(Buffer, 0);
     Remaining -= Result;
     Buffer += Result;

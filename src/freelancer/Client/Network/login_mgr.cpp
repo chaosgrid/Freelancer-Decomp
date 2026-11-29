@@ -8,7 +8,7 @@
 #include "Network/login_mgr.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi/MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "Core/player_state.h" // ApplyCharacterSelectEquipFields (FUN_005ab250 tail)
+#include "Core/player_state.h" // ApplyCharacterSelectEquipFields (FUN_005ab250), IsCharacterInfoPlayable
 #include "common_ini.h"
 #include "common_misc.h"   // ParseGUID
 #include "server_pub.h" // IServer
@@ -389,14 +389,23 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
         Info.Version = static_cast<unsigned int>(MsvcrtWtoi(Entry->Version));
         Info.Address = Entry->Address;
 
+        // Retail formats the address with an unbounded sprintf into 0x84 bytes (005ab877) and
+        // converts the record into 0x400 bytes without a terminator when it is full. The port drops
+        // an entry whose address or record does not fit, as it drops one that lacks a field.
         char AddressText[0x84];
-        sprintf(AddressText, "%S", Info.Address.c_str());
+        int const AddressLength =
+            _snprintf(AddressText, sizeof(AddressText) - 1, "%S", Info.Address.c_str());
+        if (AddressLength < 0)
+            continue;
+        AddressText[AddressLength] = '\0';
         Info.IpAddress = static_cast<int>(ntohl(inet_addr(AddressText)));
 
         // "p1,p2,...:+0x88:password:+0x96:+0x95:+0x64:Id". Any missing ':' or an Id of -1 drops
         // the entry.
         char Record[0x400];
-        wcstombs(Record, Entry->Record, sizeof(Record));
+        size_t const RecordLength = wcstombs(Record, Entry->Record, sizeof(Record));
+        if (RecordLength == static_cast<size_t>(-1) || RecordLength >= sizeof(Record))
+            continue;
         do
         {
             char* Colon = strchr(Record, ':');
@@ -690,30 +699,49 @@ int CLoginMgr::Connect(bool bDisconnectFirst)
     }
     else
     {
+        // Retail formats the notice, the address and the port list with unbounded sprintf calls
+        // (005a9990); a list server's name, address or port list can be longer than the buffers.
+        // The port cuts the notice and does not connect when the address does not fit.
         char Notice[0x2000];
-        sprintf(Notice, "MP Connect: Server %S, IP %S\n", CurrentServer.Name.c_str(),
-                CurrentServer.Address.c_str());
+        _snprintf(Notice, sizeof(Notice) - 1, "MP Connect: Server %S, IP %S\n",
+                  CurrentServer.Name.c_str(), CurrentServer.Address.c_str());
+        Notice[sizeof(Notice) - 1] = '\0';
         FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s", kLoginMgrSource, 0x165, Notice);
 
-        char* Cursor = Address + sprintf(Address, "tcpip, %S:", CurrentServer.Address.c_str());
+        size_t const Room = sizeof(Address) - 1;
+        int Written = _snprintf(Address, Room, "tcpip, %S:", CurrentServer.Address.c_str());
+        if (Written < 0)
+            return 0;
+        size_t Used = static_cast<size_t>(Written);
+        Address[Used] = '\0';
         if (CurrentServer.Port != 0)
         {
-            sprintf(Cursor, "%u", CurrentServer.Port);
+            Written = _snprintf(Address + Used, Room - Used, "%u", CurrentServer.Port);
+            if (Written < 0)
+                return 0;
+            Used += static_cast<size_t>(Written);
+            Address[Used] = '\0';
         }
         else
         {
             std::vector<unsigned int>::const_iterator It = CurrentServer.Ports.begin();
             while (It != CurrentServer.Ports.end())
             {
-                Cursor += sprintf(Cursor, "%u", *It);
+                Written = _snprintf(Address + Used, Room - Used, "%u", *It);
+                if (Written < 0)
+                    return 0;
+                Used += static_cast<size_t>(Written);
+                Address[Used] = '\0';
                 ++It;
                 if (It == CurrentServer.Ports.end())
                 {
                     break;
                 }
-                Cursor[0] = ',';
-                Cursor[1] = '\0';
-                ++Cursor;
+                if (Used + 1 >= Room)
+                    return 0;
+                Address[Used] = ',';
+                ++Used;
+                Address[Used] = '\0';
             }
         }
     }
@@ -1409,6 +1437,12 @@ bool CLoginMgr::SelectCharacterById(CHARACTER_ID const& CharId)
 bool CLoginMgr::SelectCharacter(CCharacterSet::CharacterInfo* Info)
 {
     if (Info == nullptr)
+    {
+        return false;
+    }
+    // Retail asks the server for any record (005ab250); the port does not select one whose base,
+    // system or ship the client does not have, as it does not select a missing one.
+    if (!IsCharacterInfoPlayable(Info))
     {
         return false;
     }

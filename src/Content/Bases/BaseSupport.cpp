@@ -269,13 +269,17 @@ namespace
             unsigned int const* Msg = static_cast<unsigned int const*>(Parms);
             FContentPlayerState* State = FindContentPlayerState(Msg[1]);      // FUN_06f49b00
             FContentBase* Base = FindContentBaseInfo(&Msg[0]);                // FUN_06eac0c0
+            // Retail uses both below without a test; the port records no visit for a player
+            // Content has no state for or a base it has no record of.
+            if (State == nullptr || Base == nullptr)
+                break;
             // Left unset by retail when the query fails.
             unsigned int ShipId = 0;
             pub::Player::GetShipID(Msg[1], ShipId);
             FBaseVisit Visit;
             if (ShipId != 0)
                 BuildMissionVendorOffers(Base, &Visit, State);                // FUN_06f047e0
-            // No null test on Base or State.
+            // No null test on Base or State in retail.
             unsigned int const BaseId = Base->BaseId;
             for (std::vector<FNewsItem>::iterator Item = GNewsItems.begin();
                  Item != GNewsItems.end(); ++Item)
@@ -387,10 +391,13 @@ namespace
             FContentPlayerState* State = FindContentPlayerState(Msg->PlayerId);
             if (Msg->Kind == pub::Controller::MissionOfferVendor)
             {
-                // A vendor offer. The visit lookup is not tested for end(), nor State for
-                // null.
+                // A vendor offer. Retail tests neither the visit lookup for end() nor State for
+                // null (06eb50b7..06eb50ce); the port ignores the answer of a player who is not on
+                // a base or has no state.
                 std::map<unsigned int, FBaseVisit>::iterator Visit =
                     GBaseVisits.find(Msg->PlayerId);
+                if (Visit == GBaseVisits.end() || State == nullptr)
+                    break;
                 std::list<FBaseVendorOffer>& Offers = Visit->second.VendorOffers;
                 std::list<FBaseVendorOffer>::iterator Offer = Offers.begin();
                 for (; Offer != Offers.end(); ++Offer)

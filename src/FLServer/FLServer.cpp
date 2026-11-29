@@ -566,6 +566,8 @@ BOOL CFLServerApp::InitInstance()
 		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)Text);
 		ServerControl.SetLogLevel(SavedLevel);
 	}
+	// Port-only: the notice of [Developer] server_traffic_panes, read by the frame's OnCreate.
+	WriteServerTrafficPanesNotice();
 
 	::UpdateWindow(m_pMainWnd->m_hWnd);
 	::RedrawWindow(m_pMainWnd->m_hWnd, NULL, NULL, RDW_UPDATENOW | RDW_ALLCHILDREN);

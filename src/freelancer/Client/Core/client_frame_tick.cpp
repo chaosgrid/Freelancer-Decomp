@@ -69,7 +69,10 @@ namespace
     bool TryBeginFrame()
     {
         G_bRenderFrameBegun = false;
-        if (!ClientAppIsActive())
+        // Retail draws no frame while the application is inactive (DAT_00610865). The port's
+        // ClientAppDrawsFrames also lets an inactive windowed single-player game with
+        // [Developer] run_when_inactive draw; without that switch it is DAT_00610865.
+        if (!ClientAppDrawsFrames())
             return false;
 
         // FUN_005b27c0(0) behind DAT_0067ecbc.

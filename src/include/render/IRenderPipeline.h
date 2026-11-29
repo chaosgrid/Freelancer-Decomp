@@ -147,7 +147,7 @@ struct IRenderPipeline : IDAComponent
     virtual GENRESULT DACOM_API SetTextureLevelData(void* Handle, int Level, int SrcW, int SrcH,
                                                     unsigned int Pitch, unsigned int* SrcFormat,
                                                     const void* Pixels, void* A, void* B) = 0;
-    // slot 54 FUN_06d0f1bc. Deviation: retail is RET 0x34 (this + 12 dwords), but only the
+    // slot 54 FUN_06d0f1bc. No retail ABI: retail is RET 0x34 (this + 12 dwords), but only the
     // two (Handle, Level) pairs are read; the two untouched 4-dword runs after each pair
     // (RECTs by value) go unused because FUN_06d2fd77 =
     // D3DXLoadSurfaceFromSurface(pDest, 0, 0, pSrc, 0, 0, D3DX_FILTER_POINT, 0) is always

@@ -519,6 +519,36 @@ static bool __cdecl ChatCommand_Group(FChatCommandContext* Ctx, std::vector<std:
     return true;
 }
 
+// True when Data holds whole binary RDL records (the layout BinaryRDLWriter::write_buffer gives
+// every chat message): an 8-byte header {type, length}, then length bytes; a text record (2)
+// holds a terminator within its length, a TRA (1), position (4) or style (6) record at least
+// its 8, 9 or 2 bytes of fields.
+static bool Server_IsWholeRdlBuffer(const void* Data, unsigned long Size)
+{
+    const unsigned char* Cursor = static_cast<const unsigned char*>(Data);
+    unsigned long Left = Size;
+    while (Left != 0) {
+        if (Left < 8)
+            return false;
+        int Type;
+        unsigned int Length;
+        memcpy(&Type, Cursor, 4);
+        memcpy(&Length, Cursor + 4, 4);
+        if (Length > Left - 8)
+            return false;
+        if (Length != 0) {
+            if (Type == 2 &&
+                wmemchr(reinterpret_cast<const wchar_t*>(Cursor + 8), L'\0', Length / 2) == nullptr)
+                return false;
+            if ((Type == 1 && Length < 8) || (Type == 4 && Length < 9) || (Type == 6 && Length < 2))
+                return false;
+        }
+        Cursor += 8 + Length;
+        Left -= 8 + Length;
+    }
+    return true;
+}
+
 // IServerImpl::SubmitChat (0x06d191b0).
 void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHAT_ID Target, int SystemId)
 {
@@ -560,6 +590,11 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
             return;
         }
     }
+
+    // Retail decodes the payload and relays it to the recipients whatever its records look
+    // like; the port drops a payload that is not whole records.
+    if (!Server_IsWholeRdlBuffer(Data, Size))
+        return;
 
     // 3. Decode.
     // RETAIL READS AN UNINITIALISED LOCAL HERE: the command pass is gated on the size

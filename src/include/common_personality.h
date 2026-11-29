@@ -538,9 +538,8 @@ public:
 
     // Common.dll.c 0x48780 / 0x487E0; both are hardcoded switches in retail.
     float get_toughness_ratio(TOUGHNESS_TYPE Type);
-    // Deviation: returns the unrounded ST0 value as double (retail ?..@@QAEMXZ returns
-    // float; no retail module calls it).
-    double get_range_threshold_value();
+    // Exported as ?..@@QAEMXZ (float); no retail module calls it.
+    float get_range_threshold_value();
 
     // Export ordinal 1947, .rdata 0x063a05a8 = -1.0f: the "not set" sentinel the JobStruct
     // ctor stores into JobStruct::ScanChance.

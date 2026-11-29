@@ -99,6 +99,11 @@ bool FEquipVisualSet::Attach(int HpIndex, Archetype::Equipment const* Equip)
     if (Instances[HpIndex] != -1)
         return false;
 
+    // Retail reads the archetype with no test (00457ff9); the port mounts nothing for an
+    // archetype the client does not have, as for a good without a visual.
+    if (Equip == nullptr)
+        return false;
+
     // The archetype id is recorded before the good is even looked up.
     unsigned const ArchId = Equip->Nickname.Id;
     ArchIds[HpIndex] = ArchId;
@@ -187,6 +192,10 @@ void FEquipVisualSet::AddFlashLights(EquipDescList const* List)
         if (HpIndex == -1)
             continue;
         // Always-on lights only (class type 0x15).
+        // Retail reads the archetype with no test (00458276); the port skips one it does not
+        // have.
+        if (Equip == nullptr)
+            continue;
         Archetype::ICliObj* const Companion = Equip->Companion;
         if (Equip->get_class_type() != Archetype::AClassLight)
             continue;

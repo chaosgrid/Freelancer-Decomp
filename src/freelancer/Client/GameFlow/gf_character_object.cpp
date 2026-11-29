@@ -837,7 +837,16 @@ FGfScriptSequence* FCharacterObject::CreateOwnScript(char const* ScriptName, uns
     }
 
     // The play frame starts at the identity.
-    IScriptEngine* const Engine = ThornScriptLoad(ScriptName);
+    // ThornScriptLoad in retail (FUN_00445340); the port refuses a path outside the data folder.
+    IScriptEngine* const Engine = GfLoadScriptEngine(ScriptName);
+    // Retail goes on with a null engine (AddScript faults at 00454f08, and a played own script
+    // would fault in FGfScript::Advance, 0044f9e9). The port makes no own script then, as for an
+    // empty name.
+    if (Engine == nullptr)
+    {
+        G_GfScriptManager.DestroySequence(Sequence);
+        return nullptr;
+    }
     Csys const ScriptFrame = ThornScriptGetCsys(Engine, nullptr);
     Csys Frame;
     Frame.Pos.x = 0.0f;

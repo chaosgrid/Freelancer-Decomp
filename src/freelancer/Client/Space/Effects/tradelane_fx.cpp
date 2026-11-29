@@ -639,6 +639,12 @@ namespace
     {
         if ((TlShipFlags185(Ship) & 4u) != 0)
             return;
+        // Retail reads the TradeLane equipment of the node's ring through a null narrow when the
+        // ring's gameobj is gone (00514f41..00514f80: a DESTROYOBJECT before the next detach
+        // tick recycles the node); the port leaves the effect out, as that tick does for the
+        // ships of such a node. Every caller takes the ship off the node right after.
+        if (TlWatchedGameobj(Ring) == nullptr)
+            return;
         bool const bPlayer = Ship == TlPlayerGameobj();
         Archetype::FCliTradeLane* const Companion = TlTradeLaneCompanion(TlWatchedGameobj(Ring));
         if (bPlayer)
@@ -808,10 +814,14 @@ namespace
             {
                 TlShipListErase(Ring, Node);
                 TlShipRingPtr(Ship) = nullptr;
-                if (NextRing != nullptr)
+                // Retail hands the next ring's node to FUN_005142e0 with no null test (00513d83..
+                // 00513daa); the port ends the lane there when the next ring gets no node (a
+                // solar that is no lane ring, or a lane ring without TradeLane equipment), as it
+                // does at the last ring.
+                FTradeLaneRingRuntime* const NewRing =
+                    (NextRing != nullptr) ? TradeLaneRingFindOrCreate(NextRing, Ring->SideKey, true) : nullptr;
+                if (NewRing != nullptr)
                 {
-                    FTradeLaneRingRuntime* const NewRing =
-                        TradeLaneRingFindOrCreate(NextRing, Ring->SideKey, true);
                     if ((TlShipFlags184(Ship) & kTradeLaneFlagTravelFx) != 0 && Ship == TlPlayerGameobj())
                         TlShipFlags184(Ship) = static_cast<unsigned char>(TlShipFlags184(Ship) | kTradeLaneFlagTunnelFx);
                     TlAssignShipToRing(NewRing, Ship);
@@ -1050,6 +1060,12 @@ FTradeLaneRingRuntime* TradeLaneRingFindOrCreate(FClientGameobj* RingGameobj,
     if (!bCreate)
         return nullptr;
 
+    // Retail makes the node for any lane ring and then reads the companion of the ring's
+    // TradeLane equipment with no null test (00515434); the port makes no node for a lane ring
+    // without that equipment and answers as for a solar that is no lane ring.
+    if (TlTradeLaneCompanion(RingGameobj) == nullptr)
+        return nullptr;
+
     FTradeLaneRingRuntime* Ring = nullptr;
     if (G_TlFreeRings.Count == 0)
     {
@@ -1119,6 +1135,11 @@ bool TradeLaneStartCommand(FClientGameobj* EntranceRing, FClientGameobj* ExitRin
 
     FClientGameobj* const Anchor = (SideByte != 0) ? ExitRing : EntranceRing;
     FTradeLaneRingRuntime* const NewRing = TradeLaneRingFindOrCreate(Anchor, LaneSide, true);
+    // Retail reads the new node below with no null test (005159f6); the port ignores the command
+    // when the anchor ring gets no node (a solar that is no lane ring, or a lane ring without
+    // TradeLane equipment), as it does for rings that do not follow each other.
+    if (NewRing == nullptr)
+        return false;
 
     FTradeLaneRingRuntime* Old = TlShipRingPtr(Ship);
     if (Old != nullptr && Old != NewRing)

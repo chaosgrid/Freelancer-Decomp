@@ -1,10 +1,11 @@
 // The string cache: the static string pool, its case-insensitive intern index and the static
 // owner whose destructor drops that index.
 //
-// Also StringAlloc, StringShutdown and CacheString::clear. GStringCacheOwner must be constructed
-// (its atexit destructor registered) before the CacheString globals of the goods files
-// (EquipDesc::CARGO_BAY_HP_NAME), so this file keeps common_ini.cpp's slot in Common.vcxproj,
-// first among its siblings.
+// Also StringAlloc, StringShutdown and CacheString::clear, and the port's tally of the bytes each
+// source (the game, a client) put into the pool, logged once when the pool is first found full
+// (StringCacheSetSource). GStringCacheOwner must be constructed (its atexit destructor
+// registered) before the CacheString globals of the goods files (EquipDesc::CARGO_BAY_HP_NAME),
+// so this file keeps common_ini.cpp's slot in Common.vcxproj, first among its siblings.
 //
 // Retail: Common.dll, Common\StringCache.cpp.
 
@@ -14,6 +15,7 @@
 #include "dacom.h"
 #include "Core/common_dacom_stricmp.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include <map>
@@ -78,6 +80,88 @@ namespace
     };
 
     FStringCacheOwner GStringCacheOwner;
+
+    // Port-only: which source put the strings into the pool, for one log line when the pool is
+    // found full. Source 0 is everything not attributed to a client (the game's own data, the
+    // whole of single player, the client process); 1..128 are the ids RemoteClient gives its
+    // 128 connections. Per source: the strings copied into the pool (interned or temporary)
+    // and the bytes they took. The source is per thread: the server dispatches client packets
+    // on its own thread, and FLServer's window thread must not be counted against a client.
+    const unsigned int StringCacheSourceCount = 129;
+
+    struct FStringCacheTally
+    {
+        unsigned int Strings;
+        unsigned int Bytes;
+    };
+
+    FStringCacheTally GStringCacheTally[StringCacheSourceCount];
+    thread_local unsigned int GStringCacheSource = 0;
+    bool GStringCacheFullReported = false;
+
+    void CountStringCacheCopy(unsigned int Bytes)
+    {
+        FStringCacheTally& Tally = GStringCacheTally[GStringCacheSource];
+        Tally.Strings += 1u;
+        Tally.Bytes += Bytes;
+    }
+
+    // The first time a StringAlloc fails in a process: the bytes and strings of the game's own
+    // data, of all clients, and of the (at most) three clients that took the most bytes.
+    void ReportStringCacheFull(int Line)
+    {
+        if (GStringCacheFullReported)
+            return;
+        GStringCacheFullReported = true;
+
+        unsigned int ClientStrings = 0;
+        unsigned int ClientBytes = 0;
+        unsigned int Top[3] = {0, 0, 0};
+        for (unsigned int Source = 1; Source < StringCacheSourceCount; ++Source)
+        {
+            FStringCacheTally const& Tally = GStringCacheTally[Source];
+            ClientStrings += Tally.Strings;
+            ClientBytes += Tally.Bytes;
+            if (Tally.Strings == 0)
+                continue;
+            unsigned int Candidate = Source;
+            for (unsigned int Rank = 0; Rank < 3; ++Rank)
+            {
+                if (Top[Rank] == 0 || GStringCacheTally[Candidate].Bytes > GStringCacheTally[Top[Rank]].Bytes)
+                {
+                    unsigned int const Displaced = Top[Rank];
+                    Top[Rank] = Candidate;
+                    Candidate = Displaced;
+                    if (Candidate == 0)
+                        break;
+                }
+            }
+        }
+
+        // At most 62 + 2 x 52 characters: "; most from client 128: 4294967295 bytes in 4294967295
+        // strings", then two ", client ..." parts.
+        char Clients[192];
+        Clients[0] = '\0';
+        for (unsigned int Rank = 0; Rank < 3 && Top[Rank] != 0; ++Rank)
+        {
+            sprintf(Clients + strlen(Clients), "%s client %u: %u bytes in %u strings",
+                    Rank == 0 ? "; most from" : ",", Top[Rank], GStringCacheTally[Top[Rank]].Bytes,
+                    GStringCacheTally[Top[Rank]].Strings);
+        }
+        FDUMP(kFdumpError,
+              "%s(%d) : *** ERROR: StringCache full: game data %u bytes in %u strings, clients %u bytes "
+              "in %u strings%s",
+              StringCacheSource, Line, GStringCacheTally[0].Bytes, GStringCacheTally[0].Strings, ClientBytes,
+              ClientStrings, Clients);
+    }
+}
+
+void __cdecl StringCacheSetSource(unsigned int ClientId)
+{
+    // Port-only (the original has no such function): RemoteClient.dll names the client whose
+    // packet the server thread is handling, and 0 again afterwards; an id outside 1..128 counts
+    // as 0.
+    GStringCacheSource = ClientId < StringCacheSourceCount ? ClientId : 0u;
 }
 
 char* __cdecl StringAlloc(char const* Text, bool bTemporary)
@@ -94,12 +178,14 @@ char* __cdecl StringAlloc(char const* Text, bool bTemporary)
         {
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", StringCacheSource,
                   0xb9, 0x600);
+            ReportStringCacheFull(0xb9);
             return GStringCachePool;
         }
         GStringCacheTop -= Length + 1u;
         char* const Copy = GStringCachePool + GStringCacheTop;
         memcpy(Copy, Text, Length + 1u);
         GStringCacheTemporaryCount += 1u;
+        CountStringCacheCopy(Length + 1u);
         return Copy;
     }
 
@@ -113,6 +199,7 @@ char* __cdecl StringAlloc(char const* Text, bool bTemporary)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", StringCacheSource,
               0xa9, 0x600);
+        ReportStringCacheFull(0xa9);
         return GStringCachePool;
     }
 
@@ -124,6 +211,7 @@ char* __cdecl StringAlloc(char const* Text, bool bTemporary)
     Inserted.first->second = Copy;
     GStringCacheInternedCount += 1u;
     GStringCacheBottom = GStringCacheBottom + Length + 1u;
+    CountStringCacheCopy(Length + 1u);
     return Copy;
 }
 

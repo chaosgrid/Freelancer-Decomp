@@ -1404,7 +1404,8 @@ void FDirectX9::EnumAdapters()
     }
 }
 
-// RP8: FDirectX8::QueryVidMem (DirectDraw 7, unchanged)
+// RP8: FDirectX8::QueryVidMem (FUN_06d2b6e0; DirectDraw 7, unchanged but for the rounding of a
+// total above 0xFC000000)
 unsigned long FDirectX9::QueryVidMem()
 {
     static const GUID kIidDirectDraw7 = {
@@ -1443,8 +1444,13 @@ unsigned long FDirectX9::QueryVidMem()
             Best = (Best + 0x7FFFFFul) & 0xFF800000ul;  // round up to 8MB grain
         else if (Best < 0x4000001ul)
             Best = (Best + 0x1FFFFFFul) & 0xFE000000ul;  // round up to 32MB grain
-        else
+        else if (Best <= 0xFC000000ul)
             Best = (Best + 0x3FFFFFFul) & 0xFC000000ul;  // round up to 64MB grain
+        else
+            // RP8 (06d2b8c5) rounds every total above 64 MB as above, which wraps a total
+            // above 0xFC000000 (4032 MB) to 0. The port gives such a total 0xFC000000, the
+            // largest 64 MB step.
+            Best = 0xFC000000ul;
     }
     if (Direct3D7 != nullptr)
         Direct3D7->Release();

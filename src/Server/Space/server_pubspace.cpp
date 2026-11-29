@@ -509,14 +509,15 @@ SERVER_API int __cdecl GetMass(const unsigned int& obj_id_ref, float& out_mass) 
 
 // SpaceObj::GetCenterOfMass -- retail 0x19040 (FUN_06d00670 lookup). The +0x68 slot is on
 // the CObject's own vtable (CObject::get_center_of_mass), not IObjInspect's.
+// out_center is written only on success; the -4 and -2 returns leave the caller's value as it
+// is, as in retail (06cf9055, 06cf90a9).
 SERVER_API int __cdecl GetCenterOfMass(const unsigned int& obj_id_ref, Vector& out_center) {
 
-    out_center.x = 0; out_center.y = 0; out_center.z = 0;
     if ((obj_id_ref & 0x3fffffff) == 0) return -4;
     GameObject* obj = Server_LookupLiveObject(obj_id_ref);
     if (!obj) return -2;
-    // Deviation: retail calls through the CObject even when the (& 3) check zeroed it
-    // (null deref); the port returns -2 instead.
+    // Retail calls through the CObject even when the (& 3) check zeroed it (06cf9082, null
+    // deref); the port returns -2 instead, without writing out_center (retail_bugs_fixed.md).
     CObject* Cobj = obj->cobj();
     if (Cobj == nullptr) return -2;
     out_center = Cobj->get_center_of_mass();

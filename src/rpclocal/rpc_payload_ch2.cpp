@@ -1111,13 +1111,12 @@ static bool DeliverSystemSwitchIn(const FPacket_FLPACKET_SERVER_SYSTEM_SWITCH_IN
 // ===========================================================================
 static bool MarshalAdjustAttitude(FPacket_FLPACKET_SERVER_ADJUSTATTITUDE& Packet,
                                   const unsigned int* Args, unsigned int ArgCount) {
-    // Retail moves the float through FLD/FSTP; the port copies the bits (x87 would quiet an
-    // sNaN).
+    // Retail (06d88f70) moves the float through FLD/FSTP (06d88f96, 06d88fa1).
     const FPayloadServerAdjustAttitude* Source =
         reinterpret_cast<const FPayloadServerAdjustAttitude*>(Args[1]);
     FPayloadServerAdjustAttitude* Wire = &Packet.Wire;
     Wire->VibeHandle = Source->VibeHandle;
-    ::memcpy(&Wire->Attitude, &Source->Attitude, sizeof(float));
+    Wire->Attitude = Source->Attitude;
     return true;
 }
 

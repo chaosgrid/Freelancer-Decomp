@@ -23,9 +23,9 @@ namespace
 
 void RdlAppendNode(RenderDisplayList& Rdl, RDLNode* Node)
 {
-    // Deviation: retail clones TWICE at each site (the list clones the caller's clone into the
-    // cell and deletes the intermediate); the surviving object is the same, so the port stores
-    // the caller's clone directly.
+    // Retail clones TWICE at each site (the list clones the caller's clone into the cell and
+    // deletes the intermediate); the surviving object is the same, so the port stores the
+    // caller's clone directly.
     //
     // FUN_0046bb00 / FUN_0046c800 (insert before the sentinel; a null tail gives the VC6
     // _Buynode self-link). No test of the list or the node. Cells are malloc'd like every cell

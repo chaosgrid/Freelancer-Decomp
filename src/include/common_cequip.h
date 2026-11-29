@@ -758,7 +758,7 @@ public:
     // +0x34: retail's VC6 std::vector<ExhaustNozzleInfo> (allocator byte +0x34, then
     // begin/end/capacity at +0x38/+0x3c/+0x40; element stride 0x3c == sizeof(ExhaustNozzleInfo)).
     // The ctor appends through FUN_06296640 (.text:06295d67), the dtor frees +0x38
-    // (.text:06295e7d). Deviation: a modern std::vector, so the fields below sit at their
+    // (.text:06295e7d). No retail ABI: a modern std::vector, so the fields below sit at their
     // retail offsets only where the vector is 0x10 bytes; they are reached by name.
     std::vector<ExhaustNozzleInfo> Nozzles; // +0x34
     // +0x44: the ship throttle (CShip+0x29c) the last time Update woke the controller
@@ -1269,7 +1269,7 @@ class TractorArm;
 // Transform (identity diagonal at +0x20/+0x30/+0x40), and +0x50 a VC6 std::vector<TractorArm>
 // (allocator byte +0x50, begin/end/capacity +0x54/+0x58/+0x5c, stride 0x24). AddTarget grows
 // it through FUN_0629e840. The byte the ctor writes at +0x50 is the allocator copy, not a
-// flag. Deviation: a modern std::vector.
+// flag. No retail ABI: a modern std::vector.
 class COMMON_API CETractor : public CInternalEquip
 {
 public:

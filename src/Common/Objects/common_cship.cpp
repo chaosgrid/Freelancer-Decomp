@@ -100,8 +100,8 @@ void FAnimScriptRef::Release()
 }
 
 // FUN_06287bb0. No callers in Common.dll, Server.dll or freelancer.exe (exported only because
-// the class is). Deviation: retail inlines CSimple's, CEqObj's and PhySys::Controller's copy
-// field by field; the port delegates to those copy ctors, then copies the CShip fields. The
+// the class is). Retail has CSimple's, CEqObj's and PhySys::Controller's copy constructors
+// inlined here; the port calls them, then copies the CShip fields. The
 // watcher vectors are copied exact-size with the TWatcher copy ctor, as std::vector does.
 CShip::CShip(CShip const& Other)
     : CEqObj(Other)

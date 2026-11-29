@@ -9,7 +9,6 @@
 
 #include "ThornScene.h"
 #include "readfile.h"
-#include "ThornModernAdapters.h"
 #include "ThornControlCalls.h"
 
 #include <cmath>
@@ -41,11 +40,14 @@ namespace
         std::memcpy(Blob + Offset, &Value, sizeof(Value));
     }
 
+    // The cleanup thunks 06f4a910 / 06f4a930 / 06f4a950: release a non-null interface and
+    // clear the slot.
     template <class TControl>
     void ReleaseControl(TControl*& Control)
     {
-        IDAComponent* AsComponent = Control;
-        FThornModernAdapters::ReleaseOwnedComponent(AsComponent);
+        IDAComponent* const AsComponent = Control;
+        if (AsComponent != nullptr)
+            AsComponent->Release();
         Control = nullptr;
     }
 

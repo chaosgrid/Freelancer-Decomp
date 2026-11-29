@@ -695,7 +695,7 @@ void SetFpuExceptionTrap(bool Enable)
 
 // Port-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
 // section or the key is absent. Retail has no such key: it tests its single-instance mutex at
-// the very start of WinMain, before the ini path is known; the port tests later (see WinMain).
+// the very start of WinMain; the port tests right after WinMain's change of directory.
 // The other [Developer] keys of the client are read by LoadDeveloperSwitches.
 static bool ClientAllowsMultipleInstances(const char* IniPath)
 {
@@ -740,9 +740,10 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
     __try
     {
         // The retail single-instance guard (.text:005b2f87..005b2fac): the mutex is created
-        // here, as in retail. Retail leaves WinMain with 1 at once when it already exists; the
-        // port only notes it and decides after freelancer.ini is read (ClientAllowsMultipleInstances,
-        // deviations.md "Client: single-instance guard can be switched off in freelancer.ini").
+        // here, as in retail. Retail leaves WinMain with 1 at once when it already exists
+        // (0x005b3385); the port only notes it and decides after the change of directory below,
+        // where freelancer.ini can be read (ClientAllowsMultipleInstances, deviations.md
+        // "Client: single-instance guard can be switched off in freelancer.ini").
         HANDLE mutex = CreateMutexA(nullptr, FALSE, "FreelancerClient");
         const bool bOtherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
 
@@ -754,6 +755,17 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         char Folder[MAX_PATH];
         _makepath(Folder, Drive, Dir, nullptr, nullptr);
         SetCurrentDirectoryA(Folder);
+
+        // Port-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
+        // LoadStartupConfig names below (ini_path, 0x005621a0); nothing in between can change
+        // it. Between the mutex and this point retail only builds the folder path and changes
+        // the directory, so a refused second client does nothing else, as in retail.
+        if (bOtherClient && !ClientAllowsMultipleInstances("Freelancer.ini"))
+        {
+            if (mutex != nullptr)
+                CloseHandle(mutex);
+            return 1;
+        }
 
         // Retail probes ..\DATA after the chdir above (DebugASan runs from binasan\, a sibling of bin\).
         if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", 0) != 0)
@@ -804,15 +816,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         CommandLine.Parse(cmd);
         ApplyClientCommandLineFlags(&CommandLine);
         g_display.LoadStartupConfig(&CommandLine);
-        // Port-only: the guard's verdict, before ErrorHandler::activate opens logs that a second
-        // client would share. The exit takes the way a failing InitializeEngine takes below:
-        // back out of WinMain, ClientAtExitTeardown runs from exit().
-        if (bOtherClient && !ClientAllowsMultipleInstances(g_display.ini_path.c_str()))
-        {
-            if (mutex != nullptr)
-                CloseHandle(mutex);
-            return 1;
-        }
         ErrorHandler::activate(g_display.ini_path.c_str(), ClientAssertHandler);
         OpenSpewLog();
         // Port-only: freelancer.ini [Developer] (developer_switches.h). After the option scatter

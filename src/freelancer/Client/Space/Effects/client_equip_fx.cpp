@@ -3280,8 +3280,12 @@ bool RemoveAppearanceInstanceValue(int Key)
 
 FClientEquip* FClientGameobj::FindEquipFx(unsigned short EquipId)
 {
-    // FUN_00533100 (on the EquippedObj). The narrowed object is used without a test.
+    // FUN_00533100 (on the EquippedObj). Retail uses the narrowed object untested (0053312d) and
+    // then the EquippedObj's wrapper list at +0xb8, which only ships and solars have; the port
+    // answers no wrapper for any other gameobj.
     CEqObj* const Eq = ResolveEqObjFromHost(this);
+    if (Eq == nullptr)
+        return nullptr;
     CEquip const* const Equip = Eq->EquipManager.FindByID(EquipId);
     // The first wrapper on the +0xb8 list whose +4 is that equipment.
     FCliEquipFxListNode* const Sentinel = EquipFxSentinelRef(this);
@@ -3304,7 +3308,11 @@ bool FClientEquippedObj::LightFuse(unsigned SourceId, ID_String const* InFuseId,
 void CliTractorEquipFxDropLoot(FClientEquip* Wrapper, unsigned LootId, int Units)
 {
     // FUN_0052f9a0 (on the tractor wrapper); the caller picks the wrapper with
-    // FUN_00533100 by the tractor's equipment id.
+    // FUN_00533100 by the tractor's equipment id. Retail runs it on the wrapper of whatever
+    // equipment the id names (0052f9bf: CETractor::GetTractorArm with no type test); the port
+    // drops a loot only for a tractor.
+    if (CETractor::cast(Wrapper->Equip) == nullptr)
+        return;
     static_cast<FCliTractorEquipFx*>(Wrapper)->DropLoot(LootId, Units);
 }
 

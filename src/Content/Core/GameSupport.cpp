@@ -546,7 +546,11 @@ namespace
         case EMessage::BaseEnter:
         {
             FBaseMessage const* Message = static_cast<FBaseMessage const*>(Parms);
-            FindContentPlayerState(Message->PlayerId)->OnBaseChange(Message->BaseId);
+            // Retail calls OnBaseChange on the lookup without a test (06eff196); the port skips it
+            // for a player Content has no state for.
+            FContentPlayerState* const State = FindContentPlayerState(Message->PlayerId);
+            if (State != nullptr)
+                State->OnBaseChange(Message->BaseId);
             FContentBase* Base = FindContentBaseInfo(&Message->BaseId);
             if (Base != nullptr)
             {
@@ -659,7 +663,7 @@ namespace
         case EMessage::TradelaneEnter:
         {
             // Parms = {ship, entry ring, target ring, system}. Retail tests neither System nor
-            // the lane; the port tests System.
+            // the lane; the port tests both.
             unsigned int const* Message = static_cast<unsigned int const*>(Parms);
             FSystemInfo* System = FindSystemInfo(&Message[3]);                  // FUN_06f75f30
             // Retail calls FindShip on the record without a null test; the port skips a message
@@ -672,6 +676,10 @@ namespace
                 break;
             FTradeLane* Lane;
             System->FindTradeLaneByRing(&Message[1], &Lane);                    // FUN_06f77e00
+            // Retail reads the lane without a test (06efed55..06efed9a); the entry ring comes from
+            // the client, so the port skips a ring that has no lane.
+            if (Lane == nullptr)
+                break;
             std::vector<FTradeLaneRing> const& Rings = Lane->Rings;
             unsigned int EntryIndex = 0xffffffffu;
             unsigned int TargetIndex = 0xffffffffu;

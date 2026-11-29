@@ -4,8 +4,9 @@
 //
 // The gameobj a slot works on is found with ClientObjDb_FindObject (FUN_005416c0); its IObjAffect
 // is the sub-object at +4, i.e. a plain call through FClientGameobj. "Narrowed to M" is retail's
-// inline `(Object->ObjectClass & M) == M ? Object : 0`, used with no null test after it
-// wherever retail has none. See freelancer_client.h for the split with client_iclient.cpp.
+// inline `(Object->ObjectClass & M) == M ? Object : 0`; the port tests the narrow, the object
+// kind, the archetype or the block size where a server value retail uses untested would fault,
+// and says so at each slot. See freelancer_client.h for the split with client_iclient.cpp.
 //
 // Retail: freelancer.exe, Client\space\IClientS.cpp (.text 0x0053aaa0..0x0053e4a0).
 
@@ -31,6 +32,7 @@
 #include "server_types.h"      // XFireWeaponInfo .. XJettisonCargo
 #include "common_text.h"              // FmtStr (slot 47)
 #include "common_tstring.h"           // TString<16> (slot 82)
+#include "common_universe.h"  // Universe::get_base (SendServerLand)
 #include "dacom.h"                    // FDUMP
 #include "Core/game_options.h"             // AssignGameSessionFlags (FUN_004c8190)
 #include "Space/HUD/hud_comm.h"                 // ClientSendComm / HudCommPreloadCostume
@@ -96,6 +98,13 @@ namespace
         return NarrowObject(Go->GetObject(), Mask);
     }
 
+    // The gameobjs that are FClientEquippedObj: ships and solars (ObjDB buckets 1 and 2).
+    bool IsEquippedGameobj(FClientGameobj const* Go)
+    {
+        return Go->ManagerKind == EClientGameobjKind::Ship ||
+               Go->ManagerKind == EClientGameobjKind::Solar;
+    }
+
     bool IsPlayerGameobj(FClientGameobj const* Go)
     {
         // The FUN_0054baf0 compare the handlers make against a gameobj pointer.
@@ -118,11 +127,16 @@ namespace
     {
         if (Info->LoadoutId != 0)
         {
+            // Retail reads the loadout's items with no null test (0053ac96..0053aca7); the port
+            // treats a loadout the client does not have as an empty one.
             Loadout::Map const* const Map = Loadout::Get(Info->LoadoutId);
-            for (std::vector<EquipDesc>::const_iterator It = Map->Items.begin();
-                 It != Map->Items.end(); ++It)
+            if (Map != nullptr)
             {
-                Out.add_equipment_item(*It, false);
+                for (std::vector<EquipDesc>::const_iterator It = Map->Items.begin();
+                     It != Map->Items.end(); ++It)
+                {
+                    Out.add_equipment_item(*It, false);
+                }
             }
         }
         for (EquipDesc const* It = Info->Equipment.Begin; It != Info->Equipment.End; ++It)
@@ -328,11 +342,15 @@ namespace
     // The multiplayer arm of CREATESOLAR. The parms' destructor at the end is retail's inlined
     // anim-list teardown followed by FUN_004f4a10 (the +0xac list, then the +0x9c vector);
     // unwind states 2..4 of LAB_005c0b8b are the same destructors on the exception path.
-    void MultiplayerCreateSolar(FClientSolarGameobj* Go, CSolarCreateInfo const* Info,
+    bool MultiplayerCreateSolar(FClientSolarGameobj* Go, CSolarCreateInfo const* Info,
                                 EquipDescVector const& Equipment)
     {
-        // Nothing is null-tested.
+        // Retail loads the archetype with no null test (0053ad48..0053ad57); the port makes no
+        // solar for an archetype the client does not have, as the single-player arm makes none
+        // for a missing CObject.
         Archetype::Solar* const Arch = Archetype::GetSolar(Info->ArchetypeNickname);
+        if (Arch == nullptr)
+            return false;
         Arch->load();
         Go->create(Arch);
         Arch->Release();
@@ -389,6 +407,7 @@ namespace
         Parms.NicknameSrc.Id = Parms.Id;
 
         Solar->init(Parms); // the Common export, not virtual
+        return true;
     }
 }
 
@@ -414,7 +433,11 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
     }
     else
     {
-        MultiplayerCreateSolar(Go, &Info, Equipment);
+        if (!MultiplayerCreateSolar(Go, &Info, Equipment))
+        {
+            delete Go;
+            return;
+        }
     }
 
     // No null test on the narrowed object.
@@ -484,11 +507,15 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
 namespace
 {
     // The multiplayer arm of CREATESHIP.
-    void MultiplayerCreateShip(FClientShipGameobj* Go, CShipCreateInfo const* Info,
+    bool MultiplayerCreateShip(FClientShipGameobj* Go, CShipCreateInfo const* Info,
                                EquipDescVector const& Equipment)
     {
-        // Nothing is null-tested.
+        // Retail loads the archetype with no null test (0053b38d..0053b395); the port makes no
+        // ship for an archetype the client does not have, as the single-player arm makes none
+        // for a missing CObject.
         Archetype::Ship* const Arch = Archetype::GetShip(Info->ArchetypeNickname);
+        if (Arch == nullptr)
+            return false;
         Arch->load();
         Go->create(Arch);
         Arch->Release();
@@ -555,6 +582,7 @@ namespace
         Ship->GroupId = Info->GroupId;
         PhySys::RCBegin(Ship, Info->Position, Info->Velocity, Info->Orientation,
                         Info->AngularVelocity);
+        return true;
     }
 }
 
@@ -584,7 +612,11 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
     }
     else
     {
-        MultiplayerCreateShip(Go, &Info, Equipment);
+        if (!MultiplayerCreateShip(Go, &Info, Equipment))
+        {
+            delete Go;
+            return;
+        }
     }
 
     // No null test on the narrowed object.
@@ -623,7 +655,7 @@ namespace
     // The launcher tail CREATEMINE / CREATECOUNTER / CREATEGUIDED share, on the single-player
     // miss path too: the equipment wrapper (FUN_00533100) of SubObjId on a remote owner's
     // gameobj. Retail then calls the wrapper's slot 5 -- FireDirect of the launcher family, the
-    // only wrappers a munition's launcher id can name.
+    // only wrappers a stock server's launcher id names.
     FCliLauncherFx* FindRemoteLauncher(unsigned OwnerId, unsigned short SubObjId)
     {
         if (OwnerId == 0)
@@ -639,8 +671,10 @@ namespace
         {
             return nullptr;
         }
+        // Retail calls slot 5 on the wrapper of whatever equipment the id names (the CREATEMINE /
+        // CREATECOUNTER / CREATEGUIDED tails); the port answers launchers only.
         FClientEquip* const Wrapper = Owner->FindEquipFx(SubObjId);
-        if (Wrapper == nullptr || Wrapper->Equip == nullptr)
+        if (Wrapper == nullptr || CELauncher::cast(Wrapper->Equip) == nullptr)
         {
             return nullptr;
         }
@@ -652,6 +686,7 @@ namespace
     // Id..Pos and stores HitPts -1 first, the CounterMeasure build only the HitPts -- both then
     // overwrite every one of those, so the default CProjectile::CreateParms is the same record.
     void CreateDroppedProjectile(FClientProjectileGameobj* Go, unsigned Mask,
+                                 Archetype::AClassType ArchClass,
                                  FServerCreateProjectileInfo const* Info)
     {
         if (SinglePlayer())
@@ -665,25 +700,37 @@ namespace
         }
         else
         {
+            // Retail loads the archetype with no null test and opens the new CMine /
+            // CCounterMeasure with it whatever its class (0053cafa..0053cb09). The port treats an
+            // archetype the client does not have, or one of another class, as the single-player
+            // arm treats a missing CObject: no gameobj, the launcher tail still runs.
             Archetype::Equipment* const Arch = Archetype::GetEquipment(Info->ArchetypeNickname);
-            Arch->load();
-            Go->create(Arch);
-            Arch->Release();
-            // No null test on the narrowed object.
-            CProjectile* const Shot = static_cast<CProjectile*>(NarrowGameobj(Go, Mask));
-            CProjectile::CreateParms Parms;
-            Parms.Id = Info->ObjId;
-            Parms.ObjDb = GetClientObjDb();
-            Parms.OwnerPlayer = Info->OwnerPlayer;
-            Parms.Pos = Info->Position;
-            IClientSMath()->QuaternionToMatrix(Parms.Orient,
-                                               Info->Orientation);
-            Parms.Velocity = Info->Velocity;
-            Parms.AngularVelocity = Info->AngularVelocity;
-            Parms.OwnerId = Info->OwnerId;
-            Shot->init(Parms);
-            PhySys::RCBegin(static_cast<CSimple*>(Shot), Info->Position, Info->Velocity,
-                            Info->Orientation, Info->AngularVelocity);
+            if (Arch == nullptr || Arch->get_class_type() != ArchClass)
+            {
+                delete Go;
+                Go = nullptr;
+            }
+            else
+            {
+                Arch->load();
+                Go->create(Arch);
+                Arch->Release();
+                // No null test on the narrowed object.
+                CProjectile* const Shot = static_cast<CProjectile*>(NarrowGameobj(Go, Mask));
+                CProjectile::CreateParms Parms;
+                Parms.Id = Info->ObjId;
+                Parms.ObjDb = GetClientObjDb();
+                Parms.OwnerPlayer = Info->OwnerPlayer;
+                Parms.Pos = Info->Position;
+                IClientSMath()->QuaternionToMatrix(Parms.Orient,
+                                                   Info->Orientation);
+                Parms.Velocity = Info->Velocity;
+                Parms.AngularVelocity = Info->AngularVelocity;
+                Parms.OwnerId = Info->OwnerId;
+                Shot->init(Parms);
+                PhySys::RCBegin(static_cast<CSimple*>(Shot), Info->Position, Info->Velocity,
+                                Info->Orientation, Info->AngularVelocity);
+            }
         }
         if (Go != nullptr)
         {
@@ -738,7 +785,17 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
         }
         else
         {
+            // Retail loads the container with no null test (0053b9ea..0053b9f9) and stores a
+            // contents archetype it does not have as null, which FClientLootGameobj::
+            // ApplyDamageList (client_munition.cpp:796) and the HUD read through later. The port
+            // skips such an item, as the single-player arm skips one whose CObject is missing.
             Archetype::Equipment* const Arch = Archetype::GetEquipment(Desc->ContainerNickname);
+            Archetype::Equipment* const Contents = Archetype::GetEquipment(Desc->ContentsNickname);
+            if (Arch == nullptr || Contents == nullptr)
+            {
+                delete Go;
+                continue;
+            }
             Arch->load();
             Go->create(Arch);
             Arch->Release();
@@ -759,7 +816,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
             Parms.Pad58 = 0;
             Parms.OwnerId = Info.OwnerId;
             Parms.NameId = static_cast<int>(Desc->NameOverride);
-            Parms.ContentsArch = Archetype::GetEquipment(Desc->ContentsNickname);
+            Parms.ContentsArch = Contents;
             Parms.Units = Desc->Units;
             Parms.ContentsHitPts = Desc->ContentsHitPts;
             Parms.bCanAiTractor = true;
@@ -781,13 +838,14 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
         ClientObjDb_RegisterGameobj(Go, false);
     }
 
-    // Retail calls FUN_00543f50 on whatever gameobj the owner id finds; its body narrows to the
-    // CShip itself.
+    // Retail calls FUN_00543f50 on whatever gameobj the owner id finds (0053bc51); its body reads
+    // the archetype through its own untested CShip narrow (00543fab). The port plays the sound for
+    // a ship only.
     if (Info.Kind != 1)
         return;
 
     FClientGameobj* const Owner = ClientObjDb_FindObject(Info.OwnerId, 0);
-    if (Owner != nullptr)
+    if (Owner != nullptr && Owner->ManagerKind == EClientGameobjKind::Ship)
     {
         static_cast<FClientShipGameobj*>(Owner)->PlayCargoJettisonSound();
     }
@@ -800,7 +858,8 @@ void IClientImpl::SendServerCreateMine(unsigned int /*ClientId*/, const FServerC
     {
         return;
     }
-    CreateDroppedProjectile(new FClientMineGameobj(), CObject::ClassMine, &Info);
+    CreateDroppedProjectile(new FClientMineGameobj(), CObject::ClassMine, Archetype::AClassMine,
+                            &Info);
 }
 
 // FUN_0053d080 -- ch2 CREATEGUIDED. ClientId is not read.
@@ -822,27 +881,39 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
     }
     else
     {
+        // Retail loads the archetype with no null test and opens the new CGuided with it
+        // whatever its class (0053d132..0053d141). The port treats an archetype the client does
+        // not have, or one of another class, as the single-player arm treats a missing CObject:
+        // no gameobj, the launcher tail still runs.
         Archetype::Equipment* const Arch = Archetype::GetEquipment(Info.ArchetypeNickname);
-        Arch->load();
-        Go->create(Arch);
-        Arch->Release();
-        // No null test on the narrowed CGuided; init is the Common export, not virtual.
-        CGuided* const Guided = static_cast<CGuided*>(NarrowGameobj(Go, CObject::ClassGuided));
-        CGuided::CreateParms Parms;
-        Parms.SubTarget = SUBOBJ_ID_NONE;
-        Parms.OwnerPlayer = Info.OwnerPlayer;
-        Parms.Id = Info.ObjId;
-        Parms.ObjDb = GetClientObjDb();
-        Parms.Pos = Info.Position;
-        IClientSMath()->QuaternionToMatrix(Parms.Orient,
-                                           Info.Orientation);
-        Parms.OwnerId = Info.OwnerId;
-        FClientGameobj* const TargetGo = ClientObjDb_FindObject(Info.TargetId, 0);
-        Parms.SubTarget = Info.TargetSubObjId;
-        Parms.Target = static_cast<IObjRW*>(TargetGo);
-        Guided->init(Parms);
-        PhySys::RCBegin(Guided, Info.Position, Parms.Velocity, Info.Orientation,
-                        Parms.AngularVelocity);
+        if (Arch == nullptr || Arch->get_class_type() != Archetype::AClassMunition)
+        {
+            delete Go;
+            Go = nullptr;
+        }
+        else
+        {
+            Arch->load();
+            Go->create(Arch);
+            Arch->Release();
+            // No null test on the narrowed CGuided; init is the Common export, not virtual.
+            CGuided* const Guided = static_cast<CGuided*>(NarrowGameobj(Go, CObject::ClassGuided));
+            CGuided::CreateParms Parms;
+            Parms.SubTarget = SUBOBJ_ID_NONE;
+            Parms.OwnerPlayer = Info.OwnerPlayer;
+            Parms.Id = Info.ObjId;
+            Parms.ObjDb = GetClientObjDb();
+            Parms.Pos = Info.Position;
+            IClientSMath()->QuaternionToMatrix(Parms.Orient,
+                                               Info.Orientation);
+            Parms.OwnerId = Info.OwnerId;
+            FClientGameobj* const TargetGo = ClientObjDb_FindObject(Info.TargetId, 0);
+            Parms.SubTarget = Info.TargetSubObjId;
+            Parms.Target = static_cast<IObjRW*>(TargetGo);
+            Guided->init(Parms);
+            PhySys::RCBegin(Guided, Info.Position, Parms.Velocity, Info.Orientation,
+                            Parms.AngularVelocity);
+        }
     }
     if (Go != nullptr)
     {
@@ -881,7 +952,8 @@ void IClientImpl::SendServerCreateCounter(const unsigned int& /*ClientId*/,
     {
         return;
     }
-    CreateDroppedProjectile(new FClientCounterMeasureGameobj(), CObject::ClassCounterMeasure, &Info);
+    CreateDroppedProjectile(new FClientCounterMeasureGameobj(), CObject::ClassCounterMeasure,
+                            Archetype::AClassCounterMeasure, &Info);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -981,13 +1053,14 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const FSe
         return;
     }
 
-    // A missing gate is an ERROR, and the handler goes on (retail reads the gate next with no
-    // test).
+    // A missing gate is an ERROR. Retail goes on and reads the gate (0053d55a); the port stops
+    // after the ERROR.
     FClientGameobj* const Gate = ClientObjDb_FindObject(Info.GateId, static_cast<int>(EClientGameobjKind::Solar));
     if (Gate == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kIClientSCpp, 0x54e,
               "No facilitator found for SystemSwitchOut");
+        return;
     }
     // A gate gameobj that is not a solar (ManagerKind 2) warns.
     if (Gate->ManagerKind != EClientGameobjKind::Solar)
@@ -1041,11 +1114,13 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const FSe
     }
 }
 
-// LAB_0053d680 -- ch2 SYSTEM_SWITCH_IN.
+// LAB_0053d680 -- ch2 SYSTEM_SWITCH_IN. Retail looks the ship up in every bucket (0053d68e) and
+// runs the ship methods on whatever it finds; the port takes it from the ship bucket, as
+// SystemSwitchOut does.
 void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const FPayloadServerSystemSwitchIn& Info)
 {
-    FClientShipGameobj* const Ship =
-        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.ShipId, 0));
+    FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(
+        ClientObjDb_FindObject(Info.ShipId, static_cast<int>(EClientGameobjKind::Ship)));
     if (Ship == nullptr)
     {
         return;
@@ -1067,19 +1142,40 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const FPay
     }
 }
 
-// FUN_0053d720 -- ch2 LAND.
+// FUN_0053d720 -- ch2 LAND. Retail looks the ship and the dock up in every bucket (0053d72b,
+// 0053d744) and narrows the dock to a CSolar with no test (0053d75b..0053d782; Action_Land
+// FUN_00542b70 does the same for any ship). The port takes the ship from the ship bucket, drops
+// a LAND whose dock is not a solar, and drops one that would take the player's ship into a base
+// the universe does not have (SetPlayerBaseIdRetail, FUN_004c4910, reads its system through the
+// null base).
 void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const FServerLandInfo& Info)
 {
-    FClientShipGameobj* const Ship =
-        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.ShipId, 0));
+    FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(
+        ClientObjDb_FindObject(Info.ShipId, static_cast<int>(EClientGameobjKind::Ship)));
     if (Ship == nullptr)
     {
         return;
     }
 
-    // With a dock: the player's ship enters the dock's base at once (FUN_0054bc60; no null test
-    // on the narrowed dock); any other ship is owned by this connection.
     FClientGameobj* const Dock = ClientObjDb_FindObject(Info.DockId, 0);
+    if (Dock != nullptr && Dock->ManagerKind != EClientGameobjKind::Solar)
+    {
+        return;
+    }
+    if (IsPlayerGameobj(Ship))
+    {
+        unsigned const EnterBase =
+            (Dock != nullptr)
+                ? static_cast<CEqObj*>(NarrowGameobj(Dock, CObject::ClassSolar))->DockingPointBaseId
+                : Info.BaseId;
+        if ((EnterBase & 0x3fffffffu) != 0 && Universe::get_base(EnterBase) == nullptr)
+        {
+            return;
+        }
+    }
+
+    // With a dock: the player's ship enters the dock's base at once (FUN_0054bc60); any other
+    // ship is owned by this connection.
     if (Dock != nullptr)
     {
         if (IsPlayerGameobj(Ship))
@@ -1103,7 +1199,12 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const FServerLandInf
     Ship->RequestLand(Dock, &Info.BaseId);
 }
 
-// LAB_0053d7e0 -- ch2 LAUNCH.
+// LAB_0053d7e0 -- ch2 LAUNCH. Retail looks the launch object up in every bucket after the beam
+// and hands it to LaunchFromDock (FUN_00543d50), which returns at once for a ship that is not
+// the player's character (00543d5d..00543d63); for the character's ship, CShip::launch builds a
+// LaunchAction on its untested CEqObj (common 062afda0 reads BaseObj->TypeBits) and the camera
+// reads it again. The port looks it up first and drops a LAUNCH of the character's ship whose
+// launch object is not a solar it has.
 void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const FServerLaunchInfo& Info)
 {
     FClientShipGameobj* const Ship =
@@ -1113,6 +1214,17 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const FServerLaunc
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Launch (): launching object %d not found.",
               kIClientSCpp, 0x5c4, Info.ShipId);
         return;
+    }
+
+    FClientGameobj* LaunchGo = nullptr;
+    if (Info.LaunchObjId != 0)
+    {
+        LaunchGo = ClientObjDb_FindObject(Info.LaunchObjId, 0);
+        if ((LaunchGo == nullptr || LaunchGo->ManagerKind != EClientGameobjKind::Solar) &&
+            Ship->get_id() == GetPlayerCharacterId())
+        {
+            return;
+        }
     }
 
     // The ship's object (no null test) is beamed to the launch position -- outside single
@@ -1127,7 +1239,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const FServerLaunc
                 Info.Orientation);
             NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.Position, Orient, false);
         }
-        Ship->LaunchFromDock(ClientObjDb_FindObject(Info.LaunchObjId, 0),
+        Ship->LaunchFromDock(LaunchGo,
                              static_cast<int>(Info.LaunchPosIndex));
     }
     else
@@ -1187,10 +1299,9 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
 }
 
 // LAB_0053bdd0 -- ch2 DAMAGEOBJECT. The gameobj takes the damage (slot 102); for the player's
-// ship every entry then updates the player's own records (no null test on the narrowed CEqObj):
-// equipment (FUN_004c4590 = FUN_004c43d0, or FUN_004c4320 when gone or separated), collision
-// groups (FUN_004c4000) and the hull (FUN_004c4f80). Retail constructs one more EquipDesc that
-// nothing reads.
+// ship every entry then updates the player's own records: equipment (FUN_004c4590 =
+// FUN_004c43d0, or FUN_004c4320 when gone or separated), collision groups (FUN_004c4000) and the
+// hull (FUN_004c4f80). Retail constructs one more EquipDesc that nothing reads.
 void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int ObjectId, const DamageList& Damage)
 {
     FClientGameobj* const Go = ClientObjDb_FindObject(ObjectId, 0);
@@ -1204,6 +1315,13 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
         return;
     }
     CEqObj* const Eq = static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj));
+    // Retail uses the narrowed object untested (0053be10..0053be33): the gameobj under the
+    // player's ship id need not be a ship (a loot the server created with it after the ship
+    // was removed). The port leaves the player's records alone then.
+    if (Eq == nullptr)
+    {
+        return;
+    }
     for (std::list<DamageEntry>::const_iterator It = Damage.Entries.begin();
          It != Damage.Entries.end(); ++It)
     {
@@ -1245,7 +1363,7 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
 
 // FUN_0053c5d0 -- ch2 ITEMTRACTORED. The tractoring ship's equipment-FX wrapper
 // (FUN_00533100) lets the tractor drop the loot (FUN_0052f9a0). Then, outside single player,
-// the loot (CLoot, not tested) loses the units.
+// the loot (CLoot; retail does not test it) loses the units.
 void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const FPayloadServerItemTractored& Info)
 {
     FClientGameobj* const Tractoring = ClientObjDb_FindObject(Info.ShipId, 0);
@@ -1267,13 +1385,18 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const FPayl
     {
         return;
     }
+    // Retail uses the CLoot narrow untested (0053c642); the port skips an id that is no loot.
     CLoot* const Loot = static_cast<CLoot*>(NarrowGameobj(LootGo, CObject::ClassLoot));
+    if (Loot == nullptr)
+    {
+        return;
+    }
     Loot->Units -= Info.UnitsTaken;
 }
 
-// LAB_0053c660 -- ch2 USE_ITEM. Outside single player the gameobj's cargo stack shrinks (no
-// null test on the narrowed CEqObj). Then, for the player's ship, the player's own item
-// (DAT_00672960) through FUN_004c4320.
+// LAB_0053c660 -- ch2 USE_ITEM. Outside single player the gameobj's cargo stack shrinks
+// (retail does not test the narrowed CEqObj). Then, for the player's ship, the player's own
+// item (DAT_00672960) through FUN_004c4320.
 void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const FPayloadServerUseItem& Info)
 {
     if (!SinglePlayer())
@@ -1281,8 +1404,11 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const FPayloadSer
         FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, 0);
         if (Go != nullptr)
         {
+            // Retail uses the narrow untested (0053c69f..0053c6a7); the port skips the step for a
+            // gameobj that is no equipped object.
             CEqObj* const Eq = static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj));
-            CECargo* const Cargo = CECargo::cast(Eq->EquipManager.FindByID(Info.EquipId));
+            CECargo* const Cargo =
+                (Eq != nullptr) ? CECargo::cast(Eq->EquipManager.FindByID(Info.EquipId)) : nullptr;
             if (Cargo != nullptr)
             {
                 Cargo->RemoveFromStack(Info.Count);
@@ -1359,12 +1485,14 @@ void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const FS
     ::operator delete(Copy);
 }
 
-// LAB_0053bf80 -- ch2 REQUEST_RETURNED: the ship's pending-request answer (FUN_00546d00). The
-// gameobj is not class-tested before the ship method runs on it.
+// LAB_0053bf80 -- ch2 REQUEST_RETURNED: the ship's pending-request answer (FUN_00546d00). Retail
+// looks the id up in every bucket (0053bf87) and runs the ship method on whatever it finds; the
+// port takes it from the ship bucket.
 void IClientImpl::SendServerRequestReturned(const unsigned int& /*ClientId*/, unsigned int ShipId, int RequestType,
                                             int Response, int Extra)
 {
-    FClientGameobj* const Go = ClientObjDb_FindObject(ShipId, 0);
+    FClientGameobj* const Go =
+        ClientObjDb_FindObject(ShipId, static_cast<int>(EClientGameobjKind::Ship));
     if (Go == nullptr)
     {
         return;
@@ -1392,8 +1520,9 @@ void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*Client
 }
 
 // FUN_0053df80 -- ch2 OBJECTCARGOUPDATE. Outside single player the gameobj's cargo is updated
-// or added (no null test on the narrowed CEqObj). Then, for the player's ship, the player's own
-// item: FUN_004c4590 while Count > 0, else FUN_004c4320; no such item: FUN_004c4170.
+// or added (retail does not test the narrowed CEqObj). Then, for the player's ship, the
+// player's own item: FUN_004c4590 while Count > 0, else FUN_004c4320; no such item:
+// FUN_004c4170.
 void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, unsigned int ObjectId,
                                               const EquipDesc& Item)
 {
@@ -1401,9 +1530,12 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
     if (!SinglePlayer())
     {
         FClientGameobj* const Go = ClientObjDb_FindObject(ObjectId, 0);
-        if (Go != nullptr)
+        // Retail uses the narrow untested (0053dfc5..0053dfd4); the port skips the step for a
+        // gameobj that is no equipped object.
+        CEqObj* const Eq =
+            (Go != nullptr) ? static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj)) : nullptr;
+        if (Eq != nullptr)
         {
-            CEqObj* const Eq = static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj));
             CEquip* const Equip = Eq->EquipManager.FindByID(Desc->Id);
             if (Equip == nullptr)
             {
@@ -1437,12 +1569,13 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
     RemovePlayerEquipRetail(0, Desc->Id, -1);
 }
 
-// FUN_0053e090 -- ch2 BURNFUSE: the gameobj is used as an EquippedObj with no class test. Lit:
+// FUN_0053e090 -- ch2 BURNFUSE: retail uses the gameobj as an EquippedObj with no class test
+// (slot 112 / 113 at 0053e0d0); the port ignores the fuse for a gameobj that is not one. Lit:
 // slot 112, else slot 113; both results are dropped.
 void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const FServerBurnFuseInfo& Info)
 {
     FClientGameobj* const Found = ClientObjDb_FindObject(Info.ObjectId, 0);
-    if (Found == nullptr)
+    if (Found == nullptr || !IsEquippedGameobj(Found))
     {
         return;
     }
@@ -1488,9 +1621,20 @@ void IClientImpl::SendCommonSetWeaponGroup(unsigned int /*ClientId*/, const unsi
 }
 
 // FUN_0053c330 -- SET_VISITED_STATE, Data = {int count, then count records of 5 bytes
-// {dword id, byte flags}}: FUN_004c4e00(id, flags, 0) for each. Size is not read.
-void IClientImpl::SendCommonSetVisitedState(unsigned int /*ClientId*/, unsigned char* Data, unsigned int /*Size*/)
+// {dword id, byte flags}}: FUN_004c4e00(id, flags, 0) for each. Retail does not read Size; the
+// port ignores a block that does not hold its count and records.
+void IClientImpl::SendCommonSetVisitedState(unsigned int /*ClientId*/, unsigned char* Data, unsigned int Size)
 {
+    if (Size < 4)
+    {
+        return;
+    }
+    int BlockCount = 0;
+    memcpy(&BlockCount, Data, sizeof(BlockCount));
+    if (static_cast<unsigned int>(BlockCount) > (Size - 4) / 5)
+    {
+        return;
+    }
     unsigned char const* const Info = Data;
     int Count = 0;
     memcpy(&Count, Info, sizeof(Count));
@@ -1507,11 +1651,22 @@ void IClientImpl::SendCommonSetVisitedState(unsigned int /*ClientId*/, unsigned 
 // FUN_0053c370 -- REQUEST_BEST_PATH, Data = {+4 count, +8 byte, +0xc records of 0x14
 // {Vector, +0x0c, +0x10}}: DAT_006720a8 = the byte, FUN_004c46c0 (waypoints reset), then
 // FUN_004c4780(&rec, rec+0x10, rec+0x0c) for each record but the last, which gets
-// FUN_004c4ea0() in place of rec+0x0c. The count is re-read every pass. Size is not read.
+// FUN_004c4ea0() in place of rec+0x0c. The count is re-read every pass. Retail does not read
+// Size; the port ignores a block that does not hold its header and records.
 void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const unsigned char* Data,
-                                            unsigned int /*Size*/)
+                                            unsigned int Size)
 {
     unsigned char const* const Info = Data;
+    if (Size < 0xc)
+    {
+        return;
+    }
+    int BlockCount = 0;
+    memcpy(&BlockCount, Info + 4, sizeof(BlockCount));
+    if (BlockCount > 0 && static_cast<unsigned int>(BlockCount) > (Size - 0xc) / 0x14)
+    {
+        return;
+    }
     G_bNavMapNoBestPath = Info[8];
     ResetPlayerWaypointsRetail();
     unsigned char const* Record = Info + 0xc;
@@ -1543,11 +1698,25 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const uns
 }
 
 // LAB_0053c3d0 -- REQUEST_PLAYER_STATS: the block, its ship-kill table and its reputation
-// table to FUN_004a8e40 (nn_player_info.cpp). ClientId and Size are not read.
+// table to FUN_004a8e40 (nn_player_info.cpp). ClientId is not read; retail does not read Size,
+// the port ignores a block that does not hold its header and both tables.
 void IClientImpl::SendCommonRequestPlayerStats(unsigned int /*ClientId*/, const unsigned char* Data,
-                                               unsigned int /*Size*/)
+                                               unsigned int Size)
 {
     unsigned char const* const Stats = Data;
+    if (Size < 0x34)
+    {
+        return;
+    }
+    unsigned KillEntries = 0;
+    unsigned RepEntries = 0;
+    memcpy(&KillEntries, Data + 0x20, sizeof(KillEntries));
+    memcpy(&RepEntries, Data + 0x30, sizeof(RepEntries));
+    unsigned const TableEntries = (Size - 0x34) / 8;
+    if (KillEntries > TableEntries || RepEntries > TableEntries - KillEntries)
+    {
+        return;
+    }
     unsigned ShipKillCount = 0;
     memcpy(&ShipKillCount, Stats + 0x20, sizeof(ShipKillCount));
     unsigned char const* const ShipKills = Stats + 0x34;
@@ -1577,15 +1746,25 @@ void IClientImpl::SendCommonSetMissionLog(unsigned int /*ClientId*/, unsigned ch
 
 // LAB_0053c450 -- SET_INTERFACE_STATE (FUN_004c8190, the first dword).
 void IClientImpl::SendCommonSetInterfaceState(unsigned int /*ClientId*/, unsigned char* Data,
-                                              unsigned int /*Size*/)
+                                              unsigned int Size)
 {
+    // Retail reads the first dword whatever the block's size; the port ignores a shorter block.
+    if (Size < 4)
+    {
+        return;
+    }
     AssignGameSessionFlags(*reinterpret_cast<unsigned const*>(Data));
 }
 
 // LAB_0053c460 -- REQUEST_RANK_LEVEL (FUN_004c55e0, the first dword).
 void IClientImpl::SendCommonRequestRankLevel(unsigned int /*ClientId*/, unsigned char* Data,
-                                             unsigned int /*Size*/)
+                                             unsigned int Size)
 {
+    // Retail reads the first dword whatever the block's size; the port ignores a shorter block.
+    if (Size < 4)
+    {
+        return;
+    }
     SetPlayerRankLevelRetail(*reinterpret_cast<int const*>(Data));
 }
 
@@ -1810,7 +1989,11 @@ void IClientImpl::SendServerMiscObjUpdateFormation(unsigned int /*ClientId*/,
     }
 }
 
-// LAB_0053e1a0 -- ch2 FORMATION_UPDATE on the player's ship; the leader gameobj is not tested.
+// LAB_0053e1a0 -- ch2 FORMATION_UPDATE on the player's ship. Retail stores whatever gameobj
+// the leader id names; the player's behaviour manager then narrows the leader to CEqObj every
+// frame and reads through the failed narrow of a loot, mine, missile or countermeasure (Common
+// 062ec76f). The port takes a leader that is no ship or solar as one it does not have (no
+// leader).
 void IClientImpl::SendServerFormationUpdate(unsigned int /*ClientId*/, unsigned int LeaderId, const Vector& Offset)
 {
     IObjRW* const PlayerObj = GetPlayerObjRW();
@@ -1819,7 +2002,12 @@ void IClientImpl::SendServerFormationUpdate(unsigned int /*ClientId*/, unsigned 
         return;
     }
     IObjRW* const Player = PlayerObj;
-    IObjRW* const Leader = ClientObjDb_FindObject(LeaderId, 0);
+    FClientGameobj* LeaderGo = ClientObjDb_FindObject(LeaderId, 0);
+    if (LeaderGo != nullptr && !IsEquippedGameobj(LeaderGo))
+    {
+        LeaderGo = nullptr;
+    }
+    IObjRW* const Leader = LeaderGo;
     Player->set_formation_leader(Leader);
     Player->set_formation_offset(Offset);
 }

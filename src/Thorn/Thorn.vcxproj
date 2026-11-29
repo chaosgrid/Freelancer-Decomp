@@ -64,7 +64,6 @@
     <ClInclude Include="lua32\include\lauxlib.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="ThornModernAdapters.cpp" />
     <ClCompile Include="Thorn.cpp" />
     <ClCompile Include="ThornScene.cpp" />
     <ClCompile Include="ThornEvent.cpp" />

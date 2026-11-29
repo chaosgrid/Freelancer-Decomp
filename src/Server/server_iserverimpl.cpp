@@ -313,7 +313,9 @@ void IServerImpl::CharacterSelect(const CHARACTER_ID& char_id, unsigned int sess
 void IServerImpl::NewCharacterInfoReq(unsigned int /*session_id*/) {}
 
 void IServerImpl::CreateNewCharacter(const SCreateCharacterInfo& info, unsigned int session_id) {
-        // Retail .text:06d45670, no guards.
+        // Retail .text:06d45670 has no guard, so a session nobody logged into reaches the account
+        // through a null or stale pointer (06d54173); the port refuses it, as the sibling slots do.
+        if (!Players.is_valid(session_id)) return;
         if (Players.create_new_character(info, session_id)) {
             CharacterInfoReq(session_id, false);
         } else {
@@ -426,6 +428,10 @@ void IServerImpl::ReqChangeCash(int delta, unsigned int session_id) {
 void IServerImpl::BaseEnter(unsigned int base_id, unsigned int session_id) {
         if (!Players.is_valid(session_id)) return;
         PlayerData& Slot = Players[session_id];
+        // Retail (06d17630) enters the base for a session with no character loaded, and Content
+        // then uses a player state it has not made; the port ignores the request until a
+        // character is selected.
+        if (!Slot.has_selected_character()) return;
         if ((Slot.entered_base_id & 0x3fffffff) != 0) return;
 
         unsigned int const ExitedBase = Slot.exited_base_id;

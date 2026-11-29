@@ -1333,8 +1333,10 @@ int HandleDockRequest(FDockRequest const* Request)
 // FUN_06f6d920. The system is not null-tested, nor the player state of a non-NPC member.
 // Deviations: retail reads the leader's guide at +0x178 whatever the ship is (for a player's
 // ship the low dword of CalmSince); the port reads a guide from NPC ships only. Type 0x13 also
-// names InstantTradelane directives (GetType ICF-shared): retail copies their bytes (and the
-// bytes past their end) as a DockOp; the port copies Dock directives only.
+// names InstantTradelane directives (GetType ICF-shared): retail copies their bytes (and 20
+// bytes past the end of the 0x124-byte object) as a DockOp with their own OpType 15, which
+// Server's SubmitDirective (06d5cbb0) answers with 5 for a player's ship without sending
+// anything; the port copies Dock directives only, so neither gives a dock order.
 void __cdecl BreakFormationAtDock(unsigned int const* SystemId, unsigned int const* ShipId,
                                   bool bRedirectPlayers, bool bReleasePlayers)
 {

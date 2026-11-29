@@ -821,7 +821,7 @@ namespace
     // (FUN_0635f180) installs; its middle pass reuses
     // IVP_Sweep_PointPlane_Evaluator unchanged.
     //
-    // DEVIATION: retail builds ONE object at frame+0x34 and rebinds its vfptr
+    // Retail builds ONE object at frame+0x34 and rebinds its vfptr
     // per pass (PTR_LAB_0635d950 :0635f26b, PTR_LAB_0635d5b0 :0635f471,
     // PTR_LAB_0635d830 :0635f6ea). C++ cannot rebind a vptr, so the port uses
     // three locals; every field a successor reads is freshly written before

@@ -36,6 +36,18 @@ namespace
         Command.SubObjectId = 2;
         SpaceSendCommand(&Command);
     }
+
+    // SendToServer's line buffer (004f5c20: 0x1f0 bytes at esp+0x28).
+    const size_t kWeaponGroupLineSize = 0x1f0;
+
+    // True when SendToServer's line "wg = %d, %s\n" for Id and a name of NameLength characters,
+    // with its terminator, fits that buffer.
+    bool WeaponGroupLineFits(int Id, size_t NameLength)
+    {
+        char Number[16];
+        int const NumberLength = sprintf(Number, "%d", Id);
+        return 5 + static_cast<size_t>(NumberLength) + 2 + NameLength + 1 + 1 <= kWeaponGroupLineSize;
+    }
 }
 
 FWeaponGroups::FWeaponGroups()
@@ -295,7 +307,7 @@ void FWeaponGroups::SendToServer()
         int const NameCount = static_cast<int>(Group->Hardpoints.size());
         for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
         {
-            char Line[0x1f0];
+            char Line[kWeaponGroupLineSize];
             sprintf(Line, "wg = %d, %s\n", Group->Id, Group->Hardpoints[NameIndex].c_str());
             Text.append(Line, std::strlen(Line));
         }
@@ -417,7 +429,9 @@ void FWeaponGroups::ReadFromServer(char const* Data, int Size)
         }
 
         // The group with this id (appended when missing) gets the name (a copy through
-        // c_str()).
+        // c_str()). Retail stores the name whatever its length (004f604d..004f60c1), and
+        // SendToServer formats every stored name into its 0x1f0-byte line with no length test
+        // (004f5d03); the port does not store a name whose line would not fit there.
         FWeaponGroup* Group = nullptr;
         int const Count = static_cast<int>(Groups.size());
         for (int Index = 0; Index < Count; ++Index)
@@ -434,9 +448,12 @@ void FWeaponGroups::ReadFromServer(char const* Data, int Size)
             Group->Id = Id;
             Groups.insert(Groups.end(), Group);
         }
-        char const* const NameText = Name.c_str();
-        Group->Hardpoints.insert(Group->Hardpoints.end(), 1,
-                                 std::string(NameText, std::strlen(NameText)));
+        if (WeaponGroupLineFits(Id, Name.size()))
+        {
+            char const* const NameText = Name.c_str();
+            Group->Hardpoints.insert(Group->Hardpoints.end(), 1,
+                                     std::string(NameText, std::strlen(NameText)));
+        }
     }
 }
 

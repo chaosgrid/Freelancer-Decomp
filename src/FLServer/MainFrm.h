@@ -1,8 +1,8 @@
-// The server's main frame window: status bar with the traffic panes and the uptime pane, a 1 s
-// timer that samples RemoteClient's per-client traffic counters, and the optional bandwidth
-// CSV log.
+// The server's main frame window: status bar with the uptime pane (and the traffic panes with
+// the [Developer] switch server_traffic_panes), a 1 s timer that samples RemoteClient's
+// per-client traffic counters, and the optional bandwidth CSV log.
 //
-// Retail: FLServer.exe, class CMainFrame.
+// Retail: FLServer.exe, class CMainFrame. The switch is port-only.
 
 #pragma once
 
@@ -30,6 +30,7 @@ public:
 	void CloseBandwidthLog();
 
 	// CCmdUI handlers with no message-map entry and no caller in retail (strings 0xf028..0xf02c).
+	// The port connects them to its traffic panes when [Developer] server_traffic_panes is on.
 	void OnUpdateTraffic(CCmdUI* CmdUI);
 	void OnUpdateConnects(CCmdUI* CmdUI);
 	void OnUpdateThroughput(CCmdUI* CmdUI);
@@ -61,3 +62,7 @@ public:
 	int ClientCount;                 // +0x208 GetNumClients at the last sample
 	FILE* BandwidthLog;              // +0x20c
 };
+
+// Port-only: writes the notice of [Developer] server_traffic_panes to the server's log when the
+// frame found the switch on; called by CFLServerApp::InitInstance.
+void WriteServerTrafficPanesNotice();

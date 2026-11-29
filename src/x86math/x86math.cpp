@@ -1307,18 +1307,15 @@ struct FMathEngine final : I3DMathEngine, IComponentFactory
 
     GENRESULT DACOM_API QuatSlerp(Quaternion& Dst, const Quaternion& A, const Quaternion& B, float T) override
     {
-        return QuatSlerpValue(Dst, A, B, &T);
-    }
-
-    GENRESULT DACOM_API QuatSlerpValue(Quaternion& Dst, const Quaternion& A, const Quaternion& B, const float* T) override
-    {
         // LAB_06f724d0: normalized linear interpolation, literal x87 terms,
         // component store order and NaN hemisphere selection. Inputs may alias Dst.
+        // T is read from its own stack slot at each FMUL, as in retail, so the word the
+        // caller pushed reaches the multiplies unchanged.
         static const float Zero = 0.0f;
         static const float One = 1.0f;
         __asm
         {
-            mov esi, T
+            lea esi, T
             mov ecx, A
             mov edx, B
             fld dword ptr [ecx + 8]

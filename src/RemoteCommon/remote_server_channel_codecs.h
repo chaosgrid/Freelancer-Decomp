@@ -1049,12 +1049,12 @@ public:
 };
 
 // 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT: RC factory 06b4b950 / ctor 06b4b990 / dtor
-// 06b43ed0, RS 06be6470 / 06be64b0 / (own dtor via 06be64f0) (size 0x3c). The ctor zeroes
-// +0x20, +0x28..+0x30 and Name, sets Mode = 1 and leaves NameSize. The dtor frees a
-// non-null Name. Wire: dword, NameSize, then NameSize bytes when it is non-zero;
-// +0x28..+0x34 never cross the wire. RS Decode copies the name into Name WITHOUT
-// allocating it (Name is null from the ctor): a retail write through null, reproduced on
-// purpose (owner's UB ruling).
+// 06b43ed0, RS 06be6470 / 06be64b0 / (own dtor via 06be64f0) (size 0x3c). Retail's ctor
+// zeroes +0x20, +0x28..+0x30 and Name, sets Mode = 1 and leaves NameSize; the port's also
+// sets NameSize to 0. The dtor frees a non-null Name. Wire: dword, NameSize, then NameSize
+// bytes when it is non-zero; +0x28..+0x34 never cross the wire. Retail's RS Decode copies
+// the name into Name WITHOUT allocating it (Name is null from the ctor) and faults; the
+// port's RS build skips the name's bytes and keeps Name null.
 class FRpcServerRequestSpaceScriptPacket : public FPacketBase {
 public:
     FRpcServerRequestSpaceScriptPacket();

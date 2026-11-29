@@ -46,8 +46,8 @@ CSolar::CSolar(Class ObjectClass)
     ParentNickname.clear();
 }
 
-// FUN_0629a860. No callers (exported only). Deviation: retail inlines the CEqObj copy; the
-// port delegates to it. GateAnim's handle is copied raw, as in retail.
+// FUN_0629a860. No callers (exported only). Retail has the CEqObj copy constructor inlined
+// here; the port calls it. GateAnim's handle is copied raw, as in retail.
 CSolar::CSolar(CSolar const& Other)
     : CEqObj(Other), Nickname(Other.Nickname), bDestructible(Other.bDestructible),
       bDynamic(Other.bDynamic),

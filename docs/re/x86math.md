@@ -25,7 +25,7 @@ The name is compared bytewise with `"3DMathEngine"` (13 bytes). `QueryInterface`
 - `Transform`: 48 bytes, a `Matrix` and the translation at `+0x24`.
 - `Quaternion`: 16 bytes `{W,X,Y,Z}` (scalar first).
 
-The slot order of `I3DMathEngine` does not match the reconstruction in the Liberty `3dMath.h`. The vtable of the original defines the order. The port added a `QuatSlerpValue` slot with `const float* T` at the end of the interface. This is an agreement between the port's own modules and not compatibility with the original. The earlier `QuatSlerp(float)` delegates to it.
+The slot order of `I3DMathEngine` does not match the reconstruction in the Liberty `3dMath.h`. The vtable of the original defines the order. The port's interface has the original's 26 slots; `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot, as in the original. The port's callers in alchemy.dll and thorn.dll push the weight as a raw dword, as the original's callers do, through the helper `I3DMathEngineQuatSlerpRaw` in `x86math.h`, which is not part of the interface.
 
 ## Numeric behaviour that must not be simplified
 

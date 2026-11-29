@@ -163,6 +163,12 @@ unsigned int GetIdsStringWWithRawFallback(unsigned int Ids, wchar_t* Dest, int D
     if (Copied != 0)
         return Copied;
 
+    // Retail's room is DestChars - 1 taken unsigned (004347e0), so a destination of no
+    // characters receives the whole raw resource. The port copies nothing then, as
+    // GetIdsStringW does.
+    if (DestChars < 1)
+        return 0;
+
     // The module is not tested (a null one searches the process image).
     HMODULE const Module = TakeIdsModule(&Ids);
     wchar_t const* RawData = nullptr;
@@ -236,10 +242,14 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
         }
         if (!bEscape)
         {
-            // A literal, re-terminated after every character; no room test.
-            *Cursor = Ch;
-            ++Cursor;
-            *Cursor = L'\0';
+            // A literal, re-terminated after every character. Retail stores it with no room test
+            // (004bb05d); the port drops a literal that would leave no room for the terminator.
+            if (Cursor + 1 < End)
+            {
+                *Cursor = Ch;
+                ++Cursor;
+                *Cursor = L'\0';
+            }
             Ch = *Src;
             continue;
         }

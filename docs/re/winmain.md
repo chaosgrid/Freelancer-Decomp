@@ -4,7 +4,7 @@ This page describes how `freelancer.exe` reaches the game loop, and in which ord
 
 ## Order
 
-1. Mutex `FreelancerClient`. The original exits with 1 at once when the mutex exists. The port notes it and decides after `LoadStartupConfig` from the port-only key `[Developer] allow_multiple_instances` (see [deviations.md](../deviations.md) and [developer_switches.md](../developer_switches.md)). Then `SetCurrentDirectory` to the exe directory. The working directory set in Visual Studio has no effect after this.
+1. Mutex `FreelancerClient`. The original exits with 1 at once when the mutex exists. The port notes it and decides right after the change of directory to the program's folder, before step 2, from the port-only key `[Developer] allow_multiple_instances` (see [deviations.md](../deviations.md) and [developer_switches.md](../developer_switches.md)). Then `SetCurrentDirectory` to the exe directory. The working directory set in Visual Studio has no effect after this.
 2. Check for `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM`. If it is missing, the original starts `FLServer.exe` and exits.
 3. EULA (`FUN_005b2d60`, `RunEulaGate`): the third-party `EBUEula.dll` is loaded from `bin\` as it is, and its `EBUEula` export is called. If the user refuses, the return code is 1.
 4. `CoInitialize`, `LoadLibrary(resources.dll)`, `DACOM_GetDllVersion`, spew log.

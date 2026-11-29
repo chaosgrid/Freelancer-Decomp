@@ -178,8 +178,9 @@ CObject::CObject(Class ObjectClass)
     RefCount = 0;
 }
 
-// No standalone CObject copy ctor exists in retail; this is the CObject half inlined in
-// CSimple::CSimple(CSimple const&) (FUN_062811b0), in its copy order.
+// Retail's CObject copy constructor is at 0627ce00 (CEqObj's copy constructor 062872c0 calls
+// it); CSimple::CSimple(CSimple const&) (FUN_062811b0) has the same copies inlined, in this
+// order.
 CObject::CObject(CObject const& Other)
     : EngineObject(Other)
     , ObjectClass(Other.ObjectClass)

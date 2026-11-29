@@ -13,7 +13,7 @@
 //   .rdata 0x005e1304  intermediate class: QI/AddRef/Release filled in, slots 3/4 still pure,
 //                      slot 17 FUN_005585e0;
 //   .rdata 0x005e12a4  this class, 22 slots.
-// DEVIATION: the common ICamera prefix has 20 methods; retail's room camera tail differs after
+// No retail ABI: the common ICamera prefix has 20 methods; retail's room camera tail differs after
 // slot 16 (17 deleting dtor, 18 GetOrientation again, 19..21 SetPosition / SetOrientation /
 // SetTransform). The port calls those through the non-virtual members below, and the appended
 // virtuals do not reproduce the retail tail indices.

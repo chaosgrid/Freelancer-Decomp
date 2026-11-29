@@ -798,21 +798,18 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // No retail slot: emitters, fields and FxNode have no +0xD0/+0xD4 (their outer vtables
+    // end at +0xA0), and no caller reaches these bodies. Each of the eight appearances has
+    // its own pair (basic LAB_06219520 / LAB_06219540).
     GENRESULT DACOM_API FGenericFxObjectBase::GetQueuedVertCount(unsigned long* Out)
     {
-        unsigned long VertsPer = 0;
-        unsigned long IndicesPer = 0;
-        AppearanceDrawUnits(FactoryName_, &VertsPer, &IndicesPer);
-        *Out = ResolveLiveInstanceCount() * VertsPer;
+        *Out = 0;
         return GR_OK;
     }
 
     GENRESULT DACOM_API FGenericFxObjectBase::GetQueuedIndexCount(unsigned long* Out)
     {
-        unsigned long VertsPer = 0;
-        unsigned long IndicesPer = 0;
-        AppearanceDrawUnits(FactoryName_, &VertsPer, &IndicesPer);
-        *Out = ResolveLiveInstanceCount() * IndicesPer;
+        *Out = 0;
         return GR_OK;
     }
 

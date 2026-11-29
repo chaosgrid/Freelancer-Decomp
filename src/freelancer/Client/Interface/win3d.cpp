@@ -568,7 +568,9 @@ void Win3DPushCapture(Win3D* Object)
     // FUN_0059d8d0. A non-zero +0x38 means the object may already be on the stack: it is moved
     // to the head. A zero +0x38 means it is the tail or absent -- either way it is pushed
     // without a search. Retail: pushing the tail (or the only entry) again makes the stack
-    // cyclic, and every capture walk then loops forever.
+    // cyclic; that acts as a counted push (the first removal pops one occurrence). A walk
+    // loops forever only for an unhandled button event or a removal of a window outside the
+    // cycle.
     Win3D* const OldNext = Object->CaptureNext;
     if (OldNext == nullptr)
     {

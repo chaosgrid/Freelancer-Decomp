@@ -23,6 +23,10 @@
 #include <new>
 
 void CClientImpl::SendServerLoginResponse(unsigned int ClientId, const unsigned char& Status) {
+    // Retail only sends the answer. The port also notes an accepted login, which opens the
+    // connection to every client packet type (CRemoteClientProxy::OnReceive).
+    if (Status == kLoginAccepted)
+        RemoteClientMarkLoginAccepted(ClientId);
     FPacketBase* Packet = nullptr;
     if (Serializer->Allocate(kPacketChannelServer, FlPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE), &Packet) == 0)
     {

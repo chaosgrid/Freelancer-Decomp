@@ -91,9 +91,10 @@ void LoadDeveloperSwitches(const char* IniPath)
                 char Name[0x40];
                 Name[0] = '\0';
                 CopyBoundedString(Name, sizeof(Name), Reader.get_value_string(0));
+                // A missing or empty value ("option = HUD" or "option = HUD,") is not applied.
                 bool bApplied = false;
                 int Value = 0;
-                if (Reader.get_num_parameters() >= 2)
+                if (Reader.get_num_parameters() >= 2 && Reader.get_value_string(1)[0] != '\0')
                 {
                     Value = Reader.get_value_int(1);
                     bApplied = SetGameOptionByName(Name, Value);

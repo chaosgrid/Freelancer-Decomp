@@ -1,9 +1,10 @@
-// Implementation of the server's main frame: creates the status bar, updates its traffic and
-// uptime panes from RemoteClient's counters, and writes the optional bandwidth log.
+// Implementation of the server's main frame: creates the status bar, updates its uptime pane
+// and, with the [Developer] switch server_traffic_panes, its traffic panes from RemoteClient's
+// counters, and writes the optional bandwidth log.
 //
 // The class is declared in MainFrm.h.
 //
-// Retail: FLServer.exe, class CMainFrame.
+// Retail: FLServer.exe, class CMainFrame. The switch and its reader are port-only.
 
 #include "StdAfx.h"
 
@@ -12,9 +13,12 @@
 #include "ServerControl.h"      // LoadStringChecked
 
 #include "remoteclient.h"       // GetNumClients, GetClientStats, FClientStats
+#include "common_ini.h"         // INI_Reader
+#include "dacom.h"              // FDUMP
 
 #include <mmsystem.h>
 #include <sys/timeb.h>
+#include <stdlib.h>
 #include <string.h>
 
 namespace
@@ -23,6 +27,78 @@ namespace
 	// (0xe707, string 59143 "Time: 00:00:00" in ServerResources.dll).
 	const UINT kIndicatorUptime = 0xe707;
 	const UINT GStatusIndicators[] = { ID_SEPARATOR, kIndicatorUptime };
+
+	// Port-only: the panes of the five update handlers retail compiles but never connects
+	// (OnUpdateTraffic 004121a0 .. OnUpdatePacketsIn 00412430). Their indicator ids are the ids
+	// of ServerResources.dll's strings beside the uptime pane's, each the placeholder of one
+	// handler's text (MFC sizes a pane by its id's string): 0xe706 "0000000.00 kbi, 0000000.00
+	// kbo", 0xe708 "Connects: 00", 0xe709 "0000  bp/s", 0xe70a "PktOut: 00000", 0xe70b "PktIn:
+	// 00000". Retail's code names none of these ids; the panes follow the order of the ids.
+	const UINT kIndicatorTraffic = 0xe706;
+	const UINT kIndicatorConnects = 0xe708;
+	const UINT kIndicatorThroughput = 0xe709;
+	const UINT kIndicatorPacketsOut = 0xe70a;
+	const UINT kIndicatorPacketsIn = 0xe70b;
+	const UINT GTrafficStatusIndicators[] = { ID_SEPARATOR, kIndicatorTraffic, kIndicatorUptime,
+		kIndicatorConnects, kIndicatorThroughput, kIndicatorPacketsOut, kIndicatorPacketsIn };
+
+	// Port-only: [Developer] server_traffic_panes of freelancer.ini, read by OnCreate.
+	bool GbTrafficPanes = false;
+
+	// The freelancer.ini beside the program, the file InitInstance later reads through
+	// FServerControl::SetIniPath; the frame is created before that. Read into memory and
+	// parsed with INI_Reader::open_memory, as Content.dll reads its [Developer] key.
+	bool ReadServerTrafficPanesSwitch()
+	{
+		char ModulePath[MAX_PATH];
+		if (GetModuleFileNameA(NULL, ModulePath, MAX_PATH) == 0)
+		{
+			return false;
+		}
+		char Drive[_MAX_DRIVE];
+		char Dir[_MAX_DIR];
+		_splitpath(ModulePath, Drive, Dir, NULL, NULL);
+		char IniPath[MAX_PATH];
+		_makepath(IniPath, Drive, Dir, "freelancer.ini", NULL);
+
+		HANDLE File = CreateFileA(IniPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+			FILE_ATTRIBUTE_NORMAL, NULL);
+		if (File == INVALID_HANDLE_VALUE)
+		{
+			return false;
+		}
+		DWORD Bytes = GetFileSize(File, NULL);
+		char* Buffer = (Bytes != INVALID_FILE_SIZE && Bytes != 0) ? (char*)malloc(Bytes) : NULL;
+		DWORD BytesRead = 0;
+		bool bRead = Buffer != NULL && ReadFile(File, Buffer, Bytes, &BytesRead, NULL) != FALSE &&
+			BytesRead == Bytes;
+		CloseHandle(File);
+
+		// open_memory keeps its own copy of the text.
+		INI_Reader Reader;
+		bool bOpen = bRead && Reader.open_memory(Buffer, Bytes);
+		free(Buffer);
+		if (!bOpen || !Reader.read_header())
+		{
+			return false;
+		}
+		bool bOn = false;
+		do
+		{
+			if (!Reader.is_header("Developer"))
+			{
+				continue;
+			}
+			while (Reader.read_value())
+			{
+				if (Reader.is_value("server_traffic_panes"))
+				{
+					bOn = Reader.get_value_bool(0);
+				}
+			}
+		} while (Reader.read_header());
+		return bOn;
+	}
 
 	// .data:00427d98 / .data:00428528 — RemoteClient's per-client counters at the last and the
 	// previous 1 s sample (16 records of 0x78 bytes each); OnTimer zeroes both once, guarded by
@@ -51,6 +127,13 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_WM_TIMER()
 	ON_WM_CLOSE()
 	ON_UPDATE_COMMAND_UI(kIndicatorUptime, &CMainFrame::OnUpdateUptime)
+	// Port-only: the five traffic panes. Only those panes ask for these ids, and they exist
+	// only with server_traffic_panes on, so without it the entries are never reached.
+	ON_UPDATE_COMMAND_UI(kIndicatorTraffic, &CMainFrame::OnUpdateTraffic)
+	ON_UPDATE_COMMAND_UI(kIndicatorConnects, &CMainFrame::OnUpdateConnects)
+	ON_UPDATE_COMMAND_UI(kIndicatorThroughput, &CMainFrame::OnUpdateThroughput)
+	ON_UPDATE_COMMAND_UI(kIndicatorPacketsOut, &CMainFrame::OnUpdatePacketsOut)
+	ON_UPDATE_COMMAND_UI(kIndicatorPacketsIn, &CMainFrame::OnUpdatePacketsIn)
 END_MESSAGE_MAP()
 
 // .text:00411f40
@@ -100,7 +183,11 @@ int CMainFrame::OnCreate(LPCREATESTRUCT CreateStruct)
 	{
 		return -1;
 	}
-	if (!StatusBar.SetIndicators(GStatusIndicators, 2))
+	// Port-only: with [Developer] server_traffic_panes the five traffic panes as well.
+	GbTrafficPanes = ReadServerTrafficPanesSwitch();
+	const UINT* Indicators = GbTrafficPanes ? GTrafficStatusIndicators : GStatusIndicators;
+	int IndicatorCount = GbTrafficPanes ? (int)(sizeof(GTrafficStatusIndicators) / sizeof(UINT)) : 2;
+	if (!StatusBar.SetIndicators(Indicators, IndicatorCount))
 	{
 		return -1;
 	}
@@ -315,6 +402,18 @@ void CMainFrame::CloseBandwidthLog()
 	{
 		fclose(BandwidthLog);
 		BandwidthLog = NULL;
+	}
+}
+
+// Port-only: the notice of the [Developer] switch server_traffic_panes. OnCreate reads the
+// switch before the console view can keep text (the new document empties the view), so
+// InitInstance calls this once the frame and its document are set up.
+void WriteServerTrafficPanesNotice()
+{
+	if (GbTrafficPanes)
+	{
+		FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:Developer: server_traffic_panes is on\n",
+			"MainFrm.cpp", __LINE__);
 	}
 }
 

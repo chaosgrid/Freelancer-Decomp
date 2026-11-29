@@ -1107,6 +1107,11 @@ void FRoomRuntime::UpdateCharacter(CharacterProperties const& Props)
 
 namespace
 {
+    // The SceneAmbient / SceneTraffic / SceneOnce slots of FRoomRuntime (room_control.h).
+    constexpr int kRoomSceneSlots = 0x10;
+    static_assert(sizeof(FRoomRuntime::SceneAmbient) / sizeof(char*) == kRoomSceneSlots,
+                  "scene slots");
+
     // FUN_0044a540's three sequence loops: a sequence per path (findable only for the ambient
     // ones), the script added with an identity frame and no engine (loaded from the path). The
     // count is re-read from the room after every sequence, hence the reference.
@@ -1225,8 +1230,10 @@ static void RoomControlRunStartScript(FRoomRuntime* Runtime, int CharacterKey, i
 }
 
 // FUN_0044a540 -- start the room's scene scripts: the RoomData "scene =" records and the room
-// state's ambient scripts (FUN_0043aff0) are collected (no bound check) and played; a room
-// character with a start script (FUN_00449f40) skips the ship, goods-cart and character scripts.
+// state's ambient scripts (FUN_0043aff0) are collected and played; retail has no bound check
+// (0044a59d..0044a63c) and writes a 17th script of a kind past its 0x10 slots, over the flags
+// and the count; the port leaves out a script once its kind is full. A room character with a
+// start script (FUN_00449f40) skips the ship, goods-cart and character scripts.
 void FRoomRuntime::StartScenes()
 {
     RoomData* const Room = this->Room;
@@ -1239,18 +1246,24 @@ void FRoomRuntime::StartScenes()
             continue;
         if (Record.Type == kAmbientScriptAmbient)
         {
+            if (SceneAmbientCount >= kRoomSceneSlots)
+                continue;
             malloc_strcpy(&SceneAmbient[SceneAmbientCount], Record.Path);
             SceneAmbientFlag[SceneAmbientCount] = 1;
             ++SceneAmbientCount;
         }
         else if (Record.Type == kAmbientScriptTraffic)
         {
+            if (SceneTrafficCount >= kRoomSceneSlots)
+                continue;
             malloc_strcpy(&SceneTraffic[SceneTrafficCount], Record.Path);
             SceneTrafficFlag[SceneTrafficCount] = 1;
             ++SceneTrafficCount;
         }
         else if (Record.Type == kAmbientScriptOnce)
         {
+            if (SceneOnceCount >= kRoomSceneSlots)
+                continue;
             malloc_strcpy(&SceneOnce[SceneOnceCount], Record.Path);
             SceneOnceFlag[SceneOnceCount] = 1;
             ++SceneOnceCount;
@@ -1281,6 +1294,8 @@ void FRoomRuntime::StartScenes()
         }
         if (Script->ScriptId == kAmbientScriptAmbient)
         {
+            if (SceneAmbientCount >= kRoomSceneSlots)
+                continue;
             malloc_strcpy(&SceneAmbient[SceneAmbientCount], Script->Name);
             SceneAmbientFlag[SceneAmbientCount] =
                 static_cast<unsigned char>(Script->bFlag);
@@ -1288,6 +1303,8 @@ void FRoomRuntime::StartScenes()
         }
         else if (Script->ScriptId == kAmbientScriptTraffic)
         {
+            if (SceneTrafficCount >= kRoomSceneSlots)
+                continue;
             malloc_strcpy(&SceneTraffic[SceneTrafficCount], Script->Name);
             SceneTrafficFlag[SceneTrafficCount] =
                 static_cast<unsigned char>(Script->bFlag);
@@ -1295,6 +1312,8 @@ void FRoomRuntime::StartScenes()
         }
         else if (Script->ScriptId == kAmbientScriptOnce)
         {
+            if (SceneOnceCount >= kRoomSceneSlots)
+                continue;
             malloc_strcpy(&SceneOnce[SceneOnceCount], Script->Name);
             SceneOnceFlag[SceneOnceCount] =
                 static_cast<unsigned char>(Script->bFlag);
@@ -1492,9 +1511,9 @@ void FRoomShipPad::CreateForSaleShip(unsigned GoodId)
     GoodInfo const* const Package = GoodList::find_by_id(GoodId);
     GoodInfo const* const Hull = GoodList::find_by_id(Package->HullGoodId);
     Desc.Ship = Archetype::GetShip(Hull->ShipArchId);
-    // DEVIATION: retail hands the GoodInfo's own +0x94 addon list; the port's GoodInfo keeps
-    // the addons in a vector (common_goods.h), so they are copied into an EquipDescList first,
-    // as NN_Dealer does.
+    // Retail hands the GoodInfo's own +0x94 addon list. No retail ABI: the port's GoodInfo
+    // keeps the addons in a vector (common_goods.h), so they are copied into an EquipDescList
+    // first, as NN_Dealer does.
     EquipDescList Addons;
     Addons.Items.assign(Package->AddonLow.begin(), Package->AddonLow.end());
     Desc.Loadout = &Addons;

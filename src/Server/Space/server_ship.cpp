@@ -554,14 +554,16 @@ int Ship::set_nudge_vec(Vector const& NudgeVec)
 }
 
 // FUN_06d01f90. Strafing switches an inactive engine (type 0x20000, used
-// untested) on first. Always returns 0.
+// untested in retail) on first. Always returns 0.
 int Ship::set_strafe_dir(StrafeDir Dir)
 {
     CShip* const Raw = static_cast<CShip*>(Object);
     if (Raw->get_strafe_dir() == Dir)
         return 0;
     CEquip* const Engine = Raw->EquipManager.FindFirst(EquipTypeEngine);
-    if (!Engine->IsActive())
+    // Retail switches the engine on without testing it (06d01f90); the port has nothing to
+    // switch on for a ship without one.
+    if (Engine != nullptr && !Engine->IsActive())
     {
         unsigned short const EngineId = Engine->GetID();
         toggle_item(&EngineId, true, 0);
@@ -706,7 +708,7 @@ int Ship::set_target(IObjRW* Target, unsigned short SubTarget, int SourceClient)
 }
 
 // .text:06d02410. The engine (CEEngine::cast of FindFirst(EquipTypeEngine)) is used
-// untested; engaging cruise from the server switches the thrusters off first.
+// untested in retail; engaging cruise from the server switches the thrusters off first.
 // Announced through FUN_06d0e580.
 int Ship::toggle_cruise(bool bEngage, bool bInstant, int SourceClient)
 {
@@ -722,6 +724,10 @@ int Ship::toggle_cruise(bool bEngage, bool bInstant, int SourceClient)
         bool bChanged = false;
         CEEngine* const Engine =
             CEEngine::cast(static_cast<CEqObj*>(Object)->EquipManager.FindFirst(EquipTypeEngine));
+        // Retail uses the engine without a test (06d0247f); the port refuses for a ship
+        // without one.
+        if (Engine == nullptr)
+            return -5;
         if (Engine->bCruiseActive != static_cast<unsigned char>(bEngage))
         {
             bChanged = true;
@@ -738,7 +744,7 @@ int Ship::toggle_cruise(bool bEngage, bool bInstant, int SourceClient)
     return 0;
 }
 
-// .text:06d02500. The engine (FindFirst(EquipTypeEngine)) is used untested; the
+// .text:06d02500. The engine (FindFirst(EquipTypeEngine)) is used untested in retail; the
 // server's own request to activate is refused (-5) under cruise and switches
 // an inactive engine on. Announced through FUN_06d0e600.
 int Ship::toggle_thrusters(bool bActivate, int SourceClient)
@@ -756,6 +762,10 @@ int Ship::toggle_thrusters(bool bActivate, int SourceClient)
         bool bChanged = false;
         CEqObj* const Raw = static_cast<CEqObj*>(Object);
         CEquip* const Engine = Raw->EquipManager.FindFirst(EquipTypeEngine);
+        // Retail uses the engine without a test (06d02500); the port refuses for a ship without
+        // one.
+        if (Engine == nullptr)
+            return -5;
         unsigned char const bCruiseActive = static_cast<CEEngine*>(Engine)->bCruiseActive;
         bool const bEngineActive = Engine->IsActive();
         if (SourceClient == 0 && bActivate)

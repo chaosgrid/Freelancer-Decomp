@@ -68,8 +68,12 @@ CDPServer::CDPServer()
     AppDesc.guidApplication = {0xA690F026, 0x26F0, 0x4E57,
                                 {0xAC, 0xA0, 0xEC, 0xF8, 0x68, 0xE4, 0x8D, 0x21}};
 
+    // .text:065c4d24..065c4d53: connect timeout 1000 ms, five retries, keep-alive after 1000 ms.
     DPN_CAPS Caps{};
     Caps.dwSize = sizeof(Caps);
+    Caps.dwConnectTimeout = 1000;
+    Caps.dwConnectRetries = 5;
+    Caps.dwKeepAliveTimeout = 1000;
     Server->SetCaps(&Caps, 0);
 }
 
@@ -445,8 +449,13 @@ void CDPServer::DispatchMsgs()
             {
                 // Ping-quality response: echo back a byte derived from the proxy's link
                 // saturation.
+                // .text:065c49d0..065c49fc: the saturation clamped to 1.0, scaled to 0..255, and
+                // 0xff minus that.
+                double Saturation = Proxy->GetLinkSaturation();
+                if (Saturation > 1.0)
+                    Saturation = 1.0;
                 const unsigned char Quality =
-                    (unsigned char)(-1 - (long)(Proxy->GetLinkSaturation()));
+                    (unsigned char)(0xff - (long)(Saturation * 255.0));
                 DPN_BUFFER_DESC BufferDesc{1, (unsigned char*)(&Quality)};
                 DPNHANDLE AsyncHandle = 0;
                 if (Server != nullptr && Proxy != nullptr)

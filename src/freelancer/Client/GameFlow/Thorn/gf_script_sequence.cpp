@@ -119,7 +119,9 @@ FGfScript* FGfScriptEntry::Create(FRoomRuntime* InRoom, FGfScriptSequence* InSeq
         ThornScriptDestroy(&Engine);
         delete Script;
         Script = nullptr;
-        Engine = ThornScriptLoad(ScriptFile);
+        // ThornScriptLoad in retail (FUN_00454820); the port refuses a path outside the data
+        // folder.
+        Engine = GfLoadScriptEngine(ScriptFile);
     }
     Script = new FGfScript();
     Script->Init();
@@ -244,10 +246,15 @@ void FGfScriptSequence::AddScript(char const* File, int InKind, Csys const* InFr
     Entry.Kind = InKind;
     Entry.Frame = *InFrame;
     IScriptEngine* Engine = InEngine;
+    // ThornScriptLoad in retail (00454efa); the port refuses a path outside the data folder.
     if (Engine == nullptr)
-        Engine = ThornScriptLoad(Entry.ScriptFile);
+        Engine = GfLoadScriptEngine(Entry.ScriptFile);
     Entry.Engine = Engine;
-    SetGameflowArrivalDelayMs(static_cast<unsigned>(Engine->GetScriptDuration()));
+    // Retail reads the duration through the engine with no test (00454f08..00454f0b), so a
+    // script file that did not load faults here. The port leaves the arrival delay alone then;
+    // the entry keeps the null engine, which FGfScript treats as a script that has ended.
+    if (Engine != nullptr)
+        SetGameflowArrivalDelayMs(static_cast<unsigned>(Engine->GetScriptDuration()));
     ++Count;
 }
 

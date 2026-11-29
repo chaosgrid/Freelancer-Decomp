@@ -8,7 +8,6 @@
 
 #include "ThornScene.h"
 #include "readfile.h"
-#include "ThornModernAdapters.h"
 #include "ThornControlCalls.h"
 
 #include <cmath>

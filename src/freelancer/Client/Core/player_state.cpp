@@ -326,22 +326,25 @@ void SetPlayerShipArchetypeIdRetail(unsigned ShipArchId)
 
     // No generation counter here (DAT_00673388 is bumped by FUN_004c3f30 and FUN_004c4000
     // only).
-    G_PlayerShipArchetypeId = ShipArchId;
-    G_PlayerCollisionGroups.clear();
-
+    // Retail stores an id it cannot resolve after the ERROR (FUN_004c3e20); every later reader
+    // of the player's ship archetype then reads through null. The port keeps the current ship
+    // for such an id.
+    Archetype::Ship* ShipArch = nullptr;
     if ((ShipArchId & 0x3fffffffU) != 0)
     {
-        Archetype::Ship* ShipArch = Archetype::GetShip(ShipArchId);
-        if (ShipArch != nullptr)
-        {
-            ShipArch->get_undamaged_collision_group_list(G_PlayerCollisionGroups);
-        }
-        else
+        ShipArch = Archetype::GetShip(ShipArchId);
+        if (ShipArch == nullptr)
         {
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: Error retrieving ship type %u",
                   "E:\\FL\\Scratch\\Source\\Client\\nn\\Player.cpp", 0xae, ShipArchId);
+            return;
         }
     }
+
+    G_PlayerShipArchetypeId = ShipArchId;
+    G_PlayerCollisionGroups.clear();
+    if (ShipArch != nullptr)
+        ShipArch->get_undamaged_collision_group_list(G_PlayerCollisionGroups);
 
     FObjectShip* const Ship = GfObjectShip();
     if (Ship == nullptr)
@@ -614,9 +617,41 @@ bool ApplyCharacterSelectEquipFields(CCharacterSet::CharacterInfo const* CharInf
 
     SetPlayerLocationIdRetail(CharInfo->LocationId);               // +0x268 FUN_004c4a10
 
-    // An empty name is the _Nullstr, i.e. L"". Unbounded, as retail (the buffer is 24 wchars).
-    wcscpy(G_PlayerCharacterName, CharInfo->Name.c_str());
+    // An empty name is the _Nullstr, i.e. L"". Retail copies it with an unbounded wcscpy into the
+    // 24 wchars (005ab364); the port cuts a longer name at 23 characters.
+    wchar_t const* const Name = CharInfo->Name.c_str();
+    size_t const NameLength = wcslen(Name);
+    if (NameLength < 24)
+    {
+        wcscpy(G_PlayerCharacterName, Name);
+    }
+    else
+    {
+        wmemcpy(G_PlayerCharacterName, Name, 23);
+        G_PlayerCharacterName[23] = L'\0';
+    }
 
+    return true;
+}
+
+bool IsCharacterInfoPlayable(CCharacterSet::CharacterInfo const* CharInfo)
+{
+    // Port-only. ApplyCharacterSelectEquipFields (FUN_005ab250's tail) takes the record's
+    // base, or without one its system, and its ship archetype as they are; one the client's
+    // universe or archetype data lacks faults later (FUN_004c4910 reads the base's system
+    // through null, StarSysEnter FUN_005545a0 the system, SpawnPlayerShip the ship).
+    if ((CharInfo->BaseId & 0x3fffffffU) != 0)
+    {
+        if (Universe::get_base(CharInfo->BaseId) == nullptr)
+            return false;
+    }
+    else if (Universe::get_system(CharInfo->SystemId) == nullptr)
+    {
+        return false;
+    }
+    if ((CharInfo->ShipArchetype & 0x3fffffffU) != 0 &&
+        Archetype::GetShip(CharInfo->ShipArchetype) == nullptr)
+        return false;
     return true;
 }
 

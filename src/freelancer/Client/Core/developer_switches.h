@@ -1,7 +1,8 @@
 // The [Developer] section of freelancer.ini as the client reads it: switches for features the
 // original contains complete and never switches on (nav map teleport and zone outlines, a game
 // that keeps running in an inactive window, layout frames on the PAGE_* screens, the values of
-// the developer option table). Without the section every value is the original's.
+// the developer option table). Without the section every value is the original's. Drawing
+// while the window is inactive is the port's addition to run_when_inactive (window.cpp).
 // allow_multiple_instances of the same section is read by ClientAllowsMultipleInstances
 // (main.cpp), missions_cannot_fail by Content.dll.
 //

@@ -229,6 +229,11 @@ COMMON_API double __cdecl ParseNumber(char const* Text);
 // never freed or moved (null / "" -> the shared empty string; bTemporary == false interns
 // case-insensitively, so equal names share one pointer).
 COMMON_API char* __cdecl StringAlloc(char const* Text, bool bTemporary);
+// Port-only; the original has no such function. Names the client (RemoteClient's connection
+// id, 1..128; 0 = none) whose packet the calling thread is handling, so that the one line the
+// port adds to StringAlloc's overflow error, the first time the pool is full, says how many
+// bytes the game's own data and each client put into the pool.
+COMMON_API void __cdecl StringCacheSetSource(unsigned int ClientId);
 
 // 0x0631bee0, ?ValueNum@@YANPBDI@Z. Field Index of a comma-separated value,
 // run through the CRT atof -- NOT through ParseNumber, so no 0x / base-N / char-literal

@@ -253,9 +253,15 @@ void BestPathObjectivesChanged()
 
 void BestPathReplaceObjective(FServerReplaceMissionObjectiveInfo const* Info)
 {
-    // FUN_005a5b60: retail does not bounds-check the record index.
-    FBestPath& Path = G_BestPaths[Info->MissionId];
-    FBestPathWaypoint* const Records = Path.Waypoints.data();
+    // FUN_005a5b60: retail takes the mission with operator[] (an unknown id gets an empty path)
+    // and writes the record at the byte index with no bounds test. The port changes only a record
+    // that exists.
+    std::map<unsigned, FBestPath>::iterator const It = G_BestPaths.find(Info->MissionId);
+    if (It == G_BestPaths.end())
+        return;
+    if (Info->ObjectiveIndex >= It->second.Waypoints.size())
+        return;
+    FBestPathWaypoint* const Records = It->second.Waypoints.data();
     Records[Info->ObjectiveIndex].Marker = Info->Text;
     Records[Info->ObjectiveIndex].ObjectiveState = Info->ObjectiveType;
 }
@@ -299,9 +305,12 @@ void BestPathSetObjectives(FServerSetMissionObjectivesInfo const* Info)
 
 void BestPathSetObjectiveState(FServerMissionObjectiveStateInfo const* Info)
 {
-    // LAB_005a5e80: retail does not bounds-check the record index.
+    // LAB_005a5e80.
     std::map<unsigned, FBestPath>::iterator const It = G_BestPaths.find(Info->MissionId);
     if (It == G_BestPaths.end())
+        return;
+    // Retail does not test the index (005a5e80); the port changes only a record that exists.
+    if (Info->ObjectiveIndex >= It->second.Waypoints.size())
         return;
     It->second.Waypoints.data()[Info->ObjectiveIndex].ObjectiveState = Info->State;
 }

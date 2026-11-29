@@ -379,8 +379,12 @@ void FClientEquippedObj::ApplyDamageList(DamageList const& Damage)
                     continue;
                 if (static_cast<int>(Damage.Cause) == 0x13)
                 {
-                    // Cause 0x13: no type test before the shield cast.
-                    static_cast<CEShield*>(Equip)->ShieldBatteryBoost(Entry.HitPts);
+                    // Cause 0x13 (shield battery). Retail casts to CEShield with no type test
+                    // (00533af1); the port skips an entry that names no shield.
+                    CEShield* const Shield = CEShield::cast(Equip);
+                    if (Shield == nullptr)
+                        continue;
+                    Shield->ShieldBatteryBoost(Entry.HitPts);
                 }
                 else if (Equip->Type == EquipTypeCargo &&
                          static_cast<CECargo*>(Equip)->Count > 1u && Entry.HitPts == 0.0f)
@@ -637,9 +641,12 @@ int FClientEquippedObj::tractor_all(unsigned short const* EquipId,
     if (Equip == nullptr)
         return -2;
 
-    // The targets are not null-tested; the equipment is used as found -- no cast, no
-    // destroyed test.
-    CETractor* const Tractor = static_cast<CETractor*>(Equip);
+    // The targets are not null-tested; no destroyed test. Retail calls CETractor::AddTarget on
+    // whatever equipment the id names (005350e8); the port takes an id that names no tractor as
+    // a missing one.
+    CETractor* const Tractor = CETractor::cast(Equip);
+    if (Tractor == nullptr)
+        return -2;
     int Accepted = 0;
     for (std::vector<IObjRW*>::const_iterator It = Targets.begin(); It != Targets.end(); ++It)
     {

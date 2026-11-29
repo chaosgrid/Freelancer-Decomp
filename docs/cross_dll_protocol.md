@@ -13,7 +13,7 @@ To find out which module an original address belongs to, see the table in [dll_i
 - **Never declare another module's interface with a body of your own.** Only `#include` it. Two bodies of one interface let the slot order drift apart, and then a call reaches the wrong method.
 - **Do not call a slot by number** (`Vtable[5]`) if you can call a method. While raw calls and typed calls use the same table, the indices in the header must match the numbers in the raw lines. Convert an interface all at once.
 - **The public interface** consists of interfaces, descriptor structures and IIDs. Names that only the module needs are not exported. This avoids constant name collisions between DLLs.
-- **Signatures in headers use modern types** (`std::string`, `wchar_t`), `DACOM_API`/`__stdcall` on every interface method, and no `virtual ~IFoo()`. Types are not adapted to the VC6 name mangling.
+- **Signatures in headers use modern types** (`std::string`, `wchar_t`), `DACOM_API`/`__stdcall` on every interface method, and no `virtual ~IFoo()`. Types are not adapted to the VC6 name mangling, so some exported names differ from the original's (see [dll_inventory.md](dll_inventory.md), "Plugins and mods built for the original").
 - **A module is not finished** while a virtual type that other modules use is still declared privately inside `src/<Module>/`, or while one type has two declarations with different slot counts. A type declared only inside `src/<Module>/` is private to that module.
 
 ## 2. IID strings: only `Iids::`

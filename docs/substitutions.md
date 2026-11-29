@@ -20,6 +20,8 @@ by a rebuild of the original mechanism.
 
 The deliberate differences from the original are listed in [deviations.md](deviations.md).
 
+No substitution is known whose behaviour differs from the original, apart from the differences that the group "Same behaviour, different source" of deviations.md names itself (the draw order of the star lens flare beads, the last bits of trigonometric results in the physics step).
+
 ## Differences that are not substitutions
 
 - **Containers and C runtime.** The code uses `std::map`, `std::vector` and the current C

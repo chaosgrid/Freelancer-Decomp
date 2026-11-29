@@ -29,6 +29,13 @@ CDPClientProxy::CDPClientProxy()
 // Retail DALib.dll.c CDPClientProxy::~CDPClientProxy(void) @ 0x3710.
 CDPClientProxy::~CDPClientProxy()
 {
+    // Retail (065c3710) leaves the send queue to CDPMsgList's destructor, which frees only the
+    // list nodes; after a failed SendTo the queued copies are never sent. The port frees them.
+    while (CDPMessage* const Msg = SendQueue.GetNextMsg())
+    {
+        free(Msg->Data);
+        delete Msg;
+    }
     Owner = nullptr;
     PlayerId = 0;
 }

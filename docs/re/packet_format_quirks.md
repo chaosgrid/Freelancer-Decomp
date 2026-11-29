@@ -41,7 +41,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 
 ### 1.7 Bytes retail never writes
 
-Where retail leaves padding or the tail of a field uninitialised, the port writes zeros. This is a safety fix, listed in [deviations.md](../deviations.md) ("rpclocal / Server / Content: indeterminate stack bytes are written as zeros"), and not a wire quirk. The wire size and the bytes that retail does write are the same.
+Where retail leaves padding or the tail of a field uninitialised, the port writes zeros. This is a safety fix, listed in [deviations.md](../deviations.md) ("All modules: indeterminate stack bytes are written as zeros"), and not a wire quirk. The wire size and the bytes that retail does write are the same.
 
 ## 2. Channel 1 (`FLPACKET_COMMON_*`, both directions)
 
@@ -69,6 +69,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 - The packet factory writes `0xffffffff` at `packet+0x34` (`06d9bafa`): `src/rpclocal/rpc_packet_registry.cpp`, per-type classes. (Ch3 `0x22 DBGCREATESHIP` writes `0x3f800000` at `packet+0x4c`, `06da0e46`, see section 4.)
 - Sub-type `0x80` does not transmit the session id (`StopTradeRequest` receives `payload+0x08`).
 - Sub-type `0x10` leaves `Health = 1.0f` (no `set_status`, `06d83842` / `06d8baa0`).
+- Sub-type `0x40` (accept trade) in the decoders of the two remote modules: after the accept byte, the decoder stores the packet's target (`packet+0x28`) into the received buffer at the cursor instead of reading it (`remoteserver.dll` `06c004ab`, `remoteclient.dll` `06b691bb`). The target keeps its constructor value 0, and four bytes of the received message are overwritten. The port's receivers pass that 0 on as the target of the accept in the client process (`src/RemoteServer/RemoteServer_main.cpp`) and do not read the target in the server process (`src/RemoteClient/RemoteClient_dispatch.cpp`). Port: `FRpcPlayerTradePacket::Decode` (`src/RemoteCommon/remote_packet_codecs.cpp`) makes the same store in the client process. On the server, where retail's store lands past the counted end of the message, the port only advances the cursor ([network_hardening.md](../network_hardening.md), PLAYER_TRADE on the server).
 
 ### 2.5 `0x1b POP_UP_DIALOG`
 

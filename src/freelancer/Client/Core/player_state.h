@@ -88,6 +88,10 @@ void InitCreateParmsScratchRetail(void* ParmsBytes);
 // CharInfo is null. Does NOT call IServer::CharacterSelect / wait.
 bool ApplyCharacterSelectEquipFields(CCharacterSet::CharacterInfo const* CharInfo);
 
+// Port-only: true when the record's base (or, without one, its system) and its ship archetype
+// (0 = none) are in the client's universe and archetype data.
+bool IsCharacterInfoPlayable(CCharacterSet::CharacterInfo const* CharInfo);
+
 // FUN_005aa9c0 -- IClient slot 13 (ch2 0x03 FLPACKET_SERVER_CHARACTERINFO) on the
 // connect context DAT_0067e7b8: mark the list as arrived (+0x1d4), append a deep
 // copy of every record to the context's list (+0x1b4) and keep the set's

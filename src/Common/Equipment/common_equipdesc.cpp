@@ -242,9 +242,9 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& Other)
 
 namespace
 {
-    // Growth helper for append / ctor-from-list / add_equipment_item. Deviation: grows to
-    // exactly the size needed instead of retail's roughly-doubling growth; no capacity()
-    // accessor exists, so this is not observable.
+    // Growth helper for append / ctor-from-list / add_equipment_item. Retail roughly doubles
+    // the capacity; the helper grows to exactly the size needed. No capacity() accessor
+    // exists, so the capacity is not observable.
     void EnsureEquipCapacity(EquipDescVector& Vec, unsigned ExtraCount)
     {
         const unsigned OldCount = (unsigned)(Vec.End - Vec.Begin);
@@ -308,26 +308,18 @@ int EquipDescVector::add_equipment_item(EquipDesc const& Desc, bool bCombinable)
 {
     if (bCombinable)
     {
-        // Retail quirk kept: when the first ArchId match fails the bMission/Owner/Hardpoint
-        // test, the scan restarts from Begin, so it never terminates if that entry never
-        // matches. Hardpoints compare with DACOM stricmp. "Not below 1.0" includes NaN.
-        for (;;)
+        // Retail (0630a109..0630a122) restarts the scan at Begin when the first entry with the
+        // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again
+        // and never ends; the port goes on to the next entry with the archetype and appends when
+        // none matches all three. "Not below 1.0" includes NaN.
+        for (EquipDesc* It = Begin; It != End; ++It)
         {
-            EquipDesc* Match = nullptr;
-            for (EquipDesc* It = Begin; It != End; ++It)
-            {
-                if (It->ArchId == Desc.ArchId)
-                {
-                    Match = It;
-                    break;
-                }
-            }
-            if (Match == nullptr)
-                break; // no ArchId match: plain append
-
+            if (It->ArchId != Desc.ArchId)
+                continue;
+            EquipDesc* const Match = It;
             if (Match->bMission != Desc.bMission || Match->Owner != Desc.Owner ||
                 CallDacomStricmp(Match->Hardpoint, Desc.Hardpoint) != 0)
-                continue; // retail: restart the scan from Begin
+                continue;
 
             if (!(Match->Health < 1.0f))
             {
@@ -400,29 +392,24 @@ EquipDescList::~EquipDescList()
 {
 }
 
-// FUN_0630a4d0. Returns 0/1 and never assigns an Id; same health-aware merge and
-// restart-from-begin() quirk as EquipDescVector::add_equipment_item.
+// FUN_0630a4d0. Returns 0/1 and never assigns an Id; same health-aware merge as
+// EquipDescVector::add_equipment_item.
 int EquipDescList::add_equipment_item(EquipDesc const& Desc, bool bCombinable)
 {
     if (bCombinable)
     {
-        for (;;)
+        // Retail (0630a4e6) restarts the scan at begin() when the first entry with the
+        // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it
+        // again and never ends; the port goes on to the next entry with the archetype and
+        // appends when none matches all three.
+        for (std::list<EquipDesc>::iterator It = Items.begin(); It != Items.end(); ++It)
         {
-            EquipDesc* Match = nullptr;
-            for (std::list<EquipDesc>::iterator It = Items.begin(); It != Items.end(); ++It)
-            {
-                if (It->ArchId == Desc.ArchId)
-                {
-                    Match = &*It;
-                    break;
-                }
-            }
-            if (Match == nullptr)
-                break; // no ArchId match: plain append
-
+            if (It->ArchId != Desc.ArchId)
+                continue;
+            EquipDesc* const Match = &*It;
             if (Match->bMission != Desc.bMission || Match->Owner != Desc.Owner ||
                 CallDacomStricmp(Match->Hardpoint, Desc.Hardpoint) != 0)
-                continue; // retail: restart the scan from begin()
+                continue;
 
             if (!(Match->Health < 1.0f))
             {
@@ -557,8 +544,8 @@ EquipDesc const* EquipDescList::traverse_equipment_type(unsigned Type, EquipDesc
     return const_cast<EquipDescList*>(this)->traverse_equipment_type(Type, Prev);
 }
 
-// FUN_0630a790. Deviation: both branches are direct scans; retail restarts the list scan on
-// each rejected candidate, with the same result (first eligible match, or the global best).
+// FUN_0630a790. Retail restarts the list scan on each rejected candidate; both branches here
+// scan directly, with the same result (first eligible match, or the global best).
 EquipDesc const* EquipDescList::find_matching_cargo(unsigned Type, int NeedCount, float TargetHealth) const
 {
     if (arch_is_combinable(Type))

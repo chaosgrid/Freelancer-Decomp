@@ -86,6 +86,13 @@ unsigned int FRpcSaveGamePacket::Decode(const unsigned char* Buffer,
     if (!Stream.Get(&Count, 4u)) return MarshalError;
     DescriptionCount = Count;
     if (DescriptionCount != 0) {
+        // Retail doubles the count with no bound (RC 06b55862); a count of 0x80000000 or more
+        // wraps the byte count, which then passes the room test with a short block. The port
+        // fails such a count.
+        if (DescriptionCount > 0x7fffffffu) {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
         const unsigned int ByteCount = DescriptionCount * 2u;
         // RC preflights without committing cursor; RS allocates before bounds in retail.
         // The port tests the room before allocating in both builds.
@@ -361,6 +368,13 @@ unsigned int FRpcDebugCreateShipPacket::Decode(const unsigned char* Buffer,
     if (!RpcWireGetThenStore(Stream, Field_0x3c)) return MarshalError;
     if (!RpcWireGetThenStore(Stream, WideCount)) return MarshalError;
     if (WideCount != 0) {
+        // Retail doubles the count with no bound (RC 06b58a6e); a count of 0x80000000 or more
+        // wraps the byte count, which then passes the room test with a short block. The port
+        // fails such a count.
+        if (WideCount > 0x7fffffffu) {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
         const unsigned int Width = WideCount * 2u;
         // RC has a noncommitting preflight before allocation; RS allocates first in retail. The
         // port tests the room before allocating in both builds.
@@ -402,6 +416,12 @@ unsigned int FRpcDebugCreateShipPacket::Decode(const unsigned char* Buffer,
     if (!RpcWireGetThenStore(Stream, Field_0x5c)) return MarshalError;
     if (!RpcWireGetThenStore(Stream, ArrayCount)) return MarshalError;
     if (ArrayCount != 0) {
+        // Retail multiplies the count by 4 with no bound (RC 06b58d21); a count of 0x40000000
+        // or more wraps the byte count the same way. The port fails such a count.
+        if (ArrayCount > 0x3fffffffu) {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
         const unsigned int Width = ArrayCount * 4u;
         if (!RpcWireFits(*this, Width)) {
             MarshalError = kPacketDecodeOverrun;

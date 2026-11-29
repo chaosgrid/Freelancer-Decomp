@@ -456,16 +456,17 @@ float Personality::get_toughness_ratio(TOUGHNESS_TYPE Type)
     }
 }
 
-double Personality::get_range_threshold_value()
+float Personality::get_range_threshold_value()
 {
     // .text:062a87e0: 5000.0f (DAT_0639e0c8) times the doubles 2/3 (DAT_0639e0f0) / 1/3
-    // (DAT_0639e0e8), returned unrounded.
+    // (DAT_0639e0e8). Retail leaves the product on the x87 stack without rounding it to float;
+    // the current compiler rounds it to float on return. No module calls this function.
     double const Base = 5000.0f;
     if (JobParams.RangeThreshold == 1)
-        return Base * 0.66666666666666663;
+        return static_cast<float>(Base * 0.66666666666666663);
     if (JobParams.RangeThreshold == 2)
-        return Base * 0.33333333333333331;
-    return Base;
+        return static_cast<float>(Base * 0.33333333333333331);
+    return 5000.0f;
 }
 
 }} // namespace pub::AI

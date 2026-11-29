@@ -78,9 +78,9 @@ namespace
     // (unsigned compare FUN_0042f0f0, lower bound FUN_0052c7a0, find FUN_0042dd20).
     // StringAlloc(Text, false) interns through Common's stricmp-ordered StringCache (Common
     // FUN_06333ea0), so two keys are one entry exactly when their texts are stricmp-equal.
-    // Deviation: the port's StringAlloc does not intern, so the key here is the text itself
-    // under the same stricmp: the same entries and lookups; only the iteration order differs,
-    // and nothing but the exit teardown walks it.
+    // The port keys the map by the text under the same stricmp (StringAlloc interns, so the
+    // entries and lookups are retail's). Only the iteration order differs, and only the exit
+    // teardown walks it.
     // Teardown order as in retail's XC table: G_AleLib (slot 0x0060f010, above in this file)
     // and the material cache (client_cliobj.cpp, slot 0x0060f0bc, linked before this file --
     // see the note in freelancer.vcxproj) are built first, so both outlive this map, whose
@@ -731,7 +731,8 @@ namespace
                 }
                 else if (Reader->is_value("alchemy"))
                 {
-                    // Deviation: a buffer copy, not a StringAlloc'd pointer.
+                    // Retail stores a StringAlloc'd pointer; the port copies at most
+                    // MAX_PATH-1 characters, and longer paths cannot be opened by either.
                     CopyZ(Entry->AlchemyPath, MAX_PATH, Reader->get_value_string());
                 }
                 else if (Reader->is_value("textures"))

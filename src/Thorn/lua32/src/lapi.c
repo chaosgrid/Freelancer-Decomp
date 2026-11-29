@@ -23,8 +23,6 @@
 #include "luadebug.h"
 #include "lvm.h"
 
-extern int ThornModernIsLuaTableTag (int type_tag);
-
 
 char lua_ident[] = "$Lua: " LUA_VERSION " " LUA_COPYRIGHT " $\n"
                    "$Authors:  " LUA_AUTHORS " $";
@@ -175,7 +173,7 @@ lua_Object lua_rawgettable (void) {
   checkCparams(2);
   /* Retail FUN_06f4b270 accepts only LUA_T_ARRAY and reports the plain
   ** indexed-expression diagnostic before performing the raw lookup. */
-  if (!ThornModernIsLuaTableTag(ttype(L->stack.top-2)))
+  if (ttype(L->stack.top-2) != LUA_T_ARRAY)
     lua_error("indexed expression not a table in rawgettable");
   *(L->stack.top-2) = *luaH_get(avalue(L->stack.top-2), L->stack.top-1);
   --L->stack.top;

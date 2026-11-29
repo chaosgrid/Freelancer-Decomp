@@ -383,6 +383,11 @@ void FObjectShip::RebuildModel()
         Instance = kRoomObjectNoInstance;
     }
 
+    // Retail reads the ship archetype with no test (004472bf); without one (the player has no
+    // ship) the port leaves the model empty, as a failed instance load does.
+    if (Ship == nullptr)
+        return;
+
     // The material entries go into RoomObject +0x20.
     Archetype::ICliObj* const Companion = Ship->Companion;
     long Handle = -1;

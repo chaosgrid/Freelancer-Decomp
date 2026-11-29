@@ -54,6 +54,7 @@
 #include "Interface/win3d.h"                  // Win3DDrawAll (FUN_0059e300)
 #include "Interface/win3d_renderables.h"
 #include "common_animdb.h"
+#include "common_archetype.h"  // Archetype::GetShip (SpaceApp::Init)
 #include "common_iface.h"
 #include "common_physys.h"
 #include "DALib.h"
@@ -257,9 +258,10 @@ IEnvironment* GetSpaceState()
 
 // Slots 0, 2, 3 and 4 (LAB_0054a0e0, LAB_0054a210, LAB_0054a2e0, LAB_0054a450): vestigial
 // pre-DirectInput window-message handlers that build a 0x28-byte input event and offer it to
-// the active camera (+0xba0) slots 0x70 / 0x74 and the watched gameobj's slot 0x1cc. Port
-// deviation: no retail code calls IInputEvent slots 0..6 on any IEnvironment state (only slots
-// 7..14), so these overrides only fill the vtable slots and return false.
+// the active camera (+0xba0) slots 0x70 / 0x74 and the watched gameobj's slot 0x1cc. No retail
+// code calls IInputEvent slots 0..6 on any IEnvironment state (only slots 7..14); the port's
+// overrides fill the vtable slots and return false, and the retail bodies are not ported
+// (unreached).
 bool SpaceApp::OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C)
 {
     (void)A;
@@ -819,6 +821,19 @@ bool SpaceApp::Init(int Param)
     // No answer -- single player raises DAT_0067ecbd (leave the frame loop), multiplayer
     // DAT_0067ecbe (disconnected); next state 0, return 1.
     if (*GetPlayerCreateShipAnsweredByte() == 0)
+    {
+        if (SinglePlayer())
+            SetClientQuitRequested(true);
+        else
+            G_bServerDisconnected = true;
+        G_SpaceNextState = 0;
+        return true;
+    }
+
+    // Retail goes on to SpawnPlayerShip (FUN_0054b520), which loads the player's ship archetype
+    // with no test; without a ship the client can resolve (none, or one the server made up) it
+    // faults there. The port leaves space as for a server that did not answer.
+    if (Archetype::GetShip(GetPlayerShipArchetypeIdRetail()) == nullptr)
     {
         if (SinglePlayer())
             SetClientQuitRequested(true);

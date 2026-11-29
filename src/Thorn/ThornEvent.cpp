@@ -8,7 +8,6 @@
 
 #include "ThornScene.h"
 #include "readfile.h"
-#include "ThornModernAdapters.h"
 #include "ThornControlCalls.h"
 
 #include <cmath>
@@ -765,7 +764,8 @@ namespace
         // Inputs are read after the math cache is acquired; U stays a pointer.
         std::memcpy(&FromQuat, &From4, sizeof(FromQuat));
         std::memcpy(&ToQuat, &To4, sizeof(ToQuat));
-        Math->QuatSlerpValue(ResultQuat, FromQuat, ToQuat, U);
+        // QuatSlerp (+0x58) with the weight pushed as a raw dword.
+        I3DMathEngineQuatSlerpRaw(Math, ResultQuat, FromQuat, ToQuat, U);
         std::memcpy(Out4, &ResultQuat, sizeof(ResultQuat));
     }
 

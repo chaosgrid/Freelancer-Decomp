@@ -72,9 +72,12 @@ CEqObj::CEqObj(Class ObjectClass)
     BehaviorIndex = -1;
 }
 
-// FUN_062872c0. Deviation: a plain member-wise copy. Retail's version has no callers in
-// Common.dll, freelancer.exe or Server.dll (exported only because the class is), so its
-// exact ArchGroups/EquipManager copying was not reproduced.
+// FUN_062872c0, no caller in any module (exported only because the class is). Retail copies
+// member by member in declaration order and inlines the copies of its members: CSimple
+// (FUN_062811b0), CEquipManager (0x26fb0: Owner, both lists node by node at 06287446 and
+// 0628745a, DecayingCargoCount at 0628745f), the 13 costume dwords (06287485), CArchGroupManager
+// (FUN_06280bd0: 062874ab..062874da) and the DockingPoints vector at its exact size
+// (06287551..062875a0). The port calls the same copy constructors.
 CEqObj::CEqObj(CEqObj const& Other)
     : CSimple(Other)
     , EquipManager(Other.EquipManager)
@@ -221,7 +224,7 @@ bool CEqObj::sync_cargo(EquipDescList const& List)
     }
 
     // Second pass: a new CECargo for every non-equipped entry without an equip, as
-    // add_cargo_item builds one but with no null test on GetEquipment.
+    // add_cargo_item builds one.
     for (std::list<EquipDesc>::const_iterator It = List.Items.begin(); It != List.Items.end(); ++It)
     {
         EquipDesc const& Desc = *It;
@@ -230,6 +233,10 @@ bool CEqObj::sync_cargo(EquipDescList const& List)
         if (EquipManager.FindByID(Desc.Id) != nullptr)
             continue;
         Archetype::Equipment* const Arch = Archetype::GetEquipment(Desc.ArchId);
+        // Retail (062a99f1) builds the CECargo on the lookup without a test; the port skips an
+        // entry whose archetype is unknown, as add_cargo_item refuses one.
+        if (Arch == nullptr)
+            continue;
         CECargo* const Cargo = new CECargo(this, Desc.Id, Arch, Desc.bMission);
         Cargo->Init(Desc.Health, (unsigned)Desc.Count, Desc.get_hardpoint());
         EquipManager.AddNewEquipment(Cargo);

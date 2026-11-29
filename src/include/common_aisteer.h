@@ -262,7 +262,7 @@ struct COMMON_API ICRSplineSegment
 
     // 0x063327f0. Uniform Catmull-Rom basis at T (0 == P1, 1 == P2):
     //   0.5 * ( 2*P1 + T*(P2-P0) + T^2*(2*P0-5*P1+4*P2-P3) + T^3*(-P0+3*P1-3*P2+P3) )
-    // Deviation: evaluated left to right; retail's x87 instruction order was not reproduced.
+    // Terms in retail's order and stores (common_crspline.cpp).
     Vector calculate_spline_vector(float T);
 
     // 0x06332bb0. Central-difference tangent: normalize(calculate_spline_vector(T+eps) -

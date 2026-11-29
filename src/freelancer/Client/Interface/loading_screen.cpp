@@ -198,7 +198,9 @@ void LoadingScreen::Update(float DeltaSeconds)
     if (bDisabled != 0)
         return;
     LastUpdateTicks = Timing::read_ticks();
-    if (!RenderMgrFrameReady())
+    // Retail tests FUN_00424cb0 (RenderMgrFrameReady); the port's variant also draws while an
+    // inactive windowed single-player game has [Developer] run_when_inactive on.
+    if (!RenderMgrFrameReadyToDraw())
         return;
     if (bBeginEnd != 0 && !BeginClientRenderFrame())
         return;

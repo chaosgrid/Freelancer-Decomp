@@ -145,6 +145,10 @@ namespace AlchemyImpl
         GENRESULT DACOM_API UpdateNode(float Dt) override;
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
 
+        // Outer +0xD0 LAB_06219520 / +0xD4 LAB_06219540.
+        GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) override;
+        GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) override;
+
         // FUN_06215d80 (outer thunk 06218df0).
         GENRESULT DACOM_API CloneNode(IDAComponent** Out) override;
 
@@ -208,6 +212,10 @@ namespace AlchemyImpl
         // Outer +0xBC FUN_06232270 -> FUN_0622f6a0: spawn one record + life effect.
         GENRESULT DACOM_API SpawnParticle(const float* Six, float Age, float Duration) override;
 
+        // Outer +0xD0 LAB_06232170 / +0xD4 LAB_06232180.
+        GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) override;
+        GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) override;
+
         // FUN_0622f480 (outer thunk 06231e10).
         GENRESULT DACOM_API CloneNode(IDAComponent** Out) override;
 
@@ -267,6 +275,10 @@ namespace AlchemyImpl
         // FUN_0623b2c0, outer +0xA8: fixed unsupported result, no side effects.
         GENRESULT DACOM_API Pad42() override { return static_cast<GENRESULT>(0xfffffff9); }
 
+        // Outer +0xD0 LAB_0623b2f0 / +0xD4 LAB_0623b310.
+        GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) override;
+        GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) override;
+
         // FUN_06238050 (outer thunk 0623ac80).
         GENRESULT DACOM_API CloneNode(IDAComponent** Out) override;
 
@@ -302,6 +314,10 @@ namespace AlchemyImpl
         // Outer +0x14 (FUN_06233040), +0x8C (FUN_06232cc0). See the .cpp.
         GENRESULT DACOM_API UpdateNode(float Dt) override;
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
+
+        // Outer +0xD0 LAB_06235b90 / +0xD4 LAB_06235bb0.
+        GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) override;
+        GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) override;
 
         // FUN_06232a00 (outer thunk 06235730).
         GENRESULT DACOM_API CloneNode(IDAComponent** Out) override;
@@ -348,6 +364,10 @@ namespace AlchemyImpl
         GENRESULT DACOM_API ComposeNodeTransform(void* Unused, const Transform* Parent) override;
         // Outer +0x18 FUN_06226ea0 -> FUN_062256a0: each instance's IFxMesh draws itself.
         GENRESULT DACOM_API DrawOrEnqueue() override;
+
+        // Outer +0xD0 LAB_06227230 / +0xD4 LAB_06227240.
+        GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) override;
+        GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) override;
 
         // FUN_06224a90 (outer thunk 06226ed0).
         GENRESULT DACOM_API CloneNode(IDAComponent** Out) override;

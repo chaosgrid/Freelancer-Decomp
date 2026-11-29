@@ -150,7 +150,7 @@ Only commands that still have at least one binding are written, and `key` is alw
 | `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. | [keymap.cpp:313](../../src/freelancer/Client/Interface/keymap.cpp#L313) |
 | `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. | [keymap.cpp:322](../../src/freelancer/Client/Interface/keymap.cpp#L322) |
 
-As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([nn_preferences.cpp:697](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L697)).
+As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([nn_preferences.cpp:700](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L700)).
 
 Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys, and `-1`, mouse button index 0) are only filtered by the UI; a hand-edited file is not checked ([nn_preferences.cpp:68](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L68)).
 
@@ -158,24 +158,24 @@ Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11
 
 ## 2. Options screen definition: `keylist.ini` and `optlist.ini`
 
-Both files describe the rows of the in-game Options screen (class `NnPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([nn_preferences.cpp:70](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L70), [nn_preferences.cpp:2037](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2037)). A file that cannot be opened logs `Could not open` and leaves the page empty.
+Both files describe the rows of the in-game Options screen (class `NnPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([nn_preferences.cpp:70](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L70), [nn_preferences.cpp:2141](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2141)). A file that cannot be opened logs `Could not open` and leaves the page empty.
 
 ### 2.1 `keylist.ini`
 
-Read by `NnPreferences::LoadKeyList` ([nn_preferences.cpp:1559](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1559)): the three row lists are cleared, then the file is read.
+Read by `NnPreferences::LoadKeyList` ([nn_preferences.cpp:1661](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1661)): the three row lists are cleared, then the file is read.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [nn_preferences.cpp:1580](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1580) |
-| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [nn_preferences.cpp:1582](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1582) |
-| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [nn_preferences.cpp:1613](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1613) |
-| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [nn_preferences.cpp:1627](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1627) |
+| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [nn_preferences.cpp:1682](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1682) |
+| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [nn_preferences.cpp:1684](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1684) |
+| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [nn_preferences.cpp:1715](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1715) |
+| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [nn_preferences.cpp:1729](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1729) |
 
-Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [nn_preferences.cpp:1637](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1637)).
+Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [nn_preferences.cpp:1739](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1739)).
 
 ### 2.2 `optlist.ini`
 
-Read by `NnPreferences::LoadOptList` ([nn_preferences.cpp:1879](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1879)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [nn_preferences.cpp:2094](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2094)). Three sections, each a list of `option` lines:
+Read by `NnPreferences::LoadOptList` ([nn_preferences.cpp:1981](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1981)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [nn_preferences.cpp:2198](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2198)). Three sections, each a list of `option` lines:
 
 | Section | Page |
 |---|---|
@@ -185,7 +185,7 @@ Read by `NnPreferences::LoadOptList` ([nn_preferences.cpp:1879](../../src/freela
 
 Each section is padded with blank rows to 15 rows when it has 14 or fewer `option` lines; a page shows 14 rows. Keys other than `option` are ignored.
 
-`option` (repeated, one row each) takes **positional** parameters ([nn_preferences.cpp:1815](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1815)):
+`option` (repeated, one row each) takes **positional** parameters ([nn_preferences.cpp:1917](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1917)):
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -197,7 +197,7 @@ Each section is padded with blank rows to 15 rows when it has 14 or fewer `optio
 | 5 | int | `-1` | Preset range lower bound (only used for rows driven by the graphics preset, id `0x767`). |
 | 6 | int | `-1` | Preset range upper bound. |
 
-A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([nn_preferences.cpp:2178](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2178)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
+A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([nn_preferences.cpp:2282](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2282)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
 
 ---
 
@@ -241,7 +241,7 @@ depth_bpp= 24
 | `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at start-up. The game writes `TRUE`/`FALSE`. | [perf_options.cpp:514](../../src/freelancer/Client/Core/perf_options.cpp#L514) |
 | `[PerfCount]` | `count` | number → int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). | [perf_options.cpp:527](../../src/freelancer/Client/Core/perf_options.cpp#L527) |
 | `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. | [perf_options.cpp:545](../../src/freelancer/Client/Core/perf_options.cpp#L545) |
-| `[Display]` | `size` | int, int | `0, 0` (auto) | Window/screen width and height in pixels, two comma-separated parameters. | [perf_options.cpp:567](../../src/freelancer/Client/Core/perf_options.cpp#L567) |
+| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at start-up as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. | [perf_options.cpp:567](../../src/freelancer/Client/Core/perf_options.cpp#L567) |
 | `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. | [perf_options.cpp:572](../../src/freelancer/Client/Core/perf_options.cpp#L572) |
 | `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. | [perf_options.cpp:574](../../src/freelancer/Client/Core/perf_options.cpp#L574) |
 
@@ -295,7 +295,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([perf_options.cpp:343](../../src/freelancer/Client/Core/perf_options.cpp#L343), retail `FUN_004a9380`), in this order:
 
 1. `optlist.ini` is read on a bare Options object in seed mode. For every `option` line the matching performance option takes `Default * 0.01` as its value (`FUN_004afd80`, `ParseOptLine`), and every option whose value differs from its applied value is applied (cockpit 0.01, skip latch set, difficulty 0.02, the rest 0.0 or the percentage).
-2. `ProbeMachineGraphicsLevel` ([nn_preferences.cpp:2094](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2094)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
+2. `ProbeMachineGraphicsLevel` ([nn_preferences.cpp:2198](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2198)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
 3. The row cascade (`ApplyPercent`, `FUN_004b0370`) walks every row of `[Interface]`, `[Audio]` and `[Video]` in file order and sets each row that has a default through the Options screen's own setter: a slider takes `Default * 0.01`, a toggle takes `1.0` when `Default > 0.999` and `0.0` otherwise, the difficulty row takes `Default * 0.5`. Then the graphics preset (row `0x767`) is applied with the probe score, which drives every `[Video]` row that has a preset range.
 
 Step 3 overwrites the step 1 values before anything reads them (no frame has run) and before `PerfOptions.ini` is written, so the `0.01` and `0.02` of step 1 are never observed. Only rows `0x534` (gamma) and `0x657` (environment maps) on a device without the matching ability return early in their setter and keep the step 1 value, which is right for the stock data (0.30 and 1.00). A first-run player ends with cockpit on (`1.00`), transition scripts enabled (`skip_transition_scripts = 1.00`) and `DIFFICULTY_SCALE = 1.00` ("Average"), and those values are what the file stores. Later runs read the file verbatim, so the values persist; the Interface "Defaults" button (cockpit, skip) or the Video one (difficulty) sets them back to the same numbers.
@@ -317,17 +317,17 @@ Step 3 overwrites the step 1 values before anything reads them (no frame has run
 
 Command-line tokens `+Q`/`-Q` (quick start) and `+X`/`-X` (floating-point exception trap) are read in the same function; they are not INI keys.
 
-### 4.2 Login and list server (`CLoginMgr::LoadConfig`, [login_mgr.cpp:1454](../../src/freelancer/Client/Network/login_mgr.cpp#L1454))
+### 4.2 Login and list server (`CLoginMgr::LoadConfig`, [login_mgr.cpp:1488](../../src/freelancer/Client/Network/login_mgr.cpp#L1488))
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Freelancer]` | `local_server` | string | `Server.dll` | Module name of the in-process single-player server. Truncated to 31 characters. Not validated; a bad name fails when the module is loaded. | [login_mgr.cpp:1472](../../src/freelancer/Client/Network/login_mgr.cpp#L1472) |
-| `[Freelancer]` | `AppGUID` | string | none | Application GUID in the braced text form `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`, parsed by `ParseGUID`; applied to the network client only if the key is present. | [login_mgr.cpp:1486](../../src/freelancer/Client/Network/login_mgr.cpp#L1486) |
-| `[ListServer]` | `hostname` | string | `FLListServer2` | Host name or IP of the multiplayer list server. | [login_mgr.cpp:1497](../../src/freelancer/Client/Network/login_mgr.cpp#L1497) |
-| `[ListServer]` | `port` | number → unsigned | `28810` (0x708a) | TCP/UDP port of the list server. Not validated. | [login_mgr.cpp:1501](../../src/freelancer/Client/Network/login_mgr.cpp#L1501) |
-| `[Login]` | `name` | wide string | `SinglePlayer` | Account name used for the login. | [login_mgr.cpp:1513](../../src/freelancer/Client/Network/login_mgr.cpp#L1513) |
-| `[Login]` | `pwd` | wide string | empty | Account password in clear text. | [login_mgr.cpp:1517](../../src/freelancer/Client/Network/login_mgr.cpp#L1517) |
-| `[Login]` | `char` | wide string | empty | Name of the character to select automatically. | [login_mgr.cpp:1521](../../src/freelancer/Client/Network/login_mgr.cpp#L1521) |
+| `[Freelancer]` | `local_server` | string | `Server.dll` | Module name of the in-process single-player server. Truncated to 31 characters. Not validated; a bad name fails when the module is loaded. | [login_mgr.cpp:1506](../../src/freelancer/Client/Network/login_mgr.cpp#L1506) |
+| `[Freelancer]` | `AppGUID` | string | none | Application GUID in the braced text form `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`, parsed by `ParseGUID`; applied to the network client only if the key is present. | [login_mgr.cpp:1520](../../src/freelancer/Client/Network/login_mgr.cpp#L1520) |
+| `[ListServer]` | `hostname` | string | `FLListServer2` | Host name or IP of the multiplayer list server. | [login_mgr.cpp:1531](../../src/freelancer/Client/Network/login_mgr.cpp#L1531) |
+| `[ListServer]` | `port` | number → unsigned | `28810` (0x708a) | TCP/UDP port of the list server. Not validated. | [login_mgr.cpp:1535](../../src/freelancer/Client/Network/login_mgr.cpp#L1535) |
+| `[Login]` | `name` | wide string | `SinglePlayer` | Account name used for the login. | [login_mgr.cpp:1547](../../src/freelancer/Client/Network/login_mgr.cpp#L1547) |
+| `[Login]` | `pwd` | wide string | empty | Account password in clear text. | [login_mgr.cpp:1551](../../src/freelancer/Client/Network/login_mgr.cpp#L1551) |
+| `[Login]` | `char` | wide string | empty | Name of the character to select automatically. | [login_mgr.cpp:1555](../../src/freelancer/Client/Network/login_mgr.cpp#L1555) |
 
 `[Login]` is not present in the stock `Freelancer.ini`; it exists for auto-login. If the file cannot be read at all, `LoadConfig` returns silently and every default stays.
 
@@ -417,7 +417,7 @@ Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a sh
 
 ### 7.1 `cameras.ini`
 
-Fixed name `cameras.ini` ([space_app.cpp:500](../../src/freelancer/Client/Space/space_app.cpp#L500)), resolved with `GetFullFilename` (Data root). Each section names one camera and each key is passed to that camera's property setter as a raw string.
+Fixed name `cameras.ini` ([space_app.cpp:502](../../src/freelancer/Client/Space/space_app.cpp#L502)), resolved with `GetFullFilename` (Data root). Each section names one camera and each key is passed to that camera's property setter as a raw string.
 
 | Section | Camera |
 |---|---|

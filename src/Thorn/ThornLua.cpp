@@ -12,7 +12,6 @@
 #include "Thorn.h"
 #include "readfile.h"
 #include "ThornScene.h"
-#include "ThornModernAdapters.h"
 
 #include <cstdio>
 #include <cstring>
@@ -502,8 +501,9 @@ namespace
         lua_Object Param = lua_lua2C(1);
         if (lua_isstring(Param) == 0)
             return;
+        // FUN_06f2d520 (called at 06f24c52): _vsnprintf into the 0x2000-byte buffer.
         char Line[8192];
-        FThornModernAdapters::FormatDiagnostic(Line, "THORN: LUA error <%s>.\n", lua_getstring(Param));
+        _snprintf(Line, sizeof(Line), "THORN: LUA error <%s>.\n", lua_getstring(Param));
         FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp",
               0x16a, Line);

@@ -26,9 +26,6 @@
 #include "luadebug.h"
 #include "lvm.h"
 
-extern int ThornModernNormalizeVarargCount (int requested_count);
-extern char *ThornModernGetArithmeticDiagnostic (void);
-
 
 #ifdef OLD_ANSI
 #define strcoll(a,b)	strcmp(a,b)
@@ -244,7 +241,7 @@ static void call_binTM (IMS event, char *msg)
 
 static void call_arith (IMS event)
 {
-  call_binTM(event, ThornModernGetArithmeticDiagnostic());
+  call_binTM(event, "unexpected type in arithmetic operation");
 }
 
 
@@ -291,7 +288,7 @@ void luaV_pack (StkId firstel, int nvararg, TObject *tab) {
   TObject *firstelem = L->stack.stack+firstel;
   int i;
   Hash *htab;
-  nvararg = ThornModernNormalizeVarargCount(nvararg);
+  if (nvararg < 0) nvararg = 0;
   htab = avalue(tab) = luaH_new(nvararg+1);  /* +1 for field 'n' */
   ttype(tab) = LUA_T_ARRAY;
   for (i=0; i<nvararg; i++)

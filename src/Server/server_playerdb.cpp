@@ -1736,12 +1736,9 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
     }
 
     // The weapon-group block: a pre-rendered block of ini lines (std::string data at
-    // +0x384) passed as fprintf's whole format string. Retail UB reproduced as a path:
-    // a '%' in it is interpreted with no arguments behind it.
-#pragma warning(push)
-#pragma warning(disable : 4774 6387)  // non-literal format string: retail's own call shape
-    fprintf(Out, weapon_group_name.c_str());
-#pragma warning(pop)
+    // +0x384). Retail (06d4ddbb) passes it as fprintf's format string; the port writes it
+    // with "%s" (the same bytes for text without '%').
+    fprintf(Out, "%s", weapon_group_name.c_str());
 
     fprintf(Out, "\n");
 

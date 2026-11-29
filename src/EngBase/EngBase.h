@@ -950,8 +950,8 @@ struct FAnimationObject : FAnimation2Facet, IAggregateComponent, FAnimationChann
 {
     // Retail +0x10: the next playback id, seeded with 0xED by FUN_06616c10.
     unsigned long NextPlaybackId;
-    // Deviation: retail holds the three trees below in place (VC6 _Tree, 0x14 bytes each). The
-    // port holds them through pointers so the object keeps its 0x60 size under every
+    // No retail ABI: retail holds the three trees below in place (VC6 _Tree, 0x14 bytes each).
+    // The port holds them through pointers so the object keeps its 0x60 size under every
     // iterator-debug level; allocated by AnimationFactoryCreateInstance, released by
     // DestroyAnimationLists.
     // Retail +0x14: the playback map.

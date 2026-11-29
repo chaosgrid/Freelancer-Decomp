@@ -118,8 +118,8 @@ namespace AlchemyImpl
         static GENRESULT ApplyDefaultRenderPipelineState();
 
     private:
-        // Both interface identities share RefCount_; the facet keeps an outer pointer
-        // instead of relying on the retail layout (deviation).
+        // Both interface identities share RefCount_. No retail ABI: the port's facet keeps an
+        // outer pointer instead of relying on retail's object layout.
         FALBatchedMaterialFacet Facet_;
         unsigned long RefCount_;
     };

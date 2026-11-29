@@ -19,9 +19,9 @@
 // The string slots (StringArray[i] / StringArray2[i]) own _strdup / MarshalBuffer::get_string
 // heap copies that malloc_strfree releases. Only the first IdArrayCount entries of StringArray
 // are ever freed (destroy, dtor, operator=, init all loop `i < [this+0x118]`), while all 32
-// StringArray2 entries are freed unconditionally. Neither count is clamped to 32 anywhere in
-// retail: a count above 32 indexes past the arrays exactly as retail does; every producer
-// (init from a description, unmarshal of a server-built buffer) keeps them <= 32.
+// StringArray2 entries are freed unconditionally. Neither count is clamped to 32 in retail; the
+// port clamps them in unmarshal, the only reader of peer data, and every other producer keeps
+// them <= 32.
 
 // .text:0632dcb0. The FmtStr members are zero-constructed inline, then clear() -- which only
 // zeroes, never frees, so the uninitialised string slots are never touched.
@@ -240,7 +240,7 @@ void ScriptBehavior::marshal(MarshalBuffer* Buf) const
     Buf->put_void(&RtcId, 4);
 }
 
-// .text:0632e160. No clear(), no clamp: every field is overwritten in place (string slots
+// .text:0632e160. No clear(): every field is overwritten in place (string slots
 // that still owned a string leak, as in retail). Each dword is read through one scratch slot
 // (retail reuses its `param_1` stack cell), so when get_void has too few bytes left and
 // writes nothing, the field receives the slot's previous content (initially the
@@ -265,6 +265,11 @@ void ScriptBehavior::unmarshal(MarshalBuffer* Buf)
     bBindSingleCharacter = Buf->get_bool();
     Buf->get_void(&Scratch, 4);
     IdArrayCount = static_cast<int>(Scratch);
+    // Retail reads IdArrayCount entries into the 32-entry arrays and re-reads the bound from the
+    // object each pass (0632e23f), so the 33rd string pointer lands on the count. The port reads
+    // at most 32.
+    if (IdArrayCount > 32)
+        IdArrayCount = 32;
     for (int I = 0; I < IdArrayCount; ++I)
     {
         Buf->get_void(&Scratch, 4);
@@ -273,6 +278,9 @@ void ScriptBehavior::unmarshal(MarshalBuffer* Buf)
     }
     Buf->get_void(&Scratch, 4);
     StringArray2Count = static_cast<int>(Scratch);
+    // The same for the second pair (0632e28f): StringArray2Dword[32] is the count itself.
+    if (StringArray2Count > 32)
+        StringArray2Count = 32;
     for (int I = 0; I < StringArray2Count; ++I)
     {
         StringArray2[I] = Buf->get_string();

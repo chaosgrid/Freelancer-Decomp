@@ -106,7 +106,10 @@ struct FPrefVideoMode
 
 // Port-only: the resolutions come from the device instead of retail's fixed five, so the table
 // grows (retail: kPrefVideoResolutionCount = 5). The layout past +0x8cc does not match retail.
-constexpr int kPrefVideoResolutionCount = 24;
+// At most 32 resolutions in all: those of the desktop's shape (up to all 32 on a 4:3 desktop,
+// where the original's five are among them), the original's five not among them and the
+// running mode (see BuildWidescreenModeTable in the .cpp).
+constexpr int kPrefVideoResolutionCount = 32;
 constexpr int kPrefVideoModeCount = kPrefVideoResolutionCount * 2;
 
 class NnPreferences : public WinControl
@@ -231,6 +234,12 @@ public:
     int ModeCount;                                  // +0x950
     int CycleIndex[kPrefVideoModeCount];            // +0x954
     unsigned char bBigVram;         // +0x97c
+    // Port-only: the heights belonging to SelWidth and CurWidth. The original identifies a mode
+    // by its width and the 32-bit flag, since its list has one height per width; the port's list
+    // can hold two heights of one width (1280x720 and 1280x960), so the page compares the height
+    // as well.
+    int SelHeight;
+    int CurHeight;
 
 private:
     // FUN_004abdf0 (RET 4) -- hide / show the current page's row widgets.
@@ -283,8 +292,8 @@ private:
     void RefreshRows(int Id);
     // FUN_004b1450 (RET 0xc)
     void SetSliderOption(int Id, int Value, int Row);
-    // FUN_004b1c00 (RET 8)
-    bool TryApplyVideoMode(int Width, unsigned char b32);
+    // FUN_004b1c00 (RET 8; the port adds the height)
+    bool TryApplyVideoMode(int Width, int Height, unsigned char b32);
     // FUN_004b1d20 (RET 0xc)
     void SetToggleOption(int Id, int Value, int Row);
     // FUN_004b1f30 (RET 8)

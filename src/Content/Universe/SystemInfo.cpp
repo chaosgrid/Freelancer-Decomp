@@ -867,7 +867,8 @@ void FSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float Unused)
 
 // The player-target test FUN_06f73fa0 inlines twice:
 // true when the ship of some player of Players targets ShipId (pub::SpaceObj::GetTarget).
-// Retail compares the out value whatever GetTarget returned; the port starts it at 0.
+// Retail compares the out value whatever GetTarget returned; GetTarget writes 0 to it first
+// (06cf912a).
 static bool IsTargetedByPlayerShip(std::vector<FContentPlayerState*> const& Players,
                                    unsigned int ShipId)
 {
@@ -1576,9 +1577,17 @@ void FSystemInfo::AddTradeLaneShip(unsigned int const* RingId, int const* Direct
 // FUN_06f78dd0.
 void FSystemInfo::RemoveTradeLaneShip(unsigned int const* ShipId, unsigned int const* RingId)
 {
-    // The ring's lane (find not tested), else the first.
-    FTradeLane* TheLane = *RingId != 0 ? TradeLaneByRing.find(*RingId)->second
-                                       : TradeLanes.data();
+    // The ring's lane, else the first. Retail reads the find result without testing it; the
+    // ring comes from the client (IServerImpl::StopTradelane), so the port returns for a ring
+    // that has no lane.
+    FTradeLane* TheLane = TradeLanes.data();
+    if (*RingId != 0)
+    {
+        std::map<unsigned int, FTradeLane*>::iterator const Found = TradeLaneByRing.find(*RingId);
+        if (Found == TradeLaneByRing.end())
+            return;
+        TheLane = Found->second;
+    }
     // Set by the first removal and never reset, so later lanes skip BackwardShips.
     bool bRemoved = false;
     while (TheLane != TradeLanes.data() + TradeLanes.size())

@@ -21,7 +21,7 @@
 // CAsteroid / CDynamicAsteroid *object* classes in common_cobject.h -- this namespace owns
 // the grid of cubes that spawn and cull them.
 //
-// Deviation: retail's VC6 std::list / std::map node layouts are replaced by real std::map /
+// No retail ABI: retail's VC6 std::list / std::map node layouts are replaced by real std::map /
 // std::list containers with the same observable behavior (as for CArchGrpTraverser), so
 // most classes below carry no layout static_assert.
 class INI_Reader;

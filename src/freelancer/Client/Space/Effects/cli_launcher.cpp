@@ -1170,6 +1170,11 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
                 if (Launcher == nullptr || Launcher->Equip == nullptr)
                     continue;
                 CELauncher* const Launch = CELauncher::cast(Launcher->Equip);
+                // Retail reads the cast's result untested (005349b7, 005349cb) and calls slot 3 /
+                // 4 on any wrapper; a FIREWEAPON from the server takes this branch while the
+                // connection id is 0. The port fires launchers only.
+                if (Launch == nullptr)
+                    continue;
                 unsigned char bFired = 0;
                 if (TargetPos != nullptr &&
                     !static_cast<Archetype::Projectile const*>(Launch->Projectile)->bForceGunOri)
@@ -1242,6 +1247,10 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
                 continue;
             FCliLauncherFx* const Launcher = static_cast<FCliLauncherFx*>(Node->Wrapper);
             if (Launcher == nullptr || Launcher->Equip == nullptr)
+                continue;
+            // Retail calls slot 5 (FireDirect) on the wrapper of whatever equipment the id names
+            // (00534c9c..00534cd1); the port fires launchers only.
+            if (CELauncher::cast(Launcher->Equip) == nullptr)
                 continue;
             if (SinglePlayer())
             {

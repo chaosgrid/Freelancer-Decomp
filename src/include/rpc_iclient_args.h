@@ -316,8 +316,8 @@ static_assert(sizeof(FServerBurnFuseInfo) == 0x1c, "BURNFUSE argument struct 0x1
 // of this record. Built by pub::Player::SetMissionObjectives (.text:06d55960),
 // CPlayerGroup::SetMissionObjectives (.text:06d5bfd0) and, empty, CPlayerGroup::DelMember.
 // ---------------------------------------------------------------------------
-// Deviation: the receiver rebuilds the element array with a VC6 vector-new (count cookie
-// in the first dword); the port uses a plain array plus the struct's Count.
+// No retail ABI: retail's receiver rebuilds the element array with a VC6 vector-new (count
+// cookie in the first dword); the port uses a plain array plus the struct's Count.
 struct FServerMissionObjectiveEntry {
     FmtStr Text;                    // +0x00
     unsigned int State;             // +0x18  a BYTE on the wire, MOVZX'd to a dword here

@@ -84,7 +84,8 @@ namespace
         Quaternion Result;
         std::memcpy(&InputA, &A, sizeof(InputA));
         std::memcpy(&InputB, &B, sizeof(InputB));
-        Math->QuatSlerpValue(Result, InputA, InputB, T);
+        // QuatSlerp (+0x58) with the weight pushed as a raw dword, as retail (06f248dd).
+        I3DMathEngineQuatSlerpRaw(Math, Result, InputA, InputB, T);
         std::memcpy(&Dst, &Result, sizeof(Dst));
     }
 

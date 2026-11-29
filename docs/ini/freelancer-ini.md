@@ -17,7 +17,7 @@
 | `[Resources]` | client `LoadClientIniData`, server `ReadFreelancerIni` | resource DLLs |
 | `[Data]` | `DataConfig::startup` (both sides), client `LoadClientIniData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
 | `[Error]` | client `ErrorHandler::activate` | log channels |
-| `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail` | port-only switches, see [developer_switches.md](../developer_switches.md) |
+| `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail`, FLServer `ReadServerTrafficPanesSwitch` | port-only switches, see [developer_switches.md](../developer_switches.md) |
 
 Sections not listed here (for example the commented-out `[;Display]` block of the retail file) are not read from `freelancer.ini`. Display options come from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
 
@@ -43,6 +43,7 @@ Port-only; the original has no such section. `bin\freelancer.ini` carries it com
 | `menu_layout_frames` | bool | `false` | Client. Red frames round the elements of the `PAGE_*` menu screens. | same |
 | `option` | `<name>, <int>` (repeated) | none | Client. Sets the value of an entry of the developer option table. | same |
 | `missions_cannot_fail` | bool | `false` | Content.dll (the server side of the process). Story missions drop every request to fail. | [ContentDeveloper.cpp](../../src/Content/Core/ContentDeveloper.cpp) |
+| `server_traffic_panes` | bool | `false` | FLServer.exe only. Five traffic panes in the status bar of the server window (traffic, connects, throughput, packets out, packets in). | [MainFrm.cpp](../../src/FLServer/MainFrm.cpp) |
 
 ## `[Startup]`
 

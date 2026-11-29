@@ -3404,6 +3404,10 @@ void FGcsHandlerSet::HandleMessage(pub::Controller::EMessage MessageId, void con
     FGcsPlayerObjectEvent Event;
     Event.System = FindSystemInfo(&Words[2]);
     Event.Player = FindContentPlayerStateByShip(&Words[0]);
+    // Retail calls FindSpaceObj on the record without a test (06ee996b); the system id comes
+    // from the client, so the port drops a hail for a system without a record.
+    if (Event.System == nullptr)
+        return;
     Event.Object = Event.System->FindSpaceObj(Words[1]);
     if (Event.Player != nullptr && Event.Object != nullptr)
         GGcsConversations.QueueConversation(&Event);

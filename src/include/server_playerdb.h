@@ -29,7 +29,7 @@
 // ============================================================================
 // Every PlayerDB/CAccount export that takes an account or character name uses one of
 // these (retail mangles `struct ci_wchar_traits` over VC6's `unsigned short` wchar_t, G).
-// Deviation: the port's are over the real wchar_t, so its decorated names carry _W where
+// No retail ABI: the port's are over the real wchar_t, so its decorated names carry _W where
 // retail's carry G. The only member retail's code shows is compare, inlined by
 // basic_string::compare for the two account maps (_wcsnicmp / _strnicmp over the shorter
 // length; equal -> shorter is less).

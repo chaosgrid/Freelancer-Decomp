@@ -54,11 +54,23 @@ The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and eve
 
 | DLL | Role | Comment |
 |-----|------|-------------|
-| `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | must **not** be added to `bin/DACOM.INI`: the game crashes; status: none |
+| `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | must **not** be added to `bin/DACOM.INI`: the game crashes; status: none. See "Plugins and mods built for the original" below |
 | `gundll.dll` | GUN list server (COM) | none |
 | `ebueula.dll` | EULA dialog | none; a third-party retail binary, called from `freelancer.exe` as is |
 | `unicows.dll` | Layer for Unicode (Win9x) | none, not needed on Win10+ |
-| `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the server's `dacomsrv.ini`, its components are created by no module of the original | none |
+| `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the original's `dacomsrv.ini`, its components are created by no module of the original | none; left out, see [deviations.md](deviations.md) |
+
+## Plugins and mods built for the original
+
+A module built for the original game's program files does not work with the port and must not be added to its library lists. This applies to server plugins and hook libraries, and to client mods that are DLLs (`jflp.dll`, `HudShift.dll` above). Mods that consist of data files only (ini files, models, textures, sounds) are not affected.
+
+Three things differ, and each alone is enough:
+
+- **Code addresses.** Such modules patch bytes at fixed addresses of the original program files and replace entries of its tables. The port's files have other addresses, so a patch overwrites unrelated code.
+- **Export names and ordinals.** The port's modules export most of the original's function names, but not all: of the 3859 names of the original `Common.dll` 3636 exist in the port, of the 524 names of `Server.dll` 490. The missing names have a `wchar_t`, `bool` or `float` type that the port declares differently, or a standard library type. In `Common.dll`, `Server.dll`, `rpclocal.dll` and `imeui.dll` nearly all ordinals differ as well, because an ordinal follows from the alphabetical order of the module's own name list. A module that imports a missing name is not loaded. A module that imports by ordinal is loaded and calls another function.
+- **Standard library objects.** Strings, lists, vectors and maps of the original's 1998 standard library have another size and layout than those of the current one (a string has 16 bytes there and 28 here; a list iterator 4 and 12). A function that takes or returns such an object cannot be called correctly from a module built for the original, whatever its name.
+
+For the same reasons the port's modules and the original's cannot be mixed: all of them come from one build.
 
 ## Client startup order
 

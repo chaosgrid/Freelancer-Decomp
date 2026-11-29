@@ -799,7 +799,7 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
             {
                 // +0x000 = [+0x20], +0x108..+0x110 = [+0x28..+0x30], +0x114 = ([+0x34] == 0) + 1.
                 // The rest of the name buffer stays unwritten as in retail. On this receiver Name
-                // is always null (the RS decoder refuses a named request), and retail would hand
+                // is always null (the RS decoder skips a request's name), and retail would hand
                 // the uninitialised buffer to the space-script camera (0053d9d0); the port starts
                 // the name empty, which the camera loads as a missing script.
                 const FRpcServerRequestSpaceScriptPacket* Typed =

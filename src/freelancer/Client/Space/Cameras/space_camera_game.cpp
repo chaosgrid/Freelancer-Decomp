@@ -466,8 +466,8 @@ bool FHudCamera::OnEvent(unsigned MsgId)
     }
 
     // Retail calls the object's slot 0x1cc, which for a ship is FUN_00544d70 (vtable 0x005dfd6c,
-    // built by FUN_00543380). Port deviation: called directly, since the port's client objects
-    // do not carry retail's slot numbering there.
+    // built by FUN_00543380). No retail ABI: the port calls it directly, since the port's
+    // client objects do not carry retail's slot numbering there.
     static_cast<FClientEquippedObj*>(Ship)->ShipHandleEquipUpdate(&Record);
     return true;
 }

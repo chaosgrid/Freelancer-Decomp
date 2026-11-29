@@ -1,5 +1,6 @@
-// FGfScript (one loaded .thn script bound to its room), the Gf mirror property database, and
-// the helpers the sequence runs over a loaded script's IScriptEngine.
+// FGfScript (one loaded .thn script bound to its room), the Gf mirror property database, the
+// helpers the sequence runs over a loaded script's IScriptEngine, and the port's script load
+// that keeps a script name inside the data folder (GfLoadScriptEngine).
 //
 // The classes are declared in gf_script.h; the sequence and the manager are in
 // gf_script_sequence.cpp, entity spawning is in gf_script_spawn.cpp.
@@ -603,4 +604,74 @@ FCharacterObject* FGfMirrorDatabase::Find(char const* ObjName) const
             return It->Object;
     }
     return nullptr;
+}
+
+static bool IsScriptPathSeparator(char Value)
+{
+    return Value == '\\' || Value == '/';
+}
+
+// True when Path names a file outside the data folder as ReadFile resolves it. ThornScriptLoad
+// hands the name to the data file system (DALib::Data), whose root is the data folder; retail
+// ReadFile joins the two (06b74514..06b7462c, the same code as 06b75420): a name with a leading
+// '\' or '/' or a ':' as its second character is used as it is; otherwise the root comes first,
+// one leading ".\" is dropped, and every leading ".." (two dots, with or without a separator
+// after them) removes the root's last folder; the rest is appended and Windows resolves its "."
+// and ".." components when the file is opened.
+static bool ScriptPathLeavesDataFolder(char const* Path)
+{
+    // A root, drive, UNC path, or a ':' anywhere (drive or stream).
+    if (IsScriptPathSeparator(Path[0]) || strchr(Path, ':') != nullptr)
+        return true;
+
+    // ReadFile's leading "..".
+    char const* Rest = Path;
+    if (Rest[0] == '.' && IsScriptPathSeparator(Rest[1]))
+        Rest += 2;
+    if (Rest[0] == '.' && Rest[1] == '.')
+        return true;
+
+    // A ".." component that climbs above the data folder.
+    int Depth = 0;
+    char const* Component = Path;
+    for (;;)
+    {
+        // On a double-byte code page the file API takes a lead byte and the byte after it as
+        // one character, also when that byte is 0x5c: it is no separator then.
+        char const* End = Component;
+        while (*End != '\0' && !IsScriptPathSeparator(*End))
+        {
+            if (IsDBCSLeadByte(static_cast<BYTE>(*End)) && End[1] != '\0')
+                ++End;
+            ++End;
+        }
+        size_t const Length = static_cast<size_t>(End - Component);
+        if (Length == 2 && Component[0] == '.' && Component[1] == '.')
+        {
+            --Depth;
+            if (Depth < 0)
+                return true;
+        }
+        else if (Length != 0 && !(Length == 1 && Component[0] == '.'))
+        {
+            ++Depth;
+        }
+        if (*End == '\0')
+            return false;
+        Component = End + 1;
+    }
+}
+
+IScriptEngine* GfLoadScriptEngine(char const* Path)
+{
+    if (Path != nullptr && Path[0] != '\0')
+    {
+        if (ScriptPathLeavesDataFolder(Path))
+        {
+            FDUMP(kFdumpError, "*** ERROR: Cannot load script file %s (outside the data folder)\n",
+                  Path);
+            return nullptr;
+        }
+    }
+    return ThornScriptLoad(Path);
 }

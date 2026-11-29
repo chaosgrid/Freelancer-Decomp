@@ -634,13 +634,10 @@ void IClientImpl::SendServerPlayerListAdd(unsigned int /*ClientId*/, const wchar
 // FUN_005a64f0 (RET 8) -- ch2 0x52 PLAYERLIST (remove).
 void IClientImpl::SendServerPlayerListRemove(unsigned int /*ClientId*/, unsigned int PlayerId)
 {
-    // Retail inserts here too, so an unknown id gets an empty entry; nothing ever erases from
-    // DAT_0067e770.
-    std::map<unsigned, std::wstring>::iterator const It =
-        G_PlayerListNames.insert(std::make_pair(static_cast<unsigned>(PlayerId), std::wstring())).first;
-    // Retail copies the name into a local nothing reads.
-    std::wstring const Departing(It->second);
-    (void)Departing;
+    // Retail inserts here too (005a654f, FUN_005a70b0), so an unknown id gets an empty entry, and
+    // nothing ever erases from DAT_0067e770; it then copies the name into a local nothing reads.
+    // Nothing reads the map at all; the port erases the departing player's entry.
+    G_PlayerListNames.erase(static_cast<unsigned>(PlayerId));
     ChatPlayerLeft(PlayerId, true);
 }
 

@@ -1057,8 +1057,8 @@ protected:
     explicit CEqObj(Class ObjectClass = ClassEqObj);
 
 public:
-    // 0x062872c0. Exported (dllexport class) but has no caller in any module. Deviation:
-    // ported as a plain memberwise copy, not retail's exact copy sequence.
+    // 0x062872c0. Exported (dllexport class) but has no caller in any module. Retail's body is
+    // the memberwise copy with the CSimple, CEquipManager and CArchGroupManager copies inlined.
     CEqObj(CEqObj const& Other);
 
 protected:

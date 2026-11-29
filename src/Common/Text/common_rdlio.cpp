@@ -642,8 +642,16 @@ bool BinaryRDLReader::read_buffer(RenderDisplayList& Rdl, const char* Buffer, un
     const unsigned char* Cur = reinterpret_cast<const unsigned char*>(Buffer);
     do
     {
+        // Retail (0632a848..0632a860) steps by Length + 8 and takes that from Size without a
+        // test, reads the fixed records' fields whatever Length says and the text to its
+        // terminator; the port returns false at a record that does not fit in the bytes left,
+        // a fixed record shorter than its fields, or a text record without a terminator.
+        if (Size < sizeof(FRdlRecordHeader))
+            return false;
         const FRdlRecordHeader* const Header = reinterpret_cast<const FRdlRecordHeader*>(Cur);
         const unsigned int Length = Header->Length;
+        if (Length > Size - sizeof(FRdlRecordHeader))
+            return false;
         if (Length != 0)
         {
             const unsigned char* Payload = Cur + 8;
@@ -651,6 +659,8 @@ bool BinaryRDLReader::read_buffer(RenderDisplayList& Rdl, const char* Buffer, un
             {
             case kRdlRecordTra:
             {
+                if (Length < sizeof(FRdlTraRecord) - sizeof(FRdlRecordHeader))
+                    return false;
                 const FRdlTraRecord* const Tra = reinterpret_cast<const FRdlTraRecord*>(Cur);
                 TextRenderAttributes Attrs;
                 Attrs.Packed = Tra->Attrs;
@@ -661,6 +671,8 @@ bool BinaryRDLReader::read_buffer(RenderDisplayList& Rdl, const char* Buffer, un
             }
             case kRdlRecordText:
             {
+                if (wmemchr(reinterpret_cast<const wchar_t*>(Payload), L'\0', Length / 2) == nullptr)
+                    return false;
                 TextNode Node;
                 Node.set_text(reinterpret_cast<const wchar_t*>(Payload), -1);
                 RdlxAppendNode(Rdl, Node);
@@ -668,6 +680,8 @@ bool BinaryRDLReader::read_buffer(RenderDisplayList& Rdl, const char* Buffer, un
             }
             case kRdlRecordPosition:
             {
+                if (Length < sizeof(FRdlPositionRecord) - sizeof(FRdlRecordHeader))
+                    return false;
                 const FRdlPositionRecord* const Pos = reinterpret_cast<const FRdlPositionRecord*>(Cur);
                 PositionNode Node;
                 Node.bRelH = (Pos->Flags & 1) != 0;
@@ -685,6 +699,8 @@ bool BinaryRDLReader::read_buffer(RenderDisplayList& Rdl, const char* Buffer, un
             }
             case kRdlRecordStyle:
             {
+                if (Length < sizeof(FRdlStyleRecord) - sizeof(FRdlRecordHeader))
+                    return false;
                 StyleNode Node(reinterpret_cast<const FRdlStyleRecord*>(Cur)->StyleId);
                 RdlxAppendNode(Rdl, Node);
                 break;
@@ -731,14 +747,33 @@ bool BinaryRDLReader::extract_text_from_buffer(wchar_t* Dest, unsigned int MaxSi
 
     while (Size != 0 && Written < MaxSize)
     {
+        // Retail (0632a916) steps by Length + 8 and takes that from Size without a test (a
+        // Length of 0xfffffff8 never moves) and runs wcslen on a text record with no bound;
+        // the port ends the walk (false, the text so far kept) at a record that does not fit
+        // in the bytes left or a text record without a terminator.
+        if (Size < sizeof(FRdlRecordHeader))
+        {
+            Ok = false;
+            break;
+        }
         const FRdlRecordHeader* const Header = reinterpret_cast<const FRdlRecordHeader*>(Cur);
         int Type = Header->Type;
         unsigned int Length = Header->Length;
+        if (Length > Size - sizeof(FRdlRecordHeader))
+        {
+            Ok = false;
+            break;
+        }
         if (Length != 0)
         {
             if (Type == kRdlRecordText)
             {
                 const wchar_t* Src = reinterpret_cast<const wchar_t*>((Cur + 8));
+                if (wmemchr(Src, L'\0', Length / 2) == nullptr)
+                {
+                    Ok = false;
+                    break;
+                }
                 size_t SrcLen = wcslen(Src);
                 unsigned int Count = (unsigned int)(SrcLen + 1);
                 if (MaxSize - Written < Count)

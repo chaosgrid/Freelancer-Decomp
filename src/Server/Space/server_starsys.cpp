@@ -2450,12 +2450,16 @@ void StarSystem::munition_collision(SSPMunitionCollisionInfo const& Info)
     if (Target->is_destroyed())
         return;
 
-    // GetEquipment's result is not tested.
+    // GetEquipment's result is not tested in retail.
     FMunitionImpact Impact;
     Impact.ShooterId = 0u;
     Impact.Munition = nullptr;
     Impact.SubObjId = SUBOBJ_ID_NONE;
     Archetype::Equipment* const MunitionArch = Archetype::GetEquipment(Info.ProjectileArchId);
+    // Retail (06d0d5a4) uses the lookup as a Munition without a test; the port ignores a
+    // report whose projectile archetype is not a munition.
+    if (MunitionArch == nullptr || MunitionArch->get_class_type() != Archetype::AClassMunition)
+        return;
     Impact.Munition = static_cast<Archetype::Munition const*>(MunitionArch);
     Impact.ShooterId = Info.AttackerId;
     Impact.SubObjId = Info.SubObjId;

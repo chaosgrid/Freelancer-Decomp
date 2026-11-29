@@ -811,9 +811,21 @@ void FClientShipGameobj::update(float Dt)
         // Port-only, for `option = DISABLE_COLLIDE` of freelancer.ini [Developer]: the latch
         // above (0x005450ad..) acts only on a change after the first update, so a value set at
         // start-up never reaches it. While the option is non-zero, collisions of the player's
-        // current ship are switched off whenever they are on.
-        if (GetGameOption(kGameOptDisableCollide) != 0 && PhySys::GetCollisionState(Ship))
-            Ship->enable_collisions_r(false);
+        // current ship are switched off whenever they are on. The shield is tested as well:
+        // CEShield::Activate_Internal (FUN_0629cad0) switches the collisions of the shield's
+        // attachment alone back on when the shield comes online again.
+        if (GetGameOption(kGameOptDisableCollide) != 0)
+        {
+            CEShield const* const Shield =
+                CEShield::cast(Ship->EquipManager.FindFirst(EquipTypeShield));
+            CObject const* const ShieldObject =
+                (Shield != nullptr && Shield->Attachment != nullptr)
+                    ? Shield->Attachment->GetPhysicsOwner()
+                    : nullptr;
+            if (PhySys::GetCollisionState(Ship) ||
+                (ShieldObject != nullptr && PhySys::GetCollisionState(ShieldObject)))
+                Ship->enable_collisions_r(false);
+        }
     }
 
     // The local player's objects run the full CObject::update; others, in multiplayer only,
@@ -1959,11 +1971,15 @@ void FClientShipGameobj::BeginJumpIn(Vector const* Pos, Matrix const* Orient)
     // FUN_00543630
     bJumpInReady = 1;
 
-    // The player's ship: its effect (no null test) takes the exit frame and the active
-    // camera's cut flag is raised (FUN_0054bd50).
+    // The player's ship: its effect takes the exit frame and the active camera's cut flag is
+    // raised (FUN_0054bd50). Retail writes through the effect with no test (FUN_00543630); a
+    // switch-in through a gate that no jump out started has none, and the port then leaves the
+    // ship alone.
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
     {
         FJumpShipEffect* const Effect = JumpEffect;
+        if (Effect == nullptr)
+            return;
         Effect->JumpInPosition = *Pos;
         Effect->JumpInOrientation = *Orient;
         RaiseActiveSpaceCameraCut();

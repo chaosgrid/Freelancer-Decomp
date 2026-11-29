@@ -178,5 +178,8 @@ class IChatServer;
 // RemoteClient_transport.cpp: the server the received calls are handed to.
 IServer* RemoteClientGetServer();
 IChatServer* RemoteClientGetChatServer();
+// RemoteClient_transport.cpp: Server.dll accepted the login of ClientId's connection; from now
+// on its proxy lets every client packet type through, not only FLPACKET_CLIENT_LOGIN.
+void RemoteClientMarkLoginAccepted(unsigned int ClientId);
 // RemoteClient_dispatch.cpp: decodes one received packet and makes the call.
 void HandleClientPacket(unsigned int ClientId, class FPacketBase* Packet);

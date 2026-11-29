@@ -103,7 +103,7 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientIniData` ([data
 
 ## 4. Effect types and LOD (`[EffectType]`, `[EffectLOD]`)
 
-These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx.md](client-world-fx.md). The dispatcher is `EffectArchLoadIni` ([vis_effect_arch.cpp:749](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L749)); the parsers are in [effect_type_info.cpp](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp).
+These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx.md](client-world-fx.md). The dispatcher is `EffectArchLoadIni` ([vis_effect_arch.cpp:750](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L750)); the parsers are in [effect_type_info.cpp](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp).
 
 ### 4.1 `[EffectType]`
 
@@ -325,7 +325,7 @@ A record is added **as soon as all three keys have been seen in the section** (i
 
 ## 10. Planet-ring file (`FTexturePanels::Load`)
 
-A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([client_equipped_obj.cpp:1049](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1049), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([texture_panels.cpp:928](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L928)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
+A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([client_equipped_obj.cpp:1056](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1056), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([texture_panels.cpp:928](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L928)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
 
 ### 10.1 `[TexturePanels]`
 

@@ -403,12 +403,30 @@ void StoryStarLoadHistory(unsigned char* Data, int Size)
         G_bStoryStarHasLastObjective = 0;
     }
 
+    // Retail reads the header and Count entries whatever the size (004ba4b3), so a count larger
+    // than the entries in the block appends empty texts until memory runs out. The port loads
+    // nothing from a block that does not hold its header and Count whole entries (Common's
+    // reader walk, FmtStrFlatSize), tested before the first entry is appended.
+    if (Size < 8)
+        return;
+
     // The count at +4 (signed), the records from +8.
     int Remaining = Size - 8;
     int Count = reinterpret_cast<FMissionLogDataHeader const*>(Data)->Count;
     unsigned char* Cursor = Data + 8;
     if (Count <= 0)
         return;
+
+    unsigned char const* Walk = Cursor;
+    unsigned int Left = static_cast<unsigned int>(Remaining);
+    for (int Entry = 0; Entry < Count; ++Entry)
+    {
+        unsigned int const Used = FmtStrFlatSize(Walk, Left);
+        if (Used == 0)
+            return;
+        Walk += Used;
+        Left -= Used;
+    }
 
     do
     {

@@ -772,7 +772,7 @@ namespace Archetype
         float MaxBankAngle;                     // +0x12C radians
 
         // Retail +0x130: a VC6 std::vector of 0x14-byte LegalHpTypes records, filled by the
-        // "hp_type" INI directive (.text:062f2549). Deviation: a modern std::vector, whose size
+        // "hp_type" INI directive (.text:062f2549). No retail ABI: a modern std::vector, whose size
         // differs from VC6's 0x10 and between Debug and Release, so the two members after it
         // are not at retail's +0x140/+0x144 and neither they nor sizeof(Ship) are asserted.
         // Every access is by name.
@@ -1647,7 +1647,7 @@ namespace Archetype
     // (?DecodeType@@YAIPBD@Z) -- declared after this namespace, at the end of this header.
 
     // ------------------------------------------------------------------------
-    // Deviation: 0x062fabb0-0x062fd410 is the raw VC6 std::_Tree internals of the per-kind
+    // No retail ABI: 0x062fabb0-0x062fd410 is the raw VC6 std::_Tree internals of the per-kind
     // maps (0x44-byte nodes: Left/Parent/Right +0/+4/+8, Value +0xc, Color/IsNil +0x40/+0x41):
     // _Tree_nod ctor/dtor FUN_062fb070/FUN_062fb0e0, Nth-element walk FUN_062fb890,
     // lower_bound FUN_062fbad0, subtree copy FUN_062fcf30, red-black insert FUN_062fd060,

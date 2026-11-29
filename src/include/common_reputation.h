@@ -381,8 +381,8 @@ namespace Reputation
             // because Reputation::Vibe::Alloc applies it to an existing entry directly.
             void CopyFieldsFrom(VibeValue const& Other);
         };
-        // Deviation: GroupFeelings/Deltas are declared in the reverse of their retail
-        // +0x7c/+0x88 order. This build's std::vector is 16 bytes (MSVC Debug iterator proxy)
+        // No retail ABI: retail has GroupFeelings at +0x7c and Deltas at +0x88; the port
+        // declares them in the reverse order. This build's std::vector is 16 bytes (MSVC Debug iterator proxy)
         // against retail's 12, so the vector goes last and nothing after it is asserted (as
         // for EqObj::DockingSpheres). All access is through the named members.
         static_assert(offsetof(VibeValue, Affiliation) == 0x00, "VibeValue::Affiliation at +0x00");

@@ -222,6 +222,14 @@ int EqObj::fire_weapons(unsigned short const* EquipIds, unsigned Count, Vector c
         CEquip* const Equip = Listener->Equip;
         if (Equip == nullptr)
             continue;
+        // Retail (06ce6ad0) calls the listener's slot 5 as a SrvLauncher whatever it is; a
+        // tractor, thruster or repair droid has no such slot. The port answers a non-launcher
+        // like an id it does not find.
+        if (CELauncher::cast(Equip) == nullptr)
+        {
+            Result = -2;
+            continue;
+        }
 
         SrvLauncher* const Launcher = static_cast<SrvLauncher*>(Listener);
         bool bFired;

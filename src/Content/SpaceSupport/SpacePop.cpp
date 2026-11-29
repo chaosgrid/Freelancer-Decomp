@@ -534,6 +534,9 @@ namespace
                 break;
             FTradeLane* Lane;
             System->FindTradeLaneByRing(&Msg[1], &Lane);                     // FUN_06f77e00
+            // Retail reads the lane without a test; the port skips a ring that has no lane.
+            if (Lane == nullptr)
+                break;
             // The indices of both rings (the loop stops once both are known); -1 when a ring
             // is not on the lane.
             int EntryIndex = -1;

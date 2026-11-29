@@ -212,8 +212,6 @@ namespace AlchemyImpl
     void FreeAppearancePool(FAppearancePool* Pool);
     unsigned long PoolUsedCount(const FAppearancePool* Pool);
     FAppearancePool* PoolForAppearanceFactory(const char* Factory);
-    void AppearanceDrawUnits(const char* Factory, unsigned long* VertsPer,
-                             unsigned long* IndicesPer);
 
     // ---- COM-pointer helpers ----------------------------------------------
     IDAComponent** AssignComPtr(IDAComponent** Slot, IDAComponent* Value);

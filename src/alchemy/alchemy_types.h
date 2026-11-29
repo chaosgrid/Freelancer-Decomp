@@ -853,8 +853,8 @@ namespace AlchemyImpl
         virtual GENRESULT DACOM_API AddEmitterRef() = 0;                             // +0xC4
         virtual GENRESULT DACOM_API ReleaseEmitterRef() = 0;                         // +0xC8
         virtual GENRESULT DACOM_API GetLiveInstanceCount(unsigned long* Out) = 0;    // +0xCC LAB_06219500
-        virtual GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) = 0;      // +0xD0 LAB_06219520
-        virtual GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) = 0;     // +0xD4 LAB_06219540
+        virtual GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) = 0;      // +0xD0 (each appearance's own body; basic LAB_06219520)
+        virtual GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) = 0;     // +0xD4 (each appearance's own body; basic LAB_06219540)
         // IFxAppearance +0xD8 / +0xDC (node +0x84 / +0x88): count and indexed
         // field getter. FUN_06244510 takes Index and Out; success writes the field
         // and AddRefs it, an invalid index reports -1 without changing Out.

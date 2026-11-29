@@ -164,13 +164,19 @@ bool SetRenderModeWithFallback(HWND Hwnd, const DisplaySettings* Mode);
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 // DAT_00615ba8 — WinMain only presents a frame while this is set. WM_ACTIVATEAPP
-// clears it when a fullscreen single-player session loses focus.
+// clears it when a single-player session loses focus, unless run_when_inactive is on in a
+// window.
 bool ClientPresentAllowed();
 // DAT_00610865 — latched by FUN_00424c60 on WM_ACTIVATEAPP.
 bool ClientAppIsActive();
-// FUN_00424cb0 -- DAT_00610865 && DAT_00610864 && DAT_006679f8. Callers: the loading screen's
-// Update and WndProc's SC_CLOSE.
+// Port-only: ClientAppIsActive, or true while an inactive windowed single-player game draws its
+// frames for [Developer] run_when_inactive. The test of FUN_00424f30 (TryBeginFrame).
+bool ClientAppDrawsFrames();
+// FUN_00424cb0 -- DAT_00610865 && DAT_00610864 && DAT_006679f8. Caller: WndProc's SC_CLOSE.
 bool RenderMgrFrameReady();
+// Port-only: RenderMgrFrameReady with ClientAppDrawsFrames for DAT_00610865. Caller: the
+// loading screen's Update (retail FUN_00578f70 calls FUN_00424cb0).
+bool RenderMgrFrameReadyToDraw();
 // DAT_0067ecc8 / DAT_0067ecc9 — WinMain arms the quit screen once InitializeEngine returns and
 // replays a close that arrived earlier.
 void ClientNoteEngineReady();

@@ -248,7 +248,7 @@ The three template keys are stored in the slots listed above in the port's data 
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LoadGame` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:446](../../src/Content/Bases/BaseDB.cpp#L446)) and `LoadDynSysInfo` ([SystemInfo.cpp:1952](../../src/Content/Universe/SystemInfo.cpp#L1952)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
+On `LoadGame` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:446](../../src/Content/Bases/BaseDB.cpp#L446)) and `LoadDynSysInfo` ([SystemInfo.cpp:1961](../../src/Content/Universe/SystemInfo.cpp#L1961)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
 
 | Section | Key | Type | Meaning |
 |---|---|---|---|

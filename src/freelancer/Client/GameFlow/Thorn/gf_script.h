@@ -251,4 +251,10 @@ void GfScriptFindBackgroundAudio(IScriptEngine* Script, unsigned char* OutAmbien
 // FUN_0044fa90 -- and the body never reads it.
 void GfScriptTouchEntities(IScriptEngine* Script, bool bAcquire);
 
+// Port-only: ThornScriptLoad (Common) on Path, unless Path leaves the game's data folder as
+// ReadFile resolves it (a leading '\' or '/', a ':' anywhere, a leading "..", or a ".."
+// component that climbs above the start); such a name gets what a missing script file gets: an
+// ERROR line and null. A null or empty Path goes to ThornScriptLoad as it is.
+IScriptEngine* GfLoadScriptEngine(char const* Path);
+
 #include "GameFlow/Thorn/gf_script_sequence.h"

@@ -124,6 +124,10 @@ namespace
     bool G_bPresentAllowed = true;
     // DAT_00610865 — "application is active", latched by FUN_00424c60.
     bool G_bAppActive = true;
+    // Port-only, for [Developer] run_when_inactive: frames are drawn while the application is
+    // inactive. Set by OnActivateApp for a windowed single-player game with the switch on;
+    // false otherwise, and always false without the switch.
+    bool G_bDrawWhenInactive = false;
     // DAT_0067ecc8 / DAT_0067ecc9 — WinMain sets the first once InitializeEngine returns, and
     // SC_CLOSE sets the second when it arrives before that.
     bool G_bQuitDialogReady = false;
@@ -142,11 +146,17 @@ namespace
         // session (there is nothing to release then). present_when_inactive (DAT_0067a438) is
         // only ever cleared in retail (0x00562225), so its branch never runs there; the port
         // sets it from freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches).
+        // In retail that branch keeps the frame loop running, but FUN_00424f30 still draws no
+        // frame while DAT_00610865 is clear.
         const bool bFullscreen = g_display.fullscreen != 0;
         if (!IsSinglePlayerSession() || (g_display.present_when_inactive != 0 && !bFullscreen))
             G_bPresentAllowed = true;
         else
             G_bPresentAllowed = bActive;
+        // Port-only: under the same single-player condition the frames are drawn as well
+        // (ClientAppDrawsFrames).
+        G_bDrawWhenInactive = g_display.present_when_inactive != 0 && !bFullscreen &&
+                              IsSinglePlayerSession();
 
         // FUN_00424c60: a fullscreen surface (DAT_006679f0) re-activated after it
         // was inactive clears the post-create flag DAT_00610864; then DAT_00610865 latches the
@@ -188,10 +198,22 @@ bool ClientAppIsActive()
     return G_bAppActive;
 }
 
+bool ClientAppDrawsFrames()
+{
+    // Port-only: DAT_00610865, or the run_when_inactive drawing (G_bDrawWhenInactive).
+    return G_bAppActive || G_bDrawWhenInactive;
+}
+
 // FUN_00424cb0.
 bool RenderMgrFrameReady()
 {
     return G_bAppActive && G_bRenderPostCreate && G_bRenderFrameBegun;
+}
+
+bool RenderMgrFrameReadyToDraw()
+{
+    // Port-only: FUN_00424cb0 with ClientAppDrawsFrames in place of DAT_00610865.
+    return ClientAppDrawsFrames() && G_bRenderPostCreate && G_bRenderFrameBegun;
 }
 
 void ClientNoteEngineReady()
