@@ -48,6 +48,8 @@ enum IVP_MRC_TYPE : int32_t
 // `MOV word [syn+0x1a],5`); proove_polypoly (06352b45) looks for it.
 constexpr int16_t IVP_ST_BACKSIDE = 5;
 
+struct IVP_Synapse_Friction; // ivp_mindist.h
+
 // Per-side view of a polygon ledge, built on the handler's stack (06353370:
 // side 0 at ESP+0xc, side 1 at ESP+0x20; 06353560: the polygon side at
 // ESP+0xc). Layout from those stores.
@@ -57,7 +59,13 @@ struct IVP_Cache_Ledge_Point
     const IVP_Compact_Ledge* compact_ledge;       // +0x04
     IVP_NarrowPhaseCacheSlot* cache_object;       // +0x08 object->ResolveNarrowPhaseCacheSlot() (06353510)
     IVP_Real_Object* object;                      // +0x0c synapse->l_obj
-    IVP_Synapse_Real* synapse;                    // +0x10 the side's synapse in the mindist
+    union
+    {
+        IVP_Synapse_Real* synapse;                // +0x10 the side's synapse in the mindist
+        IVP_Synapse_Friction* friction_synapse;   // +0x10 IVP_Contact_Point::UpdateContactFrame
+                                                  //       stores the contact record's friction
+                                                  //       synapse node here; no leaf reads it
+    };
 };
 static_assert(sizeof(void*) != 4 || sizeof(IVP_Cache_Ledge_Point) == 0x14, "IVP_Cache_Ledge_Point is 0x14 bytes in retail");
 

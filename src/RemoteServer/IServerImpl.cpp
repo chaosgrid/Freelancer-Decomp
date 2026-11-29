@@ -65,29 +65,40 @@ FPacketSerializer::~FPacketSerializer() {
     }
 }
 
-// 06bd9cd0 (no Ghidra function; LAB_06bd98a0 tail-jumps here). Retail: a packet that fails
-// Allocate or Decode skips only its 2-byte id, and a failed Decode leaks the packet.
+// 06bd9cd0 (no Ghidra function; LAB_06bd98a0 tail-jumps here). Retail skips only the 2-byte id
+// of a packet that fails Allocate or Decode (06bd9d1d, 06bd9d2f JNE 06bd9d47) and leaks a
+// packet whose Decode failed, then reads the rest of its body as ids. The wire carries no
+// packet length, so the port keeps the skip only for an id it has no type for: a channel-3
+// id, a failed decode and a decode that reports more bytes than were left end the block, and
+// a packet that failed is released.
 void RpcDispatchMsgs(IServerImpl* Server, const unsigned char* Data, unsigned int Size) {
     const unsigned char* Cursor = Data;
     unsigned int Remaining = Size;
-    
+
     while (Remaining >= 2) {
         unsigned short PacketId = *(const unsigned short*)Cursor;
         unsigned int Channel = PacketId >> 8;
         unsigned int Opcode = PacketId & 0xff;
-        
+
         Cursor += 2;
         Remaining -= 2;
-        
+
+        // Only a client sends channel-3 packets: RemoteClient allocates none for sending.
+        // Retail decodes them here and HandlePacket then ignores them; the port refuses them
+        // before Allocate.
+        if (Channel == kPacketChannelClient)
+            return;
         FPacketBase* Packet = nullptr;
         if (!Server->Serializer || Server->Serializer->Allocate(Channel, Opcode, &Packet) != 0)
             continue;
         unsigned int BytesRead = 0;
-        if (Packet->Decode(Cursor, Remaining, &BytesRead) == 0) {
-            Cursor += BytesRead;
-            Remaining -= BytesRead;
-            Server->HandlePacket(Packet->AsRaw());
+        if (Packet->Decode(Cursor, Remaining, &BytesRead) != 0 || BytesRead > Remaining) {
+            Packet->Release();
+            return;
         }
+        Cursor += BytesRead;
+        Remaining -= BytesRead;
+        Server->HandlePacket(Packet->AsRaw());
     }
 }
 
@@ -230,7 +241,7 @@ bool IServerImpl::SwapConnections(EFLConnection ConnA, EFLConnection ConnB) {
     return true;
 }
 
-void IServerImpl::Connect(const char* ServerName, unsigned short* Port) {
+void IServerImpl::Connect(const char* ServerName, unsigned short* Password) {
 }
 
 void IServerImpl::DisConnect(unsigned int SessionId, EFLConnection Type) {

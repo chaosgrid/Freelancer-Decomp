@@ -72,7 +72,7 @@ namespace
     struct FCliEquipGameLight;
 
     // Client\space\FlashLight.cpp's CliEquipLight: operator new through FUN_004f79a0(0x9c),
-    // constructor FUN_004fd9d0, the Effect head (FUN_004f79f0, type 0x2e = EFT_EQUIP_LIGHT's
+    // constructor FUN_004fd9d0, the Effect head (FUN_004f79f0, type 0x2e = EFT_FLASHLIGHT's
     // bucket) and this tail. Retail links it into bucket 0x2e from the owner's effect list sweep
     // (FUN_004fd040 sets +8 bit 0 and FUN_004f7af0 for a node's effect slot), and the bucket walk
     // FUN_004f7810 then runs slots +0x14 / +0x18 / +0x1c / +0x10 on it.
@@ -1380,9 +1380,11 @@ namespace
                                            static_cast<double>(OutPos->z));
         }
 
-        // Retail quirk kept: no test for 0. With no nozzle resolved this is 1/0 = +inf and the
-        // sums (0) become NaN, which is what retail hands on (FUN_00528f90 keeps going for an
-        // indestructible engine).
+        // Retail (00528f50 `fdivr` 1.0 / Count) has no test for 0: with nozzles but none resolved
+        // the zero sums are multiplied by +inf and NaN goes on to the sound emitters. The port
+        // returns 0 with *OutPos untouched (zero), as for an engine without nozzles above.
+        if (Count == 0)
+            return 0;
         double const Inv = 1.0 / static_cast<double>(Count);
         OutPos->x = static_cast<float>(Inv * static_cast<double>(OutPos->x));
         OutPos->y = static_cast<float>(Inv * static_cast<double>(OutPos->y));
@@ -1537,21 +1539,21 @@ namespace
         FEffectArch* TrailArch = nullptr;
         FEffectArch* CruiseNpcArch = nullptr;
         FEffectArch* CruisePlayerArch = nullptr;
-        ID_String const* const TrailId = &Comp->FlameEffect;
-        if (!TrailId->IsEmpty())
-            TrailArch = FindEffectArch(&TrailId->Id);
+        ID_String const* const FlameId = &Comp->FlameEffect;
+        if (!FlameId->IsEmpty())
+            TrailArch = FindEffectArch(&FlameId->Id);
         // The player's engine (host id against DAT_00673378) takes +0xa4, every other +0xa0.
         if (Wrapper->Host->get_id() != GetPlayerCharacterId())
         {
-            ID_String const* const NpcId = &Comp->TrailEffect;
-            if (!NpcId->IsEmpty())
-                CruiseNpcArch = FindEffectArch(&NpcId->Id);
+            ID_String const* const TrailId = &Comp->TrailEffect;
+            if (!TrailId->IsEmpty())
+                CruiseNpcArch = FindEffectArch(&TrailId->Id);
         }
         else
         {
-            ID_String const* const PlayerId = &Comp->TrailEffectPlayer;
-            if (!PlayerId->IsEmpty())
-                CruisePlayerArch = FindEffectArch(&PlayerId->Id);
+            ID_String const* const TrailPlayerId = &Comp->TrailEffectPlayer;
+            if (!TrailPlayerId->IsEmpty())
+                CruisePlayerArch = FindEffectArch(&TrailPlayerId->Id);
         }
         if (TrailArch == nullptr && CruiseNpcArch == nullptr && CruisePlayerArch == nullptr)
             return;
@@ -2330,10 +2332,10 @@ namespace
         // found arch is referenced with no null test.
         Archetype::FCliEngine const* const Comp = static_cast<Archetype::FCliEngine const*>(
             Wrapper->Equip != nullptr ? Wrapper->Equip->Arch->Companion : nullptr);
-        ID_String const* const BackfireId = &Comp->CruiseDisruptEffect;
-        if (!BackfireId->IsEmpty())
+        ID_String const* const CruiseDisruptId = &Comp->CruiseDisruptEffect;
+        if (!CruiseDisruptId->IsEmpty())
         {
-            Wrapper->TrailEffect = FindEffectArch(&BackfireId->Id);
+            Wrapper->TrailEffect = FindEffectArch(&CruiseDisruptId->Id);
             Wrapper->TrailEffect->AddRef(0);
         }
 

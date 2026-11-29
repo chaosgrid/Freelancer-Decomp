@@ -1067,8 +1067,11 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
                             break;
                         }
                     }
-                    // No free slot leaves -1 and retail writes the name one slot below the
-                    // array; unreachable while nothing below fills a slot.
+                    // Retail (FUN_004cb250, the inlined body of FUN_00560ab0) goes on with slot
+                    // -1 when all four are in use and writes the name in front of AnimNames[0];
+                    // the port skips this script then (no name, no Play, no warning).
+                    if (PlaybackSlot == -1)
+                        continue;
                     Body->AnimNames[PlaybackSlot] = ScriptName; // FUN_004cec20
                     // The script from gf\CharacterInfo.cpp's database (FUN_004356c0,
                     // FUN_00434e90 on the stored name).
@@ -1118,6 +1121,9 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
                             break;
                         }
                     }
+                    // As in the first pass.
+                    if (PlaybackSlot == -1)
+                        continue;
                     Body->AnimNames[PlaybackSlot] = ScriptName;
                     void* const AnimScript =
                         GetCharacterInfoDb()->AcquireScriptByName(Body->AnimNames[PlaybackSlot].Data);

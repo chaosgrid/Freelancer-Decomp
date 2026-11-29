@@ -126,7 +126,7 @@ public:
     void put_FL_ID(unsigned int Id);
     unsigned int get_FL_ID();
 
-    // Complex types — real logic where evident, stubs otherwise
+    // Complex types (common_marshalbuffer.cpp)
     void put_FmtStr(const FmtStr& Fmt);
     FmtStr get_FmtStr();
 

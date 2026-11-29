@@ -1,6 +1,6 @@
 // The in-flight HUD's corner windows pushed out to the edges of a widescreen surface.
 //
-// Port-only: FREELANCER_WIDESCREEN_SUPPORT, the job retail-era HudShift did by patching the exe.
+// Port-only: the job retail-era HudShift did by patching the exe.
 
 #pragma once
 
@@ -21,8 +21,6 @@
 // "ScaledBackground") stay in the middle. The Win3D walks and the Draw of the common controls
 // (WinControl, NnButtonControl, NnStaticControl, NnTextControl) each set the shift of the object
 // they handle, so owners that walk their children themselves still get it right.
-
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
 
 #include "math3d.h"
 
@@ -60,5 +58,3 @@ private:
     bool bDraw;
     bool bChanged;
 };
-
-#endif

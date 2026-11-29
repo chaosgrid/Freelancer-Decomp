@@ -436,8 +436,9 @@ public:
     // FUN_00498bd0 -- rebuild TradeLane* when the view, system or segment count changed; true
     // when rebuilt.
     bool BuildTradeLanes();
-    // FUN_0049aa30 -- the zones' outlines as lines; the whole body runs only with
-    // bDrawZoneOutlines, which nothing in the exe sets (see nn_navmap_draw.cpp).
+    // FUN_0049aa30 -- every zone's outline (sphere / ellipsoid rings, box top, cylinder side)
+    // as red bands on the map; only with bDrawZoneOutlines, which retail never sets (the port
+    // sets it from freelancer.ini [Developer] nav_map_zone_outlines).
     void DrawZoneOutlines();
 
     // --- Members (retail offsets) ---
@@ -513,7 +514,10 @@ public:
     unsigned char bDebugTeleportMode;   // +0x818 ctor 0; shows "NavMapDebugText" ("TELEPORT TO?") when set.
                                         //        MouseEvent: while set, a release
                                         //        in a system view beams the player ship to the
-                                        //        cursor and clears it. TODO: the writer of 1
+                                        //        cursor and clears it. Retail stores only 0
+                                        //        (ctor, show handler 0x00494627, the beam);
+                                        //        the port's show handler stores
+                                        //        [Developer] nav_map_teleport
     unsigned char Pad819[3];
     Vector MeshPosition;              // +0x81c ctor {0, 0, -0.71}: the three map meshes
     Vector ZoomedMeshPosition;        // +0x828 ctor {0, 0, -0.55}: ZoomedMapMesh2 origin in zoomed view
@@ -540,8 +544,11 @@ public:
     unsigned char bDebugShowAll;        // +0x87e ctor 0; bypasses visit checks for stars, objects, and zones
     unsigned char Pad87f;
     FShapeDB Shapes;                    // +0x880 NavMapTextures.ini (retail 0x18 bytes)
-    unsigned char bDrawZoneOutlines;    // +0x898 ctor 0, its only writer in the
-                                        //        exe; FUN_0049aa30 draws only with it set
+    unsigned char bDrawZoneOutlines;    // +0x898 DrawZoneOutlines (FUN_0049aa30) draws only
+                                        //        with it set; retail's only store is the
+                                        //        ctor's zero (0048e337), so the stock game
+                                        //        never draws the outlines; the port's ctor
+                                        //        stores [Developer] nav_map_zone_outlines
     unsigned char Pad899[3];
     FClientMeshHolder GroupMarkerMesh;  // +0x89c NAV_playership.3db, loaded by FUN_004a1ce0
     unsigned char Field_0x8c4;          // +0x8c4 ctor 0 (FUN_0048de20); no other access found
@@ -590,9 +597,10 @@ public:
     WinControl* FactionLabels[4];       // +0xaf8 Liberty / Bretonia / Kusari / Rheinland
     WinControl* GridLetters[8];         // +0xb08 "NavMapGridLetter%c" A..H
     WinControl* GridNumbers[8];         // +0xb28 "NavMapGridNumber%d" 1..8
-    unsigned char bOutlineTerrainZonesOnly; // +0xb48 ctor 0, never set; DrawZoneOutlines
-                                            //        (0049ad50) skips zones without 0xffc0
-                                            //        property bits while it is set
+    unsigned char bOutlineObjectOrNebulaZonesOnly; // +0xb48 ctor 0 (0048e34f), never set;
+                                            //        DrawZoneOutlines (0049ad50) skips zones
+                                            //        without an object-zone or nebula
+                                            //        property bit (0xffc0) while it is set
     unsigned char Padb49[3];
     WinControl* PatrolFilter;           // +0xb4c "NavMapPatrolFilter"
     WinControl* MissionFilter;          // +0xb50 "NavMapMissionFilter"
@@ -780,6 +788,7 @@ struct FNavMapGroupMember
     unsigned SystemId; // +0x10
     int RepId;         // +0x14 its reputation id (Reputation::Vibe::GetName)
 };
+static_assert(sizeof(FNavMapGroupMember) == 0x18, "server record size");
 
 // DAT_00672048 -- the group members' positions (VC6 vector: allocator byte, first +0x04,
 // last +0x08, end +0x0c; static init LAB_0048d730, atexit LAB_0048d760 frees it).
@@ -788,9 +797,9 @@ extern std::vector<FNavMapGroupMember> G_NavMapGroupPositions;
 // FUN_0048d8a0 (cdecl) -- replace G_NavMapGroupPositions from the server's list: {int Count,
 // Count x FNavMapGroupMember}. A docked member's position is its base's; a member whose position
 // lies within 128 of the origin on all three axes is dropped. Retail never advances its source
-// pointer, so it stores the FIRST record Count times (kept). Called by IClient slot 96
-// (LAB_0053c410) with its first argument; the second (the size) is not passed on.
-void NavMapSetGroupPositions(void const* Data);
+// pointer and stores the FIRST record Count times; the port stores each record, at most as many
+// as Size holds. Called by IClient slot 96 (LAB_0053c410), which in retail does not pass Size on.
+void NavMapSetGroupPositions(void const* Data, unsigned int Size);
 
 // FUN_004a2aa0 (cdecl) -- find Id and make it the nav map's pending focus. bZone: a zone of any
 // system with that id (G_NavMapRequestedPos = its position). Otherwise a system with that id

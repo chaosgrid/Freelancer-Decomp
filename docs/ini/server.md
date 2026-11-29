@@ -8,7 +8,7 @@ This page lists every place where the dedicated server (`FLServer.exe`) and the 
 
 ## `DACOMsrv.ini` (FLServer only)
 
-`FLServer.exe` starts the DACOM engine from `DACOMsrv.ini` instead of `DACOM.INI` ([FLServer.cpp:574](../../src/FLServer/FLServer.cpp#L574)); a failure to start returns from `InitInstance` and the server does not run. The file has the same grammar and sections as the client's `DACOM.INI` and is consumed only by the engine modules (`[DACOM]`, `[Libraries]`, `[System]`, `[Engine]`, `[RenderManager]`): see [engine-dacom.md](engine-dacom.md). No server code reads any key from it directly. The dev copy `bin\dacomsrv.ini` starts with `@include FL_Dev.ini`; that file does not exist in the repository and a missing include is silently ignored.
+`FLServer.exe` starts the DACOM engine from `DACOMsrv.ini` instead of `DACOM.INI` ([FLServer.cpp:574](../../src/FLServer/FLServer.cpp#L574)); a failure to start returns from `InitInstance` and the server does not run. The file has the same grammar and sections as the client's `DACOM.INI` and is consumed only by the engine modules (`[DACOM]`, `[Libraries]`, `[System]`, `[Engine]`, `[RenderManager]`): see [engine-dacom.md](engine-dacom.md). No server code reads any key from it directly. The file `bin\dacomsrv.ini` starts with `@include FL_Dev.ini`; that file does not exist in the repository and a missing include is silently ignored.
 
 ---
 
@@ -18,11 +18,11 @@ This page lists every place where the dedicated server (`FLServer.exe`) and the 
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::Data`). The dev file spells it `data path`; matching is case-insensitive. | [L792](../../src/FLServer/FLServer.cpp#L792) |
+| `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::Data`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L792](../../src/FLServer/FLServer.cpp#L792) |
 | `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | Application GUID of the DirectPlay session. Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L797](../../src/FLServer/FLServer.cpp#L797) |
 | `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun (list) server the server reports to. | [L808](../../src/FLServer/FLServer.cpp#L808) |
 | `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | Port of the list server. Not range-checked. | [L812](../../src/FLServer/FLServer.cpp#L812) |
-| `[Server]` | `death_penalty` | - | - | The key is tested and the answer discarded, as in retail; it has no effect in this port. (`name` and `description` are commented out in the dev file and are not read anywhere; the server name and description come from the start-up dialog.) | [L823](../../src/FLServer/FLServer.cpp#L823) |
+| `[Server]` | `death_penalty` | - | - | The key is tested and the answer discarded, as in retail; it has no effect in this port. (`name` and `description` are commented out in the file in `bin\` and are not read anywhere; the server name and description come from the start-up dialog.) | [L823](../../src/FLServer/FLServer.cpp#L823) |
 | `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L830](../../src/FLServer/FLServer.cpp#L830) |
 
 The function returns whether a `Data path` was found; the start-up code does not use the result.
@@ -62,7 +62,7 @@ The function returns whether a `Data path` was found; the start-up code does not
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (the dev ini uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L704](../../src/Server/server_iserverimpl.cpp#L704) |
+| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L704](../../src/Server/server_iserverimpl.cpp#L704) |
 
 ### `[Initial SP DLLs]` and `[Initial MP DLLs]`  ([server_dlls.cpp:310](../../src/Server/server_dlls.cpp#L310))
 
@@ -85,7 +85,13 @@ DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 
 ### `[Time]` and reputation in `InitialWorld.ini` / save files  ([server_iserverimpl.cpp:69](../../src/Server/server_iserverimpl.cpp#L69), [:720](../../src/Server/server_iserverimpl.cpp#L720))
 
-`Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`; `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps: (1) find the first `[Time]` section and take the **first value line of it, whatever its key is called** (`float` `[0]`; the saved games write `seconds = <float>`; default 0 when there is no `[Time]` section) as the server clock base; (2) `Reputation::LoadFeelings` reads the `[Group]` reputation data from the same reader ([saves-and-initial-world.md](saves-and-initial-world.md)); (3) the reader, still open, is passed to all controller DLLs as the `LoadGame` message, so every controller reads its own sections from it ([missions.md](missions.md), [ai-and-encounters.md](ai-and-encounters.md), [saves-and-initial-world.md](saves-and-initial-world.md)). A missing initial-world file is not reported at the open call.
+`Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
+
+1. Find the first `[Time]` section and take the first value line of it as the server clock base, whatever its key is called (`float` `[0]`; saved games write `seconds = <float>`; the default is 0 when there is no `[Time]` section).
+2. `Reputation::LoadFeelings` reads the `[Group]` reputation data from the same reader ([saves-and-initial-world.md](saves-and-initial-world.md)).
+3. The reader, still open, is passed to all controller DLLs as the `LoadGame` message. Every controller reads its own sections from it ([missions.md](missions.md), [ai-and-encounters.md](ai-and-encounters.md), [saves-and-initial-world.md](saves-and-initial-world.md)).
+
+A missing initial-world file is not reported at the open call.
 
 ---
 
@@ -119,7 +125,7 @@ and then re-reads the file from the start with `CAsteroidField::load` for the `[
 
 ## Fuse files
 
-The repeated `[Data] fuses` keys (dev ini: `fx\fuse.ini` and `fx\fuse_*.ini`) are queued by `DataConfig` and loaded by `ServerFuseDB::LoadFile` in list order ([server_fuse.cpp:1102](../../src/Server/server_fuse.cpp#L1102)); the client loads the same files with its own reader ([client-world-fx-effects.md](client-world-fx-effects.md)). Fuses are referenced by nickname from the `fuse` keys of ship/solar archetypes and collision groups ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)).
+The repeated `[Data] fuses` keys (`bin\freelancer.ini`: `fx\fuse.ini` and `fx\fuse_*.ini`) are queued by `DataConfig` and loaded by `ServerFuseDB::LoadFile` in list order ([server_fuse.cpp:1102](../../src/Server/server_fuse.cpp#L1102)); the client loads the same files with its own reader ([client-world-fx-effects.md](client-world-fx-effects.md)). Fuses are referenced by nickname from the `fuse` keys of ship/solar archetypes and collision groups ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)).
 
 **Structure.** A file is a series of `[fuse]` sections each followed by *action* sections, until the next `[fuse]` ([ServerFuse::Read, L78](../../src/Server/server_fuse.cpp#L78)). Headers other than `fuse` that appear outside a fuse are skipped. The fuse is stored under its `name`; if a fuse with the same name was already loaded the later one is discarded (first wins). An action section whose header is not in the list below is ignored. Actions are ordered by their trigger time `at_t`.
 

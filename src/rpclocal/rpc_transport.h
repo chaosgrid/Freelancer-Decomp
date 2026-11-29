@@ -118,7 +118,7 @@ public:
     // on its stream, so "set cursor to 2" equals "advance by 2".
     //
     // Reproduced on purpose: with a Capacity below 2, retail writes the two routing bytes
-    // past the end of the buffer and reports success (docs/deviations.md).
+    // past the end of the buffer and reports success (docs/re/packet_format_quirks.md).
     void PutHeaderUnchecked(unsigned short Value);
     // ftol(Value * Scale) truncated into one byte. ftol truncates toward zero, as a plain
     // cast to long does.

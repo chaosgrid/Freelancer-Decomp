@@ -1060,9 +1060,8 @@ namespace AlchemyImpl
     }
 
     // FUN_06244580 (appearance +0xB4, through a this+0xc thunk): each field's +0x9c
-    // (BeginField) with the appearance. BeginField's Dt is port-only -- retail passes the
-    // appearance alone -- so 0.0f; no field's BeginField reads it (the radial blend that
-    // needs Dt is in FxRadialField::UpdateNode = LAB_06236450).
+    // (BeginField) with the appearance alone. (The radial blend that needs Dt is in
+    // FxRadialField::UpdateNode = LAB_06236450.)
     GENRESULT DACOM_API FGenericFxObjectBase::BeginFields()
     {
         IDAComponent** Position = AssociatedFields_;
@@ -1071,7 +1070,7 @@ namespace AlchemyImpl
             End += FieldCount_;
         while (Position != End)
         {
-            AsFxNode(*Position)->BeginField(static_cast<IGenericFx*>(this), 0.0f);
+            AsFxNode(*Position)->BeginField(static_cast<IGenericFx*>(this));
             ++Position;
         }
         return GR_OK;
@@ -1081,8 +1080,7 @@ namespace AlchemyImpl
     // vtables). The emitter calls it before the spawn (+0xBC) and spawns only when it is
     // not negative. Duration < 0.01 (DAT_0624fc60) returns -1; unordered continues.
     // One Six/Age copy lives across the whole field walk; the fields are borrowed from the
-    // vector, no QueryInterface. Field +0xa4 is ApplyFieldToVel;
-    // its Dt is port-only (retail passes two arguments), so 0.0f.
+    // vector, no QueryInterface. Field +0xa4 is ApplyFieldToVel (position and age).
     GENRESULT DACOM_API FGenericFxObjectBase::TestParticleSpawn(const float* Six, float Age, float Duration)
     {
         if (static_cast<double>(Duration) < 0.01)
@@ -1095,7 +1093,7 @@ namespace AlchemyImpl
         float AgeCopy = Age;
         for (unsigned long FieldIndex = 0; FieldIndex < FieldCount_; ++FieldIndex)
         {
-            AsFxNode(AssociatedFields_[FieldIndex])->ApplyFieldToVel(SixCopy, &AgeCopy, 0.0f);
+            AsFxNode(AssociatedFields_[FieldIndex])->ApplyFieldToVel(SixCopy, &AgeCopy);
             if (AgeCopy != Age && AgeCopy > Duration)
                 return GR_GENERIC;
         }
@@ -1214,57 +1212,43 @@ namespace AlchemyImpl
         return AssociatedFields_[Index];
     }
 
-    // FUN_06244430 uses &Field as its iterator, even though the captured end is the
-    // associated-field array end (retail bug kept: it walks the caller's stack). Optimizers
-    // and Debug /RTC are kept off so the unchecked boundary survives.
-#pragma optimize("", off)
-#pragma runtime_checks("", off)
-    __declspec(noinline) GENRESULT DACOM_API FGenericFxObjectBase::RemoveField(IDAComponent* Field)
+    // FUN_06244430 (IFxAppearance +0xB0) is the vector erase with the address of its by-value
+    // argument as the iterator: it shifts from the caller's stack towards the field array's end,
+    // which it never meets. The port erases the slot that holds Field: each later slot moves down
+    // one (Released, then assigned and AddRef'd, as retail's shift), the last one is Released, and
+    // the count drops by one. A field that is not associated leaves the array alone. Retail
+    // returns GR_OK on every path; so does the port. Nothing calls it.
+    GENRESULT DACOM_API FGenericFxObjectBase::RemoveField(IDAComponent* Field)
     {
-        IDAComponent* FinalValue = Field;
+        // The by-value smart pointer of retail keeps Field alive across the shift.
         if (Field != nullptr)
             Field->AddRef();
-
-        FPointerCleanup<IDAComponent> Cleanup(Field);
-        IDAComponent** Cursor = &Field;
-        IDAComponent** const ShiftEnd = AssociatedFields_ + FieldCount_;
-        if (Cursor + 1 != ShiftEnd)
+        IDAComponent** const End = AssociatedFields_ != nullptr ? AssociatedFields_ + FieldCount_ : nullptr;
+        IDAComponent** Cursor = AssociatedFields_;
+        while (Cursor != End && *Cursor != Field)
+            ++Cursor;
+        if (Cursor != End)
         {
-            do
+            while (Cursor + 1 != End)
             {
                 if (*Cursor != nullptr)
-                {
                     (*Cursor)->Release();
-                    *Cursor = nullptr;
-                }
                 *Cursor = Cursor[1];
                 if (*Cursor != nullptr)
                     (*Cursor)->AddRef();
                 ++Cursor;
-            } while (Cursor + 1 != ShiftEnd);
-            FinalValue = Field;
-        }
-
-        IDAComponent** const TailEnd = AssociatedFields_ + FieldCount_;
-        Cursor = TailEnd - 1;
-        while (Cursor != TailEnd)
-        {
+            }
             if (*Cursor != nullptr)
             {
                 (*Cursor)->Release();
                 *Cursor = nullptr;
             }
-            ++Cursor;
+            FieldCount_ -= 1;
         }
-        const unsigned long LiveCount = FieldCount_;
-        Cleanup.Dismiss();
-        FieldCount_ = LiveCount - 1;
-        if (FinalValue != nullptr)
-            FinalValue->Release();
+        if (Field != nullptr)
+            Field->Release();
         return GR_OK;
     }
-#pragma runtime_checks("", restore)
-#pragma optimize("", on)
 
     // FUN_06218780's erase branch: each shifted slot uses FUN_0620d690
     // (Release old, clear, copy next, AddRef new); FUN_0620bd70 then destroys

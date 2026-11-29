@@ -56,14 +56,34 @@ struct FEngineJointBlock
     Vector ParentPos;     // +0x04  the parent hardpoint position
     Vector ChildPos;      // +0x10  the child hardpoint position
     Matrix Orient;        // +0x1c  parent * child hardpoint orientation
-    Vector Axis;          // +0x40  the rotation axis in that frame
-    float Min;            // +0x4c  angle limits
-    float Max;            // +0x50
-    // +0x54 / +0x58 are never written by FUN_062940c0 (stack garbage in retail); a revolute
-    // joint does not use them.
-    unsigned long Min2; // +0x54  second limit pair, low (Cyl: slide; Sphere: the second axis); never written for Rev
-                        // (FUN_062940c0)
-    unsigned long Max2; // +0x58  second limit pair, high (with Min2)
+    // +0x40..+0x58: seven dwords with two layouts, one per kind of joint. EngBase and Common
+    // use the hinge form; the character code in Deformable2 (IK) reads the limit form.
+    union
+    {
+        struct
+        {
+            Vector Axis;  // +0x40  the rotation axis in that frame
+            float Min;    // +0x4c  angle limits
+            float Max;    // +0x50
+            // +0x54 / +0x58 are never written by FUN_062940c0 (stack garbage in retail); a
+            // revolute joint does not use them.
+            // Min2 / Max2: second limit pair, low and high (Cyl: slide); never written for Rev
+            // (FUN_062940c0). Declared as dwords: common_cattachment.cpp zeroes them with integer
+            // stores, and a float store of 0 compiles to a different instruction sequence there.
+            unsigned long Min2;   // +0x54
+            unsigned long Max2;   // +0x58
+        };
+        struct
+        {
+            float RollMin;   // +0x40  Euler limits (Sphere joints, Deformable2 IkEulerClamp)
+            float RollMax;   // +0x44
+            float Unused48;  // +0x48
+            float YawMin;    // +0x4c
+            float YawMax;    // +0x50
+            float PitchMin;  // +0x54
+            float PitchMax;  // +0x58
+        };
+    };
 };
 static_assert(sizeof(FEngineJointBlock) == G_EngineJointPayloadDwords * sizeof(unsigned long),
               "FEngineJointBlock is the whole IEngine joint block");
@@ -471,15 +491,17 @@ enum EIkAimFlag
     kIkAimNoClamp = 0x80,           // no rest pull and no joint-limit clamp
 };
 
-// Aim event parameters; target pointers are borrowed.
+// Aim event parameters; target pointers are borrowed. IDeformable::StartAim takes it as raw
+// bytes; the receiver (Deformable2 FUN_065f5400) does not read Name and reads LockCount int
+// joint ids behind the struct at +0x20 (freelancer passes 0).
 struct FDeformAimDesc
 {
     char const* Name;    // +0x00
     long RootPart;       // +0x04 the chain's root (end effector's count_to_root-th ancestor)
     long EndPart;        // +0x08 the end effector
     unsigned long Flags; // +0x0c
-    float* TargetPos;    // +0x10 three floats the aim follows
-    float* TargetOrient; // +0x14 nine floats
+    Vector* TargetPos;   // +0x10 the point or direction the aim follows
+    Matrix* TargetOrient; // +0x14 the orientation target
     float Damping;       // +0x18
     int LockCount;       // +0x1c number of locked joint ids that follow at +0x20 (freelancer passes 0)
 };

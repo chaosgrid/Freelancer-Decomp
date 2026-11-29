@@ -132,9 +132,9 @@ void ListBox::Update()
     int const Row = static_cast<int>((PointY - ScreenY) / LineHeight);
     if (Row < 0)
         return;
-    // Retail: the visible row, not FirstVisible + Row, is tested against the count (005A233C
-    // `cmp eax,[edi+8A4h]`), so a scrolled list can hover past its end.
-    if (Row >= ItemCount)
+    // Retail tests the visible row against the item count (005A233C `cmp eax,[edi+8A4h]`), so
+    // a scrolled list hovers rows past its last item; the port tests the item index.
+    if (FirstVisible + Row >= ItemCount)
         return;
     HoverIndex = FirstVisible + Row;
 }

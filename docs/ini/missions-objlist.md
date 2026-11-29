@@ -50,7 +50,7 @@ Every directive keeps the **entire source line** (up to 255 characters) so that 
 | `SetLifeTime` | 0: seconds | int | 0 | Sets the ship's (and its formation mates') life time. | [L879](../../src/Content/Missions/MissionObjList.cpp#L879) |
 | `StayInRange` | `x,y,z,radius [,bool]` **or** `name,radius [,bool]` **or** box form | float/int | see text | Keep the ship inside a sphere/box (see below). | [L1002](../../src/Content/Missions/MissionObjList.cpp#L1002) |
 | `StayOutOfRange` | same as `StayInRange` | | | Keep the ship outside the sphere/box. | [L1036](../../src/Content/Missions/MissionObjList.cpp#L1036) |
-| `WaitForPlayerManeuver` | 0: behavior name | str (max 31 chars) | empty | The name is stored in the directive's op (unchecked `strcpy` into a 32-byte buffer: longer names overflow; not validated against any list). The step itself finishes when the player's ship is running the formation behavior and is in the same formation as this ship. | [L1402](../../src/Content/Missions/MissionObjList.cpp#L1402) |
+| `WaitForPlayerManeuver` | 0: behavior name | str (max 31 chars) | empty | The name is stored in the directive's op (unchecked `strcpy` into a 32-byte buffer: longer names overflow; not validated against any list). The step itself finishes when the player's ship is running the formation behavior and is in the same formation as this ship. | [L1403](../../src/Content/Missions/MissionObjList.cpp#L1403) |
 
 ### Zone directives (`StayInRange` / `StayOutOfRange`)
 

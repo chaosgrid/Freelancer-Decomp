@@ -28,7 +28,7 @@
 #include "Space/player_spawn.h"          // GetPlayerConnectionId (DAT_00673344)
 #include "Interface/rich_text_win.h"
 #include "Interface/UIPage/ui_scroll.h"
-#include "Core/widescreen.h"            // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"            // port-only (widescreen)
 #include "Interface/win3d.h"
 #include "Interface/win3d_renderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
@@ -1436,8 +1436,8 @@ namespace
                          // +0x00..+0x10; never read
     };
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only replacement for the ctor's fixed five resolutions (0x004a982f): every
+    // Port-only replacement for the ctor's fixed five resolutions (0x004a982f; retail: 800x600,
+    // 1024x768, 1152x864, 1280x960 and 1600x1200 at 16 bpp, copied to entries 5..9 at 32 bpp): every
     // device resolution of at least 800x600 that is at least as wide as 4:3, ascending by width,
     // at most kPrefVideoResolutionCount of them (the largest kept), then the same list at 32 bpp.
     // The page keys its selection by width alone (SelWidth / CurWidth), so one height is kept
@@ -1516,12 +1516,11 @@ namespace
             Modes[Index + kPrefVideoResolutionCount].Bpp = 32;
         }
     }
-#endif
 }
 
 bool NnPreferences::FindVideoMode(DisplaySettings* Out, int Width, int Height, int Bpp) const
 {
-    // FUN_004af120 (RET 0x10; this unused): the first 4:3 device mode matching the non-zero
+    // FUN_004af120 (RET 0x10; this unused): the first device mode (retail: 4:3 only) matching the non-zero
     // Width / Height and Bpp (Bpp <= 0: Out->color_bpp) lands in Out->width / height.
     Out->width = 0;
     Out->height = 0;
@@ -1545,12 +1544,9 @@ bool NnPreferences::FindVideoMode(DisplaySettings* Out, int Width, int Height, i
         int const ModeBpp = static_cast<int>(PixelFormatGetDesc(Mode.Format)->Bpp);
         if (Bpp > 0 ? Bpp != ModeBpp : Out->color_bpp != ModeBpp)
             continue;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         // Port-only: any mode at least as wide as 4:3 (16:10, 16:9, ...); the cameras go Hor+.
+        // Retail accepts only 4:3 itself: Mode.Width * 3 == Mode.Height * 4.
         if (Mode.Width * 3 >= Mode.Height * 4)
-#else
-        if (Mode.Width * 3 == Mode.Height * 4)
-#endif
         {
             Out->width = Mode.Width;
             Out->height = Mode.Height;
@@ -1584,7 +1580,14 @@ void NnPreferences::LoadKeyList(char const* Path)
                 if (Reader.is_value("group_num"))
                     Group = Reader.get_value_int(0);
                 else if (Reader.is_value("name"))
-                    GroupNameIds[Group] = Reader.get_value_int(0); // Retail: no bound; Group -1 hits +0x828
+                {
+                    // Retail stores without a bound: Group is -1 until group_num was read (the
+                    // store hits the dword at +0x828 before the array) and a group number above 2
+                    // writes past it. The port skips the store when Group is outside the array.
+                    int const NameIds = Reader.get_value_int(0);
+                    if (Group >= 0 && Group < static_cast<int>(sizeof(GroupNameIds) / sizeof(GroupNameIds[0])))
+                        GroupNameIds[Group] = NameIds;
+                }
             }
             if (Group == 1)
             {
@@ -1804,7 +1807,11 @@ namespace
     // FUN_004afd80 (thiscall on the row, RET 8) -- one "option = id[, info, default, slider,
     // byte15[, min, max]]" line; a lone id is a header. With bSeed the matching perf option
     // (FUN_005b3770 by ids) takes float(Default * 0.01) as its value (its vt[0], a no-op in
-    // every retail FPerfOption, is not modelled).
+    // every retail FPerfOption, is not modelled). The value is a percentage only for sliders:
+    // for a toggle or the difficulty row (0x57f) it is meaningless, and ApplyPercent (the
+    // FUN_004b0370 cascade, same call as the seed) overwrites it through the row's own setter
+    // before anything reads it or the file is written. Only rows 0x534 and 0x657 on a device
+    // lacking the matching ability keep the seed (their setters return early).
     void ParseOptLine(FPrefOption* Option, INI_Reader& Reader, bool bSeed)
     {
         unsigned const Count = Reader.get_num_parameters();
@@ -2903,25 +2910,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
     bConflict = 0;
     bConfirmMode = 0;
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     BuildWidescreenModeTable(Modes);
-#else
-    // The five resolutions at 16 bpp, copied to 5..9 at 32 bpp.
-    int const kModeWidths[5] = {0x320, 0x400, 0x480, 0x500, 0x640};
-    int const kModeHeights[5] = {0x258, 0x300, 0x360, 0x3c0, 0x4b0};
-    for (int Index = 0; Index < 5; ++Index)
-    {
-        Modes[Index].Width = kModeWidths[Index];
-        Modes[Index].Height = kModeHeights[Index];
-    }
-    for (int Index = 0; Index < 5; ++Index)
-    {
-        Modes[Index + 5].Width = Modes[Index].Width;
-        Modes[Index + 5].Height = Modes[Index].Height;
-        Modes[Index].Bpp = 16;
-        Modes[Index + 5].Bpp = 32;
-    }
-#endif
     for (int Index = 0; Index < kPrefVideoModeCount; ++Index)
     {
         bModeAvail[Index] = 0;

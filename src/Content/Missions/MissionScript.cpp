@@ -602,7 +602,9 @@ FMissionScript::FMissionScript(unsigned int const* InControllerId,
     , StoryEvents(nullptr)
     , PreviousMissionState(G_MissionStateNoState)
     , MissionState(G_MissionStateNoState)
-    , bIgnoreFail(0)
+    // Retail stores 0 (06eb7793); the port stores freelancer.ini [Developer]
+    // missions_cannot_fail (0 when absent).
+    , bIgnoreFail(ContentMissionsCannotFail())
     , CampaignSlotCurrent(0)
     , CampaignSlotSucceed(0)
     , StoryCue(0)

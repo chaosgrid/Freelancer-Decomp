@@ -20,7 +20,6 @@
 #include "Space/Effects/client_equip_fx.h"
 #include "Core/client_frame_tick.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140, FUN_0041b2e0
 #include "Core/client_state.h"
-#include "Core/client_tick_profile.h"    // Port-only owner-requested diagnostics
 #include "Space/Effects/client_fuse.h"
 #include "Space/client_gameobj.h"         // FClientGameobj (the player's object, FUN_0054a940)
 #include "Space/client_objdb.h"
@@ -930,7 +929,6 @@ int SpaceApp::Update(float DeltaSeconds)
     // LAB_0054b000 -- slot 14. The whole in-space frame: simulation, camera, sound, then the
     // render bracket FUN_00424f30 .. FUN_00425080 / FUN_00425140 with the scene drawn through
     // the active camera's slot 0x78. Returns DAT_00679778, the next client state (0 = stay).
-    // (FClientTickScope / FClientPhysicsProfileScope are port-only diagnostics.)
 
     // No active camera -> 6, leave space.
     if (GetActiveSpaceCamera() == nullptr)
@@ -946,31 +944,18 @@ int SpaceApp::Update(float DeltaSeconds)
         // FUN_00541380 -- the per-bucket Gameobj update. Each ship's slot 93
         // (FClientShipGameobj::update) runs its CShip's CObject::update for the local player's
         // objects, so the player CShip is ticked there, not here.
-        FClientTickScope ObjectsProfile(EClientTickSection::Objects);
         ClientObjDb_UpdateAll(DeltaSeconds);
-        ObjectsProfile.Stop();
 
-        FClientTickScope AnimationProfile(EClientTickSection::WorldFx);
         AnimDB::Update(DeltaSeconds);
-        AnimationProfile.Stop();
-        FClientTickScope PhysicsProfile(EClientTickSection::Physics);
-        FClientPhysicsProfileScope PhysicsDetails;
-        FClientTickScope StepProfile(EClientTickSection::PhysicsStep);
         PhySys::Update(StarSysGetActiveSystemId(), DeltaSeconds);
-        StepProfile.Stop();
 
         // FUN_00540bd0 -- CBeam::move on every bucket-3 Gameobj's beam.
-        FClientTickScope BeamsProfile(EClientTickSection::MoveBeams);
         ClientObjDb_MoveBeams(DeltaSeconds);
-        BeamsProfile.Stop();
         // FUN_0052fc20 -- PhySys::GenerateCollisions, then the collision list resolved into
         // Gameobj hit pairs (FUN_0052fe60, slot 0x194).
         ClientObjDb_ProcessCollisions();
-        PhysicsDetails.Stop();
-        PhysicsProfile.Stop();
 
         // FUN_005135b0(Dt, camera); the callee reads only Dt.
-        FClientTickScope WorldProfile(EClientTickSection::WorldFx);
         TradeLaneDetachTick(DeltaSeconds);
 
         // FUN_00538390, FUN_00537c30.
@@ -989,13 +974,11 @@ int SpaceApp::Update(float DeltaSeconds)
 
         StarSysUpdate(DeltaSeconds);
         TickMaterialAnimationPlayback(DeltaSeconds); // FUN_0041b2e0
-        WorldProfile.Stop();
     }
 
     // The sound environment from the camera's slot 0x7c into FUN_00428030, then the mixer
     // FUN_00428040. No null test: the camera was checked on entry.
     {
-        FClientTickScope SoundProfile(EClientTickSection::Sound);
         FGameCamera* const Cam = GetActiveSpaceCamera();
         SetClientAudioMode(
             Cam->GetSoundMode());

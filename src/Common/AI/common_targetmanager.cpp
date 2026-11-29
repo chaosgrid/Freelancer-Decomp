@@ -16,6 +16,7 @@
 #include "common_cobjdb.h"        // IObjDB -- TargetManager::GetScanResponse's FindById call
 #include "common_misc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
 #include "common_universe.h"      // Universe::ISystem::Slot08, Geometry::Sphere
+#include "optional_fixes.h"       // FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
 
 #include <cstdlib>
 #include <cstring>
@@ -466,10 +467,21 @@ static unsigned const GAttackOrderClassMasks[14] = {
     0x00000000u, 0x063a9df4u,
 };
 
+// Retail (FUN_062ee530, FUN_062ee600) indexes GAttackOrderClassMasks with a record's class id
+// and no bounds test. The loaders only write 0..11 and the terminator 12, but a personality
+// set through set_personality / SetPersonalityParams can carry any value; for an id outside
+// 0..kAttackClassAnything the port answers mask 0, which matches no candidate.
+static unsigned AttackOrderClassMask(int32_t ShipClass)
+{
+    if (ShipClass < 0 || ShipClass > pub::AI::Personality::JobStruct::kAttackClassAnything)
+        return 0;
+    return GAttackOrderClassMasks[ShipClass];
+}
+
 bool TargetManager::MatchesAttackOrder(FAiTarget* Candidate)
 {
     // FUN_062ee530, RET 4. Counts the 12-byte AttackPreferences records (Sys+0x1834) up to
-    // class 12 with no bound, and indexes the mask table with no bounds test, as in retail.
+    // class 12 with no bound, and indexes the mask table through AttackOrderClassMask.
     // The type guard is raised after get_type.
     pub::AI::Personality::JobStruct::FAttackPreference const* const Records =
         Owner->PersonalityData.JobParams.AttackPreferences;
@@ -479,8 +491,8 @@ bool TargetManager::MatchesAttackOrder(FAiTarget* Candidate)
 
     for (int Index = 0; Index < Count; ++Index)
     {
-        unsigned const Mask = GAttackOrderClassMasks[
-            Owner->PersonalityData.JobParams.AttackPreferences[Index].ShipClass];
+        unsigned const Mask = AttackOrderClassMask(
+            Owner->PersonalityData.JobParams.AttackPreferences[Index].ShipClass);
 
         if (Candidate->bFlagsValid == 0)
         {
@@ -525,8 +537,7 @@ FAiTarget* TargetManager::SelectAttackCandidate(
     for (int tier = 0; tier < tierCount; ++tier)
     {
         pub::AI::Personality::JobStruct::FAttackPreference const& Pref = Prefs[tier];
-        // Retail quirk kept: no bounds test, a class id past the table reads what follows it.
-        unsigned const classMask = GAttackOrderClassMasks[Pref.ShipClass];
+        unsigned const classMask = AttackOrderClassMask(Pref.ShipClass);
 
         matchCount = 0;
         for (int i = 0; i < CandidateCount; ++i)
@@ -613,12 +624,19 @@ FAiTarget* TargetManager::SelectAttackCandidate(
                 }
                 else
                 {
-                    // Retail: i is not stepped back, so the candidate shifted into slot i is
-                    // skipped.
                     std::memmove(&candidatesOut[i], &candidatesOut[i + 1],
                                  (size_t)(matchCount - (i + 1)) * sizeof(FAiTarget*));
                     --matchCount;
                     bPlayerOverClampDropped = true;
+#if FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
+                    // Retail (FUN_062ee600, 062ee8a5) steps i forward after the shift, so the
+                    // candidate moved into slot i escapes the clamp test. This re-examines it.
+                    --i;
+                    continue;
+#else
+                    // Retail: i is not stepped back, so the candidate shifted into slot i is
+                    // skipped.
+#endif
                 }
             }
 
@@ -1135,9 +1153,9 @@ void TargetManager::UpdateAttackTargetOverride()
             }
             IObjRW* followers[0x20] = { nullptr };
             // Retail calls get_formation_followers even on a null ship (it faults in the
-            // callee); reproduced.
+            // callee, 062ee149); the port counts no followers for a non-ship owner.
             unsigned const followerCount =
-                (unsigned)ownerShip->get_formation_followers(followers, 0x20);
+                ownerShip != nullptr ? (unsigned)ownerShip->get_formation_followers(followers, 0x20) : 0u;
             // Unsigned count and index.
             for (unsigned f = 0; f < followerCount; ++f)
             {

@@ -42,6 +42,9 @@
     <ClCompile Include="Core\ContentDataPath.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Core\ContentDeveloper.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Core\ContentMessageRouter.cpp">
       <Filter>Core</Filter>
     </ClCompile>

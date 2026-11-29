@@ -11,7 +11,7 @@ The project never calls the Win32 profile API (`GetPrivateProfileString` and fri
 | `INI_Reader` (text and BINI) | `freelancer.ini`, every file listed in its `[Data]` section, every file found by name inside another INI, `InitialWorld.ini`, `.fl` save and template files (text only) | [common_ini.cpp](../../src/Common/Ini/common_ini.cpp), [common_textfile.cpp](../../src/Common/Ini/common_textfile.cpp), declared in [common_ini.h](../../src/include/common_ini.h) |
 | DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `FIniLexer` / `FIniDatabase` in [dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp) |
 
-Modules that never read INI files at all: ximage, x86math, ReadFile, RemoteClient, RemoteServer, RemoteCommon, rpclocal, Editor, Thorn, IVP, qhull, zlib, MemoryDiagnostics, SoundStreamer, flmaterials, imeui, movie (no `INI_Reader` or `IProfileParser` use in their sources).
+Modules that never read INI files at all: ximage, x86math, ReadFile, RemoteClient, RemoteServer, RemoteCommon, rpclocal, Editor, Thorn, IVP, qhull, zlib, SoundStreamer, flmaterials, imeui, movie (no `INI_Reader` or `IProfileParser` use in their sources).
 
 Two more INI-shaped inputs are *not* read by either parser:
 
@@ -55,7 +55,7 @@ if (Reader.open(Path, false))
 | Line ending | `\n`, `\r`, `\r\n` or `\n\r`. A line is read in a window of at most 1023 bytes; a longer line is split and the rest is treated as the next line. |
 | Blank characters | Only space and tab are skipped or trimmed. |
 | Section | A line whose first non-blank character is `[`. The name is everything up to the first `]` (trailing blanks trimmed); anything after `]` on the line is ignored. A section whose name starts with `;` (for example `[;TextureLibrary]`) is treated as commented out and skipped. Lines before the first section are ignored. |
-| Key / value | `name = params`. The name runs up to the first `=` or `;` and is trimmed, so names may contain spaces (`data path`). The parameter string is everything after the `=` up to the first `;`, with leading and trailing blanks trimmed. A line without `=` is a key with empty parameters (this is how the dev `freelancer.ini` writes `bases`, and how `.fl` templates write `%%PACKAGE%%`). |
+| Key / value | `name = params`. The name runs up to the first `=` or `;` and is trimmed, so names may contain spaces (`data path`). The parameter string is everything after the `=` up to the first `;`, with leading and trailing blanks trimmed. A line without `=` is a key with empty parameters (this is how `bin\freelancer.ini` writes `bases`, and how `.fl` templates write `%%PACKAGE%%`). |
 | Comments | `;` starts a comment: at the start of a line (after blanks), or after a value. Because `;` ends the parameter string, a value can never contain `;`. There is no `//` or `/* */` comment syntax in the parser (the `.fl` loaders add a pseudo block comment of their own, see the saves page). |
 | Quoting, escapes, continuation | None. Quotes are ordinary characters (the one exception is the char literal in number parsing, below). |
 | `@include` | **Not supported** by `INI_Reader`. Only the DACOM parser has it. |

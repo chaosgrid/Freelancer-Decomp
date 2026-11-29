@@ -12,7 +12,7 @@
 
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Interface/event_handler.h"
 #include "Interface/keymap.h"
 #include "NeuroNet/nn_modal.h" // NnMainButtonOnUnclaimedMouse (FUN_0045a270)
@@ -663,15 +663,10 @@ namespace
     // cursor quad, rotated by Angle about the hotspot and scaled by Scale and the surface width.
     bool CursorComputeQuad(FMouseCursor const* Cursor, float* Out, int X, int Y)
     {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-        // Port-only Hor+: the cursor keeps its size relative to the height-scaled interface.
+        // Port-only Hor+: the cursor keeps its size relative to the height-scaled interface
+        // (retail scales by the surface width itself).
         float const SurfaceScale = static_cast<float>(
             WidescreenEquivalentSurfaceWidth() * static_cast<double>(kCursorQuadScale));
-#else
-        float const SurfaceScale =
-            static_cast<float>(static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) *
-                               static_cast<double>(kCursorQuadScale));
-#endif
         if (Cursor->Shape == nullptr)
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: missing shape (%s)\n", kMouseCpp, 0x401,

@@ -284,7 +284,8 @@ void IVP_Mindist_Manager::remove_hull_mindist(IVP_Ledge_Mindist* Mindist)
 //   Otherwise value = CombinedRadius when invalid, else a strictly positive
 //   SeparationGap leaves the phantoms and returns, else value = -Gap.
 //   Phantom: object 0's; if both objects have one, return; when object 0's is
-//   null, object 1's is read WITHOUT a null test (:063504de).
+//   null, object 1's is taken (retail does not test it, :063504de; the port returns
+//   when it is null).
 //   A recursive mindist with phantom client_data 1 is invalidated; otherwise
 //   (unless already in the phantoms) add to phantoms, DetachMindist and
 //   insert_hull_mindist(value + exit_policy_extra_radius).
@@ -328,7 +329,11 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
     }
     else
     {
-        Phantom = Mindist->synapse[1].l_obj->controller_phantom; // no null test
+        // Retail reads object 1's phantom without a null test (063504de) and faults when neither
+        // object has one; the port leaves such a mindist alone, as it does when both have one.
+        Phantom = Mindist->synapse[1].l_obj->controller_phantom;
+        if (Phantom == nullptr)
+            return;
     }
 
     const float Slack = (float)((double)(Value) + Phantom->exit_policy_extra_radius);

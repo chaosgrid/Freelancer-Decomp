@@ -181,13 +181,18 @@ int FWeaponGroups::GetGroupEquipIds(int Id, unsigned short* OutIds, int MaxIds)
         char const* const Hardpoint =
             static_cast<CExternalEquip*>(Equip)->GetParentHPName().Value;
         // The first matching name stores the id; a mismatch with the output already full moves
-        // on to the next launcher (a match is stored without a bound test, as retail).
+        // on to the next launcher (the port also bounds a match; retail does not).
         for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
         {
             if (_stricmp(Group->Hardpoints[NameIndex].c_str(), Hardpoint) == 0) // DACOM stricmp
             {
-                OutIds[Found] = Equip->Id;
-                ++Found;
+                // Retail (0x004f58e8) stores a match without testing Found against MaxIds (only a
+                // mismatch tests it, 0x004f58c8); the port stores at most MaxIds.
+                if (Found < MaxIds)
+                {
+                    OutIds[Found] = Equip->Id;
+                    ++Found;
+                }
                 break;
             }
             if (Found >= MaxIds)

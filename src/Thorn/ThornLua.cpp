@@ -335,12 +335,12 @@ namespace
 
         char Message[8192];
         const char* const DiagnosticSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
-        FThornAggDesc14 Desc;
+        FAGGDESC14 Desc;
         Desc.Size = G_AggDescSizeThorn;
         Desc.NameAt4 = lua_getstring(ClsidObj);
-        Desc.Outer = nullptr;
-        Desc.InnerOut = nullptr;
-        Desc.Field_0x10 = 0;
+        Desc.OuterUnknown = nullptr;
+        Desc.InnerUnknown = nullptr;
+        Desc.Reserved10 = 0;
         if (Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                     reinterpret_cast<void**>(&Component.Object)) == GR_OK)
         {
@@ -584,12 +584,12 @@ namespace
         const bool bExplicitType = lua_isnil(TypeObject) == 0;
         const char* FactoryName = bExplicitType ? lua_getstring(TypeObject) : "CV_CRSplinePath";
         Descriptor->MotionPath.PathType = FactoryName;
-        FThornAggDesc14 Creation;
+        FAGGDESC14 Creation;
         Creation.Size = G_AggDescSizeThorn;
         Creation.NameAt4 = FactoryName;
-        Creation.Outer = nullptr;
-        Creation.InnerOut = nullptr;
-        Creation.Field_0x10 = 0;
+        Creation.OuterUnknown = nullptr;
+        Creation.InnerUnknown = nullptr;
+        Creation.Reserved10 = 0;
         const GENRESULT Created = Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Creation),
                                                           reinterpret_cast<void**>(&Component.Object));
         if (Created != GR_OK && !bExplicitType)

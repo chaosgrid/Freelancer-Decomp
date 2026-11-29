@@ -1291,10 +1291,16 @@ namespace
     constexpr float kBandInv255 = 0.003921569f;
 
     // FUN_0054cfb0 (thiscall on the band) — bake each particle's two lit colours from up to four
-    // directional lights near the zone. Nothing is tested for null; with no light at all bLit
-    // stays clear. x87 intermediates are modelled as doubles where retail keeps them unrounded.
+    // directional lights near the zone. Retail tests nothing for null (the port tests only the
+    // zone, below); with no light at all bLit stays clear. x87 intermediates are modelled as
+    // doubles where retail keeps them unrounded.
     void BandBakeLighting(FAsteroidBand* Band)
     {
+        // Retail has no test: an exclusion band whose zone was not found (logged at load) has
+        // no ring and nothing to light; the port returns.
+        if (Band->Zone == nullptr)
+            return;
+
         Vector const& ZoneVec = Band->Zone->GetPos();
         Vector ZonePos = {ZoneVec.x, ZoneVec.y, ZoneVec.z};
         FEngineLight* LightSlots[16];
@@ -1998,7 +2004,7 @@ namespace
         Desc->SrcCount = Count;
     }
 
-    // Stride-0x2C merged cube vertex (FVF 0x252): pos/nrm/diff/spec/uv.
+    // Stride-0x2C merged cube vertex (FVF 0x252): pos/nrm/diff/two uv sets.
     static unsigned const kCubeVertStride = 0x2C;
 
     // One vertex of that format, as IRenderableMesh::CopyVertexData writes it for
@@ -2388,15 +2394,11 @@ namespace
         // (DAT_005dc88c) minus each.
         float const FovY =
             static_cast<float>(static_cast<double>(Camera->GetFovYDeg()) * 0.017453292f);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         // Port-only Hor+: slot 6 keeps the 4:3 angle, but the side planes of this cull cone must
-        // match the frustum, whose horizontal tangent is tan(fovy) * aspect.
+        // match the frustum, whose horizontal tangent is tan(fovy) * aspect (retail: slot 6's
+        // angle in degrees times 0.017453292f).
         float const HalfFovX = static_cast<float>(
             atan(tan(static_cast<double>(FovY)) * static_cast<double>(Camera->GetAspect())));
-#else
-        float const HalfFovX =
-            static_cast<float>(static_cast<double>(Camera->GetHalfFovXDeg()) * 0.017453292f);
-#endif
         double const AngleX = static_cast<double>(1.5707964f) - HalfFovX;
         double const AngleY = static_cast<double>(1.5707964f) - FovY;
         float const SinX = static_cast<float>(sin(AngleX));
@@ -2802,10 +2804,11 @@ namespace
 
     // FUN_0054c8b0 (thiscall on the band) — builds the particle ring around the zone: the count
     // from zone size * pi / (texture_aspect * height), positions on an ellipse in the zone's XZ
-    // plane rotated by its orientation, per-particle normals, then render_parts pieces. Nothing
-    // is tested for null. x87 intermediates are modelled as doubles where retail keeps them
-    // unrounded. Both allocations use the nothrow form: VC6's operator new returns null on
-    // failure (a negative count) instead of throwing.
+    // plane rotated by its orientation, per-particle normals, then render_parts pieces. Retail
+    // tests nothing for null; the port tests the zone and the particle allocation (below). x87
+    // intermediates are modelled as doubles where retail keeps them unrounded. Both allocations
+    // use the nothrow form: VC6's operator new returns null on failure (a negative count)
+    // instead of throwing.
     void BandBuildExclusionRings(FAsteroidBand* Band)
     {
         if (Band->Particles != nullptr)
@@ -2813,6 +2816,16 @@ namespace
 
         Band->bLit = 0;
         Band->UpdateCount = 0;
+
+        // Retail has no test (it faults at Zone->GetSize()): an exclusion band whose zone was
+        // not found (logged at load) gets no ring: no particles and no pieces.
+        if (Band->Zone == nullptr)
+        {
+            Band->Particles = nullptr;
+            Band->ParticleCount = 0;
+            Band->RenderParts = 0;
+            return;
+        }
 
         Universe::IZone* const Zone = Band->Zone;
         Vector Size = Zone->GetSize();
@@ -2848,6 +2861,15 @@ namespace
             }
         }
         Band->Particles = Particles;
+
+        // Retail has no test (it writes Part->Pos through the null pointer below): a failed
+        // allocation (an absurd count from the band's data) leaves the band without a ring.
+        if (Particles == nullptr)
+        {
+            Band->ParticleCount = 0;
+            Band->RenderParts = 0;
+            return;
+        }
 
         // The fade distances scale with the full height, then the height is halved.
         Band->FadeDist[0] = Band->FadeDist[0] * Band->Height;

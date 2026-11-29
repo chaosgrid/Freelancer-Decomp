@@ -143,10 +143,10 @@ int DockBehavior::Update()
         return kBehaviorUpdateFinished;
     }
 
-    // No owner, no watched object, or a watched pointer of exactly 8 -> result 3.
+    // No owner or no watched object -> result 3. Retail also tests the object (Watched - 8) for
+    // null, which cannot be true once Watched is not.
     void const* Watched = Watcher324.target();
-    if (OwnerContext == nullptr || Watched == nullptr ||
-        reinterpret_cast<char const*>(Watched) - 8 == nullptr)
+    if (OwnerContext == nullptr || Watched == nullptr)
     {
         UpdateResult = kBehaviorUpdateAborted;
         return kBehaviorUpdateAborted;
@@ -222,8 +222,7 @@ bool DockBehavior::OnResult(int Param1, int Param2, int Param3)
         DockPortIndex = Param3;   // outer+0x43c
 
         Watchable const* Watched = Watcher324.target();
-        bool const bInvalidBlock =
-            (Watched == nullptr) || (reinterpret_cast<char const*>(Watched) - 8 == nullptr);
+        bool const bInvalidBlock = (Watched == nullptr);
 
         if (bInvalidBlock || Param3 == -1)
         {
@@ -343,8 +342,7 @@ void DockBehavior::RecomputeApproach()
     Behavior::OnEngage();   // FUN_062d20d0
 
     Watchable const* Watched = Watcher324.target();
-    bool const bInvalidBlock =
-        (Watched == nullptr) || (reinterpret_cast<char const*>(Watched) - 8 == nullptr);
+    bool const bInvalidBlock = (Watched == nullptr);
     if (bInvalidBlock)
     {
         EnterState(kDockStateFailed);
@@ -455,14 +453,16 @@ void DockBehavior::Disengage()
     {
         Move.SetField44(kMoveStopFlyThrough);                                    // FUN_062d88b0
 
-        // request_exit_tradelane is called on a possibly-null CShip, as retail.
+        // Retail calls request_exit_tradelane on a possibly-null CShip (a fault, 062c399d);
+        // the port calls it only for a ship.
         if (AbortFlag398 != 0 && bTradeLaneExited == 0)
         {
             CObject const* const Obj = OwnerContext->cobject(); // +0x150
             CShip* Ship = nullptr;
             if (Obj != nullptr && (Obj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
                 Ship = const_cast<CShip*>(static_cast<CShip const*>(Obj));
-            Ship->request_exit_tradelane();
+            if (Ship != nullptr)
+                Ship->request_exit_tradelane();
         }
 
         if (bRequestPending != 0)
@@ -496,12 +496,12 @@ void DockBehavior::Disengage()
 }
 
 // The three IObjAffect request_cancel (+0x60) sites in Disengage. Id is the watched object's
-// get_id, or 0 when the target or its -8 is null; the re-read is not null-tested, as retail.
+// get_id, or 0 without a target; the re-read is not null-tested, as retail.
 void DockBehavior::CancelOwnerRequest(int RequestType)
 {
     unsigned int Id = 0;
     Watchable const* const Watched = Watcher324.target();
-    if (Watched != nullptr && reinterpret_cast<char const*>(Watched) - 8 != nullptr)
+    if (Watched != nullptr)
     {
         Watchable const* const Again = Watcher324.target();
         IObjRW const* const Obj = HeaderBlockFromWatched(Again);
@@ -876,7 +876,7 @@ void DockBehavior::EnterState(int NewState)
         if ((StateFlags32c & OBJ_JUMP_HOLE) != 0)
         {
             Move.SetMode(kMoveModeEngine);                          // FUN_062d5980
-            // FUN_062d5a70 writes MoveIdea+0x59, not the +0x58 SetEnabled() writes.
+            // FUN_062d5a70 writes MoveIdea+0x59, not the +0x58 SetField58() writes.
             Move.SetField59(0);
             Move.SetAngle38(BitsToFloat(0x3eb2b8c3u)); // set_origin_h fold
             Move.SetField44(kMoveStopFlyThrough);                       // FUN_062d88b0
@@ -929,7 +929,7 @@ void DockBehavior::RefreshApproachState()
     if (DockPortIndex < -1)   // signed
         return;
     Watchable const* const Watched = Watcher324.target();
-    if (Watched == nullptr || reinterpret_cast<char const*>(Watched) - 8 == nullptr)
+    if (Watched == nullptr)
         return;
 
     // get_dock_hardpoints (IObjInspect +0xc8); the transforms are left uninitialised by retail.

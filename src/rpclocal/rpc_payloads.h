@@ -568,7 +568,9 @@ struct FPayloadServerSetRemoveItem {
 };
 static_assert(sizeof(FPayloadServerSetRemoveItem) == 0x0c, "SETREMOVEITEM payload 0x0c");
 
-// payload 0x10: four dwords, the view of the shared shape-6 codec (rpc_wire_generic.cpp).
+// payload 0x10: four dwords, the view of the shared shape-6 codec (rpc_wire_generic.cpp). For
+// the packets that use it with a vector behind the first dword, XBits..ZBits are that vector's
+// bits; the codec moves them as dwords, which is why they are not declared float.
 struct FPayloadServerFourDwords {
     unsigned int Field_0x00;
     unsigned int XBits;
@@ -906,7 +908,7 @@ static_assert(offsetof(FPayloadServerDamageObject, Damage) == sizeof(unsigned in
 // 0x04 + 0x04 + 0x0c == 0x34 - 0x20. Both sides hold an array of records on the caller's
 // side and a std::list on the wire.
 //
-// Retail transposition, reproduced (docs/deviations.md): the sender moves record+0x30 to
+// Retail transposition, reproduced (docs/re/packet_format_quirks.md): the sender moves record+0x30 to
 // wire+0x38 and record+0x2c to wire+0x3c; the receiver moves wire+0x38 to record+0x2c and
 // wire+0x3c to record+0x30. The other sixteen moves are strict inverses.
 

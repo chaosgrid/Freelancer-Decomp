@@ -24,6 +24,7 @@
 #include "common_misc.h"     // DamageEntry::SubObjFate (CAttachedEquip::SetFate)
 #include "common_physys.h"
 #include "common_pubai.h"      // pub::AI::DirectiveCallback (LaunchAction base)
+#include "common_strafedir.h"  // StrafeDir
 
 #include <cstddef>
 #include <list>
@@ -70,15 +71,6 @@ ThrustEquipType const ThrustEquipCount = IObject::ThrustEquipCount;
 
 // FORMATION_RTYPE (global, returned by CShip::add_formation_follower) is declared
 // once, in common_pubai.h, which this header includes.
-
-enum StrafeDir
-{
-    StrafeNone = 0,
-    StrafeLeft = 1,
-    StrafeRight = 2,
-    StrafeUp = 3,
-    StrafeDown = 4
-};
 
 // Retail's name for CShip+0x2ac (?get_bay_state@CShip@@QBE?AW4BayState@@XZ). The enumerator
 // names are the port's, read off the transitions in CShip::update / open_bay / close_bay:

@@ -284,20 +284,13 @@ namespace AlchemyImpl
             return FloatFromBits(0x3f5db3d7u);
         }
 
-        // Math engine vt+0x28 TransformXform / vt+0x2c TransformMatrix, the calls both fills
-        // make through the lazily cached engine DAT_06257a28.
+        // Math engine vt+0x28 TransformXform, the call both fills make for a point through the
+        // lazily cached engine DAT_06257a28.
         void CameraSpacePoint(const Transform* ViewWorld, const float* Point, float* Out)
         {
             Acquire3DMath()->TransformXform(*reinterpret_cast<Vector*>(Out),
                                             *ViewWorld,
                                             *reinterpret_cast<const Vector*>(Point));
-        }
-
-        void CameraSpaceVector(const Transform* ViewWorld, const float* Vec, float* Out)
-        {
-            Acquire3DMath()->TransformMatrix(*reinterpret_cast<Vector*>(Out),
-                                             ViewWorld->Rotation,
-                                             *reinterpret_cast<const Vector*>(Vec));
         }
 
         // Frame block {texture, U0, V0, U1, V1}: descriptor flag 0x1000 swaps U0/U1, 0x2000
@@ -1405,8 +1398,9 @@ namespace AlchemyImpl
     }
 
     // FUN_0622b3e0: the rect list, then a fresh FxAnimatedTransform stored through
-    // FUN_062084f0 (AddRef). Retail leak kept: the builder keeps its construction
-    // reference, so the count ends at 2 and one is never released.
+    // FUN_062084f0 (AddRef). Retail keeps the construction reference (0622b75f, no Release), so
+    // the count ends at 2 and one is never released; the port releases it once after the store,
+    // as the beam builder does (FUN_06204670, 06204a40).
     static void BuildOrientedDescriptorRamps(FAppearanceRampDescriptor& Descriptor)
     {
         BuildRectDescriptorRamps(Descriptor);
@@ -1414,6 +1408,7 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(Descriptor.LocalTransform);
         Descriptor.LocalTransform = Transform;
         Transform->AddRef();
+        Transform->Release();
     }
 
     // FUN_06204670. Unlike oriented, the transform (FUN_06208620) is released once after
@@ -4440,11 +4435,11 @@ namespace AlchemyImpl
                 FieldEnd = AssociatedFields_ + FieldCount_;
                 continue;
             }
-            AsFxNode(*Field)->BeginField(static_cast<IGenericFx*>(this), 0.0f);
+            AsFxNode(*Field)->BeginField(static_cast<IGenericFx*>(this));
             FPooledParticle* FieldParticle = InstanceListHead_;
             while (FieldParticle != nullptr)
             {
-                AsFxNode(*Field)->ApplyFieldToVel(&FieldParticle->PosX, &FieldParticle->Age, 0.0f);
+                AsFxNode(*Field)->ApplyFieldToVel(&FieldParticle->PosX, &FieldParticle->Age);
                 FieldParticle = FieldParticle->Next;
             }
             AsFxNode(*Field)->EndField();

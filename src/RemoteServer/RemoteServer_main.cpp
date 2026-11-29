@@ -479,6 +479,11 @@ void HandlePacket(unsigned int ClientId, FPacketBase* Packet)
             case FlPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
             {
                 const FRpcPopUpDialogPacket* Wire = static_cast<const FRpcPopUpDialogPacket*>(Packet);
+                // FmtStr::unflatten (Common 0630e010) ignores the block size; a block that does
+                // not hold the FmtStr it starts is dropped here (retail reads on past it).
+                if (!RpcFlatFmtStrFits(Wire->DataA, Wire->SizeA) ||
+                    !RpcFlatFmtStrFits(Wire->DataB, Wire->SizeB))
+                    break;
                 FmtStr TextA;
                 FmtStr TextB;
                 TextA.unflatten(Wire->DataA, Wire->SizeA);

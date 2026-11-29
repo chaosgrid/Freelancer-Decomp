@@ -323,7 +323,7 @@ public:
 
     // Folded at .text:062d5a10. Field58 = the raw byte (GotoBehavior::Slot10
     // passes op+0x59 unnormalised).
-    void SetEnabled(unsigned char Value);
+    void SetField58(unsigned char Value);
 
     // .text:062d5a70: bKillEngineOffBearing = the raw byte. One call site,
     // .text:062c43f4, on DockBehavior's MoveIdea (EDI = ESI+0x30 at .text:062c4380).
@@ -373,7 +373,7 @@ public:
                                                    // space (TransformMatrix Source,
                                                    // .text:062d5023) and adds it to
                                                    // the cached nav centre.
-    unsigned char Field58;                              // +0x58. Ctor-zeroed; SetEnabled() (ICF fold .text:062d5a10)
+    unsigned char Field58;                              // +0x58. Ctor-zeroed; SetField58() (ICF fold .text:062d5a10)
                                                         // stores Goto's +0x367 here; no reader
     // +0x59. Ctor default 1; SetField59(). Read only at 062d5692:
     // when the bearing is not below MaxThrustBearing, Update() calls

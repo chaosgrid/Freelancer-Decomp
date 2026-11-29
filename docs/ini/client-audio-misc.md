@@ -199,14 +199,14 @@ Files that are loaded as shape databases:
 
 | File | Named by | Source |
 |---|---|---|
-| `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [mouse.cpp:1105](../../src/freelancer/Client/Common/mouse.cpp#L1105) |
+| `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [mouse.cpp:1100](../../src/freelancer/Client/Common/mouse.cpp#L1100) |
 | `Interface\ButtonTextures.ini` | fixed name | [nn_montage_draw.cpp:44](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L44) |
-| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [nn_navmap.cpp:1051](../../src/freelancer/Client/NeuroNet/NavMap/nn_navmap.cpp#L1051) |
+| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [nn_navmap.cpp:1057](../../src/freelancer/Client/NeuroNet/NavMap/nn_navmap.cpp#L1057) |
 | `Interface\UI\UITextures.ini` | fixed name | [ui_scroll.cpp:157](../../src/freelancer/Client/Interface/UIPage/ui_scroll.cpp#L157) |
-| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [star_sphere.cpp:2620](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2620) |
+| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [star_sphere.cpp:2632](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2632) |
 | the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [hud_element_list.cpp:457](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L457) |
 | every `[Data] effect_shapes` file | `Freelancer.ini` | [dataconfig_progress.cpp:135](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L135), [texture_shapes.cpp:721](../../src/freelancer/Client/Common/Graphics/texture_shapes.cpp#L721) |
-| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [star_sys.cpp:419](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L419), [texture_panels.cpp:956](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L956) |
+| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [star_sys.cpp:421](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L421), [texture_panels.cpp:957](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L957) |
 
 ### 5.1 `[Texture]` section (repeated)
 
@@ -325,29 +325,29 @@ A record is added **as soon as all three keys have been seen in the section** (i
 
 ## 10. Planet-ring file (`FTexturePanels::Load`)
 
-A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([client_equipped_obj.cpp:1049](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1049), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([texture_panels.cpp:927](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L927)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
+A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([client_equipped_obj.cpp:1049](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1049), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([texture_panels.cpp:928](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L928)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
 
 ### 10.1 `[TexturePanels]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | string, **repeated** | none | Shape database ([section 5](#5-shape-databases-texture-and-shape)) holding the ring textures, resolved against the Data path. | [texture_panels.cpp:960](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L960) |
+| `file` | string, **repeated** | none | Shape database ([section 5](#5-shape-databases-texture-and-shape)) holding the ring textures, resolved against the Data path. | [texture_panels.cpp:961](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L961) |
 
 ### 10.2 `[Exterior]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `color` | number ×3 | previous value | R, G, B of the ring, each `0 ... 255` (divided by 255). | [texture_panels.cpp:972](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L972) |
-| `shape` | string | none | Shape (from the `[TexturePanels]` databases) used for the ring. An unknown name logs `shape ... not found for rings`. | [texture_panels.cpp:978](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L978) |
-| `detail_shape` | string | none | Optional second shape drawn as detail over the first. | [texture_panels.cpp:986](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L986) |
-| `detail_tile` | number, number | previous value | Tiling of the detail shape; the second value is truncated to an integer. | [texture_panels.cpp:996](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L996) |
-| `opacity` | number | `1.0` | Ring opacity. | [texture_panels.cpp:1001](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1001) |
-| `thickness_edge` | number | `0.1` | Edge fade thickness parameter. | [texture_panels.cpp:1003](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1003) |
-| `inner_edge` | number | `0.1` | Inner edge fade parameter. | [texture_panels.cpp:1005](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1005) |
-| `outer_edge` | number | `0.1` | Outer edge fade parameter. | [texture_panels.cpp:1007](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1007) |
-| `num_segments` | number → int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). Not validated (`0` divides by zero when the angle step is computed). | [texture_panels.cpp:1009](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1009) |
-| `transition_dist` | number | `150` | Distance of the transition between the ring and its far representation. | [texture_panels.cpp:1011](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1011) |
+| `color` | number ×3 | previous value | R, G, B of the ring, each `0 ... 255` (divided by 255). | [texture_panels.cpp:973](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L973) |
+| `shape` | string | none | Shape (from the `[TexturePanels]` databases) used for the ring. An unknown name logs `shape ... not found for rings`. | [texture_panels.cpp:979](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L979) |
+| `detail_shape` | string | none | Optional second shape drawn as detail over the first. | [texture_panels.cpp:987](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L987) |
+| `detail_tile` | number, number | previous value | Tiling of the detail shape; the second value is truncated to an integer. | [texture_panels.cpp:997](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L997) |
+| `opacity` | number | `1.0` | Ring opacity. | [texture_panels.cpp:1002](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1002) |
+| `thickness_edge` | number | `0.1` | Edge fade thickness parameter. | [texture_panels.cpp:1004](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1004) |
+| `inner_edge` | number | `0.1` | Inner edge fade parameter. | [texture_panels.cpp:1006](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1006) |
+| `outer_edge` | number | `0.1` | Outer edge fade parameter. | [texture_panels.cpp:1008](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1008) |
+| `num_segments` | number → int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). Not validated (`0` divides by zero when the angle step is computed). | [texture_panels.cpp:1010](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1010) |
+| `transition_dist` | number | `150` | Distance of the transition between the ring and its far representation. | [texture_panels.cpp:1012](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1012) |
 
 ### 10.3 `[Clouds]` (repeated)
 
-Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([nebula.cpp:1608](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1608)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.
+Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([nebula.cpp:1612](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1612)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.

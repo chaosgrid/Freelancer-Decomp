@@ -1561,11 +1561,12 @@ void IClientImpl::SendCommonPopUpDialog(unsigned int /*ClientId*/, const FmtStr&
     NnMissionMessagePopUp(&Title, &Text, Buttons);
 }
 
-// LAB_0053c410 -- REQUEST_GROUP_POSITIONS (FUN_0048d8a0, which never reads Size).
+// LAB_0053c410 -- REQUEST_GROUP_POSITIONS (retail FUN_0048d8a0 never reads Size; the port's
+// bounds the records by it).
 void IClientImpl::SendCommonRequestGroupPositions(unsigned int /*ClientId*/, unsigned char* Data,
-                                                  unsigned int /*Size*/)
+                                                  unsigned int Size)
 {
-    NavMapSetGroupPositions(Data);
+    NavMapSetGroupPositions(Data, Size);
 }
 
 // LAB_0053c430 -- SET_MISSION_LOG: the story star's history replaced (FUN_004ba430).

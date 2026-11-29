@@ -1521,8 +1521,12 @@ namespace
     void LightningDraw(FNebulaLightning* Lightning, ICamera* Camera)
     {
         // Nothing unless active (+0x14c) and the countdown +0x00 is not below zero (only an
-        // ordered "less" returns).
-        if (Lightning->bActive == 0 || Lightning->Timer < 0.0f)
+        // ordered "less" returns). Retail FUN_005529b0 tests only these two. Nothing in
+        // Freelancer.exe loads the texture (+0x38, zeroed by the load), builds the segments
+        // or advances the countdown, so with gap <= 0, NaN or no gap key retail goes on and
+        // faults reading the null texture in FUN_00425640 (0x00425640). The port also
+        // returns while the texture is null, before any render state is touched.
+        if (Lightning->bActive == 0 || Lightning->Timer < 0.0f || Lightning->Texture == nullptr)
             return;
 
         Win3DDisable(kWin3DCullFace);

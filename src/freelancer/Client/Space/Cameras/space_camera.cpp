@@ -27,7 +27,7 @@
 #include "Core/globals.h"         // g_client.window (DAT_0067eca0), G_RenderSurfaceWidth/Height
 #include "Space/player_behavior.h" // GetPlayerObjRW (the DAT_00679744 - 8 read, FUN_0054baf0)
 #include "Space/Environment/star_sys.h"        // StarSysGetFogColor (FUN_005552e0)
-#include "Core/widescreen.h"      // port-only Hor+ (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"      // port-only (Hor+)
 
 #include "dacom.h"
 #include "common_csys.h"     // Acquire3DMathEngine (FUN_005b73e0)
@@ -121,10 +121,8 @@ namespace
             const double HalfFovX = atof(Value) * kFullFovToHalf;
             Cam->HalfFovXDeg = static_cast<float>(HalfFovX);
             double TanX = tan(HalfFovX * static_cast<double>(kDegreesToRadians));
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
             TanX *= SpaceCameraHorPlusScale(Cam);
-#endif
             const double TanY = TanX / static_cast<double>(Cam->Aspect);
             const float TanYStored = static_cast<float>(TanY);
             Cam->FovYDeg = TangentToDegrees(TanY);
@@ -145,12 +143,9 @@ namespace
             const float TanYStored = static_cast<float>(TanY);
             const double TanX = TanY * static_cast<double>(Cam->Aspect);
             const float TanXStored = static_cast<float>(TanX);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-            // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from.
+            // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the
+            // angle of that tangent itself).
             Cam->HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(Cam));
-#else
-            Cam->HalfFovXDeg = TangentToDegrees(TanX);
-#endif
             RebuildPlaneX(Cam, TanXStored);
             RebuildPlaneY(Cam, TanYStored);
             return 1;
@@ -196,13 +191,11 @@ namespace
     }
 }
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
 double SpaceCameraHorPlusScale(const FSpaceCamera* Cam)
 {
     // Inclusive edges, as FUN_0040fd60 counts them.
     return WidescreenHorPlusScale(static_cast<long long>(Cam->Viewport[2]) - Cam->Viewport[0] + 1);
 }
-#endif
 
 void FSpaceCamera::SetHalfFovX(float HalfFovXDeg)
 {
@@ -213,10 +206,8 @@ void FSpaceCamera::SetHalfFovX(float HalfFovXDeg)
     this->HalfFovXDeg = HalfFovXDeg;
 
     double TanX = tan(static_cast<double>(HalfFovXDeg) * static_cast<double>(kDegreesToRadians));
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
     TanX *= SpaceCameraHorPlusScale(this);
-#endif
     const double TanY = TanX / static_cast<double>(Aspect);
     const float TanYStored = static_cast<float>(TanY);
     FovYDeg = TangentToDegrees(TanY);
@@ -231,12 +222,9 @@ void FSpaceCamera::SetFovY(float FovYDeg)
     this->FovYDeg = FovYDeg;
     const double TanY = tan(static_cast<double>(FovYDeg) * static_cast<double>(kDegreesToRadians));
     const double TanX = TanY * static_cast<double>(Aspect);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from.
+    // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the angle
+    // of that tangent itself).
     HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(this));
-#else
-    HalfFovXDeg = TangentToDegrees(TanX);
-#endif
     RebuildPlaneX(this, TanX);
     RebuildPlaneY(this, TanY);
 }
@@ -267,10 +255,8 @@ bool FSpaceCamera::SetViewport(const int* ViewRect4)
     // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
     double TanX = tan(static_cast<double>(HalfFovXDeg) * static_cast<double>(kDegreesToRadians));
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: the 4:3 angle at +0x98 widened for the viewport just stored.
     TanX *= SpaceCameraHorPlusScale(this);
-#endif
     const double TanY = TanX / static_cast<double>(AspectStored);
     const float TanYStored = static_cast<float>(TanY);
     FovYDeg = TangentToDegrees(TanY);
@@ -633,14 +619,14 @@ bool IsFirstPersonCameraCurrent()
     // FUN_0054bc80: whether the sound listener (FUN_0040f130, DAT_006164dc) is the
     // first-person camera (0x00678ba4). No null test, as in retail.
     return GetClientSoundListenerObject() ==
-           static_cast<void*>(CameraForSlot(kSpaceCameraFirstPerson));
+           static_cast<ICamera*>(CameraForSlot(kSpaceCameraFirstPerson));
 }
 
 bool IsDockingCameraCurrent()
 {
     // FUN_0054bca0: the same against the docking camera (0x00679634). No null test, as in
     // retail.
-    return GetClientSoundListenerObject() == static_cast<void*>(&G_SpaceApp.Docking);
+    return GetClientSoundListenerObject() == static_cast<ICamera*>(&G_SpaceApp.Docking);
 }
 
 void NotifyCinematicView(bool bActive)

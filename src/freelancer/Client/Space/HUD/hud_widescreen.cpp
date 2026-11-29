@@ -7,8 +7,6 @@
 
 #include "Space/HUD/hud_widescreen.h"
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-
 #include "Interface/button_mover.h"        // ButtonMover::IsActive
 #include "Space/HUD/hud_comm.h"            // HUD_Receiver
 #include "Common/mouse.h"       // GetClientSoftwareCursor
@@ -236,5 +234,3 @@ FWidescreenHudShiftScope::~FWidescreenHudShiftScope()
     if (bDraw)
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 }
-
-#endif

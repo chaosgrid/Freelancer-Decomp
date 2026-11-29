@@ -1210,8 +1210,7 @@ IVP_Triangle* IVP_Object_Polygon_Tetra::make_double_triangle(IVP_Poly_Point* P1,
 // without a partner takes the front triangle whose hesse normal gives the
 // smallest dot product below -1e-6f (the running minimum is stored as a
 // float; a NaN dot also replaces it) and the two are
-// paired both ways. With no such triangle the partner is null and the
-// reverse store writes through it -- retail crashes there the same way.
+// paired both ways. With no such triangle the partner stays null.
 void IVP_Object_Polygon_Tetra::pair_pierce_triangles()
 {
     for (IVP_Triangle* Triangle = triangles; Triangle != nullptr; Triangle = Triangle->next)
@@ -1242,6 +1241,10 @@ void IVP_Object_Polygon_Tetra::pair_pierce_triangles()
             }
         }
         Triangle->pierce_partner = Best;
-        Best->pierce_partner = Triangle;
+        // Retail (FUN_0637a240) stores the reverse link also when no triangle qualified and Best
+        // is null. The port leaves the triangle without a partner; the ledge generator handles a
+        // null pierce_partner.
+        if (Best != nullptr)
+            Best->pierce_partner = Triangle;
     }
 }

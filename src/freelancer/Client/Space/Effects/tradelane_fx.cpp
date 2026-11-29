@@ -1391,11 +1391,10 @@ unsigned char TradeLaneSolarLaneSwitch(FClientGameobj* SolarGo, unsigned char bS
     else
         *ShipCount = *ShipCount + 1;
 
-    // Ships still on it: the host's effect list is cleared of the effects whose arch holds 0x28;
+    // Ships still on it: the host's effect list is cleared of the effects of type 0x28 (EFT_LANE_TUBE);
     // none left: the lane one-shots again (FUN_00516d10).
     if (*ShipCount != 0)
-        CliEffectListClear(&Wrapper->Host->EffectList,
-                           reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x28)));
+        CliEffectListClear(&Wrapper->Host->EffectList, 0x28);
     else
         CliTradeLaneEquipFxAttachLaneEffects(Wrapper);
 

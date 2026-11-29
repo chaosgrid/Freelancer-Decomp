@@ -160,7 +160,7 @@ struct FGateTunnel
     FGateTunnelCurve Brightness;   // +0x190 [0.5, 1.0], scales the layer colour
     FGateTunnelCurve ColorOffsetR; // +0x1b8 [min_rgb.x, max_rgb.x]
     FGateTunnelCurve ColorOffsetG; // +0x1e0 [min_rgb.y, max_rgb.y]
-    FGateTunnelCurve ColorOffsetB; // +0x208 [min_rgb.z, max_rgb.z]; EmitLayer reads R for B
+    FGateTunnelCurve ColorOffsetB; // +0x208 [min_rgb.z, max_rgb.z]; retail EmitLayer reads R for B
     Transform Frame;               // +0x230 the path's world frame (FUN_00503440 sets it)
     FClientShipGameobj* Ship;      // +0x260 FUN_004ff3b0
     float SpeedClock;              // +0x264

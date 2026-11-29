@@ -455,8 +455,10 @@ void* DACOM_API FLuaObject::OpenSection(const char* Name, unsigned int Flags)
             lua_pushobject(Table);
             int Ref = lua_ref(0);
             Handle = new (std::nothrow) FSectionHandle{};
-            // No null test before the store, as in retail.
-            Handle->LuaRef = Ref;
+            // Retail (LAB_06801250) stores through the new handle untested; the port tests it
+            // like the "$" branch above and answers null.
+            if (Handle != nullptr)
+                Handle->LuaRef = Ref;
         }
     }
 

@@ -21,7 +21,7 @@
 #include "DALib.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Interface/event_handler.h"
 #include "Space/HUD/hud_targetable_objects.h"
 #include "Space/HUD/hud_weapon_groups.h"
@@ -851,9 +851,10 @@ intptr_t HUD_Status::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             return 1;
         }
 
-        // A weapon row's text (name, number, ammo -- in that order); a row inside Weapons
-        // (unsigned compare, the top row not added) toggles the launcher at WeaponTopRow + row
-        // and restarts RefreshTimer.
+        // A weapon row's text (name, number, ammo -- in that order) toggles the launcher at
+        // WeaponTopRow + row and restarts RefreshTimer. Retail (0x004db26c) tests only the row
+        // against the count, so a top row the scroll bar set since the last clamp can index past
+        // the end; the port tests the index it reads.
         int Row = 0;
         for (; Row < 10; ++Row)
         {
@@ -864,7 +865,7 @@ intptr_t HUD_Status::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 break;
             }
         }
-        if (Row < 10 && static_cast<unsigned>(Row) < Weapons.size())
+        if (Row < 10 && static_cast<unsigned>(WeaponTopRow + Row) < Weapons.size())
         {
             ToggleLauncher(Weapons[WeaponTopRow + Row].SubId);
             RefreshTimer = 1.0f;
@@ -1445,7 +1446,7 @@ void HUD_Status::FireSeekerGuns(int Mode)
     CShip* const Ship = static_cast<CShip*>(Object);
 
     // The ids go to the frame at +0x44 (26 slots up to the frame's end); retail writes them with
-    // no bound test.
+    // no bound test; the port stops at 26.
     unsigned short Ids[26];
     int Count = 0;
     CEquipTraverser Walk(EquipTypeGun);
@@ -1507,6 +1508,10 @@ void HUD_Status::FireSeekerGuns(int Mode)
             }
             if (bTake)
             {
+                // Retail (FUN_004dd4e0) stores with no bound into its 26-slot frame buffer; the
+                // port stops collecting when it is full and fires those 26.
+                if (Count >= 26)
+                    break;
                 Ids[Count] = Gun->Id;
                 ++Count;
             }
@@ -1956,7 +1961,9 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         }
         unsigned short Ids[24];
         int Count = 0;
-        while (Equip != nullptr)
+        // Retail (0x004dbcfe / 0x004dbda0) stores with no bound into its 24-slot frame buffer;
+        // the port stops at 24.
+        while (Equip != nullptr && Count < 24)
         {
             Ids[Count] = Equip->Id;
             ++Count;

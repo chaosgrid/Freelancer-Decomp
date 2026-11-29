@@ -1,20 +1,29 @@
 # WinMain: client start-up order
 
-How `freelancer.exe` comes up to the game loop and in what order it depends on the other modules. Source: retail exe `WinMain` (`FUN_005b2f50`, source file `E:\FL\Scratch\Source\Client\main.cpp`); our code: `src/freelancer/Client/Core/main.cpp`, `src/freelancer/Client/Core/engine_init.cpp`. Per-function facts are in the comments at the functions in those files; exe gaps are in [freelancer.md](freelancer.md).
+This page describes how `freelancer.exe` reaches the game loop, and in which order it uses the other modules. The original is `WinMain` (`FUN_005b2f50`, source file `E:\FL\Scratch\Source\Client\main.cpp`). The port is in `src/freelancer/Client/Core/main.cpp` and `src/freelancer/Client/Core/engine_init.cpp`. Facts about single functions are in the comments at the functions in those files. Ranges of the exe without a function entry are in [freelancer.md](freelancer.md).
 
 ## Order
 
-1. Mutex `FreelancerClient` (compiled only with `FL_SINGLE_INSTANCE`, see [deviations.md](../deviations.md); the default build allows several clients on one machine); `SetCurrentDirectory` to the exe directory (the working directory set in VS has no effect after this).
-2. Check for `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM`; if it is missing, retail starts `FLServer.exe` and exits.
-3. EULA (`FUN_005b2d60`, `RunEulaGate`): the third-party `EBUEula.dll` is loaded from `bin\` as is and its `EBUEula` export is called; refusal → return code 1.
+1. Mutex `FreelancerClient`. The original exits with 1 at once when the mutex exists. The port notes it and decides after `LoadStartupConfig` from the port-only key `[Developer] allow_multiple_instances` (see [deviations.md](../deviations.md) and [developer_switches.md](../developer_switches.md)). Then `SetCurrentDirectory` to the exe directory. The working directory set in Visual Studio has no effect after this.
+2. Check for `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM`. If it is missing, the original starts `FLServer.exe` and exits.
+3. EULA (`FUN_005b2d60`, `RunEulaGate`): the third-party `EBUEula.dll` is loaded from `bin\` as it is, and its `EBUEula` export is called. If the user refuses, the return code is 1.
 4. `CoInitialize`, `LoadLibrary(resources.dll)`, `DACOM_GetDllVersion`, spew log.
-5. `ApplyClientCommandLineFlags`, then `DisplaySettings::LoadStartupConfig` (`FUN_005621a0`): `freelancer.ini`, the data path — both **before** the window is created, as in retail.
+5. `ApplyClientCommandLineFlags`, then `DisplaySettings::LoadStartupConfig` (`FUN_005621a0`): `freelancer.ini` and the data path. Both happen before the window is created, as in the original.
 6. `RegisterClass("Freelancer")`, `CreateGameWindow` (`FUN_004246e0`).
-7. `InitializeEngine` (`FUN_005b1300`): `DALib::Startup` / `OpenData(data_path)` (loading `[Libraries]` from `DACOM.INI`), check that the mandatory components are present (`FDUMP` on failure), `Async::Startup`, `Timing::init`, `Pipeline::Init`, `PerfOptions.ini`, the display parameters of the command line (`DisplaySettings::ApplyCmdlineOverrides`, applied to the mode that `PerfOptions.ini` filled), render device check, `DataConfig::startup`.
-8. Game loop: `UpdateClientTiming` (`FUN_005b2360`) + `PumpMessages` (`FUN_005b0b60`).
+7. `InitializeEngine` (`FUN_005b1300`):
+   - `DALib::Startup` and `OpenData(data_path)` (loading `[Libraries]` from `DACOM.INI`).
+   - A check that the required components are present (`FDUMP` on failure).
+   - `Async::Startup`, `Timing::init`, `Pipeline::Init`, `PerfOptions.ini`.
+   - The display parameters of the command line (`DisplaySettings::ApplyCmdlineOverrides`, applied to the mode that `PerfOptions.ini` filled).
+   - Render device check, `DataConfig::startup`.
+8. Game loop: `UpdateClientTiming` (`FUN_005b2360`) and `PumpMessages` (`FUN_005b0b60`).
 
 ## Command line
 
-Parsed in `FUN_005b2cb0` (`ApplyClientCommandLineFlags`): `+G`/`-G`, `+P<port>`, `+S<host:port>`; the sign is ignored, and so is the case; a token without a sign means nothing. The display parameters (windowed / full-screen mode) are parsed by `DisplaySettings::ApplyCmdlineOverrides` (`FUN_004242e0`), called from `InitializeEngine`. Retail `WinMain` has no other string checks of the command line; the quick start in SP goes through the `[Login]` auto-login in `freelancer.ini` (`FUN_005b20a0`).
+`FUN_005b2cb0` (`ApplyClientCommandLineFlags`) parses `+G`/`-G`, `+P<port>` and `+S<host:port>`. The sign and the case are ignored. A token without a sign has no meaning.
 
-The build output directory is `bin\` (next to `DATA` via `..\DATA`).
+`DisplaySettings::ApplyCmdlineOverrides` (`FUN_004242e0`) parses the display parameters (windowed or full-screen mode). `InitializeEngine` calls it.
+
+`WinMain` of the original has no other checks of the command line. The quick start in single player goes through the `[Login]` auto-login in `freelancer.ini` (`FUN_005b20a0`).
+
+The build output directory is `bin\`, next to `DATA` through `..\DATA`.

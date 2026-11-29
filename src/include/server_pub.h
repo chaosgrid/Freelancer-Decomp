@@ -626,6 +626,10 @@ namespace Audio {
         // SetMusic (06d5eec0) passes it as a byte to IClient SET_MUSIC, and freelancer.exe
         // FUN_00553340 stores its negation (SETZ) beside the override tracks.
         unsigned char bPlayOnce; // +0x10: the music plays once, not looping (Act_PlayMusic value 5; the death music 1)
+        // +0x14: the fade time, a float's bits (-1.0f = none). Declared unsigned: the dword is
+        // moved by integer copies in retail (SetMusic pushes it as a dword); declared float, every
+        // reader and writer (ActPlayMusic, the random mission and death music, SetMusic) compiles
+        // to a different instruction sequence.
         unsigned int FadeBits;
     };
 

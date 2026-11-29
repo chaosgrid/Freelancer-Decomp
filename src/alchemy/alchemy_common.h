@@ -236,9 +236,6 @@ namespace AlchemyImpl
     void* EmitOneParticle(FAppearancePool* Pool, FGenericFxObjectBase* Appearance, const float* Six, float Age,
                           float Duration);
     void FillIdentity3x3(Matrix* Out);
-    // 12-float Transform (I3DMathEngine layout): Rotate (+0x30) / TransformXform (+0x28).
-    void TransformDirection(const Transform* Xform, float X, float Y, float Z, Vector* Out);
-    void TransformPoint(const Transform* Xform, float X, float Y, float Z, Vector* Out);
     void LerpVel3(float* Vel, const float* Target, float Alpha);
     void LerpVel3(float* Vel, double TargetX, float TargetY, float TargetZ, float Alpha);
     double AlchemyRand01(); // FUN_0623f1f0: the x87 product, unrounded
@@ -251,9 +248,7 @@ namespace AlchemyImpl
     I3DMathEngine* Shared3DMath();
     I3DMathEngine* Acquire3DMath();
     ICamera* DrawCameraFromCookie();
-    bool GetDrawCameraPosition(Vector* Out);
     const Transform* GetDrawCameraTransform();
-    const Matrix* GetDrawCameraOrientation();
     // ComputeGeneralInverseTransform is FUN_0622d2e0: I3DMathEngine::GeneralInverse
     // (vtable+0x5c) on a 12-float transform; used by oriented/perp/rect.
     Vector* TransformOrientedBoundsCenter(const Transform& Xform, Vector& Out,

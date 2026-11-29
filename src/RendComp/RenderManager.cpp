@@ -473,13 +473,16 @@ int FRenderManager::MultiLevel(int Id, IFileSystem* FileArg)
             bFailed = true;
             break;
         }
-        // Retail: no break after a claim (06C33F2A loops on), so the last claimant wins and the
-        // handles of earlier ones leak; WalkPlugins stops at the first.
+        // Retail (06C33F00..06C33F30) asks every plugin and keeps the last claim, the earlier
+        // handles leak; the port keeps the last claim too and destroys the handle a later claim
+        // replaces. WalkPlugins stops at the first.
         for (FPluginNode* Walk = PluginSentinel.Next; Walk != &PluginSentinel; Walk = Walk->Next)
         {
             const int Claimed = Walk->Plugin->Claim(Level);
             if (Claimed != -1)
             {
+                if (bClaimed)
+                    Set.Entries[Index].Plugin->DestroyHandle(Set.Entries[Index].Handle);
                 Set.Entries[Index].Handle = (void*)((intptr_t)Claimed);
                 Set.Entries[Index].Plugin = Walk->Plugin;
                 bClaimed = true;

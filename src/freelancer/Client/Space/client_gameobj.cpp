@@ -128,7 +128,7 @@ FGameobjEffectList::~FGameobjEffectList()
 {
     // FUN_005393e0: FUN_004fd0d0(0) under EH state 0 (its unwind action is FUN_0053aa40, the
     // storage destructor), then the storage destructor (the base) on the normal path.
-    CliEffectListClear(this, nullptr);
+    CliEffectListClear(this, 0);
 }
 
 void FClientGameobj::CreateOfClass(CObject::Class ObjectClass, Archetype::Root* Arch)
@@ -262,7 +262,7 @@ FClientGameobj::~FClientGameobj()
         HitEffects[Index] = nullptr;
     }
 
-    CliEffectListClear(&EffectList, nullptr);
+    CliEffectListClear(&EffectList, 0);
     Actions.free();
     if (ExplosionArch != nullptr)
         ExplosionArchRelease(ExplosionArch);
@@ -523,7 +523,7 @@ void FClientGameobj::Explode(Vector const* Pos)
         MarkForRemoval(true);
         return;
     }
-    CliEffectListClear(&EffectList, nullptr);
+    CliEffectListClear(&EffectList, 0);
     Vector const* const Where = (Pos != nullptr) ? Pos : &get_position();
     Vector const Copy = *Where;
     Actions.add(Action_Explode::Create(ExplosionArch, this, &Copy));

@@ -446,8 +446,10 @@ Matrix __cdecl GetDirectionMatrix(Transform const& Xform, Vector const& Target)
     Dir.z = (float)(InvLen * Dz);
 
     // How parallel column 1 already is to Dir. Retail truncates the dot product to an integer
-    // (_ftol) and takes the integer abs before the 0.98 compare, so only |dot| >= 1 picks
-    // column 0.
+    // (_ftol) and takes the integer abs before the 0.98 compare (06303cf9..06303d16: ftol,
+    // integer abs, FILD, FCOMP double 0.98), so only |dot| >= 1 picks column 0. The port
+    // matches this on purpose; GetDirectionMatrix has no direct caller in freelancer.exe,
+    // only the IAT slot 005c65a0.
     const double Dot = ((double)Base.E[1][1] * Dir.y + (double)Base.E[2][1] * Dir.z) +
                        (double)Base.E[0][1] * Dir.x;
     const int Truncated = abs((int)(long long)Dot);

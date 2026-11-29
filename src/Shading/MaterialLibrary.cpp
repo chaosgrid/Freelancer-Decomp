@@ -638,8 +638,9 @@ GENRESULT DACOM_API FMaterialLibrary::RemoveMaterial(unsigned long GroupId, void
         Slot->Material->Release();
         Slot->Material = nullptr;
     }
-    // Retail (06ecd7c7) re-reads the record unconditionally, even on a miss.
-    if ((int)Slot->RefCount <= 1)
+    // Retail (06ecd7c7) reads the slot's count also when the CRC is not registered; the port
+    // tests the slot first (erasing an absent key would change nothing).
+    if (Slot != nullptr && (int)Slot->RefCount <= 1)
         CrcMap.erase(Crc);
     return Result;
 }

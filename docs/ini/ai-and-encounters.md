@@ -329,7 +329,11 @@ If the file has no `permutation` key, one permutation containing every formation
 
 ## 4. Random encounters
 
-A random encounter is a scripted ambush with a "populator" (when it triggers) and a parameter object (what it creates). It is declared in a **mission file** as an `[MsnRandEnc]` section ([missions.md](missions.md)) and in **save data** as a `[RandomEncounter]` section. In both, `nickname` and `encounter_type` are read by the mission code, `encounter_type` selecting the populator: `TL_Attack` (case-insensitive, attack on a trade lane) or `SP_Attack` (attack in open space); any other value keeps the previous objects. The populator then re-reads the **same section** (the reader state is saved and restored, so the mission loader's own pass is unaffected) with the keys below ([TL: RandomEncounters.cpp:1072](../../src/Content/Encounters/RandomEncounters.cpp#L1072), [SP: :1396](../../src/Content/Encounters/RandomEncounters.cpp#L1396)). The same objects write these keys back when a game is saved.
+A random encounter is a scripted ambush with a "populator" (when it triggers) and a parameter object (what it creates). A **mission file** declares it as an `[MsnRandEnc]` section ([missions.md](missions.md)). **Save data** declares it as a `[RandomEncounter]` section.
+
+In both, the mission code reads `nickname` and `encounter_type`. `encounter_type` selects the populator: `TL_Attack` (case-insensitive, attack on a trade lane) or `SP_Attack` (attack in open space). Any other value keeps the previous objects.
+
+The populator then reads the same section again with the keys below ([TL: RandomEncounters.cpp:1072](../../src/Content/Encounters/RandomEncounters.cpp#L1072), [SP: :1396](../../src/Content/Encounters/RandomEncounters.cpp#L1396)). The reader state is saved and restored, so the pass of the mission loader is not affected. The same objects write these keys back when a game is saved.
 
 ### 4.1 Keys shared by `TL_Attack` and `SP_Attack`
 
@@ -505,7 +509,7 @@ Describes how many units of a good drop from a destroyed NPC. A good with no rec
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | Good nickname (matched against the good of the dropped cargo). |
-| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:413](../../src/Content/SpaceSupport/SpaceSupport.cpp#L413)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the consumer's arithmetic; the port has no names for them. |
+| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:413](../../src/Content/SpaceSupport/SpaceSupport.cpp#L413)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The port has no names for them. |
 
 ### 7.2 `[PhantomLoot]`
 

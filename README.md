@@ -1,70 +1,70 @@
 # Freelancer Decomp
 
-A reverse-engineered reimplementation of the **Freelancer** (2003) game client and its engine
-DLLs, built from source with a modern Visual Studio. Every module the game loads is built from
-`src/`; no retail binary of the game is loaded except the two third-party DLLs listed below.
+The source code of **Freelancer** (2003): the game client, the dedicated server and the engine
+DLLs, rebuilt in C++ from the original game. You build it with a current Visual Studio and play
+it with the game data from your own copy of Freelancer.
 
-You need your own copy of Freelancer: the game data (`DATA`) is not part of this repository.
+The repository contains no game data. You need the `DATA` folder of an installed Freelancer.
 
 Documentation: [docs/README.md](docs/README.md).
 
 ## Building and running
 
 1. **Clone** this repository.
-2. **Add the game data:** copy the `DATA` folder of an installed Freelancer (or of a mod) into
+2. **Add the game data.** Copy the `DATA` folder of an installed Freelancer, or of a mod, into
    the repository root, next to `src`.
-3. **Build the Release configuration** of `src\Freelancer.sln` (`Release|Win32`) in Visual Studio,
-   or from a Developer Command Prompt (no legacy DirectX 8/9 SDK required — uses the Windows SDK only):
+3. **Build the Release configuration** of `src\Freelancer.sln` (`Release|Win32`) in Visual
+   Studio, or from a Developer Command Prompt:
 
    ```
    msbuild src\Freelancer.sln -t:Build -p:Configuration=Release -p:Platform=Win32
    ```
 
-The output goes to `bin\`, which already holds the runtime configuration (`DACOM.INI`,
-`freelancer.ini`, `FLConfigDatabase.txt`, `NewPlayer.fl`, `MPNewCharacter.fl`). Run
-`bin\freelancer.exe` **from the `bin` directory** (the library and data paths are relative to it).
+4. **Start `bin\freelancer.exe` from inside the `bin` folder.** The paths to the DLLs and to the
+   game data are relative to it.
 
-### Requirements
+The build puts everything into `bin\`. That folder already holds the settings files the game
+starts with (`DACOM.INI`, `freelancer.ini`, `FLConfigDatabase.txt`, `NewPlayer.fl`,
+`MPNewCharacter.fl`).
+
+### What you need
 
 - Visual Studio 2026 (platform toolset v145) with the *Desktop development with C++* workload,
-  the *C++ MFC for latest v145 build tools (x86 & x64)* component (used by `FLServer`) and a
-  Windows 10/11 SDK. Everything builds as 32-bit (`Win32`).
-- Debug builds (`bin_debug\`) also need Python 3 on `PATH`: a post-build step copies the runtime
-  configuration from `bin\`.
+  the *C++ MFC for latest v145 build tools (x86 & x64)* component (the server's window uses it)
+  and a Windows 10 or 11 SDK. No old DirectX SDK is needed. Everything builds as 32-bit.
+- For Debug builds (`bin_debug\`), Python 3 on the `PATH`: a build step copies the settings
+  files from `bin\`.
 
-### Optional features
-
-Port-only features are build switches in `src/Freelancer.Features.props` (also on the VS
-property page *Freelancer features*), or `/p:<Name>=0|1` on the MSBuild command line:
-
-| Property | Default | What it does |
-|---|---|---|
-| `FreelancerWidescreenSupport` | 1 | Widescreen (Hor+) display modes and HUD layout |
-| `FreelancerBetaLabel` | 0 | The "Beta" label in the corner of the screen |
-| `FreelancerEnableTickProfile` | 0 | On-screen frame profiler |
-
-## Repository layout
+## What is in the repository
 
 ```
-src\          Visual Studio solution (Freelancer.sln) — all source code
-bin\          Release output + the runtime configuration files
-EBUEula.dll   retail EULA dialog, loaded as ..\EBUEula.dll with ..\EULA.rtf (as the retail game)
-EXE\          gundll.dll — the retail GUN client (multiplayer server list), loaded as ..\exe\gundll.dll
+src\          the Visual Studio solution (Freelancer.sln) and all source code
+bin\          the Release build and the settings files
+EBUEula.dll   the licence dialog of the original game
+EXE\          gundll.dll, the original game's client for the multiplayer server list
 docs\         documentation
 ```
 
-`EBUEula.dll` and `gundll.dll` are the only retail binaries the port uses unchanged: they are
-third-party components of the original game and have not been reimplemented.
+`EBUEula.dll` and `gundll.dll` are the only files taken unchanged from the original game. They
+are third-party parts and were not rebuilt. Everything else the game loads is built from `src\`.
+
+## Differences from the original game
+
+The game is meant to behave like the original. Where it does not, that is written down:
+
+- [docs/deviations.md](docs/deviations.md): what is different on purpose, such as widescreen
+  support and what is needed to run on current Windows.
+- [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md): bugs of the original that are fixed.
+  Fixes that change how the game looks or plays are optional and off by default.
 
 ## License
 
 The source code of Freelancer Decomp is released into the public domain under
 [The Unlicense](LICENSE). This does not cover third-party code and files in the repository:
-the vendored libraries under `src\` (`src\zlib\vendor`, `src\qhull\vendor`) keep their own
-licenses, and the retail files (`EBUEula.dll`, `EULA.RTF`, `EXE\gundll.dll`) and the game data
-remain the property of their respective owners.
+the libraries under `src\zlib\vendor` and `src\qhull\vendor` keep their own licenses, and the
+files taken from the original game (`EBUEula.dll`, `EULA.RTF`, `EXE\gundll.dll`) and the game
+data remain the property of their owners.
 
 ## Credits
 
-- Initial decompilation: Giperion.
-- Further work (refactoring, naming, documentation): chaosgrid.
+See [CREDITS.md](CREDITS.md).

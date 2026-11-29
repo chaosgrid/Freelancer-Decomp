@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include "common_strafedir.h"
+
 // FUN_0054baf0: the player's IObjRW, i.e. the watchable at DAT_00679744 minus eight, or null.
 struct IObjRW;
 
@@ -19,10 +21,7 @@ IObjRW* GetPlayerObjRW();
 void ResetPlayerBehaviorDirection();
 
 // FUN_004c7a30 -- IBehaviorManager::update_current_behavior_slide_strafe_burst.
-// Dir is Common's StrafeDir (common_cequip.h): 0 none, 1 left, 2 right, 3 up, 4 down. It is taken
-// as an int so that callers which only issue the command -- the docking camera among them -- do
-// not have to pull Common's equipment headers into their translation unit. See docs/deviations.md.
-void SetPlayerStrafeBurst(int Dir);
+void SetPlayerStrafeBurst(StrafeDir Dir);
 
 // FUN_004c7970 -- IBehaviorManager::update_current_behavior_afterburner.
 void SetPlayerAfterburner(bool bOn);

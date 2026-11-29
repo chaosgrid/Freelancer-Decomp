@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstring>
 #include <new>
+#include <vector>
 
 namespace
 {
@@ -554,21 +555,32 @@ void FAnimationObject::MixerDestroyAll()
 }
 
 // FUN_066152d0: snapshot one bind key's node list, then tick every node and finish the blends
-// that complete. Retail: the 0x140-slot stack snapshot has no bound test (066152f0).
+// that complete. Retail overruns the 0x140-slot stack snapshot for a longer list (066152f0); the
+// port takes a heap copy then.
 void MixerWalkPlayback(FAnimationObject* Animation, const FAnimBindOut* Desc, FMixerList* List,
                        float Dt)
 {
     (void)Animation;
 
-    FMixerNode* Snapshot[0x140];
+    // Retail (066152f0) copies the list into the 0x140-slot stack array with no bound test, so a
+    // longer list overruns the stack. The port moves to a heap copy once the list is longer; up to
+    // 0x140 nodes the stack array is used as in retail.
+    FMixerNode* StackSnapshot[0x140];
+    std::vector<FMixerNode*> LongSnapshot;
     long SnapshotCount = 0;
     FMixerNode* Cursor = List->Head;
     while (Cursor != nullptr)
     {
-        Snapshot[SnapshotCount] = Cursor;
+        if (SnapshotCount == 0x140)
+            LongSnapshot.assign(StackSnapshot, StackSnapshot + 0x140);
+        if (SnapshotCount >= 0x140)
+            LongSnapshot.push_back(Cursor);
+        else
+            StackSnapshot[SnapshotCount] = Cursor;
         SnapshotCount += 1;
         Cursor = Cursor->Next;
     }
+    FMixerNode* const* const Snapshot = SnapshotCount > 0x140 ? LongSnapshot.data() : StackSnapshot;
 
     long Index = 0;
     while (Index < SnapshotCount)

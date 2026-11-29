@@ -1,20 +1,18 @@
 // Widescreen support: helpers that widen the camera frustums when the surface is wider than 4:3.
 //
 // Retail ships 4:3 only; every camera keeps its horizontal half-angle fixed while the viewport
-// aspect changes, so a wider surface loses picture at the top and bottom ("Vert-"). With the
-// define the cameras go "Hor+": the stored horizontal half-angle (+0x98 on the space camera,
+// aspect changes, so a wider surface loses picture at the top and bottom ("Vert-"). The port's
+// cameras go "Hor+": the stored horizontal half-angle (+0x98 on the space camera,
 // +0x14 on the room camera) keeps meaning the angle on a 4:3 surface of the same height, and a
 // camera spanning the full surface width widens its frustum by the factor below. The vertical
 // angle and the Win3D interface stay as on 4:3 and the HUD corner windows are drawn out to the
 // edges (hud_widescreen.h). See docs/deviations.md (WIDESCREEN).
 //
-// Port-only: FREELANCER_WIDESCREEN_SUPPORT.
+// Port-only: widescreen resolutions and Hor+ cameras; retail is 4:3 only.
 
 #pragma once
 
 // The options page lists only 4:3 modes in retail (FUN_004af120 tests Width * 3 == Height * 4).
-
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
 
 #include "Core/globals.h"
 
@@ -58,5 +56,3 @@ inline bool WidescreenGetDesktopSize(int* OutWidth, int* OutHeight)
     *OutHeight = static_cast<int>(Desktop.dmPelsHeight);
     return true;
 }
-
-#endif

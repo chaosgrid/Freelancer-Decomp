@@ -842,12 +842,14 @@ namespace Archetype
         // one, then overwrites *DestSlot with the new node's +0x30 (copied from the source
         // node, i.e. the source's next). On return *DestSlot therefore holds the source tail's
         // Next -- null -- and the copied nodes are unreachable (leaked). Every caller then sees
-        // an empty LOD list (LodPick -1).
+        // an empty LOD list (LodPick -1). The port makes the same empty slot without building
+        // the copies.
         //
-        // Retail UB (deviations.md, "FUN_00402500 aliasing"): the base Inherit 00406970 calls
-        // this after its memberwise copy, so *DestSlot == Source there and retail frees the
-        // donor's chain and then reads the freed nodes. The port does not free a chain that is
-        // also the source; the recipient still ends with an empty slot, as in retail. Shipped
+        // Retail UB, safety fix (deviations.md, "FUN_00402500 aliasing"): the base Inherit
+        // 00406970 calls this after its memberwise copy, so *DestSlot == Source there and retail
+        // frees the donor's chain and then reads the freed nodes. The port does not free a
+        // chain that is also the source; the recipient still ends with an empty slot, as in
+        // retail. Shipped
         // data never takes that path (only [Light] archetypes use inherit=, and CliEQLight's
         // Inherit 0040b0a0 does not call this).
         void CopyLodChain(FLodNode** DestSlot, FLodNode* Source)
@@ -855,20 +857,6 @@ namespace Archetype
             if (*DestSlot != Source)
                 FreeLodList(*DestSlot);
             *DestSlot = nullptr;
-
-            FLodNode* Prev = nullptr;
-            FLodNode* Src = Source;
-            while (Src != nullptr)
-            {
-                FLodNode* Copy = new FLodNode();
-                memcpy(Copy, Src, sizeof(FLodNode));
-                *DestSlot = Copy;
-                if (Prev != nullptr)
-                    Prev->Next = Copy;
-                Prev = *DestSlot;
-                Src = Src->Next;
-                *DestSlot = Prev->Next;
-            }
         }
 
         // --- EffectArch registry (DAT_006164b0) — shared by distance-record + CliMunition ---

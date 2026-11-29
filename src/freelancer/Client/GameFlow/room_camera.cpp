@@ -9,7 +9,7 @@
 #include "common_text.h"
 #include "dacom.h"
 #include "Core/globals.h"
-#include "Core/widescreen.h"   // port-only Hor+ (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (Hor+)
 #include "x86math.h"
 
 #include <math.h>
@@ -72,7 +72,6 @@ namespace
         V->z = static_cast<float>(Inv * V->z);
     }
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+ (widescreen.h): +0x14 keeps the horizontal half-angle on a 4:3 surface,
     // +0x24 / the X plane / XScale take its tangent times this factor.
     double HorPlusScale(FRoomCamera const* Camera)
@@ -80,7 +79,6 @@ namespace
         return WidescreenHorPlusScale(static_cast<long long>(Camera->Viewport[2]) -
                                       Camera->Viewport[0] + 1);
     }
-#endif
 }
 
 // DAT_006799bc (room_camera.h).
@@ -169,13 +167,10 @@ void FRoomCamera::InitFromViewRect(int const* ViewRect4)
 void FRoomCamera::RebuildPlaneX()
 {
     // FUN_005566a0.
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: +0x14 is the 4:3 angle the widened +0x24 came from.
+    // Port-only Hor+: +0x14 is the 4:3 angle the widened +0x24 came from (retail: the angle of
+    // +0x24 itself, atan2(TanHalfFovX, 1)).
     HalfFovXDeg = static_cast<float>(
         atan2(static_cast<double>(TanHalfFovX) / HorPlusScale(this), 1.0) * kRadToDeg);
-#else
-    HalfFovXDeg = static_cast<float>(atan2(static_cast<double>(TanHalfFovX), 1.0) * kRadToDeg);
-#endif
     PlaneX.x = 1.0f;
     PlaneX.z = TanHalfFovX;
     PlaneX.y = 0.0f;
@@ -468,12 +463,9 @@ FRoomCamera* RoomCameraConstruct(float const* PosOrient12, Rect const& Viewport,
     // Tan of the doubled angle times pi/360, rounded to float in the argument slot.
     const float Tan = static_cast<float>(
         tan((static_cast<double>(HalfFovXDeg) + HalfFovXDeg) * kPiOver360));
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent.
+    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent
+    // (retail: +0x24 = Tan itself).
     Cam->TanHalfFovX = static_cast<float>(static_cast<double>(Tan) * HorPlusScale(Cam));
-#else
-    Cam->TanHalfFovX = Tan;
-#endif
     Cam->HalfFovXDeg = static_cast<float>(atan2(static_cast<double>(Tan), 1.0) * kRadToDeg);
     // FUN_00556480(+0x40, 1.0, 0, tan) then FUN_0041a390.
     Cam->PlaneX.x = 1.0f;
@@ -501,11 +493,8 @@ FRoomCamera* RoomCameraConstruct(float const* PosOrient12, Rect const& Viewport,
     // (x + x) * 0.5 is stored back, then tan(x * pi/180) and FUN_005566a0.
     const double HalfX = (static_cast<double>(Cam->HalfFovXDeg) + Cam->HalfFovXDeg) * 0.5;
     Cam->HalfFovXDeg = static_cast<float>(HalfX);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
+    // Port-only Hor+: retail stores tan(HalfX * pi/180) unscaled.
     Cam->TanHalfFovX = static_cast<float>(tan(HalfX * kPiOver180) * HorPlusScale(Cam));
-#else
-    Cam->TanHalfFovX = static_cast<float>(tan(HalfX * kPiOver180));
-#endif
     Cam->RebuildPlaneX();
     Cam->Aspect = Cam->TanHalfFovX / Cam->TanHalfFovY;
 
@@ -571,12 +560,9 @@ void RoomCameraSetHalfFovXValue(FRoomCamera* Camera, const float* HalfFovXDeg)
     // FUN_00556ce0.
     int const* Edges = Camera->GetViewport();
     const double Tan = tan((static_cast<double>(*HalfFovXDeg) + *HalfFovXDeg) * kPiOver360);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent.
+    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent
+    // (retail: TanX = Tan).
     const double TanX = Tan * HorPlusScale(Camera);
-#else
-    const double TanX = Tan;
-#endif
     Camera->TanHalfFovX = static_cast<float>(TanX);
     Camera->HalfFovXDeg = static_cast<float>(atan2(Tan, 1.0) * kRadToDeg);
     Camera->PlaneX.x = 1.0f;
@@ -620,12 +606,9 @@ void RoomCameraSetZNearValue(FRoomCamera* Camera, const float* ZNear)
 
     const double TanX =
         tan((static_cast<double>(Camera->HalfFovXDeg) + Camera->HalfFovXDeg) * kPiOver360);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 (and the X plane built from it) widens.
+    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 (and the X plane built from it) widens
+    // (retail: +0x24 = TanX).
     Camera->TanHalfFovX = static_cast<float>(TanX * HorPlusScale(Camera));
-#else
-    Camera->TanHalfFovX = static_cast<float>(TanX);
-#endif
     Camera->HalfFovXDeg = static_cast<float>(atan2(TanX, 1.0) * kRadToDeg);
     Camera->PlaneX.x = 1.0f;
     Camera->PlaneX.z = Camera->TanHalfFovX;

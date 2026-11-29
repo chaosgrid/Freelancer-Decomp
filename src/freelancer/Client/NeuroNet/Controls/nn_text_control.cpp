@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, classes TextControl and EditControl.
 
 #include "NeuroNet/Controls/nn_text_control.h"
-#include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Space/HUD/hud_widescreen.h"   // port-only (widescreen)
 
 #include "Common/Fonts/font_imp.h"
 #include "Common/Fonts/font_atlas.h"
@@ -54,6 +54,18 @@ namespace
     {
         return Self->Offset.z + Self->Position.z;
     }
+
+    // Property 0x23 carries the two trim values as float bits in its dword arguments, and the
+    // glyph paint (FFontStringDrawOrigin::DrawChildren) takes them in pointer slots.
+    void TrimFromBits(float* Trim, uintptr_t Bits)
+    {
+        *reinterpret_cast<unsigned*>(Trim) = static_cast<unsigned>(Bits);
+    }
+
+    void* TrimToPointer(float const* Trim)
+    {
+        return reinterpret_cast<void*>(static_cast<uintptr_t>(*reinterpret_cast<unsigned const*>(Trim)));
+    }
 }
 
 NnTextControl::NnTextControl()
@@ -79,8 +91,8 @@ NnTextControl::NnTextControl()
     Field338 = -1;
     Field33c = -1;
     LineCount = 0;
-    TrimLeft = 0;
-    TrimRight = 0;
+    TrimFromBits(&TrimLeft, 0);
+    TrimFromBits(&TrimRight, 0);
     TextToolTipIds = 0;
     bClickable = 0;
     bColourOverride = 0;
@@ -622,11 +634,9 @@ void NnTextControl::SetPosition(Vector const* NewPosition)
 
 void NnTextControl::Draw()
 {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only: owners that walk their children themselves (HudTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     FWidescreenHudShiftScope const WidescreenScope(WidescreenHudShiftPixelsFor(this), true);
-#endif
     // LAB_0058a7f0: options 6, 9 and 0x13 gate the draw before the child walk.
     if (GetGameOption(kGameOptInterfaceGroup) == 0)
         return;
@@ -800,8 +810,8 @@ void NnTextControl::Draw()
         TextWinProjectPoint(&World, &Origin.X, &Origin.Y);
     }
     Origin.DrawChildren(FontString,
-                        reinterpret_cast<void*>(static_cast<intptr_t>(TrimLeft)),
-                        reinterpret_cast<void*>(static_cast<intptr_t>(TrimRight)));
+                        TrimToPointer(&TrimLeft),
+                        TrimToPointer(&TrimRight));
     Win3DDisable(kWin3DDepthTest);
 }
 
@@ -862,8 +872,8 @@ intptr_t NnTextControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Field338 = static_cast<int>(A);
         return 0;
     case 0x23:
-        TrimLeft = static_cast<int>(A);
-        TrimRight = static_cast<int>(B);
+        TrimFromBits(&TrimLeft, A);
+        TrimFromBits(&TrimRight, B);
         return 0;
     case kTextPropClickable:
         bClickable = static_cast<unsigned char>(A != 0 ? 1 : 0);
@@ -1067,8 +1077,10 @@ bool NnEditControl::KeyEvent(unsigned Key, unsigned char* Modifiers)
                 SetText(Copy.Text);
             }
         }
-        // Retail: Parent is not tested here (0x0058b9b7), unlike Enter.
-        WinControl* const Owner = Parent->AsWinControl();
+        // Retail (0x0058b9b7) calls Parent->AsWinControl() without testing Parent, unlike Enter;
+        // the port treats a missing parent like a parent that is no WinControl: the text is
+        // edited and nobody is notified.
+        WinControl* const Owner = Parent != nullptr ? Parent->AsWinControl() : nullptr;
         if (Len - 1 > 0)
         {
             if (Owner != nullptr)
@@ -1121,9 +1133,10 @@ bool NnEditControl::KeyEvent(unsigned Key, unsigned char* Modifiers)
     wcsncpy(&Copy.Text[Len], Wide, 1);
     Copy.Text[Len + 1] = L'\0';
 
-    // Retail: Parent is not tested here either (0x0058bc5b).
+    // Retail (0x0058bc5b) does not test Parent here either; the port handles a missing parent
+    // as in the Backspace path.
     SetText(Copy.Text);
-    WinControl* const Owner = Parent->AsWinControl();
+    WinControl* const Owner = Parent != nullptr ? Parent->AsWinControl() : nullptr;
     if (Owner != nullptr)
         Owner->SetProperty(kWinNotifyEditChanged, reinterpret_cast<uintptr_t>(FontString->Text), 0);
     Copy.Free();

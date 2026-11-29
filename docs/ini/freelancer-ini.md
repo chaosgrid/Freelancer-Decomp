@@ -2,7 +2,7 @@
 
 `freelancer.ini` is the master configuration file of the game. It names the data folder, the resource DLLs, the server and list-server settings, the error-log channels and, in its `[Data]` section, every other INI file that the client and the server load at start-up.
 
-**File location / how it is found.** The client opens `Freelancer.ini` in its current working directory (the name is compiled in; no command-line switch changes it). The dedicated server (`FLServer.exe`) opens `freelancer.ini` in the directory of its executable and, additionally, a file called `SrvLocal-freelancer.ini` beside it, which goes through the same reader. In single-player the server runs inside the client process and is handed the client's path, so one file serves both. The file is text and is read with `INI_Reader` (see [parsers.md](parsers.md): case-insensitive names, `;` comments, repeated keys delivered in order). The dev copy used by this repository is `bin\freelancer.ini`; the Debug and ASan builds copy it into their own output folder.
+**File location / how it is found.** The client opens `Freelancer.ini` in its current working directory (the name is compiled in; no command-line switch changes it). The dedicated server (`FLServer.exe`) opens `freelancer.ini` in the directory of its executable and, additionally, a file called `SrvLocal-freelancer.ini` beside it, which goes through the same reader. In single-player the server runs inside the client process and is handed the client's path, so one file serves both. The file is text and is read with `INI_Reader` (see [parsers.md](parsers.md): case-insensitive names, `;` comments, repeated keys delivered in order). The copy used by this repository is `bin\freelancer.ini`; the Debug and ASan builds copy it into their own output folder.
 
 ## Which code reads which section
 
@@ -17,6 +17,7 @@
 | `[Resources]` | client `LoadClientIniData`, server `ReadFreelancerIni` | resource DLLs |
 | `[Data]` | `DataConfig::startup` (both sides), client `LoadClientIniData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
 | `[Error]` | client `ErrorHandler::activate` | log channels |
+| `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail` | port-only switches, see [developer_switches.md](../developer_switches.md) |
 
 Sections not listed here (for example the commented-out `[;Display]` block of the retail file) are not read from `freelancer.ini`. Display options come from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
 
@@ -25,9 +26,23 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `data path` | path (directory) | client `..\Data`; server: none (the server only sets up the data file system if the key exists) | Root folder of the game data. The whole parameter string is used, up to 259 characters on the client. The key is `Data path` in the server code, and names are case-insensitive. A relative value is interpreted by the OS against the process working directory. | [startup_config.cpp](../../src/freelancer/Client/Core/startup_config.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
-| `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the dev file uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `RemoteServer.dll` regardless of this key. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [server_connect.cpp](../../src/freelancer/Client/Network/server_connect.cpp) |
+| `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the file in `bin\` uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `RemoteServer.dll` regardless of this key. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [server_connect.cpp](../../src/freelancer/Client/Network/server_connect.cpp) |
 | `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server start-up (multiplayer) and when a restart file is created. | [server_iserverimpl.cpp](../../src/Server/server_iserverimpl.cpp) |
 | `AppGUID` | string `{GUID}` | none | Application GUID for the list-server protocol, parsed with `ParseGUID`. Applied only if the key is present. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
+
+## `[Developer]`
+
+Port-only; the original has no such section. `bin\freelancer.ini` carries it commented out. Every key is absent by default, and an absent key gives the behaviour of the original. The keys and what each does are described in [developer_switches.md](../developer_switches.md).
+
+| Key | Type | Default | Meaning / allowed values | Source |
+|---|---|---|---|---|
+| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. With the key absent or false a second client exits with code 1 (the retail single-instance guard, a mutex named `FreelancerClient`); `true` lets several clients run on one machine. Read right after the startup configuration, so a refused client exits after the EULA gate and the load of `resources.dll`, before any window or log is opened. See [deviations.md](../deviations.md). | [main.cpp](../../src/freelancer/Client/Core/main.cpp) |
+| `nav_map_teleport` | bool | `false` | Client. The nav map opens with "TELEPORT TO?"; a click on the system map moves the ship. | [developer_switches.cpp](../../src/freelancer/Client/Core/developer_switches.cpp) |
+| `nav_map_zone_outlines` | bool | `false` | Client. Red outlines of all zones on the system map. | same |
+| `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. | same |
+| `menu_layout_frames` | bool | `false` | Client. Red frames round the elements of the `PAGE_*` menu screens. | same |
+| `option` | `<name>, <int>` (repeated) | none | Client. Sets the value of an entry of the developer option table. | same |
+| `missions_cannot_fail` | bool | `false` | Content.dll (the server side of the process). Story missions drop every request to fail. | [ContentDeveloper.cpp](../../src/Content/Core/ContentDeveloper.cpp) |
 
 ## `[Startup]`
 
@@ -57,7 +72,7 @@ Optional; absent from the shipped files.
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `death_penalty` | int | n/a | The server reader tests for this key and **discards it** (retail does the same). The shipped comment describes it as a percentage of cargo lost on death in multiplayer, but nothing in the code consumes the value. | [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
-| `name`, `description` | string | n/a | Commented out in the dev file; not read from this file. | n/a |
+| `name`, `description` | string | n/a | Commented out in the file in `bin\`; not read from this file. | n/a |
 
 ## `[Initial SP DLLs]` and `[Initial MP DLLs]`
 
@@ -65,7 +80,7 @@ The server reads the section that matches the current mode (single-player or mul
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `path` | path (directory) | empty | Directory prepended to relative DLL names (`.` in the dev file). Kept for the rest of the session. | [server_dlls.cpp](../../src/Server/server_dlls.cpp) |
+| `path` | path (directory) | empty | Directory prepended to relative DLL names (`.` in the file in `bin\`). Kept for the rest of the session. | [server_dlls.cpp](../../src/Server/server_dlls.cpp) |
 | `DLL` | `[dll file, instance name, priority]` (repeated) | none | One controller per line: the DLL to load, the name passed to its `CreateInstance`, and its priority. `Content.dll` recognises 23 instance names; the shipped `StoryLauncher`, `GameSupport`, `SpaceSupport`, `BaseSupport`, `SpacePop` and `BasePop` are among them, while `AISandbox` and `TestAutomation` are not, so those two lines create nothing (the half-created controller is removed and no error is raised). | same |
 | priority (third parameter of `DLL`) | enum | previous line's value, initially `HIGHEST` | `HIGHEST`=0, `ABOVE_NORMAL`=1, `NORMAL`=2, `BELOW_NORMAL`=3, `LOWEST`=4, compared case-insensitively. An unknown or empty word keeps the priority of the **previous** `DLL` line. Controllers are kept sorted by this number, lowest first. | same |
 
@@ -94,7 +109,7 @@ Loading happens in two passes over the same section:
 1. `DataConfig::startup` ([common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the binary `AI\state_graph.db` from the Data folder (not an INI file). On the client a progress callback sees every value first and can abort the load.
 2. The client then runs `LoadClientIniData` ([dataconfig_progress.cpp](../../src/freelancer/Client/Core/dataconfig_progress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
 
-| Key | Count in dev file | Side | What the file holds | Loader | Documented in |
+| Key | Count in `bin\freelancer.ini` | Side | What the file holds | Loader | Documented in |
 |---|---|---|---|---|---|
 | `solar` | 1 | both | Solar-object archetypes (planets, stations, gates, ...) | `Archetype::LoadSolar` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
 | `universe` | 1 | both | `universe.ini`: the list of star systems and bases and the files that describe them | `Universe::Startup` | [world-data.md](world-data.md) |
@@ -136,7 +151,7 @@ The retail `freelancer.ini` carries a few more `[Data]` lines that the port's di
 
 ## Example
 
-The dev copy `bin\freelancer.ini`, shortened (`...` marks omitted lines):
+`bin\freelancer.ini`, shortened (`...` marks omitted lines):
 
 ```ini
 [Freelancer]
@@ -144,6 +159,10 @@ data path = ..\DATA
 local_server = rpclocal.dll
 initial_world = InitialWorld.ini      ;relative to Data path
 AppGUID = {A690F026-26F0-4e57-ACA0-ECF868E48D21}
+
+;[Developer]                         ;port-only, see developer_switches.md
+;allow_multiple_instances = true
+...
 
 [Startup]
 movie_file = movies\MGS_Logo_Final.wmv
@@ -177,7 +196,7 @@ log = $Text, 65536, 5
 log = $Text, 'c'
 ```
 
-Differences between the dev copy and the retail file: the dev copy uses `path = .` in the two DLL sections (retail `..\dlls\bin`), points `hostname` at a community list server, and leaves out the commented `[;Display]` block, `fonts_dir`, `concave`, `stars` and the commented milestone-snapshot lines. The `[Error]` section of the dev copy adds a first `log` line that writes every message to `freelancer_messages.log`.
+Differences between the copy in `bin\` and the retail file: the copy in `bin\` uses `path = .` in the two DLL sections (retail `..\dlls\bin`), points `hostname` at a community list server, and leaves out the commented `[;Display]` block, `fonts_dir`, `concave`, `stars` and the commented milestone-snapshot lines. The `[Error]` section of the copy in `bin\` adds a first `log` line that writes every message to `freelancer_messages.log`.
 
 ## See also
 

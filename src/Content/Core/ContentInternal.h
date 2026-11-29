@@ -1,9 +1,10 @@
 // Helpers shared inside Content.dll (not a DACOM surface): the id value mask, game time,
-// vector helpers, the data-path helpers, and the factory function of every controller that
-// CreateInstance builds.
+// vector helpers, the data-path helpers, the [Developer] switch of freelancer.ini, and the
+// factory function of every controller that CreateInstance builds.
 //
 // Definitions are spread over Content.cpp, GameSupport.cpp, ContentDataPath.cpp,
-// BasePop.cpp, SpacePop.cpp and SpaceSupport.cpp, as the comment on each declaration says.
+// ContentDeveloper.cpp, BasePop.cpp, SpacePop.cpp and SpaceSupport.cpp, as the comment on each
+// declaration says.
 //
 // Retail: Content.dll.
 
@@ -63,6 +64,10 @@ bool __cdecl ContentIsGcsClampEnabled();
 void __cdecl SpacePopSetGcsClampEnabled(unsigned char EnabledByte);
 
 class INI_Reader;
+
+// Port-only (ContentDeveloper.cpp): freelancer.ini [Developer] missions_cannot_fail, 1 or 0, read
+// at the first call. The FMissionScript constructor stores it to bIgnoreFail.
+unsigned char ContentMissionsCannotFail();
 
 // FUN_06f24280 (ContentDataPath.cpp): pub::GetDataPath() + _makepath + INI_Reader::open(path, false).
 bool __cdecl OpenContentDataIni(char const* RelativePath, INI_Reader* Reader);

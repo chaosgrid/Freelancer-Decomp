@@ -348,8 +348,9 @@ FScriptCamera::~FScriptCamera()
     // The inlined FGameCamera and FSpaceCamera dtors only unhook the +0xc0 watcher and store
     // dead vptrs.
 
-    // Retail's destructor never releases Script -- it relies on slot 0x68 having run. The port
-    // keeps that asymmetry deliberately; see docs/deviations.md.
+    // Retail's destructor (0x0051dfc0) never releases Script -- it relies on the deactivation
+    // slot 0x68 having run. The port matches that: releasing here would change the timing of
+    // IsFinished and the release order.
 }
 
 void FScriptCamera::Setup(const char* ScriptName, IObjRW* Object, const float* Transform12)
@@ -360,6 +361,10 @@ void FScriptCamera::Setup(const char* ScriptName, IObjRW* Object, const float* T
     TearDownScript(this);
 
     // The object sink watches the new object (same short-circuit as FGameCamera::Attach).
+    // The Watchable subobject sits kWatchableOffset bytes into the IObjRW; the offset is added
+    // by hand because `static_cast<Watchable const*>(Object)` changes how this function is
+    // inlined into IClientImpl::SendServerRequestSpaceScript (a larger frame), which the
+    // retail code does not have.
     Watchable const* const Target =
         (Object != nullptr)
             ? reinterpret_cast<Watchable const*>(reinterpret_cast<unsigned char*>(Object) +
@@ -419,27 +424,19 @@ IObjRW* ScriptCameraWatchedObject(const FScriptCamera* Cam)
 
 bool FScriptCamera::Activate(int const* ViewRect4)
 {
-    // 0x0051e4c0. Retail's descriptor is 0x14 bytes, not dacom.h's 0xC AGGDESC (the same shape
-    // ThornScriptLoad uses), so it is declared locally at the retail size.
-    struct FScriptAggDesc
-    {
-        unsigned long Size;
-        const char* Name;
-        void* OuterUnknown;
-        void* InnerUnknown;
-        void* Field10;
-    };
-    static_assert(sizeof(FScriptAggDesc) == 0x14, "retail descriptor is 0x14 bytes");
+    // 0x0051e4c0. Retail's descriptor is 0x14 bytes, not the 8-byte AGGDESC head: dacom.h's
+    // FAGGDESC14 (the same shape ThornScriptLoad uses).
+    static_assert(sizeof(FAGGDESC14) == 0x14, "retail descriptor is 0x14 bytes");
 
     // No null test on DALib::Dacom.
     ICOManager* const Manager = DALib::Dacom;
 
-    FScriptAggDesc Desc;
+    FAGGDESC14 Desc;
     Desc.Size = 0x14;
-    Desc.Name = kScriptEngineFactory;
+    Desc.NameAt4 = kScriptEngineFactory;
     Desc.OuterUnknown = nullptr;
     Desc.InnerUnknown = nullptr;
-    Desc.Field10 = nullptr;
+    Desc.Reserved10 = 0;
 
     // Neither the instance nor any result is tested.
     void* Instance = nullptr;
@@ -464,8 +461,9 @@ bool FScriptCamera::Activate(int const* ViewRect4)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: ScriptCamera load failed: %s\n",
               kScriptCamSource, kScriptCamLoadWarningLine, FullPath);
-        // The engine is NOT released and Script is NOT cleared; only the deactivate slot cleans
-        // up. Kept as retail.
+        // Retail's failed-load path (0x0051e575 FDUMP without a pointer check, 0x0051e57d
+        // XOR AL,AL) returns false the same way: the engine is NOT released and Script is NOT
+        // cleared; only the deactivate slot cleans up. The port matches it.
         return false;
     }
 

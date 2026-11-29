@@ -134,11 +134,13 @@ public:
     }
 
     // Inlined by every remover (06344580 :06344587-:063445cd): remove
-    // (FUN_06352480, which writes to address 0 when Elem is absent), then
-    // slot 1 on every listener, last first.
+    // (FUN_06352480; retail writes to address 0 when Elem is absent, the port
+    // returns without telling the listeners), then slot 1 on every listener,
+    // last first.
     void remove_element(T* Elem)
     {
-        this->RemoveElem(Elem, IVP_U_Set_Active_Hash_Index(Elem));
+        if (this->RemoveElem(Elem, IVP_U_Set_Active_Hash_Index(Elem)) == nullptr)
+            return;
         for (int32_t I = static_cast<int32_t>(listeners.n_elems) - 1; I >= 0; --I)
         {
             listeners.elems[I]->element_removed(this, Elem);

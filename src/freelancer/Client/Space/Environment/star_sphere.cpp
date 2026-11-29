@@ -22,7 +22,7 @@
 #include "Common/Graphics/engine_light.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Space/HUD/hud_widescreen.h"   // port-only (widescreen)
 #include "Common/Graphics/pixel_format.h" // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/player_behavior.h"
 #include "render/IRenderPipeline.h"
@@ -36,6 +36,7 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
 #include "x86math.h"
+#include "optional_fixes.h" // FL_FIX_STAR_ZONE_FADE_KEYS
 
 #include <algorithm>
 #include <cmath>
@@ -1558,18 +1559,34 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
                     }
                     else if (Reader.is_value("zone_occlusion_fade_in"))
                     {
+#if FL_FIX_STAR_ZONE_FADE_KEYS
+                        // Retail stores this value into +0x20 (the intensity fade-in,
+                        // 0x00511381) and only tests +0x28; the port stores it into +0x28, which
+                        // the test and the zone fade read.
+                        this->ZoneOcclusionFadeIn = Reader.get_value_float(0);
+                        if (this->ZoneOcclusionFadeIn == 0.0f)
+                            this->ZoneOcclusionFadeIn = kTinyFade;
+#else
                         // Retail quirk: the value goes into +0x20 (the intensity fade-in), then
                         // +0x28 is tested for 0 and only then gets 1e-7f.
                         this->IntensityFadeIn = Reader.get_value_float(0);
                         if (this->ZoneOcclusionFadeIn == 0.0f)
                             this->ZoneOcclusionFadeIn = kTinyFade;
+#endif
                     }
                     else if (Reader.is_value("zone_occlusion_fade_out"))
                     {
+#if FL_FIX_STAR_ZONE_FADE_KEYS
+                        // Likewise: retail stores into +0x24 (0x005113b7), the port into +0x2c.
+                        this->ZoneOcclusionFadeOut = Reader.get_value_float(0);
+                        if (this->ZoneOcclusionFadeOut == 0.0f)
+                            this->ZoneOcclusionFadeOut = kTinyFade;
+#else
                         // Likewise into +0x24, testing +0x2c.
                         this->IntensityFadeOut = Reader.get_value_float(0);
                         if (this->ZoneOcclusionFadeOut == 0.0f)
                             this->ZoneOcclusionFadeOut = kTinyFade;
+#endif
                     }
                 }
             }
@@ -1972,14 +1989,13 @@ void Win3DBindModelview(ICamera* ObjectOrNull, Transform const* Xform)
 
     Transform Local;
     Transform const* Src = Xform;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only: without a camera the matrix is the modelview as it stands (the Win3D camera
-    // is the identity), so a shifted HUD window's shear goes onto it here.
+    // is the identity), so a shifted HUD window's shear goes onto it here (retail passes Xform
+    // through unchanged).
     Transform Sheared;
     if (ObjectOrNull == nullptr &&
         WidescreenHudShearModelview(Xform, &Sheared))
         Src = &Sheared;
-#endif
     if (ObjectOrNull != nullptr)
     {
         // Local = MulTransform(view, Xform).
@@ -2022,11 +2038,7 @@ void Win3DBindModelview(ICamera* ObjectOrNull, Transform const* Xform)
         Pipe->SetView(&Ident);
     }
     // SetWorld with the caller's Xform, not the product.
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     Pipe->SetWorld(ObjectOrNull == nullptr ? Src : Xform);
-#else
-    Pipe->SetWorld(reinterpret_cast<float const*>(Xform));
-#endif
 }
 
 // -------------------------------------------------------------------- FUN_0050d300

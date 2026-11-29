@@ -192,20 +192,41 @@ public:
     }
 
 private:
+    // Retail adds the width to the cursor and compares the sum with the limit (RS 06bec249 ADD,
+    // 06bec24f CMP, 06bec25a JBE); a width that carries past 2^32 wraps the sum below the limit
+    // and passes. The port also fails a sum that wraps. The cursor advances as in retail.
     bool Advance(unsigned int Width, unsigned int Error) {
-        Packet.MarshalCursor += Width;
-        if (Packet.MarshalCursor > Packet.MarshalLimit) Packet.MarshalError = Error;
+        const unsigned int Cursor = Packet.MarshalCursor + Width;
+        if (Cursor < Width || Cursor > Packet.MarshalLimit) Packet.MarshalError = Error;
+        Packet.MarshalCursor = Cursor;
         return Packet.MarshalError == 0;
     }
 
     FPacketBase& Packet;
 };
 
+// The body test the RC decoders make before they allocate a block, without moving the cursor
+// (e.g. RC 06b66006..06b66010: ADD cursor, size; CMP limit; JBE). Retail adds the size to the
+// cursor, which a size near 2^32 wraps past the test; the port compares the size with the
+// room left. Callers have just read a field successfully, so the cursor is inside the block.
+inline bool RpcWireFits(const FPacketBase& Packet, unsigned int Size) {
+    return Packet.MarshalCursor <= Packet.MarshalLimit &&
+        Size <= Packet.MarshalLimit - Packet.MarshalCursor;
+}
+
+// Stock hardpoint names are at most 30 characters (measured over every loadout, shiparch and
+// equipment string of the stock DATA); the receivers intern each wire hardpoint for the life
+// of the process (StringAlloc). The decoders fail a hardpoint block above this size.
+const unsigned int kRpcHardpointMaxSize = 0x100u;
+
 // The caller has already initialized Stream for Packet. These helpers never
 // reset marshal state; error handling and ownership remain with each caller.
 unsigned int RpcWireDecodeOwnedBlock(FPacketBase& Packet, FRpcWireStream& Stream,
     unsigned int& BlockSize, unsigned char*& Data);
 unsigned int RpcGetFlattenedFmtStrSize(const FmtStr& Text);
+// True when FmtStr::unflatten reads only inside Size bytes at Data (FmtStrFlatSize); a null
+// Data is true (unflatten reads nothing then).
+bool RpcFlatFmtStrFits(const unsigned char* Data, unsigned int Size);
 unsigned int RpcWireEncodeCollisionGroups(FRpcWireStream& Stream,
     const std::list<CollisionGroupDesc>& Groups);
 unsigned int RpcWireDecodeCollisionGroups(FPacketBase& Packet, FRpcWireStream& Stream,
@@ -303,7 +324,7 @@ public:
         return RpcWirePacketFactory<FRpcSaveGamePacket>(OutPacket);
     }
     CHARACTER_ID CharacterId;
-    // Retail deliberately leaves both primitive fields uninitialized.
+    // Zero from the constructor (retail leaves both uninitialised).
     wchar_t* Description;
     unsigned int DescriptionCount;
 };

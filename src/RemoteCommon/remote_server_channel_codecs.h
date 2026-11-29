@@ -722,16 +722,22 @@ public:
 
 #include "../include/common_reputation.h" // Costume (0x4f)
 
+// The accessory slots of a Costume; every receiver copies a costume into one of these.
+constexpr unsigned int kRpcCostumeAccessorySlots =
+    sizeof(::Costume::AccessoryIds) / sizeof(::Costume::AccessoryIds[0]);
+// The text ids the game's comm record holds (freelancer.exe ClientSendComm, 0053c044).
+constexpr int kRpcCommTextIdSlots = 16;
+
 // 0x4f FLPACKET_SERVER_SENDCOMM. RC factory 06b4ccd0 / ctor 06b4cd10 / deleting dtor
 // 06b4cd50 (body 06b4cd70), RS 06be78d0 / 06be7910 / 06be7950 (body 06be7970); RC and RS are
 // identical except where Decode says so. Size 0x78, every field at its retail offset: the
-// accessory loops of the sender and the decoder run past Body.AccessoryIds when the count
-// exceeds 8 and land on the members that follow, as retail's do. The ctor zeroes the four
-// part ids, the accessory count and the owned array pointer and sets +0x74 to 1; the rest is
-// left as operator new leaves it. Wire: three dwords, the byte +0x74; when it is not 0 the
-// part ids 0 and 1, the accessory count as a byte and that many accessory ids; then +0x60,
-// the signed byte count +0x68 and that many dwords of the owned array, the low word of
-// +0x6c, and +0x70 quantized to one byte (x0.1f x255, truncated; expanded x2/51).
+// accessory loop of the sender runs past Body.AccessoryIds when the count exceeds 8 and lands
+// on the members that follow, as retail's does; the decoder fails such a count. The ctor
+// zeroes the four part ids, the accessory count and the owned array pointer and sets +0x74 to
+// 1; the rest is left as operator new leaves it. Wire: three dwords, the byte +0x74; when it
+// is not 0 the part ids 0 and 1, the accessory count as a byte and that many accessory ids;
+// then +0x60, the signed byte count +0x68 and that many dwords of the owned array, the low
+// word of +0x6c, and +0x70 quantized to one byte (x0.1f x255, truncated; expanded x2/51).
 class FRpcServerSendCommPacket : public FPacketBase {
 public:
     FRpcServerSendCommPacket();

@@ -166,7 +166,9 @@ public:
     IDirectPlay8Client* GetClient();
 
     void Cleanup();
-    bool AddConnectAttempt(const wchar_t* Host, wchar_t* Port);
+    // Password: the session password (null or empty for none), kept with the host until the
+    // attempt is made.
+    bool AddConnectAttempt(const wchar_t* Host, wchar_t* Password);
     bool ProcessConnectAttempt();
     void Close();
     void CancelEnums();
@@ -197,7 +199,8 @@ public:
     static unsigned long GetLinkQuality();
 
 protected:
-    bool ConnectToServer(const wchar_t* Host, const wchar_t* Port);
+    // Password null: none; otherwise it is sent and DPNSESSION_REQUIREPASSWORD is set.
+    bool ConnectToServer(const wchar_t* Host, const wchar_t* Password);
 
     static long __stdcall HandleClientMsg(void* UserContext, unsigned long MessageId, void* MsgData);
 
@@ -222,8 +225,9 @@ private:
     GUID ApplicationGuid{};                  // +0x68..+0x74
 
 protected:
-    // Protected async handle is read by client subclasses; keep declaration order.
-    DPNHANDLE PendingConnectHandle = 0;
+    // +0x78: the handle of the host enumeration (EnumerateHosts); read by client subclasses
+    // (CLoginMgr::PingServers), cleared when the operation completes. Keep declaration order.
+    DPNHANDLE EnumHostsHandle = 0;
 
 private:
     long ConnectResult = 0;                  // +0x7c

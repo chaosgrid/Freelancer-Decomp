@@ -824,12 +824,22 @@ int DACOM_API FTriMeshArch::AddFaceGroup(void* A)
     return 0;
 }
 
-// FUN_06c227a0: the removed group is not freed.
+// FUN_06c227a0. Retail erases the pointer without freeing the group (its indices, vertices and
+// material reference leak) and without a range test on Index; the port fails (-1) for an index
+// outside the list and frees the group as Reset does.
 int DACOM_API FTriMeshArch::RemoveFaceGroup(int Index)
 {
     Cursor = Groups.size();
     if (Groups.data() == nullptr)
         return -1;
+    if (Index < 0 || static_cast<size_t>(Index) >= Groups.size())
+        return -1;
+    FTriMeshGroup* const Group = Groups[Index];
+    if (Group != nullptr)
+    {
+        Group->ReleaseResources();
+        delete Group;
+    }
     Groups.erase(Groups.begin() + Index);
     Cursor = Groups.size();
     return 0;
@@ -862,8 +872,10 @@ int DACOM_API FTriMeshArch::GetFaceGroupMaterial(IMaterial** Out)
     return 0;
 }
 
-// LAB_06c22880. Retail: the old material is released twice (the second time through the
-// re-read group pointer) and the new one AddRef'd twice (on assignment, then unconditionally).
+// LAB_06c22880. Retail releases the old material twice (the second time through the re-read
+// group pointer) and AddRefs the new one twice (on assignment, then unconditionally at
+// 06c22922), although the group holds one reference (ReleaseResources releases once); the port
+// releases once and AddRefs once.
 int DACOM_API FTriMeshArch::SetFaceGroupMaterial(IMaterial* Material)
 {
     if (CursorAtEnd())
@@ -872,11 +884,7 @@ int DACOM_API FTriMeshArch::SetFaceGroupMaterial(IMaterial* Material)
     if (Group->Material != nullptr)
     {
         Group->Material->Release();
-        if (Group->Material != nullptr)
-        {
-            Group->Material->Release();
-            Group->Material = nullptr;
-        }
+        Group->Material = nullptr;
     }
     if (Group->MaterialCrc != 0)
         Group->MaterialCrc = 0;
@@ -893,7 +901,6 @@ int DACOM_API FTriMeshArch::SetFaceGroupMaterial(IMaterial* Material)
         Group->Material = NewMaterial;
         NewMaterial->AddRef();
     }
-    Group->Material->AddRef();
     char MaterialName[0x40];
     if (NewMaterial->GetName(MaterialName, 0x40) == 0)
         Group->MaterialCrc = DACOM_CRC::GetCRC32(MaterialName);
@@ -1729,8 +1736,7 @@ int FTriMeshArch::LockChannel(unsigned long Channel)
     return 0;
 }
 
-// FUN_06c26000: an unmapped channel (or an extra one without streams) leaves the slot null and
-// is dereferenced, as retail.
+// FUN_06c26000.
 int FTriMeshArch::UnlockChannel(unsigned long Channel)
 {
     FTriMeshGroup* Group = Groups[Cursor];
@@ -1747,6 +1753,10 @@ int FTriMeshArch::UnlockChannel(unsigned long Channel)
             Slot = &Locked[TriMeshLockedSlot(Channel)];
         }
     }
+    // Retail (FUN_06c26000) goes on with a null slot for an unmapped channel (or an extra one
+    // without streams) and dereferences it; LockChannel answers -1 there, and so does the port.
+    if (Slot == nullptr)
+        return -1;
     if (EditMode == kMeshOpenEdit)
     {
         Group->MinIndex = 0;
@@ -1872,13 +1882,14 @@ int FTriMeshArch::GetBox(float* Out)
     return 0;
 }
 
-// FUN_06c25d40. Retail: the summing loop never advances Point (the result is the first vertex),
-// and the cache is tested with bit 0x2 (the sphere bit) but recorded in bit 0x8.
+// FUN_06c25d40. Retail never advances the point pointer in the summing loop (the result is the
+// first vertex) and tests the sphere bit 0x2 while recording 0x8; the port sums every vertex and
+// tests 0x8.
 int FTriMeshArch::GetCenter(Vector* Out)
 {
     if ((Flags & TriMeshArchLoaded) == 0)
         return -1;
-    if ((Flags & TriMeshArchSphereCached) != 0)
+    if ((Flags & TriMeshArchCenterCached) != 0)
     {
         Out->x = Center.x;
         Out->y = Center.y;
@@ -1892,7 +1903,7 @@ int FTriMeshArch::GetCenter(Vector* Out)
     if (Count != 0)
     {
         const float* Point = (const float*)Vertices.Position.Base;
-        for (unsigned long Index = 0; Index < Count; ++Index)
+        for (unsigned long Index = 0; Index < Count; ++Index, Point += 3)
         {
             Center.x = Center.x + Point[0];
             Center.y = Point[1] + Center.y;
@@ -2201,8 +2212,10 @@ static int TriMeshCompactInto(FTriMeshGroup** List, int GroupCount, const FRpVer
     return 0;
 }
 
-// FUN_06c27aa0. Retail: the copy fallback runs on a result of 1, which FUN_06c26700 never
-// returns (0 or -1); with nothing to compact (-1) the group keeps the fresh, empty descriptor.
+// FUN_06c27aa0. Retail runs the copy fallback on a result of 1 (`call 06C26700; cmp eax,1;
+// jne`), which FUN_06c26700 never returns: its -1 means every shared vertex is used and nothing
+// was written, and retail then keeps the fresh, empty descriptor. The port copies the shared
+// descriptor on -1.
 void FTriMeshGroup::PrivatizeVertices()
 {
     if (this->Vertices != this->SharedVertices)
@@ -2210,7 +2223,7 @@ void FTriMeshGroup::PrivatizeVertices()
     this->Vertices = TriMeshDescNew();
     FTriMeshGroup* List[1];
     List[0] = this;
-    if (TriMeshCompactInto(List, 1, this->SharedVertices, this->Vertices) == 1)
+    if (TriMeshCompactInto(List, 1, this->SharedVertices, this->Vertices) == -1)
         TriMeshDescCopy(this->SharedVertices, this->Vertices);
 }
 
@@ -2500,8 +2513,9 @@ int FTriMeshArch::SplitByPlane(const float* Plane, float PlaneD, unsigned char S
             StripCount = Source->IndexCount;
             StripIndices = Source->Indices;
             const unsigned long Slots = StripCount - 2;
-            // Retail: Slots ushorts are allocated for up to 3 * Slots written (push (n-2)*2).
-            unsigned short* List = (unsigned short*)new unsigned char[Slots * 2];
+            // Retail allocates (n-2)*2 bytes (06c24d9c) for up to 3 * Slots ushorts written; the
+            // port allocates 3 * Slots, as ConvertStripToList (FUN_06c29090) does.
+            unsigned short* List = (unsigned short*)new unsigned char[Slots * 3 * 2];
             Source->Indices = List;
             Source->IndexCount = 0;
             for (unsigned long Index = 0; Index < Slots; ++Index)
@@ -2716,8 +2730,9 @@ static float TriMeshHalfSumStored(float A, float B)
     return (float)((double)Sum * 0.5);
 }
 
-// FUN_06c27cc0. Retail: the second tex0 / tex1 midpoint component reads element [2] of the
-// 2-float UVs (fadd [edx+8]), and new clip vertices take the position midpoint as their normal.
+// FUN_06c27cc0. Retail averages element [2] of the 2-float UVs (06C2828A, 06C2831D) for the
+// second tex0 / tex1 midpoint component; the port averages [1]. Retail also gives new clip
+// vertices the position midpoint as their normal, and so does the port.
 void FTriMeshGroup::ClipStraddling(FTriMeshGroup* Front, FTriMeshGroup* Back, const unsigned long* Classes, int StraddleCount) const
 {
     if (StraddleCount < 1)
@@ -2864,7 +2879,7 @@ void FTriMeshGroup::ClipStraddling(FTriMeshGroup* Front, FTriMeshGroup* Back, co
             const float* TL = (const float*)T[EdgeLeft];
             const float* TR = (const float*)T[EdgeRight];
             MidTex0[0] = TriMeshHalfSum(TL[0], TR[0]);
-            MidTex0[1] = TriMeshHalfSum(TL[2], TR[2]);
+            MidTex0[1] = TriMeshHalfSum(TL[1], TR[1]);
             if (Cut == 2)
             {
                 Tex0A[0] = T[0]; Tex0A[1] = MidT0; Tex0A[2] = T[2];
@@ -2883,7 +2898,7 @@ void FTriMeshGroup::ClipStraddling(FTriMeshGroup* Front, FTriMeshGroup* Back, co
             const float* TL = (const float*)T[EdgeLeft];
             const float* TR = (const float*)T[EdgeRight];
             MidTex1[0] = TriMeshHalfSum(TL[0], TR[0]);
-            MidTex1[1] = TriMeshHalfSum(TL[2], TR[2]);
+            MidTex1[1] = TriMeshHalfSum(TL[1], TR[1]);
             if (Cut == 2)
             {
                 Tex1A[0] = T[0]; Tex1A[1] = MidT1; Tex1A[2] = T[2];

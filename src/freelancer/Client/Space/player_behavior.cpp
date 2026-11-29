@@ -115,12 +115,12 @@ void ResetPlayerBehaviorDirection()
         Manager->reset_current_behavior_direction();
 }
 
-void SetPlayerStrafeBurst(int Dir)
+void SetPlayerStrafeBurst(StrafeDir Dir)
 {
     // FUN_004c7a30
     IBehaviorManager* const Manager = PlayerBehaviorManager();
     if (Manager != nullptr)
-        Manager->update_current_behavior_slide_strafe_burst(static_cast<StrafeDir>(Dir));
+        Manager->update_current_behavior_slide_strafe_burst(Dir);
 }
 
 void SetPlayerAfterburner(bool bOn)

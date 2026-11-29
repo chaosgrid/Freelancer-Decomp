@@ -1,4 +1,5 @@
-// UIListBox: the PAGE_*.txt list widget's creation and transform. Declared in ui_list_box.h.
+// UIListBox: the PAGE_*.txt list widget's creation, transform and drawing. Declared in
+// ui_list_box.h.
 //
 // Retail: freelancer.exe, class UIListBox.
 
@@ -55,6 +56,15 @@ void UiListBox::SetTransform(Transform const* NewXform)
     SetPosition(&NewXform->Translation);
     UiWidgetProjectExtent(&Orientation, NewXform->Translation.z, LocalWidth, LocalHeight, &Width,
                           &Height);
+}
+
+void UiListBox::Draw()
+{
+    // 0x0059a6a0: the layout frame (0, 0)..(LocalWidth, -LocalHeight) at the placement while
+    // DAT_0067dbc4 is set, then ListBox's Draw (a tail jump to 0x005a2360).
+    if (G_bUiPageLayoutFrames != 0)
+        UiPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, LocalWidth, -LocalHeight);
+    ListBox::Draw();
 }
 
 // DAT_0067daec.

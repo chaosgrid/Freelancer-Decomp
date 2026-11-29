@@ -8,11 +8,12 @@
 // Retail: freelancer.exe, Client\main.cpp InitializeEngine and the RenderMgr code.
 
 #include "Core/globals.h"
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Interface/win_factory.h"   // WinFactoryCreate (FUN_0059db20)
 #include "GameFlow/character_info.h"
 #include "Interface/client_ime_focus.h"
 #include "DALib.h"
+#include "movie.h"
 #include "alchemy.h"
 #include "Common/client_cliobj.h"
 #include "common_csys.h" // Acquire3DMathEngine (this module's own copy, defined below)
@@ -226,7 +227,6 @@ namespace
                     Height = 0x300;
                 }
             }
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             // Port-only: full screen with no saved [Display] size on a 32-bit capable adapter,
             // the first rung is the desktop's own size when it is at least 800x600 and at least
             // as wide as 4:3 -- a widescreen monitor starts native instead of stretching 1024x768.
@@ -239,7 +239,6 @@ namespace
                 Width = static_cast<unsigned>(DesktopWidth);
                 Height = static_cast<unsigned>(DesktopHeight);
             }
-#endif
         }
 
         const unsigned Rungs[3][3] = {
@@ -261,47 +260,13 @@ namespace
         return bOk;
     }
 
-    // FUN_005b1300's three [Startup] movies.
-    // DEVIATION: retail imports MOVIE.DLL statically; the port binds MediaPlayer by
-    // GetProcAddress because src/movie publishes no header in src/include. A missing movie.dll
-    // skips the movies instead of failing to start the process.
+    // FUN_005b1300's three [Startup] movies: movie.dll's MediaPlayer, linked through its import
+    // library (retail imports MOVIE.DLL statically).
     bool PlayStartupMovies()
     {
-        HMODULE MovieDll = LoadLibraryA("movie.dll");
-        if (MovieDll == nullptr)
-        {
-            return true;
-        }
-
-        using FnSetApproach = void(__cdecl*)(int);
-        using FnStartup = void(__cdecl*)();
-        using FnPlayMovie = long(__cdecl*)(HWND, bool, const char*);
-        using FnUpdateMovie = bool(__cdecl*)();
-        using FnStopMovie = void(__cdecl*)();
-        using FnShutdown = void(__cdecl*)();
-
-        FnSetApproach SetApproach = reinterpret_cast<FnSetApproach>(
-            GetProcAddress(MovieDll, "?SetApproach@MediaPlayer@@YAXW4Approach@1@@Z"));
-        FnStartup Startup = reinterpret_cast<FnStartup>(
-            GetProcAddress(MovieDll, "?Startup@MediaPlayer@@YAXXZ"));
-        FnPlayMovie PlayMovie = reinterpret_cast<FnPlayMovie>(
-            GetProcAddress(MovieDll, "?PlayMovie@MediaPlayer@@YAJPAUHWND__@@_NPBD@Z"));
-        FnUpdateMovie UpdateMovie = reinterpret_cast<FnUpdateMovie>(
-            GetProcAddress(MovieDll, "?UpdateMovie@MediaPlayer@@YA_NXZ"));
-        FnStopMovie StopMovie = reinterpret_cast<FnStopMovie>(
-            GetProcAddress(MovieDll, "?StopMovie@MediaPlayer@@YAXXZ"));
-        FnShutdown Shutdown = reinterpret_cast<FnShutdown>(
-            GetProcAddress(MovieDll, "?Shutdown@MediaPlayer@@YAXXZ"));
-
-        if (SetApproach == nullptr || Startup == nullptr || PlayMovie == nullptr ||
-            UpdateMovie == nullptr || StopMovie == nullptr || Shutdown == nullptr)
-        {
-            FreeLibrary(MovieDll);
-            return true;
-        }
-
-        SetApproach(0); // DAT_0067eccc, zero .bss, never written
-        Startup();
+        MediaPlayer::SetApproach(
+            static_cast<MediaPlayer::Approach>(0)); // DAT_0067eccc, zero .bss, never written
+        MediaPlayer::Startup();
 
         for (unsigned Index = 0; Index < 3; ++Index)
         {
@@ -312,23 +277,23 @@ namespace
             // FUN_00402180: _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
             char Path[0x2000];
             _snprintf(Path, 0x2000, "%s\\%s", g_display.data_path.Text, Movie.Text);
-            PlayMovie(g_client.window, g_display.fullscreen != 0, Path);
-            if (UpdateMovie())
+            MediaPlayer::PlayMovie(g_client.window, g_display.fullscreen != 0, Path);
+            if (MediaPlayer::UpdateMovie())
             {
                 do
                 {
                     if (!PumpInitMessages())
                     {
                         // Stop the movie and fail; MediaPlayer is not shut down.
-                        StopMovie();
+                        MediaPlayer::StopMovie();
                         return false;
                     }
-                } while (UpdateMovie());
+                } while (MediaPlayer::UpdateMovie());
             }
-            StopMovie();
+            MediaPlayer::StopMovie();
         }
 
-        Shutdown();
+        MediaPlayer::Shutdown();
         return true;
     }
 }

@@ -23,6 +23,7 @@
 #include "render/RenderPipeline.h"
 #include "render/IRenderPipeline.h"
 #include "render/shading.h"
+#include "Space/Cameras/space_camera.h"            // FSpaceCamera::bCut
 #include "Space/Environment/star_sphere.h"
 #include "Space/Environment/star_sys.h"
 #include "Interface/win3d_immediate.h"
@@ -541,7 +542,7 @@ void TexturePanelsApplyDetailAll(float Detail)
 
 // FUN_00509f30 — slot 5 (+0x14, DrawPanels) with the camera on every live TexturePanels.
 // Caller: the space draw pass FUN_0051f950, between bucket 0 and FUN_00520170.
-void TexturePanelsDrawAll(ICamera* Camera)
+void TexturePanelsDrawAll(FSpaceCamera* Camera)
 {
     for (FTexturePanelsGlobalNode* N = G_PanelsListSentinel.Next; N != &G_PanelsListSentinel;
          N = N->Next)
@@ -911,7 +912,7 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
 // -------------------------------------------------------------------- slot5 LAB_0050bc90
 
 // LAB_0050bc90 (__thiscall, RET 4). No null tests on This, the list or a node's clouds.
-void FTexturePanels::DrawPanels(ICamera* Camera)
+void FTexturePanels::DrawPanels(FSpaceCamera* Camera)
 {
     if (bLoaded == 0)
         return;
@@ -1228,11 +1229,12 @@ namespace
 // FUN_00551500 (__thiscall, RET 8): this = the clouds object, arg2 = the exclusion manager
 // handed to FUN_005513b0. No null tests anywhere: not on the camera, its orientation, the
 // pipeline, the vertex-buffer manager, the puff table or a puff.
-void FNebulaClouds::DrawClouds(ICamera* Camera, void* ExclusionCtx)
+void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
 {
     ICamera* const Cam = Camera;
 
-    if (reinterpret_cast<unsigned char*>(Camera)[0xbc] != 0)
+    // FSpaceCamera::bCut (+0xbc): the view jumped this frame.
+    if (Camera->bCut != 0)
         RegenExcluded(ExclusionCtx);
 
     // bLoaded +0xec, the active count +0x14 and the first shape +0x28.
@@ -1596,7 +1598,7 @@ namespace
 
 // LAB_005091a0 (__thiscall, RET 4). No null tests on This, the list, a node's clouds, the
 // Pipeline or the MaterialBatcher.
-void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, ICamera* Camera)
+void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera)
 {
     if (Nebula->FlagLoaded == 0)
         return;

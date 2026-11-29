@@ -10,8 +10,8 @@
 // SetTransform -- are UIListBox's; retail's ctor leaves them unset.
 //
 // vftable 0x005e5cb4 overrides ListBox's slots 0 (FUN_0059ce00), 8, 9 and 13. Slot 13
-// (0x0059a6a0) draws a debug frame guarded by DAT_0067dbc4, then ListBox::Draw; DAT_0067dbc4 has
-// no writer in the PE, so the byte stays 0 and the port does not override slot 13.
+// (0x0059a6a0) draws the layout frame while DAT_0067dbc4 is set (never in retail), then
+// ListBox::Draw.
 
 #include "Interface/list_box.h"
 
@@ -25,6 +25,8 @@ public:
     void SetTransform(Transform const* NewXform) override;
     // slot 9 (+0x24) -- FUN_0059a490.
     bool Create(Win3D* NewParent, void* Payload) override;
+    // slot 13 (+0x34) -- 0x0059a6a0.
+    void Draw() override;
 
     float GetWidth() const { return Width; }
     float GetHeight() const { return Height; }

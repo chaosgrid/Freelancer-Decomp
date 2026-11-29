@@ -46,7 +46,7 @@ enum ETriMeshArchFlag : unsigned long
     TriMeshArchLoaded = 0x1,
     TriMeshArchSphereCached = 0x2,
     TriMeshArchBoxCached = 0x4,
-    TriMeshArchCenterCached = 0x8 // GetCenter tests bit 0x2 but records 0x8 (FUN_06c25d40)
+    TriMeshArchCenterCached = 0x8 // GetCenter records and tests 0x8 (retail tests 0x2, FUN_06c25d40)
 };
 
 // One face group: operator new(0x40) + FUN_06c276a0 (Type 4, Bucket 4, every other dword 0).

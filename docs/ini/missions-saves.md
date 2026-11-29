@@ -13,11 +13,11 @@ Written and read by the `Story` controller ([Story.cpp:330](../../src/Content/Mi
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ship_bought` | 0 | bool (`true`/`false`) | false | The player has bought a new ship (reputation hack flag). | [L398](../../src/Content/Missions/Story.cpp#L398) |
+| `ship_bought` | 0 | bool (`true`/`false`) | false | The player has bought a new ship (reputation hack flag). | [L403](../../src/Content/Missions/Story.cpp#L403) |
 | `Mission` | 0: controller name<br>1: path (only `GenericMission`) | str | `No_Mission` | Name of the story mission controller to create on load: `Mission_01a`, `Mission_01b`, `Mission_02` .. `Mission_13`, `GenericMission`, or `No_Mission` (no mission). For `GenericMission` value 1 is the mission script path (see [missions.md](missions.md#file-location--how-it-is-found)). **The writer emits only value 0**, so a saved `GenericMission` loses its path. The name is not validated; an unknown name creates no controller. | [L362](../../src/Content/Missions/Story.cpp#L362) |
-| `MissionNum` | 0: story stage number | int | 0 | Current story stage (0..42; see [stage names](missions-support.md#story-stage-names)). Triggers sending the `PlayerLoad` and `MissionStart` messages to the story mission. Written only if a mission is active or the stage is not 0. | [L376](../../src/Content/Missions/Story.cpp#L376) |
-| `delta_worth` | 0 | float | -1.0 | Cash+asset worth needed before the next story mission starts (`-1` = none). | [L393](../../src/Content/Missions/Story.cpp#L393) |
-| `debug` | 0 | bool | false | Story debug flag. | [L402](../../src/Content/Missions/Story.cpp#L402) |
+| `MissionNum` | 0: story stage number | int | 0 | Current story stage (0..42; see [stage names](missions-support.md#story-stage-names)). Triggers sending the `PlayerLoad` and `MissionStart` messages to the story mission. Written only if a mission is active or the stage is not 0. | [L381](../../src/Content/Missions/Story.cpp#L381) |
+| `delta_worth` | 0 | float | -1.0 | Cash+asset worth needed before the next story mission starts (`-1` = none). | [L398](../../src/Content/Missions/Story.cpp#L398) |
+| `debug` | 0 | bool | false | Story debug flag. | [L407](../../src/Content/Missions/Story.cpp#L407) |
 
 Written format: `[StoryInfo]`, `ship_bought = true|false`, optional `Mission = <name>`, `MissionNum = <n>`, `delta_worth = <float>`, then `debug = 0|1`.
 
@@ -63,68 +63,68 @@ The section is only written when at least one lock exists.
 
 ## `[MissionState]` and the script's state
 
-Written by `FMissionScript::SaveMissionState` ([MissionScript.cpp:1555](../../src/Content/Missions/MissionScript.cpp#L1555)) between `[MissionState]` and `[BStoryMissionDone]` ([MissionScript.cpp:969](../../src/Content/Missions/MissionScript.cpp#L969)); read by `LoadMissionState` ([MissionScript.cpp:1606](../../src/Content/Missions/MissionScript.cpp#L1606)). The loader stops at the `[BStoryMissionDone]` header. All keys are in the one `[MissionState]` section.
+Written by `FMissionScript::SaveMissionState` ([MissionScript.cpp:1557](../../src/Content/Missions/MissionScript.cpp#L1557)) between `[MissionState]` and `[BStoryMissionDone]` ([MissionScript.cpp:971](../../src/Content/Missions/MissionScript.cpp#L971)); read by `LoadMissionState` ([MissionScript.cpp:1608](../../src/Content/Missions/MissionScript.cpp#L1608)). The loader stops at the `[BStoryMissionDone]` header. All keys are in the one `[MissionState]` section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `mission_accepted` | 0 | bool/int (`1`/`0` written) | - | Whether the player has this mission as his live mission; `true` on load re-joins the mission as a group and notifies the story. | [L1658](../../src/Content/Missions/MissionScript.cpp#L1658) |
-| `att_clamp` | 0 | bool (`true`/`false`) | - | Random-population attack clamp. | [L1672](../../src/Content/Missions/MissionScript.cpp#L1672) |
-| `tradelane_attacks` | 0 | bool | - | Trade-lane attacks enabled. | [L1678](../../src/Content/Missions/MissionScript.cpp#L1678) |
-| `scan_clamp` | 0 | bool | - | Scan clamp. | [L1683](../../src/Content/Missions/MissionScript.cpp#L1683) |
-| `gcs_clamp` | 0 | bool | - | GCS clamp. | [L1688](../../src/Content/Missions/MissionScript.cpp#L1688) |
-| `random_pop` | 0 | bool | - | Random population enabled. | [L1693](../../src/Content/Missions/MissionScript.cpp#L1693) |
-| `hostile_clamp` | 0 | bool | - | Hostile clamp (written with a trailing space: `hostile_clamp = false `). | [L1698](../../src/Content/Missions/MissionScript.cpp#L1698) |
-| `msn_offer` | 0: string id | int | - | Mission offer text id; applied only when non-zero. | [L1705](../../src/Content/Missions/MissionScript.cpp#L1705) |
-| `msn_title` | 0: string id | int | - | Mission title text id; applied only when non-zero. | [L1710](../../src/Content/Missions/MissionScript.cpp#L1710) |
-| `nnpath` | 0: travel string id, 1: target string id, 2,3,4: x,y,z, 5: label, 6: system id | int, int, float, str, uint | - | The active NN path (`Act_NNPath`); written only while active. Hides all objectives when read. Value 5 is applied when non-empty. | [L1715](../../src/Content/Missions/MissionScript.cpp#L1715) |
-| `rtc` | 0: script path, 1: repeatable | str (127), bool | - | An RTC script that was running; on load the first `rtc` line releases the scripts started by the mission constructor, then each line is queued as a not-yet-started script with its repeatable flag. One line is written per unfinished script. | [L1620](../../src/Content/Missions/MissionScript.cpp#L1620) |
-| `ambi_scene` | 0: path, 1: room id, 2: base id | str, uint, uint | - | An ambient scene started by `Act_AddAmbient`. | [L1635](../../src/Content/Missions/MissionScript.cpp#L1635) |
-| `friendly_fire_excused` | 0: label | str (47) | - | A label from `Act_DisableFriendlyFire` (repeatable). | [L1651](../../src/Content/Missions/MissionScript.cpp#L1651) |
-| `story_cue` | - | int | - | **Written but never read**: the loader has no handler for it. | [L1592](../../src/Content/Missions/MissionScript.cpp#L1592) |
+| `mission_accepted` | 0 | bool/int (`1`/`0` written) | - | Whether the player has this mission as his live mission; `true` on load re-joins the mission as a group and notifies the story. | [L1660](../../src/Content/Missions/MissionScript.cpp#L1660) |
+| `att_clamp` | 0 | bool (`true`/`false`) | - | Random-population attack clamp. | [L1674](../../src/Content/Missions/MissionScript.cpp#L1674) |
+| `tradelane_attacks` | 0 | bool | - | Trade-lane attacks enabled. | [L1680](../../src/Content/Missions/MissionScript.cpp#L1680) |
+| `scan_clamp` | 0 | bool | - | Scan clamp. | [L1685](../../src/Content/Missions/MissionScript.cpp#L1685) |
+| `gcs_clamp` | 0 | bool | - | GCS clamp. | [L1690](../../src/Content/Missions/MissionScript.cpp#L1690) |
+| `random_pop` | 0 | bool | - | Random population enabled. | [L1695](../../src/Content/Missions/MissionScript.cpp#L1695) |
+| `hostile_clamp` | 0 | bool | - | Hostile clamp (written with a trailing space: `hostile_clamp = false `). | [L1700](../../src/Content/Missions/MissionScript.cpp#L1700) |
+| `msn_offer` | 0: string id | int | - | Mission offer text id; applied only when non-zero. | [L1707](../../src/Content/Missions/MissionScript.cpp#L1707) |
+| `msn_title` | 0: string id | int | - | Mission title text id; applied only when non-zero. | [L1712](../../src/Content/Missions/MissionScript.cpp#L1712) |
+| `nnpath` | 0: travel string id, 1: target string id, 2,3,4: x,y,z, 5: label, 6: system id | int, int, float, str, uint | - | The active NN path (`Act_NNPath`); written only while active. Hides all objectives when read. Value 5 is applied when non-empty. | [L1717](../../src/Content/Missions/MissionScript.cpp#L1717) |
+| `rtc` | 0: script path, 1: repeatable | str (127), bool | - | An RTC script that was running; on load the first `rtc` line releases the scripts started by the mission constructor, then each line is queued as a not-yet-started script with its repeatable flag. One line is written per unfinished script. | [L1622](../../src/Content/Missions/MissionScript.cpp#L1622) |
+| `ambi_scene` | 0: path, 1: room id, 2: base id | str, uint, uint | - | An ambient scene started by `Act_AddAmbient`. | [L1637](../../src/Content/Missions/MissionScript.cpp#L1637) |
+| `friendly_fire_excused` | 0: label | str (47) | - | A label from `Act_DisableFriendlyFire` (repeatable). | [L1653](../../src/Content/Missions/MissionScript.cpp#L1653) |
+| `story_cue` | - | int | - | **Written but never read**: the loader has no handler for it. | [L1594](../../src/Content/Missions/MissionScript.cpp#L1594) |
 
 The `[MissionState]` loader also collects the `[NNObjective]` sections that follow it (only after a `[MissionState]` header was seen), clearing the objective list first; their grammar is the same as in mission scripts ([missions.md](missions.md#nnobjective)) with numeric `nickname`/`state`.
 
 ### `[TriggerSave]`
 
-One section per active trigger, or a single section when `Act_Save` is pending. Written at [MissionScript.cpp:1574](../../src/Content/Missions/MissionScript.cpp#L1574) and [L1597](../../src/Content/Missions/MissionScript.cpp#L1597); read at [L1734](../../src/Content/Missions/MissionScript.cpp#L1734).
+One section per active trigger, or a single section when `Act_Save` is pending. Written at [MissionScript.cpp:1576](../../src/Content/Missions/MissionScript.cpp#L1576) and [L1599](../../src/Content/Missions/MissionScript.cpp#L1599); read at [L1736](../../src/Content/Missions/MissionScript.cpp#L1736).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `trigger` | 0: trigger id (numeric `CreateID`) | uint | - | The trigger that was active. The first `trigger` line of the file discards the script's initial active-trigger set; each one is then activated after the load. Following lines (in the same section) are handed to that trigger's condition `Load` function. | [L1738](../../src/Content/Missions/MissionScript.cpp#L1738) |
+| `trigger` | 0: trigger id (numeric `CreateID`) | uint | - | The trigger that was active. The first `trigger` line of the file discards the script's initial active-trigger set; each one is then activated after the load. Following lines (in the same section) are handed to that trigger's condition `Load` function. | [L1740](../../src/Content/Missions/MissionScript.cpp#L1740) |
 | *condition state* | see [missions-conditions.md](missions-conditions.md) | | | One line written by the active condition: `Cnd_Timer = <elapsed>`, `Cnd_Destroyed = <count>`, `Cnd_DistShip = <timer>, <distance>`, `Cnd_DistVec = ...`, `Cnd_DistVecLbl = <timer>`, `Cnd_LootAcquired = <count>`, `Cnd_ProjHit = <count>`, `Cnd_ProjHitShipToLbl = <count>`, `Cnd_TetherBroke = <a>, <b>`, `Cnd_NPCSystemEnter = <label>,<id>, ...`, `Cnd_NPCSystemExit = ...`. Conditions not listed write nothing. | |
 
 The `trigger` value is read three times with `get_value_int(0)` (each read parses the same string); a numeric id above `INT_MAX` is therefore read through the MSVCRT-compatible `atoi`.
 
 ## Mission object sections (ships, solars, vibes)
 
-`FMissionObject::SaveMission` ([MissionSave.cpp:678](../../src/Content/Missions/MissionSave.cpp#L678)) writes a snapshot of the live mission; `LoadMissionSave` ([MissionSave.cpp:853](../../src/Content/Missions/MissionSave.cpp#L853)) recreates the respawn tables from it. For every ship the writer emits first an optional `[MetaBehavior]` (the guide's source line, written verbatim as a format string) or `[MObjective]` (the directives' source lines, see [missions-objlist.md](missions-objlist.md)), then `[MsnShipSave]`; per group `[MsnWingSave]`; per random-encounter group `[MsnRandEncSave]`.
+`FMissionObject::SaveMission` ([MissionSave.cpp:679](../../src/Content/Missions/MissionSave.cpp#L679)) writes a snapshot of the live mission; `LoadMissionSave` ([MissionSave.cpp:854](../../src/Content/Missions/MissionSave.cpp#L854)) recreates the respawn tables from it. For every ship the writer emits first an optional `[MetaBehavior]` (the guide's source line, written verbatim) or `[MObjective]` (the directives' source lines, see [missions-objlist.md](missions-objlist.md)), then `[MsnShipSave]`; per group `[MsnWingSave]`; per random-encounter group `[MsnRandEncSave]`.
 
 | Section | Key / entry | Values | Type | Meaning | Source |
 |---|---|---|---|---|---|
-| `[MsnShipSave]` | `nickname` | 0 | str (47) | Ship name. | [L884](../../src/Content/Missions/MissionSave.cpp#L884) |
-| | `npc` | 0: `[NPC]` id | uint | Character record id (numeric hash). | [L886](../../src/Content/Missions/MissionSave.cpp#L886) |
-| | `random_name`, `jumper`, `original_jump_flag` | 0 | bool (`0`/`1`) | Flags. | [L888](../../src/Content/Missions/MissionSave.cpp#L888) |
-| | `label` | 0: label id | int | One label hash per line (repeatable). | [L894](../../src/Content/Missions/MissionSave.cpp#L894) |
-| | `ol_priority` | 0 | int | Directive priority. | [L896](../../src/Content/Missions/MissionSave.cpp#L896) |
-| | `hit_pts` | 0 | int | Current hit points. | [L898](../../src/Content/Missions/MissionSave.cpp#L898) |
-| | `radius` | 0 | float | Ship radius. | [L900](../../src/Content/Missions/MissionSave.cpp#L900) |
-| `[MsnWingSave]` | `nickname` | 0 | str | Group name; takes the `[MsnShipSave]` sections that precede it. | [L987](../../src/Content/Missions/MissionSave.cpp#L987) |
-| | `position` | 0,1,2 | float | Position (written when no arrival object). | [L991](../../src/Content/Missions/MissionSave.cpp#L991) |
-| | `orientation` | 0..8 | float | 3x3 rotation matrix, row-major. | [L997](../../src/Content/Missions/MissionSave.cpp#L997) |
-| | `arrival_obj` | 0 | uint | Arrival object id (written instead of position for jumpers still outside). | [L1001](../../src/Content/Missions/MissionSave.cpp#L1001) |
-| | `formation` | 0 | uint | Formation id hash. | [L1005](../../src/Content/Missions/MissionSave.cpp#L1005) |
-| | `ship` | 0 | str | Written (one per ship) but **not read** by the loader. | [L725](../../src/Content/Missions/MissionSave.cpp#L725) |
-| `[MsnRandEncSave]` | `rand_enc_owner` | 0 | uint | Owning `[MsnRandEnc]` id. | [L923](../../src/Content/Missions/MissionSave.cpp#L923) |
-| | `position`, `orientation`, `ol_priority`, `hit_pts` | as above | | Leader placement. | [L927](../../src/Content/Missions/MissionSave.cpp#L927) |
-| | `num_ships` | 0 | int | Ship count in the group. | [L945](../../src/Content/Missions/MissionSave.cpp#L945) |
-| | `ship_type` | 0...: class ids, then `END` | uint | Up to 32 ship class ids per line; reading stops at the first value that is exactly `END`. One line per choice. | [L949](../../src/Content/Missions/MissionSave.cpp#L949) |
-| | `names` | 0...: names, then `END` | str (47) | Up to 32 ship names, terminated by `END`. | [L964](../../src/Content/Missions/MissionSave.cpp#L964) |
-| `[MsnSolarSave]` | `solar_name` | 0 | str (47) | A spawned `[MsnSolar]` to respawn (repeatable). | [L1018](../../src/Content/Missions/MissionSave.cpp#L1018) |
-| `[MarkObj]` | `name` | 0 | str (47) | An object marked by `Act_MarkObj` (repeatable). | [L1029](../../src/Content/Missions/MissionSave.cpp#L1029) |
-| `[Invulnerables]` | `invulnerable` | 0: name, 1: duration, 2: flag | str, float, bool | Written `name, %f, 0|1`. | [L1041](../../src/Content/Missions/MissionSave.cpp#L1041) |
-| `[Decloaked]` | `decloaked` | 0 | str (47) | A decloaked object name (written as `decloaked= name`). | [L1056](../../src/Content/Missions/MissionSave.cpp#L1056) |
-| `[MsnVibeInfo]` | `vibe` | 0: name A or `empty`, 1: name B or `empty`, 2: rep A, 3: rep B, 4: attitude | str, str, int, int, float | One attitude relation between two parties; `empty` means the party is a reputation group (rep A / rep B) instead of an object. | [L1150](../../src/Content/Missions/MissionSave.cpp#L1150) |
-| `[RandomEncounter]` | `nickname`, `enabled`, `encounter_type` and the encounter parameter keys | | | Written by `SaveRandEncs` as `nickname = <name>`, `enabled = <0|1>, <count>`, then the encounter parameter dump; read by `LoadRandEncsSave`: `enabled` updates every `[MsnRandEnc]` of that name (not the name `RandomMission`); `encounter_type` (`TL_Attack` / `SP_Attack`, case-sensitive here) creates a new encounter only for the nickname `RandomMission`. Parameter keys: see [ai-and-encounters.md](ai-and-encounters.md). | [L1074](../../src/Content/Missions/MissionSave.cpp#L1074) |
+| `[MsnShipSave]` | `nickname` | 0 | str (47) | Ship name. | [L885](../../src/Content/Missions/MissionSave.cpp#L885) |
+| | `npc` | 0: `[NPC]` id | uint | Character record id (numeric hash). | [L887](../../src/Content/Missions/MissionSave.cpp#L887) |
+| | `random_name`, `jumper`, `original_jump_flag` | 0 | bool (`0`/`1`) | Flags. | [L889](../../src/Content/Missions/MissionSave.cpp#L889) |
+| | `label` | 0: label id | int | One label hash per line (repeatable). | [L895](../../src/Content/Missions/MissionSave.cpp#L895) |
+| | `ol_priority` | 0 | int | Directive priority. | [L897](../../src/Content/Missions/MissionSave.cpp#L897) |
+| | `hit_pts` | 0 | int | Current hit points. | [L899](../../src/Content/Missions/MissionSave.cpp#L899) |
+| | `radius` | 0 | float | Ship radius. | [L901](../../src/Content/Missions/MissionSave.cpp#L901) |
+| `[MsnWingSave]` | `nickname` | 0 | str | Group name; takes the `[MsnShipSave]` sections that precede it. | [L995](../../src/Content/Missions/MissionSave.cpp#L995) |
+| | `position` | 0,1,2 | float | Position (written when no arrival object). | [L999](../../src/Content/Missions/MissionSave.cpp#L999) |
+| | `orientation` | 0..8 | float | 3x3 rotation matrix, row-major. | [L1005](../../src/Content/Missions/MissionSave.cpp#L1005) |
+| | `arrival_obj` | 0 | uint | Arrival object id (written instead of position for jumpers still outside). | [L1009](../../src/Content/Missions/MissionSave.cpp#L1009) |
+| | `formation` | 0 | uint | Formation id hash. | [L1013](../../src/Content/Missions/MissionSave.cpp#L1013) |
+| | `ship` | 0 | str | Written (one per ship) but **not read** by the loader. | [L726](../../src/Content/Missions/MissionSave.cpp#L726) |
+| `[MsnRandEncSave]` | `rand_enc_owner` | 0 | uint | Owning `[MsnRandEnc]` id. | [L931](../../src/Content/Missions/MissionSave.cpp#L931) |
+| | `position`, `orientation`, `ol_priority`, `hit_pts` | as above | | Leader placement. | [L935](../../src/Content/Missions/MissionSave.cpp#L935) |
+| | `num_ships` | 0 | int | Ship count in the group. | [L953](../../src/Content/Missions/MissionSave.cpp#L953) |
+| | `ship_type` | 0...: class ids, then `END` | uint | Up to 32 ship class ids per line; reading stops at the first value that is exactly `END`. One line per choice. | [L957](../../src/Content/Missions/MissionSave.cpp#L957) |
+| | `names` | 0...: names, then `END` | str (47) | Up to 32 ship names, terminated by `END`. | [L972](../../src/Content/Missions/MissionSave.cpp#L972) |
+| `[MsnSolarSave]` | `solar_name` | 0 | str (47) | A spawned `[MsnSolar]` to respawn (repeatable). | [L1026](../../src/Content/Missions/MissionSave.cpp#L1026) |
+| `[MarkObj]` | `name` | 0 | str (47) | An object marked by `Act_MarkObj` (repeatable). | [L1037](../../src/Content/Missions/MissionSave.cpp#L1037) |
+| `[Invulnerables]` | `invulnerable` | 0: name, 1: duration, 2: flag | str, float, bool | Written `name, %f, 0|1`. | [L1049](../../src/Content/Missions/MissionSave.cpp#L1049) |
+| `[Decloaked]` | `decloaked` | 0 | str (47) | A decloaked object name (written as `decloaked= name`). | [L1064](../../src/Content/Missions/MissionSave.cpp#L1064) |
+| `[MsnVibeInfo]` | `vibe` | 0: name A or `empty`, 1: name B or `empty`, 2: rep A, 3: rep B, 4: attitude | str, str, int, int, float | One attitude relation between two parties; `empty` means the party is a reputation group (rep A / rep B) instead of an object. | [L1158](../../src/Content/Missions/MissionSave.cpp#L1158) |
+| `[RandomEncounter]` | `nickname`, `enabled`, `encounter_type` and the encounter parameter keys | | | Written by `SaveRandEncs` as `nickname = <name>`, `enabled = <0|1>, <count>`, then the encounter parameter dump; read by `LoadRandEncsSave`: `enabled` updates every `[MsnRandEnc]` of that name (not the name `RandomMission`); `encounter_type` (`TL_Attack` / `SP_Attack`, case-sensitive here) creates a new encounter only for the nickname `RandomMission`. Parameter keys: see [ai-and-encounters.md](ai-and-encounters.md). | [L1082](../../src/Content/Missions/MissionSave.cpp#L1082) |
 | `[NNObjective]` | as in mission scripts | | | Objectives, written by `SaveNNObjectives` at the end of `SaveMission` ([MissionObjective.cpp:630](../../src/Content/Missions/MissionObjective.cpp#L630)): `nickname = <numeric id>`, `type = <n>, <values>`, `state = <n>`, `hidden = 0|1`. | [MissionObjective.cpp:554](../../src/Content/Missions/MissionObjective.cpp#L554) |
 
 ## `[RandomMission]`

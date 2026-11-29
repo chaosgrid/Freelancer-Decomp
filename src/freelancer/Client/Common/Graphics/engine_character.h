@@ -157,7 +157,8 @@ struct FEngineCharacterBody
     // (IEngine slot 40), then with a non-empty Name: the first free playback slot takes the name,
     // gf\CharacterInfo.cpp's script for it (FUN_004356c0 / FUN_00434e90) and IDeformable slot 7
     // Play(instance, &AnimIds[slot], script, Name, Arg2, Arg3, Arg4, 1.0f, Arg5, -1.0f, 0);
-    // a failure FDUMPs (0x100002, line 0x1f7). True when Play returned 0.
+    // a failure FDUMPs (0x100002, line 0x1f7). True when Play returned 0. No free slot: nothing
+    // is played and false is returned (retail writes slot -1).
     bool PlayAnimation(char const* Name, unsigned Arg2, float Arg3, float Arg4, int Arg5);
 
     void* Deformable;                // +0x000 IDeformable instance

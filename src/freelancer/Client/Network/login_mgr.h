@@ -209,7 +209,7 @@ public:
     void SetSelectCharacterName(wchar_t const* Name);    // .text:005ab3e0
 
     // The character list (+0x1b4) walks. Each walks from the head and returns the record, or
-    // null at the end of the list -- except FindCharacterByName, which has no end test.
+    // null at the end of the list (retail's FindCharacterByName has no end test and faults).
     CCharacterSet::CharacterInfo* FindCharacterByName(wchar_t const* Name); // .text:005aad30
     CCharacterSet::CharacterInfo* FindCharacterById(CHARACTER_ID const& CharId); // .text:005aace0
     CCharacterSet::CharacterInfo* FindRestartCharacter();                   // .text:005aad80

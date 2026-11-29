@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, class StaticControl.
 
 #include "NeuroNet/Controls/nn_static_control.h"
-#include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Space/HUD/hud_widescreen.h"   // port-only (widescreen)
 
 #include "Common/Graphics/engine_light.h"         // EngineLightClearRegisteredList (FUN_004101e0)
 #include "Core/game_options.h"         // GetGameOption (FUN_005792b0)
@@ -440,11 +440,9 @@ void NnStaticControl::Update()
 
 void NnStaticControl::Draw()
 {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only: owners that walk their children themselves (HudTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     FWidescreenHudShiftScope const WidescreenScope(WidescreenHudShiftPixelsFor(this), true);
-#endif
     // LAB_00588770.
     Win3D::Draw(); // FUN_0059e5c0
     if (GetGameOption(kGameOptNeuronet) == 0)

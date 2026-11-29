@@ -140,7 +140,8 @@ namespace
         // LAB_005b264c. DAT_00615ba9 is the local "active" copy; the derived gate is
         // DAT_00615ba8, which stays 1 whenever the app is not a fullscreen single-player
         // session (there is nothing to release then). present_when_inactive (DAT_0067a438) is
-        // only ever cleared, so its branch never runs.
+        // only ever cleared in retail (0x00562225), so its branch never runs there; the port
+        // sets it from freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches).
         const bool bFullscreen = g_display.fullscreen != 0;
         if (!IsSinglePlayerSession() || (g_display.present_when_inactive != 0 && !bFullscreen))
             G_bPresentAllowed = true;

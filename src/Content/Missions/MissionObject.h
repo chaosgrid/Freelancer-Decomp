@@ -566,7 +566,8 @@ enum ENnPathState
     kNnPathStarted = 1,          // Act_NNPath / the trigger load
     kNnPathHeartbeatSeen = 2,    // the first heartbeat
     kNnPathTimerRunning = 3,     // the path timer runs
-    kNnPathDocked = 4,           // the player is docked (base exit / trade lane)
+    kNnPathSuspended = 4,        // timer suspended: entered on BaseExit / TradelaneEnter, left on
+                                 // TradelaneExit or SpaceEnter
     kNnPathArrived = 5           // one leg left in the target's system
 };
 
@@ -601,8 +602,9 @@ struct FMissionNnPath
     int TargetIds = 1;                                    // +0x6c Act_NNPath i1: ids once the target is one leg away
     unsigned int SystemId = 0;                            // +0x70 Act_NNPath s3/s5 (else the player's system)
     unsigned char bActive = 0;                            // +0x74 Act_NNPath / Load 1, reset 0
-    // +0x78: 1 started (Act_NNPath / Load), 2 first heartbeat seen, 3 timer running, 4 docked
-    // (msg 2 / 0x16), 5 arrived (Rebuild: one leg left in the target's system).
+    // +0x78: 1 started (Act_NNPath / Load), 2 first heartbeat seen, 3 timer running, 4 suspended
+    // (msg 2 BaseExit / 0x16 TradelaneEnter), 5 arrived (Rebuild: one leg left in the target's
+    // system).
     int State = 0;
     unsigned int TimerId = 0;                             // +0x7c pub::SetTimer id (DAT_06fce76c)
     FMissionObject* Mission = nullptr;                    // +0x80 Act_NNPath writes the mission

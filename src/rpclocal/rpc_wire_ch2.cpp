@@ -1074,7 +1074,7 @@ unsigned int FPacket_FLPACKET_SERVER_CREATECOUNTER::Decode(const unsigned char* 
 //   * the decoder allocates before the bounds check, so a truncated packet leaves the
 //     block for the packet's destructor (as FUN_06da1620);
 //   * it does not free a previous Hardpoint first (SENDCOMM's decoder does), so a packet
-//     decoded twice leaks the first buffer (docs/deviations.md).
+//     decoded twice leaks the first buffer (docs/re/packet_format_quirks.md).
 // ===========================================================================
 
 unsigned int FPacket_FLPACKET_SERVER_SETADDITEM::Encode(unsigned char** BufferHolder,
@@ -1371,7 +1371,7 @@ unsigned int FPacket_FLPACKET_SERVER_BURNFUSE::Decode(const unsigned char* Buffe
 // rpc_wire_ch3.cpp the nine channel-3 pairs and rpc_packet_dump.cpp the dumps. Every one of the
 // 162 registered types has its real vtable +0x04 / +0x08 body. The three retail asymmetries
 // they reproduce -- ch1 0x1b's second block length, ch2 0x2b's missing relation count and
-// ch2 0x32's unallocated destination -- are written up in docs/deviations.md.
+// ch2 0x32's unallocated destination -- are written up in docs/re/packet_format_quirks.md.
 // ===========================================================================
 
 // ===========================================================================
@@ -1488,7 +1488,8 @@ unsigned int FPacket_FLPACKET_SERVER_SYSTEM_SWITCH_IN::Decode(const unsigned cha
 // reads. It emits NameSize, the name bytes (skipped when NameSize == 0) and, if the list's
 // low size word is non-zero, each element's Feeling then GroupId -- but no count. The
 // decoder reads a word count after the name. The decoder's bounds checks stop a bogus
-// count; "fixing" it would put bytes on the wire retail does not (docs/deviations.md).
+// count; "fixing" it would put bytes on the wire retail does not
+// (docs/re/packet_format_quirks.md).
 // ===========================================================================
 unsigned int FPacket_FLPACKET_SERVER_SETGROUPFEELINGS::Encode(unsigned char** BufferHolder,
                                                               unsigned int Capacity,

@@ -899,9 +899,9 @@ CEquip* CEquipManager::Traverse(CEquipTraverser& Walk)
 
 CEquip* CEquipManager::ReverseTraverse(CEquipTraverser& Walk)
 {
-    // RVA 0x3b540. Retail quirk: the guard is OR, not Traverse's AND, so a manager with only
-    // one list never reverse-traverses.
-    if (ExternalCount == 0 || InternalCount == 0)
+    // Retail (RVA 0x3b540) returns null when either list is empty (OR, not Traverse's AND), so a
+    // manager with one list never reverse-traverses. The port uses Traverse's test.
+    if (ExternalCount == 0 && InternalCount == 0)
         return nullptr;
 
     for (;;)

@@ -23,7 +23,7 @@
 #include "Network/server_connect.h"    // GetLocalServerInterface (DAT_0067ecd0)
 #include "Space/Cameras/space_camera.h"      // FSpaceCamera (DAT_0067dbf8)
 #include "Interface/tooltip_hover.h"     // FToolTipHoverInfo / NnToolTipFeedHover (FUN_004be370)
-#include "Core/widescreen.h"      // port-only Hor+ (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"      // port-only (Hor+)
 #include "Interface/win3d.h"
 
 #include "DALib.h"
@@ -694,13 +694,10 @@ void FCharacterObject::PickLods(ICamera* Camera)
         Distance = static_cast<float>(sqrt(Dx * Dx + Dy * Dy + Dz * Dz));
     }
     float const HalfFov = Camera->GetHalfFovXDeg();
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: slot 6 is the angle on a 4:3 surface, so the LOD pairs it with the width
-    // of that surface and picks what a 4:3 screen of this height would.
+    // of that surface and picks what a 4:3 screen of this height would (retail pairs it with the
+    // surface width itself).
     float const SurfaceWidth = static_cast<float>(WidescreenEquivalentSurfaceWidth());
-#else
-    float const SurfaceWidth = static_cast<float>(static_cast<int>(G_RenderSurfaceWidth));
-#endif
 
     // Per part, the first LOD whose switch distance is not below the adjusted distance (a NaN
     // counts as a hit); none -> -1. With "low_character_lod" and the adjusted distance beyond the

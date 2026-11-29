@@ -347,7 +347,8 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
     Out->bCruiseAllowed = 1;
 
     // 0x503 is the "is a CShip" mask. Retail calls CShip::get_formation_followers
-    // non-virtually even when the mask misses (this == 0), and so does the port.
+    // non-virtually even when the mask misses (this == 0, a fault at 062b4ac0; 062ec04d); the
+    // port counts no followers for a non-ship owner.
     CObject const* const Obj = OwnerObjOf(Sys)->cobject();
     CShip* const Ship = (Obj != nullptr && (Obj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
         ? static_cast<CShip*>(const_cast<CObject*>(Obj))
@@ -355,7 +356,8 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
 
     // The receiver's embedded 32-entry scratch array (+0x1c..+0x9c).
     IObjRW** const Followers = FollowerScratch;
-    unsigned const Count = static_cast<unsigned>(Ship->get_formation_followers(Followers, 0x20));
+    unsigned const Count =
+        Ship != nullptr ? static_cast<unsigned>(Ship->get_formation_followers(Followers, 0x20)) : 0u;
 
     // Retail's `TEST; JBE` rejects only an exactly-zero count, hence unsigned.
     if (Count == 0)
@@ -550,7 +552,7 @@ bool GotoBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemMa
     {
         Flag367 = 1;
         Move.SetContext(OwnerContext, SysMgr, Manager);
-        Move.SetEnabled(Flag367);                             // FUN_062d5a10 (raw byte)
+        Move.SetField58(Flag367);                             // FUN_062d5a10 (raw byte)
         Face.SetContext(OwnerContext, SysMgr, Manager);
         SplineMove.SetContext(OwnerContext, SysMgr, Manager);
     }
@@ -1131,7 +1133,7 @@ bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
     else
         MaxThrottle = 1.0f;
     Flag367 = Op.Field_59;
-    Move.SetEnabled(Flag367);                                 // raw byte
+    Move.SetField58(Flag367);                                 // raw byte
     bFlyThrough = Op.bFlyThrough;
     Move.SetField44(Op.bFlyThrough != 0 ? kMoveStopFlyThrough : kMoveStopThrottleCut);
     SplineMove.SetStopStyle(Op.bFlyThrough != 0 ? kMoveStopFlyThrough : kMoveStopThrottleCut);               // FUN_062da400

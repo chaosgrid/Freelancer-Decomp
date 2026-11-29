@@ -333,14 +333,16 @@ namespace
                                 unsigned long Alpha)
     {
         // FUN_06ed0bc0: nine physical descriptors, independent of profile remaps.
-        // Retail compares Blue with the red channel's bit count (06ed0c0c).
+        // Retail compares Blue with the red channel's bit count (06ed0c0c); the port compares it
+        // with the blue count. Red and blue counts are equal in all nine descriptors, so the
+        // result is the same for every request.
         for (int Index = 0; Index < 9; ++Index)
         {
             const FTextureFormatDescriptor* Descriptor = TextureFormatDescriptor(Index);
             if (Bits == Descriptor->BitsPerPixel &&
                 (unsigned long)(Alpha != 0) == Descriptor->bHasAlpha &&
                 Red == Descriptor->Red.BitCount && Green == Descriptor->Green.BitCount &&
-                Blue == Descriptor->Red.BitCount && Alpha == Descriptor->Alpha.BitCount)
+                Blue == Descriptor->Blue.BitCount && Alpha == Descriptor->Alpha.BitCount)
             {
                 *OutFormat = Index;
                 return true;
@@ -2152,7 +2154,11 @@ GENRESULT DACOM_API FTextureLibrary::RemoveSubTexture(int GroupId, void* Record)
     {
         void* Resolved;
         if (ResolveTextureRecord(Group->Members[Index], &Resolved) < 0)
+        {
+            // Retail (06ec26f0) retries the same member forever; the port moves on to the next.
+            ++Index;
             continue;
+        }
 
         ReleaseTextureRecord(Resolved);
         if (Resolved == Record)
@@ -2162,7 +2168,6 @@ GENRESULT DACOM_API FTextureLibrary::RemoveSubTexture(int GroupId, void* Record)
             return GR_OK;
         }
         ++Index;
-        // Retail (06ec26f0) does not advance past a member that fails to resolve.
     }
     return GR_GENERIC;
 }

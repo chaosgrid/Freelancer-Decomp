@@ -20,7 +20,6 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
-#include <intrin.h>
 #include <map>
 #include <new>
 #include <vector>
@@ -209,7 +208,11 @@ namespace
     {
         pub::Controller::SetHeartbeatInterval(ControllerId, -1.0f);
         if (GBasePopInstance != nullptr)
-            __debugbreak();                                         // retail INT3
+        {
+            // Retail executes INT3 for a second BasePop (06eb291e, an assertion), which ends
+            // the process without a debugger; with one it takes over GBasePopInstance. The port
+            // takes over without the INT3.
+        }
         GBasePopInstance = this;
     }
 

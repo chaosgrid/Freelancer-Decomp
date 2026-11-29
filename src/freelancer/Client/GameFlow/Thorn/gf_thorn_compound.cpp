@@ -149,11 +149,6 @@ FThornCompound::~FThornCompound()
 }
 
 // FUN_004513b0. Always 0.
-//
-// Retail: with all sixteen slots busy the slot index stays -1 and the three stores go to [-1]:
-// EventId[-1] is Playback[15] (+0x11c), bPlaying[-1] the top byte of EventId[15] (+0x15f),
-// Playback[-1] Local.Orient's last element (+0xdc). The asserts at the top keep the port's
-// layout identical, so the same members are hit.
 GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
 {
     FThornMotionEventDesc const* Desc = static_cast<FThornMotionEventDesc const*>(DescArg);
@@ -171,6 +166,13 @@ GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
         }
     }
 
+    // Retail goes on with the index at -1 when all sixteen slots are busy: EventId[-1] is
+    // Playback[15] (+0x11c), bPlaying[-1] the top byte of EventId[15] (+0x15f), Playback[-1]
+    // Local.Orient's last element (+0xdc), and the motion plays but cannot be stopped. The port
+    // starts no motion then, as for a compound without an animation script.
+    if (Slot == -1)
+        return GR_OK;
+
     EventId[Slot] = Desc->Common.UniqueId;
     bPlaying[Slot] = 1;
     unsigned long const PlaybackId = DALib::Anim->PlayScript(
@@ -186,9 +188,7 @@ GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
     return GR_OK;
 }
 
-// FUN_00451450. Retail: with no matching slot the index stays -1 and bPlaying[-1], the top byte
-// of EventId[15], is tested; when it is set, Playback[-1] (+0xdc) is stopped and the three [-1]
-// stores follow. Always 0.
+// FUN_00451450. Always 0.
 GENRESULT DACOM_API FThornCompound::StopMotion(void* DescArg)
 {
     FThornMotionEventDesc const* Desc = static_cast<FThornMotionEventDesc const*>(DescArg);
@@ -205,6 +205,12 @@ GENRESULT DACOM_API FThornCompound::StopMotion(void* DescArg)
             break;
         }
     }
+    // Retail tests bPlaying[-1] when no slot matches (the top byte of EventId[15], 0xff while
+    // slot 15 is free), then stops and destroys the playback whose id is the bit pattern of
+    // Local.Orient's last element and writes -1 into it. The port returns, as retail does for a
+    // slot that is not playing.
+    if (Slot == -1)
+        return GR_OK;
     if (bPlaying[Slot] == 0)
         return GR_OK;
 

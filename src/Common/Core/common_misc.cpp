@@ -319,8 +319,9 @@ _GUID* __cdecl ParseGUID(char const* Text, _GUID* Out)
         return nullptr;
     }
 
-    // Retail also strcpy's the tail into a stack buffer here and never reads it back; the copy
-    // is omitted, see docs/deviations.md.
+    // Retail (0631b9e7) also strcpy's the rest of the string into a stack buffer here and never
+    // reads it back; a long tail overruns the frame. The copy is omitted (safety fix, listed in
+    // docs/deviations.md as "ParseGUID").
     Cursor += 1;
 
     char const* Field = Cursor;
@@ -756,15 +757,17 @@ void __cdecl BuildDirectory(char const* Path)
 
 void __cdecl DebugPrint(char const* Format, ...)
 {
-    // FUN_06302dc0: formats and sends the text nowhere. Retail's vsprintf is unbounded, so a
-    // text of 0x100 chars or more overruns the frame there as here.
+    // FUN_06302dc0: formats and sends the text nowhere. Retail formats with an unbounded
+    // vsprintf into its 0x100-byte frame buffer (06302ddc), so a text of 0x100 chars or more
+    // overruns the stack; the port bounds the copy to the buffer (the text is discarded either
+    // way).
     if (Format == nullptr)
         return;
 
     char Buffer[0x100];
     va_list Args;
     va_start(Args, Format);
-    vsprintf(Buffer, Format, Args);
+    vsnprintf(Buffer, sizeof(Buffer), Format, Args);
     va_end(Args);
 }
 

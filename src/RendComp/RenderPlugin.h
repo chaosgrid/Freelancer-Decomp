@@ -42,7 +42,7 @@ class FRenderPlugin : public IRenderComponent
 {
 public:
     unsigned long RefCount;
-    std::map<void*, FTriMeshAnim*> InstanceMap;
+    std::map<long, FTriMeshAnim*> InstanceMap;   // retail: std::map<long,...>, signed keys
     void* LastHitKey;
     FTriMeshAnim* LastHitAnim;
     unsigned char bLastHit;

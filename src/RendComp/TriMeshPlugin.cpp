@@ -525,7 +525,7 @@ FTriMeshAnim* FRenderPlugin::FindInstance(void* InstId)
         HitCount += 1;
         return LastHitAnim;
     }
-    std::map<void*, FTriMeshAnim*>::iterator Found = InstanceMap.find(InstId);
+    std::map<long, FTriMeshAnim*>::iterator Found = InstanceMap.find(reinterpret_cast<long>(InstId));
     if (Found == InstanceMap.end())
         return nullptr;
     LastHitKey = InstId;
@@ -553,7 +553,7 @@ void FRenderPlugin::DropInstance(void* InstId)
     Anim->Reset();
     delete Anim;
     ClearLastHit(InstId);
-    InstanceMap.erase(InstId);
+    InstanceMap.erase(reinterpret_cast<long>(InstId));
 }
 
 void FRenderPlugin::TickInstance(void* InstId, void* Arg)
@@ -568,7 +568,7 @@ void FRenderPlugin::TickInstance(void* InstId, void* Arg)
 
 void FRenderPlugin::TickAllInstances(void* Arg)
 {
-    std::map<void*, FTriMeshAnim*>::iterator Walk = InstanceMap.begin();
+    std::map<long, FTriMeshAnim*>::iterator Walk = InstanceMap.begin();
     for (; Walk != InstanceMap.end(); ++Walk)
     {
         FTriMeshAnim* Anim = Walk->second;
@@ -623,12 +623,12 @@ public:
 
     ~FTriMeshPlugin()
     {
-        std::map<void*, FTriMeshAnim*>::iterator Walk = InstanceMap.begin();
+        std::map<long, FTriMeshAnim*>::iterator Walk = InstanceMap.begin();
         for (; Walk != InstanceMap.end(); ++Walk)
         {
             char Line[0x2000];
             _snprintf(Line, sizeof(Line), "TriMesh: dtor: instance %d dangling\n",
-                      (int)((intptr_t)Walk->first));
+                      (int)Walk->first);
             RendCompFdumpAt(kFdumpNotice, G_FileTriMesh, 0x86, Line);
         }
     }
@@ -661,7 +661,7 @@ public:
         FTriMeshAnim* Anim = nullptr;
         if (Arch->CreateInstance(InstId, &Anim) < 0)
             return 0;
-        InstanceMap[(void*)InstId] = Anim;
+        InstanceMap[InstId] = Anim;
         LastHitKey = (void*)InstId;
         LastHitAnim = Anim;
         bLastHit = 1;

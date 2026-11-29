@@ -536,19 +536,26 @@ void NeuroNetNavMap::AnimateItems()
 // Group positions (IClient slot 96)
 // ----------------------------------------------------------------------------------------
 
-void NavMapSetGroupPositions(void const* Data)
+void NavMapSetGroupPositions(void const* Data, unsigned int Size)
 {
     // FUN_0048d8a0 (cdecl).
     G_NavMapGroupPositions.clear();
 
+    // Retail ignores Size and never advances its record pointer inside the loop (0x0048d8dc
+    // advances it once, the loop tail 0x0048d991 does not), so the FIRST record is stored Count
+    // times. The port walks the records, and so bounds Count by the records Size holds.
+    if (Size < sizeof(int))
+        return;
     int Count = 0;
     memcpy(&Count, Data, sizeof(Count));
-    // Retail bug kept: the record pointer is never advanced inside the loop (only the grow
-    // path's scratch copy is), so the FIRST record is stored Count times.
-    FNavMapGroupMember const* const Record = reinterpret_cast<FNavMapGroupMember const*>(
+    unsigned int const MaxCount =
+        static_cast<unsigned int>((Size - sizeof(int)) / sizeof(FNavMapGroupMember));
+    if (Count > 0 && static_cast<unsigned int>(Count) > MaxCount)
+        Count = static_cast<int>(MaxCount);
+    FNavMapGroupMember const* Record = reinterpret_cast<FNavMapGroupMember const*>(
         static_cast<unsigned char const*>(Data) + sizeof(int));
     double const kNearOrigin = 128.0; // DAT_005d2ee0 (double)
-    for (int Index = 0; Index < Count; ++Index)
+    for (int Index = 0; Index < Count; ++Index, ++Record)
     {
         FNavMapGroupMember Member;
         if (Record->BaseId != 0)

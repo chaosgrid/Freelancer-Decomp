@@ -1029,14 +1029,16 @@ bool FCmDropperWatcher::Bind(SystemManager* NewOwner)
     Timer = 0.0f;
     Count = 0;
 
-    // Retail bug, reproduced: Ids holds only 8 ushorts (this block is at
-    // SystemManager+0x1344, FFormationLeaderState starts at +0x1364), yet
-    // find_equipment may write up to 0x40 ids. With 8 or more countermeasure droppers
-    // the ids run on into the formation-leader block (still inside the SystemManager).
+    // Retail (062eba2d) passes 0x40 as the capacity although Ids holds 8 ushorts (this block
+    // is at SystemManager+0x1344, FFormationLeaderState starts at +0x1364) and counts up to
+    // 0x40, so with exactly eight countermeasure droppers the terminator runs into the
+    // formation-leader block, and from nine on the ids do too. The port passes 8 and counts
+    // at most 8: a ship with more droppers cycles the first eight.
+    int const kMaxIds = static_cast<int>(sizeof(Ids) / sizeof(Ids[0]));
     IObjRW* const Obj = WatchedObject(Owner->Watcher);
-    int const Result = Obj->find_equipment(Ids, 0x40, EquipTypeCmDropper);
+    int const Result = Obj->find_equipment(Ids, static_cast<unsigned>(kMaxIds), EquipTypeCmDropper);
 
-    // Count the ids up to the first zero, at most 0x40.
+    // Count the ids up to the first zero, at most 8.
     if (Result == 0)
     {
         int Index = 0;
@@ -1048,7 +1050,7 @@ bool FCmDropperWatcher::Bind(SystemManager* NewOwner)
             ++Count;
             ++Index;
             ++Cursor;
-        } while (Index < 0x40);
+        } while (Index < kMaxIds);
     }
 
     SetActive(1);

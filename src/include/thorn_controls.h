@@ -159,7 +159,7 @@ struct ILightControl : IDAComponent
     virtual GENRESULT DACOM_API SetOn(int On) = 0;             // 7
     // 8: ThornScene sends `(Type == 3) ? 1 : 0` (D3DLIGHT_DIRECTIONAL == 3).
     virtual GENRESULT DACOM_API SetInfinite(int IsInfinite) = 0;
-    virtual GENRESULT DACOM_API GetColor(float* OutRgb) = 0;      // 9
+    virtual GENRESULT DACOM_API GetColor(int* OutRgb) = 0;        // 9
     virtual GENRESULT DACOM_API GetDirection(Vector* OutDir) = 0; // 10
     virtual GENRESULT DACOM_API GetRange(float* OutRange) = 0;    // 11
     virtual GENRESULT DACOM_API GetCutoff(float* OutRadians) = 0; // 12

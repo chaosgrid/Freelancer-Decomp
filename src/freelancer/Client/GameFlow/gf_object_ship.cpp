@@ -129,7 +129,10 @@ namespace
         unsigned Offset;    // +0x00 0
         unsigned Flags;     // +0x04 low byte (garbage & 0xf8) | 3: looping, spatial
         Vector Pos;       // +0x08 the hardpoint instance's position
-        unsigned AttenuationDb; // +0x14 the source's attenuation in dB (float bits; 0 = 0.0)
+        // +0x14 the source's attenuation in dB: a float's bits (0 = 0.0). Declared unsigned
+        // because a float member set to 0.0f compiles to a different instruction sequence in
+        // StartEngineSound than the plain integer store of 0.
+        unsigned AttenuationDb;
     };
 }
 
@@ -907,8 +910,12 @@ void GfShipApplyCollisionDamage(InstanceIndex InstancePtr)
     {
         if (!(It->Health == 0.0f))
             continue;
-        // Retail: no null test on the group here, unlike the loop above.
+        // Retail (00448423 `call [005c6220h]; mov eax,[eax+44h]`) reads the group's damage list
+        // through null when the ship archetype has no group with this id; the port skips the
+        // group, as the loop above does.
         Archetype::CollisionGroup const* const Group = Ship->get_group_by_id(It->Id);
+        if (Group == nullptr)
+            continue;
         std::vector<Archetype::DamageObjInfo>::const_iterator Dmg = Group->DmgObjs.Items->begin();
         for (; Dmg != Group->DmgObjs.Items->end(); ++Dmg)
         {

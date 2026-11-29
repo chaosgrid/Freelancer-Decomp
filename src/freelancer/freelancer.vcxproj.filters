@@ -264,9 +264,6 @@
     <ClCompile Include="Client\Core\client_frame_tick.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Core\client_tick_profile.cpp">
-      <Filter>Core</Filter>
-    </ClCompile>
     <ClCompile Include="Client\Network\connect_handshake.cpp">
       <Filter>Network</Filter>
     </ClCompile>
@@ -759,6 +756,9 @@
     <ClCompile Include="Client\Core\game_options.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Core\developer_switches.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Effects\gate_tunnel.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
@@ -810,6 +810,9 @@
       <Filter>NeuroNet\Chat</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\game_options.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\developer_switches.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\gate_tunnel.h">
@@ -981,9 +984,6 @@
       <Filter>Interface</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\client_frame_tick.h">
-      <Filter>Core</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Core\client_tick_profile.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\widescreen.h">

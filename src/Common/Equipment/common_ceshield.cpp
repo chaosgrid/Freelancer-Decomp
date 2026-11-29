@@ -218,13 +218,15 @@ void CEShield::Destroy()
     Gens->clear();
     if (IntruderChecker != nullptr)
     {
-        // Retail quirk: the inlined checker dtor calls DestroyPhantom only when the phantom is
-        // already null.
-        if (IntruderChecker->Phantom == nullptr)
-            PhySys::DestroyPhantom(nullptr);
+        // Retail (0629c15b..0629c173, the inlined checker destructor) calls
+        // DestroyPhantom(0) only when the checker's phantom is already null, so a live phantom
+        // is never destroyed, and leaves IntruderChecker pointing at the deleted checker. The
+        // port destroys a live phantom and clears the pointer. Nothing creates a checker, so
+        // this does not run.
+        if (IntruderChecker->Phantom != nullptr)
+            PhySys::DestroyPhantom(IntruderChecker->Phantom);
         delete IntruderChecker;
-        // Retail quirk: the pointer is left dangling (a later ~CEShield would delete it again).
-        // Unreachable: nothing in Common.dll creates a checker.
+        IntruderChecker = nullptr;
     }
     CExternalEquip::Destroy();
 }

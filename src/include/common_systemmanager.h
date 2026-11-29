@@ -678,12 +678,12 @@ struct FCmDropperWatcher
     float Timer;                    // +0x04
     unsigned char bActive;          // +0x08 the state last applied to every dropper
     int Count;                      // +0x0C
-    unsigned short Ids[8];          // +0x10 (Bind lets find_equipment write up to 0x40 ids)
+    unsigned short Ids[8];          // +0x10 (Bind collects at most 8)
 
     // FUN_062eb9d0. Rejects
     // a null owner or one whose Watcher holds no object; stores the owner. A player ship
     // answers true there. Otherwise clears the state, collects the ship's countermeasure
-    // dropper ids through find_equipment(Ids, 0x40, EquipTypeCmDropper), counts them up to
+    // dropper ids through find_equipment(Ids, 8, EquipTypeCmDropper), counts them up to
     // the first zero and switches them on (SetActive(1)).
     bool Bind(SystemManager* NewOwner);
 

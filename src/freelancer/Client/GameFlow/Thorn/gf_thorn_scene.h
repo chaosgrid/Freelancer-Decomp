@@ -97,5 +97,11 @@ struct FThorn_Scene : FThornComponent
     virtual GENRESULT DACOM_API SetAmbient(float const* Rgb3);                    // 23 LAB_00453ec0
     virtual GENRESULT DACOM_API GetAmbient(float* OutRgb3);                       // 24 LAB_00454770
 
-    FColorRGB Ambient; // +0x6c
+    // +0x6c: three values copied from the scene blob. The room draw (FRoomObject::
+    // GetAmbientOverride, FUN_00559590) reads them as integers 0..255 and divides by 255.
+    // They stay declared float because slots 23 / 24 are copies shared in retail with the
+    // Thorn_Psys geo slots 3 / 5 (LAB_00453ec0, LAB_00454770), which copy floats: with an int
+    // declaration the two are different functions and the vtable no longer points at the shared
+    // psys bodies.
+    FColorRGB Ambient;
 };

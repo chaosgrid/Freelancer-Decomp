@@ -302,7 +302,8 @@ void FRandomMissionObject::FailMission(int Reason)
 }
 
 // FUN_06f4c830. Retail erases the map's find result without an end test (FUN_06f20e00); the
-// port erases by key. Retail does not test the state before the count / EndLiveMission calls.
+// port erases by key. Retail does not test the state before the count / EndLiveMission calls;
+// the port returns for a missing state.
 void FRandomMissionObject::RemoveMissionPlayer(unsigned int InPlayerId, int Reason)
 {
     unsigned int const Group = static_cast<unsigned int>(Data->OfferGroup);
@@ -318,9 +319,12 @@ void FRandomMissionObject::RemoveMissionPlayer(unsigned int InPlayerId, int Reas
         FMissionObject::SetPlayer(PlayerStateMap.begin()->first);
     else
         FMissionObject::SetPlayer(0);
+    // Retail tests the state only around SetFlags and uses it untested below (06f4c830); the
+    // port returns when the player has no state.
     FContentPlayerState* State = FindContentPlayerState(InPlayerId);
-    if (State != nullptr)
-        State->SetFlags(0);
+    if (State == nullptr)
+        return;
+    State->SetFlags(0);
     if (Reason == 1)
     {
         State->CountRandomMissionAborted(MissionType);

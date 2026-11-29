@@ -659,9 +659,13 @@ namespace
         case EMessage::TradelaneEnter:
         {
             // Parms = {ship, entry ring, target ring, system}. Retail tests neither System nor
-            // the lane.
+            // the lane; the port tests System.
             unsigned int const* Message = static_cast<unsigned int const*>(Parms);
             FSystemInfo* System = FindSystemInfo(&Message[3]);                  // FUN_06f75f30
+            // Retail calls FindShip on the record without a null test; the port skips a message
+            // for a system without a record.
+            if (System == nullptr)
+                break;
             FContentShipBase* Ship =
                 static_cast<FContentShipBase*>(System->FindShip(Message[0]));   // FUN_06f73930
             if (Ship == nullptr)
@@ -708,10 +712,13 @@ namespace
             // Parms = {ship, ring, ?, system}.
             unsigned int const* Message = static_cast<unsigned int const*>(Parms);
             FSystemInfo* System = FindSystemInfo(&Message[3]);                  // FUN_06f75f30
+            // Retail tests System only after FindShip used it (06efed1e-06efed2d); the port tests
+            // it first.
+            if (System == nullptr)
+                break;
             FContentShipBase* Ship =
                 static_cast<FContentShipBase*>(System->FindShip(Message[0]));   // FUN_06f73930
-            // Retail: System is tested only after FindShip used it (06efed1e-06efed2d).
-            if (Ship == nullptr || System == nullptr)
+            if (Ship == nullptr)
                 break;
             unsigned int const NoRing = 0;                                      // DAT_06fb7d60
             Ship->SetTradeLaneRings(&NoRing, &NoRing);                                // FUN_06f576f0

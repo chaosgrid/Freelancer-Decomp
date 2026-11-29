@@ -1264,12 +1264,14 @@ FGameLight::FGameLight() : FEngineLight(kLightNone)
 FGameLight* GameLightCreatePoint(Vector const* Pos3, unsigned char const Rgb[3], float Range)
 {
     // FUN_00537af0 — __cdecl. The block comes straight from the pool (not through
-    // FUN_00537a90). Retail quirk: a null block skips the constructor and the setters then run
-    // on null.
+    // FUN_00537a90).
     void* const Mem = G_GameLightHeap.Malloc();
-    FGameLight* Light = nullptr;
-    if (Mem != nullptr)
-        Light = GameLightConstruct(static_cast<FGameLight*>(Mem));
+    // Retail (00537afe..00537b0b) skips only the constructor on a null block and then calls the
+    // setters and Enable on null. The port returns null at once, as it does when the light
+    // cannot be enabled; the caller (CLauncher muzzle flash, cli_launcher.cpp) tests for null.
+    if (Mem == nullptr)
+        return nullptr;
+    FGameLight* const Light = GameLightConstruct(static_cast<FGameLight*>(Mem));
     Light->SetType(kLightPoint, true);           // FUN_004110c0(1, 1)
     Light->SetPosition(Pos3);          // FUN_00410ef0
     Light->SetColorBytesAlt(Rgb);      // FUN_004115b0
@@ -1282,10 +1284,11 @@ FGameLight* GameLightCreatePoint(Vector const* Pos3, unsigned char const Rgb[3],
     {
         delete Light;
     }
-    // Retail bug, kept: the float range goes as a double to a %d field.
+    // Retail (00537b62..00537b69) pushes the range as a double for this %d; the port passes it
+    // as an int (truncated). Not reached: Enable always succeeds (FEngineLight::Enable).
     FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Could not load light of range %d",
           "E:\\FL\\Scratch\\Source\\Client\\space\\gamelit.cpp", 0x203,
-          static_cast<double>(Range));
+          static_cast<int>(Range));
     return nullptr;
 }
 
@@ -1572,8 +1575,7 @@ void GameLightLeaveSystem()
     {
         FGameLight* const Next = Light->ListNext;
         ++Light->RefCount;
-        // FUN_005379b0, inlined in retail. Retail quirk: a light destroyed here is still used
-        // below.
+        // FUN_005379b0, inlined in retail.
         if (Light->Anim.Keys != nullptr)
         {
             if (Light->Anim.Def != nullptr)
@@ -1586,30 +1588,33 @@ void GameLightLeaveSystem()
             GameLightCallDisable(Light);
             int const AfterDetach = --Light->RefCount;
             if (AfterDetach <= 0)
+            {
                 GameLightCallDestroy(Light);
+                // Retail (0x00538441) goes on with the destroyed light: it disables it again,
+                // releases it a second time and may relink and re-enable it. The port moves on
+                // to the next light.
+                Light = Next;
+                continue;
+            }
         }
-        // Retail quirk: exactly 0 is not relinked, but a negative count falls through into the
-        // relink of the destroyed light.
         GameLightCallDisable(Light);
         int const Remaining = --Light->RefCount;
-        bool bRelink = true;
         if (Remaining <= 0)
         {
             GameLightCallDestroy(Light);
-            if (Remaining == 0)
-                bRelink = false;
+            // Retail (0x0053846d) skips the relink only for exactly 0 and relinks a light whose
+            // count went negative after destroying it. The port relinks no destroyed light.
+            Light = Next;
+            continue;
         }
-        if (bRelink)
-        {
-            Light->ListPrev = LocalTail;
-            if (LocalTail != nullptr)
-                LocalTail->ListNext = Light;
-            else
-                LocalHead = Light;
-            ++LocalCount;
-            LocalTail = Light;
-            Light->ListNext = nullptr;
-        }
+        Light->ListPrev = LocalTail;
+        if (LocalTail != nullptr)
+            LocalTail->ListNext = Light;
+        else
+            LocalHead = Light;
+        ++LocalCount;
+        LocalTail = Light;
+        Light->ListNext = nullptr;
         Light = Next;
     }
     (void)LocalCount;

@@ -76,8 +76,6 @@ FThornDeformable::~FThornDeformable()
 
 // LAB_00452240. AcquireScript is CharacterInfo FUN_00434d10, AddMotionHandle FUN_004456e0. With a
 // locked bone the IAnimation2 slot 36 answer is returned, otherwise IDeformable slot 7's.
-// Retail: with all 32 slots busy the index stays -1 and slot 7 still gets &Motions[-1].Handle,
-// this + 0x68: the reference byte and its padding.
 GENRESULT DACOM_API FThornDeformable::StartMotion(void* DescArg)
 {
     FThornMotionEventDesc const* Desc = static_cast<FThornMotionEventDesc const*>(DescArg);
@@ -98,6 +96,13 @@ GENRESULT DACOM_API FThornDeformable::StartMotion(void* DescArg)
         Motions[Slot].bActive = 1;
         break;
     }
+
+    // Retail goes on with the index at -1 when all 32 slots are busy: the script is acquired and
+    // slot 7 plays into &Motions[-1].Handle, this + 0x68 (the reference byte and its padding),
+    // so the motion can never be stopped. The port starts no motion then and answers as StartIk
+    // does for a full table.
+    if (Slot == -1)
+        return GR_GENERIC;
 
     void* const AnimScript = GetCharacterInfoDb()->AcquireScript(ScriptId);
     if (AnimScript == kDeformNoScript)
@@ -133,9 +138,6 @@ GENRESULT DACOM_API FThornDeformable::StartMotion(void* DescArg)
 }
 
 // LAB_004523a0. The character forgets the slot's handle (FUN_004456f0) either way. Always 0.
-// Retail: with no matching slot the index stays -1 and Motions[-1] is this + 0x68: Handle the
-// reference byte and padding, ScriptId Character, EventId ActorName, bActive FloorHeight's low
-// byte; when that byte is set the reset writes null into Character and -1 into ActorName.
 GENRESULT DACOM_API FThornDeformable::StopMotion(void* DescArg)
 {
     FThornMotionEventDesc const* Desc = static_cast<FThornMotionEventDesc const*>(DescArg);
@@ -157,6 +159,11 @@ GENRESULT DACOM_API FThornDeformable::StopMotion(void* DescArg)
             DALib::Anim->HasAnyHandle(static_cast<unsigned long>(Part));
     }
 
+    // Retail uses Motions[-1] when no slot matches: this + 0x68 (Handle the reference byte,
+    // ScriptId Character, EventId ActorName, bActive FloorHeight's low byte), and may null
+    // Character. The port returns, as for a slot that is not active.
+    if (Slot == -1)
+        return GR_OK;
     FMotionSlot& Motion = Motions[Slot];
     Character->RemoveMotionHandle(Motion.Handle);
     if (Motion.bActive != 0)
@@ -336,8 +343,8 @@ GENRESULT DACOM_API FThornDeformable::StartIk(void* DescArg, Vector* Position, M
     AimDesc.RootPart = Root;
     AimDesc.EndPart = EndPart;
     AimDesc.Flags = EventFlags;
-    AimDesc.TargetPos = &Aim.Target.Pos.x;
-    AimDesc.TargetOrient = &Aim.Target.Orient.E[0][0];
+    AimDesc.TargetPos = &Aim.Target.Pos;
+    AimDesc.TargetOrient = &Aim.Target.Orient;
     AimDesc.Damping = Desc->Damping;
     AimDesc.LockCount = 0;
     if (Desc->bPointAt != 0)
@@ -366,9 +373,7 @@ GENRESULT DACOM_API FThornDeformable::StartIk(void* DescArg, Vector* Position, M
     return GR_GENERIC;
 }
 
-// FUN_00452a30. RemoveAimHandle is FUN_00445710. Retail: with no matching slot the index stays
-// -1 and Aims[-1] is this + 0x23c: Handle Motions[28].ScriptId, bActive Motions[31].bActive,
-// bStarted the padding byte after it.
+// FUN_00452a30. RemoveAimHandle is FUN_00445710.
 GENRESULT DACOM_API FThornDeformable::StopIk(void* DescArg)
 {
     FThornStartIkDesc const* Desc = static_cast<FThornStartIkDesc const*>(DescArg);
@@ -383,6 +388,11 @@ GENRESULT DACOM_API FThornDeformable::StopIk(void* DescArg)
         }
     }
 
+    // Retail uses Aims[-1] (this + 0x23c: Handle Motions[28].ScriptId, bActive
+    // Motions[31].bActive) when no aim matches. The port returns GR_GENERIC, retail's answer
+    // for an aim that is not active.
+    if (Slot == -1)
+        return GR_GENERIC;
     FAimSlot& Aim = Aims[Slot];
     Character->RemoveAimHandle(Aim.Handle);
     GENRESULT Result = GR_GENERIC;
@@ -395,8 +405,7 @@ GENRESULT DACOM_API FThornDeformable::StopIk(void* DescArg)
     return Result;
 }
 
-// LAB_00452680. Retail: with no matching slot the index stays -1 and Aims[-1] (this + 0x23c,
-// see StopIk) is read and written.
+// LAB_00452680.
 GENRESULT DACOM_API FThornDeformable::UpdateIk(void* DescArg, Vector* Position, Matrix* Orientation)
 {
     FThornStartIkDesc const* Desc = static_cast<FThornStartIkDesc const*>(DescArg);
@@ -411,6 +420,10 @@ GENRESULT DACOM_API FThornDeformable::UpdateIk(void* DescArg, Vector* Position, 
         }
     }
 
+    // Retail reads and writes Aims[-1] (this + 0x23c, see StopIk) when no aim matches. The port
+    // returns GR_GENERIC, retail's answer for an aim that was not started.
+    if (Slot == -1)
+        return GR_GENERIC;
     FAimSlot& Aim = Aims[Slot];
     if (Aim.bStarted == 0)
         return GR_GENERIC;

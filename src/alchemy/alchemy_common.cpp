@@ -639,25 +639,6 @@ namespace AlchemyImpl
         Out->E[2][2] = 1.0f;
     }
 
-    // The math engine's Rotate (+0x30) on the 12-float Transform layout (3x3 row-major,
-    // then translation): Out = R * (X, Y, Z). Every retail caller (field Begins gravity
-    // 0x0622424b, air, collide 0x0621ab79) goes through the engine singleton
-    // (FUN_0623e830, cached per call site), so the port calls the same engine rather
-    // than an inline product with its own rounding.
-    void TransformDirection(const Transform* Xform, float X, float Y, float Z, Vector* Out)
-    {
-        const Vector Source = { X, Y, Z };
-        Acquire3DMath()->Rotate(*Out, *Xform, Source);
-    }
-
-    // The math engine's TransformXform (+0x28): Out = R * (X, Y, Z) + T (radial Begin
-    // 0x06236f19.., collide Begin 0x0621ac0b, list bounds sphere).
-    void TransformPoint(const Transform* Xform, float X, float Y, float Z, Vector* Out)
-    {
-        const Vector Source = { X, Y, Z };
-        Acquire3DMath()->TransformXform(*Out, *Xform, Source);
-    }
-
     // The lerp every retail field Apply inlines (e.g. radial 0x062366c8): one rounding
     // per axis, at the float store. Callers never pass null.
     void LerpVel3(float* Vel, const float* Target, float Alpha)
@@ -794,36 +775,12 @@ namespace AlchemyImpl
         return reinterpret_cast<ICamera*>(G_DrawCookie);
     }
 
-    bool GetDrawCameraPosition(Vector* Out)
-    {
-        if (Out == nullptr)
-            return false;
-        ICamera* Camera = DrawCameraFromCookie();
-        if (Camera == nullptr)
-            return false;
-        const float* Pos = (const float*)Camera->GetPosition();
-        if (Pos == nullptr)
-            return false;
-        Out->x = Pos[0];
-        Out->y = Pos[1];
-        Out->z = Pos[2];
-        return true;
-    }
-
     const Transform* GetDrawCameraTransform()
     {
         ICamera* Camera = DrawCameraFromCookie();
         if (Camera == nullptr)
             return nullptr;
         return Camera->GetViewTransform();
-    }
-
-    const Matrix* GetDrawCameraOrientation()
-    {
-        ICamera* Camera = DrawCameraFromCookie();
-        if (Camera == nullptr)
-            return nullptr;
-        return Camera->GetOrientation();
     }
 
     Vector* TransformPerpBoundsCenter(const Transform& Xform, Vector& Out,
@@ -1668,12 +1625,12 @@ namespace AlchemyImpl
             }
             else
             {
-                AsFxNode(*Position)->BeginField(Owner, 0.0f);
+                AsFxNode(*Position)->BeginField(Owner);
                 FPooledParticle* Particle = Owner->InstanceListHead_;
                 while (Particle != nullptr)
                 {
                     if (!bLiveItemsOnly || Particle->Age < Particle->Duration)
-                        AsFxNode(*Position)->ApplyFieldToVel(&Particle->PosX, &Particle->Age, 0.0f);
+                        AsFxNode(*Position)->ApplyFieldToVel(&Particle->PosX, &Particle->Age);
                     Particle = Particle->Next;
                 }
                 AsFxNode(*Position)->EndField();

@@ -1065,8 +1065,8 @@ namespace
 // .text:005ac2b0
 void CLoginMgr::PingServers()
 {
-    // CDPClient::PendingConnectHandle read directly.
-    if (G_bEnumerateLanHosts != 0 && PendingConnectHandle == 0)
+    // CDPClient::EnumHostsHandle read directly.
+    if (G_bEnumerateLanHosts != 0 && EnumHostsHandle == 0)
         EnumerateHosts();
 
     DWORD const Now = timeGetTime();
@@ -1262,19 +1262,20 @@ void CLoginMgr::SetSelectCharacterName(wchar_t const* Name)
     wcscpy(SelectCharacterName, Name);
 }
 
-// .text:005aad30 (RET 4). Retail quirk: there is no end-of-list test; the step past the tail
-// restarts at the head, so an absent name spins forever (and an empty list faults).
+// .text:005aad30 (RET 4). Retail has no end-of-list test: after the tail (or on an empty list)
+// it reads the null node's data (0x005aad50) and faults. The port returns null at the end of the
+// list, as FindCharacterById does.
 CCharacterSet::CharacterInfo* CLoginMgr::FindCharacterByName(wchar_t const* Name)
 {
     MetaNode<CCharacterSet::CharacterInfo>* Node = nullptr;
-    for (;;)
+    while (Characters.traverse(Node, true))
     {
-        Characters.traverse(Node, true);
         if (wcscmp(Node->Data->Name.c_str(), Name) == 0)
         {
             return Node->Data;
         }
     }
+    return nullptr;
 }
 
 // .text:005aace0 (RET 4).

@@ -40,9 +40,6 @@ extern I3DMathEngine* G_SceneCsysMathEngine;  // ThornSceneHelpers.cpp
     void IdentityOrient(Matrix* Out9)
 ;
 
-    void Copy8(float* Dst, const float* Src)
-;
-
     int BitsAsInt(const float* Slot)
 ;
 
@@ -70,15 +67,6 @@ extern I3DMathEngine* G_SceneCsysMathEngine;  // ThornSceneHelpers.cpp
 ;
 
     void Copy9(Matrix* Dst, const Matrix* Src)
-;
-
-    void Copy12(float* Dst, const float* Src)
-;
-
-    void PackXform(Transform* Out12, const Matrix* Orient9, const Vector* Pos3)
-;
-
-    void UnpackXform(const Transform* Xform12, Matrix* Orient9, Vector* Pos3)
 ;
 
     // FUN_06f23090: separate input/output, all FLD/FCHS before stores.
@@ -154,9 +142,6 @@ enum class EEventInverseNegateOrder
     void ApplyForwardCsys(const FThornCsys* Csys, Vector* Pos, Matrix* Orient)
 ;
 
-    void Lerp3(Vector* Out, const Vector* A, const Vector* B, float T)
-;
-
     float Lerp1(float A, float B, float T);
 
 
@@ -183,12 +168,6 @@ static_assert(sizeof(FThornRetailLightTarget) == 0x68, "retail compact light tar
 ;
 
     void UnpackEntityLightProps(FThornEntity* Entity, const FThornLightProps* In)
-;
-
-    void Lerp9(float* Out, const float* A, const float* B, float T)
-;
-
-    void CopyQuat4(Quaternion* Dst, const Quaternion* Src)
 ;
 
 
@@ -235,9 +214,6 @@ static_assert(offsetof(FThornSceneFogSnapshot, Fog) == 7 * sizeof(unsigned int),
     // ICompoundControl +0x24: (ctrl, target_type int, name, xform).
     bool ResolveCompoundHardpoint(FThornEntity* Entity, int TypeId, const char* Name, Transform* Xform,
                                   bool bRequireType12)
-;
-
-    void ApplyGeoPose(FThornEntity* Entity, const Vector* Pos, const Matrix* Orient)
 ;
 
     // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.

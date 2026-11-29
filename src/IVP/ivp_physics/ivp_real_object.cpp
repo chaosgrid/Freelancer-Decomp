@@ -1018,8 +1018,8 @@ void IVP_SurfaceManager::remove_reference_to_ledge(IVP_Compact_Ledge* /*Param1*/
 // and zero-fills it, with no null test.
 IVP_SurfaceManager_Default::IVP_SurfaceManager_Default()
 {
-    GeometryBlock = static_cast<IVP_Compact_Ledge*>(ivp_malloc_aligned(kIVPSurfaceManagerGeometryBlockSize,
-                                                                       kIVPSurfaceManagerGeometryBlockAlign)); // FUN_06343fc0
+    GeometryBlock = ivp_malloc_aligned(kIVPSurfaceManagerGeometryBlockSize,
+                                       kIVPSurfaceManagerGeometryBlockAlign); // FUN_06343fc0
     std::memset(GeometryBlock, 0, kIVPSurfaceManagerGeometryBlockSize);
 }
 
@@ -1036,7 +1036,7 @@ IVP_SurfaceManager_Default::~IVP_SurfaceManager_Default()
 // Slot 0
 IVP_Compact_Ledge* IVP_SurfaceManager_Default::get_single_convex()
 {
-    return GeometryBlock;
+    return static_cast<IVP_Compact_Ledge*>(GeometryBlock);
 }
 
 // Slot 1 (063623d0): zeroes three floats and returns the pointer. Used by
@@ -1076,7 +1076,7 @@ void IVP_SurfaceManager_Default::get_all_ledges_within_radius(const float* Cente
     if (!(RadiusSq >= DistanceSq))
         return;
 
-    IVP_SurfaceManagerOutListAppend(OutList, GeometryBlock);
+    IVP_SurfaceManagerOutListAppend(OutList, static_cast<IVP_Compact_Ledge*>(GeometryBlock));
 }
 
 // Slot 5, FUN_06362460: retail traps first and then still appends, so the
@@ -1084,7 +1084,7 @@ void IVP_SurfaceManager_Default::get_all_ledges_within_radius(const float* Cente
 void IVP_SurfaceManager_Default::get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList)
 {
     IVP_CoreTrap(); // 06362465
-    IVP_SurfaceManagerOutListAppend(OutList, GeometryBlock);
+    IVP_SurfaceManagerOutListAppend(OutList, static_cast<IVP_Compact_Ledge*>(GeometryBlock));
 }
 
 // Slot 6, LAB_063624a0: traps.
@@ -1610,8 +1610,11 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     if (Template->ShortNameTag[0] != 0)
         std::strncpy(Object->name, Template->ShortNameTag, 8);
 
-    // A count of at most 1 (signed) means the old core was deleted.
+    // A count of at most 1 (signed) means the old core was deleted. Its movement byte is read
+    // while it is still alive (see below).
     const int32_t OldObjectCount = OldCore->Objects.n_elems;
+    const int8_t DeletedCoreMovement =
+        OldObjectCount <= 1 ? static_cast<int8_t>(OldCore->MovementState & 0xffu) : 0;
     OldCore->remove_object(Object);
     if (OldObjectCount <= 1)
         OldCore = nullptr;
@@ -1630,10 +1633,13 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     Object->extra_radius = Template->ExtraRadius;
     Object->init_core_rest_state_and_damping(Env, Template); // 06345b20(Env, Template)
 
-    // Retail quirk kept: OldCore is null here when the old core held only this
-    // object, and retail still reads its +0x60 (an access violation), so retail
-    // only ever splits objects out of cores holding two or more.
-    if (static_cast<int8_t>(OldCore->MovementState & 0xffu) >= IVP_MT_NOT_SIM)
+    // OldCore is null here when the old core held only this object; retail still reads its
+    // +0x60 (06343b0c, an access violation). The port uses the byte read before the core was
+    // deleted.
+    const int8_t OldMovement = OldCore != nullptr
+        ? static_cast<int8_t>(OldCore->MovementState & 0xffu)
+        : DeletedCoreMovement;
+    if (OldMovement >= IVP_MT_NOT_SIM)
         return;
 
     // Object->core is re-read each time, as in retail.

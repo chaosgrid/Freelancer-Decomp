@@ -2263,27 +2263,3 @@ IDAComponent* ThornCreateSplinePath(const char* FactoryName, bool bOrientation, 
     (void)FactoryName;
     return CreateSplineObject(bOrientation, Outer, OutInnerUnknown);
 }
-
-GENRESULT ThornQuatMul(I3DMathEngine* Math, Quaternion& Dst, const Quaternion& A, const Quaternion& B)
-{
-    if (Math == nullptr)
-        return GR_GENERIC;
-    return Math->MulQuat(Dst, // +0x18
-                         A, B);
-}
-
-GENRESULT ThornQuatSlerp(I3DMathEngine* Math, Quaternion& Dst, const Quaternion& A, const Quaternion& B, float T)
-{
-    if (Math == nullptr)
-        return GR_GENERIC;
-    return Math->QuatSlerp(Dst, // +0x58
-                           A, B, T);
-}
-
-GENRESULT ThornQuatToMatrix(I3DMathEngine* Math, Matrix* Dst, const Quaternion& Quat)
-{
-    if (Math == nullptr || Dst == nullptr)
-        return GR_GENERIC;
-    return Math->QuaternionToMatrix(*Dst, // +0x54
-                                    Quat);
-}

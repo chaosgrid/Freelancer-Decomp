@@ -28,7 +28,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <intrin.h>             // __debugbreak -- the two retail INT3s of msg 2
 #include <new>
 
 // ---------------------------------------------------------------------------------------
@@ -304,12 +303,10 @@ namespace
             FindContentPlayerState(Msg[1]);                                   // result unused
             FContentBase* Base = FindContentBaseInfo(&Msg[0]);
             std::map<unsigned int, FBaseVisit>::iterator Visit = GBaseVisits.find(Msg[1]);
-            if (Visit == GBaseVisits.end())
-            {
-                // Retail INT3 (an assertion), then on to the Base test.
-                __debugbreak();
-            }
-            else
+            // Retail executes INT3 (an assertion) when the player has no visit record
+            // (06eb4dbc), then goes on to the Base test. Without a debugger the INT3 ends the
+            // process in retail; the port goes on without it.
+            if (Visit != GBaseVisits.end())
             {
                 for (std::vector<unsigned long>::iterator Handle =
                          Visit->second.NewsHandles.begin();
@@ -321,10 +318,13 @@ namespace
             }
             if (Base == nullptr)
                 break;
-            // Retail INT3 (an assertion: BasePop must have let the player go).
             if (BasePopHasPlayer(Msg[1]))
-                __debugbreak();
-            Base->Unload();                                                    // FUN_06eab1c0
+            {
+                // Retail executes INT3 here (06eb4dd5, an assertion: BasePop must have let the
+                // player go), which ends the process without a debugger; with one it unloads
+                // the base anyway. The port goes on without the INT3.
+            }
+            Base->Unload();                                                   // FUN_06eab1c0
             break;
         }
 

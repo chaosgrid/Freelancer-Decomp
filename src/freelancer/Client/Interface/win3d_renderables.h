@@ -82,5 +82,5 @@ void ImeFocusDrawPass();
 // flush the montage buttons, make sure ButtonMontage.ini is loaded, then the UI overlay prep.
 void Win3DFlushBeforeOverlayDraw();
 
-// Incremented by scene-object draw stubs (smoke verification).
+// Defined in win3d_renderables.cpp; no code writes or reads it.
 extern int G_DrawCallCount;

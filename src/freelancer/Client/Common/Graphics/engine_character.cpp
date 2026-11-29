@@ -472,9 +472,7 @@ bool FEngineCharacterBody::PlayAnimation(char const* Name, unsigned Arg2, float 
     if (Name == nullptr || Name[0] == '\0')
         return false;
 
-    // The first slot whose id is -1. No free slot leaves -1 and retail writes the name one slot
-    // below the array; the callers queue at most the pilot's body.anim list into a body
-    // StopAnimations just emptied.
+    // The first slot whose id is -1.
     int Slot = -1;
     for (int Index = 0; Index < 4; ++Index)
     {
@@ -485,6 +483,12 @@ bool FEngineCharacterBody::PlayAnimation(char const* Name, unsigned Arg2, float 
         }
     }
 
+    // Retail (FUN_00560ab0, 00560b11..00560b36) goes on with slot -1 when all four are in use:
+    // the name is copied 0x84 bytes in front of AnimNames[0], over the heap memory before the
+    // body, and Play writes the id into the tail of the fourth name. The port starts nothing then
+    // and returns false, as for an empty name; the four running playbacks are left alone.
+    if (Slot == -1)
+        return false;
     AnimNames[Slot] = Name;
 
     void* const Script = GetCharacterInfoDb()->AcquireScriptByName(AnimNames[Slot].Data);

@@ -141,9 +141,6 @@
     <ClCompile Include="Physics\common_sphereintruder.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\physics_tick_profile.cpp">
-      <Filter>Physics</Filter>
-    </ClCompile>
     <ClCompile Include="..\IVP\ivp_physics\ivp_core.cpp">
       <Filter>IVP\ivp_physics</Filter>
     </ClCompile>
@@ -773,6 +770,12 @@
     <ClInclude Include="..\include\common_hardpoint.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\common_strafedir.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\optional_fixes.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\common_roomdata.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
@@ -826,12 +829,6 @@
     </ClInclude>
     <ClInclude Include="..\include\common_remotephysics.h">
       <Filter>Public Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\common_tick_profile.h">
-      <Filter>Public Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="Physics\physics_tick_profile.h">
-      <Filter>Physics</Filter>
     </ClInclude>
     <ClInclude Include="..\include\common_cobject.h">
       <Filter>Public Headers</Filter>

@@ -712,8 +712,8 @@ GENRESULT FDeformableObject::ApplyCreateInstanceInit(FAggDesc18* Desc)
         if (Parser == nullptr &&
             Dacom->QueryInterface(Iids::ProfileParser, (void**)(&Parser)) != 0)
         {
-            // Retail: the out pointer's bits become the rate (065F1B23 mov esi,[esp+54h]).
-            Rate = (unsigned long)((ptrdiff_t)Parser);
+            // Retail takes the failed query's out pointer as the rate here (065F1B23
+            // mov esi,[esp+54h]); the port keeps the rate 0 (no rate).
             bParse = false;
         }
         if (bParse)

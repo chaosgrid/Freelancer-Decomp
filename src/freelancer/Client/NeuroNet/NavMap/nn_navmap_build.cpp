@@ -197,23 +197,24 @@ void NeuroNetNavMap::BuildLaneSegments()
 
         for (;;)
         {
-            // Retail quirk: with no unused ring named Name the scan restarts forever (hang on
-            // a broken lane chain).
+            // The first unused ring named Name. Retail (004982c5 `jmp 00498290`) restarts the
+            // scan when there is none, which never ends on a broken lane chain (a next_ring that
+            // names no ring of the system, or a ring already used); the port ends the chain at
+            // the ring it has reached, keeping the segments built so far.
             FNavMapRing* Next = nullptr;
-            while (Next == nullptr)
+            for (int Index = 0; Index < Count; ++Index)
             {
-                for (int Index = 0; Index < Count; ++Index)
+                FNavMapRing& Ring = LaneRings[Index];
+                if (Ring.Nickname.Data[0] == '\0')
+                    continue;
+                if (_stricmp(Name.Data, Ring.Nickname.Data) == 0)
                 {
-                    FNavMapRing& Ring = LaneRings[Index];
-                    if (Ring.Nickname.Data[0] == '\0')
-                        continue;
-                    if (_stricmp(Name.Data, Ring.Nickname.Data) == 0)
-                    {
-                        Next = &Ring;
-                        break;
-                    }
+                    Next = &Ring;
+                    break;
                 }
             }
+            if (Next == nullptr)
+                break;
 
             FNavMapSegment Segment;
             double const EndScale = static_cast<double>(SystemScale);

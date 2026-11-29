@@ -36,9 +36,6 @@
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
-  <ImportGroup Label="PropertySheets">
-    <Import Project="..\Freelancer.Features.props" />
-  </ImportGroup>
   <PropertyGroup>
     <TargetName>Common</TargetName>
   </PropertyGroup>
@@ -89,6 +86,8 @@
     <ClInclude Include="..\include\common_goods.h" />
     <ClInclude Include="..\include\common_thornscript.h" />
     <ClInclude Include="..\include\common_hardpoint.h" />
+    <ClInclude Include="..\include\common_strafedir.h" />
+    <ClInclude Include="..\include\optional_fixes.h" />
     <ClInclude Include="..\include\common_roomdata.h" />
     <ClInclude Include="..\include\common_baseproperties.h" />
     <ClInclude Include="..\include\common_equipdesc.h" />
@@ -107,8 +106,6 @@
     <ClInclude Include="..\include\common_csys.h" />
     <ClInclude Include="..\include\common_physys.h" />
     <ClInclude Include="..\include\common_remotephysics.h" />
-    <ClInclude Include="..\include\common_tick_profile.h" />
-    <ClInclude Include="Physics\physics_tick_profile.h" />
     <ClInclude Include="..\include\common_cobject.h" />
     <ClInclude Include="..\include\common_deadreckonedvector.h" />
     <ClInclude Include="..\include\common_carchgroup.h" />
@@ -190,7 +187,6 @@
     <ClCompile Include="Physics\common_phantom.cpp" />
     <ClCompile Include="Physics\common_remotephysics.cpp" />
     <ClCompile Include="Physics\common_sphereintruder.cpp" />
-    <ClCompile Include="Physics\physics_tick_profile.cpp" />
     <ClCompile Include="..\IVP\ivp_physics\ivp_core.cpp" />
     <ClCompile Include="..\IVP\ivp_physics\ivp_real_object.cpp" />
     <ClCompile Include="..\IVP\ivp_physics\ivp_hull_manager.cpp" />

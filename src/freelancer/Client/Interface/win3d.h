@@ -69,7 +69,7 @@ enum EWin3DMouseAction : int
 };
 
 // The modifier byte Win3DDispatchKey (FUN_0059dfd0) builds and passes to KeyEvent as its second
-// argument; bits 5..7 are stack garbage in retail.
+// argument; bits 5..7 are zero (retail leaves bits of the record pointer there).
 enum EWin3DKeyState : unsigned char
 {
     kWin3DKeyReleased = 0x01,   // a key-up event

@@ -96,7 +96,16 @@ No validation is performed; incomplete records are kept as they are.
 
 ## `VignetteParams.ini` (the mission decision tree)
 
-The generator builds a binary decision tree of "vignette" nodes; each leaf-to-root path through the tree decides the mission type, texts, comm sequences and difficulty window. Loaded by `FRandomMissionGenerator::Load` ([RandomMissionGen.cpp:388](../../src/Content/RandomMissions/RandomMissionGen.cpp#L388)). Every header creates one node: `[DecisionNode]`, `[DocumentationNode]` and `[DataNode]` read the keys below; **any other header still inserts an empty default node** keyed by `node_id` -1. Nodes are stored by `node_id` and a repeated id keeps the first node. After loading the tree is linked: each `child_node` gets the parent id appended to its parent list (a child id with no node of its own creates an empty default node); the root is the smallest node id followed up its first parent; the children of every node with `implemented = false` are disabled with their subtrees; nodes that are implemented and have no children are the leaves.
+The generator builds a binary decision tree of "vignette" nodes. Each path from a leaf to the root decides the mission type, the texts, the comm sequences and the difficulty window. `FRandomMissionGenerator::Load` loads it ([RandomMissionGen.cpp:388](../../src/Content/RandomMissions/RandomMissionGen.cpp#L388)).
+
+Every header creates one node. `[DecisionNode]`, `[DocumentationNode]` and `[DataNode]` read the keys below. Any other header still inserts an empty default node keyed by `node_id` -1. Nodes are stored by `node_id`, and a repeated id keeps the first node.
+
+After loading, the tree is linked:
+
+- Each `child_node` gets the parent id appended to its parent list. A child id with no node of its own creates an empty default node.
+- The root is the smallest node id, followed up its first parent.
+- The children of every node with `implemented = false` are disabled, with their subtrees.
+- Nodes that are implemented and have no children are the leaves.
 
 ### Node keys
 

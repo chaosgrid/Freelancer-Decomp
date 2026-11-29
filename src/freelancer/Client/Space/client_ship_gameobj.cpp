@@ -807,6 +807,13 @@ void FClientShipGameobj::update(float Dt)
             SDisableCollide = GetGameOption(kGameOptDisableCollide);
             Ship->enable_collisions_r(SDisableCollide == 0);
         }
+
+        // Port-only, for `option = DISABLE_COLLIDE` of freelancer.ini [Developer]: the latch
+        // above (0x005450ad..) acts only on a change after the first update, so a value set at
+        // start-up never reaches it. While the option is non-zero, collisions of the player's
+        // current ship are switched off whenever they are on.
+        if (GetGameOption(kGameOptDisableCollide) != 0 && PhySys::GetCollisionState(Ship))
+            Ship->enable_collisions_r(false);
     }
 
     // The local player's objects run the full CObject::update; others, in multiplayer only,

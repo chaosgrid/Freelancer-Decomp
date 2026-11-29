@@ -1,13 +1,10 @@
 # Archetypes: `Archetype::Load*`, `ArchDB`, `ICliObj`
 
-An archetype is a game-data record (ship, solar, equipment, asteroid, explosion) that
-`Common.dll` reads from INI files during `DataConfig::startup` and keeps in databases keyed by
-`CreateID(nickname)`. This document describes the file formats, the database insertion rules and
-the contract with the client "companions" (`ICliObj`) that crosses the `Common.dll` <->
-`freelancer.exe` boundary. Code:
-`src/include/common_archetype.h`, `src/include/common_cliobj.h`, `src/Common/Archetypes/common_archetype*.cpp`,
-`common_archetypeloader.cpp` in the same directory;
-the client side is in [freelancer_cliobj.md](freelancer_cliobj.md).
+An archetype is a game-data record (ship, solar, equipment, asteroid, explosion). `Common.dll` reads it from INI files during `DataConfig::startup` and keeps it in databases keyed by `CreateID(nickname)`.
+
+This page describes the file formats, the rules for inserting into the databases, and the interface to the client "companions" (`ICliObj`) that crosses the boundary between `Common.dll` and `freelancer.exe`.
+
+Code: `src/include/common_archetype.h`, `src/include/common_cliobj.h`, `src/Common/Archetypes/common_archetype*.cpp` and `common_archetypeloader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
 
 ## Classes
 
@@ -28,16 +25,11 @@ MotorData                 not a Root: nickname, accel, lifetime, delay (separate
 Explosion                 not a Root: separate database
 ```
 
-Each class reports `get_class_type()` (the `AClass*` enumeration in the header; 0 for `Root`, 1 for `EqObj`,
-6 for `Equipment`, 8 for `LootCrate`, and so on per the table). The virtual slots of `Root` are: destructor, `read(INI_Reader&)`,
-`redefine(Root const&)`, `load()` (mesh), `get_class_type()`, `free_resources()`. `create_instance` and
-`is_loaded` are non-virtual; `Root::EngineIndex == -1` means "mesh not loaded".
+Each class reports `get_class_type()` (the `AClass*` enumeration in the header; 0 for `Root`, 1 for `EqObj`, 6 for `Equipment`, 8 for `LootCrate`, and so on, as in the table). The virtual slots of `Root` are: destructor, `read(INI_Reader&)`, `redefine(Root const&)`, `load()` (mesh), `get_class_type()` and `free_resources()`. `create_instance` and `is_loaded` are not virtual. `Root::EngineIndex == -1` means that the mesh is not loaded.
 
 ## `ArchDB` databases
 
-One database per kind (`GShipDb`, `GSolarDb`, `GAsteroidDb`, `GDynamicAsteroidDb`, `GSimpleDb`,
-`GEquipmentDb`, `GMotorDb`, `GExplosionDb`); the key is `unsigned` = `CreateID(nickname)` = `Root::Nickname`.
-Two same-named records of different kinds do not conflict: a ship and a gun with the same nickname live in different databases.
+There is one database per kind: `GShipDb`, `GSolarDb`, `GAsteroidDb`, `GDynamicAsteroidDb`, `GSimpleDb`, `GEquipmentDb`, `GMotorDb` and `GExplosionDb`. The key is `unsigned` = `CreateID(nickname)` = `Root::Nickname`. Two records with the same name and different kinds do not conflict. A ship and a gun with the same nickname live in different databases.
 
 | Situation on insert | Result |
 |---|---|
@@ -46,16 +38,13 @@ Two same-named records of different kinds do not conflict: a ship and a gun with
 | Duplicate, `bReload == false` (how DataConfig always calls it) | warning `... value is not unique. Aborted second version.`, the new record is deleted |
 | Duplicate, `bReload == true` | the existing record receives `redefine(new)`, the new one is deleted |
 
-On a miss, `Get*` (`GetShip`, `GetEquipment`, ...) writes `ArchDB::Get(%u|%s) failed` and returns
-`nullptr`; `GetExplosion` and the internal `Find` are silent. For network ID compression a vector
-"large ID <-> 16-bit small ID" is maintained (`LargeIDToSmallID`/`SmallIDToLargeID`): Simple, Ship, Solar,
-Asteroid, DynamicAsteroid and Motor enter it, but Equipment and Explosion do not; the vector
-is not cleared by `Archetype::Free`.
+On a miss, `Get*` (`GetShip`, `GetEquipment`, and others) writes `ArchDB::Get(%u|%s) failed` and returns `nullptr`. `GetExplosion` and the internal `Find` are silent.
+
+For the compression of network IDs, a vector "large ID <-> 16-bit small ID" is maintained (`LargeIDToSmallID` and `SmallIDToLargeID`). Simple, Ship, Solar, Asteroid, DynamicAsteroid and Motor enter it. Equipment and Explosion do not. `Archetype::Free` does not clear the vector.
 
 ## Loaders
 
-All are `__cdecl` in `namespace Archetype`; they return the **increase in the number of records** in the corresponding
-databases (0 means the file did not open or is empty; DataConfig only warns in that case).
+All loaders are `__cdecl` in `namespace Archetype`. They return the increase in the number of records in the corresponding databases. 0 means that the file did not open or is empty. DataConfig only warns in that case.
 
 | Loader | Typical files | Section headers |
 |---|---|---|
@@ -65,35 +54,30 @@ databases (0 means the file did not open or is empty; DataConfig only warns in t
 | `LoadAsteroids` | `solar\asteroidarch.ini` | `[Asteroid]`, `[AsteroidMine]` (the same class), `[DynamicAsteroid]` |
 | `LoadSimples` | `fx\explosions.ini` | `[Simple]`, `[Explosion]` |
 
-Record block (Ship/Solar/Asteroid/Equipment): (1) if a factory exists, `ICliObjFactory::Create(TypeId)`
-yields a companion; (2) the object is created and given the companion; (3) values are read in a loop:
-the key `inherit = <nickname>` copies the donor (looked up in the same database; a miss produces the warning
-`'inherit' failed. couldn't find %s`) and reading continues; other keys go to `read()`, and keys
-the record does not know go to `ICliObj::ReadUnknown`; (4) insertion into the database. `[CollisionGroup]` belongs
-to the last Ship/Solar, `[LOD]` to the companion of the last leaf, `[Explosion]` to `LoadExplosion`.
-If `read()` returned `false`, `SinglePlayer()` is called (a log side effect); the section is inserted anyway.
+A record block (Ship, Solar, Asteroid, Equipment) is read in these steps:
 
-Common keys of `Root::read`: `nickname`, `DA_archetype`/`attachment_archetype` (mesh path),
-`type` (`OBJECT_TYPE` bit mask, 29 names), `ids_name`, `ids_info`, `explosion_arch`,
-`explosion_resistance`, `hit_pts`, `mass`, `rotation_inertia`, `phantom_physics`, `mission_property`.
-`EqObj`: `docking_camera`, `docking_sphere`, `fuse`, `shield_link` (nick, hardpoint, generator hardpoint...),
-`nomad`. `[CollisionGroup]`: `obj`, `type` (19 names: Fin, ..., Starboard_Arm), `hit_pts`, `separable`,
-`destroy_parent`, `root_health_proxy`, `parent_impulse`/`child_impulse`, `mass`, `rotation_inertia`,
-`separation_explosion`, `debris_type`, `explosion_resistance`, `dmg_hp`/`dmg_obj`, `fuse`,
-`linked_equip`. Groups receive IDs starting at 4 (the counter starts at 3, incremented with `++` before being handed out).
-`[Motor]`: `nickname`, `accel`, `lifetime`, `delay` (defaults 15 / 1.5 / 0).
-`[Explosion]` (`Explosion`): `nickname`, `radius`, `impulse`, `hull_damage`, `energy_damage`,
-`process` (`shatter`/`disappear`/`none`), `lifetime`, `effect` (id [, strength]), `num_child_pieces`,
-`debris_impulse`, `innards_debris_*`, `debris_type`.
+1. If a factory exists, `ICliObjFactory::Create(TypeId)` returns a companion.
+2. The object is created and given the companion.
+3. The values are read in a loop. The key `inherit = <nickname>` copies the donor (looked up in the same database; a miss gives the warning `'inherit' failed. couldn't find %s`) and reading continues. Other keys go to `read()`. Keys that the record does not know go to `ICliObj::ReadUnknown`.
+4. The record is inserted into the database.
 
-## The `ICliObjFactory` / `ICliObj` contract
+`[CollisionGroup]` belongs to the last Ship or Solar. `[LOD]` belongs to the companion of the last leaf. `[Explosion]` goes to `LoadExplosion`. If `read()` returned `false`, `SinglePlayer()` is called (a side effect on the log). The section is inserted anyway.
 
-The client factory is the single `ICliObjFactory` object (in the exe, `src/freelancer/Client/Common/client_cliobj.*`)
-with one slot `Create(int TypeId, ICliObj** Out)`; Server passes `nullptr`, in which case `Root::Companion == nullptr`
-and all companion branches are skipped. The companion is the user-facing part of a record (materials, LOD,
-hit effects, camera settings); the `ICliObj` slots are: `AddRef`, `Release`, `ReadUnknown`, `Lod`
-(`[LOD]`), `Redefine`, `Bind` (after insertion into the database), `FreeResources`, `Inherit`, `Load`, then
-`ScalarDeletingDtor`, `RealizeMaterials`, `ReleaseResources`, `LoadHitEffects` and `ReleaseHitEffects` (slots 9 to 13). Type identifiers:
+Common keys of `Root::read`: `nickname`, `DA_archetype` and `attachment_archetype` (mesh path), `type` (`OBJECT_TYPE` bit mask, 29 names), `ids_name`, `ids_info`, `explosion_arch`, `explosion_resistance`, `hit_pts`, `mass`, `rotation_inertia`, `phantom_physics` and `mission_property`.
+
+`EqObj`: `docking_camera`, `docking_sphere`, `fuse`, `shield_link` (nick, hardpoint, generator hardpoint, and others) and `nomad`.
+
+`[CollisionGroup]`: `obj`, `type` (19 names: Fin, ..., Starboard_Arm), `hit_pts`, `separable`, `destroy_parent`, `root_health_proxy`, `parent_impulse` and `child_impulse`, `mass`, `rotation_inertia`, `separation_explosion`, `debris_type`, `explosion_resistance`, `dmg_hp` and `dmg_obj`, `fuse`, `linked_equip`. Groups receive IDs starting at 4 (the counter starts at 3 and is incremented with `++` before the ID is handed out).
+
+`[Motor]`: `nickname`, `accel`, `lifetime`, `delay` (defaults 15, 1.5 and 0).
+
+`[Explosion]` (`Explosion`): `nickname`, `radius`, `impulse`, `hull_damage`, `energy_damage`, `process` (`shatter`, `disappear` or `none`), `lifetime`, `effect` (id [, strength]), `num_child_pieces`, `debris_impulse`, `innards_debris_*` and `debris_type`.
+
+## The `ICliObjFactory` and `ICliObj` interfaces
+
+The client factory is the single `ICliObjFactory` object (in the exe, `src/freelancer/Client/Common/client_cliobj.*`). It has one slot, `Create(int TypeId, ICliObj** Out)`. Server passes `nullptr`. In that case `Root::Companion == nullptr` and all companion branches are skipped.
+
+The companion is the client part of a record (materials, LOD, hit effects, camera settings). The `ICliObj` slots are `AddRef`, `Release`, `ReadUnknown`, `Lod` (`[LOD]`), `Redefine`, `Bind` (after insertion into the database), `FreeResources`, `Inherit` and `Load`. Slots 9 to 13 follow: `ScalarDeletingDtor`, `RealizeMaterials`, `ReleaseResources`, `LoadHitEffects` and `ReleaseHitEffects`. The type identifiers are:
 
 | TypeId | Section | TypeId | Section |
 |---:|---|---:|---|
@@ -113,24 +97,20 @@ hit effects, camera settings); the `ICliObj` slots are: `AddRef`, `Release`, `Re
 | 0x11 | `[Gun]` | 0x12/0x13 | `[MineDropper]`/`[CounterMeasureDropper]` |
 | 0x14 | `[Scanner]` | | |
 
-`[Motor]` and `[Explosion]` do not call the factory. The companion is copied/inherited together with the record
-(`Root::operator=` does `AddRef` on the new one and `Release` on the old one — `inherit =` broke for
-equipment when the pointer was assigned without `AddRef`).
+`[Motor]` and `[Explosion]` do not call the factory.
+
+The companion is copied or inherited together with the record. `Root::operator=` calls `AddRef` on the new companion and `Release` on the old one. `inherit =` failed for equipment when the pointer was assigned without `AddRef`.
 
 ## Mesh and physical parts
 
-`Root::load` → `Archetype::Load(path)` puts the mesh into the `DALib::Engine` index (key is `DACOM_CRC::GetCRC32`
-of the path) and records `EngineIndex`; then (except for `.sph`) `PhyArch::LoadSurfaces` reads the neighbouring `.sur`
-(format in [common.md](common.md), section "Archetypes"). `Munition::load` with an empty `DA_archetype`
-uses the shared beam archetype `BEAM_ARCH` (`LoadBeamArchIdx` at the end of `LoadEquipment`).
-`Archetype::Free` walks the databases, frees the records and releases `BEAM_ARCH`; `FreeExplosions` clears the explosions.
+`Root::load` calls `Archetype::Load(path)`. It puts the mesh into the `DALib::Engine` index (the key is `DACOM_CRC::GetCRC32` of the path) and records `EngineIndex`. Then, except for `.sph`, `PhyArch::LoadSurfaces` reads the neighbouring `.sur` (format in [common.md](common.md), section "Archetypes").
 
-## Known deviations
+`Munition::load` with an empty `DA_archetype` uses the shared beam archetype `BEAM_ARCH` (`LoadBeamArchIdx` at the end of `LoadEquipment`).
 
-- Donor copying on `inherit =` is done by the `operator=` of the leaf classes (`EqObj`, `Ship`,
-  `Solar`, the `Equipment` family: `AttachedFXEquip`, `Launcher`, `Munition`, ...), not by the common
-  `Root::operator=`.
-- The stores for `fuse`/`docking_sphere`/`shield_link`/`CollisionGroup`/the physical-parts map are
-  modern containers (often by pointer in the slot of an old VC6 list), not VC6 structures.
-- Per-function retail addresses and quirks are in the comments in `src/Common/Archetypes`; open defects are in
-  [sweep_issues.md](../sweep_issues.md).
+`Archetype::Free` walks the databases, frees the records and releases `BEAM_ARCH`. `FreeExplosions` clears the explosions.
+
+## Differences from the original
+
+- The `operator=` of the leaf classes copies the donor on `inherit =`. These are `EqObj`, `Ship`, `Solar` and the `Equipment` family (`AttachedFXEquip`, `Launcher`, `Munition`, and others). The common `Root::operator=` does not do it.
+- The stores for `fuse`, `docking_sphere`, `shield_link`, `CollisionGroup` and the map of physical parts are modern containers, often by pointer in the slot of an old VC6 list. They are not VC6 structures.
+- Addresses in the original and quirks of single functions are in the comments in `src/Common/Archetypes`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

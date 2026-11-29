@@ -578,12 +578,14 @@ void BaseFollowerBehavior::OnEvent(void* Arg)
         if (bInLane)
         {
             // Retail calls request_exit_tradelane unconditionally, on null when the owner is
-            // not a ship; reproduced without a guard.
+            // not a ship (a fault, 062cbf3b); the port calls it only for a ship, as
+            // OnDisengage does (062cb627).
             CObject const* const Object = OwnerContext->cobject();
             CShip* Ship = nullptr;
             if (Object != nullptr && (Object->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
                 Ship = (CShip*)Object;
-            Ship->request_exit_tradelane();
+            if (Ship != nullptr)
+                Ship->request_exit_tradelane();
         }
         else if (bDockDelegateActive != 0 && DockDelegate != nullptr)
         {

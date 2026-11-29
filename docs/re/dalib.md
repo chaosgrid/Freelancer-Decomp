@@ -1,30 +1,24 @@
 # DALib
 
-DALib links DACOM components together and provides shared access to the engine, sound,
-renderer and file system interfaces. Public declarations live in `src/include/DALib.h`,
-`dalib_net.h` and `md5hash.h`; implementations are in `src/DALib/`.
+DALib links DACOM components together and gives shared access to the engine, sound, renderer and file system interfaces. The public declarations are in `src/include/DALib.h`, `dalib_net.h` and `md5hash.h`. The implementations are in `src/DALib/`.
 
-Initialization obtains interfaces through SystemContainer, then sets up sound, the engine
-and the effects library. Global references are released in a fixed order. The last Release
-result is kept between calls so that remaining references can be checked.
-Exported type names and static members are preserved; interfaces use the shared component
-headers. The open-data descriptor keeps its own size and contract.
+Initialization obtains interfaces through SystemContainer, then sets up sound, the engine and the effects library. Global references are released in a fixed order. The result of the last Release is kept between calls, so that remaining references can be checked. Exported type names and static members are kept. Interfaces use the shared component headers. The open-data descriptor keeps its own size.
 
-DirectPlay notifications are placed into synchronized queues and handed to the game
-handlers during DispatchMsgs. Received DirectPlay buffers are returned through ReturnBuffer;
-copied enumeration replies and outgoing data have separate malloc/free ownership.
-The registry of server-side client proxies is shared by the module, not per server.
-zlib streams are created lazily and independently for receiving and sending, and are reset
-after each operation.
-Sending coalesces the queued messages into batches; the handling of a message larger than one batch is not
-ported (see the `CDPClientProxy::SendMsgs` entry in [deviations.md](../deviations.md)).
+DirectPlay notifications are placed into synchronized queues and handed to the game handlers during DispatchMsgs. Received DirectPlay buffers are returned through ReturnBuffer. Copied enumeration replies and outgoing data have separate malloc and free ownership. The registry of server-side client proxies is shared by the module and is not kept per server. zlib streams are created when first used, independently for receiving and sending, and are reset after each operation.
 
-The GUN wrapper obtains a COM factory from the library at the given path and owns the
-references of the connection and of additional facets. Release is moved to a worker thread;
-Shutdown waits for those threads. The semantics of the confirmed connection methods are
-published in the shared header; unknown selectors and the names of the slots that are not
-recovered are marked in the comments of `src/include/dalib_net.h`.
-The GUN provider itself is not implemented in this module.
+## Sending on the server
 
-MD5Hash is exported as a class. Special members and accessors defined in the header
-preserve the exports in consumer modules; the remaining bodies are provided by DALib.
+On the server, `CDPClientProxy::Send` queues a copy of each message. `SendMsgs` (`0x065c3730`) sends the queue in blocks.
+
+- Whole messages are packed into a batch of up to `0x400` bytes. A message that does not fit sends the batch first.
+- A block goes out deflated when the deflated size is less than or equal to the raw size, and raw otherwise. The compressor refuses blocks under `0x20` bytes.
+- Nothing on the wire marks a deflated block. The client tries to inflate every block into `0x7fff` bytes and takes it raw when that fails.
+- A message larger than a batch goes out on its own. From `0x7fff` bytes it goes out raw. Below that it goes out deflated or raw as above, preceded by a zero-length send of the empty batch. Every message of `0x401..0x7ffe` bytes therefore follows a zero-length send.
+- Each send result becomes the connected flag of the proxy, and nothing sets it back. After one failed send the proxy sends nothing more, while `Send` keeps queueing and counting.
+- The messages of a batch whose send fails are lost, because they have already left the queue. A message that is sent on its own and whose send fails is lost too.
+
+## GUN wrapper and MD5
+
+The GUN wrapper obtains a COM factory from the library at the given path. It owns the references of the connection and of additional facets. Release runs on a worker thread, and Shutdown waits for those threads. The shared header publishes the meaning of the confirmed connection methods. Unknown selectors and the names of slots that are not known are marked in the comments of `src/include/dalib_net.h`. The GUN provider itself is not implemented in this module.
+
+MD5Hash is exported as a class. The special members and accessors that the header defines keep the exports for the consumer modules. DALib provides the remaining bodies.

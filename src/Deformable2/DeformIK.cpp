@@ -23,7 +23,7 @@
 static double IkLen3(const Vector* Vec);
 static void IkCross3(Vector* Dest, const Vector* Left, const Vector* Right);
 static void IkColsToMat(Matrix* Out, const Vector* Col0, const Vector* Col1, const Vector* Col2);
-static Matrix* IkEulerClamp(Matrix* Out, const float* Bone, const Matrix* Mat);
+static Matrix* IkEulerClamp(Matrix* Out, const FEngineJointBlock* Bone, const Matrix* Mat);
 
 static void IkEulerExtract(float* OutYaw, float* OutPitch, float* OutRoll, const Matrix* Mat,
                            bool bAlt);
@@ -661,14 +661,14 @@ bool FIkEvent::SetJointCount(unsigned int JointCount)
 }
 
 // FUN_065fb090: count of yaw/pitch/roll outside [min,max] on Relative.
-static int IkEulerOutOfRange(const float* Bone, float Yaw, float Pitch, float Roll)
+static int IkEulerOutOfRange(const FEngineJointBlock* Bone, float Yaw, float Pitch, float Roll)
 {
     int Count = 0;
-    if (Yaw < Bone[0x4C / 4] || Bone[0x50 / 4] < Yaw)
+    if (Yaw < Bone->YawMin || Bone->YawMax < Yaw)
         Count += 1;
-    if (Pitch < Bone[0x54 / 4] || Bone[0x58 / 4] < Pitch)
+    if (Pitch < Bone->PitchMin || Bone->PitchMax < Pitch)
         Count += 1;
-    if (Roll < Bone[0x40 / 4] || Bone[0x44 / 4] < Roll)
+    if (Roll < Bone->RollMin || Bone->RollMax < Roll)
         Count += 1;
     return Count;
 }
@@ -789,7 +789,7 @@ static void IkCopy9(Matrix* Dest, const Matrix* Src)
 }
 
 // The single-joint body LAB_065fb540 inlines; Bone is the IEngine +0xC4 result.
-static void IkSolveSingleJoint(FIkEvent* Event, FIkApplyGate* Gate, const float* Bone)
+static void IkSolveSingleJoint(FIkEvent* Event, FIkApplyGate* Gate, const FEngineJointBlock* Bone)
 {
     const InstanceIndex Joint = Gate->Joint;
     const Matrix* ParentRot = G_Engine->GetInstanceOrientation(G_Engine->GetInstanceParent(Joint));
@@ -891,8 +891,7 @@ int DACOM_API FIkEvent::Apply(float* OutQuat, unsigned long ChannelKey, void* Bi
     ApplyTick = OldTick + 1;
     if (OldTick == 0 && Gate->SkipFlag == 0)
     {
-        const float* Bone = (const float*)(G_Engine->GetInstanceRelative(
-            Gate->Joint));
+        const FEngineJointBlock* Bone = G_Engine->GetInstanceRelative(Gate->Joint);
         if (JointCount == 1)
             IkSolveSingleJoint(this, Gate, Bone);
         else if ((StateFlags & kIkStateSphereAxis) != 0)
@@ -916,7 +915,7 @@ int DACOM_API FIkEvent::Apply(float* OutQuat, unsigned long ChannelKey, void* Bi
 }
 
 // FUN_065fb900 (Out9, Bone, Mat9). Returns Out9.
-static Matrix* IkEulerClamp(Matrix* Out, const float* Bone, const Matrix* Mat)
+static Matrix* IkEulerClamp(Matrix* Out, const FEngineJointBlock* Bone, const Matrix* Mat)
 {
     float Yaw = 0.0f;
     float Pitch = 0.0f;
@@ -938,34 +937,34 @@ static Matrix* IkEulerClamp(Matrix* Out, const float* Bone, const Matrix* Mat)
     }
 
     bool bChanged = false;
-    if (Yaw < Bone[0x4C / 4])
+    if (Yaw < Bone->YawMin)
     {
-        Yaw = Bone[0x4C / 4];
+        Yaw = Bone->YawMin;
         bChanged = true;
     }
-    if (Yaw > Bone[0x50 / 4])
+    if (Yaw > Bone->YawMax)
     {
-        Yaw = Bone[0x50 / 4];
+        Yaw = Bone->YawMax;
         bChanged = true;
     }
-    if (Pitch < Bone[0x54 / 4])
+    if (Pitch < Bone->PitchMin)
     {
-        Pitch = Bone[0x54 / 4];
+        Pitch = Bone->PitchMin;
         bChanged = true;
     }
-    if (Pitch > Bone[0x58 / 4])
+    if (Pitch > Bone->PitchMax)
     {
-        Pitch = Bone[0x58 / 4];
+        Pitch = Bone->PitchMax;
         bChanged = true;
     }
-    if (Roll < Bone[0x40 / 4])
+    if (Roll < Bone->RollMin)
     {
-        Roll = Bone[0x40 / 4];
+        Roll = Bone->RollMin;
         bChanged = true;
     }
-    if (Roll > Bone[0x44 / 4])
+    if (Roll > Bone->RollMax)
     {
-        Roll = Bone[0x44 / 4];
+        Roll = Bone->RollMax;
         bChanged = true;
     }
 

@@ -312,8 +312,8 @@ public:
     bool Execute() override;                 // LAB_06ec8570
 
     unsigned int TargetId;   // +0x0c pub::GetNicknameId(s0)
-    unsigned int Field_0x10; // +0x10 ID_String cleared by the ctor; Execute (LAB_06ec8570)
-                             // reads only +0x0c
+    ID_String Field_0x10;    // +0x10 cleared by the ctor (retail calls ID_String::clear; the port
+                             // stores 0); Execute (LAB_06ec8570) reads only +0x0c
 };
 
 // Act_EnableManeuver: new(0x14), ctor FUN_06ec86a0, vtable 06fb5c34.

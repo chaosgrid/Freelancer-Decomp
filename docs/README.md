@@ -1,80 +1,83 @@
-# Freelancer Decomp — documentation
+# Freelancer Decomp: documentation
 
-Freelancer Decomp is a from-source reimplementation of the **Freelancer** game client
-(Digital Anvil / Microsoft, 2003). Every module of the original client is rebuilt as C++ source
-that is checked against the retail disassembly. The goal is a working client whose behaviour
-matches the original, with documented internals that can be modified. See [MISSION.md](MISSION.md).
+This project is the source code of the **Freelancer** game client and server (Digital Anvil /
+Microsoft, 2003), rebuilt in C++ from the original game. The aim is a game that behaves like the
+original, with code that can be read, understood and changed. See [MISSION.md](MISSION.md).
 
-The project contains **no game assets and no retail binaries**. To build and run it you need
-your own installation of Freelancer (see [Local layout](#local-layout)).
+The repository contains no game data. To build and run it you need your own copy of Freelancer
+(see the [README](../README.md) in the repository root).
 
 ## Where to start
 
-| You want to… | Read |
-|--------------|------|
-| Know what is configurable, and where each INI file is read | [ini/README.md](ini/README.md) — reference of every INI file, section and key the code reads |
-| Understand how the modules fit together | [dll_inventory.md](dll_inventory.md) — one table of every DLL, its role and its source directory |
-| Call into another module / find out what an interface slot is | [cross_dll_protocol.md](cross_dll_protocol.md) — the method |
-| See what the port does differently from retail | [deviations.md](deviations.md) — the ledger of known divergences; [substitutions.md](substitutions.md) explains the concept of "substitution" |
-| See the retail bugs, quirks and open questions found in the code | [sweep_issues.md](sweep_issues.md) — one entry per finding: what happens, when it matters, a possible fix, and the owner's decision |
-| Work on one subsystem | the module documents below |
-| Find the retail function behind a piece of code | the comment at the function: it names the retail address (`FUN_xxxxxxxx`, `.text:xxxxxxxx`), which you look up in the Ghidra listing (see [Local layout](#local-layout)); [re/ghidra_listing_gaps.md](re/ghidra_listing_gaps.md) lists code the listing has no function for |
-| Follow the code rules when changing something | [refactoring.md](refactoring.md) — names, types, casts, what a behaviour-preserving change must prove |
+| You want to | Read |
+|---|---|
+| Build and run the game | [../README.md](../README.md) |
+| Know which settings exist and where each ini file is read | [ini/README.md](ini/README.md): every ini file, section and key the code reads |
+| See how the modules fit together | [dll_inventory.md](dll_inventory.md): every DLL, what it does and where its source is |
+| Call from one module into another | [cross_dll_protocol.md](cross_dll_protocol.md) |
+| Know where the code differs from the original on purpose | [deviations.md](deviations.md) |
+| Switch on features the original contains but never switches on | [developer_switches.md](developer_switches.md): the `[Developer]` section of `freelancer.ini` |
+| Know which bugs of the original are fixed | [retail_bugs_fixed.md](retail_bugs_fixed.md): one row per fix, and a second table of optional fixes that are off by default |
+| Know which bugs and oddities of the original the code keeps on purpose | [retail_bugs_kept.md](retail_bugs_kept.md): each with the reason it is kept |
+| Know which checks the code makes on network input that the original does not make | [network_hardening.md](network_hardening.md) |
+| Work on one part of the game | the module pages below |
+| Change code | [refactoring.md](refactoring.md): the code rules |
 
-## Module documents (`re/`)
+## Module pages (`re/`)
 
-| Area | Documents |
-|------|-----------|
-| Engine core | [dacom](re/dacom.md) (object manager, built-in INI parser) · [dalib](re/dalib.md) · [readfile](re/readfile.md) (file system) · [x86math](re/x86math.md) · [system](re/system.md) · [engbase](re/engbase.md) · [zlib](re/zlib.md) · [winmain](re/winmain.md) · [resources](re/resources.md) · [movie](re/movie.md) · [imeui](re/imeui.md) · [luaprofile](re/luaprofile.md) |
-| Rendering | [render](re/render.md) (pipeline, RendComp, ximage) · [shading](re/shading.md) (textures, materials, FLAppearance) · [alchemy](re/alchemy.md) (particles / FX) · [deformable2](re/deformable2.md) · [rp9](re/rp9.md) (the Direct3D 9 translation of retail's Direct3D 8 renderer) |
+| Area | Pages |
+|---|---|
+| Engine core | [dacom](re/dacom.md) (object manager, ini parser) · [dalib](re/dalib.md) · [readfile](re/readfile.md) (file system) · [x86math](re/x86math.md) · [system](re/system.md) · [engbase](re/engbase.md) · [zlib](re/zlib.md) · [winmain](re/winmain.md) · [resources](re/resources.md) · [movie](re/movie.md) |
+| Rendering | [render](re/render.md) (pipeline, meshes, images) · [shading](re/shading.md) (textures, materials) · [alchemy](re/alchemy.md) (particle effects) · [deformable2](re/deformable2.md) (characters) · [rp9](re/rp9.md) (the Direct3D 9 renderer) |
 | Audio | [audio](re/audio.md) |
-| Scripting | [thorn](re/thorn.md) (scene scripts, Lua 3.2) · [thorn_thn_format](re/thorn_thn_format.md) (`.thn` file format) |
+| Scripting | [thorn](re/thorn.md) (cutscene scripts) · [thorn_thn_format](re/thorn_thn_format.md) (the `.thn` file format) |
 | Game data and logic | [common](re/common.md) · [common_archetype](re/common_archetype.md) · [common_physys](re/common_physys.md) · [content](re/content.md) · [mission script format](re/content_mission_script.md) · [mission conditions](ini/missions-conditions.md) · [mission actions](ini/missions-actions.md) |
-| Client executable | [freelancer](re/freelancer.md) · [freelancer_cliobj](re/freelancer_cliobj.md) · [equip_fx_factory](re/equip_fx_factory.md) · [dealer_equip_stats](re/dealer_equip_stats.md) · [options_screen](re/options_screen.md) · [hd_edition](hd_edition.md) (widescreen) |
-| Server / network | [server](re/server.md) (Server.dll, FLServer, SP connection, remote DLLs) · [rpclocal](re/rpclocal.md) (local RPC packet protocol) |
-| Build and CRT | [crt_compat](crt_compat.md) (modern CRT/STL vs. the retail VC6 runtime) · [refactoring](refactoring.md) (code rules) |
+| Client | [freelancer](re/freelancer.md) · [freelancer_cliobj](re/freelancer_cliobj.md) · [equip_fx_factory](re/equip_fx_factory.md) · [dealer_equip_stats](re/dealer_equip_stats.md) · [options_screen](re/options_screen.md) · [hd_edition](hd_edition.md) (widescreen) |
+| Server and network | [server](re/server.md) · [rpclocal](re/rpclocal.md) (packets between client and server) · [packet_format_quirks](re/packet_format_quirks.md) (oddities of the original packet format that must be kept) |
+| Build | [crt_compat](crt_compat.md) (where the modern C runtime differs from the 2003 one) |
 
-## Local layout
+## Terms used in these pages
+
+- **Retail** or **the original**: the game as it was shipped, version 1.1.
+- **The port**: this project's code.
+- **`FUN_0049aa30`, `.text:065c3730`**: the address of a function or an instruction in the
+  original game's program files. A comment with such an address says which original code a
+  function was rebuilt from.
+- **Substitution**: new code written in place of the original's mechanism. See
+  [substitutions.md](substitutions.md).
+
+## Folders
 
 ```
-Freelancer\
-  src\        Visual Studio solution (Freelancer.sln) — all project source code
-  bin\        Release output + the dev *.ini files (source of truth for the INI files)
-  bin_debug\  Debug output       binasan\  DebugASan output
-  EXE\        gundll.dll, the retail GUN client (multiplayer server list), loaded as ..\exe\gundll.dll
-  DATA\       retail game data (not in git)
-  references\ a retail installation and the Ghidra listings of its binaries
-              (not in git; reference only, never loaded)
-  docs\       this documentation
+src\        the Visual Studio solution (Freelancer.sln) and all source code
+bin\        the Release build, and the ini files the game starts with
+bin_debug\  the Debug build
+binasan\    the DebugASan build
+EXE\        gundll.dll, taken unchanged from the original game (multiplayer server list)
+DATA\       the game data from your own copy of Freelancer (not in the repository)
+docs\       this documentation
 ```
 
-`DATA\` comes from your own Freelancer 1.1 installation. The only retail binaries loaded at
-runtime are `EXE\gundll.dll` and `EBUEula.dll` (the EULA dialog), which are in the repository;
-every other module is built from `src\`, and `bin\DACOM.INI` points every `[Libraries]` entry
-into `bin\`.
-
-`references\` is what the reverse-engineering work reads: `references\Freelancer_original\`
-is an untouched retail 1.1 installation, and `references\ghidra_export\<module>.asm` / `.c`
-are the Ghidra listings the retail addresses in the source comments and in these documents
-refer to (`FUN_xxxxxxxx` is Ghidra's name for the function at that address).
+Two files are taken unchanged from the original game because they are third-party parts that
+were not rebuilt: `EXE\gundll.dll` and `EBUEula.dll` (the licence dialog). Everything else the
+game loads is built from `src\`.
 
 ## Building
 
-Requires Visual Studio 2026 (MSVC v145, Win32 target) and the Windows 10/11 SDK (no legacy DirectX SDK required).
+You need Visual Studio 2026 with the C++ desktop workload and a Windows 10 or 11 SDK. No old
+DirectX SDK is needed. Everything builds as 32-bit.
 
 ```
-MSBuild.exe src\Freelancer.sln -t:Build -p:Configuration=Debug -v:minimal
+MSBuild.exe src\Freelancer.sln -t:Build -p:Configuration=Release -p:Platform=Win32
 ```
 
-| Configuration | Output directory |
-|---------------|------------------|
-| Debug | `bin_debug\` |
+| Configuration | Output folder |
+|---|---|
 | Release | `bin\` |
-| DebugASan | `binasan\` (AddressSanitizer; copies the `clang_rt.asan_*` runtime next to the exe) |
+| Debug | `bin_debug\` |
+| DebugASan | `binasan\` (with AddressSanitizer) |
 
-Run `freelancer.exe` from the directory of the configuration you built. Debug and ASan builds
-copy the dev `*.ini` from `bin\` with paths rewritten (`src/copy_dev_ini.py`) — edit the files in
-`bin\`, not the copies. The two retail DLLs (`EXE\gundll.dll`, `EBUEula.dll`) are not
-ASan-instrumented.
+Start `freelancer.exe` from inside the folder of the configuration you built.
 
-Hunting memory leaks: [memory_diagnostics.md](memory_diagnostics.md).
+The ini files in `bin\` are the ones to edit. The Debug and DebugASan builds copy them from
+there, with the paths adjusted.

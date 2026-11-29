@@ -1791,16 +1791,19 @@ namespace
             FDosFileSystem* Child = new (std::nothrow) FDosFileSystem();
             *Created = (Child != nullptr) ? static_cast<IFileSystem*>(Child) : nullptr;
 
-            // Retail: Child is used without a null test after new.
             if (FsDesc->Parent != nullptr)
             {
+                // Retail (06B7484C) uses the child without a null test and writes the path to
+                // the singleton (06B748A8 lea [ebx+0Dh]); the port tests the child and gives it
+                // the path.
+                if (Child == nullptr)
+                    return GR_GENERIC;
                 Child->AttachNestedChild(static_cast<IFileSystem*>(FsDesc->Parent));
                 Child->FileHandle = (HANDLE)(FsDesc->Extra);
                 Child->bFileInstance = 1;
                 Child->AccessFlags = FsDesc->Access;
-                // Retail: the path lands on the singleton, not on Child (06B748A8 lea [ebx+0Dh]).
-                std::strncpy(RootPath, FsDesc->Path, 0x108);
-                PathPrefix = 0;
+                std::strncpy(Child->RootPath, FsDesc->Path, 0x108);
+                Child->PathPrefix = 0;
                 return GR_OK;
             }
 
@@ -1856,6 +1859,10 @@ namespace
             if (FsDesc->Implementation != nullptr && std::strcmp(FsDesc->Implementation, "DOS") == 0)
             {
                 FDosFileSystem* Child = new (std::nothrow) FDosFileSystem();
+                // Retail (06B74758) uses the new object untested; the port fails like the
+                // directory branch above.
+                if (Child == nullptr)
+                    return GR_GENERIC;
                 if (!Child->OpenWin32File(Resolved, FsDesc))
                 {
                     delete Child;
@@ -1889,20 +1896,20 @@ namespace
                 return -1;
             }
             char Resolved[0x105] = {};
-            // Retail: the test is inverted (06B753AD test eax / je), so every pattern that
-            // joins fails with 0xA1, and FindFirstFileA failure is tested against 0, not
-            // INVALID_HANDLE_VALUE.
-            if (JoinRoot(RootPath, Pattern, Resolved, 0x104) != 0)
+            // Retail (06B753AD) inverts the join test, so a pattern that joins fails with 0xA1,
+            // and tests FindFirstFileA against 0; the port searches when the join succeeds and
+            // treats INVALID_HANDLE_VALUE as the failure it is.
+            if (JoinRoot(RootPath, Pattern, Resolved, 0x104) == 0)
             {
                 LastError = ERROR_BAD_PATHNAME;
                 return -1;
             }
             const HANDLE Found =
                 FindFirstFileA(Resolved, FindData);
-            if (Found == nullptr)
+            if (Found == INVALID_HANDLE_VALUE)
             {
                 CopyNestedLastError();
-                return 0;
+                return -1;
             }
             return (int)((unsigned long)(Found));
         }

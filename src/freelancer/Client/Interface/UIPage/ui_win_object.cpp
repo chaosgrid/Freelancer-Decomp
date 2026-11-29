@@ -1,4 +1,4 @@
-// UIWinObject: creation and transform of the PAGE_*.txt mesh widget. Declared in
+// UIWinObject: creation, transform and drawing of the PAGE_*.txt mesh widget. Declared in
 // ui_win_object.h.
 //
 // Retail: freelancer.exe, class UIWinObject.
@@ -137,6 +137,39 @@ bool UiWinObject::Create(Win3D* NewParent, void* Payload)
     Win3DRegister(this);
     Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     return true;
+}
+
+void UiWinObject::Draw()
+{
+    // 0x0059ab50: while DAT_0067dbc4 is set, the layout frame from the page corners SetTransform
+    // keeps, through a model of identity rotation and translation (0, 0, Origin_[2]); then
+    // WinObject's Draw (0x0059f120). Retail fills the model before its gate test.
+    if (G_bUiPageLayoutFrames != 0)
+    {
+        Transform Model;
+        Model.Rotation.E[0][0] = 1.0f;
+        Model.Rotation.E[0][1] = 0.0f;
+        Model.Rotation.E[0][2] = 0.0f;
+        Model.Rotation.E[1][0] = 0.0f;
+        Model.Rotation.E[1][1] = 1.0f;
+        Model.Rotation.E[1][2] = 0.0f;
+        Model.Rotation.E[2][0] = 0.0f;
+        Model.Rotation.E[2][1] = 0.0f;
+        Model.Rotation.E[2][2] = 1.0f;
+        Model.Translation.x = 0.0f;
+        Model.Translation.y = 0.0f;
+        Model.Translation.z = Origin_[2];
+        // x87: (Corner.x - Origin.x) + Origin.x and Origin.y - (Origin.y - Corner.y), each
+        // stored once as a float (0x0059abd9..0x0059ac0a).
+        float const Right = static_cast<float>(
+            (static_cast<double>(Corner_[0]) - static_cast<double>(Origin_[0])) +
+            static_cast<double>(Origin_[0]));
+        float const Bottom = static_cast<float>(
+            static_cast<double>(Origin_[1]) -
+            (static_cast<double>(Origin_[1]) - static_cast<double>(Corner_[1])));
+        UiPageDrawLayoutFrame(&Model, Origin_[0], Origin_[1], Right, Bottom);
+    }
+    WinObject::Draw();
 }
 
 // DAT_0067dac0.

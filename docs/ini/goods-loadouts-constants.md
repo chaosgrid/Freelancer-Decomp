@@ -7,8 +7,8 @@ This page documents three data tables read by Common.dll: the global tuning cons
 | `[Data]` key | Dev-ini value(s) | Reader |
 |---|---|---|
 | `constants` | `constants.ini` | `ReadConstants` ([common_constants.cpp:378](../../src/Common/Core/common_constants.cpp#L378)) |
-| `goods` (repeated) | `equipment\goods.ini`, `engine_good.ini`, `misc_good.ini`, `st_good.ini`, `weapon_good.ini` | `GoodInfoList::load` ([common_goodinfo.cpp:518](../../src/Common/Archetypes/common_goodinfo.cpp#L518)) |
-| `loadouts` (repeated) | `ships\loadouts.ini`, `loadouts_special.ini`, `loadouts_utility.ini`, `solar\loadouts.ini` | `Loadout::Load` ([common_loadout.cpp:167](../../src/Common/Archetypes/common_loadout.cpp#L167)) |
+| `goods` (repeated) | `equipment\goods.ini`, `engine_good.ini`, `misc_good.ini`, `st_good.ini`, `weapon_good.ini` | `GoodInfoList::load` ([common_goodinfo.cpp:526](../../src/Common/Archetypes/common_goodinfo.cpp#L526)) |
+| `loadouts` (repeated) | `ships\loadouts.ini`, `loadouts_special.ini`, `loadouts_utility.ini`, `solar\loadouts.ini` | `Loadout::Load` ([common_loadout.cpp:159](../../src/Common/Archetypes/common_loadout.cpp#L159)) |
 
 Section and key names are case-insensitive (see [parsers.md](parsers.md)). Per-base market price tables (`market_*.ini`) are a different file type, see [systems-and-bases.md](systems-and-bases.md).
 
@@ -136,7 +136,7 @@ max_impact_speed = 250
 
 ## Goods files: `[Good]`
 
-A goods file is a sequence of `[Good]` sections ([common_goodinfo.cpp:518](../../src/Common/Archetypes/common_goodinfo.cpp#L518)). An unopenable file logs "Cannot open goods file". A `[GoodType]` section is obsolete and logs a warning; other sections are ignored. All goods files are merged into one global list. Prices are stored as `float`.
+A goods file is a sequence of `[Good]` sections ([common_goodinfo.cpp:526](../../src/Common/Archetypes/common_goodinfo.cpp#L526)). An unopenable file logs "Cannot open goods file". A `[GoodType]` section is obsolete and logs a warning; other sections are ignored. All goods files are merged into one global list. Prices are stored as `float`.
 
 **Order dependence.** `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` are **multipliers applied to the `price` read so far**, so they must appear after `price`. `price` fills any of the four derived prices that are still 0 with `price * 0.95` (good buy, bad sell) and `price * 1.05` (bad buy, good sell).
 
@@ -144,24 +144,24 @@ A `[Good]` whose `nickname` already exists in the global list is abandoned at th
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id (whole value) | hash of null (0) | Good key. | [L310](../../src/Common/Archetypes/common_goodinfo.cpp#L310) |
-| `equipment` | id (whole value) | 0 | Nickname of the `Commodity` / equipment archetype the good stands for. Required for categories `Commodity` and `Equipment`; the archetype is looked up with no null check. After the section the good's `ids_name` / `ids_info` default to the archetype's, and for attached equipment `attachment_archetype` and `HP_child` default to the archetype's. | [L320](../../src/Common/Archetypes/common_goodinfo.cpp#L320) |
-| `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown (0xFFFFFFFF) | Case-insensitive. Any other value logs "unknown value: category = %s" and leaves the category unknown. Only `Commodity` and `Equipment` take their archetype id from `equipment`; the other categories get archetype id 0. | [L337](../../src/Common/Archetypes/common_goodinfo.cpp#L337) |
-| `ship` | id (whole value) | 0 | Ship archetype (for `Ship` goods). | [L359](../../src/Common/Archetypes/common_goodinfo.cpp#L359) |
-| `hull` | nickname of another good | 0 | For a `Ship` good: its `ShipHull` good, which must already be loaded; a miss crashes (retail behaviour). | [L422](../../src/Common/Archetypes/common_goodinfo.cpp#L422) |
-| `price` | int | 0 | Base price. See the order note above. | [L363](../../src/Common/Archetypes/common_goodinfo.cpp#L363) |
-| `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` | float multiplier | derived from `price` | Multiplier of `price`. | [L381](../../src/Common/Archetypes/common_goodinfo.cpp#L381), [L386](../../src/Common/Archetypes/common_goodinfo.cpp#L386), [L390](../../src/Common/Archetypes/common_goodinfo.cpp#L390), [L394](../../src/Common/Archetypes/common_goodinfo.cpp#L394) |
-| `jump_dist` | int | 50 | Jump distance used by jump-related checks. | [L398](../../src/Common/Archetypes/common_goodinfo.cpp#L398) |
-| `ids_name` or `name` | int | archetype's (0 if none) | Display-name string id; both spellings are accepted. | [L329](../../src/Common/Archetypes/common_goodinfo.cpp#L329) |
-| `ids_info` or `info_desc` | int | archetype's | Infocard string id; both spellings are accepted. | [L333](../../src/Common/Archetypes/common_goodinfo.cpp#L333) |
-| `shop_archetype` | cstr | empty (falls back to `attachment_archetype`) | Model shown in the shop. | [L402](../../src/Common/Archetypes/common_goodinfo.cpp#L402) |
-| `material_library` | cstr | empty | Material library of the shop model. | [L406](../../src/Common/Archetypes/common_goodinfo.cpp#L406) |
-| `item_icon` | cstr | empty | Icon model. | [L410](../../src/Common/Archetypes/common_goodinfo.cpp#L410) |
-| `HP_child` | cstr | empty | Child hardpoint. | [L414](../../src/Common/Archetypes/common_goodinfo.cpp#L414) |
-| `attachment_archetype` | cstr | empty | Attachment model. | [L418](../../src/Common/Archetypes/common_goodinfo.cpp#L418) |
-| `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | An extra item that is added to a bought ship. Repeated keys append. `[1]` `internal` (case-insensitive) mounts in the cargo bay, any other text is a hardpoint name. `[2]` of 0 or less (or missing) becomes 1. `[3]`: `mid` or `high` (case-insensitive) selects the mid/high add-on list; any other value or none selects the default list. | [L433](../../src/Common/Archetypes/common_goodinfo.cpp#L433) |
-| `combinable` | bool | false | Several units may be merged into one cargo stack. | [L478](../../src/Common/Archetypes/common_goodinfo.cpp#L478) |
-| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition given for free with the item. | [L324](../../src/Common/Archetypes/common_goodinfo.cpp#L324) |
+| `nickname` | id (whole value) | hash of null (0) | Good key. | [L315](../../src/Common/Archetypes/common_goodinfo.cpp#L315) |
+| `equipment` | id (whole value) | 0 | Nickname of the `Commodity` / equipment archetype the good stands for. Required for categories `Commodity` and `Equipment`; the archetype is looked up with no null check. After the section the good's `ids_name` / `ids_info` default to the archetype's, and for attached equipment `attachment_archetype` and `HP_child` default to the archetype's. | [L328](../../src/Common/Archetypes/common_goodinfo.cpp#L328) |
+| `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown (0xFFFFFFFF) | Case-insensitive. Any other value logs "unknown value: category = %s" and leaves the category unknown. Only `Commodity` and `Equipment` take their archetype id from `equipment`; the other categories get archetype id 0. | [L345](../../src/Common/Archetypes/common_goodinfo.cpp#L345) |
+| `ship` | id (whole value) | 0 | Ship archetype (for `Ship` goods). | [L367](../../src/Common/Archetypes/common_goodinfo.cpp#L367) |
+| `hull` | nickname of another good | 0 | For a `Ship` good: its `ShipHull` good, which must already be loaded; a miss crashes (retail behaviour). | [L430](../../src/Common/Archetypes/common_goodinfo.cpp#L430) |
+| `price` | int | 0 | Base price. See the order note above. | [L371](../../src/Common/Archetypes/common_goodinfo.cpp#L371) |
+| `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` | float multiplier | derived from `price` | Multiplier of `price`. | [L389](../../src/Common/Archetypes/common_goodinfo.cpp#L389), [L394](../../src/Common/Archetypes/common_goodinfo.cpp#L394), [L398](../../src/Common/Archetypes/common_goodinfo.cpp#L398), [L402](../../src/Common/Archetypes/common_goodinfo.cpp#L402) |
+| `jump_dist` | int | 50 | Jump distance used by jump-related checks. | [L406](../../src/Common/Archetypes/common_goodinfo.cpp#L406) |
+| `ids_name` or `name` | int | archetype's (0 if none) | Display-name string id; both spellings are accepted. | [L337](../../src/Common/Archetypes/common_goodinfo.cpp#L337) |
+| `ids_info` or `info_desc` | int | archetype's | Infocard string id; both spellings are accepted. | [L341](../../src/Common/Archetypes/common_goodinfo.cpp#L341) |
+| `shop_archetype` | cstr | empty (falls back to `attachment_archetype`) | Model shown in the shop. | [L410](../../src/Common/Archetypes/common_goodinfo.cpp#L410) |
+| `material_library` | cstr | empty | Material library of the shop model. | [L414](../../src/Common/Archetypes/common_goodinfo.cpp#L414) |
+| `item_icon` | cstr | empty | Icon model. | [L418](../../src/Common/Archetypes/common_goodinfo.cpp#L418) |
+| `HP_child` | cstr | empty | Child hardpoint. | [L422](../../src/Common/Archetypes/common_goodinfo.cpp#L422) |
+| `attachment_archetype` | cstr | empty | Attachment model. | [L426](../../src/Common/Archetypes/common_goodinfo.cpp#L426) |
+| `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | An extra item that is added to a bought ship. Repeated keys append. `[1]` `internal` (case-insensitive) mounts in the cargo bay, any other text is a hardpoint name. `[2]` of 0 or less (or missing) becomes 1. `[3]`: `mid` or `high` (case-insensitive) selects the mid/high add-on list; any other value or none selects the default list. | [L441](../../src/Common/Archetypes/common_goodinfo.cpp#L441) |
+| `combinable` | bool | false | Several units may be merged into one cargo stack. | [L486](../../src/Common/Archetypes/common_goodinfo.cpp#L486) |
+| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition given for free with the item. | [L332](../../src/Common/Archetypes/common_goodinfo.cpp#L332) |
 | `msg_id_prefix` | str | empty | Comm message prefix (`CommReferrable`), tried for every other key. | [L81](../../src/Common/Core/common_watchable.cpp#L81) |
 
 If a good's `nickname` differs from its `equipment` (both non-zero) the warning "Good (%s) nickname different from equipment" is logged.
@@ -183,7 +183,7 @@ good_sell_price = 1.2
 
 A loadout is a named list of equipment and cargo, referenced by id from solar archetypes, system objects, NPC definitions and good `addon`s. The file path is opened as given by the loader (the dispatcher already resolved it against the data path); an unopenable file logs "unable to open Loadout file". Sections other than `[Loadout]` are skipped.
 
-Rules ([common_loadout.cpp:167](../../src/Common/Archetypes/common_loadout.cpp#L167)):
+Rules ([common_loadout.cpp:159](../../src/Common/Archetypes/common_loadout.cpp#L159)):
 
 * Only the **first** `nickname` of a section counts; later `nickname` lines are ignored. A second `[Loadout]` with an already-used nickname **replaces** the earlier content (the item list is cleared and refilled).
 * `equip` and `cargo` before `nickname` dereference a missing loadout (a crash, as in retail).
@@ -192,10 +192,10 @@ Rules ([common_loadout.cpp:167](../../src/Common/Archetypes/common_loadout.cpp#L
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id (whole value) | none | Loadout key. | [L183](../../src/Common/Archetypes/common_loadout.cpp#L183) |
-| `equip` | `[0]` equipment, optional `[1]` hardpoint, optional `[2]` float health | - | Mounted item. `[0]` is the archetype nickname (hashed) **or** a decimal id: a value that parses as a non-zero integer is used as the id (note that `atoi` accepts a leading number, so a nickname such as `2fast` would be read as 2), else it is hashed. Without `[1]` the item sits in the cargo bay (`BAY`, "internal"); with `[1]` it is mounted on that hardpoint. `[2]` is the health (default 1.0). Marked as equipped. | [L201](../../src/Common/Archetypes/common_loadout.cpp#L201), [reader L106](../../src/Common/Archetypes/common_loadout.cpp#L106) |
-| `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Not-mounted cargo. `[0]` as for `equip`. `[2]` empty means the cargo bay. **If `[2]` parses as a non-zero number, the rest of the line (hardpoint, health, mission) is ignored.** If the item's good is `combinable` and sits in the cargo bay, an earlier entry of the same archetype is merged (counts added, health folded); if that earlier entry differs in mission flag or hardpoint, the merge loop of the original code never terminates, so avoid mixing. | [L207](../../src/Common/Archetypes/common_loadout.cpp#L207), [reader L131](../../src/Common/Archetypes/common_loadout.cpp#L131) |
-| `archetype` | - | - | Tested and ignored. | [L218](../../src/Common/Archetypes/common_loadout.cpp#L218) |
+| `nickname` | id (whole value) | none | Loadout key. | [L175](../../src/Common/Archetypes/common_loadout.cpp#L175) |
+| `equip` | `[0]` equipment, optional `[1]` hardpoint, optional `[2]` float health | - | Mounted item. `[0]` is the archetype nickname (hashed) **or** a decimal id: a value that parses as a non-zero integer is used as the id (note that `atoi` accepts a leading number, so a nickname such as `2fast` would be read as 2), else it is hashed. Without `[1]` the item sits in the cargo bay (`BAY`, "internal"); with `[1]` it is mounted on that hardpoint. `[2]` is the health (default 1.0). Marked as equipped. | [L193](../../src/Common/Archetypes/common_loadout.cpp#L193), [reader L98](../../src/Common/Archetypes/common_loadout.cpp#L98) |
+| `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Not-mounted cargo. `[0]` as for `equip`. `[2]` empty means the cargo bay. **If `[2]` parses as a non-zero number, the rest of the line (hardpoint, health, mission) is ignored.** If the item's good is `combinable` and sits in the cargo bay, an earlier entry of the same archetype is merged (counts added, health folded); if that earlier entry differs in mission flag or hardpoint, the merge loop of the original code never terminates, so avoid mixing. | [L199](../../src/Common/Archetypes/common_loadout.cpp#L199), [reader L123](../../src/Common/Archetypes/common_loadout.cpp#L123) |
+| `archetype` | - | - | Tested and ignored. | [L210](../../src/Common/Archetypes/common_loadout.cpp#L210) |
 
 Example (synthetic):
 

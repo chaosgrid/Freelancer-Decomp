@@ -58,59 +58,6 @@ I3DMathEngine* ThornAcquire3DMathEngine()
     return MathEngine;
 }
 
-GENRESULT ThornMathTransform(I3DMathEngine* Math, Vector* Out, const Transform* Xform,
-                             const Vector* In)
-{
-    if (Math == nullptr || Out == nullptr || Xform == nullptr || In == nullptr)
-        return GR_GENERIC;
-    return Math->TransformXform(*Out, // +0x28
-                                *Xform, *In);
-}
-
-GENRESULT ThornMathMulMatrix(I3DMathEngine* Math, Matrix* Out, const Matrix* Left,
-                             const Matrix* Right)
-{
-    if (Math == nullptr || Out == nullptr || Left == nullptr || Right == nullptr)
-        return GR_GENERIC;
-    return Math->MulMatrix(*Out, // +0x20
-                           *Left, *Right);
-}
-
-GENRESULT ThornMathMulTransform(I3DMathEngine* Math, Transform* Out, const Transform* Left,
-                                const Transform* Right)
-{
-    if (Math == nullptr || Out == nullptr || Left == nullptr || Right == nullptr)
-        return GR_GENERIC;
-    return Math->MulTransform(*Out, // +0x1C
-                              *Left, *Right);
-}
-
-GENRESULT ThornMathRotate(I3DMathEngine* Math, Vector* Out, const Transform* Xform,
-                          const Vector* In)
-{
-    if (Math == nullptr || Out == nullptr || Xform == nullptr || In == nullptr)
-        return GR_GENERIC;
-    return Math->Rotate(*Out, // +0x30
-                        *Xform, *In);
-}
-
-GENRESULT ThornMatrixToQuat(I3DMathEngine* Math, Quaternion& Dst, const Matrix* Src)
-{
-    if (Math == nullptr || Src == nullptr)
-        return GR_GENERIC;
-    return Math->MatrixToQuaternion(Dst, // +0x50
-                                    *Src);
-}
-
-GENRESULT ThornMathTransposeTransform(I3DMathEngine* Math, Vector* Out, const Matrix* Orientation,
-                                      const Vector* In)
-{
-    if (Math == nullptr || Out == nullptr || Orientation == nullptr || In == nullptr)
-        return GR_GENERIC;
-    return Math->TransposeTransform(*Out, // +0x38
-                                    *Orientation, *In);
-}
-
 namespace
 {
     void DebugPrint(const char* Message)
@@ -756,7 +703,7 @@ namespace
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
-            FThornAggDesc14* Extended = reinterpret_cast<FThornAggDesc14*>(Desc);
+            FAGGDESC14* Extended = reinterpret_cast<FAGGDESC14*>(Desc);
             if (std::strcmp(Extended->NameAt4, Name) != 0)
             {
                 *Instance = nullptr;
@@ -773,7 +720,7 @@ namespace
                     *Instance = nullptr;
                     return GR_OUT_OF_MEMORY;
                 }
-                Inner = Engine->Aggregate(Extended->Outer);
+                Inner = Engine->Aggregate(Extended->OuterUnknown);
                 Object = static_cast<IScriptEngine*>(Engine);
             }
             else if (Kind_ == KindParamCurve)
@@ -791,7 +738,7 @@ namespace
             {
                 // Only allocation failure returns -4 here; math is acquired lazily by spline
                 // operations.
-                Object = ThornCreateSplinePath(Name, Kind_ == KindSplineOrient, Extended->Outer,
+                Object = ThornCreateSplinePath(Name, Kind_ == KindSplineOrient, Extended->OuterUnknown,
                                                &Inner);
                 if (Object == nullptr)
                 {
@@ -804,8 +751,8 @@ namespace
                 return GR_GENERIC;
             }
 
-            if (Kind_ != KindParamCurve && Extended->Outer != nullptr)
-                *Extended->InnerOut = Inner;
+            if (Kind_ != KindParamCurve && Extended->OuterUnknown != nullptr)
+                *Extended->InnerUnknown = Inner;
 
             *Instance = Object;
             return GR_OK;

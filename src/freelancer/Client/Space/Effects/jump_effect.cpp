@@ -521,8 +521,7 @@ FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip, FClientSolarGameobj
         SetIdentityTransform(GateHardpointFrame);
     }
 
-    // For the player's ship, the gate descriptor's jump_tunnel. Retail quirk kept: the
-    // not-found error passes the raw id dword where the format wants a string.
+    // For the player's ship, the gate descriptor's jump_tunnel.
     if (static_cast<IObjRW*>(Ship) == GetPlayerObjRW())
     {
         FGateTunnel* Found = nullptr;
@@ -531,8 +530,11 @@ FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip, FClientSolarGameobj
             Found = GateTunnelFind(&GateDesc->JumpTunnel);
             if (Found == nullptr)
             {
+                // Retail (0050378b..00503791) pushes the id dword for this %s, so the formatter
+                // reads the hash as a pointer. Only the hash is kept; the port passes
+                // ID_String::get_string ("0x" + hex), as the sound archetype warnings do.
                 FDUMP(kFdumpError, "%s(%d) : *** ERROR: gate tunnel '%s' not found.",
-                      kJumpEffectCpp, 0x1a5, GateDesc->JumpTunnel.Id);
+                      kJumpEffectCpp, 0x1a5, GateDesc->JumpTunnel.get_string());
             }
         }
         Tunnel = Found;

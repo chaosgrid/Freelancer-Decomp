@@ -148,9 +148,10 @@ bool UiTextMsgButton::Create(Win3D* NewParent, void* Data)
 
     SetAlignMode(kRichAlignMiddle);
 
-    // Retail: the payload is read here on both paths, even when it was null above (0059a098
-    // `mov eax,[edi+14h]` after the 0059a08f null jump).
-    char const* const StyleName = Payload->StyleName;
+    // Retail (0x0059a098 `mov eax,[edi+14h]`) reads the style name from the payload even when
+    // it skipped the null payload above (0x00599fa6). The port reads it only with a payload;
+    // without one the button gets no mesh, as for the style "<none>".
+    char const* const StyleName = (Payload != nullptr) ? Payload->StyleName : nullptr;
     if (StyleName != nullptr && strcmp(StyleName, "<none>") != 0)
     {
         if (strcmp(StyleName, "<default>") == 0)
@@ -204,8 +205,10 @@ void UiTextMsgButton::Draw()
     if (bRelayout)
         ApplyCaptionLayout();
 
-    // Retail's red debug outline here is gated on DAT_0067dbc4, which has no writer in the PE:
-    // never drawn, not ported.
+    // 0x0059a310: the layout frame (0, 0)..(LocalWidth, -LocalHeight) at the placement while
+    // DAT_0067dbc4 is set.
+    if (G_bUiPageLayoutFrames != 0)
+        UiPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, LocalWidth, -LocalHeight);
 
     BaseRichTextWin::Draw();
 }

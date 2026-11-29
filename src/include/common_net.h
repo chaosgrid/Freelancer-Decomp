@@ -15,7 +15,8 @@
 // MPCritSec, MessageHandler, CommReferrable, Watchable, MD5Hash (forward).
 //
 // MD5Hash itself lives in src/include/md5hash.h (MD5HASH_API). We forward-declare only.
-// FmtStr, EquipDescList, GoodDescList are not yet ported; opaque stubs here.
+// FmtStr (common_text.h), EquipDescList (common_equipdesc.h) and GoodDescList
+// (common_goodinfo.h) are forward-declared here.
 
 #include <cstddef>
 #include <cstring>
@@ -26,12 +27,12 @@
 #include <windows.h>           // CRITICAL_SECTION (MPCritSec); already reached via common_text.h
 
 // ---------------------------------------------------------------------------
-// Forward declarations for types used by MarshalBuffer but not yet ported
+// Forward declarations for types used by MarshalBuffer
 // ---------------------------------------------------------------------------
 
-struct FmtStr;          // TEXT batch
-class EquipDescList;    // EQUIP batch
-struct GoodDescList;    // GOODS/ROOM batch -- real definition in common_goods.h
+struct FmtStr;          // common_text.h
+class EquipDescList;    // common_equipdesc.h
+struct GoodDescList;    // common_goodinfo.h
 
 // Costume is already defined in common_reputation.h
 #include "common_reputation.h"

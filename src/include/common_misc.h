@@ -535,7 +535,11 @@ struct ICamera : IDAComponent
     virtual const Vector* DACOM_API GetPosition() = 0;
     // 4 +0x10 -- LAB_0040f380 `this + 0x04`; the other class LAB_00556a90 `this + 0x5C`.
     // Nine floats, row-major axes. The sound mixer feeds this straight into
-    // ISoundManager::SetOrientationFromMatrix, which is what proves it is the 3x3.
+    // ISoundManager::SetOrientationFromMatrix, which is what proves it is the 3x3. Both camera
+    // classes store the position (three floats, a Transform's Translation) directly behind the
+    // nine floats, and get_projected_bounding_sphere and FLBeamAppearance::FillRibbon read the
+    // result as a Transform; most other callers read only the matrix, so the return type stays
+    // Matrix.
     virtual const Matrix* DACOM_API GetOrientation() = 0;
     // 5 +0x14 -- LAB_0040f470, the ViewRect (left, top, right, bottom), inclusive edges.
     virtual int const* DACOM_API GetViewport() = 0;

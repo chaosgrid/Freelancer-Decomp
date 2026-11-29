@@ -8,10 +8,10 @@ This page documents the client-side effect configuration files: the effect archi
 |---|---|---|
 | `effects` (repeatable) | `EffectArchLoadIni(path, false)` ([vis_effect_arch.cpp:749](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L749)) via `LoadClientDataValue` ([dataconfig_progress.cpp:130](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L130)) | Client start-up, in the order the keys appear in `[Data]`. |
 | `effect_shapes` | queued, loaded into the effect shape library (format in [client-ui-config.md](client-ui-config.md)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
-| `gate_tunnels` | `GateTunnelIniLoad` ([gate_tunnel.cpp:1029](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1029)); the value is captured by `DisplaySettings::LoadStartupConfig` ([startup_config.cpp:130](../../src/freelancer/Client/Core/startup_config.cpp#L130)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:848](../../src/freelancer/Client/Space/space_app.cpp#L848)). |
-| `jump_effect` | `JumpEffectIniLoad` ([jump_effect.cpp:210](../../src/freelancer/Client/Space/Effects/jump_effect.cpp#L210)); value captured as above | Each time a system is entered, before the system file is read ([space_app.cpp:764](../../src/freelancer/Client/Space/space_app.cpp#L764)). |
-| `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([client_fuse.cpp:888](../../src/freelancer/Client/Space/Effects/client_fuse.cpp#L888)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:846](../../src/freelancer/Client/Space/space_app.cpp#L846)). |
-| (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([engine_light.cpp:1309](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1309)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:843](../../src/freelancer/Client/Space/space_app.cpp#L843)). |
+| `gate_tunnels` | `GateTunnelIniLoad` ([gate_tunnel.cpp:1042](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1042)); the value is captured by `DisplaySettings::LoadStartupConfig` ([startup_config.cpp:130](../../src/freelancer/Client/Core/startup_config.cpp#L130)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:847](../../src/freelancer/Client/Space/space_app.cpp#L847)). |
+| `jump_effect` | `JumpEffectIniLoad` ([jump_effect.cpp:210](../../src/freelancer/Client/Space/Effects/jump_effect.cpp#L210)); value captured as above | Each time a system is entered, before the system file is read ([space_app.cpp:763](../../src/freelancer/Client/Space/space_app.cpp#L763)). |
+| `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([client_fuse.cpp:888](../../src/freelancer/Client/Space/Effects/client_fuse.cpp#L888)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:845](../../src/freelancer/Client/Space/space_app.cpp#L845)). |
+| (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([engine_light.cpp:1312](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1312)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:842](../../src/freelancer/Client/Space/space_app.cpp#L842)). |
 
 A file that does not open is skipped silently by all of these loaders (no message). Header and key names are case-insensitive; the notation (`str`, `id`, `float`, ...) is the one explained in [client-world-fx.md](client-world-fx.md#notation).
 
@@ -129,12 +129,12 @@ The `[EffectType]`/`[EffectLOD]` keys are also described by the chunk that owns 
 
 ## 2. Light animations: `fx\lightanim.ini`
 
-[LightAnimationLoad, engine_light.cpp:1309](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1309). Each `[LightAnim]` section is one animation; other headers are skipped. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without frames is still registered.
+[LightAnimationLoad, engine_light.cpp:1312](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1312). Each `[LightAnim]` section is one animation; other headers are skipped. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without frames is still registered.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | str (whole value), max 31 chars | empty | Animation name. | [L1326](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1326) |
-| `frame` | float, byte x3, float | - | `frame = <time>, <r>, <g>, <b>, <intensity>`. Repeatable; frames are kept in file order and the loader does not sort or check the times. `r`, `g`, `b` are 0..255 (low 8 bits of the truncated value). An `intensity` of 0 or less is replaced by 0.01. The last frame of the section is marked as the end. | [L1339](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1339) |
+| `name` | str (whole value), max 31 chars | empty | Animation name. | [L1329](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1329) |
+| `frame` | float, byte x3, float | - | `frame = <time>, <r>, <g>, <b>, <intensity>`. Repeatable; frames are kept in file order and the loader does not sort or check the times. `r`, `g`, `b` are 0..255 (low 8 bits of the truncated value). An `intensity` of 0 or less is replaced by 0.01. The last frame of the section is marked as the end. | [L1342](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1342) |
 
 Example (synthetic):
 
@@ -148,7 +148,7 @@ frame = 0.4, 0, 0, 0, 0
 
 ## 3. Gate tunnels (`[Data] gate_tunnels`)
 
-[GateTunnelIniLoad, gate_tunnel.cpp:1029](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1029). Each `[gate_tunnel]` section creates a tunnel; the `[layer]` sections that follow (at most two) belong to the most recent tunnel. A tunnel is looked up by its `nickname` from `jump_tunnel` of a jump gate effect (section 4). Unknown keys are ignored. A `[layer]` before any `[gate_tunnel]` is not guarded (retail behaviour).
+[GateTunnelIniLoad, gate_tunnel.cpp:1042](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1042). Each `[gate_tunnel]` section creates a tunnel; the `[layer]` sections that follow (at most two) belong to the most recent tunnel. A tunnel is looked up by its `nickname` from `jump_tunnel` of a jump gate effect (section 4). Unknown keys are ignored. A `[layer]` before any `[gate_tunnel]` is not guarded (retail behaviour).
 
 ### 3.1 `[gate_tunnel]`
 
@@ -156,24 +156,24 @@ If `num_spline_control_points` is above 0 the random paths (radius, rotation, co
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id (`str`) | id of `default` | Tunnel key. | [L1045](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1045) |
-| `write_depth_buffer` | float, tested for 0 | on | Exactly 0 turns depth writing off; anything else keeps it on. | [L1047](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1047) |
-| `num_spline_control_points` | float, truncated to int | 11 | Number of random control points of the tunnel path. 0 or less skips path generation. | [L1052](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1052) |
-| `x_range` | float | 0 | Control points are drawn from `-x_range/2 .. +x_range/2` sideways. | [L1054](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1054) |
-| `y_range` | float | 0 | The same vertically. | [L1056](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1056) |
-| `z_range` | float | 0 | Length: control point `i` lies at `-(i * z_range / count) - 5` along the axis. | [L1058](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1058) |
-| `min_radius` | float | 50 | Lower bound of the random ring radius per control point. | [L1060](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1060) |
-| `max_radius` | float | 50 | Upper bound. | [L1062](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1062) |
-| `far_radius_factor` | float | 1.0 | The radius is blended towards `radius * factor` with distance. | [L1064](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1064) |
-| `min_speed` | float | 3e-5 | Travel speed at time 0. | [L1066](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1066) |
-| `max_speed` | float | 0.06 | Speed reached after `time_to_max_speed`. | [L1068](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1068) |
-| `time_to_max_speed` | float | 8 | Seconds to accelerate from `min_speed` to `max_speed`. | [L1070](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1070) |
-| `num_t_steps` | float | 200 | Subdivisions along the tunnel length. | [L1072](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1072) |
-| `num_s_steps` | float | 12 | Segments around the circumference. | [L1074](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1074) |
-| `min_rotation` | float | -pi | Lower bound of the random twist per control point (radians). | [L1076](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1076) |
-| `max_rotation` | float | +pi | Upper bound. | [L1078](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1078) |
-| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `get_value_int`. | [L1080](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1080) |
-| `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper bound. | [L1093](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1093) |
+| `nickname` | id (`str`) | id of `default` | Tunnel key. | [L1058](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1058) |
+| `write_depth_buffer` | float, tested for 0 | on | Exactly 0 turns depth writing off; anything else keeps it on. | [L1060](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1060) |
+| `num_spline_control_points` | float, truncated to int | 11 | Number of random control points of the tunnel path. 0 or less skips path generation. | [L1065](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1065) |
+| `x_range` | float | 0 | Control points are drawn from `-x_range/2 .. +x_range/2` sideways. | [L1067](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1067) |
+| `y_range` | float | 0 | The same vertically. | [L1069](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1069) |
+| `z_range` | float | 0 | Length: control point `i` lies at `-(i * z_range / count) - 5` along the axis. | [L1071](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1071) |
+| `min_radius` | float | 50 | Lower bound of the random ring radius per control point. | [L1073](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1073) |
+| `max_radius` | float | 50 | Upper bound. | [L1075](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1075) |
+| `far_radius_factor` | float | 1.0 | The radius is blended towards `radius * factor` with distance. | [L1077](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1077) |
+| `min_speed` | float | 3e-5 | Travel speed at time 0. | [L1079](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1079) |
+| `max_speed` | float | 0.06 | Speed reached after `time_to_max_speed`. | [L1081](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1081) |
+| `time_to_max_speed` | float | 8 | Seconds to accelerate from `min_speed` to `max_speed`. | [L1083](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1083) |
+| `num_t_steps` | float | 200 | Subdivisions along the tunnel length. | [L1085](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1085) |
+| `num_s_steps` | float | 12 | Segments around the circumference. | [L1087](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1087) |
+| `min_rotation` | float | -pi | Lower bound of the random twist per control point (radians). | [L1089](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1089) |
+| `max_rotation` | float | +pi | Upper bound. | [L1091](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1091) |
+| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `get_value_int`. As in retail the blue offset is sampled from the red curve, so the third value has no effect; the optional fix `FL_FIX_GATE_TUNNEL_BLUE` ([retail_bugs_fixed.md](../retail_bugs_fixed.md)) samples the blue curve. | [L1093](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1093) |
+| `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper bound. | [L1106](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1106) |
 
 ### 3.2 `[layer]`
 
@@ -181,16 +181,16 @@ A third layer for the same tunnel logs "more than two layers specified in gate t
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `color` | int x3 (0..255, /255) | `0.5, 0.5, 0.5` | Layer colour. | [L1151](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1151) |
-| `near_alpha` | float | 1.0 | Alpha at the near end. | [L1163](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1163) |
-| `far_alpha` | float | 0 | Alpha at the far end. | [L1165](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1165) |
-| `radius_factor` | float | 1.0 | Multiplier of the tunnel radius for this layer. | [L1167](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1167) |
-| `u_offset` | float | 0 | Initial texture U offset. | [L1169](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1169) |
-| `v_offset` | float | 0 | Initial texture V offset. | [L1171](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1171) |
-| `du` | float | 0.09 | Texture scroll per second in U. | [L1173](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1173) |
-| `dv` | float | 0.07 | Texture scroll per second in V. | [L1175](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1175) |
-| `v_scale` | float | 10 | Texture repeats along the tunnel length. | [L1177](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1177) |
-| `texture` | str (whole value) | none | Shape name in the effect shape library (`[Data] effect_shapes`). A miss logs the library's warning and "Couldn't find Effect shape %s for the Gate Tunnel"; the layer then has no texture. | [L1179](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1179) |
+| `color` | int x3 (0..255, /255) | `0.5, 0.5, 0.5` | Layer colour. | [L1164](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1164) |
+| `near_alpha` | float | 1.0 | Alpha at the near end. | [L1176](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1176) |
+| `far_alpha` | float | 0 | Alpha at the far end. | [L1178](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1178) |
+| `radius_factor` | float | 1.0 | Multiplier of the tunnel radius for this layer. | [L1180](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1180) |
+| `u_offset` | float | 0 | Initial texture U offset. | [L1182](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1182) |
+| `v_offset` | float | 0 | Initial texture V offset. | [L1184](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1184) |
+| `du` | float | 0.09 | Texture scroll per second in U. | [L1186](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1186) |
+| `dv` | float | 0.07 | Texture scroll per second in V. | [L1188](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1188) |
+| `v_scale` | float | 10 | Texture repeats along the tunnel length. | [L1190](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1190) |
+| `texture` | str (whole value) | none | Shape name in the effect shape library (`[Data] effect_shapes`). A miss logs the library's warning and "Couldn't find Effect shape %s for the Gate Tunnel"; the layer then has no texture. | [L1192](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1192) |
 
 Example (synthetic):
 

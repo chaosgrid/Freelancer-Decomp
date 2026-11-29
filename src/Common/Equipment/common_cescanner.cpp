@@ -295,8 +295,10 @@ void CEScanner::clear_cache()
     CachedTypeMask = 0;
 }
 
-// RVA 0x3f6f0: the scan is redone every tick; Flags bit 4 skips it. IsFunctioning is tested
-// twice, as in retail.
+// RVA 0x3f6f0: the scan is redone every tick; Flags & CObject::NO_SCANNER skips it. Retail loads
+// the bit from the exported constant (0629f719 `test [0639e52ch],ecx`); the volatile read keeps
+// the load, which link-time optimisation would otherwise replace by the constant's value.
+// IsFunctioning is tested twice, as in retail.
 bool CEScanner::Update(float Dt, unsigned Flags)
 {
     Scans.reset();
@@ -305,7 +307,7 @@ bool CEScanner::Update(float Dt, unsigned Flags)
     if (!IsFunctioning())
         goto Done;
 
-    if ((Flags & 4u) != 0)
+    if ((Flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_SCANNER)) != 0)
         goto Done;
 
     if (!IsFunctioning())

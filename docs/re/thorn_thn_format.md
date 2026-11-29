@@ -12,7 +12,7 @@
 | 5 | number representation: `0` — text, `8` — native `double` |
 | 6–13, only when the size is 8 | check `double`, then the chunk body |
 
-For the native variant the check number is `3.14159265358979323846e8`; the check compares its integer part with `314159265` rather than requiring a byte-for-byte `double` match. The PC variant uses little endian. When the size is zero there is no check `double`. The Lua 4/5 format is not accepted by this loader.
+For the native variant the check number is `3.14159265358979323846e8`; the check compares only its integer part with `314159265`. The PC variant uses little endian. When the size is zero there is no check `double`. The loader does not accept the Lua 4 or 5 format.
 
 ## Root and time
 
@@ -38,7 +38,7 @@ events = {
 | `start_time` of a SCENE/SUB_SCENE entity | seconds; the native value is milliseconds |
 | `pcurve_period`, IDs, types and flags | numbers, not multiplied by 1000 |
 
-`start_time` inside an event is a type-specific field. It is not the first element of the event and has no time conversion common to all types. `events` may be absent; `entities` must be a table. Traversal uses `foreach`, so table keys are not native entity handles or event IDs.
+`start_time` inside an event is a field of specific types. It is not the first element of the event, and no time conversion applies to all types. `events` may be absent; `entities` must be a table. Traversal uses `foreach`, so the table keys are not native entity handles or event IDs.
 
 ## Entities
 
@@ -59,7 +59,7 @@ events = {
 | 12 | `DELETED` |
 | 13 | `PSYS` |
 
-In the shared Lua namespace the name `HARDPOINT` ends up with the value `1` for `target_type` at the end of registration. A hardpoint entity needs the numeric `type = 8`; the constant of the same name does not equal this ID. A `DELETED` entity is not created on load.
+In the shared Lua namespace, the name `HARDPOINT` has the value `1` (for `target_type`) after registration. A hardpoint entity needs the numeric `type = 8`. The constant of the same name is not this ID. A `DELETED` entity is not created on load.
 
 | Common field | Form |
 |---|---|
@@ -83,7 +83,7 @@ In the shared Lua namespace the name `HARDPOINT` ends up with the value `1` for 
 | MOTION_PATH | `pathprops = { path_type, path_data, control_pts }` |
 | PSYS | `psysprops = { sparam = number }` |
 
-Defaults for CAMERA/MONITOR: `fovh = 60`, `hvaspect = 4/3`, `nearplane = 0.1`, `farplane = 100000`. The SCENE/SUB_SCENE fog fields lie directly in the entity table, not in nested `fogprops` or `reverbprops`.
+Defaults for CAMERA/MONITOR: `fovh = 60`, `hvaspect = 4/3`, `nearplane = 0.1`, `farplane = 100000`. The SCENE and SUB_SCENE fog fields are directly in the entity table. They are not in nested `fogprops` or `reverbprops` tables.
 
 ## Property tables
 
@@ -154,7 +154,7 @@ Axes: `X_AXIS = 0`, `Y_AXIS = 1`, `Z_AXIS = 2`, `NEG_X_AXIS = 3`, `NEG_Y_AXIS = 
 | `POSITION`, `PATH_POSITION`, `ORIENTATION`, `LOOK_AT` | 2, 2, 4, 8 | spatial/path/attach events |
 | `ENTITY_RELATIVE`, `PARENT_CHILD`, `ORIENTATION_RELATIVE` | 32, 64, 128 | path/attach |
 
-Other registered values: `ADD_PATH = 6`, `LOOKAT_ENTITY = 8`, `STOP = 21`, `STOP_IK = 22`. The meaning of a mask value depends on the context; two names sharing a number does not make them interchangeable.
+Other registered values: `ADD_PATH = 6`, `LOOKAT_ENTITY = 8`, `STOP = 21`, `STOP_IK = 22`. The meaning of a mask value depends on the context. Names that share a number are not interchangeable.
 
 ## Curves and paths
 
@@ -165,7 +165,7 @@ param_curve = {
 }
 ```
 
-Each point contains four numbers. The format does not name their components, so the last two must not be renamed to presumed tangents. `CLSID` selects the DACOM factory by name, not the curve's display name.
+Each point contains four numbers. The format does not name their components, so do not rename the last two to tangents. `CLSID` is the name of the DACOM factory. It is not the display name of the curve.
 
 Curve factory names: `CatmullRomPCurve`, `ThornParamCurve`, `LinearPCurve`, `ThornLPCurve`, `SmoothPCurve`, `StepPCurve`, `RampUpPCurve`, `RampDownPCurve`, `BumpOutPCurve`, `BumpInPCurve`, `FreeFormPCurve`.
 
@@ -182,4 +182,4 @@ For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data`
 - `userprops` is saved from the same native string collection that the property read and write operations use.
 - Diagnostic long event names, for example `START_LIGHT_PROPERTY_ANIM`, are not registered as Lua globals in place of the short names from the table above.
 
-The schema reader is in [ThornLua.cpp](../../src/Thorn/ThornLua.cpp), the text writer in [ThornSceneSave.cpp](../../src/Thorn/ThornSceneSave.cpp). The tables here describe the data format; they are not a report on the completeness of its handlers.
+The schema reader is in [ThornLua.cpp](../../src/Thorn/ThornLua.cpp), the text writer in [ThornSceneSave.cpp](../../src/Thorn/ThornSceneSave.cpp). The tables on this page describe the data format only.

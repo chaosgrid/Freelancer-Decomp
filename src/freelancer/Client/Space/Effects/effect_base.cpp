@@ -238,9 +238,9 @@ void FEffectBase::FreezeToWorld()
     {
         // FUN_004f7af0 inlined.
         EffectTypeListLink(this);
-        // Retail quirk kept: it calls itself with the index still set and the watcher still
-        // empty, so it recurses until the stack runs out if this is reached.
-        FreezeToWorld();
+        // Retail (0x004f7e17) calls itself here with the index still set and the watcher still
+        // empty, and recurses until the stack runs out. The port goes straight on to what
+        // follows that call: the effect is marked dead.
         EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
         return;
     }
@@ -258,8 +258,8 @@ void FEffectBase::Kill()
     {
         if (EffectWatchedObject(This) == nullptr)
         {
-            // The same unbounded self-recursion as FUN_004f7db0's; kept as retail.
-            This->FEffectBase::Kill();
+            // Retail (0x004f7c37) calls itself here with nothing changed and recurses until the
+            // stack runs out. The port goes straight on to what follows that call.
             This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
             return;
         }

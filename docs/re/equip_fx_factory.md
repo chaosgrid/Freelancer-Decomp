@@ -1,29 +1,30 @@
 # EquippedObj: client equipment FX
 
-For every piece of equipment, the client game object of a ship or solar (`FClientGameobj`,
-`src/freelancer/Client/Space/client_gameobj.*`, retail `Client\Space\EquippedObj.cpp`) creates a small notifier
-wrapper (`ClientEquip`) and puts it into the object's list (`+0xb8`, count at `+0xbc`). These wrappers react
-to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and
-particles. This document describes the structure; per-function facts are in the comments at the functions.
-Port files, under `src/freelancer/Client/Space/`: `Effects/client_equip_fx.{h,cpp}` (factory, cleanup, rebuild),
-`client_gameobj.*` (list initialisation), `client_equipped_obj.cpp` (equipment messages), `Effects/cli_launcher.*` (firing, activation, explosion),
-`Effects/cli_tractor_beam.cpp`.
+For every piece of equipment, the client game object of a ship or solar creates a small notifier wrapper (`ClientEquip`) and puts it into the list of the object (`+0xb8`, count at `+0xbc`). The game object is `FClientGameobj` (`src/freelancer/Client/Space/client_gameobj.*`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
+
+This page describes the structure. Facts about single functions are in the comments at the functions.
+
+Port files, under `src/freelancer/Client/Space/`:
+
+- `Effects/client_equip_fx.{h,cpp}`: factory, cleanup, rebuild.
+- `client_gameobj.*`: list initialisation.
+- `client_equipped_obj.cpp`: equipment messages.
+- `Effects/cli_launcher.*`: firing, activation, explosion.
+- `Effects/cli_tractor_beam.cpp`.
 
 ## Structure
 
-- The object stores a `CEqObj*` (`+0x10`) and accepts equipment only if
-  `(ObjectClass & 0x103) == 0x103`. A list node is `{Next, Prev, Wrapper*}`.
-- A wrapper is a descendant of `ClientEquip`: slot 0 is the notification (`INotify`), slot 1 the deleting
-  destructor, slot 2 `bool Update(float)`. The object's update calls slot 2 of every wrapper; on a `false`
-  answer it calls the destructor and unlinks the node. In the port the base is `FClientEquip : INotify`,
-  the node is `FEquipFxListNode`, and the per-type tables are ordinary virtual overrides.
-- **Rebuild** (`FClientGameobj::RebuildEquipFx`): clear the list → walk all of the ship's equipment →
-  `FClientGameobj::CreateEquipFx(id)` for each piece → scan fuse ignitions (`Fuse::Load` of prototypes through
-  `ClientFuseDB`) → resolve the explosion archetype (`EquippedObjResolveExplosion`, the object's vtable
-  offset `+0x170`). It is called from the ship/solar `IObjRW`
-  loaders and from `SpawnPlayerShip` (slot 92 of the game object) before the player observer is installed.
+- The object stores a `CEqObj*` (`+0x10`) and accepts equipment only if `(ObjectClass & 0x103) == 0x103`. A list node is `{Next, Prev, Wrapper*}`.
+- A wrapper is a descendant of `ClientEquip`. Slot 0 is the notification (`INotify`), slot 1 is the deleting destructor, and slot 2 is `bool Update(float)`. The update of the object calls slot 2 of every wrapper. On a `false` answer it calls the destructor and unlinks the node. In the port the base is `FClientEquip : INotify`, the node is `FEquipFxListNode`, and the per-type tables are ordinary virtual overrides.
+- **Rebuild** (`FClientGameobj::RebuildEquipFx`) does these steps:
+  1. Clear the list.
+  2. Walk all equipment of the ship and call `FClientGameobj::CreateEquipFx(id)` for each piece.
+  3. Scan the fuse ignitions (`Fuse::Load` of prototypes through `ClientFuseDB`).
+  4. Resolve the explosion archetype (`EquippedObjResolveExplosion`, vtable offset `+0x170` of the object).
 
-## Equipment type → wrapper
+  The ship and solar `IObjRW` loaders call it, and so does `SpawnPlayerShip` (slot 92 of the game object) before the player observer is installed.
+
+## Equipment type and wrapper
 
 The factory chooses the class by the `CEquip` type mask (`EEquipType`):
 
@@ -44,36 +45,28 @@ The factory chooses the class by the `CEquip` type mask (`EEquipType`):
 | InternalFX | `0x400000` | `FCliInternalFxEquipFx` | `0x14` |
 | TradeLane | `0x800000` | `FCliTradeLaneEquipFx` | `0x34` |
 
-The weapon family (`FCliLauncherFx` — 0x40, the common base of mines/countermeasures/guns) has its own
-slots 3–5: `TryFire`, `FireBarrelAim`, `FireDirect`; their only external caller is the firing dispatcher
-`CliShipFireWeapons`, which then plays the common "single" sounds once. The gun is `0x44` (at `+0x40` the
-turret voice, which no destructor frees). The shield wrapper (`FCliShieldEquipFx`, `0x18`) is the only one besides
-weapons with slots of its own: recharge and collapse removal (the generator's `collapse`/`rebuilt` sounds),
-collision, and munition hit; the object's hit slots send a hit on the shield subobject
-(`SubObjectID::IsShieldEquipID`, type `0x100`) to it specifically. The tradelane wrapper holds two
-`AnimDB::VChannel`s that are registered every frame and rotate the `TLR_Left`/`TLR_Right` joints by the
-rotation angle.
+The weapon family (`FCliLauncherFx`, 0x40, the common base of mines, countermeasures and guns) has its own slots 3–5: `TryFire`, `FireBarrelAim` and `FireDirect`. Their only external caller is the firing dispatcher `CliShipFireWeapons`, which then plays the common "single" sounds once. The gun is `0x44`. At `+0x40` it holds the turret voice, which no destructor frees.
+
+Besides weapons, the shield wrapper (`FCliShieldEquipFx`, `0x18`) is the only one with slots of its own: recharge, removal on collapse (the `collapse` and `rebuilt` sounds of the generator), collision, and munition hit. The hit slots of the object send a hit on the shield subobject (`SubObjectID::IsShieldEquipID`, type `0x100`) to it.
+
+The tradelane wrapper holds two `AnimDB::VChannel`s. They are registered every frame and rotate the `TLR_Left` and `TLR_Right` joints by the rotation angle.
 
 ## Lights
 
-Equipment lights enter the common effects hierarchy (`FEffectBase`), go through the shared batch of screen
-quads, and are drawn by their own class `FCliEquipLight` (effect bucket `0x2e`); the port has no separate
-light driver. The `Light` wrapper reacts to the events `0xa/0xb/0xc` and is activated by a separate call.
+Equipment lights enter the common effects hierarchy (`FEffectBase`), go through the shared batch of screen quads, and are drawn by their own class `FCliEquipLight` (effect bucket `0x2e`). The port has no separate light driver. The `Light` wrapper reacts to the events `0xa`, `0xb` and `0xc`, and a separate call activates it.
 
 ## Firing chain
 
-`CliShipFireWeapons` (the dispatcher: walks the same `+0xb8` list) → `TryFire`/`FireDirect` of the socket →
-`FCliLauncherFx::FireProjectiles` → the client projectile game object (`FClientMunitionGameobj`,
-`FClientBeamGameobj`, `FClientProjectileGameobj`) → effect activation
-(`FClientBeamGameobj::ActivateEffects`) → `FBeamEffect::Start`. The client entry of firing:
-`FClientEquippedObj::HandleEquipMsg` (operations `0x18` — fire, `0x19` — equipment activation) ←
-`FClientEquippedObj::ShipPreprocessEquipUpdate` ← `FClientEquippedObj::ShipHandleEquipUpdate`. The server side is
-`IServerImpl::FireWeapon`.
+1. `CliShipFireWeapons` (the dispatcher; it walks the same `+0xb8` list).
+2. `TryFire` or `FireDirect` of the socket.
+3. `FCliLauncherFx::FireProjectiles`.
+4. The client projectile game object (`FClientMunitionGameobj`, `FClientBeamGameobj` or `FClientProjectileGameobj`).
+5. Effect activation (`FClientBeamGameobj::ActivateEffects`).
+6. `FBeamEffect::Start`.
+
+The client entry of firing is `FClientEquippedObj::HandleEquipMsg` (operations `0x18` for fire and `0x19` for equipment activation). `FClientEquippedObj::ShipPreprocessEquipUpdate` calls it, and `FClientEquippedObj::ShipHandleEquipUpdate` calls that. The server side is `IServerImpl::FireWeapon`.
 
 ## Known gaps
 
-- The ammo of the player's launchers is taken out of the inventory item after each shot
-  (`FCliLauncherFx::TryFire`, through `RemovePlayerEquipRetail` in `Core/player_state.cpp`). Where
-  the port still differs from retail in this area, the comments at the functions in `client_equip_fx.cpp`,
-  `cli_launcher.cpp`, `client_gameobj.cpp` and `client_equipped_obj.cpp` say so; open defects are in
-  [sweep_issues.md](../sweep_issues.md).
+- The ammo of the launchers of the player is taken out of the inventory item after each shot (`FCliLauncherFx::TryFire`, through `RemovePlayerEquipRetail` in `Core/player_state.cpp`).
+- Where the port still differs from the original in this area, the comments at the functions in `client_equip_fx.cpp`, `cli_launcher.cpp`, `client_gameobj.cpp` and `client_equipped_obj.cpp` say so. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

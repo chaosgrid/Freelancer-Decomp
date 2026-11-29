@@ -1,10 +1,4 @@
 <Project>
-  <!-- Evaluate after project/property-sheet values, rather than freezing the early default. -->
-  <ItemDefinitionGroup>
-    <ClCompile>
-      <PreprocessorDefinitions>FREELANCER_ENABLE_TICK_PROFILE=$(FreelancerEnableTickProfile);%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    </ClCompile>
-  </ItemDefinitionGroup>
   <!-- Release keeps iterator debugging on (level 1, checked iterators): with any level above 0
        a modern std container carries a proxy pointer in the dword where VC6 STL kept its
        allocator, so std::string / vector / list / map are retail-sized and the retail field
@@ -16,23 +10,6 @@
       <PreprocessorDefinitions>_ITERATOR_DEBUG_LEVEL=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
-  <!-- Port-only "Beta 2" on-screen label: only the client (freelancer.exe) reads the define. -->
-  <ItemDefinitionGroup Condition="'$(FreelancerBetaLabel)'=='1' and '$(MSBuildProjectName)'=='freelancer'">
-    <ClCompile>
-      <PreprocessorDefinitions>FREELANCER_BETA_LABEL=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    </ClCompile>
-  </ItemDefinitionGroup>
-  <!-- Port-only widescreen support: only the client (freelancer.exe) reads the define. -->
-  <ItemDefinitionGroup Condition="'$(FreelancerWidescreenSupport)'=='1' and '$(MSBuildProjectName)'=='freelancer'">
-    <ClCompile>
-      <PreprocessorDefinitions>FREELANCER_WIDESCREEN_SUPPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    </ClCompile>
-  </ItemDefinitionGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)'=='Common' or '$(MSBuildProjectName)'=='freelancer'">
-    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Freelancer.Features.xml">
-      <Context>PropertySheet</Context>
-    </PropertyPageSchema>
-  </ItemGroup>
   <!-- DebugASan: MSVC AddressSanitizer (/fsanitize=address). Win32 requires VS 2022 17.7+.
        Output is repo binasan\ (a sibling of bin\, same depth, so every ..\DATA / ..\EXE
        path resolves as from bin\). Debug builds go to bin_debug\ and Release to bin\.

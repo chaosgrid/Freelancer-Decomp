@@ -1569,7 +1569,7 @@ bool FRmVignetteMachine::HandleCriticalLoot(SMEventData const* Event)
             return false;
         FRmRecordList Critical = Loot->Query(0, 2, 0, 0, 0);
         FRmLootRecord* const First = static_cast<FRmLootRecord*>(Critical.Records.front());
-        if (First->State == RmRecordDestroyedOther && First->HolderId == Parms[3])
+        if (First->State == RmRecordTractored && First->HolderId == Parms[3])
         {
             FailReason = 9;
             set_state(RmStateFailed);

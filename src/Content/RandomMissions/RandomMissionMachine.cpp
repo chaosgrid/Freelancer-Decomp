@@ -867,7 +867,7 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
         if (Cause == DESTROY_FUSE || Cause == DESTROY_VANISH)
             Record->State = RmRecordDestroyed;
         else
-            Record->State = RmRecordDestroyedOther;
+            Record->State = RmRecordTractored;
         if (Cause == DESTROY_FUSE)
         {
             FRmLootMessage Message(GRmMsgLootDestroyed, Record->ObjectId, 0);
@@ -1164,9 +1164,9 @@ bool FRmRuntimeMachine::ResolveLine(bool bSpeaker, FRmLine* Line, FContentPlayer
     case RmTargetPlayersInSystem:
     case RmTargetPlayersOutOfSystem:
     {
-        // Retail: the player index advances only past a player WITHOUT a ship (06f8a191 /
-        // 06f8a129), so the loop never ends once a mission player has a ship. Shipped
-        // vignetteparams.ini never names PLAYERS_IN_SYSTEM / _OUT_OF_SYSTEM, so it is not hit.
+        // Retail (06f8a191 / 06f8a129) advances the player index only past a player without a
+        // ship, so the loop never ends once a mission player has one. The port steps past every
+        // player, like the range kinds above.
         std::vector<FContentPlayerState*>* Players = GetMissionPlayers();
         std::vector<FContentPlayerState*>::iterator It = Players->begin();
         while (It != Players->end())
@@ -1180,6 +1180,7 @@ bool FRmRuntimeMachine::ResolveLine(bool bSpeaker, FRmLine* Line, FContentPlayer
             bool const bSame = PlayerSystem == GetSystemId();
             if (bSame == (Line->TargetKind == RmTargetPlayersInSystem))
                 Line->PlayerIds.push_back((*It)->PlayerId);
+            ++It;
         }
         return true;
     }

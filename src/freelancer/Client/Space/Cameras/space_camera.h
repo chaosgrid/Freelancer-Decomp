@@ -159,12 +159,10 @@ static_assert(sizeof(FSpaceCamera) == 0xc0, "FSpaceCamera must be 0xc0");
 
 inline ICamera* AsCamera(FSpaceCamera* Cam) { return Cam; }
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-// Port-only (widescreen.h): the Hor+ factor for this camera's stored viewport. Under the define
+// Port-only (widescreen.h): the Hor+ factor for this camera's stored viewport.
 // +0x98 is the horizontal half-angle on a 4:3 surface; the planes, XScale and +0x9c use
 // tan(+0x98) times this factor.
 double SpaceCameraHorPlusScale(const FSpaceCamera* Cam);
-#endif
 
 // The eight camera slots FUN_00549e70 selects between, at their retail offsets inside the
 // in-flight controller (the `this` of FUN_00549e70).

@@ -1468,8 +1468,8 @@ namespace Archetype
                 return (HpAttachmentType)Munition::BEAM_ARCH_INDEX;
             return HpTypeNone;
         }
-        // Deviation: retail also accepts Index == Count (one past the end); the port stops at
-        // Count like Gun::get_hp_type_by_index. See docs/deviations.md.
+        // Retail also accepts Index == Count (one past the end); the port stops at Count like
+        // Gun::get_hp_type_by_index (safety fix, docs/deviations.md).
         if (Index >= 0 && (unsigned)Index < Count)
             return (HpAttachmentType)HpShieldTypesBegin[Index];
         return HpTypeNone;

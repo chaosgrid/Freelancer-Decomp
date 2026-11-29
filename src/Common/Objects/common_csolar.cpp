@@ -772,15 +772,20 @@ bool CSolar::ReadObj(INI_Reader& Reader, Archetype::Solar*& OutArch, CreateParms
                           "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x26f, Reader.get_value_string(1));
                 }
             }
-            // Every further value is an accessory. Retail quirks kept: no null test on
-            // find_accessory (an unknown nickname faults) and no bound on the count, so a ninth
-            // accessory lands on the count itself (+0x94).
+            // Every further value is an accessory. Retail (062b7ff0) stores find_accessory's
+            // result with no null test (an unknown nickname faults) and no bound (a ninth
+            // accessory lands on the count itself, +0x94). The port skips an unknown accessory
+            // and stores at most the eight AccessoryIds.
             unsigned* const AccessorySlots = CostumeOut->AccessoryIds;   // +0x74
+            unsigned const kMaxAccessories =
+                sizeof(CostumeOut->AccessoryIds) / sizeof(CostumeOut->AccessoryIds[0]);
             unsigned Index = 2;
             while (!Reader.is_value_empty(Index))
             {
                 accessory const* const Acc = Costumes->find_accessory(Reader.get_value_string(Index));
                 ++Index;
+                if (Acc == nullptr || CostumeOut->AccessoryCount >= kMaxAccessories)
+                    continue;
                 unsigned const Slot = CostumeOut->AccessoryCount;
                 AccessorySlots[Slot] = Acc->Id;
                 CostumeOut->AccessoryCount = CostumeOut->AccessoryCount + 1;

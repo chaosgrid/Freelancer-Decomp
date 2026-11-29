@@ -497,9 +497,8 @@ namespace
 {
     // One half of FUN_0058c470 ("Columns", then "Rows"): size query, _alloca((size + 3) & ~3),
     // the read, and -- only when both queries agree -- the vector emptied, resized to size / 4
-    // (unsigned) and filled. Retail: a failed query or a type other than REG_BINARY counts as
-    // size -1 on both reads, so a missing value compares equal and resizes to 0x3fffffff floats
-    // (0058c514 `cmp eax,esi; jnz`, no other test); that allocation fails.
+    // (unsigned) and filled. A failed query or a type other than REG_BINARY counts as size -1;
+    // -1 leaves the vector unchanged.
     void LoadEdgeVector(FRegKeyStack* Stack, char const* Name, std::vector<float>& Edges)
     {
         DWORD Type = 0;
@@ -516,7 +515,10 @@ namespace
                 ERROR_SUCCESS &&
             Type == REG_BINARY)
             Actual = Size;
-        if (Actual != Expected)
+        // Retail (0058c514 `cmp eax,esi; jnz`) only compares the two sizes, so a missing value or
+        // one of another type (-1 both times) resizes the vector to 0x3fffffff floats. The port
+        // treats -1 as "not saved" and leaves the vector as it is, as for two sizes that differ.
+        if (Actual != Expected || Expected == static_cast<DWORD>(-1))
             return;
 
         unsigned const Count = Expected >> 2;
@@ -1002,9 +1004,10 @@ void UiFastTable::Update()
             else
                 Info = nullptr;
         }
-        // Retail: no null test -- an out-of-range index reads address 4 (0058e8fc
-        // `cmp [ecx+4],ebx` with ecx = 0).
-        if (Info->IdsAlt != 0)
+        // Retail (0058e8fc `cmp [ecx+4],ebx` with ecx = 0) reads through null when the index is
+        // outside the tip list (no row or column under the mouse); the port feeds no tooltip
+        // then, as for a record without text.
+        if (Info != nullptr && Info->IdsAlt != 0)
             NnToolTipFeedHover(Info);
     }
 

@@ -139,14 +139,15 @@ namespace
 
     // A ship with a guide writes the guide's [MetaBehavior] line; retail passes the chars at
     // guide +0x18 (FLineGuide::Line, only the goto / dock guides a [MetaBehavior] gives have
-    // one) to fprintf as the format. A ship without one writes its directives under
+    // one) to fprintf as the format; the port prints it with "%s", so a '%' in the text is
+    // written as is. A ship without one writes its directives under
     // [MObjective] (Save is slot 6, +0x18).
     void SaveGuideOrDirectives(FILE* File, FContentGuide* Guide, FMissionDirectiveList const* Directives)
     {
         if (Guide != nullptr)
         {
             std::fprintf(File, "\n[MetaBehavior]\n");
-            std::fprintf(File, static_cast<FLineGuide*>(Guide)->Line.Data);
+            std::fprintf(File, "%s", static_cast<FLineGuide*>(Guide)->Line.Data);
             return;
         }
         if (Directives->Items.empty())
@@ -848,8 +849,8 @@ namespace
     }
 }
 
-// FUN_06f106e0 (message 5). Retail quirk: the [MetaBehavior] list is never emptied inside the
-// loop, so every later [MsnShipSave] gets a guide from its first object.
+// FUN_06f106e0 (message 5). Retail never empties the [MetaBehavior] list inside the loop
+// (every later ship got the first entry's guide); the port empties it after each [MsnShipSave].
 void FMissionObject::LoadMissionSave(INI_Reader* Reader)
 {
     Reader->reset();
@@ -910,9 +911,16 @@ void FMissionObject::LoadMissionSave(INI_Reader* Reader)
                 Ship.InitMetaBehavior.Id = GIdLocalObjective;
                 CreateGuide(MetaList.Items.front(), &Ship.Guide.Pointer);
             }
-            // The slot waits for its [MsnWingSave]; the directives are dropped.
+            // The slot waits for its [MsnWingSave]; the directives are dropped. Retail clears
+            // only the objective list here, so every later ship got a guide from the first
+            // [MetaBehavior] of the file; the port also empties the meta list, which the save
+            // writer fills with the one section written before each ship.
             PendingShips.push_back(Ship);
             ObjectiveList.Clear();
+            for (std::list<FMetaBehavior*>::iterator It = MetaList.Items.begin();
+                 It != MetaList.Items.end(); ++It)
+                (*It)->Release();
+            MetaList.Items.clear();
         }
         else if (Reader->is_header("MsnRandEncSave"))
         {

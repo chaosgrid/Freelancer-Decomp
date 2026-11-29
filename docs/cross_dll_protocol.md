@@ -1,92 +1,47 @@
-# Cross-DLL protocol: how to analyse a foreign vtable call
+# Cross-DLL protocol: declaring and calling interfaces of other modules
 
-The Freelancer client is ~30 modules that talk to each other through COM-like DACOM interfaces.
-A listing of any module constantly contains calls such as
-`(**(code **)(*(int *)param_1 + 0x1c))(...)` on an object from a neighbouring module. This document is the
-**method**: how to find out which class and slot that is, and how to record the result so the work
-does not have to be repeated. The facts about specific interfaces and slots (names, arity, calling
-convention, vtable binding) are in the declarations and slot comments of `src/include/`, not here.
+The Freelancer client is about 30 modules. They talk to each other through COM-like DACOM interfaces, that is, through objects with a table of virtual functions. This page gives the rules for declaring such an interface and for calling it.
 
-## 1. How to analyse a foreign vtable call
+The facts about single interfaces and slots (names, number of arguments, calling convention, which vtable belongs to which class) are in the declarations and slot comments in `src/include/`, not here.
 
-From cheap to expensive; do not jump straight to the last steps.
+To find out which module an original address belongs to, see the table in [dll_inventory.md](dll_inventory.md#address-ranges-of-the-retail-modules).
 
-1. **Whose address it is.** The module address ranges and their listings are in
-   [dll_inventory.md](dll_inventory.md#address-ranges-of-the-retail-modules), next to the port directories.
-2. **Whether we already have a declaration.** Search `src/include/` for the interface name; a type declared
-   only inside `src/<Module>/` is private to that module. The declaration gives the slot order (taking base
-   classes into account).
-3. **The declaration of the *foreign* module's interface** in its own header: slot names, `// +0xNN`
-   comments and retail addresses. Check the number of slots against the vtable block in the listing.
-4. **The foreign module's listing** (`references/ghidra_export/<module>.asm`): the whole vtable block, by byte
-   extent. Remember: retail DLLs are not loaded by us, the listings are the reference for *behaviour*, not
-   for ABI; headers only have to agree between our caller and our callee.
-5. **Live debugging** — only when 1–4 did not help, and only with the owner's consent.
+## 1. Declaring an interface
 
-## 2. What the person who worked it out must do
+- **Naming a slot.** Write the name in the interface declaration, with a `// +0xNN` comment and the address of the function in the original. If the name is not known, leave `SlotNN` and the `// +0xNN` comment. Names are not invented.
+- **A type that crosses a DLL boundary** is declared once, in the flat header `src/include/<module>.h`. Models: `src/include/dacom.h` and `src/include/readfile.h`. `src/include` is already on the include path of every project through `Directory.Build.props`. Do not create `src/<Mod>/include/`.
+- **Never declare another module's interface with a body of your own.** Only `#include` it. Two bodies of one interface let the slot order drift apart, and then a call reaches the wrong method.
+- **Do not call a slot by number** (`Vtable[5]`) if you can call a method. While raw calls and typed calls use the same table, the indices in the header must match the numbers in the raw lines. Convert an interface all at once.
+- **The public interface** consists of interfaces, descriptor structures and IIDs. Names that only the module needs are not exported. This avoids constant name collisions between DLLs.
+- **Signatures in headers use modern types** (`std::string`, `wchar_t`), `DACOM_API`/`__stdcall` on every interface method, and no `virtual ~IFoo()`. Types are not adapted to the VC6 name mangling.
+- **A module is not finished** while a virtual type that other modules use is still declared privately inside `src/<Module>/`, or while one type has two declarations with different slot counts. A type declared only inside `src/<Module>/` is private to that module.
 
-- **Named a slot** — write the name in the interface declaration, with a `// +0xNN` comment and the retail
-  address. If the name is unknown, leave `SlotNN` and the `// +0xNN` comment; names are not invented.
-- **A type crosses a DLL boundary** — it is declared **once** in the flat
-  `src/include/<module>.h` (models: `src/include/dacom.h`, `src/include/readfile.h`);
-  `src/include` is already on every project's include path via `Directory.Build.props`.
-  Do not create `src/<Mod>/include/`.
-- **Never declare a foreign interface with a body of your own** — only `#include` it. Two bodies of one
-  interface mean a slot order that has drifted apart and a call into the wrong method.
-- **Do not call a slot by number** (`Vtable[5]`) if you can call a method. While raw and typed calls
-  live on the same table, the indices in the header must match the numbers in the raw
-  lines; convert an interface **all at once**.
-- The public ABI is interfaces, descriptor structures and IIDs, not the whole internal
-  header: names needed only by the module are not exported (constant collisions between DLLs).
-- Signatures in headers use modern types (`std::string`, `wchar_t`), `DACOM_API`/`__stdcall` on every interface
-  method, no `virtual ~IFoo()`. There is no need to bend types toward VC6 mangling.
-- A module is not finished while a virtual type that other modules reference is still declared
-  privately inside `src/<Module>/`, or while one type has two declarations with different slot
-  counts.
+## 2. IID strings: only `Iids::`
 
-## 3. IID strings — only `Iids::`
+Do not write the string `"1.11_IFoo"` in code. All IID strings are in `src/include/dacom_iids.h` (namespace `Iids`, visible everywhere through `dacom.h`).
 
-The string `"1.11_IFoo"` must not be written in code: all of them live in `src/include/dacom_iids.h`
-(namespace `Iids`, visible everywhere through `dacom.h`). The constant name = the IID without `1.11_` and without
-the leading `I`: `Object->QueryInterface(Iids::FileSystem, &Out)`. A new IID is added **only**
-after the string has been read in a listing (`.rdata` or a push before `QueryInterface`):
-a QI refusal at runtime is not caught by the build. Factory registration names (`"VMeshLibrary"`,
-`"DirectX8"`) are a different set of strings, they are in `src/include/render/factory_names.h`
-(`Render::Factory`). In comments an IID is written as a string — it is a quotation from the listing.
+The constant name is the IID without `1.11_` and without the leading `I`: `Object->QueryInterface(Iids::FileSystem, &Out)`.
 
-## 4. Rules for checking arity and calling convention
+Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`). The build does not catch a refused `QueryInterface` at run time.
 
-These are traps the port has actually fallen into (details of each case are in git history
-and in the comments at the slots):
+Factory registration names (`"VMeshLibrary"`, `"DirectX8"`) are a different set of strings. They are in `src/include/render/factory_names.h` (`Render::Factory`).
 
-- **`RET imm16` is the frame width, not the arity.** `__thiscall` (object in `ECX`) is also
-  callee-cleanup. Explicit `this` on the stack: arguments = `imm/4 - 1`; `__thiscall`: arguments =
-  `imm/4`. The calling side decides, and within one interface the conventions may differ
-  per slot. A prologue-based classifier is not proof.
-- **A balanced stack does not mean the call is right.** `__stdcall(a, b)` and `__thiscall(a, b)` pop
-  the same 8 bytes; the receiver in `ECX` is invisible to the argument count. If retail reloads
-  `ECX` right before `CALL [vtable+N]` and reads it nowhere else, it is `__thiscall`.
-  MSVC cannot do an indirect `__thiscall` through a function pointer, but can through a
-  typed virtual declared `__thiscall`; naked-asm helpers are not needed.
-- **A slot declared `DACOM_API` rather than `__thiscall`** makes callers push `this`
-  on the stack on top of the arguments — four bytes of extra stack per call, silently, as long as both sides are
-  `void*`.
-- **The type of the holder, not the variable name.** A local `Engine` may hold an `IScriptEngine`, not an
-  `IEngine`; in a mass conversion, check the declared type and the arity of every call.
-- **Null checks on a slot stay raw** (`Vtable[N] == nullptr` asks whether the
-  slot is wired; a typed call cannot say that).
-- **The origin of a sub-object is proven by the constructor of the enclosing class** (`LEA ECX,[this+N];
-  CALL <ctor>`) together with the RTTI COL at `vftable[-4]`; the address of a method is not: `/OPT:ICF` folds
-  identical bodies of different classes.
-- **Out-parameters and the hidden return pointer** change the arity: a returned structure
-  adds a hidden argument; a handle passed "by address" (`destroy_vb`) must not be
-  replaced by a value.
-- **Read literals as bit patterns** (`float` versus an integer enumeration versus an angle in
-  degrees) — by how retail uses them.
-- **`ADD ECX,4` is the address of a sub-object, not a field load**: do not confuse `LEA`/`ADD` with `MOV`
-  when deriving a nested object.
+In comments an IID is written as a string.
 
-## 5. Files
+## 3. Argument counts and calling conventions
+
+These are mistakes that have occurred in the port.
+
+- **`RET imm16` gives the number of bytes the callee pops.** `__thiscall` (object in `ECX`) also pops its arguments in the callee. With the object as an explicit argument on the stack, the number of arguments is `imm/4 - 1`. With `__thiscall`, it is `imm/4`. The calling side decides, and within one interface the conventions can differ per slot. The first instructions of a function are not enough to tell.
+- **A balanced stack does not prove that a call is right.** `__stdcall(a, b)` and `__thiscall(a, b)` pop the same 8 bytes. The receiver in `ECX` does not show in the argument count. If the original reloads `ECX` right before `CALL [vtable+N]` and reads it nowhere else, the call is `__thiscall`. MSVC makes an indirect `__thiscall` call through a virtual function declared `__thiscall`, not through a function pointer. Helpers written in assembly are not needed.
+- **A slot declared `DACOM_API` instead of `__thiscall`** makes callers push `this` on the stack on top of the arguments. That is four bytes of extra stack per call. Nothing reports it as long as both sides are `void*`.
+- **Use the declared type of the object that is held.** A local called `Engine` may hold an `IScriptEngine`, not an `IEngine`. In a mass conversion, check the declared type and the argument count of every call.
+- **Null checks on a slot stay raw.** `Vtable[N] == nullptr` asks whether the slot is set, and a typed call cannot ask that.
+- **Which class a sub-object belongs to** follows from the constructor of the enclosing class (`LEA ECX,[this+N]; CALL <ctor>`) and from the RTTI COL at `vftable[-4]`. The address of a method does not tell, because `/OPT:ICF` merges identical bodies of different classes.
+- **Output parameters and the hidden return pointer** change the argument count. A returned structure adds a hidden argument. A handle passed "by address" (`destroy_vb`) must not be replaced by a value.
+- **`ADD ECX,4` is the address of a sub-object, not a field load.** Do not confuse `LEA` or `ADD` with `MOV` when you work out a nested object.
+
+## 4. Files
 
 | File | What is in it |
 |------|-----------|

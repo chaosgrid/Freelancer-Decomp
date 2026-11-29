@@ -148,11 +148,11 @@ namespace
     };
     void PreloadObjectArchetype(char const* Name, int Kind)
     {
-        // A miss on a solar/asteroid lookup, and an unknown Kind, leave the NAME pointer in the
-        // register that is then used as the archetype. Retail dereferences it; the port
-        // reproduces that exactly.
-        Archetype::Root* Arch =
-            reinterpret_cast<Archetype::Root*>(const_cast<char*>(Name));
+        // Retail (0x0055315f / 0x005531b4, then 0x005531ef) goes on with the NAME pointer as the
+        // archetype after a miss on a solar or asteroid lookup (an error is logged) and for an
+        // unknown Kind, and preloads and AddRefs through it. The port skips the entry then (and
+        // when GetSimple finds nothing), so nothing is pinned for it.
+        Archetype::Root* Arch = nullptr;
         if (Kind == kPreloadArchSimple)
         {
             ID_String Nick;
@@ -182,6 +182,8 @@ namespace
                       kStarSysFile, 0x9b, Name);
         }
 
+        if (Arch == nullptr)
+            return;
         Archetype::CliObjPreloadMaterials(Arch->Companion, false); // FUN_00407310(0)
         Arch->AddRef();
         G_ObjectArchetypes.push_back(Arch);

@@ -1261,12 +1261,12 @@ void FThornScene::DispatchWindow(int OldTime, int NewTime)
         std::set<int> UpdatedTimes;
         for (FThornEvent** PendingSlot = SelectedBegin; PendingSlot != SelectedEnd; ++PendingSlot)
         {
-            // Retail looks the primary up with map operator[], so a missing
-            // primary leaves a null entry in the registry; the event is skipped.
+            // Retail looks the primary up with map operator[] (FUN_06f3ba50), so a missing
+            // primary leaves a null entry in the registry; the port only looks it up. Either way
+            // the event is skipped.
             const int PrimaryId = (*PendingSlot)->PrimaryIndex;
-            const std::pair<std::map<int, FThornEntity*>::iterator, bool> Registration =
-                Entities_.insert(std::make_pair(PrimaryId, static_cast<FThornEntity*>(nullptr)));
-            if (Registration.first->second == nullptr)
+            const std::map<int, FThornEntity*>::iterator Primary = Entities_.find(PrimaryId);
+            if (Primary == Entities_.end() || Primary->second == nullptr)
                 continue;
             FThornEvent* Event = *PendingSlot;
 
@@ -1577,9 +1577,10 @@ GENRESULT FThornScene::Tick(int DtMs)
 }
 
 
-// FUN_06f27bf0. Retail's table (DAT_06f5e1e8) in retail order: entries 6..12
-// do not follow the kThornType* numbering (6 is PathAnim, 7 SpatialPropAnim,
-// 10..12 StartMotion/StartIk/StartSubScene), so those log the wrong name.
+// FUN_06f27bf0. Retail's table (DAT_06f5e1e8) lists entries 6..12 in an order that does not
+// follow the kThornType* numbers (6 START_SPATIAL_PROPERTY_ANIM, 7 START_IK, 8 START_PATH_MOTION,
+// 9 ATTACH_ENTITY, 10 CONNECT_ENTITY, 11 START_MOTION, 12 USER), so those types logged the wrong
+// name; the port's table follows the numbers.
 const char* ThornEventTypeDebugName(unsigned int Type)
 {
     static const char* const Names[] = {
@@ -1589,13 +1590,13 @@ const char* ThornEventTypeDebugName(unsigned int Type)
         "START_SOUND",
         "START_LIGHT_PROPERTY_ANIM",
         "START_CAMERA_PROPERTY_ANIM",
-        "START_SPATIAL_PROPERTY_ANIM",
-        "START_IK",
         "START_PATH_MOTION",
+        "START_SPATIAL_PROPERTY_ANIM",
         "ATTACH_ENTITY",
         "CONNECT_ENTITY",
         "START_MOTION",
-        "USER",
+        "START_IK",
+        "START_SUB_SCENE",
         "START_PSYS",
         "START_PSYS_PROPERTY_ANIM",
         "START_AUDIO_PROPERTY_ANIM",

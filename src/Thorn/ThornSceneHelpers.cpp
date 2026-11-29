@@ -52,13 +52,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Out9->E[2][2] = 1.0f;
     }
 
-    void Copy8(float* Dst, const float* Src)
-    {
-        if (Dst == nullptr || Src == nullptr)
-            return;
-        std::memcpy(Dst, Src, 8 * sizeof(float));
-    }
-
     int BitsAsInt(const float* Slot)
     {
         int Value = 0;
@@ -120,24 +113,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
     void Copy9(Matrix* Dst, const Matrix* Src)
     {
         Copy9(&Dst->E[0][0], &Src->E[0][0]);
-    }
-
-    void Copy12(float* Dst, const float* Src)
-    {
-        for (int Index = 0; Index < 12; ++Index)
-            Dst[Index] = Src[Index];
-    }
-
-    void PackXform(Transform* Out12, const Matrix* Orient9, const Vector* Pos3)
-    {
-        Copy9(&Out12->Rotation, Orient9);
-        Copy3(&Out12->Translation, Pos3);
-    }
-
-    void UnpackXform(const Transform* Xform12, Matrix* Orient9, Vector* Pos3)
-    {
-        Copy9(Orient9, &Xform12->Rotation);
-        Copy3(Pos3, &Xform12->Translation);
     }
 
     // FUN_06f23090: separate input/output, all FLD/FCHS before stores.
@@ -343,13 +318,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Copy9(Orient, &WorldOrient);
     }
 
-    void Lerp3(Vector* Out, const Vector* A, const Vector* B, float T)
-    {
-        Out->x = A->x + (B->x - A->x) * T;
-        Out->y = A->y + (B->y - A->y) * T;
-        Out->z = A->z + (B->z - A->z) * T;
-    }
-
     float Lerp1(float A, float B, float T) { return A + (B - A) * T; }
 
     float ReadRetailFloat(const unsigned char* Blob, unsigned int Offset)
@@ -544,18 +512,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Copy3(Entity->LightAtten, In->Atten);
     }
 
-    void Lerp9(float* Out, const float* A, const float* B, float T)
-    {
-        for (int Index = 0; Index < 9; ++Index)
-            Out[Index] = A[Index] + (B[Index] - A[Index]) * T;
-    }
-
-    void CopyQuat4(Quaternion* Dst, const Quaternion* Src)
-    {
-        // Raw copy, no FP evaluation.
-        std::memcpy(Dst, Src, sizeof(float) * 4);
-    }
-
     // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6 through the
     // optional output pointers, and push the colour to the light control on
     // mask bit 1.
@@ -706,14 +662,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         return Entity->CompoundControl->GetHardpointXform(TypeId, Name, Xform) == GR_OK;
     }
 
-    void ApplyGeoPose(FThornEntity* Entity, const Vector* Pos, const Matrix* Orient)
-    {
-        if (Entity == nullptr)
-            return;
-        Entity->InnerSetPos(Pos);
-        Entity->InnerSetOrient(Orient);
-    }
-
     // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
     void ApplyAudioProps(FThornEntity* Entity, const float* Props8)
     {
@@ -787,12 +735,13 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         while (Node != Self->MonitorLinks.Sentinel)
         {
             RemoveMonitorLink(Node->Entity, Self);
-            // Retail quirk kept: Next is read after the reciprocal removal and
-            // the loop continues at SavedNext->Next, skipping a node. A self-link
-            // leaves Node dangling, as in retail.
+            // Next is read after the reciprocal removal. Retail continues at SavedNext->Next
+            // (06f416ef), so it skips every other link (wrapping through the sentinel); the port
+            // continues at SavedNext and unbinds every link. A self-link frees Node in the
+            // reciprocal removal, in retail as here.
             FThornMonitorLinkNode* SavedNext = Node->Next;
             Self->MonitorLinks.Erase(Node);
-            Node = SavedNext->Next;
+            Node = SavedNext;
         }
         return 1; // Also for an empty list.
     }

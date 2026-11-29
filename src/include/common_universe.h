@@ -168,8 +168,8 @@ namespace Universe
         virtual IZone const* GetSmallestZoneWithPropertiesAt(Vector const* Point, unsigned Mask) const = 0;
         // +0x34 0633b790: the number of FSystemConnection records.
         virtual int GetConnectionCount() const = 0;
-        // +0x38 0633b7b0: copies connection [Index] when it exists; retail returns false on
-        // every path.
+        // +0x38 0633b7b0: copies connection [Index] when it exists and returns true; false out
+        // of range (retail returns false on every path).
         virtual bool GetConnection(unsigned Index, FSystemConnection* Out) const = 0;
         // +0x3c 0633b7f0: loads the shared object pool from this system's file (FUN_06336750)
         // unless it already holds it, then the pool's record count.

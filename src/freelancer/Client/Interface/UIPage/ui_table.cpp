@@ -200,8 +200,8 @@ void UiTable::Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, un
         for (unsigned Col = ColStart; Col < ColEnd; ++Col)
         {
             // The element address, or 0 when either index or the flat index is out of range.
-            // Retail: the element is then read through that address without a test (0059837b
-            // `xor esi,esi`, 0059837d `cmp [esi],0`).
+            // Retail (0059837b `xor esi,esi`, 0059837d `cmp [esi],0`) reads the element through
+            // that null address; the port skips the cell, as it skips an empty one.
             BaseRichTextWin** Cell = nullptr;
             if (Row < RowEdges.size() && Col < ColumnEdges.size())
             {
@@ -209,7 +209,7 @@ void UiTable::Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, un
                 if (Flat < Cells.size())
                     Cell = &Cells[Flat];
             }
-            if (*Cell == nullptr)
+            if (Cell == nullptr || *Cell == nullptr)
                 continue;
 
             // Cell transform = this transform * (identity, (column edge, row edge, 0)).

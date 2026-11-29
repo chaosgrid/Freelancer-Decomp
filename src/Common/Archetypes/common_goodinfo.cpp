@@ -30,6 +30,9 @@ using CmnGoods::kPathChars;
 namespace
 {
     const char kGoodListSource[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
+
+    // Set by read_Good_block when it stops at a nickname already in the list; read by load.
+    bool GbGoodBlockDuplicate = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -290,6 +293,8 @@ std::list<GoodInfo*> const* GoodInfoList::get_list() const
 // comments are GoodInfo's retail ones (+0x48 nickname id ... +0xbc free ammo count).
 void GoodInfoList::read_Good_block(INI_Reader* Reader, GoodInfo* Info)
 {
+    GbGoodBlockDuplicate = false;
+
     // 063ea6c0: {name, category} x4, walked with DACOM stricmp; a null name is skipped.
     struct FCategoryName
     {
@@ -314,7 +319,10 @@ void GoodInfoList::read_Good_block(INI_Reader* Reader, GoodInfo* Info)
             unsigned const NicknameId = CreateID(Reader->get_value_string());
             std::map<unsigned, GoodInfo*>::const_iterator Found = ById.find(NicknameId);
             if (Found != ById.end() && Found->second != nullptr)
+            {
+                GbGoodBlockDuplicate = true;
                 return;
+            }
             Info->Id = NicknameId;
         }
         else if (Reader->is_value("equipment"))
@@ -534,6 +542,15 @@ void GoodInfoList::load(char const* RelPath)
         {
             GoodInfo* Info = new GoodInfo();
             read_Good_block(&Reader, Info);
+            // Retail (06270e50) pushes and keys the record also when read_Good_block stopped at a
+            // duplicate nickname, so a good with Id 0 (blank unless keys preceded the nickname
+            // line) lands in the list and in ById[0] / ByArch[0]. The port drops it; the first
+            // good with that nickname is kept as before.
+            if (GbGoodBlockDuplicate)
+            {
+                delete Info;
+                continue;
+            }
             // Unconditional.
             Goods.push_back(Info);
             if (Info->Id != 0 && Info->ArchId != 0 && Info->Id != Info->ArchId)
@@ -544,8 +561,6 @@ void GoodInfoList::load(char const* RelPath)
                       kGoodListSource, 0x1b0, Name.get_string());
             }
             // No zero-key test: a later good with the same key overwrites the earlier one.
-            // Retail: a block cut short by a duplicate nickname is still pushed and keyed here
-            // under whatever ids it had read so far.
             ById[Info->Id] = Info;
             ByArch[Info->ArchId] = Info;
         }

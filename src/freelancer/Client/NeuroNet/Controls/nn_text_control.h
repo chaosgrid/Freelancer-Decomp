@@ -123,9 +123,9 @@ public:
     int LineCount;                  // +0x340 -- ctor 0; Draw stores the line count; property 0x21
     int TextToolTipIds;             // +0x344 -- Init's 9th argument, INI "tooltip"; HitTest feeds it
     unsigned long TextColour;       // +0x348 -- ctor DAT_00679bb0 with the top byte forced 0xff
-    int TrimLeft;                   // +0x34c -- property 0x23 A: left trim of the text box (float bits); Draw passes it
+    float TrimLeft;                 // +0x34c -- property 0x23 A (the float's bits): left trim of the text box; Draw passes it
                                     // to the glyph paint
-    int TrimRight;                  // +0x350 -- property 0x23 B: right trim of the text box (float bits); Draw passes
+    float TrimRight;                // +0x350 -- property 0x23 B (the float's bits): right trim of the text box; Draw passes
                                     // it to the glyph paint
     unsigned char bHighlighted;     // +0x354 -- property 0xc (A != 0); Draw uses the amber colour
     unsigned char Pad355[3];

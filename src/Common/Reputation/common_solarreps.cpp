@@ -68,11 +68,9 @@ namespace
         {
             do
             {
-                // Retail quirk kept: reading stops once a name, a nickname and a group are
-                // known, so later keys (infocard, archetype) are skipped.
-                if (IdsName != 0 && !Nick.IsEmpty() && Group.Length != 0)
-                    break;
-
+                // Retail (062b8c60..062b8c77) stops reading the section once ids_name, nickname
+                // and group are known, which skips later infocard and archetype keys. The port
+                // reads the whole section.
                 if (Reader.is_value("nickname"))
                 {
                     Nick.Id = CreateID(Reader.get_value_string());

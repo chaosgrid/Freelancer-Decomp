@@ -280,17 +280,6 @@ namespace ErrorHandler
         // FDUMP pointer type (dacom.h) is void.
         void __cdecl FdumpHook(int Flags, char const* Format, ...)
         {
-            // Port-only debugger echo (owner's lines, kept on purpose): format once and
-            // send it to the debugger. Not part of retail.
-            char Buffer[1024];
-            va_list Args;
-            va_start(Args, Format);
-            _vsnprintf(Buffer, sizeof(Buffer), Format, Args);
-            va_end(Args);
-            Buffer[sizeof(Buffer) - 1] = '\0';
-            OutputDebugStringA(Buffer); /// PORT ONLY, DEVIATION, FOR DEBUGGING
-            OutputDebugStringA("\n"); /// PORT ONLY, DEVIATION, FOR DEBUGGING
-
             // Severity is the signed low nibble of Flags; 2 counts a warning, 1 an error.
             int const Severity = (int)((unsigned)Flags << 28) >> 28;
             unsigned const SeverityBits = (unsigned)Severity;
@@ -312,9 +301,11 @@ namespace ErrorHandler
                 if (SeverityBits > (unsigned)E->SeverityLimit)
                     continue;
 
-                // Formatted per node into 0x400 bytes. Deviation: retail's vsprintf is
-                // unbounded; the port truncates.
+                // Formatted per node into 0x400 bytes. Retail (0630ac52) calls an unbounded
+                // vsprintf into its 0x400-byte buffer; the port truncates (safety fix,
+                // docs/deviations.md "error log hook").
                 char Line[0x400];
+                va_list Args;
                 va_start(Args, Format);
                 _vsnprintf(Line, sizeof(Line), Format, Args);
                 va_end(Args);

@@ -11,6 +11,7 @@
 #include "Core/client_frame_tick.h"
 #include "Interface/client_ime_focus.h" // ReleaseClientIMEFocus (FUN_005641d0)
 #include "Core/client_state.h"
+#include "Core/developer_switches.h" // LoadDeveloperSwitches (port-only)
 #include "Network/intro_connect.h"
 
 #include "common_ini.h"
@@ -28,7 +29,6 @@
 #include "Space/Effects/effect_base.h"      // EffectSystemShutdown (FUN_004f7140)
 #include "Common/Graphics/vis_effect_arch.h"  // EffectArchShutdown (FUN_0040ef30)
 #include "Common/Fonts/font_imp.h"         // FontShutdown (FUN_004174a0)
-#include "Core/client_tick_profile.h" // Port-only diagnostics, released before fonts
 #include "GameFlow/gameflow.h"
 #include "Core/globals.h"
 #include "Common/Graphics/graph_library.h"
@@ -585,7 +585,6 @@ namespace
         EffectSystemShutdown();   // FUN_004f7140
         ClearEffectShapesFiles(); // FUN_004f73b0
         UiScrollClearShapes(); // FUN_00595400
-        ShutdownClientTickProfile(); // CLIENT-BETA-LABEL: release cached atlas owners first
         FontShutdown(); // FUN_004174a0
         ShutdownRichText();
         ShutdownDebrisArchDb(); // FUN_00530fa0
@@ -694,6 +693,32 @@ void SetFpuExceptionTrap(bool Enable)
     }
 }
 
+// Port-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
+// section or the key is absent. Retail has no such key: it tests its single-instance mutex at
+// the very start of WinMain, before the ini path is known; the port tests later (see WinMain).
+// The other [Developer] keys of the client are read by LoadDeveloperSwitches.
+static bool ClientAllowsMultipleInstances(const char* IniPath)
+{
+    bool bAllowed = false;
+    INI_Reader Reader;
+    if (!Reader.open(IniPath, false))
+        return false;
+    if (!Reader.read_header())
+        return false;
+    do
+    {
+        if (Reader.is_header("Developer"))
+        {
+            while (Reader.read_value())
+            {
+                if (Reader.is_value("allow_multiple_instances"))
+                    bAllowed = Reader.get_value_bool(0);
+            }
+        }
+    } while (Reader.read_header());
+    return bAllowed;
+}
+
 // FUN_005b2800.
 void OpenSpewLog()
 {
@@ -714,17 +739,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
     // the cursor, then lets the exception go on.
     __try
     {
-        // The retail single-instance guard. DEVIATION (deviations.md "Client: single-instance
-        // guard behind FL_SINGLE_INSTANCE"): compiled only with FL_SINGLE_INSTANCE defined, so the
-        // owner can run several clients on one machine for multiplayer tests.
-#if defined(FL_SINGLE_INSTANCE)
+        // The retail single-instance guard (.text:005b2f87..005b2fac): the mutex is created
+        // here, as in retail. Retail leaves WinMain with 1 at once when it already exists; the
+        // port only notes it and decides after freelancer.ini is read (ClientAllowsMultipleInstances,
+        // deviations.md "Client: single-instance guard can be switched off in freelancer.ini").
         HANDLE mutex = CreateMutexA(nullptr, FALSE, "FreelancerClient");
-        if (mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS)
-        {
-            CloseHandle(mutex);
-            return 1;
-        }
-#endif
+        const bool bOtherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
 
         char ModulePath[MAX_PATH];
         GetModuleFileNameA(nullptr, ModulePath, MAX_PATH);
@@ -784,8 +804,21 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         CommandLine.Parse(cmd);
         ApplyClientCommandLineFlags(&CommandLine);
         g_display.LoadStartupConfig(&CommandLine);
+        // Port-only: the guard's verdict, before ErrorHandler::activate opens logs that a second
+        // client would share. The exit takes the way a failing InitializeEngine takes below:
+        // back out of WinMain, ClientAtExitTeardown runs from exit().
+        if (bOtherClient && !ClientAllowsMultipleInstances(g_display.ini_path.c_str()))
+        {
+            if (mutex != nullptr)
+                CloseHandle(mutex);
+            return 1;
+        }
         ErrorHandler::activate(g_display.ini_path.c_str(), ClientAssertHandler);
         OpenSpewLog();
+        // Port-only: freelancer.ini [Developer] (developer_switches.h). After the option scatter
+        // of LoadStartupConfig and with the spew log open; before the first option reader and
+        // before the window (its WM_ACTIVATEAPP reads present_when_inactive).
+        LoadDeveloperSwitches(g_display.ini_path.c_str());
         // FUN_005a82d0(&CommandLine, ini path): [Freelancer] local_server / AppGUID, [ListServer]
         // hostname / port and [Login] name / pwd / char into the connect context. The command
         // line argument is not read.

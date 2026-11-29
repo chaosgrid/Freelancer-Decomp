@@ -197,6 +197,13 @@ HUD_Maneuvers::HUD_Maneuvers(INI_Reader& Reader)
         if (!Reader.is_value("maneuver"))
             continue;
 
+        // Retail (FUN_004d75e0) stores every "maneuver" line, but the panel (Create, OnEvent,
+        // the click handler, UpdateButtons, UpdateTabAndCruise) addresses exactly four buttons
+        // and four maneuvers, and UpdateButtons reads Buttons[4] past the array for a fifth
+        // line; the port stores the first four lines and ignores further ones.
+        if (Maneuvers.size() >= 4)
+            continue;
+
         // An empty local is appended (FUN_004d9a70 is vector::insert at end); the rest is
         // written on the new element.
         FHudManeuver Local;
@@ -328,7 +335,7 @@ bool HUD_Maneuvers::OnEvent(unsigned MsgId)
             return false;
         if (HudCommandRecord()->bKeyDown != 0)
             return false;
-        SetPlayerStrafeBurst(0);
+        SetPlayerStrafeBurst(StrafeNone);
         return true;
     }
 
@@ -378,30 +385,30 @@ bool HUD_Maneuvers::OnEvent(unsigned MsgId)
         // (KeyMap FUN_005784a0), else none.
         if (HudCommandRecord()->bKeyDown != 0)
         {
-            SetPlayerStrafeBurst(static_cast<int>(MsgId) - USER_MANEUVER_SLIDE_EVADE);
+            SetPlayerStrafeBurst(static_cast<StrafeDir>(MsgId - USER_MANEUVER_SLIDE_EVADE));
             return true;
         }
         if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_LEFT))
         {
-            SetPlayerStrafeBurst(1);
+            SetPlayerStrafeBurst(StrafeLeft);
             return true;
         }
         if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_RIGHT))
         {
-            SetPlayerStrafeBurst(2);
+            SetPlayerStrafeBurst(StrafeRight);
             return true;
         }
         if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_UP))
         {
-            SetPlayerStrafeBurst(3);
+            SetPlayerStrafeBurst(StrafeUp);
             return true;
         }
         if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_DOWN))
         {
-            SetPlayerStrafeBurst(4);
+            SetPlayerStrafeBurst(StrafeDown);
             return true;
         }
-        SetPlayerStrafeBurst(0);
+        SetPlayerStrafeBurst(StrafeNone);
         return true;
 
     case USER_CRUISE:

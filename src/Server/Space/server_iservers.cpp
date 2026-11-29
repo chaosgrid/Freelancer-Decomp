@@ -438,7 +438,7 @@ void IServerImpl::Hail(unsigned int object_id, unsigned int arg1, unsigned int a
 
     // CommComplete -- retail .text:06cf0850. The system comes from arg1's object, else
     // arg0's. When neither resolves, retail sends whatever the stack held in payload+4; the
-    // port sends 0 (deviations.md, zeroed indeterminate stack bytes).
+    // port sends 0 (safety fix, deviations.md "indeterminate stack bytes are written as zeros").
 void IServerImpl::CommComplete(unsigned int arg0, unsigned int arg1, unsigned int arg2, CommResult result) {
         GameObject* Obj = nullptr;
         StarSystem* Sys = nullptr;
@@ -827,7 +827,8 @@ void IServerImpl::SPRequestUseItem(const SSPUseItem& info, unsigned int session_
     // SPRequestInvincibility -- retail .text:06cf1380. Raw (unmasked) ship id compare.
     // Turning invincibility on is honoured only for reason 2 (the ship is in some dockable
     // solar's dock queue, FUN_06d0cd60 / FUN_06ce7c50) or reason 5. The record's pad bytes
-    // (+6/+7) are never written by retail; the port zeroes them (deviations.md).
+    // (+6/+7) are never written by retail; the port zeroes them (safety fix, deviations.md
+    // "indeterminate stack bytes are written as zeros").
 void IServerImpl::SPRequestInvincibility(unsigned int ship_id, unsigned char b_invincible,
                                 InvincibilityReason reason, unsigned int session_id) {
         PlayerSlot* p = GetPlayerBySession(session_id);

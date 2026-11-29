@@ -299,12 +299,14 @@ void IVP_U_Active_Value_Manager::InsertActiveFloat(IVP_U_Active_Float* Value)
     Value->ReferenceCount = Value->ReferenceCount + 1;
 }
 
-// LAB_06361980. Retail quirk: the reference is decremented before the null
-// test of the removed pointer, so an absent value writes through null.
+// LAB_06361980. Retail decrements the removed value's reference before its null test, so an
+// absent value writes through null; the port returns for an absent value.
 void IVP_U_Active_Value_Manager::RemoveActiveFloat(IVP_U_Active_Float* Value)
 {
     IVP_U_Active_Value* Removed =
         static_cast<IVP_U_Active_Value*>(FloatHash->RemoveElem(Value, FloatHash->GetHashIndex(Value)));
+    if (Removed == nullptr)
+        return;
     Removed->ReferenceCount = Removed->ReferenceCount - 1;
     if (Removed->ReferenceCount == 0 && Removed != nullptr)
     {
@@ -337,6 +339,8 @@ void IVP_U_Active_Value_Manager::RemoveActiveInt(IVP_U_Active_Int* Value)
 {
     IVP_U_Active_Value* Removed =
         static_cast<IVP_U_Active_Value*>(IntHash->RemoveElem(Value, IntHash->GetHashIndex(Value)));
+    if (Removed == nullptr)
+        return;
     Removed->ReferenceCount = Removed->ReferenceCount - 1;
     if (Removed->ReferenceCount == 0 && Removed != nullptr)
     {

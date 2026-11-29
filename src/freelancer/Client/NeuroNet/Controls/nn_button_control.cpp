@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, class ButtonControl.
 
 #include "NeuroNet/Controls/nn_button_control.h"
-#include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Space/HUD/hud_widescreen.h"   // port-only (widescreen)
 
 #include "Core/game_options.h"         // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"              // GetClientFrameTimeCapped (FUN_0042d680)
@@ -554,11 +554,9 @@ void NnButtonControl::Update()
 
 void NnButtonControl::Draw()
 {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only: owners that walk their children themselves (HudTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     FWidescreenHudShiftScope const WidescreenScope(WidescreenHudShiftPixelsFor(this), true);
-#endif
     // FUN_0055af90.
     GlowArgb = 0;
     if (GetGameOption(kGameOptInterfaceGroup) == 0) // FUN_005792b0(6)

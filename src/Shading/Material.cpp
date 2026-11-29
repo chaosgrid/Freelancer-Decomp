@@ -847,34 +847,6 @@ void DestroyBtDetailPropertySchema()
     DestroyPropertyRecords(GBtDetailPropertySchema, 13);
 }
 
-// The fourteenth Bt descriptor overlaps Atmosphere by one word. Keep each
-// aliased tag/payload write live during foreign Release, without forming a
-// second C++ record object over the first one's storage.
-void AssignOverlappingZeroAddressMode(void* TypeAddress, unsigned long& Payload)
-{
-    unsigned long PreviousType;
-    std::memcpy(&PreviousType, TypeAddress, sizeof(PreviousType));
-    if (PreviousType != kMaterialParamAddressMode)
-    {
-        if (PreviousType == kMaterialParamString || PreviousType == kMaterialParamTextureName)
-        {
-            if (Payload != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)Payload);
-        }
-        else if (PreviousType == kMaterialParamComponent)
-        {
-            IDAComponent* Component = reinterpret_cast<IDAComponent*>(Payload);
-            Payload = 0;
-            if (Component != nullptr)
-                Component->Release();
-        }
-        Payload = 0;
-    }
-    const unsigned long NewType = kMaterialParamAddressMode;
-    std::memcpy(TypeAddress, &NewType, sizeof(NewType));
-    Payload = 0;
-}
-
 void InitializeBtDetailPropertySchema()
 {
     if (!GbBtDetailPropertySchemaInitialized)
@@ -957,16 +929,10 @@ void InitializeBtDetailPropertySchema()
                                 kMaterialParamAddressMode, nullptr,
                                 kMaterialParamAddressMode, nullptr);
 
-    // 06eb4d94/4d99: flags alias the Atmosphere construction guard; the
-    // following words overlap record zero and are published in setter order.
-    GbAtmospherePropertySchemaInitialized = false;
-    FShadingPropertyRecord& Atmosphere = GAtmospherePropertySchema[0];
-    Atmosphere.Flags = (unsigned long)("Bt_flags");
-    Atmosphere.Name = "DetailTexture V Address Mode";
-    Atmosphere.Description = GPropertyMetadata_06ed56c4;
-    AssignOverlappingZeroAddressMode(&Atmosphere.Callback, Atmosphere.Current.Type);
-    AssignOverlappingZeroAddressMode(&Atmosphere.Current.Payload3, Atmosphere.Minimum.Type);
-    AssignOverlappingZeroAddressMode(&Atmosphere.Minimum.Payload3, Atmosphere.Maximum.Type);
+    // Retail (06eb4d94/06eb4d99) also writes a fourteenth descriptor, "DetailTexture V Address
+    // Mode" (Bt_flags, AddressV), one record past this 13-record table: over the Atmosphere
+    // schema's construction guard and its first record, which the next Atmosphere access then
+    // rebuilds. No reader sees it (GetParameterTable lists 13); the port does not write it.
 }
 
 // LAB_06ebc3f0 / LAB_06eba540.

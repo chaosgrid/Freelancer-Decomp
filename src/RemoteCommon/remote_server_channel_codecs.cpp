@@ -367,21 +367,28 @@ static unsigned int RpcServerDecodeCreateObjectEquip(FPacketBase& Packet,
         if (!Stream.Get(&Length, 1u)) return Packet.MarshalError;
         Record->HardpointSize = static_cast<unsigned short>(Length);
         if (Record->HardpointSize == 0) return 0;
-#if defined(REMOTECLIENT_EXPORTS)
-        // RC 06b51d95: the run is checked first (not committed); a failed allocation
-        // returns 5.
-        if (Packet.MarshalCursor + Record->HardpointSize > Packet.MarshalLimit)
-            Packet.MarshalError = kPacketDecodeOverrun;
+        // RC 06b51d95: the run is checked first (not committed); a failed allocation returns 5.
+        // RS allocates before the check in retail. The port tests the room before allocating in
+        // both builds.
+        if (!RpcWireFits(Packet, Record->HardpointSize)) Packet.MarshalError = kPacketDecodeOverrun;
         if (Packet.MarshalError != 0) return Packet.MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
         Record->Hardpoint = static_cast<char*>(
             ::operator new(Record->HardpointSize, std::nothrow));
         if (Record->Hardpoint == nullptr) return kPacketNoMemory;
 #else
-        // RS allocates before the check, no null test.
+        // RS has no null test.
         Record->Hardpoint = static_cast<char*>(
             ::operator new(Record->HardpointSize, std::nothrow));
 #endif
         if (!Stream.Get(Record->Hardpoint, Record->HardpointSize)) return Packet.MarshalError;
+        // StringAlloc (RpcServerCreateObjectRead, Common 06333ca0) copies the hardpoint to its
+        // terminator; retail stores the bytes without looking for one. The port fails a hardpoint
+        // whose last byte is not 0.
+        if (Record->Hardpoint[Record->HardpointSize - 1] != '\0') {
+            Packet.MarshalError = kPacketDecodeOverrun;
+            return Packet.MarshalError;
+        }
         return 0;
     }
     unsigned char Code = 0;
@@ -403,8 +410,8 @@ static unsigned int RpcServerDecodeCreateObjectEquip(FPacketBase& Packet,
     return 0;
 }
 
-// RC 06b51750 / RS 06c08f40. A failed read returns at once; a record being decoded is
-// not linked yet and is leaked, as in retail (reproduced on purpose).
+// RC 06b51750 / RS 06c08f40. A failed read returns at once; retail leaks the record being
+// decoded, the port links it first so the packet frees it.
 unsigned int RpcServerCreateObjectDecode(FPacketBase& Packet, FRpcWireStream& Stream,
     FRpcServerCreateObjectFields& Fields) {
     if (!Stream.Get(&Fields.ObjId, 4u)) return Packet.MarshalError;
@@ -419,18 +426,26 @@ unsigned int RpcServerCreateObjectDecode(FPacketBase& Packet, FRpcWireStream& St
     Fields.Costume.RightHand = 0;
     unsigned char IdCount = 0;
     if (!Stream.Get(&IdCount, 1u)) return Packet.MarshalError;
+    // The RS reader copies Count ids into CEqObjCreateInfo::CostumeAccessory[8] with no bound
+    // (RS 06bd52f1..06bd5302). The port fails a count above the eight slots; the sticky error
+    // stops the caller's next field.
+    if (IdCount > kRpcCostumeAccessorySlots) {
+        Packet.MarshalError = kPacketDecodeOverrun;
+        return Packet.MarshalError;
+    }
     Fields.Costume.Count = static_cast<int>(IdCount);
     if (Fields.Costume.Count != 0) {
         const unsigned int Bytes = static_cast<unsigned int>(Fields.Costume.Count) << 2;
-#if defined(REMOTECLIENT_EXPORTS)
-        // RC 06b518bd: the run is checked first (not committed); a failed allocation
-        // returns 5.
-        if (Packet.MarshalCursor + Bytes > Packet.MarshalLimit) Packet.MarshalError = kPacketDecodeOverrun;
+        // RC 06b518bd: the run is checked first (not committed); a failed allocation returns 5.
+        // RS allocates before the check in retail. The port tests the room before allocating in
+        // both builds.
+        if (!RpcWireFits(Packet, Bytes)) Packet.MarshalError = kPacketDecodeOverrun;
         if (Packet.MarshalError != 0) return Packet.MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
         Fields.Costume.Ids = static_cast<unsigned int*>(::operator new(Bytes, std::nothrow));
         if (Fields.Costume.Ids == nullptr) return kPacketNoMemory;
 #else
-        // RS allocates before the check, no null test.
+        // RS has no null test.
         Fields.Costume.Ids = static_cast<unsigned int*>(::operator new(Bytes, std::nothrow));
 #endif
         if (!Stream.Get(Fields.Costume.Ids, Bytes)) return Packet.MarshalError;
@@ -474,9 +489,11 @@ unsigned int RpcServerCreateObjectDecode(FPacketBase& Packet, FRpcWireStream& St
         Record->bMission = 0;
         Record->HardpointSize = 0;
         Record->Hardpoint = nullptr;
+        // Retail links the record after its fields and leaks it when one fails; the port links
+        // it first, so the packet frees it.
+        Fields.Equipment.PushBack(Record);
         const unsigned int Error = RpcServerDecodeCreateObjectEquip(Packet, Stream, Record);
         if (Error != 0) return Error;
-        Fields.Equipment.PushBack(Record);
     }
     unsigned char GroupCount = 0;
     if (!Stream.Get(&GroupCount, 1u)) return Packet.MarshalError;
@@ -588,7 +605,7 @@ void RpcServerCreateObjectRead(const FRpcServerCreateObjectFields* Fields,
     Info->CostumeLeftHand = Fields->Costume.LeftHand;
     Info->CostumeAccessoryCount = Fields->Costume.Count;
     // A signed count > 0, then an unsigned loop that re-reads the packet's count; not bounded
-    // by the eight slots: reproduced on purpose.
+    // by the eight slots; the decoder admits at most eight.
     if (Fields->Costume.Count > 0) {
         unsigned int* Accessories = &Info->CostumeAccessory[0];
         for (unsigned int Index = 0; Index < static_cast<unsigned int>(Fields->Costume.Count);
@@ -999,16 +1016,17 @@ unsigned int RpcServerBlobEncode(FPacketBase& Packet, const unsigned int& Size,
 //   limit WITHOUT committing it (0x17); operator new(Size), null -> return 5; then
 //   commit/check the body again and copy it.
 // - RS 06bf69e0/06bf6d00/06bf74d0/06bf77f0: read Size; operator new(Size) with no
-//   prior check and no null test; then commit/check the body and copy it.
+//   prior check in retail and no null test; then commit/check the body and copy it.
 // A block already held is overwritten, not freed (native).
 unsigned int RpcServerBlobDecode(FPacketBase& Packet, unsigned int& Size,
     unsigned char*& Data, const unsigned char* Buffer, unsigned int InSize,
     unsigned int* OutLength) {
     FRpcWireStream Stream(Packet, const_cast<unsigned char*>(Buffer), InSize);
     if (!Stream.Get(&Size, 4u)) return Packet.MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-    if (Packet.MarshalCursor + Size > Packet.MarshalLimit) Packet.MarshalError = kPacketDecodeOverrun;
+    // The port tests the room before allocating in both builds (RS allocates first in retail).
+    if (!RpcWireFits(Packet, Size)) Packet.MarshalError = kPacketDecodeOverrun;
     if (Packet.MarshalError != 0) return Packet.MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
     Data = static_cast<unsigned char*>(::operator new(Size, std::nothrow));
     if (Data == nullptr) return kPacketNoMemory;
 #else
@@ -1120,15 +1138,17 @@ unsigned int FRpcServerCreateShipPacket::Decode(const unsigned char* Buffer,
             // Sign-extended (06bf14e1): a length byte of 0x80 or more is negative.
             DisplayNameLength = static_cast<int>(static_cast<signed char>(Length));
             const unsigned int Bytes = static_cast<unsigned int>(DisplayNameLength) << 1;
-#if defined(REMOTECLIENT_EXPORTS)
             // RC 06b400fb: the run is checked first (not committed); a failed allocation
-            // returns 5.
-            if (MarshalCursor + Bytes > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+            // returns 5. RS allocates before the check in retail. The port tests the room
+            // before allocating in both builds (a length byte of 0x80 or more gives a size
+            // of 0xFFFFFF00 or more and fails).
+            if (!RpcWireFits(*this, Bytes)) MarshalError = kPacketDecodeOverrun;
             if (MarshalError != 0) return MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
             DisplayName = static_cast<wchar_t*>(::operator new(Bytes + 2u, std::nothrow));
             if (DisplayName == nullptr) return kPacketNoMemory;
 #else
-            // RS allocates before the check, no null test.
+            // RS has no null test.
             DisplayName = static_cast<wchar_t*>(::operator new(Bytes + 2u, std::nothrow));
 #endif
             if (!Stream.Get(DisplayName, Bytes)) return MarshalError;
@@ -1380,10 +1400,11 @@ unsigned int FRpcServerEquipListPacketBase::EncodeEquipment(FRpcWireStream& Stre
 }
 
 // RC 06b4fb10 / RS 06bed1f0. The decoded records are appended to whatever handle the packet
-// already has. A record whose allocation fails is skipped; a field failure returns without
-// freeing the half-read record (reproduced on purpose). Hardpoint body: RC bounds-checks it
-// before the cursor moves and returns 5 on a failed allocation; RS allocates first, with no
-// prior check and no null test.
+// already has. A record whose allocation fails is skipped; retail links a record only after its
+// last field and leaks it when a field fails; the port links it first, so the packet frees it.
+// Hardpoint body: RC bounds-checks it before the cursor moves and returns 5 on a failed
+// allocation; RS allocates first in retail, with no prior check and no null test; the port
+// tests the room first in both builds.
 unsigned int FRpcServerEquipListPacketBase::DecodeEquipment(FRpcWireStream& Stream) {
     unsigned short Count;
     if (!Stream.Get(&Count, 2u)) return MarshalError;
@@ -1403,6 +1424,9 @@ unsigned int FRpcServerEquipListPacketBase::DecodeEquipment(FRpcWireStream& Stre
         Record->bMission = 0;
         Record->HardpointSize = 0;
         Record->Hardpoint = nullptr;
+        // Retail links the record after its last field and leaks it when one fails; the port
+        // links it first, so the packet frees it.
+        Equipment->PushBack(Record);
         if (!Stream.Get(&Record->Count, 4u)) return MarshalError;
         if (!Stream.Get(&Record->Health, 4u)) return MarshalError;
         if (!Stream.Get(&Record->ArchId, 4u)) return MarshalError;
@@ -1410,16 +1434,28 @@ unsigned int FRpcServerEquipListPacketBase::DecodeEquipment(FRpcWireStream& Stre
         if (!Stream.Get(&Record->bEquipped, 1u)) return MarshalError;
         if (!Stream.Get(&Record->bMission, 1u)) return MarshalError;
         if (!Stream.Get(&Record->HardpointSize, 2u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + Record->HardpointSize > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+        // Retail takes any 16-bit size; the receivers intern the name for the life of the
+        // process. The port fails a hardpoint block above kRpcHardpointMaxSize.
+        if (Record->HardpointSize > kRpcHardpointMaxSize) {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
+        if (!RpcWireFits(*this, Record->HardpointSize)) MarshalError = kPacketDecodeOverrun;
         if (MarshalError != 0) return MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
         Record->Hardpoint = static_cast<char*>(::operator new(Record->HardpointSize, std::nothrow));
         if (Record->Hardpoint == nullptr) return kPacketNoMemory;
 #else
         Record->Hardpoint = static_cast<char*>(::operator new(Record->HardpointSize, std::nothrow));
 #endif
         if (!Stream.Get(Record->Hardpoint, Record->HardpointSize)) return MarshalError;
-        Equipment->PushBack(Record);
+        // Retail (RC 06b4fd4f / RS 06bed1f0) keeps a hardpoint without a terminator, which
+        // FRpcServerEquipHandle::AppendCopy then copies to the first zero byte past both blocks
+        // and StringAlloc runs strlen on; the port refuses it with the decoder's overrun error.
+        if (Record->HardpointSize != 0 && Record->Hardpoint[Record->HardpointSize - 1] != '\0') {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
     }
     return 0;
 }
@@ -1736,7 +1772,7 @@ unsigned int FRpcServerSetAddItemPacket::Encode(unsigned char** BufferHolder,
 
 // RC 06b3cad0 / RS 06bee9c0. Health is an integer move here. The hardpoint block: RC checks
 // cursor + size WITHOUT committing (0x17) and returns 5 on a failed allocation; RS allocates
-// with no prior check and no null test.
+// with no prior check and no null test in retail.
 unsigned int FRpcServerSetAddItemPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -1749,9 +1785,17 @@ unsigned int FRpcServerSetAddItemPacket::Decode(const unsigned char* Buffer,
     if (!Stream.Get(&AddResult, 4u)) return MarshalError;
     if (!Stream.Get(&HardpointSize, 4u)) return MarshalError;
     if (HardpointSize != 0) {
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + HardpointSize > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+        // Retail takes any 32-bit size (one block can fill StringAlloc's pool); the port fails a
+        // hardpoint block above kRpcHardpointMaxSize.
+        if (HardpointSize > kRpcHardpointMaxSize) {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
+        // RS allocates with no prior check in retail; the port tests the room before allocating
+        // in both builds.
+        if (!RpcWireFits(*this, HardpointSize)) MarshalError = kPacketDecodeOverrun;
         if (MarshalError != 0) return MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
         Hardpoint = static_cast<char*>(::operator new(HardpointSize, std::nothrow));
         if (Hardpoint == nullptr) return kPacketNoMemory;
 #else
@@ -1759,6 +1803,12 @@ unsigned int FRpcServerSetAddItemPacket::Decode(const unsigned char* Buffer,
         Hardpoint = static_cast<char*>(::operator new(HardpointSize, std::nothrow));
 #endif
         if (!Stream.Get(Hardpoint, HardpointSize)) return MarshalError;
+        // StringAlloc (RemoteServer's receiver) runs strlen on the hardpoint; retail stores the
+        // bytes without looking for a terminator. The port fails one whose last byte is not 0.
+        if (Hardpoint[HardpointSize - 1] != '\0') {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
     }
     return Stream.Finish(OutLength, false);
 }
@@ -1807,7 +1857,8 @@ unsigned int FRpcServerRequestSpaceScriptPacket::Encode(unsigned char** BufferHo
 }
 
 // RC 06b44090: uncommitted check of the name block (0x17), free the old Name, allocate
-// (null -> 5). RS 06bf48f0: copies into Name with no allocation at all.
+// (null -> 5). RS 06bf48f0: copies into Name with no allocation at all; the port's RS build
+// refuses a named request.
 unsigned int FRpcServerRequestSpaceScriptPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -1815,14 +1866,19 @@ unsigned int FRpcServerRequestSpaceScriptPacket::Decode(const unsigned char* Buf
     if (!Stream.Get(&NameSize, 4u)) return MarshalError;
     if (NameSize != 0) {
 #if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + NameSize > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+        // RC 06b44090 checks the room without committing (0x17); the port's test cannot wrap.
+        if (!RpcWireFits(*this, NameSize)) MarshalError = kPacketDecodeOverrun;
         if (MarshalError != 0) return MarshalError;
         if (Name != nullptr) ::operator delete(Name);
         Name = static_cast<char*>(::operator new(NameSize, std::nothrow));
         if (Name == nullptr) return kPacketNoMemory;
-#endif
-        // RS: Name is still null here; the copy writes through it, reproduced on purpose.
         if (!Stream.Get(Name, NameSize)) return MarshalError;
+#else
+        // RS 06bf49af..06bf49bf copies the name to the packet's Name, which nothing allocated,
+        // and faults. The port refuses a named request.
+        MarshalError = kPacketDecodeOverrun;
+        return MarshalError;
+#endif
     }
     return Stream.Finish(OutLength, false);
 }
@@ -1873,15 +1929,16 @@ unsigned int FRpcServerReplaceMissionObjectivePacket::Encode(unsigned char** Buf
     return Stream.FinishEncodeSuccess(OutLength);
 }
 
-// RC 06b5f4a0 / RS 06bf3cf0. The block helper's status is discarded and 0 is stored over
-// MarshalError: an overrunning block still decodes as success. Reproduced on purpose.
+// RC 06b5f4a0 / RS 06bf3cf0: the block helper's status is discarded and 0 is stored over
+// MarshalError (RS 06bf3d9a), so an overrunning block decodes as success. The port returns
+// the helper's failure.
 unsigned int FRpcServerReplaceMissionObjectivePacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     if (!Stream.Get(&MissionId, 4u)) return MarshalError;
     if (!Stream.Get(&ObjectiveIndex, 4u)) return MarshalError;
-    RpcWireDecodeOwnedBlock(*this, Stream, TextSize, TextData);
-    MarshalError = 0;
+    const unsigned int Result = RpcWireDecodeOwnedBlock(*this, Stream, TextSize, TextData);
+    if (Result != 0) return Result;
     return Stream.Finish(OutLength, false);
 }
 
@@ -1950,22 +2007,18 @@ unsigned int FRpcServerSetMissionObjectivesPacket::Encode(unsigned char** Buffer
     return Stream.FinishEncodeSuccess(OutLength);
 }
 
-// RC 06b451e0 / RS 06bdafa0. RC returns 0x17 when either text block helper fails; RS ignores
-// both results. A null record is written through, and a failed record block returns 0x17 and
-// leaks the record, as retail; Count is not touched. 0 is stored over MarshalError at the end.
+// RC 06b451e0 returns 0x17 when either text block helper fails; RS 06bdafa0 ignores both
+// results and stores 0 over MarshalError at the end (06bdb141). The port returns the failure
+// in both builds. A null record is written through; retail leaks a record whose block fails,
+// the port links it first so the packet frees it. Count is not touched.
 unsigned int FRpcServerSetMissionObjectivesPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     if (!Stream.Get(&MissionId, 4u)) return MarshalError;
     if (!Stream.Get(&Count, 4u)) return MarshalError;
     if (!Stream.Get(&MissionType, 4u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
     if (RpcWireDecodeOwnedBlock(*this, Stream, TextA.Size, TextA.Data) != 0) return kPacketDecodeOverrun;
     if (RpcWireDecodeOwnedBlock(*this, Stream, TextB.Size, TextB.Data) != 0) return kPacketDecodeOverrun;
-#else
-    RpcWireDecodeOwnedBlock(*this, Stream, TextA.Size, TextA.Data);
-    RpcWireDecodeOwnedBlock(*this, Stream, TextB.Size, TextB.Data);
-#endif
     for (unsigned int Index = 0; Index < Count; ++Index) {
         FRpcServerMissionObjectiveRecord* Record = static_cast<FRpcServerMissionObjectiveRecord*>(
             ::operator new(sizeof(FRpcServerMissionObjectiveRecord), std::nothrow));
@@ -1973,11 +2026,10 @@ unsigned int FRpcServerSetMissionObjectivesPacket::Decode(const unsigned char* B
             Record->Size = 0;
             Record->Data = nullptr;
         }
+        Objectives.push_back(Record);
         if (!Stream.Get(&Record->State, 1u)) return MarshalError;
         if (RpcWireDecodeOwnedBlock(*this, Stream, Record->Size, Record->Data) != 0) return kPacketDecodeOverrun;
-        Objectives.push_back(Record);
     }
-    MarshalError = 0;
     return Stream.Finish(OutLength, false);
 }
 
@@ -2364,16 +2416,23 @@ unsigned int FRpcServerSetGroupFeelingsPacket::Encode(unsigned char** BufferHold
 }
 
 // RC 06b43b10 / RS 06bdd150. The name: RC checks the room first and returns 5 on a failed
-// allocation; RS allocates first with no null test. Then a u16 count the encoder never writes
-// (reproduced on purpose) and per relation an untested new(8) (a failure leaks it).
+// allocation; RS allocates first with no null test in retail; the port tests the room first.
+// Then a u16 count the encoder never writes (reproduced on purpose) and per relation an
+// untested new(8) (retail leaks it on a failure; the port links it first).
 unsigned int FRpcServerSetGroupFeelingsPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     if (!Stream.Get(&NameSize, 4u)) return MarshalError;
+    // The receiver copies NameSize bytes into the 16-byte name of FServerSetGroupFeelingsInfo
+    // (strncpy, RS 06bd16c9..06bd16e1, a stack field). The port fails a larger size.
+    if (NameSize > sizeof(FServerSetGroupFeelingsInfo::Name)) {
+        MarshalError = kPacketDecodeOverrun;
+        return MarshalError;
+    }
     if (NameSize > 0) {
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + NameSize > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+        if (!RpcWireFits(*this, NameSize)) MarshalError = kPacketDecodeOverrun;
         if (MarshalError != 0) return MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
         Name = static_cast<char*>(::operator new(NameSize, std::nothrow));
         if (Name == nullptr) return kPacketNoMemory;
 #else
@@ -2386,9 +2445,10 @@ unsigned int FRpcServerSetGroupFeelingsPacket::Decode(const unsigned char* Buffe
     for (unsigned short Index = 0; Index < Count; ++Index) {
         ::Reputation::Relation* Relation = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
+        // Linked first (retail links it after both fields and leaks it on a failure).
+        Relations.push_back(Relation);
         if (!Stream.Get(&Relation->Feeling, 4u)) return MarshalError;
         if (!Stream.Get(&Relation->GroupId, 4u)) return MarshalError;
-        Relations.push_back(Relation);
     }
     return Stream.Finish(OutLength, false);
 }
@@ -2571,10 +2631,11 @@ unsigned int FRpcServerSetMissionMessagePacket::Decode(const unsigned char* Buff
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     if (!Stream.Get(&Type, 4u)) return MarshalError;
-    // The block helper's status is discarded and 0 is stored over MarshalError: an
-    // overrunning block still decodes as success. Reproduced on purpose.
-    RpcWireDecodeOwnedBlock(*this, Stream, TextSize, TextData);
-    MarshalError = 0;
+    // RS 06bf46a2 / 06bf46ac: the block helper's status is discarded and 0 is stored over
+    // MarshalError, so an overrunning block decodes as success. The port returns the helper's
+    // failure.
+    const unsigned int Result = RpcWireDecodeOwnedBlock(*this, Stream, TextSize, TextData);
+    if (Result != 0) return Result;
     return Stream.Finish(OutLength, false);
 }
 
@@ -2817,16 +2878,16 @@ unsigned int FRpcServerLoadHintPacket::Encode(unsigned char** BufferHolder,
 }
 
 // RC 06b430e0: the body is checked without committing (0x17); a failed allocation returns 5.
-// RS 06bdbdf0: no prior check and no null test (reproduced on purpose). A block already held
-// is overwritten.
+// RS 06bdbdf0: no prior check in retail and no null test. A block already held is overwritten.
 unsigned int FRpcServerLoadHintPacket::Decode(const unsigned char* Buffer,
     unsigned int InSize, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), InSize);
     if (!Stream.Get(&Size, 4u)) return MarshalError;
     if (!Stream.Get(&Kind, 4u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-    if (MarshalCursor + Size > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+    // The port tests the room before allocating in both builds (RS allocates first in retail).
+    if (!RpcWireFits(*this, Size)) MarshalError = kPacketDecodeOverrun;
     if (MarshalError != 0) return MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
     Data = static_cast<unsigned char*>(::operator new(Size, std::nothrow));
     if (Data == nullptr) return kPacketNoMemory;
 #else
@@ -2958,8 +3019,8 @@ unsigned int FRpcServerPlayerListPacket::Encode(unsigned char** BufferHolder,
 }
 
 // RC 06b46900 / RS 06bfa180. A zero count leaves Name as it was. RC checks the body without
-// committing (0x17) before malloc; RS has no prior check. No null test of malloc's result, and a
-// Name already held is overwritten, not freed.
+// committing (0x17) before malloc; RS has no prior check in retail. No null test of malloc's
+// result, and a Name already held is overwritten, not freed.
 unsigned int FRpcServerPlayerListPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -2970,12 +3031,18 @@ unsigned int FRpcServerPlayerListPacket::Decode(const unsigned char* Buffer,
     if (!Stream.Get(&Count, 1u)) return MarshalError;
     if (Count != 0) {
         const unsigned int Bytes = static_cast<unsigned int>(Count) * 2u;
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + Bytes > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+        // RC checks the body without committing (0x17) before malloc; RS has no prior check in
+        // retail. The port tests the room before allocating in both builds.
+        if (!RpcWireFits(*this, Bytes)) MarshalError = kPacketDecodeOverrun;
         if (MarshalError != 0) return MarshalError;
-#endif
         Name = static_cast<wchar_t*>(std::malloc(Bytes));
         if (!Stream.Get(Name, Bytes)) return MarshalError;
+        // SendServerPlayerListAdd (freelancer.exe 005a63b6) runs wcslen on the name; retail does
+        // not terminate it. The port fails a name whose last character is not 0.
+        if (Name[Count - 1] != L'\0') {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
     }
     return Stream.Finish(OutLength, false);
 }
@@ -3099,11 +3166,11 @@ unsigned int FRpcServerSendCommPacket::Encode(unsigned char** BufferHolder,
 }
 
 // RC 06b634b0 / RS 06bf9690. With the costume byte set: part ids 2 and 3 zeroed, and the
-// accessory loop bounded by AccessoryCount re-read each pass -- counts 9..255 write on past
-// AccessoryIds (the ninth id lands on AccessoryCount itself and becomes the new bound),
-// reproduced on purpose. A held extra array is replaced by new((signed) count * 4): RC checks
-// that size without committing (0x17) and returns 5 when new fails; RS does neither. The last
-// byte is expanded through x87 into +0x70.
+// accessory loop bounded by AccessoryCount re-read each pass -- counts 9..255 wrote on past
+// AccessoryIds in retail (the ninth id lands on AccessoryCount and becomes the new bound); the
+// port fails them. A held extra array is replaced by new((signed) count * 4): RC checks that
+// size without committing (0x17) and returns 5 when new fails; RS does neither in retail; the
+// port checks in both. The last byte is expanded through x87 into +0x70.
 unsigned int FRpcServerSendCommPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -3118,6 +3185,13 @@ unsigned int FRpcServerSendCommPacket::Decode(const unsigned char* Buffer,
         Body.PartIds[3] = 0;
         unsigned char CountByte = 0;
         if (!Stream.Get(&CountByte, 1u)) return MarshalError;
+        // Retail stores the byte and reads that many ids into the eight AccessoryIds, re-reading
+        // the bound from the packet (RS 06bf9800, 06bf9839): the ninth id becomes the bound. The
+        // port fails a count above the eight slots.
+        if (CountByte > kRpcCostumeAccessorySlots) {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
         Body.AccessoryCount = CountByte;
         unsigned int* Ids = &Body.AccessoryIds[0];
         for (int Index = 0; Index < static_cast<int>(Body.AccessoryCount); ++Index) {
@@ -3132,11 +3206,17 @@ unsigned int FRpcServerSendCommPacket::Decode(const unsigned char* Buffer,
     }
     if (!Stream.Get(&CaptionIds, 4u)) return MarshalError;
     if (!Stream.Get(&TextCount, 1u)) return MarshalError;
+    // The game copies the ids into a record of sixteen (freelancer.exe 0053c044) with no bound.
+    // The port fails a count above sixteen; a negative count fails the room test below.
+    if (TextCount > kRpcCommTextIdSlots) {
+        MarshalError = kPacketDecodeOverrun;
+        return MarshalError;
+    }
     const unsigned int ExtraBytes = static_cast<unsigned int>(static_cast<int>(TextCount)) * 4u;
-#if defined(REMOTECLIENT_EXPORTS)
-    if (MarshalCursor + ExtraBytes > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+    // RC checks the size without committing (0x17); RS allocates without a check in retail. The
+    // port tests the room before allocating in both builds.
+    if (!RpcWireFits(*this, ExtraBytes)) MarshalError = kPacketDecodeOverrun;
     if (MarshalError != 0) return MarshalError;
-#endif
     if (TextIds != nullptr) ::operator delete(TextIds);
     TextIds = static_cast<unsigned int*>(::operator new(ExtraBytes, std::nothrow));
 #if defined(REMOTECLIENT_EXPORTS)
@@ -3265,9 +3345,9 @@ unsigned int FRpcServerMiscObjUpdatePacket::Encode(unsigned char** BufferHolder,
 // RC 06b45e40 / RS 06bfac80, the same order as Encode. The text goes through a malloc'd buffer
 // of length + 1 characters and is assigned up to the first null. RC checks the length
 // (characters counted as bytes, not * 2) without committing (0x17) and returns 5 when malloc
-// fails; RS does neither. When the characters overrun the buffer the block leaks (reproduced on
-// purpose). The ids are appended (the vector is not cleared first); IdCount, re-read each
-// pass, bounds the loop.
+// fails; RS does neither in retail. Retail leaks the buffer when the characters overrun the
+// block; the port frees it. The ids are appended (the vector is not cleared first); IdCount,
+// re-read each pass, bounds the loop.
 unsigned int FRpcServerMiscObjUpdatePacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -3288,15 +3368,20 @@ unsigned int FRpcServerMiscObjUpdatePacket::Decode(const unsigned char* Buffer,
     if ((Flags & kMiscObjUpdateFlagText) != 0) {
         unsigned short Length = 0;
         if (!Stream.Get(&Length, 2u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + Length > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+        // RC counts the characters as bytes in this test (retail RC 06b45e40); the port keeps
+        // that count and tests it in both builds (the 2 * Length read below fails on its own).
+        if (!RpcWireFits(*this, Length)) MarshalError = kPacketDecodeOverrun;
         if (MarshalError != 0) return MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
         wchar_t* Chars = static_cast<wchar_t*>(std::malloc(static_cast<unsigned int>(Length) * 2u + 2u));
         if (Chars == nullptr) return kPacketNoMemory;
 #else
         wchar_t* Chars = static_cast<wchar_t*>(std::malloc(static_cast<unsigned int>(Length) * 2u + 2u));
 #endif
-        if (!Stream.Get(Chars, static_cast<unsigned int>(Length) * 2u)) return MarshalError;
+        if (!Stream.Get(Chars, static_cast<unsigned int>(Length) * 2u)) {
+            std::free(Chars);
+            return MarshalError;
+        }
         Chars[Length] = 0;
         Text.assign(Chars, std::wcslen(Chars));
         std::free(Chars);
@@ -3359,7 +3444,8 @@ unsigned int FRpcServerCreateSolarPacket::Encode(unsigned char** BufferHolder,
 
 // RC 06b62900 / RS 06bf8ae0. The block helper's return is discarded. Outside single player the
 // two name blocks (RC 06b4eb30 / RS 06bec240) have their status discarded and 0 is stored over
-// MarshalError, so an overrunning name block still decodes as success. Reproduced on purpose.
+// MarshalError (RS 06bf8c2d), so an overrunning name block decodes as success in retail. The
+// port returns the failure.
 unsigned int FRpcServerCreateSolarPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -3371,10 +3457,11 @@ unsigned int FRpcServerCreateSolarPacket::Decode(const unsigned char* Buffer,
         unsigned char Quantized = 0;
         if (!Stream.Get(&Quantized, 1u)) return MarshalError;
         RpcServerExpand127(Quantized, &Attitude);
-        RpcWireDecodeOwnedBlock(*this, Stream, NameASize, NameA);
-        RpcWireDecodeOwnedBlock(*this, Stream, NameBSize, NameB);
+        unsigned int Result = RpcWireDecodeOwnedBlock(*this, Stream, NameASize, NameA);
+        if (Result != 0) return Result;
+        Result = RpcWireDecodeOwnedBlock(*this, Stream, NameBSize, NameB);
+        if (Result != 0) return Result;
     }
-    MarshalError = 0;
     return Stream.Finish(OutLength, false);
 }
 
@@ -3513,14 +3600,15 @@ unsigned int FRpcServerCharacterInfoPacket::Encode(unsigned char** BufferHolder,
     return Stream.FinishEncodeSuccess(OutLength);
 }
 
-// RS 06bdee6f (and the TextB twin): append(count, ' '), then the 2*count run counted but NOT
-// tested before it is copied over the string; the next field fails. Reproduced on purpose.
+// RS 06bdee6f (and the TextB twin): append(count, ' '), then the 2*count run is counted
+// (06bdeefc only records the error) and copied over the string anyway (06bdef1f). The port
+// stops when the run does not fit; the caller returns the stream error.
 static bool RpcServerGetWideText(FRpcWireStream& Stream, std::wstring& Text) {
     unsigned short Length = 0;
     if (!Stream.Get(&Length, 2u)) return false;
     Text.append(static_cast<std::wstring::size_type>(Length), L' ');
     const unsigned int Bytes = static_cast<unsigned int>(Length) * 2u;
-    Stream.Reserve(Bytes, kPacketDecodeOverrun);
+    if (!Stream.Reserve(Bytes, kPacketDecodeOverrun)) return false;
     Stream.GetUncounted(&Text[0], Bytes);
     return true;
 }
@@ -3549,15 +3637,23 @@ static unsigned int RpcServerGetIdBlock(FRpcWireStream& Stream, FPacketBase& Pac
     if (!Stream.Get(&Block->LeftHand, 4u)) return Packet.MarshalError;
     if (!Stream.Get(&Block->RightHand, 4u)) return Packet.MarshalError;
     if (!Stream.Get(&Block->Count, 4u)) return Packet.MarshalError;
+    // The receivers copy Count ids into a block of Count << 2 bytes (RS 06bdfe29) and into
+    // Costume::AccessoryIds[8] (RS 06bd4a3c, 06bd4ac1), bounded by the count alone. The port
+    // fails a count above the eight slots, which also keeps Count << 2 from wrapping.
+    if (static_cast<unsigned int>(Block->Count) > kRpcCostumeAccessorySlots) {
+        Packet.MarshalError = kPacketDecodeOverrun;
+        return Packet.MarshalError;
+    }
     if (static_cast<unsigned int>(Block->Count) != 0) {                      // unsigned
         const unsigned int Bytes = static_cast<unsigned int>(Block->Count) << 2;
-#if defined(REMOTECLIENT_EXPORTS)
-        if (Packet.MarshalCursor + Bytes > Packet.MarshalLimit) Packet.MarshalError = kPacketDecodeOverrun;
+        // RS allocates before the run is checked (never null-tested) in retail; RC checks the run
+        // first. The port tests the room before allocating in both builds.
+        if (!RpcWireFits(Packet, Bytes)) Packet.MarshalError = kPacketDecodeOverrun;
         if (Packet.MarshalError != 0) return Packet.MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
         Block->Ids = static_cast<unsigned int*>(::operator new(Bytes, std::nothrow));
         if (Block->Ids == nullptr) return kPacketNoMemory;
 #else
-        // RS allocates before the run is checked, never null-tested.
         Block->Ids = static_cast<unsigned int*>(::operator new(Bytes, std::nothrow));
 #endif
         if (!Stream.Get(Block->Ids, Bytes)) return Packet.MarshalError;
@@ -3565,9 +3661,9 @@ static unsigned int RpcServerGetIdBlock(FRpcWireStream& Stream, FPacketBase& Pac
     return 0;
 }
 
-// RS 06bdebe0 / RC 06b40500. A failed read returns at once; the record being decoded
-// is not linked yet and is leaked, as in retail (reproduced on purpose), and so is an
-// equipment record that was not yet pushed.
+// RS 06bdebe0 / RC 06b40500. A failed read returns at once; retail leaks the record being
+// decoded and an equipment record not yet pushed, the port links both first so the packet
+// frees them.
 unsigned int FRpcServerCharacterInfoPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
@@ -3578,14 +3674,15 @@ unsigned int FRpcServerCharacterInfoPacket::Decode(const unsigned char* Buffer,
         // new(0x27c); null skips the whole record.
         FRpcServerCharacterRecord* Record = new (std::nothrow) FRpcServerCharacterRecord();
         if (Record == nullptr) continue;
+        // Retail links the record after its last field and leaks it when one fails; the port
+        // links it first, so the packet frees it.
+        Records.push_back(Record);
         unsigned short NameLength = 0;
         if (!Stream.Get(&NameLength, 2u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-        // RC 06b406c0: the length word is consumed, then bounded.
+        // RC 06b406c0 consumes the length word and then bounds it (0x4a); RS copies the full
+        // wire length into the 0x200-byte name with no bound (06bded98..06bdedf0). Both builds
+        // bound it here.
         if (NameLength >= 0x200u) return 0x4au;
-#endif
-        // RS: copied with the full wire length and terminated at [length], with no bound
-        // (06bdedf0): reproduced on purpose.
         if (!Stream.Get(Record->Name.Buffer, NameLength)) return MarshalError;
         Record->Name.Buffer[NameLength] = '\0';
         if (!Stream.Get(&Record->bIsRestart, 1u)) return MarshalError;
@@ -3627,6 +3724,8 @@ unsigned int FRpcServerCharacterInfoPacket::Decode(const unsigned char* Buffer,
             E->bMission = 0;
             E->HardpointSize = 0;
             E->Hardpoint = nullptr;
+            // Linked first (retail links it after its last field and leaks it on a failure).
+            Record->Equipment.PushBack(E);
             if (!Stream.Get(&E->Count, 4u)) return MarshalError;
             if (!Stream.Get(&E->Health, 4u)) return MarshalError;            // integer move
             if (!Stream.Get(&E->ArchId, 4u)) return MarshalError;
@@ -3634,26 +3733,40 @@ unsigned int FRpcServerCharacterInfoPacket::Decode(const unsigned char* Buffer,
             if (!Stream.Get(&E->bEquipped, 1u)) return MarshalError;
             if (!Stream.Get(&E->bMission, 1u)) return MarshalError;
             if (!Stream.Get(&E->HardpointSize, 2u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-            // RC 06b411fc: the run is checked first, a null block returns 5.
-            if (MarshalCursor + E->HardpointSize > MarshalLimit) MarshalError = kPacketDecodeOverrun;
+            // Retail takes any 16-bit size; the receivers intern the name for the life of the
+            // process. The port fails a hardpoint block above kRpcHardpointMaxSize.
+            if (E->HardpointSize > kRpcHardpointMaxSize) {
+                MarshalError = kPacketDecodeOverrun;
+                return MarshalError;
+            }
+            // RC 06b411fc: the run is checked first, a null block returns 5. RS allocates (zero
+            // bytes included) before the check in retail. The port tests the room before
+            // allocating in both builds.
+            if (!RpcWireFits(*this, E->HardpointSize)) MarshalError = kPacketDecodeOverrun;
             if (MarshalError != 0) return MarshalError;
+#if defined(REMOTECLIENT_EXPORTS)
             E->Hardpoint = static_cast<char*>(::operator new(E->HardpointSize, std::nothrow));
             if (E->Hardpoint == nullptr) return kPacketNoMemory;
 #else
-            // RS allocates (zero bytes included) before the check, no null test.
+            // RS has no null test.
             E->Hardpoint = static_cast<char*>(::operator new(E->HardpointSize, std::nothrow));
 #endif
             if (!Stream.Get(E->Hardpoint, E->HardpointSize)) return MarshalError;
-            Record->Equipment.PushBack(E);
+            // AppendCopy (RS 06bdc94f) and StringAlloc copy a hardpoint to its terminator; retail
+            // stores the bytes without looking for one. The port fails a non-empty hardpoint
+            // whose last byte is not 0.
+            if (E->HardpointSize != 0 && E->Hardpoint[E->HardpointSize - 1] != '\0') {
+                MarshalError = kPacketDecodeOverrun;
+                return MarshalError;
+            }
         }
         unsigned int GroupCount = 0;
         if (!Stream.Get(&GroupCount, 4u)) return MarshalError;
         for (unsigned int Group = 0; Group < GroupCount; ++Group) {
             // The node is linked first; its value is the stack pair {count just read, residue}.
             // The low word is then overwritten, so the pad keeps the count's high half. The
-            // residue is always overwritten by the Health read or the record is leaked on
-            // error, so 0 here is exact.
+            // residue is always overwritten by the Health read or the decode fails, so 0 here is
+            // exact.
             CollisionGroupDesc Value;
             std::memcpy(&Value, &GroupCount, 4u);
             Value.Health = 0.0f;
@@ -3662,7 +3775,6 @@ unsigned int FRpcServerCharacterInfoPacket::Decode(const unsigned char* Buffer,
             if (!Stream.Get(&Linked.Id, 2u)) return MarshalError;
             if (!Stream.Get(&Linked.Health, 4u)) return MarshalError;        // integer move
         }
-        Records.push_back(Record);
     }
     if (!Stream.Get(&SaveFailureCount, 4u)) return MarshalError;
     return Stream.Finish(OutLength, false);

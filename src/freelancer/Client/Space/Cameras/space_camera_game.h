@@ -22,7 +22,8 @@
 // Calling conventions: the camera vtable MIXES two. Slots 0x00..0x44 take `this` as an explicit
 // stack argument (0x0051b431 calls slot 0x18 as `push edi; call [ecx+0x18]`); 0x48 and 0x4c are
 // __thiscall (0x0051b3fe). The port reproduces the mix (space_camera.h: DACOM_API/stdcall for
-// 0x00..0x44, plain virtual for GetVelocity and SetProperty; see docs/deviations.md).
+// 0x00..0x44, plain virtual for GetVelocity and SetProperty; docs/deviations.md "Cameras: mixed calling
+// convention").
 
 #include "Space/Cameras/space_camera.h"
 #include "Interface/event_handler.h"

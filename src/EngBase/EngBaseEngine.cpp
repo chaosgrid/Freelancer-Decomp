@@ -1205,9 +1205,14 @@ static void ParseConsConstraints(FArchetypeHandle* Handle, IFileSystem* Fs)
             const unsigned long Type = JointTypeFromName(FindData.cFileName);
             const unsigned long RecordSize = JointUtfRecordSize(Type);
             if (Type == 0xFFFFFFFF)
+            {
                 EngBaseFdump(kFdumpWarning, G_FdumpFileEngine, 0x376, "WARNING",
                              "Engine: unknown joint type, probably random garbage");
-            // Retail: RecordSize is then 0 and the record count divides by it (06620a79 DIV EBP).
+                // Retail goes on with RecordSize 0 and divides the file size by it (06620a79
+                // DIV EBP); the port skips the file after the warning.
+                Fs->CloseFile((unsigned long)File); // +0x10
+                continue;
+            }
             ApplyConsFileRecords(Handle, Fs, File, Type, RecordSize, FileSize);
             Fs->CloseFile((unsigned long)File); // +0x10
         } while (Fs->FindNext((unsigned long)FindHandle, // +0x4C

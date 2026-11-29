@@ -446,8 +446,8 @@ void NnRepair::PopulateList()
         Items.push_back(Item); // FUN_004b49a0(end, &Item)
     }
 
-    // Every collision group whose health is not exactly 1.0, cost at least 1. Retail: the
-    // get_group_by_id result is not null-tested (0x004b39b0).
+    // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
+    // archetype does not have is left out (retail reads it through null).
     std::list<CollisionGroupDesc> const& Groups = GetPlayerCollisionGroupListRetail();
     for (std::list<CollisionGroupDesc>::const_iterator It = Groups.begin(); It != Groups.end(); ++It)
     {
@@ -459,6 +459,11 @@ void NnRepair::PopulateList()
         if (Ship != nullptr)
         {
             Archetype::CollisionGroup const* const Group = Ship->get_group_by_id(Desc.Id);
+            // Retail (004b3ad9 `call [005c6220h]`, then `mov eax,[edi+0Ch]`) reads the group
+            // through null when the ship archetype has no group with this id; the port leaves the
+            // entry out of the list, as GfShipApplyCollisionDamage leaves such a group out.
+            if (Group == nullptr)
+                continue;
             NameIds = static_cast<int>(HudCollisionGroupTypeIds(Group->Type)); // FUN_0045a7c0
             Cost = static_cast<int>((1.0 - static_cast<double>(Desc.Health)) *
                                     static_cast<double>(Group->HitPts) *

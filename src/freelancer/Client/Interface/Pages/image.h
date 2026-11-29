@@ -62,8 +62,6 @@ static_assert(sizeof(void*) != 4 || sizeof(Image) == 0x18, "retail Image is 0x18
 // FUN_00565d90 (cdecl): operator new(0x18). Caller FUN_00579220.
 Image* CreateImage();
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
 // Port-only: where Image::Draw puts its 4:3 picture on a wider surface until told otherwise --
 // -1 against the left edge, +1 against the right, 0 centred (the default).
 void ImageSetWidescreenAlign(int Side);
-#endif

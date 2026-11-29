@@ -75,8 +75,9 @@ static bool ParserEnumLine(IProfileParser* Parser, void* Section, int Index, cha
 #include "Rp9Image.h"
 
 // IRPTexture::GetImageInfo hands the caller's D3DX 8.1 D3DXIMAGE_INFO (d3dx8tex.h: Width, Height,
-// Depth, MipLevels, Format, ResourceType, ImageFileFormat) to D3DX9, whose record has the same
-// tag and the same seven dwords; D3DXIFF_DDS is 4 in both (Shading's load_dds_mips tests it).
+// Depth, MipLevels, Format, ResourceType, ImageFileFormat) to Rp9GetImageInfoFromMemory, whose
+// record has the same tag and the same seven dwords; D3DXIFF_DDS is 4 in both (Shading's
+// load_dds_mips tests it).
 static_assert(sizeof(_D3DXIMAGE_INFO) == 0x1C, "D3DX9 D3DXIMAGE_INFO is the D3DX8 7-dword record");
 static_assert(offsetof(_D3DXIMAGE_INFO, Format) == 0x10, "D3DXIMAGE_INFO Format");
 static_assert(offsetof(_D3DXIMAGE_INFO, ResourceType) == 0x14, "D3DXIMAGE_INFO ResourceType");
@@ -500,7 +501,11 @@ namespace
     // FUN_06d0e3d9: dword0 = IDirect3DTexture9* (or cube); dword1 0=2D, 1=cube.
     struct FRp9TextureHandle
     {
-        IDirect3DTexture9* Texture;
+        union
+        {
+            IDirect3DTexture9* Texture;         // Extra == 0
+            IDirect3DCubeTexture9* CubeTexture; // Extra == 1
+        };
         unsigned long Extra;
     };
 
@@ -815,9 +820,9 @@ namespace
 
     // FUN_06d2b964: DAT_06d72848[0] = 0; D3DXGetErrorStringA(Hr, DAT_06d72848, 0x80) (the
     // statically linked d3dx8 FUN_06d3095a, stdcall); returns the static 0x80-byte buffer.
-    // RP9: D3DX9 has no D3DXGetErrorStringA; DxErr's DXGetErrorStringA gives the same kind of
-    // text (the HRESULT's symbolic name), truncated into the same 0x80-byte buffer.
-    // RP9-GAP: codes DxErr does not know read "Unknown" where D3DX 8.1 had its own wording.
+    // RP9: Rp9HrToString (Rp9Image.cpp) gives the same kind of text (the HRESULT's symbolic
+    // name), truncated into the same 0x80-byte buffer.
+    // RP9-GAP: codes Rp9HrToString does not know read "Unknown" where D3DX 8.1 had its own wording.
     char G_HrText[0x80];
     const char* HrToText(HRESULT Hr)
     {
@@ -855,9 +860,7 @@ namespace
             }
             return true;
         }
-        IDirect3DCubeTexture9* Cube = Handle->Extra == 1
-                                          ? reinterpret_cast<IDirect3DCubeTexture9*>(Handle->Texture)
-                                          : nullptr;
+        IDirect3DCubeTexture9* Cube = Handle->Extra == 1 ? Handle->CubeTexture : nullptr;
         if (Cube != nullptr)
         {
             const HRESULT Hr = Cube->GetLevelDesc(Level, Desc);
@@ -880,9 +883,7 @@ namespace
             Hr = Texture->GetSurfaceLevel(Level, Out);
         else
         {
-            IDirect3DCubeTexture9* Cube =
-                Handle->Extra == 1 ? reinterpret_cast<IDirect3DCubeTexture9*>(Handle->Texture)
-                                   : nullptr;
+            IDirect3DCubeTexture9* Cube = Handle->Extra == 1 ? Handle->CubeTexture : nullptr;
             if (Cube != nullptr)
                 Hr = Cube->GetCubeMapSurface((D3DCUBEMAP_FACES)(Level), 0, Out);
         }
@@ -3692,9 +3693,9 @@ GENRESULT DACOM_API FDirectX9::LockBuffer(void* Out)
 
     // D3D8 CopyRects(Back, rect, rect != 0, surface, NULL); D3D9 has no CopyRects. Without a rect the copy is the whole back buffer into a surface of
     // its size and format: GetRenderTargetData. With the window-override rect the copy is the
-    // top-left Width x Height corner, 1:1 and unconverted: D3DXLoadSurfaceFromSurface with
+    // top-left Width x Height corner, 1:1 and unconverted: Rp9LoadSurfaceFromSurface with
     // D3DX_FILTER_NONE (the back buffer is lockable -- lock_buffer requires
-    // LOCKABLE_BACKBUFFER above -- so D3DX can read it).
+    // LOCKABLE_BACKBUFFER above -- so it can be read).
     if (RectCount == 0)
         Hr = Device_->GetRenderTargetData(Back, LockBufferSurf_);
     else
@@ -4553,7 +4554,7 @@ GENRESULT DACOM_API FDirectX9::GetTextureInterface(void* /*A*/, void* /*UnusedA*
     }
     return (GENRESULT)(0xFFFFFFF9);
 }
-// RP8: FDirectX8::SetTextureLevelData (D3DX 8.1 -> D3DX9 D3DXLoadSurfaceFromMemory)
+// RP8: FDirectX8::SetTextureLevelData (D3DX 8.1 -> Rp9LoadSurfaceFromMemory of Rp9Image.cpp)
 GENRESULT DACOM_API FDirectX9::SetTextureLevelData(void* Handle, int Level, int SrcW, int SrcH,
                                                    unsigned int Pitch, unsigned int* SrcFormat,
                                                    const void* Pixels, void* /*A*/, void* Palette)
@@ -4641,7 +4642,7 @@ GENRESULT DACOM_API FDirectX9::SetTextureLevelData(void* Handle, int Level, int 
     return (GENRESULT)(Hr);
 }
 // Blit through temporary surfaces; preserve release order on every failure.
-// RP8: FDirectX8::BlitTexture (D3DX 8.1 -> D3DX9 D3DXLoadSurfaceFromSurface)
+// RP8: FDirectX8::BlitTexture (D3DX 8.1 -> Rp9LoadSurfaceFromSurface of Rp9Image.cpp)
 GENRESULT DACOM_API FDirectX9::BlitTexture(void* DstHandle, int DstLevel, void* SrcHandle, int SrcLevel)
 {
     if (Device_ == nullptr)
@@ -6704,8 +6705,8 @@ namespace
     }
 }  // namespace
 
-// RP8: FDirectX8::LoadTexture (D3DX 8.1 -> D3DX9 D3DXCreateTextureFromFileInMemory)
-// RP9-GAP: the D3DX9 loader, not D3DX 8.1, decides the created format and mip chain for a file.
+// RP8: FDirectX8::LoadTexture (D3DX 8.1 -> Rp9CreateTextureFromFileInMemory of Rp9Image.cpp)
+// RP9-GAP: Rp9Image.cpp, not D3DX 8.1, decides the created format and mip chain for a file.
 GENRESULT DACOM_API FDirectX9::LoadTexture(IFileSystem* FileSystem, const char* FileName,
                                            void** OutHandle)
 {
@@ -6732,7 +6733,7 @@ GENRESULT DACOM_API FDirectX9::LoadTexture(IFileSystem* FileSystem, const char* 
     else
     {
         // FUN_06d308fa = the statically linked D3DX 8.1 D3DXCreateTextureFromFileInMemory. RP9
-        // calls the D3DX9 function of the same name and arguments.
+        // calls Rp9CreateTextureFromFileInMemory (Rp9Image.cpp) with the same arguments.
         IDirect3DTexture9* Texture = nullptr;
         Hr = Rp9CreateTextureFromFileInMemory(Device_,
                                               (const void*)(
@@ -6758,7 +6759,7 @@ GENRESULT DACOM_API FDirectX9::LoadTexture(IFileSystem* FileSystem, const char* 
         FileSystem->Release();
     return (GENRESULT)(Hr);
 }
-// RP8: FDirectX8::LoadSurfaceData (D3DX9 D3DXLoadSurfaceFromFileInMemory, same arguments)
+// RP8: FDirectX8::LoadSurfaceData (Rp9LoadSurfaceFromFileInMemory of Rp9Image.cpp, same arguments)
 GENRESULT DACOM_API FDirectX9::LoadSurfaceData(void* Handle, int Level, unsigned int SrcSize,
                                                const void* SrcData)
 {
@@ -6800,7 +6801,7 @@ GENRESULT DACOM_API FDirectX9::LoadSurfaceData(void* Handle, int Level, unsigned
     }
     return (GENRESULT)(Hr);
 }
-// RP8: FDirectX8::GetImageInfo (the D3DX9 record has the D3DX8 layout; asserted at the top)
+// RP8: FDirectX8::GetImageInfo (the image info record has the D3DX8 layout; asserted at the top)
 GENRESULT DACOM_API FDirectX9::GetImageInfo(_D3DXIMAGE_INFO* Info, unsigned int SrcSize,
                                             const void* SrcData)
 {
@@ -6813,7 +6814,7 @@ GENRESULT DACOM_API FDirectX9::GetImageInfo(_D3DXIMAGE_INFO* Info, unsigned int 
     }
     return (GENRESULT)(Rp9GetImageInfoFromMemory(SrcData, SrcSize, Info));
 }
-// RP8: FDirectX8::LoadCubemap (D3DX9 D3DXCreateCubeTextureFromFileInMemory)
+// RP8: FDirectX8::LoadCubemap (Rp9CreateCubeTextureFromFileInMemory of Rp9Image.cpp)
 GENRESULT DACOM_API FDirectX9::LoadCubemap(IFileSystem* FileSystem, const char* FileName,
                                            void** OutHandle)
 {
@@ -6857,7 +6858,7 @@ GENRESULT DACOM_API FDirectX9::LoadCubemap(IFileSystem* FileSystem, const char* 
             if (CubeTexture != nullptr)
             {
                 Handle = new FRp9TextureHandle;
-                Handle->Texture = reinterpret_cast<IDirect3DTexture9*>(CubeTexture);
+                Handle->CubeTexture = CubeTexture;
                 Handle->Extra = 1;
             }
             *OutHandle = Handle;

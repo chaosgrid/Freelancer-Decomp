@@ -55,20 +55,20 @@ public:
     DetailSwitchTable& operator=(DetailSwitchTable const&) = default;
     ~DetailSwitchTable() = default;
 
-    // Common.dll.txt:0x062fecb0. Interpolates between the entries bracketing X (keys descending);
+    // 0x062fecb0. Interpolates between the entries bracketing X (keys descending);
     // 1.0 when X falls between the end keys without a bracket. Retail reads Table[0] without an
     // empty test. Returns double: retail leaves the value unrounded in ST0 and freelancer.exe
     // 004450d3 compares that ST0.
     double get_switch_distance(float X) const;
-    // Common.dll.txt:0x062fed60. tan(AngleDeg in degrees)/tan(FovXHalf) * Distance, computed in
+    // 0x062fed60. tan(AngleDeg in degrees)/tan(FovXHalf) * Distance, computed in
     // double (retail x87) and rounded once on return. The third parameter is unused in retail
     // (`RET 0xc`, never read); kept for signature parity.
     float adjust_distance(float Distance, float AngleDeg, float Unused) const;
-    // Common.dll.txt:0x062fef70. Parses "switch"/"fovx"/"sizex" values until the next header.
+    // 0x062fef70. Parses "switch"/"fovx"/"sizex" values until the next header.
     void read_from_ini(INI_Reader* Reader);
 
 private:
-    // Common.dll.txt:0x062fed90. Always appends; relies on the INI order (see the class note).
+    // 0x062fed90. Always appends; relies on the INI order (see the class note).
     void add_table_entry(float Key, float Value);
 
     std::vector<std::pair<float, float>> Table;
@@ -225,7 +225,7 @@ public:
     void get_costume(char const* Name, Costume& Out) const;
     void get_costume(int NicknameId, Costume& Out) const;
     int get_costume_gender(Costume const& Cost) const;
-    // Common.dll.txt:062b6ca0. Reads the stored Gender off the costume record by id instead
+    // 062b6ca0. Reads the stored Gender off the costume record by id instead
     // of re-deriving it from the bodypart maps.
     int get_costume_gender(unsigned long NicknameId) const;
 
@@ -261,7 +261,7 @@ private:
 };
 
 COMMON_API void __cdecl LoadBodypartDescriptions(char const* Path);
-// Common.dll.txt:06301030, ?Costume_is_equal@@YA_NABUCostume@@0@Z. Compares the four body
+// 06301030, ?Costume_is_equal@@YA_NABUCostume@@0@Z. Compares the four body
 // part ids, the accessory count, and only the accessories the count claims are in use.
 COMMON_API bool __cdecl Costume_is_equal(Costume const& A, Costume const& B);
 
@@ -448,13 +448,13 @@ namespace Reputation
         // Direct field write, no blending.
         COMMON_API int __cdecl SetAttitudeTowardsPlayer(int GroupId, float Attitude);
 
-        // Common.dll.txt:0x06320bc0. Bulk getter: Affiliation, Rank, GroupFeelings (as a
+        // 0x06320bc0. Bulk getter: Affiliation, Rank, GroupFeelings (as a
         // Relation[] snapshot), Name1, Name2 and DisplayName. Returns -2 if GroupId has no
         // entry. Retail quirk kept: CountOut is a byte counter, so more than 255 entries wrap
         // and overwrite from the start; retail callers pass a 0xff-entry buffer.
         // *DisplayNameOut aliases the entry's buffer, as in GetName.
         COMMON_API int __cdecl Get(int const& GroupId, unsigned& AffiliationOut, unsigned& RankOut, unsigned char& CountOut, Relation* const Relations, FmtStr& Name1Out, FmtStr& Name2Out, wchar_t const*& DisplayNameOut);
-        // Common.dll.txt:0x06320cb0. Bulk setter: replaces Affiliation, Rank, GroupFeelings
+        // 0x06320cb0. Bulk setter: replaces Affiliation, Rank, GroupFeelings
         // (from Relations[0..Count)), Name1, Name2 and DisplayName. Returns -1 if GroupId == -1,
         // -2 if no entry exists (does not create one; callers EnsureExists first).
         //  - an NPC entry (ClientID == 0) caches its new affiliation's group record in

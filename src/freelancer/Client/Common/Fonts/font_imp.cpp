@@ -13,7 +13,7 @@
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_string.h"
 #include "Core/globals.h"
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Common/Graphics/screen_quad_state.h"
 
 #include <cmath>
@@ -201,18 +201,14 @@ int FontImp::SearchScaleDelta(float Fixed, int ScreenW, int ScreenH, float Targe
 
 namespace
 {
-    // DAT_00610850 as both scale-delta searches read it. Port-only under
-    // FREELANCER_WIDESCREEN_SUPPORT: the width a 4:3 surface of this height would have, so the
+    // DAT_00610850 as both scale-delta searches read it (retail uses the surface width itself).
+    // Port-only: the width a 4:3 surface of this height would have, so the
     // pangram is fitted to the same share of the (Hor+, height-scaled) interface as on 4:3 --
     // the full width would grow every font by the Hor+ factor. It is also the cache key, which
     // then tells 1280x720 from 1280x960.
     int FontSurfaceWidth()
     {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         return static_cast<int>(std::floor(WidescreenEquivalentSurfaceWidth() + 0.5));
-#else
-        return static_cast<int>(G_RenderSurfaceWidth);
-#endif
     }
 }
 

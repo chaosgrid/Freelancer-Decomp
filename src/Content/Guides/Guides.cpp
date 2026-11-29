@@ -728,9 +728,9 @@ void FTradeGuide::SwapTargets()
 // free first leg: dock type 2 at TargetId2. A lane first leg: within 10000 (DAT_06fd0648,
 // not greater, so NaN counts as within) of its first ring -> type 2 at that ring; else type 3
 // towards it: the unit direction times 10000 (x / y rounded to float after the
-// normalisation, z kept on the x87 stack), OutFloat 500. Retail: the ship position is not
-// added (06f075dc-06f0761a store the scaled direction), so FleeBehavior's point goto heads
-// 10000 from the system origin; the patrol route's flee adds it.
+// normalisation, z kept on the x87 stack), OutFloat 500. Retail does not add the ship
+// position (06f075dc-06f0761a), so FleeBehavior's point goto headed 10000 from the system
+// origin; the port adds it, as the patrol route's flee does.
 bool FTradeGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinationType& OutType,
                                          Vector& OutPosition, unsigned int& OutParam,
                                          float& OutFloat)
@@ -770,9 +770,15 @@ bool FTradeGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinati
     float const Nx = static_cast<float>(static_cast<double>(Dx) * Inverse);
     float const Ny = static_cast<float>(static_cast<double>(Dy) * Inverse);
     double const Nz = Dz * Inverse;
-    OutPosition.x = static_cast<float>(static_cast<double>(Nx) * 10000.0);
-    OutPosition.y = static_cast<float>(static_cast<double>(Ny) * 10000.0);
-    OutPosition.z = static_cast<float>(Nz * 10000.0);
+    // Retail stores the scaled direction itself (06f075dc..06f0761a), which FleeBehavior reads
+    // as an absolute point 10000 from the system origin; the port adds the ship's position, as
+    // the patrol route's flee (LAB_06f0bc40) does.
+    float const Sx = static_cast<float>(static_cast<double>(Nx) * 10000.0);
+    float const Sy = static_cast<float>(static_cast<double>(Ny) * 10000.0);
+    float const Sz = static_cast<float>(Nz * 10000.0);
+    OutPosition.x = static_cast<float>(static_cast<double>(Sx) + ShipPosition.x);
+    OutPosition.y = static_cast<float>(static_cast<double>(Sy) + ShipPosition.y);
+    OutPosition.z = static_cast<float>(static_cast<double>(Sz) + ShipPosition.z);
     OutType = pub::AI::ContentCallback::FleeDestPoint;
     OutFloat = 500.0f;
     return true;

@@ -266,20 +266,21 @@ void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
     add_hit_object(Ball, nullptr, nullptr, Dist, &Normal);
 }
 
-// FUN_0634a7d0. Filter by ray_flags (only when Object is non-null), then dispatch on
-// IVP_Object::object_type. Retail reads object_type even for a null Object (:0634a7fe).
+// FUN_0634a7d0. Filter by ray_flags, then dispatch on IVP_Object::object_type. Retail skips the
+// filters for a null Object and then reads its object_type (0634a7d7 -> 0634a7fe), a fault; the
+// port returns for a null Object, as for a filtered one (no hit).
 void IVP_Ray_Solver::check_ray_against_object(IVP_Real_Object* Object)
 {
-    if (Object != nullptr)
-    {
-        const int32_t Flags = ray_flags;
-        if ((Flags & 0x1) != 0 && Object->controller_phantom != nullptr)
-            return;
-        if ((Flags & 0x2) != 0 && (Object->flags & 0x10) == 0)
-            return;
-        if ((Flags & 0x4) != 0 && (Object->flags & 0x10) != 0)
-            return;
-    }
+    if (Object == nullptr)
+        return;
+
+    const int32_t Flags = ray_flags;
+    if ((Flags & 0x1) != 0 && Object->controller_phantom != nullptr)
+        return;
+    if ((Flags & 0x2) != 0 && (Object->flags & 0x10) == 0)
+        return;
+    if ((Flags & 0x4) != 0 && (Object->flags & 0x10) != 0)
+        return;
 
     switch (Object->object_type)
     {

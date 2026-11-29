@@ -450,10 +450,12 @@ public:
     IVP_U_Vector<IVP_Listener_PSI> psi_listeners;             // +0xD0
     IVP_U_Vector<IVP_Core> event_queue;                       // +0xD8 cores queued for revival
     IVP_U_Vector<void>    vector_e0;                          // +0xE0 constructed and cleared only
-    char*                 environment_name;      // +0xE8. strdup of the name
-                                                  // (FUN_06356920), or null.
-    void*                 client_data;           // +0xEC. Plain copy of the
-                                                  // ctor's param_4.
+    char*                 license_name;          // +0xE8. strdup of the licence name
+                                                  // (FUN_06356920), or null; PhySys passes
+                                                  // "digitalanvil". Ipion's customer name.
+    void*                 license_key;           // +0xEC. Plain copy of the
+                                                  // ctor's param_4, the licence key (PhySys
+                                                  // passes 0x11c2de34). Ipion's customer code.
     // +0xF0: the literal 10 (EDI is reloaded with 10 after the SAR of the
     // memory-block size, so it is not a half-count). No reader of
     // IVP_Environment+0xF0 found in Common.dll; meaning unknown.
@@ -597,10 +599,10 @@ public:
     //
     // `Registry` is retail's param_1: always &DAT_0658aa00, the process-wide
     // IVP_Environment_Manager (see environment_manager above). `Parms` is param_2.
-    // `Name` is param_3, strdup'd into environment_name. `ClientData` is param_4.
+    // `LicenseName` is param_3, strdup'd into license_name. `LicenseKey` is param_4.
     IVP_Environment* construct(IVP_Environment_Manager* Registry,
-                               const IVP_Environment_Create_Parms* Parms, const char* Name,
-                               void* ClientData);
+                               const IVP_Environment_Create_Parms* Parms, const char* LicenseName,
+                               void* LicenseKey);
 };
 
 #pragma pack(pop)
@@ -717,7 +719,7 @@ public:
     static IVP_Environment_Manager* get_environment_manager();
 
     // FUN_0634cba0: operator new(0x148) + FUN_0634bf50. The license name and key
-    // become the environment's name and client data. PhySys's world init
+    // become the environment's license_name and license_key. PhySys's world init
     // (0628c96d) passes "digitalanvil" and 0x11c2de34.
     IVP_Environment* create_environment(IVP_Environment_Create_Parms* Parms,
                                         const char* LicenseName, uint32_t LicenseKey);

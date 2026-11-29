@@ -39,7 +39,7 @@ struct FNnPlayerStatsBlock
     int TotalMissions;          // +0x00 -- ids 0x64b "Total Missions:"
     int RandomMissionsAborted;  // +0x04 -- random missions aborted (save key rm_aborted); not shown by NN_PlayerInfo
     int RandomMissionsFailed;   // +0x08 -- random missions failed (save key rm_failed); not shown by NN_PlayerInfo
-    int TotalCashEarned;        // +0x0c -- total cash earned as a float (save key total_cash_earned); not shown by
+    float TotalCashEarned;      // +0x0c -- total cash earned (save key total_cash_earned); not shown by
                                 // NN_PlayerInfo
     float TotalTimeSeconds;     // +0x10 -- ids 0x646 "Total Time:"
     int SystemsVisited;         // +0x14 -- ids 0x647

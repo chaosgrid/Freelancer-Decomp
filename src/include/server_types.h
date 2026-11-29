@@ -344,7 +344,7 @@ class CDAPacket {
 public:
     void* VTable;             // +0x00  packet-class vtable (4 slots)
     unsigned int UsageCount;   // +0x04  ctor sets 1
-    CDAPacket* QueueLink;      // +0x08  CDAConnection links queued packets here
+    unsigned int Unused08;     // +0x08  zeroed by ctor; nothing reads it (queued packets sit in deques)
     unsigned int PacketId;     // +0x0c  Channel << 16 | Opcode
     unsigned int ProcessedBytes;      // +0x10  zeroed by ctor (FLSDK: processedBytes)
     unsigned int BufferCapacity;      // +0x14  marshal buffer capacity (FLSDK: bufferCapacity)

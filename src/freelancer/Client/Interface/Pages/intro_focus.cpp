@@ -569,10 +569,20 @@ void FMenuNavState::EnterState(int State)
             CurrentState = kMenuStateCharacterSelect;
             break;
         }
-        if (G_LoginMgr.SelectCharacter(
-                G_LoginMgr.FindCharacterByName(GetPlayerCharacterNameRetail())))
         {
-            CurrentState = kMenuStateInGame;
+            // Retail faults inside FindCharacterByName when the character is no longer in the
+            // list; the port shows the character list then, as latch 2 does above.
+            CCharacterSet::CharacterInfo* const Character =
+                G_LoginMgr.FindCharacterByName(GetPlayerCharacterNameRetail());
+            if (Character == nullptr)
+            {
+                CurrentState = kMenuStateCharacterSelect;
+                break;
+            }
+            if (G_LoginMgr.SelectCharacter(Character))
+            {
+                CurrentState = kMenuStateInGame;
+            }
         }
         break;
 
@@ -800,15 +810,11 @@ int FMenuNavState::Update(float DeltaSeconds)
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         ClearWin3DBuffers(kWin3DClearColour | kWin3DClearDepth);
         DrawClientLocation();
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         // Port-only: the logo sits in the top left of its 4:3 picture and goes with the main
         // menu column to the left edge (hud_widescreen.cpp).
         ImageSetWidescreenAlign(-1);
         LogoImage.Draw();
         ImageSetWidescreenAlign(0);
-#else
-        LogoImage.Draw();
-#endif
         ClearWin3DBuffers(kWin3DClearDepth);
         Win3DDrawAll();
         if (!IsClientServerTickPaused())

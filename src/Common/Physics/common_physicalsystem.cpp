@@ -8,7 +8,6 @@
 // Retail: Common.dll, class PhysicalSystem.
 
 #include "Physics/common_physys_internal.h"
-#include "Physics/physics_tick_profile.h" // Port-only owner-requested diagnostics
 
 using namespace CmnPhySys;
 
@@ -283,7 +282,6 @@ void PhysicalSystem::Update(float Dt)
             {
                 Environment->simulate_dtime((float)(0.0999));
                 G_PhySysSimAccumulator -= 0.0999;
-                FPhysicsTickScope SyncProfile(EPhysicsTickSection::SyncObjects);
                 for (std::set<CObject*>::iterator It = MovingObjects.begin(); It != MovingObjects.end(); ++It)
                     PhySys_SyncObjectFromBody(*It);
             }
@@ -296,7 +294,6 @@ void PhysicalSystem::Update(float Dt)
         }
     }
 
-    FPhysicsTickScope SyncProfile(EPhysicsTickSection::SyncObjects);
     for (std::set<CObject*>::iterator It = MovingObjects.begin(); It != MovingObjects.end(); ++It)
         PhySys_SyncObjectFromBody(*It);
 }

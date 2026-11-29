@@ -126,6 +126,7 @@
   <ItemGroup>
     <ClCompile Include="Core\Content.cpp" />
     <ClCompile Include="Core\ContentDataPath.cpp" />
+    <ClCompile Include="Core\ContentDeveloper.cpp" />
     <ClCompile Include="Core\ContentMessageRouter.cpp" />
     <ClCompile Include="Core\PlayerStateLoad.cpp" />
     <ClCompile Include="Core\GameSupport.cpp" />

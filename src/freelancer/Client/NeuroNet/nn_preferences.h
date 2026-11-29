@@ -104,13 +104,9 @@ struct FPrefVideoMode
     int Bpp;
 };
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
 // Port-only: the resolutions come from the device instead of retail's fixed five, so the table
-// grows. The layout past +0x8cc no longer matches retail under the define.
+// grows (retail: kPrefVideoResolutionCount = 5). The layout past +0x8cc does not match retail.
 constexpr int kPrefVideoResolutionCount = 24;
-#else
-constexpr int kPrefVideoResolutionCount = 5;
-#endif
 constexpr int kPrefVideoModeCount = kPrefVideoResolutionCount * 2;
 
 class NnPreferences : public WinControl

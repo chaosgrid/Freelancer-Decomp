@@ -180,7 +180,7 @@ void IServerImpl::ElapseTime(float dt) {
 void IServerImpl::SetActiveConnection(EFLConnection /*conn*/) {}
     // Slot 14: returns true (rpclocal 0x06d8f3f0; Server.dll 0x06d519e0).
 bool IServerImpl::SwapConnections(EFLConnection /*conn_a*/, EFLConnection /*conn_b*/) { return true; }
-void IServerImpl::Connect(const char* server_name, unsigned short* port) {}
+void IServerImpl::Connect(const char* server_name, unsigned short* password) {}
 
     // IServerImpl::DisConnect -- retail .text:06d44fd0. Only the masked ids are tested; the
     // second call of each pair re-reads the id. `type` is ignored, as in retail.

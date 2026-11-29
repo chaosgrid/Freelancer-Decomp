@@ -484,7 +484,7 @@ unsigned int FPacket_FLPACKET_CLIENT_REQUEST_EVENT::Decode(const unsigned char* 
 // through FUN_06da14f0 / FUN_06da1580 (PutWideString / GetWideString), the module's only
 // users: word length without the NUL, a JC bounds test that rejects a string exactly
 // filling the buffer, and -- for a zero length -- a buffer pointer left un-advanced (see
-// rpc_transport.h and docs/deviations.md).
+// rpc_transport.h and docs/re/packet_format_quirks.md).
 // ===========================================================================
 unsigned int FPacket_FLPACKET_CLIENT_CREATENEWCHAR::Encode(unsigned char** BufferHolder,
                                                            unsigned int Capacity,

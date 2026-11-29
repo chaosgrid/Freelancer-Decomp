@@ -3853,6 +3853,26 @@ static unsigned const G_NnHpClassInfoIds[10] = {
     0x38b, 0x38c, 0x394, 0x38f, 0x38d, 0x38e, 0x390, 0x391, 0x392, 0x393,
 };
 
+// The credits one unit of a used, non-combinable item changes hands for: SellSelected's formula
+// at an equipment dealer (the used unit price, P * 0.3 + 0.499999, kept unrounded and scaled by
+// health, truncated after the scaling: 0047ef6a..0047ef96) and NnLoadoutResaleValue's on a ship
+// dealer (the used unit price truncated first, then scaled by health: 004c701a..004c703e).
+// Retail's list (FUN_0047d2f0, 0x0047d70e) instead applies the rate and DAT_005d1910's
+// 0.49998999 to the health-scaled, truncated price, so it can show one credit more or less than
+// is paid; the port lists the price that is paid.
+static int UsedItemPrice(float MarketPrice, float Health, bool bShipTrade)
+{
+    if (bShipTrade)
+    {
+        int const Unit = static_cast<int>(static_cast<double>(MarketPrice) * 0.30000001192092896 +
+                                          0.4999989867210388);
+        return static_cast<int>(static_cast<double>(Health) * static_cast<double>(Unit));
+    }
+    double const Unit =
+        static_cast<double>(MarketPrice) * 0.30000001192092896 + 0.4999989867210388;
+    return static_cast<int>(static_cast<double>(Health) * Unit);
+}
+
 void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned char bResync)
 {
     // FUN_0047d2f0 (RET 0xc). Arg2 is only handed on to the recursive call.
@@ -3954,6 +3974,10 @@ void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned 
     bool bAllModes = false;
     if (bDealerMode != 0 && static_cast<NnDealer*>(this)->TradeMode == kTradeModeShip)
         bAllModes = true;
+
+    // On a ship dealer, or the inventory beside one, used items are priced by the trade-in value
+    // (NnLoadoutResaleValue); everywhere else by the sale (SellSelected).
+    bool const bShipTrade = bAllModes || DealerTradeMode == kTradeModeShip;
     int FocusCounter = -1;
     int SelectedHpClass = -1;
 
@@ -3999,14 +4023,12 @@ void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned 
                     int const Type = ClientMarketGetTransactionType(Market, Good->Id);
                     if (Type == TransactionBuyAndSell || Type == TransactionDemandOnly)
                     {
-                        Price = static_cast<int>(
-                            static_cast<double>(ClientMarketGetPrice(Market, Good->Id)) *
-                            static_cast<double>(Item->Health));
+                        float const MarketPrice = ClientMarketGetPrice(Market, Good->Id);
+                        Price = static_cast<int>(static_cast<double>(MarketPrice) *
+                                                 static_cast<double>(Item->Health));
                         if (Type == TransactionBuyAndSell && !Good->bCombinable &&
                             SavedLoadout.find_equipment_item(Item->Id) != nullptr)
-                            Price = static_cast<int>(static_cast<double>(Price) *
-                                                         0.30000001192092896 +
-                                                     0.49998998641967773);
+                            Price = UsedItemPrice(MarketPrice, Item->Health, bShipTrade);
                     }
                 }
 
@@ -4037,21 +4059,20 @@ void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned 
 
         // Commodities are not scaled by health. The used rate applies to a non-combinable item
         // in this window's saved loadout +0x3a8 (type 0 only), or -- any type -- on a ship
-        // dealer to one in its partner's +0x3a8. Retail: the rate (and DAT_005d1910's rounding)
-        // applies to the health-scaled price, where NnLoadoutResaleValue / SellSelected scale
-        // the used unit price by health afterwards, so list and paid prices can differ by one.
+        // dealer to one in its partner's +0x3a8. The used price shown is the one paid
+        // (UsedItemPrice).
         int Price = 0;
         if (Good != nullptr && Market != nullptr)
         {
             int const Type = ClientMarketGetTransactionType(Market, Good->Id);
             if (Type == TransactionBuyAndSell || Type == TransactionDemandOnly)
             {
+                float const MarketPrice = ClientMarketGetPrice(Market, Good->Id);
                 if (Filter == kNnFilterCommodity)
-                    Price = static_cast<int>(ClientMarketGetPrice(Market, Good->Id));
+                    Price = static_cast<int>(MarketPrice);
                 else
-                    Price = static_cast<int>(
-                        static_cast<double>(ClientMarketGetPrice(Market, Good->Id)) *
-                        static_cast<double>(Item->Health));
+                    Price = static_cast<int>(static_cast<double>(MarketPrice) *
+                                             static_cast<double>(Item->Health));
 
                 bool bUsed = false;
                 if (Type == 0 && Filter != kNnFilterCommodity && !Good->bCombinable &&
@@ -4066,8 +4087,7 @@ void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned 
                         bUsed = true;
                 }
                 if (bUsed)
-                    Price = static_cast<int>(static_cast<double>(Price) * 0.30000001192092896 +
-                                             0.49998998641967773);
+                    Price = UsedItemPrice(MarketPrice, Item->Health, bShipTrade);
             }
         }
 

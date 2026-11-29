@@ -112,13 +112,15 @@ void CDPClient::Cleanup()
     }
 }
 
-// Host and Port are stored verbatim; DirectPlay consumes wchar_t URLs.
-bool CDPClient::AddConnectAttempt(const wchar_t* Host, wchar_t* Port)
+// Retail DALib.dll.c CDPClient::AddConnectAttempt @ 0x2340. Host and Password are stored
+// verbatim (DirectPlay consumes wchar_t URLs); a null Password is stored as the empty string
+// (0x065c7470).
+bool CDPClient::AddConnectAttempt(const wchar_t* Host, wchar_t* Password)
 {
     if (bConnected)
         return false;
     PendingConnectAttempts.emplace_back(Host != nullptr ? Host : L"",
-                                         Port != nullptr ? Port : L"2000");
+                                         Password != nullptr ? Password : L"");
     return true;
 }
 
@@ -128,12 +130,18 @@ bool CDPClient::ProcessConnectAttempt()
     if (PendingConnectAttempts.empty())
         return false;
     const std::pair<std::wstring, std::wstring> Attempt = PendingConnectAttempts.front();
+    // The stored password goes on as null when it is empty (0x065c25a5 `test ecx,ecx`). The
+    // attempt is removed after the call (065c25c5, then the unlink at 065c25d0..065c25ec), as
+    // in the message handler.
+    const bool bStarted = ConnectToServer(Attempt.first.c_str(),
+                                          Attempt.second.empty() ? nullptr : Attempt.second.c_str());
     PendingConnectAttempts.pop_front();
-    return ConnectToServer(Attempt.first.c_str(), Attempt.second.c_str());
+    return bStarted;
 }
 
-// Host is a full DirectPlay URL; Port is retained for the API and is unused here.
-bool CDPClient::ConnectToServer(const wchar_t* Host, const wchar_t* /*Port*/)
+// Retail DALib.dll.c CDPClient::ConnectToServer @ 0x2610. Host is a full DirectPlay URL;
+// Password is null or the session password (see below).
+bool CDPClient::ConnectToServer(const wchar_t* Host, const wchar_t* Password)
 {
     m_dwPingSendTime = timeGetTime();
     m_dwPingReceiveTime = 0;
@@ -157,16 +165,31 @@ bool CDPClient::ConnectToServer(const wchar_t* Host, const wchar_t* /*Port*/)
     HostAddr->BuildFromURLW((WCHAR*)(Host));
     HostAddr->SetSP(&CLSID_DP8SP_TCPIP);
     DeviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
+    // 065c26c4..065c26e1: the "port" component goes on the second (device) address, i.e. the
+    // local port the client binds to (command line -p), not on the host address, where it
+    // would replace the server's port.
     if (m_dwSourcePort != 0)
-        HostAddr->AddComponent(L"port", &m_dwSourcePort, sizeof(m_dwSourcePort), 2 /*DPNA_DATATYPE_DWORD*/);
+        DeviceAddr->AddComponent(L"port", &m_dwSourcePort, sizeof(m_dwSourcePort), 2 /*DPNA_DATATYPE_DWORD*/);
 
     DPN_APPLICATION_DESC AppDesc{};
     AppDesc.dwSize = sizeof(AppDesc);
     AppDesc.guidApplication = ApplicationGuid;
+    // A given password is sent and marked required (065c2704..065c2727 `or [esp+1Ch],80h;
+    // mov [esp+4Ch],eax`).
+    if (Password != nullptr)
+    {
+        AppDesc.dwFlags |= DPNSESSION_REQUIREPASSWORD;
+        AppDesc.pwszPassword = const_cast<WCHAR*>(Password);
+    }
 
     ConnectResult = DPNSUCCESS_PENDING;
+    // The operation handle is a stack local, as in retail (065c2748); the member at +0x78 is
+    // the handle of the host enumeration.
+    DPNHANDLE ConnectHandle = 0;
     const HRESULT Hr = Client->Connect(&AppDesc, HostAddr, DeviceAddr, nullptr, nullptr, nullptr, 0,
-                                        nullptr, &PendingConnectHandle, 0);
+                                        nullptr, &ConnectHandle, 0);
+    // Retail returns false on a failed connect call without releasing the two addresses
+    // (065c2764); the port releases them on every path.
     HostAddr->Release();
     DeviceAddr->Release();
     return Hr == S_OK || Hr == DPNSUCCESS_PENDING;
@@ -247,8 +270,12 @@ bool CDPClient::EnumerateHosts()
     AppDesc.dwSize = sizeof(AppDesc);
     AppDesc.guidApplication = ApplicationGuid;
 
+    // The user context of the broadcast enumeration is 0 (retail 065c2972); the directed
+    // EnumerateHost passes the CDPClient (065c2b50). DALib copies the context into the queued
+    // answer (065c1c74) and the client's OnAddHost (Freelancer.exe 005ace50) marks an answer as a
+    // LAN server only when it is 0.
     const HRESULT Hr = Client->EnumHosts(&AppDesc, HostAddr, DeviceAddr, nullptr, 0, 0xffffffff, 0, 0,
-                                          this, &PendingConnectHandle, 0);
+                                          nullptr, &EnumHostsHandle, 0);
     DeviceAddr->Release();
     HostAddr->Release();
     return Hr == S_OK || Hr == DPNSUCCESS_PENDING;
@@ -363,8 +390,8 @@ long __stdcall CDPClient::HandleClientMsg(void* UserContext, unsigned long Messa
         if (Self == nullptr)
             break;
         const DPNMSG_ASYNC_OP_COMPLETE* const Msg = static_cast<DPNMSG_ASYNC_OP_COMPLETE*>(MsgData);
-        if (Msg->hAsyncOp == Self->PendingConnectHandle)
-            Self->PendingConnectHandle = 0;
+        if (Msg->hAsyncOp == Self->EnumHostsHandle)
+            Self->EnumHostsHandle = 0;
         break;
     }
     case DPN_MSGID_CONNECT_COMPLETE:
@@ -404,6 +431,16 @@ long __stdcall CDPClient::HandleClientMsg(void* UserContext, unsigned long Messa
                 break;
         }
 
+        // Retail (065c1cd9) runs wcslen on the answer's session name with no null test. Like the
+        // IPv6 answers above, an answer without a descriptor or session name is not queued.
+        {
+            const DPNMSG_ENUM_HOSTS_RESPONSE* const Answer =
+                static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(MsgData);
+            if (Answer->pApplicationDescription == nullptr ||
+                Answer->pApplicationDescription->pwszSessionName == nullptr)
+                break;
+        }
+
         CDPMessage* const Message = new CDPMessage();
         Message->Owner = Self;
         Message->Type = kMsgEnumHostsResponse;
@@ -418,9 +455,13 @@ long __stdcall CDPClient::HandleClientMsg(void* UserContext, unsigned long Messa
         Copy->pAddressDevice = nullptr;
         if (Msg->pvResponseData != nullptr)
         {
-            Copy->pvResponseData = malloc(Msg->dwResponseDataSize);
+            // Retail (065c1c41) copies exactly dwResponseDataSize bytes, which CLoginMgr::OnAddHost
+            // parses with strchr and as a wide string. The port adds three zero bytes after the
+            // copy, enough to end both parses inside it at any alignment; the size stays the same.
+            Copy->pvResponseData = malloc(Msg->dwResponseDataSize + 3);
             Copy->dwResponseDataSize = Msg->dwResponseDataSize;
             memcpy(Copy->pvResponseData, Msg->pvResponseData, Copy->dwResponseDataSize);
+            memset(static_cast<char*>(Copy->pvResponseData) + Copy->dwResponseDataSize, 0, 3);
         }
         else
         {
@@ -478,7 +519,10 @@ long __stdcall CDPClient::HandleClientMsg(void* UserContext, unsigned long Messa
         else
         {
             m_dwPingReceiveTime = Now;
-            m_dwLinkQuality = Msg->pReceiveData[0];
+            // Retail (065c1ab4) reads the first byte for an empty message too; the port keeps
+            // the previous link quality then.
+            if (Msg->dwReceiveDataSize != 0)
+                m_dwLinkQuality = Msg->pReceiveData[0];
             m_dwPingReceiveCount++;
             m_dwRoundTripTime = ConnInfo.dwRoundTripLatencyMS;
         }
@@ -555,7 +599,10 @@ void CDPClient::DispatchMsgs(unsigned long TimeoutMs)
             if (!PendingConnectAttempts.empty())
             {
                 const std::pair<std::wstring, std::wstring> Attempt = PendingConnectAttempts.front();
-                const bool bStarted = ConnectToServer(Attempt.first.c_str(), Attempt.second.c_str());
+                // The same null-for-empty password as ProcessConnectAttempt (065c1f41..065c1f68).
+                const bool bStarted = ConnectToServer(
+                    Attempt.first.c_str(),
+                    Attempt.second.empty() ? nullptr : Attempt.second.c_str());
                 PendingConnectAttempts.pop_front();
                 if (bStarted)
                     break;

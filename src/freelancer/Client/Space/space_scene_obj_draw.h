@@ -12,6 +12,7 @@
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 
 struct FSpaceCamera;
+struct FHudCamera;
 struct ICamera;
 struct FNebulaEffect;
 struct FEngineLight; // Common/engine_light.h
@@ -64,8 +65,9 @@ int SpaceCollectNearbyLights(FEngineLight** OutSlots, int MaxSlots, float const*
                              unsigned char Flag);
 
 // FUN_0051b250(LayerFlags, Param2): watcher gate → FGameCamera::DrawScene → depth clear → HUD.
-// The in-space frame passes LayerFlags=0xffff, Param2=0.
-void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2);
+// The in-space frame passes LayerFlags=0xffff, Param2=0. It is the draw slot of the first-person,
+// rear-view, third-person and turret cameras (FHudCamera subclasses).
+void SpaceCameraRenderSlot78(FHudCamera* Cam, unsigned LayerFlags, unsigned Param2);
 
 // FUN_00410130 -- default draw range / far clip: DAT_006164d0 = 20000, DAT_006164d4 = 21000.
 // Caller: the system INI load FUN_00553740 (before the file opens).

@@ -5,7 +5,7 @@
 // Retail: freelancer.exe, class WinControl.
 
 #include "Interface/wincontrol_base.h"
-#include "Space/HUD/hud_widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Space/HUD/hud_widescreen.h"   // port-only (widescreen)
 
 #include "common_ini.h"
 #include "Core/game_options.h"
@@ -241,11 +241,9 @@ void WinControl::Destroy()
 
 void WinControl::Draw()
 {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only: owners that walk their children themselves (HudTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     FWidescreenHudShiftScope const WidescreenScope(WidescreenHudShiftPixelsFor(this), true);
-#endif
     // FUN_005a0760 (FUN_005a06a0 inlined).
     DrawStaticMesh();
     DrawChildren();

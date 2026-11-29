@@ -2502,13 +2502,13 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     Cam->bCut = 0;
 }
 
-void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Param2)
+void SpaceCameraRenderSlot78(FHudCamera* Cam, unsigned LayerFlags, unsigned Param2)
 {
     // FUN_0051b250. In-space frame: 0xffff, 0.
     if (!CameraHasWatchedObject(Cam))
         return;
 
-    static_cast<FGameCamera*>(Cam)->FGameCamera::DrawScene(LayerFlags, Param2);
+    Cam->FGameCamera::DrawScene(LayerFlags, Param2);
 
 
     if (GetGameOption(kGameOptHud) != 0)
@@ -2516,7 +2516,7 @@ void SpaceCameraRenderSlot78(FSpaceCamera* Cam, unsigned LayerFlags, unsigned Pa
 
     // A direct (non-virtual) call of FUN_0051daa0 -- HUDCamera's slot 0x78 body, which reads
     // only GameCamera fields. Its two stack arguments are never read.
-    static_cast<FHudCamera*>(Cam)->FHudCamera::DrawScene(LayerFlags, Param2);
+    Cam->FHudCamera::DrawScene(LayerFlags, Param2);
 }
 
 void FSpaceCamera::EnvFxBeginCockpitPass()

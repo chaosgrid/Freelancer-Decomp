@@ -256,10 +256,10 @@ void CliEffectCompanionClear(FEffectCompanion* Companion);
 void CliEffectCompanionArmStop(FEffectCompanion* Companion);
 
 // FUN_004fd0d0 (on the list at ListOwner+0x28) — stop and release every node's companion (or,
-// with a non-null ArchFilter, only the nodes whose slot 0 is non-null and holds ArchFilter in its
-// first dword), then erase EVERY node. Callers: GameObject's dtor, the list's own dtor
-// FUN_005393e0 and slot 108.
-void CliEffectListClear(FGameobjEffectListStorage* List, void* ArchFilter);
+// with a non-zero EffectType, only the nodes whose slot 0 is non-null and whose effect arch has
+// that EFT_* type in its first dword), then erase EVERY node. Callers: GameObject's dtor, the
+// list's own dtor FUN_005393e0 and slot 108.
+void CliEffectListClear(FGameobjEffectListStorage* List, int EffectType);
 
 // FUN_004fd230 (on the list at ListOwner+0x28) — every node whose engine
 // instance is PartIndex or a descendant leaves the list: with NewOwner, a still-alive one is

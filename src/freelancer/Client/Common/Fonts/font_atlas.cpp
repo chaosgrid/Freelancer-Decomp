@@ -22,6 +22,11 @@
 #include <vector>
 #include <wchar.h>
 
+// DAT_00616698 -- set to 1 when the string's grid does not fit the scratch bitmap
+// (FUN_004127d0, 0041288e `mov byte ptr [00616698h],1`). Nothing reads it; it is volatile so that
+// link-time optimisation keeps the store.
+volatile unsigned char G_AtlasSizeCheckFailed = 0;
+
 namespace
 {
 
@@ -289,13 +294,14 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
     unsigned CheckH = static_cast<unsigned>(RawH);
 
     // With a zero argument both extents go to a power of two and must fit the scratch. On a
-    // miss retail also sets the write-only byte DAT_00616698 (not kept here).
+    // miss retail also sets the byte DAT_00616698 (0041288e), which nothing reads.
     if (bSkipSizeCheck == 0)
     {
         CheckW = RoundUpPow2(CheckW);
         CheckH = RoundUpPow2(CheckH);
         if (CheckW > G_AtlasMaxW || CheckH > G_AtlasMaxH)
         {
+            G_AtlasSizeCheckFailed = 1;
             return 0;
         }
     }

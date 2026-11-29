@@ -7,8 +7,8 @@
 // RTTI .?AUUIStaticText@@ : StaticText : TextWin : Win3D. StaticText has no vftable of its own
 // (nothing but UIStaticText derives from it), so the port hangs UiStaticText directly on
 // TextWin. vftable 0x005e5a64 overrides TextWin's slots
-// 0 (FUN_0059cda0), 8, 9 and 13; slot 13 (0x00599ce0) is a dead debug frame (DAT_0067dbc4 has no
-// writer) before TextWin's Draw, so the port inherits TextWin::Draw.
+// 0 (FUN_0059cda0), 8, 9 and 13; slot 13 (0x00599ce0) draws the layout frame while DAT_0067dbc4
+// is set (never in retail), then TextWin's Draw.
 // Size 0xf4 (WINFACTORY<UIStaticText> Create FUN_0059c3d0). Own fields: +0xec / +0xf0.
 
 #include "Interface/text_win.h"
@@ -25,8 +25,10 @@ public:
     void SetTransform(Transform const* NewXform) override;
     // slot 9 (+0x24) -- FUN_00599ac0; args (Parent, FUiPayloadText*). Always returns true.
     bool Create(Win3D* NewParent, void* Payload) override;
+    // slot 13 (+0x34) -- 0x00599ce0.
+    void Draw() override;
 
-    float LocalWidth;               // +0xec -- payload +0x00
+    float LocalWidth;             // +0xec -- payload +0x00
     float LocalHeight;              // +0xf0 -- payload +0x04
 };
 

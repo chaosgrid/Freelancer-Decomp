@@ -366,9 +366,11 @@ bool __cdecl LayoutRichText(TextRenderContext& Ctx, RenderDisplayList const& Rdl
 // .text:0632a020. Compares the text runs (TextNode / TextPtrNode) of two display lists, raw when
 // bCaseSensitive is set, through towlower otherwise; returns the first difference (unsigned
 // 16-bit code units subtracted).
-// Two retail quirks reproduced as they are (deterministic):
-//   * B's cursor is only advanced past nodes WITHOUT text; after a run is found it stays on that
-//     node, so every refill of B re-reads the same run. Equal names therefore compare as -1, not 0.
+// Retail leaves B's cursor on the run it consumed (it only advances past nodes without text), so
+// every refill of B re-reads the same run and equal texts compare as -1; when B is a proper
+// prefix of A, A's remainder is compared with B again from its start. The port steps B's cursor
+// past a consumed run, so equal texts compare as 0 and A longer than B gives 1.
+// One retail quirk reproduced as it is (deterministic):
 //   * B's end test compares B's cursor with A's sentinel.
 // RETAIL UB, not reproduced: with distinct lists the B walk never meets A's sentinel, so a B
 // with no text left runs onto its own sentinel and dereferences its uninitialised payload.
@@ -491,6 +493,9 @@ int __cdecl lex_compare(RenderDisplayList const& A, RenderDisplayList const& B, 
             {
                 continue; // B keeps its run
             }
+            // Retail (0632a020) leaves B's cursor on the run it consumed, so every refill
+            // re-reads it and equal texts compare as -1. The port steps past the consumed run.
+            BCur = BCur->Next;
             break; // B's run is dropped
         }
     }

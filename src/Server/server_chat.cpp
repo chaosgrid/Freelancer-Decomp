@@ -566,7 +566,7 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
     // out-parameter, which extract_text_from_buffer (Common.dll 0x0632a8a0) never writes
     // and nothing in SubmitChat's frame writes first. Retail tests stale stack, in practice
     // non-zero. The port seeds it non-zero, so the gate reduces to `Text[0] == '/'`
-    // (docs/deviations.md).
+    // (safety fix, docs/deviations.md "chat commands on std::wregex").
     unsigned int DecodedSize = 1;
     GChatReader.extract_text_from_buffer(GChatText, 0x400, DecodedSize,
                                          static_cast<const char*>(Data), Size);

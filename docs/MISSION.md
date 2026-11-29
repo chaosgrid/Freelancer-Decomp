@@ -1,8 +1,7 @@
 # Mission
 
-**Rebuild a working Freelancer client from source**, as close as possible to the original
-behaviour, with transparent reverse-engineering documentation and the freedom to modify it.
+The project rebuilds the Freelancer client and server from source code. The aim is a game that
+behaves as the original does, with code that can be read and changed.
 
-Fidelity to the retail binary comes before visible progress: where the port differs from retail,
-the difference is written down in [deviations.md](deviations.md) together with the
-condition under which it goes away.
+Matching the original takes priority over new features. Every place where the code differs from
+the original is written down in [deviations.md](deviations.md) with its reason.

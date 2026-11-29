@@ -560,9 +560,9 @@ void MoveIdea::SetField44(int Value)
     StopStyle = Value;
 }
 
-// Folded at .text:062d5a10 (also FormationMoveFx::SetEnabled) --
+// Folded at .text:062d5a10 (shared with FormationMoveFx::SetEnabled; nothing reads Field58) --
 // `MOV byte [ECX+0x58],AL; RET 4`.
-void MoveIdea::SetEnabled(unsigned char Value)
+void MoveIdea::SetField58(unsigned char Value)
 {
     Field58 = Value;
 }

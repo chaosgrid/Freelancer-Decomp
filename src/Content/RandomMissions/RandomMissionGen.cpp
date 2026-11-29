@@ -2982,8 +2982,9 @@ void FRandomMissionGenerator::BuildOfferTexts(FRmOfferQuery const* Query,
 }
 
 // FUN_06f9dee0. Objectives: keys 1..3 (guide_to_*) are FUN_06f855f0 (new 0x5c), the rest
-// FUN_06f858c0 (new 0x70). Retail quirks kept: a key outside the switch inserts through a
-// null map, and an objective whose key is already present is leaked.
+// FUN_06f858c0 (new 0x70). A key outside the switch is dropped (retail's inlined insert at
+// 06f9e06c reads through a null map). Retail quirk kept: an objective whose key is already
+// present is leaked.
 void FRandomMissionGenerator::BuildObjectives(FRmOfferQuery const* Query, FRmOffer** OutOffer,
                                               FRmObjectiveText const* Texts,
                                               FRmPathFilter* /*Filter*/)
@@ -3061,6 +3062,14 @@ void FRandomMissionGenerator::BuildObjectives(FRmOfferQuery const* Query, FRmOff
             break;
         }
 
+        // Retail's map insert, inlined in FUN_06f9dee0 after the key switch (06f9e06c), reads
+        // [map+0xc] through the null map for a key no case names (an unknown objective_text
+        // name). The port drops that objective.
+        if (Map == nullptr)
+        {
+            delete Objective;
+            continue;
+        }
         Map->Objectives.insert(std::make_pair(Key, Objective));
     }
 }

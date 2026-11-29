@@ -43,6 +43,7 @@
 #include "common_universe.h"
 #include "string_ids.h"
 
+#include <climits>
 #include <list>
 #include <stdio.h>
 #include <vector>
@@ -1290,6 +1291,11 @@ void NnDealer::SelectDealerRow(int Row, int /*Unused*/)
 
 void NnDealer::BuyShip()
 {
+    // Retail reads the partner window (+0x974) here and below without a test; the port leaves
+    // without a purchase when there is none, as RestorePlayerShipView does.
+    if (Inventory == nullptr)
+        return;
+
     // FUN_00483ae0. The cost: the package's price less the old ship's trade-in, less what the
     // market pays for this window's loadout, plus what it pays for the partner's.
     int const OwnResale = NnLoadoutResaleValue(&Ship.Loadout, &Ship,
@@ -1484,9 +1490,10 @@ bool NnDealer::CanBuyGood(unsigned GoodId)
         static_cast<double>(Rank) < static_cast<double>(RankRequired) && SinglePlayer())
         return false;
 
-    // The partner's weapons / equipment filters (+0x32c 0 or 2; the partner
-    // is not null-tested): no hardpoint for the good at all (FUN_00585f20(GoodId, 1)) -- false.
-    int const Filter = Inventory->Mode;
+    // The partner's weapons / equipment filters (+0x32c 0 or 2): no hardpoint for the good at
+    // all (FUN_00585f20(GoodId, 1)) -- false. Retail (0x00482ea1) reads the partner untested;
+    // the port treats a missing partner as one with no filter.
+    int const Filter = (Inventory != nullptr) ? Inventory->Mode : kNnFilterNone;
     if (Filter == kNnFilterWeapons || Filter == kNnFilterEquipment)
     {
         if (Inventory->Ship.ShipView->FindHardpointForGood(GoodId, true) == nullptr)
@@ -1495,7 +1502,7 @@ bool NnDealer::CanBuyGood(unsigned GoodId)
 
     // The ammo filter needs a launcher for it in the partner's loadout
     // (FUN_00482d80 on +0x34c with Good2Arch(GoodId)); every other case -- true.
-    if (Inventory->Mode == 1)
+    if (Inventory != nullptr && Inventory->Mode == 1)
         return NnListHasLauncherFor(&Inventory->Ship.Loadout, Good2Arch(GoodId));
     return true;
 }
@@ -1718,11 +1725,15 @@ int NnDealer::GetMaxBuyCount(unsigned GoodId, int* OutReason)
     if (Entry == nullptr || Entry->Stock <= 0)
         return 0;
 
-    // n = credits / the package price (unsigned; a zero price faults as in retail); n <= 0
-    // (signed) -- reason 2.
+    // n = credits / the package price (unsigned); n <= 0 (signed) -- reason 2. Retail divides
+    // without a zero test (0048381a, a divide error for a package price of 0); the port reads
+    // a price of 0 as "no credit limit" (INT_MAX), so the hold, the stock and the other caps
+    // below decide.
     unsigned const PackagePrice =
         static_cast<unsigned>(GetMarketPackagePrice(Entry->Info.GoodId)); // FUN_0047f040
-    int Count = static_cast<int>(GetPlayerCreditsRetail() / PackagePrice); // FUN_004c4ce0
+    int Count = PackagePrice != 0
+                    ? static_cast<int>(GetPlayerCreditsRetail() / PackagePrice) // FUN_004c4ce0
+                    : INT_MAX;
     if (Count <= 0)
     {
         *OutReason = kBuyReasonNoCredits;
@@ -1783,13 +1794,13 @@ int NnDealer::GetMaxBuyCount(unsigned GoodId, int* OutReason)
     if (Count < 0)
         Count = 0;
 
-    // The partner's weapons / equipment / cargo filters (+0x32c 0, 2, 3;
-    // the partner is not null-tested from here on) take one at a time, except the nanobots
-    // (DAT_00674a8c) and shield batteries (DAT_00674a88) under the cargo filter, which are
-    // capped by the player ship's limit (Ship +0x140 / +0x144, a negative limit caps nothing)
-    // less the count already carried (find_matching_cargo(arch, 0, 1.0f) on the partner's
-    // loadout); none left -- reason 9 / 10 and n = 0.
-    int const PartnerMode = Inventory->Mode;
+    // The partner's weapons / equipment / cargo filters (+0x32c 0, 2, 3) take one at a time (a
+    // missing partner caps nothing; retail reads it untested), except the
+    // nanobots (DAT_00674a8c) and shield batteries (DAT_00674a88) under the cargo filter, which
+    // are capped by the player ship's limit (Ship +0x140 / +0x144, a negative limit caps
+    // nothing) less the count already carried (find_matching_cargo(arch, 0, 1.0f) on the
+    // partner's loadout); none left -- reason 9 / 10 and n = 0.
+    int const PartnerMode = (Inventory != nullptr) ? Inventory->Mode : kNnFilterNone;
     if (PartnerMode == kNnFilterWeapons || PartnerMode == kNnFilterEquipment || PartnerMode == kNnFilterCargoBay)
     {
         bool const bPackedGood =
@@ -1840,7 +1851,7 @@ int NnDealer::GetMaxBuyCount(unsigned GoodId, int* OutReason)
     // The ammo filter (partner +0x32c == 1), with no reason yet: capped by
     // MAX_PLAYER_AMMO less the count carried; none left -- reason 11, 0. A reason already set
     // returns n as it stands.
-    if (Inventory->Mode == 1)
+    if (Inventory != nullptr && Inventory->Mode == 1)
     {
         if (*OutReason != kBuyReasonNone)
             return Count;

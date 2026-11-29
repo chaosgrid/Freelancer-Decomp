@@ -23,7 +23,7 @@ The scripts that drive the same windows (`PAGE_*` text files, character and base
 
 ## 1. Window definition format (`WinControl::LoadIni`)
 
-Source: [wincontrol_base.cpp:329](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L329). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [nav_bar.cpp:341](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L341)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
+Source: [wincontrol_base.cpp:327](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L327). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [nav_bar.cpp:341](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L341)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
 
 Layout of a definition file:
 
@@ -54,13 +54,13 @@ Only the classes in section 2 read keys from the definition section. All other c
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. | [wincontrol_base.cpp:340](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L340) |
-| `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [wincontrol_base.cpp:345](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L345) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [wincontrol_base.cpp:365](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L365) |
-| `no_z_enable` | flag | off | Draw without depth testing. | [wincontrol_base.cpp:375](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L375) |
-| `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [wincontrol_base.cpp:380](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L380) |
-| `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [wincontrol_base.cpp:385](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L385) |
-| `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [wincontrol_base.cpp:338](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L338), [wincontrol_base.cpp:363](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L363) |
+| `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. | [wincontrol_base.cpp:338](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L338) |
+| `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [wincontrol_base.cpp:343](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L343) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [wincontrol_base.cpp:363](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L363) |
+| `no_z_enable` | flag | off | Draw without depth testing. | [wincontrol_base.cpp:373](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L373) |
+| `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [wincontrol_base.cpp:378](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L378) |
+| `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [wincontrol_base.cpp:383](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L383) |
+| `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [wincontrol_base.cpp:336](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L336), [wincontrol_base.cpp:361](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L361) |
 
 ---
 
@@ -112,19 +112,19 @@ All three use the same parser ([nn_button_control.cpp:365](../../src/freelancer/
 
 ### 2.3 `TextControl` and `EditControl`
 
-[nn_text_control.cpp:200](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L200). `EditControl` inherits the same parser (no override).
+[nn_text_control.cpp:212](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L212). `EditControl` inherits the same parser (no override).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)); an unknown nickname leaves the current font. | [nn_text_control.cpp:210](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L210) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_text_control.cpp:217](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L217) |
-| `hardpoint` | string | none | See above. | [nn_text_control.cpp:227](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L227) |
-| `width` | number | `0` | Text box width. | [nn_text_control.cpp:252](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L252) |
-| `height` | number | `0` | Text box height. | [nn_text_control.cpp:256](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L256) |
-| `font_scale` | – | – | Recognised and skipped (no effect). | [nn_text_control.cpp:260](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L260) |
-| `stringID` | number → int | none | String-resource id of the displayed text. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L264) |
-| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:268](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L268), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L321) |
-| `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [nn_text_control.cpp:272](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L272) |
+| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)); an unknown nickname leaves the current font. | [nn_text_control.cpp:222](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L222) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_text_control.cpp:229](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L229) |
+| `hardpoint` | string | none | See above. | [nn_text_control.cpp:239](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L239) |
+| `width` | number | `0` | Text box width. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L264) |
+| `height` | number | `0` | Text box height. | [nn_text_control.cpp:268](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L268) |
+| `font_scale` | – | – | Recognised and skipped (no effect). | [nn_text_control.cpp:272](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L272) |
+| `stringID` | number → int | none | String-resource id of the displayed text. | [nn_text_control.cpp:276](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L276) |
+| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:280](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L280), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L321) |
+| `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [nn_text_control.cpp:284](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L284) |
 
 ### 2.4 `ScrollControl`
 
@@ -176,7 +176,7 @@ All three use the same parser ([nn_button_control.cpp:365](../../src/freelancer/
 | `rect_color` | number ×4 | HUD chrome colour | R, G, B, A, each **`0 ... 1`** (multiplied by 255 and truncated). | [ship_view_control.cpp:467](../../src/freelancer/Client/Interface/ship_view_control.cpp#L467) |
 | `wire_color` | number ×4 | HUD chrome colour | R, G, B, A, each `0 ... 1`. | [ship_view_control.cpp:479](../../src/freelancer/Client/Interface/ship_view_control.cpp#L479) |
 
-Note the colour convention differs between controls: `CargoBarControl` colours are `0 ... 255`, `ShipViewControl` colours are `0 ... 1`.
+The colour convention differs between controls: `CargoBarControl` colours are `0 ... 255`, `ShipViewControl` colours are `0 ... 1`.
 
 ---
 
@@ -223,22 +223,22 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 ### 4.4 `[Receiver]`
 
-[hud_comm.cpp:1573](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1573). The comm window keys (`corner` ... `static`) apply to the **first** comm channel's window only.
+[hud_comm.cpp:1579](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1579). The comm window keys (`corner` ... `static`) apply to the **first** comm channel's window only.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `corner` | string | none | Model of the comm-window corner frame; tinted with the HUD colour. | [hud_comm.cpp:744](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L744) |
 | `btn_pos` | vector | `0, 0, -2` | Position of the comm button. | [hud_comm.cpp:754](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L754) |
-| `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. | [hud_comm.cpp:765](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L765), [hud_comm.cpp:1671](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1671) |
+| `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. | [hud_comm.cpp:765](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L765), [hud_comm.cpp:1677](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1677) |
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. | [hud_comm.cpp:775](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L775) |
 | `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). | [hud_comm.cpp:781](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L781) |
 | `static` | flag | on | Show the static/noise overlay on the portrait. | [hud_comm.cpp:786](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L786) |
-| `speaker_offset` | – | – | Obsolete: logs a warning telling to use the two keys below; no effect. | [hud_comm.cpp:1604](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1604) |
-| `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. | [hud_comm.cpp:1611](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1611) |
-| `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. | [hud_comm.cpp:1620](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1620) |
-| `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). | [hud_comm.cpp:1629](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1629) |
-| `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (note: `fovx` in `cameras.ini` is the *full* angle). | [hud_comm.cpp:1638](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1638) |
-| `backdrop` | string | none | Texture drawn behind the speaker. | [hud_comm.cpp:1642](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1642) |
+| `speaker_offset` | – | – | Obsolete: logs a warning telling to use the two keys below; no effect. | [hud_comm.cpp:1610](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1610) |
+| `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. | [hud_comm.cpp:1617](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1617) |
+| `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. | [hud_comm.cpp:1626](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1626) |
+| `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). | [hud_comm.cpp:1635](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1635) |
+| `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (note: `fovx` in `cameras.ini` is the *full* angle). | [hud_comm.cpp:1644](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1644) |
+| `backdrop` | string | none | Texture drawn behind the speaker. | [hud_comm.cpp:1648](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1648) |
 
 ### 4.5 `[Maneuvers]`
 

@@ -1,10 +1,12 @@
 # Freelancer DLL inventory
 
-A map of the client's modules: what each retail DLL does, where its port lives and whether it is ported at all. It exists to quickly tell which `src/` directory to go to and which `EXE\` files are only a reference. Module details are in `docs/re/<module>.md` (if present); per-function facts are in the comments at the functions in `src/<module>/`, and progress figures are deliberately absent here. Calls through a foreign vtable: [cross_dll_protocol.md](cross_dll_protocol.md).
+This page lists the modules of the client and server: what each original DLL does, where its port lives, and whether it is ported at all. Use it to find the `src/` directory for a module and to see which original DLLs have no port.
 
-Status: **port** — `src/<module>/` exists and builds into `bin\`; **none** — there is no port. How complete a port is, is in the source comments, in [sweep_issues.md](sweep_issues.md) and in [deviations.md](deviations.md), not here.
+Details of a module are in `docs/re/<module>.md`, where such a page exists. Facts about single functions are in the comments at the functions in `src/<module>/`. Progress figures are not kept here. Calls through the vtable of another module are described in [cross_dll_protocol.md](cross_dll_protocol.md).
 
-Retail DLLs are never loaded: `bin/DACOM.INI` sets `DllPath = .\` and every `[Libraries]` entry points into `bin\`. The retail `[Libraries]` list is `EXE/DACOM.INI`; `FL_DevOnlyLibs.ini` from there is absent from the repository.
+Status: **port** means `src/<module>/` exists and builds into `bin\`. **none** means there is no port. How complete a port is, is not recorded here. See the source comments and [deviations.md](deviations.md).
+
+The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and every `[Libraries]` entry points into `bin\`. The original game lists its libraries in `[Libraries]` of its own `DACOM.INI`. The file `FL_DevOnlyLibs.ini` of the original is not in the repository.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
 
@@ -26,24 +28,23 @@ Retail DLLs are never loaded: `bin/DACOM.INI` sets `DllPath = .\` and every `[Li
 | `ximage.dll` | `BigImage` (large intro/RichDisplay rasters) | `src/ximage` | port |
 | `flmaterials.dll` | FL game materials, `FLAppearance` | `src/flmaterials` | port |
 | `zlib.dll` | C API (not DACOM, not in `[Libraries]`); retail `DALib` imports it by ordinal | `src/zlib` | port |
-| `Common.dll` | shared runtime: `Csys`, INI, networking, hardpoint, physical objects; ~3.9k exports, C++ classes, not factories. `freelancer.exe` links against our `Common.lib` | `src/Common` (+ `src/IVP`, `src/qhull`) | port |
+| `Common.dll` | shared runtime: `Csys`, INI, networking, hardpoint, physical objects. About 3.9k exports, C++ classes, not factories. `freelancer.exe` links against the port's `Common.lib` | `src/Common` (+ `src/IVP`, `src/qhull`) | port |
 | `luaprofile.dll` | Lua 3.2 VM, the DACOM component `"ILua"`; not loaded in retail, not in `[Libraries]`. `IProfileParser` is answered by the built-in dacom parser | `src/luaprofile` | port |
 | `movie.dll` | intro video (`MediaPlayer::*`, WM ASF Reader graph) | `src/movie` | port |
 | `imeui.dll` | IME UI (CJK) | `src/imeui` | port |
 
-`IVP` (physics) and `qhull` are part of the `Common` build; the shared cross-module ABI is published in `src/include/`.
+`IVP` (physics) and `qhull` are part of the `Common` build. The interfaces shared between modules are in `src/include/`.
 
 ## Client, game world, server
 
 | DLL | Role | Sources | Status |
 |-----|------|-----------|--------|
 | `freelancer.exe` | entry point, menu, space, UI | `src/freelancer` | port |
-| `Content.dll` | missions, AI, populators; loaded from `[Initial SP DLLs]` after engine initialisation; lives in `DLLS/BIN/` | `src/Content` | port |
+| `Content.dll` | missions, AI, populators; loaded from `[Initial SP DLLs]` after engine initialisation; lives in `DLLS/BIN/` in the original game's installation; in this project it is built into `bin\` and loaded from there (the `path` key of `[Initial SP DLLs]` and `[Initial MP DLLs]` in `bin\freelancer.ini` is `.`) | `src/Content` | port |
 | `rpclocal.dll` | local SP server, a thin wrapper over `Server.dll` (`IServer`) | `src/rpclocal` | port |
 | `Server.dll` | server side of the world (SP and dedicated) | `src/Server` | port |
 | `FLServer.exe` | dedicated server | `src/FLServer` | port |
 | `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/RemoteServer`, `src/RemoteClient`, `src/RemoteCommon` | port |
-| `MemoryDiagnostics.exe` | port-only tool, no retail counterpart: drives UMDH to find leaks in the game's heap, see [memory_diagnostics.md](memory_diagnostics.md) | `src/MemoryDiagnostics` | port |
 
 ## Resource DLLs
 
@@ -53,63 +54,70 @@ Retail DLLs are never loaded: `bin/DACOM.INI` sets `DllPath = .\` and every `[Li
 
 | DLL | Role | Comment |
 |-----|------|-------------|
-| `jflp.dll`, `HudShift.dll` | mods: patch code at hardcoded VAs | must **not** be added to `bin/DACOM.INI` — crash; status: none |
+| `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | must **not** be added to `bin/DACOM.INI`: the game crashes; status: none |
 | `gundll.dll` | GUN list server (COM) | none |
 | `ebueula.dll` | EULA dialog | none; a third-party retail binary, called from `freelancer.exe` as is |
 | `unicows.dll` | Layer for Unicode (Win9x) | none, not needed on Win10+ |
-| `debuglib.dll` | dev debug overlay | none |
+| `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the server's `dacomsrv.ini`, its components are created by no module of the original | none |
 
 ## Client startup order
 
-`freelancer.exe` `WinMain` → `DALib::Startup` (reads `DACOM.INI`, loads `[Libraries]`) → opening `FileSystem` and checking that the components are present (`IHardpoint`, `IRenderer`, `ITextureLibrary`, `IMaterialLibrary`, `IAlchemy`, `IMaterialBatcher`) → render pipeline (RP9) initialisation → resource DLLs from `freelancer.ini` → Content modules → connection through `rpclocal`. The places where `freelancer.exe` does the work itself instead of calling the module's port are in [substitutions.md](substitutions.md).
+The client starts in this order:
+
+1. `freelancer.exe` `WinMain` calls `DALib::Startup`, which reads `DACOM.INI` and loads `[Libraries]`.
+2. It opens the `FileSystem` and checks that the components are present (`IHardpoint`, `IRenderer`, `ITextureLibrary`, `IMaterialLibrary`, `IAlchemy`, `IMaterialBatcher`).
+3. The render pipeline (RP9) is initialised.
+4. The resource DLLs named in `freelancer.ini` are loaded.
+5. The Content modules are loaded.
+6. The client connects through `rpclocal`.
+
+See [substitutions.md](substitutions.md) for what counts as `freelancer.exe` doing a module's work itself.
 
 ## Address ranges of the retail modules
 
-From the PE headers of the retail binaries (`references/Freelancer_original`). When an address turns up
-in another module's listing, the row whose range contains it names the module it belongs to. The last
-column is the module's Ghidra listing where the export under `references/ghidra_export` has one.
+These are the load ranges of the original program files, taken from their PE headers. When you meet an address in the comments, find the row whose range contains it to see which module it belongs to.
 
-| Module | ImageBase | End | Size | Listing |
-|--------|-----------|-----|------|---------|
-| `FLServer.exe` | `0x00400000` | `0x00432000` | 200 KiB | `references/ghidra_export/flserver.exe.asm` |
-| `Freelancer_Original.EXE` | `0x00400000` | `0x0068d000` | 2612 KiB | — |
-| `freelancer.exe` | `0x00400000` | `0x00686000` | 2584 KiB | `references/ghidra_export/freelancer.exe.asm` |
-| `implib.exe` | `0x00400000` | `0x00445000` | 276 KiB | — |
-| `alchemy.dll` | `0x06200000` | `0x06260000` | 384 KiB | `references/ghidra_export/alchemy.dll.asm` |
-| `Common.dll` | `0x06260000` | `0x065a4000` | 3344 KiB | `references/ghidra_export/common.dll.asm` |
-| `dacom.dll` | `0x065b0000` | `0x065bb000` | 44 KiB | `references/ghidra_export/dacom.dll.asm` |
-| `DALib.dll` | `0x065c0000` | `0x065cd000` | 52 KiB | `references/ghidra_export/dalib.dll.asm` |
-| `debuglib.dll` | `0x065d0000` | `0x065eb000` | 108 KiB | — |
-| `deformable2.dll` | `0x065f0000` | `0x06606000` | 88 KiB | `references/ghidra_export/deformable2.dll.asm` |
-| `engbase.dll` | `0x06610000` | `0x0662e000` | 120 KiB | `references/ghidra_export/engbase.dll.asm` |
-| `equipresources.dll` | `0x06630000` | `0x066f0000` | 768 KiB | — |
-| `flmaterials.dll` | `0x066f0000` | `0x0670a000` | 104 KiB | `references/ghidra_export/flmaterials.dll.asm` |
-| `imeui.dll` | `0x06710000` | `0x06720000` | 64 KiB | `references/ghidra_export/imeui.dll.asm` |
-| `infocards.dll` | `0x06720000` | `0x067ff000` | 892 KiB | — |
-| `luaprofile.dll` | `0x06800000` | `0x06811000` | 68 KiB | `references/ghidra_export/luaprofile.dll.asm` |
-| `misctext.dll` | `0x06820000` | `0x06a57000` | 2268 KiB | — |
-| `misctextinfo2.dll` | `0x06a60000` | `0x06ab7000` | 348 KiB | — |
-| `movie.dll` | `0x06ac0000` | `0x06ae7000` | 156 KiB | `references/ghidra_export/movie.dll.asm` |
-| `nameresources.dll` | `0x06af0000` | `0x06b3b000` | 300 KiB | — |
-| `RemoteClient.dll` | `0x06b30000` | `0x06b79000` | 292 KiB | `references/ghidra_export/remoteclient.dll.asm` |
-| `offerbriberesources.dll` | `0x06b40000` | `0x06b62000` | 136 KiB | — |
-| `readfile.dll` | `0x06b70000` | `0x06b7d000` | 52 KiB | `references/ghidra_export/readfile.dll.asm` |
-| `remoteserver.dll` | `0x06bd0000` | `0x06c19000` | 292 KiB | `references/ghidra_export/remoteserver.dll.asm` |
-| `rendcomp.dll` | `0x06c20000` | `0x06c3b000` | 108 KiB | `references/ghidra_export/rendcomp.dll.asm` |
-| `resources.dll` | `0x06c40000` | `0x06cf7000` | 732 KiB | — |
-| `Server.dll` | `0x06ce0000` | `0x06da0000` | 768 KiB | `references/ghidra_export/server.dll.asm` |
-| `rp8.dll` | `0x06d00000` | `0x06d7b000` | 492 KiB | `references/ghidra_export/rp8.dll.asm` |
-| `rpclocal.dll` | `0x06d80000` | `0x06dc1000` | 260 KiB | `references/ghidra_export/rpclocal.dll.asm` |
-| `serverresources.dll` | `0x06e90000` | `0x06eaa000` | 104 KiB | — |
-| `shading.dll` | `0x06eb0000` | `0x06edb000` | 172 KiB | `references/ghidra_export/shading.dll.asm` |
-| `soundmanager.dll` | `0x06ee0000` | `0x06eef000` | 60 KiB | `references/ghidra_export/soundmanager.dll.asm` |
-| `soundstreamer.dll` | `0x06ef0000` | `0x06f05000` | 84 KiB | `references/ghidra_export/soundstreamer.dll.asm` |
-| `system.dll` | `0x06f10000` | `0x06f16000` | 24 KiB | `references/ghidra_export/system.dll.asm` |
-| `thorn.dll` | `0x06f20000` | `0x06f66000` | 280 KiB | `references/ghidra_export/thorn.dll.asm` |
-| `x86math.dll` | `0x06f70000` | `0x06f77000` | 28 KiB | `references/ghidra_export/x86math.dll.asm` |
-| `ximage.dll` | `0x06f80000` | `0x06f87000` | 28 KiB | `references/ghidra_export/ximage.dll.asm` |
-| `ebueula.dll` | `0x10000000` | `0x10013000` | 76 KiB | — |
-| `gundll.dll` | `0x10000000` | `0x1007e000` | 504 KiB | — |
-| `zlib.dll` | `0x10000000` | `0x10011000` | 68 KiB | `references/ghidra_export/zlib.dll.asm` |
-| `dw15.exe` | `0x30000000` | `0x3002d000` | 180 KiB | — |
-| `unicows.dll` | `0x7f2d0000` | `0x7f30c000` | 240 KiB | — |
+| Module | ImageBase | End | Size |
+|--------|-----------|-----|------|
+| `FLServer.exe` | `0x00400000` | `0x00432000` | 200 KiB |
+| `Freelancer_Original.EXE` | `0x00400000` | `0x0068d000` | 2612 KiB |
+| `freelancer.exe` | `0x00400000` | `0x00686000` | 2584 KiB |
+| `implib.exe` | `0x00400000` | `0x00445000` | 276 KiB |
+| `alchemy.dll` | `0x06200000` | `0x06260000` | 384 KiB |
+| `Common.dll` | `0x06260000` | `0x065a4000` | 3344 KiB |
+| `dacom.dll` | `0x065b0000` | `0x065bb000` | 44 KiB |
+| `DALib.dll` | `0x065c0000` | `0x065cd000` | 52 KiB |
+| `debuglib.dll` | `0x065d0000` | `0x065eb000` | 108 KiB |
+| `deformable2.dll` | `0x065f0000` | `0x06606000` | 88 KiB |
+| `engbase.dll` | `0x06610000` | `0x0662e000` | 120 KiB |
+| `equipresources.dll` | `0x06630000` | `0x066f0000` | 768 KiB |
+| `flmaterials.dll` | `0x066f0000` | `0x0670a000` | 104 KiB |
+| `imeui.dll` | `0x06710000` | `0x06720000` | 64 KiB |
+| `infocards.dll` | `0x06720000` | `0x067ff000` | 892 KiB |
+| `luaprofile.dll` | `0x06800000` | `0x06811000` | 68 KiB |
+| `misctext.dll` | `0x06820000` | `0x06a57000` | 2268 KiB |
+| `misctextinfo2.dll` | `0x06a60000` | `0x06ab7000` | 348 KiB |
+| `movie.dll` | `0x06ac0000` | `0x06ae7000` | 156 KiB |
+| `nameresources.dll` | `0x06af0000` | `0x06b3b000` | 300 KiB |
+| `RemoteClient.dll` | `0x06b30000` | `0x06b79000` | 292 KiB |
+| `offerbriberesources.dll` | `0x06b40000` | `0x06b62000` | 136 KiB |
+| `readfile.dll` | `0x06b70000` | `0x06b7d000` | 52 KiB |
+| `remoteserver.dll` | `0x06bd0000` | `0x06c19000` | 292 KiB |
+| `rendcomp.dll` | `0x06c20000` | `0x06c3b000` | 108 KiB |
+| `resources.dll` | `0x06c40000` | `0x06cf7000` | 732 KiB |
+| `Server.dll` | `0x06ce0000` | `0x06da0000` | 768 KiB |
+| `rp8.dll` | `0x06d00000` | `0x06d7b000` | 492 KiB |
+| `rpclocal.dll` | `0x06d80000` | `0x06dc1000` | 260 KiB |
+| `serverresources.dll` | `0x06e90000` | `0x06eaa000` | 104 KiB |
+| `shading.dll` | `0x06eb0000` | `0x06edb000` | 172 KiB |
+| `soundmanager.dll` | `0x06ee0000` | `0x06eef000` | 60 KiB |
+| `soundstreamer.dll` | `0x06ef0000` | `0x06f05000` | 84 KiB |
+| `system.dll` | `0x06f10000` | `0x06f16000` | 24 KiB |
+| `thorn.dll` | `0x06f20000` | `0x06f66000` | 280 KiB |
+| `x86math.dll` | `0x06f70000` | `0x06f77000` | 28 KiB |
+| `ximage.dll` | `0x06f80000` | `0x06f87000` | 28 KiB |
+| `ebueula.dll` | `0x10000000` | `0x10013000` | 76 KiB |
+| `gundll.dll` | `0x10000000` | `0x1007e000` | 504 KiB |
+| `zlib.dll` | `0x10000000` | `0x10011000` | 68 KiB |
+| `dw15.exe` | `0x30000000` | `0x3002d000` | 180 KiB |
+| `unicows.dll` | `0x7f2d0000` | `0x7f30c000` | 240 KiB |

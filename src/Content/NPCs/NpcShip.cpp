@@ -649,7 +649,7 @@ bool FContentNpcShip::request_flee_destination(uint ObjectId, FleeReason Reason,
         OutFloat = FleeDistance;
         bResult = true;
         break;
-    case kFleeStateObjectType3:
+    case kFleeStateDock:
         OutType = FleeDestDock;
         OutParam = FleeObjectId;
         OutFloat = FleeDistance;
@@ -723,11 +723,11 @@ void FContentNpcShip::SetFleePosition(Vector const* Position, float const* Dista
 }
 
 // FUN_06f33ee0.
-void FContentNpcShip::SetFleeObject(unsigned int const* ObjectId, float const* Distance, bool bType3)
+void FContentNpcShip::SetFleeObject(unsigned int const* ObjectId, float const* Distance, bool bDock)
 {
     FleeObjectId = *ObjectId;
     FleeDistance = *Distance;
-    FleeState = bType3 ? kFleeStateObjectType3 : kFleeStateObject;
+    FleeState = bDock ? kFleeStateDock : kFleeStateObject;
 }
 
 // FUN_06f33f20; the game time is FUN_06efec10.

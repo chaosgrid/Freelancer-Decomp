@@ -30,29 +30,21 @@ namespace
     }
 
     // EquipDescVector::add_equipment_item (0630a0b0) over the vector Loadout::Map keeps where
-    // retail has an EquipDescVector. With bCombinable: find the FIRST element with the same
-    // arch; retail quirk kept: if mission byte, owner or hardpoint (DACOM stricmp) differ, the
-    // scan restarts from the beginning and never moves past that element, so such a line
-    // hangs. On a full match the health-aware fold (unordered counts as not below 1.0).
-    // Otherwise the item is appended and 0 returned.
+    // retail has an EquipDescVector. With bCombinable: find an element with the same arch,
+    // mission byte, owner and hardpoint (DACOM stricmp); retail (0630a109..0630a122) restarts
+    // the scan at Begin when mission byte, owner or hardpoint differ, so it finds the same
+    // element again and never ends; the port moves on to the next element with the same arch
+    // and appends when none matches all fields. On a full match the health-aware fold
+    // (unordered counts as not below 1.0). Otherwise the item is appended and 0 returned.
     int AddEquipmentItem(std::vector<EquipDesc>& Items, EquipDesc const& Desc, bool bCombinable)
     {
         if (bCombinable)
         {
-            for (;;)
+            for (size_t Index = 0; Index < Items.size(); ++Index)
             {
-                EquipDesc* Match = nullptr;
-                size_t Index = 0;
-                for (Index = 0; Index < Items.size(); ++Index)
-                {
-                    if (Items[Index].ArchId == Desc.ArchId)
-                    {
-                        Match = &Items[Index];
-                        break;
-                    }
-                }
-                if (Match == nullptr)
-                    break;
+                EquipDesc* const Match = &Items[Index];
+                if (Match->ArchId != Desc.ArchId)
+                    continue;
 
                 if (Match->bMission != Desc.bMission || Match->Owner != Desc.Owner ||
                     CallDacomStricmp(Match->Hardpoint, Desc.Hardpoint) != 0)

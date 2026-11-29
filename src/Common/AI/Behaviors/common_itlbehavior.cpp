@@ -85,8 +85,10 @@ void InstantTradeLaneBehavior::RequestExitTradeLane()
             Ship = (CShip*)Obj;
 
         // Retail calls CShip::request_exit_tradelane on both paths, i.e. with a null `this`
-        // whenever cobject() is null or fails the class test; reproduced without a guard.
-        Ship->request_exit_tradelane();
+        // whenever cobject() is null or fails the class test (a fault, 062cef87); the port
+        // calls it only for a ship, as OnDisengage of the base follower does (062cb627).
+        if (Ship != nullptr)
+            Ship->request_exit_tradelane();
     }
 
     Behavior::OnDisengage();

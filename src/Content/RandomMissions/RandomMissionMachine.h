@@ -123,7 +123,8 @@ enum ERmRecordState
 {
     RmRecordAlive = 2,
     RmRecordDestroyed = 3,          // message 0x39 (a loot record: cause 0 or 1)
-    RmRecordDestroyedOther = 4,     // a loot record's message 0x39 with any other cause
+    RmRecordTractored = 4,          // a loot record's message 0x39 with a cause other than 0 and 1,
+                                    // in practice 2 (DESTROY_TRACTORED): a player took it
 };
 
 // FRmSpawnRecord::Flags (the Mask argument of the machines' Query and of SetTargetRecords).

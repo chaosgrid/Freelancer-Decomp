@@ -578,13 +578,6 @@ namespace AlchemyImpl
         IAnimatedTransform* ParticleTransform;
     };
 
-    // FUN_06201e90 / IAlchemy+0x50: parent + child.
-    struct FAlchemyAttach
-    {
-        IDAComponent* Parent;
-        IDAComponent* Child;
-    };
-
     // Owning effect record: its node reference has observable copy/assignment calls.
     struct FFxEffectNodeRec
     {
@@ -877,10 +870,9 @@ namespace AlchemyImpl
         // transform take this field's transform relative to it through node slot 7,
         // FUN_0623ffb0 (Gravity LAB_062241a0 0x06224219, Air 0x06214c69, Radial
         // 0x06236f19, Collide 0x0621ab3d) -- FGenericFxObjectBase::ComputeRelativeTransform.
-        // Dt is port-only (no retail Begin reads a second argument).
-        virtual void DACOM_API BeginField(IDAComponent* Appearance, float Dt) = 0;
+        virtual void DACOM_API BeginField(IDAComponent* Appearance) = 0;
         // Port-only: FUN_06230370 +0xa4(field, pos+0xC, age+0x24).
-        virtual void DACOM_API ApplyFieldToVel(float* PosVel6, float* Age, float Dt) = 0;
+        virtual void DACOM_API ApplyFieldToVel(float* PosVel6, float* Age) = 0;
         virtual IDAComponent* DACOM_API GetAssociatedField() = 0;
         // Port-only: the billboard property set the draws read through node+0xf0 (dust
         // +0xe8) -- the node's shared FAppearanceRampDescriptor. Only the six billboard

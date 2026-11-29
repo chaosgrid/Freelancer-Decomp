@@ -95,8 +95,8 @@ struct IServer {
     // rpclocal 0x06d8f3f0 is MOV AL,1 / RET 8 — always true.
     virtual bool SwapConnections(EFLConnection ConnA, EFLConnection ConnB) = 0;
 
-    // Slot 15 (+0x03c) — RET 8
-    virtual void Connect(const char* ServerName, unsigned short* Port) = 0;
+    // Slot 15 (+0x03c) — RET 8. Password: the wide-string session password, null when none.
+    virtual void Connect(const char* ServerName, unsigned short* Password) = 0;
 
     // Slot 16 (+0x040) — RET 8
     virtual void DisConnect(unsigned int SessionId, EFLConnection Type) = 0;

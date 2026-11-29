@@ -801,13 +801,16 @@ unsigned long __cdecl DACOM_CRC::GetCRC32(const char* Str)
 
 unsigned long __cdecl DACOM_CRC::GetCRC32(const char* Begin, const char* End)
 {
-    // Retail bug kept: a nonempty range never terminates (the loop has no end
-    // test) and runs until it faults; volatile keeps the faulting reads.
+    // Retail FUN_065b60b0 (export thunk 065b4390) answers 0 for an empty range, but its loop
+    // (065b60c0..065b60e2) has no end test, so a non-empty range runs until it faults. The port
+    // stops at End and returns the complemented CRC like the string overload; the empty range
+    // still gives 0 (~0xFFFFFFFF). No module calls it.
     if (Begin == End)
         return 0;
-    volatile unsigned int Crc = 0xFFFFFFFFu;
-    for (const volatile char* Cursor = Begin;; ++Cursor)
+    unsigned int Crc = 0xFFFFFFFFu;
+    for (const char* Cursor = Begin; Cursor != End; ++Cursor)
         Crc = StepCrc(Crc, *Cursor);
+    return ~Crc;
 }
 
 unsigned long __cdecl DACOM_CRC::GetContinuedCRC32(unsigned long InitialCrc, const char* Str)

@@ -340,8 +340,8 @@ namespace
         fprintf(File, "%s = %d\n", "debug", GStoryDebugFlag != 0 ? 1 : 0);
     }
 
-    // FUN_06ea6900. Retail: both strcpy's (MissionName, GenericMissionPath) are unbounded inline
-    // copies.
+    // FUN_06ea6900. Retail copies both values (MissionName, GenericMissionPath) with unbounded
+    // inline loops; the port stops at the buffer sizes (0x1f / 0x3b characters).
     void FStory::OnLoad(INI_Reader* Reader)
     {
         INI_Reader::State SavedState;
@@ -361,12 +361,17 @@ namespace
             {
                 if (Reader->is_value("Mission"))
                 {
-                    strcpy(MissionName, Reader->get_value_string(0));
+                    strncpy(MissionName, Reader->get_value_string(0), sizeof(MissionName) - 1);
+                    MissionName[sizeof(MissionName) - 1] = '\0';
                     if (_stricmp(MissionName, "No_Mission") != 0)
                     {
                         FStoryOnLoadCreateParms CreateParms;
                         if (_stricmp(MissionName, "GenericMission") == 0)
-                            strcpy(CreateParms.GenericMissionPath, Reader->get_value_string(1));
+                        {
+                            strncpy(CreateParms.GenericMissionPath, Reader->get_value_string(1),
+                                    sizeof(CreateParms.GenericMissionPath) - 1);
+                            CreateParms.GenericMissionPath[sizeof(CreateParms.GenericMissionPath) - 1] = '\0';
+                        }
                         CreateParms.PlayerId = PlayerId;
                         CreateParms.StoryEvents = this;
                         GStoryMissionController = pub::Controller::Create(

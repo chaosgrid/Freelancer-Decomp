@@ -117,7 +117,7 @@ struct FNebulaClouds
     void SetDetail(float Detail);
 
     // FUN_00551500 — shared Clouds panel draw (this = FNebulaClouds).
-    void DrawClouds(ICamera* Camera, void* ExclusionCtx);
+    void DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx);
 };
 
 static_assert(sizeof(FNebulaClouds) == 0x12c, "Clouds component 0x12c");
@@ -131,13 +131,6 @@ static_assert(offsetof(FNebulaClouds, DisableBatcher) == 0x128, "clouds disable_
 // first use). Readers: FUN_0054c8b0 (band rings, cli_asteroid.cpp), FUN_00550d40, FUN_00551500.
 struct I3DMathEngine;
 extern I3DMathEngine* G_CloudsMath;
-
-                 // FUN_00550180
- // FUN_00550240
-               // FUN_005501e0 / 00550cf0
-               // FUN_00550b60 (+ FUN_00550040)
- // FUN_005524a0
- // FUN_005513b0
 
 struct FNebulaCloudsListNode
 {
@@ -219,7 +212,7 @@ static_assert(sizeof(FNebulaLightningSegment) == 0x1c, "lightning segment 0x1c")
 // FUN_005529b0 draw).
 struct FNebulaLightning
 {
-    float Timer;                           // +0x00 negative countdown, only written by the load
+    float Timer;                           // +0x00 countdown, only written by the load (nothing advances it)
     float Unknown_0x04[4];                 // +0x04 never read or written
     float Intensity;                       // +0x14
     float Unknown_0x18;                    // +0x18 zeroed by the load, never read

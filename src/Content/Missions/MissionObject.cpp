@@ -1179,7 +1179,10 @@ FContentNpcShip* FMissionObject::FindNpcByName(TString<0x30> const* Label)
         std::map<unsigned int, FContentNpcShip*>::iterator It = NpcObjects.begin();
         for (; It != NpcObjects.end(); ++It)
         {
-            // Retail: the nickname is read before the null test below.
+            // Retail reads the nickname before any null test (06f1574d / 06f158a3); the port
+            // skips a null entry first.
+            if (It->second == nullptr)
+                continue;
             if (_stricmp(It->second->Nickname.Data, Label->Data) != 0)
                 continue;
             if (It->second != nullptr)
@@ -1205,7 +1208,10 @@ FContentNpcShip* FMissionObject::FindFormationNpc(TString<0x30> const* Label)
             std::map<unsigned int, FContentNpcShip*>::iterator It = NpcObjects.begin();
             for (; It != NpcObjects.end(); ++It)
             {
-                // Retail: the nickname is read before the null test below.
+                // Retail reads the nickname before any null test (06f1574d / 06f158a3); the port
+                // skips a null entry first.
+                if (It->second == nullptr)
+                    continue;
                 if (_stricmp(It->second->Nickname.Data, SlotIt->Nickname.Data) == 0)
                     break;
             }
@@ -3277,7 +3283,7 @@ int FMissionNnPath::HandleMessage(pub::Controller::EMessage MessageId, void cons
     {
     case EMessage::BaseExit:
         if (State == kNnPathTimerRunning && Owner->PlayerId == Parms[1] && (Owner->PlayerId & GIdValueMask) != 0)
-            State = kNnPathDocked;
+            State = kNnPathSuspended;
         return State;
 
     case EMessage::TradelaneEnter:
@@ -3285,12 +3291,12 @@ int FMissionNnPath::HandleMessage(pub::Controller::EMessage MessageId, void cons
             return State;
         if (Parms[0] != Owner->PlayerState->GetShipId() || (Parms[0] & GIdValueMask) == 0)
             return State;
-        State = kNnPathDocked;
+        State = kNnPathSuspended;
         SendObjectives(true, false);
         return State;
 
     case EMessage::TradelaneExit:
-        if (State != kNnPathDocked || FindContentPlayerState(Owner->PlayerId) == nullptr)
+        if (State != kNnPathSuspended || FindContentPlayerState(Owner->PlayerId) == nullptr)
             return State;
         if (Parms[0] != Owner->PlayerState->GetShipId() || (Parms[0] & GIdValueMask) == 0)
             return State;
@@ -3308,7 +3314,7 @@ int FMissionNnPath::HandleMessage(pub::Controller::EMessage MessageId, void cons
     case EMessage::SpaceEnter:
         if (Owner->PlayerId != Parms[1] || (Owner->PlayerId & GIdValueMask) == 0)
             return State;
-        if (State == kNnPathDocked)
+        if (State == kNnPathSuspended)
         {
             StartNnPathTimer(this);
             State = kNnPathTimerRunning;
@@ -3344,7 +3350,7 @@ int FMissionNnPath::HandleMessage(pub::Controller::EMessage MessageId, void cons
 
     case EMessage::TimerExpired:
         // This path's timer, not while docked.
-        if (Parms[0] != TimerId || State == kNnPathDocked)
+        if (Parms[0] != TimerId || State == kNnPathSuspended)
             return State;
         break;
 

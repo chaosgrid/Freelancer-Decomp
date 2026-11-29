@@ -1,74 +1,97 @@
-# Readability refactoring
+# Code rules
 
-Rules for tasks that improve the readability of already ported code (RP9, RendComp, Shading,
-flmaterials, etc.) without changing behaviour.
+Rules for changing the code without changing what the game does.
 
-## Names and comments
+The source was rebuilt from the original game, function by function. Most functions carry a
+comment with the address of the original function they were rebuilt from, written as
+`FUN_0049aa30` or `.text:065c3730`. That address is what lets anyone check a function against
+the original, so it stays with the function through every rename and move.
 
-- Replace `SlotNN`, `FUN_...` and uninformative names with meaningful ones only after reading the
-  implementations, the consumers and the retail listing. A name describes a proven contract (copy
-  or ownership transfer, bytes or elements, requested or applied state); do not guess unknown
-  semantics.
-- Rename the declaration, the implementations and every consumer in one change. Keep the retail
-  anchor (the address or the `FUN_...` name) on the declaration: it is what ties the new name to
-  the listing. A renamed virtual slot also keeps its slot offset in a comment
-  (`// formerly slot +0x50`).
-- A member whose meaning is not established keeps a placeholder name made from its offset
-  (`Field_0x10`, `Flag29`) and a comment saying what writes it and whether anything reads it. A
-  descriptive-sounding name without evidence is worse than the placeholder.
-- Comments are short: contract, ownership, lifetime, units, non-trivial ordering, and how the
-  code was established from the listing. A long proof belongs in the comment block above the
-  function or in the module's document under `docs/re/`, not between the statements.
+## The basic rule
+
+A cleanup does not change behaviour. The same steps run in the same order, with the same
+results, the same errors and the same object lifetimes.
+
+- Do not add safety checks, and do not modernise code on the way.
+- If you find a bug, leave it and report it. A fix is a separate change (see [Bugs](#bugs)).
+- A successful build does not show that behaviour is unchanged. Compare the compiled functions
+  before and after the change. They must be identical, or differ only in ways that are
+  explained, for example the same operations in a different order.
+
+## Names
+
+- Give a function, member or parameter a real name only when you know what it does. Read the
+  code that writes it, the code that reads it and the original function first. Do not guess.
+- A member whose purpose is not known keeps a placeholder name made from its offset, such as
+  `Field_0x10`, with a comment saying what writes it and whether anything reads it.
+- Rename everywhere in one change: the declaration, the definition and every use.
+- Keep the original address in the comment on the declaration. A renamed virtual function also
+  keeps its slot offset in the comment.
+- Never rename something a DLL exports. Other modules and outside tools find it by that name.
+
+## Comments
+
+Keep comments short. Say what the reader cannot see from the code itself:
+
+- who owns an object and how long it lives,
+- units, and whether a number counts bytes or elements,
+- why an unusual order matters,
+- what the original does at this place, with the address, where that explains the code.
+
+A long explanation goes into the comment above the function or into the module's page under
+`docs/re/`. Comments describe the code as it is. They contain no history and no dates.
+
+Every source file starts with a short comment that says what the file holds. Its last line names
+the original module the code comes from, or says that the file exists only in this project.
 
 ## Types and casts
 
-- Replace `void*` and byte pointers with concrete types when all producers and consumers
-  confirm it. A type change does not change ownership: no `AddRef`/`Release`, smart pointers, or new
-  lifetime policy.
-- Eliminate casts by fixing the types of fields, arguments and return values; mechanical replacement of
-  `static_cast`/`reinterpret_cast` is forbidden. Do not lose the base-class address adjustment under
-  multiple inheritance, do not strip `const`, and distinguish a numeric conversion from carrying over the
-  bit representation of `float`, colors and packed data.
-- A type crossing a DLL boundary is declared once in `src/include/<module>.h`; all consumers
-  are changed in the same task, and the order of virtual methods and `DACOM_API` are preserved.
+- Replace `void*` and byte pointers by the real type once every place that produces or uses the
+  value agrees on it. Changing a type does not change who owns the object: no new `AddRef` or
+  `Release`, no smart pointers.
+- Remove a cast by fixing the type of the member, argument or return value it works around.
+  Do not swap one kind of cast for another mechanically.
+- Take care with three things when removing a cast: a pointer to a class with several base
+  classes moves when it is converted, `const` must not be dropped, and reading a float's bits
+  as an integer is not the same as converting its value.
+- A type shared between DLLs is declared once, in a header under `src/include/`. Change all
+  users together, and keep the order of virtual functions.
+- Three floats that are a position, a direction or a size are a `Vector`; three floats that are
+  a colour are an `FColorRGB`. An array stays an array where the code walks it with an index.
 
-## Memory and initialization
+## Memory
 
-- Replace raw `operator new`/`delete` with `new`, `new[]`, `delete`, `delete[]` when the type
-  and the number of objects are known; change the allocation and all release paths together.
-- Preserve initialization, construction and destruction order, exception handling and ownership.
-  Verify separately the move from a raw block to objects with constructors. Example:
-  four `FRpVertexStream` zeroed by hand are equivalent to `new FRpVertexStream[4]{}` with `delete[]`.
+- Use `new`, `new[]`, `delete` and `delete[]` in place of raw allocation calls when the type and
+  the number of objects are known. Change the allocation and every release of it together.
+- Keep the order of initialisation, construction and destruction.
 
-## Constants and methods
+## Constants
 
-- Replace magic numbers with existing enums and named constants when the meaning is unambiguous
-  (the state identifier in `SetRenderState`/`GetRenderState` is `D3DRENDERSTATETYPE`; the state
-  value stays a number, since it holds different kinds of data). Preserve width, signedness and bit
-  semantics; do not merge heterogeneous values into one enum.
-- Return free functions to real C++ objects according to the retail listing (constructor chain,
-  `this`, calls, RTTI). Replace `Base + Offset` accesses with named fields only after converting
-  all consumers of the numeric offsets; do not change the field layout before that.
-- Do not reorder globals with complex initialization (for example RP9) until their contracts
-  are recovered from the full inventory: initializers, writers, readers.
-- A string resource id passed as a literal is an enumerator of `EStringId`
-  (`src/include/string_ids.h`), whose declaration carries the retail text; a new id gets an
-  enumerator there, not a comment at the call.
-- Three floats that are a position, direction or extent are a `Vector` (`src/include/math3d.h`,
-  with `Matrix`, `Transform` and `Quaternion`); three floats that are a colour are an `FColorRGB`
-  (`src/include/color_rgb.h`). An array stays an array where the code walks it with an index.
+- Replace a bare number by an existing enum or named constant when its meaning is certain.
+  Keep its width and sign. Do not merge values of different kinds into one enum.
+- A string resource id is an enumerator of `EStringId` (`src/include/string_ids.h`), which
+  carries the original text. A new id gets an enumerator there.
 
-## Change boundaries
+## Functions and classes
 
-Refactoring preserves algorithms, order of actions, branching, errors, side effects and object
-lifetimes. Defensive checks and incidental modernization are not added. A discovered behavioural defect
-is recorded in [sweep_issues.md](sweep_issues.md) and is fixed in a separate change, once the
-owner has decided; a fix that departs from retail is then entered in [deviations.md](deviations.md).
+- A function that belongs to a class in the original is a member function here too, called as
+  `Object->Function(...)`.
+- Access members by name. Where code reads a member as an offset from a base pointer, replace
+  the offset by the named member and convert every use of that offset in the same change.
+- Do not reorder global variables whose initialisation depends on one another.
 
-Renaming an exported symbol changes the export: check the export surface
-(`dumpbin -exports`) and the imports of all consumers.
+## Bugs
 
-A build that succeeds and better names prove nothing about behaviour. A refactoring change is
-proven by comparing the compiled functions before and after it: they must be identical, or differ
-only in ways that are understood and written down (the same operations in another order or
-register). A statement about what retail does is proven by reading the listing.
+The original game has bugs. Some are fixed in this project, others are kept. For a bug that is
+not yet listed:
+
+- Do not fix it inside a cleanup. Report it, with what the code does and what it was meant to do.
+- Check the claim against the original code before anything is changed. Some apparent bugs are
+  behaviour that other code depends on.
+- A fix is its own change, decided by the project owner. It is then listed in
+  [retail_bugs_fixed.md](retail_bugs_fixed.md) with what the original does, what the code does
+  now, and what a player can notice.
+- A fix that changes how the unmodified game looks or plays is optional: it sits behind a switch
+  in `src/include/optional_fixes.h` and is off by default.
+- Where the code deliberately does something other than the original for another reason, it is
+  listed in [deviations.md](deviations.md).

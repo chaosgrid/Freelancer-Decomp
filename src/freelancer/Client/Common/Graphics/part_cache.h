@@ -101,7 +101,7 @@ void PartCacheEntryConstruct(FPartCacheEntry* Entry);
 // The instance -> saved LOD map FUN_00402580 fills and FUN_00402720 replays (retail VC6
 // std::map<long,int>, 0x18-byte nodes: key +0xc, value +0x10; ctor FUN_004e7f60, destroy
 // FUN_004e7e70 / FUN_004e7f20, insert FUN_00402790, iterator ++ FUN_0052afa0).
-typedef std::map<void*, int> FRendererLodMap;
+typedef std::map<long, int> FRendererLodMap;
 
 // FUN_00402580 (cdecl Instance, PreferredLod, Saved). Instance -1 returns 0. Otherwise: when
 // Saved is given, record the current LOD of Instance, clamp PreferredLod to [.., LodCount-1]

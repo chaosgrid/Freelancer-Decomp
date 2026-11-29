@@ -158,10 +158,10 @@ unsigned int FRpcCollisionGroupPacket::Encode(unsigned char** BufferHolder,
 // The payload's own list is erased first (COMMON.DLL std::list::erase), so a decode starts
 // from an empty list; each node is spliced in by retail's own inline code.
 //
-// Deviation: retail copy-constructs every node value (FUN_06d85500) from eight
-// uninitialised stack bytes, then overwrites +0x04 fully but only the low word of +0x00, so
-// the high half of every decoded CollisionGroupDesc::Id is stack residue. The port zeroes
-// instead (docs/deviations.md).
+// Retail copy-constructs every node value (FUN_06d85500) from eight uninitialised stack
+// bytes, then overwrites +0x04 fully but only the low word of +0x00, so the high half of
+// every decoded CollisionGroupDesc::Id is stack residue. The port zeroes it (safety fix,
+// docs/deviations.md "indeterminate stack bytes are written as zeros").
 unsigned int FRpcCollisionGroupPacket::Decode(const unsigned char* Buffer, unsigned int Size,
                                               unsigned int* OutLength) {
     FRpcCollisionGroupList* List = &Wire;   // FUN_06d8f7d0

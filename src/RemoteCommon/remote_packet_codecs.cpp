@@ -45,9 +45,12 @@ void FPacketSerializer::DumpStats(const char* Name) const {
     std::fclose(File);
 }
 
-FRpcSaveGamePacket::FRpcSaveGamePacket() : FPacketBase(FLPACKET_CLIENT_SAVEGAME) {
-    // Native writes only CharacterId.Buffer[0]; canonical CHARACTER_ID also
-    // initializes its unused tail. Description and Count stay uninitialized.
+FRpcSaveGamePacket::FRpcSaveGamePacket()
+    : FPacketBase(FLPACKET_CLIENT_SAVEGAME), Description(nullptr), DescriptionCount(0) {
+    // Native writes only CharacterId.Buffer[0] (RC 06b48810); canonical CHARACTER_ID also
+    // initializes its unused tail. Retail leaves Description and its count as the heap block
+    // held them, and a count of 0 on the wire never writes them before the destructor frees
+    // Description (RC 06b55660); the port starts both at zero.
 }
 
 FRpcSaveGamePacket::~FRpcSaveGamePacket() {
@@ -84,13 +87,12 @@ unsigned int FRpcSaveGamePacket::Decode(const unsigned char* Buffer,
     DescriptionCount = Count;
     if (DescriptionCount != 0) {
         const unsigned int ByteCount = DescriptionCount * 2u;
-#if defined(REMOTECLIENT_EXPORTS)
-        // RC preflights without committing cursor; RS allocates before bounds.
-        if (MarshalCursor + ByteCount > MarshalLimit) {
+        // RC preflights without committing cursor; RS allocates before bounds in retail.
+        // The port tests the room before allocating in both builds.
+        if (!RpcWireFits(*this, ByteCount)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
-#endif
         Description = static_cast<wchar_t*>(::operator new(ByteCount, std::nothrow));
 #if defined(REMOTECLIENT_EXPORTS)
         if (Description == nullptr) return kPacketNoMemory;
@@ -132,7 +134,7 @@ unsigned int FRpcTradeResponsePacket::Decode(const unsigned char* Buffer,
     unsigned int Count;
     if (!Stream.Get(&Count, 4u)) return MarshalError;
     DataSize = Count;
-    if (MarshalCursor + DataSize > MarshalLimit) {
+    if (!RpcWireFits(*this, DataSize)) {
         MarshalError = kPacketDecodeOverrun;
         return MarshalError;
     }
@@ -190,6 +192,10 @@ unsigned int RpcGetFlattenedFmtStrSize(const FmtStr& Text) {
         Size += Node->get_flattened_size();
     }
     return Size;
+}
+
+bool RpcFlatFmtStrFits(const unsigned char* Data, unsigned int Size) {
+    return Data == nullptr || FmtStrFlatSize(Data, Size) != 0;
 }
 
 // RC06b3a180 / RS06bda4e0: operate on the caller's existing marshal state.
@@ -356,13 +362,12 @@ unsigned int FRpcDebugCreateShipPacket::Decode(const unsigned char* Buffer,
     if (!RpcWireGetThenStore(Stream, WideCount)) return MarshalError;
     if (WideCount != 0) {
         const unsigned int Width = WideCount * 2u;
-#if defined(REMOTECLIENT_EXPORTS)
-        // RC has a noncommitting preflight before allocation; RS allocates first.
-        if (MarshalCursor + Width > MarshalLimit) {
+        // RC has a noncommitting preflight before allocation; RS allocates first in retail. The
+        // port tests the room before allocating in both builds.
+        if (!RpcWireFits(*this, Width)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
-#endif
         WideData = static_cast<wchar_t*>(::operator new(Width, std::nothrow));
         if (!Stream.Reserve(Width, kPacketDecodeOverrun)) return MarshalError;
         if (Width != 0) std::memcpy(WideData, MarshalBuffer(), Width);
@@ -370,12 +375,10 @@ unsigned int FRpcDebugCreateShipPacket::Decode(const unsigned char* Buffer,
     }
     if (!RpcWireGetThenStore(Stream, DataSizeA)) return MarshalError;
     if (DataSizeA != 0) {
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + DataSizeA > MarshalLimit) {
+        if (!RpcWireFits(*this, DataSizeA)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
-#endif
         DataA = static_cast<unsigned char*>(::operator new(DataSizeA, std::nothrow));
         if (!Stream.Reserve(DataSizeA, kPacketDecodeOverrun)) return MarshalError;
         std::memcpy(DataA, MarshalBuffer(), DataSizeA);
@@ -383,12 +386,10 @@ unsigned int FRpcDebugCreateShipPacket::Decode(const unsigned char* Buffer,
     }
     if (!RpcWireGetThenStore(Stream, DataSizeB)) return MarshalError;
     if (DataSizeB != 0) {
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + DataSizeB > MarshalLimit) {
+        if (!RpcWireFits(*this, DataSizeB)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
-#endif
         DataB = static_cast<unsigned char*>(::operator new(DataSizeB, std::nothrow));
         if (!Stream.Reserve(DataSizeB, kPacketDecodeOverrun)) return MarshalError;
         std::memcpy(DataB, MarshalBuffer(), DataSizeB);
@@ -402,12 +403,10 @@ unsigned int FRpcDebugCreateShipPacket::Decode(const unsigned char* Buffer,
     if (!RpcWireGetThenStore(Stream, ArrayCount)) return MarshalError;
     if (ArrayCount != 0) {
         const unsigned int Width = ArrayCount * 4u;
-#if defined(REMOTECLIENT_EXPORTS)
-        if (MarshalCursor + Width > MarshalLimit) {
+        if (!RpcWireFits(*this, Width)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
-#endif
         ArrayData = static_cast<unsigned int*>(::operator new(Width, std::nothrow));
         if (!Stream.Reserve(Width, kPacketDecodeOverrun)) return MarshalError;
         if (Width != 0) std::memcpy(ArrayData, MarshalBuffer(), Width);
@@ -441,14 +440,13 @@ unsigned int FRpcDebugLoadSystemPacket::Decode(const unsigned char* Buffer,
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     if (!RpcWireGetThenStore(Stream, DataSize)) return MarshalError;
     if (DataSize != 0) {
-#if defined(REMOTECLIENT_EXPORTS)
-        // RC checks the body without committing its cursor; RS allocates first. Neither
-        // decoder has an OOM-return guard.
-        if (MarshalCursor + DataSize > MarshalLimit) {
+        // RC checks the body without committing its cursor; RS allocates first in retail.
+        // Neither decoder has an OOM-return guard. The port tests the room before allocating in
+        // both builds.
+        if (!RpcWireFits(*this, DataSize)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
-#endif
         Data = static_cast<char*>(::operator new(DataSize, std::nothrow));
         if (!Stream.Reserve(DataSize, kPacketDecodeOverrun)) return MarshalError;
         std::memcpy(Data, MarshalBuffer(), DataSize);
@@ -842,19 +840,31 @@ unsigned int FRpcItemChangePacketBase::DecodeFields(unsigned int& Selector,
     if (!Stream.Get(&bMounted, 1u)) return MarshalError;
     if (!Stream.Get(&HardpointSize, 4u)) return MarshalError;
     if (HardpointSize != 0) {
-#if defined(REMOTECLIENT_EXPORTS)
-        // RC's preflight does not commit the body cursor. RS allocates before the bounds
-        // check and has no allocation-failure return.
-        if (MarshalCursor + HardpointSize > MarshalLimit) {
+        // Retail takes any 32-bit size; Server.dll interns the name (StringAlloc). The port fails
+        // a hardpoint block above kRpcHardpointMaxSize.
+        if (HardpointSize > kRpcHardpointMaxSize) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
-#endif
+        // RC's preflight does not commit the body cursor. RS allocates before the bounds
+        // check and has no allocation-failure return, in retail. The port tests the room before
+        // allocating in both builds.
+        if (!RpcWireFits(*this, HardpointSize)) {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
         Hardpoint = static_cast<char*>(::operator new(HardpointSize, std::nothrow));
 #if defined(REMOTECLIENT_EXPORTS)
         if (Hardpoint == nullptr) return kPacketNoMemory;
 #endif
         if (!Stream.Get(Hardpoint, HardpointSize)) return MarshalError;
+        // Retail hands the block on as a C string without a terminator test (Server.dll's
+        // ReqAddItem / ReqModifyItem StringAlloc it); the port refuses one whose last byte is
+        // not 0.
+        if (Hardpoint[HardpointSize - 1] != '\0') {
+            MarshalError = kPacketDecodeOverrun;
+            return MarshalError;
+        }
     }
     return Stream.Finish(OutLength, false);
 }
@@ -885,7 +895,12 @@ void FRpcRequestLaunchPacket::Dump(std::ostream& Out) const {
 }
 
 FRpcCreateNewCharacterPacket::FRpcCreateNewCharacterPacket()
-    : FPacketBase(FLPACKET_CLIENT_CREATENEWCHAR) {}
+    : FPacketBase(FLPACKET_CLIENT_CREATENEWCHAR) {
+    // Retail (RC 06b48a40) leaves the name as the heap block held it, and a name of length 0
+    // on the wire never writes it before the dispatcher copies it with wcscpy; the port
+    // starts it empty.
+    Name[0] = L'\0';
+}
 
 FRpcCharacterIdPacketBase::FRpcCharacterIdPacketBase(unsigned int Id)
     : FPacketBase(Id) {
@@ -1116,7 +1131,12 @@ unsigned int FRpcPlayerTradePacket::Decode(const unsigned char* Buffer,
         if (bCountDirectedTarget && !Stream.Reserve(4u, kPacketEncodeOverflow)) return MarshalError;
         // Native decoder bug kept: writes the packet's TargetPlayer INTO the input instead of
         // reading it (RS06c004ab / RC06b691bb). The target stays unchanged; the input advances.
-        Stream.PutUncounted(&TargetPlayer, 4u);
+        // On the server (IsMPServer) nothing reserves the dword and retail writes it past the
+        // counted end of the message; the port only advances there.
+        if (bCountDirectedTarget)
+            Stream.PutUncounted(&TargetPlayer, 4u);
+        else
+            Stream.CommitReadPointer(4u);
         bNeedTarget = false;
         break;
     }
@@ -1126,7 +1146,13 @@ unsigned int FRpcPlayerTradePacket::Decode(const unsigned char* Buffer,
     }
     if (bNeedTarget) {
         if (bCountTarget && !Stream.Reserve(4u, kPacketDecodeOverrun)) return MarshalError;
-        Stream.GetUncounted(&TargetPlayer, 4u);
+        // Uncounted (sub-types 0x04, 0x08, 0x10 on the server) retail reads the dword after the
+        // counted end whether or not the message holds it (RC06b6921b); the port reads it only
+        // when it lies inside the received bytes, else the target keeps its value.
+        if (bCountTarget || MarshalCursor + 4u <= MarshalLimit)
+            Stream.GetUncounted(&TargetPlayer, 4u);
+        else
+            Stream.CommitReadPointer(4u);
     }
     return Stream.Finish(OutLength, false);
 }
@@ -1154,12 +1180,12 @@ unsigned int FRpcChatMsgPacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     if (!Stream.Get(&DataSize, 4u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-    if (MarshalCursor + DataSize > MarshalLimit) {
+    // RC preflights without committing the cursor; RS allocates first in retail. The port tests
+    // the room before allocating in both builds.
+    if (!RpcWireFits(*this, DataSize)) {
         MarshalError = kPacketDecodeOverrun;
         return MarshalError;
     }
-#endif
     // Both native decoders replace the pointer unconditionally (leaking any previous one).
     Data = static_cast<unsigned char*>(::operator new(DataSize, std::nothrow));
 #if defined(REMOTECLIENT_EXPORTS)
@@ -1247,14 +1273,13 @@ unsigned int FRpcCommonBufferPacketBase::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     if (!Stream.Get(&DataSize, 4u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-    // RC (06b66006) preflights without committing the cursor; RS (06bfd480) allocates before
-    // its only body check.
-    if (MarshalCursor + DataSize > MarshalLimit) {
+    // RC (06b66006) preflights without committing the cursor, as cursor + size in 32 bits, so a
+    // size near 2^32 wraps and passes; RS (06bfd480) allocates before its only body check. The
+    // port tests the room before allocating in both builds.
+    if (!RpcWireFits(*this, DataSize)) {
         MarshalError = kPacketDecodeOverrun;
         return MarshalError;
     }
-#endif
     if (Data == nullptr) {
         // Only SET_WEAPON_GROUP reserves a terminator. Allocation precedes the
         // payload bounds check, and an existing pointer is never resized.
@@ -1275,12 +1300,12 @@ unsigned int FRpcCommonBufferPacketBase::Decode(const unsigned char* Buffer,
 unsigned int RpcWireDecodeOwnedBlock(FPacketBase& Packet, FRpcWireStream& Stream,
     unsigned int& BlockSize, unsigned char*& Data) {
     if (!Stream.Get(&BlockSize, 4u)) return Packet.MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-    if (Packet.MarshalCursor + BlockSize > Packet.MarshalLimit) {
+    // RC preflights the block without committing the cursor; RS (06bec27a) allocates first in
+    // retail. The port tests the room before allocating in both builds.
+    if (!RpcWireFits(Packet, BlockSize)) {
         Packet.MarshalError = kPacketDecodeOverrun;
         return Packet.MarshalError;
     }
-#endif
     Data = static_cast<unsigned char*>(::operator new(BlockSize, std::nothrow));
 #if defined(REMOTECLIENT_EXPORTS)
     if (Data == nullptr) {

@@ -125,7 +125,7 @@ Not validated: ranges of `rank`, `money`, counters and health values; whether a 
 
 ### Sections the single-player server appends
 
-When the server saves in single-player it writes, after `[Player]`: the sections each Content controller adds for the player (the *PlayerSave* message), then `[Time]` and the `[Group]` blocks (`Reputation::Save`: a `nickname` line plus one `rep = <feeling>, <group>` line per relation), then the controllers' *SaveGame* output. On load the same reader is rewound for each consumer, so section order does not matter. The sections below are read by Content; the semantics belong to the mission documents ([missions.md](missions.md), [random-missions.md](random-missions.md)).
+When the server saves in single-player it writes, after `[Player]`: the sections each Content controller adds for the player (the *PlayerSave* message), then `[Time]` and the `[Group]` blocks (`Reputation::Save`: a `nickname` line plus one `rep = <feeling>, <group>` line per relation), then the controllers' *SaveGame* output. On load the same reader is rewound for each controller that reads it, so section order does not matter. The sections below are read by Content; the semantics belong to the mission documents ([missions.md](missions.md), [random-missions.md](random-missions.md)).
 
 | Section | Keys as read | Reader |
 |---|---|---|

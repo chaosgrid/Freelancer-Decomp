@@ -9,7 +9,7 @@
                                     // ClientMarketCollectCategory (FUN_00437f70),
                                     // ClientMarketGetPrice (FUN_00438060)
 #include "Common/Fonts/font_string.h"            // FFontString::ChildCount (FUN_004145a0)
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Core/globals.h"                // GetClientFrameTimeCapped (FUN_0042d680),
                                     // G_RenderSurfaceWidth (DAT_00610850)
 #include "Interface/event_handler.h"   // EventHandler::PushCancelHandler (FUN_00576360)
@@ -602,13 +602,9 @@ void NnNews::TickerShow(int Start, float Offset)
     // Every value here is exact in double (an integer-valued float, integer widths, a 24-bit
     // float times a small integer).
     double X = -static_cast<double>(Offset);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: the ticker is interface, as wide as on a 4:3 surface of this height.
+    // Port-only Hor+: the ticker is interface, as wide as on a 4:3 surface of this height
+    // (retail: the surface width times 0.73125f).
     double const Limit = WidescreenEquivalentSurfaceWidth() * static_cast<double>(0.73125f);
-#else
-    double const Limit = static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) *
-                         static_cast<double>(0.73125f);
-#endif
 
     // Characters from Start (wrapping) while fewer than 0x100 are taken and X is below Limit
     // (unordered stops).

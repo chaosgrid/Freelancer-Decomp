@@ -211,17 +211,11 @@ bool PageCharacterCreate::Create(Win3D* NewParent, void* /*Payload*/)
     FSpaceCamera* const Preview = &BaseCostume->Camera;
     int const* const PreviewRect = AsCamera(Preview)->GetViewport();
     int const PreviewWidth = PreviewRect[2] - PreviewRect[0];
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: the scene's +0x98 is its angle on a 4:3 surface, so the width it spans
-    // is the scene width over the Hor+ factor.
+    // is the scene width over the Hor+ factor (retail divides by the scene width itself).
     Preview->SetHalfFovX(static_cast<float>(static_cast<double>(PreviewWidth) *
                                     static_cast<double>(Scene->HalfFovXDeg) /
                                     (static_cast<double>(SceneWidth) / SpaceCameraHorPlusScale(Scene))));
-#else
-    Preview->SetHalfFovX(static_cast<float>(static_cast<double>(PreviewWidth) *
-                                    static_cast<double>(Scene->HalfFovXDeg) /
-                                    static_cast<double>(SceneWidth)));
-#endif
     Preview->SetNearFar(1.0f, 100.0f);
 
     RdlClear(Back->TextBodyList);

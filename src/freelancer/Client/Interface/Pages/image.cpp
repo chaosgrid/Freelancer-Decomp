@@ -9,7 +9,7 @@
 
 #include "Core/dataconfig_progress.h" // GetIntroConfigState: TgaPath DAT_0067c18c
 #include "Core/globals.h"             // g_display.data_path DAT_00679e0c, G_RenderSurfaceWidth/Height
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Common/Graphics/pixel_format.h"
 #include "Common/Graphics/screen_quad_state.h"    // ScreenQuadDrawBigImageTile (FUN_00404720)
 #include "Interface/win3d_immediate.h"     // Win3DSetOrtho2D (FUN_004225e0)
@@ -444,7 +444,6 @@ bool Image::LoadTga(char const* Path)
     return bResult;
 }
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
 namespace
 {
     int G_ImageWidescreenAlign = 0;
@@ -454,7 +453,6 @@ void ImageSetWidescreenAlign(int Side)
 {
     G_ImageWidescreenAlign = Side;
 }
-#endif
 
 void Image::Draw()
 {
@@ -483,9 +481,10 @@ void Image::Draw()
         Pipeline->SetTextureStageState(1, Setting->Type, Setting->Value);
 
     RECT Dest;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: the 4:3 picture keeps its own aspect instead of stretching -- centred,
-    // or against the edge ImageSetWidescreenAlign asked for (the main menu logo).
+    // or against the edge ImageSetWidescreenAlign asked for (the main menu logo). Retail
+    // stretches it over the whole surface: left 0, top = height (DAT_00610854), right = width
+    // (DAT_00610850), bottom 0.
     LONG const ImageWidth = static_cast<LONG>(WidescreenEquivalentSurfaceWidth() + 0.5);
     LONG const Spare = static_cast<LONG>(G_RenderSurfaceWidth) - ImageWidth;
     if (G_ImageWidescreenAlign < 0)
@@ -497,12 +496,6 @@ void Image::Draw()
     Dest.top = static_cast<LONG>(G_RenderSurfaceHeight);
     Dest.right = Dest.left + ImageWidth;
     Dest.bottom = 0;
-#else
-    Dest.left = 0;
-    Dest.top = static_cast<LONG>(G_RenderSurfaceHeight);  // DAT_00610854
-    Dest.right = static_cast<LONG>(G_RenderSurfaceWidth); // DAT_00610850
-    Dest.bottom = 0;
-#endif
     float const Color[3] = {1.0f, 1.0f, 1.0f};
     BigImage->SetAlpha(1.0f);
     BigImage->SetColor(Color);

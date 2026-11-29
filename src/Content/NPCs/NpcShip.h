@@ -135,7 +135,7 @@ public:
     // FUN_06f33ea0: flee to a position.
     void SetFleePosition(Vector const* Position, float const* Distance);
     // FUN_06f33ee0: flee from / to an object.
-    void SetFleeObject(unsigned int const* ObjectId, float const* Distance, bool bType3);
+    void SetFleeObject(unsigned int const* ObjectId, float const* Distance, bool bDock);
     // FUN_06f33f20; only caller the GCS player hail conversation.
     void SetLastHailPlayer(FContentPlayerState* Player);
     // FUN_06f33f40: no flee destination.
@@ -172,8 +172,8 @@ public:
     {
         kFleeStateGuide = 0,
         kFleeStatePosition = 1,
-        kFleeStateObject = 2,        // SetFleeObject without bType3
-        kFleeStateObjectType3 = 3    // SetFleeObject with bType3
+        kFleeStateObject = 2,        // SetFleeObject without bDock: answers FleeDestObject
+        kFleeStateDock = 3           // SetFleeObject with bDock: answers FleeDestDock
     };
     int FleeState = kFleeStateGuide;
     float FleeDistance = 0.0f;                     // +0x18c returned as OutFloat

@@ -11,7 +11,7 @@
 #include "Core/globals.h"
 #include "GameFlow/room_camera.h"
 #include "Space/Cameras/space_camera.h"
-#include "Core/widescreen.h"   // port-only Hor+ (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (Hor+)
 
 #include "common_text.h"
 
@@ -137,14 +137,11 @@ int GetLetterboxBarHeight(float Amount)
         (static_cast<double>(Height) - static_cast<double>(Width) / Divisor) * 0.5 + 0.5;
 
     // floor then ftol, so the +0.5 above makes it round-half-up rather than a truncation.
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only: retail never sees a surface wider than 1.85, where the formula goes negative
-    // and the "bars" would grow the viewport past the surface. Such a surface gets none.
+    // and the "bars" would grow the viewport past the surface. Such a surface gets none (retail
+    // returns floor(Bars) as it is).
     const int BarHeight = static_cast<int>(floor(Bars));
     return BarHeight > 0 ? BarHeight : 0;
-#else
-    return static_cast<int>(floor(Bars));
-#endif
 }
 
 void UpdateLetterbox(FSpaceCamera* Cam, float DeltaSeconds)
@@ -231,13 +228,9 @@ void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds)
     // The X side plane is normalised through FUN_0041a390.
     const double TanX =
         tan((static_cast<double>(HalfFovXDeg) + static_cast<double>(HalfFovXDeg)) * kPiOver360);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+ (room_camera.cpp): +0x14 keeps the 4:3 angle; the full-width rectangle
-    // widens +0x24 and the X plane, so the bars only crop height.
+    // widens +0x24 and the X plane, so the bars only crop height (retail: TanX itself).
     const double TanXWide = TanX * WidescreenHorPlusScale(Bounds.Width);
-#else
-    const double TanXWide = TanX;
-#endif
     Cam->TanHalfFovX = static_cast<float>(TanXWide);
     Cam->HalfFovXDeg = static_cast<float>(atan2(TanX, 1.0) * kRadToDeg);
     Cam->PlaneX.x = 1.0f;

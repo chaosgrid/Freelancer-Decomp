@@ -976,7 +976,7 @@ namespace
             }
             else if (Entity->LightControl != nullptr)
             {
-                Entity->LightControl->GetColor(reinterpret_cast<float*>(Out->Color));
+                Entity->LightControl->GetColor(Out->Color);
                 Entity->LightControl->GetDirection(&Out->Direction);
                 Entity->LightControl->GetRange(&Out->RangeTemp);
                 Entity->LightControl->GetCutoff(&Out->CutoffTemp);
@@ -998,7 +998,7 @@ namespace
             {
                 FThornLightProps Live;
                 CopyLightProps(&Live, Out);
-                Entity->LightControl->GetColor(reinterpret_cast<float*>(&Live));
+                Entity->LightControl->GetColor(Live.Color);
                 Entity->SceneAmbient[0] = Live.Color[0];
                 Entity->SceneAmbient[1] = Live.Color[1];
                 Entity->SceneAmbient[2] = Live.Color[2];
@@ -3964,7 +3964,7 @@ unsigned char FThornEvent::TickLightPropAnim(int TimeMs, FThornScene* Scene)
                 }
                 else if (Secondary->LightControl != nullptr)
                 {
-                    Secondary->LightControl->GetColor(reinterpret_cast<float*>(Live.Color));
+                    Secondary->LightControl->GetColor(Live.Color);
                     Secondary->LightControl->GetDirection(&Live.Direction);
                     Secondary->LightControl->GetRange(&Live.RangeTemp);
                     Secondary->LightControl->GetCutoff(&Live.CutoffTemp);
@@ -3979,7 +3979,7 @@ unsigned char FThornEvent::TickLightPropAnim(int TimeMs, FThornScene* Scene)
             {
                 FThornEntity* Secondary = *SecondaryEntry;
                 if (Secondary->LightControl != nullptr)
-                    Secondary->LightControl->GetColor(reinterpret_cast<float*>(Secondary->LiveSceneBlob));
+                    Secondary->LightControl->GetColor(reinterpret_cast<int*>(Secondary->LiveSceneBlob));
                 // Retail keeps color 2 in EBX rather than in the target copy;
                 // all three feed the colour interpolation either way.
                 std::memcpy(Target.Color, Secondary->LiveSceneBlob, sizeof(Target.Color));

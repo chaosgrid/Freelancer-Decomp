@@ -36,9 +36,6 @@
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
-  <ImportGroup Label="PropertySheets">
-    <Import Project="..\Freelancer.Features.props" />
-  </ImportGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <AdditionalIncludeDirectories>$(ProjectDir)Client;$(ProjectDir)..\include;$(ProjectDir)..\Content;$(ProjectDir)..\imeui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -58,7 +55,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <AdditionalLibraryDirectories>$(ProjectDir)..\bin;$(ProjectDir)..\..\bin;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>dacom.lib;DALib.lib;Common.lib;imeui.lib;ole32.lib;gdi32.lib;user32.lib;advapi32.lib;shell32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dacom.lib;DALib.lib;Common.lib;imeui.lib;movie.lib;ole32.lib;gdi32.lib;user32.lib;advapi32.lib;shell32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <ResourceCompile>
       <AdditionalIncludeDirectories>$(ProjectDir)resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -70,6 +67,7 @@
     <ClInclude Include="Client\NeuroNet\Chat\chat_text_input.h" />
     <ClInclude Include="Client\NeuroNet\Chat\chat_control.h" />
     <ClInclude Include="Client\Core\game_options.h" />
+    <ClInclude Include="Client\Core\developer_switches.h" />
     <ClInclude Include="Client\Space\Effects\gate_tunnel.h" />
     <ClInclude Include="Client\Core\client_environment.h" />
     <ClInclude Include="Client\Core\client_state.h" />
@@ -127,7 +125,6 @@
     <ClInclude Include="Client\Interface\UIPage\ui_fast_table.h" />
     <ClInclude Include="Client\Interface\mission_briefing.h" />
     <ClInclude Include="Client\Core\client_frame_tick.h" />
-    <ClInclude Include="Client\Core\client_tick_profile.h" />
     <ClInclude Include="Client\Core\widescreen.h" />
     <ClInclude Include="Client\Network\connect_handshake.h" />
     <ClInclude Include="Client\Network\login_mgr.h" />
@@ -362,7 +359,6 @@
     <ClCompile Include="Client\Interface\UIPage\ui_fast_table.cpp" />
     <ClCompile Include="Client\Interface\mission_briefing.cpp" />
     <ClCompile Include="Client\Core\client_frame_tick.cpp" />
-    <ClCompile Include="Client\Core\client_tick_profile.cpp" />
     <ClCompile Include="Client\Network\connect_handshake.cpp" />
     <ClCompile Include="Client\Network\login_mgr.cpp" />
     <ClCompile Include="Client\Space\cockpit_load.cpp" />
@@ -537,6 +533,7 @@
     <ClCompile Include="Client\NeuroNet\Economy\dealer_equip_stats.cpp" />
     <ClCompile Include="Client\NeuroNet\Chat\chat_init.cpp" />
     <ClCompile Include="Client\Core\game_options.cpp" />
+    <ClCompile Include="Client\Core\developer_switches.cpp" />
     <ClCompile Include="Client\Space\Effects\gate_tunnel.cpp" />
     <ClCompile Include="Client\Core\client_timing.cpp" />
     <ClCompile Include="Client\Network\server_connect.cpp" />
@@ -568,6 +565,9 @@
     </ProjectReference>
     <ProjectReference Include="..\imeui\imeui.vcxproj">
       <Project>{D3E4F5A6-B7C8-4D90-8E12-3F4A5B6C7D8E}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\movie\movie.vcxproj">
+      <Project>{ABEDC862-E944-9257-C6D9-CF679785D867}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

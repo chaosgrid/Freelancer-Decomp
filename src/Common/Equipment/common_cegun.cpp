@@ -23,6 +23,7 @@
 #include "DALib.h"
 #include "dacom.h"
 #include "x87_trig.h"        // retail's inline FCOS / FPTAN / FPATAN
+#include "optional_fixes.h"  // FL_FIX_TURRET_ALIGNED_TEST
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 
@@ -68,11 +69,20 @@ namespace
 
     double JointAbsDelta(CEGun::JointChannel const& Joint)
     {
-        // Inlined in Update, CanSeeTargetObject and FUN_06297560. Retail: an unlimited joint
-        // folds a delta above pi to pi - delta, not 2pi - delta (FSUBR pi, .text:06298611).
+        // Inlined in Update, CanSeeTargetObject and FUN_06297560.
         double Delta = fabs((double)(Joint.Current) - Joint.Desired);
+#if FL_FIX_TURRET_ALIGNED_TEST
+        // Retail (FSUBR pi, .text:06298611) folds an unlimited joint's delta above pi to
+        // pi - delta, a negative value that every "within angle" test accepts. The port uses the
+        // short-way error 2pi - delta, as JointChannel::Tick already turns.
+        if (Joint.bLimited == 0 && kGunPi < Delta)
+            Delta = (double)(kGunTwoPi) - Delta;
+#else
+        // Retail: an unlimited joint folds a delta above pi to pi - delta, not 2pi - delta
+        // (FSUBR pi, .text:06298611).
         if (Joint.bLimited == 0 && kGunPi < Delta)
             Delta = (double)(kGunPi) - Delta;
+#endif
         return Delta;
     }
 

@@ -1085,9 +1085,7 @@ void FRoomRuntime::UpdateCharacter(CharacterProperties const& Props)
         return;
     }
 
-    // The first empty slot takes a new character (FUN_00435960). Retail: with all 0x40 slots
-    // taken it stores through slot -1 (`mov [ebp+esi*4+518h],eax`, esi = -1), the four
-    // SceneFlags bytes just in front of the array; the port writes the same bytes explicitly.
+    // The first empty slot takes a new character (FUN_00435960).
     int Free = -1;
     for (Slot = 0; Slot < 0x40; ++Slot)
     {
@@ -1097,12 +1095,13 @@ void FRoomRuntime::UpdateCharacter(CharacterProperties const& Props)
             break;
         }
     }
-    FCharacterObject* const Character = CreatePlacedCharacter(Placements, Props, this);
+    // Retail (00449ee0 `mov [ebp+esi*4+518h],eax` with esi = -1) creates the character also when
+    // all 0x40 slots are taken and stores it over the four SceneFlags bytes in front of the
+    // array, where no slot owns it. The port creates nothing then; the record is left out the
+    // way a record without a costume is.
     if (Free == -1)
-    {
-        memcpy(SceneFlags, &Character, sizeof(SceneFlags));
         return;
-    }
+    FCharacterObject* const Character = CreatePlacedCharacter(Placements, Props, this);
     Characters[Free] = Character;
 }
 
@@ -1136,8 +1135,8 @@ namespace
 }
 
 // FUN_00449f40 -- the room character whose script behaviour is a start script. Each index gets
-// a fresh walk to it. No behaviour with the character's id -> +0x09 is read through null, as
-// retail (no guard). No break: the last such character wins. Callers: FUN_0044a540,
+// a fresh walk to it. A character whose behaviour id the room does not hold is skipped (retail
+// reads +0x09 through null). No break: the last such character wins. Callers: FUN_0044a540,
 // FUN_0044aca0, the room update LAB_0044ab70.
 bool FRoomRuntime::FindStartScript(int* OutCharacterKey, int* OutBehaviorKey)
 {
@@ -1183,6 +1182,11 @@ bool FRoomRuntime::FindStartScript(int* OutCharacterKey, int* OutBehaviorKey)
                 break;
             }
         }
+        // Retail (FUN_00449f40, 0044a000 `cmp byte ptr [edx+9],1` with edx = 0) reads the flag
+        // through null when the room has no behaviour with this id; the port skips the character,
+        // as it skips one without a behaviour (-1) above.
+        if (Behavior == nullptr)
+            continue;
         if (Behavior->bAutoplay == 1)
         {
             *OutCharacterKey = static_cast<int>(Character->Key);
@@ -1193,8 +1197,8 @@ bool FRoomRuntime::FindStartScript(int* OutCharacterKey, int* OutBehaviorKey)
     return bFound;
 }
 
-// The "found" tail both FUN_0044aca0 and LAB_0044ab70 inline. No character with the key ->
-// +0x1b8 is read through null, as retail (no guard). FUN_00435dd0, then IServer slot 41.
+// The "found" tail both FUN_0044aca0 and LAB_0044ab70 inline. No live character with the key ->
+// nothing (retail reads +0x1b8 through null). FUN_00435dd0, then IServer slot 41.
 static void RoomControlRunStartScript(FRoomRuntime* Runtime, int CharacterKey, int BehaviorKey)
 {
     FCharacterObject* Character = nullptr;
@@ -1208,6 +1212,11 @@ static void RoomControlRunStartScript(FRoomRuntime* Runtime, int CharacterKey, i
             break;
         }
     }
+    // Retail (FUN_0044aca0 0044ad21 and LAB_0044ab70, `mov eax,[edi+1b8h]` with edi = 0) reads
+    // the placement through null when no live character has the key. The port then does
+    // nothing: no script, no GFObjSelect, the "start script ran" flag stays clear.
+    if (Character == nullptr)
+        return;
     StartCharacterBehaviorScript(Character, Runtime, Character->Placement,
                                  static_cast<unsigned>(BehaviorKey), nullptr, nullptr);
     GetLocalServerInterface()

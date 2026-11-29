@@ -37,8 +37,9 @@
 //
 // The container types 0x16 REQEQUIPMENT, 0x17 REQCARGO and 0x36 REQCOLLISIONGROUPS use the
 // retail std::list wire layout from rpc_containers.{h,cpp}; the real EquipDescList /
-// std::list<CollisionGroupDesc> are handed to IServer (docs/deviations.md, "former
-// bridges").
+// std::list<CollisionGroupDesc> are handed to IServer; rpclocal links Common.lib, so these
+// are the real Common types (docs/re/rpclocal.md), and the FRpc*Mirror structures are
+// wire layouts only.
 
 // ---------------------------------------------------------------------------
 // The real interfaces Server.dll handed back. Retail keeps them in .data:0x06dbbd24
@@ -967,7 +968,7 @@ static bool DeliverDbgRelocateShip(const FPacket_FLPACKET_CLIENT_DBGRELOCATE_SHI
 //
 // Both containers are the real Common types: retail imports the EquipDesc ctor, setters,
 // make_internal and is_internal by name (.rdata:06db3004, 06db3070..06db308c, 06db30d8)
-// and std::list<EquipDesc>::_Buynode (06db30ac). See docs/deviations.md.
+// and std::list<EquipDesc>::_Buynode (06db30ac). See docs/re/rpclocal.md.
 // ===========================================================================
 
 // Args[0] is the caller's EquipDescList, whose node chain is walked directly.

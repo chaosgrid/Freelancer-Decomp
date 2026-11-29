@@ -135,7 +135,7 @@ static bool MarshalServerChatMsg(FPacket_FLPACKET_COMMON_CHATMSG& Packet, const 
 
 // ---------------------------------------------------------------------------
 // The buffer family in the IServer direction differs from the IClient direction (which
-// stores the caller's raw pair, docs/deviations.md): the IServerImpl senders 0x06d8e000
+// stores the caller's raw pair, docs/re/packet_format_quirks.md): the IServerImpl senders 0x06d8e000
 // (0x13), 0x06d8e080 (0x16), 0x06d8e100 (0x18), 0x06d8e1c0 (0x17), 0x06d8e240 (0x19),
 // 0x06d8e2c0 (0x1c) and 0x06d8e340 (0x1a) copy the bytes into a packet-owned block
 // (payload+0x00), store the length (+0x04) and set the owns flag (+0x08 = 1); retail
@@ -424,7 +424,7 @@ bool IServerImpl::SwapConnections(EFLConnection conn_a, EFLConnection conn_b) {
 }
 
 // === Slots 15-17: connections ===
-void IServerImpl::Connect(const char* server_name, unsigned short* port) {
+void IServerImpl::Connect(const char* server_name, unsigned short* password) {
     // Retail 0x06d8f390. An existing connection is reused, not restarted, and the
     // connected byte left as it was. Otherwise create (FUN_06d88280) and Start(1); only a
     // zero return sets the connected byte. Always forwarded to the real IServer.
@@ -437,7 +437,7 @@ void IServerImpl::Connect(const char* server_name, unsigned short* port) {
             }
         }
     }
-    g_pServerInterface->Connect(server_name, port);
+    g_pServerInterface->Connect(server_name, password);
 }
 // Retail 0x06d8f3d0: forward, then clear the connected byte. No test.
 void IServerImpl::DisConnect(unsigned int session_id, EFLConnection type) {

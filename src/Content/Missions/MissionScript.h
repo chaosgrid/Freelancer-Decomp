@@ -221,9 +221,10 @@ struct FMissionScript : FMissionObject
     int PreviousMissionState;                                 // +0x2a8 (ctor 2)
     int MissionState;                                         // +0x2ac desired (ctor 2)
     // +0x2b0: when 1, SetDesiredMissionState drops FAIL requests (06eb9730). The ctor's 0
-    // (06eb7793) is the only write in content.dll.
+    // (06eb7793) is the only write in content.dll; the port's ctor stores freelancer.ini
+    // [Developer] missions_cannot_fail there (ContentMissionsCannotFail).
     unsigned char bIgnoreFail; // +0x2b0: when 1, SetDesiredMissionState drops FAIL requests (06eb9730); only the ctor
-                               // writes it (0)
+                               // writes it (0 in retail)
     int CampaignSlotCurrent;                                  // +0x2b4 (mission ctor)
     int CampaignSlotSucceed;                                  // +0x2b8 (mission ctor)
     int StoryCue;                                             // +0x2bc "story_cue" (ctor 0)

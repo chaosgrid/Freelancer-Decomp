@@ -26,8 +26,12 @@
 //   - the ...F names return float (FSTP dword straight from the register): retail stores the
 //     result to a float right after the instruction. Never write (float)X87Sin(A) for such a
 //     site: that rounds 80 -> 53 -> 24 bits where retail rounds 80 -> 24 once.
-// The argument is passed as double; every retail argument found so far is a float load or a
-// PC-rounded x87 product / quotient, which a double holds exactly.
+// The argument is passed as double. Every retail argument found so far is a float load or an x87
+// product / quotient. Where the precision control rounds such a value to 24 or 53 bits a double
+// holds it exactly. Inside the physics step (IVP_Sim_Unit_Manager::simulate_variable_time_step
+// runs with a 64-bit significand) retail keeps an intermediate value at 64 bits in the register,
+// where the port holds it in a double (53 bits): an angle that comes out of a trig call inside
+// the step can differ from retail's in the last bits.
 //
 // NOT here: asin / acos. Retail calls MSVCRT _CIasin / _CIacos (IAT thunks .text:06391fce /
 // 06391fc2). On the target system the system msvcrt.dll's _CIasin / _CIacos and ucrtbase's

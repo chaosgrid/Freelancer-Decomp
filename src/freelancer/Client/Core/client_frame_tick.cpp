@@ -7,7 +7,6 @@
 // Retail: freelancer.exe, Client\main.cpp (the frame function and the render frame helpers).
 
 #include "Core/client_frame_tick.h"
-#include "Core/client_tick_profile.h"
 
 #include "Space/Effects/client_equip_fx.h"
 #include "Core/client_state.h"
@@ -17,9 +16,6 @@
 #include "GameFlow/location_controller.h"
 #include "Common/Audio/sound_config.h"
 #include "Core/game_options.h"
-#include "Common/Fonts/font_atlas.h"
-#include "Common/Fonts/font_imp.h"
-#include "Common/Fonts/font_string.h"
 #include "Core/globals.h"
 #include "Space/HUD/hud_element_list.h"
 #include "Network/login_mgr.h"             // G_Server (DAT_0067ecd0), DAT_0067ecbe / DAT_0067ecbf
@@ -125,9 +121,6 @@ namespace
     {
         DALib::MaterialBatcher->FlushAll(1); // no null test
 
-        // Intentional port-only addition (CLIENT-BETA-LABEL).
-        DrawClientTickProfile();
-
         FramePipeline()->EndScene(); // result not read
 
         // The state the next frame starts from, through the OpenGL.cpp layer.
@@ -159,7 +152,6 @@ namespace
     // FUN_00425140.
     void PresentHalf()
     {
-        FClientTickScope PresentProfile(EClientTickSection::Present);
         Win3DOnPresentFrame(); // FUN_004214a0
         // DAT_00610864 = (result == 0), not (result >= 0).
         G_bRenderPostCreate = FramePipeline()->SwapBuffers() == 0;
@@ -173,8 +165,6 @@ namespace
 // machine.
 void TickClientFrame(double DeltaSeconds)
 {
-    // Port-only QPC diagnostics (CLIENT-BETA-LABEL).
-    FClientTickProfileFrame ProfileFrame;
     // FUN_0042d740.
     if (!ShouldSkipLocalServerTick())
         Timing::UpdateGlobalTime(DeltaSeconds);
@@ -207,14 +197,10 @@ void TickClientFrame(double DeltaSeconds)
 
     // FUN_0059e080(dt) -- the only per-frame Update of the registered Win3D roots (modal
     // dialogs included); the NN modal loops call it themselves.
-    FClientTickScope UiProfile(EClientTickSection::Ui);
     Win3DUpdateAll(DeltaSeconds);
-    UiProfile.Stop();
 
     // IServer slot 11 Update and slot 12 ElapseTime, both inside TickLocalServer.
-    FClientTickScope ServerProfile(EClientTickSection::Server);
     TickLocalServer(static_cast<float>(DeltaSeconds));
-    ServerProfile.Stop();
 
     // NextState 0 = stay; CurrentState is DAT_0067ecac as last read.
     int NextState = 0;
@@ -241,9 +227,7 @@ void TickClientFrame(double DeltaSeconds)
             }
             else
             {
-                FClientTickScope GameProfile(EClientTickSection::Game);
                 NextState = CurrentState->Update(static_cast<float>(DeltaSeconds));
-                GameProfile.Stop();
                 CurrentState = g_client.current_state;
             }
         }
@@ -283,7 +267,6 @@ void TickMaterialAnimationPlayback(float DeltaSeconds)
 void EndClientRenderScene()
 {
     EndSceneHalf();
-    EndClientProfileRender();
 }
 
 void PresentClientRenderFrame()
@@ -295,17 +278,12 @@ void PresentClientRenderFrame()
 bool BeginClientRenderFrame()
 {
     // FUN_00424f30; the result is DAT_006679f8 (G_bRenderFrameBegun).
-    BeginClientProfileRender();
-    const bool bBegun = TryBeginFrame();
-    if (!bBegun)
-        EndClientProfileRender();
-    return bBegun;
+    return TryBeginFrame();
 }
 
 void EndClientRenderFrame()
 {
     // FUN_00425080 + FUN_00425140 back to back.
     EndSceneHalf();
-    EndClientProfileRender();
     PresentHalf();
 }

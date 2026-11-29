@@ -311,12 +311,15 @@ namespace CmnUniverse
         return (int)Connections.size();
     }
 
-    // Slot 14, 0633b7b0. Retail quirk kept: false on every path, even after the copy.
+    // Slot 14, 0633b7b0. Retail returns false on every path, even after the copy (XOR AL,AL);
+    // the port returns true when it copied, as GetSystemObject does. No caller in the game
+    // reads the result.
     bool SYSTEM::GetConnection(unsigned Index, Universe::FSystemConnection* Out) const
     {
-        if (Index < Connections.size())
-            *Out = Connections[Index];
-        return false;
+        if (Index >= Connections.size())
+            return false;
+        *Out = Connections[Index];
+        return true;
     }
 
     // Slot 15, 0633b7f0: reloads the shared object pool unless it already holds this system.

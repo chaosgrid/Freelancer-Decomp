@@ -1,5 +1,6 @@
-// UIPage: Page and MasterWin, the objects a PAGE_*.txt layout becomes once instantiated, and
-// the helpers shared by the UI* widgets' SetTransform overrides. Declared in ui_page.h.
+// UIPage: Page and MasterWin, the objects a PAGE_*.txt layout becomes once instantiated, the
+// helpers shared by the UI* widgets' SetTransform overrides, and the layout frame their Draw
+// overrides share. Declared in ui_page.h.
 //
 // Retail: freelancer.exe, Client\Interface UIPage.
 
@@ -7,8 +8,11 @@
 
 #include "Core/globals.h"
 #include "Space/Cameras/space_camera.h"
+#include "Interface/win3d.h"                 // Win3DGetCamera (DAT_0067dbf8)
 #include "Interface/win3d_engine_submit.h"
+#include "Interface/win3d_immediate.h"       // Win3DDisable, Win3DColor3ub, Win3DBegin, Win3DVertex3f, Win3DEnd
 #include "Interface/win_factory.h"
+#include "Space/Environment/star_sphere.h"   // Win3DBindModelview (FUN_00422690)
 
 #include "common_csys.h"
 
@@ -44,6 +48,25 @@ I3DMathEngine* UiWidgetMathEngine()
     if (G_UiWidgetMathEngine == nullptr)
         G_UiWidgetMathEngine = Acquire3DMathEngine();
     return G_UiWidgetMathEngine;
+}
+
+unsigned char G_bUiPageLayoutFrames = 0;
+
+void UiPageDrawLayoutFrame(Transform const* Model, float X0, float Y0, float X1, float Y1)
+{
+    // Retail inlines this block at each site, e.g. 0x00599d05..0x00599d8c.
+    Win3DBindModelview(AsCamera(Win3DGetCamera()), Model); // FUN_00422690(&DAT_0067dbf8, Model)
+    Win3DDisable(kWin3DTexture2D); // 0xde1
+    Win3DDisable(kWin3DCullFace);  // 0xb44
+    Win3DDisable(kWin3DDepthTest); // 0xb71
+    Win3DDisable(kWin3DBlend);     // 0xbe2
+    Win3DColor3ub(0xff, 0, 0);
+    Win3DBegin(kWin3DLineLoop);    // 7
+    Win3DVertex3f(X0, Y0, 0.0f);
+    Win3DVertex3f(X1, Y0, 0.0f);
+    Win3DVertex3f(X1, Y1, 0.0f);
+    Win3DVertex3f(X0, Y1, 0.0f);
+    Win3DEnd();
 }
 
 void UiWidgetProjectExtent(Matrix const* Mat, float Z, float Width, float Height,

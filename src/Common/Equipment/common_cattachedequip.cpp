@@ -188,7 +188,11 @@ void CAttachedEquip::Disconnect()
         {
             Owner->notify(INotify::EquipDetachedInPlace, this);
             Attachment->Disconnect(this, false);
-            if (Fate != 3 && Fate != 4)
+            // Retail (RVA 0x33380) warns for every fate but 3 and 4, including 5, which
+            // Server.dll's destroy_hp_attachment fuse writes for "fate = loot" and which
+            // CArchGroup::Destroy (0x062a0450) accepts with 3 and 4. The port treats 5 as
+            // known too; the detach in place is the same either way.
+            if (Fate != 3 && Fate != 4 && Fate != 5)
                 FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCAttachedEquipSource, 0xd1,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
         }

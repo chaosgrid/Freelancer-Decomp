@@ -4,7 +4,7 @@ This document is the full reference for the engine configuration file that the D
 
 **File location / how it is found.** The client calls `DALib::Startup(window, nullptr)`, which uses `DACOM.INI` in the current working directory if it is readable, and otherwise `DACOM.INI` in the directory of `DALib.dll`. The server (`FLServer.exe`) calls `DALib::Startup(NULL, "DACOMsrv.ini")`, a path relative to the working directory. An explicit path is passed straight to `SetINIConfig`. If the file cannot be loaded `DALib::Startup` fails. In this repository the development copies live in `bin\` (`DACOM.INI`, `dacomsrv.ini`); the `bin_debug\` and `binasan\` copies are generated from them by `src/copy_dev_ini.py`, which rewrites the absolute path of the repository's `bin\` directory to the output directory, so only `bin\*.ini` should be edited. Game data configuration (`freelancer.ini`, `[Data]`) is a different file and a different parser, see [freelancer-ini.md](freelancer-ini.md) and [parsers.md](parsers.md).
 
-Source files: [dacom.cpp](../../src/dacom/dacom.cpp), [dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp), [DALib.cpp](../../src/DALib/DALib.cpp), and the consumers listed per section below. "Not validated" means the code applies no range or enumeration check to the value.
+Source files: [dacom.cpp](../../src/dacom/dacom.cpp), [dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp), [DALib.cpp](../../src/DALib/DALib.cpp), and the code that reads each section (listed below). "Not validated" means the code applies no range or enumeration check to the value.
 
 ---
 
@@ -29,9 +29,9 @@ The parser is the engine's own: `FIniLexer` ([dacom_iniparser.cpp](../../src/dac
 
 **Lookup rules.**
 
-* Sections are kept sorted by name; duplicate sections are **kept**, a new one landing behind equal ones. `OpenSection` returns the first match, i.e. the earliest in parse order, so a second `[Name]` block in the same file is never seen by consumers (an `@include`d section that is parsed earlier wins over a later one in the including file).
-* `ReadLine(section, index, buffer, size)` returns the n-th line of the section (0-based, in file order, duplicates included) as `key = value` or as the bare key. `GetString(section, key, buffer, size)` returns the value of the **first** line whose key matches (case-insensitive) and its length as the result; the result is 0 when the key is absent **and when it is present with an empty value** (`Key =`), so consumers cannot tell the two apart. A bare key (no `=`) found by `GetString` yields an empty string with a result of 0 as well.
-* `OpenSection` only answers when its flags argument is 3 (every consumer passes 3).
+* Sections are kept sorted by name; duplicate sections are **kept**, a new one landing behind equal ones. `OpenSection` returns the first match, i.e. the earliest in parse order, so a second `[Name]` block in the same file is never seen by the code that reads the section (an `@include`d section that is parsed earlier wins over a later one in the including file).
+* `ReadLine(section, index, buffer, size)` returns the n-th line of the section (0-based, in file order, duplicates included) as `key = value` or as the bare key. `GetString(section, key, buffer, size)` returns the value of the **first** line whose key matches (case-insensitive) and its length as the result; the result is 0 when the key is absent **and when it is present with an empty value** (`Key =`), so the code that reads it cannot tell the two apart. A bare key (no `=`) found by `GetString` yields an empty string with a result of 0 as well.
+* `OpenSection` only answers when its flags argument is 3 (every caller passes 3).
 * A second, private interface `IProfileParser2` (load from memory, enumerate sections and keys) exists inside `dacom.dll`; it is used only by `SetINIConfig` with flag 2 (the argument is then the INI text itself). The repository's `luaprofile.dll` is an alternative `IProfileParser` implementation (section 14).
 
 ### 1.1 The "numeric value" parser shared by the engine modules
@@ -43,7 +43,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L366), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1541), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L657).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L367), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1498), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L657).
 
 ---
 
@@ -77,9 +77,9 @@ Loaded by `FCOManager::LoadLibraries` ([dacom.cpp](../../src/dacom/dacom.cpp#L68
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The dev file lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [dacom.cpp](../../src/dacom/dacom.cpp#L687) |
+| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [dacom.cpp](../../src/dacom/dacom.cpp#L687) |
 
-If the section is missing the manager logs "[Libraries] group not found" and stays uninitialised (`SetINIConfig` still reports success, so `DALib::Startup` goes on without any library). **No fallback**: a name that cannot be resolved through `DllPath` is never looked up anywhere else (in particular not in `EXE\`).
+If the section is missing the manager logs "[Libraries] group not found" and stays uninitialised (`SetINIConfig` still reports success, so `DALib::Startup` goes on without any library). **No fallback**: a name that cannot be resolved through `DllPath` is never looked up anywhere else.
 
 ---
 
@@ -91,9 +91,9 @@ Read by `FSystemContainer::LoadSystemComponents` ([system.cpp](../../src/system/
 |---|---|---|---|---|
 | `Name` or `Name = extra` | component name + optional text | none | One system component per line, in order; an absent section means no components. Each name is passed to `CreateInstance` as an aggregate description together with the optional text after `=`. A line that is empty or whose first character is `;` is skipped; the name is cut at the first blank or tab. The result of every line is logged as a notice (`OK` or `FAILED`); a failed component is dropped and the next line is still processed. After the last line all components are initialised (`Initialize`), and a component whose initialisation fails is removed. The line buffer is 256 characters. Names are the component names registered by the loaded libraries and are not validated. | [system.cpp](../../src/system/system.cpp#L336) |
 
-The `extra` text is consumed by the component. The consumer documented here is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/RP9/RP9.cpp#L1299)).
+The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/RP9/RP9.cpp#L1300)).
 
-Component names used in the shipped/dev files (the retail files name the Direct3D 8 pipeline `DirectX8`, the port's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
+Component names used in the files shipped with the game and in `bin/DACOM.INI` (the retail files name the Direct3D 8 pipeline `DirectX8`, the port's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
 
 ---
 
@@ -127,29 +127,29 @@ Read by `TriMeshPluginReadProfile` ([TriMeshPlugin.cpp](../../src/RendComp/TriMe
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the dev files write `tristrips` (matching is case-insensitive). | [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L65) |
+| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). | [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L65) |
 
 ---
 
 ## 8. `[RenderPipeline]` (RP9, the Direct3D 9 pipeline)
 
-The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `FDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L2846)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
+The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `FDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L2847)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
 
 ### 8.1 Device creation and flags
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the port. | [RP9.cpp](../../src/RP9/RP9.cpp#L2863) |
+| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the port. | [RP9.cpp](../../src/RP9/RP9.cpp#L2864) |
 | `DeviceType` | string | `Hardware` | Read like `DeviceId`; **not used afterwards**. | same |
 | `DeviceTypeFallback` | int | 0 | Read like `DeviceId`; **not used afterwards**. | same |
-| `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/RP9/RP9.cpp#L2874) |
-| `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/RP9/RP9.cpp#L2885) |
+| `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/RP9/RP9.cpp#L2875) |
+| `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/RP9/RP9.cpp#L2886) |
 | `MULTITHREADED` | bool | 0 | Non-zero adds `D3DCREATE_MULTITHREADED` (0x4). | same |
 | `PUREDEVICE` | bool | 0 | Non-zero adds `D3DCREATE_PUREDEVICE` (0x10). | same |
-| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/RP9/RP9.cpp#L2893) |
+| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/RP9/RP9.cpp#L2894) |
 | `MIXED_VERTEXPROCESSING` | bool | 0 | Checked only if the software key is 0: non-zero selects mixed (0x80). | same |
 | `HARDWARE_VERTEXPROCESSING` | bool | 0 | Read, but **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero, whatever this key says.** The vertex-processing keys are mutually exclusive in this priority order. | same |
-| `LOCKABLE_BACKBUFFER` | bool | 0 | Allow locking the back buffer. (The retail `DACOM.INI` comment misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/RP9/RP9.cpp#L2909) |
+| `LOCKABLE_BACKBUFFER` | bool | 0 | Allow locking the back buffer. (The retail `DACOM.INI` comment misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/RP9/RP9.cpp#L2910) |
 | `USE_SYSLOCK` | bool | 0 | Take the Windows-wide lock while resources are in use. | same |
 | `HANDLE_SWAPLOSS` | bool | **1** | Handle device loss inside the pipeline. | same |
 
@@ -165,17 +165,17 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 | `TEXTURE_ALLOW_DXT` (5) | 0x1 | `BROKEN_FLIP` (13) | 0x0 |
 | `BROKEN_MULTITEXTURE` (6) | 0x1 | `VIEWSPACE_LIGHTS` (7) | 0x1 |
 
-Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L148), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2920). Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT` or `TEXTURE_ALLOW_DXT` is 0, the texture-format check rejects 8-bit palettised, 32-bit-per-pixel or DXT formats respectively.
+Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L149), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2921). Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT` or `TEXTURE_ALLOW_DXT` is 0, the texture-format check rejects 8-bit palettised, 32-bit-per-pixel or DXT formats respectively.
 
 ### 8.3 Device ability overrides (honoured only when the key is present)
 
-These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a retail integer. Table and ability index: [RP9.cpp](../../src/RP9/RP9.cpp#L166).
+These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a retail integer. Table and ability index: [RP9.cpp](../../src/RP9/RP9.cpp#L167).
 
 `DEVICE_GEOMETRY` (4), `TEXTURE_SQUARE_ONLY` (5), `TEXTURE_MAX_WIDTH` (6), `TEXTURE_MAX_HEIGHT` (7), `TEXTURE_CUBEMAPS` (8), `DEPTH_BIAS` (9), `FOG_VERTEX` (10), `FOG_PIXEL` (11), `FOG_RANGE` (12), `FOG_W` (13), `RASTER_ANTIALIASEDGES` (14), `DEVICE_SUPPORT_LEVEL` (15), `TEXTURE_TRILINEAR` (16), `DEVICE_BAD_MODE` (17), `DEVICE_BAD_4444` (18). Meaning of the numbers beyond "0 = off / non-zero = on or a limit" is not validated.
 
 ### 8.4 Direct3D render states (default applies when absent)
 
-Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD handed to the device (no validation; float-typed states take the float's bit pattern in hex). Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L185), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2968). Defaults in parentheses.
+Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD handed to the device (no validation; float-typed states take the float's bit pattern in hex). Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L186), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2969). Defaults in parentheses.
 
 `ZENABLE` (0x1), `FILLMODE` (0x3), `SHADEMODE` (0x2), `LINEPATTERN` (0x0), `ZWRITEENABLE` (0x1), `ALPHATESTENABLE` (0x0), `LASTPIXEL` (0x1), `SRCBLEND` (0x2), `DESTBLEND` (0x1), `CULLMODE` (0x1), `ZFUNC` (0x2), `ALPHAREF` (0x0), `ALPHAFUNC` (0x8), `DITHERENABLE` (0x0), `ALPHABLENDENABLE` (0x0), `FOGENABLE` (0x0), `SPECULARENABLE` (0x0), `ZVISIBLE` (0x1), `FOGCOLOR` (0x0), `FOGTABLEMODE` (0x1), `FOGSTART` (0x0), `FOGEND` (0x0), `FOGDENSITY` (0x0), `EDGEANTIALIAS` (0x0), `ZBIAS` (0x0), `RANGEFOGENABLE` (0x0), `STENCILENABLE` (0x0), `STENCILFAIL` (0x1), `STENCILZFAIL` (0x1), `STENCILPASS` (0x1), `STENCILFUNC` (0x8), `STENCILREF` (0xFFFFFFFF), `STENCILMASK` (0xFFFFFFFF), `STENCILWRITEMASK` (0xFFFFFFFF), `TEXTUREFACTOR` (0x0), `WRAP0` to `WRAP7` (0x0), `CLIPPING` (0x1), `LIGHTING` (0x0), `AMBIENT` (0x0), `FOGVERTEXMODE` (0x0), `COLORVERTEX` (0x0), `LOCALVIEWER` (0x0), `NORMALIZENORMALS` (0x0), `DIFFUSEMATERIALSOURCE` (0x1), `SPECULARMATERIALSOURCE` (0x2), `AMBIENTMATERIALSOURCE` (0x2), `EMISSIVEMATERIALSOURCE` (0x0), `VERTEXBLEND` (0x0), `CLIPPLANEENABLE` (0x0), `SOFTWAREVERTEXPROCESSING` (0x0), `POINTSIZE` (0x3F800000), `POINTSIZE_MIN` (0x3F800000), `POINTSPRITEENABLE` (0x0), `POINTSCALEENABLE` (0x0), `POINTSCALE_A` (0x3F800000), `POINTSCALE_B` (0x0), `POINTSCALE_C` (0x0), `MULTISAMPLEANTIALIAS` (0x1), `MULTISAMPLEMASK` (0xFFFFFFFF), `PATCHEDGESTYLE` (0x0), `PATCHSEGMENTS` (0x0), `DEBUGMONITORTOKEN` (0x0), `POINTSIZE_MAX` (0x3F800000), `INDEXEDVERTEXBLENDENABLE` (0x0), `COLORWRITEENABLE` (0xF), `TWEENFACTOR` (0x0), `BLENDOP` (0x1), `POSITIONORDER` (0x1), `NORMALORDER` (0x1).
 
@@ -187,11 +187,11 @@ Notes:
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
-Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1856)); the section is optional and not present in the dev files. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
+Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1857)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | The first four bytes of the left-hand token are the class key (any four characters; short tokens read stale bytes). The right-hand side is a comma-separated candidate list; each candidate is `bits:red:green:blue:alpha` (five integers, `sscanf "%d:%d:%d:%d:%d"`). Candidates that match no known pixel format are dropped. A line for an existing class **replaces** its candidate list. `;` starts a comment. | [RP9.cpp](../../src/RP9/RP9.cpp#L1924) |
+| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | The first four bytes of the left-hand token are the class key (any four characters; short tokens read stale bytes). The right-hand side is a comma-separated candidate list; each candidate is `bits:red:green:blue:alpha` (five integers, `sscanf "%d:%d:%d:%d:%d"`). Candidates that match no known pixel format are dropped. A line for an existing class **replaces** its candidate list. `;` starts a comment. | [RP9.cpp](../../src/RP9/RP9.cpp#L1925) |
 | `clear` | bare line | n/a | A line starting with `cle` (the code compares only the first three characters, case-insensitive) empties the whole catalogue, including the built-in classes. | same |
 
 ---
@@ -239,19 +239,19 @@ None of the numeric ranges are validated.
 
 ## 10. `[Alchemy]` (particle effects)
 
-Read by `ApplyAlchemyIniAndPools` ([alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1608)) with the retail integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
+Read by `ApplyAlchemyIniAndPools` ([alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1565)) with the retail integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `FxBasicAppearance.poolSize` | int | 1000 | Maximum live basic particles (each uses 4 vertices and 6 indices). Not validated; 0 allocates an empty pool. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1614) |
-| `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1616) |
-| `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1620) |
-| `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1622) |
-| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the retail comment: enough for all tradelane rings of a system). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1624) |
-| `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1626) |
-| `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1628) |
-| `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1630) |
-| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the retail code). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1633) |
+| `FxBasicAppearance.poolSize` | int | 1000 | Maximum live basic particles (each uses 4 vertices and 6 indices). Not validated; 0 allocates an empty pool. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1571) |
+| `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1573) |
+| `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1577) |
+| `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1579) |
+| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the retail comment: enough for all tradelane rings of a system). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1581) |
+| `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1583) |
+| `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1585) |
+| `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1587) |
+| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the retail code). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1590) |
 
 Retail comments mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; they are only commented-out hints and are not read.
 
@@ -291,27 +291,27 @@ Any other key is ignored. A line must contain `=`. The expression language is th
 
 ### 12.3 `[MaterialMap]`
 
-Read by `FMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/Shading/MaterialLibrary.cpp#L1085)). Each line is one rewrite rule; rules are inserted at the front of the list, so **later lines are evaluated first** ("put more specific last").
+Read by `FMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/Shading/MaterialLibrary.cpp#L1086)). Each line is one rewrite rule; rules are inserted at the front of the list, so **later lines are evaluated first** ("put more specific last").
 
 | Line form | Meaning | Source |
 |---|---|---|
-| `TypePattern = NewType` | One `=`: a *type* rule. When the material's type string matches `TypePattern`, its type becomes `NewType`. | [MaterialLibrary.cpp](../../src/Shading/MaterialLibrary.cpp#L1100) |
+| `TypePattern = NewType` | One `=`: a *type* rule. When the material's type string matches `TypePattern`, its type becomes `NewType`. | [MaterialLibrary.cpp](../../src/Shading/MaterialLibrary.cpp#L1101) |
 | `name = NamePattern = NewType` | Two `=`: the word before the first `=` selects the kind. The selector `name` (case-insensitive) makes it a *name* rule (the pattern is matched against the material name); any other selector makes it a type rule. The pattern is the text between the first and last `=` (so a pattern cannot contain `=`). | same |
 
 `NewType` is cut to 63 characters. Each rule logs an "Adding material map" notice. Example (synthetic): `name = ^glass_.* = SomeGlassMaterial`.
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `FTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L763)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
+Read in the `FTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L765)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L784) |
-| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L792) |
+| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L786) |
+| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L794) |
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 
-Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L183)); not present in the dev files. The library first installs eight built-in rows, then appends one row per line. A line with a key beginning `cle` (three characters compared) empties the table, built-in rows included.
+Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L183)); not present in the file in `bin\`s. The library first installs eight built-in rows, then appends one row per line. A line with a key beginning `cle` (three characters compared) empties the table, built-in rows included.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -333,7 +333,7 @@ The server loads the same parser and component manager, so every section above a
 [RenderManager] SphereMesh, TriMesh
 ```
 
-* `@include FL_Dev.ini`: no `FL_Dev.ini` exists in `bin\` (nor does `EXE\` have one for the retail files); a missing include is ignored.
+* `@include FL_Dev.ini`: no `FL_Dev.ini` exists in `bin\`. A missing include is ignored.
 * `DebugLib.dll` is not built by this repository and is not in `bin\`; `AddLibrary` logs "unable to find dll" and skips it. Initialisation still succeeds because other entries load.
 * No other sections are present, so the server runs every RP9, Shading and sound default of the sections above.
 
@@ -341,21 +341,21 @@ The server loads the same parser and component manager, so every section above a
 
 ## 14. `luaprofile.dll` (alternative `IProfileParser`)
 
-`luaprofile.dll` registers the component name `ILua` and implements `IProfileParser` on top of a private Lua 3.2 VM instead of an INI text file ([luaprofile.cpp](../../src/luaprofile/luaprofile.cpp)): `LoadFile(path, 0)` runs the file with `lua_dofile`; `OpenSection(name, 3)` opens the **global Lua table** of that name (the special name `$` opens the Lua globals themselves); `ReadLine` enumerates the table's string and number entries; `GetString(section, key)` returns the entry as text. No retail module creates `ILua`, `luaprofile.dll` is not in the dev `[Libraries]`, and it does not read any INI file; it is documented here only because it shares the interface.
+`luaprofile.dll` registers the component name `ILua` and implements `IProfileParser` on top of a private Lua 3.2 VM instead of an INI text file ([luaprofile.cpp](../../src/luaprofile/luaprofile.cpp)): `LoadFile(path, 0)` runs the file with `lua_dofile`; `OpenSection(name, 3)` opens the **global Lua table** of that name (the special name `$` opens the Lua globals themselves); `ReadLine` enumerates the table's string and number entries; `GetString(section, key)` returns the entry as text. No retail module creates `ILua`, `luaprofile.dll` is not in `[Libraries]` of `bin/DACOM.INI`, and it does not read any INI file; it is documented here only because it shares the interface.
 
 ---
 
 ## 15. Dev `bin\DACOM.INI` against the code
 
-**Present and read** (all correct as far as the code is concerned): `[DACOM] IgnoreDACOMEnv` and `DllPath`; `[Libraries]` (`ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials`); `[System]` (`VMeshLibrary`, `DirectX9`, `SoundManager`, `SoundStreamer`, `TextureLibrary`, `MaterialAnimation`, `MaterialBatcher`, `Alchemy`, `FxRuntime`); `[Engine]` (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire`); `[RenderManager]` (`VMesh`, `TriMesh`, `SphereMesh`); `[TriMesh] tristrips`; `[RenderPipeline]` (`MGSDB`, `ALPHAREF`, `ALPHATESTENABLE`, `ALPHAFUNC`, `LOCALVIEWER`, `zfunc`, `HARDWARE_VERTEXPROCESSING`, `USE_SYSLOCK`, `HANDLE_SWAPLOSS`); `[SoundManager]` (`createAll2dInSoftware`, `3D_SW_Algorithm`, `use2DHW`, `use3DHW`, `maxSoundChannels`, `FORCE_FREQ_CONTROL_TO_SW`, `max3DPan`); all nine `[Alchemy]` keys; `[BatchedMaterials]` and `[MaterialMap]`.
+**Present and read:** `[DACOM] IgnoreDACOMEnv` and `DllPath`; `[Libraries]` (`ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials`); `[System]` (`VMeshLibrary`, `DirectX9`, `SoundManager`, `SoundStreamer`, `TextureLibrary`, `MaterialAnimation`, `MaterialBatcher`, `Alchemy`, `FxRuntime`); `[Engine]` (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire`); `[RenderManager]` (`VMesh`, `TriMesh`, `SphereMesh`); `[TriMesh] tristrips`; `[RenderPipeline]` (`MGSDB`, `ALPHAREF`, `ALPHATESTENABLE`, `ALPHAFUNC`, `LOCALVIEWER`, `zfunc`, `HARDWARE_VERTEXPROCESSING`, `USE_SYSLOCK`, `HANDLE_SWAPLOSS`); `[SoundManager]` (`createAll2dInSoftware`, `3D_SW_Algorithm`, `use2DHW`, `use3DHW`, `maxSoundChannels`, `FORCE_FREQ_CONTROL_TO_SW`, `max3DPan`); all nine `[Alchemy]` keys; `[BatchedMaterials]` and `[MaterialMap]`.
 
-**Note on the dev values.** `HARDWARE_VERTEXPROCESSING = true` has no effect beyond the default (hardware is chosen unless the software/mixed keys are set). `HANDLE_SWAPLOSS = false` and `USE_SYSLOCK = false` override the defaults 1 and 0 respectively. The `[Alchemy]` pool sizes override the 1000 default for seven of the eight pools (only `FxBasicAppearance.poolSize` repeats it); `FxOrientedAppearance.poolSize = 0` removes that pool.
+**The values in `bin/DACOM.INI`.** `HARDWARE_VERTEXPROCESSING = true` has no effect beyond the default (hardware is chosen unless the software/mixed keys are set). `HANDLE_SWAPLOSS = false` and `USE_SYSLOCK = false` override the defaults 1 and 0 respectively. The `[Alchemy]` pool sizes override the 1000 default for seven of the eight pools (only `FxBasicAppearance.poolSize` repeats it); `FxOrientedAppearance.poolSize = 0` removes that pool.
 
-**Read by the code but absent from the dev file** (the defaults in this document apply): `[Deformable] DeformRate`; `[MaterialBatcher] BufferSize`, `Bin1SortOrder`; `[TextureLibrary]`; `[TextureFormatMaps]`; `[TextureFormatClasses]`; the whole `[AudioProperties]` section; in `[SoundManager]`: `deviceID`, `useNoHW`, `rightHandedCoordinates`, `speakerConfiguration`, `ALLOW_HW_TO_SW`, `ALLOW_SW_TO_HW`, `NEVER_SET_START_POS`, `DISPLAY_EXTRA_DEBUG_INFO`; in `[RenderPipeline]` every key not listed above (device flags, pipeline properties, ability overrides and the remaining render states).
+**Read by the code but absent from the file in `bin\`** (the defaults in this document apply): `[Deformable] DeformRate`; `[MaterialBatcher] BufferSize`, `Bin1SortOrder`; `[TextureLibrary]`; `[TextureFormatMaps]`; `[TextureFormatClasses]`; the whole `[AudioProperties]` section; in `[SoundManager]`: `deviceID`, `useNoHW`, `rightHandedCoordinates`, `speakerConfiguration`, `ALLOW_HW_TO_SW`, `ALLOW_SW_TO_HW`, `NEVER_SET_START_POS`, `DISPLAY_EXTRA_DEBUG_INFO`; in `[RenderPipeline]` every key not listed above (device flags, pipeline properties, ability overrides and the remaining render states).
 
-**Present in the dev file but never read** by this code: nothing at section level. Of the retail file's commented lines, `DEVICE_GAMMA`, `LOCAKABLE_BACKBUFFER` (misspelt) and `Alchemy.maxVertices` / `Alchemy.maxIndices` are not read even if uncommented. The components named in `[System]` (`VMeshLibrary`, `MaterialAnimation`, `FxRuntime` among them) are only requested by name; if no loaded library registers a name, a "FAILED" notice is logged and the line is skipped.
+**Present in the file in `bin\` but never read** by this code: nothing at section level. Of the retail file's commented lines, `DEVICE_GAMMA`, `LOCAKABLE_BACKBUFFER` (misspelt) and `Alchemy.maxVertices` / `Alchemy.maxIndices` are not read even if uncommented. The components named in `[System]` (`VMeshLibrary`, `MaterialAnimation`, `FxRuntime` among them) are only requested by name; if no loaded library registers a name, a "FAILED" notice is logged and the line is skipped.
 
-**Not read from DACOM.INI at all.** The performance options of the client (`PerfOptions.ini`), `freelancer.ini` and all game data do not go through this parser; `JFLP.dll` and `HudShift.dll` must not be added to the dev `[Libraries]` (they patch fixed addresses of the retail binaries).
+**Not read from DACOM.INI at all.** The performance options of the client (`PerfOptions.ini`), `freelancer.ini` and all game data do not go through this parser; `JFLP.dll` and `HudShift.dll` must not be added to `[Libraries]` of `bin/DACOM.INI` (they patch fixed addresses of the retail binaries).
 
 ## See also
 

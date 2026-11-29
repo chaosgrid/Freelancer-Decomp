@@ -10,6 +10,7 @@
 
 #include "common_exports.h"
 #include "common_iface.h"
+#include "common_strafedir.h"
 
 #include <cstddef>
 
@@ -127,7 +128,7 @@ struct FBehaviorManagerEvent
     enum EType
     {
         kEventDamageTaken = 0,       // FBehaviorDamageEvent: Server's apply_*_entry
-        kEventMunitionHit = 1,       // FMunitionImpact, EqObj::munition_hit; OnEvent only reads it
+        kEventMunitionHit = 1,       // FMunitionImpact, EqObj::munition_hit; OnEvent ignores it
         kEventSetManeuver = 2,       // XSetManeuver: completes a directive whose target is its Flag
         kEventObjectLeftSystem = 3,  // FBehaviorLeftSystemEvent: StarSystem::remove_object
         kEventTradelane = 4,         // FBehaviorTradelaneEvent

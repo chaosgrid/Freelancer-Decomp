@@ -389,8 +389,8 @@ namespace AlchemyImpl
 
         // The field leaves (alchemy_fields.h) override these; FLBeamField keeps the
         // no-op, as retail's does.
-        void DACOM_API BeginField(IDAComponent* /*Appearance*/, float /*Dt*/) override {}
-        void DACOM_API ApplyFieldToVel(float* /*PosVel6*/, float* /*Age*/, float /*Dt*/) override {}
+        void DACOM_API BeginField(IDAComponent* /*Appearance*/) override {}
+        void DACOM_API ApplyFieldToVel(float* /*PosVel6*/, float* /*Age*/) override {}
 
         // Read-only head of this instance's particle list (node+0xd8).
         const FPooledParticle* GetFirstInstanceParticle() const { return InstanceListHead_; }
@@ -412,10 +412,6 @@ namespace AlchemyImpl
         // FUN_0623fc30, the appearance set cache +0xa8 copied (PropertySet_ here), then the
         // field list (+0x98) assigned from the archetype's (CopyAssociatedFieldsFrom).
         void InitAppearanceFromArchetype(FGenericFxObjectBase* Archetype);
-
-        // The composed world transform, node+0x4c (what GetNodeTransform(0) hands out).
-        // I3DMathEngine Transform layout: 3x3 row-major rotation, then translation.
-        const Transform* GetNodeWorldXform() const { return &NodeWorldXform_; }
 
         // FUN_0623ffb0 -- node vtable slot 7 (+0x1c), shared by all 21 node vtables:
         // Out12 = GeneralInverse(Other's composed transform) * this node's composed

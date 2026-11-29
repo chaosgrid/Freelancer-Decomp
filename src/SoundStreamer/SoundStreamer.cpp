@@ -1613,8 +1613,10 @@ void* DACOM_API FSoundStreamer::CreateStream(const char* Path, IDAComponent* Fil
     const char* Name = nullptr;
     if (FileSystem == nullptr)
     {
-        // Create a FileSystem rooted at the path; the handle then gets a NULL name.
-        // Retail: FUN_06ef1200 runs repne scasb on that NULL (06ef123e), so this path faults.
+        // Create a FileSystem on the file itself. Retail gives the handle a NULL name
+        // (06ef3118) and FUN_06ef1200 runs repne scasb on it (06ef123e), a fault; the port gives
+        // it the empty name, for which OpenNestedWavFile reads the file system's own file
+        // (handle 0).
         if (Path == nullptr)
             return nullptr;
         if (CreateFileSystem(Path, &OwnedFs) != GR_OK)
@@ -1624,7 +1626,7 @@ void* DACOM_API FSoundStreamer::CreateStream(const char* Path, IDAComponent* Fil
             return nullptr;
         }
         FileSystem = OwnedFs;
-        Name = nullptr;
+        Name = "";
     }
     else
     {

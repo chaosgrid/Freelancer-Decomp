@@ -23,7 +23,7 @@
 // action section. An EqObj ignites a fuse by copy-constructing the prototype into its own burn
 // list (EqObj light_fuse, .text:06cec4d0, vtable +0x1e4) and binding itself as the owner
 // (FUN_06cfd1e0). The freelancer.exe counterpart of this file is
-// src/freelancer/Client/client_fuse.h.
+// src/freelancer/Client/Space/Effects/client_fuse.h.
 //
 // Port status: the database (load / teardown / accessor), the INI reader, the owner binding,
 // every constructor / clone / Read / slot-12 copy and every Trigger / UnTrigger override follow

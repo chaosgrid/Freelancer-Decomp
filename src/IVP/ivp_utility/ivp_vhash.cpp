@@ -5,7 +5,6 @@
 
 #include "ivp_vhash.h"
 
-#include "ivp_core_trap.h"
 #include "ivp_crc32.h"
 
 #include <cstdlib>
@@ -147,7 +146,7 @@ void IVP_VHash::AddElem(void* Elem, unsigned HashIndex)
 }
 
 // FUN_06352480: probe from HashIndex & mask, calling Compare(stored, Elem) on
-// each tag match, then backward-shift deletion.
+// each tag match, then backward-shift deletion; null when Elem is absent.
 void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
 {
     unsigned idx = HashIndex & static_cast<unsigned>(SizeMm);
@@ -158,8 +157,9 @@ void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
         slot = &buckets[idx];
         if (slot->Elem == nullptr)
         {
-            // Retail writes to address 0 when the element is absent (063524a0).
-            IVP_CoreTrap();
+            // Retail writes to address 0 when the element is absent (063524a0); the port
+            // returns null, as FindElem (FUN_06352580) does at an empty slot.
+            return nullptr;
         }
         if (((slot->HashIndex | 0x80000000u) == HashIndex))
         {
@@ -381,14 +381,15 @@ void* IVP_VHash_Store::RemoveElem(void* Key)
     return RemoveElem(Key, hash);
 }
 
-// FUN_06352830: raw backward-shift erase; returns the removed value. No
-// not-found exit: the probe loops until the key is found.
+// FUN_06352830: raw backward-shift erase; returns the removed value, or null when the key is
+// absent.
 void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
 {
     IVP_VHash_Store_Slot* buckets = ElemsStore;
     unsigned mask = static_cast<unsigned>(SizeMm);
     unsigned probe = HashIndex;
     unsigned foundIdx;
+    int probes = 0;
     for (;;)
     {
         probe = mask & probe;
@@ -397,6 +398,14 @@ void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
             foundIdx = probe;
             break;
         }
+        // Retail's loop (06352842..06352861) has no exit besides a match and never ends for a
+        // key that is not in the table. The port ends it after Size probes (one full cycle of
+        // the table, as FindElem bounds its own probe) and returns null without changing the
+        // table. The probe must not stop at a slot with a null key: Rehash (FUN_06352650)
+        // re-inserts every slot with a non-null value, including removed slots (key 0, value
+        // left over), and the Robin Hood insert can leave such a slot in front of a live key.
+        if (++probes >= Size)
+            return nullptr;
         probe = probe + 1;
     }
     void* removedValue = buckets[foundIdx].value;

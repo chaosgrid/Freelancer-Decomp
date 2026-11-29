@@ -1567,9 +1567,11 @@ bool HudTarget::OnEvent(unsigned MsgId)
 
     case USER_TRACTOR_BEAM:
     {
-        // The result is not read. Retail: no null test of the ship (null when the watched
-        // object is not a ship; 0x004e2aa5).
+        // The result is not read. Retail (0x004e2aa5) uses the ship without a test (null when
+        // the panel watches no object or not a ship); the port then does nothing.
         CShip* const Ship = HudShipOfObjRw(WatchedObjRw(HUDItem::Target));
+        if (Ship == nullptr)
+            return true;
         PlayerShip->RequestTractor(Ship->get_target());
         return true;
     }
@@ -1645,8 +1647,10 @@ bool HudTarget::OnEvent(unsigned MsgId)
 
     case USER_GROUP_INVITE:
     {
-        // Retail: no null test of the ship (0x004e2c6d).
+        // Retail (0x004e2c6d) uses the ship without a test; the port then sends no invite.
         CShip* const Ship = HudShipOfObjRw(WatchedObjRw(HUDItem::Target));
+        if (Ship == nullptr)
+            return true;
         IObjRW* const ShipTarget = Ship->get_target();
         if (ShipTarget != nullptr)
         {
@@ -1974,8 +1978,11 @@ IObjRW* HudTarget::SyncPlayerTarget()
     {
         return nullptr;
     }
-    // Retail: no null test of the ship (FUN_00543320's result goes straight to VerifyTarget).
+    // Retail (FUN_004e3bd0) hands FUN_00543320's result to VerifyTarget without a test; the port
+    // answers "no target" for a watched object that is not a ship, as for none.
     CShip* const Ship = HudShipOfObjRw(PlayerRw);
+    if (Ship == nullptr)
+        return nullptr;
     Ship->VerifyTarget();
     IObjRW* const View = WatchedObjRw(ViewObject);
     if (View != nullptr)
@@ -2219,8 +2226,9 @@ void HudTarget::DrawScanSweep()
     }
 
     SweepTime = static_cast<float>(GetClientFrameTimeCapped() + static_cast<double>(SweepTime));
-    // The negated test is retail's: a NaN SweepTime never leaves the loop.
-    while (!(SweepTime < kSweepStep))
+    // Retail (0x004e5146 `FCOMP`, 0x004e5157 `JNP`) loops while !(SweepTime < 0.3), which never
+    // ends for a NaN time; the port loops while SweepTime >= 0.3, the same for every other value.
+    while (SweepTime >= kSweepStep)
     {
         SweepTime = SweepTime - kSweepStep;
         SweepFrom.x = SweepTo.x;

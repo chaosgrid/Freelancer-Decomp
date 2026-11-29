@@ -30,27 +30,6 @@ I3DMathEngine* G_MathSphere = nullptr;      // DAT_06c37cc8
 I3DMathEngine* G_MathVMesh = nullptr;       // DAT_06c37d44
 I3DMathEngine* G_MathRenderMgr = nullptr;   // DAT_06c37d48
 
-struct FRendCompXform
-{
-    Matrix Rotation;
-    Vector Translation;
-};
-
-// IRenderPipeline's matrix slots take the bare 12 floats. FRendCompXform is exactly that
-// layout and nothing else, so this is a view of the same storage, not a conversion.
-static_assert(sizeof(FRendCompXform) == 12 * sizeof(float), "FRendCompXform is 12 floats");
-static_assert(offsetof(FRendCompXform, Translation) == 9 * sizeof(float), "translation follows the 3x3");
-
-inline const float* AsFloat12(const FRendCompXform* Xform)
-{
-    return (const float*)Xform;
-}
-
-inline float* AsFloat12(FRendCompXform* Xform)
-{
-    return (float*)Xform;
-}
-
 // Retail calls through the FDUMP import with no null check.
 void RendCompFdumpAt(int Flags, const char* File, int Line, const char* Message)
 {

@@ -34,7 +34,7 @@ struct FRpcLocalCostumeHint final : public CostumeHint
 
 // RS 06bdfdae (+0x274; +0x278 likewise): the new-expression test only skips the zero stores
 // (a null block is written through, reproduced on purpose); the copy is bounded by the
-// DESTINATION's count.
+// DESTINATION's count; the decoder admits at most eight ids.
 static void RpcServerCharacterIdBlockCopy(FRpcServerCharacterIdBlock** Out,
     const FRpcServerCharacterIdBlock* Source) {
     if (Source == nullptr) return;
@@ -127,8 +127,8 @@ static void RpcServerCharacterInfoFromRecord(CCharacterSet::CharacterInfo* Dest,
     Dest->NumMissionFailures = static_cast<int>(Source->NumMissionFailures);       // -> +0x240
     Dest->NumMissionSuccesses = static_cast<int>(Source->NumMissionSuccesses);      // -> +0x23c
     // A null block leaves the Costume as constructed; otherwise [1],[0],[3],[2], the count,
-    // and an unsigned copy NOT bounded by the eight slots (reproduced on purpose), the bound
-    // re-read from the block every round.
+    // and an unsigned copy bounded by the count alone in retail; the decoder admits at most
+    // eight; the bound re-read from the block every round.
     const FRpcServerCharacterIdBlock* Blocks[2] = { Source->BlockA, Source->BlockB };
     Costume* Costumes[2] = { &Dest->ComCostume, &Dest->BaseCostume };
     for (int Which = 0; Which < 2; ++Which) {
@@ -270,6 +270,13 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
             {
                 const FRpcServerCreateShipPacket* Typed =
                     static_cast<const FRpcServerCreateShipPacket*>(Packet);
+                // FmtStr::unflatten (Common 0630e010) ignores the block size; a name block that
+                // does not hold the FmtStr it starts is dropped here (retail reads on past it). A
+                // block of 0 bytes is read as no name (retail reads the 6-byte header past it).
+                if (!SinglePlayer() &&
+                    ((Typed->NameASize != 0 && !RpcFlatFmtStrFits(Typed->NameA, Typed->NameASize)) ||
+                     (Typed->NameBSize != 0 && !RpcFlatFmtStrFits(Typed->NameB, Typed->NameBSize))))
+                    break;
                 // .data:06c138f0, built on first use (guard bit 2 of 06c138b8) and destroyed by
                 // the atexit 06bd4390.
                 static CShipCreateInfo GCreateShipInfo;
@@ -293,8 +300,8 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
                     // The vibe is the PACKET's +0x2c.
                     FmtStr NameA;
                     FmtStr NameB;
-                    NameA.unflatten(Typed->NameA, Typed->NameASize);
-                    NameB.unflatten(Typed->NameB, Typed->NameBSize);
+                    NameA.unflatten(Typed->NameASize != 0 ? Typed->NameA : nullptr, Typed->NameASize);
+                    NameB.unflatten(Typed->NameBSize != 0 ? Typed->NameB : nullptr, Typed->NameBSize);
                     const int& Group = Typed->Object.VibeGroupId;
                     Reputation::Vibe::EnsureExists(Group);
                     Reputation::Vibe::SetName(Group, NameA, NameB, Typed->DisplayName);
@@ -669,11 +676,12 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
             }
             case FlPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS): // RS 06bd16ab
             {
-                // strncpy of the name with no bound to the 0x10-byte field (reproduced on
-                // purpose); relations deep-copied (06bdd430) and flattened as in 0x29
-                // (06bd1706). The array is never freed after the call (a retail leak,
-                // reproduced on purpose). Deviation: retail leaves Relations uninitialised for
-                // an empty list and the pad bytes always; the port zeroes them.
+                // strncpy of the name with no bound to the 0x10-byte field in retail; the decoder
+                // admits at most 0x10 bytes; relations deep-copied (06bdd430) and flattened as in
+                // 0x29 (06bd1706). Retail never frees the array after the call; the port frees it
+                // (the game copies the relations, IClientImpl::SendServerSetGroupFeelings).
+                // Deviation: retail leaves Relations uninitialised for an empty list and the pad
+                // bytes always; the port zeroes them.
                 const FRpcServerSetGroupFeelingsPacket* Typed =
                     static_cast<const FRpcServerSetGroupFeelingsPacket*>(Packet);
                 FServerSetGroupFeelingsInfo Info;
@@ -690,6 +698,7 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
                     Info.Relations = RpcServerRelationArrayFromList(Local);
                 }
                 Client->SendServerSetGroupFeelings(1u, Info);
+                ::operator delete(Info.Relations);
                 break;
             }
             case FlPacketOpcode(FLPACKET_SERVER_CREATEMINE): // RS 06bd1bb1
@@ -789,11 +798,10 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
             case FlPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT): // RS 06bd1d6d
             {
                 // +0x000 = [+0x20], +0x108..+0x110 = [+0x28..+0x30], +0x114 = ([+0x34] == 0) + 1.
-                // The rest of the name buffer, and all of it when Name is null, stays unwritten
-                // as in retail. On this receiver Name is always null (the RS decoder 06bf48f0
-                // never allocates it), so the game's SendServerRequestSpaceScript (0053d9d0)
-                // hands the uninitialised buffer to the space-script camera: nondeterministic,
-                // reproduced on purpose.
+                // The rest of the name buffer stays unwritten as in retail. On this receiver Name
+                // is always null (the RS decoder refuses a named request), and retail would hand
+                // the uninitialised buffer to the space-script camera (0053d9d0); the port starts
+                // the name empty, which the camera loads as a missing script.
                 const FRpcServerRequestSpaceScriptPacket* Typed =
                     static_cast<const FRpcServerRequestSpaceScriptPacket*>(Packet);
                 FServerRequestSpaceScriptInfo Info;
@@ -802,6 +810,7 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
                 Info.PosYBits = Typed->Position[1];
                 Info.PosZBits = Typed->Position[2];
                 Info.CameraMode = (Typed->Mode == 0) ? kRequestSpaceScriptCameraIdentity : kRequestSpaceScriptCameraKeepTransform;
+                Info.Name[0] = '\0';
                 if (Typed->Name != nullptr) {
                     unsigned int i = 0;
                     do {
@@ -836,6 +845,10 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
                 // the port zeroes them.
                 const FRpcServerReplaceMissionObjectivePacket* Typed =
                     static_cast<const FRpcServerReplaceMissionObjectivePacket*>(Packet);
+                // FmtStr::unflatten (Common 0630e010) ignores the block size; a block that does
+                // not hold the FmtStr it starts is dropped here (retail reads on past it).
+                if (!RpcFlatFmtStrFits(Typed->TextData, Typed->TextSize))
+                    break;
                 FServerReplaceMissionObjectiveInfo Info;
                 Info.MissionId = Typed->MissionId;
                 Info.ObjectiveType = 0;
@@ -855,6 +868,20 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
                 // Entries uninitialised when Count is 0; the port uses null.
                 const FRpcServerSetMissionObjectivesPacket* Typed =
                     static_cast<const FRpcServerSetMissionObjectivesPacket*>(Packet);
+                // FmtStr::unflatten (Common 0630e010) ignores the block size; a packet whose
+                // blocks do not hold the FmtStrs they start is dropped here (retail reads on past
+                // them).
+                if (!RpcFlatFmtStrFits(Typed->TextA.Data, Typed->TextA.Size) ||
+                    !RpcFlatFmtStrFits(Typed->TextB.Data, Typed->TextB.Size))
+                    break;
+                bool bTextsFit = true;
+                for (std::list<FRpcServerMissionObjectiveRecord*>::const_iterator It =
+                         Typed->Objectives.begin(); It != Typed->Objectives.end(); ++It) {
+                    if (*It != nullptr && !RpcFlatFmtStrFits((*It)->Data, (*It)->Size))
+                        bTextsFit = false;
+                }
+                if (!bTextsFit)
+                    break;
                 FServerSetMissionObjectivesInfo Info;
                 Info.MissionId = Typed->MissionId;
                 Info.Entries = nullptr;
@@ -994,6 +1021,11 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
                 // player the vibe is created, named, affiliated and given its attitude (the
                 // float pushed as is). Then the inlined CEqObjCreateInfo::clear() (06bd3050).
                 FRpcServerCreateSolarPacket* Typed = static_cast<FRpcServerCreateSolarPacket*>(Packet);
+                // FmtStr::unflatten (Common 0630e010) ignores the block size; a name block that
+                // does not hold the FmtStr it starts is dropped here (retail reads on past it).
+                if (!SinglePlayer() && (!RpcFlatFmtStrFits(Typed->NameA, Typed->NameASize) ||
+                                        !RpcFlatFmtStrFits(Typed->NameB, Typed->NameBSize)))
+                    break;
                 static CSolarCreateInfo Static;
                 RpcServerCreateObjectRead(&Typed->Fields, &Static);
                 Static.bDestructible = Typed->bDestructible;
@@ -1033,6 +1065,10 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
             case FlPacketOpcode(FLPACKET_SERVER_SET_MISSION_MESSAGE): // caseD_45 06bd2713
             {
                 FRpcServerSetMissionMessagePacket* Typed = static_cast<FRpcServerSetMissionMessagePacket*>(Packet);
+                // FmtStr::unflatten (Common 0630e010) ignores the block size; a block that does
+                // not hold the FmtStr it starts is dropped here (retail reads on past it).
+                if (!RpcFlatFmtStrFits(Typed->TextData, Typed->TextSize))
+                    break;
                 CSetMissionMessage Info;
                 Info.Text.unflatten(Typed->TextData, Typed->TextSize);
                 Info.Type = Typed->Type;
@@ -1110,20 +1146,22 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
             {
                 // Only Kind 1 builds a hint: new(0x3c), COMMON's CostumeHint ctor and this
                 // module's vftable 06c0b790 (FRpcLocalCostumeHint), then UnSerialize with no
-                // null test (reproduced on purpose).
+                // null test. Retail passes a null hint for any other Kind (06bd1c9b), which the
+                // game reads through, and lets UnSerialize copy any Size into the 0x34-byte
+                // costume (Common 063113d0). The port drops those packets, and a costume that
+                // names more than its eight accessory slots.
                 FRpcServerLoadHintPacket* Typed = static_cast<FRpcServerLoadHintPacket*>(Packet);
-                CostumeHint* Hint = nullptr;
-                if (Typed->Kind == kLoadHintKindCostume) {
-                    Hint = new (std::nothrow) FRpcLocalCostumeHint;
-                    Hint->UnSerialize(Typed->Data, Typed->Size);
+                if (Typed->Kind != kLoadHintKindCostume || Typed->Size > sizeof(Costume))
+                    break;
+                CostumeHint* Hint = new (std::nothrow) FRpcLocalCostumeHint;
+                Hint->UnSerialize(Typed->Data, Typed->Size);
+                if (Hint->Cost.AccessoryCount > kRpcCostumeAccessorySlots) {
+                    delete Hint;
+                    break;
                 }
-                // The hint pointer goes out even when it is null (any Kind but 1). No
-                // implementer null-tests it; the game's LAB_0053de70 reads Kind through it first.
                 unsigned int One = 1u;
                 Client->SendServerLoadHint(One, Hint);
-                if (Hint != nullptr) {
-                    delete Hint;
-                }
+                delete Hint;
                 break;
             }
             case FlPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE): // caseD_4e 06bd1d2b
@@ -1173,8 +1211,12 @@ void RpcReceiveServerChannel(unsigned int ClientId, FPacketBase* Packet, IClient
                     break;
                 }
                 if (Typed->Kind == kPlayerListKindEntry) {
-                    Client->SendServerPlayerListAdd(1u, Typed->Name, Typed->PlayerId,
-                        Typed->bAlreadyPresent != 0);
+                    // Retail passes the name even when the wire carried none (count 0, Name
+                    // null), and the game runs wcslen on it. The port skips such an entry.
+                    if (Typed->Name != nullptr) {
+                        Client->SendServerPlayerListAdd(1u, Typed->Name, Typed->PlayerId,
+                            Typed->bAlreadyPresent != 0);
+                    }
                     break;
                 }
                 if (Typed->Kind == kPlayerListKindDrop) {

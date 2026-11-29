@@ -21,7 +21,7 @@ Most INI files of the game are not listed anywhere in code or in `freelancer.ini
 | Real-time-cutscene ("RTC") scripts `missions\m##\*_nrml.ini`, `*_offer.ini`, `*_reoffer.ini` | a mission file, trigger lines | `Act_AddRTC = <path>[, repeatable]`, `Act_RemoveRTC = <path>`, `Cnd_RTCDone = <path>` | `FCharacterEncounter::Load` in [RtcScripts.cpp](../../src/Content/Bases/RtcScripts.cpp), started from [MissionScript.cpp](../../src/Content/Missions/MissionScript.cpp) (`StartRtcScript`); a script is also re-created from the `rtc` lines of a saved `[MissionState]` |
 | Story mission files (for example `Missions\M01a\m01a.ini`) and generic missions | the story controllers, or for a generic mission the creation parameters (a save records them as the second value of `Mission` in `[StoryInfo]`) | path passed to the mission constructor | `FMissionScript::LoadMissionIni` in [MissionScript.cpp](../../src/Content/Missions/MissionScript.cpp), see [missions.md](missions.md) |
 | HUD shape table `interface\HUD\hud_txm.ini` | `interface\hud.ini`, `[HUD]` | `shapes` | `LoadHudElementsFromIni` in [hud_element_list.cpp](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp), which feeds `FShapeDB::Load` |
-| Retail-dev DACOM includes `FL_Dev.ini`, `FL_DevOnlyLibs.ini` | `DACOM.INI` / `dacomsrv.ini` | `@include <file>` | the DACOM parser, [dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp). A missing include is ignored silently. The dev `bin\dacomsrv.ini` still starts with `@include FL_Dev.ini`, a file that does not exist in `bin`. |
+| DACOM includes of the development version of the original: `FL_Dev.ini`, `FL_DevOnlyLibs.ini` | `DACOM.INI` / `dacomsrv.ini` | `@include <file>` | the DACOM parser, [dacom_iniparser.cpp](../../src/dacom/dacom_iniparser.cpp). A missing include is ignored silently. The file `bin\dacomsrv.ini` still starts with `@include FL_Dev.ini`, a file that does not exist in `bin`. |
 
 Each target file is read with the ordinary `INI_Reader` (text or BINI), except the DACOM includes. The files that every one of the rows above produces are listed here only by the key that names them; the layout of the files themselves is described in:
 
@@ -38,13 +38,13 @@ Three tables are *written* by Content and read back by name: `Universe\systems_s
 
 ## Files with no reader in the source
 
-A scan of the retail data set found INI files for which no reader was located in `src`: `concave.ini` (in the Data root), `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` and `INTERFACE\HUD\hudtarget.ini`. Their names do not occur as literals in the source and no data file names them. This only shows the port does not read them; it has not been checked whether the retail executable does (the retail `freelancer.ini` lists `concave.ini`, see [freelancer-ini.md](freelancer-ini.md)).
+These INI files of the original game data have no reader in `src`: `concave.ini` (in the Data root), `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` and `INTERFACE\HUD\hudtarget.ini`. Their names do not occur as literals in the source, and no data file names them. The port does not read them. It is not known whether the original executable does (the `freelancer.ini` of the original lists `concave.ini`, see [freelancer-ini.md](freelancer-ini.md)).
 
 ## What is not an INI reader
 
 Several modules mention `.ini` in their sources only as part of other words (for example `.Init(`); none of them reads configuration:
 
-* Engine and support libraries without any INI access: `ximage`, `x86math`, `ReadFile`, `SoundStreamer`, `flmaterials`, `Thorn`, `IVP`, `qhull`, `zlib`, `imeui`, `movie`, `Editor`, `MemoryDiagnostics`.
+* Engine and support libraries without any INI access: `ximage`, `x86math`, `ReadFile`, `SoundStreamer`, `flmaterials`, `Thorn`, `IVP`, `qhull`, `zlib`, `imeui`, `movie`, `Editor`.
 * Networking: `RemoteClient`, `RemoteServer`, `RemoteCommon` and `rpclocal` take their settings from the `SStartupInfo` structure the client or server fills in, not from files.
 * `luaprofile.dll` implements the `IProfileParser` interface over Lua globals; it does not parse INI text.
 * The Win32 profile functions (`GetPrivateProfileString` and relatives) are not used anywhere in the project.

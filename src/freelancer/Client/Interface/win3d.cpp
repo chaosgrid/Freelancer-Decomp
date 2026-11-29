@@ -9,7 +9,7 @@
 #include "Common/Graphics/client_mesh_load.h"
 #include "Common/Graphics/engine_light.h"
 #include "Interface/event_handler.h"
-#include "Space/HUD/hud_widescreen.h"    // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Space/HUD/hud_widescreen.h"    // port-only (widescreen)
 #include "Common/mouse.h"
 #include "NeuroNet/Controls/nn_rollover.h"
 #include "NeuroNet/Controls/nn_tooltip.h"
@@ -192,6 +192,11 @@ namespace
             return;
         }
 
+        // Retail (FUN_0059e5c0 0059e656, FUN_0059e300 0059e479 `cmp edx,400h`) bounds only the
+        // append above; this insertion has no capacity test and overruns the 0x400-entry stack
+        // array. The port leaves the object out when the array is full, as the append does.
+        if (Size >= 0x400)
+            return;
         unsigned InsertAt = 0;
         while (InsertAt < Size)
         {
@@ -202,19 +207,17 @@ namespace
                 break;
             InsertAt = InsertAt + 1;
         }
-        // Retail: no capacity check on the insertion path (only the append is bounded,
-        // FUN_0059e5c0 0059e656 `cmp edx,400h`), so more than 0x400 visible layered objects
-        // overrun the array.
         if (Size - InsertAt != 0)
             memmove(&Sorted[InsertAt + 1], &Sorted[InsertAt], (Size - InsertAt) * sizeof(Win3D*));
         Sorted[InsertAt] = Object;
         *Count = Size + 1;
     }
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only (hud_widescreen.h): every draw, update, hit test and mouse call on an object
     // runs with the Win3D camera shifted for that object's HUD corner window (no-op for
-    // everything else, and on a 4:3 surface).
+    // everything else, and on a 4:3 surface). Retail makes the plain calls: Draw(), Update() or
+    // UpdateInactive() by the active flag, HitTest(Ray), MouseEnter / MouseOver / MouseLeave
+    // with the frame's mouse ray, MouseEvent, MouseWheelEvent.
     void DrawWidescreen(Win3D* Object)
     {
         FWidescreenHudShiftScope const Scope(WidescreenHudShiftPixelsFor(Object), true);
@@ -273,7 +276,6 @@ namespace
         FWidescreenHudShiftScope const Scope(WidescreenHudShiftPixelsFor(Object), false);
         return Object->MouseWheelEvent(Wheel);
     }
-#endif
 
     // Body shared by FUN_0059e5c0 and FUN_0059e6e0.
     void DrawChildrenSorted(Win3D* Parent)
@@ -286,21 +288,13 @@ namespace
                 continue;
             if (Child->DrawLayer == 0)
             {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
                 DrawWidescreen(Child);
-#else
-                Child->Draw();
-#endif
                 continue;
             }
             InsertSorted(Sorted, &Count, Child);
         }
         for (unsigned Index = 0; Index < Count; ++Index)
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             DrawWidescreen(Sorted[Index]);
-#else
-            Sorted[Index]->Draw();
-#endif
     }
 
     char const* const kWin3DSourceFile = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Win3D.cpp";
@@ -435,14 +429,7 @@ void Win3D::Update()
     while (Child != nullptr)
     {
         Win3D* const Next = Child->NextSibling;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         UpdateWidescreen(Child);
-#else
-        if ((Child->Flags & kWin3DActive) != 0)
-            Child->Update();
-        else
-            Child->UpdateInactive();
-#endif
         Child = Next;
     }
 }
@@ -455,11 +442,7 @@ void Win3D::UpdateInactive()
         if ((Child->Flags & kWin3DActive) != 0)
             continue;
 
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         UpdateWidescreen(Child);
-#else
-        Child->UpdateInactive();
-#endif
     }
 }
 
@@ -691,14 +674,12 @@ Win3D* Win3DGetFirstRegistered()
 Vector* Win3DGetMouseRay(Vector* Out)
 {
     // FUN_0059da70.
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only: inside a shifted HUD window the ray comes through the shifted camera.
     if (WidescreenHudCurrentShift() != 0.0f)
     {
         WidescreenHudCursorRay(Out);
         return Out;
     }
-#endif
     Out->x = G_MouseRay[0];
     Out->y = G_MouseRay[1];
     Out->z = G_MouseRay[2];
@@ -798,11 +779,10 @@ void Win3DReparent(Win3D* Child, Win3D* NewParent)
 
 bool Win3DDispatchKey(FHudCmdRecord const* Record)
 {
-    // FUN_0059dfd0 (cdecl). Retail quirk kept: the modifier byte is built in the argument's own
-    // stack slot, so bits 5..7 are the low byte of the Record pointer; only bits 0..4 are
-    // written.
-    unsigned char Modifiers =
-        static_cast<unsigned char>(reinterpret_cast<uintptr_t>(Record) & 0xe0);
+    // FUN_0059dfd0 (cdecl). Retail builds the modifier byte in the argument's own stack slot
+    // (0059DFD3 `mov al,[esp+10h]; and al,0E0h`), so its bits 5..7 are the low byte of the
+    // Record pointer; the port starts from zero. Only bits 0..4 are defined.
+    unsigned char Modifiers = 0;
     unsigned char const bKeyDown = Record->bKeyDown;
     Modifiers = static_cast<unsigned char>(Modifiers | ((bKeyDown & 1) << 1));
     if (bKeyDown == 0)
@@ -870,11 +850,7 @@ Win3D* Win3DPick(Vector const* Ray)
         }
         if (Depth > BestDepth)
         {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             if (HitTestWidescreen(Object, Ray))
-#else
-            if (Object->HitTest(Ray))
-#endif
             {
                 Best = Object;
                 BestDepth = Depth;
@@ -886,11 +862,7 @@ Win3D* Win3DPick(Vector const* Ray)
         // Only a strictly greater +0x68 competes (unordered does not).
         if (!(Object->Position.z > Best->Position.z))
             continue;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         if (HitTestWidescreen(Object, Ray))
-#else
-        if (Object->HitTest(Ray))
-#endif
         {
             Best = Object;
             BestDepth = Depth;
@@ -936,11 +908,7 @@ Win3D* Win3DPickWithin(Win3D* Capture, Vector const* Ray)
             }
             if (!bVisibleChain)
                 continue;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             if (HitTestWidescreen(Object, Ray))
-#else
-            if (Object->HitTest(Ray))
-#endif
             {
                 Best = Object;
                 BestDepth = Depth;
@@ -951,11 +919,7 @@ Win3D* Win3DPickWithin(Win3D* Capture, Vector const* Ray)
             continue;
         if (!(Object->Position.z > Best->Position.z))
             continue;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         if (HitTestWidescreen(Object, Ray))
-#else
-        if (Object->HitTest(Ray))
-#endif
         {
             Best = Object;
             BestDepth = Depth;
@@ -984,7 +948,6 @@ void Win3DSetHover(Win3D* Object)
 {
     // FUN_0059df80. Leave/enter only on a change; slot 14 runs on every call with a
     // non-null Object.
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     if (G_Hover != Object)
     {
         if (G_Hover != nullptr)
@@ -995,18 +958,6 @@ void Win3DSetHover(Win3D* Object)
     }
     if (Object != nullptr)
         MouseCallWidescreen(Object, EMouseCall::Over);
-#else
-    if (G_Hover != Object)
-    {
-        if (G_Hover != nullptr)
-            G_Hover->MouseLeave(G_MouseRay);
-        G_Hover = Object;
-        if (Object != nullptr)
-            Object->MouseEnter(G_MouseRay);
-    }
-    if (Object != nullptr)
-        Object->MouseOver(G_MouseRay);
-#endif
 }
 
 void Win3DUpdateAll(double DeltaSeconds)
@@ -1035,7 +986,6 @@ void Win3DUpdateAll(double DeltaSeconds)
     // Win3DSetHover inlined, but MouseOver runs only on a change.
     if (G_Hover != Picked)
     {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         if (G_Hover != nullptr)
             MouseCallWidescreen(G_Hover, EMouseCall::Leave);
         G_Hover = Picked;
@@ -1044,16 +994,6 @@ void Win3DUpdateAll(double DeltaSeconds)
             MouseCallWidescreen(Picked, EMouseCall::Enter);
             MouseCallWidescreen(Picked, EMouseCall::Over);
         }
-#else
-        if (G_Hover != nullptr)
-            G_Hover->MouseLeave(G_MouseRay);
-        G_Hover = Picked;
-        if (Picked != nullptr)
-        {
-            Picked->MouseEnter(G_MouseRay);
-            Picked->MouseOver(G_MouseRay);
-        }
-#endif
     }
 
     G_UpdateNodeCount = 0;
@@ -1069,14 +1009,7 @@ void Win3DUpdateAll(double DeltaSeconds)
             WinControl* const Control = Object->AsWinControl();
             if (Control == nullptr || Control->bCaptured == 0)
                 continue;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             UpdateWidescreen(Object);
-#else
-            if ((Object->Flags & kWin3DActive) != 0)
-                Object->Update();
-            else
-                Object->UpdateInactive();
-#endif
             DrainPendingRemove();
             return;
         }
@@ -1088,14 +1021,7 @@ void Win3DUpdateAll(double DeltaSeconds)
         Win3D* const Object = static_cast<Win3D*>(Node->Payload);
         if (Object != nullptr && Object->Parent == nullptr)
         {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             UpdateWidescreen(Object);
-#else
-            if ((Object->Flags & kWin3DActive) != 0)
-                Object->Update();
-            else
-                Object->UpdateInactive();
-#endif
         }
         G_UpdateNodeCount = G_UpdateNodeCount + 1;
     }
@@ -1147,11 +1073,7 @@ void Win3DDrawAll()
             continue;
         if (Object->DrawLayer == 0)
         {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             DrawWidescreen(Object);
-#else
-            Object->Draw();
-#endif
             continue;
         }
         InsertSorted(Sorted, &Count, Object);
@@ -1162,11 +1084,7 @@ void Win3DDrawAll()
         for (unsigned Index = 0; Index < Count; ++Index)
         {
             if (Sorted[Index]->DrawSubLayer == SubLayer)
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
                 DrawWidescreen(Sorted[Index]);
-#else
-                Sorted[Index]->Draw();
-#endif
         }
     }
 
@@ -1463,21 +1381,12 @@ namespace
         if (MsgId == USER_WHEEL)
         {
             // The wheel (DAT_0061684c): the capture head alone, otherwise the picked object.
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
             if (G_CaptureHead != nullptr)
                 return WheelWidescreen(G_CaptureHead, GetClientMouseWheel());
             Win3D* const Picked = Win3DPick(reinterpret_cast<Vector const*>(G_MouseRay));
             if (Picked == nullptr)
                 return false;
             return WheelWidescreen(Picked, GetClientMouseWheel());
-#else
-            if (G_CaptureHead != nullptr)
-                return G_CaptureHead->MouseWheelEvent(GetClientMouseWheel());
-            Win3D* const Picked = Win3DPick(G_MouseRay);
-            if (Picked == nullptr)
-                return false;
-            return Picked->MouseWheelEvent(GetClientMouseWheel());
-#endif
         }
 
         if (MsgId == USER_MOVE)
@@ -1543,17 +1452,10 @@ namespace
                     return bHandled;
                 Win3D* const Next = Capture->CaptureNext;
                 Win3D* const Hit = Win3DPickWithin(Capture, reinterpret_cast<Vector const*>(G_MouseRay));
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
                 if (Hit != nullptr)
                     bHandled = MouseEventWidescreen(Hit, &Event);
                 if (!bHandled && Hit != Capture)
                     bHandled = MouseEventWidescreen(Capture, &Event);
-#else
-                if (Hit != nullptr)
-                    bHandled = Hit->MouseEvent(&Event);
-                if (!bHandled && Hit != Capture)
-                    bHandled = Capture->MouseEvent(&Event);
-#endif
                 Capture = Next;
             } while (Capture != nullptr);
             if (bHandled)
@@ -1564,11 +1466,7 @@ namespace
         Win3D* const Picked = Win3DPick(reinterpret_cast<Vector const*>(G_MouseRay));
         if (Picked == nullptr)
             return bHandled;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         return MouseEventWidescreen(Picked, &Event);
-#else
-        return Picked->MouseEvent(&Event);
-#endif
     }
 
     // DAT_0067dbf0 (static init LAB_0059d060).

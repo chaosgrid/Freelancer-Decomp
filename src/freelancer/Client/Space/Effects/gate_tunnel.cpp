@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <new>
 #include "color_rgb.h"
+#include "optional_fixes.h" // FL_FIX_GATE_TUNNEL_BLUE
 
 namespace
 {
@@ -904,6 +905,17 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
         double const AlphaBase1 = Progress1 * AlphaRangeStored + FromAlpha;
         float const Alpha1 = static_cast<float>(AlphaBase1 * AlphaBase1 * AlphaBase1);
 
+#if FL_FIX_GATE_TUNNEL_BLUE
+        // The colour offsets; the last sample stays unrounded. Retail samples the red curve
+        // (+0x1b8) for blue as well (0x00500515 / 0x005005a0) and never reads the blue curve
+        // (+0x208), so min_rgb / max_rgb blue had no effect; the port samples the blue curve.
+        float const OffsetR0 = static_cast<float>(ColorOffsetR.Sample(T));
+        float const OffsetR1 = static_cast<float>(ColorOffsetR.Sample(Next));
+        float const OffsetG0 = static_cast<float>(ColorOffsetG.Sample(T));
+        float const OffsetG1 = static_cast<float>(ColorOffsetG.Sample(Next));
+        float const OffsetB0 = static_cast<float>(ColorOffsetB.Sample(T));
+        double const OffsetB1 = ColorOffsetB.Sample(Next);
+#else
         // The colour offsets. Retail quirk kept: blue reads the RED curve at +0x1b8 (the blue
         // one at +0x208 is built but never sampled); the last sample stays unrounded.
         float const OffsetR0 = static_cast<float>(ColorOffsetR.Sample(T));
@@ -912,6 +924,7 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
         float const OffsetG1 = static_cast<float>(ColorOffsetG.Sample(Next));
         float const OffsetB0 = static_cast<float>(ColorOffsetR.Sample(T));
         double const OffsetB1 = ColorOffsetR.Sample(Next);
+#endif
         FColorRGB Colour0;
         FColorRGB Colour1;
         Colour0.r = static_cast<float>(static_cast<double>(Layer->Color.x) + OffsetR0);

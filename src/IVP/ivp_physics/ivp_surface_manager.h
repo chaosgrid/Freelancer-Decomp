@@ -146,8 +146,9 @@ public:
     // aligned allocator FUN_06343fc0 (which stores magic 0x65981234 at the raw
     // base and the raw pointer at [aligned-4]); freed with FUN_06343ff0. Never
     // written again in this module: slot 0 returns it and slots 4/5 append it
-    // to the caller's list. Contents opaque.
-    IVP_Compact_Ledge* GeometryBlock;
+    // to the caller's list. Contents opaque: a zero record is not a valid IVP_Compact_Ledge,
+    // although slot 0 returns it typed as one (retail does the same).
+    void* GeometryBlock;
 };
 static_assert(sizeof(IVP_SurfaceManager) == 0x04, "IVP_SurfaceManager size mismatch (vptr only)");
 static_assert(sizeof(IVP_SurfaceManager_Default) == 0x08, "IVP_SurfaceManager_Default size mismatch");

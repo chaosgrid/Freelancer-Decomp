@@ -2,18 +2,19 @@
 
 Freelancer is configured almost entirely through INI-style files: the engine (`DACOM.INI`), the
 master game file (`freelancer.ini`) and several thousand data tables that `freelancer.ini` and
-other data files point at. This folder documents, for every place where the code reads such a file,
-**which sections and keys are read, with what type, default and allowed values, and which source
-file reads them.**
+other data files point at.
 
-Everything here was written from the source in `src/` (the code is the ground truth). Where the
-code does not validate a value, the page says *not validated*. Meanings that could only be inferred
-from names or from the surrounding code are marked as such. The retail data shipped with the game is
-not reproduced; examples are short and synthetic.
+For every place where the code reads such a file, this folder documents which sections and keys
+are read, with their type, default and allowed values, and which source file reads them.
 
-Start with [parsers.md](parsers.md) — it explains the two parsers, the text and binary (BINI)
-formats, comment/`@include` syntax, positional values and how file paths are resolved. All other
-pages assume it.
+The pages were written from the source in `src/`. Where the code does not validate a value, the
+page says *not validated*. Meanings that could only be inferred from names or from the surrounding
+code are marked as such. The game data that ships with the game is not reproduced. Examples are
+short and made up.
+
+Start with [parsers.md](parsers.md). It explains the two parsers, the text and binary (BINI)
+formats, the comment and `@include` syntax, positional values and how file paths are resolved.
+All other pages assume it.
 
 ## Contents
 
@@ -52,4 +53,4 @@ pages assume it.
 ## Keeping it current
 
 When you add or change an INI read in `src/`, update the page of its area in the same change.
-The pages were written by reading the code, not by running the game against every data file.
+The pages were written by reading the code. They were not checked by running the game against every data file.

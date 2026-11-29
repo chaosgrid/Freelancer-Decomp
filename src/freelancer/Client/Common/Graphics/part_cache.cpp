@@ -814,7 +814,7 @@ int BindRendererLods(InstanceIndex Instance, int PreferredLod, FRendererLodMap* 
     {
         int Current = 0;
         if (DALib::Renderer->GetInstanceCurrentLod(Instance, &Current) >= 0)
-            (*Saved)[(void*)Instance] = Current;
+            (*Saved)[Instance] = Current;
     }
 
     int LodCount = 0;
@@ -836,7 +836,7 @@ int BindRendererLods(InstanceIndex Instance, int PreferredLod, FRendererLodMap* 
         {
             int Current = 0;
             if (DALib::Renderer->GetInstanceCurrentLod(Child, &Current) >= 0)
-                (*Saved)[(void*)Child] = Current;
+                (*Saved)[Child] = Current;
         }
 
         int ChildCount = 0;
@@ -862,7 +862,7 @@ void ApplyRendererDetailQueue(InstanceIndex /*UnusedInstance*/, FRendererLodMap 
 {
     for (FRendererLodMap::const_iterator It = Saved->begin(); It != Saved->end(); ++It)
     {
-        const InstanceIndex Inst = (InstanceIndex)It->first;
+        const InstanceIndex Inst = It->first;
         int DetailIndex = It->second;
 
         int LodCount = 0;

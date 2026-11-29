@@ -2,7 +2,7 @@
 
 This page documents `[Ship]`, `[Solar]`, `[Asteroid]`, `[AsteroidMine]`, `[DynamicAsteroid]` and `[CollisionGroup]` sections of the archetype files, the system-file `[Object]` section read through the solar archetypes (`CSolar::ReadObj`), the object-reputation pass over the same sections, and the asteroid-field files read by Common.dll and the server. Keys of every record (`nickname`, `type`, `hit_pts`, ...) and the value notation are in [archetypes-and-equipment.md](archetypes-and-equipment.md); hardpoint-type names are in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names).
 
-**File location / how it is found.** `freelancer.ini` `[Data]` keys ([freelancer-ini.md](freelancer-ini.md)): `ships` (dev ini: `ships\shiparch.ini` and `ships\rtc_shiparch.ini`) -> `Archetype::LoadShips`; `solar` (`solar\solararch.ini`) -> `LoadSolar`; `asteroids` (`solar\asteroidarch.ini`) -> `LoadAsteroids`. Asteroid-field files are named by the `[Asteroids] file =` key of each system file ([systems-and-bases.md](systems-and-bases.md)). The system `[Object]` sections are part of the per-system files listed in `universe.ini`.
+**File location / how it is found.** `freelancer.ini` `[Data]` keys ([freelancer-ini.md](freelancer-ini.md)): `ships` (`bin\freelancer.ini`: `ships\shiparch.ini` and `ships\rtc_shiparch.ini`) -> `Archetype::LoadShips`; `solar` (`solar\solararch.ini`) -> `LoadSolar`; `asteroids` (`solar\asteroidarch.ini`) -> `LoadAsteroids`. Asteroid-field files are named by the `[Asteroids] file =` key of each system file ([systems-and-bases.md](systems-and-bases.md)). The system `[Object]` sections are part of the per-system files listed in `universe.ini`.
 
 Because `inherit` and `CollisionGroup` act on records that were just read, section order inside the file matters: a donor must be defined before the record that inherits it, and a `[CollisionGroup]` belongs to the nearest preceding `[Ship]` / `[Solar]`.
 
@@ -14,7 +14,7 @@ Applied after the `Root` keys ([common_archetype_ships.cpp:648](../../src/Common
 |---|---|---|---|---|
 | `docking_camera` | bool | true | Camera behaviour while docking. | [L653](../../src/Common/Archetypes/common_archetype_ships.cpp#L653) |
 | `docking_sphere` | `[0]` type name, `[1]` hardpoint, `[2]` float radius, optional `[3]` animation | none | One docking sphere per line; repeated keys **append**. `[0]`: `berth` (1), `moor_small` (3), `moor_medium` (4), `moor_large` (5), `ring` (6), `pad` (6), `jump` (7), `airlock` (8), case-insensitive; any other name gives type 0 (no message). `[1]` is lower-cased on read. `[3]` is the dock animation script name (stored only if present). | [L659](../../src/Common/Archetypes/common_archetype_ships.cpp#L659) |
-| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([server_eqobj.cpp:854](../../src/Server/Space/server_eqobj.cpp#L854), [:2339](../../src/Server/Space/server_eqobj.cpp#L2339)); so `[2]` is the hit-point threshold and `[1]` the start time. The client reader names the two floats the other way round ([client_equip_fx.cpp:3044](../../src/freelancer/Client/Space/Effects/client_equip_fx.cpp#L3044)); the two port modules disagree and this was not settled against the retail binary here. Fuse files: see [server.md](server.md#fuse-files). | [L682](../../src/Common/Archetypes/common_archetype_ships.cpp#L682) |
+| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([server_eqobj.cpp:854](../../src/Server/Space/server_eqobj.cpp#L854), [:2339](../../src/Server/Space/server_eqobj.cpp#L2339)); so `[2]` is the hit-point threshold and `[1]` the start time. The client reader names the two floats the other way round ([client_equip_fx.cpp:3046](../../src/freelancer/Client/Space/Effects/client_equip_fx.cpp#L3046)); the two port modules disagree and this was not settled against the retail binary here. Fuse files: see [server.md](server.md#fuse-files). | [L682](../../src/Common/Archetypes/common_archetype_ships.cpp#L682) |
 | `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators; repeated keys **append**. Each line receives the next link id, counting up from 0xfff0. Parameters from `[2]` on are collected until the first empty one. | [L693](../../src/Common/Archetypes/common_archetype_ships.cpp#L693) |
 | `nomad` | bool | false | Ship is a Nomad (used by AI/visual code). | [L717](../../src/Common/Archetypes/common_archetype_ships.cpp#L717) |
 
@@ -142,22 +142,22 @@ Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.in
 | `tradelane_space_name` | int | 0 | String id of the trade-lane's name. | [L735](../../src/Common/Objects/common_csolar.cpp#L735) |
 | `destructible` | bool | the archetype's | Overrides the archetype flag. | [L739](../../src/Common/Objects/common_csolar.cpp#L739) |
 | `space_costume` | `[0]` head, `[1]` body, `[2..n]` accessories | none | Names of body parts from `bodyparts.ini`/`costumes.ini`. Unknown head/body logs "space costume head/body %s does not exist"; a missing body logs "space costume malformed". An unknown accessory name is not checked (retail dereferences null there). | [L744](../../src/Common/Objects/common_csolar.cpp#L744) |
-| `voice` | id (whole value) | 0 | Voice id. | [L794](../../src/Common/Objects/common_csolar.cpp#L794) |
-| `comm_appr` | costume nickname (whole value) | none | Whole costume looked up by name. | [L799](../../src/Common/Objects/common_csolar.cpp#L799) |
+| `voice` | id (whole value) | 0 | Voice id. | [L799](../../src/Common/Objects/common_csolar.cpp#L799) |
+| `comm_appr` | costume nickname (whole value) | none | Whole costume looked up by name. | [L804](../../src/Common/Objects/common_csolar.cpp#L804) |
 
 After the loop the object is rejected (error logged) when the archetype is missing, the nickname is empty, or the reputation entry for the nickname does not exist (see next section).
 
 ### Object reputation pass (`LoadObjectVibesFromSystemIni`)
 
-Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([common_solarreps.cpp:129](../../src/Common/Reputation/common_solarreps.cpp#L129), called from [common_universe.cpp:776](../../src/Common/Universe/common_universe.cpp#L776)). A section stops being read as soon as name, nickname and group are all known.
+Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([common_solarreps.cpp:127](../../src/Common/Reputation/common_solarreps.cpp#L127), called from [common_universe.cpp:776](../../src/Common/Universe/common_universe.cpp#L776)). A section stops being read as soon as name, nickname and group are all known.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id (whole value) | none (section ignored) | Object nickname = reputation handle. | [L76](../../src/Common/Reputation/common_solarreps.cpp#L76) |
-| `ids_name` | int | 0 | Display-name string id. | [L80](../../src/Common/Reputation/common_solarreps.cpp#L80) |
-| `infocard_ids` or `ids_info` | int | 0 | Infocard string id (both spellings are accepted). | [L84](../../src/Common/Reputation/common_solarreps.cpp#L84) |
-| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, e.g. a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L88](../../src/Common/Reputation/common_solarreps.cpp#L88) |
-| `archetype` | solar nickname | none | Looks up the solar archetype to take the rank (`toughness`) from. | [L106](../../src/Common/Reputation/common_solarreps.cpp#L106) |
+| `nickname` | id (whole value) | none (section ignored) | Object nickname = reputation handle. | [L74](../../src/Common/Reputation/common_solarreps.cpp#L74) |
+| `ids_name` | int | 0 | Display-name string id. | [L78](../../src/Common/Reputation/common_solarreps.cpp#L78) |
+| `infocard_ids` or `ids_info` | int | 0 | Infocard string id (both spellings are accepted). | [L82](../../src/Common/Reputation/common_solarreps.cpp#L82) |
+| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, e.g. a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L86](../../src/Common/Reputation/common_solarreps.cpp#L86) |
+| `archetype` | solar nickname | none | Looks up the solar archetype to take the rank (`toughness`) from. | [L104](../../src/Common/Reputation/common_solarreps.cpp#L104) |
 
 ## Asteroid field files (`CAsteroidField::load`)
 

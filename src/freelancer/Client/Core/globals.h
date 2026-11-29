@@ -60,8 +60,10 @@ struct DisplaySettings
     FClientPathString gate_tunnels;   // +0x668  [Data] gate_tunnels
     FClientPathString jump_effect;    // +0x770  [Data] jump_effect
     char present_when_inactive;       // +0x878  (DAT_0067a438) cleared by FUN_005621a0 through `this`,
-                                      //         never set; ClientWndProc's WM_ACTIVATEAPP keeps a
-                                      //         windowed single-player session presenting with it
+                                      //         never set in retail (the port: [Developer]
+                                      //         run_when_inactive); ClientWndProc's WM_ACTIVATEAPP
+                                      //         keeps a windowed single-player session
+                                      //         presenting with it
     char quick_flag;                  // +0x879  "+Q"/"-Q": set to 1, never read anywhere in the PE
     char pad87a[2];
 

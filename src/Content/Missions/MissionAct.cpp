@@ -746,7 +746,7 @@ bool ActDisableTradelane::Execute()
 ActDockRequest::ActDockRequest(FMissionScript* InMission)
     : Act(InMission)
     , TargetId(0)
-    , Field_0x10(0)
+    , Field_0x10{0}
 {
 }
 
@@ -1733,9 +1733,12 @@ void FMissionScript::DispatchNagMessage(pub::Controller::EMessage MessageId,
             continue;
         }
         Nag->HandleMessage(MessageId, MessageParms);
-        // A done nag is unlinked (FUN_06f20e00); retail does not delete the object.
+        // A done nag is unlinked (FUN_06f20e00). Retail does not delete the object (06ecefcd),
+        // so it leaks; the port deletes it as every other nag removal does (ActNagOff,
+        // ReplaceNag, EndMission).
         if (It->second->bDone != 0)
         {
+            delete It->second;
             It = Nags.erase(It);
             continue;
         }
@@ -3013,7 +3016,7 @@ ActSendComm::ActSendComm(FMissionScript* InMission)
     memset(&SpeakerCostume, 0, sizeof(SpeakerCostume));
 }
 
-// LAB_06ec49f0. The accessory count has no bound (as retail). A "Player" receiver adds the
+// LAB_06ec49f0. The accessory count is bounded at 8 (retail has no bound). A "Player" receiver adds the
 // costume, or without slot 6 the sender's (FUN_06f155f0), to mission +0x31c.
 void ActSendComm::Parse(INI_Reader& Reader)
 {
@@ -3043,7 +3046,10 @@ void ActSendComm::Parse(INI_Reader& Reader)
             SpeakerCostume.PartIds[1] =
                 static_cast<unsigned int>(pub::GF::GetBodyPart(Reader.get_value_string(7), 0));
             int Index = 8;
-            while (!Reader.is_value_empty(Index))
+            // Retail (06ec4b60) stores every further value, so a ninth accessory overwrites
+            // AccessoryCount and the next ones land past the costume; the port stops at the
+            // eight AccessoryIds.
+            while (!Reader.is_value_empty(Index) && SpeakerCostume.AccessoryCount < 8)
             {
                 SpeakerCostume.AccessoryIds[SpeakerCostume.AccessoryCount] =
                     static_cast<unsigned int>(pub::GF::GetAccessory(Reader.get_value_string(Index)));
@@ -3119,7 +3125,7 @@ ActEtherComm::ActEtherComm(FMissionScript* InMission)
     memset(&SpeakerCostume, 0, sizeof(SpeakerCostume));
 }
 
-// LAB_06ec87c0. The accessory count has no bound (as retail). FMissionScript::AddDialogCostume: FUN_06eb8ef0
+// LAB_06ec87c0. The accessory count is bounded at 8 (retail has no bound). FMissionScript::AddDialogCostume: FUN_06eb8ef0
 // scan, FUN_06ed23d0 insert into mission +0x31c.
 void ActEtherComm::Parse(INI_Reader& Reader)
 {
@@ -3139,7 +3145,10 @@ void ActEtherComm::Parse(INI_Reader& Reader)
     SpeakerCostume.PartIds[1] =
         static_cast<unsigned int>(pub::GF::GetBodyPart(Reader.get_value_string(6), 0));
     int Index = 7;
-    while (!Reader.is_value_empty(Index))
+    // Retail (06ec88e4) stores every further value, so a ninth accessory overwrites
+    // AccessoryCount and the next ones land past the costume; the port stops at the eight
+    // AccessoryIds.
+    while (!Reader.is_value_empty(Index) && SpeakerCostume.AccessoryCount < 8)
     {
         SpeakerCostume.AccessoryIds[SpeakerCostume.AccessoryCount] =
             static_cast<unsigned int>(pub::GF::GetAccessory(Reader.get_value_string(Index)));

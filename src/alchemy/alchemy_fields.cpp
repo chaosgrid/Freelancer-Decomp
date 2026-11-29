@@ -313,7 +313,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    void DACOM_API FxGravityField::BeginField(IDAComponent* Appearance, float /*Dt*/)
+    void DACOM_API FxGravityField::BeginField(IDAComponent* Appearance)
     {
         // LAB_062241a0: the down vector in the appearance's space, cached at node+0xa4.
         Transform Xform;
@@ -326,7 +326,7 @@ namespace AlchemyImpl
     }
 
     // LAB_06224160.
-    void DACOM_API FxGravityField::ApplyFieldToVel(float* PosVel6, float* /*Age*/, float /*Dt*/)
+    void DACOM_API FxGravityField::ApplyFieldToVel(float* PosVel6, float* /*Age*/)
     {
         float* Vel = PosVel6 + 3;
         Vel[0] += Cache_[0];
@@ -404,7 +404,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    void DACOM_API FxAirField::BeginField(IDAComponent* Appearance, float /*Dt*/)
+    void DACOM_API FxAirField::BeginField(IDAComponent* Appearance)
     {
         // LAB_06214bf0: as Gravity, with (0, Magnitude, 0) cached at node+0xac.
         Transform Xform;
@@ -417,7 +417,7 @@ namespace AlchemyImpl
     }
 
     // LAB_06214b80.
-    void DACOM_API FxAirField::ApplyFieldToVel(float* PosVel6, float* /*Age*/, float /*Dt*/)
+    void DACOM_API FxAirField::ApplyFieldToVel(float* PosVel6, float* /*Age*/)
     {
         float* Vel = PosVel6 + 3;
         LerpVel3(Vel, Cache_, Blend_);
@@ -513,7 +513,7 @@ namespace AlchemyImpl
     }
 
     // LAB_06236ea0: the field origin in the appearance's space, cached at node+0xb4.
-    void DACOM_API FxRadialField::BeginField(IDAComponent* Appearance, float /*Dt*/)
+    void DACOM_API FxRadialField::BeginField(IDAComponent* Appearance)
     {
         Transform Xform = {
             Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -528,7 +528,7 @@ namespace AlchemyImpl
         std::memcpy(Cache_, &TransformedOrigin, sizeof(TransformedOrigin));
     }
 
-    void DACOM_API FxRadialField::ApplyFieldToVel(float* PosVel6, float* /*Age*/, float /*Dt*/)
+    void DACOM_API FxRadialField::ApplyFieldToVel(float* PosVel6, float* /*Age*/)
     {
         float* Vel = PosVel6 + 3;
         // dx, dy are stored as float; dz is stored too, but the unrounded difference stays
@@ -627,14 +627,14 @@ namespace AlchemyImpl
     }
 
     // LAB_0623e4a0: no-op.
-    void DACOM_API FxTurbulenceField::BeginField(IDAComponent* /*Appearance*/, float /*Dt*/)
+    void DACOM_API FxTurbulenceField::BeginField(IDAComponent* /*Appearance*/)
     {
     }
 
     // LAB_0623e370: a random unit direction (fast inverse square root, DAT_0624bab8 = 0.5,
     // DAT_0624bac0 = 1.5) -- the second draw is x, the first is y -- scaled by
     // rand * Magnitude and blended into the velocity. No zero-length guard.
-    void DACOM_API FxTurbulenceField::ApplyFieldToVel(float* PosVel6, float* /*Age*/, float /*Dt*/)
+    void DACOM_API FxTurbulenceField::ApplyFieldToVel(float* PosVel6, float* /*Age*/)
     {
         float* Vel = PosVel6 + 3;
         // FUN_0623f1f0 leaves its product in ST0; R1/R2 are stored as float and R3 stays in
@@ -748,7 +748,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    void DACOM_API FxCollideField::BeginField(IDAComponent* Appearance, float /*Dt*/)
+    void DACOM_API FxCollideField::BeginField(IDAComponent* Appearance)
     {
         // LAB_0621ab20: the field in the appearance's space (node+0xcc); the plane normal
         // (node+0xa8), corner (node+0xb4) and scaled normal (node+0xc0) follow.
@@ -778,7 +778,7 @@ namespace AlchemyImpl
         ScaledNormal_[2] = Normal_[2] * kCollideNormalScale;
     }
 
-    void DACOM_API FxCollideField::ApplyFieldToVel(float* PosVel6, float* /*Age*/, float /*Dt*/)
+    void DACOM_API FxCollideField::ApplyFieldToVel(float* PosVel6, float* /*Age*/)
     {
         // LAB_0621a0e0. Every 3-vector temporary goes through FUN_06206be0 / FUN_06206c10 /
         // FUN_06206ab0 (float per component); dot products and scalars stay in the FPU
@@ -927,7 +927,7 @@ namespace AlchemyImpl
     }
 
     // LAB_06212c70: node slot 7 (FUN_0623ffb0) into node+0xa8. Apply does not read it.
-    void DACOM_API FLDustField::BeginField(IDAComponent* Appearance, float /*Dt*/)
+    void DACOM_API FLDustField::BeginField(IDAComponent* Appearance)
     {
         ComputeRelativeTransform(Appearance, &BeginXform_);
     }
@@ -938,7 +938,7 @@ namespace AlchemyImpl
     // height and a bottom fade band (DAT_0624c370 1.0, DAT_0624c6fc 0.8, DAT_0624c6f8
     // 10.0). The DAT_062579d4 branch is never taken (no writer); G_DustAgeMinusUpdateDt
     // mirrors it.
-    void DACOM_API FLDustField::ApplyFieldToVel(float* PosVel6, float* Age, float /*Dt*/)
+    void DACOM_API FLDustField::ApplyFieldToVel(float* PosVel6, float* Age)
     {
         I3DMathEngine* Math = Shared3DMath();
         Vector Local = { 0.0f, 0.0f, 0.0f };

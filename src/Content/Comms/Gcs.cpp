@@ -2667,9 +2667,10 @@ FGcsScanConversation::FGcsScanConversation(FGcsScanEvent const* Event)
         break;
     }
 
-    // Retail calls through the null line for 0x17 and for 0x15 with a player listener (the
-    // scan worker never sends them); the port keeps that.
-    if (Line->CanPlay())
+    // Retail (06ee5a61) calls CanPlay through the null line for 0x17 and for 0x15 with a player
+    // listener (the scan worker never sends either); the port treats a missing line like one
+    // that cannot play.
+    if (Line != nullptr && Line->CanPlay())
     {
         Lines.insert(Lines.end(), 1, Line);
         return;

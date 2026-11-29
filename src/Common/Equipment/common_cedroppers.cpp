@@ -99,7 +99,11 @@ bool CECounterMeasureDropper::Update(float Dt, unsigned Flags)
 {
     // FUN_0629a320: the first scanned missile targeting the owner within AiRangeSq fires
     // Notify(IncomingMissileDetected) and ends the walk. The tail is CELauncher::Update inlined.
-    if (IsFunctioning() && (Flags & 0x20) == 0)
+    // Retail loads the bit from the exported constant CObject::NO_COUNTERMEASURE_AI (0629a33a
+    // `test [0639e538h],ecx`); the volatile read keeps the load, which link-time optimisation
+    // would otherwise replace by the constant's value.
+    if (IsFunctioning() &&
+        (Flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_COUNTERMEASURE_AI)) == 0)
     {
         Archetype::CounterMeasureDropper const* CmArch = static_cast<Archetype::CounterMeasureDropper const*>(Arch);
         if (CmArch->AiRangeSq > 0.0f)

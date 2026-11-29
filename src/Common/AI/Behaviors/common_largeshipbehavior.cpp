@@ -45,7 +45,7 @@ bool LargeShipBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, Sys
     Move.SetContext(OwnerContext, SysMgr, Manager);
 
     // FUN_062d5a10, called non-virtually like all MoveIdea setters.
-    Move.SetEnabled(true);
+    Move.SetField58(true);
 
     Face.SetContext(OwnerContext, SysMgr, Manager);
 

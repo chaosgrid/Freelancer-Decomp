@@ -148,12 +148,13 @@ bool FMeshArchetype::LoadFaceGroups(IFileSystem* Fs)
                             ->FindMaterialByCrc(&Query, &Group->Material) < 0)
                     {
                         char Message[0x2000];
-                        // Retail: the arguments are the literal "???" (066027E0) and an empty
-                        // static (066031AC), not the material and part names.
+                        // Retail passes the literal "???" (066027E0) and an empty string
+                        // (066031AC); the port logs the material name and the face group's node
+                        // name (the mesh keeps only the CRC of its own name).
                         FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
                               G_FdumpFileDeformablePartArchetype, 0x45,
-                              FormatDeformMessage(Message, "couldnt find material %s for %s", "???",
-                                                  ""));
+                              FormatDeformMessage(Message, "couldnt find material %s for %s",
+                                                  MaterialName, FindData.cFileName));
                         MaterialNode.Close();
                         DropFileSystem(&MaterialNode.Fs);
                         DropFileSystem(&Child);
@@ -856,6 +857,33 @@ unsigned char FMeshArchetype::GetBoundSphere(float* OutRadius, Vector* OutCenter
                     SphereCenter.z = NewCenter[2];
                 }
                 Index += 1;
+            }
+
+            // Retail's passes above step through the 0x18-byte position+normal records with a
+            // 0xC stride (first pass 065f8e2f, 065f8e32; second pass 065f9072, looping back to
+            // 065f8f60), so they read the first half of the records with their normals as
+            // points. The sphere stays as retail computes it; the
+            // port then enlarges the radius, centre unchanged, until every position lies inside,
+            // so that nothing retail draws is culled by it. A sphere that already holds every
+            // position is not touched.
+            double FarthestSq = 0.0;
+            for (unsigned int Record = 0; Record < Count; ++Record)
+            {
+                const float* const Position = Points + Record * 6;
+                const double Ex = (double)Position[0] - SphereCenter.x;
+                const double Ey = (double)Position[1] - SphereCenter.y;
+                const double Ez = (double)Position[2] - SphereCenter.z;
+                const double DistSq = (Ex * Ex + Ey * Ey) + Ez * Ez;
+                if (DistSq > FarthestSq)
+                    FarthestSq = DistSq;
+            }
+            if (FarthestSq > (double)SphereRadius * (double)SphereRadius)
+            {
+                const double Farthest = std::sqrt(FarthestSq);
+                float Needed = (float)Farthest;
+                if ((double)Needed < Farthest)
+                    Needed = std::nextafter(Needed, FLT_MAX);
+                SphereRadius = Needed;
             }
         }
         SphereReady = bNonEmpty;

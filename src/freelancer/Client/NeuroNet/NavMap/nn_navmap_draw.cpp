@@ -18,7 +18,7 @@
 #include "Common/Fonts/font_string.h"            // Font::String (FUN_004144b0 ...)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"                // G_RenderSurfaceWidth / Height, GetClientFrameTimeCapped
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Space/HUD/hud_target.h"             // HudShipOfObjRw (FUN_00543320)
 #include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
 #include "Common/mouse.h"          // GetClientSoftwareCursor (DAT_00616840 / 44)
@@ -96,6 +96,11 @@ namespace
     // 0x3ba3d70a / 0x3b656042 -- the band half-widths.
     float const kNavMapLinkWidth = 0.004999999888241291f;
     float const kNavMapRouteWidth = 0.003500000108033419f;
+    // 0x3b23d70a -- the zone outlines' band half width (FUN_0049aa30).
+    float const kNavMapOutlineWidth = 0.0024999999441206455f;
+    // FUN_0049aa30 draws its triangle list and begins a new one once this many outline points
+    // are in it.
+    int const kNavMapOutlineBatchPoints = 0x100;
     // 0x3f000000 -- the texture's centre line.
     float const kNavMapHalf = 0.5f;
     // DAT_005c89b8 / DAT_005c89c0 / DAT_005c75e8 (doubles).
@@ -298,6 +303,20 @@ namespace
         Win3DDisable(kWin3DTexture2D);
         Win3DEnable(kWin3DBlend);        // FUN_00421dd0
         Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha); // FUN_004220c0
+    }
+
+    // BeginMapLines' line state followed by a triangle list, for the zone outlines
+    // (FUN_0049aa30 at the start and after each flush), which bind their modelview
+    // themselves.
+    void BeginOutlineBatch()
+    {
+        Win3DDisable(kWin3DLightingCap); // FUN_00421ed0
+        Win3DDisable(kWin3DDepthTest);
+        Win3DDisable(kWin3DCullFace);
+        Win3DDisable(kWin3DTexture2D);
+        Win3DEnable(kWin3DBlend);        // FUN_00421dd0
+        Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha); // FUN_004220c0
+        Win3DBegin(kWin3DTriangles);     // FUN_00421670(4)
     }
 
     // The map frame the zone / lane builders share (FUN_00498bd0, FUN_0049b600,
@@ -1210,9 +1229,10 @@ void NeuroNetNavMap::DrawLabels()
     Win3DDisable(kWin3DDepthTest);
 
     // The label font by the surface width (compared signed).
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: retail knows only its five 4:3 widths. The map is interface, so the font
     // follows the width of a 4:3 surface of this height, by range rather than exact match.
+    // Retail, on the surface width itself: >= 1600 "NavMap1600", == 1024 "NavMap1024",
+    // == 1280 or 1152 "NavMap1280", otherwise "NavMap800".
     int const SurfaceWidth = static_cast<int>(WidescreenEquivalentSurfaceWidth() + 0.5);
     char const* FontName = "NavMap800";
     if (SurfaceWidth >= 1600)
@@ -1221,16 +1241,6 @@ void NeuroNetNavMap::DrawLabels()
         FontName = "NavMap1280";
     else if (SurfaceWidth >= 1024)
         FontName = "NavMap1024";
-#else
-    int const SurfaceWidth = static_cast<int>(G_RenderSurfaceWidth); // DAT_00610850
-    char const* FontName = "NavMap800";
-    if (SurfaceWidth >= 1600)
-        FontName = "NavMap1600";
-    else if (SurfaceWidth == 1024)
-        FontName = "NavMap1024";
-    else if (SurfaceWidth == 1280 || SurfaceWidth == 1152)
-        FontName = "NavMap1280";
-#endif
     IFont* const Font = FindMenuFontImp(FontName); // FUN_004177b0
 
     // The idle colour; while a transition runs into this view (or into
@@ -1321,15 +1331,10 @@ void NeuroNetNavMap::DrawItemLabel(IFont* Font, FNavMapItem* Item)
     float const Height = static_cast<float>(static_cast<double>(Font->GetFixedHeight()) *
                                             static_cast<double>(kNavMapLabelHeightScale) *
                                             static_cast<double>(kNavMapLabelHeightFactor));
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: pixels to map units through the width of a 4:3 surface of this height.
+    // Port-only Hor+: pixels to map units through the width of a 4:3 surface of this height
+    // (retail: the surface width, DAT_00610850).
     double const WidthExt =
         static_cast<double>(Item->LabelWidth) / WidescreenEquivalentSurfaceWidth();
-#else
-    int const SurfaceWidth = static_cast<int>(G_RenderSurfaceWidth); // FILD DAT_00610850
-    double const WidthExt =
-        static_cast<double>(Item->LabelWidth) / static_cast<double>(SurfaceWidth);
-#endif
     float const Width = static_cast<float>(WidthExt);
     float const Depth = MapLabelOrigin.z;
 
@@ -1469,13 +1474,8 @@ bool NeuroNetNavMap::PlaceLabel(float* X, float* Y, float W, float H, FNavMapIte
     bool bPlaced = LabelRectFits(*X, *Y, W, H);
     if (!bPlaced)
     {
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-        // Port-only Hor+: as the label width above.
+        // Port-only Hor+: as the label width above (retail: 1 / the surface width).
         float const InvWidth = static_cast<float>(kNavMapOne / WidescreenEquivalentSurfaceWidth());
-#else
-        float const InvWidth = static_cast<float>(
-            kNavMapOne / static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)));
-#endif
         float const InvHeight = static_cast<float>(
             kNavMapOne / static_cast<double>(static_cast<int>(G_RenderSurfaceHeight)));
         for (int Step = 0; Step < 15 && !bPlaced; ++Step)
@@ -2500,10 +2500,178 @@ bool NeuroNetNavMap::BuildTradeLanes()
 
 void NeuroNetNavMap::DrawZoneOutlines()
 {
-    // FUN_0049aa30: nothing unless bDrawZoneOutlines (+0x898), whose only writer in the exe is
-    // the constructor's zero. The remaining body (every zone's outline as line strips by
-    // shape, limited to terrain zones by bOutlineTerrainZonesOnly -- also only ever zeroed) is
-    // therefore unreachable in retail and NOT ported.
+    // FUN_0049aa30: nothing unless bDrawZoneOutlines (+0x898). Retail only ever stores zero to
+    // it (the constructor, 0048e337), so the stock game never draws the outlines; the port's
+    // constructor stores the freelancer.ini [Developer] switch nav_map_zone_outlines there.
     if (bDrawZoneOutlines == 0)
         return;
+
+    // The modelview: the map rotation moved to the zone depth and bound as it is (no
+    // TransformXform, unlike BindMapModelview), the line state, one triangle list.
+    Vector const Depth = {0.0f, 0.0f, kNavMapZoneDepth};
+    Transform Model;
+    memcpy(&Model.Rotation, &MapRotation, sizeof(Model.Rotation));
+    Model.Translation = Depth;
+    Win3DBindModelview(nullptr, &Model); // FUN_00422690(0, &Model)
+    BeginOutlineBatch();
+
+    // The map frame at the current pan / zoom. MakeZoneFrame's sums, except that the pan term
+    // is rounded per component and added by FUN_00423b30: the corner -MapSize / 2
+    // (FUN_00423b60 from zero), moved out by half the size times (zoom - 1) (the x product
+    // rounded, y / z not), plus the pan times the zoom; the size times the zoom.
+    Vector Half;
+    Half.x = MapSize.x * kNavMapHalf;
+    Half.y = MapSize.y * kNavMapHalf;
+    Half.z = MapSize.z * kNavMapHalf;
+    Vector const Zero = {0.0f, 0.0f, 0.0f};
+    Vector Corner;
+    Win3DVec3Sub(&Corner, &Zero, &Half); // FUN_00423b60
+    float const ZoomM1 = static_cast<float>(static_cast<double>(ZoomScale) - 1.0);
+    float const GrowX = static_cast<float>(static_cast<double>(MapSize.x * kNavMapHalf) *
+                                           static_cast<double>(ZoomM1));
+    Vector Shifted;
+    Shifted.x = static_cast<float>(static_cast<double>(Corner.x) - static_cast<double>(GrowX));
+    Shifted.y = static_cast<float>(static_cast<double>(Corner.y) -
+                                   static_cast<double>(MapSize.y * kNavMapHalf) *
+                                       static_cast<double>(ZoomM1));
+    Shifted.z = static_cast<float>(static_cast<double>(Corner.z) -
+                                   static_cast<double>(MapSize.z * kNavMapHalf) *
+                                       static_cast<double>(ZoomM1));
+    Vector PanZoom;
+    PanZoom.x = static_cast<float>(static_cast<double>(PanOffset.x) * static_cast<double>(ZoomScale));
+    PanZoom.y = static_cast<float>(static_cast<double>(PanOffset.y) * static_cast<double>(ZoomScale));
+    PanZoom.z = static_cast<float>(static_cast<double>(PanOffset.z) * static_cast<double>(ZoomScale));
+    Vector Origin;
+    Win3DVec3Add(&Origin, &Shifted, &PanZoom); // FUN_00423b30
+    FNavMapFrame Frame;
+    memcpy(Frame.Origin, &Origin, sizeof(Frame.Origin));
+    Frame.Size[0] = static_cast<float>(static_cast<double>(MapSize.x) * static_cast<double>(ZoomScale));
+    Frame.Size[1] = static_cast<float>(static_cast<double>(MapSize.y) * static_cast<double>(ZoomScale));
+    Frame.Size[2] = static_cast<float>(static_cast<double>(MapSize.z) * static_cast<double>(ZoomScale));
+
+    std::list<Universe::FSystemZone> const* const Zones = CurrentSystem->GetZones(); // ISystem +0x18
+    int BatchPoints = 0;
+    for (std::list<Universe::FSystemZone>::const_iterator It = Zones->begin(); It != Zones->end(); ++It)
+    {
+        // Retail copies the whole 0xc0c-byte entry to the stack (0049ad5b) and reads only its
+        // zone pointer.
+        Universe::IZone const* const Zone = It->Zone;
+        // bOutlineObjectOrNebulaZonesOnly (+0xb48, also only ever zeroed) keeps the object and
+        // nebula zones (0xffc0).
+        if (bOutlineObjectOrNebulaZonesOnly != 0 &&
+            (Zone->GetProperties() & (Universe::kZonePropObjectZone | Universe::kZonePropNebula)) == 0)
+            continue;
+
+        // The zone's size and transform in map units, then its outline points by shape (jump
+        // table 0x0049b5f0).
+        Vector Size = ZoneMapSize(Zone, SystemScale);
+        Transform const Xform = ZoneMapTransform(Zone, SystemScale);
+        float Points[16][3];
+        int PointCount = 0;
+        switch (Zone->GetShape())
+        {
+        case Universe::ZoneShapeSphere:
+        {
+            // 16 points round the equator (the local XZ plane).
+            PointCount = 16;
+            float Angle = 0.0f;
+            for (int Index = 0; Index < 16; ++Index)
+            {
+                float const LocalX = static_cast<float>(sin(static_cast<double>(Angle)) * static_cast<double>(Size.x));
+                float const LocalZ = static_cast<float>(cos(static_cast<double>(Angle)) * static_cast<double>(Size.x));
+                TransformPoint(Xform, LocalX, 0.0f, LocalZ, Points[Index]);
+                Angle = static_cast<float>(static_cast<double>(Angle) + static_cast<double>(kNavMapStep16));
+            }
+            break;
+        }
+        case Universe::ZoneShapeEllipsoid:
+        {
+            // 16 points of the outline in the world XZ plane: the surface distance along
+            // (sin, 0, cos) through IZone slot 0x40, times SystemScale, about the centre (the
+            // products unrounded; retail builds each point through FUN_00422b80).
+            PointCount = 16;
+            float Angle = 0.0f;
+            for (int Index = 0; Index < 16; ++Index)
+            {
+                Vector Dir;
+                Dir.y = 0.0f;
+                Dir.x = static_cast<float>(sin(static_cast<double>(Angle)));
+                Dir.z = static_cast<float>(cos(static_cast<double>(Angle)));
+                double const Radius = Zone->GetRadiusAlong(Dir) * static_cast<double>(SystemScale);
+                Points[Index][0] = static_cast<float>(static_cast<double>(Dir.x) * Radius +
+                                                      static_cast<double>(Xform.Translation.x));
+                Points[Index][1] = static_cast<float>(static_cast<double>(Dir.y) * Radius +
+                                                      static_cast<double>(Xform.Translation.y));
+                Points[Index][2] = static_cast<float>(static_cast<double>(Dir.z) * Radius +
+                                                      static_cast<double>(Xform.Translation.z));
+                Angle = static_cast<float>(static_cast<double>(Angle) + static_cast<double>(kNavMapStep16));
+            }
+            break;
+        }
+        case Universe::ZoneShapeBox:
+        {
+            // The four top corners.
+            Size.x = Size.x * kNavMapHalf;
+            PointCount = 4;
+            Size.y = Size.y * kNavMapHalf;
+            Size.z = Size.z * kNavMapHalf;
+            TransformPoint(Xform, Size.x, Size.y, Size.z, Points[0]);
+            TransformPoint(Xform, -Size.x, Size.y, Size.z, Points[1]);
+            TransformPoint(Xform, -Size.x, Size.y, -Size.z, Points[2]);
+            TransformPoint(Xform, Size.x, Size.y, -Size.z, Points[3]);
+            break;
+        }
+        case Universe::ZoneShapeCylinder:
+        {
+            // The side through the axis: radius Size.x, half length Size.y / 2.
+            Size.y = Size.y * kNavMapHalf;
+            PointCount = 4;
+            TransformPoint(Xform, Size.x, Size.y, 0.0f, Points[0]);
+            TransformPoint(Xform, -Size.x, Size.y, 0.0f, Points[1]);
+            TransformPoint(Xform, -Size.x, -Size.y, 0.0f, Points[2]);
+            TransformPoint(Xform, Size.x, -Size.y, 0.0f, Points[3]);
+            break;
+        }
+        default:
+            // Ring, mesh and invalid zones have no outline (retail's jump table goes straight
+            // to the batch test, 0049b55e).
+            break;
+        }
+
+        if (PointCount != 0)
+        {
+            // To the map frame, then a closed loop of red bands (opaque on the line, fading
+            // to transparent at the edges).
+            for (int Index = 0; Index < PointCount; ++Index)
+                ProjectToFrame(this, Frame, Points[Index]);
+            unsigned char const Centre[4] = {0xff, 0x00, 0x00, 0xff};
+            unsigned char const Edge[4] = {0x1f, 0x00, 0x00, 0x00};
+            // FUN_00498470 takes both ends by value: copies of the two points.
+            for (int Index = 0; Index < PointCount - 1; ++Index)
+            {
+                Vector From;
+                memcpy(&From, Points[Index], sizeof(From));
+                Vector To;
+                memcpy(&To, Points[Index + 1], sizeof(To));
+                NavMapDrawBand(&From.x, &To.x, Centre, Edge, kNavMapOutlineWidth); // FUN_00498470
+            }
+            Vector Last;
+            memcpy(&Last, Points[PointCount - 1], sizeof(Last));
+            Vector First;
+            memcpy(&First, Points[0], sizeof(First));
+            NavMapDrawBand(&Last.x, &First.x, Centre, Edge, kNavMapOutlineWidth);
+            BatchPoints += PointCount;
+        }
+
+        // Every 256 points the list is drawn and a new one begun under the same state (the
+        // modelview stays bound).
+        if (BatchPoints >= kNavMapOutlineBatchPoints)
+        {
+            BatchPoints = 0;
+            Win3DEnd(); // FUN_00421690
+            BeginOutlineBatch();
+        }
+    }
+
+    Win3DEnd(); // FUN_00421690 (tail jump)
 }

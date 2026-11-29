@@ -8,6 +8,7 @@
 #include "alchemy_common.h"
 #include "alchemy_appearances.h"
 #include "alchemy_math.h"
+#include "optional_fixes.h"  // FL_FIX_FX_COLOR_RAMP_WEIGHT, FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
 
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -1244,9 +1245,10 @@ namespace AlchemyImpl
         return Out;
     }
 
-    // 06241320: the same search with child->EvalPacked(Inner) (child +0x20). Retail quirk
-    // kept: the weight is ftol(InnerTime * 255), not the segment's U, there is no mode
-    // switch, and the blend runs from next towards floor.
+    // 06241320: the same search with child->EvalPacked(Inner) (child +0x20). Retail weights
+    // the two children by ftol(InnerTime * 255), not the segment's U, with no mode switch, and
+    // blends from next towards floor (FL_FIX_FX_COLOR_RAMP_WEIGHT uses the eased segment weight
+    // from floor to next, as EvalRgb does).
     unsigned long DACOM_API FRampColorRamp::EvalPacked(float OuterTime, float InnerTime)
     {
         if (OuterTime <= Keys_.At(0).Time)
@@ -1266,16 +1268,57 @@ namespace AlchemyImpl
 
         const unsigned long Next = Keys_.At(Index + 1).Value->EvalPacked(InnerTime);
         const unsigned long Floor = Keys_.At(Index).Value->EvalPacked(InnerTime);
+#if !FL_FIX_FX_COLOR_RAMP_WEIGHT
         const long W = RampFtol(static_cast<double>(InnerTime) * kRamp255);
+#endif
         const long RedNext = static_cast<long>((Next >> 16) & 0xFF);
         const long GreenNext = static_cast<long>((Next >> 8) & 0xFF);
         const long BlueNext = static_cast<long>(Next & 0xFF);
         const long RedFloor = static_cast<long>((Floor >> 16) & 0xFF);
         const long GreenFloor = static_cast<long>((Floor >> 8) & 0xFF);
         const long BlueFloor = static_cast<long>(Floor & 0xFF);
+#if FL_FIX_FX_COLOR_RAMP_WEIGHT
+        // The segment position of OuterTime with the mode easing, as EvalRgb (06207ef0) computes
+        // it; the span cannot be 0 here (the search ends with t(i) <= OuterTime < t(i+1)). Modes
+        // 5 and 6 compare the byte sums where EvalRgb compares float sums.
+        const double FloorTime = Keys_.At(Index).Time;
+        const double U = (static_cast<double>(OuterTime) - FloorTime) /
+                         (static_cast<double>(Keys_.At(Index + 1).Time) - FloorTime);
+        const double One = kRampOne;
+        double Eased = U;
+        switch (Mode_)
+        {
+        case RampModeEaseIn:
+            Eased = U * U;
+            break;
+        case RampModeEaseOut:
+            Eased = One - (One - U) * (One - U);
+            break;
+        case RampModeEaseInOut:
+            Eased = U * ((static_cast<double>(kRampThree) - (U + U)) * U);
+            break;
+        case RampModeEaseInWhenFalling:
+        case RampModeEaseInWhenRising:
+        {
+            const long SumNext = RedNext + GreenNext + BlueNext;
+            const long SumFloor = RedFloor + GreenFloor + BlueFloor;
+            const bool bEaseIn = (Mode_ == RampModeEaseInWhenFalling) ? (SumFloor > SumNext)
+                                                                      : (SumNext > SumFloor);
+            Eased = bEaseIn ? U * U : One - (One - U) * (One - U);
+            break;
+        }
+        default:
+            break;
+        }
+        const long Weight = RampFtol(Eased * kRamp255);
+        const long Red = (((RedNext - RedFloor) * Weight) >> 8) + RedFloor;
+        const long Green = (((GreenNext - GreenFloor) * Weight) >> 8) + GreenFloor;
+        const long Blue = (((BlueNext - BlueFloor) * Weight) >> 8) + BlueFloor;
+#else
         const long Red = (((RedFloor - RedNext) * W) >> 8) + RedNext;
         const long Green = (((GreenFloor - GreenNext) * W) >> 8) + GreenNext;
         const long Blue = (((BlueFloor - BlueNext) * W) >> 8) + BlueNext;
+#endif
         return ((static_cast<unsigned long>(Red) << 16) & 0xFF0000) |
                ((static_cast<unsigned long>(Green) << 8) & 0xFF00) |
                (static_cast<unsigned long>(Blue) & 0xFF);
@@ -2046,8 +2089,9 @@ namespace AlchemyImpl
     }
 
     // +0x18 FUN_06243850: a channel's bit is set when every key still equals its default
-    // (DAT_062575e8[i]; unordered counts as different). Retail quirk kept: the loop
-    // re-reads key 0 on every iteration instead of key j.
+    // (DAT_062575e8[i]; unordered counts as different). Retail reads key 0 on every pass
+    // (06243894: the pushed index register is never advanced); FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
+    // tests key KeyIndex, so a channel whose later keys differ is evaluated.
     GENRESULT DACOM_API FFxAnimatedTransform::UpdateChannelFlags()
     {
         ChannelFlags_ = 0;
@@ -2062,7 +2106,11 @@ namespace AlchemyImpl
             while (KeyIndex < KeyCount)
             {
                 IDAComponent* EntryObject = nullptr;
+#if FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
+                Child->GetKeyValue(KeyIndex, &EntryObject);
+#else
                 Child->GetKeyValue(0, &EntryObject);
+#endif
                 IFxAnimatedSingle* Entry = static_cast<IFxAnimatedSingle*>(EntryObject);
                 const int EntryKeyCount = Entry->GetKeyCount();
                 float Value = 0.0f;

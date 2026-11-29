@@ -273,11 +273,16 @@ void IVP_Controller_Phantom::remove_listener_phantom(IVP_Listener_Phantom* Liste
         --Index;
     }
 
-    // Reproduced on purpose: retail has no not-found test. The count drops
-    // regardless (an empty vector wraps to 0xffff) and the shift runs from
-    // Index = -1, so an absent listener writes elems[-1] = elems[0] and shifts
-    // everything down; on an empty vector it walks 0x10000 slots of foreign
-    // memory. The bound re-reads the 16-bit count each pass.
+    // Retail has no not-found test (06344288): the count drops regardless (an empty vector
+    // wraps to 0xffff) and the shift starts at -1, so an absent listener writes
+    // elems[-1] = elems[0] and shifts everything down; on an empty vector it walks 0x10000
+    // slots of foreign memory. The port leaves the vector alone when Listener is not in it.
+    if (Index < 0)
+    {
+        return;
+    }
+
+    // The bound re-reads the 16-bit count each pass.
     listeners.n_elems = static_cast<unsigned short>(listeners.n_elems - 1);
     for (int32_t I = Index; I < static_cast<int32_t>(listeners.n_elems); ++I)
     {

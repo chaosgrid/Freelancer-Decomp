@@ -1,4 +1,4 @@
-// UIStaticText: creation and transform of the PAGE_*.txt caption widget. Declared in
+// UIStaticText: creation, transform and drawing of the PAGE_*.txt caption widget. Declared in
 // ui_static_text.h.
 //
 // Retail: freelancer.exe, class UIStaticText.
@@ -57,6 +57,15 @@ void UiStaticText::SetTransform(Transform const* NewXform)
     SetPosition(&NewXform->Translation);
     UiWidgetProjectExtent(&NewXform->Rotation, NewXform->Translation.z, LocalWidth, LocalHeight,
                           &Width, &Height);
+}
+
+void UiStaticText::Draw()
+{
+    // 0x00599ce0: the layout frame (0, 0)..(LocalWidth, -LocalHeight) at the placement while
+    // DAT_0067dbc4 is set, then TextWin's Draw (a tail jump to 0x005a1d40).
+    if (G_bUiPageLayoutFrames != 0)
+        UiPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, LocalWidth, -LocalHeight);
+    TextWin::Draw();
 }
 
 // DAT_0067db70.

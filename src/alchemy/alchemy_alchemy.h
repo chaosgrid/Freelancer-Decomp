@@ -26,8 +26,7 @@ namespace AlchemyImpl
         using FnFilterCallback = unsigned long(__cdecl*)(void*, void*);
 
         FAlchemy()
-            : Inner_(this), Controller_(&Inner_), Attaches_(nullptr), AttachCount_(0),
-              AttachCapacity_(0), InitNode_(nullptr)
+            : Inner_(this), Controller_(&Inner_), InitNode_(nullptr)
         {
             SavedRsCullMode_ = 0;
             SavedRsAlphaBlend_ = 0;
@@ -144,16 +143,12 @@ namespace AlchemyImpl
         GENRESULT InsertNodeByName(const char* Name, IDAComponent* Node,
                                   unsigned long* OutHash = nullptr);
         void ClearNodeList();
-        void ClearAttaches();
         // FUN_06202070: shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* Node);
 
         FInnerUnknown Inner_;
         IDAComponent* Controller_;
         FNodePrototypeRegistry NodeRegistry_;
-        FAlchemyAttach* Attaches_;
-        unsigned long AttachCount_;
-        unsigned long AttachCapacity_;
         IDAComponent* InitNode_;
         int SavedRsCullMode_;
         int SavedRsAlphaBlend_;

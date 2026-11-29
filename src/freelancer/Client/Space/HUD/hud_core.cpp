@@ -21,7 +21,7 @@
 #include "DALib.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Interface/event_handler.h"
 #include "Space/HUD/hud_targetable_objects.h"
 #include "Space/HUD/hud_weapon_groups.h"
@@ -272,15 +272,10 @@ void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
 
     float const HalfThickness =
         static_cast<float>(static_cast<double>(SurfaceHeight) * kHalfThicknessPerLine);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
     // Port-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
-    // full surface below.
+    // full surface below (retail: the segment width from the surface width itself).
     int const SegmentWidth = static_cast<int>(WidescreenEquivalentSurfaceWidth() * kSegmentWidthA *
                                               kSegmentWidthB); // ftol
-#else
-    int const SegmentWidth = static_cast<int>(static_cast<double>(SurfaceWidth) * kSegmentWidthA *
-                                              kSegmentWidthB); // ftol
-#endif
     int const SpanInt = SegmentWidth << 4;
     double const SegmentWidthD = static_cast<double>(SegmentWidth);
     float const FirstChip = static_cast<float>(SegmentWidthD * kFirstChipScale);

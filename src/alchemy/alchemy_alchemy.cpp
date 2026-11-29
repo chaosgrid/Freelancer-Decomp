@@ -178,7 +178,6 @@ namespace AlchemyImpl
         // cached sibling, child-first tagging, global callback and detach.
         SubmitNodeChain(AsFxNode(InitNode_)->GetFirstChild());
         InitNodeOwner.Release();
-        ClearAttaches();
         NodeRegistry_.Destroy();
     }
 
@@ -471,35 +470,22 @@ namespace AlchemyImpl
             return GR_GENERIC;
         IDAComponent* Parent = ParentRaw;
         LinkNodeTree(Parent, Child);
-        if (AttachCount_ == AttachCapacity_)
-        {
-            const unsigned long Capacity = AttachCapacity_ == 0 ? 8 : AttachCapacity_ * 2;
-            FAlchemyAttach* Next = new (std::nothrow) FAlchemyAttach[Capacity];
-            if (Next == nullptr)
-                return GR_OUT_OF_MEMORY;
-            if (Attaches_ != nullptr)
-            {
-                std::memcpy(Next, Attaches_, sizeof(FAlchemyAttach) * AttachCount_);
-                delete[] Attaches_;
-            }
-            Attaches_ = Next;
-            AttachCapacity_ = Capacity;
-        }
-        Attaches_[AttachCount_].Parent = Parent;
-        Attaches_[AttachCount_].Child = Child;
         AsFxNode(Child)->GetAttachParent()->AddRef();
         Child->AddRef();
-        AttachCount_ += 1;
         return GR_OK;
     }
 
     GENRESULT DACOM_API FAlchemy::AttachNodeFiltered(void* A, IDAComponent* B)
     {
-        // LAB_06201ed0: filter the parent before attaching the child. Retail: with no
-        // filter callback the parent is null, and LinkNodeTree dereferences it.
+        // LAB_06201ed0: filter the parent before attaching the child.
         unsigned long FilterResult = 0;
         if (G_FilterCallback != nullptr)
             FilterResult = G_FilterCallback(A, B);
+        // Retail attaches to whatever the filter gave; with no callback (or one answering 0) the
+        // parent is null and FUN_06201e00 dereferences it. The port fails the attach then, as
+        // AttachNode fails for a child that already has a parent.
+        if (FilterResult == 0)
+            return GR_GENERIC;
         return AttachNode(reinterpret_cast<IDAComponent*>(FilterResult), B);
     }
 
@@ -534,19 +520,7 @@ namespace AlchemyImpl
         AsFxNode(Child)->SetNextSibling(nullptr);
         AsFxNode(Child)->SetPrevSibling(nullptr);
 
-        // Remove only the port's private attachment bookkeeping; retail releases
-        // the original node-reported parent, including directly linked roots.
-        unsigned long Index = 0;
-        for (Index = 0; Index < AttachCount_; ++Index)
-        {
-            if (Attaches_[Index].Child != Child)
-                continue;
-            unsigned long Tail = Index;
-            for (Tail = Index; Tail + 1 < AttachCount_; ++Tail)
-                Attaches_[Tail] = Attaches_[Tail + 1];
-            AttachCount_ -= 1;
-            break;
-        }
+        // Retail releases the original node-reported parent, including directly linked roots.
         OriginalParent->Release();
         Child->Release();
         return GR_OK;
@@ -809,7 +783,7 @@ namespace AlchemyImpl
         }
         // FUN_062013f0: under an existing root, InitNode_ is appended as the root's
         // last child directly -- no sort-key ordering (unlike LinkNodeTree /
-        // FUN_06201e00), no AddRef, and not tracked in Attaches_.
+        // FUN_06201e00) and no AddRef.
         AsFxNode(InitNode_)->SetParent(G_RootNode);
         if (AsFxNode(G_RootNode)->GetFirstChild() == nullptr)
         {
@@ -841,14 +815,6 @@ namespace AlchemyImpl
     void FAlchemy::ClearNodeList()
     {
         NodeRegistry_.Clear();
-    }
-
-    void FAlchemy::ClearAttaches()
-    {
-        delete[] Attaches_;
-        Attaches_ = nullptr;
-        AttachCount_ = 0;
-        AttachCapacity_ = 0;
     }
 
     void FAlchemy::SubmitNodeChain(IDAComponent* Node)

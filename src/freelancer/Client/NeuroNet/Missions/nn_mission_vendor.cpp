@@ -12,7 +12,6 @@
 #include "NeuroNet/Missions/knowledge_map.h"          // KnowledgeMapRevealFmtStr (FUN_00459950)
 #include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
 #include "GameFlow/location_controller.h"     // GetClientLocationBaseMissionOffers (FUN_0043a8d0),
-                                    // GetClientCurrentLocationRuntime (FUN_0043a460),
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/mirror_property_bucket.h"
 #include "GameFlow/nav_bar.h"                // NavBarCloseService (FUN_004424f0)
@@ -20,7 +19,6 @@
                                     // MiscUtilLoadMaterialLibrary (FUN_0041c850)
 #include "Space/player_spawn.h"           // GetPlayerConnectionId (DAT_00673344)
 #include "Interface/rich_text_win.h"
-#include "GameFlow/room_control.h"           // GetRoomRuntimeBaseId (+0x34)
 #include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d.h"                  // Win3DFindByName, Win3DFindByClassName, Win3DDeleteTree
 #include "Interface/win_factory.h"
@@ -211,10 +209,11 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
                                   2.0f, IDS_JOB_BOARD, 1, 0, 1);
     }
 
-    // The offers of the base of the current room (FUN_0043a460's +0x34, 0x0048b8d1). Retail:
-    // LoadOffers reads those of DAT_0066873c instead (0x0048c788).
-    TMirrorPropertyBucket<MissionVendorProperties>* const Bucket = GetClientLocationBaseMissionOffers(
-        GetRoomRuntimeBaseId(GetClientCurrentLocationRuntime()));
+    // Retail counts the offers of the current room's base (FUN_0043a460's +0x34, 0x0048b8d1)
+    // while LoadOffers lists those of DAT_0066873c (0x0048c788); the port counts the base
+    // LoadOffers lists. Docked, the two are the same base.
+    TMirrorPropertyBucket<MissionVendorProperties>* const Bucket =
+        GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     int Count = 0;
     MetaNode<MissionVendorProperties>* Node = nullptr;
     while (Bucket->List.traverse(Node, true))

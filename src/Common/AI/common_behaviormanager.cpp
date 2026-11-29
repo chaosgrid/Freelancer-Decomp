@@ -1005,11 +1005,10 @@ void IBehaviorManager::InsertNotification(IObjRW* Target, unsigned Extra, float 
     {
         NotificationNode* Node = InsertNotificationNodeBefore(NotificationQueueHead);
         Node->Mode = 1;
-        // WatcherA is this manager's own WatchablePtr (+0xf0), checked against the literal-8
-        // sentinel (`W != nullptr && (W - 8) != nullptr`).
+        // WatcherA is this manager's own WatchablePtr (+0xf0) when it is set (retail also tests
+        // WatchablePtr - 8, which cannot be null then).
         Watchable const* SelfWatched = WatchablePtr;
-        bool SelfValid = (SelfWatched != nullptr)
-            && (reinterpret_cast<char const*>(SelfWatched) - 8 != nullptr);
+        bool const SelfValid = (SelfWatched != nullptr);
         Node->WatcherA.set(SelfValid ? SelfWatched : nullptr);
         Node->WatcherB.set((Target != nullptr)
             ? reinterpret_cast<Watchable const*>(reinterpret_cast<char const*>(Target) + 8)
@@ -1073,8 +1072,6 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
     if (TickSuppressedFlag != 0)
         return;
     if (WatchablePtr == nullptr)
-        return;
-    if (reinterpret_cast<char*>(WatchablePtr) - 8 == nullptr)
         return;
     // Sys is dereferenced unconditionally past this point, as in retail: the ctor always
     // builds it and only the dtor clears it.
@@ -1462,9 +1459,10 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
             else
             {
                 // Prefix sums in place, then draw. DAT_063997d0 = 1/32768, DAT_0639b984 =
-                // 1.0e-5f, DAT_0639c3f0 = the double 1.0e-5. The running total stays
-                // unrounded while each prefix sum is stored as a float; the total is rounded
-                // once.
+                // the float 1.0e-5f, DAT_0639c3f0 = that float widened to a double
+                // (9.999999747378752e-06; bytes 00 00 00 80 b5 f8 e4 3e), which is added
+                // to the product at 062d32d1. The running total stays unrounded while each
+                // prefix sum is stored as a float; the total is rounded once.
                 double Total = 0.0;
                 for (int Index = 0; Index < ScoreCount; ++Index)
                 {
@@ -1477,19 +1475,22 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
                 // One rounding, at the end.
                 double const Unit = static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f);
                 float const Pick = static_cast<float>(
-                    (static_cast<double>(TotalF) - static_cast<double>(1.0e-5f)) * Unit + 1.0e-5);
+                    (static_cast<double>(TotalF) - static_cast<double>(1.0e-5f)) * Unit +
+                    static_cast<double>(1.0e-5f));
 
-                // Walk to the first prefix sum strictly greater than the draw, bounded by the
-                // table size 21 like retail, not by ScoreCount: stale entries past ScoreCount
-                // are read, and falling off the end reads the dword at
-                // BehaviorScores+21*8+4 (+0xBC).
+                // Walk to the first prefix sum strictly greater than the draw. Retail
+                // (062d32e0..062d32f2) walks the 21-entry table, not the ScoreCount scores of
+                // this tick, so a draw above the last stored prefix sum (only when the eligible
+                // weights sum to less than about 1e-5) reads scores of earlier ticks or the
+                // dword at +0xBC. The port stops at the last stored score.
                 int Picked = 0;
-                while (Picked < 21 && !(BehaviorScores[Picked].Weight > Pick))
+                while (Picked < ScoreCount - 1 && !(BehaviorScores[Picked].Weight > Pick))
                     ++Picked;
                 Chosen = BehaviorScores[Picked].BehaviorIndex;
 
                 // .text:062d32f4: a chosen index of -1 hits INT3 (an assertion); execution past
-                // it still makes the SetCurrentBehavior call with the -1.
+                // it still makes the SetCurrentBehavior call with the -1. The bounded walk above
+                // only reaches stored scores, so the port does not get here with -1.
                 if (Chosen == -1)
                     __debugbreak();
                 SetCurrentBehavior(Chosen, false, nullptr);
@@ -1728,13 +1729,9 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
         return;
 
     case FBehaviorManagerEvent::kEventMunitionHit:
-        // The callee 062ed730 is the ICF-folded `RET 4` Ghidra labels
-        // MetaList<GoodDesc>::operator=, so the case only reads [Data] (kept: it faults on a
-        // bad pointer in retail too).
-        {
-            unsigned int const volatile Unused = *static_cast<unsigned int const*>(Data);
-            (void)Unused;
-        }
+        // Retail (062d4259) hands the record's first dword to a member of Sys+0x34 whose body is
+        // the ICF-folded `RET 4` at 062ed730 (Ghidra: MetaList<GoodDesc>::operator=); the event
+        // does nothing, and the port does not read the record.
         return;
 
     case FBehaviorManagerEvent::kEventSetManeuver:

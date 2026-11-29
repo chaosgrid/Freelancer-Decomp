@@ -43,6 +43,8 @@
 #include <wchar.h>
 #include <windows.h>                 // CharUpperW (FUN_005b74d9)
 
+#include "Core/developer_switches.h" // G_bDevNavMapTeleport, G_bDevNavMapZoneOutlines (port-only)
+
 // --- Globals (retail NavMap.cpp .bss / .data) ---
 int G_NavMapFilterMode = kNavMapFilterPhysical;               // DAT_006720a0
 int G_NavMapZoneFilter = kNavMapZoneFilterAll;               // DAT_006720a4
@@ -227,11 +229,13 @@ NeuroNetNavMap::NeuroNetNavMap()
     SolarTypeMask = 0x2020bdffu;
     bResourcesLoaded = 0;
     bDebugShowAll = 0;
-    bDrawZoneOutlines = 0;
+    // Retail stores 0 (0x0048e337); the port stores freelancer.ini [Developer]
+    // nav_map_zone_outlines (0 when absent).
+    bDrawZoneOutlines = G_bDevNavMapZoneOutlines;
     GroupMarkerMesh.EngineInstance = InvalidInstanceIndex;
     Field_0x8c4 = 0;
     bViewSwitch = 0;
-    bOutlineTerrainZonesOnly = 0;
+    bOutlineObjectOrNebulaZonesOnly = 0;
     bSidePanelsOpen = 0;
     PulseTimer = 0;
     PulseIndex = -1;
@@ -931,7 +935,9 @@ bool NeuroNetNavMap::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         InitialShow();
         TransitionTime = TransitionDuration;
         Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
-        bDebugTeleportMode = 0;
+        // Retail stores 0 to the teleport mode at every show (0x00494627) and nothing stores 1;
+        // the port stores freelancer.ini [Developer] nav_map_teleport (0 when absent).
+        bDebugTeleportMode = G_bDevNavMapTeleport;
 
         // The system view's filter row.
         if (ViewMode != kNavMapViewUniverse)

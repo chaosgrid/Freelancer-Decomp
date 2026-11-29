@@ -33,7 +33,7 @@
 #include "common_reputation.h" // Reputation::Vibe::GetAffiliation, Reputation::get_short_name
 #include "Common/Fonts/font_imp.h"         // FindMenuFontImp (FUN_004177b0)
 #include "Core/globals.h"          // G_RenderSurfaceWidth / G_RenderSurfaceHeight
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Space/HUD/hud_comm.h"         // HudCommIsWatchedObjectId (FUN_004cc880)
 #include "Interface/event_handler.h" // HudCommandRecord, FSpaceCommand, SpaceSendCommand
 #include "Space/HUD/hud_status_core.h"  // HudSampleShieldHitPoints (FUN_004d4b50)
@@ -350,16 +350,10 @@ HudTargetableObjects::~HudTargetableObjects()
     G_HudTargetableObjects = nullptr;
     LeadMarkers.clear();
 
-    // Retail's Font::String member dtors (FUN_00444e50), last declared first, run here ahead of
-    // the holders'; the port's ~FFontString member dtors then run again on empty strings.
-    RangeText.Destroy();
-    TargetInfoText.Destroy();
-    TargetNameText.Destroy();
-    BestPathLabel.Destroy();
-    WaypointLabel.Destroy();
-
-    // The rest is the member and base destructors (the holders' FUN_0059ef20 repeats the
-    // release above and finds nothing bound).
+    // The rest is the member and base destructors: the five strings' ~FFontString
+    // (FUN_00444e50), last declared first, ahead of the holders' FUN_0059ef20, which repeats
+    // the release above and finds nothing bound. The strings were already cleared above, as in
+    // retail.
 }
 
 void HudTargetableObjects::SetTarget(IObjRW* Target)
@@ -632,15 +626,24 @@ void HudTargetableObjects::RebuildContacts()
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);   // DAT_00616840 / DAT_00616844
 
-    // One record per scanned object.
+    // One record per scan entry: Contacts[i] belongs to ScanEntries->Entries[i] here and in every
+    // reader, which all index Contacts by the scan index. Retail (0x004ed43b / 0x004ed446) appends
+    // nothing for an entry whose watcher is empty, so every later record, and the hot flag the
+    // tail writes by scan index, sit one slot early and the last readers read past the end. The
+    // port appends an empty record for such an entry (no type bits, off screen); every reader
+    // skips the entry before it reads the record.
     for (int Index = 0; Index < ScanEntries->Count; ++Index)
     {
         Watchable const* const Watched = ScanEntries->Entries[Index].target();
-        if (Watched == nullptr)
-            continue;
-        IObjRW* const Object = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+        IObjRW* const Object =
+            (Watched != nullptr) ? ObjRwFromWatchable(const_cast<Watchable*>(Watched)) : nullptr;
         if (Object == nullptr)
+        {
+            FHudContactRecord Empty;
+            std::memset(&Empty, 0, sizeof(Empty));
+            Contacts.push_back(Empty);
             continue;
+        }
 
         // FUN_004f2da0 inserts at end().
         FHudContactRecord Blank;
@@ -747,8 +750,7 @@ void HudTargetableObjects::RebuildContacts()
         HotScreenRadius = ScreenRadius;
     }
 
-    // The scan index doubles as the vector index (as retail, though a skipped null watcher leaves
-    // the two out of step).
+    // The scan index is also the record index (see the loop above).
     if (HotIndex >= 0)
     {
         Contacts.data()[HotIndex].bHot = 1;
@@ -2393,10 +2395,8 @@ void HudTargetableObjects::DrawWaypointArrow(FHudContactRecord const* Record)
         double Edge = std::tan(static_cast<double>(Ui->HalfFovXDeg) *
                                static_cast<double>(0.0174533f)) *   // DAT_0067dc90
                       static_cast<double>(-(-1.3f)) * static_cast<double>(0.945f);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
         Edge *= SpaceCameraHorPlusScale(Ui);
-#endif
         if (!(Local.x > 0.0f))
             Edge = -Edge;
         ArrowPos.y = static_cast<float>(
@@ -3273,10 +3273,8 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
         double Edge = std::tan(static_cast<double>(Ui->HalfFovXDeg) *
                                static_cast<double>(0.0174533f)) *   // DAT_0067dc90, DAT_005c77f4
                       static_cast<double>(-(-1.3f)) * static_cast<double>(0.89f);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
         // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
         Edge *= SpaceCameraHorPlusScale(Ui);
-#endif
         if (!(Local.x > 0.0f))
             Edge = -Edge;
         ArrowPos.y = static_cast<float>(
@@ -3614,13 +3612,9 @@ void HudTargetableObjects::DrawLeadMarkers()
         unsigned Type = 0;
         Object->get_type(Type);
         float Size = 0.0f;
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-        // Port-only Hor+: marker size follows the height-scaled interface.
+        // Port-only Hor+: marker size follows the height-scaled interface (retail: the surface
+        // width, DAT_00610850).
         double const Unit = WidescreenEquivalentSurfaceWidth() * static_cast<double>(0.0015625f);
-#else
-        double const Unit = static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) *
-                            static_cast<double>(0.0015625f);   // DAT_00610850
-#endif
         if (Object == PlayerTarget)
             Size = static_cast<float>(Unit * 6.0);
         else if ((Type & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT | OBJ_CRUISER | OBJ_TRANSPORT | OBJ_MINING | OBJ_GUIDED | OBJ_MINE)) != 0)
@@ -4006,14 +4000,16 @@ void FHudHazardWarning::Update(float DeltaSeconds)
     // FUN_004f4f50.
     FClientGameobj* const Player = static_cast<FClientGameobj*>(GetPlayerObjRW()); // FUN_0054baf0
     // No player, a dead player, or a CSimple at zero relative health (DAT_005c7474) -> reset.
-    // The CSimple is not null-tested, as retail.
+    // No CSimple counts as a reset too (retail does not test it).
     bool bReset = (Player == nullptr);
     if (!bReset && Player->IsDead())
         bReset = true;
     if (!bReset)
     {
         CSimple const* const Simple = static_cast<CSimple const*>(HazardObjectOfClass(Player, 3));
-        if (Simple->get_relative_health() == 0.0f)
+        // Retail (FUN_004f4f50) calls through the CSimple untested; the port resets when the
+        // player's object is no CSimple, as for a dead player.
+        if (Simple == nullptr || Simple->get_relative_health() == 0.0f)
             bReset = true;
     }
     if (bReset)
@@ -4031,6 +4027,10 @@ void FHudHazardWarning::Update(float DeltaSeconds)
     // type 0x800 closer than 2000 m (DAT_005d97f8) counts; the first new such id is announced.
     bool bMineInRange = false;
     CShip* const ShipForScan = static_cast<CShip*>(HazardObjectOfClass(Player, CObject::ClassShip));
+    // Retail uses the ship here and below (is_using_tradelane) untested; the port stops when the
+    // player's object is no ship and keeps the hazard state as it is.
+    if (ShipForScan == nullptr)
+        return;
     CEScanner const* const Scanner = static_cast<CEScanner const*>(
         ShipForScan->EquipManager.FindFirst(EquipTypeScanner));
     if (Scanner != nullptr)

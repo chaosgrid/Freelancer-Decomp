@@ -2084,7 +2084,7 @@ IVP_Contact_Point::IVP_Contact_Point(IVP_Ledge_Mindist* Mindist)
 //   t > 1.0f: +0x68 += 1.0f, t = +0x6c - 1.0f.
 //   Then the stored float is reloaded; loop while it is below 0.0f or
 //   unordered: +0x68 -= 1.0f, t = +0x6c + 1.0f, compared unrounded again.
-//   An unordered (NaN) +0x6c never leaves the second loop -- as in retail.
+//   An unordered (NaN) +0x6c never leaves the second loop in retail; the port leaves it.
 void IVP_Contact_Point::ShiftTimeStamp(float DeltaBase, float DeltaOffset)
 {
     LastRecalcTimeBase = (float)((double)(LastRecalcTimeBase) - DeltaBase);
@@ -2100,6 +2100,14 @@ void IVP_Contact_Point::ShiftTimeStamp(float DeltaBase, float DeltaOffset)
     Value = LastRecalcTimeOffset;
     while (!(Value >= 0.0)) // DAT_063a53d4
     {
+        // Retail (0635a1d6) keeps looping while the offset is unordered, so a NaN time stamp
+        // hangs the physics step. The port stops; the next recalculation (the stamp store in
+        // IVP_Contact_Point::UpdateContactFrame, ivp_collision/ivp_contact_frame.cpp)
+        // overwrites the stamp. Only a NaN is handled: an infinite offset
+        // and an offset whose magnitude is beyond about 2^24 (the step of 1.0 is lost in the
+        // rounding to float) still do not leave the loops, in the port as in retail.
+        if (Value != Value)
+            break;
         LastRecalcTimeBase = (float)((double)(LastRecalcTimeBase) - 1.0f);
         Value = (double)(LastRecalcTimeOffset) + 1.0f;
         LastRecalcTimeOffset = (float)(Value);

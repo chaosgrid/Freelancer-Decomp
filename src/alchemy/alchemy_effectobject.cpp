@@ -379,20 +379,19 @@ namespace AlchemyImpl
         }
         if (NodeCount_ == 0)
             return GR_OK;
-        // Retail: a node matching several bits is submitted once per bit.
+        // Retail (FUN_0621fba0) submits a node once per matching class test; a node has one
+        // class tag, so the port submits it once.
         do
         {
             IDAComponent* Node = Record->Node;
             if (static_cast<unsigned char>(AsFx(Node)->IsNodeDead()) == 0)
             {
-                if ((Flags & kFxNodeClassEmitter) != 0 &&
-                    CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsEmitter) != 0)
-                    G_EffectAlchemy->SubmitNode(Node);
-                if ((Flags & kFxNodeClassField) != 0 &&
-                    CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsField) != 0)
-                    G_EffectAlchemy->SubmitNode(Node);
-                if ((Flags & kFxNodeClassAppearance) != 0 &&
-                    CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsAppearance) != 0)
+                if (((Flags & kFxNodeClassEmitter) != 0 &&
+                     CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsEmitter) != 0) ||
+                    ((Flags & kFxNodeClassField) != 0 &&
+                     CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsField) != 0) ||
+                    ((Flags & kFxNodeClassAppearance) != 0 &&
+                     CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsAppearance) != 0))
                     G_EffectAlchemy->SubmitNode(Node);
             }
             ++Record;
@@ -502,10 +501,12 @@ namespace AlchemyImpl
             IDAComponent* Child = Fx->GetFirstChild();
             if (Child != nullptr)
             {
-                // Retail evaluates the child subtree twice.
+                // Retail (FUN_0621ee50) evaluates the child subtree a second time to take its
+                // value; the walk only reads stored durations and links, so the port keeps the
+                // first result.
                 const float SubtreeMax = ComputeMaxSubtreeDuration(Child);
                 if (!(SubtreeMax < MaxDuration))
-                    MaxDuration = ComputeMaxSubtreeDuration(Child);
+                    MaxDuration = SubtreeMax;
             }
 
             Sibling = Fx->GetNextSibling();
@@ -715,18 +716,18 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Inlined in FUN_0621eed0. Retail: a miss reads End->Node, past the array.
+    // Inlined in FUN_0621eed0. Retail returns the Node of the record the loop stops on, so a miss
+    // reads End->Node, past the array (0621f2f4..0621f30a). The port answers null on a miss, as
+    // the public FindNodeById does with GR_GENERIC; its callers skip the record.
     IDAComponent* FFxEffectObject::FindNodeById(unsigned long Id) const
     {
         const FFxEffectNodeRec* const End = NodeRecordsEnd();
-        const FFxEffectNodeRec* Record = Nodes_;
-        while (Record != End)
+        for (const FFxEffectNodeRec* Record = Nodes_; Record != End; ++Record)
         {
             if (Record->Id == Id)
-                break;
-            ++Record;
+                return Record->Node;
         }
-        return Record->Node;
+        return nullptr;
     }
 
     FFxEffectNodeRec* FFxEffectObject::AttachAlchemyTree(const FFxEffectCreateDesc* Desc)
@@ -738,9 +739,16 @@ namespace AlchemyImpl
         {
             IDAComponent* Parent = Desc->RootParent;
             if (Record->Parent != kNodeParentRoot)
+            {
                 Parent = FindNodeById(Record->Parent);
+                // A parent id this effect does not have: the node stays out of the tree.
+                if (Parent == nullptr)
+                    continue;
+            }
             else
+            {
                 ++RootNodeCount_;
+            }
             G_EffectAlchemy->AttachNode(Parent, Record->Node);
         }
         return End;
@@ -754,6 +762,9 @@ namespace AlchemyImpl
             FAleRec8 Rec8 = {};
             InitialArchetype->GetRec8(static_cast<unsigned long>(Index), &Rec8);
             IDAComponent* NodeA = FindNodeById(Rec8.A);
+            // A pair naming a node this effect does not have is skipped.
+            if (NodeA == nullptr)
+                continue;
             FFxTemporaryInterface Emitter;
             FFxTemporaryInterface Appearance;
             if (NodeA->QueryInterface(Iids::FxEmitter,
@@ -761,6 +772,8 @@ namespace AlchemyImpl
             {
                 Appearance.Reset();
                 IDAComponent* NodeB = FindNodeById(Rec8.B);
+                if (NodeB == nullptr)
+                    continue;
                 NodeB->QueryInterface(Iids::FxAppearance,
                                       reinterpret_cast<void**>(&Appearance.Value));
                 AsFx(Emitter.Value)->AssociateAppearance(Appearance.Value);
@@ -772,6 +785,8 @@ namespace AlchemyImpl
             {
                 FFxTemporaryInterface Field;
                 IDAComponent* NodeB = FindNodeById(Rec8.B);
+                if (NodeB == nullptr)
+                    continue;
                 NodeB->QueryInterface(Iids::FxField, reinterpret_cast<void**>(&Field.Value));
                 AsFx(Appearance.Value)->AssociateField(Field.Value);
                 continue;

@@ -935,34 +935,24 @@ void IkMathQuatToMatrix(Matrix* Out, const Quaternion* Quat)
                                             *Quat); // +0x54
 }
 
-// The StartAim descriptor FUN_065f5400 reads (+0x00 is not read).
-struct FAimDesc
-{
-    unsigned long Unread00;  // +0x00
-    int StartJoint;          // +0x04 the chain root; the walk stops there
-    int EndJoint;            // +0x08 the end joint; the walk starts there
-    unsigned long Flags;     // +0x0C FIkEvent::AimFlags
-    Vector* TargetA;         // +0x10 point or direction
-    Matrix* TargetB;         // +0x14 orientation target
-    float Damping;           // +0x18
-    int LockCount;           // +0x1C
-    int LockIds[1];          // +0x20 LockCount joint ids
-};
-
-static_assert(offsetof(FAimDesc, LockIds) == 0x20, "aim desc lock ids +20");
+// The StartAim descriptor FUN_065f5400 reads is FDeformAimDesc (engbase.h); +0x00 is not read,
+// RootPart is the chain root (the walk stops there), EndPart the end joint (the walk starts
+// there), TargetPos the point or direction, TargetOrient the orientation target. LockCount
+// joint ids follow the struct at +0x20.
+static_assert(sizeof(FDeformAimDesc) == 0x20, "aim desc lock ids +20");
 
 // FUN_065f5400 (thiscall on the instance: Desc, PlayExtra).
 FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* PlayExtra)
 {
-    const FAimDesc* const Aim = reinterpret_cast<const FAimDesc*>(Desc);
+    const FDeformAimDesc* const Aim = reinterpret_cast<const FDeformAimDesc*>(Desc);
     int BindB = -1;
     if (PartArray != nullptr)
         BindB = (int)((ptrdiff_t)(PartArray[0].Lod->BoneSlots[0].Instance));
 
     std::vector<int> Chain;
     unsigned char bSphereAxis = 0;
-    int Cursor = Aim->EndJoint;
-    if (Cursor != Aim->StartJoint)
+    int Cursor = Aim->EndPart;
+    if (Cursor != Aim->RootPart)
     {
         int Parent = 0;
         do
@@ -973,7 +963,7 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
                 G_Animation->HasHandle((unsigned long)Cursor, &bBlocked);
                 if (bBlocked != 0)
                 {
-                    int WalkBack = Aim->EndJoint;
+                    int WalkBack = Aim->EndPart;
                     while (WalkBack != Cursor)
                     {
                         G_Animation->HasAnyHandle((unsigned long)WalkBack);
@@ -1002,7 +992,7 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
                     bSphereAxis = 0;
             }
             Cursor = Parent;
-        } while (Parent != Aim->StartJoint);
+        } while (Parent != Aim->RootPart);
     }
     const int Count = (int)(Chain.size());
     std::vector<int> JointIds(Chain.size());
@@ -1018,9 +1008,9 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
 
     // operator new 0x44 (not cleared), then the inlined constructor (vtable 06601340).
     FIkEvent* Event = new FIkEvent;
-    Event->TargetB = Aim->TargetB;
+    Event->TargetB = Aim->TargetOrient;
     Event->StateFlags = (unsigned char)(Event->StateFlags & (unsigned char)~kIkStateStopped);
-    Event->TargetA = Aim->TargetA;
+    Event->TargetA = Aim->TargetPos;
     Event->ApplyTick = 0;
     Node->Event = Event;
     Event->Owner = Node;
@@ -1032,8 +1022,8 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
     Event->Channels = (void**)new unsigned char[Count4];
     Event->Quats = reinterpret_cast<Quaternion*>(new unsigned char[(size_t)Count * 0x10]);
     Event->AimFlags = Aim->Flags;
-    Event->StartJoint = Aim->StartJoint;
-    Event->EndJoint = Aim->EndJoint;
+    Event->StartJoint = Aim->RootPart;
+    Event->EndJoint = Aim->EndPart;
     Event->BindMats = reinterpret_cast<Matrix*>(new unsigned char[(size_t)Count * 0x24]);
     Event->LockBytes = new unsigned char[(size_t)Count];
     std::memset(Event->LockBytes, 0, (size_t)Count);
@@ -1070,14 +1060,14 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
         Event->Channels[Index] = (void*)((ptrdiff_t)Key);
         G_Channel->Play(Key, (float*)PlayBlob);
 
-        const float* Relative = (const float*)(G_Engine->GetInstanceRelative(JointInstance));
+        const FEngineJointBlock* Relative = G_Engine->GetInstanceRelative(JointInstance);
         // (hi + lo) * 0.5 (DAT_06601338) in double, rounded to float once.
         const float Yaw = (float)(
-            ((double)Relative[0x50 / 4] + (double)Relative[0x4C / 4]) * 0.5);
+            ((double)Relative->YawMax + (double)Relative->YawMin) * 0.5);
         const float Pitch = (float)(
-            ((double)Relative[0x58 / 4] + (double)Relative[0x54 / 4]) * 0.5);
+            ((double)Relative->PitchMax + (double)Relative->PitchMin) * 0.5);
         const float Roll = (float)(
-            ((double)Relative[0x44 / 4] + (double)Relative[0x40 / 4]) * 0.5);
+            ((double)Relative->RollMax + (double)Relative->RollMin) * 0.5);
         // Written into BindMats[i], then overwritten whole below before anything reads it;
         // retail does both.
         IkEulerRebuild(&Event->BindMats[Index], Yaw, Pitch, Roll);
@@ -1092,7 +1082,7 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
         std::memcpy(&Event->BindMats[Index], &LiveMat, sizeof(LiveMat));
 
         const int LockCount = Aim->LockCount;
-        const int* LockIds = Aim->LockIds;
+        const int* LockIds = reinterpret_cast<const int*>(Aim + 1);
         for (int Lock = 0; Lock < LockCount; ++Lock)
         {
             if (LockIds[Lock] == JointId)

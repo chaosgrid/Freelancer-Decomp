@@ -1,5 +1,5 @@
 // UIPage: IUIPage, Page and MasterWin, the objects a PAGE_*.txt layout becomes once
-// instantiated, plus the helpers shared by the UI* widgets' SetTransform overrides.
+// instantiated, plus the helpers shared by the UI* widgets' SetTransform and Draw overrides.
 //
 // Retail: freelancer.exe, Client\Interface UIPage.
 
@@ -34,6 +34,17 @@ I3DMathEngine* UiWidgetMathEngine();
 // via four TransformMatrix calls in that order.
 void UiWidgetProjectExtent(Matrix const* Mat, float Z, float Width, float Height,
                            float* OutWidth, float* OutHeight);
+
+// DAT_0067dbc4 (.bss) -- while set, the Draw overrides of UIStaticText, UITextMsgButton,
+// UIListBox, UIWinObject and UIWinDeform frame their widget in red. Retail reads it five times
+// (0x00599ce0, 0x0059a310, 0x0059a6a0, 0x0059ab6c, 0x0059bda0) and never writes it; the port
+// sets it from freelancer.ini [Developer] menu_layout_frames.
+extern unsigned char G_bUiPageLayoutFrames;
+
+// The frame block each of those Draw overrides inlines in retail: the model view from the Win3D
+// scene camera (DAT_0067dbf8) and Model, texture / cull / depth test / blend off, colour
+// (0xff, 0, 0), then a line loop (X0, Y0) (X1, Y0) (X1, Y1) (X0, Y1) at z = 0.
+void UiPageDrawLayoutFrame(Transform const* Model, float X0, float Y0, float X1, float Y1);
 
 namespace UIPage
 {

@@ -30,17 +30,6 @@ struct FAggDescC
     void* Outer;
 };
 
-// Thorn factories: size 0x14, +4 name, +8 outer, +0xC inner-out (not FAGGDESC14 IID layout).
-struct FThornAggDesc14
-{
-    unsigned long Size;
-    const char* NameAt4;
-    IDAComponent* Outer;
-    IDAComponent** InnerOut;
-    unsigned int Field_0x10; // TODO: meaning unknown; Lua producers store zero.
-};
-static_assert(sizeof(FThornAggDesc14) == 0x14, "Thorn creation descriptor size");
-
 // Retail COM aggregation shape shared by the CV_CRSplinePath object
 // (controlling unknown at +0x70, embedded inner unknown at +0x74) and the
 // IScriptEngine object (+0x108 / +0x10c), built by the factories
@@ -107,20 +96,6 @@ private:
 void ThornFdump(const char* Message);
 bool ThornNameEqual(const char* Left, const char* Right);
 I3DMathEngine* ThornAcquire3DMathEngine();
-GENRESULT ThornQuatMul(I3DMathEngine* Math, Quaternion& Dst, const Quaternion& A, const Quaternion& B);
-GENRESULT ThornQuatSlerp(I3DMathEngine* Math, Quaternion& Dst, const Quaternion& A, const Quaternion& B, float T);
-GENRESULT ThornQuatToMatrix(I3DMathEngine* Math, Matrix* Dst, const Quaternion& Quat);
-GENRESULT ThornMatrixToQuat(I3DMathEngine* Math, Quaternion& Dst, const Matrix* Src);
-GENRESULT ThornMathTransform(I3DMathEngine* Math, Vector* Out, const Transform* Xform,
-                             const Vector* In);
-GENRESULT ThornMathMulMatrix(I3DMathEngine* Math, Matrix* Out, const Matrix* Left,
-                             const Matrix* Right);
-GENRESULT ThornMathMulTransform(I3DMathEngine* Math, Transform* Out, const Transform* Left,
-                                const Transform* Right);
-GENRESULT ThornMathRotate(I3DMathEngine* Math, Vector* Out, const Transform* Xform,
-                          const Vector* In);
-GENRESULT ThornMathTransposeTransform(I3DMathEngine* Math, Vector* Out, const Matrix* Orientation,
-                                      const Vector* In);
 
 IDAComponent* ThornCreateParamCurve(const char* FactoryName, bool bDeadSecondLinear);
 // LAB_06f37400 object construction + aggregation step: the new object's

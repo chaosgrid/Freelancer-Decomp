@@ -15,7 +15,7 @@
 #include "Common/Fonts/font_string.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Core/widescreen.h"   // port-only (FREELANCER_WIDESCREEN_SUPPORT)
+#include "Core/widescreen.h"   // port-only (widescreen)
 #include "Space/HUD/hud_status_core.h"
 #include "Common/mouse.h"
 #include "NeuroNet/Controls/nn_ui_pulse.h"
@@ -632,14 +632,10 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
     float const CursorYf = static_cast<float>(HudSteerCursorY(CursorY));
     float const HalfW = static_cast<float>(SurfaceW / 2);
     float const HalfH = static_cast<float>(SurfaceH / 2);
-#ifdef FREELANCER_WIDESCREEN_SUPPORT
-    // Port-only Hor+: the steering circle is interface, scaled by height like the rest of it.
+    // Port-only Hor+: the steering circle is interface, scaled by height like the rest of it
+    // (retail: the surface width SurfaceW).
     float const RangePixels = static_cast<float>(
         static_cast<double>(Range) * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
-#else
-    float const RangePixels =
-        static_cast<float>(static_cast<double>(Range) * SurfaceW * 0.0012499999720603228);
-#endif
     int const CursorYi = static_cast<int>(CursorYf);
     float const Cursor[3] = {static_cast<float>(CursorX), static_cast<float>(CursorYi), 0.0f};
     Vector const Offset = {Cursor[0] - HalfW, Cursor[1] - HalfH, 0.0f}; // FUN_00423b60

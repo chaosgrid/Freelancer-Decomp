@@ -374,7 +374,7 @@ void IVP_Contact_Point::UpdateContactFrame()
     Cache2.object = Object2;
     Cache2.compact_poly_points = Cache2.compact_ledge->GetPointArray();
     // The library's friction synapse (record+0x1c); none of the leaves reads it.
-    Cache2.synapse = reinterpret_cast<IVP_Synapse_Real*>(&Next2);
+    Cache2.friction_synapse = reinterpret_cast<IVP_Synapse_Friction*>(&Next2);
 
     IVP_Compact_Edge* const Edge1 = Feature1;
     IVP_Cache_Ledge_Point Cache1;
@@ -382,7 +382,7 @@ void IVP_Contact_Point::UpdateContactFrame()
     Cache1.cache_object = Object1->ResolveNarrowPhaseCacheSlot();
     Cache1.object = Object1;
     Cache1.compact_poly_points = Cache1.compact_ledge->GetPointArray();
-    Cache1.synapse = reinterpret_cast<IVP_Synapse_Real*>(&Next1); // record+0x8
+    Cache1.friction_synapse = reinterpret_cast<IVP_Synapse_Friction*>(&Next1); // record+0x8
 
     IVP_U_Point PointA; // local_38
     IVP_U_Point PointB; // local_68

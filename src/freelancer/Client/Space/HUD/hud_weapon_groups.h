@@ -48,7 +48,7 @@ public:
     void StoreActive(int Id);
 
     // FUN_004f5790 -- the equipment ids of the watched ship's launchers named in group Id into
-    // OutIds; returns how many. MaxIds is only tested after a name mismatch.
+    // OutIds; returns how many. At most MaxIds are stored (retail tests MaxIds only after a name mismatch).
     int GetGroupEquipIds(int Id, unsigned short* OutIds, int MaxIds);
 
     // FUN_004f5920 -- toggle (command 0x19) every launcher whose active state differs from its

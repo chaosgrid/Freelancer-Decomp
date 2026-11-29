@@ -729,20 +729,21 @@ void NnTrade::Draw()
 bool NnTrade::KeyEvent(unsigned Key, unsigned char* Modifiers)
 {
     // FUN_004c2c70 (RET 8). Only the quantity panel takes keys, and only with modifier bit 0
-    // (key down) or bit 1.
+    // (kWin3DKeyReleased, a key-up event) or bit 1 (kWin3DKeyPressed). The value changes on
+    // the release event only.
     bool bHandled = false;
     if (Mode != kTradePanelQuantity)
         return false;
     unsigned char const Mods = *Modifiers;
-    unsigned char const bDown = static_cast<unsigned char>(Mods & 1);
-    if (bDown == 0 && (Mods & 2) == 0)
+    unsigned char const bReleased = static_cast<unsigned char>(Mods & kWin3DKeyReleased);
+    if (bReleased == 0 && (Mods & kWin3DKeyPressed) == 0)
         return false;
 
     int const Code = static_cast<int>(Key);
     if (Code == VK_BACK)
     {
         // Backspace drops the last digit.
-        if (bDown != 0)
+        if (bReleased != 0)
             Quantity = Quantity / 10;
         bHandled = true;
     }
@@ -750,7 +751,7 @@ bool NnTrade::KeyEvent(unsigned Key, unsigned char* Modifiers)
     {
         // The first digit typed replaces the value; a value outside the bar's range is ignored.
         bHandled = true;
-        if (bDown != 0)
+        if (bReleased != 0)
         {
             if (bQuantityTyped == 0)
                 Quantity = 0;

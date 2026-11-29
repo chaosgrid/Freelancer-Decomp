@@ -486,43 +486,29 @@ unsigned long* HudDamageColorArgb(unsigned long* OutArgb, float Damage)
 int* HudProjectScreenRect(int* OutRect4, Vector const* A, Vector const* B)
 {
     // FUN_004c71b0. Retail's Project outputs x / y / z and the rectangle's fallback values share
-    // four stack dwords. Project writes nothing when it fails, and the pair
-    // of a failed projection takes the raw bits left there: left / top from the x / y slots,
-    // right / bottom from the z slot and a fourth dword nothing writes. The port keeps the same
-    // overlay; what it holds on a failure is as undefined as in retail.
-    union
-    {
-        float F[4];
-        int I[4];
-    } Scratch;
+    // four stack dwords; Project writes nothing when it fails, so a failed corner takes raw
+    // stack bits (left / top from the x / y slots, right / bottom from the z slot and a dword
+    // nothing writes). The port gives a failed corner 0, 0 instead. The HUD's own points (z -1)
+    // always project; only a modded hud.ini comm position at or behind the near plane fails.
+    float X = 0.0f;
+    float Y = 0.0f;
+    float Z = 0.0f;
     ICamera* const Camera = AsCamera(Win3DGetCamera());
 
     int Left = 0;
     int Top = 0;
-    if (static_cast<unsigned char>(Camera->Project(&Scratch.F[0], &Scratch.F[1], &Scratch.F[2],
-                                                   A)) != 0)
+    if (static_cast<unsigned char>(Camera->Project(&X, &Y, &Z, A)) != 0)
     {
-        Left = static_cast<int>(Scratch.F[0]);
-        Top = static_cast<int>(Scratch.F[1]);
-    }
-    else
-    {
-        Left = Scratch.I[0];
-        Top = Scratch.I[1];
+        Left = static_cast<int>(X);
+        Top = static_cast<int>(Y);
     }
 
     int Right = 0;
     int Bottom = 0;
-    if (static_cast<unsigned char>(Camera->Project(&Scratch.F[0], &Scratch.F[1], &Scratch.F[2],
-                                                   B)) != 0)
+    if (static_cast<unsigned char>(Camera->Project(&X, &Y, &Z, B)) != 0)
     {
-        Right = static_cast<int>(Scratch.F[0]);
-        Bottom = static_cast<int>(Scratch.F[1]);
-    }
-    else
-    {
-        Right = Scratch.I[2];
-        Bottom = Scratch.I[3];
+        Right = static_cast<int>(X);
+        Bottom = static_cast<int>(Y);
     }
 
     OutRect4[0] = Left;
@@ -1218,8 +1204,8 @@ void HudReputationColor(unsigned long* OutArgb, IObjRW* Player, IObjRW* Other)
     FClientGameobj* const Gameobj = ClientObjDb_FindObject(Other->get_id(), 1);
     if (Gameobj != nullptr)
     {
-        // Ship gameobj byte +0x18c bit 2 (bucket 1 holds ships only). No instruction in
-        // freelancer.exe sets bit 2 (the other writers touch bits 0, 1 and 3 only).
+        // Ship gameobj byte +0x18c bit 2 (bucket 1 holds ships only): a pending trade request.
+        // FUN_005a61c0 (client_iclient.cpp, RequestTrade) sets it and FUN_005a6200 clears it.
         if ((static_cast<FClientShipGameobj*>(Gameobj)->ShipFlags & kShipFlagTradeRequest) != 0)
         {
             *OutArgb = G_NnPalettePurple;

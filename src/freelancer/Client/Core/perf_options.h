@@ -76,14 +76,21 @@ bool LoadPerfOptions(char const* FileName, FPerfDisplaySettings* Display);
 void SavePerfOptions(char const* FileName);
 
 // The first-run seed FUN_004a9380 is NnPreferences::SeedGraphicsDefaults (nn_preferences.h):
-// optlist walk on a bare NN_Preferences, this probe, then FUN_004b0370's row cascade.
+// optlist walk on a bare NN_Preferences, this probe, then FUN_004b0370's row cascade. The
+// optlist walk stores Default * 0.01 as each matching option's value (FUN_004afd80); the
+// cascade overwrites that in the same call through the Options screen's own setters (toggle
+// default > 0.999 is on, the difficulty row is Default * 0.5, a slider is Default * 0.01), so
+// nothing reads the seed (rows 0x534 and 0x657 on a device without the matching ability keep
+// it, which is right for the stock data). First-run values: cockpit 1.0,
+// skip_transition_scripts 1.0, DIFFICULTY_SCALE 1.0.
 // FUN_004a92a0 -- the machine's graphics score in {0.25, 0.5, 0.6, 0.75, 1.0}.
 float ProbeMachineGraphicsLevel();
 
 bool GetSkipMachineWarnings();
 void SetSkipMachineWarnings(bool bSkip);
 
-// FUN_005b3860 (DAT_00615c6c) — the mixer's voice budget, default 32.
+// FUN_005b3860 (DAT_00615c6c) — the mixer's voice budget; 32 until a value is applied (the first
+// run applies the probe level times 100 through the graphics preset).
 int GetMaxSubmittedSounds();
 
 // Simple globals the option callbacks write; kept here until their consumers are ported.

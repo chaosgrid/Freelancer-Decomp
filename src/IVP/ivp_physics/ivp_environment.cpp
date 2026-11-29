@@ -1,12 +1,9 @@
 // Implementation of IVP_Environment (ivp_environment.h) and the managers it owns: the PSI step,
 // time and event management, simulation units, range, gravity, anomalies and performance counters.
 //
-// The FPhysicsTickScope profiling around the PSI step is port-only.
-//
 // Retail: Common.dll (Ipion physics), IVP_Environment.
 
 #include "ivp_environment.h"
-#include "../../Common/Physics/physics_tick_profile.h" // Owner-requested port-only profiling
 #include "ivp_core.h"
 #include "ivp_anomaly_manager.h"
 #include "ivp_material.h"
@@ -445,10 +442,10 @@ void IVP_Environment::destroy()
         }
         cache_object_manager = nullptr;
 
-        if (environment_name != nullptr)
+        if (license_name != nullptr)
         {
-            free(environment_name); // FUN_06343fb0
-            environment_name = nullptr;
+            free(license_name); // FUN_06343fb0
+            license_name = nullptr;
         }
 
         // Unregister from environment_manager->Environments. The constructor
@@ -505,11 +502,9 @@ void IVP_Environment::fire_event_PSI()
 }
 
 // FUN_0634d090: IVP_Environment::simulate_psi. The IVP_Time argument is never
-// read. The FPhysicsTickScope profiling is port-only and does not change the
-// calculations or call order.
+// read.
 void IVP_Environment::simulate_psi(IVP_Time /*current_sim_time*/)
 {
-    FPhysicsTickScope PrepareProfile(EPhysicsTickSection::PsiPrepare);
     sim_substate = 0;
 
     if (event_queue.n_elems != 0)
@@ -531,28 +526,21 @@ void IVP_Environment::simulate_psi(IVP_Time /*current_sim_time*/)
     // Two 128-slot inline vectors on the stack.
     IVP_U_Vector_Fixed<IVP_Core, 128> ActiveCores;
     IVP_U_Vector_Fixed<IVP_Hull_Manager, 128> ActiveHullManagers;
-    PrepareProfile.Stop();
 
     // FUN_063499c0: every sim unit's PSI; collects the cores that need
     // calc_next_PSI_matrix.
-    FPhysicsTickScope UnitsProfile(EPhysicsTickSection::SimUnits);
     sim_units_manager->simulate_sim_units_psi(this, &ActiveCores);
-    UnitsProfile.Stop();
 
-    FPhysicsTickScope CommitProfile(EPhysicsTickSection::CommitHulls);
     IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(this, &ActiveCores, &ActiveHullManagers); // FUN_06351eb0
 
     sim_substate = 2;
     IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(this, &ActiveHullManagers); // FUN_06351f80
-    CommitProfile.Stop();
 
     sim_substate = 3;
-    FPhysicsTickScope ContactsProfile(EPhysicsTickSection::Contacts);
     mindist_manager->recalc_all_exact_mindists(); // FUN_0634f300
 
     sim_substate = 4;
     mindist_manager->recalc_all_exact_mindists_events();                      // FUN_0634f210
-    ContactsProfile.Stop();
 
     sim_substate = 5;
 }
@@ -1109,7 +1097,6 @@ void IVP_Environment::set_current_time(float TimeHi, float TimeLo)
 // FUN_0634cc80
 void IVP_Environment::simulate_dtime(float DeltaTime)
 {
-    FPhysicsTickScope SimulateProfile(EPhysicsTickSection::Simulate);
     // x87: double until the single float store.
     const float Target = (float)(
         ((double)(current_time.time_offset) + current_time.time_base) + DeltaTime);
@@ -1387,7 +1374,7 @@ void IVP_PerformanceCounter_Simple::reset_and_print_performance_counters(float T
 // ============================================================================
 IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
                                             const IVP_Environment_Create_Parms* Parms,
-                                            const char* Name, void* ClientData)
+                                            const char* LicenseName, void* LicenseKey)
 {
     // ---- compiler-emitted member constructors, before the body -------------
     IVP_Environment_Init_Block34(&statistics_owner);          // FUN_063505f0
@@ -1549,10 +1536,10 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     IVP_Mindist_Minimize_Solver::init_mms_function_table();        // FUN_06353940
     IVP_InitSimUnitDispatchTable();                                // FUN_06360090
 
-    // ---- name, client data -------------------------------------------------
+    // ---- licence name and key ----------------------------------------------
     // FUN_06356920 (IVP's strdup) returns null for a null string itself.
-    environment_name = (Name != nullptr) ? _strdup(Name) : nullptr;
-    client_data = ClientData;
+    license_name = (LicenseName != nullptr) ? _strdup(LicenseName) : nullptr;
+    license_key = LicenseKey;
     field_f0 = 10;
 
     // ---- static_object (+0x30) ---------------------------------------------

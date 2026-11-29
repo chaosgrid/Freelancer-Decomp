@@ -24,7 +24,7 @@ namespace
     // the stack held; it is zero here.
     struct FTextureQuery
     {
-        unsigned long Name;       // +0x00 the texture name; slot 12 reads only the CRC, so retail leaves it unset here
+        char const* Name;         // +0x00 the texture name; slot 12 reads only the CRC, so retail leaves it unset here
         unsigned long Crc;        // +0x04
     };
 

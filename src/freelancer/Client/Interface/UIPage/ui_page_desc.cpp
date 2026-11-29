@@ -179,9 +179,12 @@ FUiWidgetEntry* FUiPageDesc::ParseScrollCycleLine(char const* Line, char* Type, 
 
 bool FUiPageDesc::LoadFromFile(char const* FullPath)
 {
-    // FUN_00592230. Retail: setlocale(LC_NUMERIC, "C")'s RETURN VALUE (the new locale name, not
-    // the old one) is kept and "restored" at the end, so LC_NUMERIC stays "C" for the process.
-    std::string SavedLocale(setlocale(LC_NUMERIC, "C"));
+    // FUN_00592230. Retail keeps setlocale(LC_NUMERIC, "C")'s return value (the new locale's
+    // name) and "restores" it at the end, so it never restores the previous locale; the port
+    // saves the current locale first. Both are "C" in practice: nothing in the process sets
+    // another numeric locale.
+    std::string SavedLocale(setlocale(LC_NUMERIC, nullptr));
+    setlocale(LC_NUMERIC, "C");
     bool bOk = false;
 
     ClearAllocations();

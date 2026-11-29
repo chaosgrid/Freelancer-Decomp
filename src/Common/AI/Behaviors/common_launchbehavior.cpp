@@ -195,7 +195,7 @@ int LaunchBehavior::Update()
         return kBehaviorUpdateAborted;
     }
     Watchable const* Watched168 = Watcher168.target();
-    if (Watched168 == nullptr || (reinterpret_cast<unsigned char const*>(Watched168) - 8) == nullptr)
+    if (Watched168 == nullptr)
     {
         UpdateResult = kBehaviorUpdateAborted;
         return kBehaviorUpdateAborted;
@@ -456,7 +456,7 @@ void LaunchBehavior::ComputeLaunchApproachTransform()
 bool LaunchBehavior::StartLaunchSequence()
 {
     Watchable const* const Watched = Watcher168.target();
-    if (Watched == nullptr || (reinterpret_cast<unsigned char const*>(Watched) - 8) == nullptr)
+    if (Watched == nullptr)
         return false;
     void const* const Owner = reinterpret_cast<unsigned char const*>(Watched) - 8;
 

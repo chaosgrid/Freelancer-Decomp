@@ -379,8 +379,8 @@ static bool DeliverCreateMine(const FPacket_FLPACKET_SERVER_CREATEMINE& Packet, 
     Info.ArchetypeNickname = Wire.ArchetypeNickname;
     Info.OwnerId = Wire.OwnerId;
     Info.SubObjId = Wire.SubObjId;
-    // Deviation: retail leaves this half of the local as stack garbage; the port zeroes it
-    // (docs/deviations.md).
+    // Retail leaves this half of the local as stack garbage; the port zeroes it (safety fix,
+    // docs/deviations.md "indeterminate stack bytes are written as zeros").
     Info.Pad0e = 0;
     RpcCh2SetFloatBits(Info.Position.x, Wire.PosXBits);
     RpcCh2SetFloatBits(Info.Position.y, Wire.PosYBits);
@@ -589,7 +589,7 @@ static bool DeliverRepairObject(const FPacket_FLPACKET_SERVER_REPAIROBJECT& Pack
     FServerRepairObjectInfo Info;
     Info.ObjectId = Wire.ObjectId;
     Info.EquipId = (unsigned short)(Wire.EquipId & 0xffffu);
-    Info.Pad_0x06 = 0;   // retail leaves this half untouched; see deviations.md
+    Info.Pad_0x06 = 0;   // retail leaves this half untouched; zeroed (deviations.md, safety fixes)
     Info.Points = Wire.Points;
     Client->SendServerRepairObject(1u, Info);
     return true;

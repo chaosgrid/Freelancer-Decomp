@@ -192,7 +192,8 @@ struct FUiFastTableEdges
     bool SaveToRegistry(FRegKeyStack* Stack) const;
     // FUN_0058c470 (RET 4) -- read both values back when the second query returns the size the
     // first one reported (a failed query counts as size -1 both times); each vector is emptied,
-    // resized to size / 4 and filled. Always true.
+    // resized to size / 4 and filled; size -1 leaves that vector unchanged (retail resizes it to
+    // 0x3fffffff floats). Always true.
     bool LoadFromRegistry(FRegKeyStack* Stack);
 
     std::vector<float> Rows;    // +0x00

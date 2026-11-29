@@ -8,7 +8,6 @@
 #include "Space/client_objdb.h"
 
 #include "Space/client_gameobj.h"
-#include "Core/client_tick_profile.h" // Port-only owner-requested collision profiling
 #include "common_archetype.h"
 #include "common_cequip.h"    // CEShield (FUN_0052fe60)
 #include "common_csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
@@ -734,7 +733,6 @@ namespace
 
 void ClientObjDb_ProcessCollisions()
 {
-    FClientTickScope BeamProfile(EClientTickSection::BeamHits);
     // FUN_0052fc20 (called from the space frame). Each beam's life is read with no null test
     // on the narrowed CBeam; a life below 0 or NaN skips (0.0 is DAT_005c7474).
     int Count = 0;
@@ -753,9 +751,7 @@ void ClientObjDb_ProcessCollisions()
         PhySys::GenerateCollisions(Beam);
     }
 
-    BeamProfile.Stop();
     LogStream::LogEvent("Timing_cu.collide.num_bullets", static_cast<float>(Count), 4);
-    FClientTickScope HitProfile(EClientTickSection::HitDispatch);
 
     PhySys::CollisionEvent const* Begin = nullptr;
     PhySys::CollisionEvent const* End = nullptr;

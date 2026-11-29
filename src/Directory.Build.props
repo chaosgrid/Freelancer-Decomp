@@ -1,11 +1,5 @@
 <Project>
   <PropertyGroup>
-    <!-- Default for projects without the shared diagnostics property sheet. -->
-    <FreelancerEnableTickProfile Condition="'$(FreelancerEnableTickProfile)'==''">0</FreelancerEnableTickProfile>
-    <!-- Port-only "Beta 2" on-screen label, FREELANCER_BETA_LABEL; off by default. -->
-    <FreelancerBetaLabel Condition="'$(FreelancerBetaLabel)'==''">0</FreelancerBetaLabel>
-    <!-- Port-only widescreen (Hor+) support, FREELANCER_WIDESCREEN_SUPPORT; 0 builds retail's 4:3-only client. -->
-    <FreelancerWidescreenSupport Condition="'$(FreelancerWidescreenSupport)'==''">1</FreelancerWidescreenSupport>
     <PlatformToolset Condition="'$(PlatformToolset)'==''">v145</PlatformToolset>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <CharacterSet>MultiByte</CharacterSet>

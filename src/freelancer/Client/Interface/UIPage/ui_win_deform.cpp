@@ -171,8 +171,11 @@ void UiWinDeform::Update()
 
 void UiWinDeform::Draw()
 {
-    // LAB_0059bda0. Retail's debug outline here is gated on DAT_0067dbc4, which has no writer
-    // in the PE; left out, as in ui_static_text / ui_list_box.
+    // LAB_0059bda0. While DAT_0067dbc4 is set, the layout frame centred on the placement,
+    // (-Width / 2, Height / 2)..(Width / 2, -Height / 2).
+    if (G_bUiPageLayoutFrames != 0)
+        UiPageDrawLayoutFrame(&Placement, Width * -0.5f, Height * 0.5f, Width * 0.5f,
+                              Height * -0.5f);
 
     if (Body.Deformable != nullptr)
     {

@@ -14,6 +14,7 @@
 #include "common_iface.h"          // IObjInspect, IObjAffect, IObjRW, IBehaviorManager, EquipmentVal
 #include "common_misc.h"           // SUBOBJ_ID_NONE
 #include "common_systemmanager.h"  // SystemManager -- what SysMgr points at
+#include "optional_fixes.h"        // FL_FIX_NPC_LOOT_SCAN
 
 #include <cstring>
 
@@ -276,11 +277,21 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
         if ((CandidateType & OBJ_LOOT) == 0)
             continue;
 
+#if FL_FIX_NPC_LOOT_SCAN
+        // Retail (FUN_062ce870) ends the whole scan at each failed test below (JE 062ceb0f,
+        // past the loop), so every crate after an unwanted one is ignored. The port skips only
+        // that crate, as retail already does for non-loot and claimed crates (062ceaf4).
+#else
         // Retail: each failed test below ends the whole scan (`JE 062ceb0f`, past the loop),
         // not just this candidate.
+#endif
         CLoot const* const Loot = static_cast<CLoot const*>(CObjectOfClass(Candidate, CObject::ClassLoot));
         if (Loot->bCanAiTractor == 0)                               // +0xfc
+#if FL_FIX_NPC_LOOT_SCAN
+            continue;
+#else
             break;
+#endif
 
         int const Kind = static_cast<int>(Loot->ContentsArch->get_class_type());
         if (Kind == Archetype::AClassCommodity)
@@ -288,13 +299,24 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
             // Commodities need loot flag bit 0 and, when the personality lists goods
             // (+0x1904 count, +0x1908 ids), the candidate's good among them.
             if ((Job.LootPreference & pub::AI::Personality::JobStruct::kLootPrefCommodities) == 0)
+#if FL_FIX_NPC_LOOT_SCAN
+                continue;
+#else
                 break;
+#endif
             int const ListCount = Job.ScanForCargoCount;
             if (ListCount > 0)
             {
                 unsigned GoodId = 0;
                 if (Candidate->get_good_id(GoodId) == 0)
                 {
+#if FL_FIX_NPC_LOOT_SCAN
+                    int GoodIndex = 0;
+                    while (GoodIndex < ListCount && Job.ScanForCargo[GoodIndex] != GoodId)
+                        ++GoodIndex;
+                    if (GoodIndex >= ListCount)
+                        continue;
+#else
                     int GoodIndex = 0;
                     while (Job.ScanForCargo[GoodIndex] != GoodId)
                     {
@@ -302,17 +324,26 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
                         if (GoodIndex >= ListCount)
                             goto Done;
                     }
+#endif
                 }
             }
         }
         else if (Kind == Archetype::AClassRepairKit || Kind == Archetype::AClassShieldBattery)
         {
             if ((Job.LootPreference & pub::AI::Personality::JobStruct::kLootPrefPotions) == 0)
+#if FL_FIX_NPC_LOOT_SCAN
+                continue;
+#else
                 break;
+#endif
         }
 
         if (Loot->Units == 0)                                       // +0xf0
+#if FL_FIX_NPC_LOOT_SCAN
+            continue;
+#else
             break;
+#endif
         if (!IsLootUnclaimed(Candidate))
             continue;
 
@@ -326,7 +357,9 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
         }
     }
 
+#if !FL_FIX_NPC_LOOT_SCAN
 Done:
+#endif
     // The slot watches the winner (or nothing), undirected.
     Slot->Watcher.set(Best != nullptr ? reinterpret_cast<Watchable const*>(reinterpret_cast<char*>(Best) + 8)
                                       : nullptr);
@@ -391,7 +424,7 @@ int LootBehavior::OnUpdate()
 
     // Fly within tractor reach, then face the loot and tractor it in.
     Move.SetWatchObject(Loot);                                      // FUN_062d5760
-    Move.SetEnabled(true);                                          // FUN_062d5a10
+    Move.SetField58(true);                                          // FUN_062d5a10
     Move.SetRange3c(TractorReach168);                               // ICF fold 062a66b0
     if (Move.Update(DeltaTime) == 1)
     {

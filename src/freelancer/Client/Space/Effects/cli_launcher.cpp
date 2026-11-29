@@ -317,21 +317,21 @@ unsigned char CliEffectListRemove(FGameobjEffectListStorage* List, FEffectCompan
     return 0;
 }
 
-void CliEffectListClear(FGameobjEffectListStorage* List, void* ArchFilter)
+void CliEffectListClear(FGameobjEffectListStorage* List, int EffectType)
 {
     // FUN_004fd0d0. No null tests: the owner's ctor allocates the head.
     FEffectListNode* const Head = List->Head;
     int& CountRef = List->Count;
 
-    // Pass 1. With a filter, a node whose slot 0 is null or does not hold the filter in its
-    // first dword is skipped. Every other node is stopped and released (both sequences inlined
-    // in retail).
+    // Pass 1. With a filter (EffectType != 0), a node whose slot 0 is null or whose arch has
+    // another EffectType is skipped. Every other node is stopped and released (both sequences
+    // inlined in retail).
     for (FEffectListNode* Node = Head->Next; Node != Head; Node = Node->Next)
     {
-        if (ArchFilter != nullptr)
+        if (EffectType != 0)
         {
             if (Node->Companion.EffectArch == nullptr ||
-                *reinterpret_cast<void* const*>(Node->Companion.EffectArch) != ArchFilter)
+                Node->Companion.EffectArch->EffectType != EffectType)
                 continue;
         }
         CliEffectCompanionArmStop(&Node->Companion);
@@ -404,15 +404,14 @@ void CliEffectListDetachPart(FGameobjEffectListStorage* List, long PartIndex, FC
         ISoundSource* const Sound = Companion->Sound;
 
         // The node's engine instance: the particle's (+0x40), else the sound's attach handle
-        // (slot 39), else, for a light-only node, the dword at absolute address 0x40 (retail
-        // faults there, 0x004fd27f). A node with nothing, or with instance -1, stays.
+        // (slot 39). A node with neither, or with instance -1, stays. Retail (0x004fd27f) reads
+        // the particle's +0x40 through null for a node that holds only a light and faults; the
+        // port leaves such a node where it is, as one with nothing.
         long InstIndex = 0;
         if (Particle != nullptr)
             InstIndex = Particle->EngineIndex;
         else if (Sound != nullptr)
             InstIndex = Sound->GetAttachHandle();
-        else if (Companion->Light != nullptr)
-            InstIndex = *reinterpret_cast<long volatile*>(static_cast<uintptr_t>(0x40));
         else
             continue;
         if (InstIndex == -1)

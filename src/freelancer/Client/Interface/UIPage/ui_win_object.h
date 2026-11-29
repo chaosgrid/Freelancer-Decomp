@@ -7,8 +7,8 @@
 
 // WINFACTORY<UIWinObject> DAT_0067dac0; Create FUN_0059c940 (operator new(0x100)).
 // vftable 0x005e5d34 overrides WinObject's slots 0 (FUN_0059ce20), 5, 8, 9 and 13. Slot 13
-// (0x0059ab50) is a dead debug frame (DAT_0067dbc4 has no writer) before WinObject's Draw, so
-// the port inherits WinObject::Draw.
+// (0x0059ab50) draws the layout frame while DAT_0067dbc4 is set (never in retail), then
+// WinObject's Draw.
 
 #include "Interface/win_object.h"
 
@@ -26,6 +26,8 @@ public:
     void SetTransform(Transform const* NewXform) override;
     // slot 9 (+0x24) — FUN_0059a760: false when Payload is null or the mesh load fails.
     bool Create(Win3D* NewParent, void* Payload) override;
+    // slot 13 (+0x34) — 0x0059ab50.
+    void Draw() override;
 
     FClientMeshHolder const& Mesh() const { return MeshHolder; }
 

@@ -179,6 +179,10 @@ static_assert(sizeof(FCommonUpdateObjectInfo) == 0x2c, "UPDATEOBJECT arg struct 
 // +0x78 are seeded by Server's 3-dword setter FUN_06ce7c10 and filled from twelve uint32
 // DirectiveGotoOp fields whose meaning is not recovered, so they stay three dwords.
 // ---------------------------------------------------------------------------
+// The three dwords are one point (a vector) in use, declared as dwords because every copy in and
+// out of them (server_pubai.cpp, client_iclient_space.cpp, the codecs) moves them from or to the
+// uint32 fields of DirectiveGotoOp unchanged; as floats those copies would turn into float
+// moves and conversions.
 struct FRpcDirectiveBlock {
     unsigned int XBits;             // +0x00  spline control point x (float bits)
     unsigned int YBits;             // +0x04  spline control point y (float bits)

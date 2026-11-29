@@ -1424,8 +1424,14 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
             std::vector<int> Points;
             Path->GetObjectPointIndices(&Target2, &Points);                         // FUN_06f37d30
             KeepPointsInRange(&Points, First, Last);
-            // Retail: not range-checked; an empty list reads index 0 (06f63e59).
-            Plan->PathPoint = Points.data()[RandIndex(static_cast<int>(Points.size()))];
+            // Retail picks from the list without an emptiness test (06f63e59). Its filter does
+            // not treat -1 as open, so for a non-trade path and for direction 1 (Last stays -1)
+            // the list always ends up empty but keeps its buffer, and retail reads a stale point
+            // index from it; only an object with no entry on the path leaves the data null. The
+            // port leaves PathPoint at -1 (no end point) for an empty list. The branch is not
+            // reached: a dock plan never carries a path (the path is set with the cruise plan).
+            if (!Points.empty())
+                Plan->PathPoint = Points.data()[RandIndex(static_cast<int>(Points.size()))];
             if (Target2 == 0)
                 Target2 = DockTarget;
         }
@@ -1545,8 +1551,12 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
         std::vector<int> Points;
         Path->GetObjectPointIndices(&Target1, &Points);                             // FUN_06f37d30
         KeepPointsInRange(&Points, First, Last);
-        // Retail: not range-checked either (06f6458f).
-        Plan->PathPoint = Points.data()[RandIndex(static_cast<int>(Points.size()))];
+        // Cruise site (06f6458f): the ranges are those of PickPathDockTarget's own search, so
+        // the list is empty only when no usable dock object was found (Target1 == 0, null
+        // data), where retail reads index 0 of the null data and crashes. The port leaves
+        // PathPoint at -1 (no end point).
+        if (!Points.empty())
+            Plan->PathPoint = Points.data()[RandIndex(static_cast<int>(Points.size()))];
 
         // The second target's point range.
         int SecondFirst;

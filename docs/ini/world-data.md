@@ -26,11 +26,11 @@ Because the keys are processed in file order, the order matters: `universe` must
 | `goods` | path | none | Goods list; see [archetypes-and-equipment.md](archetypes-and-equipment.md). | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L115) |
 | `markets` | path (repeatable) | none | Market file, section 4. Each repeated key adds one more file to the same base-data list. | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L119) |
 | `PetalDB` | path | none | Section 8. | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L123) |
-| `Groups` | path | none | `InitialWorld.ini` as reputation-group list, section 9. (The dev file spells the key `groups`.) | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L127) |
+| `Groups` | path | none | `InitialWorld.ini` as reputation-group list, section 9. (The file in `bin\` spells the key `groups`.) | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L127) |
 | `fuses` | path (repeatable) | none | Each value is only queued (`FuseDB::AddFuseINIFile`); Common does not open the file. The client and server fuse loaders read the queue, see section 10. | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L140) |
 | `WeaponModDB` | path | none | Section 11. | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L145) |
 | `NewCharDB` | path | none | Section 7. | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L150) |
-| `RtcSlider` | path | none | Section 12. (The dev file spells the key `rtcslider`.) | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L156) |
+| `RtcSlider` | path | none | Section 12. (The file in `bin\` spells the key `rtcslider`.) | [common_dataconfig.cpp](../../src/Common/Core/common_dataconfig.cpp#L156) |
 
 Example (synthetic):
 
@@ -139,7 +139,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id | none | `CreateID` of the whole value. | [common_solarreps.cpp](../../src/Common/Reputation/common_solarreps.cpp#L76) |
+| `nickname` | id | none | `CreateID` of the whole value. | [common_solarreps.cpp](../../src/Common/Reputation/common_solarreps.cpp#L74) |
 | `ids_name` | int | 0 | `[0]`. | same |
 | `infocard_ids`, `ids_info` | int | 0 | Either spelling, `[0]`. | same |
 | `group` | string | empty | Whole value, truncated to 15 characters (`TString<16>`): reputation group name. | same |
@@ -204,7 +204,7 @@ file = rooms\xx01_deck.ini
 | 2 | required reputation (`MinRep`) | float | -1.0 | |
 | 3 | minimum inventory | int | 0 | |
 | 4 | maximum inventory | int | 0 | |
-| 5 | transaction type | int | 0 | Stored cast to `TransactionType`; not validated. Values used by consumers: 0 buy-and-sell, 1 demand only (base buys), 2 sale only (base sells). |
+| 5 | transaction type | int | 0 | Stored cast to `TransactionType`; not validated. Values that the code uses: 0 buy-and-sell, 1 demand only (base buys), 2 sale only (base sells). |
 | 6 | price multiplier | float | 1.0 | Stored price = `(int)(good base price * multiplier)`. |
 | 7 | read and discarded | float | n/a | |
 
@@ -504,7 +504,7 @@ A feature name with no entry is reported as a warning at query time and treated 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `log` | list | none | Repeatable `log = where[, kind[, severity]]`, one log channel per line (channels are pushed to the front of the list, except `$Window` channels, which are appended). `[0]` where: `$Text` (debugger output), `$Window` (message box, case-insensitive match on the `$` names) or any other text = file name, opened with `"wb"` (truncated). Longer than 127 characters is cut. `[1]` kind, default -1 (all kinds): a number or a quoted character such as `'c'` (character literals are accepted by the number parser); it is compared with the message flags shifted right by 4. `[2]` severity limit, default 100: messages whose severity (the low nibble of the message flags; 1 = error, 2 = warning, 3 = notice in the flags the code uses) is numerically above the limit are dropped. Neither `[1]` nor `[2]` is validated. A channel that cannot be activated (file cannot be opened) is dropped. | [common_errorhandler.cpp](../../src/Common/Core/common_errorhandler.cpp#L368) |
+| `log` | list | none | Repeatable `log = where[, kind[, severity]]`, one log channel per line (channels are pushed to the front of the list, except `$Window` channels, which are appended). `[0]` where: `$Text` (debugger output), `$Window` (message box, case-insensitive match on the `$` names) or any other text = file name, opened with `"wb"` (truncated). Longer than 127 characters is cut. `[1]` kind, default -1 (all kinds): a number or a quoted character such as `'c'` (character literals are accepted by the number parser); it is compared with the message flags shifted right by 4. `[2]` severity limit, default 100: messages whose severity (the low nibble of the message flags; 1 = error, 2 = warning, 3 = notice in the flags the code uses) is numerically above the limit are dropped. Neither `[1]` nor `[2]` is validated. A channel that cannot be activated (file cannot be opened) is dropped. | [common_errorhandler.cpp](../../src/Common/Core/common_errorhandler.cpp#L359) |
 
 Example (synthetic):
 
@@ -515,13 +515,13 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([main.cpp](../../src/freelancer/Client/Core/main.cpp#L710)).
+Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([main.cpp](../../src/freelancer/Client/Core/main.cpp#L701)).
 
 ---
 
-## 14. Keys present in the dev `bin\freelancer.ini` vs. what Common reads
+## 14. Keys present in the `bin\freelancer.ini` vs. what Common reads
 
-The dev `[Data]` section also contains keys that Common's dispatcher does **not** handle (`effects`, `effect_shapes`, `intro`, `gate_tunnels`, `HUD`, `jump_effect`, `igraph`); those belong to the client dispatcher. Keys that Common handles and are present in the dev file: `universe`, `constants`, `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`, `bodyparts`, `costumes`, `bases`, `goods`, `markets`, `PetalDB`, `groups`, `fuses`, `WeaponModDB`, `NewCharDB`, `rtcslider`. The dev `[Error]` section contains only `log` lines.
+The `[Data]` section of `bin\freelancer.ini` also contains keys that Common's dispatcher does **not** handle (`effects`, `effect_shapes`, `intro`, `gate_tunnels`, `HUD`, `jump_effect`, `igraph`); those belong to the client dispatcher. Keys that Common handles and are present in the file in `bin\`: `universe`, `constants`, `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`, `bodyparts`, `costumes`, `bases`, `goods`, `markets`, `PetalDB`, `groups`, `fuses`, `WeaponModDB`, `NewCharDB`, `rtcslider`. The `[Error]` section of `bin\freelancer.ini` contains only `log` lines.
 
 ## See also
 

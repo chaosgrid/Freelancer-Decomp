@@ -1398,10 +1398,12 @@ bool FObjListWaitForPlayerManeuver::Execute(FContentShipBase* Ship)
     return Ship->SubmitDirective(&Op);
 }
 
-// FUN_06f27c80. The strcpy is unbounded, as retail.
+// FUN_06f27c80. Retail (06f27c80) copies with an unbounded strcpy into the 0x20-byte
+// BehaviorName, past the end of the object for 32 or more characters; the port stops at 31.
 void FObjListWaitForPlayerManeuver::Parse(INI_Reader* Reader)
 {
-    strcpy(BehaviorName, Reader->get_value_string(0));
+    strncpy(BehaviorName, Reader->get_value_string(0), sizeof(BehaviorName) - 1);
+    BehaviorName[sizeof(BehaviorName) - 1] = '\0';
     Op.BehaviorName = BehaviorName;
 }
 

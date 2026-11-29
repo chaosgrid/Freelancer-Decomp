@@ -82,7 +82,10 @@ struct FRoomObject
 
     unsigned char bNoUpdate;      // +0x04 FUN_00558ac0 skips slot 5 while it is set
     FRoomRuntime* Owner;          // +0x08 the room whose FUN_0044b570 draws this object
-    void* AmbientSource;          // +0x0c FUN_00559590 hands back its +0x6c (three ints)
+    // +0x0c: the FThorn_Scene whose +0x6c FUN_00559590 hands back (three ints). Kept as void*
+    // and read at the offset: typing it FThorn_Scene* and reading FThorn_Scene::Ambient through
+    // a cast changes how the room draw functions are inlined.
+    void* AmbientSource;
     unsigned char bVisible;       // +0x10 1 -- slot 2; clear means black ambient
     unsigned char bLit;           // +0x11 1 -- FUN_0044ae80 picks lights only when set
     unsigned char bFog;           // +0x12 1 -- D3DRS_FOGENABLE when room fog is active

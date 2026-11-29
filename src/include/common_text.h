@@ -97,7 +97,7 @@ struct ViewRect
 };
 static_assert(sizeof(ViewRect) == 0x10, "ViewRect must be 0x10");
 
-// Common.dll.txt:0631e5f0 / 0631e620. Extents <-> inclusive edges; both are pure arithmetic.
+// 0631e5f0 / 0631e620. Extents <-> inclusive edges; both are pure arithmetic.
 COMMON_API ViewRect __cdecl Rect_to_ViewRect(Rect const& In);
 COMMON_API Rect __cdecl ViewRect_to_Rect(ViewRect const& In);
 COMMON_API tagRECT __cdecl Rect_to_RECT(Rect const& In);
@@ -340,6 +340,54 @@ static_assert(offsetof(FFmtValFlat, Flags) == 0x02, "FFmtValFlat::Flags offset")
 static_assert(offsetof(FFmtValFlat, Value) == 0x03, "FFmtValFlat::Value offset");
 static_assert(sizeof(FFmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker record)");
 
+// Port-only: the bytes FmtStr::unflatten (FUN_0630e010) takes from the wire form at Data, or 0
+// when it would read past Size bytes or nest deeper than kFmtStrFlatMaxDepth levels. Retail's
+// unflatten never looks at its size argument. The walk follows Val::InitFromVoid
+// (FUN_0630d5a0): the 6-byte header, then per node a 3-byte header and 4 bytes, the 0x14-byte
+// block (TagNavMarker) or a nested wire form (TagFmtStr). The work is linear in Size: every
+// accepted node takes at least 7 bytes. Stock content nests one level (the random-mission
+// offer text, FRmOfferText::Build).
+const unsigned int kFmtStrFlatMaxDepth = 16u;
+
+inline unsigned int FmtStrFlatSizeAt(unsigned char const* Data, unsigned int Size,
+                                     unsigned int Depth)
+{
+    if (Size < sizeof(FFmtStrFlat))
+        return 0;
+    unsigned short const NodeCount = reinterpret_cast<FFmtStrFlat const*>(Data)->NodeCount;
+    unsigned int Used = sizeof(FFmtStrFlat);
+    for (unsigned int Index = 0; Index < NodeCount; ++Index)
+    {
+        if (Size - Used < 3u)
+            return 0;
+        unsigned short const Tag = reinterpret_cast<FFmtValFlat const*>(Data + Used)->TypeTag;
+        unsigned int NodeSize = 7u;
+        if (Tag == FmtStr::TagNavMarker)
+        {
+            NodeSize = sizeof(FFmtValFlat);
+        }
+        else if (Tag == FmtStr::TagFmtStr)
+        {
+            if (Depth == 0)
+                return 0;
+            unsigned int const Nested =
+                FmtStrFlatSizeAt(Data + Used + 3u, Size - Used - 3u, Depth - 1u);
+            if (Nested == 0)
+                return 0;
+            NodeSize = Nested + 3u;
+        }
+        if (NodeSize > Size - Used)
+            return 0;
+        Used += NodeSize;
+    }
+    return Used;
+}
+
+inline unsigned int FmtStrFlatSize(void const* Data, unsigned int Size)
+{
+    return FmtStrFlatSizeAt(static_cast<unsigned char const*>(Data), Size, kFmtStrFlatMaxDepth);
+}
+
 // ============================================================================
 // VisualSize — output struct for text/image measurement. Size 0x10.
 // ============================================================================
@@ -368,6 +416,12 @@ enum ETextAttr : unsigned int
 
 // ============================================================================
 // TextRenderAttributes — opaque attribute bundle. Retail copies only first dword.
+// The members that hold one occupy 8 bytes in retail (TextRenderContext +0x1c / +0x24, TRANode
+// +0x04, the rich edit cell, the text message button's CaptionAttrs); the second dword is never
+// read or written. The port declares the struct as one dword and keeps the other four bytes as
+// separate members (Unused20, Unused28, TRANode::Unused08, UiTextMsgButton::Field4c4). Declaring
+// the struct as 8 bytes (copies would then move both dwords) changes the size and layout of the
+// holders and the code of 38 functions in Common.dll and 59 in freelancer.exe, so it stays so.
 // ============================================================================
 struct TextRenderAttributes
 {

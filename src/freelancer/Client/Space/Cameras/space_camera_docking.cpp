@@ -63,7 +63,7 @@ void FDockingCamera::Attach(IObjRW* Object)
     // Before the watcher is touched, the player ship stops steering: behaviour direction reset
     // and strafe burst cancelled, both through IBehaviorManager on the player IObjRW.
     ResetPlayerBehaviorDirection();
-    SetPlayerStrafeBurst(0);   // StrafeNone
+    SetPlayerStrafeBurst(StrafeNone);
 
     Watchable const* const Target =
         (Object != nullptr) ? static_cast<Watchable const*>(Object) : nullptr;

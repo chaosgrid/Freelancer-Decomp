@@ -570,6 +570,8 @@ protected:
     ~IIVPAnchorEvents() = default;
 };
 
+class IVP_Real_Object;
+
 // One node of IVP_Real_Object::anchors (+0x7c): a point an actuator holds on
 // the object. Layout read off ApplyLocalCsys (06344e0a-06344e28: next at
 // +0x00, object-space point +0x0c transformed into the core-space point
@@ -581,7 +583,7 @@ struct IVP_Anchor
     IVP_Anchor* anchor_next_in_object; // +0x00
     uint32_t    anchor_prev_in_object; // +0x04 previous anchor of the object's list; not read by ApplyLocalCsys or the
                                        // teardown
-    uint32_t    l_anchor_object;       // +0x08 the object the anchor is attached to; not read by ApplyLocalCsys or the
+    IVP_Real_Object* l_anchor_object; // +0x08 the object the anchor is attached to; not read by ApplyLocalCsys or the
                                        // teardown
     IVP_U_Point object_pos;            // +0x0c
     IVP_U_Point core_pos;              // +0x1c

@@ -51,7 +51,7 @@ enum class EMessage : int
     TradelaneRelease      = 0x15, // Ship request cancel, type 2: {ship, target, system}
     TradelaneEnter        = 0x16, // StarSystem notify_go_tradelane: {ship, entrance, exit, system} (Cnd_TLEntered)
     TradelaneExit         = 0x17, // StarSystem notify_stop_tradelane: {ship, entrance, exit, system} (Cnd_TLExited)
-    LootAcquired          = 0x18, // StarSystem tractor_loot: {loot, ship, good, sub-object, count} (Cnd_LootAcquired)
+    LootAcquired          = 0x18, // StarSystem tractor_loot: FLootAcquiredEvent: {loot, ship, sub-object (16 bit) + pad, good, count} (Cnd_LootAcquired)
     FormationRequest      = 0x19, // Ship request, type 1: {ship, leader, system}
     FormationLeave        = 0x1a, // Ship request cancel, type 1: {ship, target, system}
     GFObjSelect           = 0x1b, // IServerImpl::GFObjSelect: {object, player} (Cnd_CharSelect)
