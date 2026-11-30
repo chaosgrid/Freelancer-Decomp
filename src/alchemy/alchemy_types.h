@@ -583,7 +583,7 @@ namespace AlchemyImpl
     {
         IDAComponent* Node;
         // Retail list record +4: the archetype rec16's first dword (Rec.A). 0 = node
-        // looked up through Alchemy+0x2C, non-zero = CreateNamedFx("FxNode") group.
+        // looked up through Alchemy+0x2C, non-zero = "FxNode" group.
         // FUN_0621eed0 0621f52b gates the child-duration pass on Kind == 1.
         unsigned long Kind;
         unsigned long Id;

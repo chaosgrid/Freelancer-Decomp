@@ -246,8 +246,6 @@ Win3D* Win3DFindByName(char const* Name);
 Win3D* Win3DGetFirstRegistered();
 // FUN_0059da70 -- copy the cached mouse ray DAT_0067dbcc/d0/d4 into Out; returns Out.
 Vector* Win3DGetMouseRay(Vector* Out);
-// DAT_0067dbcc -- the ray itself (FUN_0059df80 / FUN_0059e080 push its address).
-Vector* Win3DMouseRayStorage();
 // FUN_0059da60 -- &DAT_0067dbf8, the Win3D scene camera.
 FSpaceCamera* Win3DGetCamera();
 // FUN_0059dcc0 -- that camera's viewport = {0, 0, Width - 1, Height - 1} (FUN_0040fb80).

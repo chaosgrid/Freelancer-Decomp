@@ -8,15 +8,9 @@
 #include "common_systemmanager.h" // BaseWatcher, Watchable, IObjRW, ObjRwFromWatchable
 
 #include <cstdint>
-#include <cstring>
 
 namespace CmnSysMgr
 {
-    inline void WriteFloatAt(unsigned char* Dst, float Value)
-    {
-        std::memcpy(Dst, &Value, sizeof(float));
-    }
-
     // The module-wide "watcher holds a live object" test: retail reads the watched pointer,
     // tests it for 0, subtracts 8 (the Watchable -> IObjRW downcast) and tests again, so the
     // literal 8 counts as empty as well.

@@ -357,12 +357,6 @@ bool GameObject::damage_hull(float Amount, DamageList& Damage)
     return false;
 }
 
-void GameObject::attach(CObject* Obj)
-{
-    Object = Obj;
-    advise(true);
-}
-
 CSimple* GameObject::csimple() const
 {
     return static_cast<CSimple*>(cobj());

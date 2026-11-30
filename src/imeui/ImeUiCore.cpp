@@ -178,14 +178,6 @@ bool ImeUi_Initialize(HWND Window, bool bDisabled)
     return GbCapturedContext && GbInitialized && !GbDisabled;
 }
 
-void ImeUi_Uninitialize()
-{
-    ImeUi_SetState(false);
-    GbInitialized = false;
-    GWindow = NULL;
-    GMessageWindow = NULL;
-}
-
 void ImeUi_SetState(bool bState)
 {
     if (!GbInitialized || !GWindow)
@@ -213,11 +205,6 @@ void ImeUi_SetMessageWindow(HWND Window)
 bool ImeUi_IsCompositionEmpty()
 {
     return !GbInitialized || GComposition[0] == 0;
-}
-
-bool ImeUi_IsSendingKey()
-{
-    return GbSyntheticKey;
 }
 
 DWORD ImeUi_GetState()
@@ -263,11 +250,6 @@ void ImeUi_SetSupportLevel(DWORD Level)
     UpdateCompositionColors();
 }
 
-DWORD ImeUi_GetSupportLevel()
-{
-    return GSupportLevel;
-}
-
 void ImeUi_SetAppearance(const _IMEUI_APPEARANCE* Appearance)
 {
     if (!GbInitialized || !Appearance)
@@ -285,25 +267,12 @@ void ImeUi_SetAppearance(const _IMEUI_APPEARANCE* Appearance)
     UpdateCompositionColors();
 }
 
-void ImeUi_GetAppearance(_IMEUI_APPEARANCE* Appearance)
-{
-    if (Appearance)
-    {
-        memcpy(Appearance, &GAppearance, sizeof(_IMEUI_APPEARANCE));
-    }
-}
-
 void ImeUi_SetInsertMode(bool bInsert)
 {
     if (GbInitialized)
     {
         GbInsertMode = bInsert;
     }
-}
-
-bool ImeUi_GetInsertMode()
-{
-    return GbInsertMode;
 }
 
 bool ImeUi_IgnoreHotKey(const MSG* Message)

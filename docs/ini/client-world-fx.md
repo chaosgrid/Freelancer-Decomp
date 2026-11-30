@@ -360,7 +360,7 @@ size = 300, 800
 
 ## 4. Nebula files (`[Nebula] file =`)
 
-Loaded by `FNebulaEffect::Load(file, zone)` ([nebula.cpp:1619](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1619)); the file is resolved against the data path and an unreadable file logs "unable to open nebula file %s" (the nebula is still created with defaults). Sections are processed in file order, every occurrence of a section is applied, and the shape names used by `[Exterior]`/`[Clouds]` are looked up **while the section is read** in the nebula's own shape library, so `[TexturePanels]` must come first. Colour values are 0..255 floats divided by 255 unless the table says otherwise. Unknown sections are skipped; `[ObjectFog]` is recognised but its keys are never read. Integer-like switches are read as floats and truncated; any non-zero value turns them on.
+Loaded by `FNebulaEffect::Load(file, zone)` ([nebula.cpp:1604](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1604)); the file is resolved against the data path and an unreadable file logs "unable to open nebula file %s" (the nebula is still created with defaults). Sections are processed in file order, every occurrence of a section is applied, and the shape names used by `[Exterior]`/`[Clouds]` are looked up **while the section is read** in the nebula's own shape library, so `[TexturePanels]` must come first. Colour values are 0..255 floats divided by 255 unless the table says otherwise. Unknown sections are skipped; `[ObjectFog]` is recognised but its keys are never read. Integer-like switches are read as floats and truncated; any non-zero value turns them on.
 
 | Section | Purpose |
 |---|---|
@@ -376,7 +376,7 @@ Loaded by `FNebulaEffect::Load(file, zone)` ([nebula.cpp:1619](../../src/freelan
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | str (whole value) | - | Shape-library INI (`GetFullFilename`). Repeatable. | [L1696](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1696) |
+| `file` | str (whole value) | - | Shape-library INI (`GetFullFilename`). Repeatable. | [L1681](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1681) |
 
 ### 4.2 `[Exterior]`
 

@@ -13,7 +13,6 @@ class FImaData final : public IImaData
 {
 public:
     FImaData();
-    ~FImaData();
 
     GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
     unsigned long DACOM_API AddRef() override;

@@ -1101,13 +1101,12 @@ int32_t IVP_SurfaceManager_Default::get_type()
 
 // DAT_0658afe0: built by a CRT static initializer and destroyed from atexit
 // in retail; a file-scope object does the same.
+//
+// See ivp_surface_manager.h for the 11-slot tables of the abstract base (.rdata:063a56ac,
+// slot 10 _purecall) and this default implementation (.rdata:063a5830; slot 10
+// `MOV EAX,1; RET`, slots 7/8 the base's bare `RET 4` at 062ed730), and the instance's
+// owned block (FUN_06343fc0(0x20, 0x10) in the ctor, FUN_06343ff0 in the dtor).
 IVP_SurfaceManager_Default g_IVP_DefaultSurfaceManager;
-
-// Port-only accessor (retail has no getter).
-IVP_SurfaceManager* IVP_GetDefaultSurfaceManager()
-{
-    return &g_IVP_DefaultSurfaceManager;
-}
 
 // ============================================================================
 // The two IVP_Real_Object leaves, IVP_Polygon (object_type 2) and IVP_Ball

@@ -39,9 +39,6 @@ extern I3DMathEngine* G_SceneCsysMathEngine;  // ThornSceneHelpers.cpp
     void IdentityOrient(Matrix* Out9)
 ;
 
-    int BitsAsInt(const float* Slot)
-;
-
     unsigned int BitsAsUInt(const float* Slot)
 ;
 
@@ -71,20 +68,6 @@ extern I3DMathEngine* G_SceneCsysMathEngine;  // ThornSceneHelpers.cpp
     // FUN_06f23090: separate input/output, all FLD/FCHS before stores.
     void NegateVector3(Vector* Result, const Vector* Source)
 ;
-
-    char* DupHeapString(const char* Src)
-;
-
-
-template<typename TChar>
-void ReplaceOwnedString(TChar*& Target, const char* Source)
-{
-    char* Replacement = DupHeapString(Source);
-    if (Source != nullptr && Replacement == nullptr)
-        return;
-    delete[] Target;
-    Target = Replacement;
-}
 
     // FUN_06f3b670: load all eight FP words before output; word3 is raw.
     // Preserve x87 sNaN conversion and input/output overlap ordering.
@@ -136,13 +119,6 @@ enum class EEventInverseNegateOrder
     GENRESULT SceneMathMulMatrix(I3DMathEngine* Math, Matrix* Out, const Matrix* A, const Matrix* B)
 ;
 
-    // Type 11 after FUN_06f2e440 (LAB_06f44140): math +0x28 Transform pos,
-    // +0x20 MulMatrix orient. Neither GENRESULT is tested.
-    void ApplyForwardCsys(const FThornCsys* Csys, Vector* Pos, Matrix* Orient)
-;
-
-    float Lerp1(float A, float B, float T);
-
 
 struct FThornRetailLightTarget
 {
@@ -190,9 +166,6 @@ static_assert(offsetof(FThornSceneFogSnapshot, Fog) == 7 * sizeof(unsigned int),
     void ApplyEntityLightRuntimeProps(FThornEntity* Entity, const FThornLightProps* Props)
 ;
 
-    void ApplyLightProps(FThornEntity* Entity, const FThornLightProps* Props)
-;
-
     // FUN_06f409a0: GeoControl GetPosition, then the inline parent inverse and
     // TransformXform through the DAT_06f61e20 math engine.
     void GetRetailRelativePosition(FThornEntity* Entity, Vector* Position)
@@ -204,22 +177,8 @@ static_assert(offsetof(FThornSceneFogSnapshot, Fog) == 7 * sizeof(unsigned int),
     void GetRetailRelativeOrientation(FThornEntity* Entity, Matrix* Orientation)
 ;
 
-    // FUN_06f49f60 (per-type copies FUN_06f4a070/0d0/170/210/2b0/350): entity
-    // slot 5 refreshes Snap.Pos in place through FUN_06f409a0 and returns
-    // &Snap.Pos; the caller reads Y at +4.
-    float GetLocalPosY(FThornEntity* Entity)
-;
-
-    // ICompoundControl +0x24: (ctrl, target_type int, name, xform).
-    bool ResolveCompoundHardpoint(FThornEntity* Entity, int TypeId, const char* Name, Transform* Xform,
-                                  bool bRequireType12)
-;
-
     // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
     void ApplyAudioProps(FThornEntity* Entity, const float* Props8)
-;
-
-    int EventElapsedTime(int TimeMs, int StartTimeMs)
 ;
 
     void ApplyCameraProps(FThornEntity* Entity, const float* FovNearFarAspect)

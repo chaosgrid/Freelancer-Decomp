@@ -279,14 +279,5 @@ void InstallSpaceCamera(FGameCamera* NewCam, bool bForce);
 // are the ICF-folded bare RET 0x00401e90.
 void ReleaseSpaceCameraControllerParts();
 
-// Retail keeps the player's first/third-person preference in controller + 0xba4 and reuses it
-// whenever the mode is spelled "player".
-int GetSpaceCameraPlayerPreference();
-// The space init's write to controller + 0xba4 (0x0054ae06, with 0 under session flag 8).
-void SetSpaceCameraPlayerPreference(int Preference);
-
-// FUN_00549e70's local_28: true when the last selected mode was "script".
-bool WasLastSpaceCameraModeScript();
-
 // DAT_00614028 -- raised by every SwitchSpaceCameraMode call, even the ones that select nothing.
 extern unsigned char G_SpaceCameraSwitched;

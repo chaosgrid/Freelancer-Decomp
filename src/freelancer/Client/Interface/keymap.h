@@ -94,10 +94,6 @@ struct FHudCmdRecord;
 // True = consumed.
 bool KeyMapRouteMouseEvent(FHudCmdRecord const* Event);
 
-unsigned KeyMapGetActionNicknameId(char const* Nickname);
-char const* KeyMapGetActionNickname(unsigned NicknameId);
-unsigned KeyMapGetActiveGroupCount();
-
 // Out-blob filled by FUN_00577dd0 / FUN_00577d60 (NicknameId + first binding).
 struct FKeyBindingLookup
 {

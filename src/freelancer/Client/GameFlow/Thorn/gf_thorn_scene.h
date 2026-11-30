@@ -55,7 +55,6 @@ void GfFogSetOn(unsigned char bOn);                          // LAB_00454450
 bool GfFogIsActive();                                        // FUN_00454700 / LAB_00454480
 void GfFogSetColor(int const* Rgb3);                         // LAB_00454500
 void GfFogGetColor(int* Rgb3);                               // LAB_00454530
-void GfFogSetRange(float Start, float End, float Density);
 void GfFogSetRangeValue(const float* Start, const float* End, const float* Density);   // LAB_00454570
 void GfFogGetRange(float* Start, float* End, float* Density); // LAB_004545a0
 void GfFogSetMode(unsigned char bTable, unsigned Mode);      // LAB_004545d0

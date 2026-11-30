@@ -40,7 +40,6 @@ struct FRpcWireStats {
     double ExecTimeAvg = 0.0;
 };
 
-std::map<unsigned int, FRpcWireStats>& RpcRemoteWireStats();
 FRpcWireStats* RpcFindRemoteWireStats(unsigned int PacketId);
 
 // RemoteClient 06b5bf53..06b5bf89 and 06b5c021..06b5c05e.
@@ -814,7 +813,6 @@ public:
         unsigned int* OutLength) override;
     unsigned int Decode(const unsigned char* Buffer, unsigned int Size,
         unsigned int* OutLength) override;
-    void CopyString(const char* Text);
     static int Factory(FPacketBase** OutPacket) {
         return RpcWirePacketFactory<FRpcDebugLoadSystemPacket>(OutPacket);
     }

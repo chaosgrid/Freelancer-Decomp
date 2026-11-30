@@ -188,11 +188,8 @@ namespace AlchemyImpl
     void FdumpDrawContextError(int Line, const char* Message);
     bool NameEqual(const char* Left, const char* Right);
 
-    GENRESULT CreateNamedFx(const char* Name, IDAComponent** Out);
-
-    // FUN_06227710: map hit → prototype->vtable[+0x0C](out). Port: CreateNamedFx
-    // by GetFxFactoryName(), then the archetype copy (the prototype's property set
-    // shared, FUN_0623fc30, and an appearance's field list).
+    // FUN_06227710: map hit → prototype->vtable[+0x0C](out): the prototype's
+    // IGenericFx::CloneNode.
     // Entry->Name is the instance-name key (Rec.B), not a DACOM class name.
     GENRESULT InstantiateFromNodeLibPrototype(IDAComponent* Prototype, IDAComponent** Out);
 
@@ -210,7 +207,6 @@ namespace AlchemyImpl
     void PrependParticleNode(FPooledParticle** Head, FPooledParticle** Tail, FPooledParticle* Node);
     void ResetAppearancePoolLists(FAppearancePool* Pool);
     void FreeAppearancePool(FAppearancePool* Pool);
-    unsigned long PoolUsedCount(const FAppearancePool* Pool);
     FAppearancePool* PoolForAppearanceFactory(const char* Factory);
 
     // ---- COM-pointer helpers ----------------------------------------------
@@ -266,25 +262,13 @@ namespace AlchemyImpl
     void ReleaseAppearancePoolItem(FAppearancePool* Pool, void* Item);
     void AllocateAppearancePool(FAppearancePool* Pool, unsigned long Count, unsigned long Stride);
     void FreeAllAppearancePools();
-    unsigned long MaxULong(unsigned long Left, unsigned long Right);
     void ComputeDrawBufferHints();
 
     // ---- Generic COM/VB call-thunk helpers -----------------------------------
-    GENRESULT CallIfaceQi(IDAComponent* Outer, const char* Iid, IDAComponent** Out);
-    void ReleaseCachedIface(IDAComponent* Ptr);
-    GENRESULT CallCreateVb(IRPVertexBuffer* Vb, unsigned int Fvf, unsigned int Count, void** Out,
-                           unsigned int Flags);
-    GENRESULT CallDestroyVb(IRPVertexBuffer* Vb, void** Handle);
     GENRESULT CallSelectVb(IRPVertexBuffer* Vb, void* Handle);
     GENRESULT CallGetRenderState(IRenderPipeline* Pipeline, int State, int* Out);
     GENRESULT CallSetRenderState(IRenderPipeline* Pipeline, int State, int Value);
-    GENRESULT RecreateAlchemyVertexBuffer();
-    void ClearPipelineCache();
-    GENRESULT CallLockVb(IRPVertexBuffer* Vb, void* Handle, unsigned int* Offset, void** Out,
-                         unsigned int Count);
     GENRESULT CallUnlockVb(IRPVertexBuffer* Vb, void* Handle);
-    GENRESULT CallLockIb(IRPIndexBuffer* Ib, void* Handle, unsigned int* Offset, void** Out,
-                         unsigned int Count);
     GENRESULT CallUnlockIb(IRPIndexBuffer* Ib, void* Handle);
     GENRESULT CallSelectIb(IRPIndexBuffer* Ib, void* Handle, unsigned int BaseVertexIndex);
     GENRESULT CallDrawIndexed(IRPDraw* Draw, unsigned long Prim, unsigned int MinIndex,
@@ -312,8 +296,8 @@ namespace AlchemyImpl
 
     // ---- ALE node-lib parsing helpers (shared by FAlchemy / FFxEffectArchetype
     //      / FFxEffectObject / FGenericFxObject) ------------------------------
-    // FUN_0623f6b0 (cos -> Out[0], sin -> Out[1]); FUN_0623f590 when the CPU has SSE.
-    void ComputeSinCosPair(float AngleRadians, float* OutCos, float* OutSin);
+    // G_AlchemySinCos: FUN_0623f6b0 (cos -> Out[0], sin -> Out[1]); FUN_0623f590 when the CPU
+    // has SSE.
     using FnAlchemySinCos = void (*)(float, float*);
     extern FnAlchemySinCos G_AlchemySinCos;
     void SelectAlchemyMathImplementation();
@@ -328,8 +312,6 @@ namespace AlchemyImpl
                                unsigned long VersionBits);
     int ReadAnimatedTransform(FAleChunk* Chunk, IAnimatedTransform* Anim,
                               unsigned long VersionBits);
-    void CallAssociateAppearance(IGenericFx* Sink, IDAComponent* Appearance);
-    void CallAssociateField(IGenericFx* Sink, IDAComponent* Field);
     IGenericFx* AsFxNode(void* Node);
     IDAComponent* CallGetAttachParent(void* Node);
     IDAComponent* CallGetFirstChild(void* Node);

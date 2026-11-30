@@ -1083,18 +1083,6 @@ void InitializeDcDtEtPropertySchema()
 }
 } // namespace
 
-FShadingPropertyRecord* GetBtDetailPropertySchema()
-{
-    InitializeBtDetailPropertySchema();
-    return GBtDetailPropertySchema;
-}
-
-FShadingPropertyRecord* GetDetailMapPropertySchema()
-{
-    InitializeDetailMapPropertySchema();
-    return GDetailMapPropertySchema;
-}
-
 FShadingPropertyRecord* GetAtmospherePropertySchema()
 {
     InitializeAtmospherePropertySchema();
@@ -1105,12 +1093,6 @@ FShadingPropertyRecord* GetSinglePassPropertySchema()
 {
     InitializeSinglePassPropertySchema();
     return GSinglePassPropertySchema;
-}
-
-FShadingPropertyRecord* GetIllumDetailPropertySchema()
-{
-    InitializeIllumDetailPropertySchema();
-    return GIllumDetailPropertySchema;
 }
 
 FShadingPropertyRecord* GetEcEtPropertySchema()
@@ -1271,11 +1253,6 @@ FMaterial::~FMaterial() noexcept(false)
 }
 
 static I3DMathEngine* G_MathEngine = nullptr;
-
-void FMaterial::SetInstanceName(const char* Name)
-{
-    SetName(Name);
-}
 
 static const float kAtmosphereOne = 1.0f;
 static const float kAtmosphereHalf = 0.5f;

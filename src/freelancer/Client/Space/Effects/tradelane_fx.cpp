@@ -1003,16 +1003,6 @@ namespace
     }
 }
 
-FTradeLaneRingRuntime* TradeLaneRingLiveHead()
-{
-    return G_TlLiveRings.Head;
-}
-
-int TradeLaneRingLiveCount()
-{
-    return G_TlLiveRings.Count;
-}
-
 void TradeLaneRingMakeTranslationXform(Transform* Out, Vector const* Translation)
 {
     // FUN_00514010.

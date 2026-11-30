@@ -114,14 +114,6 @@ FBeamEffect::~FBeamEffect()
     G_BeamEffectLiveCount = G_BeamEffectLiveCount - 1;
 }
 
-void FBeamEffect::Destroy(int FreeMemory)
-{
-    if ((FreeMemory & 1) != 0)
-        delete this;
-    else
-        this->~FBeamEffect();
-}
-
 
 // LAB_004f9600 — vtable[0] start(EffectArch*).
 unsigned char FBeamEffect::Start(FEffectArch* EffectArch)

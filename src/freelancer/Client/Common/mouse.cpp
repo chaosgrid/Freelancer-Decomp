@@ -1182,11 +1182,6 @@ bool MouseIsArrowCursor()
     return G_CurrentCursor != nullptr && _stricmp(G_CurrentCursor->Name.Data, "Arrow") == 0;
 }
 
-bool ClientInputIsActive()
-{
-    return G_bInputActive;
-}
-
 int GetClientMouseWheel()
 {
     return G_MouseWheel;
@@ -1211,11 +1206,6 @@ void ApplyMouseSpeedOption(float Value)
     G_MouseSpeed = static_cast<float>(static_cast<double>(Clamped) * 1.75 + 0.25);
 }
 
-float GetClientMouseSpeed()
-{
-    return G_MouseSpeed;
-}
-
 void GetClientSoftwareCursor(int* OutX, int* OutY, int* OutZ)
 {
     if (OutX != nullptr)
@@ -1224,18 +1214,6 @@ void GetClientSoftwareCursor(int* OutX, int* OutY, int* OutZ)
         *OutY = G_CursorY;
     if (OutZ != nullptr)
         *OutZ = G_CursorZ;
-}
-
-void SetClientSoftwareCursor(int X, int Y)
-{
-    G_CursorX = X;
-    G_CursorY = Y;
-}
-
-unsigned GetClientDoubleClickTime()
-{
-    // The object's +0x40, latched by the device creation.
-    return G_Mouse.DoubleClickTime;
 }
 
 unsigned char GetClientMouseCursorDrawFlag()

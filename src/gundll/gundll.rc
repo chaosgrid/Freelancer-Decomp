@@ -1,0 +1,40 @@
+// Resources of gundll.dll: the version information and the message table (compiled by mc from
+// gundll_messages.mc into the intermediate folder: gundll_messages.rc and MSG00409.bin). Both in
+// language 0x409, as the original's; every version field and text is the original's.
+//
+// Retail: gundll.dll, RT_VERSION 1 (.rsrc 0x100770a0, 768 bytes), RT_MESSAGETABLE 1.
+
+#include <windows.h>
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,50,142,1
+PRODUCTVERSION 0,50,142,1
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x2L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Microsoft Corporation"
+            VALUE "FileDescription", "GUN Dll"
+            VALUE "FileVersion", "0.50.142.1"
+            VALUE "InternalName", "gundll.dll"
+            VALUE "LegalCopyright", "Copyright (C) Microsoft Corp. 1995-2001"
+            VALUE "OriginalFilename", "gundll.dll"
+            VALUE "ProductName", "MSN Gaming Zone"
+            VALUE "ProductVersion", "0.50.142.1"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 0x4B0
+    END
+END
+
+#include "gundll_messages.rc"

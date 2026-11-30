@@ -37,21 +37,6 @@ bool IsTypedChannelType(unsigned long Type)
            Type == G_TypedTypePosQuat || Type == G_TypedTypeBase;
 }
 
-static unsigned long TypedKindFromType(unsigned long Type)
-{
-    if (Type == G_TypedTypeScalar || Type == G_TypedTypeVector)
-        return G_MixKindScalar;
-    if (Type == 3)
-        return 2;
-    if (Type == G_TypedTypeQuat)
-        return G_MixKindQuat;
-    if (Type == 5)
-        return G_MixKindVec3;
-    if (Type == G_TypedTypePosQuat || Type == G_TypedTypeBase)
-        return G_MixKindPosQuat;
-    return G_MixKindScalar;
-}
-
 
 static unsigned long DACOM_API TypedBind(FTypedChannel* This, const FPlayHeader* Header)
 {
@@ -166,13 +151,6 @@ unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
     return Bits;
 }
 
-static unsigned long DACOM_API TypedGetFlags(FTypedChannel* This)
-{
-    if (This == nullptr || This->Archetype == nullptr)
-        return 0;
-    return This->Archetype->Flags;
-}
-
 static unsigned long ChannelPayloadBytesFromFlags(unsigned long Flags)
 {
     unsigned long Bytes = 0;
@@ -243,18 +221,6 @@ unsigned long FScalarTypedChannel::BindMap(unsigned long* Map, void* Bind)
             JointType = Relative->Type;
     }
     return bBound;
-}
-
-static unsigned long DACOM_API TypedNop(FTypedChannel* This)
-{
-    (void)This;
-    return 0;
-}
-
-static unsigned long DACOM_API TypedReturnZero(FTypedChannel* This)
-{
-    (void)This;
-    return 0;
 }
 
 unsigned long FTypedChannel::GetType()
@@ -344,18 +310,6 @@ unsigned long FQuatTypedChannel::InterpolatePose(float* Out, const float* Left, 
     Out[2] = LeftCopy.y;
     Out[3] = LeftCopy.z;
     return (unsigned long)((size_t)Out);
-}
-
-static void TypedStoreMatrix3x3(float* Dest, const float* M00)
-{
-    if (Dest == nullptr || M00 == nullptr)
-        return;
-    unsigned long Index = 0;
-    while (Index < 9)
-    {
-        Dest[Index] = M00[Index];
-        Index += 1;
-    }
 }
 
 unsigned long FVectorTypedChannel::InterpolatePose(float* Out, const float* A, const float* B, double Alpha)

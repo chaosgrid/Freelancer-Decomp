@@ -92,21 +92,14 @@ void MouseSetCursor(char const* Name, bool bSetDefault);
 // FUN_0041ddb0 -- whether the cursor in use is "Arrow".
 bool MouseIsArrowCursor();
 
-// DAT_0061685c.
-bool ClientInputIsActive();
 // DAT_00616840 / DAT_00616844 / DAT_00616848.
 void GetClientSoftwareCursor(int* OutX, int* OutY, int* OutZ);
-void SetClientSoftwareCursor(int X, int Y);
 // DAT_0061684c -- the wheel delta of the last FUN_0041f150; read by FUN_0059d140 (event 4).
 int GetClientMouseWheel();
 // DAT_00616850 -- button bits (bit n = button n held), kept by FUN_0041fa10 / FUN_0041fd90.
 unsigned GetClientMouseButtons();
 // LAB_0041d970 -- perf option "mouse_speed": DAT_006107d0 = clamp(Value, 0, 1) * 1.75 + 0.25.
 void ApplyMouseSpeedOption(float Value);
-// DAT_006107d0 -- the axis multiplier FUN_0041fa10 / FUN_0041fd90 apply.
-float GetClientMouseSpeed();
-// Mouse object +0x40 (DAT_006167f8) -- GetDoubleClickTime() latched when the device is created.
-unsigned GetClientDoubleClickTime();
 
 // DAT_006107dc / FUN_0041dd90 / FUN_0041dda0 -- the software-cursor draw latch.
 unsigned char GetClientMouseCursorDrawFlag();

@@ -101,12 +101,6 @@ void GfFogGetColor(int* Rgb3)
     Rgb3[2] = static_cast<int>(G_GfFog.Color & 0xffu);
 }
 
-void GfFogSetRange(float Start, float End, float Density)
-{
-    // LAB_00454570.
-    GfFogSetRangeValue(&Start, &End, &Density);
-}
-
 void GfFogSetRangeValue(const float* Start, const float* End, const float* Density)
 {
     // LAB_00454570 loads all three DWORDs before publishing any global.

@@ -36,13 +36,19 @@
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
-  <!-- The game loads ..\exe\gundll.dll (the original in EXE\). Until the rebuild is complete the
-       rebuilt library is gundll_port.dll in the configuration's output folder, a name nothing
-       loads. -->
+  <!-- The game loads ..\exe\gundll.dll relative to its program folder. The library is built into
+       the configuration's output folder (bin\, bin_debug\, binasan\), so that the contents of
+       bin\ copied into a game installation's EXE\ folder bring it along. For a game started from
+       one of the output folders ..\exe\ is the repository's EXE\ folder, one for all three:
+       Release copies its library there (FlGunDllGameDir, CopyGunDllToGameFolder below); the games
+       of bin_debug\ and binasan\ load that Release library too. -->
   <PropertyGroup>
-    <TargetName>gundll_port</TargetName>
+    <TargetName>gundll</TargetName>
+    <!-- The original's resources are the version and the message table only (gundll.rc). -->
+    <GenerateManifest>false</GenerateManifest>
     <OutDir>$(ProjectDir)..\..\$(FlBinDirName)\</OutDir>
     <IntDir>$(ProjectDir)..\obj\gundll\$(Configuration)\</IntDir>
+    <FlGunDllGameDir Condition="'$(FlGunDllGameDir)'==''">$([System.IO.Path]::GetFullPath('$(ProjectDir)..\..\EXE'))\</FlGunDllGameDir>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
@@ -51,8 +57,11 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <ModuleDefinitionFile>gundll.def</ModuleDefinitionFile>
-      <AdditionalDependencies>ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>ole32.lib;ws2_32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\include\gun_api.h" />
@@ -61,15 +70,64 @@
     <ClInclude Include="GunHashTable.h" />
     <ClInclude Include="GunMemory.h" />
     <ClInclude Include="GunText.h" />
+    <ClInclude Include="GunMessageFactory.h" />
+    <ClInclude Include="GunMessageFields.h" />
+    <ClInclude Include="GunMessages.h" />
+    <ClInclude Include="GunMessageTable.h" />
+    <ClInclude Include="GunXmlParser.h" />
+    <ClInclude Include="GunXmlWriter.h" />
+    <ClInclude Include="GunClassFactory.h" />
+    <ClInclude Include="GunConnection.h" />
+    <ClInclude Include="GunCrypto.h" />
+    <ClInclude Include="GunHost.h" />
+    <ClInclude Include="GunNetEndpoint.h" />
+    <ClInclude Include="GunNetGlue.h" />
+    <ClInclude Include="GunNetQueue.h" />
+    <ClInclude Include="GunNetAllocator.h" />
+    <ClInclude Include="GunNetClient.h" />
+    <ClInclude Include="GunNetShared.h" />
+    <ClInclude Include="..\include\dplay8_min.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="gundll_main.cpp" />
     <ClCompile Include="GunAttributes.cpp" />
     <ClCompile Include="GunMemory.cpp" />
     <ClCompile Include="GunText.cpp" />
+    <ClCompile Include="GunMessageFactory.cpp" />
+    <ClCompile Include="GunMessageFields.cpp" />
+    <ClCompile Include="GunMessages.cpp" />
+    <ClCompile Include="GunXmlParser.cpp" />
+    <ClCompile Include="GunXmlWriter.cpp" />
+    <ClCompile Include="GunBrowser.cpp" />
+    <ClCompile Include="GunClassFactory.cpp" />
+    <ClCompile Include="GunConnection.cpp" />
+    <ClCompile Include="GunCrypto.cpp" />
+    <ClCompile Include="GunHost.cpp" />
+    <ClCompile Include="GunUnused.cpp" />
+    <ClCompile Include="GunNetGlue.cpp" />
+    <ClCompile Include="GunNetAllocator.cpp" />
+    <ClCompile Include="GunNetClient.cpp" />
+    <ClCompile Include="GunNetEndpoint.cpp" />
+    <ClCompile Include="GunNetQueue.cpp" />
+    <ClCompile Include="GunNetShared.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="gundll.def" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- mc -A: ANSI texts, as the original's message table. -->
+    <CustomBuild Include="gundll_messages.mc">
+      <Message>Compiling the message table %(Filename)%(Extension)</Message>
+      <Command>mc.exe -A -h "$(IntDir)." -r "$(IntDir)." "%(FullPath)"</Command>
+      <Outputs>$(IntDir)gundll_messages.rc;$(IntDir)gundll_messages.h;$(IntDir)MSG00409.bin</Outputs>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="gundll.rc" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CopyGunDllToGameFolder" AfterTargets="Build" Condition="'$(Configuration)'=='Release'">
+    <Copy SourceFiles="$(OutDir)$(TargetName)$(TargetExt)" DestinationFolder="$(FlGunDllGameDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

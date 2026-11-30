@@ -120,8 +120,6 @@ ICamera* GetRoomRuntimeCamera(FRoomRuntime* Runtime);
 class FRoomCamera;
 FRoomCamera* GetRoomRuntimeRoomCamera(FRoomRuntime* Runtime);
 
-unsigned GetRoomRuntimeByteSize();
-
 // Runtime+0x34 -- the base FUN_004496b0 loaded the room for (Gf::ObjectProp's "$..." template
 // indirections, FUN_00446280, read it through the prop's owner).
 unsigned GetRoomRuntimeBaseId(FRoomRuntime* Runtime);

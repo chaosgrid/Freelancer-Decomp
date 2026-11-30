@@ -30,5 +30,3 @@ static_assert(sizeof(FStaticCamera) == 0x0f8, "FStaticCamera adds nothing to FGa
 
 // The controller ctor's step for this slot: FUN_0051b2f0 then the vptr, nothing more.
 void StaticCameraConstruct(FStaticCamera* Cam);
-
-inline FSpaceCamera* SpaceCameraOf(FStaticCamera* Cam) { return Cam; }

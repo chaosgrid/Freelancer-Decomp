@@ -12,6 +12,8 @@
 
 #pragma once
 
+#include <windows.h>
+
 // Type codes, every code of the name table 0x10050650 plus the two classes without an entry
 // (ConnectFailedEv 0x1302, LogoutEv 0x2301).
 enum EGunMessageType : unsigned long
@@ -441,103 +443,102 @@ inline constexpr char GunProp_User[] = "User";           // a player's name (Add
 inline constexpr char GGunTextAlphabet[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!.";
 
 // The library's HRESULTs (facility 0x112), with the texts of its message table resource.
-enum EGunResult : unsigned long
-{
-    // General.
-    GUN_E_VERSION = 0xC1120001,              // The requested component version in not available.
-    GUN_E_BUFFERTOOSMALL = 0xC1120002,       // The provided buffer is too small to complete the operation.
-    GUN_E_INTERNAL = 0xC1120003,             // An internal error occurred.
-    GUN_E_BADSTATUS = 0xC1120004,            // The ZoneTech object status is not in an expected state.
-    GUN_E_STRINGTOOLONG = 0xC1120005,        // The string exceeds the maximum supported string length for this operation.
-    GUN_E_PENDING = 0xC1120006,              // The operation is pending.
-    GUN_E_ATTRIBUTENOTFOUND = 0xC1120007,    // The Attribute was not found.
-    GUN_E_NOTINITIALIZED = 0xC1120008,       // The Init method for this object must be called before this operation.
-    GUN_E_ALREADYINITIALIZED = 0xC1120009,   // The Init method cannot be called more than once on this object.
-    GUN_E_WRONGTHREAD = 0xC112000A,          // Call to object was made on the wrong thread.
-    GUN_E_TEXT = 0xC112000B,                 // %1
-    GUN_E_UNCONVERTIBLE = 0xC112000C,        // An unconvertible character was found while converting strings.
-    GUN_E_READONLY = 0xC112000D,             // An illegal operation was attempted on a readonly object.
-    GUN_E_MISSINGOBJECT = 0xC112000E,        // An operation failed due a missing object.
-    GUN_E_INVALIDOPERATION = 0xC112000F,     // The attempted operation is invalid for this object.
-    GUN_E_TIMEOUT = 0xC1120010,              // The attempted operation did not complete in the allotted time.
-    GUN_E_NOTLOGGEDON = 0xC1120011,          // The attempted operation requires the user to be logged on.
-    GUN_E_INVALIDUSER = 0xC1120012,          // The attempted operation failed because the user specified was invalid
-    GUN_E_INVALIDARGUMENT = 0xC1120013,      // The attempted operation failed because the argument specified was invalid
-    GUN_E_EXISTS = 0xC1120014,               // The item specified already exists.
-    GUN_E_ALREADYCLOSED = 0xC1120015,        // Attempted to close an object that was already closed previously.
-    GUN_E_ALREADYLOGGEDIN = 0xC1120016,      // User is already logged in.
-    GUN_E_ATTRIBUTENOTSET = 0xC1120017,      // A required attribute was not set.
-    GUN_E_DENIED = 0xC1120018,               // Request was denied.
-    GUN_E_LIMIT = 0xC1120019,                // A Limit on the requested resource was reached.
-    // Socket and connection.
-    GUN_E_WINSOCKINIT = 0xC1120400,          // Failed to initialize the Windows Sockets library.
-    GUN_E_CONNECTFAILED = 0xC1120401,        // Failed to connect to the specified server.
-    GUN_E_CONNECTIONCLOSED = 0xC1120402,     // The connection was closed by one of the communicating parties.
-    GUN_E_SENDFAILED = 0xC1120403,           // Failed to send data to the connected server.
-    GUN_E_ADAPTERQUERY = 0xC1120404,         // Failed to query information about the TCP/IP adapter.
-    GUN_E_NOTCONNECTED = 0xC1120405,         // The connection is not established.
-    GUN_E_WINSOCK = 0xC1120406,              // A unexpected winsock error occurred.  Use WSAGetLastError to retreive the specific error code.
-    GUN_E_RECEIVEFAILED = 0xC1120407,        // Failed to receive data from the connected server.
-    GUN_E_TOOMANYPENDING = 0xC1120408,       // The Maximum number of pending operations has been exceeded.
-    GUN_E_CLOSEDBYNETWORK = 0xC1120409,      // The connection was closed by the network.
-    GUN_E_DROPPED_0A = 0xC112040A,           // Temporary fine grain error code for debugging why we are dropping connections.
-    GUN_E_DROPPED_0B = 0xC112040B,           // (same text)
-    GUN_E_DROPPED_0C = 0xC112040C,           // (same text); 0x10008c90 by terminate reason
-    GUN_E_DROPPED_0D = 0xC112040D,           // (same text)
-    GUN_E_DROPPED_0E = 0xC112040E,           // (same text)
-    GUN_E_DROPPED_0F = 0xC112040F,           // (same text)
-    // ZoneAuth.
-    GUN_E_AUTH_BADSTATUS = 0xC1120800,       // The ZoneAuth Session status is not in an expected state.
-    GUN_E_AUTH_INCOMPLETE = 0xC1120801,      // The ZoneAuth Session has not yet completed authentication.
-    GUN_E_AUTH_TIMEOUT = 0xC1120802,         // The ZoneAuth Session was failed because the connection was timed out by the client.
-    GUN_E_AUTH_BADPACKET = 0xC1120803,       // The ZoneAuth Session received an invalid packet from the server.
-    GUN_E_AUTH_CANCELLED = 0xC1120804,       // The ZoneAuth Session was cancelled by the user.
-    GUN_E_AUTH_FAILED = 0xC1120805,          // The ZoneAuth Session's credentials failed authentication.
-    GUN_E_AUTH_BADTICKET = 0xC1120806,       // The ZoneAuth Ticket provided was invalid.
-    GUN_E_AUTH_NOCACHE = 0xC1120807,         // There are no cache credentials to provide re-authentication against.
-    GUN_E_AUTH_NOLOGIN = 0xC1120808,         // There is not previously stored login information.
-    // ZoneTech / ZoneMatch.
-    GUN_E_NOKEY = 0xC1120C00,                // The specified key does not exist.
-    GUN_E_NOPLAYER = 0xC1120C01,             // The specified player ID does not exist.
-    GUN_E_PLAYEREXISTS = 0xC1120C02,         // The specified player ID already exists.
-    GUN_E_READONLYATTRIBUTE = 0xC1120C03,    // Cannot assign to a read only attribute.
-    GUN_E_PROTOCOL = 0xC1120C04,             // An error in the ZoneTech network protocol was encountered.
-    GUN_E_PROTOCOLVERSION = 0xC1120C05,      // Incompatible Protocol version mismatch.
-    GUN_E_NOMATCHSERVER = 0xC1120C06,        // The ZoneMatch Server for the specified Game GUID is not found.
-    GUN_E_RUNNING = 0xC1120C07,              // Object is already running.
-    GUN_E_CLOSED = 0xC1120C08,               // Object is closed.
-    GUN_E_NOCOLUMN = 0xC1120C09,             // Supplied column does not exist.
-    GUN_E_DISCONNECTED = 0xC1120C0A,         // Client is disconnected from the server.
-    GUN_E_NOTREADY = 0xC1120C0B,             // The Object is not ready to perform the request operation at this time.
-    GUN_E_CANNOTDELETE = 0xC1120C0C,         // Cannot delete this attribute.
-    // Account.
-    GUN_E_USERNAMEINUSE = 0xC1121000,        // Specified username is already in use.
-    GUN_E_USERNAMELENGTH = 0xC1121001,       // The length of the user name is invalid.
-    GUN_E_USERNAMEOBSCENE = 0xC1121002,      // The username was determined to contain obscenity.
-    GUN_E_BADPASSWORD = 0xC1121003,          // The password specified is invalid
-    GUN_E_BADUSERID = 0xC1121004,            // The userid specified is invalid.
-    GUN_E_ACCOUNTLOCKED = 0xC1121005,        // The account indicated is locked.
-    GUN_E_BADMACHINEADDRESS = 0xC1121006,    // The machine address specified is invalid.
-    GUN_E_BADCREDENTIALS = 0xC1121007,       // The username and/or password specified is not valid.
-    GUN_E_CHANGEDTOORECENTLY = 0xC1121008,   // Account changed too recently.
-    GUN_E_ALREADYONLIST = 0xC1121009,        // An attempt was made to add a user to a list they are already on.
-    // Friends.
-    GUN_E_LISTADDFAILED = 0xC1121400,        // Attempt to add item to list failed unexpectedly.
-    GUN_E_NOTINLIST = 0xC1121401,            // Item not in list.
-    GUN_E_NOTREQUESTED = 0xC1121402,         // The attempted operation was not requested by the target.
-    GUN_E_DONOTDISTURB = 0xC1121403,         // The target user has their do not disturb state flag set.
-    GUN_E_ALREADYPENDING = 0xC1121404,       // The operation is already pending and cannot be submitted again until it completes.
-    // Chat.
-    GUN_E_NOROOM = 0xC1121800,               // The room specified doesn't exist.
-    GUN_E_ALREADYINROOM = 0xC1121801,        // User is already in a chat room.
-    GUN_E_NOTINVITED = 0xC1121802,           // User was not invited to join private chat room.
-    GUN_E_ROOMFULL = 0xC1121803,             // User was not allowed to join chat room because limit of users in room has been reached.
-    // XML parser.
-    GUN_E_XML_SYNTAX = 0xC1121C00,           // An XML syntax error has be encountered.
-    GUN_E_XML_TOOMANYATTRIBUTES = 0xC1121C01,// An XML tag has too many attribute fields.
-    GUN_E_XML_TAGMISMATCH = 0xC1121C02,      // The XML Start and End Tags do Not Match.
-    GUN_E_XML_BADINDEX = 0xC1121C03,         // The index provided does not address a valid item.
-    GUN_E_XML_NOTFOUND = 0xC1121C04,         // The requested named item was not found.
-    GUN_E_XML_NESTING = 0xC1121C05,          // The nesting of tags exceeded the buffer space of the parser.
-    GUN_E_XML_AMPERSAND = 0xC1121C06,        // An incorrect Ampersand encoding was found in an XML string.
-};
+#define GUN_RESULT(Value) static_cast<HRESULT>(Value)
+// General.
+inline constexpr HRESULT GUN_E_VERSION = GUN_RESULT(0xC1120001);              // The requested component version in not available.
+inline constexpr HRESULT GUN_E_BUFFERTOOSMALL = GUN_RESULT(0xC1120002);       // The provided buffer is too small to complete the operation.
+inline constexpr HRESULT GUN_E_INTERNAL = GUN_RESULT(0xC1120003);             // An internal error occurred.
+inline constexpr HRESULT GUN_E_BADSTATUS = GUN_RESULT(0xC1120004);            // The ZoneTech object status is not in an expected state.
+inline constexpr HRESULT GUN_E_STRINGTOOLONG = GUN_RESULT(0xC1120005);        // The string exceeds the maximum supported string length for this operation.
+inline constexpr HRESULT GUN_E_PENDING = GUN_RESULT(0xC1120006);              // The operation is pending.
+inline constexpr HRESULT GUN_E_ATTRIBUTENOTFOUND = GUN_RESULT(0xC1120007);    // The Attribute was not found.
+inline constexpr HRESULT GUN_E_NOTINITIALIZED = GUN_RESULT(0xC1120008);       // The Init method for this object must be called before this operation.
+inline constexpr HRESULT GUN_E_ALREADYINITIALIZED = GUN_RESULT(0xC1120009);   // The Init method cannot be called more than once on this object.
+inline constexpr HRESULT GUN_E_WRONGTHREAD = GUN_RESULT(0xC112000A);          // Call to object was made on the wrong thread.
+inline constexpr HRESULT GUN_E_TEXT = GUN_RESULT(0xC112000B);                 // %1
+inline constexpr HRESULT GUN_E_UNCONVERTIBLE = GUN_RESULT(0xC112000C);        // An unconvertible character was found while converting strings.
+inline constexpr HRESULT GUN_E_READONLY = GUN_RESULT(0xC112000D);             // An illegal operation was attempted on a readonly object.
+inline constexpr HRESULT GUN_E_MISSINGOBJECT = GUN_RESULT(0xC112000E);        // An operation failed due a missing object.
+inline constexpr HRESULT GUN_E_INVALIDOPERATION = GUN_RESULT(0xC112000F);     // The attempted operation is invalid for this object.
+inline constexpr HRESULT GUN_E_TIMEOUT = GUN_RESULT(0xC1120010);              // The attempted operation did not complete in the allotted time.
+inline constexpr HRESULT GUN_E_NOTLOGGEDON = GUN_RESULT(0xC1120011);          // The attempted operation requires the user to be logged on.
+inline constexpr HRESULT GUN_E_INVALIDUSER = GUN_RESULT(0xC1120012);          // The attempted operation failed because the user specified was invalid
+inline constexpr HRESULT GUN_E_INVALIDARGUMENT = GUN_RESULT(0xC1120013);      // The attempted operation failed because the argument specified was invalid
+inline constexpr HRESULT GUN_E_EXISTS = GUN_RESULT(0xC1120014);               // The item specified already exists.
+inline constexpr HRESULT GUN_E_ALREADYCLOSED = GUN_RESULT(0xC1120015);        // Attempted to close an object that was already closed previously.
+inline constexpr HRESULT GUN_E_ALREADYLOGGEDIN = GUN_RESULT(0xC1120016);      // User is already logged in.
+inline constexpr HRESULT GUN_E_ATTRIBUTENOTSET = GUN_RESULT(0xC1120017);      // A required attribute was not set.
+inline constexpr HRESULT GUN_E_DENIED = GUN_RESULT(0xC1120018);               // Request was denied.
+inline constexpr HRESULT GUN_E_LIMIT = GUN_RESULT(0xC1120019);                // A Limit on the requested resource was reached.
+// Socket and connection.
+inline constexpr HRESULT GUN_E_WINSOCKINIT = GUN_RESULT(0xC1120400);          // Failed to initialize the Windows Sockets library.
+inline constexpr HRESULT GUN_E_CONNECTFAILED = GUN_RESULT(0xC1120401);        // Failed to connect to the specified server.
+inline constexpr HRESULT GUN_E_CONNECTIONCLOSED = GUN_RESULT(0xC1120402);     // The connection was closed by one of the communicating parties.
+inline constexpr HRESULT GUN_E_SENDFAILED = GUN_RESULT(0xC1120403);           // Failed to send data to the connected server.
+inline constexpr HRESULT GUN_E_ADAPTERQUERY = GUN_RESULT(0xC1120404);         // Failed to query information about the TCP/IP adapter.
+inline constexpr HRESULT GUN_E_NOTCONNECTED = GUN_RESULT(0xC1120405);         // The connection is not established.
+inline constexpr HRESULT GUN_E_WINSOCK = GUN_RESULT(0xC1120406);              // A unexpected winsock error occurred.  Use WSAGetLastError to retreive the specific error code.
+inline constexpr HRESULT GUN_E_RECEIVEFAILED = GUN_RESULT(0xC1120407);        // Failed to receive data from the connected server.
+inline constexpr HRESULT GUN_E_TOOMANYPENDING = GUN_RESULT(0xC1120408);       // The Maximum number of pending operations has been exceeded.
+inline constexpr HRESULT GUN_E_CLOSEDBYNETWORK = GUN_RESULT(0xC1120409);      // The connection was closed by the network.
+inline constexpr HRESULT GUN_E_DROPPED_0A = GUN_RESULT(0xC112040A);           // Temporary fine grain error code for debugging why we are dropping connections.
+inline constexpr HRESULT GUN_E_DROPPED_0B = GUN_RESULT(0xC112040B);           // (same text)
+inline constexpr HRESULT GUN_E_DROPPED_0C = GUN_RESULT(0xC112040C);           // (same text); 0x10008c90 by terminate reason
+inline constexpr HRESULT GUN_E_DROPPED_0D = GUN_RESULT(0xC112040D);           // (same text)
+inline constexpr HRESULT GUN_E_DROPPED_0E = GUN_RESULT(0xC112040E);           // (same text)
+inline constexpr HRESULT GUN_E_DROPPED_0F = GUN_RESULT(0xC112040F);           // (same text)
+// ZoneAuth.
+inline constexpr HRESULT GUN_E_AUTH_BADSTATUS = GUN_RESULT(0xC1120800);       // The ZoneAuth Session status is not in an expected state.
+inline constexpr HRESULT GUN_E_AUTH_INCOMPLETE = GUN_RESULT(0xC1120801);      // The ZoneAuth Session has not yet completed authentication.
+inline constexpr HRESULT GUN_E_AUTH_TIMEOUT = GUN_RESULT(0xC1120802);         // The ZoneAuth Session was failed because the connection was timed out by the client.
+inline constexpr HRESULT GUN_E_AUTH_BADPACKET = GUN_RESULT(0xC1120803);       // The ZoneAuth Session received an invalid packet from the server.
+inline constexpr HRESULT GUN_E_AUTH_CANCELLED = GUN_RESULT(0xC1120804);       // The ZoneAuth Session was cancelled by the user.
+inline constexpr HRESULT GUN_E_AUTH_FAILED = GUN_RESULT(0xC1120805);          // The ZoneAuth Session's credentials failed authentication.
+inline constexpr HRESULT GUN_E_AUTH_BADTICKET = GUN_RESULT(0xC1120806);       // The ZoneAuth Ticket provided was invalid.
+inline constexpr HRESULT GUN_E_AUTH_NOCACHE = GUN_RESULT(0xC1120807);         // There are no cache credentials to provide re-authentication against.
+inline constexpr HRESULT GUN_E_AUTH_NOLOGIN = GUN_RESULT(0xC1120808);         // There is not previously stored login information.
+// ZoneTech / ZoneMatch.
+inline constexpr HRESULT GUN_E_NOKEY = GUN_RESULT(0xC1120C00);                // The specified key does not exist.
+inline constexpr HRESULT GUN_E_NOPLAYER = GUN_RESULT(0xC1120C01);             // The specified player ID does not exist.
+inline constexpr HRESULT GUN_E_PLAYEREXISTS = GUN_RESULT(0xC1120C02);         // The specified player ID already exists.
+inline constexpr HRESULT GUN_E_READONLYATTRIBUTE = GUN_RESULT(0xC1120C03);    // Cannot assign to a read only attribute.
+inline constexpr HRESULT GUN_E_PROTOCOL = GUN_RESULT(0xC1120C04);             // An error in the ZoneTech network protocol was encountered.
+inline constexpr HRESULT GUN_E_PROTOCOLVERSION = GUN_RESULT(0xC1120C05);      // Incompatible Protocol version mismatch.
+inline constexpr HRESULT GUN_E_NOMATCHSERVER = GUN_RESULT(0xC1120C06);        // The ZoneMatch Server for the specified Game GUID is not found.
+inline constexpr HRESULT GUN_E_RUNNING = GUN_RESULT(0xC1120C07);              // Object is already running.
+inline constexpr HRESULT GUN_E_CLOSED = GUN_RESULT(0xC1120C08);               // Object is closed.
+inline constexpr HRESULT GUN_E_NOCOLUMN = GUN_RESULT(0xC1120C09);             // Supplied column does not exist.
+inline constexpr HRESULT GUN_E_DISCONNECTED = GUN_RESULT(0xC1120C0A);         // Client is disconnected from the server.
+inline constexpr HRESULT GUN_E_NOTREADY = GUN_RESULT(0xC1120C0B);             // The Object is not ready to perform the request operation at this time.
+inline constexpr HRESULT GUN_E_CANNOTDELETE = GUN_RESULT(0xC1120C0C);         // Cannot delete this attribute.
+// Account.
+inline constexpr HRESULT GUN_E_USERNAMEINUSE = GUN_RESULT(0xC1121000);        // Specified username is already in use.
+inline constexpr HRESULT GUN_E_USERNAMELENGTH = GUN_RESULT(0xC1121001);       // The length of the user name is invalid.
+inline constexpr HRESULT GUN_E_USERNAMEOBSCENE = GUN_RESULT(0xC1121002);      // The username was determined to contain obscenity.
+inline constexpr HRESULT GUN_E_BADPASSWORD = GUN_RESULT(0xC1121003);          // The password specified is invalid
+inline constexpr HRESULT GUN_E_BADUSERID = GUN_RESULT(0xC1121004);            // The userid specified is invalid.
+inline constexpr HRESULT GUN_E_ACCOUNTLOCKED = GUN_RESULT(0xC1121005);        // The account indicated is locked.
+inline constexpr HRESULT GUN_E_BADMACHINEADDRESS = GUN_RESULT(0xC1121006);    // The machine address specified is invalid.
+inline constexpr HRESULT GUN_E_BADCREDENTIALS = GUN_RESULT(0xC1121007);       // The username and/or password specified is not valid.
+inline constexpr HRESULT GUN_E_CHANGEDTOORECENTLY = GUN_RESULT(0xC1121008);   // Account changed too recently.
+inline constexpr HRESULT GUN_E_ALREADYONLIST = GUN_RESULT(0xC1121009);        // An attempt was made to add a user to a list they are already on.
+// Friends.
+inline constexpr HRESULT GUN_E_LISTADDFAILED = GUN_RESULT(0xC1121400);        // Attempt to add item to list failed unexpectedly.
+inline constexpr HRESULT GUN_E_NOTINLIST = GUN_RESULT(0xC1121401);            // Item not in list.
+inline constexpr HRESULT GUN_E_NOTREQUESTED = GUN_RESULT(0xC1121402);         // The attempted operation was not requested by the target.
+inline constexpr HRESULT GUN_E_DONOTDISTURB = GUN_RESULT(0xC1121403);         // The target user has their do not disturb state flag set.
+inline constexpr HRESULT GUN_E_ALREADYPENDING = GUN_RESULT(0xC1121404);       // The operation is already pending and cannot be submitted again until it completes.
+// Chat.
+inline constexpr HRESULT GUN_E_NOROOM = GUN_RESULT(0xC1121800);               // The room specified doesn't exist.
+inline constexpr HRESULT GUN_E_ALREADYINROOM = GUN_RESULT(0xC1121801);        // User is already in a chat room.
+inline constexpr HRESULT GUN_E_NOTINVITED = GUN_RESULT(0xC1121802);           // User was not invited to join private chat room.
+inline constexpr HRESULT GUN_E_ROOMFULL = GUN_RESULT(0xC1121803);             // User was not allowed to join chat room because limit of users in room has been reached.
+// XML parser.
+inline constexpr HRESULT GUN_E_XML_SYNTAX = GUN_RESULT(0xC1121C00);           // An XML syntax error has be encountered.
+inline constexpr HRESULT GUN_E_XML_TOOMANYATTRIBUTES = GUN_RESULT(0xC1121C01);// An XML tag has too many attribute fields.
+inline constexpr HRESULT GUN_E_XML_TAGMISMATCH = GUN_RESULT(0xC1121C02);      // The XML Start and End Tags do Not Match.
+inline constexpr HRESULT GUN_E_XML_BADINDEX = GUN_RESULT(0xC1121C03);         // The index provided does not address a valid item.
+inline constexpr HRESULT GUN_E_XML_NOTFOUND = GUN_RESULT(0xC1121C04);         // The requested named item was not found.
+inline constexpr HRESULT GUN_E_XML_NESTING = GUN_RESULT(0xC1121C05);          // The nesting of tags exceeded the buffer space of the parser.
+inline constexpr HRESULT GUN_E_XML_AMPERSAND = GUN_RESULT(0xC1121C06);        // An incorrect Ampersand encoding was found in an XML string.
+#undef GUN_RESULT

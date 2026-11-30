@@ -700,23 +700,6 @@ void RequestSpaceCameraMode(const char* ModeName)
     SwitchSpaceCameraMode(ModeName, nullptr);
 }
 
-int GetSpaceCameraPlayerPreference()
-{
-    return G_SpaceApp.PlayerPreference;
-}
-
-void SetSpaceCameraPlayerPreference(int Preference)
-{
-    // Retail writes +0xba4 inline (0x0054ae06, with 0).
-    G_SpaceApp.PlayerPreference = Preference;
-}
-
-bool WasLastSpaceCameraModeScript()
-{
-    // FUN_00549e70's local_28, which it hands to FUN_00549bc0 as the second argument.
-    return G_LastModeWasScript;
-}
-
 GENRESULT DACOM_API FSpaceCamera::QueryInterface(char const* Iid, void** Out)
 {
     // LAB_0040f350 (no null test).

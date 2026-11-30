@@ -139,10 +139,6 @@ extern const int GGameOptionDescCount;
 // options-object fields in front of the array. No caller in the PE passes one.
 int GetGameOption(int Index);
 
-// Port-only: the option's name, for logging (retail never reads these strings). Null for an
-// unknown index.
-char const* GetGameOptionName(int Index);
-
 // -------------------------------------------------------------------------------------------
 // Session/game-mode flags word -- .data:00612274. A separate global from the debug option table
 // above (mutated at runtime, no descriptor table).

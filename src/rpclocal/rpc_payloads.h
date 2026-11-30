@@ -75,17 +75,6 @@ inline bool RpcPayloadWrite(FPacketBase* Packet, unsigned int Offset, const T& V
     return true;
 }
 
-template<typename T>
-inline T RpcPayloadRead(const FPacketBase* Packet, unsigned int Offset) {
-    T Value;
-    unsigned char* Dst = reinterpret_cast<unsigned char*>(&Value);
-    const unsigned char* Base = Packet->Payload() + Offset;
-    for (unsigned int i = 0; i < (unsigned int)sizeof(T); ++i) {
-        Dst[i] = Base[i];
-    }
-    return Value;
-}
-
 // The whole of Value copied byte for byte into Wire (a packet's payload member, or a local
 // of the same type), pad bytes included: a struct assignment need not copy those, and a
 // float member is not moved through the FPU.

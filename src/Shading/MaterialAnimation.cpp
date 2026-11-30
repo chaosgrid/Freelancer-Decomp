@@ -46,25 +46,6 @@ static void UnlinkInstance(FImaInstance* Inst)
     --GImaCount;
 }
 
-static void ClearKeyBlock(FMaKeyBlock* Block)
-{
-    if (Block == nullptr)
-        return;
-    // These buffers use raw byte allocation, not array new.
-    if (Block->Deltas != nullptr)
-    {
-        operator delete(Block->Deltas);
-        Block->Deltas = nullptr;
-    }
-    if (Block->Keys != nullptr)
-    {
-        operator delete(Block->Keys);
-        Block->Keys = nullptr;
-    }
-    Block->Count = 0;
-    Block->Flags = 0;
-}
-
 static void InitializeMaFileDesc(FFileSystemDesc* Desc, const char* Name)
 {
     std::memset(Desc, 0, sizeof(*Desc));
@@ -154,11 +135,6 @@ FImaData::FImaData() : NameCrc(0), RefCount(1)
     Keys.Keys = nullptr;
 }
 
-FImaData::~FImaData()
-{
-    ClearKeyBlock(&Keys);
-}
-
 GENRESULT DACOM_API FImaData::QueryInterface(const char* Iid, void** Out)
 {
     if (std::strcmp(Iid, kIidImaData) != 0)
@@ -184,7 +160,7 @@ unsigned long DACOM_API FImaData::Release()
     if (Next == 0)
     {
         RefCount = 1;
-        // Deallocate only: invoking the destructor would also free the key buffers.
+        // Deallocate only: the key buffers (Keys.Deltas, Keys.Keys) are not freed.
         operator delete(this);
     }
     return Next;

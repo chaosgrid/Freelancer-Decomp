@@ -950,16 +950,6 @@ GENRESULT FSoundArchetype::FillFromWav(IDAComponent* FileSystem, IDirectSound* D
     return GR_GENERIC;
 }
 
-GENRESULT FSoundArchetype::DuplicateBuffer(IDirectSound* DirectSound, IDirectSoundBuffer** Out) const
-{
-    if (Out == nullptr || DirectSound == nullptr || Buffer == nullptr)
-        return GR_GENERIC;
-    *Out = nullptr;
-    if (FAILED(DirectSound->DuplicateSoundBuffer(Buffer, Out)) || *Out == nullptr)
-        return GR_GENERIC;
-    return GR_OK;
-}
-
 FSoundInner::FSoundInner() : RefCount(1), Self(nullptr) {}
 
 GENRESULT DACOM_API FSoundInner::QueryInterface(const char* Iid, void** Out)

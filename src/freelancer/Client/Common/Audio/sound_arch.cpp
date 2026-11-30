@@ -3146,11 +3146,6 @@ void PopClientSoundDucking()
     }
 }
 
-float GetClientSoundDuckingDb()
-{
-    return G_DuckCurrentDb;
-}
-
 void StopAllClientSoundsExceptArch(Archetype::ISound* KeepArch)
 {
     // FUN_00428430 (cdecl).
@@ -3427,17 +3422,6 @@ void SetClientAudioVoiceVolume(float Linear)
     G_AudioVoiceDb = LinearToOptionDb(Linear);
 }
 
-GENRESULT GetClientSoundSourceVolumeDb(ISoundSource* Source, float* OutDb)
-{
-    return static_cast<FSoundSource*>(Source)->GetAttenuation(OutDb);
-}
-
-float GetClientSoundSourceMixerScore(ISoundSource* Source)
-{
-    FSoundSource* Typed = static_cast<FSoundSource*>(Source);
-    return Typed != nullptr ? Typed->MixerScale : kMixerNoScore;
-}
-
 Archetype::ISound* GetClientSoundSourceArch(ISoundSource* Source)
 {
     // Sound::Source +0x18, the archetype Start (FUN_004291c0) stored. No null test.
@@ -3475,11 +3459,6 @@ void SetClientSoundLod(int Lod)
         ArchResolveLod(It->second, G_SoundLod);
 }
 
-int GetClientSoundLod()
-{
-    return G_SoundLod;
-}
-
 void SetClientSoundSourceCone(ISoundSource* SourcePtr, float InnerAngle, float OuterAngle)
 {
     // FUN_00429ea0 (thiscall, RET 8) — Sound::Source3D, not a vtable slot; retail calls it
@@ -3496,12 +3475,6 @@ void SetClientSoundSourceConeOutsideVolume(ISoundSource* SourcePtr, float Volume
     FSpatialSource* const Source =
         static_cast<FSpatialSource*>(SourcePtr);
     Source->Spatial[11] = Volume;
-}
-
-void SetClientSoundSourcePose(ISoundSource* SourcePtr, int AttachHandle, Transform const* Pose)
-{
-    // Slot 37 (vt+0x94) on the source.
-    SourcePtr->SetPose(AttachHandle, Pose);
 }
 
 void SetClientSoundSourceType(ISoundSource* SourcePtr, int Type)

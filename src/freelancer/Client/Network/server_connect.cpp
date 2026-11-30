@@ -152,11 +152,6 @@ IServer* GetLocalServerInterface()
     return G_Server;
 }
 
-IChatServer* GetLocalChatServerInterface()
-{
-    return G_ChatServer;
-}
-
 void TickLocalServer(float DeltaSeconds)
 {
     if (G_Server == nullptr || ShouldSkipLocalServerTick())

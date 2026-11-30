@@ -75,10 +75,6 @@ unsigned int FPacketBase::Decode(const unsigned char* Buffer, unsigned int Size,
 void FPacketBase::Dump(std::ostream&) const {
 }
 
-void FPacketBase::AddRef() {
-    ++UsageCount;
-}
-
 // The two links every node starts with.
 struct FRpcEmbeddedListNode {
     FRpcEmbeddedListNode* Next;     // +0x00
@@ -732,16 +728,6 @@ unsigned int FRpcConnection::PushClientBound(FPacketBase* Packet) {
 // 0. No lock.
 FPacketBase* FRpcConnection::PopClientBound() {
     return (ClientBoundRead != nullptr) ? ClientBoundRead->Pop() : nullptr;
-}
-
-// IServerImpl::Update and IClient slot 16 read the count straight out of the read queue
-// (queue+0x2c).
-unsigned int FRpcConnection::NumServerBound() const {
-    return (ServerBoundRead != nullptr) ? ServerBoundRead->Num() : 0u;
-}
-
-unsigned int FRpcConnection::NumClientBound() const {
-    return (ClientBoundRead != nullptr) ? ClientBoundRead->Num() : 0u;
 }
 
 // ===========================================================================

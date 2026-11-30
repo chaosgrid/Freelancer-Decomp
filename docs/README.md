@@ -33,7 +33,7 @@ The repository contains no game data. To build and run it you need your own copy
 | Scripting | [thorn](re/thorn.md) (cutscene scripts) · [thorn_thn_format](re/thorn_thn_format.md) (the `.thn` file format) |
 | Game data and logic | [common](re/common.md) · [common_archetype](re/common_archetype.md) · [common_physys](re/common_physys.md) · [content](re/content.md) · [mission script format](re/content_mission_script.md) · [mission conditions](ini/missions-conditions.md) · [mission actions](ini/missions-actions.md) |
 | Client | [freelancer](re/freelancer.md) · [freelancer_cliobj](re/freelancer_cliobj.md) · [equip_fx_factory](re/equip_fx_factory.md) · [dealer_equip_stats](re/dealer_equip_stats.md) · [options_screen](re/options_screen.md) · [hd_edition](hd_edition.md) (widescreen) |
-| Server and network | [server](re/server.md) · [rpclocal](re/rpclocal.md) (packets between client and server) · [packet_format_quirks](re/packet_format_quirks.md) (oddities of the original packet format that must be kept) |
+| Server and network | [server](re/server.md) · [rpclocal](re/rpclocal.md) (packets between client and server) · [packet_format_quirks](re/packet_format_quirks.md) (oddities of the original packet format that must be kept) · [gundll](re/gundll.md) (the list server library) · [list_server_protocol](re/list_server_protocol.md) (the protocol between the game and a list server) |
 | Build | [crt_compat](crt_compat.md) (where the modern C runtime differs from the 2003 one) |
 
 ## Terms used in these pages
@@ -53,14 +53,16 @@ src\        the Visual Studio solution (Freelancer.sln) and all source code
 bin\        the Release build, and the ini files the game starts with
 bin_debug\  the Debug build
 binasan\    the DebugASan build
-EXE\        gundll.dll, taken unchanged from the original game (multiplayer server list)
+EXE\        gundll.dll, the multiplayer server list library: a copy the Release build writes here
 DATA\       the game data from your own copy of Freelancer (not in the repository)
 docs\       this documentation
 ```
 
-Two files are taken unchanged from the original game because they are third-party parts that
-were not rebuilt: `EXE\gundll.dll` and `EBUEula.dll` (the licence dialog). Everything else the
-game loads is built from `src\`.
+The list server library `gundll.dll` is rebuilt in `src\gundll`; every configuration builds it into its own output folder, and the
+Release build also copies it to `EXE\`, the folder the path `..\exe\gundll.dll` names for a game
+started from one of the output folders. `EBUEula.dll`
+(the licence dialog) is taken unchanged from the original game because it is a third-party part
+that was not rebuilt. Everything else the game loads is built from `src\`.
 
 ## Building
 

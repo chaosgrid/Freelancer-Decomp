@@ -256,11 +256,6 @@ inline float FloatFromOpaqueDword(void* Value)
     return Out;
 }
 
-inline void* AsOpaqueDword(const char* Value)
-{
-    return (char*)Value; // Borrowed read-only string token; the carrier drops const.
-}
-
 // IAnimation2 enumeration callbacks (cdecl; EngBase calls them through these types and
 // ignores their result, EnumObjects excepted).
 // EnumScriptNames / EnumFsScripts: one script or animation name.

@@ -792,23 +792,6 @@ bool KeyMapRouteMouseEvent(FHudCmdRecord const* Event)
     return false;
 }
 
-unsigned KeyMapGetActionNicknameId(char const* Nickname)
-{
-    return ResolveNicknameId(Nickname);
-}
-
-char const* KeyMapGetActionNickname(unsigned NicknameId)
-{
-    if (NicknameId >= kKeyCmdNicknameCount)
-        return GKeyCmdNicknames[0];
-    return GKeyCmdNicknames[NicknameId];
-}
-
-unsigned KeyMapGetActiveGroupCount()
-{
-    return static_cast<unsigned>(GActiveGroups.size());
-}
-
 bool KeyMapFindActiveBinding(unsigned NicknameId, FKeyBindingLookup* Out)
 {
     // FUN_00577dd0 (cdecl), with FUN_00577d60's per-group walk (index 0) inlined. A command with

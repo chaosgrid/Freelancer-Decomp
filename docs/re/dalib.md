@@ -19,6 +19,6 @@ On the server, `CDPClientProxy::Send` queues a copy of each message. `SendMsgs` 
 
 ## GUN wrapper and MD5
 
-The GUN wrapper obtains a COM factory from the library at the given path. It owns the references of the connection and of additional facets. Release runs on a worker thread, and Shutdown waits for those threads. The shared header publishes the meaning of the confirmed connection methods. Unknown selectors and the names of slots that are not known are marked in the comments of `src/include/dalib_net.h`. The GUN provider itself is not implemented in this module.
+`CGunWrapper` (`src/DALib/CGunWrapper.cpp`) is the game's side of the list server library `gundll.dll`. It loads the library from the path it is given, obtains the class factory with `DllGetClassObject`, creates the connection (`IGunConnection`), calls `Initialize` and `Connect`, and in status 2 asks for `IGunHost` and `IGunBrowser`. `Update` reconnects in status 3 and 4, with a pause of 10 s only after a `Connect` that fails at once; it has no time-out. Its `Read` ignores every message. The references are released on a worker thread with its own `CoInitialize`, and `Shutdown` waits for those threads. The interfaces, with the names of the original where they are known, are declared in `src/include/gun_api.h`, which `dalib_net.h` includes. The library itself is in `src/gundll`; see [gundll.md](gundll.md).
 
 MD5Hash is exported as a class. The special members and accessors that the header defines keep the exports for the consumer modules. DALib provides the remaining bodies.

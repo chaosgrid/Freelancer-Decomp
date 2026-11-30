@@ -313,22 +313,6 @@ namespace AlchemyImpl
             }
         }
 
-        void ApplyFrameFlips(unsigned long Flags, float* FrameBlock)
-        {
-            if ((Flags & kAppFlagFlipTexU) != 0)
-            {
-                const float Swap = FrameBlock[1];
-                FrameBlock[1] = FrameBlock[3];
-                FrameBlock[3] = Swap;
-            }
-            if ((Flags & kAppFlagFlipTexV) != 0)
-            {
-                const float Swap = FrameBlock[2];
-                FrameBlock[2] = FrameBlock[4];
-                FrameBlock[4] = Swap;
-            }
-        }
-
         // FUN_06216f20's per-corner UV table: flag 1 selects
         // DAT_06255cc4.. (U 0,0,1  V 1,0,1), otherwise DAT_06255cdc.. (U 0.5,0,1  V 0,1,1).
         void LoadTriangleUvTable(unsigned long Flags, float* TriU, float* TriV)
@@ -376,17 +360,9 @@ namespace AlchemyImpl
 
         // Every fill writes into its OWN class's draw context (basic DAT_062579dc, rect
         // DAT_06257b40, perp DAT_06257aec, oriented DAT_06257a74, dust DAT_0625797c, beam
-        // DAT_0625792c). The beam calls FUN_06208aa0 / FUN_06208b00 / FUN_06208b50 with ECX =
-        // its context; the other classes inline the same stores against their context's
-        // globals. The vertex store is written only while the counter is not past the
-        // requested count, and the index the caller keeps is
-        // the counter before the increment -- or the requested count when the store was
-        // skipped (AlSubmitVertex = FUN_06208aa0).
-        unsigned short StoreDrawVertex(FAlDrawContext& Context, float X, float Y, float Z,
-                                       unsigned long Diffuse, float U, float V)
-        {
-            return AlSubmitVertex(Context, X, Y, Z, Diffuse, U, V);
-        }
+        // DAT_0625792c). The beam calls FUN_06208aa0 (AlSubmitVertex; StoreBeamRawVertex
+        // here) / FUN_06208b00 / FUN_06208b50 (the index helpers below) with ECX = its context;
+        // the other classes inline the same stores against their context's globals.
 
         // Quad indices as the list classes inline them: (I3,I2,I1) (I1,I2,I0), skipped when
         // IndexCount + 5 > requested; the primitive counter (+0xc) += 2 -- FUN_06208b50 with

@@ -54,9 +54,6 @@ void SubmitWin3DOutlinedEngineInstance(void* Camera, InstanceIndex EngineInstanc
                                        unsigned char bFrontCull, unsigned char const ColorRgba[4],
                                        float Scale, unsigned long Flags);
 
-// LAB_0055b660 / LAB_0040f520 — screen pixel to a normalized world-space direction.
-void Win3DUnprojectScreenRayDir(FSpaceCamera* Cam, float ScreenX, float ScreenY, Vector* OutDir);
-
 // FUN_005a1130 (thiscall on the half extents, RET 8) — three slab tests, strict < half.
 bool Win3DRayHitsAabbHalfExtents(Vector const* HalfExtents, Transform const* Xform,
                                  Vector const* RayDir);

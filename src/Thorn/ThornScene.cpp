@@ -319,28 +319,6 @@ namespace
         if (Hr >= 0)
             Result = 0;
     }
-
-    bool GrowPointerArray(void*** Array, int* Cap, int Needed, int ElemSize)
-    {
-        if (Needed <= *Cap)
-            return true;
-        int NewCap = (*Cap == 0) ? 8 : (*Cap * 2);
-        while (NewCap < Needed)
-            NewCap = NewCap * 2;
-        unsigned char* NewBuf = new (std::nothrow) unsigned char[static_cast<unsigned int>(NewCap) *
-                                                                 static_cast<unsigned int>(ElemSize)];
-        if (NewBuf == nullptr)
-            return false;
-        if (*Array != nullptr)
-        {
-            std::memcpy(NewBuf, *Array,
-                        static_cast<unsigned int>(*Cap) * static_cast<unsigned int>(ElemSize));
-            delete[] reinterpret_cast<unsigned char*>(*Array);
-        }
-        *Array = reinterpret_cast<void**>(NewBuf);
-        *Cap = NewCap;
-        return true;
-    }
 }
 
 
@@ -447,50 +425,6 @@ void FThornScene::Clear()
     DurationMs_ = 0;
     // Retail does not reset the clocks (+0x24/+0x28).
     PlaybackState_ = 0;
-}
-
-void FThornScene::GrowMaster()
-{
-    GrowPointerArray(reinterpret_cast<void***>(&Master_), &MasterCap_, MasterCount_ + 1,
-                     static_cast<int>(sizeof(FThornEvent*)));
-}
-
-void FThornScene::GrowPending()
-{
-    GrowPointerArray(reinterpret_cast<void***>(&Pending_), &PendingCap_, PendingCount_ + 1,
-                     static_cast<int>(sizeof(FThornEvent*)));
-}
-
-void FThornScene::GrowActive()
-{
-    GrowPointerArray(reinterpret_cast<void***>(&Active_), &ActiveCap_, ActiveCount_ + 1,
-                     static_cast<int>(sizeof(FThornEvent*)));
-}
-
-
-FThornEntity* FThornScene::AddEntity()
-{
-    FThornEntity* Entity = new (std::nothrow) FThornEntity();
-    if (Entity == nullptr)
-        return nullptr;
-    // A key collision keeps the existing entity.
-    Entities_.insert(std::make_pair(EntityCount_, Entity));
-    EntityCount_ = static_cast<int>(static_cast<unsigned int>(EntityCount_) + 1u);
-    return Entity;
-}
-
-FThornEvent* FThornScene::AddEvent(int DescriptorStorageType)
-{
-    GrowMaster();
-    if (Master_ == nullptr || MasterCount_ >= MasterCap_)
-        return nullptr;
-    FThornEvent* Event = new (std::nothrow) FThornEvent(DescriptorStorageType);
-    if (Event == nullptr)
-        return nullptr;
-    BindEventSceneAxes(Event);
-    Master_[MasterCount_] = Event;
-    MasterCount_ = MasterCount_ + 1;
-    return Event;
 }
 
 unsigned long FThornScene::EntityCount() const
@@ -613,23 +547,6 @@ void FThornScene::FinalizeLoad(int DurationMs)
     // sort MASTER only.
     DurationMs_ = DurationMs;
     SortMasterEvents(Master_, MasterCount_);
-}
-
-int FThornScene::FindEntityByName(const char* Name) const
-{
-    if (Name == nullptr)
-        return -1;
-    for (std::map<int, FThornEntity*>::const_iterator Entry = Entities_.begin();
-         Entry != Entities_.end(); ++Entry)
-    {
-        FThornEntity* Entity = Entry->second;
-        if (Entity == nullptr)
-            continue;
-        const char* EntityName = Entity->Snap.Name;
-        if (EntityName != nullptr && std::strcmp(EntityName, Name) == 0)
-            return Entry->first;
-    }
-    return -1;
 }
 
 FThornEntity** FThornScene::FindEntityEntry(int Index)
@@ -1125,17 +1042,6 @@ bool FThornScene::HasEventType(int Type) const
             return true;
     }
     return false;
-}
-
-int FThornScene::CompareEventStart(const void* Left, const void* Right)
-{
-    const FThornEvent* EventLeft = *reinterpret_cast<FThornEvent* const*>(Left);
-    const FThornEvent* EventRight = *reinterpret_cast<FThornEvent* const*>(Right);
-    if (EventLeft->StartTimeMs < EventRight->StartTimeMs)
-        return -1;
-    if (EventLeft->StartTimeMs > EventRight->StartTimeMs)
-        return 1;
-    return 0;
 }
 
 void FThornScene::RebuildPending()

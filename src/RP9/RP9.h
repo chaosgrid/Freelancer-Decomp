@@ -555,7 +555,6 @@ public:
     void UnbindTextureHandle(void* Handle);
     unsigned int PfIndex(unsigned int Format);
     unsigned int PfToD3d(unsigned int Format);
-    unsigned int PfBytesPerPixel(unsigned int Format);
     unsigned int FvfStride(unsigned int Fvf);
     FRp9Vb* FindOrInsertPoolVb(unsigned int Fvf);
     void GrowPoolVb(FRp9Vb* Wrapper, unsigned int Fvf, unsigned int Count);

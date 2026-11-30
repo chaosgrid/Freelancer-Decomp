@@ -109,9 +109,8 @@ public:
     // (063a002c..063a0034) with get_type_id first; a dtor would shift get_name off +0x08.
 
     virtual int get_type_id() const { return TypeId; }           // vtable +0x00
-    // Unreachable through the registry (only TBehaviorTypeDesc<T> instances register); kept
-    // non-pure so the class is constructible.
-    virtual Behavior* create_behavior() { return nullptr; }      // vtable +0x04
+    // Implemented by TBehaviorTypeDesc<T>, the only instances that register.
+    virtual Behavior* create_behavior() = 0;                     // vtable +0x04
     virtual char const* get_name() const { return Name; }        // vtable +0x08
 
     int TypeId;         // +0x04

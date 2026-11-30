@@ -218,9 +218,9 @@ enum EFlPacketChannel : unsigned int
     kPacketChannelClient = 3,
 };
 
-// The channel and the per-channel opcode halves of an EFlPacket id: the pair the registry
-// key (Channel << 16 | Opcode), FPacketSerializer::Allocate and the packet dispatchers use.
-constexpr unsigned int FlPacketChannel(EFlPacket Id) { return static_cast<unsigned int>(Id) >> 16; }
+// The per-channel opcode half of an EFlPacket id (the low 16 bits; the high half is the
+// channel): the registry key is (Channel << 16 | Opcode), used by FPacketSerializer::Allocate
+// and the packet dispatchers.
 constexpr unsigned int FlPacketOpcode(EFlPacket Id) { return static_cast<unsigned int>(Id) & 0xffffu; }
 
 // The per-equipment-record flag byte of the CREATESHIP / CREATESOLAR equipment lists (built by
@@ -373,8 +373,6 @@ public:
     template<class T> const T* PayloadAs() const { return reinterpret_cast<const T*>(Payload()); }
     unsigned int* PayloadDwords() { return reinterpret_cast<unsigned int*>(Payload()); }
     const unsigned int* PayloadDwords() const { return reinterpret_cast<const unsigned int*>(Payload()); }
-
-    void AddRef();
 
     CDAPacket* AsRaw() { return reinterpret_cast<CDAPacket*>(this); }
 

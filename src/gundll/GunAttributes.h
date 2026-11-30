@@ -60,8 +60,8 @@ public:
     ~CGunAttributeTable();
 
     // 0x1001b280: replaces the value of Name or adds the attribute. When the new value is too
-    // long for an existing attribute, the attribute is freed but stays in the table (retail
-    // defect, 0x1001b2fd: the table then holds a freed pointer). 0xC1120003 when no node can be
+    // long for an existing attribute, the attribute keeps its old value (the original frees it
+    // and leaves the freed pointer in the table, 0x1001b2fd). 0xC1120003 when no node can be
     // taken from the pool.
     HRESULT SetAttribute(const char* Name, const wchar_t* Value);
     // 0x1001b3d0: *Value points at the stored value. E_POINTER for null arguments, 0xC1120007
@@ -80,8 +80,11 @@ public:
     // 0x10006570: a ForEach visitor that copies Attribute into the table Destination, replacing
     // an attribute of the same name. Always true.
     static bool __stdcall CopyAttribute(FGunAttribute* Attribute, FNode* Node, void* Destination);
+    // 0x1001bef0 (__thiscall): copies every attribute of Source into this table (CopyAttribute
+    // over Source, the walk inlined). E_FAIL when a copy stops the walk, which CopyAttribute
+    // never does.
+    HRESULT CopyFrom(CGunAttributeTable* Source);
 
-private:
     // The lookup the attribute functions inline (e.g. 0x1001b3eb..0x1001b443): the first value
     // not removed whose name matches, after the touch function; null when there is none.
     FGunAttribute* Find(const char* Name);
@@ -104,6 +107,13 @@ class CGunItemList : public TGunTable<CGunAttributeTable, unsigned long>
 {
 public:
     CGunItemList(FHash HashIn, FCompare CompareIn, FTouch TouchIn, unsigned short Size);
+
+    // The lookup of an item the original inlines (e.g. 0x1000541c..0x10005480): the first item
+    // not removed whose id matches, after the touch function; null when there is none.
+    CGunAttributeTable* Find(unsigned long ItemId);
+    // The insertion the original inlines (e.g. 0x1000495e..0x100049a1): Item at the front of the
+    // bucket of its id. False when the pool has no node.
+    bool Insert(CGunAttributeTable* Item);
 
     // 0x10006730: a ForEach visitor of an item list that copies Item, all its attributes
     // included, into the list Destination, replacing the item of the same id. Always true.

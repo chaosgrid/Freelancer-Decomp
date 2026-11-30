@@ -1566,8 +1566,6 @@ public:
     // FUN_06d93160 -- one operator new(0x50) node at the tail, value copied by
     // FUN_06d93280, then ++Size (packet+0x30).
     void PushBackLoot(const FRpcLootWireRecord& Record);
-    // Frees the node chain and the dummy node. Retail does it from the packet destructor.
-    void ReleaseLootList();
     FPayloadServerCreateLoot Wire;   // +0x20
 };
 static_assert(sizeof(FPacket_FLPACKET_SERVER_CREATELOOT) == 0x34u, "FLPACKET_SERVER_CREATELOOT is operator new(0x34)");

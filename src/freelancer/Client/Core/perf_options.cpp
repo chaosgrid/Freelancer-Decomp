@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\PerfOptions.cpp.
 
 #include "Core/perf_options.h"
-#include "GameFlow/Thorn/gf_script.h" // LAB_004548f0 / FUN_00454910: one transition-script latch.
+#include "GameFlow/Thorn/gf_script.h" // LAB_004548f0: the skip_transition_scripts option's apply callback.
 
 #include "Space/Environment/cli_asteroid.h"
 #include "Space/Environment/nebula.h"
@@ -419,18 +419,6 @@ FPerfOption* FindPerfOptionByIds(int IdsName)
     return nullptr;
 }
 
-unsigned GetPerfOptionCount()
-{
-    return kOptionCount;
-}
-
-FPerfOption* GetPerfOptionAt(unsigned Index)
-{
-    if (Index >= kOptionCount)
-        return nullptr;
-    return &G_Options[Index];
-}
-
 float GetPerfOptionSlot(int Index)
 {
     // FUN_005b3510: no bounds check.
@@ -467,14 +455,6 @@ int GetMaxSubmittedSounds()
     return G_MaxSubmittedSounds;
 }
 
-bool GetPerfEnableTooltips() { return G_bEnableTooltips; }
-bool GetPerfEnableRollover() { return G_bEnableRollover; }
-bool GetPerfCockpit() { return G_bCockpit; }
-bool GetPerfAutohideManeuverBar() { return G_bAutohideManeuverBar; }
-bool GetPerfSkipTransitionScripts() { return GfScriptSequenceSkipLatch(); }
-bool GetPerfAdvancedGraphics() { return G_bAdvancedGraphics; }
-int GetPerfGeneralGraphics() { return G_GeneralGraphics; }
-int GetPerfDefaultGraphics() { return G_DefaultGraphics; }
 float GetPerfSpaceDustDetail() { return G_SpaceDustDetail; }
 float GetPerfGenericEffectPerf() { return G_GenericEffectPerf; }
 

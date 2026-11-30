@@ -124,7 +124,6 @@ public:
     // RIFF straight out of its mapping (WavLib FUN_06ee8960). No path is involved.
     GENRESULT FillFromWav(IDAComponent* FileSystem, IDirectSound* DirectSound,
                           unsigned long InFlags);
-    GENRESULT DuplicateBuffer(IDirectSound* DirectSound, IDirectSoundBuffer** Out) const;
 
     unsigned short nChannels;      // +0x04
     unsigned short BytesPerSample; // +0x06

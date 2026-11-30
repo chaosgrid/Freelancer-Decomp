@@ -52,5 +52,3 @@ static_assert(sizeof(FDockingCamera) == 0x104, "FDockingCamera is 0x104");
 static_assert(offsetof(FDockingCamera, bFadePending) == 0x0f8, "DC +0x0f8");
 static_assert(offsetof(FDockingCamera, TotalSeconds) == 0x0fc, "DC +0x0fc");
 static_assert(offsetof(FDockingCamera, ElapsedSeconds) == 0x100, "DC +0x100");
-
-inline FSpaceCamera* SpaceCameraOf(FDockingCamera* Cam) { return Cam; }

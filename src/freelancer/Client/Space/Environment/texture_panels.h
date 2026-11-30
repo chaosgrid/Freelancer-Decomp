@@ -140,10 +140,5 @@ void TexturePanelsApplyDetailAll(float Detail);
 // FUN_00509f30 — slot 5 DrawPanels(camera) on every live TexturePanels (space draw pass).
 void TexturePanelsDrawAll(FSpaceCamera* Camera);
 
-// FUN_00552420 / 00552440 / 00552480 — FVF / texture-format helpers used by DrawClouds.
-unsigned char TexturePanelsFormatHasAlpha(int FormatId);
-int TexturePanelsFvfPositionBytes(unsigned char FvfLow);
-int TexturePanelsFvfDiffuseNormalBytes(unsigned char FvfLow);
-
 // Nebula vtable slot 7 LAB_005091a0.
 void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera);

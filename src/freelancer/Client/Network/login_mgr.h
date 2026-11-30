@@ -18,8 +18,7 @@
 //   +0x04  CDPClient            -- vftable .rdata:005e64f0: OnReceive / OnConnect /
 //          OnDisconnect unchanged, slot 3 OnAddHost overridden (.text:005accd0), slot 4 the
 //          deleting destructor (.text:005a8f20, `this-4`).
-// DALib's header calls the first base IGunQueueReader; the exe's RTTI string is
-// ".?AUIGUNQueueRead@Gun2@@" (.data:00610748). Same single slot, same interface.
+// The first base's RTTI string is ".?AUIGUNQueueRead@Gun2@@" (.data:00610748).
 //
 // MODERN TYPES. Retail's strings and vectors are MSVCP60 containers; the port uses std::
 // containers, so no member below sits at its retail byte offset. The +0xNN in each comment is
@@ -120,7 +119,7 @@ struct FLoginHistory
 };
 
 
-class CLoginMgr : public IGunQueueReader, public CDPClient
+class CLoginMgr : public Gun2::IGUNQueueRead, public CDPClient
 {
 public:
     CLoginMgr();                                    // .text:005a8be0

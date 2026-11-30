@@ -116,8 +116,5 @@ FVoiceProfile* LookupClientVoice(unsigned int VoiceId);
 // FUN_00431850 — drop every profile (WinMain teardown).
 void ClearClientVoices();
 
-// Registry size (retail DAT_00667e28).
-unsigned int GetClientVoiceCount();
-
 // FUN_00445720 (the six `$BGCS_*` context tokens) is FCharacterObject::ResolveBgcsContextToken
 // (gf_character_object.h), called on the speaking character.

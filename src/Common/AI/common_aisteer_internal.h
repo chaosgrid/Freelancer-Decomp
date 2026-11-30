@@ -43,11 +43,6 @@ namespace CmnAiSteer
     inline Vector Add(Vector const& A, Vector const& B) { return Vector{ A.x + B.x, A.y + B.y, A.z + B.z }; }
     inline Vector Scale(Vector const& A, float S) { return Vector{ A.x * S, A.y * S, A.z * S }; }
     inline float LenSq(Vector const& A) { return A.x * A.x + A.y * A.y + A.z * A.z; }
-    inline float Clamp11(float V) { return V < -1.0f ? -1.0f : (V > 1.0f ? 1.0f : V); }
-
-    // Float-precision copy of VecDot3 (FUN_062c47a0), which has internal linkage in
-    // common_behavior.cpp.
-    inline float Dot3(Vector const& A, Vector const& B) { return A.x * B.x + A.y * B.y + A.z * B.z; }
 
     // FUN_062c47a0 as retail computes it: (A.z*B.z + A.y*B.y) + A.x*B.x on the x87
     // stack, returned in ST0 unrounded.

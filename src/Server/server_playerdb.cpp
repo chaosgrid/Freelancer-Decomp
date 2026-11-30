@@ -2581,16 +2581,6 @@ static void BuildAccountDir(char* OutPath, const wchar_t* AccountName) {
     }
 }
 
-static void GetAccountsBaseDir(char* OutPath) {
-    char BaseDir[260];
-    GetUserDataPath(BaseDir);
-    if (!SinglePlayer()) {
-        _makepath(OutPath, nullptr, BaseDir, "Accts\\MultiPlayer", nullptr);
-    } else {
-        _makepath(OutPath, nullptr, BaseDir, "Accts", nullptr);
-    }
-}
-
 static void XorEncodeWString(unsigned short* Out, const wchar_t* In, unsigned short Key) {
     while (*In != L'\0') {
         *Out = (unsigned short)(*In ^ Key);

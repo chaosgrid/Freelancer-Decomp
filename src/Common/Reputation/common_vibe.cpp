@@ -94,8 +94,7 @@ namespace
     int const kVc6SortMax = 16;
 
     // FUN_06324550: the slot assignment every step of the sort uses. It prepends the source's
-    // deltas to the destination's list without freeing it (CopyFieldsFrom); it is not
-    // VibeValue::operator=, which frees the destination's list first.
+    // deltas to the destination's list without freeing it (CopyFieldsFrom).
     void Vc6AssignSlot(FVibeSlot& Dst, FVibeSlot const& Src)
     {
         Dst.Key = Src.Key;
@@ -396,21 +395,6 @@ Reputation::Vibe::VibeValue::VibeValue(VibeValue const& Other)
 {
     DisplayName[0] = L'\0';
     CopyFieldsFrom(Other);
-}
-
-Reputation::Vibe::VibeValue& Reputation::Vibe::VibeValue::operator=(VibeValue const& Other)
-{
-    if (this == &Other)
-        return *this;
-    for (AttitudeDelta* Node = Deltas; Node != nullptr;)
-    {
-        AttitudeDelta* Next = Node->Next;
-        delete Node;
-        Node = Next;
-    }
-    Deltas = nullptr;
-    CopyFieldsFrom(Other);
-    return *this;
 }
 
 Reputation::Vibe::VibeValue::~VibeValue()

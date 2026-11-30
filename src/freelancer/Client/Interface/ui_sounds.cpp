@@ -98,13 +98,6 @@ int FindUiSoundSlot(const char* Name)
     return -1;
 }
 
-const char* GetUiSoundSlotName(unsigned int Slot)
-{
-    if (Slot >= static_cast<unsigned int>(kUiSoundTableCount))
-        return nullptr;
-    return kUiSoundNames[Slot];
-}
-
 void PlayUiSoundSlot(unsigned int Slot)
 {
     // FUN_00564570: no range check and no init latch. An empty cache slot is filled lazily, with

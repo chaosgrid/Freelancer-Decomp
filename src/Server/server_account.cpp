@@ -49,10 +49,6 @@ unsigned int __cdecl PlayerDB_GetMaxPlayers() {
     return Players.GetMaxPlayerCount();
 }
 
-bool __cdecl PlayerDB_AllowsNewPlayers() {
-    return Players.m_bAllowNewPlayers;   // friend of PlayerDB; [Players + 0x0c]
-}
-
 // PlayerDB::PlayerDB(const PlayerDB&) -- retail RVA 0x1AE0, ordinal 14; exported but never
 // called inside Server.dll. A SHALLOW copy of the slot array; the CPlayerAccount's hash
 // pointers are shared (its own copy ctor does that); MOTD and both containers deep-copied.

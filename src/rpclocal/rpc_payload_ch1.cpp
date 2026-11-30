@@ -43,12 +43,6 @@ static void* RpcCopyIntoPacketBlock(const void* Source, unsigned int InSize) {
     return Block;
 }
 
-static void RpcFreePacketBlock(void* Block) {
-    if (Block != nullptr) {
-        ::operator delete(Block);
-    }
-}
-
 // ===========================================================================
 // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
 // Sender 0x06d897c0 (IClient+0x0d8, RET 8), receiver caseD_1 at 0x06d83a4a.

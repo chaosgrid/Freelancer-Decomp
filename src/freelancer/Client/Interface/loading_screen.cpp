@@ -279,11 +279,6 @@ void LoadingScreen::CreateProgressBar()
     Bar->ClassName = "LoadingProgressBar";
 }
 
-LoadingScreen& GetLoadingScreen()
-{
-    return G_LoadingScreen;
-}
-
 void LoadingScreenCreateProgressBar()
 {
     // FUN_00579170.

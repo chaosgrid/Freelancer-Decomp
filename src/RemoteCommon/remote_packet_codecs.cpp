@@ -18,10 +18,6 @@ namespace {
 std::map<unsigned int, FRpcWireStats> GRemoteWireStats;
 }
 
-std::map<unsigned int, FRpcWireStats>& RpcRemoteWireStats() {
-    return GRemoteWireStats;
-}
-
 FRpcWireStats* RpcFindRemoteWireStats(unsigned int PacketId) {
     return &GRemoteWireStats[PacketId];
 }
@@ -473,15 +469,6 @@ unsigned int FRpcDebugLoadSystemPacket::Decode(const unsigned char* Buffer,
         Stream.CommitReadPointer(DataSize);
     }
     return Stream.Finish(OutLength, false);
-}
-
-void FRpcDebugLoadSystemPacket::CopyString(const char* Text) {
-    if (Text == nullptr)
-        return;
-    const unsigned int Length = static_cast<unsigned int>(std::strlen(Text)) + 1u;
-    Data = static_cast<char*>(::operator new(Length, std::nothrow));
-    std::strcpy(Data, Text);
-    DataSize = Length;
 }
 
 unsigned int FRpcDebugDestroyObjectPacket::Encode(unsigned char** BufferHolder,

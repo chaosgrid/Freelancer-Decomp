@@ -345,10 +345,5 @@ void ClearClientVoices()
     GVoiceProfiles.clear();
 }
 
-unsigned int GetClientVoiceCount()
-{
-    return static_cast<unsigned int>(GVoiceProfiles.size());
-}
-
 // FUN_00445720 (the "$BGCS_*" context tokens) is FCharacterObject::ResolveBgcsContextToken
 // (gf_character_object.cpp), a method of the speaking character as in retail.

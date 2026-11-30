@@ -245,25 +245,6 @@ namespace AlchemyImpl
         return std::strcmp(Left, Right) == 0;
     }
 
-    GENRESULT CreateNamedFx(const char* Name, IDAComponent** Out)
-    {
-        if (Out != nullptr)
-            *Out = nullptr;
-        if (Name == nullptr || Out == nullptr)
-            return GR_ALE_CREATE_FAIL;
-        ICOManager* Dacom = DACOM_Acquire();
-        if (Dacom == nullptr)
-            return GR_ALE_CREATE_FAIL;
-        FAggDesc8 Desc;
-        Desc.Size = 8;
-        Desc.NameAt4 = Name;
-        const GENRESULT Result =
-            Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(Out));
-        if (Result != GR_OK || *Out == nullptr)
-            return GR_ALE_CREATE_FAIL;
-        return GR_OK;
-    }
-
     // FUN_06227710 0x0622775e..0x0622776d: the found entry's prototype (+0x10) is called
     // through its outer +0x0C -- the class's clone (IGenericFx::CloneNode) -- with Out, no
     // QueryInterface, and that result is returned as is.
@@ -473,13 +454,6 @@ namespace AlchemyImpl
         Pool->Stride = 0;
         Pool->Capacity = 0;
         ResetAppearancePoolLists(Pool);
-    }
-
-    unsigned long PoolUsedCount(const FAppearancePool* Pool)
-    {
-        if (Pool == nullptr || Pool->Capacity <= Pool->FreeCount)
-            return 0;
-        return Pool->Capacity - Pool->FreeCount;
     }
 
     FAppearancePool* PoolForAppearanceFactory(const char* Factory)
@@ -905,11 +879,6 @@ namespace AlchemyImpl
         FreeAppearancePool(&G_PoolBeam);
     }
 
-    unsigned long MaxULong(unsigned long Left, unsigned long Right)
-    {
-        return Left >= Right ? Left : Right;
-    }
-
     static unsigned long MaxSignedDword(unsigned long Left, unsigned long Right)
     {
         return static_cast<long>(Left) > static_cast<long>(Right) ? Left : Right;
@@ -950,37 +919,6 @@ namespace AlchemyImpl
     }
 
 
-    GENRESULT CallIfaceQi(IDAComponent* Outer, const char* Iid, IDAComponent** Out)
-    {
-        if (Out != nullptr)
-            *Out = nullptr;
-        if (Outer == nullptr || Iid == nullptr || Out == nullptr)
-            return GR_GENERIC;
-        return Outer->QueryInterface(Iid, reinterpret_cast<void**>(Out));
-    }
-
-    void ReleaseCachedIface(IDAComponent* Ptr)
-    {
-        if (Ptr != nullptr)
-            Ptr->Release();
-    }
-
-    GENRESULT CallCreateVb(IRPVertexBuffer* Vb, unsigned int Fvf, unsigned int Count, void** Out,
-                           unsigned int Flags)
-    {
-        if (Vb == nullptr || Out == nullptr)
-            return GR_GENERIC;
-        return Vb->CreateVb(
-            Fvf, Count, reinterpret_cast<unsigned int**>(Out), Flags);
-    }
-
-    GENRESULT CallDestroyVb(IRPVertexBuffer* Vb, void** Handle)
-    {
-        if (Vb == nullptr || Handle == nullptr)
-            return GR_GENERIC;
-        return Vb->DestroyVb(Handle);
-    }
-
     GENRESULT CallSelectVb(IRPVertexBuffer* Vb, void* Handle)
     {
         if (Vb == nullptr)
@@ -1002,65 +940,11 @@ namespace AlchemyImpl
         return Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Value);
     }
 
-    // LAB_06201330. Null IRPVB → no CreateVb (no live device required to compile).
-    GENRESULT RecreateAlchemyVertexBuffer()
-    {
-        if (G_RpVertexBuffer == nullptr)
-        {
-            G_VbHandle = nullptr;
-            return GR_GENERIC;
-        }
-        if (G_VbHandle != nullptr)
-        {
-            CallDestroyVb(G_RpVertexBuffer, &G_VbHandle);
-            G_VbHandle = nullptr;
-        }
-        const GENRESULT Result =
-            CallCreateVb(G_RpVertexBuffer, kAlchemyVbFvf, G_MaxVertices, &G_VbHandle, kRpBufferDynamic);
-        if (Result < 0)
-        {
-            FdumpAlchemyError(0x43, kMsgCreateVb);
-            if (G_RpVertexBuffer != nullptr)
-                CallDestroyVb(G_RpVertexBuffer, &G_VbHandle);
-            G_VbHandle = nullptr;
-            return GR_GENERIC;
-        }
-        return GR_OK;
-    }
-
-    void ClearPipelineCache()
-    {
-        G_PipelineOuter = nullptr;
-        G_RenderPipeline = nullptr;
-        G_TextureLibrary = nullptr;
-        G_RpVertexBuffer = nullptr;
-        G_RpIndexBuffer = nullptr;
-        G_RpDraw = nullptr;
-        G_VbHandle = nullptr;
-        G_IbHandle = nullptr;
-    }
-
-    GENRESULT CallLockVb(IRPVertexBuffer* Vb, void* Handle, unsigned int* Offset, void** Out,
-                         unsigned int Count)
-    {
-        if (Vb == nullptr)
-            return GR_GENERIC;
-        return Vb->LockVb(Handle, Offset, Out, Count);
-    }
-
     GENRESULT CallUnlockVb(IRPVertexBuffer* Vb, void* Handle)
     {
         if (Vb == nullptr)
             return GR_GENERIC;
         return Vb->UnlockVb(Handle);
-    }
-
-    GENRESULT CallLockIb(IRPIndexBuffer* Ib, void* Handle, unsigned int* Offset, void** Out,
-                         unsigned int Count)
-    {
-        if (Ib == nullptr)
-            return GR_GENERIC;
-        return Ib->LockIb(Handle, Offset, Out, Count);
     }
 
     GENRESULT CallUnlockIb(IRPIndexBuffer* Ib, void* Handle)
@@ -1254,16 +1138,6 @@ namespace AlchemyImpl
         __cpuid(CpuInfo, 1);
         if ((CpuInfo[3] & kCpuidFeatureSse) != 0)
             G_AlchemySinCos = ComputeSinCosSse;
-    }
-
-    void ComputeSinCosPair(float AngleRadians, float* OutCos, float* OutSin)
-    {
-        float Result[2];
-        G_AlchemySinCos(AngleRadians, Result);
-        if (OutCos != nullptr)
-            *OutCos = Result[0];
-        if (OutSin != nullptr)
-            *OutSin = Result[1];
     }
 
     // FUN_06240f50 (thiscall on a draw context):
@@ -1896,19 +1770,6 @@ namespace AlchemyImpl
     IGenericFx* AsFxNode(void* Node)
     {
         return static_cast<IGenericFx*>(Node);
-    }
-
-    // FUN_0621eed0: CALL [QI sink+0x9C] / [QI sink+0xAC], stdcall this+1.
-    void CallAssociateAppearance(IGenericFx* Sink, IDAComponent* Appearance)
-    {
-        if (Sink != nullptr)
-            Sink->AssociateAppearance(Appearance);
-    }
-
-    void CallAssociateField(IGenericFx* Sink, IDAComponent* Field)
-    {
-        if (Sink != nullptr)
-            Sink->AssociateField(Field);
     }
 
     // FUN_06201e90: PUSH child; CALL [child+0x28]; TEST EAX.

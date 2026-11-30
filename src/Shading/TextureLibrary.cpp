@@ -317,17 +317,6 @@ namespace
         return (unsigned short)(Bytes[Offset] | (Bytes[Offset + 1] << 8));
     }
 
-    bool NameIsDotOrDotDot(const char* Name)
-    {
-        if (Name == nullptr || Name[0] == '\0')
-            return true;
-        if (Name[0] == '.' && Name[1] == '\0')
-            return true;
-        if (Name[0] == '.' && Name[1] == '.' && Name[2] == '\0')
-            return true;
-        return false;
-    }
-
     bool MatchSourcePixelFormat(unsigned long* OutFormat, unsigned long Bits,
                                 unsigned long Red, unsigned long Green, unsigned long Blue,
                                 unsigned long Alpha)

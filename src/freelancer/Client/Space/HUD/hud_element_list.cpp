@@ -422,11 +422,6 @@ void SetHudIniPath(char const* Path)
     G_HudIniPathLength = Len;
 }
 
-char const* GetHudIniPath()
-{
-    return G_HudIniPath;
-}
-
 FTextureRef* GetHudStaticTexture()
 {
     return &G_HudStaticTexture;

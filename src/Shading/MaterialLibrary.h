@@ -11,7 +11,6 @@
 
 unsigned long GetMaterialGlobalRecordValue(unsigned long Index);
 void ActivateMaterialGlobalRecord(unsigned long Index);
-void InitializeMaterialGlobalRecords();
 
 class FMaterialLibrary;
 
@@ -100,7 +99,6 @@ public:
     GENRESULT InitializeBase(IDAComponent* InOuter);
     GENRESULT InitializeFromDescriptor(const FMaterialAggregateDesc* Desc);
     GENRESULT ParseMaterialMap();
-    const char* ResolveType(const char* Name, const char* Type);
     FCrcSlot* FindByCrc(unsigned long Crc);
     FMaterialGroup* FindGroup(unsigned long Id);
     void StoreCrc(unsigned long Crc, IMaterial* Material);

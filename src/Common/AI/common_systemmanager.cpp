@@ -9,7 +9,7 @@
 // Retail: Common.dll, class SystemManager.
 
 #include "common_systemmanager.h"
-#include "AI/common_systemmanager_internal.h" // CmnSysMgr:: -- WriteFloatAt / IsWatcherLive / WatchedObject
+#include "AI/common_systemmanager_internal.h" // CmnSysMgr:: -- IsWatcherLive / WatchedObject
 #include "common_aisteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
 #include "AI/common_behavior.h"
 #include "common_misc.h"      // SUBOBJ_ID_NONE
@@ -27,7 +27,6 @@
 #include <cstdint>
 #include <new>
 
-using CmnSysMgr::WriteFloatAt;
 using CmnSysMgr::IsWatcherLive;
 using CmnSysMgr::WatchedObject;
 

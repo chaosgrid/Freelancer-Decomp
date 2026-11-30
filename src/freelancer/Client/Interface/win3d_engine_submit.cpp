@@ -116,35 +116,6 @@ FSpaceCamera* GetWin3DSceneCamera()
     return &G_Win3DSceneCamera;
 }
 
-void Win3DUnprojectScreenRayDir(FSpaceCamera* Cam, float ScreenX, float ScreenY, Vector* OutDir)
-{
-    // LAB_0055b660 + LAB_0040f520: the near-plane point through the camera's rotation, then
-    // normalized.
-    if (Cam == nullptr || OutDir == nullptr)
-        return;
-
-    float const Lx = (ScreenX - Cam->ScreenCenterX) * (Cam->ZNear / Cam->XScale);
-    float const Ly = (ScreenY - Cam->ScreenCenterY) * (Cam->ZNear / Cam->YScale);
-    float const Lz = -Cam->ZNear;
-
-    float const* R = &Cam->World.E[0][0];
-    float Wx = R[0] * Lx + R[1] * Ly + R[2] * Lz;
-    float Wy = R[3] * Lx + R[4] * Ly + R[5] * Lz;
-    float Wz = R[6] * Lx + R[7] * Ly + R[8] * Lz;
-
-    float const LenSq = Wx * Wx + Wy * Wy + Wz * Wz;
-    if (LenSq > 0.0f)
-    {
-        float const InvLen = 1.0f / std::sqrt(LenSq);
-        Wx *= InvLen;
-        Wy *= InvLen;
-        Wz *= InvLen;
-    }
-    OutDir->x = Wx;
-    OutDir->y = Wy;
-    OutDir->z = Wz;
-}
-
 void FClientMeshHolder::SubmitWin3DEngineInstance(void* ArchAnchor, unsigned char bDepthTested,
                                                   float Scale, unsigned long Flags)
 {

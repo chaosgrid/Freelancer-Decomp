@@ -339,9 +339,6 @@ public:
     unsigned int PushClientBound(FPacketBase* Packet);  // retail FUN_06d85e00
     FPacketBase* PopClientBound();                      // retail FUN_06d864a0
 
-    unsigned int NumServerBound() const;
-    unsigned int NumClientBound() const;
-
 private:
     void DestroyQueue(FPacketQueue* Queue);             // one arm of FUN_06d857c0
 

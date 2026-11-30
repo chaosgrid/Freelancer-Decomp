@@ -375,7 +375,6 @@ private:
 };
 
 // DAT_006748f8 -- the live HUD_Receiver, or null (set by its ctor, cleared by its dtor).
-HUD_Receiver* GetHudCommInstance();
 void SetHudCommInstance(HUD_Receiver* Instance);
 
 // FUN_004cc880 -- with a live HUD_Receiver: true when the CSimple channel B watches, else the

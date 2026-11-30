@@ -58,17 +58,6 @@
 
 namespace
 {
-    char const* HardpointNameOf(CEquip* Equip)
-    {
-        CExternalEquip* Ext = CExternalEquip::cast(Equip);
-        if (Ext == nullptr)
-            return "(internal)";
-        char const* Hp = Ext->HardpointName.Value;
-        if (Hp == nullptr || Hp[0] == '\0')
-            return "(no-hp)";
-        return Hp;
-    }
-
     struct FCliEquipGameLight;
 
     // Client\space\FlashLight.cpp's CliEquipLight: operator new through FUN_004f79a0(0x9c),

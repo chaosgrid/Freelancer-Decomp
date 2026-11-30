@@ -60,12 +60,6 @@ I3DMathEngine* ThornAcquire3DMathEngine()
 
 namespace
 {
-    void DebugPrint(const char* Message)
-    {
-        if (Message != nullptr)
-            OutputDebugStringA(Message);
-    }
-
     // Lua 3.2 process state: ThornLua.cpp (FUN_06f24c80 / FUN_06f24cb0).
 
     class FThornDefaultSaveParser final : public IThornSaveParser

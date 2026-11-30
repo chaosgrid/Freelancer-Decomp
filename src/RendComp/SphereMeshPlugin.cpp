@@ -1344,14 +1344,6 @@ public:
     {
     }
 
-    FSphereAnim* FindSphere(void* InstId)
-    {
-        std::map<void*, FSphereAnim*>::iterator Found = SphereMap.find((void*)InstId);
-        if (Found == SphereMap.end())
-            return nullptr;
-        return Found->second;
-    }
-
     int DACOM_API CreateMeshInstance(InstanceIndex InstId, void* Handle) override
     {
         if (Handle == nullptr || Handle == (void*)G_HandleFail)

@@ -203,7 +203,7 @@ A line with a **single** parameter is a section header row (caption only). Param
 
 ## 3. `PerfOptions.ini` (user directory)
 
-Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [perf_options.cpp:481](../../src/freelancer/Client/Core/perf_options.cpp#L481), called from [engine_init.cpp:708](../../src/freelancer/Client/Core/engine_init.cpp#L708)) and rewritten by `SavePerfOptions` ([perf_options.cpp:593](../../src/freelancer/Client/Core/perf_options.cpp#L593)) at start-up and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
+Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [perf_options.cpp:461](../../src/freelancer/Client/Core/perf_options.cpp#L461), called from [engine_init.cpp:708](../../src/freelancer/Client/Core/engine_init.cpp#L708)) and rewritten by `SavePerfOptions` ([perf_options.cpp:573](../../src/freelancer/Client/Core/perf_options.cpp#L573)) at start-up and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
 
 The file is trusted only as a whole. It is rejected — all options revert to defaults and the first-run seeding (`optlist.ini` defaults plus the hardware probe) runs again — when:
 
@@ -237,13 +237,13 @@ depth_bpp= 24
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[PerfVersion]` | `version` | number | unset (= rejected) | File format version; accepted when `>= 5`. The game writes `5`. | [perf_options.cpp:512](../../src/freelancer/Client/Core/perf_options.cpp#L512) |
-| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at start-up. The game writes `TRUE`/`FALSE`. | [perf_options.cpp:514](../../src/freelancer/Client/Core/perf_options.cpp#L514) |
-| `[PerfCount]` | `count` | number → int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). | [perf_options.cpp:527](../../src/freelancer/Client/Core/perf_options.cpp#L527) |
-| `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. | [perf_options.cpp:545](../../src/freelancer/Client/Core/perf_options.cpp#L545) |
-| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at start-up as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. | [perf_options.cpp:567](../../src/freelancer/Client/Core/perf_options.cpp#L567) |
-| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. | [perf_options.cpp:572](../../src/freelancer/Client/Core/perf_options.cpp#L572) |
-| `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. | [perf_options.cpp:574](../../src/freelancer/Client/Core/perf_options.cpp#L574) |
+| `[PerfVersion]` | `version` | number | unset (= rejected) | File format version; accepted when `>= 5`. The game writes `5`. | [perf_options.cpp:492](../../src/freelancer/Client/Core/perf_options.cpp#L492) |
+| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at start-up. The game writes `TRUE`/`FALSE`. | [perf_options.cpp:494](../../src/freelancer/Client/Core/perf_options.cpp#L494) |
+| `[PerfCount]` | `count` | number → int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). | [perf_options.cpp:507](../../src/freelancer/Client/Core/perf_options.cpp#L507) |
+| `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. | [perf_options.cpp:525](../../src/freelancer/Client/Core/perf_options.cpp#L525) |
+| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at start-up as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. | [perf_options.cpp:547](../../src/freelancer/Client/Core/perf_options.cpp#L547) |
+| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. | [perf_options.cpp:552](../../src/freelancer/Client/Core/perf_options.cpp#L552) |
+| `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. | [perf_options.cpp:554](../../src/freelancer/Client/Core/perf_options.cpp#L554) |
 
 The defaults of `[Display]` are the values `InitializeEngine` sets before loading ([engine_init.cpp:693](../../src/freelancer/Client/Core/engine_init.cpp#L693)). Command-line display switches are applied after the file ([startup_config.cpp:193](../../src/freelancer/Client/Core/startup_config.cpp#L193)).
 
@@ -253,7 +253,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 
 | Key | IDS | Applied by / meaning |
 |---|---|---|
-| `mouse_speed` | 0x5dd | Clamped to `0 ... 1`, mouse speed factor `v * 1.75 + 0.25` ([mouse.cpp:1204](../../src/freelancer/Client/Common/mouse.cpp#L1204)) |
+| `mouse_speed` | 0x5dd | Clamped to `0 ... 1`, mouse speed factor `v * 1.75 + 0.25` ([mouse.cpp:1199](../../src/freelancer/Client/Common/mouse.cpp#L1199)) |
 | `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([engine_init.cpp:455](../../src/freelancer/Client/Core/engine_init.cpp#L455)) |
 | `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([engine_init.cpp:464](../../src/freelancer/Client/Core/engine_init.cpp#L464)) |
 | `MipFilterControlCallback` | – | Sets the mip-filter flag to 1 whatever the value ([engine_init.cpp:472](../../src/freelancer/Client/Core/engine_init.cpp#L472)) |
@@ -317,17 +317,17 @@ Step 3 overwrites the step 1 values before anything reads them (no frame has run
 
 Command-line tokens `+Q`/`-Q` (quick start) and `+X`/`-X` (floating-point exception trap) are read in the same function; they are not INI keys.
 
-### 4.2 Login and list server (`CLoginMgr::LoadConfig`, [login_mgr.cpp:1488](../../src/freelancer/Client/Network/login_mgr.cpp#L1488))
+### 4.2 Login and list server (`CLoginMgr::LoadConfig`, [login_mgr.cpp:1495](../../src/freelancer/Client/Network/login_mgr.cpp#L1495))
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Freelancer]` | `local_server` | string | `Server.dll` | Module name of the in-process single-player server. Truncated to 31 characters. Not validated; a bad name fails when the module is loaded. | [login_mgr.cpp:1506](../../src/freelancer/Client/Network/login_mgr.cpp#L1506) |
-| `[Freelancer]` | `AppGUID` | string | none | Application GUID in the braced text form `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`, parsed by `ParseGUID`; applied to the network client only if the key is present. | [login_mgr.cpp:1520](../../src/freelancer/Client/Network/login_mgr.cpp#L1520) |
-| `[ListServer]` | `hostname` | string | `FLListServer2` | Host name or IP of the multiplayer list server. | [login_mgr.cpp:1531](../../src/freelancer/Client/Network/login_mgr.cpp#L1531) |
-| `[ListServer]` | `port` | number → unsigned | `28810` (0x708a) | TCP/UDP port of the list server. Not validated. | [login_mgr.cpp:1535](../../src/freelancer/Client/Network/login_mgr.cpp#L1535) |
-| `[Login]` | `name` | wide string | `SinglePlayer` | Account name used for the login. | [login_mgr.cpp:1547](../../src/freelancer/Client/Network/login_mgr.cpp#L1547) |
-| `[Login]` | `pwd` | wide string | empty | Account password in clear text. | [login_mgr.cpp:1551](../../src/freelancer/Client/Network/login_mgr.cpp#L1551) |
-| `[Login]` | `char` | wide string | empty | Name of the character to select automatically. | [login_mgr.cpp:1555](../../src/freelancer/Client/Network/login_mgr.cpp#L1555) |
+| `[Freelancer]` | `local_server` | string | `Server.dll` | Module name of the in-process single-player server. Truncated to 31 characters. Not validated; a bad name fails when the module is loaded. | [login_mgr.cpp:1513](../../src/freelancer/Client/Network/login_mgr.cpp#L1513) |
+| `[Freelancer]` | `AppGUID` | string | none | Application GUID in the braced text form `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`, parsed by `ParseGUID`; applied to the network client only if the key is present. | [login_mgr.cpp:1527](../../src/freelancer/Client/Network/login_mgr.cpp#L1527) |
+| `[ListServer]` | `hostname` | string | `FLListServer2` | Host name or IP of the multiplayer list server. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [login_mgr.cpp:1538](../../src/freelancer/Client/Network/login_mgr.cpp#L1538) |
+| `[ListServer]` | `port` | number → unsigned | `28810` (0x708a) | UDP port of the list server (DirectPlay 8). Not validated; the library uses its low 16 bits. | [login_mgr.cpp:1542](../../src/freelancer/Client/Network/login_mgr.cpp#L1542) |
+| `[Login]` | `name` | wide string | `SinglePlayer` | Account name used for the login. | [login_mgr.cpp:1554](../../src/freelancer/Client/Network/login_mgr.cpp#L1554) |
+| `[Login]` | `pwd` | wide string | empty | Account password in clear text. | [login_mgr.cpp:1558](../../src/freelancer/Client/Network/login_mgr.cpp#L1558) |
+| `[Login]` | `char` | wide string | empty | Name of the character to select automatically. | [login_mgr.cpp:1562](../../src/freelancer/Client/Network/login_mgr.cpp#L1562) |
 
 `[Login]` is not present in the stock `Freelancer.ini`; it exists for auto-login. If the file cannot be read at all, `LoadConfig` returns silently and every default stays.
 
@@ -441,7 +441,7 @@ Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCa
 
 ### 7.2 Cockpit files
 
-The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([client_cliobj.cpp:1832](../../src/freelancer/Client/Common/client_cliobj.cpp#L1832), see [archetypes-and-equipment.md](archetypes-and-equipment.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([cockpit_load.cpp:93](../../src/freelancer/Client/Space/cockpit_load.cpp#L93)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
+The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([client_cliobj.cpp:1832](../../src/freelancer/Client/Common/client_cliobj.cpp#L1832), see [archetypes-and-equipment.md](archetypes-and-equipment.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([cockpit_load.cpp:88](../../src/freelancer/Client/Space/cockpit_load.cpp#L88)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
 
 **First person** — `FFirstPersonCamera::Load` ([space_camera_first.cpp:515](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L515)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
 

@@ -470,19 +470,6 @@ namespace
         }
     }
 
-    void LerpVec3(const Vector& A, const Vector& B, float F, Vector& Out)
-    {
-        ThornSplineMath::Lerp3D(&A.x, &B.x, F, &Out.x);
-    }
-
-    void IdentityQuat(Quaternion& Q)
-    {
-        Q.w = 1.0f;
-        Q.x = 0.0f;
-        Q.y = 0.0f;
-        Q.z = 0.0f;
-    }
-
     // LAB_06f34180: normalize then negate the tangent, normalize
     // ExistingY x Forward, then negate normalize(RawFirstCross x ExistingX).
     // The two input columns are read before rotational output publication.

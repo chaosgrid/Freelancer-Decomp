@@ -20,8 +20,6 @@ RoomData* LookupClientLocationRoom(unsigned LocationId);
 // FUN_0043a2b0 -- this+0x20, keyed by BaseData::BaseId. Returns BaseData*; an unknown id FDUMPs
 // and reads through null, as retail.
 BaseData* LookupClientLocationBase(unsigned BaseId);
-unsigned GetClientLocationBaseCount();
-unsigned GetClientLocationRoomCount();
 
 // LocationController field accessors (FUN_0043a460/a5a0/a630/a860/ -- a510 and b630 are
 // GetClientLocationBaseMarket / GetClientCurrentLocationBaseData in client_base_market.h;

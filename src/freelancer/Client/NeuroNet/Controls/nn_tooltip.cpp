@@ -556,11 +556,6 @@ NnToolTipControl* GetNnToolTipSingleton()
     return G_ToolTipSingleton;
 }
 
-void SetNnToolTipSingleton(NnToolTipControl* Tip)
-{
-    G_ToolTipSingleton = Tip;
-}
-
 // DAT_00672410 -- WINFACTORY<ToolTip>, static init LAB_004be280 (FUN_004be3b0("ToolTip")).
 ToolTipFactory G_ToolTipFactory("ToolTip");
 

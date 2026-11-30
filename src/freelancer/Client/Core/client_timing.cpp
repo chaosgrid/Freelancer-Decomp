@@ -112,22 +112,11 @@ void UpdateClientTiming()
         G_AccumulatedClientTime += GetClientFrameTimeRaw();
 }
 
-double GetClientAccumulatedTime()
-{
-    return G_AccumulatedClientTime;
-}
-
 void SeedClientAccumulatedTime(double Seconds)
 {
     // FUN_005ab380 (both paths): the character-select response's +8 / +0xc dwords go into
     // DAT_0067ecd8 / DAT_0067ecdc, the two halves of the double FUN_005b2360 advances.
     G_AccumulatedClientTime = Seconds;
-}
-
-float GetClientFrameDeltaSeconds()
-{
-    return static_cast<float>(SinglePlayer() ? GetClientFrameTimeCapped()
-                                             : GetClientFrameTimeRaw());
 }
 
 double GetClientFrameTimeCapped()

@@ -56,14 +56,11 @@ unsigned GetMissionOfferAcceptorIdRetail();                                 // D
 FGfScriptSequence* GetMissionOfferSequenceRetail();                         // DAT_00673350
 void SetMissionOfferSequenceRetail(FGfScriptSequence* Sequence);            // DAT_00673350
 
-unsigned GetPlayerShipArchetypeId();   // retail DAT_0067337c
 float GetPlayerShipHoldSizeRetail();    // retail FUN_004c4610 (0 if no ship archetype yet)
 unsigned GetPlayerCharacterId();       // retail DAT_00673378
 // IClient slot 61 (LAB_0053d920, REQUESTCREATESHIPRESP): DAT_00678b95 = 1, DAT_00678b94 = Result,
 // DAT_00673378 = CharacterId. The waiter on +0x95 is FUN_0054ab40 (SpaceApp::Init).
 void SetPlayerCreateShipResponse(unsigned char Result, unsigned CharacterId);
-bool IsPlayerCreateShipAnswered();             // DAT_00678b95
-unsigned char GetPlayerCreateShipResult();     // DAT_00678b94
 // FUN_00548eb0 -- Id & 0x3fffffff non-zero and equal to DAT_00679774, the ship id the spawn
 // stores. 13 call sites.
 bool IsPlayerShipId(unsigned Id);
@@ -80,14 +77,9 @@ void SetPlayerConnectionId(unsigned Id);
 Watchable* GetPlayerShipWatcher();
 // The SpaceApp ctor's step on DAT_00679744: unhook it when it holds something.
 void ClearPlayerShipWatcher();
-// NOT RETAIL (port accessor): the CShip of the watched player gameobj, or null.
-CShip* GetPlayerShipObject();
-// NOT RETAIL (port accessor): that CShip's world position, zero without one.
-void GetPlayerShipWorldPosition3(Vector* OutPos3);
 // DAT_00678b96: cleared by the spawn before IServer::PlayerLaunch, set by the IClient launch
 // handler, waited on by FUN_0054ab40.
 void SetPlayerLaunchAcknowledged(bool bAcknowledged);
-bool IsPlayerLaunchAcknowledged();
 // The space init's side of DAT_00678b94 / 95 / 96 (FUN_0054ab40): both create-ship bytes cleared
 // before IServer::RequestCreateShip, and the addresses of the two bytes FUN_005a89b0 waits on.
 void ClearPlayerCreateShipResponse();

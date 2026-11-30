@@ -378,6 +378,13 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
     {
         Gun2::GUNServerRow* Entry = Entries[Index];
 
+        // Retail reads columns 1 to 5 of every row without a test (005ab76e..005ab899). The port
+        // skips a row that the list server sent with fewer than six columns.
+        if (Entry == nullptr || Entry->ColumnCount < 6 || Entry->Name == nullptr ||
+            Entry->Description == nullptr || Entry->Version == nullptr ||
+            Entry->GameOpts == nullptr || Entry->Address == nullptr)
+            continue;
+
         // Retail spells the FServerInfo default inline.
         FServerInfo Info;
         Info.bAddressValid = 1;
@@ -1207,7 +1214,7 @@ bool CLoginMgr::PumpServerList()
 {
     if (Gun != nullptr && Gun->GetConnection() != nullptr)
     {
-        Gun->GetConnection()->DispatchQueue(static_cast<IGunQueueReader*>(this));
+        Gun->GetConnection()->DispatchQueue(static_cast<Gun2::IGUNQueueRead*>(this));
         Gun->Update();
     }
     DispatchMsgs(0xffffffff);

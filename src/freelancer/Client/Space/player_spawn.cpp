@@ -71,11 +71,6 @@ namespace
     static FGfScriptSequence* G_MissionOfferSequence = nullptr; // DAT_00673350
 }
 
-unsigned GetPlayerShipArchetypeId()
-{
-    return GetPlayerShipArchetypeIdRetail();
-}
-
 int GetPlayerWaypointCountRetail()
 {
     // FUN_004c4690
@@ -235,16 +230,6 @@ void SetPlayerCreateShipResponse(unsigned char Result, unsigned CharacterId)
     G_PlayerCharacterId = CharacterId;
 }
 
-bool IsPlayerCreateShipAnswered()
-{
-    return G_bPlayerCreateShipAnswered != 0;
-}
-
-unsigned char GetPlayerCreateShipResult()
-{
-    return G_PlayerCreateShipResult;
-}
-
 void ClearPlayerCreateShipResponse()
 {
     G_bPlayerCreateShipAnswered = 0;
@@ -298,47 +283,9 @@ void ClearPlayerShipWatcher()
         G_PlayerShipWatcher.set(nullptr);
 }
 
-CShip* GetPlayerShipObject()
-{
-    // NOT RETAIL (port accessor): the CShip behind the watched gameobj, narrowed the way
-    // FUN_0054b520 narrows it.
-    Watchable const* const Target = G_PlayerShipWatcher.target();
-    if (Target == nullptr)
-        return nullptr;
-    FClientGameobj* const Go =
-        static_cast<FClientGameobj*>(static_cast<IObjRW*>(const_cast<Watchable*>(Target)));
-    CObject* const Obj = Go->Object;
-    if (Obj == nullptr ||
-        (static_cast<unsigned>(Obj->ObjectClass) & static_cast<unsigned>(CObject::ClassShip)) !=
-            static_cast<unsigned>(CObject::ClassShip))
-        return nullptr;
-    return static_cast<CShip*>(Obj);
-}
-
-void GetPlayerShipWorldPosition3(Vector* OutPos3)
-{
-    // NOT RETAIL (port accessor for the HUD scanner): the player CShip's world position.
-    OutPos3->x = 0.f;
-    OutPos3->y = 0.f;
-    OutPos3->z = 0.f;
-
-    CShip* const Ship = GetPlayerShipObject();
-    if (Ship == nullptr)
-        return;
-
-    OutPos3->x = Ship->WorldPosition.x;
-    OutPos3->y = Ship->WorldPosition.y;
-    OutPos3->z = Ship->WorldPosition.z;
-}
-
 void SetPlayerLaunchAcknowledged(bool bAcknowledged)
 {
     G_bPlayerLaunchAcknowledged = bAcknowledged ? 1 : 0;
-}
-
-bool IsPlayerLaunchAcknowledged()
-{
-    return G_bPlayerLaunchAcknowledged != 0;
 }
 
 FClientShipGameobj* SpawnPlayerShip()

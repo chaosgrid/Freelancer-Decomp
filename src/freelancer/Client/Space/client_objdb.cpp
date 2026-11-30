@@ -74,14 +74,6 @@ namespace
         ISpatialPartition* __thiscall GetBucket(unsigned TypeMask) override;
     };
 
-    unsigned TotalCount(FIObjDB const* Db)
-    {
-        unsigned Sum = 0;
-        for (int Kind = 1; Kind <= 10; ++Kind)
-            Sum += static_cast<unsigned>(Db->Lists[Kind].Count);
-        return Sum;
-    }
-
     // FUN_00542350: append at the tail. A null Gameobj is a no-op.
     void LinkGameobj(FGameobjList* List, FClientGameobj* Go)
     {
@@ -554,65 +546,6 @@ FClientGameobj* ClientObjDb_FindByCObject(CObject const* Obj)
     return nullptr;
 }
 
-unsigned ClientObjDb_GetRegisteredCount()
-{
-    return TotalCount(&G_ClientObjDb);
-}
-
-unsigned ClientObjDb_GetSize()
-{
-    return ClientObjDb_GetRegisteredCount();
-}
-
-bool ClientObjDb_TryGetWorldPosById(unsigned NicknameId, Vector* OutPos)
-{
-    if (OutPos == nullptr || NicknameId == 0u)
-        return false;
-
-    for (int Kind = 1; Kind <= 10; ++Kind)
-    {
-        for (FClientGameobj* Go = G_ClientObjDb.Lists[Kind].First; Go != nullptr;
-             Go = Go->ListNext)
-        {
-            if (Go->Object == nullptr)
-                continue;
-            if (Go->get_id() != NicknameId)
-                continue;
-            Vector const& Pos = Go->get_position();
-            OutPos->x = Pos.x;
-            OutPos->y = Pos.y;
-            OutPos->z = Pos.z;
-            return true;
-        }
-    }
-    return false;
-}
-
-bool ClientObjDb_TryGetWorldPosByArchetypeId(unsigned ArchetypeId, Vector* OutPos)
-{
-    if (OutPos == nullptr || ArchetypeId == 0u)
-        return false;
-
-    for (int Kind = 1; Kind <= 10; ++Kind)
-    {
-        for (FClientGameobj* Go = G_ClientObjDb.Lists[Kind].First; Go != nullptr;
-             Go = Go->ListNext)
-        {
-            if (Go->Object == nullptr)
-                continue;
-            Archetype::Root* const Arch = Go->Object->get_archetype();
-            if (Arch == nullptr || Arch->Nickname.Id != ArchetypeId)
-                continue;
-            Vector const& Pos = Go->get_position();
-            OutPos->x = Pos.x;
-            OutPos->y = Pos.y;
-            OutPos->z = Pos.z;
-            return true;
-        }
-    }
-    return false;
-}
-
 FClientGameobj* ClientObjDb_GetKindHead(int const* Kind)
 {
     // FUN_00540fc0: each case returns one bucket's head dword (kind 1 DAT_00678aac, 2 ab8,
@@ -909,13 +842,6 @@ FClientGameobj* ClientObjDb_FindEqObjByVibeId(unsigned VibeId, int Kind)
     return FindEqObjInKind(static_cast<int>(EClientGameobjKind::Solar), VibeId);
 }
 
-unsigned ClientObjDb_GetSolarCount()
-{
-    if (G_ClientObjDb.Lists[2].Count <= 0)
-        return 0u;
-    return static_cast<unsigned>(G_ClientObjDb.Lists[2].Count);
-}
-
 void ClientObjDb_ClearExcept(std::list<FClientGameobj*> const* Keep)
 {
     // FUN_00541210 (the star-system unload). A remote-physics block survives only when its Ship
@@ -1015,29 +941,6 @@ void ClientObjDb_RebuildSpatial()
     }
     G_ClientObjDb.Spatial->AddArray(Entries, Added);
     operator delete(Entries);
-}
-
-bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, Vector* OutPos)
-{
-    if (OutPos == nullptr)
-        return false;
-
-    unsigned Cursor = 0;
-    for (FClientGameobj* Go = G_ClientObjDb.Lists[2].First; Go != nullptr; Go = Go->ListNext)
-    {
-        if (Go->Object == nullptr)
-            continue;
-        if (Cursor == Index)
-        {
-            Vector const& Pos = Go->get_position();
-            OutPos->x = Pos.x;
-            OutPos->y = Pos.y;
-            OutPos->z = Pos.z;
-            return true;
-        }
-        ++Cursor;
-    }
-    return false;
 }
 
 // ===========================================================================

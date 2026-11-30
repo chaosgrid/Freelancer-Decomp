@@ -51,14 +51,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Out9->E[2][2] = 1.0f;
     }
 
-    int BitsAsInt(const float* Slot)
-    {
-        int Value = 0;
-        if (Slot != nullptr)
-            std::memcpy(&Value, Slot, sizeof(Value));
-        return Value;
-    }
-
     unsigned int BitsAsUInt(const float* Slot)
     {
         unsigned int Value = 0;
@@ -131,18 +123,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
             fstp dword ptr [eax+4]
             fstp dword ptr [eax+8]
         }
-    }
-
-    char* DupHeapString(const char* Src)
-    {
-        if (Src == nullptr)
-            return nullptr;
-        const unsigned int Len = static_cast<unsigned int>(std::strlen(Src));
-        char* Dst = new (std::nothrow) char[Len + 1];
-        if (Dst == nullptr)
-            return nullptr;
-        std::memcpy(Dst, Src, Len + 1);
-        return Dst;
     }
 
     // FUN_06f3b670: load all eight FP words before output; word3 is raw.
@@ -301,23 +281,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         std::memcpy(Out, &Result, sizeof(Result));
         return Status;
     }
-
-    // Type 11 after FUN_06f2e440 (LAB_06f44140): math +0x28 Transform pos,
-    // +0x20 MulMatrix orient. Neither GENRESULT is tested.
-    void ApplyForwardCsys(const FThornCsys* Csys, Vector* Pos, Matrix* Orient)
-    {
-        if (Csys == nullptr || Pos == nullptr || Orient == nullptr)
-            return;
-        I3DMathEngine* Math = AcquireSceneEventMathEngine();
-        Vector WorldPos;
-        SceneMathTransform(Math, &WorldPos, Csys, Pos);
-        Copy3(Pos, &WorldPos);
-        Matrix WorldOrient;
-        SceneMathMulMatrix(Math, &WorldOrient, &Csys->Rotation, Orient);
-        Copy9(Orient, &WorldOrient);
-    }
-
-    float Lerp1(float A, float B, float T) { return A + (B - A) * T; }
 
     float ReadRetailFloat(const unsigned char* Blob, unsigned int Offset)
     {
@@ -582,21 +545,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         }
     }
 
-    void ApplyLightProps(FThornEntity* Entity, const FThornLightProps* Props)
-    {
-        if (Entity == nullptr || Props == nullptr)
-            return;
-        if (Entity->Snap.Type == kThornEntityScene || Entity->Snap.Type == kThornEntitySubScene)
-        {
-            std::memcpy(&Entity->LightEntityDescriptor, Props, sizeof(Entity->LightEntityDescriptor));
-            UnpackEntityLightProps(Entity, Props);
-            if (Entity->LightControl != nullptr)
-                Entity->LightControl->SetColor(const_cast<int*>(Props->Color));
-            return;
-        }
-        ApplyEntityLightRuntimeProps(Entity, Props);
-    }
-
     // FUN_06f409a0: GeoControl GetPosition, then the inline parent inverse and
     // TransformXform through the DAT_06f61e20 math engine.
     void GetRetailRelativePosition(FThornEntity* Entity, Vector* Position)
@@ -636,31 +584,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         }
     }
 
-    // FUN_06f49f60 (per-type copies FUN_06f4a070/0d0/170/210/2b0/350): entity
-    // slot 5 refreshes Snap.Pos in place through FUN_06f409a0 and returns
-    // &Snap.Pos; the caller reads Y at +4.
-    float GetLocalPosY(FThornEntity* Entity)
-    {
-        if (Entity == nullptr)
-            return 0.0f;
-        return Entity->InnerGetPos()->y;
-    }
-
-    // ICompoundControl +0x24: (ctrl, target_type int, name, xform).
-    bool ResolveCompoundHardpoint(FThornEntity* Entity, int TypeId, const char* Name, Transform* Xform,
-                                  bool bRequireType12)
-    {
-        if (Entity == nullptr || Entity->CompoundControl == nullptr || Xform == nullptr)
-            return false;
-        if (bRequireType12)
-        {
-            const int EntType = Entity->Snap.Type;
-            if (EntType != kThornEntityCompound && EntType != kThornEntityDeformable)
-                return false;
-        }
-        return Entity->CompoundControl->GetHardpointXform(TypeId, Name, Xform) == GR_OK;
-    }
-
     // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
     void ApplyAudioProps(FThornEntity* Entity, const float* Props8)
     {
@@ -669,15 +592,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         CopyPoseWordsForward(Entity->Audio, Props8, 8);
         if (Control != nullptr)
             Control->SetAudioProps(Entity->Audio, -1);
-    }
-
-    int EventElapsedTime(int TimeMs, int StartTimeMs)
-    {
-        // LAB_06f45ef0: 32-bit wrapping subtract before FILD; done unsigned
-        // to avoid signed-overflow UB.
-        const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
-                                         static_cast<unsigned int>(StartTimeMs);
-        return static_cast<int>(ElapsedBits);
     }
 
     void ApplyCameraProps(FThornEntity* Entity, const float* FovNearFarAspect)

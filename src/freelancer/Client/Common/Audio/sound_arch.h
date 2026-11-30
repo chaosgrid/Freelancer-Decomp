@@ -136,12 +136,9 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds);
 ICamera* GetClientSoundListenerObject();
 void SetClientSoundListenerObject(ICamera* CameraOrNull);
 
-// Sound::Source3D spatial setters. The cone pair is FUN_00429ea0 / FUN_00429f10 (both
-// non-virtual in retail); the pose is vtable slot 37 (FUN_00429e70), whose Transform argument
-// is a 3x3 orientation followed by the world position at +0x24.
+// Sound::Source3D cone setters: FUN_00429ea0 / FUN_00429f10 (both non-virtual in retail).
 void SetClientSoundSourceCone(ISoundSource* SourcePtr, float InnerAngle, float OuterAngle);
 void SetClientSoundSourceConeOutsideVolume(ISoundSource* SourcePtr, float Volume);
-void SetClientSoundSourcePose(ISoundSource* SourcePtr, int AttachHandle, Transform const* Pose);
 // Sound::Source +0x04: the category the mixer picks the volume group by. The names are the audio_*
 // groups of FSoundSource's mixer score (SourceCategoryDb).
 enum ESoundSourceType
@@ -167,8 +164,6 @@ bool ClientSoundFadeDb(float FromDb, float ToDb, float Dt, float* Remaining, flo
 // FUN_00428db0 / FUN_00428de0 — refcounted spaceflight ducking of the whole mix.
 void PushClientSoundDucking();
 void PopClientSoundDucking();
-// Current global ducking attenuation in dB (retail `_DAT_00667ca4`).
-float GetClientSoundDuckingDb();
 
 // LAB_00428e00 / e30 / e60 / e90 / ec0 — the audio_* user-option callbacks. Each takes a
 // 0..1 slider and stores 10*log2(x) dB (floored at -96) in the matching category master
@@ -184,11 +179,6 @@ void SetClientAudioVoiceVolume(float Linear);
 // the `lod1=` / `lod2=` link of every archetype (FUN_0042bf90); a lod naming NONE unlinks the
 // archetype entirely, so it stops playing.
 void SetClientSoundLod(int Lod);
-int GetClientSoundLod();
-
-// FUN_004299e0 (ISoundSource slot 9) and the mixer score at +0x28 — exposed for tests.
-GENRESULT GetClientSoundSourceVolumeDb(ISoundSource* Source, float* OutDb);
-float GetClientSoundSourceMixerScore(ISoundSource* Source);
 
 // Direct reads a caller makes on a source or archetype: the source's +0x18 archetype (what
 // Start stored), the archetype's slot 12 (+0x30) lod link and slot 11 (+0x2c) random pitch, and

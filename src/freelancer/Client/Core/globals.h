@@ -186,9 +186,7 @@ void RequestClientQuitDialog();
 bool PumpMessages(int* exit_code); // FUN_005b0b60
 void UpdateClientTiming();         // FUN_005b2360
 void TickClientFrameTimer();       // FUN_0042d770 on its own
-double GetClientAccumulatedTime();
 void SeedClientAccumulatedTime(double Seconds); // FUN_005ab380 -> _DAT_0067ecd8
-float GetClientFrameDeltaSeconds();
 // The retail frame-timer accessors around FUN_0042d770 (0042d650..0042d6e0).
 double GetClientFrameTimeCapped();      // FUN_0042d680 — 0.0 while paused
 double GetClientFrameTimeRaw();         // FUN_0042d6a0 — 0.0 while paused

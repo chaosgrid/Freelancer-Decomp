@@ -37,7 +37,7 @@ namespace
     // IObjRW.
     const int kWatchableOffset = 8;
 
-    // player_spawn.cpp's fallback when it has no manager object; never bound.
+    // Empty (instance -1); nothing in this file binds a mesh to it.
     static FCockpitMeshHolder GCockpitMeshHolder;
 
     // FUN_004c7290 — .data:00673560.
@@ -65,11 +65,6 @@ namespace
         }
         return EqObj->Archetype;
     }
-}
-
-const FCockpitMeshHolder& GetCockpitMeshHolder()
-{
-    return GCockpitMeshHolder;
 }
 
 bool InitPlayerCockpitSlice()

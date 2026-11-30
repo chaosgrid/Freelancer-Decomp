@@ -370,22 +370,6 @@ unsigned __cdecl DecodeType(char const* Name)
 namespace Archetype
 {
 
-    void CliObjLod(ICliObj* Companion, INI_Reader* Reader)
-    {
-        if (Companion == nullptr || Reader == nullptr)
-            return;
-
-        Companion->Lod(Reader);
-    }
-
-    void CliObjBind(ICliObj* Companion, Root* Record)
-    {
-        if (Companion == nullptr || Record == nullptr)
-            return;
-
-        Companion->Bind(Record);
-    }
-
     void CliObjFreeResources(ICliObj* Companion)
     {
         if (Companion == nullptr)

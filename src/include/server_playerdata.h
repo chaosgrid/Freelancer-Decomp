@@ -573,4 +573,3 @@ static_assert(sizeof(static_cast<PlayerData*>(nullptr)->cash) == 4, "PlayerData:
 PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int session_id);
 
 unsigned int __cdecl PlayerDB_GetMaxPlayers();
-bool __cdecl PlayerDB_AllowsNewPlayers();

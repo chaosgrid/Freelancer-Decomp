@@ -297,7 +297,6 @@ struct FThornConnectString
 class FThornEvent
 {
 public:
-    FThornEvent();
     explicit FThornEvent(int DescriptorStorageType); // storage selection only; no descriptor callbacks
     FThornEvent(int Type, const void* Desc);
     virtual ~FThornEvent() noexcept(false);
@@ -359,10 +358,7 @@ public:
     unsigned char StartFloorHeightAnim(FThornScene* Scene);
     unsigned char TickFloorHeightAnim(int TimeMs, FThornScene* Scene);
 
-    void ApplyIkExtendedDesc(const FThornIkEventDesc* Desc);
     void ApplyStartIkDesc(const void* Desc);
-    void SetIkEndEffector(const char* Name);
-    void SetIkTargetPart(const char* Name);
 
     // FUN_06f484e0: type 12, one descriptor word after the common eleven.
     void ApplySubSceneDesc(const void* Desc, float StartTimeValue);
@@ -515,7 +511,6 @@ public:
     FThornConnectString SpatialTargetPartStorage;
     bool bSpatialStorageActive = false;
     void AdoptSpatialStringStorage();
-    void SetSpatialTargetPart(const char* Name);
     FThornConnectString FloorTargetPartStorage;
     bool bFloorStorageActive = false;
     void AdoptFloorStringStorage();
@@ -594,8 +589,6 @@ public:
     ~FThornScene();
 
     void Clear();
-    FThornEntity* AddEntity();
-    FThornEvent* AddEvent(int DescriptorStorageType = 0);
     void BindEntitySceneAxes(FThornEntity* Entity);
     void RegisterFrameEntity(FThornEntity* Entity);
     void BindEventSceneAxes(FThornEvent* Event);
@@ -604,7 +597,6 @@ public:
     void MarkLoaded() { PlaybackState_ = kThornPlaybackLoaded; }
     void FinalizeLoad(int DurationMs);
 
-    int FindEntityByName(const char* Name) const;
     FThornEntity** FindEntityEntry(int Index);
     FThornEntity* EntityAt(int Index);
     const FThornEntity* EntityAt(int Index) const;
@@ -651,9 +643,6 @@ public:
 
 private:
     friend class FThornEntity;
-    void GrowMaster();
-    void GrowPending();
-    void GrowActive();
     void RebuildPending();
     void StopAll();
     void DispatchWindow(int OldTime, int NewTime);
@@ -674,7 +663,6 @@ private:
     void CompactPendingFrom(FThornEvent** SelectedBegin, FThornEvent** SelectedEnd);
     void DrainTimedStops(const int* TimeMs, bool bBeforeStartTime, std::set<int>* UpdatedTimes);
     FThornEvent** EraseMasterEventAt(FThornEvent** Slot);
-    static int CompareEventStart(const void* Left, const void* Right);
     static bool EventAllowsMissingSecondary(int Type);
 
     std::map<int, FThornEntity*> Entities_;
@@ -710,7 +698,3 @@ private:
 // FUN_06f41840 light defaults; FUN_06f2eb20 compact-record conversion.
 void ThornInitLightEntityDefaults(FThornLightProps* Props);
 void ThornConvertCompactLight(FThornLightProps* Blob);
-void ThornCopyLightPropsToEntity(FThornEntity* Entity, const FThornLightProps* Props);
-// Fill the published descriptor tail (Snap past +0x44) from the entity's native fields.
-// Called once by the Lua entity loader, after every per-type field is read.
-void ThornPublishEntityDescTail(FThornEntity* Entity);

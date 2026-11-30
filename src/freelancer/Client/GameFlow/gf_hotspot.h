@@ -57,9 +57,6 @@ public:
     Rect ScreenRect;        // +0x10 left, top, width, height in pixels
 };
 
-// DAT_0067999c -- every live hotspot, in construction order.
-std::list<FHotspot*>& GetHotspotList();
-
 // FUN_00556090 (cdecl): among the enabled hotspots whose rectangle holds Point (Point[0] x,
 // Point[1] y), the one whose centre is nearest in rectangle-relative units
 // ((dx / width)^2 + (dy / height)^2, or 1.0 when width or height is not positive); the first

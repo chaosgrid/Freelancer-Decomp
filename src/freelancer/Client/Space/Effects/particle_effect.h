@@ -58,10 +58,6 @@ struct FParticleEffect : FEffectBase
 
     // FUN_004f8360 — CreateInstance FxNode + LoadAle + CreateEffect + AttachNode(root).
     unsigned char CreateAlchemyNodes();
-
-    // FUN_004f8030 — slot +0x20 of PTR_FUN_005d9ad4: destruct; FreeMemory&1 → Heap::Free on the
-    // 0x84 pool (EffectFree).
-    void Destroy(int FreeMemory);
 };
 
 static_assert(sizeof(FParticleEffect) == 0x84, "ParticleEffect 0x84");
@@ -104,18 +100,12 @@ void ParticleEffectConstruct(FParticleEffect* This, unsigned TypeId);
 
 struct FSpaceCamera;
 
-// FUN_004f7f70 — destructor body (alchemy cleanup, base vptr, watcher cleared).
-void ParticleEffectDestruct(FParticleEffect* This);
-
-// FUN_00528cc0 — slot +0x20 of PTR_FUN_005dd144 (cruise): destruct; FreeMemory&1 →
-// FUN_004f79c0(this, 0x90), i.e. free().
-void ParticleEffectCruiseDestroy(FParticleEffect* This, int FreeMemory);
-
 // LAB_004f6e70 — EffectAlloc(0x84) (Heap pool) + Construct(0).
 FParticleEffect* ParticleEffectCreate();
 
 // FUN_00528980 NPC-cruise arm — EffectAlloc(0x90) (malloc) + Construct(0) + CruiseScale=1 +
-// PTR_FUN_005dd144. Destroy path: FUN_00528cc0 (ParticleEffectCruiseDestroy).
+// PTR_FUN_005dd144. Destroy path: FUN_00528cc0 (slot +0x20: destruct; FreeMemory&1 →
+// FUN_004f79c0(this, 0x90), i.e. free()).
 FParticleEffect* ParticleEffectCreateCruise();
 
 // LAB_005033a0 (slot 0 of the jump-effect factory, .rdata 005daab4) -- EffectAlloc(0x84) (the

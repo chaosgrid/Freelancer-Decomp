@@ -637,30 +637,6 @@ FParticleEffect::~FParticleEffect()
         Vis->Release();
 }
 
-void ParticleEffectDestruct(FParticleEffect* This)
-{
-    This->FParticleEffect::~FParticleEffect();
-}
-
-
-void FParticleEffect::Destroy(int FreeMemory)
-{
-    if ((FreeMemory & 1) != 0)
-        delete this;
-    else
-        this->FParticleEffect::~FParticleEffect();
-}
-
-
-void ParticleEffectCruiseDestroy(FParticleEffect* This, int FreeMemory)
-{
-    if ((FreeMemory & 1) != 0)
-        delete This;
-    else
-        static_cast<FParticleEffectCruise*>(This)->FParticleEffectCruise::~FParticleEffectCruise();
-}
-
-
 FParticleEffect* ParticleEffectCreate()
 {
     // LAB_004f6e70: FUN_004f79a0(0x84) (the Heap pool), then FUN_004f8060(0).

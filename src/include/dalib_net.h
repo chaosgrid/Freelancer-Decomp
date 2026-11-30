@@ -68,7 +68,7 @@
 
 // C4251: the std:: members of the exported classes below need no dll-interface -- every module
 // that touches them compiles them from this header with the same STL.
-// C4275: CGunWrapper's base IGunQueueReader is not exported, as in retail (no export names it).
+// C4275: CGunWrapper's base Gun2::IGUNQueueRead is not exported, as in retail (no export names it).
 #pragma warning(push)
 #pragma warning(disable : 4251 4275)
 
@@ -334,7 +334,7 @@ private:
 };
 
 // GUN queue reader and COM-reference lifetime owner.
-class DALIB_NET_API CGunWrapper : public IGunQueueReader
+class DALIB_NET_API CGunWrapper : public Gun2::IGUNQueueRead
 {
 public:
     CGunWrapper(const char* DllPath, GUID& Guid, const char* ServerName, unsigned long Port,

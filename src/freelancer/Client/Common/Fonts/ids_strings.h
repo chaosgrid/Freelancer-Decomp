@@ -25,7 +25,6 @@ HMODULE GetIdsResourceModule(unsigned int Ids);
 
 // Returns wchar count excluding NUL. Dest may be null to query length (retail FUN_00434720).
 unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars);
-unsigned int GetIdsStringA(unsigned int Ids, char* Dest, int DestChars);
 
 // Retail FUN_004347e0: like GetIdsStringW, but when the id is missing from the module's
 // STRINGTABLE it falls back to a raw UTF-16 RCDATA resource (type 0x17) with the same

@@ -1693,9 +1693,6 @@ void SysDB_Initialize();
 // SysDB cleanup — equivalent of retail FUN_06d0fa60
 void SysDB_Shutdown();
 
-// Mark system as loaded/active
-void SysDB_SetSystemLoaded(unsigned int system_id, bool loaded);
-
 // DAT_06d88a80 (.data, initial value 1). Written once, by FUN_06cfffd0
 // (.text:06cfffd9), from the byte at IServer::Startup's info +0x210
 // (.text:06d44c5e `MOV AL,byte ptr [ESI + 0x210]`). Read only by three

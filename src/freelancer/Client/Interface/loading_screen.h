@@ -92,8 +92,6 @@ extern unsigned char G_LoadingScreenStarted;
 extern int G_LoadingScreenUpdateCount;
 extern int G_LoadingScreenSkipCount;
 
-LoadingScreen& GetLoadingScreen();
-
 // FUN_00579170. Caller: IntroFocus.
 void LoadingScreenCreateProgressBar();
 // FUN_00579180. Caller: InitializeEngine.

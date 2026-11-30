@@ -374,7 +374,7 @@ namespace Reputation
 
             VibeValue();
             VibeValue(VibeValue const& Other);
-            VibeValue& operator=(VibeValue const& Other);
+            VibeValue& operator=(VibeValue const& Other) = delete; // copying goes through CopyFieldsFrom
             ~VibeValue();
 
             // FUN_0631fad0: retail's shared copy/assign tail (this = destination). Public

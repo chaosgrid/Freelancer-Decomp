@@ -128,33 +128,6 @@ unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
     return Count;
 }
 
-unsigned int GetIdsStringA(unsigned int Ids, char* Dest, int DestChars)
-{
-    if (Dest != nullptr && DestChars < 1)
-        return 0;
-
-    wchar_t Wide[512];
-    unsigned int WideCount = GetIdsStringW(Ids, Wide, 512);
-    if (WideCount == 0)
-    {
-        if (Dest != nullptr)
-            Dest[0] = '\0';
-        return 0;
-    }
-
-    if (Dest == nullptr)
-        return static_cast<unsigned int>(WideCharToMultiByte(CP_ACP, 0, Wide, -1, nullptr, 0,
-                                                             nullptr, nullptr));
-
-    int Converted = WideCharToMultiByte(CP_ACP, 0, Wide, -1, Dest, DestChars, nullptr, nullptr);
-    if (Converted <= 0)
-    {
-        Dest[0] = '\0';
-        return 0;
-    }
-    return static_cast<unsigned int>(Converted - 1);
-}
-
 unsigned int GetIdsStringWWithRawFallback(unsigned int Ids, wchar_t* Dest, int DestChars)
 {
     // FUN_004347e0, cdecl(unused, ids, dest, count). Only a zero STRINGTABLE result falls back to

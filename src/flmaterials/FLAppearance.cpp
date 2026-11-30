@@ -494,11 +494,6 @@ namespace
                                                 offsetof(FFLAppearanceBase, EngineFace_)));
     }
 
-    FFLAppearanceBase* OwnerFromInner(FFLAppearanceBase::FInner* Inner)
-    {
-        return Inner->Owner;
-    }
-
     FFLAppearanceBase::FFLAppearanceBase()
         : Engine_(nullptr),
           System_(nullptr),

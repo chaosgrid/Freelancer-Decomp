@@ -7,6 +7,18 @@
     <Filter Include="Support">
       <UniqueIdentifier>{8E934183-7886-45B4-BE2A-945D03AD863A}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Messages">
+      <UniqueIdentifier>{3C51E2A7-6B0D-4F8E-9D21-7A4C5B8E0F13}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Xml">
+      <UniqueIdentifier>{B7D04C62-1E9A-4F35-8C7B-2D6E9A1F4053}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Connection">
+      <UniqueIdentifier>{5D2A8E31-7C4B-4A96-B0E5-3F81C6D29A74}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Transport">
+      <UniqueIdentifier>{E4C17B92-3A5D-4F08-9B6E-82D0A5F3C116}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\gun_api.h">
@@ -27,6 +39,57 @@
     <ClInclude Include="GunText.h">
       <Filter>Support</Filter>
     </ClInclude>
+    <ClInclude Include="GunMessageFactory.h">
+      <Filter>Messages</Filter>
+    </ClInclude>
+    <ClInclude Include="GunMessageFields.h">
+      <Filter>Messages</Filter>
+    </ClInclude>
+    <ClInclude Include="GunMessages.h">
+      <Filter>Messages</Filter>
+    </ClInclude>
+    <ClInclude Include="GunMessageTable.h">
+      <Filter>Messages</Filter>
+    </ClInclude>
+    <ClInclude Include="GunXmlParser.h">
+      <Filter>Xml</Filter>
+    </ClInclude>
+    <ClInclude Include="GunXmlWriter.h">
+      <Filter>Xml</Filter>
+    </ClInclude>
+    <ClInclude Include="GunConnection.h">
+      <Filter>Connection</Filter>
+    </ClInclude>
+    <ClInclude Include="GunCrypto.h">
+      <Filter>Connection</Filter>
+    </ClInclude>
+    <ClInclude Include="GunHost.h">
+      <Filter>Connection</Filter>
+    </ClInclude>
+    <ClInclude Include="GunClassFactory.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="GunNetEndpoint.h">
+      <Filter>Transport</Filter>
+    </ClInclude>
+    <ClInclude Include="GunNetGlue.h">
+      <Filter>Transport</Filter>
+    </ClInclude>
+    <ClInclude Include="GunNetQueue.h">
+      <Filter>Transport</Filter>
+    </ClInclude>
+    <ClInclude Include="GunNetAllocator.h">
+      <Filter>Transport</Filter>
+    </ClInclude>
+    <ClInclude Include="GunNetClient.h">
+      <Filter>Transport</Filter>
+    </ClInclude>
+    <ClInclude Include="GunNetShared.h">
+      <Filter>Transport</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dplay8_min.h">
+      <Filter>Transport</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="gundll_main.cpp">
@@ -41,8 +104,69 @@
     <ClCompile Include="GunText.cpp">
       <Filter>Support</Filter>
     </ClCompile>
+    <ClCompile Include="GunMessageFactory.cpp">
+      <Filter>Messages</Filter>
+    </ClCompile>
+    <ClCompile Include="GunMessageFields.cpp">
+      <Filter>Messages</Filter>
+    </ClCompile>
+    <ClCompile Include="GunMessages.cpp">
+      <Filter>Messages</Filter>
+    </ClCompile>
+    <ClCompile Include="GunXmlParser.cpp">
+      <Filter>Xml</Filter>
+    </ClCompile>
+    <ClCompile Include="GunXmlWriter.cpp">
+      <Filter>Xml</Filter>
+    </ClCompile>
+    <ClCompile Include="GunConnection.cpp">
+      <Filter>Connection</Filter>
+    </ClCompile>
+    <ClCompile Include="GunCrypto.cpp">
+      <Filter>Connection</Filter>
+    </ClCompile>
+    <ClCompile Include="GunHost.cpp">
+      <Filter>Connection</Filter>
+    </ClCompile>
+    <ClCompile Include="GunBrowser.cpp">
+      <Filter>Connection</Filter>
+    </ClCompile>
+    <ClCompile Include="GunUnused.cpp">
+      <Filter>Connection</Filter>
+    </ClCompile>
+    <ClCompile Include="GunClassFactory.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="GunNetGlue.cpp">
+      <Filter>Transport</Filter>
+    </ClCompile>
+    <ClCompile Include="GunNetAllocator.cpp">
+      <Filter>Transport</Filter>
+    </ClCompile>
+    <ClCompile Include="GunNetClient.cpp">
+      <Filter>Transport</Filter>
+    </ClCompile>
+    <ClCompile Include="GunNetEndpoint.cpp">
+      <Filter>Transport</Filter>
+    </ClCompile>
+    <ClCompile Include="GunNetQueue.cpp">
+      <Filter>Transport</Filter>
+    </ClCompile>
+    <ClCompile Include="GunNetShared.cpp">
+      <Filter>Transport</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="gundll.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="gundll_messages.mc">
+      <Filter>Support</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="gundll.rc">
+      <Filter>Support</Filter>
+    </ResourceCompile>
   </ItemGroup>
 </Project>

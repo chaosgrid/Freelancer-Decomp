@@ -101,7 +101,6 @@ public:
     uint16_t PoolCount = 0;           // +0x10: incremented by Insert (06362f98).
     uint16_t Field_0x12 = 0;          // +0x12: trailing bytes of the 0x14-byte allocation; never read by any pool function.
 
-    IVP_Priority_Pool() {}
     // FUN_06362ef0. `InitialCapacity` is 8 from IVP_Hull_Manager's ctor (.text:0635217e),
     // 0x10 from IVP_SimUnitManager_Construct (.text:063608fb).
     explicit IVP_Priority_Pool(uint16_t InitialCapacity) { Init(InitialCapacity); }
@@ -895,19 +894,6 @@ void IVP_Merge_Object_Into_Core(IVP_Real_Object* Host, IVP_Real_Object* Object, 
 // rotation speed and the old core's surface speed at Object's position.
 // Callers: PhySys 062848e2 / 0628b6b1.
 void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectConstructionTemplate* Template);
-
-// ============================================================================
-// IVP_GetDefaultSurfaceManager() -- returns the module's one static
-// IVP_SurfaceManager_Default instance, DAT_0658afe0.
-//
-// See ivp_surface_manager.h for the 11-slot tables of the abstract base (.rdata:063a56ac,
-// slot 10 _purecall) and this default implementation (.rdata:063a5830; slot 10
-// `MOV EAX,1; RET`, slots 7/8 the base's bare `RET 4` at 062ed730), and the instance's
-// owned block (FUN_06343fc0(0x20, 0x10) in the ctor, FUN_06343ff0 in the dtor).
-//
-// Port-only accessor: retail has no getter and takes the instance's address directly.
-// ============================================================================
-IVP_SurfaceManager* IVP_GetDefaultSurfaceManager();
 
 #pragma pack(pop)
 

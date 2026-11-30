@@ -702,11 +702,6 @@ wchar_t* GetPlayerCharacterNameRetail()
     return G_PlayerCharacterName;
 }
 
-OwnerList<CCharacterSet::CharacterInfo>& CharacterSelect_GetConnectCharacters()
-{
-    return G_LoginMgr.Characters;
-}
-
 void NotifyCharacterSelectComplete(unsigned const Response4[4])
 {
     // FUN_005ab380 after its first store (CLoginMgr+0x21c = 1, done by

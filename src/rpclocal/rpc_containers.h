@@ -265,9 +265,7 @@ static_assert(sizeof(FRpcEquipWireHandle) == 4,
 // ===========================================================================
 
 // FUN_06d8fa90 / FUN_06d95d20, the handle's packet side, are FRpcEquipListPacket::
-// AssignEquipHandle / ExtractEquipHandle (rpc_packet_classes.h). The exported free form of
-// the second takes the packet base; Packet must be one of the FRpcEquipListPacket classes.
-__declspec(dllexport) void RpcPacketEquipExtract(const FPacketBase* Packet, FRpcEquipWireHandle* Dest);
+// AssignEquipHandle / ExtractEquipHandle (rpc_packet_classes.h).
 
 // FUN_06d8c750 -- fills Handle from a retail std::vector<EquipDesc>. bAll false keeps
 // only the items whose EquipDesc::bEquipped is 0 (the cargo filter at 06d8c770).
@@ -983,7 +981,6 @@ unsigned int RpcDecodeWireOwnedBuffer(FPacketBase& Packet, const unsigned char* 
 // RpcBuildHardpointDictionary (FUN_06da2820, declared in rpc_transport.h) builds it from
 // the serializer's construction (retail 06d95f07); both lookups read what it built.
 // ===========================================================================
-unsigned int RpcHardpointDictionaryCount();
 unsigned int RpcHardpointNameToCode(const char* Name);
 const char* RpcHardpointCodeToName(unsigned int Code);
 

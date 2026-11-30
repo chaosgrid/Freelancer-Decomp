@@ -16,11 +16,6 @@
 
 namespace AlchemyImpl
 {
-    static IAlchemy* AsAlchemy()
-    {
-        return G_EffectAlchemy;
-    }
-
     // Every node this object holds is an IGenericFx; retail calls their slots straight off
     // the stored pointer (e.g. 0x0621f537) with no QueryInterface, so this is a cast.
     static IGenericFx* AsFx(IDAComponent* Node)
@@ -700,7 +695,7 @@ namespace AlchemyImpl
         BindRec8Associates(InitialArchetype);
 
         // FUN_0621eed0's tail: every record of kind 1 (record+4 = Rec.A, the
-        // CreateNamedFx("FxNode") groups) gets the max Duration of its subtree
+        // "FxNode" groups) gets the max Duration of its subtree
         // (FUN_0621ee50) through SetNodeDuration; a group with no children gets 0. Leaf
         // nodes keep their own 100.0 default.
         FFxEffectNodeRec* DurationRecord = Nodes_;

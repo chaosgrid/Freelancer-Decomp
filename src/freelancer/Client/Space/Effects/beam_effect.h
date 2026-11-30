@@ -88,10 +88,6 @@ struct FBeamEffect : FEffectBase
     float FadeTimeLeft;            // +0x7C  = -1.0 (none); the kill sets 0.3, intensity / 0.3
     float ExtendTime;              // +0x80  = 0.1; the beam reaches full length at Age == this
 
-    // FUN_004f9510 (slot +0x20) around FUN_004f9450 — live count--, BaseWatcher::set(nullptr),
-    // FreeMemory&1 → Heap::Free on the 0x84 pool (EffectFree). No unlink: the bucket walk does it.
-    void Destroy(int FreeMemory);
-
     // FUN_004fa270 — single-segment cross-billboard builder.
     int BuildSingleSegment(Transform const* WorldXform, float T, float Intensity);
 

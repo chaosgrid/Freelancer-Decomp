@@ -362,10 +362,8 @@ namespace AlchemyImpl
         // Internal field-update loops borrow a vector entry directly in retail.
         unsigned long BorrowAssociatedFieldCount() const { return FieldCount_; }
         IDAComponent* BorrowAssociatedFieldAt(unsigned long Index);
-        // Retail's erase of an expired field (FUN_06218780 else-branch, FUN_0620d690 /
-        // FUN_0620bd70 shift-erase), called by ApplyFieldsToPool when a field's +0x1C
-        // reports it dead. Port-only helper, not part of IGenericFx.
-        void RemoveAssociatedFieldAt(unsigned long Index);
+        // FUN_06226600: the shift-erase ApplyFieldsToPool uses when a field's +0x1C reports it
+        // dead. Not part of IGenericFx.
         IDAComponent** EraseAssociatedField(IDAComponent** Position);
         // FUN_06244120 (the appearance archetype copy base, called by all eight
         // appearance clone ctors) after FUN_0623fc30: vector<ComPtr> operator= of the

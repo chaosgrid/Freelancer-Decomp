@@ -1573,11 +1573,6 @@ void FNebulaClouds::Construct()
     LocalNebulaCloudsConstruct(this);
 }
 
-void FNebulaClouds::SetDetail(float Detail)
-{
-    LocalNebulaCloudsSetDetail(this, Detail);
-}
-
 void FNebulaClouds::ApplyDetail(float Detail)
 {
     LocalNebulaCloudsApplyDetail(this, Detail);
@@ -1586,11 +1581,6 @@ void FNebulaClouds::ApplyDetail(float Detail)
 void FNebulaClouds::ReleaseBits()
 {
     LocalNebulaCloudsReleaseBits(this);
-}
-
-void FNebulaClouds::RebuildBits()
-{
-    LocalNebulaCloudsRebuildBits(this);
 }
 
 void FNebulaClouds::RegenExcluded(void* ExclusionCtx)
@@ -1602,11 +1592,6 @@ void FNebulaClouds::Update(ICamera* Camera, float Dt, float Visibility,
                            Exclusion::NebulaExclusionZoneMgr* ExclusionMgr)
 {
     LocalNebulaCloudsUpdate(this, Camera, Dt, Visibility, ExclusionMgr);
-}
-
-void FNebulaClouds::Destroy(unsigned char Flags)
-{
-    LocalNebulaCloudsDestroy(this, Flags);
 }
 
 void FNebulaClouds::ParseIni(INI_Reader& Reader, FShapeDB* Shapes)
@@ -2295,11 +2280,6 @@ FNebulaEffect::FNebulaEffect()
     SunBurnthroughIntensity = 0.5f; // 0x3f000000
     SunBurnthroughScaler = 1.75f;   // 0x3fe00000
     FogFarMin = 5000.0f;            // 0x459c4000
-}
-
-FNebulaEffect* NebulaConstruct(FNebulaEffect* This)
-{
-    return ::new (This) FNebulaEffect();
 }
 
 FNebulaEffect* NebulaCreate()

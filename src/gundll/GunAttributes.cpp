@@ -1,7 +1,8 @@
 // Attribute records, attribute tables and item lists.
 //
 // Retail: gundll.dll, attribute records (0x1001b150..0x1001b7a0), attribute tables
-// (0x10006020..0x10006bbf), name hash 0x1001b030, compare functions 0x10004af0..0x10004b3f.
+// (0x10006020..0x10006bbf, 0x1001bef0), name hash 0x1001b030, compare functions
+// 0x10004af0..0x10004b3f.
 
 #include "GunAttributes.h"
 
@@ -126,9 +127,11 @@ HRESULT CGunAttributeTable::SetAttribute(const char* Name, const wchar_t* Value)
     HRESULT Result;
     if (Attribute != nullptr)
     {
-        Result = Attribute->SetValue(Value);
-        if (Result >= 0)
-            return Result;
+        // When the new value is too long, the original frees the attribute and leaves it in the
+        // table (0x1001b2fd); a received HostData item that repeats a property with a long value
+        // (GunReadHostItemTable) then frees it a second time. The port keeps the attribute with
+        // its old value.
+        return Attribute->SetValue(Value);
     }
     else
     {
@@ -272,6 +275,14 @@ bool __stdcall CGunAttributeTable::CopyAttribute(FGunAttribute* Attribute, FNode
     return true;
 }
 
+// 0x1001bef0
+HRESULT CGunAttributeTable::CopyFrom(CGunAttributeTable* Source)
+{
+    if (!Source->ForEach(CGunAttributeTable::CopyAttribute, this))
+        return E_FAIL;
+    return S_OK;
+}
+
 // 0x10004b10
 unsigned long __stdcall GunHashItemId(unsigned long Id)
 {
@@ -296,6 +307,29 @@ void __stdcall GunDeleteItem(CGunAttributeTable* Item, void* Context)
 CGunItemList::CGunItemList(FHash HashIn, FCompare CompareIn, FTouch TouchIn, unsigned short Size)
     : TGunTable<CGunAttributeTable, unsigned long>(HashIn, CompareIn, TouchIn, Size)
 {
+}
+
+CGunAttributeTable* CGunItemList::Find(unsigned long ItemId)
+{
+    FNode* const Head = &Buckets[Hash(ItemId) & Mask];
+    for (FNode* Node = Head->Next; Node != Head; Node = Node->Next)
+    {
+        if ((Node->Bucket & RemovedBit) != 0)
+            continue;
+        CGunAttributeTable* const Item = Node->Value;
+        if (Compare(Item, ItemId))
+        {
+            if (Touch != nullptr)
+                Touch(Item);
+            return Item;
+        }
+    }
+    return nullptr;
+}
+
+bool CGunItemList::Insert(CGunAttributeTable* Item)
+{
+    return LinkFront(Item, Hash(Item->Id) & Mask);
 }
 
 // 0x10006730

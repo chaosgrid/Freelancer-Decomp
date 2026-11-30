@@ -1679,12 +1679,6 @@ unsigned int StarSystem::scan_objects(unsigned int* OutIds, unsigned int MaxCoun
     return Count;
 }
 
-// Mark system as loaded/active
-void SysDB_SetSystemLoaded(unsigned int system_id, bool loaded) {
-    FStarSystem* sys = SysDB_LookupSystem(system_id);
-    if (sys) sys->bLoaded = loaded ? 1 : 0;
-}
-
 // FUN_06d0be50's payload for controller event 0x27 (land, or dock without landing). The
 // three bytes after the flag are never written.
 struct FDockEventPayload {

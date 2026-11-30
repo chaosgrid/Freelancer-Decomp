@@ -212,10 +212,9 @@ bool HudElementListAnySlot8(FSpaceCommand* Command);
 // teardown.
 void HudElementListShutdown();
 
-// FUN_004c7370 -- ProgressCB's `HUD = ...` key stores the resolved path (cap 0x103).
+// FUN_004c7370 -- ProgressCB's `HUD = ...` key stores the resolved path (cap 0x103,
+// DAT_0067340c).
 void SetHudIniPath(char const* Path);
-// The path last stored by SetHudIniPath (DAT_0067340c).
-char const* GetHudIniPath();
 
 // FUN_004c73d0 -- open the stored hud.ini; [HUD] loads shapes / static_txm / static_blend,
 // every other section is offered to each factory in chain order until one builds an element;

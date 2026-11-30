@@ -323,11 +323,6 @@ void FScriptCamera::Construct()
     ObjectEntity = -1;
 }
 
-void FScriptCamera::Destruct()
-{
-    this->~FScriptCamera();
-}
-
 FScriptCamera::~FScriptCamera()
 {
     // FUN_0051dfc0. No null test on `this` (every caller passes a static camera).
@@ -413,13 +408,6 @@ bool FScriptCamera::IsFinished()
     // Lets the camera controller take the view back when a cutscene ends.
     const GENRESULT State = Script->GetPlayState();
     return State == kScriptStateFinished;
-}
-
-IObjRW* ScriptCameraWatchedObject(const FScriptCamera* Cam)
-{
-    if (Cam == nullptr || Cam->ObjectTransform == nullptr)
-        return nullptr;
-    return WatchedObjectOf(Cam->ObjectTransform->Watched);
 }
 
 bool FScriptCamera::Activate(int const* ViewRect4)

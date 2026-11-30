@@ -1247,30 +1247,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06218780's erase branch: each shifted slot uses FUN_0620d690
-    // (Release old, clear, copy next, AddRef new); FUN_0620bd70 then destroys
-    // the duplicate last slot before the vector end decreases.
-    void FGenericFxObjectBase::RemoveAssociatedFieldAt(unsigned long Index)
-    {
-        if (AssociatedFields_ == nullptr || Index >= FieldCount_)
-            return;
-        for (unsigned long Shift = Index; Shift + 1 < FieldCount_; ++Shift)
-        {
-            if (AssociatedFields_[Shift] != nullptr)
-            {
-                AssociatedFields_[Shift]->Release();
-                AssociatedFields_[Shift] = nullptr;
-            }
-            AssociatedFields_[Shift] = AssociatedFields_[Shift + 1];
-            if (AssociatedFields_[Shift] != nullptr)
-                AssociatedFields_[Shift]->AddRef();
-        }
-        if (AssociatedFields_[FieldCount_ - 1] != nullptr)
-            AssociatedFields_[FieldCount_ - 1]->Release();
-        AssociatedFields_[FieldCount_ - 1] = nullptr;
-        FieldCount_ -= 1;
-    }
-
     // FUN_06226600: captured shift end, freshly read tail end, then live end decrement.
     IDAComponent** FGenericFxObjectBase::EraseAssociatedField(IDAComponent** Position)
     {
@@ -1411,7 +1387,7 @@ namespace AlchemyImpl
 
     unsigned long FGenericFxObjectBase::ResolveLiveInstanceCount() const
     {
-        // Per-instance count (node+0xe4), not the pool-wide PoolUsedCount. The appearance
+        // Per-instance count (node+0xe4), not a pool-wide count. The appearance
         // slots read it raw: basic LAB_06219500 (count), LAB_06219520 (<< 2), LAB_06219540
         // (* 6).
         return LiveInstanceCount_;

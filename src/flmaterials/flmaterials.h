@@ -44,7 +44,6 @@ static const char* const G_NameVisibleCounterMaterial = "VisibleCounterMaterial"
 static const char* const G_NamePlanetWaterMaterial = "PlanetWaterMaterial";
 static const char* const G_NameFlAppearance = "FLAppearance";
 
-bool FlmNameEqual(const char* Left, const char* Right);
 void FlmFdump(int Flags, const char* File, int Line, const char* Kind, const char* Message);
 
 GENRESULT FlmCreateAppearanceInstance(FAggDesc18* Desc, void** Instance);

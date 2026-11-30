@@ -76,6 +76,5 @@ void PlayUiRolloverSound();
 // FUN_00564760 -- true when a live source plays any cached UI archetype. Caller: the
 // MissionBriefing state's update.
 bool IsAnyUiSoundPlaying();
-const char* GetUiSoundSlotName(unsigned int Slot);
 // FUN_00564540 -- release every cached archetype reference and null the table.
 void ShutdownUiSoundTable();

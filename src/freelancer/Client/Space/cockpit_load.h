@@ -13,12 +13,8 @@
 // The cockpit MESH is not loaded here: retail loads it inside the first-person camera's ini
 // loader FUN_005173c0 (space_camera_first.cpp), on the FUN_00420d40 holder at camera +0x190.
 
-// The fallback uses the same ObjectHandle class as every other cockpit mesh owner.
+// The cockpit mesh holder uses the same ObjectHandle class as every other cockpit mesh owner.
 using FCockpitMeshHolder = FMeshHolder;
-
-// The fallback holder player_spawn.cpp hands out when it has no manager object. Always empty
-// (instance -1): nothing in this file binds a mesh any more.
-const FCockpitMeshHolder& GetCockpitMeshHolder();
 
 // Part of FUN_0054ab40: resolve the player ship's cockpit ini (or the "cockpits\cockpit.ini"
 // fallback with a warning), run the four cockpit camera loaders over it and load the HUD

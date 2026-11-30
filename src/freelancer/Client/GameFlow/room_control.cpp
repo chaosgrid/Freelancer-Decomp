@@ -1862,11 +1862,6 @@ FRoomCamera* GetRoomRuntimeRoomCamera(FRoomRuntime* Runtime)
     return Runtime != nullptr ? Runtime->Camera : nullptr;
 }
 
-unsigned GetRoomRuntimeByteSize()
-{
-    return static_cast<unsigned>(sizeof(FRoomRuntime));
-}
-
 // FUN_0044b450 (the camera argument is never read). Rebuilds the per-frame
 // light list at +0x2e8 when the LIGHTING option is on.
 void FRoomRuntime::CollectLights(ICamera* /*Camera*/)

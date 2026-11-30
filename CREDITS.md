@@ -17,9 +17,10 @@ small extent Gemini 4 Neon, all at high or extra-high reasoning effort.
 ## Indirect contributions
 
 The AI models used for this project were trained on public material. That material includes
-what the Freelancer community has published over more than twenty years. The people below built
-a large part of that knowledge through four community projects. They are named in recognition of
-that work. None of them took part in this project.
+what the Freelancer community has published over more than twenty years. The people in the first
+four subsections below built a large part of that knowledge through four community projects. They
+are named in recognition of that work. None of them took part in this project. The last
+subsection names the public sources on the list server protocol.
 
 The names are taken from each project's own credits and from the contributor lists of its
 repositories, as of November 2026, in the spelling the source uses. A person can appear under
@@ -58,6 +59,24 @@ XxSARGExX.
 - Also credited in its README: BeagleRush, Nekomaru.
 - Contributors to the repository: dsyalex, IrateRedKite, josbyte.
 
+### The list server protocol
+
+The rebuilt list server library and the description of its protocol were checked against public
+community material on the protocol. The names are those the sources use; some are handles. None of
+these people took part in this project.
+
+- Posts in the thread "Freelancer network protocols" of The Starport forum: ariaxu (recordings of
+  a dedicated server's registration traffic), Crazy, w0dk4, Cannon, Omicron and Alex.; and
+  M0tah and adoxa, in a Starport thread on client changes to the server list's version check.
+- The community list server fllistserver.com, operated by Crazy, through which original clients
+  and servers find each other after a change of the host name in `freelancer.ini`.
+- open-zone by algr000, an open ZoneMatch server for Dungeon Siege over DirectPlay 8, whose
+  description of the same message family was compared.
+
 ## The original game
 
 Freelancer was developed by Digital Anvil and published by Microsoft in 2003.
+
+The list server library `gundll.dll` is Microsoft's: its version resource names Microsoft
+Corporation as the company, "MSN Gaming Zone" as the product and "GUN Dll" as the file, version
+0.50.142.1.

@@ -207,30 +207,14 @@ FHardpointRecord::FHardpointRecord(unsigned long InCrc, char const* InName)
     std::memset(&Data, 0, sizeof(Data));
 }
 
-static GENRESULT DACOM_API HardpointEngineComponentQueryInterface(void* Nested, const char* Iid,
-                                                                 void** Out)
-{
-    return HardpointQueryInterface(HardpointFromNested(Nested, 4), Iid, Out);
-}
-
 static unsigned long DACOM_API HardpointAddRef(FHardpointObject* This)
 {
     return This->Controller->AddRef();
 }
 
-static unsigned long DACOM_API HardpointEngineComponentAddRef(void* Nested)
-{
-    return HardpointAddRef(HardpointFromNested(Nested, 4));
-}
-
 static unsigned long DACOM_API HardpointRelease(FHardpointObject* This)
 {
     return This->Controller->Release();
-}
-
-static unsigned long DACOM_API HardpointEngineComponentRelease(void* Nested)
-{
-    return HardpointRelease(HardpointFromNested(Nested, 4));
 }
 
 // The cached lookup every IHardpoint / IEngineComponent method of this object inlines.

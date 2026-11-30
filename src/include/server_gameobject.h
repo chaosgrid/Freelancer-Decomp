@@ -480,13 +480,6 @@ public:
     // everything else against +0x38.
     virtual bool is_damage_blocked(DamageList const& Damage) const;
 
-    // Bind an already-existing CObject to this wrapper. Retail does exactly this in
-    // its find() slot (.text:06d010a0) after COMMON.DLL::CObject::Find hands one back:
-    // store it in CBase::Object, then CBase::advise(true). Named separately here
-    // because the callers that need it in this port already hold the CObject (the
-    // single-player system loader walks CObject::FindFirst) rather than an id.
-    void attach(CObject* Obj);
-
     // The CObject this wrapper reads and writes, with retail's own guard: every
     // accessor in the family loads CBase::Object and nulls it unless
     // (ObjectClass & 3) == 3 (see .text:06cef1c0, .text:06cf9069 and a dozen

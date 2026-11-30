@@ -84,16 +84,6 @@ namespace
         return lua_gettable();
     }
 
-    // MSVCRT _ftol saves CW, forces RC=11 (chop), FISTP qword, restores CW,
-    // and returns EAX (low 32 bits). Qword indefinite on invalid input is
-    // 0x8000000000000000, whose low word is zero.
-    int RetailFtol(double Value)
-    {
-        if (!(Value >= -9223372036854775808.0 && Value < 9223372036854775808.0))
-            return 0;
-        return static_cast<int>(static_cast<unsigned int>(static_cast<long long>(Value)));
-    }
-
     // Keep the FMUL result on x87 through the retail chop-to-qword conversion.
     int LuaMillisecondsToRetailInt(lua_Object Object)
     {
@@ -114,17 +104,6 @@ namespace
             fldcw OldControl
         }
         return static_cast<int>(static_cast<unsigned int>(Result));
-    }
-
-    // Retail per-type constructor tails use a 32-bit ADD. Preserve its bits
-    // for overflowing Lua times without signed C++ arithmetic.
-    int AddEventMilliseconds(int StartMs, int DurationMs)
-    {
-        const unsigned int SumBits = static_cast<unsigned int>(StartMs) +
-                                     static_cast<unsigned int>(DurationMs);
-        int Sum;
-        std::memcpy(&Sum, &SumBits, sizeof(Sum));
-        return Sum;
     }
 
     int LuaNumberToRetailInt(lua_Object Object)
@@ -237,75 +216,6 @@ namespace
         if (lua_isnil(Value) != 0)
             return false;
         StoreLuaNumberFloat(Value, OutValue);
-        return true;
-    }
-
-    char* DupCString(const char* Src)
-    {
-        if (Src == nullptr)
-            return nullptr;
-        const unsigned int Len = static_cast<unsigned int>(std::strlen(Src));
-        char* Dst = new (std::nothrow) char[Len + 1];
-        if (Dst == nullptr)
-            return nullptr;
-        std::memcpy(Dst, Src, Len + 1);
-        return Dst;
-    }
-
-    char* DupLuaString(lua_Object Obj)
-    {
-        if (lua_isstring(Obj) == 0)
-            return nullptr;
-        return DupCString(lua_getstring(Obj));
-    }
-
-    bool ReadVec3(lua_Object Table, float* Out)
-    {
-        if (lua_istable(Table) == 0 || Out == nullptr)
-            return false;
-        Out[0] = static_cast<float>(lua_getnumber(GetIndex(Table, 1.0)));
-        Out[1] = static_cast<float>(lua_getnumber(GetIndex(Table, 2.0)));
-        Out[2] = static_cast<float>(lua_getnumber(GetIndex(Table, 3.0)));
-        return true;
-    }
-
-    bool ReadRetailIntVec3(lua_Object Table, float* Out)
-    {
-        if (lua_istable(Table) == 0 || Out == nullptr)
-            return false;
-        Out[0] = static_cast<float>(LuaNumberToRetailInt(GetIndex(Table, 1.0)));
-        Out[1] = static_cast<float>(LuaNumberToRetailInt(GetIndex(Table, 2.0)));
-        Out[2] = static_cast<float>(LuaNumberToRetailInt(GetIndex(Table, 3.0)));
-        return true;
-    }
-
-    int ReadAxisId(lua_Object Obj, int DefaultId)
-    {
-        if (lua_isnil(Obj) != 0 || lua_isnumber(Obj) == 0)
-            return DefaultId;
-        // The retail loader reaches this value through the same x87 FTOL
-        // conversion used by FUN_06f2e140.  A C++ cast truncates toward zero,
-        // which changes the result for fractional (and negative fractional)
-        // script values before the range check.
-        const int Axis = LuaNumberToRetailInt(Obj);
-        if (Axis < 0 || Axis > 5)
-            return DefaultId;
-        return Axis;
-    }
-
-    bool ReadMat9(lua_Object Table, float* Out)
-    {
-        if (lua_istable(Table) == 0 || Out == nullptr)
-            return false;
-        for (int Row = 0; Row < 3; ++Row)
-        {
-            lua_Object RowObj = GetIndex(Table, static_cast<double>(Row + 1));
-            if (lua_istable(RowObj) == 0)
-                return false;
-            Out[Row * 3 + 0] = static_cast<float>(lua_getnumber(GetIndex(RowObj, 1.0)));
-            Out[Row * 3 + 1] = static_cast<float>(lua_getnumber(GetIndex(RowObj, 2.0)));
-            Out[Row * 3 + 2] = static_cast<float>(lua_getnumber(GetIndex(RowObj, 3.0)));
-        }
         return true;
     }
 
@@ -526,19 +436,6 @@ namespace
         const char* Key = lua_getstring(KeyObj);
         // Nested loads may change the receiver; every engine uses the same implementation.
         G_LoadScriptEngine->SetUserProp(G_LoadEntityHandle, Key, Value);
-    }
-
-    void LoadSpatialProps(lua_Object Table, float* Pos, float* Orient, bool* bPos, bool* bOrient)
-    {
-        lua_Object Spatial = GetField(Table, "spatialprops");
-        if (lua_istable(Spatial) == 0)
-            return;
-        lua_Object PosObj = GetField(Spatial, "pos");
-        if (lua_istable(PosObj) != 0 && ReadVec3(PosObj, Pos) && bPos != nullptr)
-            *bPos = true;
-        lua_Object OrientObj = GetField(Spatial, "orient");
-        if (lua_istable(OrientObj) != 0 && ReadMat9(OrientObj, Orient) && bOrient != nullptr)
-            *bOrient = true;
     }
 
     // FUN_06f28a60 case 0xB builds a descriptor; the actual Slot35
@@ -2155,46 +2052,6 @@ namespace
             break;
         }
         lua_endblock();
-    }
-
-    unsigned long IfsAddRef(IFileSystem* FileSystem)
-    {
-        if (FileSystem == nullptr)
-            return 0;
-        return FileSystem->AddRef();
-    }
-
-    unsigned long IfsRelease(IFileSystem* FileSystem)
-    {
-        if (FileSystem == nullptr)
-            return 0;
-        return FileSystem->Release();
-    }
-
-    unsigned long IfsGetSize(IFileSystem* FileSystem)
-    {
-        if (FileSystem == nullptr)
-            return 0;
-        return FileSystem->GetSize(0, 0); // +0x28
-    }
-
-    int IfsRead(IFileSystem* FileSystem, void* Buffer, unsigned long Size, unsigned long* BytesRead)
-    {
-        if (BytesRead != nullptr)
-            *BytesRead = 0;
-        if (FileSystem == nullptr || Buffer == nullptr)
-            return static_cast<int>(GR_GENERIC);
-        return FileSystem->Read(0, Buffer, Size, BytesRead, 0); // +0x14
-    }
-
-    void IfsGetFileSysPath(IFileSystem* FileSystem, char* Out, unsigned long MaxChars)
-    {
-        if (Out == nullptr || MaxChars == 0)
-            return;
-        Out[0] = '\0';
-        if (FileSystem == nullptr)
-            return;
-        FileSystem->GetFileSysPath(Out, MaxChars); // +0x84
     }
 }
 

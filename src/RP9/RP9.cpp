@@ -30,42 +30,6 @@
 #include <utility>
 #include <vector>
 
-// IProfileParser conveniences RP8 wants on top of the raw interface: a zeroed buffer and a
-// "did it actually write anything" answer.
-static bool ParserGetString(IProfileParser* Parser, void* Section, const char* Key, char* Buf,
-                            unsigned int BufSize)
-{
-    if (Parser == nullptr || Section == nullptr || Key == nullptr || Buf == nullptr || BufSize == 0)
-        return false;
-    memset(Buf, 0, BufSize);
-    Parser->GetString(Section, Key, Buf, BufSize);
-    return Buf[0] != '\0';
-}
-
-static void* ParserOpenSection(IProfileParser* Parser, const char* Name, unsigned int Flags)
-{
-    if (Parser == nullptr || Name == nullptr)
-        return nullptr;
-    return Parser->OpenSection(Name, Flags);
-}
-
-static void ParserCloseSection(IProfileParser* Parser, void* Section)
-{
-    if (Parser == nullptr || Section == nullptr)
-        return;
-    Parser->CloseSection(Section);
-}
-
-// Retail RP8 FUN_06d047df (populate_format_catalog) walks a section
-// line-by-line: pass an incrementing zero-based Index until the call returns 0 (no more lines).
-static bool ParserEnumLine(IProfileParser* Parser, void* Section, int Index, char* Buf,
-                           unsigned int BufSize)
-{
-    if (Parser == nullptr || Section == nullptr || Buf == nullptr || BufSize == 0)
-        return false;
-    return Parser->ReadLine(Section, Index, Buf, BufSize) != 0;
-}
-
 #pragma comment(lib, "dacom.lib")
 #pragma comment(lib, "ddraw.lib")
 #pragma comment(lib, "d3d9.lib")
@@ -807,15 +771,6 @@ namespace
         G_DirtyLights.resize(Count + 1, nullptr);
         G_DirtyLights[Count] = Record;
         Record->Generation = Manager->Generation;
-    }
-
-    unsigned int FormatBpp(D3DFORMAT Format)
-    {
-        if (Format == D3DFMT_A8R8G8B8 || Format == D3DFMT_X8R8G8B8)
-            return 32;
-        if (Format == D3DFMT_R5G6B5 || Format == D3DFMT_X1R5G5B5 || Format == D3DFMT_A1R5G5B5)
-            return 16;
-        return 16;
     }
 
     // FUN_06d2b964: DAT_06d72848[0] = 0; D3DXGetErrorStringA(Hr, DAT_06d72848, 0x80) (the
@@ -2778,17 +2733,6 @@ unsigned int FDirectX9::PfToD3d(unsigned int Format)
         Rp9Fdump(kFdumpWarning, 0x52, "WARNING", Text, kSrcPixel);
     }
     return kPfToD3d[0];
-}
-
-// RP8: FDirectX8::PfBytesPerPixel
-unsigned int FDirectX9::PfBytesPerPixel(unsigned int Format)
-{
-    unsigned int Index = PfIndex(Format);
-    if (Index == 0 && Format < 22)
-        Index = Format;
-    if (Index >= 22)
-        return 0;
-    return (kPfBpp[Index] + 7) / 8;
 }
 
 // RP8: FDirectX8::FvfStride

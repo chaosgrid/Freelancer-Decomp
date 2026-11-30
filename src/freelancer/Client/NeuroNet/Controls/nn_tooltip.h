@@ -103,7 +103,6 @@ bool NnToolTipWasFedThisFrame();
 bool NnToolTipReadHover(FToolTipHoverInfo* Out);
 
 NnToolTipControl* GetNnToolTipSingleton();
-void SetNnToolTipSingleton(NnToolTipControl* Tip);
 
 // WINFACTORY<ToolTip> DAT_00672410 (vftable 0x005d6010), built by the static initialiser
 // LAB_004be280 through FUN_004be3b0("ToolTip") and torn down by LAB_004be2a0 (FUN_00579380).

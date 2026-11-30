@@ -103,7 +103,6 @@ struct FNebulaClouds
     void Construct();
     void ParseIni(class INI_Reader& Reader, FShapeDB* Shapes);
     void ReleaseBits();
-    void RebuildBits();
     void ApplyDetail(float Detail);
     void RegenExcluded(void* ExclusionCtx);
 
@@ -111,10 +110,6 @@ struct FNebulaClouds
     // drift, move; active count at +0x14. Camera is an ICamera (vt+0x0c / vt+0x10).
     void Update(ICamera* Camera, float Dt, float Visibility,
                 Exclusion::NebulaExclusionZoneMgr* ExclusionMgr);
-    void Destroy(unsigned char Flags);
-
-    // Defined in nebula.cpp.
-    void SetDetail(float Detail);
 
     // FUN_00551500 — shared Clouds panel draw (this = FNebulaClouds).
     void DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx);
@@ -365,7 +360,6 @@ static_assert(offsetof(FNebulaEffect, Clouds) + offsetof(FNebulaCloudsListStorag
 static_assert(offsetof(FNebulaEffect, FogDistance) == 0x298, "FogDistance +0x298");
 static_assert(offsetof(FNebulaEffect, FlagLoaded) == 0x2c0, "FlagLoaded +0x2c0");
 
-FNebulaEffect* NebulaConstruct(FNebulaEffect* This);
 FNebulaEffect* NebulaCreate();
 void NebulaDestroy(FNebulaEffect* Nebula);
 

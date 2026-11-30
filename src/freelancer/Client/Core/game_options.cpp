@@ -133,17 +133,6 @@ int GetGameOption(int Index)
     return Values[Index];
 }
 
-char const* GetGameOptionName(int Index)
-{
-    for (int Row = 0; Row < GGameOptionDescCount; ++Row)
-    {
-        if (GGameOptionDescs[Row].Index == Index)
-            return GGameOptionDescs[Row].Name;
-    }
-
-    return nullptr;
-}
-
 namespace
 {
     // .data:00612274. Initialised to 3 in the PE; the writers are FUN_004c8120 / FUN_004c8190

@@ -95,8 +95,6 @@ public:
     Win3D* Create(Win3D* Parent, void* Payload) override;
 };
 
-NnRolloverControl* GetNnRolloverSingleton();
-
 // FUN_004b6290 (cdecl, double) -- tick the singleton when there is one.
 void NnRolloverTickGlobal(double DeltaSeconds);
 // FUN_004b62b0 (cdecl) -- FeedHover on the singleton when there is one. Caller: the ToolTip's

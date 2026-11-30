@@ -262,10 +262,6 @@ void FRpcEquipListPacket::ExtractEquipHandle(FRpcEquipWireHandle* Dest) const {
     }
 }
 
-__declspec(dllexport) void RpcPacketEquipExtract(const FPacketBase* Packet, FRpcEquipWireHandle* Dest) {
-    static_cast<const FRpcEquipListPacket*>(Packet)->ExtractEquipHandle(Dest);
-}
-
 // ===========================================================================
 // FUN_06d8c750 -- std::vector<EquipDesc> -> handle. With bAll clear only the UNequipped items
 // travel (the cargo half).
@@ -538,23 +534,6 @@ void FPacket_FLPACKET_SERVER_CREATELOOT::PushBackLoot(const FRpcLootWireRecord& 
     New->Prev->Next = New;
     New->Value = Record;
     ++List->Size;
-}
-
-void FPacket_FLPACKET_SERVER_CREATELOOT::ReleaseLootList() {
-    FRpcLootWireList* List = &Wire.Items;
-    if (List->Head == nullptr) {
-        return;   // never constructed
-    }
-    FRpcLootWireNode* Dummy = List->Head;
-    FRpcLootWireNode* Node = Dummy->Next;
-    while (Node != Dummy) {
-        FRpcLootWireNode* Next = Node->Next;
-        ::operator delete(Node);
-        Node = Next;
-    }
-    ::operator delete(Dummy);
-    List->Head = nullptr;
-    List->Size = 0;
 }
 
 // ===========================================================================

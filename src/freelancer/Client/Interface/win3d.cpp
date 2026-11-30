@@ -688,11 +688,6 @@ Vector* Win3DGetMouseRay(Vector* Out)
     return Out;
 }
 
-Vector* Win3DMouseRayStorage()
-{
-    return reinterpret_cast<Vector*>(G_MouseRay);
-}
-
 FSpaceCamera* Win3DGetCamera()
 {
     // FUN_0059da60 (G_Win3DSceneCamera, win3d_engine_submit.cpp).

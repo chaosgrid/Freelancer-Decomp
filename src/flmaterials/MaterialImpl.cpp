@@ -786,72 +786,6 @@ namespace
         FileSystem->CloseFile(Handle); // +0x10
     }
 
-    unsigned long FsGetSize(IFileSystem* FileSystem, unsigned long Handle)
-    {
-        if (FileSystem == nullptr)
-            return 0;
-        return FileSystem->GetSize(Handle, 0); // +0x28
-    }
-
-    // Load one property by path through the supplied file system.
-    bool FlmLoadParameterFromFileSystem(IFileSystem* FileSystem, const char* Path, unsigned long Type,
-                                        void* OutValue)
-    {
-        if (FileSystem == nullptr || Path == nullptr || OutValue == nullptr)
-            return false;
-
-        unsigned long ReadSize = 0;
-        switch (Type)
-        {
-        case kMaterialParamInteger:
-        case kMaterialParamFloat:
-        case kMaterialParamWrapMode:
-        case 10:
-            ReadSize = 4;
-            break;
-        case kMaterialParamVector3:
-            ReadSize = 0xC;
-            break;
-        case kMaterialParamVector4:
-            ReadSize = 0x10;
-            break;
-        default:
-            return false; // 5/7 (string) handled below; 9 goes through FlmReadPackedWord / FlmUnpackTwoBitField
-        }
-
-        if (Type == kMaterialParamString || Type == kMaterialParamTextureName)
-        {
-            const unsigned long Handle = FsOpen(FileSystem, Path);
-            if (Handle == (unsigned long)(-1))
-                return false;
-            const unsigned long Size = FsGetSize(FileSystem, Handle);
-            char* Buffer = (char*)(std::malloc((size_t)(Size) + 1));
-            bool bOk = false;
-            if (Buffer != nullptr)
-            {
-                bOk = FsRead(FileSystem, Handle, Buffer, Size);
-                if (bOk)
-                    Buffer[Size] = '\0';
-            }
-            FsClose(FileSystem, Handle);
-            if (!bOk)
-            {
-                std::free(Buffer);
-                return false;
-            }
-            *(char**)(OutValue) = Buffer; // caller owns; matches slot 18's
-                                                            // HeapAlloc'd-string ownership model
-            return true;
-        }
-
-        const unsigned long Handle = FsOpen(FileSystem, Path);
-        if (Handle == (unsigned long)(-1))
-            return false;
-        const bool bOk = FsRead(FileSystem, Handle, OutValue, ReadSize);
-        FsClose(FileSystem, Handle);
-        return bOk;
-    }
-
     // FUN_066f30a0: required filesystem; only a successful four-byte read
     // publishes the caller output. The property decoder is a separate function.
     GENRESULT FlmReadPackedWord(IFileSystem* FileSystem, const char* Path,
@@ -1088,12 +1022,6 @@ namespace
         return bOk;
     }
 
-    void DropQiRef(IDAComponent* Object)
-    {
-        if (Object != nullptr)
-            Object->Release();
-    }
-
     // The retail material binds hold the QI reference in an EH-unwound smart
     // pointer. Own the out-param before QI so an exception also releases it.
     struct FScopedComponentReference
@@ -1200,20 +1128,6 @@ namespace
         return (char*)(LockOut->Vertices);
     }
 
-    GENRESULT VbMgrLock(IVertexBufferManager* VbMgr, unsigned long Fvf, unsigned long Count, FVertexMemoryLock* Out)
-    {
-        if (VbMgr == nullptr)
-            return GR_GENERIC;
-        return VbMgr->LockVertexMemory(Fvf, Count, Out);
-    }
-
-    void VbMgrUnlock(IVertexBufferManager* VbMgr, FVertexMemoryLock* Out)
-    {
-        if (VbMgr == nullptr)
-            return;
-        VbMgr->UnlockVertexMemory(Out);
-    }
-
     GENRESULT RpDrawIndexed(IRPDraw* RpDraw, unsigned long Prim, unsigned long Start, unsigned long Count,
                             const void* Indices, unsigned long IndexSpan)
     {
@@ -1221,17 +1135,6 @@ namespace
             Prim, (unsigned int)(Start), (unsigned int)(Count),
             (unsigned int)((unsigned long)(Indices)),
             (unsigned int)(IndexSpan));
-    }
-
-    // The manager copies mesh channels into the destination using the requested FVF.
-    void VbMgrFillVertexMemory(IVertexBufferManager* VbMgr, void* Dest, unsigned long Fvf, const FRpVertexSrcDesc* Mesh,
-                               unsigned long Start, unsigned long Count)
-    {
-        if (VbMgr == nullptr)
-            return;
-        VbMgr->CopyVertexData(
-            Dest, Fvf, Mesh,
-            Start, Count);
     }
 
     void NomadComposeViewWorld(const Transform* World, const Transform* View, Transform* Out) // FUN_066f9500

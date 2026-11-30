@@ -22,11 +22,6 @@ namespace
 {
     // The solver's vectors are Freelancer Vector (x/y/z at +0/+4/+8); the
     // IVP_U_Point helpers used here only touch k[0..2].
-    const IVP_U_Point* AsPoint(const Vector* V)
-    {
-        return reinterpret_cast<const IVP_U_Point*>(V);
-    }
-
     IVP_U_Point* AsPoint(Vector* V)
     {
         return reinterpret_cast<IVP_U_Point*>(V);

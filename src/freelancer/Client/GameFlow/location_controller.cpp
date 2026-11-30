@@ -309,16 +309,6 @@ BaseData* LookupClientLocationBase(unsigned BaseId)
     return FindLocationBaseEntry(BaseId)->Base;
 }
 
-unsigned GetClientLocationBaseCount()
-{
-    return static_cast<unsigned>(G_LocationBaseById.size());
-}
-
-unsigned GetClientLocationRoomCount()
-{
-    return static_cast<unsigned>(G_LocationRooms.size());
-}
-
 // ----------------------------------------------------------------------------------------
 // LocationController: base entry (FUN_0043b290 / FUN_004397a0 / FUN_00439590 / FUN_0043b3e0).
 // ----------------------------------------------------------------------------------------

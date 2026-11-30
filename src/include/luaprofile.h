@@ -48,15 +48,3 @@ struct IProfileParser : IDAComponent
     virtual int DACOM_API GetString(void* Handle, const char* Key, char* Buffer,
                                     unsigned int BufferSize) = 0; // RET 0x14
 };
-
-// The manager supplies its aggregated native INI parser.
-inline IProfileParser* AcquireProfileParser()
-{
-    ICOManager* Dacom = DACOM_Acquire();
-    if (Dacom == nullptr)
-        return nullptr;
-    IProfileParser* Parser = nullptr;
-    if (Dacom->QueryInterface(Iids::ProfileParser, (void**)&Parser) != GR_OK || Parser == nullptr)
-        return nullptr;
-    return Parser;
-}

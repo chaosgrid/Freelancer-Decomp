@@ -116,7 +116,7 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the port) with
 - **Threads.**
   - The start-up thread runs `IServerImpl::Startup`. `PollStartupThread` collects the result.
   - The server thread loads `motd.dat` and runs the `Update` / `ElapseTime` loop under `GServerMutex`, with the run-permission handshake. It writes the frame time and `ServerStats` into the document.
-  - The "gun" thread drives `CGunWrapper` (list server and matchmaking) once a second. It runs only if publishing is enabled.
+  - The "gun" thread drives `CGunWrapper` (the registration with the list server) once a second. It runs only if publishing is enabled. See [gundll.md](gundll.md).
   - The shutdown thread runs `IServerImpl::Shutdown` while a modal wait dialog is shown.
   - `LockServer` and `UnlockServer` serialise the access of the UI thread to the Server.dll data.
 - **Configuration.** The settings dialog stores `FLServer.cfg` in the user directory (binary, no padding): the version (3 is written), server name (UTF-16), description, password, "Allow New Players", "Internet Accessible", maximum players 1..128, and "Allow Players to Harm Other Players" (since version 3). The `/C` command-line switch accepts the saved settings without showing the dialog.

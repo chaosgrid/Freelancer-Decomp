@@ -116,6 +116,10 @@ bool FRemoteServerImpl::Startup(const SStartupInfo& Info)
         bResult = GStartupClient->Startup(Info.MaxPlayers, Info.Port);
         Transport = new (std::nothrow) FRemoteServerClient;
         if (bResult) {
+            // Each registration returns 0 on success, and the first failure skips the rest.
+            // Retail stores true again when all three succeed (06bd99f3), where the result is
+            // already true, and never clears it: a failed registration does not make Startup
+            // fail.
             Serializer = RpcGetRemotePacketSerializer();
             if (Serializer != nullptr &&
                 RegisterChannel3Packets(Serializer) == 0 &&
@@ -125,6 +129,7 @@ bool FRemoteServerImpl::Startup(const SStartupInfo& Info)
             }
         }
     }
+    // Retail sets the lock up on every path (06bd99fd), also when the client module is missing.
     InitializeCriticalSection(&CriticalSection);
     return bResult;
 }

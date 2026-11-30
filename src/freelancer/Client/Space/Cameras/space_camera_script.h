@@ -86,6 +86,8 @@ enum { kScriptCameraNameMax = 0x103, kScriptCameraNameBytes = 0x104 };
 
 struct FScriptCamera : FGameCamera
 {
+    // 0x0051dfc0. Releases the two sinks and unhooks both watchers. Retail's destructor does NOT
+    // release the script engine (slot 0x68 is expected to have); the port matches that.
     ~FScriptCamera();
     char const* GetName() override;
     bool IsFinished() override;
@@ -115,10 +117,6 @@ struct FScriptCamera : FGameCamera
     // 0x0051e100. Runs the FGameCamera ctor, then allocates the two transform sinks. Either
     // allocation may fail and retail simply stores the null -- so may this.
     void Construct();
-
-    // 0x0051dfc0. Releases the two sinks and unhooks both watchers. Retail's destructor does NOT
-    // release the script engine (slot 0x68 is expected to have); the port matches that.
-    void Destruct();
 
     // 0x0051e3b0. Points the camera at an object, under a script name, from a starting transform.
     // Every argument is optional:
@@ -165,11 +163,6 @@ static_assert(sizeof(FScriptCamera) == 0x244, "ScriptCamera is 0x244");
 // Slot 0x54 (0x0051e070): the literal "ScriptCamera".
 const char* ScriptCameraName();
 
-
-// The object the `main_object` sink currently watches, or null. Retail spells this
-// `watcher->Watched - 8` inline, the same idiom the other cameras use.
-IObjRW* ScriptCameraWatchedObject(const FScriptCamera* Cam);
-
 // Both sinks implement the seven slots of DACOM IGeoTransformControl:
 //
 //   0x00  QueryInterface -- shared, LAB_0051e830; answers only "1.11_IGeoTransformControl"
@@ -182,5 +175,3 @@ IObjRW* ScriptCameraWatchedObject(const FScriptCamera* Cam);
 //
 // The OBJECT sink is READ-ONLY (both setters are the LAB_00451370 stub): a script can ask where
 // `main_object` is but cannot move it.
-
-inline FSpaceCamera* SpaceCameraOf(FScriptCamera* Cam) { return Cam; }

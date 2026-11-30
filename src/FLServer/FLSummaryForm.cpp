@@ -55,23 +55,9 @@ AFX_COMDAT const CRuntimeClass CFLSummaryForm::classCFLSummaryForm = {
 	"FLSummaryForm", sizeof(class CFLSummaryForm), 0xFFFF, CFLSummaryForm::CreateObject,
 	&CFLSummaryForm::_GetBaseClass, NULL, NULL };
 
-CRuntimeClass* PASCAL CFLSummaryForm::GetThisClass()
-{
-	return _RUNTIME_CLASS(CFLSummaryForm);
-}
-
 CRuntimeClass* CFLSummaryForm::GetRuntimeClass() const
 {
 	return _RUNTIME_CLASS(CFLSummaryForm);
-}
-#else
-AFX_COMDAT const CRuntimeClass CFLSummaryForm::classCFLSummaryForm = {
-	"FLSummaryForm", sizeof(class CFLSummaryForm), 0xFFFF, CFLSummaryForm::CreateObject,
-	RUNTIME_CLASS(CFormView), NULL, NULL };
-
-CRuntimeClass* CFLSummaryForm::GetRuntimeClass() const
-{
-	return RUNTIME_CLASS(CFLSummaryForm);
 }
 #endif
 

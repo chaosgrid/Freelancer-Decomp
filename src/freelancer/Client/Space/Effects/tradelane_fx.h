@@ -116,9 +116,6 @@ void TradeLaneIClientStopTradelane(unsigned ShipId, unsigned EntranceId);
 bool TradeLaneShipGoHandler(FClientGameobj* Ship, FClientGameobj* RingA,
                             FClientGameobj* RingB);
 
-FTradeLaneRingRuntime* TradeLaneRingLiveHead();
-int TradeLaneRingLiveCount();
-
 // FUN_00516060 -- a lane ring (de)activated for a ship: leave (bActivate false) or join
 // the node of the ring's lane direction.
 void TradeLaneRingSideCommand(FClientGameobj* RingGameobj, unsigned ShipId, bool bActivate);

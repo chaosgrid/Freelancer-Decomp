@@ -86,31 +86,10 @@ inline GENRESULT PipelineDrawPrimitiveVb(IRenderPipeline* Pipeline, unsigned lon
                                      static_cast<unsigned int>(Count), Unused);
 }
 
-// Slot 72 takes seven arguments; retail callers push 0 for the unread last one.
-inline GENRESULT PipelineDrawIndexedPrimitiveVb(IRenderPipeline* Pipeline, unsigned long Prim,
-                                                 void* Vb, unsigned long StartVertex,
-                                                 unsigned long VertCount, void* Indices,
-                                                 unsigned long IndexCount)
-{
-    return Pipeline->DrawIndexedPrimitiveVb(Prim, Vb, static_cast<unsigned int>(StartVertex),
-                                            static_cast<unsigned int>(VertCount), Indices,
-                                            static_cast<unsigned int>(IndexCount), 0);
-}
-
 inline GENRESULT PipelineSetPerspective(IRenderPipeline* Pipeline, float FovDeg, float Aspect,
                                          float NearPlane, float FarPlane)
 {
     return Pipeline->SetPerspective(FovDeg, Aspect, NearPlane, FarPlane);
-}
-
-inline GENRESULT PipelineSetMaterial(IRenderPipeline* Pipeline, const D3DMATERIAL8* Block)
-{
-    return Pipeline->SetMaterial(Block);
-}
-
-inline GENRESULT PipelineGetMaterial(IRenderPipeline* Pipeline, D3DMATERIAL8* Block)
-{
-    return Pipeline->GetMaterial(Block);
 }
 
 inline GENRESULT PipelineSetRenderState(IRenderPipeline* Pipeline, D3DRENDERSTATETYPE State,

@@ -98,10 +98,6 @@ bool IsCharacterInfoPlayable(CCharacterSet::CharacterInfo const* CharInfo);
 // SaveFailureCount (+0x1cc).
 void CharacterSelect_ReceiveCharacterInfo(CCharacterSet const& Set);
 
-// DAT_0067e7b8+0x1b4, the list FUN_005aa9c0 fills and FUN_005aad80 / FUN_005aadb0 /
-// FUN_005aaca0 walk.
-OwnerList<CCharacterSet::CharacterInfo>& CharacterSelect_GetConnectCharacters();
-
 // FUN_005ab380 after the completion flag (CLoginMgr::OnCharacterSelectResponse sets it):
 // the player's reputation vibe, Reputation::Vibe::SetClientID (multiplayer only), the client
 // clock.

@@ -137,5 +137,4 @@ FBeamEffectArch* FindBeamEffectArchByNickname(char const* Nickname);
 // DAT_006164b0 lower_bound + key compare), null when there is none. Retail takes the key by
 // pointer; every caller passes the address of a CreateID value.
 FEffectArch* FindEffectArch(unsigned const* NicknameId);
-FEffectArch* FindEffectArchByNickname(char const* Nickname);
 

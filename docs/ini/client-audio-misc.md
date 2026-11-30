@@ -204,7 +204,7 @@ Files that are loaded as shape databases:
 | `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [nn_navmap.cpp:1057](../../src/freelancer/Client/NeuroNet/NavMap/nn_navmap.cpp#L1057) |
 | `Interface\UI\UITextures.ini` | fixed name | [ui_scroll.cpp:157](../../src/freelancer/Client/Interface/UIPage/ui_scroll.cpp#L157) |
 | `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [star_sphere.cpp:2632](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2632) |
-| the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [hud_element_list.cpp:457](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L457) |
+| the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [hud_element_list.cpp:452](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L452) |
 | every `[Data] effect_shapes` file | `Freelancer.ini` | [dataconfig_progress.cpp:135](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L135), [texture_shapes.cpp:721](../../src/freelancer/Client/Common/Graphics/texture_shapes.cpp#L721) |
 | every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [star_sys.cpp:421](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L421), [texture_panels.cpp:957](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L957) |
 
@@ -350,4 +350,4 @@ A solar object in a system file can name a ring with `ring = <zone nickname>, <f
 
 ### 10.3 `[Clouds]` (repeated)
 
-Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([nebula.cpp:1612](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1612)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.
+Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([nebula.cpp:1597](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1597)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.

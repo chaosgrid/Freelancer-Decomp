@@ -204,17 +204,6 @@ void ThornConvertCompactLight(FThornLightProps* Blob)
     ConvertCompactLight(Blob);
 }
 
-void ThornCopyLightPropsToEntity(FThornEntity* Entity, const FThornLightProps* Props)
-{
-    if (Entity == nullptr || Props == nullptr)
-        return;
-    // The retail loader (FUN_06f28a60 case 5) fills the entity's +0x160 blob;
-    // LightEntityDescriptor mirrors it so the START_LIGHT_PROP_ANIM capture can
-    // seed from it.
-    std::memcpy(&Entity->LightEntityDescriptor, Props, sizeof(Entity->LightEntityDescriptor));
-    UnpackEntityLightProps(Entity, Props);
-}
-
 static void InitializeLightEntityPortState(FThornEntity* Entity)
 {
     if (Entity == nullptr)
@@ -227,64 +216,6 @@ static void InitializeLightEntityPortState(FThornEntity* Entity)
     Entity->LightRuntimeState[0] = 0;
     Entity->LightRuntimeState[1] = 0;
     Entity->bLightStateInitialized = 1;
-}
-
-void ThornPublishEntityDescTail(FThornEntity* Entity)
-{
-    // Retail's loader builds each entity's descriptor, tail included, and the type's
-    // constructor copies it into the entity (LIGHT keeps it at +0x84, LAB_06f4a110);
-    // IScriptEngine slots 8 / 9 hand that copy out. The port's Lua loader writes the
-    // native fields instead, so the descriptor tail (thorn_iface.h FThornEntitySnap)
-    // is filled from them here, once per loaded entity.
-    if (Entity == nullptr)
-        return;
-    const int Type = Entity->Snap.Type;
-    Entity->DescriptorOwnerType = Type;
-    if (Type == kThornEntityCamera || Type == kThornEntityMonitor)
-        ApplyCameraProps(Entity, &Entity->Snap.Fovh);
-    if (Type == kThornEntityCompound || Type == kThornEntityDeformable)
-        Entity->Snap.FloorHeight = Entity->FloorHeight;
-    else if (Type == kThornEntityLight)
-    {
-        // A reference entity (flag 1) gets the defaults, not the parsed fields.
-        if ((Entity->Snap.Flags & kThornEntityFlagReference) != 0)
-        {
-            ThornInitLightEntityDefaults(&Entity->Snap.Light);
-            ThornCopyLightPropsToEntity(Entity, &Entity->Snap.Light);
-        }
-        else
-            std::memcpy(&Entity->Snap.Light, &Entity->LightEntityDescriptor, sizeof(Entity->Snap.Light));
-    }
-    else if (Type == kThornEntitySound)
-    {
-        // All eight words, even for reference entities; the constructor
-        // (IScriptEngine slot 35) applies the reference gate later.
-        std::memcpy(Entity->Snap.Audio, Entity->Audio, sizeof(Entity->Snap.Audio));
-    }
-    else if (Type == kThornEntityScene || Type == kThornEntitySubScene)
-    {
-        if (Type == kThornEntityScene && (Entity->Snap.Flags & kThornEntityFlagReference) == 0)
-            std::memcpy(Entity->Snap.SceneBlob, Entity->LiveSceneBlob, sizeof(Entity->Snap.SceneBlob));
-        else
-        {
-            std::memset(Entity->Snap.SceneBlob, 0, sizeof(Entity->Snap.SceneBlob));
-            Entity->Snap.SceneBlob[5] = 6;
-            Entity->Snap.SceneBlob[6] = 6;
-        }
-        ApplySceneBlob(Entity, Entity->Snap.SceneBlob, 0xFF);
-    }
-    else if (Type == kThornEntityMotionPath)
-    {
-        if ((Entity->Snap.Flags & kThornEntityFlagReference) == 0)
-        {
-            Entity->Snap.MotionPath.PathType = Entity->PathType;
-            Entity->Snap.MotionPath.MotionPath = Entity->ParsedMotionPathDescObject;
-        }
-        else
-            Entity->Snap.MotionPath = {nullptr, nullptr};
-    }
-    else if (Type == kThornEntityPsys && (Entity->Snap.Flags & kThornEntityFlagReference) != 0)
-        std::memset(&Entity->Snap.PsysSparam, 0, sizeof(Entity->Snap.PsysSparam));
 }
 
 

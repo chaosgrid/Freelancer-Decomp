@@ -49,22 +49,22 @@ References are resolved when the key is read, not afterwards: `inherit`, `loot_a
 
 ## Keys of every record (`Root::read`)
 
-Every section of every archetype file accepts these ([common_archetype.cpp:457](../../src/Common/Archetypes/common_archetype.cpp#L457)).
+Every section of every archetype file accepts these ([common_archetype.cpp:441](../../src/Common/Archetypes/common_archetype.cpp#L441)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id (`str[0]`) | none (record rejected) | Record key. | [L459](../../src/Common/Archetypes/common_archetype.cpp#L459) |
-| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the shipped data uses `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. | [L465](../../src/Common/Archetypes/common_archetype.cpp#L465) |
-| `type` | object-type name (`str[0]`) | 0 | One of the object-type names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Constructors preset the type for some classes (see below). | [L471](../../src/Common/Archetypes/common_archetype.cpp#L471) |
-| `ids_name` | int | 0 | String-resource id of the display name. | [L477](../../src/Common/Archetypes/common_archetype.cpp#L477) |
-| `ids_info` | int | 0 | String-resource id of the infocard. | [L483](../../src/Common/Archetypes/common_archetype.cpp#L483) |
-| `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. | [L489](../../src/Common/Archetypes/common_archetype.cpp#L489) |
-| `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. | [L495](../../src/Common/Archetypes/common_archetype.cpp#L495) |
-| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Hit points. | [L501](../../src/Common/Archetypes/common_archetype.cpp#L501) |
-| `mass` | float | 1.0 | Mass. | [L507](../../src/Common/Archetypes/common_archetype.cpp#L507) |
-| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none (flag off) | Moment of inertia X, Y, Z; presence sets the "has rotation inertia" flag. | [L513](../../src/Common/Archetypes/common_archetype.cpp#L513) |
-| `phantom_physics` | bool | false | Phantom-physics flag (consumed by the physics code). | [L522](../../src/Common/Archetypes/common_archetype.cpp#L522) |
-| `mission_property` | none | - | Recognised and ignored. | [L528](../../src/Common/Archetypes/common_archetype.cpp#L528) |
+| `nickname` | id (`str[0]`) | none (record rejected) | Record key. | [L443](../../src/Common/Archetypes/common_archetype.cpp#L443) |
+| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the shipped data uses `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. | [L449](../../src/Common/Archetypes/common_archetype.cpp#L449) |
+| `type` | object-type name (`str[0]`) | 0 | One of the object-type names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Constructors preset the type for some classes (see below). | [L455](../../src/Common/Archetypes/common_archetype.cpp#L455) |
+| `ids_name` | int | 0 | String-resource id of the display name. | [L461](../../src/Common/Archetypes/common_archetype.cpp#L461) |
+| `ids_info` | int | 0 | String-resource id of the infocard. | [L467](../../src/Common/Archetypes/common_archetype.cpp#L467) |
+| `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. | [L473](../../src/Common/Archetypes/common_archetype.cpp#L473) |
+| `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. | [L479](../../src/Common/Archetypes/common_archetype.cpp#L479) |
+| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Hit points. | [L485](../../src/Common/Archetypes/common_archetype.cpp#L485) |
+| `mass` | float | 1.0 | Mass. | [L491](../../src/Common/Archetypes/common_archetype.cpp#L491) |
+| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none (flag off) | Moment of inertia X, Y, Z; presence sets the "has rotation inertia" flag. | [L497](../../src/Common/Archetypes/common_archetype.cpp#L497) |
+| `phantom_physics` | bool | false | Phantom-physics flag (consumed by the physics code). | [L506](../../src/Common/Archetypes/common_archetype.cpp#L506) |
+| `mission_property` | none | - | Recognised and ignored. | [L512](../../src/Common/Archetypes/common_archetype.cpp#L512) |
 
 Constructor-preset object types (a later `type` key overrides them; for a `Munition` a later `seeker` key resets the type again): `LootCrate`, `Commodity` = `LOOT`; `Munition` = `BULLET` (becomes `GUIDED` as soon as `seeker` is `dumb` or `lock`, back to `BULLET` for any other `seeker` value); `Mine` = `MINE`; `Asteroid` = `ASTEROID`; `DynamicAsteroid` = internal value `0x40000000` (no name in the table).
 

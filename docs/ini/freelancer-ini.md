@@ -28,7 +28,7 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 | `data path` | path (directory) | client `..\Data`; server: none (the server only sets up the data file system if the key exists) | Root folder of the game data. The whole parameter string is used, up to 259 characters on the client. The key is `Data path` in the server code, and names are case-insensitive. A relative value is interpreted by the OS against the process working directory. | [startup_config.cpp](../../src/freelancer/Client/Core/startup_config.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
 | `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the file in `bin\` uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `RemoteServer.dll` regardless of this key. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [server_connect.cpp](../../src/freelancer/Client/Network/server_connect.cpp) |
 | `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server start-up (multiplayer) and when a restart file is created. | [server_iserverimpl.cpp](../../src/Server/server_iserverimpl.cpp) |
-| `AppGUID` | string `{GUID}` | none | Application GUID for the list-server protocol, parsed with `ParseGUID`. Applied only if the key is present. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
+| `AppGUID` | string `{GUID}` | none | Application GUID of a DirectPlay connection, parsed with `ParseGUID`. Applied only if the key is present. The dedicated server names it in its connection to the list server; the client applies it to its game connection only and connects to the list server with the built-in `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`, the value of the stock file. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [FLServer.cpp](../../src/FLServer/FLServer.cpp) |
 
 ## `[Developer]`
 
@@ -55,8 +55,8 @@ Port-only; the original has no such section. `bin\freelancer.ini` carries it com
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Not validated. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp) |
-| `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port. Read as a float and truncated to an integer; not range-checked. | same |
+| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Not validated. Both programs read the key and hand it to the list server library `gundll.dll`, which makes the connection over DirectPlay 8 (see [gundll.md](../re/gundll.md)). The library does not authenticate the list server, so a replacement list server needs only this key changed, for original and rebuilt programs alike. | [login_mgr.cpp](../../src/freelancer/Client/Network/login_mgr.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp) |
+| `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port (UDP, DirectPlay 8). Read as a float and truncated to an integer; not range-checked; the library uses its low 16 bits. | same |
 
 ## `[Login]`
 

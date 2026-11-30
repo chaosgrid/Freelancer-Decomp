@@ -1,6 +1,6 @@
-// The COM surface of gundll.dll as its callers see it: the class id, the eight interface ids,
-// IGunConnection, IGunHost, IGunBrowser, the reader interface the caller implements, and the
-// queue item and message bodies a reader receives.
+// The COM surface of gundll.dll as its callers see it: the class id, the eight interfaces, the
+// reader interface the caller implements, and the queue item and message bodies a reader
+// receives.
 //
 // Every method is __stdcall with `this` first; "RET n" is the number of bytes the original's
 // method pops, `this` included. Slots +0x00..+0x08 of every interface are QueryInterface, AddRef
@@ -8,8 +8,10 @@
 // through adjustor thunks 0x10001bd0..0x10001d10).
 //
 // Names: the original's own names are known only for IGunConnection, IGunHost, IGunBrowser,
-// IGunConnection::ConnectStatus and Gun2::GUNQueueMessage (from decorated names in the game's
-// modules). Every method name, the other interface and structure names and the GUN_E_ names
+// IGunConnection::ConnectStatus, Gun2::GUNQueueMessage and Gun2::IGUNQueueRead with its method
+// Read (from decorated names and type information in the game's modules). Every other method
+// name, the other interface and structure names (IGunHttp, IGunAccount, IGunFriends, IGunChat,
+// IGunXml, GUNMessage, GUNResponse, GUNServerRow, GUNPageRes, IGunHostEnum) and the GUN_E_ names
 // describe what the code does; they are not the original's.
 //
 // Retail: gundll.dll, COM class and interfaces (0x10001000..0x10001d1f, vtables 0x100492b4..
@@ -60,7 +62,8 @@ namespace Gun2
                                        // (0x1001c460); 1 for every message a reader receives
         unsigned char Pad_0x05[3];
         unsigned long Type;            // +0x08 type code (gun_protocol.h), e.g. 0x7204
-        void* Document;                // +0x0c parsed document of a received message
+        void* Document;                // +0x0c parsed document of a received message; a message
+                                       // that has one is also sent from it (0x1001c4fe)
         char* Text;                    // +0x10 UTF-8 text cached on the first send (0x1001c490)
         unsigned long TextCapacity;    // +0x14 bytes allocated for Text
         unsigned long TextLength;      // +0x18 bytes of Text, the terminating NUL included
@@ -100,7 +103,7 @@ namespace Gun2
         unsigned long ViewTotal;       // +0x34 VTotal, 0 when absent
     };
 
-    // The queue item passed to IGunQueueReader::Read: the reader's copy of the item the
+    // The queue item passed to IGUNQueueRead::Read: the reader's copy of the item the
     // library posted to its event queue (0x1000cb20 posts {4, 1, 0, 0, message}).
     struct GUNQueueMessage
     {
@@ -122,13 +125,18 @@ namespace Gun2
     static_assert(sizeof(GUNQueueMessage) == 0x14 && offsetof(GUNQueueMessage, Body) == 0x10, "item");
 }
 
-// Implemented by the caller (DALib CGunWrapper, freelancer.exe CLoginMgr). Read runs on the
-// thread that calls IGunConnection::DispatchQueue (0x100073d0 at 0x10007402).
-struct IGunQueueReader
+namespace Gun2
 {
-    // Slot +0x00, RET 8. The return value is passed back by the library and not tested.
-    virtual long __stdcall Read(Gun2::GUNQueueMessage* Message) = 0;
-};
+    // Implemented by the caller (DALib CGunWrapper, freelancer.exe CLoginMgr). Read runs on the
+    // thread that calls IGunConnection::DispatchQueue (0x100073d0, the call at 0x10007400). The name is the
+    // original's (freelancer.exe RTTI ".?AUIGUNQueueRead@Gun2@@", .data 0x00610748; the method
+    // from DALib's export ?Read@CGunWrapper@@UAGJPAUGUNQueueMessage@Gun2@@@Z).
+    struct IGUNQueueRead
+    {
+        // Slot +0x00, RET 8. The return value is passed back by the library and not tested.
+        virtual long __stdcall Read(GUNQueueMessage* Message) = 0;
+    };
+}
 
 // Implemented by the caller of IGunHost::EnumPlayers / EnumProperties.
 struct IGunHostEnum
@@ -168,8 +176,10 @@ struct IGunConnection : public IUnknown
     // +0x1c 0x10002b20, RET 4: the failure result (object +0x44) in status 4, else 0.
     virtual long __stdcall GetLastError() = 0;
     // +0x20 0x10002b50, RET 8: runs the transport and the event queue on the calling thread;
-    // every message for the caller goes to Reader->Read. Returns 0.
-    virtual long __stdcall DispatchQueue(IGunQueueReader* Reader) = 0;
+    // every message for the caller goes to Reader->Read. 0 when the queue is empty; S_FALSE (1)
+    // when the handling of an item failed (a negative result of Reader->Read included): the
+    // items behind it wait for the next call. 0xC1120008 before Initialize.
+    virtual long __stdcall DispatchQueue(Gun2::IGUNQueueRead* Reader) = 0;
     // +0x24 0x100016a0 (__thiscall, RET 4) is the object's deleting destructor, called by
     // Release; it is not part of the interface.
 };
@@ -178,7 +188,9 @@ struct IGunConnection : public IUnknown
 // every change schedules one HostData message, sent by the next DispatchQueue (0x10005a40).
 struct IGunHost : public IUnknown
 {
-    // +0x0c 0x10004790, RET 8: E_INVALIDARG for an empty name; 0xC1120009 while a session exists.
+    // +0x0c 0x10004790, RET 8: in this order, 0xC1120008 before IGunConnection::Initialize
+    // (0x100047b5), E_INVALIDARG for a null or empty name (0x100047c9, 0x100047d8), 0xC1120009
+    // while a session exists (0x100047e7).
     virtual long __stdcall CreateSession(const wchar_t* SessionName) = 0;
     // +0x10 0x10004b40, RET 4: 0xC112000F without a session.
     virtual long __stdcall DestroySession() = 0;
@@ -191,8 +203,10 @@ struct IGunHost : public IUnknown
     virtual long __stdcall GetPlayerCount(unsigned long* Count) = 0;
     // +0x20 0x100052f0, RET 8: Enum->Player for every player item.
     virtual long __stdcall EnumPlayers(IGunHostEnum* Enum) = 0;
-    // +0x24 0x100053a0, RET 0x10: ItemId 0 is the session. E_INVALIDARG for a null or empty key
-    // or a null value; 0xC1120C03 for a read-only key of item 0; 0xC1120C01 for an unknown item.
+    // +0x24 0x100053a0, RET 0x10: ItemId 0 is the session. 0xC1120008 before
+    // IGunConnection::Initialize and also while no session exists (0x100053c1); then E_INVALIDARG
+    // for a null or empty key or a null value (0x100053e5); 0xC1120C03 for a read-only key of
+    // item 0; 0xC1120C01 for an unknown item.
     virtual long __stdcall SetProperty(unsigned long ItemId, const char* Key, const wchar_t* Value) = 0;
     // +0x28 0x10005500, RET 0x14: Size in characters.
     virtual long __stdcall GetProperty(unsigned long ItemId, const char* Key, wchar_t* Buffer,
@@ -219,4 +233,122 @@ struct IGunBrowser : public IUnknown
     // +0x18 0x10006d90, RET 0x18: RowPg 0x7105 -> RowPgRes 0x7205.
     virtual long __stdcall RequestRowPage(unsigned long ViewId, unsigned long RowId, unsigned long Num,
                                           const wchar_t* Str, unsigned long Cx) = 0;
+};
+
+// The four interfaces the game never queries, and the row helpers. Their slot counts and the
+// bytes each slot pops are the original's; the meaning of most arguments is not known, so they
+// are given as ArgumentN (a number or a pointer).
+
+// {EEEEEE22}, vtable 0x100493d0 (object +0x04).
+struct IGunHttp : public IUnknown
+{
+    // +0x0c 0x10002bb0, RET 0x14: one HTTP GET on a thread of its own (WinINet); E_POINTER for a
+    // null first argument, E_FAIL while a request runs.
+    virtual long __stdcall Request(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                   ULONG_PTR Argument4) = 0;
+};
+
+// {EEEEEE23}, vtable 0x100493a8 (object +0x08). Each method sends one account message;
+// 0xC1120405 when not connected.
+struct IGunAccount : public IUnknown
+{
+    // +0x0c 0x100030f0, RET 0x10: 0x2100.
+    virtual long __stdcall Login(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x10 0x100031e0, RET 8: 0x2101.
+    virtual long __stdcall Logout(ULONG_PTR Argument1) = 0;
+    // +0x14 0x10003270, RET 0x18: 0x2102.
+    virtual long __stdcall CreateAccount(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                         ULONG_PTR Argument4, ULONG_PTR Argument5) = 0;
+    // +0x18 0x10003390, RET 0x10: 0x2103.
+    virtual long __stdcall ChangePassword(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x1c 0x10003490, RET 0x14: 0x2104.
+    virtual long __stdcall ChangePasswordFromHint(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                                  ULONG_PTR Argument4) = 0;
+    // +0x20 0x100035a0, RET 0xc: 0x2105.
+    virtual long __stdcall GetAccountStatus(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x24 0x10003640, RET 0xc: 0x2106.
+    virtual long __stdcall GetPasswordHint(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+};
+
+// {EEEEEE25}, vtable 0x10049358 (object +0x0c). Each method sends one chat message 0x5100..
+// 0x5110; 0xC1120405 when not connected.
+struct IGunChat : public IUnknown
+{
+    // +0x0c 0x100036e0, RET 8.
+    virtual long __stdcall GetListOfRooms(ULONG_PTR Argument1) = 0;
+    // +0x10 0x10003770, RET 0x10.
+    virtual long __stdcall JoinRoom(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x14 0x10003820, RET 0xc.
+    virtual long __stdcall LeaveRoom(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x18 0x100038b0, RET 8.
+    virtual long __stdcall LeaveAllRooms(ULONG_PTR Argument1) = 0;
+    // +0x1c 0x10003940, RET 0xc.
+    virtual long __stdcall GetUsersInRoom(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x20 0x100039d0, RET 0x10.
+    virtual long __stdcall SendToRoom(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x24 0x10003a70, RET 0x10.
+    virtual long __stdcall SendToUser(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x28 0x10003b20, RET 8.
+    virtual long __stdcall GetSquelchList(ULONG_PTR Argument1) = 0;
+    // +0x2c 0x10003bb0, RET 0xc.
+    virtual long __stdcall SquelchAdd(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x30 0x10003c50, RET 0xc.
+    virtual long __stdcall SquelchDelete(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x34 0x10003ce0, RET 0x1c.
+    virtual long __stdcall CreateRoom(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                      ULONG_PTR Argument4, ULONG_PTR Argument5, ULONG_PTR Argument6) = 0;
+    // +0x38 0x10003da0, RET 0xc.
+    virtual long __stdcall RoomOwner(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x3c 0x10003e30, RET 0x10.
+    virtual long __stdcall AssignOwnership(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x40 0x10003ed0, RET 0x10: 0x510e.
+    virtual long __stdcall SetRoomTopic(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x44 0x10003f70, RET 0x14: 0x510d.
+    virtual long __stdcall SetRoomMode(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                       ULONG_PTR Argument4) = 0;
+    // +0x48 0x10004010, RET 0x14.
+    virtual long __stdcall InviteUser(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                      ULONG_PTR Argument4) = 0;
+    // +0x4c 0x100040c0, RET 0x14.
+    virtual long __stdcall KickOutUser(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                       ULONG_PTR Argument4) = 0;
+};
+
+// {EEEEEE24}, vtable 0x10049320 (object +0x10). Each method sends one friends message 0x4100..
+// 0x410b; 0xC1120405 when not connected. The original's table has a 14th entry, NULL
+// (0x10049354), behind the 13 methods.
+struct IGunFriends : public IUnknown
+{
+    // +0x0c 0x10004170, RET 8.
+    virtual long __stdcall GetFriendsList(ULONG_PTR Argument1) = 0;
+    // +0x10 0x10004200, RET 0xc.
+    virtual long __stdcall FriendAdd(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x14 0x100042a0, RET 0xc.
+    virtual long __stdcall FriendDelete(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x18 0x10004340, RET 8.
+    virtual long __stdcall GetIgnoredList(ULONG_PTR Argument1) = 0;
+    // +0x1c 0x100043d0, RET 0xc.
+    virtual long __stdcall IgnoredAdd(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x20 0x10004470, RET 0xc.
+    virtual long __stdcall IgnoredDelete(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x24 0x10004510, RET 0x14: 0x4108.
+    virtual long __stdcall Flags(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3,
+                                 ULONG_PTR Argument4) = 0;
+    // +0x28 0x100045b0, RET 0xc: 0x4109.
+    virtual long __stdcall WhereIs(ULONG_PTR Argument1, ULONG_PTR Argument2) = 0;
+    // +0x2c 0x10004650, RET 0x10: 0x410a.
+    virtual long __stdcall SetLoc(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+    // +0x30 0x100046f0, RET 0x10: 0x410b.
+    virtual long __stdcall AcceptAddFriend(ULONG_PTR Argument1, ULONG_PTR Argument2, ULONG_PTR Argument3) = 0;
+};
+
+// {EEEEEE28}, vtable 0x100492b4 (object +0x1c): the row helpers of the message layer.
+struct IGunXml : public IUnknown
+{
+    // +0x0c 0x10006e40, RET 0x10: 0x1001c190, a row with copies of Count texts.
+    virtual long __stdcall CreateRow(unsigned long Count, wchar_t* const* Columns, Gun2::GUNServerRow** Row) = 0;
+    // +0x10 0x10006e60, RET 8: 0x1001c2a0, frees a row.
+    virtual long __stdcall FreeRow(Gun2::GUNServerRow* Row) = 0;
+    // +0x14 0x10006e70, RET 0xc: 0x1001c2d0, a copy of a row.
+    virtual long __stdcall CopyRow(const Gun2::GUNServerRow* Row, Gun2::GUNServerRow** Copy) = 0;
 };

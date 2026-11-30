@@ -25,7 +25,7 @@ class BaseRichTextWin;
 // One +0x0b4 element (8 bytes). Retail quirk kept: the copy constructor (FUN_005999d0) copies
 // byte 1 and the handle but NOT byte 0, so an element built by copy (every element
 // vector::resize adds, and every element moved by a reallocation) keeps whatever byte 0 the
-// allocator returned. The copy assignment copies both bytes and the handle.
+// allocator returned.
 struct FUiTableRow
 {
     // Create's prototype row: {1, 1, null}.
@@ -40,14 +40,6 @@ struct FUiTableRow
         , Payload(Other.Payload)
     {
         }
-
-    FUiTableRow& operator=(FUiTableRow const& Other)
-    {
-        bHoverable = Other.bHoverable;
-        bSelectable = Other.bSelectable;
-        Payload = Other.Payload;
-        return *this;
-    }
 
     // FUN_005987a0 -- the handle's release.
     ~FUiTableRow()

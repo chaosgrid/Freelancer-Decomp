@@ -28,13 +28,6 @@
 
 namespace
 {
-    Vector GetShipPosition(FContentShipBase* Ship)
-    {
-        Vector Position;
-        Ship->GetPosition(&Position);                                   // FUN_06eb70f0
-        return Position;
-    }
-
     // The space object of Id in Ship's system (FUN_06eea860 + FUN_06f73930) as the ship base
     // retail reads it as (+0x11d, +0x154, FUN_06f57710).
     FContentShipBase* FindSystemShip(FContentShipBase* Ship, unsigned int Id)

@@ -756,16 +756,6 @@ void Win3DPopProjection()
     G_SavedProjectionKind = 0;
 }
 
-int Win3DGetProjectionSetCount()
-{
-    return G_ProjectionSetCount;
-}
-
-int Win3DGetProjectionSkipCount()
-{
-    return G_ProjectionSkipCount;
-}
-
 // FUN_004214a0
 void Win3DOnPresentFrame()
 {
@@ -896,38 +886,6 @@ void Win3DEnd()
     G_BoundTexture = nullptr;
 
     Pipe->SetTextureStageTexture(0, nullptr);
-}
-
-int Win3DGetVertexCount()
-{
-    return G_VertexCount;
-}
-
-int Win3DGetIndexCount()
-{
-    return G_IndexCount;
-}
-
-unsigned long Win3DGetCurrentColour()
-{
-    return G_CurrentColour;
-}
-
-bool Win3DGetVertex(int Index, float* OutXyz3, unsigned long* OutColour)
-{
-    if (Index < 0 || Index >= G_VertexCount)
-        return false;
-
-    const FWin3DVertex& Vertex = G_Vertices[Index];
-    if (OutXyz3 != nullptr)
-    {
-        OutXyz3[0] = Vertex.X;
-        OutXyz3[1] = Vertex.Y;
-        OutXyz3[2] = Vertex.Z;
-    }
-    if (OutColour != nullptr)
-        *OutColour = Vertex.Diffuse;
-    return true;
 }
 
 namespace

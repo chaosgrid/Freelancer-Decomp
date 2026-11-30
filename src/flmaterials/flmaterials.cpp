@@ -30,13 +30,6 @@ void FlmVisibleCounterCopy(unsigned long* Out3)
     Out3[2] = G_VisibleCounterC;
 }
 
-bool FlmNameEqual(const char* Left, const char* Right)
-{
-    if (Left == nullptr || Right == nullptr)
-        return false;
-    return std::strcmp(Left, Right) == 0;
-}
-
 void FlmFdump(int Flags, const char* File, int Line, const char* Kind, const char* Message)
 {
     const char* Format = "%s(%d) : ERROR:General:%s";

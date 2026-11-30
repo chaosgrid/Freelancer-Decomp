@@ -41,84 +41,6 @@ void RendCompFdumpAt(int Flags, const char* File, int Line, const char* Message)
     FDUMP(Flags, Format, File, Line, Message);
 }
 
-int FileOpenNode(IFileSystem* File, const char* Name)
-{
-    if (File == nullptr || Name == nullptr)
-        return 0;
-    return File->OpenNode(Name); // +0x60
-}
-
-// Retail closes every handle it opened with vt+0x10 directly (e.g. FUN_06c249d0 after
-// its vt+0x7c open). There is no "handle 0 means leave the node" rule and no null test:
-// ReadFile's handle 0 names the current file, and an open never returns it.
-int FileClose(IFileSystem* File, int Handle)
-{
-    return File->CloseFile((unsigned long)Handle); // +0x10
-}
-
-int FileRead(IFileSystem* File, int Handle, void* Buffer, unsigned long Size, unsigned long* ReadOut)
-{
-    if (File == nullptr)
-        return -1;
-    return File->Read((unsigned long)Handle, Buffer, Size,
-                                    ReadOut, 0); // +0x14
-}
-
-unsigned long FileGetSize(IFileSystem* File, int Handle)
-{
-    if (File == nullptr)
-        return 0;
-    return File->GetSize((unsigned long)Handle, 0); // +0x28
-}
-
-int FileGetCurrentPath(IFileSystem* File, char* Out, unsigned long MaxChars)
-{
-    if (File == nullptr || Out == nullptr || MaxChars == 0)
-        return 0;
-    Out[0] = '\0';
-    return File->GetCurrentPath(MaxChars, Out); // +0x5C
-}
-
-int FileOpenByName(IFileSystem* File, const char* ChildName)
-{
-    if (File == nullptr || ChildName == nullptr)
-        return -1;
-    struct FOpenDesc
-    {
-        unsigned long Size;
-        const char* ComponentName;
-        const char* BackendName;
-        const char* DataPath;
-        unsigned long Access;
-        unsigned long ShareMode;
-        unsigned long Security;
-        unsigned long Creation;
-        unsigned long Flags;
-        unsigned long TemplateFile;
-        unsigned long Parent;
-        unsigned long Extra;
-        unsigned long FindHandle;
-    };
-    FOpenDesc Desc;
-    std::memset(&Desc, 0, sizeof(Desc));
-    Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-    Desc.ComponentName = "FileSystem";
-    Desc.DataPath = ChildName;
-    Desc.Access = GENERIC_READ;
-    Desc.ShareMode = FILE_SHARE_READ;
-    Desc.Creation = OPEN_EXISTING;
-    Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.FindHandle = 0xFFFFFFFF;
-    const int Handle =
-        File->OpenByDesc(reinterpret_cast<FFileSystemDesc*>(&Desc)); // +0x7C
-    if (Handle != -1)
-        return Handle;
-    // UTF +0x7C is a stub: OpenNode + current handle 0 (EngBase FileSystemReadNamed).
-    if (FileOpenNode(File, ChildName) == 0)
-        return -1;
-    return 0;
-}
-
 // FUN_06c24980 (thiscall on the desc).
 FFileSystemDesc* FFileSystemDesc::Init(const char* Path, const char* ComponentName)
 {
@@ -132,16 +54,6 @@ FFileSystemDesc* FFileSystemDesc::Init(const char* Path, const char* ComponentNa
     Size = 0x34;
     FindHandle = 0xFFFFFFFF;
     return this;
-}
-
-void* QueryIid(IDAComponent* Object, const char* Iid)
-{
-    if (Object == nullptr || Iid == nullptr)
-        return nullptr;
-    void* Out = nullptr;
-    if (Object->QueryInterface(Iid, &Out) != GR_OK)
-        return nullptr;
-    return Out;
 }
 
 void ReleaseIf(IDAComponent* Object)

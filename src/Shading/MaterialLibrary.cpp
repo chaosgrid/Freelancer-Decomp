@@ -520,25 +520,6 @@ FMaterialGroup* FMaterialLibrary::FindGroup(unsigned long Id)
     return It == Groups.end() ? nullptr : &It->second;
 }
 
-const char* FMaterialLibrary::ResolveType(const char* Name, const char* Type)
-{
-    const char* Candidate = (Type != nullptr) ? Type : Name;
-    for (size_t Index = 0; Index < MapRules.size(); ++Index)
-    {
-        const FMaterialMapRule& Rule = MapRules[Index];
-        if (Rule.bNamePattern)
-        {
-            if (FMaterialRegex::Search(Rule.Expression.get(), Name))
-                return Rule.Type.c_str();
-        }
-        else if (Rule.Key == kMapRuleType && FMaterialRegex::Search(Rule.Expression.get(), Candidate))
-        {
-            return Rule.Type.c_str();
-        }
-    }
-    return Candidate;
-}
-
 GENRESULT DACOM_API FMaterialLibrary::FindOrCreate(const char* Name, const char* Type,
                                                   IDAComponent* AggregateOuter, IMaterial** Out)
 {
@@ -882,14 +863,6 @@ void ActivateMaterialGlobalRecord(unsigned long Index)
     FGlobalMaterialRecord* Record = Records.Record(Index);
     Record->Value = 1;
     Record->bActive = 1;
-}
-
-void InitializeMaterialGlobalRecords()
-{
-    ActivateMaterialGlobalRecord(2);
-    ActivateMaterialGlobalRecord(1);
-    ActivateMaterialGlobalRecord(3);
-    ActivateMaterialGlobalRecord(0);
 }
 
 unsigned long GetMaterialGlobalRecordValue(unsigned long Index)

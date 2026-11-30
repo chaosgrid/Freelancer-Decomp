@@ -47,8 +47,6 @@ struct FPerfOption
 // FUN_005b36b0 / FUN_005b3770 — exact name match, as in retail (byte compare, not _stricmp).
 FPerfOption* FindPerfOption(char const* Name);
 FPerfOption* FindPerfOptionByIds(int IdsName);
-unsigned GetPerfOptionCount();
-FPerfOption* GetPerfOptionAt(unsigned Index);
 
 // The indices of the shared floats GetPerfOptionSlot answers; each is written by the apply
 // function of the option it is named after.
@@ -93,14 +91,6 @@ void SetSkipMachineWarnings(bool bSkip);
 // run applies the probe level times 100 through the graphics preset).
 int GetMaxSubmittedSounds();
 
-// Simple globals the option callbacks write; kept here until their consumers are ported.
-bool GetPerfEnableTooltips();           // DAT_00615c68
-bool GetPerfEnableRollover();           // DAT_00615c69
-bool GetPerfCockpit();                  // DAT_0067ed44
-bool GetPerfAutohideManeuverBar();      // DAT_0067ed46
-bool GetPerfSkipTransitionScripts();    // DAT_0066d304
-bool GetPerfAdvancedGraphics();         // DAT_0067ed3c
-int  GetPerfGeneralGraphics();          // DAT_00615c64
-int  GetPerfDefaultGraphics();          // DAT_0067ed40
+// Simple globals the option callbacks write.
 float GetPerfSpaceDustDetail();         // DAT_00614080
 float GetPerfGenericEffectPerf();       // DAT_006129c8

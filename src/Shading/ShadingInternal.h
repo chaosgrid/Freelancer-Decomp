@@ -109,18 +109,6 @@ inline void PipeSetTexture(IRenderPipeline* Pipeline, unsigned long Stage, unsig
                                          (void*)Handle);
 }
 
-inline GENRESULT RpDrawIndexed(IRPDraw* Draw, unsigned long Prim, unsigned long MinIndex,
-                               unsigned long NumVertices, unsigned long StartIndex,
-                               unsigned long Count)
-{
-    if (Draw == nullptr)
-        return GR_GENERIC;
-    return Draw->DrawIndexedPrimitive(Prim, (unsigned int)MinIndex,
-                                      (unsigned int)NumVertices,
-                                      (unsigned int)StartIndex,
-                                      (unsigned int)Count);
-}
-
 // FUN_06eb5940
 inline unsigned long FvfPosSize(unsigned long Fvf)
 {
@@ -179,27 +167,6 @@ inline unsigned long FvfNormalSize(unsigned long Fvf)
     if ((Fvf & D3DFVF_NORMAL) != 0)
         return 0xC;
     return 0;
-}
-
-inline unsigned long FvfStride(unsigned long Fvf)
-{
-    return FvfPosSize(Fvf) + FvfNormalSize(Fvf) + FvfColorSize(Fvf) + FvfTexSize(Fvf);
-}
-
-inline GENRESULT VbMgrLock(IVertexBufferManager* VbMgr, unsigned long Fvf, unsigned long Count,
-                           FVertexMemoryLock* Out)
-{
-    if (VbMgr == nullptr || Out == nullptr)
-        return GR_GENERIC;
-    return VbMgr->LockVertexMemory((unsigned int)Fvf,
-                                   (unsigned int)Count, Out);
-}
-
-inline void VbMgrUnlock(IVertexBufferManager* VbMgr, FVertexMemoryLock* Out)
-{
-    if (VbMgr == nullptr || Out == nullptr)
-        return;
-    VbMgr->UnlockVertexMemory(Out);
 }
 
 inline int FileSystemOpenNode(IFileSystem* FileSystem, const char* Name)

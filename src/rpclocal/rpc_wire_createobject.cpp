@@ -104,10 +104,6 @@ void RpcBuildHardpointDictionary() {
     }
 }
 
-unsigned int RpcHardpointDictionaryCount() {
-    return GRpcHardpointCount;
-}
-
 // FUN_06da2980: the map's find on a std::string of the argument; 0 on a miss.
 unsigned int RpcHardpointNameToCode(const char* Name) {
     std::map<std::string, int>::const_iterator It = GRpcHardpointMap.find(std::string(Name));

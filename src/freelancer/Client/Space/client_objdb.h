@@ -52,12 +52,6 @@ void ClientObjDb_Reap();
 // FUN_005419a0: the Gameobj wrapping Obj, found in the bucket its ObjectClass selects.
 FClientGameobj* ClientObjDb_FindByCObject(CObject const* Obj);
 
-unsigned ClientObjDb_GetRegisteredCount();
-unsigned ClientObjDb_GetSize();
-
-bool ClientObjDb_TryGetWorldPosById(unsigned NicknameId, Vector* OutPos);
-bool ClientObjDb_TryGetWorldPosByArchetypeId(unsigned ArchetypeId, Vector* OutPos);
-
 // FUN_00540e90 -- FreeSpatial(DAT_00678ae0) and null it (StarSysLoadIni entry).
 void ClientObjDb_FreeSpatial();
 // FUN_00541210 -- the star-system unload's ObjDB clear: every remote-physics block and
@@ -67,9 +61,6 @@ void ClientObjDb_ClearExcept(std::list<FClientGameobj*> const* Keep);
 // FUN_00540eb0 -- clear/create the "BSP" partition and bulk-add every solar whose get_type
 // & 0xfdff (StarSysLoadIni exit).
 void ClientObjDb_RebuildSpatial();
-
-unsigned ClientObjDb_GetSolarCount();
-bool ClientObjDb_TryGetSolarWorldPosByIndex(unsigned Index, Vector* OutPos);
 
 // FUN_00540fc0 -- first Gameobj of ManagerKind bucket *Kind (1..10), null for any other kind
 // or an empty bucket. The rest of the chain follows FClientGameobj::ListNext.

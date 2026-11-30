@@ -120,10 +120,6 @@ public:
 // PlayerData is defined in server_playerdata.h.
 
 class SERVER_API PlayerDB {
-    // The port's own C accessor (server_playerdata.h) for the
-    // allow-new-players flag at [this+0x0c]; not a retail function, and a friend
-    // declaration exports nothing.
-    friend bool __cdecl PlayerDB_AllowsNewPlayers();
 public:
     PlayerDB();
     PlayerDB(const PlayerDB& Other);

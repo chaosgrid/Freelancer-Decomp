@@ -2047,11 +2047,6 @@ void HUD_Receiver::Dispatch(FCommSlot* Slot, FCommMessage* Msg)
 // Free functions
 // ============================================================================================
 
-HUD_Receiver* GetHudCommInstance()
-{
-    return G_HudCommInstance;
-}
-
 void SetHudCommInstance(HUD_Receiver* Instance)
 {
     G_HudCommInstance = Instance;

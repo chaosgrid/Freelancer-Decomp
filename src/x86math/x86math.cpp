@@ -195,26 +195,6 @@ namespace
         Dst.E[2][2] = (Source.E[0][0] * Source.E[1][1] - Source.E[0][1] * Source.E[1][0]) * Scale;
     }
 
-    // Retail FSQRT + FDIVR dword 1.0 (DAT_06f730f8). quat_slerp (LAB_06f724d0)
-    // uses this path, not table InvSqrt (FUN_06f72830).
-    float RecipSqrtFsqrt(float LenSq)
-    {
-        const float One = 1.0f;
-#if defined(_M_IX86)
-        float Result = 0.0f;
-        __asm
-        {
-            fld dword ptr [LenSq]
-            fsqrt
-            fdivr dword ptr [One]
-            fstp dword ptr [Result]
-        }
-        return Result;
-#else
-        return One / std::sqrt(LenSq);
-#endif
-    }
-
     // FastDot (FUN_06f71af0 + LAB_06f71d60…LAB_06f71f90): classify each row coeff
     // as ==0 / ==1 / other. Retail layout: kernel @ +0xC, saved-ops int @ +0x10.
     // Callers: FUN_06f719b0 (slot 17) and LAB_06f71fb0 (slot 16) only.

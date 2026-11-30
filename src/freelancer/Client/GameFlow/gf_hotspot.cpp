@@ -24,11 +24,6 @@ namespace
     std::list<FHotspot*> G_Hotspots;
 }
 
-std::list<FHotspot*>& GetHotspotList()
-{
-    return G_Hotspots;
-}
-
 FHotspot::FHotspot()
     : Owner(nullptr)
     , Cookie(0xffffffffu)

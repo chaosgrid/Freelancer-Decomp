@@ -6,7 +6,7 @@ Details of a module are in `docs/re/<module>.md`, where such a page exists. Fact
 
 Status: **port** means `src/<module>/` exists and builds into `bin\`. **none** means there is no port. How complete a port is, is not recorded here. See the source comments and [deviations.md](deviations.md).
 
-The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and every `[Libraries]` entry points into `bin\`. The original game lists its libraries in `[Libraries]` of its own `DACOM.INI`. The file `FL_DevOnlyLibs.ini` of the original is not in the repository.
+The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and every `[Libraries]` entry points into `bin\`. The original game lists its libraries in `[Libraries]` of its own `DACOM.INI`. The file `FL_DevOnlyLibs.ini` of the original is not in the repository. The list server library `gundll.dll` is not in `[Libraries]`: both programs load it by the path `..\exe\gundll.dll`. Every configuration builds `gundll.dll` into its own output folder (`bin\`, `bin_debug\`, `binasan\`). For a game started from one of these folders the path names the repository's `EXE\` folder, to which the Release build copies its library; the Debug and DebugASan games load that Release copy. In a game installation, where the program folder is itself named `EXE`, the path names the program folder, and the library is there with the other files of `bin\`.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
 
@@ -45,6 +45,7 @@ The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and eve
 | `Server.dll` | server side of the world (SP and dedicated) | `src/Server` | port |
 | `FLServer.exe` | dedicated server | `src/FLServer` | port |
 | `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/RemoteServer`, `src/RemoteClient`, `src/RemoteCommon` | port |
+| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/gundll` | port; built into `bin\`, copied to `EXE\` by the Release build |
 
 ## Resource DLLs
 
@@ -55,7 +56,6 @@ The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and eve
 | DLL | Role | Comment |
 |-----|------|-------------|
 | `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | must **not** be added to `bin/DACOM.INI`: the game crashes; status: none. See "Plugins and mods built for the original" below |
-| `gundll.dll` | GUN list server (COM) | none |
 | `ebueula.dll` | EULA dialog | none; a third-party retail binary, called from `freelancer.exe` as is |
 | `unicows.dll` | Layer for Unicode (Win9x) | none, not needed on Win10+ |
 | `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the original's `dacomsrv.ini`, its components are created by no module of the original | none; left out, see [deviations.md](deviations.md) |

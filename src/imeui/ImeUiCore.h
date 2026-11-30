@@ -28,20 +28,15 @@ typedef void (*PFN_SENDKEY)(unsigned Key);
 
 // Global IME UI engine functions
 bool ImeUi_Initialize(HWND Window, bool bDisabled = false);
-void ImeUi_Uninitialize();
 void ImeUi_SetState(bool bState);
 DWORD ImeUi_GetState();
 void ImeUi_SetSupportLevel(DWORD Level);
-DWORD ImeUi_GetSupportLevel();
 void ImeUi_SetAppearance(const _IMEUI_APPEARANCE* Appearance);
-void ImeUi_GetAppearance(_IMEUI_APPEARANCE* Appearance);
 void ImeUi_SetInsertMode(bool bInsert);
-bool ImeUi_GetInsertMode();
 bool ImeUi_IgnoreHotKey(const MSG* Message);
 void ImeUi_SetCaretPosition(int X, int Y);
 void ImeUi_SetFontAppearance(CImeUiFont_Base* Font, unsigned Color, const RECT* Rect);
 bool ImeUi_IsCompositionEmpty();
-bool ImeUi_IsSendingKey();
 void ImeUi_SetMessageWindow(HWND Window);
 void ImeUi_SetActive(bool bInactive);
 void ImeUi_SetScreenSize(int Width, int Height);

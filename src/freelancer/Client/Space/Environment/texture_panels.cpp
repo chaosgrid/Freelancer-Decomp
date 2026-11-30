@@ -1638,18 +1638,3 @@ void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera)
     DALib::Pipeline->LockBuffer(LockDesc);
     DALib::Pipeline->UnlockBuffer();
 }
-
-unsigned char TexturePanelsFormatHasAlpha(int FormatId)
-{
-    return TextureFormatHasAlpha(FormatId);
-}
-
-int TexturePanelsFvfPositionBytes(unsigned char FvfLow)
-{
-    return FvfPositionBytes(FvfLow);
-}
-
-int TexturePanelsFvfDiffuseNormalBytes(unsigned char FvfLow)
-{
-    return FvfDiffuseNormalBytes(FvfLow);
-}

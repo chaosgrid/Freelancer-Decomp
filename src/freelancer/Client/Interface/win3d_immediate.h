@@ -175,12 +175,6 @@ void Win3DApplyCameraPerspective(ICamera* Camera);
 void Win3DPushProjection();
 void Win3DPopProjection();
 
-// How many times the projection was actually pushed to the pipeline, and how many times the
-// cache spared it (retail .data 0x00664990 and 0x0066498c). Retail keeps both counters and never
-// reads them; they are exposed here because they are the only way to see the cache working.
-int Win3DGetProjectionSetCount();
-int Win3DGetProjectionSkipCount();
-
 // FUN_004213d0 -- the render-state defaults RenderMgrCreateBuffers installs after the device is
 // made: blend 2/2, depth test/write on, depth func 4, no alpha blend / texture / lighting, an
 // empty accumulator, identity modelview, no cached projection.
@@ -193,15 +187,6 @@ void Win3DOnPresentFrame();
 // The modelview the emulator hands to the pipeline at glEnd (retail's .data 0x006648dc, twelve
 // floats). Exposed because the projection setter is what writes it and glEnd is what reads it.
 extern float GWin3DModelview[12];
-
-// Port-only read-only accessors on the accumulator, for checking the state without a live
-// pipeline; nothing in the port's own code path calls them.
-int Win3DGetVertexCount();
-int Win3DGetIndexCount();
-unsigned long Win3DGetCurrentColour();
-
-// Reads back one accumulated vertex. Returns false for an index outside what has been written.
-bool Win3DGetVertex(int Index, float* OutXyz3, unsigned long* OutColour);
 
 // FUN_00422fe0. A GLU-style sphere helper from the same retail source file. Fills OutPoints
 // (Cols*Rows*3 floats) with a UV-sphere point grid: Rows rings from pole to pole (phi 0..pi) of

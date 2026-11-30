@@ -1608,20 +1608,6 @@ void FThornEvent::AdoptSpatialStringStorage()
     bSpatialStorageActive = true;
 }
 
-void FThornEvent::SetSpatialTargetPart(const char* Name)
-{
-    AdoptSpatialStringStorage();
-    TargetPart = nullptr;
-    // Null skips the assignment; otherwise the owner's data (or the empty
-    // string) is published. CRT capacity/COW/allocation-failure details are
-    // not reproduced.
-    if (Name != nullptr)
-    {
-        SpatialTargetPartStorage.Assign(Name);
-        TargetPart = SpatialTargetPartStorage.GetPublishedData();
-    }
-}
-
 void FThornEvent::AdoptFloorStringStorage()
 {
     bFloorStorageActive = true;
@@ -1677,11 +1663,6 @@ void FThornEvent::ReleaseFloorOwnedState()
         throw;
     }
     FloorTargetPartStorage.Reset();
-}
-
-FThornEvent::FThornEvent()
-    : FThornEvent(0)
-{
 }
 
 FThornEvent::FThornEvent(int DescriptorStorageType)
@@ -2573,28 +2554,6 @@ void FThornEvent::ReleaseIkOwnedState()
     IkEndEffectorStorage.Reset();
 }
 
-void FThornEvent::SetIkEndEffector(const char* Name)
-{
-    bIkStorageActive = true;
-    EndEffector = nullptr;
-    if (Name != nullptr)
-    {
-        IkEndEffectorStorage.Assign(Name);
-        EndEffector = IkEndEffectorStorage.GetPublishedData();
-    }
-}
-
-void FThornEvent::SetIkTargetPart(const char* Name)
-{
-    bIkStorageActive = true;
-    TargetPart = nullptr;
-    if (Name != nullptr)
-    {
-        IkTargetPartStorage.Assign(Name);
-        TargetPart = IkTargetPartStorage.GetPublishedData();
-    }
-}
-
 void FThornEvent::ReleaseMotionOwnedState()
 {
     // FUN_06f43a70: locked bone, animation, then common base; no curve Release.
@@ -2665,11 +2624,6 @@ float FThornEvent::EvaluateControlBackedCurve(float Scale, int TimeMs)
 
 namespace
 {
-    int GetIkDescriptorType(const FThornIkEventDesc* Descriptor)
-    {
-        return Descriptor->Desc[0];
-    }
-
     int GetIkDescriptorType(const FThornStartIkDesc* Descriptor)
     {
         return Descriptor->Common.Type;
@@ -2717,12 +2671,6 @@ namespace
         }
         Event->FinalizeDesc();
     }
-}
-
-void FThornEvent::ApplyIkExtendedDesc(const FThornIkEventDesc* DescIn)
-{
-    ApplyCommonDesc(DescIn->Desc);
-    ApplyIkPayload(this, DescIn);
 }
 
 void FThornEvent::ApplyStartIkDesc(const void* DescIn)

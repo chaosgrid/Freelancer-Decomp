@@ -325,8 +325,6 @@ namespace Archetype
     };
 
     // Slot 2 on Root is redefine; these offsets are the *companion* vtable (Load*/Root).
-    void CliObjLod(ICliObj* Companion, INI_Reader* Reader);           // slot 3
-    void CliObjBind(ICliObj* Companion, Root* Record);                // slot 5
     void CliObjFreeResources(ICliObj* Companion);                     // slot 6
     void CliObjInherit(ICliObj* Companion, ICliObj* Donor);           // slot 7
     unsigned long CliObjLoad(ICliObj* Companion, int LoadMode);       // slot 8 +0x20

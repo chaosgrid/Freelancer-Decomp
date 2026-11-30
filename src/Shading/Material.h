@@ -11,11 +11,8 @@
 class FMaterial;
 
 // Property accessors return records from these shared contiguous schemas.
-FShadingPropertyRecord* GetBtDetailPropertySchema();
-FShadingPropertyRecord* GetDetailMapPropertySchema();
 FShadingPropertyRecord* GetAtmospherePropertySchema();
 FShadingPropertyRecord* GetSinglePassPropertySchema();
-FShadingPropertyRecord* GetIllumDetailPropertySchema();
 FShadingPropertyRecord* GetEcEtPropertySchema();
 FShadingPropertyRecord* GetDcDtEtPropertySchema();
 
@@ -88,7 +85,6 @@ protected:
     FMaterial();
     ~FMaterial() noexcept(false);
 
-    void SetInstanceName(const char* Name);
     GENRESULT InitializeOwnedSchema();
     GENRESULT LoadDeclaredSchema(IFileSystem* FileSystem);
     void ApplyOcFlag();

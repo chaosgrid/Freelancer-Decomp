@@ -881,14 +881,6 @@ FEffectArch* FindEffectArch(unsigned const* NicknameId)
     return Found->second;
 }
 
-FEffectArch* FindEffectArchByNickname(char const* Nickname)
-{
-    if (Nickname == nullptr || Nickname[0] == '\0')
-        return nullptr;
-    unsigned const Id = CreateID(Nickname);
-    return FindEffectArch(&Id);
-}
-
 void FEffectArch::AddRef(unsigned UnusedArg)
 {
     // FUN_0040e960. The VisEffect AddRef's result is not read.

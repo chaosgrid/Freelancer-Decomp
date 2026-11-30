@@ -489,11 +489,6 @@ Win3D* RolloverFactory::Create(Win3D* Parent, void* Payload)
     return Tip;
 }
 
-NnRolloverControl* GetNnRolloverSingleton()
-{
-    return G_RolloverSingleton;
-}
-
 void NnRolloverTickGlobal(double DeltaSeconds)
 {
     // FUN_004b6290.

@@ -188,15 +188,15 @@ The navigation bar on base screens ([nav_bar.cpp:341](../../src/freelancer/Clien
 
 ## 4. `hud.ini`
 
-Located by `[Data] HUD = <path>` in `Freelancer.ini` (the path is stored at start-up and the file is read when the player enters space; [cockpit_load.cpp:104](../../src/freelancer/Client/Space/cockpit_load.cpp#L104), [hud_element_list.cpp:440](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L440)). A missing file logs `hud file not found`. Sections other than `[HUD]` each create one HUD element; the section name selects the element type (case-insensitive).
+Located by `[Data] HUD = <path>` in `Freelancer.ini` (the path is stored at start-up and the file is read when the player enters space; [cockpit_load.cpp:99](../../src/freelancer/Client/Space/cockpit_load.cpp#L99), [hud_element_list.cpp:435](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L435)). A missing file logs `hud file not found`. Sections other than `[HUD]` each create one HUD element; the section name selects the element type (case-insensitive).
 
 ### 4.1 `[HUD]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `shapes` | string | none | Shape database (`[Texture]`/`[Shape]` file, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) holding the HUD textures, relative to Data. | [hud_element_list.cpp:457](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L457) |
-| `static_txm` | string | none | Texture used for the HUD static/noise overlay. | [hud_element_list.cpp:461](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L461) |
-| `static_blend` | number → int | `2` | Blend mode id of the static overlay. Not validated. | [hud_element_list.cpp:465](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L465) |
+| `shapes` | string | none | Shape database (`[Texture]`/`[Shape]` file, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) holding the HUD textures, relative to Data. | [hud_element_list.cpp:452](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L452) |
+| `static_txm` | string | none | Texture used for the HUD static/noise overlay. | [hud_element_list.cpp:456](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L456) |
+| `static_blend` | number → int | `2` | Blend mode id of the static overlay. Not validated. | [hud_element_list.cpp:460](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L460) |
 
 ### 4.2 Element sections
 
@@ -250,12 +250,12 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 ### 4.6 `[Steer]`
 
-[hud_element_list.cpp:549](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L549).
+[hud_element_list.cpp:544](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L544).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `radius` | number | `40` | Radius of the steering-arrow circle. | [hud_element_list.cpp:570](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L570) |
-| `range` | number | `200` | Mouse-flight range. | [hud_element_list.cpp:572](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L572) |
+| `radius` | number | `40` | Radius of the steering-arrow circle. | [hud_element_list.cpp:565](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L565) |
+| `range` | number | `200` | Mouse-flight range. | [hud_element_list.cpp:567](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L567) |
 
 ---
 

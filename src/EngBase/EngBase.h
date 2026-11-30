@@ -1119,10 +1119,6 @@ struct FChannelArchetypeObject : IChannelArchetype
 
 void EngBaseFdump(int Flags, const char* File, int Line, const char* Kind, const char* Message);
 
-GENRESULT DACOM_API FactoryQueryInterface(FDacomFactory* This, const char* Iid, void** Out);
-unsigned long DACOM_API FactoryAddRef(FDacomFactory* This);
-unsigned long DACOM_API FactoryRelease(FDacomFactory* This);
-
 GENRESULT DACOM_API EngineFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out);
 GENRESULT DACOM_API AnimationFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out);
 GENRESULT DACOM_API HardpointFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out);

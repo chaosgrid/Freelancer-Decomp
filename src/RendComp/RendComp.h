@@ -201,14 +201,6 @@ static_assert(sizeof(FVmeshGroup) == 0x28, "VMesh group 0x28");
 // FDUMP(Flags, "%s(%d) : <severity>:General:%s", File, Line, Message) exactly as retail pushes it.
 void RendCompFdumpAt(int Flags, const char* File, int Line, const char* Message);
 
-int FileOpenNode(IFileSystem* File, const char* Name);
-int FileClose(IFileSystem* File, int Handle);
-int FileRead(IFileSystem* File, int Handle, void* Buffer, unsigned long Size, unsigned long* ReadOut);
-unsigned long FileGetSize(IFileSystem* File, int Handle);
-int FileGetCurrentPath(IFileSystem* File, char* Out, unsigned long MaxChars);
-int FileOpenByName(IFileSystem* File, const char* ChildName);
-
-void* QueryIid(IDAComponent* Object, const char* Iid);
 void ReleaseIf(IDAComponent* Object);
 
 // FUN_06c34e60: DACOM_Acquire, then ICOManager +0xC CreateInstance({0xC, "3DMathEngine", 0},

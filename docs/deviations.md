@@ -341,7 +341,7 @@ Known places in further modules:
 - FLServer.exe: `CFLSummaryForm::CFLSummaryForm` (`src/FLServer/FLSummaryForm.cpp`, `0040e930`): `bInitialized`, which the timer and `OnUpdate` read.
 - ReadFile.dll: `SeekFile` (`src/ReadFile/ReadFile.cpp`): the high dword of the size for a seek from the end. Read when `GetFileSize` fails.
 - RendComp.dll: `AcquireMathEngine` (`src/RendComp/RendComp.cpp`, `FUN_06c34e60`): the out slot; `FLodSet::Resize` (`src/RendComp/RenderManager.cpp`, `FUN_06c31f30`): the switch floats; `FRenderManager::FRenderManager` (same file): the engine pointer; the sphere mesh's `Draw` (`src/RendComp/SphereMeshPlugin.cpp`): `+0x18` of the material context.
-- RP9.dll: `FMgsdbDatabase::FMgsdbDatabase` (`src/RP9/Mgsdb.cpp`): the scanner fields, counters and copied structures; `ParserEnumLine` (`src/RP9/RP9.cpp`): the value returned when the parser query fails (read then); `FDirectX9::GetTextureFormat`, `FDirectX9::GetTextureDim` (same file): the surface descriptor, read when the call fails or the handle tag is neither 0 nor 1.
+- RP9.dll: `FMgsdbDatabase::FMgsdbDatabase` (`src/RP9/Mgsdb.cpp`): the scanner fields, counters and copied structures; `FDirectX9::GetTextureFormat`, `FDirectX9::GetTextureDim` (same file): the surface descriptor, read when the call fails or the handle tag is neither 0 nor 1.
 
 Known places in RemoteServer.dll (`src/RemoteServer/RemoteServer_serverchannel.cpp`, `RpcReceiveServerChannel`): the padding and byte `+0x47` of each element of `CREATELOOT`; `+0x0c`, the padding and the rest of the display name of `SETREPUTATION`; the relation pointer of an empty `SETGROUPFEELINGS` list and its padding; `Pad0e` of `CREATEMINE`; bytes `+5..+7` of `SETMISSIONOBJECTIVESTATE`; `+0x1c` and the padding of `REPLACEMISSIONOBJECTIVE`; the entry pointer of `SETMISSIONOBJECTIVES` with a count of 0 (null); the word `+0x06` of `REPAIROBJECT`.
 
@@ -399,6 +399,12 @@ Known places in freelancer.exe (files under `src/freelancer/Client/`):
 - `HUD_Core::DrawBars` (`Space/HUD/hud_core.cpp`): the saved z function when `GetRenderState` fails. Read in that case.
 - `HUD_Maneuvers::RequestManeuver` (`Space/HUD/hud_maneuvers.cpp`): the type word when `get_type` fails. Read in that case.
 - `HudTargetableObjects::DrawContactMarkers` and the lead-fire marker of `HudTargetableObjects::DrawOnScreenTarget` (`Space/HUD/hud_targetable_objects.cpp`): the projected vector. Read when the projection fails.
+
+Known places in gundll.dll (files under `src/gundll/`):
+
+- `CGunConnection::ScheduleHostDataFlush` (`GunHost.cpp`): the third word of the flush item, which retail leaves unwritten (`0x10005a40`; `0x10005a53..0x10005a75` write the other four). The queue does not read it.
+- `GunXmlParse` (`GunXmlParser.cpp`): the pointer to the copied text, which retail takes from an unwritten stack slot and frees when the document cannot be allocated and the caller keeps its text (`0x1001cb91`, `0x1001cc78`). The library always hands its text over, so the path is not taken.
+- `CGunQueue` (`GunNetQueue.cpp`): the allocator member, which retail leaves as the memory held when the creation of the queue's event fails.
 
 **Scope.** The value does not exist in retail. New places that follow the same rule refer to this entry. The packet bytes that retail does write are unchanged (see [re/packet_format_quirks.md](re/packet_format_quirks.md)).
 
@@ -583,6 +589,75 @@ Code: `src/Server/server_pubrep.cpp` (`pub::Reputation::GetAttitude`, `pub::Repu
 **Port.** Both functions return -3 for that case. The other results are retail's.
 **Why a player cannot see it.** No caller in the game reads the result: Content.dll discards it at every call. Only a server plugin that calls the exports sees the value.
 
+### gundll.dll: an end tag is refused before its terminator would be written past the text
+
+Status: permanent safety fix. Retail writes two zero bytes up to about 250 bytes behind a received text and damages the heap. The port refuses the message.
+Code: gundll.dll (`src/gundll/GunXmlParser.cpp`, `CXmlLexer::EndTag`).
+
+**Retail.** The end tag reader (`0x1002ee70`) takes the tag's name position after it has read the next token (`0x1002eeb4`). When that token is `"` or `/>` its start has replaced the name's, while the length is still the name's, and the handler writes its terminating NUL (`0x1001cf13`) at that start plus the name's length. At the text's end plus 0 or 1 characters the write lands in the end tag word of the library's own heap block, which nothing checks; beyond that it writes outside the block. With a name of eight characters the heap was damaged (`c0000374`).
+**Port.** The reader refuses the end tag with `0xC1121C02` (tags do not match) when the write would fall beyond the text's end plus 1. Up to that point it does what retail does, including retail's result when the name matches. The message is dropped as any malformed message is. The refusal records no error position; the receive path does not ask for one.
+**Why a player cannot see it.** A list server sends well-formed XML, which has no such end tag. Only a malformed message from a list server reaches the case, and retail damages its heap there.
+
+### gundll.dll: sibling elements are read in a loop and binary values are decoded into a heap buffer
+
+Status: permanent safety fix. Retail's stack can overflow on very large elements. The port uses a loop and a heap buffer.
+Code: gundll.dll (`src/gundll/GunXmlParser.cpp`, `CXmlLexer::ChildElement`; `src/gundll/GunMessageFields.cpp`, `GunReadBlob`).
+
+**Retail.** The grammar reads the next sibling element by calling itself again (`0x1002ec10`, `0x1002ec44`): two calls deeper per sibling, so about 45,000 siblings exhaust a 1 MB stack. The reader of a binary value (`0x1002e100`) decodes into a stack buffer of the value's length (`_alloca`, `0x1002e158`), so a value of about a million characters overflows the stack.
+**Port.** The siblings are read in a loop that takes the same tokens and gives the same results. The binary value is decoded into a heap block of the same size, freed on every path; the only new result is `E_OUTOFMEMORY` when the block cannot be allocated.
+**Why a player cannot see it.** The client reads the size of a received message as 16 bits (`0x1002fc44`), so a message holds at most 0xffff bytes: about 16,000 siblings and a stack buffer of at most 64 KB, which retail handles. Neither overflow can be reached from a list server; the port gives the same result for every input that can.
+
+### gundll.dll: a block is freed once
+
+Status: permanent safety fix. Retail frees a property record twice, or a text block twice when memory runs out. The port frees each once.
+Code: gundll.dll (`src/gundll/GunAttributes.cpp`, `CGunAttributeTable::SetAttribute`; `src/gundll/GunMessages.cpp`, the message's text rendering).
+
+**Retail.**
+- `SetAttribute` (`0x1001b280`) with the name of an existing property and a value of 128 characters or more: the value setter refuses the value (`0x1001b200`, `0xC1120005`), and `SetAttribute` then frees the record (`0x1001b3b7`) and leaves it linked in the table (`0x1001b2fd`). A received HostData whose item names a property twice, the second time with such a value, is read by `0x1002c970`, whose clean-up frees the record a second time.
+- The rendering of a message into UTF-8 (`0x1001c490`) frees its first buffer when it is too small and keeps the freed pointer; when the second, allocating conversion fails as well, it frees the pointer again (`0x1001c5dd`).
+**Port.** `SetAttribute` returns the same `0xC1120005` and keeps the property with its old value: the failed call changes nothing. The rendering clears the pointer after the first free.
+**Why a player cannot see it.** The dedicated server sets each property once per session, and a list server does not send HostData to a client. The rendering case needs the process to run out of memory.
+
+### gundll.dll: the rest of a received text block is cleared before it is parsed
+
+Status: permanent safety fix. Retail's reader can read characters of its text block that were never written. The port clears them.
+Code: gundll.dll (`src/gundll/GunMessageFactory.cpp`, `GunParseMessage`).
+
+**Retail.** The receive path (`0x10008e60`) converts the message's `Size` bytes of UTF-8 into a block of `Size` UTF-16 characters and parses `Size` characters (`0x10008eb8`). The converted text is shorter when the data holds a NUL byte or characters of several bytes; a value or text that runs to its end then makes the lexer read the unwritten rest of the block. The reads stay inside the block, but the result depends on what the heap held.
+**Port.** The rest of the block behind the converted text is cleared before the parse.
+**Why a player cannot see it.** A well-formed message ends its root element before the rest of the block; only a message cut inside a value or a text reaches it.
+
+### gundll.dll: the transport record loops stop when the offset does not move forward
+
+Status: permanent safety fix. Retail never returns for certain received data. The port stops reading the message.
+Code: gundll.dll (`src/gundll/GunNetClient.cpp`, `CGunDP8Client::HandleEvent`; `src/gundll/GunNetShared.cpp`, the reply data strip and the record reader).
+
+**Retail.** Received data is a sequence of records, each starting with a 16-bit type; types below 1000 are transport records (`GunHandleTransportRecord`, `0x10033230`). That function returns 0 for the types 2 to 999, and for a clock record 8 plus the 16-bit sum of its offset and length fields, which is `0x10000` for a sum of `0xfff8`. The three loops over the records compare a 16-bit offset: the loop over a received message (`0x1002fc94..0x1002fce7`), the strip of the connect reply data (`0x100337d0`) and the record reader (`0x10034390`). A record of type 2 to 999, or such a clock record, leaves the offset where it is, and the loop never ends on the thread that dispatches: the client's main thread, or the dedicated server's list thread while it holds the application lock. A message of one byte does the same: the type takes its high byte from behind the message, and when that byte is 0 to 3 the type is below 1000. With clock records that carry data retail also allocates a record reader per turn and never frees it, so memory grows without bound.
+**Port.** Each loop ends when the 16-bit offset does not move forward. The rest of the message is dropped; the buffer goes back to DirectPlay as on the normal path, and the records before the stop are handled as in retail.
+**Deliberate difference.** A clock record whose length reaches past the end of the 16-bit range moves the offset backwards. When the offset comes back to a place already visited, retail loops for ever and the port stops. When it lands inside the data of an earlier record that was not visited as a record, retail reads those bytes as records and can deliver a message from them; the port stops there too. A legitimate sender cannot produce this: it needs a record that claims more bytes than the message holds (at most 0xffff).
+**Not changed.** A record head at the end of a message is still read up to 7 bytes past its data, as in retail; no write follows, and no fault was seen.
+**Why a player cannot see it.** A list server needs no transport records and sends none; its messages start with `<` and a letter. Only a malformed or hostile message reaches these cases, and there retail hangs.
+
+### gundll.dll: the reply data strip does not let the size wrap
+
+Status: permanent safety fix. Retail subtracts more than the data holds and then reads past the reply data. The port takes the data as consumed.
+Code: gundll.dll (`src/gundll/GunNetShared.cpp`, the strip of the connect reply data).
+
+**Retail.** After the transport records at the start of connect reply data, the strip (`0x100337d0`) subtracts the 16-bit offset it reached from the size (`0x10033804`), also when the last record claimed more bytes than there are. The size then wraps (for example to `0xffffffd8`), and the reader the glue builds over it (`0x10008c00`) reads past the reply data and does not end.
+**Port.** When the offset exceeds the size, all of the data counts as consumed.
+**Why a player cannot see it.** A list server sends no reply data with its accept. Only reply data whose records overrun it reaches the case.
+
+### gundll.dll: what a list server can make the library leak is freed
+
+Status: permanent safety fix. Retail leaks a record reader per clock record and a session key per further key exchange. The port frees both.
+Code: gundll.dll (`src/gundll/GunNetClient.cpp`, the clock record handler; `src/gundll/GunConnection.cpp`, `CGunConnection::OnConnectRes`).
+
+**Retail.**
+- The clock record handler (`0x100309b0`) allocates a 0x14-byte record reader (`0x10030c16`) and hands it to the glue (`0x10008320`), which does not keep it; nothing frees it.
+- The ConnectRes handler (`0x100070b0`) stores the new session key over the earlier one (`0x10007249`) or clears it after a failure (`0x1000716f`) without destroying it. Every further key exchange of the same object, after a reconnect or a repeated ConnectRes, leaks one CryptoAPI key, about 0.9 KB of process heap.
+**Port.** The reader is freed after the glue's call. The earlier session key is destroyed after the new key is derived and before it is exported; a failure before that point keeps the earlier key, as retail does. Results, state and the sent texts are retail's; the only further call is one `CryptDestroyKey`.
+**Why a player cannot see it.** A list server sends no clock records. The key leak grows by less than a kilobyte per reconnect.
+
 ## Same behaviour, different source
 
 ### `Acquire3DMathEngine`: one shared cache instead of per-translation-unit statics
@@ -666,7 +741,7 @@ Code: `src/Content/RandomMissions/RandomMissionMachine.cpp` (`FRmRuntimeMachine:
 ### Common.dll physics step: x87 intermediates held in a `double`, angles can differ in the last bits
 
 Status: permanent. Same behaviour, different representation. The result of a trigonometric call inside the physics step can differ from retail's in the last bits.
-Code: `src/include/x87_trig.h` (`X87Sin`, `X87Cos`, `X87Tan`, `X87Atan`, `X87Atan2` and the `...F` variants), `src/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`).
+Code: `src/include/x87_trig.h` (`X87Sin`, `X87Cos`, `X87Tan`, `X87Atan` and the `...F` variants), `src/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`).
 
 **Retail.** `FUN_06360a40` sets the x87 precision control to a 64-bit significand for the whole simulation step. Retail inlines `FSIN`, `FCOS`, `FPTAN` and `FPATAN` at each call site. An intermediate value that feeds the instruction stays in an x87 register at 64 bits.
 **Port.** The helpers execute the same instruction and round the result once, to the width retail stores it at. Their argument is a `double`, though. A value that retail keeps in a register at 64 bits reaches the instruction rounded to 53 bits, because the compiler has no 80-bit type. An angle that comes out of a trigonometric call inside the step can therefore differ from retail's in the last bits (up to about 11 bits of retail's 64-bit significand are not in the argument). Outside the step, the precision control rounds such values to 24 or 53 bits, and a `double` holds them exactly. No visible effect is known. A physics run does not reproduce retail's values bit for bit.
@@ -728,6 +803,23 @@ Module: FLServer.exe (`bin/dacomsrv.ini`, section `[Libraries]`).
 **Retail.** `dacomsrv.ini` lists `DebugLib.dll` between `Thorn.dll` and `RP9.dll`, so the dedicated server loads it. The client's `dacom.ini` does not list it. The library is a general developer library (version resource "Digital Anvil Component Libraries" 1.11.173): a TCP channel for debug messages (`DebugServer`, `DebugClient`, `GenericDebugMessage`) and a small HTTP server (`HTTPServer`, with an HTML builder). When it is loaded, its `DllMain` calls `WSAStartup` and registers seven component factories (`0x065D2350`); at unload it calls `WSACleanup` (`0x065D24AE`). It opens no socket and starts no thread by itself. No module of the original names any of its components or interfaces, so nothing creates them, and no setting switches them on.
 **Port.** The library is not built, and `bin/dacomsrv.ini` does not list it. The server therefore runs without the seven unused factories and without the library's `WSAStartup` / `WSACleanup` pair.
 **Why.** The library has no effect in the original game. Its listeners, if a module created them, would accept connections on all network addresses without authentication, and its message handling has memory errors. With the entry kept and the file missing, DACOM's `AddLibrary` logs "unable to find dll 'DebugLib.dll'" at every server start.
+
+### gundll.dll: interfaces and message types the game never reaches are not rebuilt
+
+Status: permanent. Parts of the original that the port leaves out.
+Module: gundll.dll (`src/gundll/GunUnused.cpp`, `GunHost.cpp`, `GunBrowser.cpp`, `GunMessages.cpp`, `GunMessageFactory.cpp`, `GunNetClient.cpp`).
+
+**Retail.** The library is the client of a whole service. Besides the connection, the host registration and the server list it has interfaces for an HTTP request (`0x10002bb0`), accounts (`0x100030f0..0x100036df`), chat rooms (`0x100036e0..0x1000416f`), friends (`0x10004170..0x1000478f`) and row helpers (`0x10006e40..0x10006e7f`), nine further host methods, three further server list requests, 179 message classes of which the factory (`0x10008f80`) builds 174 from received text, and DirectPlay server and peer transports.
+**Port.** The COM surface is the original's: `QueryInterface` hands out all eight interfaces, every vtable has the original's slots, every slot pops the original's number of bytes and makes the original's `this` adjustment. Not rebuilt, and answering with `E_NOTIMPL` (`0x80004001`) after the precondition checks the original makes first (not initialised, not connected, no session, a null argument):
+- every method of the HTTP, account, chat, friends and row helper interfaces;
+- `IGunHost` `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount`, `EnumProperties`;
+- `IGunBrowser` `RequestViewList`, `RequestHeaderRow`, `RequestRowPage`;
+- inside the transport, the DirectPlay client's host enumeration and connection information and the endpoint's record append, which nothing in the library calls.
+
+The DirectPlay server and peer transports, the host glue, the asynchronous connect and the WinINet code are not built.
+
+Received messages: the classes on the game's paths are rebuilt (Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes, and the local events ConnectEv, DisconnectEv, ConnectFailedEv). Every other type the original's factory builds becomes a generic message: the same type code, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules); the object is 0x3c bytes, everything behind the header is zero. A caller can tell the difference in three ways: the fields behind the header read zero; a message whose class in retail refuses it for a missing or malformed field is delivered with its header; serialising it writes only `<Element header />`. The class-specific parsing does not run: a received MHostData (`0xC100`) no longer initialises the shared record pool, and DsRegisterServer and DsAddServerEv (`0xA104`, `0xA300`) do not call `CLSIDFromString`.
+**Why.** The game obtains `IGunConnection`, `IGunHost` and `IGunBrowser` only (DALib, `FLServer.exe` and `freelancer.exe` hold no other interface id) and calls `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `CreateSession`, `SetProperty` and `RequestPage`. Its two readers read at most the type code of a message of another type: DALib's `CGunWrapper::Read` (`0x065c5b30`) returns 0 at once, and `CLoginMgr::Read` (`0x005ab590`) acts on PageRes (`0x7204`) only. A stock game cannot notice. The module page is [re/gundll.md](re/gundll.md).
 
 ## The retail packet format
 

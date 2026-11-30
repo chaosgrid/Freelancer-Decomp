@@ -19,9 +19,9 @@ This page lists every place where the dedicated server (`FLServer.exe`) and the 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::Data`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L794](../../src/FLServer/FLServer.cpp#L794) |
-| `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | Application GUID of the DirectPlay session. Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L799](../../src/FLServer/FLServer.cpp#L799) |
-| `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun (list) server the server reports to. | [L810](../../src/FLServer/FLServer.cpp#L810) |
-| `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | Port of the list server. Not range-checked. | [L814](../../src/FLServer/FLServer.cpp#L814) |
+| `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | Application GUID that the server's connection to the list server names; `FLServer.exe` uses it for nothing else. A list server hosts its session with this GUID (the stock value is `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L799](../../src/FLServer/FLServer.cpp#L799) |
+| `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun (list) server the server reports to. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [L810](../../src/FLServer/FLServer.cpp#L810) |
+| `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | UDP port of the list server (DirectPlay 8). Not range-checked; the library uses its low 16 bits. | [L814](../../src/FLServer/FLServer.cpp#L814) |
 | `[Server]` | `death_penalty` | - | - | The key is tested and the answer discarded, as in retail; it has no effect in this port. (`name` and `description` are commented out in the file in `bin\` and are not read anywhere; the server name and description come from the start-up dialog.) | [L825](../../src/FLServer/FLServer.cpp#L825) |
 | `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L832](../../src/FLServer/FLServer.cpp#L832) |
 
@@ -225,7 +225,7 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 | `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L562](../../src/Server/server_characterfile.cpp#L562) |
 | `logid` | - | - | Tested and ignored. | [L567](../../src/Server/server_characterfile.cpp#L567) |
 
-`PlayerDB::ReadCharacterName` ([server_playerdb.cpp:3026](../../src/Server/server_playerdb.cpp#L3026)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PlayerLoad` message.
+`PlayerDB::ReadCharacterName` ([server_playerdb.cpp:3016](../../src/Server/server_playerdb.cpp#L3016)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PlayerLoad` message.
 
 ### New-character templates  ([PlayerData::create_new_character, server_characterfile.cpp:987](../../src/Server/server_characterfile.cpp#L987))
 
@@ -242,4 +242,4 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 
 The faction/package/pilot/base data comes from the character database listed as `[Data] NewCharDB` ([data-driven-files.md](data-driven-files.md)). If any of the four choices is missing, no file is created; if the template cannot be opened or is a `FLSG` file an empty file is written. A key with no values reprints the previous key's joined value (retail behaviour).
 
-`NewPlayer.fl` is the template of `Restart.fl`: `PlayerDB::create_restart_file` copies it to `Restart.fl` and appends the whole text of the initial-world file ([server_playerdb.cpp:3167](../../src/Server/server_playerdb.cpp#L3167)).
+`NewPlayer.fl` is the template of `Restart.fl`: `PlayerDB::create_restart_file` copies it to `Restart.fl` and appends the whole text of the initial-world file ([server_playerdb.cpp:3157](../../src/Server/server_playerdb.cpp#L3157)).
