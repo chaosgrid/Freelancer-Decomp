@@ -55,7 +55,7 @@ class NnTrade : public WinControl, public EventHandler
 {
 public:
     // FUN_004bfb60 -- every member below 0 (+0x42c = -1); +0x394, +0x3e4, +0x438 and +0x43c are
-    // not written.
+    // not written (the port sets +0x438 and +0x43c to null).
     NnTrade();
     // FUN_004bfd40 -- the three lists through their deleting destructors.
     ~NnTrade() override;
@@ -169,8 +169,8 @@ public:
     unsigned char bHudTargetWasExpanded; // +0x434 DAT_00674b04 +0x4d0 when the window opened
     unsigned char bHudStatusWasExpanded; // +0x435 DAT_00674aa0 +0x4d0 when the window opened
     unsigned char Pad436[2];
-    CShip* PlayerShip;                 // +0x438 set by Create
-    CShip* TargetShip;                 // +0x43c set by SetTarget
+    CShip* PlayerShip;                 // +0x438 set by Create; the port looks it up again in SetMode
+    CShip* TargetShip;                 // +0x43c set by SetTarget; the port looks it up again in SetMode
 
 private:
     NnTrade(NnTrade const&) = delete;

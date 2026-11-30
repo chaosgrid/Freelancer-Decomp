@@ -1,0 +1,7 @@
+; Exports of gundll.dll at the original's ordinals (export directory 0x1004f0b0). The original's
+; export directory names the DLL "GunDll.dll"; this build's is named after its output file.
+EXPORTS
+    DllRegisterServer       @1 PRIVATE
+    DllUnregisterServer     @2 PRIVATE
+    DllCanUnloadNow         @3 PRIVATE
+    DllGetClassObject       @4 PRIVATE

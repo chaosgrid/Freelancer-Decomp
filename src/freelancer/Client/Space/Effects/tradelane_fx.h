@@ -128,5 +128,6 @@ void TradeLaneSPObjActivate(unsigned ObjectId, bool bActivate, unsigned ShipId);
 
 // FUN_00516910 -- a lane ring solar's notify 0x11 (the event byte as bShipLeft): its CliTradeLaneEquip ship count steps -1 / +1, the lane effects follow, and both
 // side nodes learn whether any ship still uses the lane. Returns 1 when none does; the caller
-// stores it in FClientSolarGameobj +0x1f0.
+// stores it in FClientSolarGameobj +0x1f0. A ring without TradeLane equipment returns its
+// current +0x1f0 (the port; retail reads through a null wrapper).
 unsigned char TradeLaneSolarLaneSwitch(FClientGameobj* SolarGo, unsigned char bShipLeft);

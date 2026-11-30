@@ -200,6 +200,12 @@ FGfScriptSequence::FGfScriptSequence()
 // FUN_00454bb0. Only the offer dialog is deleted here; the info dialog is not.
 FGfScriptSequence::~FGfScriptSequence()
 {
+    // Retail leaves DAT_00673350 pointing at a sequence that is deleted while it waits for the
+    // server's answer to a group offer (a room change, the end of the sequence); the answer
+    // (IClient slot 114, 0x0053e37e) then runs FUN_004557d0 on the freed sequence. The port
+    // clears the pointer here when it names this sequence.
+    if (GetMissionOfferSequenceRetail() == this)
+        SetMissionOfferSequenceRetail(nullptr);
     if (bStopped == 0)
         StopPlayback(1);
     delete[] Entries;

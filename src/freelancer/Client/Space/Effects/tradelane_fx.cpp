@@ -826,6 +826,14 @@ namespace
                         TlShipFlags184(Ship) = static_cast<unsigned char>(TlShipFlags184(Ship) | kTradeLaneFlagTunnelFx);
                     TlAssignShipToRing(NewRing, Ship);
                 }
+                else if (NextRing != nullptr)
+                {
+                    // At the last ring the exit effect (FUN_00514bf0, as the ship nears it)
+                    // stops the tunnel and lane effects; with a next ring the splash runs
+                    // instead, so a next ring without a node ends them here as the other ways
+                    // off a ring do (FUN_005139d0).
+                    TlShipLeaveRingEffects(Ring, Ship);
+                }
                 else
                 {
                     TlShipClearFlags(Ship);
@@ -1392,7 +1400,7 @@ void FClientGameobj::TradeLaneSolarActivate(bool bActivate, unsigned ShipId)
 unsigned char TradeLaneSolarLaneSwitch(FClientGameobj* SolarGo, unsigned char bShipLeft)
 {
     // FUN_00516910. The first equip-FX wrapper (EquippedObj +0xb8 list) whose equipment is a
-    // CETradeLaneEquip. No wrapper leaves a null that retail then reads through, as here.
+    // CETradeLaneEquip.
     FEquipFxListNode* const Head =
         static_cast<FEquipFxListNode*>(static_cast<FClientEquippedObj*>(SolarGo)->EquipFx.Head);
     FClientEquip* Wrapper = nullptr;
@@ -1404,6 +1412,12 @@ unsigned char TradeLaneSolarLaneSwitch(FClientGameobj* SolarGo, unsigned char bS
             break;
         }
     }
+
+    // Retail reads the ship count through the null wrapper of a ring without TradeLane
+    // equipment (0x00516952); the port leaves the lane and its count as they are and returns
+    // the ring's current flag.
+    if (Wrapper == nullptr)
+        return static_cast<FClientSolarGameobj*>(SolarGo)->bTradeLaneIdle;
 
     // The count of ships using the lane.
     int* const ShipCount = CliTradeLaneEquipFxShipCount(Wrapper);

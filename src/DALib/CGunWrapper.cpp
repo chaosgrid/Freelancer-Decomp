@@ -125,8 +125,8 @@ CGunWrapper::CGunWrapper(const char* DllPath, GUID& Guid, const char* ServerName
         return;
     Factory->Release();
 
-    if (Connection->InitializeConnection(&Guid, CdKey != nullptr ? CdKey : (wchar_t*)GDefaultCdKey, 0,
-                           GCdKeyName) != 0)
+    if (Connection->Initialize(&Guid, CdKey != nullptr ? CdKey : (wchar_t*)GDefaultCdKey, 0,
+                               GCdKeyName) != 0)
         return;
     // .text:065c5907: the caller's server name (not the _strdup copy) and the full 32-bit port.
     Connection->Connect(ServerNameIn, (unsigned short)PortIn);
@@ -195,7 +195,7 @@ void CGunWrapper::Update()
     if (Connection == nullptr)
         return;
     IGunConnection::ConnectStatus Current = (IGunConnection::ConnectStatus)0;
-    Connection->GetConnectionStatus(&Current);
+    Connection->GetStatus(&Current);
     const int CurrentValue = (int)Current;
     if (CurrentValue != 4 && Status == Current)
         return;
@@ -217,7 +217,7 @@ void CGunWrapper::Update()
         return;
 
     Connection->Connect(ServerName, (unsigned short)Port);
-    Connection->GetConnectionStatus(&Current);
+    Connection->GetStatus(&Current);
     if ((int)Current == 4)
         RetryTime = timeGetTime() + 10000;
     else

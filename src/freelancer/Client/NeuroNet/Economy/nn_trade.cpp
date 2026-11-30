@@ -292,8 +292,11 @@ NnTrade::NnTrade()
     , TargetOwnerPlayer(0)
     , bHudTargetWasExpanded(0)
     , bHudStatusWasExpanded(0)
+    , PlayerShip(nullptr)
+    , TargetShip(nullptr)
 {
-    // FUN_004bfb60. +0x394, +0x3e4, +0x438 and +0x43c are left as allocated.
+    // FUN_004bfb60. +0x394 and +0x3e4 are left as allocated; retail leaves the two ship
+    // pointers (+0x438, +0x43c) as allocated as well, the port sets them to null.
     G_NnTrade = this;
 }
 
@@ -904,6 +907,11 @@ void NnTrade::SetMode(int NewMode)
 
     // The most the other side can take. Held is 0 again by the clamp, so the clamp and the
     // bar's minimum are 0.
+    // Retail asks the ship Create stored and the ship SetTarget stored (0x004c1d2f, 0x004c1d6d)
+    // without a test: the player's ship is null while docked, the other ship is left as
+    // allocated when SetTarget found none, and either is freed when its object is deleted
+    // while the window is open. The port looks both ships up here and takes 0 as the most
+    // when one of them is missing.
     int Held = 0;
     int Most;
     if (Unit.ArchId == G_ShieldBatteryArchId) // DAT_00674a88
@@ -914,25 +922,37 @@ void NnTrade::SetMode(int NewMode)
     {
         Most = TargetNanobotLimit - TargetNanobots - (bFromPlayer ? NanobotsOffered : 0);
     }
-    else if (PlayerShip->get_ammo_capacity_remaining(Unit.ArchId) > -1)
-    {
-        // Ammo: the other ship's room less what is already offered.
-        if (bFromPlayer)
-        {
-            EquipDesc const* const Offered = CenterList->Items.find_matching_cargo(Unit.ArchId, 1, 1.0f);
-            if (Offered != nullptr)
-                Held = Offered->Count;
-        }
-        Most = TargetShip->get_ammo_capacity_remaining(Unit.ArchId) - Held;
-        Held = 0;
-    }
-    else if (UnitVolume != 0.0)
-    {
-        Most = static_cast<int>(Free / UnitVolume); // ftol
-    }
     else
     {
-        Most = SelectedItem->Count;
+        PlayerShip = HudShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0, FUN_00543320
+        if (PlayerShip == nullptr)
+        {
+            Most = 0;
+        }
+        else if (PlayerShip->get_ammo_capacity_remaining(Unit.ArchId) > -1)
+        {
+            // Ammo: the other ship's room less what is already offered.
+            if (bFromPlayer)
+            {
+                EquipDesc const* const Offered = CenterList->Items.find_matching_cargo(Unit.ArchId, 1, 1.0f);
+                if (Offered != nullptr)
+                    Held = Offered->Count;
+            }
+            TargetShip = HudShipOfObjRw(FindTradeObject(TargetObjectId));
+            if (TargetShip != nullptr)
+                Most = TargetShip->get_ammo_capacity_remaining(Unit.ArchId) - Held;
+            else
+                Most = 0;
+            Held = 0;
+        }
+        else if (UnitVolume != 0.0)
+        {
+            Most = static_cast<int>(Free / UnitVolume); // ftol
+        }
+        else
+        {
+            Most = SelectedItem->Count;
+        }
     }
     if (Most < Held)
         Most = 0;
@@ -981,6 +1001,18 @@ void NnTrade::SetMode(int NewMode)
 void NnTrade::AddTargetItem(EquipDesc const* Item)
 {
     // FUN_004c2220 (RET 4).
+    // Retail adds any item and then sums the list's cargo volume, which reads the item's
+    // equipment archetype without a test (Common 0630a91a): an archetype the client lacks
+    // faults. The port leaves such an item out of the window and ends the trade as the close
+    // button does (0x004c2e4a..0x004c2e70), so that the trade cannot be accepted with an item
+    // the window does not show.
+    if (Item->ArchId != 0 && Archetype::GetEquipment(Item->ArchId) == nullptr)
+    {
+        G_Server->TerminateTrade(GetPlayerConnectionId(), 0);
+        TradeClose->SetProperty(kWinPropDisable, 1, 0);
+        return;
+    }
+
     if (TargetList != nullptr)
     {
         // A copy without the selection mark, merged when combinable.
@@ -1042,13 +1074,22 @@ void NnTrade::RemoveTargetItem(EquipDesc const* Item)
 
         // The entry shown on the other player's card changed: close the card and drop the
         // selection. (A removed entry leaves Kept null, which matches a list with nothing
-        // selected.)
-        if (Kept == TargetList->SelectedItem)
+        // selected.) Retail compares only Kept (0x004c24b6): when the entry on the card is
+        // erased, the card stays open on the freed node, and closing it or opening another
+        // entry's card clears the mark byte in freed memory (0x004c2eed, 0x004c354a); when a
+        // second entry has the same id, the mark of the erased one is cleared here
+        // (0x004c24d4). The port also closes the card when its entry was erased (Before is the
+        // selected entry, After is not), and clears the mark only on an entry that is still in
+        // the list. In the stock game the card is never open: the rows' "?" buttons are created
+        // hidden and never shown (0x004be8f5, 0x004bee53), so the selection stays null.
+        EquipDesc* const Selected = TargetList->SelectedItem;
+        if (Kept == Selected || Before == Selected)
         {
             ShowInfoCard(TargetList, 0);
             if (TargetList->SelectedItem != nullptr)
             {
-                SetTradeMark(TargetList->SelectedItem, 0);
+                if (After == Before)
+                    SetTradeMark(TargetList->SelectedItem, 0);
                 TargetList->SelectedItem = nullptr;
             }
             TargetList->Refresh(-1);

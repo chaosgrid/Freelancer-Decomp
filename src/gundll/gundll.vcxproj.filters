@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Interface">
+      <UniqueIdentifier>{0AAC0FDB-F8CD-4B73-94F4-806EBE2D134C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Support">
+      <UniqueIdentifier>{8E934183-7886-45B4-BE2A-945D03AD863A}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\include\gun_api.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\gun_protocol.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="GunAttributes.h">
+      <Filter>Support</Filter>
+    </ClInclude>
+    <ClInclude Include="GunHashTable.h">
+      <Filter>Support</Filter>
+    </ClInclude>
+    <ClInclude Include="GunMemory.h">
+      <Filter>Support</Filter>
+    </ClInclude>
+    <ClInclude Include="GunText.h">
+      <Filter>Support</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="gundll_main.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="GunAttributes.cpp">
+      <Filter>Support</Filter>
+    </ClCompile>
+    <ClCompile Include="GunMemory.cpp">
+      <Filter>Support</Filter>
+    </ClCompile>
+    <ClCompile Include="GunText.cpp">
+      <Filter>Support</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="gundll.def" />
+  </ItemGroup>
+</Project>

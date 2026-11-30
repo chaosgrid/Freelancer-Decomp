@@ -19,6 +19,9 @@
 // Self-contained minimal DirectPlay8 COM definitions (no legacy DX8 SDK required).
 #include "dplay8_min.h"
 
+// gundll.dll's interfaces, used by CGunWrapper.
+#include "gun_api.h"
+
 #include <list>
 #include <cstddef>
 #include <string>
@@ -328,109 +331,6 @@ private:
 
     unsigned char EnumResponseData[0x400]{}; // +0x598
     unsigned long EnumResponseSize = 0;      // +0x998
-};
-
-// GUN COM slot purposes not yet derived retain their offset names and original arity.
-namespace Gun2
-{
-    // Only recovered consumer fields are named; other payload bytes remain opaque.
-
-    // One server of a list-server page: the reader copies the four wide strings at +0x08..+0x18
-    // into an FServerInfo (freelancer.exe login_mgr.cpp).
-    struct GUNServerEntry
-    {
-        unsigned char Field_0x00[8];    // not read by freelancer.exe
-        wchar_t const* Name;            // +0x08 -> FServerInfo +0x44 (0x005ab76e)
-        wchar_t const* Description;     // +0x0c -> FServerInfo +0x54 (0x005ab7bd)
-        wchar_t const* Version;         // +0x10 _wtoi -> FServerInfo +0x8c (0x005ab808)
-        wchar_t const* Record;          // +0x14 "ports:max:pw:+0x96:+0x95:+0x64:id" (0x005ab899)
-        wchar_t const* Address;         // +0x18 -> FServerInfo +0x00 (0x005ab819)
-    };
-
-    // The message body at GUNQueueMessage +0x10.
-    struct GUNMessageBody
-    {
-        unsigned char Field_0x00[4];    // not read by freelancer.exe
-        unsigned char bHasEntries;      // +0x04 -- zero: no entries read, the page count reset
-        unsigned char Pad_0x05[3];
-        unsigned long Type;             // +0x08 -- the reader takes 0x7204 only
-        unsigned char Field_0x0c[0x18]; // not read by freelancer.exe
-        unsigned long EntryCount;       // +0x24
-        GUNServerEntry** Entries;       // +0x28
-    };
-
-    // Passed by pointer to IGunQueueReader::Read (CGunWrapper::Read, CLoginMgr::Read).
-    struct GUNQueueMessage
-    {
-        unsigned char Field_0x00[0x10]; // not read by freelancer.exe or DALib.dll
-        GUNMessageBody* Body;           // +0x10 (0x005ab5a9)
-    };
-}
-
-// Queue-reader callback passed to the GUN connection dispatcher.
-struct IGunQueueReader
-{
-    virtual long __stdcall Read(Gun2::GUNQueueMessage* Message) = 0;
-};
-
-struct IGunConnection : public IUnknown
-{
-    // Only the values CGunWrapper::Update tests are known: 2 (query host/browser), 3 and 4
-    // (reconnect window; 4 also arms a 10 s retry). Enumerator names are not recovered.
-    enum ConnectStatus
-    {
-    };
-
-    // +0x0c CGunWrapper ctor .text:065c58f5: (GUID&, cd-key, 0, L"CD-KEY"); non-zero aborts.
-    virtual long __stdcall InitializeConnection(GUID* Guid, wchar_t* CdKey, unsigned long Zero,
-                                  const wchar_t* KeyName) = 0;
-    // +0x10 ctor / Update: (server name, port).
-    virtual long __stdcall Connect(const char* ServerName, unsigned short Port) = 0;
-    // +0x14 called right before the final Release in the teardown.
-    virtual long __stdcall Disconnect() = 0;
-    // +0x18 Update: writes the current ConnectStatus.
-    virtual long __stdcall GetConnectionStatus(ConnectStatus* Status) = 0;
-    // +0x1c: stored connection failure HRESULT, or zero outside the error state.
-    virtual long __stdcall GetConnectionError() = 0;
-    // +0x20 DispatchQueue: (IGunQueueReader*).
-    virtual long __stdcall DispatchQueue(IGunQueueReader* Reader) = 0;
-};
-
-// QueryInterface'd from the connection (IIDs {EEEEEE26-...} / {EEEEEE27-...}); DALib only ever
-// Releases them.
-// Provider: EXE\gundll.dll, vtable .rdata:100492e8 (14 slots; arities from each body's RET n).
-// Names are not recovered; slots stay SlotNN.
-struct IGunHost : public IUnknown
-{
-    // +0x0c FUN_10004790, RET 8: the session (server) name, wide. FLServer UpdateGunReport
-    // .text:0040c77d passes ServerName.c_str(); non-zero aborts the report.
-    virtual long __stdcall SetSessionName(const wchar_t* Name) = 0;
-    // +0x10 LAB_10004b40, RET 4.
-    virtual long __stdcall Slot04() = 0;
-    // +0x14 FUN_10004eb0, RET 0xc. TODO: argument meaning.
-    virtual long __stdcall Slot05(unsigned long Arg0, unsigned long Arg1) = 0;
-    // +0x18 LAB_10005160, RET 8. TODO: argument meaning.
-    virtual long __stdcall Slot06(unsigned long Arg0) = 0;
-    // +0x1c LAB_100052b0, RET 8: stores (count - 1) through the pointer.
-    virtual long __stdcall Slot07(unsigned long* OutCount) = 0;
-    // +0x20 LAB_100052f0, RET 8. TODO: argument meaning.
-    virtual long __stdcall Slot08(unsigned long Arg0) = 0;
-    // +0x24 LAB_100053a0, RET 0x10: (selector, narrow key, wide value); 0x80070057 when the
-    // key is null/empty or the value null. FLServer .text:0040c881 ("GameOpts") /
-    // 0040c89f ("GameDesc") with selector 0.
-    virtual long __stdcall SetProperty(unsigned long Selector, const char* Key, const wchar_t* Value) = 0;
-    // +0x28..+0x34 (FUN_10005500 RET 0x14, LAB_10005610 / FUN_10005750 / FUN_10005830 RET 0xc)
-    // are not called by any ported module and are not declared.
-};
-
-struct IGunBrowser : public IUnknown
-{
-    // DWORD argument names describe packet storage; Text is copied as UTF-16.
-    virtual long __stdcall SendRequest7102(unsigned long Field1C) = 0;
-    virtual long __stdcall SendRequest7103(unsigned long Field20,
-                                           unsigned long Field1C) = 0;
-    virtual long __stdcall SendRequest7104(unsigned long A, unsigned long B, unsigned long C,
-                                           const wchar_t* Text, unsigned long E) = 0;
 };
 
 // GUN queue reader and COM-reference lifetime owner.

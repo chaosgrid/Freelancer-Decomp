@@ -852,7 +852,7 @@ bool CFLServerApp::UpdateGunReport()
 	bool bResult = true;
 	WaitForSingleObject(GAppMutex, INFINITE);
 	IGunHost* Host = GunWrapper != NULL ? GunWrapper->GetHost() : NULL;
-	if (Host != NULL && Host->SetSessionName(ServerControl.ServerName.c_str()) == 0)
+	if (Host != NULL && Host->CreateSession(ServerControl.ServerName.c_str()) == 0)
 	{
 		wchar_t Text[0x400];
 		wchar_t* Cursor = Text;

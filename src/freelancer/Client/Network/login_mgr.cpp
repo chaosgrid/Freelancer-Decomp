@@ -349,25 +349,25 @@ CLoginMgr::~CLoginMgr()
 // non-empty and the matching Servers entry has +0x3e clear. Every path returns 0.
 long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
 {
-    Gun2::GUNMessageBody* Body = Message->Body;
+    Gun2::GUNPageRes* Body = static_cast<Gun2::GUNPageRes*>(Message->Body);
     unsigned long const Type = Body->Type;
     if ((Type & 0xf00) != 0x200 || (Type & 0xff000) != 0x7000 || Type != 0x7204)
     {
         return 0;
     }
 
-    Gun2::GUNServerEntry** Entries = nullptr;
+    Gun2::GUNServerRow** Entries = nullptr;
     unsigned long EntryCount = 0;
-    if (Body->bHasEntries != 0)
+    if (Body->bReady != 0)
     {
-        EntryCount = Body->EntryCount;
-        Entries = Body->Entries;
+        EntryCount = Body->RowCount;
+        Entries = Body->Rows;
     }
-    if (Body->bHasEntries != 0 && EntryCount > 0)
+    if (Body->bReady != 0 && EntryCount > 0)
     {
         unsigned int const Page = ServerListPage;
         ServerListPage = Page + 1;
-        Gun->GetBrowser()->SendRequest7104(0x65, Page, 0, 0, 0);
+        Gun->GetBrowser()->RequestPage(0x65, Page, 0, 0, 0);
     }
     else
     {
@@ -376,7 +376,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
 
     for (unsigned long Index = 0; Index < EntryCount; ++Index)
     {
-        Gun2::GUNServerEntry* Entry = Entries[Index];
+        Gun2::GUNServerRow* Entry = Entries[Index];
 
         // Retail spells the FServerInfo default inline.
         FServerInfo Info;
@@ -403,7 +403,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
         // "p1,p2,...:+0x88:password:+0x96:+0x95:+0x64:Id". Any missing ':' or an Id of -1 drops
         // the entry.
         char Record[0x400];
-        size_t const RecordLength = wcstombs(Record, Entry->Record, sizeof(Record));
+        size_t const RecordLength = wcstombs(Record, Entry->GameOpts, sizeof(Record));
         if (RecordLength == static_cast<size_t>(-1) || RecordLength >= sizeof(Record))
             continue;
         do
@@ -1056,7 +1056,7 @@ bool CLoginMgr::RequestServerList()
         bServerListRequestPending = 0;
         if (ServerListPage != 0)
             return false;
-        Gun->GetBrowser()->SendRequest7104(0x65, 0, 0, 0, 0);
+        Gun->GetBrowser()->RequestPage(0x65, 0, 0, 0, 0);
         ++ServerListPage;
         return true;
     }
