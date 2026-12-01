@@ -187,13 +187,13 @@ void NnHelpSortGoodsByName(std::list<FClientMarketGood const*>* Goods)
             FNnHelpNameSortRecord& A = Records[Pair];
             FNnHelpNameSortRecord& B = Records[Pair + 1];
             if (_wcsicmp(&Names[static_cast<size_t>(A.NameIndex) * 0x40],
-                         &Names[static_cast<size_t>(B.NameIndex) * 0x40]) > 0)
-            {
-                FNnHelpNameSortRecord const Saved = A;
-                A = B;
-                B = Saved;
-                bSorted = false;
-            }
+                         &Names[static_cast<size_t>(B.NameIndex) * 0x40]) <= 0)
+                continue;
+
+            FNnHelpNameSortRecord const Saved = A;
+            A = B;
+            B = Saved;
+            bSorted = false;
         }
     }
 
@@ -295,30 +295,30 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
 
     // The base's stocked equipment (category 1), by name, without
     // ammunition (Equipment vt+0x18 get_hp_type 3).
-    if (bEquipment != 0)
+    if (bEquipment == 0)
+        return;
+
+    AppendSectionTitle(*Card, IDS_EQUIPMENT_FOR_SALE);
+    std::list<FClientMarketGood const*> Goods;
+    ClientMarketCollectCategory(&Market, &Goods, 1);
+    NnHelpSortGoodsByName(&Goods);
+    int Listed = 0;
+    for (std::list<FClientMarketGood const*>::iterator It = Goods.begin(); It != Goods.end();
+         ++It)
     {
-        AppendSectionTitle(*Card, IDS_EQUIPMENT_FOR_SALE);
-        std::list<FClientMarketGood const*> Goods;
-        ClientMarketCollectCategory(&Market, &Goods, 1);
-        NnHelpSortGoodsByName(&Goods);
-        int Listed = 0;
-        for (std::list<FClientMarketGood const*>::iterator It = Goods.begin(); It != Goods.end();
-             ++It)
-        {
-            FClientMarketGood const* const Entry = *It;
-            if (Entry->Stock <= 0)
-                continue;
-            Archetype::Equipment const* const Equip =
-                Archetype::GetEquipment(Good2Arch(Entry->Info.GoodId));
-            if (static_cast<int>(Equip->get_hp_type()) == 3)
-                continue;
-            LoadIdsIntoRdl(static_cast<unsigned>(Equip->IdsName), *Card);
-            AppendText(*Card, kItemTail);
-            ++Listed;
-        }
-        if (Listed == 0)
-            LoadIdsIntoRdl(IDS_NONE_DASHED, *Card);
+        FClientMarketGood const* const Entry = *It;
+        if (Entry->Stock <= 0)
+            continue;
+        Archetype::Equipment const* const Equip =
+            Archetype::GetEquipment(Good2Arch(Entry->Info.GoodId));
+        if (static_cast<int>(Equip->get_hp_type()) == 3)
+            continue;
+        LoadIdsIntoRdl(static_cast<unsigned>(Equip->IdsName), *Card);
+        AppendText(*Card, kItemTail);
+        ++Listed;
     }
+    if (Listed == 0)
+        LoadIdsIntoRdl(IDS_NONE_DASHED, *Card);
 }
 
 bool NnHelp::Create(Win3D* NewParent, void* Data)
@@ -335,7 +335,7 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
             {
                 CObject* const PlayerObject = PlayerBase->cobject();
                 if (PlayerObject != nullptr &&
-                    (static_cast<unsigned>(PlayerObject->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                    IsObjectClass(PlayerObject, CObject::ClassShip))
                 {
                     IObjRW* const Target = static_cast<CShip*>(PlayerObject)->get_target();
                     if (Target != nullptr)
@@ -587,7 +587,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
     CObject const* const Target = Object->cobject(); // vt+0x150
     if (Target == nullptr)
         return;
-    if ((static_cast<unsigned>(Target->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (!IsObjectClass(Target, CObject::ClassSimple))
         return;
     CSimple const* const Simple = static_cast<CSimple const*>(Target);
 
@@ -669,7 +669,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
 
             // A CEqObj's shield (ids 0x464) when its capacity is above 0.
-            if ((static_cast<unsigned>(Target->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+            if (IsObjectClass(Target, CObject::ClassEqObj))
             {
                 float ShieldMax = 0.0f;
                 float ShieldCur = 0.0f;
@@ -690,7 +690,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
 
             // A ship's group (ids 0x456 + CShip::get_group_name), and the
             // affiliation's infocard kept for the text.
-            if ((static_cast<unsigned>(Target->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            if (IsObjectClass(Target, CObject::ClassShip))
             {
                 CShip const* const Ship = static_cast<CShip const*>(Target);
                 unsigned const Group = Ship->get_group_name();
@@ -751,7 +751,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
         {
             Title->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
             CObject const* const Loot = Object->cobject();
-            if (Loot != nullptr && (static_cast<unsigned>(Loot->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
+            if (Loot != nullptr && IsObjectClass(Loot, CObject::ClassLoot))
             {
                 Archetype::Equipment const* const Contents =
                     static_cast<CLoot const*>(Loot)->ContentsArch; // +0xec
@@ -775,7 +775,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
         // A CEqObj's own infocard (Reputation::Vibe::GetInfocard), and
         // with an infocard map entry and a dock base the base goods sections by the visit bits.
         CObject const* const Owner = Object->cobject();
-        if (Owner != nullptr && (static_cast<unsigned>(Owner->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        if (Owner != nullptr && IsObjectClass(Owner, CObject::ClassEqObj))
         {
             CEqObj const* const EqObj = static_cast<CEqObj const*>(Owner);
             int const Vibe = static_cast<int>(EqObj->VibeId); // [ESP+0x34]

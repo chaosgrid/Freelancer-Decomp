@@ -418,15 +418,15 @@ intptr_t NnGroupControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         // Leave the group (opcode 1, own connection id).
         IChatServer* const ChatServer = G_ChatServer;
-        if (ChatServer != nullptr)
-        {
-            unsigned const ConnWord = GetPlayerConnectionId() & 0xffffu;
-            FNnGroupWireMessage Message;
-            Message.Opcode = kGroupOpLeave;
-            Message.Payload = ConnWord;
-            ChatServer->SubmitChat(CHAT_ID(ConnWord), sizeof(Message), &Message,
-                                   G_ChatIdGroupInvite, -1);
-        }
+        if (ChatServer == nullptr)
+            return 0;
+
+        unsigned const ConnWord = GetPlayerConnectionId() & 0xffffu;
+        FNnGroupWireMessage Message;
+        Message.Opcode = kGroupOpLeave;
+        Message.Payload = ConnWord;
+        ChatServer->SubmitChat(CHAT_ID(ConnWord), sizeof(Message), &Message,
+                               G_ChatIdGroupInvite, -1);
         return 0;
     }
 
@@ -558,7 +558,7 @@ void NnGroupControl::AddTradeRequest(unsigned ShipId)
     {
         CObject* const Obj = Go->GetObject();
         unsigned Owner;
-        if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSimple))
             Owner = static_cast<CSimple*>(Obj)->OwnerPlayer;
         else
             Owner = GetPlayerConnectionId();
@@ -719,7 +719,7 @@ void NnGroupControl::HandleInviteMessage(void const* Buffer, unsigned SizeBytes)
                     static_cast<FClientGameobj*>(PlayerRw);
                 CObject* const Obj = PlayerGo->GetObject();
                 if (Obj != nullptr &&
-                    (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                    IsObjectClass(Obj, CObject::ClassShip))
                 {
                     IBehaviorManager* const Behavior =
                         static_cast<CEqObj*>(Obj)->get_behavior_interface();

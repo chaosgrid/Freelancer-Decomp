@@ -44,6 +44,7 @@
 #include "soundmanager.h"
 #include "Space/space_letterbox.h"
 #include "thorn_iface.h"
+#include "text_or_empty.h"
 
 #include <math.h>
 #include <string.h>
@@ -319,27 +320,26 @@ ISoundSource* FGfScript::PlayStreamedSoundEvent(int EventId, int Offset)
     {
         if (It->EventId != EventId)
             continue;
-        if (It->Handle != nullptr)
-        {
-            ISoundSource* const Handle = It->Handle;
-            RestartClientStreamedSound(Handle, It->Arch, Offset);
-            It->bStarted = 0;
-            return Handle;
-        }
-        break;
+        if (It->Handle == nullptr)
+            break;
+
+        ISoundSource* const Handle = It->Handle;
+        RestartClientStreamedSound(Handle, It->Arch, Offset);
+        It->bStarted = 0;
+        return Handle;
     }
 
     FGfScriptSoundEvent Local;
     memset(&Local, 0, sizeof(Local));
-    if (CollectSoundEvent(EventId, &Local))
-    {
-        Archetype::ISound* const Arch = Local.Arch;
-        FScriptSoundKey Key;
-        memset(&Key, 0, sizeof(Key));
-        Key.Flags = MakeKeyFlags(Arch->IsStreamer(), Local.bSpatial, Local.bLoop);
-        Key.Offset = static_cast<unsigned>(Offset);
-        PlayClientSoundArch(Arch, reinterpret_cast<unsigned*>(&Key), &Result, 0);
-    }
+    if (!CollectSoundEvent(EventId, &Local))
+        return Result;
+
+    Archetype::ISound* const Arch = Local.Arch;
+    FScriptSoundKey Key;
+    memset(&Key, 0, sizeof(Key));
+    Key.Flags = MakeKeyFlags(Arch->IsStreamer(), Local.bSpatial, Local.bLoop);
+    Key.Offset = static_cast<unsigned>(Offset);
+    PlayClientSoundArch(Arch, reinterpret_cast<unsigned*>(&Key), &Result, 0);
     return Result;
 }
 
@@ -423,14 +423,14 @@ bool FGfScript::Update(int Ms)
             bPaused = 0;
         }
     }
-    if (bFinished != 0)
+    if (bFinished == 0)
+        return bFinished != 0;
+
+    Engine->TickPlayback(100);
+    if (bFade != 0)
     {
-        Engine->TickPlayback(100);
-        if (bFade != 0)
-        {
-            SetFadeImmediate(1.0f);
-            bFadeStarted = 1;
-        }
+        SetFadeImmediate(1.0f);
+        bFadeStarted = 1;
     }
     return bFinished != 0;
 }
@@ -489,15 +489,15 @@ void FGfScript::Advance(float Scale)
 InstanceIndex GfEngineInstanceAncestor(InstanceIndex Instance, int Levels)
 {
     InstanceIndex Current = Instance;
-    if (Levels > 0)
+    if (Levels <= 0)
+        return Current;
+
+    int Remaining = Levels;
+    do
     {
-        int Remaining = Levels;
-        do
-        {
-            Current = DALib::g_Engine->GetInstanceParent(Current);
-            --Remaining;
-        } while (Remaining != 0);
-    }
+        Current = DALib::g_Engine->GetInstanceParent(Current);
+        --Remaining;
+    } while (Remaining != 0);
     return Current;
 }
 
@@ -582,7 +582,7 @@ void FGfMirrorDatabase::Add(FCharacterObject* Object, char const* ObjName)
 {
     FEntry Entry;
     Entry.Object = Object;
-    Entry.Name = ObjName != nullptr ? ObjName : "";
+    Entry.Name = TextOrEmpty(ObjName);
     Entries.push_back(Entry);
 }
 

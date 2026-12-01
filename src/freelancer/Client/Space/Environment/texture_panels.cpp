@@ -280,23 +280,23 @@ namespace
         B->QuadCounter = 0;
         B->IndexCount = 0;
         PanelBatcherGrowVerts(B);
-        if (B->IndexCap < static_cast<unsigned>(B->IndexCount) + 1u)
+        if (B->IndexCap >= static_cast<unsigned>(B->IndexCount) + 1u)
+            return;
+
+        int const Grow = B->VertGrow * 3;
+        unsigned const NewCap = B->IndexCap + static_cast<unsigned>(Grow);
+        unsigned short* const Neu =
+            static_cast<unsigned short*>(operator new(NewCap * 2u));
+        if (Neu == nullptr)
+            return;
+
+        if (B->Indices != nullptr)
         {
-            int const Grow = B->VertGrow * 3;
-            unsigned const NewCap = B->IndexCap + static_cast<unsigned>(Grow);
-            unsigned short* const Neu =
-                static_cast<unsigned short*>(operator new(NewCap * 2u));
-            if (Neu != nullptr)
-            {
-                if (B->Indices != nullptr)
-                {
-                    memcpy(Neu, B->Indices, B->IndexCap * 2u);
-                    operator delete(B->Indices);
-                }
-                B->Indices = Neu;
-                B->IndexCap = NewCap;
-            }
+            memcpy(Neu, B->Indices, B->IndexCap * 2u);
+            operator delete(B->Indices);
         }
+        B->Indices = Neu;
+        B->IndexCap = NewCap;
     }
 
     // FUN_0050bb60 — push one XYZ vertex from staging color/UV.
@@ -366,16 +366,15 @@ int FTexturePanels::SetupPipeline()
         Pipe->VerifyState();
         return 1;
     }
-    if (Shape != nullptr)
-    {
-        Pipe->SetTextureStageTexture(0, Shape->GetGpuHandle(0));
-        Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-        PipelineApplyTssTable(Pipe, 0, kTssStage0);
-        PipelineApplyTssTable(Pipe, 1, kTssStage2);
-        PipelineApplyRsTable(Pipe, kRsPanelBoth);
-        return 1;
-    }
-    return 0;
+    if (Shape == nullptr)
+        return 0;
+
+    Pipe->SetTextureStageTexture(0, Shape->GetGpuHandle(0));
+    Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    PipelineApplyTssTable(Pipe, 0, kTssStage0);
+    PipelineApplyTssTable(Pipe, 1, kTssStage2);
+    PipelineApplyRsTable(Pipe, kRsPanelBoth);
+    return 1;
 }
 
 namespace
@@ -1189,19 +1188,19 @@ void FTexturePanels::Load(char const* IniPath,
 
     // A VerifyState failure drops the detail shape and tries again, a second failure drops the
     // shape. Without a detail shape (from the start or dropped) the opacity is halved.
-    if (Shape != nullptr || DetailShape != nullptr)
+    if (Shape == nullptr && DetailShape == nullptr)
+        return;
+
+    SetupPipeline();
+    if (DALib::g_Pipeline->VerifyState() < 0 && DetailShape != nullptr)
     {
+        DetailShape = nullptr;
         SetupPipeline();
-        if (DALib::g_Pipeline->VerifyState() < 0 && DetailShape != nullptr)
-        {
-            DetailShape = nullptr;
-            SetupPipeline();
-            if (DALib::g_Pipeline->VerifyState() < 0)
-                Shape = nullptr;
-        }
-        if (DetailShape == nullptr)
-            Opacity = static_cast<float>(static_cast<double>(Opacity) * 0.5);
+        if (DALib::g_Pipeline->VerifyState() < 0)
+            Shape = nullptr;
     }
+    if (DetailShape == nullptr)
+        Opacity = static_cast<float>(static_cast<double>(Opacity) * 0.5);
 }
 
 // -------------------------------------------------------------------- FUN_00551500

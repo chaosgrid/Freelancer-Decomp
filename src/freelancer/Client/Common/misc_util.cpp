@@ -471,14 +471,14 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* File, IFileSystem* /*Data*/
             *OutHandle = reinterpret_cast<long>(Found);
         const InstanceIndex Created = DALib::g_Engine->CreateInstance(Found, nullptr);
         DALib::g_Engine->ReleaseHandle(Found);
+        if (Scripts == nullptr)
+            return Created;
+
         // The scripts through a fresh file system, which retail does not test.
-        if (Scripts != nullptr)
-        {
-            IFileSystem* Filesys = nullptr;
-            DAEngine_create_filesystem(File, &Filesys, nullptr);
-            Scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(Filesys)));
-            DAEngine_release_filesystem(&Filesys);
-        }
+        IFileSystem* Filesys = nullptr;
+        DAEngine_create_filesystem(File, &Filesys, nullptr);
+        Scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(Filesys)));
+        DAEngine_release_filesystem(&Filesys);
         return Created;
     }
 

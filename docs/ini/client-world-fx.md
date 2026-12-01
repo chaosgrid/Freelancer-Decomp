@@ -38,7 +38,7 @@ Both header spellings run the same code ([L281](../../src/freelancer/Client/Spac
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `space_color` | byte x3 (`float[0..2]`) | `0, 0, 64` | RGB clear colour of space. | [L285](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L285) |
-| `space_farclip` | float | 21000 (draw range 20000 + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. | [L291](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L291), [space_scene_obj_draw.cpp:2576](../../src/freelancer/Client/Space/space_scene_obj_draw.cpp#L2576) |
+| `space_farclip` | float | 21000 (draw range 20000 + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. | [L291](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L291), [space_scene_obj_draw.cpp:2570](../../src/freelancer/Client/Space/space_scene_obj_draw.cpp#L2570) |
 
 The defaults for the far clip are re-applied (`SpaceResetFarClip`) at the start of every system load. The same section is also parsed by Common and Content (see [world-data.md](world-data.md)).
 
@@ -96,19 +96,19 @@ Which layers are drawn follows the star-sphere detail setting ([star_sys.cpp:716
 
 ### 1.7 `[LightSource]`
 
-Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([star_sys.cpp:408](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L408), `FGameLight::Load` [engine_light.cpp:1715](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1715)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [common_ini.cpp:318](../../src/Common/Ini/common_ini.cpp#L318)), so hexadecimal and base-N forms that `get_value_float` accepts are **not** understood here.
+Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([star_sys.cpp:408](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L408), `FGameLight::Load` [engine_light.cpp:1706](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L1706)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [common_ini.cpp:318](../../src/Common/Ini/common_ini.cpp#L318)), so hexadecimal and base-N forms that `get_value_float` accepts are **not** understood here.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `type` | enum, one word | none (-1) | `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL` (case-insensitive; internal ids -2, 1, 2, 3). Anything else logs the error "invalid [LightSource] type = '%s'" and sets type -1. Set it before `pos`/`direction`: those keys behave differently per type. | [L712](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L712), [L555](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L555) |
-| `pos` | number x3 | `0, 0, 0` | Light position. The Z axis is negated for the Direct3D copy; for `DIRECTIONAL` lights only the stored position changes. | [L665](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L665) |
-| `range` | number | 0 | Reach of the light. | [L684](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L684) |
-| `color` | number x3 | `1, 1, 1` | RGB in 0..255; clamped to 0..255 per channel and stored in whole 1/255 steps. | [L690](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L690) |
-| `attenuation` | number x3 | `0, 1, 0` | Constant, linear, quadratic attenuation. | [L720](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L720) |
-| `direction` | number x3 | none | Direction vector, normalised on read (a zero vector divides by zero, not guarded). Ignored for the Direct3D copy of `POINT` lights. | [L730](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L730) |
-| `ambient_curve` | str (whole value) | none | Name of a graph (from `igraph.ini`, `[Data] igraph`) stored as the light's ambient curve. An unknown name shows a message box "Error: unknown graph name". | [L757](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L757) |
-| `atten_curve` | graph name (`str[0]`), optional type (`str[1]`) | none | `atten_curve = <graph>[, <type>]`. The optional second parameter is a light type (same words as `type`) applied first. The graph becomes the distance falloff curve (evaluated over `0..range`); on an `AMBIENT` light it is stored as the ambient curve instead. Unknown graph: message box. | [L775](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L775) |
-| `color_curve` | graph name (`str[0]`), number (`[1]`) | none | `color_curve = <graph>, <period seconds>`: the graph's colour multiplies the light colour over time; the time wraps at the period. Unknown graph: message box. | [L785](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L785) |
+| `type` | enum, one word | none (-1) | `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL` (case-insensitive; internal ids -2, 1, 2, 3). Anything else logs the error "invalid [LightSource] type = '%s'" and sets type -1. Set it before `pos`/`direction`: those keys behave differently per type. | [L705](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L705), [L548](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L548) |
+| `pos` | number x3 | `0, 0, 0` | Light position. The Z axis is negated for the Direct3D copy; for `DIRECTIONAL` lights only the stored position changes. | [L658](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L658) |
+| `range` | number | 0 | Reach of the light. | [L677](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L677) |
+| `color` | number x3 | `1, 1, 1` | RGB in 0..255; clamped to 0..255 per channel and stored in whole 1/255 steps. | [L683](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L683) |
+| `attenuation` | number x3 | `0, 1, 0` | Constant, linear, quadratic attenuation. | [L713](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L713) |
+| `direction` | number x3 | none | Direction vector, normalised on read (a zero vector divides by zero, not guarded). Ignored for the Direct3D copy of `POINT` lights. | [L723](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L723) |
+| `ambient_curve` | str (whole value) | none | Name of a graph (from `igraph.ini`, `[Data] igraph`) stored as the light's ambient curve. An unknown name shows a message box "Error: unknown graph name". | [L750](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L750) |
+| `atten_curve` | graph name (`str[0]`), optional type (`str[1]`) | none | `atten_curve = <graph>[, <type>]`. The optional second parameter is a light type (same words as `type`) applied first. The graph becomes the distance falloff curve (evaluated over `0..range`); on an `AMBIENT` light it is stored as the ambient curve instead. Unknown graph: message box. | [L768](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L768) |
+| `color_curve` | graph name (`str[0]`), number (`[1]`) | none | `color_curve = <graph>, <period seconds>`: the graph's colour multiplies the light colour over time; the time wraps at the period. Unknown graph: message box. | [L778](../../src/freelancer/Client/Common/Graphics/engine_light.cpp#L778) |
 
 Graph names are defined by `[IGraph]` sections of `igraph.ini` (client UI/config chunk: [client-ui-config.md](client-ui-config.md)).
 
@@ -118,8 +118,8 @@ Graph names are defined by `[IGraph]` sections of `igraph.ini` (client UI/config
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `archetype` | solar nickname (`str`) | - | Pre-pass only: pins the solar archetype while the system loads. An unknown nickname logs the error "unknown Solar archetype (%s)" and is not guarded afterwards. | [star_sys.cpp:232](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L232) |
-| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A zone that does not exist is dereferenced without a check. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `FTexturePanels::Load` ([texture_panels.cpp:940](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L940)); see [client-ui-config.md](client-ui-config.md). | [L1056](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1056) |
+| `archetype` | solar nickname (`str`) | - | Pre-pass only: pins the solar archetype while the system loads. An unknown nickname logs the error "unknown Solar archetype (%s)" and is not guarded afterwards. | [star_sys.cpp:233](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L233) |
+| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A zone that does not exist is dereferenced without a check. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `FTexturePanels::Load` ([texture_panels.cpp:939](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L939)); see [client-ui-config.md](client-ui-config.md). | [L1056](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1056) |
 | `burn_color` | float x3 | unset | Burn colour of the object, 0..255 per channel (divided by 255 on read). | [L1066](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1066) |
 | `dock_script` | str (whole value) | empty | Stored as the object's dock script name; truncated to 259 characters. | [L1078](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1078) |
 | `voice` | id (`str`) | 0 | Voice nickname stored on the solar object. | [L1082](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1082) |
@@ -164,7 +164,7 @@ zone = Zone_Demo_nebula
 
 ## 2. Star archetypes: `solar\StarArch.ini`
 
-An object gets a visible star when its `[Object]` has `star = <nickname>` (section 1.8). The client loads `solar\StarArch.ini` as a shape library at the start of every space entry (`LoadSolarStarArchIni`, [star_sphere.cpp:2619](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2619)); the same file also holds the `[star]`, `[star_glow]`, `[lens_glow]`, `[lens_flare]` and `[spines]` records described here, read by `FStarSphere::Load` ([star_sphere.cpp:1460](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L1460)). Shape names used below are `[Shape]` names of that same file (format in [client-ui-config.md](client-ui-config.md)).
+An object gets a visible star when its `[Object]` has `star = <nickname>` (section 1.8). The client loads `solar\StarArch.ini` as a shape library at the start of every space entry (`LoadSolarStarArchIni`, [star_sphere.cpp:2611](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2611)); the same file also holds the `[star]`, `[star_glow]`, `[lens_glow]`, `[lens_flare]` and `[spines]` records described here, read by `FStarSphere::Load` ([star_sphere.cpp:1460](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L1460)). Shape names used below are `[Shape]` names of that same file (format in [client-ui-config.md](client-ui-config.md)).
 
 **Record lookup rule (all five record types).** The file is scanned header by header. For a header of the right name the reader looks for the **first `nickname` key** of the block and compares its value with the requested nickname (case-insensitive). If it differs the block is abandoned; if it matches, only the keys **after** `nickname` are applied. A key placed before `nickname` is therefore never used, and `nickname` should be the first key. Only the first matching block is read. Nothing is logged for a missing record or file.
 
@@ -188,58 +188,58 @@ Selected by the `star =` nickname of the object.
 
 ### 2.2 `[star_glow]`
 
-Used for both `star_glow` and `star_center` ([star_sphere.cpp:2101](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2101)). Colours are plain floats (0..1), not 0..255.
+Used for both `star_glow` and `star_center` ([star_sphere.cpp:2093](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2093)). Colours are plain floats (0..1), not 0..255.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key (see lookup rule). | [L2118](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2118) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name in the StarArch shape library. | [L2130](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2130) |
-| `scale` | float | 1.0 | Size multiplier (times the star radius). | [L2143](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2143) |
-| `inner_color` | float x3 | `1, 1, 1` | Colour at the centre of the billboard. | [L2147](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2147) |
-| `outer_color` | float x3 | `1, 1, 1` | Colour at the rim. | [L2156](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2156) |
-| `alpha` | float | 1.0 | Opacity. | [L2165](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2165) |
+| `nickname` | str (whole value) | - | Record key (see lookup rule). | [L2110](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2110) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name in the StarArch shape library. | [L2122](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2122) |
+| `scale` | float | 1.0 | Size multiplier (times the star radius). | [L2135](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2135) |
+| `inner_color` | float x3 | `1, 1, 1` | Colour at the centre of the billboard. | [L2139](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2139) |
+| `outer_color` | float x3 | `1, 1, 1` | Colour at the rim. | [L2148](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2148) |
+| `alpha` | float | 1.0 | Opacity. | [L2157](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2157) |
 
 ### 2.3 `[lens_glow]`
 
-[star_sphere.cpp:2178](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2178). After the block is read, the blended colour is recomputed from `inner_color`, `outer_color` and `interior_tween` and the corona geometry is rebuilt.
+[star_sphere.cpp:2170](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2170). After the block is read, the blended colour is recomputed from `inner_color`, `outer_color` and `interior_tween` and the corona geometry is rebuilt.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. | [L2195](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2195) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2207](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2207) |
-| `radius_scale` | float | 2.0 | Corona size relative to the star's on-screen size (multiplies the star's pixel scale). | [L2223](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2223) |
-| `inner_color` | float x3 | `1, 1, 1` | Inner colour (0..1). | [L2227](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2227) |
-| `outer_color` | float x3 | `1, 1, 1` | Outer colour (0..1). | [L2236](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2236) |
-| `glow_fade_in_seconds` | float | 0.25 | Fade-in time of the glow. | [L2245](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2245) |
-| `glow_fade_out_seconds` | float | 0.25 | Fade-out time. | [L2249](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2249) |
-| `interior_tween` | float | 0.5 | Blend factor between the inner and outer colour for the interior slots; also the inner/outer radius fraction of the interior ring. Not validated. | [L2253](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2253) |
-| `interior_ray_tween` | float | 1.0 | Scale applied to the on-screen offsets of the outer corona points (used from detail level 3). Not validated. | [L2257](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2257) |
-| `max_LOD` | float, converted to unsigned | 5 | Highest corona detail level; the active level is also lowered by the `SunEffect` performance setting. Not validated (negative values are undefined). | [L2261](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2261) |
+| `nickname` | str (whole value) | - | Record key. | [L2187](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2187) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2199](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2199) |
+| `radius_scale` | float | 2.0 | Corona size relative to the star's on-screen size (multiplies the star's pixel scale). | [L2215](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2215) |
+| `inner_color` | float x3 | `1, 1, 1` | Inner colour (0..1). | [L2219](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2219) |
+| `outer_color` | float x3 | `1, 1, 1` | Outer colour (0..1). | [L2228](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2228) |
+| `glow_fade_in_seconds` | float | 0.25 | Fade-in time of the glow. | [L2237](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2237) |
+| `glow_fade_out_seconds` | float | 0.25 | Fade-out time. | [L2241](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2241) |
+| `interior_tween` | float | 0.5 | Blend factor between the inner and outer colour for the interior slots; also the inner/outer radius fraction of the interior ring. Not validated. | [L2245](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2245) |
+| `interior_ray_tween` | float | 1.0 | Scale applied to the on-screen offsets of the outer corona points (used from detail level 3). Not validated. | [L2249](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2249) |
+| `max_LOD` | float, converted to unsigned | 5 | Highest corona detail level; the active level is also lowered by the `SunEffect` performance setting. Not validated (negative values are undefined). | [L2253](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2253) |
 
 ### 2.4 `[lens_flare]`
 
-[star_sphere.cpp:2392](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2392). The previous bead list is freed when the block is looked up, even if the lookup then fails.
+[star_sphere.cpp:2384](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2384). The previous bead list is freed when the block is looked up, even if the lookup then fails.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. | [L2411](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2411) |
-| `bead` | float x6 | - | One flare bead per key (repeatable). The six numbers are stored unchanged; the code does not name them. | [L2423](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2423) |
-| `min_radius` | float | 5.0 | Lower bound of the flare radius. | [L2430](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2430) |
-| `max_radius` | float | 800 | Upper bound of the flare radius. | [L2434](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2434) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name of the bead texture. | [L2438](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2438) |
+| `nickname` | str (whole value) | - | Record key. | [L2403](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2403) |
+| `bead` | float x6 | - | One flare bead per key (repeatable). The six numbers are stored unchanged; the code does not name them. | [L2415](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2415) |
+| `min_radius` | float | 5.0 | Lower bound of the flare radius. | [L2422](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2422) |
+| `max_radius` | float | 800 | Upper bound of the flare radius. | [L2426](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2426) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name of the bead texture. | [L2430](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2430) |
 
 ### 2.5 `[spines]`
 
-[star_sphere.cpp:2479](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2479). The spine list is freed when the block is looked up.
+[star_sphere.cpp:2471](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2471). The spine list is freed when the block is looked up.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. | [L2499](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2499) |
-| `radius_scale` | float | 1.0 | Multiplier applied to the first two numbers of every spine after the block is read. | [L2511](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2511) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2515](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2515) |
-| `min_radius` | float | 1.0 | Lower bound of the spine radius. | [L2531](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2531) |
-| `max_radius` | float | 1000 | Upper bound. | [L2535](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2535) |
-| `spine` | float x9 | - | One spine per key (repeatable), nine numbers stored in order (not named in the code). The spines are spread evenly around a circle in file order (angle `2*pi*index/count`). | [L2539](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2539) |
+| `nickname` | str (whole value) | - | Record key. | [L2491](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2491) |
+| `radius_scale` | float | 1.0 | Multiplier applied to the first two numbers of every spine after the block is read. | [L2503](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2503) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2507](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2507) |
+| `min_radius` | float | 1.0 | Lower bound of the spine radius. | [L2523](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2523) |
+| `max_radius` | float | 1000 | Upper bound. | [L2527](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2527) |
+| `spine` | float x9 | - | One spine per key (repeatable), nine numbers stored in order (not named in the code). The spines are spread evenly around a circle in file order (angle `2*pi*index/count`). | [L2531](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2531) |
 
 Example (synthetic):
 

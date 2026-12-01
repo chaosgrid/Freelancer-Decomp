@@ -193,15 +193,7 @@ void FFirstPersonCamera::Attach(IObjRW* Object)
             CockpitHpPosition.x = 0.0f;
             CockpitHpPosition.y = 0.0f;
             CockpitHpPosition.z = -4.0f;                                     // 0xc0800000
-            CockpitHpOrientation.E[2][2] = 1.0f;
-            CockpitHpOrientation.E[1][1] = 1.0f;
-            CockpitHpOrientation.E[0][0] = 1.0f;
-            CockpitHpOrientation.E[2][1] = 0.0f;
-            CockpitHpOrientation.E[2][0] = 0.0f;
-            CockpitHpOrientation.E[1][2] = 0.0f;
-            CockpitHpOrientation.E[1][0] = 0.0f;
-            CockpitHpOrientation.E[0][2] = 0.0f;
-            CockpitHpOrientation.E[0][1] = 0.0f;
+            MatrixSetIdentity(CockpitHpOrientation);
         }
     }
 

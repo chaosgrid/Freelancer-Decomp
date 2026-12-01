@@ -14,6 +14,7 @@
 #include "Core/globals.h"
 #include "Common/Graphics/screen_quad_state.h"
 #include "Interface/win3d_engine_submit.h" // GetWin3DSceneCamera (DAT_0067dbf8)
+#include "text_or_empty.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -151,27 +152,27 @@ int FontStringWordWrap(IFont* Font, wchar_t const* Text, float MaxWidth,
         } while (!bLineDone);
 
         // Signed compare.
-        if (LineCount < MaxLines)
+        if (LineCount >= MaxLines)
+            continue;
+
+        unsigned const Len = static_cast<unsigned>(wcslen(LineBuf));
+        unsigned const Need = Len + 1u;
+        if (Need > LineCaps[LineCount])
         {
-            unsigned const Len = static_cast<unsigned>(wcslen(LineBuf));
-            unsigned const Need = Len + 1u;
-            if (Need > LineCaps[LineCount])
+            if (LinePtrs[LineCount] != nullptr)
             {
-                if (LinePtrs[LineCount] != nullptr)
-                {
-                    LinePtrs[LineCount] = ReallocWide(LinePtrs[LineCount], Need * 2u);
-                }
-                else
-                {
-                    LinePtrs[LineCount] = AllocWideBytes(Need * 2u);
-                    LinePtrs[LineCount][0] = L'\0';
-                }
-                LineCaps[LineCount] = Need;
+                LinePtrs[LineCount] = ReallocWide(LinePtrs[LineCount], Need * 2u);
             }
-            wcsncpy(LinePtrs[LineCount], LineBuf, Len);
-            LinePtrs[LineCount][Len] = L'\0';
-            ++LineCount;
+            else
+            {
+                LinePtrs[LineCount] = AllocWideBytes(Need * 2u);
+                LinePtrs[LineCount][0] = L'\0';
+            }
+            LineCaps[LineCount] = Need;
         }
+        wcsncpy(LinePtrs[LineCount], LineBuf, Len);
+        LinePtrs[LineCount][Len] = L'\0';
+        ++LineCount;
     } while (Remain > 0);
 
     *OutCount = LineCount;
@@ -400,8 +401,8 @@ void FontStringChild::SetText(wchar_t const* Text)
     {
         return;
     }
-    wchar_t const* Left = Incoming != nullptr ? Incoming : L"";
-    wchar_t const* Right = Text_ != nullptr ? Text_ : L"";
+    wchar_t const* Left = TextOrEmpty(Incoming);
+    wchar_t const* Right = TextOrEmpty(Text_);
     if (wcscmp(Left, Right) == 0)
     {
         return;
@@ -754,8 +755,8 @@ void FFontString::SetText(wchar_t const* Text)
     {
         return;
     }
-    wchar_t const* Left = Text != nullptr ? Text : L"";
-    wchar_t const* Right = this->Text != nullptr ? this->Text : L"";
+    wchar_t const* Left = TextOrEmpty(Text);
+    wchar_t const* Right = TextOrEmpty(this->Text);
     if (wcscmp(Left, Right) == 0)
     {
         return;

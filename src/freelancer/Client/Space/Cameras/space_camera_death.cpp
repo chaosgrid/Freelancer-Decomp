@@ -169,17 +169,17 @@ void FDeathCamera::Attach(IObjRW* Object)
     const double Y = DriftDirection.y;
     const double Z = DriftDirection.z;
     const double Length = sqrt((X * X + Y * Y) + Z * Z);
-    if (Length > static_cast<double>(MaxDriftSpeed))
-    {
-        // inv*y and inv*z are rounded through float temporaries; inv*x is not.
-        const double Inv = 1.0 / Length;
-        const double Cap = MaxDriftSpeed;
-        const float InvY = static_cast<float>(Inv * Y);
-        const float InvZ = static_cast<float>(Inv * Z);
-        DriftDirection.x = static_cast<float>(Inv * X * Cap);
-        DriftDirection.y = static_cast<float>(static_cast<double>(InvY) * Cap);
-        DriftDirection.z = static_cast<float>(static_cast<double>(InvZ) * Cap);
-    }
+    if (!(Length > static_cast<double>(MaxDriftSpeed)))
+        return;
+
+    // inv*y and inv*z are rounded through float temporaries; inv*x is not.
+    const double Inv = 1.0 / Length;
+    const double Cap = MaxDriftSpeed;
+    const float InvY = static_cast<float>(Inv * Y);
+    const float InvZ = static_cast<float>(Inv * Z);
+    DriftDirection.x = static_cast<float>(Inv * X * Cap);
+    DriftDirection.y = static_cast<float>(static_cast<double>(InvY) * Cap);
+    DriftDirection.z = static_cast<float>(static_cast<double>(InvZ) * Cap);
 }
 
 bool FDeathCamera::IsFinished()

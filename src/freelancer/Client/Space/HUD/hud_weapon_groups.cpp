@@ -146,7 +146,7 @@ void FWeaponGroups::StoreActive(int Id)
     // The watched CEqObj's launchers (mask 0xe0); the hardpoint is read before IsActive; an
     // active one's name is appended.
     CObject* const Object = GetShipObject();
-    if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassEqObj))
     {
         CEqObj* const EqObj = static_cast<CEqObj*>(Object);
         CEquipTraverser Walk(EquipTypeMineDropper | EquipTypeCmDropper | EquipTypeGun);
@@ -181,7 +181,7 @@ int FWeaponGroups::GetGroupEquipIds(int Id, unsigned short* OutIds, int MaxIds)
 
     int Found = 0;
     CObject* const Object = GetShipObject();
-    if (Object == nullptr || (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
     {
         return Found;
     }
@@ -222,7 +222,7 @@ void FWeaponGroups::Activate(int Id)
     // FUN_004f5920.
     int const Index = FindGroupIndex(Id);
     CObject* const Object = GetShipObject();
-    if (Object == nullptr || (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
     {
         return;
     }
@@ -272,13 +272,13 @@ void FWeaponGroups::Activate(int Id)
             CShip* ShipObject = nullptr;
             CObject* const Watched = GetShipObject();
             if (Watched != nullptr &&
-                (static_cast<unsigned>(Watched->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                IsObjectClass(Watched, CObject::ClassShip))
             {
                 ShipObject = static_cast<CShip*>(Watched);
             }
             if (Equip->IsActive() && CEGun::cast(Equip) != nullptr && Ship.target() != nullptr)
             {
-                IObjRW* const Rw = ObjRwFromWatchable(const_cast<Watchable*>(Ship.target()));
+                IObjRW* const Rw = WatchedObject(Ship);
                 if (Rw != nullptr)
                 {
                     unsigned EquipId = Equip->Id; // retail widens it into a dword local

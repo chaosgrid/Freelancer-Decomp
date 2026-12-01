@@ -299,19 +299,16 @@ namespace
         float FirstRange = SimpleRange;
         float SecondRange = MuzzleVelocity;
 
-        if (bEmitValues)
+        if (bEmitValues && !Mun->Motor.IsEmpty())
         {
-            if (!Mun->Motor.IsEmpty())
+            Archetype::MotorData const* Motor = Archetype::GetMotor(Mun->Motor.Id);
+            if (Motor != nullptr && Motor->Lifetime > 0.0f)
             {
-                Archetype::MotorData const* Motor = Archetype::GetMotor(Mun->Motor.Id);
-                if (Motor != nullptr && Motor->Lifetime > 0.0f)
-                {
-                    const float Guided = Mun->SeekerRange
-                                         + (Motor->Lifetime - Motor->Delay) * Motor->Accel
-                                         + MuzzleVelocity;
-                    FirstRange = Mun->SeekerRange;
-                    SecondRange = Guided;
-                }
+                const float Guided = Mun->SeekerRange
+                                     + (Motor->Lifetime - Motor->Delay) * Motor->Accel
+                                     + MuzzleVelocity;
+                FirstRange = Mun->SeekerRange;
+                SecondRange = Guided;
             }
         }
 

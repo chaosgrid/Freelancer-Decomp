@@ -585,24 +585,23 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
             NnConfirmOpenFormatted(this, NnLoadSaveEntryText(Selected), nullptr);
             return true;
         }
-        if (A == 0xf003)
-        {
-            // The confirm box said no: everything live again; false either way.
-            if (bDeletePending != 0)
-            {
-                bDeletePending = 0;
-                CharScroll->Flags = static_cast<unsigned char>(CharScroll->Flags | kWin3DActive);
-                CharSelDesc->Flags = static_cast<unsigned char>(CharSelDesc->Flags | kWin3DActive);
-                CharSelTime->Flags = static_cast<unsigned char>(CharSelTime->Flags | kWin3DActive);
-                MainMenu->Flags = static_cast<unsigned char>(MainMenu->Flags | kWin3DActive);
-                LoadCharacter->Flags = static_cast<unsigned char>(LoadCharacter->Flags | kWin3DActive);
-                DeleteCharacter->Flags = static_cast<unsigned char>(DeleteCharacter->Flags | kWin3DActive);
-                MainMenu->bInteractive = 1;
-                LoadCharacter->bInteractive = 1;
-                DeleteCharacter->bInteractive = 1;
-            }
+        if (A != 0xf003)
             return false;
-        }
+
+        // The confirm box said no: everything live again; false either way.
+        if (bDeletePending == 0)
+            return false;
+
+        bDeletePending = 0;
+        CharScroll->Flags = static_cast<unsigned char>(CharScroll->Flags | kWin3DActive);
+        CharSelDesc->Flags = static_cast<unsigned char>(CharSelDesc->Flags | kWin3DActive);
+        CharSelTime->Flags = static_cast<unsigned char>(CharSelTime->Flags | kWin3DActive);
+        MainMenu->Flags = static_cast<unsigned char>(MainMenu->Flags | kWin3DActive);
+        LoadCharacter->Flags = static_cast<unsigned char>(LoadCharacter->Flags | kWin3DActive);
+        DeleteCharacter->Flags = static_cast<unsigned char>(DeleteCharacter->Flags | kWin3DActive);
+        MainMenu->bInteractive = 1;
+        LoadCharacter->bInteractive = 1;
+        DeleteCharacter->bInteractive = 1;
         return false;
     }
 

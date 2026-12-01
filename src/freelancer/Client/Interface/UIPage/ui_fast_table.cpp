@@ -183,17 +183,17 @@ UiFastTableRefPtr& UiFastTableRefPtr::operator=(UiFastTableRefPtr const& Other)
 UiFastTableRefCounter* UiFastTableRefPtr::Assign(UiFastTableRefCounter* Raw)
 {
     // FUN_00575520 (Release inlined).
-    if (Object != Raw)
+    if (Object == Raw)
+        return Object;
+
+    if (Object != nullptr)
     {
-        if (Object != nullptr)
-        {
-            Object->Release();
-            Object = nullptr;
-        }
-        Object = Raw;
-        if (Raw != nullptr)
-            Raw->AddRef();
+        Object->Release();
+        Object = nullptr;
     }
+    Object = Raw;
+    if (Raw != nullptr)
+        Raw->AddRef();
     return Object;
 }
 
@@ -429,14 +429,14 @@ bool UiFastTable::SetColumnEdge(unsigned Index, float X)
     else if (X > Hi)
         X = Hi;
     // An unordered X is stored.
-    if (X != ColEdges[Index])
+    if (X == ColEdges[Index])
+        return true;
+
+    ColEdges[Index] = X;
+    if (!RowEdges.empty() && RowEdges.size() > 0 && !ColEdges.empty()
+        && Prev < ColEdges.size())
     {
-        ColEdges[Index] = X;
-        if (!RowEdges.empty() && RowEdges.size() > 0 && !ColEdges.empty()
-            && Prev < ColEdges.size())
-        {
-            MarkDirty(true, true);
-        }
+        MarkDirty(true, true);
     }
     return true;
 }
@@ -459,14 +459,14 @@ bool UiFastTable::SetRowEdge(unsigned Index, float Y)
         Y = static_cast<float>(Hi);
     else if (Y > Lo)
         Y = Lo;
-    if (RowEdges[Index] != Y)
+    if (RowEdges[Index] == Y)
+        return true;
+
+    RowEdges[Index] = Y;
+    if (!RowEdges.empty() && Prev < RowEdges.size() && !ColEdges.empty()
+        && ColEdges.size() > 0)
     {
-        RowEdges[Index] = Y;
-        if (!RowEdges.empty() && Prev < RowEdges.size() && !ColEdges.empty()
-            && ColEdges.size() > 0)
-        {
-            MarkDirty(true, true);
-        }
+        MarkDirty(true, true);
     }
     return true;
 }
@@ -483,13 +483,13 @@ bool FUiFastTableEdges::SaveToRegistry(FRegKeyStack* Stack) const
                        reinterpret_cast<BYTE const*>(Buffer.data()),
                        static_cast<DWORD>(ColBytes));
     }
-    if (RowBytes != 0)
-    {
-        std::vector<float> Buffer(Rows);
-        RegSetValueExA(Stack->Top(), "Rows", 0, REG_BINARY,
-                       reinterpret_cast<BYTE const*>(Buffer.data()),
-                       static_cast<DWORD>(RowBytes));
-    }
+    if (RowBytes == 0)
+        return true;
+
+    std::vector<float> Buffer(Rows);
+    RegSetValueExA(Stack->Top(), "Rows", 0, REG_BINARY,
+                   reinterpret_cast<BYTE const*>(Buffer.data()),
+                   static_cast<DWORD>(RowBytes));
     return true;
 }
 
@@ -1231,21 +1231,21 @@ bool UiFastTable::MouseEvent(FWin3DMouseEvent const* Event)
     {
         // Double click on a selectable, hoverable hovered row: select it (0x300d to the parent
         // on a change) and always send 0xf002. Consumed either way.
-        if (bHovered != 0)
-        {
-            unsigned const Row = HoveredRow;
-            if (Row < RowEdges.size() && Rows[Row].bSelectable != 0 && Rows[Row].bHoverable != 0)
-            {
-                bool const bChanged = !(bSelected != 0 && SelectedRow == Row);
-                SelectedRow = Row;
-                bSelected = 1;
-                unsigned const Self = static_cast<unsigned>(reinterpret_cast<uintptr_t>(this));
-                if (Parent != nullptr && bChanged)
-                    Parent->ProcessMessage(kWinMsgSelectionChanged, Self, Row);
-                if (Parent != nullptr)
-                    Parent->ProcessMessage(kWinMsgDoubleClick, Self, Row);
-            }
-        }
+        if (bHovered == 0)
+            return true;
+
+        unsigned const Row = HoveredRow;
+        if (Row >= RowEdges.size() || Rows[Row].bSelectable == 0 || Rows[Row].bHoverable == 0)
+            return true;
+
+        bool const bChanged = !(bSelected != 0 && SelectedRow == Row);
+        SelectedRow = Row;
+        bSelected = 1;
+        unsigned const Self = static_cast<unsigned>(reinterpret_cast<uintptr_t>(this));
+        if (Parent != nullptr && bChanged)
+            Parent->ProcessMessage(kWinMsgSelectionChanged, Self, Row);
+        if (Parent != nullptr)
+            Parent->ProcessMessage(kWinMsgDoubleClick, Self, Row);
         return true;
     }
 

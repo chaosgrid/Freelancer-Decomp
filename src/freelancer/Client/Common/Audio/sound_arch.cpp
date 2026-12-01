@@ -1172,17 +1172,17 @@ namespace
         unsigned long Result = Archetype->GetDurationMs();
 
         float Pitch = 0.f;
-        if (GetPitch(&Pitch) == GR_OK)
-        {
-            if (Pitch < -100.f)
-                Pitch = -100.f;
-            else if (Pitch > 100.f)
-                Pitch = 100.f;
-            double const Adjusted = static_cast<double>(Result) /
-                pow(2.0, static_cast<double>(Pitch) * static_cast<double>(0.01f));
-            // Retail ftol returns the low dword of a signed 64-bit truncation.
-            Result = static_cast<unsigned long>(FtolLow32(Adjusted));
-        }
+        if (GetPitch(&Pitch) != GR_OK)
+            return Result;
+
+        if (Pitch < -100.f)
+            Pitch = -100.f;
+        else if (Pitch > 100.f)
+            Pitch = 100.f;
+        double const Adjusted = static_cast<double>(Result) /
+            pow(2.0, static_cast<double>(Pitch) * static_cast<double>(0.01f));
+        // Retail ftol returns the low dword of a signed 64-bit truncation.
+        Result = static_cast<unsigned long>(FtolLow32(Adjusted));
         return Result;
     }
 
@@ -1194,21 +1194,20 @@ namespace
     {
         if ((Flags & kSourceLoop) != 0)
             return 0;
-        if (Arch != nullptr && (DALib::g_Sound != nullptr || (Flags & kSourcePlayed) == 0))
-        {
-            if ((Flags & kSourceStarted) == 0)
-                return 0;
-            if ((Flags & kSourcePlayed) == 0)
-                return 0;
-            if (Arch->GetSmArchId() != -1)
-            {
-                unsigned const Now = DALib::g_Sound->GetTickCountSlot();
-                unsigned const Duration = GetDurationMs();
-                unsigned const End = static_cast<unsigned>(StartTick) + Duration;
-                return End < Now ? 1u : 0u;
-            }
-        }
-        return 1;
+        if (!(Arch != nullptr && (DALib::g_Sound != nullptr || (Flags & kSourcePlayed) == 0)))
+            return 1;
+
+        if ((Flags & kSourceStarted) == 0)
+            return 0;
+        if ((Flags & kSourcePlayed) == 0)
+            return 0;
+        if (Arch->GetSmArchId() == -1)
+            return 1;
+
+        unsigned const Now = DALib::g_Sound->GetTickCountSlot();
+        unsigned const Duration = GetDurationMs();
+        unsigned const End = static_cast<unsigned>(StartTick) + Duration;
+        return End < Now ? 1u : 0u;
     }
 
     // FUN_004298b0 (slot 3, RET 4) — latch the start tick once, then mark the source started.
@@ -2049,7 +2048,7 @@ namespace
     bool FClientSoundArch::Redefine(FClientSoundArch* Src, bool bForce)
     {
         char const* const ThisFile = TextOrEmpty(File);
-        char const* const SrcFile = Src->File != nullptr ? Src->File : "";
+        char const* const SrcFile = TextOrEmpty(Src->File);
         if (!bForce && strcmp(ThisFile, SrcFile) == 0)
         {
             int const KeepSmArchId = SmArchId;
@@ -2465,7 +2464,7 @@ ISoundSource* CreateClientThrusterSound(FClientEquippedObj* Ship)
     // FUN_0054bb00) against DAT_00673344.
     CObject* const Obj = Ship->Object;
     unsigned const Owner =
-        (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSimple))
             ? static_cast<CSimple const*>(Obj)->OwnerPlayer
             : GetPlayerConnectionId();
     if (Owner == GetPlayerConnectionId())
@@ -2610,7 +2609,7 @@ int LoadClientSoundArchIni(char const* FullPath, bool bForce)
                 FDUMP(kFdumpError,
                       "%s(%d) : *** ERROR: Sound has no nickname.  Skipping. Filename(%s) "
                       "IniFile(%s).",
-                      kSoundArchCpp, 0x1bb, Scratch.File != nullptr ? Scratch.File : "",
+                      kSoundArchCpp, 0x1bb, TextOrEmpty(Scratch.File),
                       FullPath);
             }
             else
@@ -2631,7 +2630,7 @@ int LoadClientSoundArchIni(char const* FullPath, bool bForce)
                     FDUMP(kFdumpWarning,
                           "%s(%d) : *** WARNING: sound \"%s\" has attenuation out of valid range "
                           "(0, -96)\n",
-                          kSoundArchCpp, 0x1c9, Scratch.File != nullptr ? Scratch.File : "");
+                          kSoundArchCpp, 0x1c9, TextOrEmpty(Scratch.File));
                 }
                 int const ClampedInt = static_cast<int>(Clamped);
                 Scratch.Flags = (Scratch.Flags & 0xffffff00u) |

@@ -36,6 +36,7 @@
 #include "rpc_iclient_args.h"         // ServerSetReputationInfo (slot 66)
 #include "Network/server_connect.h"           // GetLocalServerInterface (DAT_0067ecd0)
 #include "Interface/win_factory.h"              // WinFactoryCreate (FUN_0059db20)
+#include "bit_cast.h"
 
 #include <list>
 #include <map>
@@ -57,14 +58,6 @@ namespace
     IServer* LocalServer()
     {
         return GetLocalServerInterface();
-    }
-
-    // The four-byte float every GF / player-state slot receives as a dword.
-    float DwordAsFloat(unsigned int Bits)
-    {
-        float Value = 0.0f;
-        memcpy(&Value, &Bits, sizeof(Value));
-        return Value;
     }
 }
 
@@ -449,12 +442,12 @@ void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*Clien
     unsigned int const StatusWindow = MakeId("status_window");
     if (Info.notifType == TargetWindow)
     {
-        SetTargetWindowNotification(DwordAsFloat(Info.param));
+        SetTargetWindowNotification(BitCast<float>(Info.param));
         return;
     }
     if (Info.notifType == StatusWindow)
     {
-        SetStatusWindowNotification(DwordAsFloat(Info.param));
+        SetStatusWindowNotification(BitCast<float>(Info.param));
     }
 }
 

@@ -323,7 +323,7 @@ bool NavBar::Create(Win3D* NewParent, void* Data)
     ManeuverTab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab3.cmp",
                                       &TabPosition, nullptr, &HalfExtents, 0, 0, 0, 1, 0, 0, 1, 0,
                                       0, 0, &Zero338);
-    ManeuverTab->SetProperty(kWinPropHide, 1, 0);
+    ManeuverTab->Hide();
 
     // Win3D::Create (FUN_004b5060); on failure both children deleted
     // (their pointers are not cleared) and false.
@@ -417,7 +417,7 @@ void NavBar::Refresh()
             }
             else
             {
-                Button.Control->SetProperty(kWinPropDisable, 0, 0);
+                Button.Control->Enable();
             }
         }
     }
@@ -437,7 +437,7 @@ void NavBar::Refresh()
             else if (Button.Type == kHotspotFrontDesk)
             {
                 Button.bDisabled = 1;
-                Button.Control->SetProperty(kWinPropDisable, 1, 0);
+                Button.Control->Disable();
             }
             else if (Button.Type == kHotspotRepair)
             {
@@ -447,7 +447,7 @@ void NavBar::Refresh()
             }
             else
             {
-                Button.Control->SetProperty(kWinPropDisable, 0, 0);
+                Button.Control->Enable();
             }
         }
     }
@@ -661,7 +661,7 @@ void NavBar::Update()
     {
         It->Control->SetProperty(kWinPropHide, Hide, 0);
         if (It->bDisabled != 0)
-            It->Control->SetProperty(kWinPropDisable, 1, 0);
+            It->Control->Disable();
     }
 
     // With the bar up, the return to the desk tab and the animations.
@@ -1011,8 +1011,8 @@ void NavBar::Rebuild()
             continue;
         Control->SetProperty(kWinPropMesh, reinterpret_cast<uintptr_t>(DefaultMesh), 0);
         Control->SetProperty(kWinPropToolTip, 0, 0);
-        Control->SetProperty(kWinPropHide, 1, 0);
-        Control->SetProperty(kWinPropDisable, 1, 0);
+        Control->Hide();
+        Control->Disable();
     }
     ButtonControlNames.clear();
     for (Name = RoomControlNames.begin(); Name != RoomControlNames.end(); ++Name)
@@ -1022,8 +1022,8 @@ void NavBar::Rebuild()
             continue;
         Control->SetProperty(kWinPropMesh, reinterpret_cast<uintptr_t>(DefaultMesh), 0);
         Control->SetProperty(kWinPropToolTip, 0, 0);
-        Control->SetProperty(kWinPropHide, 1, 0);
-        Control->SetProperty(kWinPropDisable, 1, 0);
+        Control->Hide();
+        Control->Disable();
     }
     RoomControlNames.clear();
 }
@@ -1079,7 +1079,7 @@ FNavBarButton* NavBar::AddButton(unsigned Type, int /*Unused*/, unsigned char bR
 
     // Shown, the tooltip (a ship dealer's tab of type 8 says
     // "equipment dealer"), the ids kept in +0x2ec, tabs flagged 0x36.
-    Button->Control->SetProperty(kWinPropHide, 0, 0);
+    Button->Control->Show();
     Button->Control->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
     if (Ids == 0x196b && Type == kHotspotStartEquipDealer)
         Button->Control->SetProperty(kWinPropToolTip, 0x1968, 0);
@@ -1310,7 +1310,7 @@ void NavBar::OnScaleFinished()
             ButtonMover::AddButton(ClosingButton->Control, &G_NavBarRepairTarget,
                                    &ClosingButton->Position);
             ClosingButton->bDisabled = 0;
-            ClosingButton->Control->SetProperty(kWinPropDisable, 0, 0);
+            ClosingButton->Control->Enable();
             ClosingButton->bOpen = 0;
             return;
         case kHotspotStartShipDealer:
@@ -1325,7 +1325,7 @@ void NavBar::OnScaleFinished()
             ClosingButton->bOpen = 0;
             ButtonMover::AddButton(ClosingButton->Control, Target, &ClosingButton->Position);
             ClosingButton->bDisabled = 0;
-            ClosingButton->Control->SetProperty(kWinPropDisable, 0, 0);
+            ClosingButton->Control->Enable();
             return;
         }
         default:
@@ -1424,7 +1424,7 @@ void NavBar::OnMoveFinished()
         ButtonScaler::Start(kAnimSeconds);
         ButtonScaler::AddButton(ScaledBackground, Scale, 1.0f);
         Button.bDisabled = 1;
-        Button.Control->SetProperty(kWinPropDisable, 1, 0);
+        Button.Control->Disable();
         return;
     }
 }
@@ -1792,20 +1792,20 @@ void NavBar::ToggleDealerTabs(bool bShowDesk)
             DealerTab->Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&DealerTab->Position), 0);
         }
         DeskTab->bDisabled = 0;
-        DeskTab->Control->SetProperty(kWinPropDisable, 0, 0);
+        DeskTab->Control->Enable();
         DealerTab->Control->SetProperty(kWinPropGetOffset, reinterpret_cast<uintptr_t>(&Offset), 0);
         DeskTab->Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Offset), 0);
         DealerTab->bDisabled = 1;
-        DealerTab->Control->SetProperty(kWinPropDisable, 1, 0);
+        DealerTab->Control->Disable();
         return;
     }
     // The mirror image.
     DealerTab->bDisabled = 0;
-    DealerTab->Control->SetProperty(kWinPropDisable, 0, 0);
+    DealerTab->Control->Enable();
     DeskTab->Control->SetProperty(kWinPropGetOffset, reinterpret_cast<uintptr_t>(&Offset), 0);
     DealerTab->Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Offset), 0);
     DeskTab->bDisabled = 1;
-    DeskTab->Control->SetProperty(kWinPropDisable, 1, 0);
+    DeskTab->Control->Disable();
 }
 
 void NavBar::StartScript(char const* Name, unsigned char bFade, unsigned char bLetterbox)
@@ -1912,15 +1912,7 @@ void NavBar::MakeScaledBackground(float Scale, char const* Mesh, Vector const* P
     // translation kept), SetInstanceMatrix, UpdateInstance. No null or -1 test.
     const InstanceIndex Instance = ScaledBackground->MeshHolder.EngineInstance;
     Transform Xform;
-    Xform.Rotation.E[0][0] = 1.0f;
-    Xform.Rotation.E[0][1] = 0.0f;
-    Xform.Rotation.E[0][2] = 0.0f;
-    Xform.Rotation.E[1][0] = 0.0f;
-    Xform.Rotation.E[1][1] = 1.0f;
-    Xform.Rotation.E[1][2] = 0.0f;
-    Xform.Rotation.E[2][0] = 0.0f;
-    Xform.Rotation.E[2][1] = 0.0f;
-    Xform.Rotation.E[2][2] = 1.0f;
+    MatrixSetIdentity(Xform.Rotation);
     const Transform* const CurrentTransform = DALib::g_Engine->GetInstanceTransform(Instance);
     Xform.Translation.x = CurrentTransform->Translation.x;
     Xform.Translation.y = CurrentTransform->Translation.y;

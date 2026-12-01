@@ -295,24 +295,24 @@ bool ServerFilterDialog::MouseEvent(FWin3DMouseEvent const* Event)
 {
     // FUN_005635a0. On a button-down the edit boxes are dropped one by one until the mouse is
     // over one of them or its label, which then takes the focus. Every mouse event is taken.
-    if (Event->Action == kWin3DMousePress)
+    if (Event->Action != kWin3DMousePress)
+        return true;
+
+    bool bFocused = false;
+    for (int Index = 0; Index < 5; ++Index)
     {
-        bool bFocused = false;
-        for (int Index = 0; Index < 5; ++Index)
+        if (bFocused)
+            continue;
+        RichTextEditWin* const Data = Rows[Index].Data;
+        if (Data == nullptr)
+            continue;
+        Data->Deactivate(false);
+        Vector Ray;
+        if (Data->HitTest(Win3DGetMouseRay(&Ray)) ||
+            Rows[Index].Label->HitTest(Win3DGetMouseRay(&Ray)))
         {
-            if (bFocused)
-                continue;
-            RichTextEditWin* const Data = Rows[Index].Data;
-            if (Data == nullptr)
-                continue;
-            Data->Deactivate(false);
-            Vector Ray;
-            if (Data->HitTest(Win3DGetMouseRay(&Ray)) ||
-                Rows[Index].Label->HitTest(Win3DGetMouseRay(&Ray)))
-            {
-                Data->Activate();
-                bFocused = true;
-            }
+            Data->Activate();
+            bFocused = true;
         }
     }
     return true;

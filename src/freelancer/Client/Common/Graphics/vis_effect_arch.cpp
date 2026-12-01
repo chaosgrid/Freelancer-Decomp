@@ -16,6 +16,7 @@
 #include "Space/Effects/effect_type_info.h"
 #include "Common/Audio/sound_arch.h"
 #include "readfile.h"
+#include "text_or_empty.h"
 
 #include <map>
 #include <stdarg.h>
@@ -326,17 +327,16 @@ namespace
                 Arch->UvModeV = 0;
             return true;
         }
-        if (Reader->is_value("trail_texture"))
-        {
-            // thin → 1, wide/other → 0.
-            char const* Value = Reader->get_value_string();
-            if (!Match5(Value, "wide") && Match5(Value, "thin"))
-                Arch->UvModeU = 1;
-            else
-                Arch->UvModeU = 0;
-            return true;
-        }
-        return false;
+        if (!Reader->is_value("trail_texture"))
+            return false;
+
+        // thin → 1, wide/other → 0.
+        char const* Value = Reader->get_value_string();
+        if (!Match5(Value, "wide") && Match5(Value, "thin"))
+            Arch->UvModeU = 1;
+        else
+            Arch->UvModeU = 0;
+        return true;
     }
 
     FBeamEffectArch* BeamArchFindOrInsert(char const* Nickname)
@@ -517,15 +517,14 @@ namespace
             Effect->LgtRadius = Reader->get_value_float(0);
             return true;
         }
+        if (!Reader->is_value("lgt_color"))
+            return false;
+
         // Three ftol'd floats; only the low bytes are kept.
-        if (Reader->is_value("lgt_color"))
-        {
-            Effect->LgtColorR = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(0)));
-            Effect->LgtColorG = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(1)));
-            Effect->LgtColorB = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(2)));
-            return true;
-        }
-        return false;
+        Effect->LgtColorR = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(0)));
+        Effect->LgtColorG = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(1)));
+        Effect->LgtColorB = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(2)));
+        return true;
     }
 
     // The four bytes +0x4c..+0x4f as the one dword FUN_0040e6e0 compares and prints.
@@ -626,15 +625,15 @@ namespace
 
         unsigned const OldFlags = EffectArchFlagsDword(Existing);
         unsigned const NewFlags = EffectArchFlagsDword(Incoming);
-        if (NewFlags != OldFlags)
-        {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", kEffectArchCpp,
-                  0x9e, OldFlags, NewFlags);
-            Existing->Flags = Incoming->Flags;
-            Existing->FlagsHigh[0] = Incoming->FlagsHigh[0];
-            Existing->FlagsHigh[1] = Incoming->FlagsHigh[1];
-            Existing->FlagsHigh[2] = Incoming->FlagsHigh[2];
-        }
+        if (NewFlags == OldFlags)
+            return;
+
+        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", kEffectArchCpp,
+              0x9e, OldFlags, NewFlags);
+        Existing->Flags = Incoming->Flags;
+        Existing->FlagsHigh[0] = Incoming->FlagsHigh[0];
+        Existing->FlagsHigh[1] = Incoming->FlagsHigh[1];
+        Existing->FlagsHigh[2] = Incoming->FlagsHigh[2];
     }
 
     // FUN_0040eac0's [Effect] branch.
@@ -738,7 +737,7 @@ namespace
                 else if (Reader->is_value("textures"))
                 {
                     char const* const Texture = Reader->get_value_string();
-                    Entry->Textures.push_back(std::string(Texture != nullptr ? Texture : ""));
+                    Entry->Textures.push_back(std::string(TextOrEmpty(Texture)));
                 }
             }
             bHaveValue = Reader->read_value();
@@ -1054,13 +1053,13 @@ int AleLibShutdown()
     std::map<std::string, FAleLibEntry, FAleNameLess>::iterator It = G_AleLib.begin();
     for (; It != G_AleLib.end(); ++It)
     {
-        if (It->second.RefCount > 0)
-        {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: ALELib::Shutdown(): %s has %d dangling refs.",
-                  "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x96, It->first.c_str(),
-                  It->second.RefCount);
-            ++Dangling;
-        }
+        if (It->second.RefCount <= 0)
+            continue;
+
+        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: ALELib::Shutdown(): %s has %d dangling refs.",
+              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x96, It->first.c_str(),
+              It->second.RefCount);
+        ++Dangling;
     }
 
     // The handle counter DAT_006101d0 is left alone.

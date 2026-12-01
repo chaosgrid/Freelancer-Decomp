@@ -255,17 +255,17 @@ bool UiTable::Create(Win3D* NewParent, void* Data)
     }
 
     // Evenly spaced edges: rows going down from 0, columns going right from 0. No Layout here.
-    if (ColumnEdges.size() > 0 && !RowEdges.empty() && RowEdges.size() > 0)
-    {
-        float const RowStep = static_cast<float>(
-            Height / static_cast<double>(static_cast<unsigned>(RowEdges.size())));
-        float const ColumnStep = static_cast<float>(
-            Width / static_cast<double>(static_cast<unsigned>(ColumnEdges.size())));
-        for (unsigned I = 0; !RowEdges.empty() && I < RowEdges.size(); ++I)
-            RowEdges[I] = static_cast<float>(-(static_cast<double>(I) * RowStep));
-        for (unsigned I = 0; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
-            ColumnEdges[I] = static_cast<float>(static_cast<double>(I) * ColumnStep);
-    }
+    if (ColumnEdges.size() <= 0 || RowEdges.empty() || RowEdges.size() <= 0)
+        return true;
+
+    float const RowStep = static_cast<float>(
+        Height / static_cast<double>(static_cast<unsigned>(RowEdges.size())));
+    float const ColumnStep = static_cast<float>(
+        Width / static_cast<double>(static_cast<unsigned>(ColumnEdges.size())));
+    for (unsigned I = 0; !RowEdges.empty() && I < RowEdges.size(); ++I)
+        RowEdges[I] = static_cast<float>(-(static_cast<double>(I) * RowStep));
+    for (unsigned I = 0; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
+        ColumnEdges[I] = static_cast<float>(static_cast<double>(I) * ColumnStep);
     return true;
 }
 
@@ -342,15 +342,15 @@ void UiTable::Update()
         for (unsigned I = 1; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
         {
             float const Edge = ColumnEdges[I];
-            if (GrabDistance > fabs(static_cast<double>(Local.x) - Edge))
-            {
-                SetCursor(ColumnResizeCursor);
-                DragEdge = I;
-                bDragArmed = 1;
-                DragOffset = Edge - Local.x;
-                bDragColumn = 1;
-                return;
-            }
+            if (!(GrabDistance > fabs(static_cast<double>(Local.x) - Edge)))
+                continue;
+
+            SetCursor(ColumnResizeCursor);
+            DragEdge = I;
+            bDragArmed = 1;
+            DragOffset = Edge - Local.x;
+            bDragColumn = 1;
+            return;
         }
     }
 

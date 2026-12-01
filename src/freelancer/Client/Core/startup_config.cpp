@@ -78,19 +78,19 @@ void DisplaySettings::LoadStartupConfig(const FClientCommandLine* CommandLine)
                     {
                         do
                         {
-                            if (Reader.is_value("data path"))
+                            if (!Reader.is_value("data path"))
+                                continue;
+
+                            const char* Value = Reader.get_value_string();
+                            if (Value == nullptr)
                             {
-                                const char* Value = Reader.get_value_string();
-                                if (Value == nullptr)
-                                {
-                                    data_path.Length = 0;
-                                    data_path.Text[0] = '\0';
-                                }
-                                else
-                                {
-                                    data_path.Length =
-                                        CopyBoundedString(data_path.Text, 0x104, Value);
-                                }
+                                data_path.Length = 0;
+                                data_path.Text[0] = '\0';
+                            }
+                            else
+                            {
+                                data_path.Length =
+                                    CopyBoundedString(data_path.Text, 0x104, Value);
                             }
                         } while (Reader.read_value());
                     }
@@ -103,20 +103,20 @@ void DisplaySettings::LoadStartupConfig(const FClientCommandLine* CommandLine)
                         {
                             // The count is tested after the name, and bumped before the
                             // null check, so a null value still uses up a slot.
-                            if (Reader.is_value("movie_file") && MovieCount < 3)
+                            if (!Reader.is_value("movie_file") || MovieCount >= 3)
+                                continue;
+
+                            const char* Value = Reader.get_value_string();
+                            FClientPathString& Movie = movie_files[MovieCount];
+                            ++MovieCount;
+                            if (Value == nullptr)
                             {
-                                const char* Value = Reader.get_value_string();
-                                FClientPathString& Movie = movie_files[MovieCount];
-                                ++MovieCount;
-                                if (Value == nullptr)
-                                {
-                                    Movie.Length = 0;
-                                    Movie.Text[0] = '\0';
-                                }
-                                else
-                                {
-                                    Movie.Length = CopyBoundedString(Movie.Text, 0x104, Value);
-                                }
+                                Movie.Length = 0;
+                                Movie.Text[0] = '\0';
+                            }
+                            else
+                            {
+                                Movie.Length = CopyBoundedString(Movie.Text, 0x104, Value);
                             }
                         } while (Reader.read_value());
                     }

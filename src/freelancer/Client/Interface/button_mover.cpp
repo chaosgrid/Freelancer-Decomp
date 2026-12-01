@@ -215,15 +215,7 @@ void ButtonScaler::Update()
         // the rotation scaled by the math engine, then SetInstanceMatrix + UpdateInstance.
         const InstanceIndex Instance = Entry.Control->MeshHolder.EngineInstance;
         Transform Xform;
-        Xform.Rotation.E[0][0] = 1.0f;
-        Xform.Rotation.E[0][1] = 0.0f;
-        Xform.Rotation.E[0][2] = 0.0f;
-        Xform.Rotation.E[1][0] = 0.0f;
-        Xform.Rotation.E[1][1] = 1.0f;
-        Xform.Rotation.E[1][2] = 0.0f;
-        Xform.Rotation.E[2][0] = 0.0f;
-        Xform.Rotation.E[2][1] = 0.0f;
-        Xform.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(Xform.Rotation);
         const Transform* const Current = DALib::g_Engine->GetInstanceTransform(Instance);
         Xform.Translation.x = Current->Translation.x;
         Xform.Translation.y = Current->Translation.y;

@@ -154,7 +154,7 @@ void FCliDynamicAsteroidGameobj::OnCollision(FClientCollisionRecord const* A, vo
     if (bActive == 0)
         return;
     CObject* const OtherObj = Other->GetObject();
-    if (OtherObj == nullptr || (static_cast<unsigned>(OtherObj->ObjectClass) & CObject::ClassProjectile) != CObject::ClassProjectile)
+    if (OtherObj == nullptr || !IsObjectClass(OtherObj, CObject::ClassProjectile))
         return;
 
     Explode(&A->Point);
@@ -516,10 +516,7 @@ FCliDynamicAsteroidGameobj* FCliDynamicAsteroid::Spawn()
     // The object narrowed by class & 0x4001 (null otherwise, not tested).
     CObject* const Obj = Go->GetObject();
     CDynamicAsteroid* const Dynamic =
-        (Obj != nullptr &&
-         (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassDynamicAsteroid) == CObject::ClassDynamicAsteroid)
-            ? static_cast<CDynamicAsteroid*>(Obj)
-            : nullptr;
+        ObjectCast<CDynamicAsteroid>(Obj, CObject::ClassDynamicAsteroid);
     CDynamicAsteroid::CreateParms Parms;
     Parms.SystemId = 0;
     Parms.Velocity.x = 0.0f;
@@ -592,7 +589,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
         static_cast<FClientGameobj*>(GetPlayerObjRW());
     CObject* const PlayerObj = (PlayerGo != nullptr) ? PlayerGo->GetObject() : nullptr;
     if (PlayerObj != nullptr &&
-        (static_cast<unsigned>(PlayerObj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip &&
+        IsObjectClass(PlayerObj, CObject::ClassShip) &&
         static_cast<CShip*>(PlayerObj)->is_using_tradelane())
     {
         bSpawnAllowed = 0;
@@ -719,15 +716,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
         if (CliComp != nullptr && Archetype::CliDynamicAsteroidHasParticleEffect(CliComp))
         {
             Transform Frame;
-            Frame.Rotation.E[0][0] = 1.0f;
-            Frame.Rotation.E[0][1] = 0.0f;
-            Frame.Rotation.E[0][2] = 0.0f;
-            Frame.Rotation.E[1][0] = 0.0f;
-            Frame.Rotation.E[1][1] = 1.0f;
-            Frame.Rotation.E[1][2] = 0.0f;
-            Frame.Rotation.E[2][0] = 0.0f;
-            Frame.Rotation.E[2][1] = 0.0f;
-            Frame.Rotation.E[2][2] = 1.0f;
+            MatrixSetIdentity(Frame.Rotation);
             Frame.Translation.x = 0.0f;
             Frame.Translation.y = 0.0f;
             Frame.Translation.z = 0.0f;

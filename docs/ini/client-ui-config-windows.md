@@ -23,7 +23,7 @@ The scripts that drive the same windows (`PAGE_*` text files, character and base
 
 ## 1. Window definition format (`WinControl::LoadIni`)
 
-Source: [wincontrol_base.cpp:327](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L327). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [nav_bar.cpp:341](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L341)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
+Source: [wincontrol_base.cpp:319](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L319). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [nav_bar.cpp:341](../../src/freelancer/Client/GameFlow/nav_bar.cpp#L341)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
 
 Layout of a definition file:
 
@@ -54,13 +54,13 @@ Only the classes in section 2 read keys from the definition section. All other c
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. | [wincontrol_base.cpp:338](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L338) |
-| `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [wincontrol_base.cpp:343](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L343) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [wincontrol_base.cpp:363](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L363) |
-| `no_z_enable` | flag | off | Draw without depth testing. | [wincontrol_base.cpp:373](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L373) |
-| `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [wincontrol_base.cpp:378](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L378) |
-| `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [wincontrol_base.cpp:383](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L383) |
-| `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [wincontrol_base.cpp:336](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L336), [wincontrol_base.cpp:361](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L361) |
+| `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. | [wincontrol_base.cpp:330](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L330) |
+| `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [wincontrol_base.cpp:335](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L335) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [wincontrol_base.cpp:355](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L355) |
+| `no_z_enable` | flag | off | Draw without depth testing. | [wincontrol_base.cpp:365](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L365) |
+| `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [wincontrol_base.cpp:370](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L370) |
+| `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [wincontrol_base.cpp:375](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L375) |
+| `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [wincontrol_base.cpp:328](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L328), [wincontrol_base.cpp:353](../../src/freelancer/Client/Interface/wincontrol_base.cpp#L353) |
 
 ---
 
@@ -74,57 +74,57 @@ All three use the same parser ([nn_button_control.cpp:365](../../src/freelancer/
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [nn_button_control.cpp:377](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L377), [nn_button_control.cpp:494](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L494) |
+| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [nn_button_control.cpp:377](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L377), [nn_button_control.cpp:486](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L486) |
 | `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). | [nn_button_control.cpp:382](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L382) |
 | `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. | [nn_button_control.cpp:387](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L387) |
 | `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. | [nn_button_control.cpp:396](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L396), [nn_button_control.cpp:227](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L227) |
 | `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). | [nn_button_control.cpp:408](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L408) |
 | `hardpoint` | string | none | See above. | [nn_button_control.cpp:428](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L428) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [nn_button_control.cpp:452](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L452) |
-| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [nn_button_control.cpp:462](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L462) |
-| `action_button` | flag | off | Marks the button as an action button. | [nn_button_control.cpp:468](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L468) |
-| `no_color_change` | flag | off | Do not tint the button on hover/press. | [nn_button_control.cpp:474](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L474) |
-| `no_z_enable` | flag | off | Draw without depth test. | [nn_button_control.cpp:480](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L480) |
-| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [nn_button_control.cpp:485](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L485) |
-| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [nn_button_control.cpp:490](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L490) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [nn_button_control.cpp:444](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L444) |
+| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [nn_button_control.cpp:454](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L454) |
+| `action_button` | flag | off | Marks the button as an action button. | [nn_button_control.cpp:460](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L460) |
+| `no_color_change` | flag | off | Do not tint the button on hover/press. | [nn_button_control.cpp:466](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L466) |
+| `no_z_enable` | flag | off | Draw without depth test. | [nn_button_control.cpp:472](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L472) |
+| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [nn_button_control.cpp:477](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L477) |
+| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [nn_button_control.cpp:482](../../src/freelancer/Client/NeuroNet/Controls/nn_button_control.cpp#L482) |
 
 ### 2.2 `StaticControl`
 
-[nn_static_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L264). A (possibly rotating) model with no interaction.
+[nn_static_control.cpp:250](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L250). A (possibly rotating) model with no interaction.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Model. | [nn_static_control.cpp:276](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L276) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. | [nn_static_control.cpp:281](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L281) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_static_control.cpp:291](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L291) |
-| `hardpoint` | string | none | See above. | [nn_static_control.cpp:303](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L303) |
-| `no_z_enable` | flag | off | Draw without depth test. | [nn_static_control.cpp:331](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L331) |
-| `zclear` | flag | off | Clear the depth buffer before drawing. | [nn_static_control.cpp:336](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L336) |
-| `no_mesh_render` | flag | off | Do not draw the solid model. | [nn_static_control.cpp:341](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L341) |
-| `no_wire_render` | flag | off | Do not draw the wireframe. | [nn_static_control.cpp:346](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L346) |
-| `no_coloring` | flag | off | Do not apply the HUD colour tint. | [nn_static_control.cpp:351](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L351) |
-| `render_to_window` | flag | off | Render the model into the window's own viewport. | [nn_static_control.cpp:356](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L356) |
-| `no_clear_render` | flag | **on** | Do not clear the target before rendering (default is on; set `0` to clear). | [nn_static_control.cpp:361](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L361) |
-| `force_radius` | number | `0` | Override of the bounding radius used to fit the model in view. | [nn_static_control.cpp:366](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L366) |
-| `rotation_speed` | number | `0` | Rotation speed; `0` = does not rotate. | [nn_static_control.cpp:371](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L371) |
-| `enable_rotation` | flag | off | Allow rotation by the user. | [nn_static_control.cpp:376](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L376) |
-| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). | [nn_static_control.cpp:381](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L381) |
+| `mesh` | string | none | Model. | [nn_static_control.cpp:262](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L262) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. | [nn_static_control.cpp:267](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L267) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_static_control.cpp:277](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L277) |
+| `hardpoint` | string | none | See above. | [nn_static_control.cpp:289](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L289) |
+| `no_z_enable` | flag | off | Draw without depth test. | [nn_static_control.cpp:309](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L309) |
+| `zclear` | flag | off | Clear the depth buffer before drawing. | [nn_static_control.cpp:314](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L314) |
+| `no_mesh_render` | flag | off | Do not draw the solid model. | [nn_static_control.cpp:319](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L319) |
+| `no_wire_render` | flag | off | Do not draw the wireframe. | [nn_static_control.cpp:324](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L324) |
+| `no_coloring` | flag | off | Do not apply the HUD colour tint. | [nn_static_control.cpp:329](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L329) |
+| `render_to_window` | flag | off | Render the model into the window's own viewport. | [nn_static_control.cpp:334](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L334) |
+| `no_clear_render` | flag | **on** | Do not clear the target before rendering (default is on; set `0` to clear). | [nn_static_control.cpp:339](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L339) |
+| `force_radius` | number | `0` | Override of the bounding radius used to fit the model in view. | [nn_static_control.cpp:344](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L344) |
+| `rotation_speed` | number | `0` | Rotation speed; `0` = does not rotate. | [nn_static_control.cpp:349](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L349) |
+| `enable_rotation` | flag | off | Allow rotation by the user. | [nn_static_control.cpp:354](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L354) |
+| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). | [nn_static_control.cpp:359](../../src/freelancer/Client/NeuroNet/Controls/nn_static_control.cpp#L359) |
 
 ### 2.3 `TextControl` and `EditControl`
 
-[nn_text_control.cpp:212](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L212). `EditControl` inherits the same parser (no override).
+[nn_text_control.cpp:204](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L204). `EditControl` inherits the same parser (no override).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)); an unknown nickname leaves the current font. | [nn_text_control.cpp:222](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L222) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_text_control.cpp:229](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L229) |
-| `hardpoint` | string | none | See above. | [nn_text_control.cpp:239](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L239) |
-| `width` | number | `0` | Text box width. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L264) |
-| `height` | number | `0` | Text box height. | [nn_text_control.cpp:268](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L268) |
-| `font_scale` | – | – | Recognised and skipped (no effect). | [nn_text_control.cpp:272](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L272) |
-| `stringID` | number → int | none | String-resource id of the displayed text. | [nn_text_control.cpp:276](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L276) |
-| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:280](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L280), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L321) |
-| `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [nn_text_control.cpp:284](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L284) |
+| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)); an unknown nickname leaves the current font. | [nn_text_control.cpp:214](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L214) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [nn_text_control.cpp:221](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L221) |
+| `hardpoint` | string | none | See above. | [nn_text_control.cpp:231](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L231) |
+| `width` | number | `0` | Text box width. | [nn_text_control.cpp:248](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L248) |
+| `height` | number | `0` | Text box height. | [nn_text_control.cpp:252](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L252) |
+| `font_scale` | – | – | Recognised and skipped (no effect). | [nn_text_control.cpp:256](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L256) |
+| `stringID` | number → int | none | String-resource id of the displayed text. | [nn_text_control.cpp:260](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L260) |
+| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L264), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L321) |
+| `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [nn_text_control.cpp:268](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L268) |
 
 ### 2.4 `ScrollControl`
 
@@ -146,35 +146,35 @@ All three use the same parser ([nn_button_control.cpp:365](../../src/freelancer/
 
 ### 2.5 `CargoBarControl`
 
-[cargo_bar_control.cpp:175](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L175). The cargo capacity bar. Note: `mesh` does not `continue`, so the same line is also tested against the keys that follow it (no practical effect).
+[cargo_bar_control.cpp:167](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L167). The cargo capacity bar. Note: `mesh` does not `continue`, so the same line is also tested against the keys that follow it (no practical effect).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Model. | [cargo_bar_control.cpp:185](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L185) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [cargo_bar_control.cpp:190](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L190) |
-| `hardpoint` | string | none | See above. | [cargo_bar_control.cpp:200](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L200) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hover box. | [cargo_bar_control.cpp:215](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L215) |
-| `horizontal` | flag | off | Bar fills horizontally instead of vertically. | [cargo_bar_control.cpp:225](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L225) |
-| `tooltip` | flag | off | Enable the hover tooltip. | [cargo_bar_control.cpp:230](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L230) |
-| `tooltip2` | number → int | `0` | Tooltip string-resource id; also turns the tooltip on. | [cargo_bar_control.cpp:235](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L235) |
-| `color` | number ×4 | `0, 0, 0, 0` | R, G, B, A of the bar, each **`0 ... 255`** (truncated to a byte; not scaled). | [cargo_bar_control.cpp:241](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L241) |
-| `color_highlight` | number ×4 | `255, 255, 0, 255` | R, G, B, A of the highlighted (used) part, each `0 ... 255`. | [cargo_bar_control.cpp:255](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L255) |
+| `mesh` | string | none | Model. | [cargo_bar_control.cpp:177](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L177) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent. | [cargo_bar_control.cpp:182](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L182) |
+| `hardpoint` | string | none | See above. | [cargo_bar_control.cpp:192](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L192) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hover box. | [cargo_bar_control.cpp:207](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L207) |
+| `horizontal` | flag | off | Bar fills horizontally instead of vertically. | [cargo_bar_control.cpp:217](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L217) |
+| `tooltip` | flag | off | Enable the hover tooltip. | [cargo_bar_control.cpp:222](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L222) |
+| `tooltip2` | number → int | `0` | Tooltip string-resource id; also turns the tooltip on. | [cargo_bar_control.cpp:227](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L227) |
+| `color` | number ×4 | `0, 0, 0, 0` | R, G, B, A of the bar, each **`0 ... 255`** (truncated to a byte; not scaled). | [cargo_bar_control.cpp:233](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L233) |
+| `color_highlight` | number ×4 | `255, 255, 0, 255` | R, G, B, A of the highlighted (used) part, each `0 ... 255`. | [cargo_bar_control.cpp:247](../../src/freelancer/Client/Interface/cargo_bar_control.cpp#L247) |
 
 ### 2.6 `ShipViewControl`
 
-[ship_view_control.cpp:388](../../src/freelancer/Client/Interface/ship_view_control.cpp#L388). The rotating ship preview. Every key is tested independently (a line may be matched by more than one test, but key names are distinct, so this has no effect).
+[ship_view_control.cpp:380](../../src/freelancer/Client/Interface/ship_view_control.cpp#L380). The rotating ship preview. Every key is tested independently (a line may be matched by more than one test, but key names are distinct, so this has no effect).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `rot_speed` | vector | `0, 0, 0` | Rotation speed per axis. | [ship_view_control.cpp:400](../../src/freelancer/Client/Interface/ship_view_control.cpp#L400) |
-| `offset` | vector | `0, 0, 0` | View offset. | [ship_view_control.cpp:409](../../src/freelancer/Client/Interface/ship_view_control.cpp#L409) |
-| `object_ypr` | vector | identity orientation | Initial yaw, pitch, roll of the ship. Units as consumed by the orientation builder; not validated. | [ship_view_control.cpp:418](../../src/freelancer/Client/Interface/ship_view_control.cpp#L418) |
-| `viewSize` | vector | `0, 0, 0` | Size of the preview area. | [ship_view_control.cpp:428](../../src/freelancer/Client/Interface/ship_view_control.cpp#L428) |
-| `hardpoint` | string | none | See above. | [ship_view_control.cpp:437](../../src/freelancer/Client/Interface/ship_view_control.cpp#L437) |
-| `show_rect` | flag | off | Draw the frame rectangle. | [ship_view_control.cpp:457](../../src/freelancer/Client/Interface/ship_view_control.cpp#L457) |
-| `show_wireframe` | flag | off | Draw the wireframe overlay. | [ship_view_control.cpp:462](../../src/freelancer/Client/Interface/ship_view_control.cpp#L462) |
-| `rect_color` | number ×4 | HUD chrome colour | R, G, B, A, each **`0 ... 1`** (multiplied by 255 and truncated). | [ship_view_control.cpp:467](../../src/freelancer/Client/Interface/ship_view_control.cpp#L467) |
-| `wire_color` | number ×4 | HUD chrome colour | R, G, B, A, each `0 ... 1`. | [ship_view_control.cpp:479](../../src/freelancer/Client/Interface/ship_view_control.cpp#L479) |
+| `rot_speed` | vector | `0, 0, 0` | Rotation speed per axis. | [ship_view_control.cpp:392](../../src/freelancer/Client/Interface/ship_view_control.cpp#L392) |
+| `offset` | vector | `0, 0, 0` | View offset. | [ship_view_control.cpp:401](../../src/freelancer/Client/Interface/ship_view_control.cpp#L401) |
+| `object_ypr` | vector | identity orientation | Initial yaw, pitch, roll of the ship. Units as consumed by the orientation builder; not validated. | [ship_view_control.cpp:410](../../src/freelancer/Client/Interface/ship_view_control.cpp#L410) |
+| `viewSize` | vector | `0, 0, 0` | Size of the preview area. | [ship_view_control.cpp:420](../../src/freelancer/Client/Interface/ship_view_control.cpp#L420) |
+| `hardpoint` | string | none | See above. | [ship_view_control.cpp:429](../../src/freelancer/Client/Interface/ship_view_control.cpp#L429) |
+| `show_rect` | flag | off | Draw the frame rectangle. | [ship_view_control.cpp:449](../../src/freelancer/Client/Interface/ship_view_control.cpp#L449) |
+| `show_wireframe` | flag | off | Draw the wireframe overlay. | [ship_view_control.cpp:454](../../src/freelancer/Client/Interface/ship_view_control.cpp#L454) |
+| `rect_color` | number ×4 | HUD chrome colour | R, G, B, A, each **`0 ... 1`** (multiplied by 255 and truncated). | [ship_view_control.cpp:459](../../src/freelancer/Client/Interface/ship_view_control.cpp#L459) |
+| `wire_color` | number ×4 | HUD chrome colour | R, G, B, A, each `0 ... 1`. | [ship_view_control.cpp:471](../../src/freelancer/Client/Interface/ship_view_control.cpp#L471) |
 
 The colour convention differs between controls: `CargoBarControl` colours are `0 ... 255`, `ShipViewControl` colours are `0 ... 1`.
 
@@ -188,7 +188,7 @@ The navigation bar on base screens ([nav_bar.cpp:341](../../src/freelancer/Clien
 
 ## 4. `hud.ini`
 
-Located by `[Data] HUD = <path>` in `Freelancer.ini` (the path is stored at start-up and the file is read when the player enters space; [cockpit_load.cpp:99](../../src/freelancer/Client/Space/cockpit_load.cpp#L99), [hud_element_list.cpp:435](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L435)). A missing file logs `hud file not found`. Sections other than `[HUD]` each create one HUD element; the section name selects the element type (case-insensitive).
+Located by `[Data] HUD = <path>` in `Freelancer.ini` (the path is stored at start-up and the file is read when the player enters space; [cockpit_load.cpp:95](../../src/freelancer/Client/Space/cockpit_load.cpp#L95), [hud_element_list.cpp:435](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L435)). A missing file logs `hud file not found`. Sections other than `[HUD]` each create one HUD element; the section name selects the element type (case-insensitive).
 
 ### 4.1 `[HUD]`
 
@@ -223,30 +223,30 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 ### 4.4 `[Receiver]`
 
-[hud_comm.cpp:1579](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1579). The comm window keys (`corner` ... `static`) apply to the **first** comm channel's window only.
+[hud_comm.cpp:1574](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1574). The comm window keys (`corner` ... `static`) apply to the **first** comm channel's window only.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `corner` | string | none | Model of the comm-window corner frame; tinted with the HUD colour. | [hud_comm.cpp:744](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L744) |
-| `btn_pos` | vector | `0, 0, -2` | Position of the comm button. | [hud_comm.cpp:754](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L754) |
-| `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. | [hud_comm.cpp:765](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L765), [hud_comm.cpp:1677](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1677) |
-| `win_size` | number, number | `0.2, 0.2` | Window width and height. | [hud_comm.cpp:775](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L775) |
-| `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). | [hud_comm.cpp:781](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L781) |
-| `static` | flag | on | Show the static/noise overlay on the portrait. | [hud_comm.cpp:786](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L786) |
-| `speaker_offset` | – | – | Obsolete: logs a warning telling to use the two keys below; no effect. | [hud_comm.cpp:1610](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1610) |
-| `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. | [hud_comm.cpp:1617](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1617) |
-| `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. | [hud_comm.cpp:1626](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1626) |
-| `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). | [hud_comm.cpp:1635](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1635) |
-| `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (note: `fovx` in `cameras.ini` is the *full* angle). | [hud_comm.cpp:1644](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1644) |
-| `backdrop` | string | none | Texture drawn behind the speaker. | [hud_comm.cpp:1648](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1648) |
+| `corner` | string | none | Model of the comm-window corner frame; tinted with the HUD colour. | [hud_comm.cpp:736](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L736) |
+| `btn_pos` | vector | `0, 0, -2` | Position of the comm button. | [hud_comm.cpp:746](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L746) |
+| `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. | [hud_comm.cpp:757](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L757), [hud_comm.cpp:1672](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1672) |
+| `win_size` | number, number | `0.2, 0.2` | Window width and height. | [hud_comm.cpp:767](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L767) |
+| `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). | [hud_comm.cpp:773](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L773) |
+| `static` | flag | on | Show the static/noise overlay on the portrait. | [hud_comm.cpp:778](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L778) |
+| `speaker_offset` | – | – | Obsolete: logs a warning telling to use the two keys below; no effect. | [hud_comm.cpp:1605](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1605) |
+| `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. | [hud_comm.cpp:1612](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1612) |
+| `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. | [hud_comm.cpp:1621](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1621) |
+| `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). | [hud_comm.cpp:1630](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1630) |
+| `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (note: `fovx` in `cameras.ini` is the *full* angle). | [hud_comm.cpp:1639](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1639) |
+| `backdrop` | string | none | Texture drawn behind the speaker. | [hud_comm.cpp:1643](../../src/freelancer/Client/Space/HUD/hud_comm.cpp#L1643) |
 
 ### 4.5 `[Maneuvers]`
 
-[hud_maneuvers.cpp:190](../../src/freelancer/Client/Space/HUD/hud_maneuvers.cpp#L190). One `maneuver` line per button, in order.
+[hud_maneuvers.cpp:182](../../src/freelancer/Client/Space/HUD/hud_maneuvers.cpp#L182). One `maneuver` line per button, in order.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `maneuver` | **repeated**; 5 positional parameters | none | `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>` — `name`: behaviour name (resolved to a behaviour id by `BehaviorTypes::get_behavior_id`; names `Dock`, `Goto`, `Formation`, `FreeFlight` (case-insensitive) additionally bind the button to a fixed command, others have no command); `tooltip ids`, `ids2`: string-resource ids (numbers); `mesh`: model of the enabled button; `gray mesh`: model of the disabled button. Both mesh strings are also looked up (case-insensitive) in `ButtonMontage.ini` (section 5.4). Not validated. | [hud_maneuvers.cpp:197](../../src/freelancer/Client/Space/HUD/hud_maneuvers.cpp#L197), [hud_maneuvers.cpp:57](../../src/freelancer/Client/Space/HUD/hud_maneuvers.cpp#L57) |
+| `maneuver` | **repeated**; 5 positional parameters | none | `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>` — `name`: behaviour name (resolved to a behaviour id by `BehaviorTypes::get_behavior_id`; names `Dock`, `Goto`, `Formation`, `FreeFlight` (case-insensitive) additionally bind the button to a fixed command, others have no command); `tooltip ids`, `ids2`: string-resource ids (numbers); `mesh`: model of the enabled button; `gray mesh`: model of the disabled button. Both mesh strings are also looked up (case-insensitive) in `ButtonMontage.ini` (section 5.4). Not validated. | [hud_maneuvers.cpp:189](../../src/freelancer/Client/Space/HUD/hud_maneuvers.cpp#L189), [hud_maneuvers.cpp:57](../../src/freelancer/Client/Space/HUD/hud_maneuvers.cpp#L57) |
 
 ### 4.6 `[Steer]`
 
@@ -269,7 +269,7 @@ Maps a hover tooltip's string id to the id of the longer "rollover" help text ([
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `map` | **repeated**; `a, b` | none | `a` = string id of the tooltip being shown (the hovered control's `tooltip` value), `b` = string id of the rollover text shown instead. Both are converted to integers. A repeated `a` keeps its **first** line. | [nn_rollover.cpp:163](../../src/freelancer/Client/NeuroNet/Controls/nn_rollover.cpp#L163) |
+| `map` | **repeated**; `a, b` | none | `a` = string id of the tooltip being shown (the hovered control's `tooltip` value), `b` = string id of the rollover text shown instead. Both are converted to integers. A repeated `a` keeps its **first** line. | [nn_rollover.cpp:164](../../src/freelancer/Client/NeuroNet/Controls/nn_rollover.cpp#L164) |
 
 ### 5.2 `interface\InfocardMap.ini` — `[InfocardMapTable]`
 

@@ -44,15 +44,7 @@ namespace
     // FUN_004215b0 on a Transform's rotation, then a zero translation (inlined in retail).
     void SetIdentityTransform(Transform& Xform)
     {
-        Xform.Rotation.E[0][0] = 1.0f;
-        Xform.Rotation.E[0][1] = 0.0f;
-        Xform.Rotation.E[0][2] = 0.0f;
-        Xform.Rotation.E[1][0] = 0.0f;
-        Xform.Rotation.E[1][1] = 1.0f;
-        Xform.Rotation.E[1][2] = 0.0f;
-        Xform.Rotation.E[2][0] = 0.0f;
-        Xform.Rotation.E[2][1] = 0.0f;
-        Xform.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(Xform.Rotation);
         Xform.Translation.x = 0.0f;
         Xform.Translation.y = 0.0f;
         Xform.Translation.z = 0.0f;
@@ -61,7 +53,7 @@ namespace
     // The inline CSolar fetch: the object when its class has all of 0x303, else null.
     CSolar const* AsSolar(CObject const* Obj)
     {
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassSolar))
             return nullptr;
         return static_cast<CSolar const*>(Obj);
     }

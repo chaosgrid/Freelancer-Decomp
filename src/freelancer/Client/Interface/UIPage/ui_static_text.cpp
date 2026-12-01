@@ -36,16 +36,16 @@ bool UiStaticText::Create(Win3D* NewParent, void* Payload)
     bDrawBackground = 0;
     SetText(L"StaticText");
 
-    if (Payload != nullptr)
-    {
-        FUiPayloadText const* TextPayload = static_cast<FUiPayloadText const*>(Payload);
-        LocalWidth = TextPayload->Right;
-        Width = TextPayload->Right;
-        LocalHeight = TextPayload->Bottom;
-        Height = TextPayload->Bottom;
-        SetText(TextPayload->CaptionUtf16);
-        BackgroundColor = 0xff000000u;
-    }
+    if (Payload == nullptr)
+        return true;
+
+    FUiPayloadText const* TextPayload = static_cast<FUiPayloadText const*>(Payload);
+    LocalWidth = TextPayload->Right;
+    Width = TextPayload->Right;
+    LocalHeight = TextPayload->Bottom;
+    Height = TextPayload->Bottom;
+    SetText(TextPayload->CaptionUtf16);
+    BackgroundColor = 0xff000000u;
     return true;
 }
 

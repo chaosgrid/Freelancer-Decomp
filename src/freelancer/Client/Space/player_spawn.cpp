@@ -300,12 +300,7 @@ FClientShipGameobj* SpawnPlayerShip()
     ShipArch->Release();
 
     CObject* const Obj = Go->Object;
-    CShip* const Ship =
-        (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) &
-                            static_cast<unsigned>(CObject::ClassShip)) ==
-                               static_cast<unsigned>(CObject::ClassShip))
-            ? static_cast<CShip*>(Obj)
-            : nullptr;
+    CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
 
     // FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume; value-initialisation
     // covers the rest of retail's stores.

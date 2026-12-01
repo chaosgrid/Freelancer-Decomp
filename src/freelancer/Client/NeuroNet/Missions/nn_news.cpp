@@ -47,6 +47,7 @@
 #include "Common/Fonts/font.h"                   // IFont::GetCharWidths (slot 10)
 #include "render/shading.h"         // IMaterialLibrary::DeleteGroup
 #include "string_ids.h"
+#include "bit_cast.h"
 
 #include <list>
 #include <math.h>
@@ -97,13 +98,6 @@ namespace
     uintptr_t PointerArg(void const* Pointer)
     {
         return reinterpret_cast<uintptr_t>(Pointer);
-    }
-
-    uintptr_t FloatArg(float Value)
-    {
-        unsigned Bits = 0;
-        memcpy(&Bits, &Value, sizeof(Bits));
-        return static_cast<uintptr_t>(Bits);
     }
 
     // The icon of a news category, inlined in RefreshRows (0x004a534e) and ShowSelected
@@ -413,9 +407,9 @@ void NnNews::RefreshRows()
                                          Headlines[Row]};
 
         for (int Slot = 0; Slot < 4; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropDisable, 0, 0);
+            Controls[Slot]->Enable();
         for (int Slot = 0; Slot < 4; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropHide, 0, 0);
+            Controls[Slot]->Show();
 
         char const* Path = nullptr;
         int Ids = 0;
@@ -452,9 +446,9 @@ void NnNews::RefreshRows()
         WinControl* const Controls[4] = {HeadlineIcons[Row], IconFrames[Row], HeadlineBoxes[Row],
                                          Headlines[Row]};
         for (int Slot = 0; Slot < 4; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropDisable, 1, 0);
+            Controls[Slot]->Disable();
         for (int Slot = 0; Slot < 4; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropHide, 1, 0);
+            Controls[Slot]->Hide();
         HeadlineIcons[Row]->SetProperty(kWinPropMesh, PointerArg(IconPaths[0]), 0);
         HeadlineBoxes[Row]->SetProperty(kTextPropSetIds, 0, 0);
         Headlines[Row]->SetProperty(kTextPropSetIds, 0, 0);
@@ -630,7 +624,7 @@ void NnNews::TickerShow(int Start, float Offset)
     float const Overhang = static_cast<float>(X - Limit);
     Ticker->SetProperty(kTextPropSetText, PointerArg(TickerView), 0);
     Ticker->SetProperty(0x22, 0, 1);
-    Ticker->SetProperty(0x23, FloatArg(Offset), FloatArg(Overhang));
+    Ticker->SetProperty(0x23, BitCast<uintptr_t>(Offset), BitCast<uintptr_t>(Overhang));
 }
 
 void NnNews::Draw()
@@ -652,13 +646,13 @@ void NnNews::Draw()
                 Control == RowDword(BoxesOffset, HoveredRow))
                 Child->DrawLayer = 0x65;
         }
-        if (Clicked >= 0)
-        {
-            uintptr_t const Control = PointerArg(Child->AsWinControl());
-            if (Control == RowDword(FramesOffset, SelectedRow) ||
-                Control == RowDword(BoxesOffset, SelectedRow))
-                Child->DrawLayer = 0x66;
-        }
+        if (Clicked < 0)
+            continue;
+
+        uintptr_t const Control = PointerArg(Child->AsWinControl());
+        if (Control == RowDword(FramesOffset, SelectedRow) ||
+            Control == RowDword(BoxesOffset, SelectedRow))
+            Child->DrawLayer = 0x66;
     }
 
     // Only the box column is joined.

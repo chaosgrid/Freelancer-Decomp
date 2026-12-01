@@ -381,14 +381,14 @@ namespace
                           "Synchronization failed\n");
                     *Flag = 0;
                 }
-                if (*Flag == 0)
-                {
-                    if (SinglePlayer())
-                        SetClientQuitRequested(true); // FUN_005b2c50
-                    else
-                        G_bServerDisconnected = true; // DAT_0067ecbe
-                    return;
-                }
+                if (*Flag != 0)
+                    continue;
+
+                if (SinglePlayer())
+                    SetClientQuitRequested(true); // FUN_005b2c50
+                else
+                    G_bServerDisconnected = true; // DAT_0067ecbe
+                return;
             }
         }
         Entry->Runtime->PlayScenes();
@@ -436,14 +436,14 @@ namespace
                       "Synchronization failed\n");
                 *Flag = 0;
             }
-            if (*Flag == 0)
-            {
-                if (SinglePlayer())
-                    SetClientQuitRequested(true); // FUN_005b2c50
-                else
-                    G_bServerDisconnected = true; // DAT_0067ecbe
-                return;
-            }
+            if (*Flag != 0)
+                continue;
+
+            if (SinglePlayer())
+                SetClientQuitRequested(true); // FUN_005b2c50
+            else
+                G_bServerDisconnected = true; // DAT_0067ecbe
+            return;
         }
 
         // +0x44 = the key of a random news entry; Pick = rand() * Count / 32768 as a truncating

@@ -788,16 +788,16 @@ namespace
             // An exclusion hit deeper than 0.9f (0x005e0e00) hides it again.
             Puff->bActive = 1;
             Puff->bHidden = 0;
-            if (ExclMgr != nullptr)
+            if (ExclMgr == nullptr)
+                continue;
+
+            Exclusion::NebulaExclusionZone* HitZone = nullptr;
+            float HitDist = -1.0f;
+            if (ExclMgr->is_in_exclusion_zone(Puff->Position, &HitZone,
+                                              &HitDist, true) &&
+                HitDist > 0.9f)
             {
-                Exclusion::NebulaExclusionZone* HitZone = nullptr;
-                float HitDist = -1.0f;
-                if (ExclMgr->is_in_exclusion_zone(Puff->Position, &HitZone,
-                                                  &HitDist, true) &&
-                    HitDist > 0.9f)
-                {
-                    Puff->bHidden = 1;
-                }
+                Puff->bHidden = 1;
             }
         }
     }
@@ -2116,13 +2116,13 @@ float FNebulaEffect::FogFarClamp(float Unused)
     // Only the exclusion pointer is tested; 500.0 is double .rdata 0x005db0c0. V <= R or
     // unordered returns R.
     Exclusion::NebulaExclusionZone* const Excl = ActiveExclusionZone;
-    if (Excl != nullptr)
-    {
-        const double Radius = static_cast<double>(Excl->ZonePtr->GetRadius());
-        const double R = (Radius + Radius) + 500.0;
-        if (!(V > R))
-            return static_cast<float>(R);
-    }
+    if (Excl == nullptr)
+        return V;
+
+    const double Radius = static_cast<double>(Excl->ZonePtr->GetRadius());
+    const double R = (Radius + Radius) + 500.0;
+    if (!(V > R))
+        return static_cast<float>(R);
     return V;
 }
 
@@ -2315,22 +2315,22 @@ void FNebulaEffect::OrientExteriorBits(float Tx, float Ty, float Tz)
         // Only strictly above 0.25 re-aims.
         double const Dot =
             fabs((DzExt * Bit->Axis.z + Dy * Bit->Axis.y) + static_cast<double>(Dx) * Bit->Axis.x);
-        if (Dot > 0.25)
-        {
-            // N = D x O, on the FPU.
-            double const Cx = Dy * Bit->Axis.z - static_cast<double>(DzF) * Bit->Axis.y;
-            double const Cy = static_cast<double>(DzF) * Bit->Axis.x - static_cast<double>(Dx) * Bit->Axis.z;
-            double const Cz = static_cast<double>(Dx) * Bit->Axis.y - Dy * Bit->Axis.x;
-            float const CzF = static_cast<float>(Cz);
-            float const CInv = static_cast<float>(1.0f / sqrt((Cz * CzF + Cy * Cy) + Cx * Cx));
-            float const Ncx = static_cast<float>(Cx * CInv);
-            double const Ncy = Cy * CInv;
-            double const Ncz = static_cast<double>(CzF) * CInv;
-            // O = N x D.
-            Bit->Axis.x = static_cast<float>(Ncy * DzF - Ncz * Dy);
-            Bit->Axis.y = static_cast<float>(Ncz * Dx - static_cast<double>(DzF) * Ncx);
-            Bit->Axis.z = static_cast<float>(Dy * Ncx - Ncy * Dx);
-        }
+        if (!(Dot > 0.25))
+            continue;
+
+        // N = D x O, on the FPU.
+        double const Cx = Dy * Bit->Axis.z - static_cast<double>(DzF) * Bit->Axis.y;
+        double const Cy = static_cast<double>(DzF) * Bit->Axis.x - static_cast<double>(Dx) * Bit->Axis.z;
+        double const Cz = static_cast<double>(Dx) * Bit->Axis.y - Dy * Bit->Axis.x;
+        float const CzF = static_cast<float>(Cz);
+        float const CInv = static_cast<float>(1.0f / sqrt((Cz * CzF + Cy * Cy) + Cx * Cx));
+        float const Ncx = static_cast<float>(Cx * CInv);
+        double const Ncy = Cy * CInv;
+        double const Ncz = static_cast<double>(CzF) * CInv;
+        // O = N x D.
+        Bit->Axis.x = static_cast<float>(Ncy * DzF - Ncz * Dy);
+        Bit->Axis.y = static_cast<float>(Ncz * Dx - static_cast<double>(DzF) * Ncx);
+        Bit->Axis.z = static_cast<float>(Dy * Ncx - Ncy * Dx);
     }
 }
 
@@ -2509,34 +2509,34 @@ void FNebulaEffect::Rebuild()
                   1.0f) *
                  EquatorBias);
 
-        if (SliceBits > 0)
+        if (SliceBits <= 0)
+            continue;
+
+        // cos(Lat) is stored as float, sin(Lat) stays double.
+        double const BitsD = SliceBits;
+        float const CosLat = static_cast<float>(cos(Lat));
+        double const SinLat = sin(Lat);
+        float const PointY = ZonePos.y + CosLat;
+        for (int BitIndex = 0; BitIndex < SliceBits; ++BitIndex)
         {
-            // cos(Lat) is stored as float, sin(Lat) stays double.
-            double const BitsD = SliceBits;
-            float const CosLat = static_cast<float>(cos(Lat));
-            double const SinLat = sin(Lat);
-            float const PointY = ZonePos.y + CosLat;
-            for (int BitIndex = 0; BitIndex < SliceBits; ++BitIndex)
-            {
-                // x is kept unrounded for the point; the offset is overwritten by the projection.
-                Bit->Offset.y = CosLat;
-                double const Angle =
-                    static_cast<double>(BitIndex) * 6.2831854820251465 / BitsD + Phase;
-                double const DirX = cos(Angle) * SinLat;
-                Bit->Offset.x = static_cast<float>(DirX);
-                float const DirZ = static_cast<float>(sin(Angle) * SinLat);
-                Bit->Offset.z = DirZ;
-                Vector Point;
-                Point.x = static_cast<float>(ZonePos.x + DirX);
-                Point.y = PointY;
-                Point.z = ZonePos.z + DirZ;
-                NebulaBitProject(Zone, Point, ZonePos, Bit);
-                double const Len = sqrt((static_cast<double>(Bit->Offset.z) * Bit->Offset.z +
-                                         static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
-                                        static_cast<double>(Bit->Offset.x) * Bit->Offset.x);
-                BitShrink(Bit, Len);
-                ++Bit;
-            }
+            // x is kept unrounded for the point; the offset is overwritten by the projection.
+            Bit->Offset.y = CosLat;
+            double const Angle =
+                static_cast<double>(BitIndex) * 6.2831854820251465 / BitsD + Phase;
+            double const DirX = cos(Angle) * SinLat;
+            Bit->Offset.x = static_cast<float>(DirX);
+            float const DirZ = static_cast<float>(sin(Angle) * SinLat);
+            Bit->Offset.z = DirZ;
+            Vector Point;
+            Point.x = static_cast<float>(ZonePos.x + DirX);
+            Point.y = PointY;
+            Point.z = ZonePos.z + DirZ;
+            NebulaBitProject(Zone, Point, ZonePos, Bit);
+            double const Len = sqrt((static_cast<double>(Bit->Offset.z) * Bit->Offset.z +
+                                     static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
+                                    static_cast<double>(Bit->Offset.x) * Bit->Offset.x);
+            BitShrink(Bit, Len);
+            ++Bit;
         }
     }
 

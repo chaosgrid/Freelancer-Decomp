@@ -65,7 +65,7 @@ namespace
 
     IObjRW* WatchedObjRw(BaseWatcher const& Watcher)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+        return WatchedObject(Watcher);
     }
 
     // The client gameobj behind a watched IObjRW (retail calls its extension slots straight
@@ -308,13 +308,13 @@ void HUD_Waypoint::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
             FPlayerWaypointRecord* const Record = GetPlayerWaypointRetail(i);
             if (Record == nullptr)
                 continue;
-            if (Distance(Player->get_position(), Record->Pos) < kUserPickDistance)
-            {
-                QueueWaypointVoice(G_VoiceObjectiveReached);
-                for (int Remove = i; Remove >= 0; --Remove)
-                    RemovePlayerWaypointRetail(Remove);
-                break;
-            }
+            if (!(Distance(Player->get_position(), Record->Pos) < kUserPickDistance))
+                continue;
+
+            QueueWaypointVoice(G_VoiceObjectiveReached);
+            for (int Remove = i; Remove >= 0; --Remove)
+                RemovePlayerWaypointRetail(Remove);
+            break;
         }
     }
 
@@ -341,7 +341,7 @@ void HUD_Waypoint::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
     CObject* const Object = static_cast<CBase*>(static_cast<IObjInspectImpl*>(Obj))->Object;
     if (Object == nullptr)
         return;
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (!IsObjectClass(Object, CObject::ClassSimple))
         return;
     memcpy(&Object->Orientation, &Rotation, sizeof(Rotation));
 }
@@ -432,7 +432,7 @@ void HUD_Waypoint::SetWaypoint(Vector const* Pos, bool bNewUser, int NewIndex, i
     Solar->create(Arch);
     CObject* const SolarObject = static_cast<CBase*>(Solar)->Object;
     CSolar* SolarCObject = nullptr;
-    if (SolarObject != nullptr && (static_cast<unsigned>(SolarObject->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+    if (SolarObject != nullptr && IsObjectClass(SolarObject, CObject::ClassSolar))
         SolarCObject = static_cast<CSolar*>(SolarObject);
     SolarCObject->init(Parms);
     Solar->PostCreateInit();

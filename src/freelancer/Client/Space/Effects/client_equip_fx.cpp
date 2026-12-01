@@ -187,7 +187,7 @@ namespace
         if (Host == nullptr || Host->Object == nullptr)
             return nullptr;
         CObject* Obj = Host->Object;
-        if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (!IsObjectClass(Obj, CObject::ClassEqObj))
             return nullptr;
         return static_cast<CEqObj*>(Obj);
     }
@@ -301,52 +301,52 @@ namespace
         DALib::g_TextureLib->GetTextureFrame(Shine->Texture, 0, Self->TexFrame);
 
         // Only an intensity above zero.
-        if (View->Intensity > 0.0f)
+        if (!(View->Intensity > 0.0f))
+            return 1;
+
+        // Only an exact 0.0 rate is quiet.
+        if (Self->BlinkRate != 0.0f)
         {
-            // Only an exact 0.0 rate is quiet.
-            if (Self->BlinkRate != 0.0f)
-            {
-                FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kFlashLightCpp, 0x8d,
-                      "CliEquipLight: real light sources so no longer blink");
-            }
+            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kFlashLightCpp, 0x8d,
+                  "CliEquipLight: real light sources so no longer blink");
+        }
 
-            if (Self->bPlayerOwned != 0)
-            {
-                // FUN_00537a90(0x130) is a plain malloc, not the pool; +0x98 stored either way.
-                void* const Mem = GameLightHeapAlloc(sizeof(FCliEquipGameLight));
-                FCliEquipGameLight* Light = nullptr;
-                if (Mem != nullptr)
-                {
-                    Light = ::new (Mem) FCliEquipGameLight();
-                    Light->Owner = Self;
-                }
-                Self->EngineLight = Light;
+        if (Self->bPlayerOwned == 0)
+            return 1;
 
-                unsigned char Rgb[3];
-                Rgb[0] = LightColorByte(View->Color.r);
-                Rgb[1] = LightColorByte(View->Color.g);
-                Rgb[2] = LightColorByte(View->Color.b);
-                Light->SetColorBytesAlt(Rgb);
-                Light->SetRadius(View->Intensity);
+        // FUN_00537a90(0x130) is a plain malloc, not the pool; +0x98 stored either way.
+        void* const Mem = GameLightHeapAlloc(sizeof(FCliEquipGameLight));
+        FCliEquipGameLight* Light = nullptr;
+        if (Mem != nullptr)
+        {
+            Light = ::new (Mem) FCliEquipGameLight();
+            Light->Owner = Self;
+        }
+        Self->EngineLight = Light;
 
-                // A cone below 180 is a spot (type 2), anything else (NaN too) a point.
-                if (View->LightsourceCone < kFullConeDegrees)
-                {
-                    Light->SetType(kLightSpot, true);
-                    Light->SetConeAngle(View->LightsourceCone);
-                }
-                else
-                {
-                    Light->SetType(kLightPoint, true);
-                }
+        unsigned char Rgb[3];
+        Rgb[0] = LightColorByte(View->Color.r);
+        Rgb[1] = LightColorByte(View->Color.g);
+        Rgb[2] = LightColorByte(View->Color.b);
+        Light->SetColorBytesAlt(Rgb);
+        Light->SetRadius(View->Intensity);
 
-                // A refused enable releases the light.
-                if (!Light->Enable())
-                {
-                    Self->EngineLight->Release();
-                    Self->EngineLight = nullptr;
-                }
-            }
+        // A cone below 180 is a spot (type 2), anything else (NaN too) a point.
+        if (View->LightsourceCone < kFullConeDegrees)
+        {
+            Light->SetType(kLightSpot, true);
+            Light->SetConeAngle(View->LightsourceCone);
+        }
+        else
+        {
+            Light->SetType(kLightPoint, true);
+        }
+
+        // A refused enable releases the light.
+        if (!Light->Enable())
+        {
+            Self->EngineLight->Release();
+            Self->EngineLight = nullptr;
         }
         return 1;
     }
@@ -541,15 +541,12 @@ namespace
         SeparationExplosion = nullptr;
         Equip->ConnectClientEquip(this);
         CAttachedEquip* const Attached = CAttachedEquip::cast(Equip);
-        if (Attached != nullptr)
+        if (Attached != nullptr && !Attached->AttachedEquipArch()->SeparationExplosion.IsEmpty())
         {
-            if (!Attached->AttachedEquipArch()->SeparationExplosion.IsEmpty())
-            {
-                SeparationExplosion =
-                    Archetype::GetExplosion(Attached->AttachedEquipArch()->SeparationExplosion);
-                if (SeparationExplosion != nullptr)
-                    ExplosionArchAddRef(SeparationExplosion);
-            }
+            SeparationExplosion =
+                Archetype::GetExplosion(Attached->AttachedEquipArch()->SeparationExplosion);
+            if (SeparationExplosion != nullptr)
+                ExplosionArchAddRef(SeparationExplosion);
         }
 
         Companion[0] = nullptr;
@@ -973,7 +970,7 @@ namespace
                 break;
             CShip* Ship = nullptr;
             if (Owner != nullptr && Owner->Object != nullptr &&
-                (static_cast<unsigned>(Owner->Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                IsObjectClass(Owner->Object, CObject::ClassShip))
             {
                 Ship = static_cast<CShip*>(Owner->Object);
             }
@@ -1075,7 +1072,7 @@ namespace
         // The munition's class & 7 object (no null test before the archetype read).
         CObject* const MunObject = Munition->Object;
         CObject* Shot7 = nullptr;
-        if (MunObject != nullptr && (static_cast<unsigned>(MunObject->ObjectClass) & CObject::ClassProjectile) == CObject::ClassProjectile)
+        if (MunObject != nullptr && IsObjectClass(MunObject, CObject::ClassProjectile))
             Shot7 = MunObject;
         Archetype::Munition const* const MunArch =
             static_cast<Archetype::Munition const*>(Shot7->Archetype);
@@ -1102,7 +1099,7 @@ namespace
             Archetype::CliMunitionPickLiveEffect(Shot7->Archetype->Companion);
         // The class & 1 object's velocity (no test).
         CObject* Shot1 = nullptr;
-        if (MunObject != nullptr && (static_cast<unsigned>(MunObject->ObjectClass) & CObject::ClassObject) == CObject::ClassObject)
+        if (MunObject != nullptr && IsObjectClass(MunObject, CObject::ClassObject))
             Shot1 = MunObject;
         Vector const Velocity = Shot1->get_velocity();
         Host->SpawnSplashHitEffect(LiveEffect, &HitInfo->Point, &HitInfo->SurfaceNormal, &Velocity, nullptr);
@@ -1304,15 +1301,7 @@ namespace
 
         // One hardpoint frame shared by the whole loop, starting at identity.
         Transform HpXform;
-        HpXform.Rotation.E[0][0] = 1.0f;
-        HpXform.Rotation.E[0][1] = 0.0f;
-        HpXform.Rotation.E[0][2] = 0.0f;
-        HpXform.Rotation.E[1][0] = 0.0f;
-        HpXform.Rotation.E[1][1] = 1.0f;
-        HpXform.Rotation.E[1][2] = 0.0f;
-        HpXform.Rotation.E[2][0] = 0.0f;
-        HpXform.Rotation.E[2][1] = 0.0f;
-        HpXform.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(HpXform.Rotation);
         HpXform.Translation.x = 0.0f;
         HpXform.Translation.y = 0.0f;
         HpXform.Translation.z = 0.0f;
@@ -1550,15 +1539,7 @@ namespace
         // One hardpoint frame for the whole loop, starting at identity; the nozzle vector is
         // read with no class test.
         Transform HpXform;
-        HpXform.Rotation.E[0][0] = 1.0f;
-        HpXform.Rotation.E[0][1] = 0.0f;
-        HpXform.Rotation.E[0][2] = 0.0f;
-        HpXform.Rotation.E[1][0] = 0.0f;
-        HpXform.Rotation.E[1][1] = 1.0f;
-        HpXform.Rotation.E[1][2] = 0.0f;
-        HpXform.Rotation.E[2][0] = 0.0f;
-        HpXform.Rotation.E[2][1] = 0.0f;
-        HpXform.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(HpXform.Rotation);
         HpXform.Translation.x = 0.0f;
         HpXform.Translation.y = 0.0f;
         HpXform.Translation.z = 0.0f;
@@ -1599,13 +1580,13 @@ namespace
                 Cruise = ParticleEffectCreate();
                 CruiseArch = CruisePlayerArch;
             }
-            if (CruiseArch != nullptr)
-            {
-                Cruise->Attach(Wrapper->Host, Part, Local);
-                if (Cruise->FParticleEffect::Start(CruiseArch) != 0)
-                    CliEngineAssignParticleRef(Slot->CruiseFx, Cruise);
-                Cruise->Release();
-            }
+            if (CruiseArch == nullptr)
+                continue;
+
+            Cruise->Attach(Wrapper->Host, Part, Local);
+            if (Cruise->FParticleEffect::Start(CruiseArch) != 0)
+                CliEngineAssignParticleRef(Slot->CruiseFx, Cruise);
+            Cruise->Release();
         }
     }
 
@@ -1740,20 +1721,20 @@ namespace
         }
 
         FEffectArch* const ShieldFx = FindEffectArch(&Comp->RingShield.Id);
-        if (ShieldFx != nullptr)
-        {
-            long HpHandle = 0;
-            HardpointInfo HpInfo;
-            if (FindHardpoint_PS(Root, "HpShield01", HpHandle, HpInfo))
-            {
-                Transform Xform;
-                std::memcpy(&Xform.Rotation, &HpInfo.Orient, sizeof(Xform.Rotation));
-                Xform.Translation.x = HpInfo.Position.x;
-                Xform.Translation.y = HpInfo.Position.y;
-                Xform.Translation.z = HpInfo.Position.z;
-                CliCreateEffectOneShot(ShieldFx, Host, static_cast<int>(Root), &Xform, nullptr);
-            }
-        }
+        if (ShieldFx == nullptr)
+            return;
+
+        long HpHandle = 0;
+        HardpointInfo HpInfo;
+        if (!FindHardpoint_PS(Root, "HpShield01", HpHandle, HpInfo))
+            return;
+
+        Transform Xform;
+        std::memcpy(&Xform.Rotation, &HpInfo.Orient, sizeof(Xform.Rotation));
+        Xform.Translation.x = HpInfo.Position.x;
+        Xform.Translation.y = HpInfo.Position.y;
+        Xform.Translation.z = HpInfo.Position.z;
+        CliCreateEffectOneShot(ShieldFx, Host, static_cast<int>(Root), &Xform, nullptr);
     }
 
     // FUN_0040c690 (the CliEQTradeLane companion's effect AddRef) is Archetype::
@@ -1769,14 +1750,14 @@ namespace
         Wrapper->SeparationExplosion = nullptr;
         Equip->ConnectClientEquip(Wrapper);
         CAttachedEquip* const Attached = CAttachedEquip::cast(Equip);
-        if (Attached != nullptr &&
-            !Attached->AttachedEquipArch()->SeparationExplosion.IsEmpty())
-        {
-            Wrapper->SeparationExplosion =
-                Archetype::GetExplosion(Attached->AttachedEquipArch()->SeparationExplosion);
-            if (Wrapper->SeparationExplosion != nullptr)
-                ExplosionArchAddRef(Wrapper->SeparationExplosion);
-        }
+        if (Attached == nullptr ||
+            Attached->AttachedEquipArch()->SeparationExplosion.IsEmpty())
+            return;
+
+        Wrapper->SeparationExplosion =
+            Archetype::GetExplosion(Attached->AttachedEquipArch()->SeparationExplosion);
+        if (Wrapper->SeparationExplosion != nullptr)
+            ExplosionArchAddRef(Wrapper->SeparationExplosion);
     }
 
     FCliShieldGenEquipFx* CliShieldGenEquipFxConstruct(CEquip* Equip, FClientGameobj* Host)
@@ -1855,14 +1836,14 @@ namespace
         if (Code == EquipDeactivating)
         {
             CliEffectListRemove(&Host->EffectList, &Companion);
+            if (!CliEquipHostIsPlayer(Host))
+                return;
+
             // Hit points above 0 pick "deactivated", else (NaN included) "exhausted".
-            if (CliEquipHostIsPlayer(Host))
-            {
-                if (Equip->GetHitPoints() > 0.0f)
-                    NnVoiceEnqueue(G_RepairDroidDeactivatedId, 0);
-                else
-                    NnVoiceEnqueue(G_RepairDroidExhaustedId, 0);
-            }
+            if (Equip->GetHitPoints() > 0.0f)
+                NnVoiceEnqueue(G_RepairDroidDeactivatedId, 0);
+            else
+                NnVoiceEnqueue(G_RepairDroidExhaustedId, 0);
             return;
         }
         if (Code == EquipDestroying)
@@ -2150,7 +2131,7 @@ namespace
             // the local player's thrusters are switched off.
             CObject* const Obj = Host->Object;
             unsigned const Owner =
-                (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+                (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSimple))
                     ? static_cast<CSimple const*>(Obj)->OwnerPlayer
                     : GetPlayerConnectionId();
             if (Owner == GetPlayerConnectionId())
@@ -2229,7 +2210,7 @@ namespace
             Archetype::ICliObj* const Comp = (Equip != nullptr) ? Equip->Arch->Companion : nullptr;
             if (static_cast<Archetype::FCliEQAttachedFX const*>(Comp)->bUseThrottle && Host != nullptr &&
                 Host->Object != nullptr &&
-                (static_cast<unsigned>(Host->Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                IsObjectClass(Host->Object, CObject::ClassShip))
             {
                 CShip const* const Ship = static_cast<CShip const*>(Host->Object);
                 FEffectBase* const Effect = Companion.Effect;
@@ -2300,7 +2281,7 @@ namespace
         // The host's CShip (null otherwise -- get_speed is called on it regardless).
         CShip* Ship = nullptr;
         if (Wrapper->Host != nullptr && Wrapper->Host->Object != nullptr &&
-            (static_cast<unsigned>(Wrapper->Host->Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            IsObjectClass(Wrapper->Host->Object, CObject::ClassShip))
         {
             Ship = static_cast<CShip*>(Wrapper->Host->Object);
         }
@@ -2310,7 +2291,7 @@ namespace
         {
             CShip* ThrusterShip = nullptr;
             if (Wrapper->Host != nullptr && Wrapper->Host->Object != nullptr &&
-                (static_cast<unsigned>(Wrapper->Host->Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                IsObjectClass(Wrapper->Host->Object, CObject::ClassShip))
             {
                 ThrusterShip = static_cast<CShip*>(Wrapper->Host->Object);
             }
@@ -2368,50 +2349,50 @@ namespace
     bool FCliTradeLaneEquipFx::Update(float Dt)
     {
         // LAB_00516ea0. Nothing without the TRADE_LANES option.
-        if (GetGameOption(kGameOptTradeLanes) != 0)
+        if (GetGameOption(kGameOptTradeLanes) == 0)
+            return true;
+
+        // The companion is read with no test. No ship on the lane: speed up, capped at
+        // spin_max; otherwise slow down, floored at 0 (NaN skips either clamp). The compare
+        // is on the unrounded value.
+        Archetype::FCliTradeLane const* const Comp =
+            static_cast<Archetype::FCliTradeLane const*>(Equip->Arch->Companion);
+        float const SpinAccel = Comp->SpinAccel;
+        float const SpinMax = Comp->SpinMax;
+        double const Step = static_cast<double>(SpinAccel) * static_cast<double>(Dt);
+        if (ShipsUsingLane == 0)
         {
-            // The companion is read with no test. No ship on the lane: speed up, capped at
-            // spin_max; otherwise slow down, floored at 0 (NaN skips either clamp). The compare
-            // is on the unrounded value.
-            Archetype::FCliTradeLane const* const Comp =
-                static_cast<Archetype::FCliTradeLane const*>(Equip->Arch->Companion);
-            float const SpinAccel = Comp->SpinAccel;
-            float const SpinMax = Comp->SpinMax;
-            double const Step = static_cast<double>(SpinAccel) * static_cast<double>(Dt);
-            if (ShipsUsingLane == 0)
-            {
-                double const Speed = static_cast<double>(SpinSpeed) + Step;
-                SpinSpeed = static_cast<float>(Speed);
-                if (Speed > static_cast<double>(SpinMax))
-                    SpinSpeed = SpinMax;
-            }
-            else
-            {
-                double const Speed = static_cast<double>(SpinSpeed) - Step;
-                SpinSpeed = static_cast<float>(Speed);
-                if (Speed < 0.0)
-                    SpinSpeed = 0.0f;
-            }
-
-            // Wrapped by repeated subtraction on the unrounded value, stored once at the end.
-            double Angle = static_cast<double>(Dt) * static_cast<double>(SpinSpeed) +
-                           static_cast<double>(SpinAngle);
-            SpinAngle = static_cast<float>(Angle);
-            if (Angle > static_cast<double>(kTradeLaneFullTurn))
-            {
-                do
-                {
-                    Angle = Angle - static_cast<double>(kTradeLaneFullTurn);
-                } while (Angle > static_cast<double>(kTradeLaneFullTurn));
-                SpinAngle = static_cast<float>(Angle);
-            }
-
-            // Each bound joint channel is registered for this frame.
-            if (TlrLeft.ChildIndex != -1)
-                AnimDB::Add(&TlrLeft);
-            if (TlrRight.ChildIndex != -1)
-                AnimDB::Add(&TlrRight);
+            double const Speed = static_cast<double>(SpinSpeed) + Step;
+            SpinSpeed = static_cast<float>(Speed);
+            if (Speed > static_cast<double>(SpinMax))
+                SpinSpeed = SpinMax;
         }
+        else
+        {
+            double const Speed = static_cast<double>(SpinSpeed) - Step;
+            SpinSpeed = static_cast<float>(Speed);
+            if (Speed < 0.0)
+                SpinSpeed = 0.0f;
+        }
+
+        // Wrapped by repeated subtraction on the unrounded value, stored once at the end.
+        double Angle = static_cast<double>(Dt) * static_cast<double>(SpinSpeed) +
+                       static_cast<double>(SpinAngle);
+        SpinAngle = static_cast<float>(Angle);
+        if (Angle > static_cast<double>(kTradeLaneFullTurn))
+        {
+            do
+            {
+                Angle = Angle - static_cast<double>(kTradeLaneFullTurn);
+            } while (Angle > static_cast<double>(kTradeLaneFullTurn));
+            SpinAngle = static_cast<float>(Angle);
+        }
+
+        // Each bound joint channel is registered for this frame.
+        if (TlrLeft.ChildIndex != -1)
+            AnimDB::Add(&TlrLeft);
+        if (TlrRight.ChildIndex != -1)
+            AnimDB::Add(&TlrRight);
         return true;
     }
 
@@ -2432,13 +2413,13 @@ namespace
     {
         // LAB_005327d0: code 0xa only; no test of the equipment. The base FUN_00531b20 is not
         // called (its body is what the tail repeats).
-        if (Code == EquipDestroying)
-        {
-            if (Voice != nullptr)
-                Voice->Stop();
-            Equip->NotifyDisconnecting(this);
-            Equip = nullptr;
-        }
+        if (Code != EquipDestroying)
+            return;
+
+        if (Voice != nullptr)
+            Voice->Stop();
+        Equip->NotifyDisconnecting(this);
+        Equip = nullptr;
     }
 
     // DAT_006753e8, filled by the static initializer LAB_005298a0.
@@ -2576,15 +2557,7 @@ namespace
             if (Wrapper->TrailEffect == nullptr)
                 break;
             Transform Xform;
-            Xform.Rotation.E[0][0] = 1.0f;
-            Xform.Rotation.E[0][1] = 0.0f;
-            Xform.Rotation.E[0][2] = 0.0f;
-            Xform.Rotation.E[1][0] = 0.0f;
-            Xform.Rotation.E[1][1] = 1.0f;
-            Xform.Rotation.E[1][2] = 0.0f;
-            Xform.Rotation.E[2][0] = 0.0f;
-            Xform.Rotation.E[2][1] = 0.0f;
-            Xform.Rotation.E[2][2] = 1.0f;
+            MatrixSetIdentity(Xform.Rotation);
             Xform.Translation.x = 0.0f;
             Xform.Translation.y = 0.0f;
             Xform.Translation.z = 0.0f;
@@ -2726,14 +2699,14 @@ namespace
                         Slot->TrailFx = nullptr;
                     }
                 }
+                if (Slot->CruiseFx == nullptr)
+                    continue;
+
+                Slot->CruiseFx->Kill();
                 if (Slot->CruiseFx != nullptr)
                 {
-                    Slot->CruiseFx->Kill();
-                    if (Slot->CruiseFx != nullptr)
-                    {
-                        Slot->CruiseFx->Release();
-                        Slot->CruiseFx = nullptr;
-                    }
+                    Slot->CruiseFx->Release();
+                    Slot->CruiseFx = nullptr;
                 }
             }
             CliEngineRepositionSounds(this);
@@ -2762,14 +2735,14 @@ namespace
                     Slot->TrailFx = nullptr;
                 }
             }
+            if (Slot->CruiseFx == nullptr)
+                continue;
+
+            Slot->CruiseFx->Kill();
             if (Slot->CruiseFx != nullptr)
             {
-                Slot->CruiseFx->Kill();
-                if (Slot->CruiseFx != nullptr)
-                {
-                    Slot->CruiseFx->Release();
-                    Slot->CruiseFx = nullptr;
-                }
+                Slot->CruiseFx->Release();
+                Slot->CruiseFx = nullptr;
             }
         }
         // The inlined erase(begin, end).
@@ -2793,7 +2766,7 @@ namespace
         {
             CShip const* Ship = nullptr;
             if (Host != nullptr && Host->Object != nullptr &&
-                (static_cast<unsigned>(Host->Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                IsObjectClass(Host->Object, CObject::ClassShip))
             {
                 Ship = static_cast<CShip const*>(Host->Object);
             }

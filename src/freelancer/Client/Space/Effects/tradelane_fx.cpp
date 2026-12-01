@@ -190,7 +190,7 @@ namespace
         if (Gameobj == nullptr)
             return nullptr;
         CObject* const Obj = Gameobj->GetObject();
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassSolar))
             return nullptr;
         return static_cast<CSolar*>(Obj);
     }
@@ -980,10 +980,7 @@ namespace
         if (Player == nullptr)
             return;
         CObject* const PlayerObj = Player->GetObject();
-        CEqObj* const PlayerEq =
-            (PlayerObj != nullptr && (static_cast<unsigned>(PlayerObj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-                ? static_cast<CEqObj*>(PlayerObj)
-                : nullptr;
+        CEqObj* const PlayerEq = ObjectCast<CEqObj>(PlayerObj, CObject::ClassEqObj);
         IBehaviorManager* const Behavior = PlayerEq->get_behavior_interface();
         if (Behavior == nullptr)
             return;
@@ -997,7 +994,7 @@ namespace
     CShip* TlNarrowShip(FClientGameobj* Gameobj)
     {
         CObject* const Obj = Gameobj->GetObject();
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassShip))
             return nullptr;
         return static_cast<CShip*>(Obj);
     }
@@ -1006,15 +1003,7 @@ namespace
 void TradeLaneRingMakeTranslationXform(Transform* Out, Vector const* Translation)
 {
     // FUN_00514010.
-    Out->Rotation.E[0][0] = 1.0f;
-    Out->Rotation.E[0][1] = 0.0f;
-    Out->Rotation.E[0][2] = 0.0f;
-    Out->Rotation.E[1][0] = 0.0f;
-    Out->Rotation.E[1][1] = 1.0f;
-    Out->Rotation.E[1][2] = 0.0f;
-    Out->Rotation.E[2][0] = 0.0f;
-    Out->Rotation.E[2][1] = 0.0f;
-    Out->Rotation.E[2][2] = 1.0f;
+    MatrixSetIdentity(Out->Rotation);
     Out->Translation = *Translation;
 }
 
@@ -1377,10 +1366,7 @@ void FClientGameobj::TradeLaneSolarActivate(bool bActivate, unsigned ShipId)
     // FUN_005484c0. The object is narrowed with a null test only on
     // the pointer; TypeBits (+0xe0) is then read with no test.
     CObject* const Obj = GetObject();
-    CSolar* const Solar =
-        (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-            ? static_cast<CSolar*>(Obj)
-            : nullptr;
+    CSolar* const Solar = ObjectCast<CSolar>(Obj, CObject::ClassSolar);
     if (Solar->is_lane_ring())
         TradeLaneRingSideCommand(this, ShipId, bActivate);
     if (!SinglePlayer())

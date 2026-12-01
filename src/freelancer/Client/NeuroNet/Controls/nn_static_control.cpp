@@ -25,6 +25,7 @@
 #include "engine/engbase.h"
 #include "render/IRenderPipeline.h"
 #include "render/rendcomp.h"
+#include "bit_cast.h"
 
 #include <math.h>
 #include <string.h>
@@ -131,21 +132,6 @@ namespace
         RotateColumns(&Xform.Rotation, ColA, ColB, cos(Forward), sin(Forward));
         DALib::g_Engine->SetInstanceMatrix(Self->MeshHolder.EngineInstance, &Xform);
         DALib::g_Engine->UpdateInstance(Self->MeshHolder.EngineInstance, 0, nullptr);
-    }
-
-    float FloatFromBits(uintptr_t Bits)
-    {
-        unsigned const Value = static_cast<unsigned>(Bits);
-        float Result;
-        memcpy(&Result, &Value, sizeof(Result));
-        return Result;
-    }
-
-    intptr_t BitsFromFloat(float Value)
-    {
-        unsigned Bits;
-        memcpy(&Bits, &Value, sizeof(Bits));
-        return static_cast<intptr_t>(static_cast<int>(Bits));
     }
 
     // The "boolean" INI keys: only a value equal to 0.0 (DAT_005c8ba8) gives 0.
@@ -305,15 +291,7 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
                 // Filled from the NEW parent's hardpoint of that name (slot 36); the answer is
                 // +0x328.
                 strcpy(HardpointName, Ini->get_value_string());
-                AttachOrientation.E[0][0] = 1.0f;
-                AttachOrientation.E[0][1] = 0.0f;
-                AttachOrientation.E[0][2] = 0.0f;
-                AttachOrientation.E[1][0] = 0.0f;
-                AttachOrientation.E[1][1] = 1.0f;
-                AttachOrientation.E[1][2] = 0.0f;
-                AttachOrientation.E[2][0] = 0.0f;
-                AttachOrientation.E[2][1] = 0.0f;
-                AttachOrientation.E[2][2] = 1.0f;
+                MatrixSetIdentity(AttachOrientation);
                 AttachPosition.x = 0.0f;
                 AttachPosition.y = 0.0f;
                 AttachPosition.z = 0.0f;
@@ -675,30 +653,30 @@ intptr_t NnStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // Roll (+0x32c): the instance turned back and forth on columns 0/1; the new angle is
         // also the start roll (+0x340).
         if (HasInstance(this))
-            TurnInstanceAngle(this, 0, 1, CurRoll, FloatFromBits(A));
-        CurRoll = FloatFromBits(A);
-        StartYpr.z = FloatFromBits(A);
+            TurnInstanceAngle(this, 0, 1, CurRoll, BitCast<float>(A));
+        CurRoll = BitCast<float>(A);
+        StartYpr.z = BitCast<float>(A);
         return 0;
     case kStaticPropGetRoll:
-        return BitsFromFloat(CurRoll);
+        return BitCast<intptr_t>(CurRoll);
     case kStaticPropSetPitch:
         // Pitch (+0x330) on columns 1/2; also the start pitch (+0x33c).
         if (HasInstance(this))
-            TurnInstanceAngle(this, 1, 2, CurPitch, FloatFromBits(A));
-        CurPitch = FloatFromBits(A);
-        StartYpr.y = FloatFromBits(A);
+            TurnInstanceAngle(this, 1, 2, CurPitch, BitCast<float>(A));
+        CurPitch = BitCast<float>(A);
+        StartYpr.y = BitCast<float>(A);
         return 0;
     case kStaticPropGetPitch:
-        return BitsFromFloat(CurPitch);
+        return BitCast<intptr_t>(CurPitch);
     case kStaticPropSetYaw:
         // Yaw (+0x334) on columns 2/0; also the start yaw (+0x338).
         if (HasInstance(this))
-            TurnInstanceAngle(this, 2, 0, CurYaw, FloatFromBits(A));
-        CurYaw = FloatFromBits(A);
-        StartYpr.x = FloatFromBits(A);
+            TurnInstanceAngle(this, 2, 0, CurYaw, BitCast<float>(A));
+        CurYaw = BitCast<float>(A);
+        StartYpr.x = BitCast<float>(A);
         return 0;
     case kStaticPropGetYaw:
-        return BitsFromFloat(CurYaw);
+        return BitCast<intptr_t>(CurYaw);
     case kStaticPropSetInstance:
     {
         // A new engine instance handed in.
@@ -769,15 +747,7 @@ void NnStaticControl::Init(char const* NewMeshPath, Vector const* NewOffset, cha
     {
         // Filled from this control's parent's hardpoint; the answer is +0x328.
         strcpy(HardpointName, Hardpoint);
-        AttachOrientation.E[0][0] = 1.0f;
-        AttachOrientation.E[0][1] = 0.0f;
-        AttachOrientation.E[0][2] = 0.0f;
-        AttachOrientation.E[1][0] = 0.0f;
-        AttachOrientation.E[1][1] = 1.0f;
-        AttachOrientation.E[1][2] = 0.0f;
-        AttachOrientation.E[2][0] = 0.0f;
-        AttachOrientation.E[2][1] = 0.0f;
-        AttachOrientation.E[2][2] = 1.0f;
+        MatrixSetIdentity(AttachOrientation);
         AttachPosition.x = 0.0f;
         AttachPosition.y = 0.0f;
         AttachPosition.z = 0.0f;

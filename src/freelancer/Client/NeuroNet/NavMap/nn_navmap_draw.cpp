@@ -871,15 +871,7 @@ void NeuroNetNavMap::Draw()
         Transform Saved;
         memcpy(&Saved, Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance), sizeof(Saved));
         Transform Flat;
-        Flat.Rotation.E[0][0] = 1.0f;
-        Flat.Rotation.E[0][1] = 0.0f;
-        Flat.Rotation.E[0][2] = 0.0f;
-        Flat.Rotation.E[1][0] = 0.0f;
-        Flat.Rotation.E[1][1] = 1.0f;
-        Flat.Rotation.E[1][2] = 0.0f;
-        Flat.Rotation.E[2][0] = 0.0f;
-        Flat.Rotation.E[2][1] = 0.0f;
-        Flat.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(Flat.Rotation);
         Flat.Translation.x = 0.0f;
         Flat.Translation.y = 0.0f;
         Flat.Translation.z = kNavMapFlatDepth;

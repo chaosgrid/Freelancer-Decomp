@@ -37,6 +37,7 @@
 #include "common_goods.h"           // EquipDesc, EquipDescList, GoodInfo, BaseData, Arch2Good
 #include "common_id.h"              // CreateID
 #include "string_ids.h"
+#include "bit_cast.h"
 
 #include <list>
 #include <stdio.h>
@@ -70,15 +71,6 @@ namespace
     uintptr_t PointerArg(void const* Pointer)
     {
         return reinterpret_cast<uintptr_t>(Pointer);
-    }
-
-    // The collision-group tests compare the health's bits against 0x3f800000 (0x004b3ab8 /
-    // 0x004b4564), not the value.
-    bool IsOneBits(float Value)
-    {
-        uint32_t Bits = 0;
-        memcpy(&Bits, &Value, sizeof(Bits));
-        return Bits == 0x3f800000u;
     }
 
     // The first material path of an equipment archetype's companion, 0 when it has none
@@ -149,13 +141,13 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
         Vector const Half = {0.133f, 0.026f, 0.0f};
         OkButton = CreateWireButtonControl("RepairOkButton", "ui_execute_transaction", &Position,
                                            &Half, 0, 0, IDS_TIP_REPAIR_THE_SELECTED_ITEMS, 0, 0);
-        OkButton->SetProperty(kWinPropHide, 1, 0);
+        OkButton->Hide();
     }
     {
         Vector const Position = {0.0f, -0.216f, 0.0f};
         RepairText = CreateTextControl("RepairText", "ButtonText", &Position, nullptr, 0.265f, 0.06f,
                                        1.5f, IDS_REPAIR, 1, 0, 0);
-        RepairText->SetProperty(kWinPropHide, 1, 0);
+        RepairText->Hide();
     }
     {
         Vector const Position = {0.22f, 0.231f, 0.0f};
@@ -269,7 +261,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.005f, -0.195f, 0.0f};
         NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &Position, nullptr, 0.488f,
                                           0.03f, 1.2f, IDS_ERR_NO_CREDITS_TO_REPAIR, 1, 0, 0);
-        NotEnoughCash->SetProperty(kWinPropHide, 1, 0);
+        NotEnoughCash->Hide();
     }
 
     ShowPlayerCash();
@@ -376,13 +368,13 @@ intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             Win3DDeleteTree(this);
             return 0;
         }
-        if (A == PointerArg(ToggleChecks))
-        {
-            for (size_t Index = 0; Index < Items.size(); ++Index)
-                Items[Index].bSelected = (Items[Index].bSelected == 0) ? 1 : 0;
-            RefreshRows();
-            ShowTotalCost();
-        }
+        if (A != PointerArg(ToggleChecks))
+            return 0;
+
+        for (size_t Index = 0; Index < Items.size(); ++Index)
+            Items[Index].bSelected = (Items[Index].bSelected == 0) ? 1 : 0;
+        RefreshRows();
+        ShowTotalCost();
         return 0;
     }
     default:
@@ -452,7 +444,8 @@ void NnRepair::PopulateList()
     for (std::list<CollisionGroupDesc>::const_iterator It = Groups.begin(); It != Groups.end(); ++It)
     {
         CollisionGroupDesc const& Desc = *It;
-        if (IsOneBits(Desc.Health))
+        // The bits of the health are compared with those of 1.0f (0x004b3ab8), not the value.
+        if (BitCast<uint32_t>(Desc.Health) == 0x3f800000u)
             continue;
         int NameIds = 0x429;
         int Cost = 0;
@@ -568,14 +561,14 @@ void NnRepair::RefreshRows()
     {
         FRepairItem const& Item = Items[static_cast<unsigned>(Index)];
 
-        ItemNames[Row]->SetProperty(kWinPropDisable, 0, 0);
-        ItemPrices[Row]->SetProperty(kWinPropDisable, 0, 0);
-        CheckBoxes[Row]->SetProperty(kWinPropDisable, 0, 0);
-        CheckBoxFrames[Row]->SetProperty(kWinPropDisable, 0, 0);
-        IconFrames[Row]->SetProperty(kWinPropDisable, 0, 0);
-        SmallIcons[Row]->SetProperty(kWinPropHide, 0, 0);
-        TextAreas[Row]->SetProperty(kWinPropDisable, 0, 0);
-        ItemDamages[Row]->SetProperty(kWinPropHide, 0, 0);
+        ItemNames[Row]->Enable();
+        ItemPrices[Row]->Enable();
+        CheckBoxes[Row]->Enable();
+        CheckBoxFrames[Row]->Enable();
+        IconFrames[Row]->Enable();
+        SmallIcons[Row]->Show();
+        TextAreas[Row]->Enable();
+        ItemDamages[Row]->Show();
 
         ItemNames[Row]->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(Item.NameIds), 0);
         swprintf(Buffer, 0x100, kCountFormat, Item.Cost);
@@ -607,16 +600,16 @@ void NnRepair::RefreshRows()
     for (; Row < 9; ++Row)
     {
         ItemNames[Row]->SetProperty(kTextPropSetIds, 0, 0);
-        ItemNames[Row]->SetProperty(kWinPropDisable, 1, 0);
+        ItemNames[Row]->Disable();
         ItemPrices[Row]->SetProperty(kTextPropSetIds, 0, 0);
-        ItemPrices[Row]->SetProperty(kWinPropDisable, 1, 0);
-        CheckBoxes[Row]->SetProperty(kWinPropDisable, 1, 0);
-        CheckBoxFrames[Row]->SetProperty(kWinPropDisable, 1, 0);
-        IconFrames[Row]->SetProperty(kWinPropDisable, 1, 0);
-        TextAreas[Row]->SetProperty(kWinPropDisable, 1, 0);
-        ItemDamages[Row]->SetProperty(kWinPropHide, 1, 0);
+        ItemPrices[Row]->Disable();
+        CheckBoxes[Row]->Disable();
+        CheckBoxFrames[Row]->Disable();
+        IconFrames[Row]->Disable();
+        TextAreas[Row]->Disable();
+        ItemDamages[Row]->Hide();
         CheckBoxes[Row]->SetProperty(kTogglePropSetState, 0, 0);
-        SmallIcons[Row]->SetProperty(kWinPropHide, 1, 0);
+        SmallIcons[Row]->Hide();
     }
 }
 
@@ -689,9 +682,9 @@ void NnRepair::Draw()
     int const Total = SelectedTotal();
     if (Total == 0)
     {
-        NotEnoughCash->SetProperty(kWinPropHide, 1, 0);
-        OkButton->SetProperty(kWinPropHide, 1, 0);
-        RepairText->SetProperty(kWinPropHide, 1, 0);
+        NotEnoughCash->Hide();
+        OkButton->Hide();
+        RepairText->Hide();
     }
     else
     {
@@ -728,7 +721,8 @@ bool NnRepair::PlayerNeedsRepair()
     std::list<CollisionGroupDesc> const& Groups = GetPlayerCollisionGroupListRetail();
     for (std::list<CollisionGroupDesc>::const_iterator It = Groups.begin(); It != Groups.end(); ++It)
     {
-        if (!IsOneBits(It->Health))
+        // The bits of the health are compared with those of 1.0f (0x004b4564), not the value.
+        if (BitCast<uint32_t>(It->Health) != 0x3f800000u)
             return true;
     }
 

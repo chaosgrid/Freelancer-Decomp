@@ -178,13 +178,13 @@ GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
     unsigned long const PlaybackId = DALib::g_Anim->PlayScript(
         AnimScript, Instance, Desc->Animation, nullptr, nullptr);
     Playback[Slot] = PlaybackId;
-    if (PlaybackId != kCompoundNoPlayback)
-    {
-        DALib::g_Anim->EvalPlayback(PlaybackId, static_cast<unsigned long>(Desc->Common.EventFlags),
-                                  Desc->StartTime, Desc->TimeScale,
-                                  AsOpaqueDword(Desc->TransTime), AsOpaqueDword(Desc->Weight),
-                                  AsOpaqueDword(Desc->TransScale), nullptr);
-    }
+    if (PlaybackId == kCompoundNoPlayback)
+        return GR_OK;
+
+    DALib::g_Anim->EvalPlayback(PlaybackId, static_cast<unsigned long>(Desc->Common.EventFlags),
+                              Desc->StartTime, Desc->TimeScale,
+                              AsOpaqueDword(Desc->TransTime), AsOpaqueDword(Desc->Weight),
+                              AsOpaqueDword(Desc->TransScale), nullptr);
     return GR_OK;
 }
 

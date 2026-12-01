@@ -28,6 +28,7 @@
 #include "engine/engbase.h"
 #include "soundmanager.h"
 #include "x86math.h"
+#include "bit_cast.h"
 
 #include <list>
 #include <stdarg.h>
@@ -60,14 +61,6 @@ namespace
         if (G_ObjectShipMountMath == nullptr)
             G_ObjectShipMountMath = Acquire3DMathEngine();
         return G_ObjectShipMountMath;
-    }
-
-    // IFxEffect slots 7 / 8 take the float Delta as a pointer-sized argument.
-    void* FloatArg(float Value)
-    {
-        void* Out = nullptr;
-        memcpy(&Out, &Value, sizeof(Value));
-        return Out;
     }
 
     // The inverse frame the ObjectShip functions build inline: FUN_00447be0 (R^T P), FUN_00411350
@@ -243,8 +236,9 @@ void FObjectShipEngineFx::Update(float Delta)
     Transform Xform = Product;
 
     Particles.Effect->SetTransform(0, &Xform);
-    Particles.Effect->ComposeTransforms(FloatArg(Delta));
-    Particles.Effect->Update(FloatArg(Delta));
+    // IFxEffect slots 7 / 8 take the float Delta as a pointer-sized argument.
+    Particles.Effect->ComposeTransforms(BitCast<void*>(Delta));
+    Particles.Effect->Update(BitCast<void*>(Delta));
 
     if (bStopping == 0)
     {

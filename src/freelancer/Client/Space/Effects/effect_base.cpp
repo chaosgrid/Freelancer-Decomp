@@ -123,17 +123,17 @@ int FEffectBase::Release()
 unsigned char FEffectBase::Start(FEffectArch* Arch)
 {
     // LAB_004f7ab0.
-    if (Arch != nullptr)
-    {
-        // A signed test on the type id.
-        if (static_cast<int>(EffectTypeId) <= 0)
-            EffectTypeId = static_cast<unsigned>(Arch->EffectType);
-        // Retail's own null test.
-        FEffectTypeInfo const* const Info =
-            EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
-        if (Info != nullptr)
-            Priority = Info->Priority;
-    }
+    if (Arch == nullptr)
+        return 1;
+
+    // A signed test on the type id.
+    if (static_cast<int>(EffectTypeId) <= 0)
+        EffectTypeId = static_cast<unsigned>(Arch->EffectType);
+    // Retail's own null test.
+    FEffectTypeInfo const* const Info =
+        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
+    if (Info != nullptr)
+        Priority = Info->Priority;
     return 1;
 }
 

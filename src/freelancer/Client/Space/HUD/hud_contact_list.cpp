@@ -162,7 +162,7 @@ namespace
     // (class & 3) == 3, else null.
     CSimple const* AsSimple(CObject const* Object)
     {
-        if (Object == nullptr || (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+        if (Object == nullptr || !IsObjectClass(Object, CObject::ClassSimple))
         {
             return nullptr;
         }
@@ -254,26 +254,25 @@ namespace
             }
             return bByObject && Record->ObjectId != 0 && Record->ObjectId == TargetId;
         }
-        if (Entry->Kind == kContactBestPathWaypoint)
+        if (Entry->Kind != kContactBestPathWaypoint)
+            return false;
+
+        int const Index = Entry->Index;
+        if (Index >= BestPathGetWaypointCount())              // FUN_004c4fb0, JGE
         {
-            int const Index = Entry->Index;
-            if (Index >= BestPathGetWaypointCount())              // FUN_004c4fb0, JGE
-            {
-                return false;
-            }
-            FBestPathWaypoint* const Waypoint = BestPathGetWaypoint(Index); // FUN_004c4ff0
-            Vector Pos;
-            unsigned System = 0;
-            if (Waypoint->ResolvePosition(&Pos, &System) && // FUN_004c52d0
-                GetHudWaypoint()->IsWaypointAt(&Pos))
-            {
-                return true;
-            }
-            // 0x004d41ee: the object is resolved before bByObject is looked at.
-            IObjRW* const Object = Waypoint->ResolveObject(); // FUN_004c5110
-            return bByObject && Object != nullptr && Object->get_id() == TargetId;
+            return false;
         }
-        return false;
+        FBestPathWaypoint* const Waypoint = BestPathGetWaypoint(Index); // FUN_004c4ff0
+        Vector Pos;
+        unsigned System = 0;
+        if (Waypoint->ResolvePosition(&Pos, &System) && // FUN_004c52d0
+            GetHudWaypoint()->IsWaypointAt(&Pos))
+        {
+            return true;
+        }
+        // 0x004d41ee: the object is resolved before bByObject is looked at.
+        IObjRW* const Object = Waypoint->ResolveObject(); // FUN_004c5110
+        return bByObject && Object != nullptr && Object->get_id() == TargetId;
     }
 
     // FUN_00540990 (retail Client\...\ObjDB) -- a Gameobj that belongs in the large-solar
@@ -529,7 +528,7 @@ FHudContactEntry::FHudContactEntry(FHudContactEntry const& Other)
 
 IObjRW* FHudContactEntry::Object() const
 {
-    return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+    return WatchedObject(Watcher);
 }
 
 // -------------------------------------------------------------------------------------------
@@ -797,15 +796,15 @@ intptr_t HUD_ContactList::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // No pick test here.
         for (int Row = 0; Row < 8; ++Row)
         {
-            if (A == reinterpret_cast<uintptr_t>(Icons[Row]) ||
-                A == reinterpret_cast<uintptr_t>(RangeTexts[Row]) ||
-                A == reinterpret_cast<uintptr_t>(NameTexts[Row]))
-            {
-                SelectEntry(static_cast<int>(ScrollPos) + Row);
-                G_HudTargetPanel->SetMode(kTargetPanelTarget); // FUN_004e5460
-                PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
-                return 1;
-            }
+            if (A != reinterpret_cast<uintptr_t>(Icons[Row]) &&
+                A != reinterpret_cast<uintptr_t>(RangeTexts[Row]) &&
+                A != reinterpret_cast<uintptr_t>(NameTexts[Row]))
+                continue;
+
+            SelectEntry(static_cast<int>(ScrollPos) + Row);
+            G_HudTargetPanel->SetMode(kTargetPanelTarget); // FUN_004e5460
+            PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
+            return 1;
         }
         return 0;
     }
@@ -924,31 +923,30 @@ bool HUD_ContactList::OnEvent(unsigned MsgId)
                 SelectEntry(Row);
                 return true;
             }
-            if (MsgId == USER_NEXT_TARGET)
+            if (MsgId != USER_NEXT_TARGET)
+                return false;
+
+            // The next row, the same way.
+            int Row = Found + 1;
+            if (Row >= Count)
             {
-                // The next row, the same way.
-                int Row = Found + 1;
+                Row = 0;
+            }
+            std::list<FHudContactEntry>::iterator Walk = Contacts.begin();
+            for (int Step = Row; Step != 0 && Walk != Contacts.end(); --Step)
+            {
+                ++Walk;
+            }
+            if (Walk->Id == Player->get_id())
+            {
+                ++Row;
                 if (Row >= Count)
                 {
                     Row = 0;
                 }
-                std::list<FHudContactEntry>::iterator Walk = Contacts.begin();
-                for (int Step = Row; Step != 0 && Walk != Contacts.end(); --Step)
-                {
-                    ++Walk;
-                }
-                if (Walk->Id == Player->get_id())
-                {
-                    ++Row;
-                    if (Row >= Count)
-                    {
-                        Row = 0;
-                    }
-                }
-                SelectEntry(Row);
-                return true;
             }
-            return false;
+            SelectEntry(Row);
+            return true;
         }
     }
 
@@ -1118,7 +1116,7 @@ void HUD_ContactList::RebuildContacts()
         {
             // The ship's formation leader, then the leader's followers.
             IObjRW* const Leader =
-                ObjRwFromWatchable(const_cast<Watchable*>(PlayerShip->FormationLeader.target()));
+                WatchedObject(PlayerShip->FormationLeader);
             if (Leader != nullptr)
             {
                 CShip const* const LeaderShip = AsShip(Leader->cobject());
@@ -1155,7 +1153,7 @@ void HUD_ContactList::RebuildContacts()
             // formation leader the list is shown only when the player heads the group.
             int const MemberCount = static_cast<int>(RetailU32QueueSize());
             bool bShow = true;
-            if (ObjRwFromWatchable(const_cast<Watchable*>(PlayerShip->FormationLeader.target())) ==
+            if (WatchedObject(PlayerShip->FormationLeader) ==
                 nullptr)
             {
                 bShow = MemberCount != 0 && RetailU32QueueAt(0) == PlayerShip->Id;
@@ -1636,7 +1634,7 @@ void HUD_ContactList::RebuildContacts()
     for (std::list<BaseWatcher>::const_iterator WatchIt = WatchList.begin(); WatchIt != WatchList.end();
          ++WatchIt)
     {
-        IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(WatchIt->target()));
+        IObjRW* const Watched = WatchedObject(*WatchIt);
         if (Watched == nullptr)
         {
             bDeadWatcher = 1;

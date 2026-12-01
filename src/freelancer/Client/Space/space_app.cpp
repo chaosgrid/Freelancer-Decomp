@@ -189,22 +189,22 @@ namespace
         // steers +0xbab: raised once the state leaves 0, and when it is back at 0 with +0xbab
         // raised both bytes drop.
         IObjRW* const PlayerObjRW = GetPlayerObjRW();
-        if (State->bDockingPending != 0 && PlayerObjRW != nullptr)
+        if (State->bDockingPending == 0 || PlayerObjRW == nullptr)
+            return;
+
+        FClientShipGameobj const* const Ship = static_cast<FClientShipGameobj const*>(PlayerObjRW);
+        int const DockState = Ship->JumpState;
+        if (State->bDockingActive != 0)
         {
-            FClientShipGameobj const* const Ship = static_cast<FClientShipGameobj const*>(PlayerObjRW);
-            int const DockState = Ship->JumpState;
-            if (State->bDockingActive != 0)
+            if (DockState == 0)
             {
-                if (DockState == 0)
-                {
-                    State->bDockingActive = 0;
-                    State->bDockingPending = 0;
-                }
+                State->bDockingActive = 0;
+                State->bDockingPending = 0;
             }
-            else if (DockState != 0)
-            {
-                State->bDockingActive = 1;
-            }
+        }
+        else if (DockState != 0)
+        {
+            State->bDockingActive = 1;
         }
     }
 }
@@ -669,7 +669,7 @@ namespace
             {
                 CObject* const Candidate = static_cast<FClientGameobj*>(PlayerRW)->GetObject();
                 if (Candidate != nullptr &&
-                    (static_cast<unsigned>(Candidate->ObjectClass) & CObject::ClassObject) == CObject::ClassObject)
+                    IsObjectClass(Candidate, CObject::ClassObject))
                 {
                     Object = Candidate;
                 }
@@ -746,13 +746,13 @@ namespace
         }
 
         // A landing ship's base: next state 3 (enter the base), and the request consumed.
-        if (G_PendingLandBase != 0)
-        {
-            SetPlayerBaseIdRetail(G_PendingLandBase);
-            SetPlayerLocationIdRetail(0);
-            G_SpaceNextState = kClientStateBase;
-            G_PendingLandBase = 0;
-        }
+        if (G_PendingLandBase == 0)
+            return;
+
+        SetPlayerBaseIdRetail(G_PendingLandBase);
+        SetPlayerLocationIdRetail(0);
+        G_SpaceNextState = kClientStateBase;
+        G_PendingLandBase = 0;
     }
 }
 

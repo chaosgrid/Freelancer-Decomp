@@ -389,11 +389,11 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
 
     // The view and the buy controls start hidden. Retail's FUN_0053e4a0 (a bare `RET 4`) on the
     // view is not ported.
-    ShipView->SetProperty(kWinPropHide, 1, 0);
-    BuyButton->SetProperty(kWinPropHide, 1, 0);
-    BuyText->SetProperty(kWinPropHide, 1, 0);
-    ViewName->SetProperty(kWinPropHide, 1, 0);
-    ViewClass->SetProperty(kWinPropHide, 1, 0);
+    ShipView->Hide();
+    BuyButton->Hide();
+    BuyText->Hide();
+    ViewName->Hide();
+    ViewClass->Hide();
 
     {
         Vector const Position = {0.645f, -0.061f, 0.0f};
@@ -439,7 +439,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         Vector const Position = {0.657f, -0.438f, 0.0f};
         ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &Position, nullptr, 0.37f, 0.06f, 1.4f,
                                       IDS_ERR_TRADE_IN_VALUE_TOO_LOW, 0, 0, 0);
-        ErrorHelp->SetProperty(kWinPropHide, 1, 0);
+        ErrorHelp->Hide();
         MakeMultiLine(ErrorHelp);
         unsigned char const White[4] = {0xff, 0xff, 0xff, 0xff};
         ErrorHelp->SetProperty(kWinPropColour, PointerArg(White), 1);
@@ -757,14 +757,14 @@ void NnShipTrader::SelectRow(int Row)
         CurrentShipFrame->SetProperty(kWinPropLit, 0, 0);
     }
 
-    ShipView->SetProperty(kWinPropHide, 0, 0);
-    BuyButton->SetProperty(kWinPropHide, 0, 0);
-    BuyText->SetProperty(kWinPropHide, 0, 0);
-    ViewName->SetProperty(kWinPropHide, 0, 0);
-    ViewClass->SetProperty(kWinPropHide, 0, 0);
-    WelcomeText->SetProperty(kWinPropHide, 1, 0);
-    WelcomeLine->SetProperty(kWinPropHide, 1, 0);
-    WelcomeHelp->SetProperty(kWinPropHide, 1, 0);
+    ShipView->Show();
+    BuyButton->Show();
+    BuyText->Show();
+    ViewName->Show();
+    ViewClass->Show();
+    WelcomeText->Hide();
+    WelcomeLine->Hide();
+    WelcomeHelp->Hide();
 
     // The ship in the view and its three info ids.
     int FactsIds = 0;  // EBP
@@ -845,39 +845,39 @@ void NnShipTrader::SelectRow(int Row)
         swprintf(G_NnTextScratchB, 0x1000, G_NnTextScratchA,
                  RowDword(offsetof(NnShipTrader, RowRequiredLevels), Selected));
         ErrorHelp->SetProperty(kTextPropSetText, PointerArg(G_NnTextScratchB), 0);
-        ErrorHelp->SetProperty(kWinPropHide, 0, 0);
-        BuyButton->SetProperty(kWinPropHide, 1, 0);
-        BuyText->SetProperty(kWinPropHide, 1, 0);
+        ErrorHelp->Show();
+        BuyButton->Hide();
+        BuyText->Hide();
     }
     else if (Status == kShipRowReputationTooLow)
     {
         // Reputation (ids 0x61c).
         ErrorHelp->SetProperty(kTextPropSetIds, 0x61c, 0);
-        ErrorHelp->SetProperty(kWinPropHide, 0, 0);
-        BuyButton->SetProperty(kWinPropHide, 1, 0);
-        BuyText->SetProperty(kWinPropHide, 1, 0);
+        ErrorHelp->Show();
+        BuyButton->Hide();
+        BuyText->Hide();
     }
     else if (RowDword(offsetof(NnShipTrader, RowPrices), Selected) > PlayerWorth)
     {
         // Too expensive (ids 0x49a).
         ErrorHelp->SetProperty(kTextPropSetIds, 0x49a, 0);
-        ErrorHelp->SetProperty(kWinPropHide, 0, 0);
-        BuyButton->SetProperty(kWinPropHide, 1, 0);
-        BuyText->SetProperty(kWinPropHide, 1, 0);
+        ErrorHelp->Show();
+        BuyButton->Hide();
+        BuyText->Hide();
     }
     else
     {
         // Buyable.
-        ErrorHelp->SetProperty(kWinPropHide, 1, 0);
-        BuyButton->SetProperty(kWinPropHide, 0, 0);
-        BuyText->SetProperty(kWinPropHide, 0, 0);
+        ErrorHelp->Hide();
+        BuyButton->Show();
+        BuyText->Show();
     }
 
     // The current ship cannot be bought.
     if (Selected == -2)
     {
-        BuyButton->SetProperty(kWinPropHide, 1, 0);
-        BuyText->SetProperty(kWinPropHide, 1, 0);
-        ErrorHelp->SetProperty(kWinPropHide, 1, 0);
+        BuyButton->Hide();
+        BuyText->Hide();
+        ErrorHelp->Hide();
     }
 }

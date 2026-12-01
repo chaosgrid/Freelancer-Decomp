@@ -221,17 +221,17 @@ namespace
         Universe::get_filename(Path, Universe::get_system(*SystemId)->GetFile());
 
         INI_Reader Reader;
-        if (Reader.open(Path, false))
+        if (!Reader.open(Path, false))
+            return;
+
+        while (Reader.read_header())
         {
-            while (Reader.read_header())
+            if (!Reader.is_header("Object"))
+                continue;
+            while (Reader.read_value())
             {
-                if (!Reader.is_header("Object"))
-                    continue;
-                while (Reader.read_value())
-                {
-                    if (Reader.is_value("archetype"))
-                        PreloadObjectArchetype(Reader.get_value_string(), kPreloadArchSolar);
-                }
+                if (Reader.is_value("archetype"))
+                    PreloadObjectArchetype(Reader.get_value_string(), kPreloadArchSolar);
             }
         }
     }
@@ -548,14 +548,14 @@ namespace
         CObject* ObjA = static_cast<CObject*>(A->client_data);
         CObject* ObjB = static_cast<CObject*>(B->client_data);
 
-        if (ObjA != nullptr && (static_cast<unsigned>(ObjA->ObjectClass) & CObject::ClassBeam) == CObject::ClassBeam)
+        if (ObjA != nullptr && IsObjectClass(ObjA, CObject::ClassBeam))
             return IVP_TRUE;
-        if (ObjB != nullptr && (static_cast<unsigned>(ObjB->ObjectClass) & CObject::ClassBeam) == CObject::ClassBeam)
+        if (ObjB != nullptr && IsObjectClass(ObjB, CObject::ClassBeam))
             return IVP_TRUE;
 
-        if (ObjA != nullptr && (static_cast<unsigned>(ObjA->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+        if (ObjA != nullptr && !IsObjectClass(ObjA, CObject::ClassSimple))
             ObjA = nullptr;
-        if (ObjB != nullptr && (static_cast<unsigned>(ObjB->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+        if (ObjB != nullptr && !IsObjectClass(ObjB, CObject::ClassSimple))
             ObjB = nullptr;
 
         unsigned const OwnerA = ObjA != nullptr ? static_cast<CSimple*>(ObjA)->OwnerPlayer : 0;
@@ -580,7 +580,7 @@ namespace
         CObject* const Obj = PlayerCObject(Player);
         if (Obj == nullptr)
             return false;
-        if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (!IsObjectClass(Obj, CObject::ClassShip))
             return false;
 
         CEScanner* const Scanner =
@@ -874,7 +874,7 @@ void StarSysEnter(unsigned SystemId)
     if (Player != nullptr)
     {
         CObject* const Obj = PlayerCObject(Player);
-        if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))
             static_cast<CSimple*>(Obj)->connect(GetClientObjDb()); // vt+0x90
     }
 
@@ -1194,7 +1194,7 @@ void StarSysNoteTargetChange(unsigned ShipId)
     CObject* const Obj = PlayerCObject(Go);
     if (Obj == nullptr)
         return;
-    if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Obj, CObject::ClassShip))
         return;
     IObjRW* const Target = static_cast<CShip*>(Obj)->get_target();
     if (Target == nullptr)

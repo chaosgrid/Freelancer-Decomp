@@ -675,18 +675,18 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         {
             // Delete: the confirm box with the selected character's name.
             unsigned SelectedRow = A;
-            if (CharacterTable->GetSelectedRow(&SelectedRow))
-            {
-                FUiFastTableRow* const RowRecord = CharacterTable->GetRow(SelectedRow);
-                if (RowRecord->Payload.Object != nullptr)
-                {
-                    CharacterRowData const* const Data =
-                        static_cast<CharacterRowData const*>(RowRecord->Payload.Object);
-                    CCharacterSet::CharacterInfo const* const Character =
-                        G_LoginMgr.FindCharacterById(Data->Id);
-                    NnConfirmOpenFormatted(this, Character->Name.c_str(), nullptr);
-                }
-            }
+            if (!CharacterTable->GetSelectedRow(&SelectedRow))
+                return true;
+
+            FUiFastTableRow* const RowRecord = CharacterTable->GetRow(SelectedRow);
+            if (RowRecord->Payload.Object == nullptr)
+                return true;
+
+            CharacterRowData const* const Data =
+                static_cast<CharacterRowData const*>(RowRecord->Payload.Object);
+            CCharacterSet::CharacterInfo const* const Character =
+                G_LoginMgr.FindCharacterById(Data->Id);
+            NnConfirmOpenFormatted(this, Character->Name.c_str(), nullptr);
             return true;
         }
         default:
@@ -935,16 +935,16 @@ bool PageCharacterSelect::OnEvent(unsigned MsgId)
     // LAB_0056a300 (this = the +0x80 face): event 0xf reconnects unless a leave runs.
     if (MsgId != USER_CANCEL)
         return UIPage::MasterWin::OnEvent(MsgId);
-    if (bLeaving == 0)
+    if (bLeaving != 0)
+        return true;
+
+    ShutdownServerConnection();
+    if (!ConnectToServer(g_display.ini_path.Text))
     {
-        ShutdownServerConnection();
-        if (!ConnectToServer(g_display.ini_path.Text))
-        {
-            G_LoginMgr.Reset();
-            Result = kMenuStateMultiplayer; // dead store, overwritten below as retail
-        }
-        Result = kMenuStateServerSelect;
+        G_LoginMgr.Reset();
+        Result = kMenuStateMultiplayer; // dead store, overwritten below as retail
     }
+    Result = kMenuStateServerSelect;
     return true;
 }
 

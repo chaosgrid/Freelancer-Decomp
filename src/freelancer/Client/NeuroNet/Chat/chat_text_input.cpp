@@ -227,19 +227,19 @@ bool FChatBackground::Draw(float const* Orientation, float Width, float Height)
 
     // A closed batch (+0x28) repeats its first vertex at the end.
     int Count = Batch->VertCount;
-    if (Count != 0)
+    if (Count == 0)
+        return true;
+
+    if (Batch->bCloseLoop != 0)
     {
-        if (Batch->bCloseLoop != 0)
-        {
-            Batch->Vertices[Count] = Batch->Vertices[0];
-            ++Count;
-            Batch->VertCount = Count;
-        }
-        if (Batch->Pipeline != nullptr)
-        {
-            Batch->Pipeline->DrawPrimitive(Batch->Type, Batch->Fvf, Batch->Vertices,
-                                           static_cast<unsigned>(Count), nullptr);
-        }
+        Batch->Vertices[Count] = Batch->Vertices[0];
+        ++Count;
+        Batch->VertCount = Count;
+    }
+    if (Batch->Pipeline != nullptr)
+    {
+        Batch->Pipeline->DrawPrimitive(Batch->Type, Batch->Fvf, Batch->Vertices,
+                                       static_cast<unsigned>(Count), nullptr);
     }
     return true;
 }

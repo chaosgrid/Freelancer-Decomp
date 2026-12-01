@@ -103,15 +103,7 @@ void UiWinObject::SetTransform(Transform const* NewXform)
 
     // Both through the vftable, so SetPosition is this class's override.
     Matrix Identity;
-    Identity.E[0][0] = 1.0f;
-    Identity.E[0][1] = 0.0f;
-    Identity.E[0][2] = 0.0f;
-    Identity.E[1][0] = 0.0f;
-    Identity.E[1][1] = 1.0f;
-    Identity.E[1][2] = 0.0f;
-    Identity.E[2][0] = 0.0f;
-    Identity.E[2][1] = 0.0f;
-    Identity.E[2][2] = 1.0f;
+    MatrixSetIdentity(Identity);
     SetOrientation(&Identity);
     SetPosition(&Position);
 }
@@ -147,15 +139,7 @@ void UiWinObject::Draw()
     if (G_bUiPageLayoutFrames != 0)
     {
         Transform Model;
-        Model.Rotation.E[0][0] = 1.0f;
-        Model.Rotation.E[0][1] = 0.0f;
-        Model.Rotation.E[0][2] = 0.0f;
-        Model.Rotation.E[1][0] = 0.0f;
-        Model.Rotation.E[1][1] = 1.0f;
-        Model.Rotation.E[1][2] = 0.0f;
-        Model.Rotation.E[2][0] = 0.0f;
-        Model.Rotation.E[2][1] = 0.0f;
-        Model.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(Model.Rotation);
         Model.Translation.x = 0.0f;
         Model.Translation.y = 0.0f;
         Model.Translation.z = Origin_[2];

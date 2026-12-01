@@ -618,14 +618,13 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             CloseKeyDialogRestoreRows();
             return 1;
         }
-        if (Source == DialogCancelButton)
-        {
-            bKeyCapture = 0;
-            Win3DRemoveCapture(this);
-            CloseKeyDialogRestoreRows();
-            return 1;
-        }
-        return 0;
+        if (Source != DialogCancelButton)
+            return 0;
+
+        bKeyCapture = 0;
+        Win3DRemoveCapture(this);
+        CloseKeyDialogRestoreRows();
+        return 1;
     }
 
     if (Msg == kWinNotifyScrollValue)
@@ -648,16 +647,16 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             if (Source == OptScroll[Index])
                 SetSliderOption((*Options)[Index].Id, static_cast<int>(B), Index);
         }
-        if (CurPage == kPrefPageInterface && Source == VideoModeCycle)
+        if (CurPage != kPrefPageInterface || Source != VideoModeCycle)
+            return 0;
+
+        int Row = -1;
+        for (int Index = 0; Index < 14; ++Index)
         {
-            int Row = -1;
-            for (int Index = 0; Index < 14; ++Index)
-            {
-                if (Row == -1 && OptionsA[Index].Id == 0x536)
-                    Row = Index;
-            }
-            SetSliderOption(0x536, static_cast<int>(B), Row);
+            if (Row == -1 && OptionsA[Index].Id == 0x536)
+                Row = Index;
         }
+        SetSliderOption(0x536, static_cast<int>(B), Row);
         return 0;
     }
 
@@ -852,26 +851,26 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (Source != PageButtons[Button])
             continue;
         int const Page = PageOfButton[Button];
-        if (CurPage != Page)
-        {
-            ReqPage = Page;
-            LeaveCurrentPage();
-            if (bDirty == 0)
-                GotoRequestedPage();
-        }
+        if (CurPage == Page)
+            break;
+
+        ReqPage = Page;
+        LeaveCurrentPage();
+        if (bDirty == 0)
+            GotoRequestedPage();
         break;
     }
 
     // Close / main menu.
-    if (Source == CloseButton || Source == PageButtons[5])
-    {
-        if (CurPage == kPrefPageClose)
-            return 0;
-        ReqPage = kPrefPageClose;
-        LeaveCurrentPage();
-        if (bDirty == 0)
-            GotoRequestedPage();
-    }
+    if (Source != CloseButton && Source != PageButtons[5])
+        return 0;
+
+    if (CurPage == kPrefPageClose)
+        return 0;
+    ReqPage = kPrefPageClose;
+    LeaveCurrentPage();
+    if (bDirty == 0)
+        GotoRequestedPage();
     return 0;
 }
 
@@ -2378,15 +2377,15 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
             break;
         case 0x539:
         {
+            if (Row < 0)
+                break;
+
             // The music preview plays only when no background music is bound.
-            if (Row >= 0)
-            {
-                ISoundSource* Source = nullptr;
-                if (!BindClientBackgroundMusic(&Source)) // FUN_00428ba0
-                    PlayUiSoundSlotFlag1(0x20);
-                else
-                    Source->Release(); // vt+8
-            }
+            ISoundSource* Source = nullptr;
+            if (!BindClientBackgroundMusic(&Source)) // FUN_00428ba0
+                PlayUiSoundSlotFlag1(0x20);
+            else
+                Source->Release(); // vt+8
             break;
         }
         case 0x57f:
@@ -2401,15 +2400,15 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
                 if (G_Server != nullptr && Connection != 0)
                     G_Server->ReqDifficultyScale(Scale, Connection); // slot 87 (+0x15c)
             }
-            if (Row >= 0)
-            {
-                // Deviation: retail leaves the buffer as it was for a value outside 0..3; the
-                // port blanks it.
-                Text[0] = 0;
-                if (static_cast<unsigned>(Value) <= 3)
-                    GetIdsStringWWithRawFallback(0x702u + static_cast<unsigned>(Value), Text, 0x40);
-                SmallText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
-            }
+            if (Row < 0)
+                break;
+
+            // Deviation: retail leaves the buffer as it was for a value outside 0..3; the
+            // port blanks it.
+            Text[0] = 0;
+            if (static_cast<unsigned>(Value) <= 3)
+                GetIdsStringWWithRawFallback(0x702u + static_cast<unsigned>(Value), Text, 0x40);
+            SmallText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
             break;
         }
         default:

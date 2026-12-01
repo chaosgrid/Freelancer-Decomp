@@ -63,15 +63,7 @@ namespace
 
     void SetIdentity9(Matrix* Out)
     {
-        Out->E[0][0] = 1.0f;
-        Out->E[0][1] = 0.0f;
-        Out->E[0][2] = 0.0f;
-        Out->E[1][0] = 0.0f;
-        Out->E[1][1] = 1.0f;
-        Out->E[1][2] = 0.0f;
-        Out->E[2][0] = 0.0f;
-        Out->E[2][1] = 0.0f;
-        Out->E[2][2] = 1.0f;
+        MatrixSetIdentity(*Out);
     }
 
     // The parent notification every WireButtonControl handler inlines. Returns the parent's

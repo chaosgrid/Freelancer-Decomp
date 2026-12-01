@@ -256,16 +256,16 @@ void FClientDebrisGameobj::update(float Dt)
 
     // At 0 or below (ordered): exploding (0) goes through slot 108 with no position,
     // vanishing (1) finishes the Gameobj (slot 87).
-    if (Remaining <= 0.0f)
+    if (!(Remaining <= 0.0f))
+        return;
+
+    if (Method == 0)
     {
-        if (Method == 0)
-        {
-            Explode(nullptr);
-            return;
-        }
-        if (Method == 1)
-            MarkForRemoval(true);
+        Explode(nullptr);
+        return;
     }
+    if (Method == 1)
+        MarkForRemoval(true);
 }
 
 unsigned* FClientDebrisGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera,

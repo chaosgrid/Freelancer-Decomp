@@ -264,15 +264,14 @@ intptr_t NnPause::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         SetPosition(&Position);
         return 0;
     }
-    if (Msg == kWinMsgConfirmAnswer && A == 1)
-    {
-        // NN_Confirm said yes: USER_EXIT_GAME (0xc5); the window goes at the next Update.
-        HudPostCommand(USER_EXIT_GAME, 0);
-        NnModalResumeGame(bCursorDrawFlag);
-        ReleaseMouse();
-        bClosePending = 1;
+    if (Msg != kWinMsgConfirmAnswer || A != 1)
         return 0;
-    }
+
+    // NN_Confirm said yes: USER_EXIT_GAME (0xc5); the window goes at the next Update.
+    HudPostCommand(USER_EXIT_GAME, 0);
+    NnModalResumeGame(bCursorDrawFlag);
+    ReleaseMouse();
+    bClosePending = 1;
     return 0;
 }
 

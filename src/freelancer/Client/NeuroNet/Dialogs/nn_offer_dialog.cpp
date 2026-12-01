@@ -231,24 +231,24 @@ void NnOfferDialog::Open(int Type, FmtStr const* Text, bool bInSingleButton,
 
     // A single button: Accept moves to {0, -0.21, 0} (property 7 reads the old offset, 6 sets
     // the new) and its text by the same amount. Each difference and sum is stored as a float.
-    if (bInSingleButton)
-    {
-        HideControl(DeclineButton);
-        HideControl(DeclineText);
-        HideControl(CloseButton);
-        bSingleButton = 1;
+    if (!bInSingleButton)
+        return;
 
-        Vector AcceptOld;
-        AcceptButton->SetProperty(kWinPropGetOffset, reinterpret_cast<uintptr_t>(&AcceptOld), 0);
-        Vector const AcceptNew = {0.0f, NnFloatBits(0xbe570a3d), 0.0f};
-        AcceptButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&AcceptNew), 0);
-        float const DeltaZ = AcceptNew.z - AcceptOld.z;
-        float const DeltaY = AcceptNew.y - AcceptOld.y;
-        float const DeltaX = AcceptNew.x - AcceptOld.x;
+    HideControl(DeclineButton);
+    HideControl(DeclineText);
+    HideControl(CloseButton);
+    bSingleButton = 1;
 
-        Vector TextOld;
-        AcceptText->SetProperty(kWinPropGetOffset, reinterpret_cast<uintptr_t>(&TextOld), 0);
-        Vector const TextNew = {DeltaX + TextOld.x, TextOld.y + DeltaY, TextOld.z + DeltaZ};
-        AcceptText->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&TextNew), 0);
-    }
+    Vector AcceptOld;
+    AcceptButton->SetProperty(kWinPropGetOffset, reinterpret_cast<uintptr_t>(&AcceptOld), 0);
+    Vector const AcceptNew = {0.0f, NnFloatBits(0xbe570a3d), 0.0f};
+    AcceptButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&AcceptNew), 0);
+    float const DeltaZ = AcceptNew.z - AcceptOld.z;
+    float const DeltaY = AcceptNew.y - AcceptOld.y;
+    float const DeltaX = AcceptNew.x - AcceptOld.x;
+
+    Vector TextOld;
+    AcceptText->SetProperty(kWinPropGetOffset, reinterpret_cast<uintptr_t>(&TextOld), 0);
+    Vector const TextNew = {DeltaX + TextOld.x, TextOld.y + DeltaY, TextOld.z + DeltaZ};
+    AcceptText->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&TextNew), 0);
 }

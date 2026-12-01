@@ -857,13 +857,13 @@ void NnLoadSave::SelectSave(int Index)
             DescripEdit->ClearText();
         ButtonTexts[0]->Enable();
         bButtonEnabled[0] = 1;
-        ButtonTexts[1]->SetProperty(kWinPropDisable, 1, 0);
+        ButtonTexts[1]->Disable();
         bButtonEnabled[1] = 0;
-        ButtonTexts[2]->SetProperty(kWinPropDisable, 1, 0);
+        ButtonTexts[2]->Disable();
         bButtonEnabled[2] = 0;
-        ButtonTexts[3]->SetProperty(kWinPropDisable, 0, 0);
+        ButtonTexts[3]->Enable();
         bButtonEnabled[3] = 1;
-        ButtonTexts[4]->SetProperty(kWinPropDisable, 0, 0);
+        ButtonTexts[4]->Enable();
         bButtonEnabled[4] = 1;
         return;
     }
@@ -928,20 +928,20 @@ void NnLoadSave::SelectSave(int Index)
     {
         for (int Button = 0; Button < 5; ++Button)
         {
-            ButtonTexts[Button]->SetProperty(kWinPropDisable, 0, 0);
+            ButtonTexts[Button]->Enable();
             bButtonEnabled[Button] = 1;
         }
         return;
     }
-    ButtonTexts[0]->SetProperty(kWinPropDisable, 1, 0);
+    ButtonTexts[0]->Disable();
     bButtonEnabled[0] = 0;
-    ButtonTexts[1]->SetProperty(kWinPropDisable, 0, 0);
+    ButtonTexts[1]->Enable();
     bButtonEnabled[1] = 1;
-    ButtonTexts[2]->SetProperty(kWinPropDisable, 1, 0);
+    ButtonTexts[2]->Disable();
     bButtonEnabled[2] = 0;
-    ButtonTexts[3]->SetProperty(kWinPropDisable, 0, 0);
+    ButtonTexts[3]->Enable();
     bButtonEnabled[3] = 1;
-    ButtonTexts[4]->SetProperty(kWinPropDisable, 0, 0);
+    ButtonTexts[4]->Enable();
     bButtonEnabled[4] = 1;
 }
 

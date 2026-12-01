@@ -29,13 +29,13 @@ NnButtonControl* WinControl::CreateButtonControl(char const* Name, char const* M
 {
     // FUN_005a0c90 (ButtonControl::Init FUN_0055ac30).
     Win3D* const Created = WinFactoryCreate(Name, "ButtonControl", this, nullptr);
-    if (Created != nullptr)
-    {
-        NnButtonControl* const Button = static_cast<NnButtonControl*>(Created);
-        Button->Init(MeshPath, Mesh2, SoundName, KeyCommandName, Position, Hardpoint,
-                     HalfExtents, bNoMeshRender, bActionButton, bNoColorChange, bNoZEnable, ToolTipIds,
-                     ToolTip2Ids, CommandId);
-    }
+    if (Created == nullptr)
+        return static_cast<NnButtonControl*>(Created);
+
+    NnButtonControl* const Button = static_cast<NnButtonControl*>(Created);
+    Button->Init(MeshPath, Mesh2, SoundName, KeyCommandName, Position, Hardpoint,
+                 HalfExtents, bNoMeshRender, bActionButton, bNoColorChange, bNoZEnable, ToolTipIds,
+                 ToolTip2Ids, CommandId);
     return static_cast<NnButtonControl*>(Created);
 }
 

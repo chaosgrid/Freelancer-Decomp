@@ -103,15 +103,7 @@ namespace
 
     void SetIdentity9(Matrix* M)
     {
-        M->E[0][0] = 1.0f;
-        M->E[0][1] = 0.0f;
-        M->E[0][2] = 0.0f;
-        M->E[1][0] = 0.0f;
-        M->E[1][1] = 1.0f;
-        M->E[1][2] = 0.0f;
-        M->E[2][0] = 0.0f;
-        M->E[2][1] = 0.0f;
-        M->E[2][2] = 1.0f;
+        MatrixSetIdentity(*M);
     }
 
     // The orientation every ypr writer builds (Create, and inlined in Init, DragRotate and
@@ -476,17 +468,17 @@ bool ShipViewControl::Create(Win3D* NewParent, void* Data)
             RectColor[2] = ColorByte(V2);
             RectColor[3] = B3;
         }
-        if (Ini->is_value("wire_color"))
-        {
-            double const V2 = Ini->get_value_float(2);
-            double const V1 = Ini->get_value_float(1);
-            double const V0 = Ini->get_value_float(0);
-            unsigned char const B3 = ColorByte(Ini->get_value_float(3));
-            WireColor[0] = ColorByte(V0);
-            WireColor[1] = ColorByte(V1);
-            WireColor[2] = ColorByte(V2);
-            WireColor[3] = B3;
-        }
+        if (!Ini->is_value("wire_color"))
+            continue;
+
+        double const V2 = Ini->get_value_float(2);
+        double const V1 = Ini->get_value_float(1);
+        double const V0 = Ini->get_value_float(0);
+        unsigned char const B3 = ColorByte(Ini->get_value_float(3));
+        WireColor[0] = ColorByte(V0);
+        WireColor[1] = ColorByte(V1);
+        WireColor[2] = ColorByte(V2);
+        WireColor[3] = B3;
     } while (Ini->read_value());
     return true;
 }
@@ -1031,33 +1023,33 @@ bool ShipViewControl::LoadMesh(char const* Path, char const* MaterialPath, bool 
                                bool bDpConnect)
 {
     // FUN_00585890 (RET 0x10).
-    if (Path != nullptr && Path[0] != '\0')
-    {
-        ShipHolder.ReleaseWithAnim();
-        ShipHolder.LoadFromPath(Path, MaterialPath, false);
-        // The player ship's damaged parts.
-        if (bDpConnect)
-            GfShipApplyCollisionDamage(ShipHolder.EngineInstance);
-        SetInstance(ShipHolder.EngineInstance, bFixedDistance);
+    if (Path == nullptr || Path[0] == '\0')
+        return Instance != -1;
 
-        // Move the ship so that its sphere centre sits at the origin of the framed transform.
-        float Radius;
-        Vector ExtentCentre;
-        DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &ExtentCentre);
-        Transform Framed;
-        memcpy(&Framed, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Framed));
-        Vector Delta;
-        Delta.x = ExtentCentre.x - Framed.Translation.x;
-        Delta.y = ExtentCentre.y - Framed.Translation.y;
-        Delta.z = ExtentCentre.z - Framed.Translation.z;
-        Vector Local;
-        GetShipViewMath()->TransposeTransform(Local, Framed.Rotation, Delta);
-        Transform Placed;
-        SetIdentity9(&Placed.Rotation);
-        Placed.Translation = Local;
-        DALib::g_Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Placed);
-        DALib::g_Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
-    }
+    ShipHolder.ReleaseWithAnim();
+    ShipHolder.LoadFromPath(Path, MaterialPath, false);
+    // The player ship's damaged parts.
+    if (bDpConnect)
+        GfShipApplyCollisionDamage(ShipHolder.EngineInstance);
+    SetInstance(ShipHolder.EngineInstance, bFixedDistance);
+
+    // Move the ship so that its sphere centre sits at the origin of the framed transform.
+    float Radius;
+    Vector ExtentCentre;
+    DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &ExtentCentre);
+    Transform Framed;
+    memcpy(&Framed, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Framed));
+    Vector Delta;
+    Delta.x = ExtentCentre.x - Framed.Translation.x;
+    Delta.y = ExtentCentre.y - Framed.Translation.y;
+    Delta.z = ExtentCentre.z - Framed.Translation.z;
+    Vector Local;
+    GetShipViewMath()->TransposeTransform(Local, Framed.Rotation, Delta);
+    Transform Placed;
+    SetIdentity9(&Placed.Rotation);
+    Placed.Translation = Local;
+    DALib::g_Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Placed);
+    DALib::g_Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
     return Instance != -1;
 }
 

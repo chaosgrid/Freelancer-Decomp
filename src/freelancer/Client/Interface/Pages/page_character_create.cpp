@@ -460,13 +460,13 @@ bool PageCharacterCreate::MouseEvent(FWin3DMouseEvent const* Event)
 {
     // LAB_00561730 (RET 4): a single press (any button) drops the name box's focus and gives it back
     // when the mouse ray hits the box. Always false.
-    if (Event->Action == kWin3DMousePress)
-    {
-        CharacterName->Deactivate(false);
-        Vector Ray;
-        if (CharacterName->HitTest(Win3DGetMouseRay(&Ray)))
-            CharacterName->Activate();
-    }
+    if (Event->Action != kWin3DMousePress)
+        return false;
+
+    CharacterName->Deactivate(false);
+    Vector Ray;
+    if (CharacterName->HitTest(Win3DGetMouseRay(&Ray)))
+        CharacterName->Activate();
     return false;
 }
 

@@ -403,24 +403,24 @@ namespace
             SetWindowTextW(NoButton, Buffer);
             return 1;
         }
-        if (Message == WM_COMMAND)
+        if (Message != WM_COMMAND)
+            return 0;
+
+        // BM_GETCHECK first, then the whole wParam is switched on.
+        LRESULT const Checked = SendMessageA(GetDlgItem(Dialog, 0x84), BM_GETCHECK, 0, 0);
+        switch (WParam)
         {
-            // BM_GETCHECK first, then the whole wParam is switched on.
-            LRESULT const Checked = SendMessageA(GetDlgItem(Dialog, 0x84), BM_GETCHECK, 0, 0);
-            switch (WParam)
-            {
-            case IDOK:
-            case IDYES:
-                SetSkipMachineWarnings(Checked == 0);
-                EndDialog(Dialog, 1);
-                return 1;
-            case IDCANCEL:
-            case IDNO:
-                EndDialog(Dialog, 2);
-                return 1;
-            default:
-                return 0;
-            }
+        case IDOK:
+        case IDYES:
+            SetSkipMachineWarnings(Checked == 0);
+            EndDialog(Dialog, 1);
+            return 1;
+        case IDCANCEL:
+        case IDNO:
+            EndDialog(Dialog, 2);
+            return 1;
+        default:
+            return 0;
         }
         return 0;
     }
@@ -435,20 +435,20 @@ bool RenderMgrApplyGamma()
     // FUN_00424510. A null pipeline returns false.
     bool bOk = false;
     IRenderPipeline* const Pipe = DALib::g_Pipeline;
-    if (Pipe != nullptr)
+    if (Pipe == nullptr)
+        return bOk;
+
+    // A failed QueryInterface skips straight to the release test.
+    IGammaControl* Gamma = nullptr;
+    if (Pipe->QueryInterface(Iids::GammaControl, reinterpret_cast<void**>(&Gamma)) == 0)
     {
-        // A failed QueryInterface skips straight to the release test.
-        IGammaControl* Gamma = nullptr;
-        if (Pipe->QueryInterface(Iids::GammaControl, reinterpret_cast<void**>(&Gamma)) == 0)
-        {
-            // Result unread.
-            Gamma->SetGammaEnable(static_cast<unsigned char>(g_display.fullscreen));
-            bOk = Gamma->SetGammaFunction(kRpGammaRed | kRpGammaGreen | kRpGammaBlue, G_RenderGamma,
-                                          0.0f, 1.0f, 0.0f) >= 0;
-        }
-        if (Gamma != nullptr)
-            Gamma->Release();
+        // Result unread.
+        Gamma->SetGammaEnable(static_cast<unsigned char>(g_display.fullscreen));
+        bOk = Gamma->SetGammaFunction(kRpGammaRed | kRpGammaGreen | kRpGammaBlue, G_RenderGamma,
+                                      0.0f, 1.0f, 0.0f) >= 0;
     }
+    if (Gamma != nullptr)
+        Gamma->Release();
     return bOk;
 }
 

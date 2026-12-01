@@ -53,7 +53,7 @@ namespace
             // solars).
             CObject* const Obj = Go->Object;
             CEqObj* Solar = nullptr;
-            if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
                 Solar = static_cast<CEqObj*>(Obj);
             if (Solar->DockingBaseId == G_BestPathBaseId)
             {
@@ -80,13 +80,13 @@ namespace
             {
                 G_BestPathBaseSystem = Base->SystemId;
                 if (G_BestPathBaseSystem != GetPlayerStarSystemIdRetail())
-                    return ObjRwFromWatchable(const_cast<Watchable*>(G_BestPathBaseWatcher.target()));
+                    return WatchedObject(G_BestPathBaseWatcher);
                 SearchBaseSolar();
             }
         }
         if (G_BestPathBaseSystem == GetPlayerStarSystemIdRetail() && G_bBestPathBaseSearched == 0)
             SearchBaseSolar();
-        return ObjRwFromWatchable(const_cast<Watchable*>(G_BestPathBaseWatcher.target()));
+        return WatchedObject(G_BestPathBaseWatcher);
     }
 
     // The first 'B' (0x42) or 'R' (0x52) token of the record's chain, as FUN_004c5110 and

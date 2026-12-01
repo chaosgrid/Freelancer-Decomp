@@ -25,8 +25,6 @@
 
 namespace
 {
-    static const unsigned kShipObjectClassFlags = CObject::ClassShip;
-
     // .rdata 0x005e07bc -- the fallback when the ship archetype names no cockpit.
     static const char kDefaultCockpitIniRel[] = "cockpits\\cockpit.ini";
     // .rdata 0x005e0704 and the line FUN_0054ab40 reports the fallback from.
@@ -50,18 +48,16 @@ namespace
     Archetype::Root* ShipArchetypeOf(IObjRW* ObjRW)
     {
         CEqObj* EqObj = nullptr;
-        if (ObjRW != nullptr)
+        if (ObjRW == nullptr)
+            return EqObj->Archetype;
+
+        unsigned char* const Base = reinterpret_cast<unsigned char*>(ObjRW) + 0x0c;
+        if (Base != nullptr)
         {
-            unsigned char* const Base = reinterpret_cast<unsigned char*>(ObjRW) + 0x0c;
-            if (Base != nullptr)
-            {
-                CEqObj* const Candidate =
-                    static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(ObjRW)->Object);
-                if (Candidate != nullptr &&
-                    (static_cast<unsigned>(Candidate->ObjectClass) & kShipObjectClassFlags) ==
-                        kShipObjectClassFlags)
-                    EqObj = Candidate;
-            }
+            CEqObj* const Candidate =
+                static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(ObjRW)->Object);
+            if (Candidate != nullptr && IsObjectClass(Candidate, CObject::ClassShip))
+                EqObj = Candidate;
         }
         return EqObj->Archetype;
     }

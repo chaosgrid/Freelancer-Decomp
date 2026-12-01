@@ -83,15 +83,7 @@ void UiTextMsgButton::SetOrientation(Matrix const* NewOrientation)
     if (!MeshHolder.HasInstance())
         return;
     Matrix Identity;
-    Identity.E[0][0] = 1.0f;
-    Identity.E[0][1] = 0.0f;
-    Identity.E[0][2] = 0.0f;
-    Identity.E[1][0] = 0.0f;
-    Identity.E[1][1] = 1.0f;
-    Identity.E[1][2] = 0.0f;
-    Identity.E[2][0] = 0.0f;
-    Identity.E[2][1] = 0.0f;
-    Identity.E[2][2] = 1.0f;
+    MatrixSetIdentity(Identity);
     DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Identity);
     DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
 }

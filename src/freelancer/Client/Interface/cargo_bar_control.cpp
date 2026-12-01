@@ -30,15 +30,7 @@ namespace
 
     void SetIdentity9(Matrix* M)
     {
-        M->E[0][0] = 1.0f;
-        M->E[0][1] = 0.0f;
-        M->E[0][2] = 0.0f;
-        M->E[1][0] = 0.0f;
-        M->E[1][1] = 1.0f;
-        M->E[1][2] = 0.0f;
-        M->E[2][0] = 0.0f;
-        M->E[2][1] = 0.0f;
-        M->E[2][2] = 1.0f;
+        MatrixSetIdentity(*M);
     }
 } // namespace
 

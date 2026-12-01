@@ -297,7 +297,7 @@ bool NeuroNetMissionMessage::Create(Win3D* NewParent, void* Data)
         {
             CBase const* const Base = Scanner;
             CObject const* const Object = Base->Object;
-            if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+            if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple))
             {
                 // An EH-tracked local in retail: its buffer is freed on the way out and by the
                 // unwind funclet.
@@ -381,7 +381,7 @@ void NeuroNetMissionMessage::Update()
     {
         CBase const* const Base = Scanner;
         CObject const* const Object = Base->Object;
-        if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple &&
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple) &&
             GetAttitudeClass(Player, Scanner) != -1)
         {
             bScannerOk = true;

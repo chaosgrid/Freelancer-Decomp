@@ -71,7 +71,7 @@ namespace
             static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(ObjRW)->Object);
         if (EqObj == nullptr)
             return nullptr;
-        if ((static_cast<unsigned>(EqObj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (!IsObjectClass(EqObj, CObject::ClassShip))
             return nullptr;
         return EqObj;
     }

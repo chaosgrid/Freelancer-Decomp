@@ -79,7 +79,7 @@ namespace
         if (EqObj == nullptr)
             return nullptr;
 
-        if ((static_cast<unsigned>(EqObj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (!IsObjectClass(EqObj, CObject::ClassShip))
             return nullptr;
 
         return EqObj;
@@ -300,21 +300,21 @@ void UpdateMouseFlightDirection()
     {
         // Reset. Retail's no-op tail call is described in the header.
         G_MouseFlightHoldTimer = 0.0f;
-        if (G_MouseFlightEngaged)
-        {
-            G_MouseFlightEngaged = false;
-            G_MouseFlightButtonTrigger = false;
+        if (!G_MouseFlightEngaged)
+            return;
 
-            IBehaviorManager* const Manager = PlayerBehaviorManager();
-            if (Manager != nullptr)
-            {
-                Vector Zero;
-                Zero.x = 0.0f;
-                Zero.y = 0.0f;
-                Zero.z = 0.0f;
-                Manager->update_current_behavior_direction(Zero);
-            }
-        }
+        G_MouseFlightEngaged = false;
+        G_MouseFlightButtonTrigger = false;
+
+        IBehaviorManager* const Manager = PlayerBehaviorManager();
+        if (Manager == nullptr)
+            return;
+
+        Vector Zero;
+        Zero.x = 0.0f;
+        Zero.y = 0.0f;
+        Zero.z = 0.0f;
+        Manager->update_current_behavior_direction(Zero);
         return;
     }
 

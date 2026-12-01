@@ -646,17 +646,14 @@ void MissionObjectiveWindow::Update()
     // With the HUD not picking (FUN_0045a740) or the local server held (FUN_0042d740) and no
     // mission message: a banner still fading in waits; otherwise it goes (its objective popped
     // unless it was interrupted).
-    if (HudIsMousePickBlocked() || ShouldSkipLocalServerTick())
+    if ((HudIsMousePickBlocked() || ShouldSkipLocalServerTick()) && !StoryStarMissionMessageUp())
     {
-        if (!StoryStarMissionMessageUp())
-        {
-            if (bFadingIn != 0)
-                return;
-            if (bInterrupted == 0)
-                G_StoryStarPending.pop_front();
-            Win3DDeleteTree(this);
+        if (bFadingIn != 0)
             return;
-        }
+        if (bInterrupted == 0)
+            G_StoryStarPending.pop_front();
+        Win3DDeleteTree(this);
+        return;
     }
 
     // Another NeuroNet window cuts a banner still in its first half short: straight to the
@@ -1095,17 +1092,16 @@ intptr_t NeuroNetStoryStar::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         HudPostCommand(USER_EXIT_GAME, 0);
         return 1;
     }
-    if (Clicked == NewServerButton)
-    {
-        // The server link goes first (FUN_005a8260).
-        NnMainButtonOnModalOpen();
-        NavBarCloseService(true);
-        ShutdownServerConnection();
-        MenuNavSetIntroModeRequest(3);
-        HudPostCommand(USER_EXIT_GAME, 0);
-        return 1;
-    }
-    return 0;
+    if (Clicked != NewServerButton)
+        return 0;
+
+    // The server link goes first (FUN_005a8260).
+    NnMainButtonOnModalOpen();
+    NavBarCloseService(true);
+    ShutdownServerConnection();
+    MenuNavSetIntroModeRequest(3);
+    HudPostCommand(USER_EXIT_GAME, 0);
+    return 1;
 }
 
 void NeuroNetStoryStar::RebuildHistoryText()

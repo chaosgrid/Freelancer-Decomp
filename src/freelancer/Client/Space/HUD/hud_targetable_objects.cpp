@@ -115,7 +115,7 @@ namespace
         Alert->SetProperty(kStaticPropColours, Red, Red);
         if (Ids != 0)
             Alert->SetProperty(kWinPropToolTip, Ids, 0);
-        Alert->SetProperty(kWinPropHide, 1, 0);
+        Alert->Hide();
         return Alert;
     }
 }
@@ -185,7 +185,7 @@ HudTargetableObjects::HudTargetableObjects(INI_Reader& /*Reader*/)
     ReticleRangeText = CreateTextControl("ReticleRangeText", "HudSmall", &RangePos, nullptr,
                                          0.171f /* DAT_005d8f0c */, 0.03f,
                                          1.0f, IDS_TARGET_RANGE, 1, 0, 0);
-    ReticleRangeText->SetProperty(kWinPropHide, 1, 0);
+    ReticleRangeText->Hide();
     unsigned char const White[4] = {0xff, 0xff, 0xff, 0xff};
     ReticleRangeText->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(White), 1);
 
@@ -374,7 +374,7 @@ void HudTargetableObjects::SetTarget(IObjRW* Target)
     {
         CObject* const Object = Base->cobject();
         if (Object != nullptr &&
-            (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            IsObjectClass(Object, CObject::ClassShip))
         {
             Ship = static_cast<CShip*>(Object);
         }
@@ -477,37 +477,34 @@ bool HudTargetableObjects::ProjectContact(Vector const* World, float Radius, Vec
     float const NegViewZ = -ViewLocal.z;
     float const ZNear = Camera->GetZNear();
     bool bOnScreen = false;
-    if (ZNear <= NegViewZ)
+    if (ZNear <= NegViewZ && Camera->ProjectVec(OutScreen, World) != 0)
     {
-        if (Camera->ProjectVec(OutScreen, World) != 0)
+        // Any clamp into the surface means "off screen". z is zeroed either way.
+        int const MaxX = static_cast<int>(G_RenderSurfaceWidth) - 1;
+        int const MaxY = static_cast<int>(G_RenderSurfaceHeight) - 1;
+        bool bClamped = false;
+        if (OutScreen->x < 0.0f)
         {
-            // Any clamp into the surface means "off screen". z is zeroed either way.
-            int const MaxX = static_cast<int>(G_RenderSurfaceWidth) - 1;
-            int const MaxY = static_cast<int>(G_RenderSurfaceHeight) - 1;
-            bool bClamped = false;
-            if (OutScreen->x < 0.0f)
-            {
-                OutScreen->x = 0.0f;
-                bClamped = true;
-            }
-            else if (static_cast<float>(MaxX) < OutScreen->x)
-            {
-                OutScreen->x = static_cast<float>(MaxX);
-                bClamped = true;
-            }
-            if (OutScreen->y < 0.0f)
-            {
-                OutScreen->y = 0.0f;
-                bClamped = true;
-            }
-            else if (static_cast<float>(MaxY) < OutScreen->y)
-            {
-                OutScreen->y = static_cast<float>(MaxY);
-                bClamped = true;
-            }
-            bOnScreen = !bClamped;
-            OutScreen->z = 0.0f;
+            OutScreen->x = 0.0f;
+            bClamped = true;
         }
+        else if (static_cast<float>(MaxX) < OutScreen->x)
+        {
+            OutScreen->x = static_cast<float>(MaxX);
+            bClamped = true;
+        }
+        if (OutScreen->y < 0.0f)
+        {
+            OutScreen->y = 0.0f;
+            bClamped = true;
+        }
+        else if (static_cast<float>(MaxY) < OutScreen->y)
+        {
+            OutScreen->y = static_cast<float>(MaxY);
+            bClamped = true;
+        }
+        bOnScreen = !bClamped;
+        OutScreen->z = 0.0f;
     }
 
     // The distance to the player, summed as x*x + z*z + y*y in double and stored every time.
@@ -549,7 +546,7 @@ void HudTargetableObjects::RebuildContacts()
     if (Player != nullptr)
     {
         CObject* const Object = CObjectOfObjRW(Player);
-        if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip))
             PlayerShip = static_cast<CShip*>(Object);
     }
 
@@ -668,7 +665,7 @@ void HudTargetableObjects::RebuildContacts()
         if (Object->get_type(Type) != 0)
             continue;
         CObject const* const Target = Object->cobject();
-        if (Target != nullptr && (static_cast<unsigned>(Target->ObjectClass) & CObject::ClassShip) == CObject::ClassShip &&
+        if (Target != nullptr && IsObjectClass(Target, CObject::ClassShip) &&
             static_cast<CShip const*>(Target)->bIsPlayer != 0)
         {
             Record.bPlayerShip = 1;
@@ -764,7 +761,7 @@ void HudTargetableObjects::RebuildContacts()
     CObject* const RayTarget = RayHit.Object;
     if (RayTarget == nullptr)
         return;
-    if ((static_cast<unsigned>(RayTarget->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (!IsObjectClass(RayTarget, CObject::ClassSimple))
         return;
     CSimple* Pick = static_cast<CSimple*>(RayTarget);
     if ((Pick->TypeBits & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) != 0)
@@ -782,7 +779,7 @@ void HudTargetableObjects::RebuildContacts()
 
     // A solar with a parent picks the parent, when the parent's client object is known; a known
     // parent that is not a solar ends the pick.
-    if ((static_cast<unsigned>(RayTarget->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+    if (IsObjectClass(RayTarget, CObject::ClassSolar))
     {
         ID_String const& Parent = static_cast<CSolar*>(RayTarget)->GetParentNickname();
         if (!Parent.IsEmpty())
@@ -793,7 +790,7 @@ void HudTargetableObjects::RebuildContacts()
                 CObject* const ParentObject = CObjectOfGameobj(Gameobj);
                 if (ParentObject == nullptr)
                     return;
-                if ((static_cast<unsigned>(ParentObject->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+                if (!IsObjectClass(ParentObject, CObject::ClassSolar))
                     return;
                 Pick = static_cast<CSimple*>(ParentObject);
             }
@@ -883,7 +880,7 @@ FCameraRayHit* CameraRayPickTo(FCameraRayHit* Out, ICamera* Camera, Vector const
         if (Hit.Object->is_shield_part(Hit.PartId))
             continue;
         if (bSkipCloaked && HitRoot != nullptr &&
-            (static_cast<unsigned>(HitRoot->ObjectClass) & CObject::ClassShip) == CObject::ClassShip &&
+            IsObjectClass(HitRoot, CObject::ClassShip) &&
             static_cast<CEqObj const*>(HitRoot)->CloakPercent >= 1.0f)
         {
             continue;
@@ -947,7 +944,7 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
     CObject* const PlayerShip = CObjectOfObjRW(Player);
     if (PlayerShip == nullptr)
         return false;
-    if ((static_cast<unsigned>(PlayerShip->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(PlayerShip, CObject::ClassShip))
         return false;
 
     if (G_HudPickOverrideId != 0)
@@ -1021,23 +1018,23 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
     if (HotIndex >= 0)
     {
         IObjRW* const Hot =
-            ObjRwFromWatchable(const_cast<Watchable*>(ScanEntries->Entries[HotIndex].target()));
+            WatchedObject(ScanEntries->Entries[HotIndex]);
         if (Hot != nullptr)
         {
             PickId = Hot->get_id();
             PickSubObjId = SUBOBJ_ID_NONE;
             CObject const* const HotObject = Hot->cobject();
-            if (HotObject != nullptr &&
-                (static_cast<unsigned>(HotObject->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+            if (HotObject == nullptr ||
+                !IsObjectClass(HotObject, CObject::ClassSolar))
+                return PickId != 0;
+
+            CSolar const* const Solar = static_cast<CSolar const*>(HotObject);
+            if (!Solar->GetParentNickname().IsEmpty())
             {
-                CSolar const* const Solar = static_cast<CSolar const*>(HotObject);
-                if (!Solar->GetParentNickname().IsEmpty())
-                {
-                    FClientGameobj* const Parent =
-                        ClientObjDb_FindObject(Solar->GetParentNickname().Id, static_cast<int>(EClientGameobjKind::Solar));   // FUN_005416c0
-                    if (Parent != nullptr)
-                        PickId = static_cast<IObjRW*>(Parent)->get_id();
-                }
+                FClientGameobj* const Parent =
+                    ClientObjDb_FindObject(Solar->GetParentNickname().Id, static_cast<int>(EClientGameobjKind::Solar));   // FUN_005416c0
+                if (Parent != nullptr)
+                    PickId = static_cast<IObjRW*>(Parent)->get_id();
             }
             return PickId != 0;
         }
@@ -1081,20 +1078,20 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
     // A hostile contact under the cursor takes over when it is nearer the camera (summed z, y, x;
     // only an ordered <).
     IObjRW* const Hostile = FindHostileContactNearCursor();   // FUN_004f1c20
-    if (Hostile != nullptr)
+    if (Hostile == nullptr)
+        return PickId != 0;
+
+    Vector const* const CameraPos = Camera->GetPosition();
+    Vector const& HostilePos = Hostile->get_position();
+    double const Dx = static_cast<double>(HostilePos.x) - static_cast<double>(CameraPos->x);
+    double const Dy = static_cast<double>(HostilePos.y) - static_cast<double>(CameraPos->y);
+    double const Dz = static_cast<double>(HostilePos.z) - static_cast<double>(CameraPos->z);
+    if (Dz * Dz + Dy * Dy + Dx * Dx < static_cast<double>(HostileLimit))
     {
-        Vector const* const CameraPos = Camera->GetPosition();
-        Vector const& HostilePos = Hostile->get_position();
-        double const Dx = static_cast<double>(HostilePos.x) - static_cast<double>(CameraPos->x);
-        double const Dy = static_cast<double>(HostilePos.y) - static_cast<double>(CameraPos->y);
-        double const Dz = static_cast<double>(HostilePos.z) - static_cast<double>(CameraPos->z);
-        if (Dz * Dz + Dy * Dy + Dx * Dx < static_cast<double>(HostileLimit))
-        {
-            PickId = Hostile->get_id();
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Targetable_Objects.cpp", 0x9ae,
-                  "Used Hostile Pick Assistance!");
-        }
+        PickId = Hostile->get_id();
+        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Targetable_Objects.cpp", 0x9ae,
+              "Used Hostile Pick Assistance!");
     }
     return PickId != 0;
 }
@@ -1112,13 +1109,13 @@ void HudTargetableObjects::PickRayTarget(FCameraRayHit const* Hit, unsigned* Out
     CObject* const PlayerShip = CObjectOfObjRW(Player);
     if (PlayerShip == nullptr)
         return;
-    if ((static_cast<unsigned>(PlayerShip->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(PlayerShip, CObject::ClassShip))
         return;
 
     CObject* const Object = Hit->Object;
     if (Object == nullptr)
         return;
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (!IsObjectClass(Object, CObject::ClassSimple))
         return;
     CSimple const* const Simple = static_cast<CSimple const*>(Object);
 
@@ -1178,13 +1175,13 @@ void HudTargetableObjects::PickRayTarget(FCameraRayHit const* Hit, unsigned* Out
     CObject* const Equipped = Hit->Object;
     if (Equipped == nullptr)
         return;
-    if ((static_cast<unsigned>(Equipped->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Equipped, CObject::ClassEqObj))
         return;
     if (bOutOfRange)
         return;
 
     // A solar with a known parent picks the parent, whole.
-    if ((static_cast<unsigned>(Equipped->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+    if (IsObjectClass(Equipped, CObject::ClassSolar))
     {
         CSolar const* const Solar = static_cast<CSolar const*>(Equipped);
         if (!Solar->GetParentNickname().IsEmpty())
@@ -1220,7 +1217,7 @@ FClientGameobj* HudTargetableObjects::FindPickableNearCursor()
         CObject const* const Target = Object->cobject();
         if (Target == nullptr)
             continue;
-        if ((static_cast<unsigned>(Target->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+        if (!IsObjectClass(Target, CObject::ClassSimple))
             continue;
         if ((static_cast<CSimple const*>(Target)->TypeBits & OBJ_TRADELANE_RING) == 0)
             continue;
@@ -1287,7 +1284,7 @@ IObjRW* HudTargetableObjects::FindHostileContactNearCursor()
     for (int Index = 0; Index < ScanEntries->Count; ++Index)
     {
         IObjRW* const Object =
-            ObjRwFromWatchable(const_cast<Watchable*>(ScanEntries->Entries[Index].target()));
+            WatchedObject(ScanEntries->Entries[Index]);
         if (Object == nullptr)
             continue;
         FHudContactRecord const& Record = Contacts.data()[Index];
@@ -1514,7 +1511,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
             }
             // A fully cloaked equipped object (>= 1.0, ordered) shows no attitude.
             bool const bFullyCloaked =
-                (static_cast<unsigned>(Ray->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj &&
+                IsObjectClass(Ray, CObject::ClassEqObj) &&
                 static_cast<CEqObj const*>(static_cast<CObject const*>(Ray))->CloakPercent >= 1.0f;
             if (!bFullyCloaked && !bNoAttitude)
                 bUseAttitude = true;
@@ -1524,12 +1521,12 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
     {
         // The bracketed contact (a solar's known parent stands in).
         IObjRW* Contact =
-            ObjRwFromWatchable(const_cast<Watchable*>(ScanEntries->Entries[HotIndex].target()));
+            WatchedObject(ScanEntries->Entries[HotIndex]);
         if (Contact != nullptr)
         {
             CObject const* const ContactObject = Contact->cobject();
             if (ContactObject != nullptr &&
-                (static_cast<unsigned>(ContactObject->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+                IsObjectClass(ContactObject, CObject::ClassSolar))
             {
                 CSolar const* const Solar = static_cast<CSolar const*>(ContactObject);
                 if (!Solar->GetParentNickname().IsEmpty())
@@ -1546,7 +1543,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
             Attitude = GetAttitudeClass(PlayerOrNull, Contact);   // FUN_0045a490
             CObject const* const Target = Contact->cobject();
             bool const bFullyCloaked =
-                Target != nullptr && (static_cast<unsigned>(Target->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj &&
+                Target != nullptr && IsObjectClass(Target, CObject::ClassEqObj) &&
                 static_cast<CEqObj const*>(Target)->CloakPercent >= 1.0f;
             if (!bFullyCloaked)
                 bUseAttitude = true;
@@ -1640,14 +1637,14 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
                 if (std::fabs(Length - static_cast<double>(Radius)) > static_cast<double>(RangeLimit))
                     bShow = false;
             }
-            if (bShow)
-            {
-                bool const bFullyCloaked =
-                    (static_cast<unsigned>(Ray->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj &&
-                    static_cast<CEqObj const*>(static_cast<CObject const*>(Ray))->CloakPercent >= 1.0f;
-                if (!bFullyCloaked)
-                    FeedObjectToolTip(&Info, Ray, static_cast<int>(~Ray->Id));
-            }
+            if (!bShow)
+                return;
+
+            bool const bFullyCloaked =
+                IsObjectClass(Ray, CObject::ClassEqObj) &&
+                static_cast<CEqObj const*>(static_cast<CObject const*>(Ray))->CloakPercent >= 1.0f;
+            if (!bFullyCloaked)
+                FeedObjectToolTip(&Info, Ray, static_cast<int>(~Ray->Id));
         }
     }
     else
@@ -1655,10 +1652,10 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
         // The bracketed contact (a simple); a solar's known parent stands in, and must itself be
         // a solar; not cloaked; unvisited solars under their id.
         IObjRW* const Contact =
-            ObjRwFromWatchable(const_cast<Watchable*>(ScanEntries->Entries[HotIndex].target()));
+            WatchedObject(ScanEntries->Entries[HotIndex]);
         CObject const* Target = (Contact != nullptr) ? Contact->cobject() : nullptr;
-        bool bShow = Target != nullptr && (static_cast<unsigned>(Target->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple;
-        if (bShow && (static_cast<unsigned>(Target->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+        bool bShow = Target != nullptr && IsObjectClass(Target, CObject::ClassSimple);
+        if (bShow && IsObjectClass(Target, CObject::ClassSolar))
         {
             CSolar const* const Solar = static_cast<CSolar const*>(Target);
             if (!Solar->GetParentNickname().IsEmpty())
@@ -1669,7 +1666,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
                 {
                     CObject* const ParentObject = CObjectOfGameobj(Parent);
                     if (ParentObject == nullptr ||
-                        (static_cast<unsigned>(ParentObject->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+                        !IsObjectClass(ParentObject, CObject::ClassSolar))
                     {
                         bShow = false;
                     }
@@ -1683,7 +1680,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
         if (bShow)
         {
             bool const bFullyCloaked =
-                (static_cast<unsigned>(Target->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj &&
+                IsObjectClass(Target, CObject::ClassEqObj) &&
                 static_cast<CEqObj const*>(Target)->CloakPercent >= 1.0f;
             if (!bFullyCloaked)
             {
@@ -2105,7 +2102,7 @@ void HudTargetableObjects::DrawTargetReticle()
 {
     // FUN_004ee260. The range text shown for the draws below, the forced pick cleared, the Win3D
     // camera applied (FUN_00422950).
-    ReticleRangeText->SetProperty(kWinPropHide, 0, 0);
+    ReticleRangeText->Show();
     G_HudPickOverrideId = 0;
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     bool bTargetIsBestPath = false;
@@ -2117,7 +2114,7 @@ void HudTargetableObjects::DrawTargetReticle()
     IObjRW* const Player = GetPlayerObjRW();   // FUN_0054baf0
     if (Scanner == nullptr || Player == nullptr)
     {
-        ReticleRangeText->SetProperty(kWinPropHide, 1, 0);
+        ReticleRangeText->Hide();
         return;
     }
     CShip* const PlayerShip = static_cast<CShip*>(PlayerObjectOfClass(Player, CObject::ClassShip));
@@ -2232,7 +2229,7 @@ void HudTargetableObjects::DrawTargetReticle()
                               static_cast<double>(2.0f);   // DAT_005d55b4
         Vector const Point = ReticleLabelPoint(static_cast<double>(Record.Screen.x), LabelY);
         CObject const* const Object = Contact->cobject();
-        if (Object == nullptr || (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (Object == nullptr || !IsObjectClass(Object, CObject::ClassShip))
             continue;
         CShip const* const Ship = static_cast<CShip const*>(Object);
 
@@ -2284,7 +2281,7 @@ void HudTargetableObjects::DrawTargetReticle()
     // The target is drawn here unless the scan already drew it (seen and not a waypoint).
     if (bTargetSeen && !bTargetIsWaypoint)
     {
-        ReticleRangeText->SetProperty(kWinPropHide, 1, 0);
+        ReticleRangeText->Hide();
         return;
     }
 
@@ -2292,7 +2289,7 @@ void HudTargetableObjects::DrawTargetReticle()
     IObjRW* const ShipTarget = PlayerShip->get_target();
     if (ShipTarget == nullptr)
     {
-        ReticleRangeText->SetProperty(kWinPropHide, 1, 0);
+        ReticleRangeText->Hide();
         return;
     }
     FHudContactRecord TargetRecord;
@@ -2308,7 +2305,7 @@ void HudTargetableObjects::DrawTargetReticle()
     }
     CObject const* const TargetObject = ShipTarget->cobject();
     if (TargetObject != nullptr &&
-        (static_cast<unsigned>(TargetObject->ObjectClass) & CObject::ClassShip) == CObject::ClassShip &&
+        IsObjectClass(TargetObject, CObject::ClassShip) &&
         static_cast<CShip const*>(TargetObject)->bIsPlayer != 0)
     {
         TargetRecord.bPlayerShip = 1;
@@ -2343,7 +2340,7 @@ void HudTargetableObjects::DrawTargetReticle()
     else
         DrawOffScreenContact(ShipTarget, &TargetRecord, true);
 
-    ReticleRangeText->SetProperty(kWinPropHide, 1, 0);
+    ReticleRangeText->Hide();
 }
 
 void HudTargetableObjects::DrawWaypointArrow(FHudContactRecord const* Record)
@@ -2541,7 +2538,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         CObject const* const ShipObject = Object->cobject();
         if (ShipObject == nullptr)
             return;
-        if ((static_cast<unsigned>(ShipObject->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (!IsObjectClass(ShipObject, CObject::ClassShip))
             return;
         int const Vibe = static_cast<int>(static_cast<CEqObj const*>(ShipObject)->VibeId);
         unsigned Affiliation = 0;
@@ -2688,7 +2685,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     // TypeBits have 1 / 2.
     CObject const* const BarObject = Object->cobject();
     bool bHealthBar = false;
-    if (BarObject != nullptr && (static_cast<unsigned>(BarObject->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+    if (BarObject != nullptr && IsObjectClass(BarObject, CObject::ClassSimple))
     {
         unsigned const Class = static_cast<unsigned>(BarObject->ObjectClass);
         bool bIndestructible = false;
@@ -2705,14 +2702,14 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     // positive maximum (ordered).
     bool bShieldActive = false;
     CSimple const* Simple = static_cast<CSimple const*>(Object->cobject());
-    if (Simple != nullptr && (static_cast<unsigned>(Simple->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (Simple != nullptr && !IsObjectClass(Simple, CObject::ClassSimple))
         Simple = nullptr;
     float Health = 0.0f;
     float ShieldFraction = 0.0f;
     if (Simple != nullptr)
     {
         Health = Simple->get_relative_health();
-        if ((static_cast<unsigned>(Simple->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        if (IsObjectClass(Simple, CObject::ClassEqObj))
         {
             float ShieldMax = 0.0f;
             float ShieldCur = 0.0f;
@@ -2819,7 +2816,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     // The ship behind the object and whether a player owns it.
     CObject const* const ShipObject = Object->cobject();
     CShip const* Ship = nullptr;
-    if (ShipObject != nullptr && (static_cast<unsigned>(ShipObject->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+    if (ShipObject != nullptr && IsObjectClass(ShipObject, CObject::ClassShip))
         Ship = static_cast<CShip const*>(ShipObject);
     FHudWideText Caption;   // retail frees the buffer on the way out under SEH
     Caption.Text = nullptr;
@@ -2833,7 +2830,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         // The cache keys -- loot units (1 unless CLoot), visited (0 for an unvisited solar,
         // FUN_004d4c70).
         int LootUnits = 1;
-        if ((static_cast<unsigned>(Simple->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
+        if (IsObjectClass(Simple, CObject::ClassLoot))
             LootUnits = static_cast<int>(static_cast<CLoot const*>(Simple)->Units);
         int Visited = 1;
         if (HudIsUnvisitedSolar(Simple))
@@ -2847,7 +2844,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         {
             // Mode 1 (with the location line) for a ship, a docked CEqObj, or TypeBits 0x80 /
             // 0x40; FUN_004e8100 without the short name.
-            bool const bDocked = (static_cast<unsigned>(Simple->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj &&
+            bool const bDocked = IsObjectClass(Simple, CObject::ClassEqObj) &&
                                  static_cast<CEqObj const*>(Simple)->DockingBaseId != 0;
             int const Mode =
                 (Ship != nullptr || bDocked || bType80 || bType40) ? kCaptionLocation : kCaptionName;
@@ -3146,7 +3143,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
         CObject const* const ShipObject = Object->cobject();
         if (ShipObject == nullptr)
             return;
-        if ((static_cast<unsigned>(ShipObject->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (!IsObjectClass(ShipObject, CObject::ClassShip))
             return;
         int const Vibe = static_cast<int>(static_cast<CEqObj const*>(ShipObject)->VibeId);
         if (Reputation::Vibe::GetAffiliation(Vibe, Affiliation, false) != 0)
@@ -3394,7 +3391,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
         // The health bars, under the same rule as DrawOnScreenTarget's.
         CObject const* const BarObject = Object->cobject();
         bool bHealthBar = false;
-        if (BarObject != nullptr && (static_cast<unsigned>(BarObject->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        if (BarObject != nullptr && IsObjectClass(BarObject, CObject::ClassSimple))
         {
             unsigned const Class = static_cast<unsigned>(BarObject->ObjectClass);
             bool bIndestructible = false;
@@ -3414,14 +3411,14 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
         // positive maximum (ordered).
         bool bShieldActive = false;
         CObject const* HealthObject = Object->cobject();
-        if (HealthObject != nullptr && (static_cast<unsigned>(HealthObject->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+        if (HealthObject != nullptr && !IsObjectClass(HealthObject, CObject::ClassSimple))
             HealthObject = nullptr;
         float Health = 0.0f;
         float ShieldFraction = 0.0f;
         if (HealthObject != nullptr)
         {
             Health = static_cast<CSimple const*>(HealthObject)->get_relative_health();
-            if ((static_cast<unsigned>(HealthObject->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+            if (IsObjectClass(HealthObject, CObject::ClassEqObj))
             {
                 float ShieldMax = 0.0f;
                 float ShieldCur = 0.0f;
@@ -3477,13 +3474,13 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
             EmitBarQuad(HealthBarRect, 0.0f, false);
             Win3DEnd();
         }
-        if (bShieldActive)
-        {
-            Win3DBegin(kWin3DLineLoop);
-            SetDimmedPaletteColor(G_NnPaletteBlue);
-            EmitBarQuad(ShieldBarRect, 0.0f, false);
-            Win3DEnd();
-        }
+        if (!bShieldActive)
+            return;
+
+        Win3DBegin(kWin3DLineLoop);
+        SetDimmedPaletteColor(G_NnPaletteBlue);
+        EmitBarQuad(ShieldBarRect, 0.0f, false);
+        Win3DEnd();
         return;
     }
     else if (bHat && NSTargetHat != nullptr)
@@ -3524,9 +3521,7 @@ void HudTargetableObjects::CollectLeadMarkers()
         if (Gameobj->IsDead())
             continue;
         CObject* const Object = CObjectOfGameobj(Gameobj);
-        CObject const* const Engine =
-            (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassObject) == CObject::ClassObject) ? Object
-                                                                                           : nullptr;
+        CObject const* const Engine = ObjectCast<CObject>(Object, CObject::ClassObject);
         if (!PhySys::GetCollisionState(Engine))
             continue;
 
@@ -3606,7 +3601,7 @@ void HudTargetableObjects::DrawLeadMarkers()
          ++It)
     {
         FHudLeadMarker const& Marker = *It;
-        IObjRW* const Object = ObjRwFromWatchable(const_cast<Watchable*>(Marker.Target.target()));
+        IObjRW* const Object = WatchedObject(Marker.Target);
         if (Object == nullptr)
             continue;
         unsigned Type = 0;
@@ -3653,7 +3648,7 @@ void HudTargetableObjects::UpdateAimPoint()
     // player becomes the fire attitude.
     bool bRayUsed = false;
     CObject* const RayTarget = RayHit.Object;
-    if (RayTarget != nullptr && (static_cast<unsigned>(RayTarget->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+    if (RayTarget != nullptr && IsObjectClass(RayTarget, CObject::ClassSimple))
     {
         Vector const Velocity = RayTarget->get_velocity();
         double const SpeedSq = static_cast<double>(Velocity.x) * Velocity.x +
@@ -3700,7 +3695,7 @@ void HudTargetableObjects::UpdateAimPoint()
          ++It)
     {
         FHudLeadMarker const& Marker = *It;
-        IObjRW* const Object = ObjRwFromWatchable(const_cast<Watchable*>(Marker.Target.target()));
+        IObjRW* const Object = WatchedObject(Marker.Target);
         float const Radius = (Object->get_id() == PlayerTargetId) ? 0.003f : 0.002f;
         double const Dx = static_cast<double>(CursorFracX) -
                           (static_cast<double>(Marker.LeadScreen.x) - static_cast<double>(HalfWidth)) / Width;
@@ -3826,7 +3821,7 @@ void HudTargetableObjects::UpdateMissileAlert()
         for (int Index = 0; Index < ScanEntries->Count; ++Index)
         {
             IObjRW* const Missile =
-                ObjRwFromWatchable(const_cast<Watchable*>(ScanEntries->Entries[Index].target()));
+                WatchedObject(ScanEntries->Entries[Index]);
             if (Missile == nullptr)
                 continue;
             if ((Contacts.data()[Index].TypeFlags & OBJ_GUIDED) == 0)

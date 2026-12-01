@@ -80,14 +80,6 @@ namespace
         Dst->E[2][2] = A8;
     }
 
-    void MatrixSetIdentity(Matrix* Out)
-    {
-        std::memset(Out, 0, sizeof(Matrix));
-        Out->E[0][0] = 1.0f;
-        Out->E[1][1] = 1.0f;
-        Out->E[2][2] = 1.0f;
-    }
-
     void MatrixCopyFromCommon(Matrix* Dst, Matrix const& Src)
     {
         for (int Row = 0; Row < 3; ++Row)
@@ -487,7 +479,7 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
         Transform LocalXform;
         if (bUseLookDir == 0)
         {
-            MatrixSetIdentity(&LocalXform.Rotation);
+            MatrixSetIdentity(LocalXform.Rotation);
         }
         else
         {
@@ -708,7 +700,7 @@ void FCliGunFx::FireDirect(Vector const* Target)
     // sets the gun's target point.
     unsigned Owner = 0;
     CObject* const Object = Host->Object;
-    if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple))
         Owner = static_cast<CSimple*>(Object)->OwnerPlayer;
     else
         Owner = GetPlayerConnectionId();
@@ -739,16 +731,16 @@ unsigned char FCliLauncherFx::FireBarrelAim()
     Aim.z = Pos.z + Dir.z;
     // Slot 3 (virtual) on it.
     unsigned char const bFired = TryFire(&Aim);
-    if (bFired != 0)
-    {
-        // One shot record with this equipment's id to the server.
-        XFireWeaponInfo Info;
-        Info.ObjectId = Host->get_id();
-        Info.Hardpoints.insert(Info.Hardpoints.end(), 1u, Equip->GetID());
-        Info.TargetPos = Aim;
-        GetLocalServerInterface()
-            ->FireWeapon(GetPlayerConnectionId(), Info);
-    }
+    if (bFired == 0)
+        return bFired;
+
+    // One shot record with this equipment's id to the server.
+    XFireWeaponInfo Info;
+    Info.ObjectId = Host->get_id();
+    Info.Hardpoints.insert(Info.Hardpoints.end(), 1u, Equip->GetID());
+    Info.TargetPos = Aim;
+    GetLocalServerInterface()
+        ->FireWeapon(GetPlayerConnectionId(), Info);
     return bFired;
 }
 
@@ -796,7 +788,7 @@ namespace
         if (Host == nullptr || Host->Object == nullptr)
             return nullptr;
         CObject* Obj = Host->Object;
-        if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (!IsObjectClass(Obj, CObject::ClassEqObj))
             return nullptr;
         return static_cast<CEqObj*>(Obj);
     }
@@ -811,7 +803,7 @@ namespace
             return nullptr;
         CObject* Nested = static_cast<IObjInspectImpl*>(PlayerRw)->Object;
         if (Nested == nullptr ||
-            ((static_cast<unsigned>(Nested->ObjectClass) & CObject::ClassShip) != CObject::ClassShip))
+            (!IsObjectClass(Nested, CObject::ClassShip)))
             return nullptr;
         return Nested;
     }
@@ -863,7 +855,7 @@ namespace
         CEqObj* EqObj = ResolveEqObjFromHost(Host);
         CShip* Ship = nullptr;
         if (EqObj != nullptr &&
-            (static_cast<unsigned>(EqObj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            IsObjectClass(EqObj, CObject::ClassShip))
             Ship = static_cast<CShip*>(EqObj);
 
         unsigned short EffectiveSub = SubId;
@@ -916,10 +908,7 @@ namespace
         FClientEquippedObj* const Owner =
             static_cast<FClientEquippedObj*>(AdjustorThis);
         CObject* const Obj0 = Owner->Object;
-        CEqObj* const EqObj =
-            (Obj0 != nullptr && (static_cast<unsigned>(Obj0->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-                ? static_cast<CEqObj*>(Obj0)
-                : nullptr;
+        CEqObj* const EqObj = ObjectCast<CEqObj>(Obj0, CObject::ClassEqObj);
 
         CEquip* Equip = EqObj->EquipManager.FindByID(*HardpointId);
         if (Equip == nullptr || Equip->IsDestroyed())
@@ -933,7 +922,7 @@ namespace
         if (Target != nullptr)
         {
             CObject const* Obj = Target->cobject();
-            if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSimple))
                 TargetSimple = const_cast<CSimple*>(static_cast<CSimple const*>(Obj));
         }
 
@@ -1071,10 +1060,7 @@ int CliShipActivateEquip(IObjAffect* AdjustorThis, unsigned short const* Hardpoi
     FClientGameobj* const Self =
         static_cast<FClientGameobj*>(AdjustorThis);
     CObject* const Obj = Self->Object;
-    CEqObj* const EqObj =
-        (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-            ? static_cast<CEqObj*>(Obj)
-            : nullptr;
+    CEqObj* const EqObj = ObjectCast<CEqObj>(Obj, CObject::ClassEqObj);
 
     CEquip* const Equip = EqObj->EquipManager.FindByID(*HardpointId);
     if (Equip == nullptr || Equip->IsDestroyed())
@@ -1084,10 +1070,7 @@ int CliShipActivateEquip(IObjAffect* AdjustorThis, unsigned short const* Hardpoi
     // object narrowed by 0x503, no null test).
     if (bOn == 0 && Equip->Type == static_cast<unsigned>(EquipTypeEngine))
     {
-        CShip* const Ship =
-            (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CShip*>(Obj)
-                : nullptr;
+        CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
         if (Ship->get_strafe_dir() != 0)
             return 0;
         if (Ship->any_thrusters_on())
@@ -1102,16 +1085,16 @@ int CliShipActivateEquip(IObjAffect* AdjustorThis, unsigned short const* Hardpoi
 
     // A local request goes to the server (no null test). Retail never writes +7; the port
     // zeroes it.
-    if (bLocal != 0)
-    {
-        XActivateEquip Info;
-        Info.ObjectId = Self->get_id();
-        Info.EquipId = *HardpointId;
-        Info.bActivate = bOn != 0;
-        Info.Pad_0x07 = 0;
-        GetLocalServerInterface()->ActivateEquip(GetPlayerConnectionId(),
-                                                 Info);
-    }
+    if (bLocal == 0)
+        return 0;
+
+    XActivateEquip Info;
+    Info.ObjectId = Self->get_id();
+    Info.EquipId = *HardpointId;
+    Info.bActivate = bOn != 0;
+    Info.Pad_0x07 = 0;
+    GetLocalServerInterface()->ActivateEquip(GetPlayerConnectionId(),
+                                             Info);
     return 0;
 }
 
@@ -1433,7 +1416,7 @@ void FClientEquippedObj::ShipPreprocessEquipUpdate(FCliEquipFirePacket* Packet)
 
     CEqObj* Ship = nullptr;
     if (Object != nullptr &&
-        ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip))
+        (IsObjectClass(Object, CObject::ClassShip)))
         Ship = static_cast<CEqObj*>(Object);
     if (Ship == nullptr)
         return;
@@ -1468,30 +1451,30 @@ void FClientEquippedObj::ShipPreprocessEquipUpdate(FCliEquipFirePacket* Packet)
         return;
     }
 
-    if (Packet->Op == USER_PREV_ITEM)
+    if (Packet->Op != USER_PREV_ITEM)
+        return;
+
+    Packet->Op = USER_ACTIVATE_ITEM;
+    CEquipTraverser Trav(kLauncherMask);
+    CEquipManager* Mgr = &Ship->EquipManager;
+    CEquip* First = Mgr->ReverseTraverse(Trav);
+    while (First != nullptr)
     {
-        Packet->Op = USER_ACTIVATE_ITEM;
-        CEquipTraverser Trav(kLauncherMask);
-        CEquipManager* Mgr = &Ship->EquipManager;
-        CEquip* First = Mgr->ReverseTraverse(Trav);
-        while (First != nullptr)
-        {
-            CELauncher* AsLaunch = CELauncher::cast(First);
-            if (AsLaunch != nullptr && First->IsActive())
-                break;
-            First = Mgr->ReverseTraverse(Trav);
-        }
-        CEquip* Next = Mgr->ReverseTraverse(Trav);
-        if (Next == nullptr)
-            Next = Mgr->ReverseTraverse(Trav);
-        unsigned short Hp = SUBOBJ_ID_NONE;
-        if (Next != nullptr && Next != First)
-            Hp = Next->Id;
-        // +0x14 = 3, the id zero-extended into the +0x10 dword.
-        Packet->ActivateSubOp = kActivateSubOpExclusive;
-        Packet->HardpointId = Hp;
-        Packet->Pad12 = 0;
+        CELauncher* AsLaunch = CELauncher::cast(First);
+        if (AsLaunch != nullptr && First->IsActive())
+            break;
+        First = Mgr->ReverseTraverse(Trav);
     }
+    CEquip* Next = Mgr->ReverseTraverse(Trav);
+    if (Next == nullptr)
+        Next = Mgr->ReverseTraverse(Trav);
+    unsigned short Hp = SUBOBJ_ID_NONE;
+    if (Next != nullptr && Next != First)
+        Hp = Next->Id;
+    // +0x14 = 3, the id zero-extended into the +0x10 dword.
+    Packet->ActivateSubOp = kActivateSubOpExclusive;
+    Packet->HardpointId = Hp;
+    Packet->Pad12 = 0;
 }
 
 void FClientEquippedObj::ShipLeadAimFire()
@@ -1516,9 +1499,7 @@ void FClientEquippedObj::ShipLeadAimFire()
 
     // get_tgt_lead_fire_pos on the CShip narrowing, untested.
     CObject* const Obj = Object;
-    CShip* const Ship = (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                            ? static_cast<CShip*>(Obj)
-                            : nullptr;
+    CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
     Vector Lead;
     if (Ship->get_tgt_lead_fire_pos(Lead))
     {
@@ -1582,10 +1563,7 @@ unsigned char FClientEquippedObj::ShipHandleEquipUpdate(FCliEquipFirePacket cons
             while (true)
             {
                 CObject* const Obj = Object;
-                CEqObj* const Ship =
-                    (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                        ? static_cast<CEqObj*>(Obj)
-                        : nullptr;
+                CEqObj* const Ship = ObjectCast<CEqObj>(Obj, CObject::ClassShip);
                 CEquip* const Equip = Ship->EquipManager.Traverse(Trav);
                 if (Equip == nullptr)
                     break;
@@ -1659,7 +1637,7 @@ namespace
             return false;
         CSimple* Simple = nullptr;
         if (Host != nullptr && Host->Object != nullptr &&
-            (static_cast<unsigned>(Host->Object->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+            IsObjectClass(Host->Object, CObject::ClassEqObj))
         {
             Simple = static_cast<CSimple*>(Host->Object);
         }
@@ -1827,7 +1805,7 @@ void FCliCmDropperFx::notify(Event Code, void* Param)
         // When the host object's owner is this client, fire this one equipment (no target).
         unsigned Owner = 0;
         CObject* const Object = Host->Object;
-        if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple))
             Owner = static_cast<CSimple*>(Object)->OwnerPlayer;
         else
             Owner = GetPlayerConnectionId();
@@ -2027,19 +2005,19 @@ FCliLauncherFx* CliGunEquipFxConstruct(CEquip* Equip, FClientGameobj* Host)
     // DALib::g_Sound live.
     ID_String const* const TurretSound =
         &static_cast<Archetype::FCliGun const*>(Wrapper->Equip->Arch->Companion)->TurretSound;
-    if (!TurretSound->IsEmpty() && DALib::g_Sound != nullptr)
-    {
-        // Look up and Acquire; the result is not read.
-        PreloadClientSoundArch(TurretSound);
-        // A Source3D (operator new(0x64), vtable 005c9efc), not tested afterwards.
-        Wrapper->TurretVoice = CreateClientSoundSource3D();
-        // Looping, posed on the equipment's root with an identity frame.
-        Wrapper->TurretVoice->SetLooping(1);
-        long const RootIndex = Wrapper->LaunchEquip()->GetRootIndex();
-        Transform const Identity = IdentityTransform();
-        Wrapper->TurretVoice->SetPose(static_cast<int>(RootIndex),
-                                      &Identity);
-    }
+    if (TurretSound->IsEmpty() || DALib::g_Sound == nullptr)
+        return Wrapper;
+
+    // Look up and Acquire; the result is not read.
+    PreloadClientSoundArch(TurretSound);
+    // A Source3D (operator new(0x64), vtable 005c9efc), not tested afterwards.
+    Wrapper->TurretVoice = CreateClientSoundSource3D();
+    // Looping, posed on the equipment's root with an identity frame.
+    Wrapper->TurretVoice->SetLooping(1);
+    long const RootIndex = Wrapper->LaunchEquip()->GetRootIndex();
+    Transform const Identity = IdentityTransform();
+    Wrapper->TurretVoice->SetPose(static_cast<int>(RootIndex),
+                                  &Identity);
     return Wrapper;
 }
 

@@ -205,10 +205,10 @@ void NeuroNetNavMap::PlaceGridLabels()
         WinControl* const Label = GridLetters[Index];
         if (X > kNavMapGridLetterMax || X < kNavMapGridLetterMin)
         {
-            Label->SetProperty(kWinPropHide, 1, 0);
+            Label->Hide();
             continue;
         }
-        Label->SetProperty(kWinPropHide, 0, 0);
+        Label->Show();
         Vector const Pos = {X, kNavMapGridLetterRow, 0.0f};
         Label->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     }
@@ -224,10 +224,10 @@ void NeuroNetNavMap::PlaceGridLabels()
         WinControl* const Label = GridNumbers[Index];
         if (Y > kNavMapGridNumberMax || Y < kNavMapGridNumberMin)
         {
-            Label->SetProperty(kWinPropHide, 1, 0);
+            Label->Hide();
             continue;
         }
-        Label->SetProperty(kWinPropHide, 0, 0);
+        Label->Show();
         Vector const Pos = {kNavMapGridNumberColumn, Y, 0.0f};
         Label->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     }
@@ -306,7 +306,7 @@ void NeuroNetNavMap::EnterSystemView()
 
     BuildSystemItems(); // FUN_004917c0
     AddPlayerMarker();  // FUN_00491410
-    UniverseButton->SetProperty(kWinPropHide, 0, 0);
+    UniverseButton->Show();
 
     // The row hides with no system or one of the four hidden ones.
     unsigned char bHidden = 1;
@@ -344,16 +344,16 @@ void NeuroNetNavMap::EnterSystemView()
     }
     else
     {
-        AllFilter->SetProperty(kWinPropHide, 1, 0);
-        HostileFilter->SetProperty(kWinPropHide, 1, 0);
-        FriendlyFilter->SetProperty(kWinPropHide, 1, 0);
+        AllFilter->Hide();
+        HostileFilter->Hide();
+        FriendlyFilter->Hide();
     }
 
     FilterTitle->SetProperty(kWinPropHide, bHidden, 0);
     LegendFilter->SetProperty(kWinPropHide, bHidden, 0);
     BaseListFilter->SetProperty(kWinPropHide, bHidden, 0);
     for (int Index = 0; Index < 4; ++Index)
-        FactionLabels[Index]->SetProperty(kWinPropHide, 1, 0);
+        FactionLabels[Index]->Hide();
 
     // No pan, the flat mesh at full alpha, the items and the grid placed,
     // then every grid label shown.
@@ -364,9 +364,9 @@ void NeuroNetNavMap::EnterSystemView()
     PlaceItems();                        // FUN_00496600
     PlaceGridLabels();                   // FUN_0049fbf0
     for (int Index = 0; Index < 8; ++Index)
-        GridLetters[Index]->SetProperty(kWinPropHide, 0, 0);
+        GridLetters[Index]->Show();
     for (int Index = 0; Index < 8; ++Index)
-        GridNumbers[Index]->SetProperty(kWinPropHide, 0, 0);
+        GridNumbers[Index]->Show();
 }
 
 void NeuroNetNavMap::EnterUniverseView()
@@ -417,21 +417,21 @@ void NeuroNetNavMap::EnterUniverseView()
     }
 
     // The filter row hidden, the faction labels shown.
-    LabelButton->SetProperty(kWinPropHide, 1, 0);
-    UniverseButton->SetProperty(kWinPropHide, 1, 0);
-    PhysicalFilter->SetProperty(kWinPropHide, 1, 0);
-    PoliticalFilter->SetProperty(kWinPropHide, 1, 0);
-    PatrolFilter->SetProperty(kWinPropHide, 1, 0);
-    MissionFilter->SetProperty(kWinPropHide, 1, 0);
-    MineableFilter->SetProperty(kWinPropHide, 1, 0);
-    LegendFilter->SetProperty(kWinPropHide, 1, 0);
-    BaseListFilter->SetProperty(kWinPropHide, 1, 0);
-    AllFilter->SetProperty(kWinPropHide, 1, 0);
-    HostileFilter->SetProperty(kWinPropHide, 1, 0);
-    FriendlyFilter->SetProperty(kWinPropHide, 1, 0);
-    FilterTitle->SetProperty(kWinPropHide, 1, 0);
+    LabelButton->Hide();
+    UniverseButton->Hide();
+    PhysicalFilter->Hide();
+    PoliticalFilter->Hide();
+    PatrolFilter->Hide();
+    MissionFilter->Hide();
+    MineableFilter->Hide();
+    LegendFilter->Hide();
+    BaseListFilter->Hide();
+    AllFilter->Hide();
+    HostileFilter->Hide();
+    FriendlyFilter->Hide();
+    FilterTitle->Hide();
     for (int Index = 0; Index < 4; ++Index)
-        FactionLabels[Index]->SetProperty(kWinPropHide, 0, 0);
+        FactionLabels[Index]->Show();
 
     // No pan, the items placed, the grid hidden, the title "Universe"
     // (ids 0x505).
@@ -440,9 +440,9 @@ void NeuroNetNavMap::EnterUniverseView()
     PanOffset.z = 0.0f;
     PlaceItems(); // FUN_00496600
     for (int Index = 0; Index < 8; ++Index)
-        GridLetters[Index]->SetProperty(kWinPropHide, 1, 0);
+        GridLetters[Index]->Hide();
     for (int Index = 0; Index < 8; ++Index)
-        GridNumbers[Index]->SetProperty(kWinPropHide, 1, 0);
+        GridNumbers[Index]->Hide();
     SystemNameText->SetProperty(kTextPropSetIds, 0x505, 0);
 }
 

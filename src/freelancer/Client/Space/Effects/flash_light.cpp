@@ -184,15 +184,15 @@ FFlashLight::FFlashLight(Vector const* InColor, Vector const* InMinColor, float 
     BlinkFraction = 1.0f;
 
     // Only a positive period (not NaN) goes on.
-    if (Period > 0.0f)
-    {
-        // The quotient is kept unrounded for the lit fraction.
-        double const Inverse = 1.0 / static_cast<double>(Period);
-        Rate = static_cast<float>(Inverse);
-        // Unordered takes BlinkDuration.
-        float const Lit = Period < BlinkDuration ? Period : BlinkDuration;
-        BlinkFraction = static_cast<float>(Inverse * static_cast<double>(Lit));
-    }
+    if (!(Period > 0.0f))
+        return;
+
+    // The quotient is kept unrounded for the lit fraction.
+    double const Inverse = 1.0 / static_cast<double>(Period);
+    Rate = static_cast<float>(Inverse);
+    // Unordered takes BlinkDuration.
+    float const Lit = Period < BlinkDuration ? Period : BlinkDuration;
+    BlinkFraction = static_cast<float>(Inverse * static_cast<double>(Lit));
 
     // +0x18 / +0x24 (BlendColor / GlowColor) are not written, as in FUN_00557700.
 }

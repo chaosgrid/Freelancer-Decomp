@@ -337,10 +337,7 @@ namespace
     {
         // The CShip narrowing (class & 0x503) is not null-tested before +0x88 is read.
         CObject* const Obj = Go->Object;
-        CShip* const Ship = (Obj != nullptr &&
-                             (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                                ? static_cast<CShip*>(Obj)
-                                : nullptr;
+        CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
         Archetype::Ship const* const ShipArch =
             static_cast<Archetype::Ship const*>(Ship->Archetype);
 
@@ -354,15 +351,7 @@ namespace
             Hp.Position.x = 0.0f;
             Hp.Position.y = 0.0f;
             Hp.Position.z = 0.0f;
-            Hp.Orient.E[0][0] = 1.0f;
-            Hp.Orient.E[0][1] = 0.0f;
-            Hp.Orient.E[0][2] = 0.0f;
-            Hp.Orient.E[1][0] = 0.0f;
-            Hp.Orient.E[1][1] = 1.0f;
-            Hp.Orient.E[1][2] = 0.0f;
-            Hp.Orient.E[2][0] = 0.0f;
-            Hp.Orient.E[2][1] = 0.0f;
-            Hp.Orient.E[2][2] = 1.0f;
+            MatrixSetIdentity(Hp.Orient);
         }
 
         // The sound id is the CliShip companion's +0x58 / +0x5c.
@@ -399,10 +388,7 @@ void FClientShipGameobj::PlayCargoJettisonSound()
 
     // The narrowed CShip is not null-tested.
     CObject* const Obj = Object;
-    CShip* const Ship =
-        (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-            ? static_cast<CShip*>(Obj)
-            : nullptr;
+    CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
     Archetype::Ship const* const ShipArch = static_cast<Archetype::Ship const*>(Ship->Archetype);
     HardpointInfo Hp;
     long HpHandle = 0;
@@ -513,10 +499,7 @@ namespace
     {
         // The archetype is read through the 0x303 narrowing without a null test.
         CObject* const Obj = Go->Object;
-        CObject* const Solar = (Obj != nullptr &&
-                                (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-                                   ? Obj
-                                   : nullptr;
+        CObject* const Solar = ObjectCast<CObject>(Obj, CObject::ClassSolar);
         FScopedEffectArch Scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
         FEffectArch& Arch = Scoped.Arch;
         ID_String const* const SoundId =
@@ -538,10 +521,7 @@ void FClientSolarGameobj::notify(Event Code, void* Param)
     {
         // The archetype is read through the narrowing without a null test.
         CObject* const Obj = Object;
-        CObject* const Solar = (Obj != nullptr &&
-                                (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-                                   ? Obj
-                                   : nullptr;
+        CObject* const Solar = ObjectCast<CObject>(Obj, CObject::ClassSolar);
         Archetype::EqObj const* const SolarArch =
             static_cast<Archetype::EqObj const*>(Solar->Archetype);
         if (SolarArch->bDockingCamera)
@@ -588,10 +568,7 @@ void FClientSolarGameobj::notify(Event Code, void* Param)
         // goes offline or back online. No null test on
         // the narrowed object.
         CObject* const Obj = Object;
-        CSimple const* const Simple =
-            (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-                ? static_cast<CSimple const*>(Obj)
-                : nullptr;
+        CSimple const* const Simple = ObjectCast<CSimple>(Obj, CObject::ClassSolar);
         if ((Simple->TypeBits & OBJ_TRADELANE_RING) != 0u)
             bTradeLaneIdle =
                 TradeLaneSolarLaneSwitch(this, *static_cast<unsigned char const*>(Param));
@@ -677,7 +654,7 @@ IObjRW* FClientShipGameobj::PickNextTarget(int ConnectionId)
 
     // No null test on the narrowed CShip.
     CObject* Obj = const_cast<CObject*>(cobject());
-    if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassShip))
         Obj = nullptr;
     CShip* const Ship = static_cast<CShip*>(Obj);
 
@@ -699,7 +676,7 @@ IObjRW* FClientShipGameobj::PickNextTarget(int ConnectionId)
             continue;
         // A CSimple counts only with TypeBits & 0x7f0000 or when its gameobj is watch-listed.
         CObject const* const OtherObj = Other->cobject();
-        if (OtherObj != nullptr && (static_cast<unsigned>(OtherObj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        if (OtherObj != nullptr && IsObjectClass(OtherObj, CObject::ClassSimple))
         {
             FClientGameobj* const OtherGo = ClientObjDb_FindObject(Other->get_id(), 0);
             if (OtherGo != nullptr)
@@ -767,7 +744,7 @@ bool FClientShipGameobj::RequestTractor(IObjRW* Target)
     {
         CObject const* const TargetObj = Target->cobject();
         if (TargetObj != nullptr &&
-            (static_cast<unsigned>(TargetObj->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
+            IsObjectClass(TargetObj, CObject::ClassLoot))
         {
             Affect->tractor_single(&TractorId, Target, static_cast<int>(GetPlayerConnectionId()));
         }
@@ -1259,11 +1236,7 @@ bool FClientShipGameobj::LightFuse(unsigned SourceId, ID_String const* FuseId,
         if (Follower == nullptr || !IsPlayerShipId(Follower->get_id()))
             continue;
         CObject* const FollowerObj = const_cast<CObject*>(Follower->cobject());
-        CEqObj* const FollowerShip =
-            (FollowerObj != nullptr &&
-             (static_cast<unsigned>(FollowerObj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CEqObj*>(FollowerObj)
-                : nullptr;
+        CEqObj* const FollowerShip = ObjectCast<CEqObj>(FollowerObj, CObject::ClassShip);
         IBehaviorManager* const Behavior = FollowerShip->get_behavior_interface();
         if (Behavior == nullptr)
             continue;
@@ -1282,11 +1255,7 @@ bool FClientShipGameobj::LightFuse(unsigned SourceId, ID_String const* FuseId,
         if (Follower == nullptr || !IsPlayerShipId(Follower->get_id()))
             continue;
         CObject* const FollowerObj = const_cast<CObject*>(Follower->cobject());
-        CEqObj* const FollowerShip =
-            (FollowerObj != nullptr &&
-             (static_cast<unsigned>(FollowerObj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CEqObj*>(FollowerObj)
-                : nullptr;
+        CEqObj* const FollowerShip = ObjectCast<CEqObj>(FollowerObj, CObject::ClassShip);
         IBehaviorManager* const Behavior = FollowerShip->get_behavior_interface();
         if (Behavior == nullptr)
             continue;
@@ -1303,7 +1272,7 @@ bool FClientShipGameobj::LightFuse(unsigned SourceId, ID_String const* FuseId,
         return bLit;
     CObject* const PlayerObj = Player->Object;
     if (PlayerObj == nullptr ||
-        (static_cast<unsigned>(PlayerObj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        !IsObjectClass(PlayerObj, CObject::ClassShip))
         return bLit;
     IObjRW* const Target = static_cast<CShip*>(PlayerObj)->get_target();
     if (Target == nullptr)
@@ -1489,14 +1458,14 @@ int FClientShipGameobj::toggle_cruise(bool bEngage, bool bArg2, int SourceClient
         Engine->EngageCruise(bEngage, bArg2);
     }
 
-    if (bChanged && bLocal)
-    {
-        XActivateCruise Info;
-        Info.ObjectId = get_id();
-        Info.bDisruptCruise = static_cast<unsigned char>(bArg2);
-        Info.bActivate = bEngage;
-        LocalServer()->ActivateCruise(GetPlayerConnectionId(), Info);
-    }
+    if (!bChanged || !bLocal)
+        return 0;
+
+    XActivateCruise Info;
+    Info.ObjectId = get_id();
+    Info.bDisruptCruise = static_cast<unsigned char>(bArg2);
+    Info.bActivate = bEngage;
+    LocalServer()->ActivateCruise(GetPlayerConnectionId(), Info);
     return 0;
 }
 
@@ -1540,13 +1509,13 @@ int FClientShipGameobj::toggle_thrusters(bool bActivate, int SourceClient)
         Thruster->Activate(bActivate);
     }
 
-    if (bChanged && bLocal)
-    {
-        XActivateThrusters Info;
-        Info.ObjectId = get_id();
-        Info.bActivate = bActivate;
-        LocalServer()->ActivateThrusters(GetPlayerConnectionId(), Info);
-    }
+    if (!bChanged || !bLocal)
+        return 0;
+
+    XActivateThrusters Info;
+    Info.ObjectId = get_id();
+    Info.bActivate = bActivate;
+    LocalServer()->ActivateThrusters(GetPlayerConnectionId(), Info);
     return 0;
 }
 
@@ -1757,7 +1726,7 @@ void FClientShipGameobj::RequestLand(FClientGameobj* DockGo, unsigned const* Bas
         CObject* const DockObject = DockGo->Object;
         CEqObj* Dock = nullptr;
         if (DockObject != nullptr &&
-            (static_cast<unsigned>(DockObject->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+            IsObjectClass(DockObject, CObject::ClassSolar))
             Dock = static_cast<CEqObj*>(DockObject);
         Actions.add(new Action_Land(this, Dock));
 
@@ -1870,20 +1839,20 @@ void FClientShipGameobj::SetJumpState(int State)
         // Any ship but the player's is removed; in single player its CShip also gets an
         // AddRef/Release probe, and -- when that Release does not return 1 -- no owner and no
         // control exclusion.
-        if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
+        if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
+            break;
+
+        MarkForRemoval(true);
+        if (!SinglePlayer())
+            break;
+
+        CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+        Ship->bJumpedOut = 1;               // +0x214
+        Ship->AddRef();
+        if (Ship->Release() != 1)
         {
-            MarkForRemoval(true);
-            if (SinglePlayer())
-            {
-                CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
-                Ship->bJumpedOut = 1;               // +0x214
-                Ship->AddRef();
-                if (Ship->Release() != 1)
-                {
-                    Ship->SetOwnerPlayer(0);
-                    Ship->set_control_exclusion(0);
-                }
-            }
+            Ship->SetOwnerPlayer(0);
+            Ship->set_control_exclusion(0);
         }
         break;
     }
@@ -2029,7 +1998,7 @@ void FClientShipGameobj::LaunchFromDock(FClientGameobj* DockGo, int LaunchIndex)
     {
         CObject* const DockObj = DockGo->Object;
         if (DockObj != nullptr &&
-            (static_cast<unsigned>(DockObj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+            IsObjectClass(DockObj, CObject::ClassEqObj))
             DockEqObj = static_cast<CEqObj*>(DockObj);
     }
 

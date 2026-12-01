@@ -27,15 +27,7 @@ namespace
 
     void SetIdentity3x3(Matrix* M)
     {
-        M->E[0][0] = 1.0f;
-        M->E[0][1] = 0.0f;
-        M->E[0][2] = 0.0f;
-        M->E[1][0] = 0.0f;
-        M->E[1][1] = 1.0f;
-        M->E[1][2] = 0.0f;
-        M->E[2][0] = 0.0f;
-        M->E[2][1] = 0.0f;
-        M->E[2][2] = 1.0f;
+        MatrixSetIdentity(*M);
     }
 
     // DALib::g_Engine vt+0x8c SetInstancePosition then vt+0x6c UpdateInstance(inst, 0, 0), the
@@ -348,14 +340,14 @@ void WinControl::LoadIni(char const* Path)
             Offset.x = X;
             Offset.y = Y;
             Offset.z = Z;
-            if (MeshHolder.HasInstance())
-            {
-                Vector Placed;
-                Placed.z = Offset.z + Position.z;
-                Placed.y = Offset.y + Position.y;
-                Placed.x = Offset.x + Position.x;
-                SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
-            }
+            if (!MeshHolder.HasInstance())
+                continue;
+
+            Vector Placed;
+            Placed.z = Offset.z + Position.z;
+            Placed.y = Offset.y + Position.y;
+            Placed.x = Offset.x + Position.x;
+            SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
             continue;
         }
         if (Ini.is_value("subcontrol"))
@@ -619,23 +611,23 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Offset.x = NewOffset[0];
         Offset.y = NewOffset[1];
         Offset.z = NewOffset[2];
-        if (HasInstance(this))
+        if (!HasInstance(this))
+            return 0;
+
+        Vector Placed;
+        if ((PositionFlags & kWinPositionAddOffset) != 0)
         {
-            Vector Placed;
-            if ((PositionFlags & kWinPositionAddOffset) != 0)
-            {
-                Placed.x = Offset.x + Position.x;
-                Placed.y = Offset.y + Position.y;
-                Placed.z = Offset.z + Position.z;
-            }
-            else
-            {
-                Placed.x = Position.x;
-                Placed.y = Position.y;
-                Placed.z = Position.z;
-            }
-            SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
+            Placed.x = Offset.x + Position.x;
+            Placed.y = Offset.y + Position.y;
+            Placed.z = Offset.z + Position.z;
         }
+        else
+        {
+            Placed.x = Position.x;
+            Placed.y = Position.y;
+            Placed.z = Position.z;
+        }
+        SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
         return 0;
     }
     case kWinPropGetOffset:

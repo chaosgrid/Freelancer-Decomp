@@ -277,15 +277,15 @@ GENRESULT DACOM_API FThornSound::StartSound(void* Desc, int TimeMs)
 // FUN_004575e0. A background sound is left alone.
 GENRESULT DACOM_API FThornSound::StopSound(void*)
 {
-    if (bMusic == 0 && bAmbient == 0)
+    if (bMusic != 0 || bAmbient != 0)
+        return GR_OK;
+
+    Owner->RemoveSoundEvent(Handle);
+    if (Handle != nullptr)
     {
-        Owner->RemoveSoundEvent(Handle);
-        if (Handle != nullptr)
-        {
-            Handle->Stop();
-            Handle->Release();
-            Handle = nullptr;
-        }
+        Handle->Stop();
+        Handle->Release();
+        Handle = nullptr;
     }
     return GR_OK;
 }

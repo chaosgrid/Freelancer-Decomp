@@ -223,13 +223,13 @@ bool Action_Explode::update(float Dt)
 
     // The lifetime ran out this tick: unless process = none (2) the Gameobj is finished
     // (slot 87), and process = shatter (0) breaks it up.
-    if (LifetimeEndedThisTick())
-    {
-        if (Arch->Process != Archetype::Explosion::ProcessNone)
-            Gameobj->MarkForRemoval(true);
-        if (Arch->Process == Archetype::Explosion::ProcessShatter)
-            Shatter();
-    }
+    if (!LifetimeEndedThisTick())
+        return !(Lifetime <= 0.0f);
+
+    if (Arch->Process != Archetype::Explosion::ProcessNone)
+        Gameobj->MarkForRemoval(true);
+    if (Arch->Process == Archetype::Explosion::ProcessShatter)
+        Shatter();
 
     // Still running while Lifetime > 0 (or NaN).
     return !(Lifetime <= 0.0f);

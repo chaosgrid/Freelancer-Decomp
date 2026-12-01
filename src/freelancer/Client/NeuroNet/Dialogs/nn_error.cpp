@@ -267,25 +267,25 @@ bool NnErrorRunModalMessage(char const* Message)
 
     int ExitCode = 0;
     Sleep(10);
-    if (PumpMessages(&ExitCode))
+    if (!PumpMessages(&ExitCode))
+        return G_NnErrorPending == 0;
+
+    do
     {
-        do
+        Win3DUpdateAll(GetClientFrameTimeCapped());
+        Win3D* const Live = Win3DFindByClassName("NN_Error");
+        if (Live == nullptr)
+            break;
+        if (BeginClientRenderFrame())
         {
-            Win3DUpdateAll(GetClientFrameTimeCapped());
-            Win3D* const Live = Win3DFindByClassName("NN_Error");
-            if (Live == nullptr)
-                break;
-            if (BeginClientRenderFrame())
-            {
-                Win3DBeginDraw();              // FUN_0059e500
-                Live->Draw();                  // slot 13
-                Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-                MouseFrameUpdate();            // FUN_0041f150
-                EndClientRenderFrame();        // FUN_00425080 + FUN_00425140
-            }
-            Sleep(10);
-        } while (PumpMessages(&ExitCode));
-    }
+            Win3DBeginDraw();              // FUN_0059e500
+            Live->Draw();                  // slot 13
+            Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
+            MouseFrameUpdate();            // FUN_0041f150
+            EndClientRenderFrame();        // FUN_00425080 + FUN_00425140
+        }
+        Sleep(10);
+    } while (PumpMessages(&ExitCode));
 
     return G_NnErrorPending == 0;
 }

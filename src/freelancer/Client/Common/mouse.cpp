@@ -389,14 +389,14 @@ namespace
     // without a null test on the device.
     bool SetExclusive()
     {
-        if ((G_Mouse.Flags & kMouseExclusive) == 0)
-        {
-            UnacquireAndFlush();
-            HRESULT const Result = G_Mouse.Device->SetCooperativeLevel(
-                g_client.window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
-            G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseExclusive) |
-                                                       (Result >= 0 ? kMouseExclusive : 0));
-        }
+        if ((G_Mouse.Flags & kMouseExclusive) != 0)
+            return (G_Mouse.Flags & kMouseExclusive) != 0;
+
+        UnacquireAndFlush();
+        HRESULT const Result = G_Mouse.Device->SetCooperativeLevel(
+            g_client.window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
+        G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseExclusive) |
+                                                   (Result >= 0 ? kMouseExclusive : 0));
         return (G_Mouse.Flags & kMouseExclusive) != 0;
     }
 
@@ -404,27 +404,27 @@ namespace
     // DirectInput answers DIERR_INPUTLOST; in absolute mode latch the axis base.
     bool Acquire()
     {
-        if ((G_Mouse.Flags & kMouseAcquired) == 0 && GetForegroundWindow() == g_client.window)
-        {
-            HRESULT Result = 0;
-            int Attempt = 0;
-            do
-            {
-                Result = G_Mouse.Device->Acquire();
-                if (Result != DIERR_INPUTLOST)
-                    break;
-                ++Attempt;
-            } while (Attempt < 100);
+        if ((G_Mouse.Flags & kMouseAcquired) != 0 || GetForegroundWindow() != g_client.window)
+            return (G_Mouse.Flags & kMouseAcquired) != 0;
 
-            G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseAcquired) |
-                                                       (Result >= 0 ? kMouseAcquired : 0));
-            if ((G_Mouse.Flags & kMouseAcquired) != 0 && (G_Mouse.Flags & kMouseAbsolute) != 0 &&
-                G_Mouse.Device->GetDeviceState(0x14, &G_Mouse.State) >= 0)
-            {
-                G_Mouse.AbsoluteBase[0] = G_Mouse.State.lX - G_CursorX;
-                G_Mouse.AbsoluteBase[1] = G_Mouse.State.lY - G_CursorY;
-                G_Mouse.AbsoluteBase[2] = G_Mouse.State.lZ - G_CursorZ;
-            }
+        HRESULT Result = 0;
+        int Attempt = 0;
+        do
+        {
+            Result = G_Mouse.Device->Acquire();
+            if (Result != DIERR_INPUTLOST)
+                break;
+            ++Attempt;
+        } while (Attempt < 100);
+
+        G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseAcquired) |
+                                                   (Result >= 0 ? kMouseAcquired : 0));
+        if ((G_Mouse.Flags & kMouseAcquired) != 0 && (G_Mouse.Flags & kMouseAbsolute) != 0 &&
+            G_Mouse.Device->GetDeviceState(0x14, &G_Mouse.State) >= 0)
+        {
+            G_Mouse.AbsoluteBase[0] = G_Mouse.State.lX - G_CursorX;
+            G_Mouse.AbsoluteBase[1] = G_Mouse.State.lY - G_CursorY;
+            G_Mouse.AbsoluteBase[2] = G_Mouse.State.lZ - G_CursorZ;
         }
         return (G_Mouse.Flags & kMouseAcquired) != 0;
     }
@@ -601,22 +601,22 @@ namespace
                     G_CursorX = static_cast<int>(G_RenderSurfaceWidth) - 1;
             }
         }
-        if (Dy != 0)
+        if (Dy == 0)
+            return bRelease;
+
+        if (G_CursorY < 0)
         {
-            if (G_CursorY < 0)
-            {
-                if (bMayRelease)
-                    bRelease = true;
-                else
-                    G_CursorY = 0;
-            }
-            else if (G_CursorY >= static_cast<int>(G_RenderSurfaceHeight))
-            {
-                if (bMayRelease)
-                    bRelease = true;
-                else
-                    G_CursorY = static_cast<int>(G_RenderSurfaceHeight) - 1;
-            }
+            if (bMayRelease)
+                bRelease = true;
+            else
+                G_CursorY = 0;
+        }
+        else if (G_CursorY >= static_cast<int>(G_RenderSurfaceHeight))
+        {
+            if (bMayRelease)
+                bRelease = true;
+            else
+                G_CursorY = static_cast<int>(G_RenderSurfaceHeight) - 1;
         }
         return bRelease;
     }

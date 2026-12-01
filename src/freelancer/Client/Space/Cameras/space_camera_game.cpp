@@ -271,7 +271,7 @@ CEqObj* GameCameraShipOf(IObjRW* Object)
     if (Base == nullptr)
         return nullptr;
     CEqObj* const EqObj = static_cast<CEqObj*>(Base->Object);
-    if (EqObj == nullptr || (static_cast<unsigned>(EqObj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (EqObj == nullptr || !IsObjectClass(EqObj, CObject::ClassShip))
         return nullptr;
     return EqObj;
 }
@@ -531,7 +531,7 @@ namespace
                     CObject const* const Obj = Entry->cobject();
                     CSolar const* Solar = nullptr;
                     if (Obj != nullptr &&
-                        (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+                        IsObjectClass(Obj, CObject::ClassSolar))
                         Solar = static_cast<CSolar const*>(Obj);
                     const unsigned char Visit = Solar->GetVisitValue();
 

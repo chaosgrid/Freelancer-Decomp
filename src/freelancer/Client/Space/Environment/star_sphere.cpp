@@ -164,16 +164,16 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
     {
         unsigned char bHasAlpha = 0;
         int Format = PixelFormatFromD3D(0);
-        if (Shape != nullptr)
+        if (Shape == nullptr)
+            return bHasAlpha;
+
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
+        if (Pipe->GetTextureFormat(ResolveShapeTextureHandle(Shape), &Format) == 0)
         {
-            IRenderPipeline* const Pipe = DALib::g_Pipeline;
-            if (Pipe->GetTextureFormat(ResolveShapeTextureHandle(Shape), &Format) == 0)
-            {
-                if (Format >= 10 && Format <= 14)
-                    bHasAlpha = 1;
-                else
-                    bHasAlpha = static_cast<unsigned char>(PixelFormatGetDesc(Format)->HasAlpha & 0xffu);
-            }
+            if (Format >= 10 && Format <= 14)
+                bHasAlpha = 1;
+            else
+                bHasAlpha = static_cast<unsigned char>(PixelFormatGetDesc(Format)->HasAlpha & 0xffu);
         }
         return bHasAlpha;
     }
@@ -413,7 +413,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         CObject* ExcludeOwn = nullptr;
         {
             CObject* const Own = SunRayOwnerObject(Sphere->Owner);
-            if (Own != nullptr && (static_cast<unsigned>(Own->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+            if (Own != nullptr && IsObjectClass(Own, CObject::ClassSolar))
                 ExcludeOwn = Own;
         }
 
@@ -423,7 +423,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         if (IsFirstPersonCameraCurrent())
         {
             CObject* const Player = SunRayOwnerObject(GetPlayerObjRW());
-            if (Player != nullptr && (static_cast<unsigned>(Player->ObjectClass) & CObject::ClassObject) == CObject::ClassObject)
+            if (Player != nullptr && IsObjectClass(Player, CObject::ClassObject))
                 ExcludePlayer = Player;
         }
 
@@ -1962,15 +1962,7 @@ void Win3DIdentityRotation3x3(Matrix* Out)
 {
     if (Out == nullptr)
         return;
-    Out->E[0][0] = 1.0f;
-    Out->E[0][1] = 0.0f;
-    Out->E[0][2] = 0.0f;
-    Out->E[1][0] = 0.0f;
-    Out->E[1][1] = 1.0f;
-    Out->E[1][2] = 0.0f;
-    Out->E[2][0] = 0.0f;
-    Out->E[2][1] = 0.0f;
-    Out->E[2][2] = 1.0f;
+    MatrixSetIdentity(*Out);
 }
 
 // -------------------------------------------------------------------- FUN_00422690

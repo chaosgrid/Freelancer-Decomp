@@ -187,34 +187,34 @@ namespace
             // With bDrawScripts (DAT_00614a9c) and latch != 4, the intro base is entered.
             // LocationController+0x5a is set before any base work, so LoadLocationBase returns
             // before server synchronization or looking up the player's as-yet-unset system id.
-            if (GetIntroConfigState()->bDrawScripts && Latch != 4)
-            {
-                // DAT_0067bf40 is intro.ini's pick.
-                int const Pick = GetIntroConfigState()->IntroBasePick;
-                SetClientLocationNoServerNotify(true); // DAT_00668762 = 1
-                char const* BaseNickname = "Intro1_Base";
-                if (Pick == 1)
-                    BaseNickname = "Intro2_Base";
-                else if (Pick == 2)
-                    BaseNickname = "Intro3_Base";
-                unsigned const BaseId = Universe::get_base_id(BaseNickname);
+            if (!GetIntroConfigState()->bDrawScripts || Latch == 4)
+                return true;
 
-                MouseSetCursor("Arrow", true);   // FUN_0041dde0
-                SetClientMouseCursorDrawFlag(1); // FUN_0041dda0
-                Nav.bLoadingScreenSettled = 0;
-                Nav.ScriptTimeRemainder = 0.0f;
-                SetClientAudioMode(kClientAudioModeRtc);           // FUN_00428030
-                SetFadeImmediate(1.0f);          // FUN_00412070
-                // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
-                SetFadeTarget(0.0f,
-                              static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
-                // FUN_004564d0 on DAT_0066d2d0 -- the Gf script manager takes id 0xf.
-                G_GfScriptManager.RegisterEvents();
-                Nav.ScriptTimeRemainder = 0.0f;
-                ResetClientLocationController(); // FUN_00439200 on DAT_00668708
-                EnterClientLocationBase(BaseId); // FUN_0043b290
-                NavBarDestroy();                 // FUN_00442130
-            }
+            // DAT_0067bf40 is intro.ini's pick.
+            int const Pick = GetIntroConfigState()->IntroBasePick;
+            SetClientLocationNoServerNotify(true); // DAT_00668762 = 1
+            char const* BaseNickname = "Intro1_Base";
+            if (Pick == 1)
+                BaseNickname = "Intro2_Base";
+            else if (Pick == 2)
+                BaseNickname = "Intro3_Base";
+            unsigned const BaseId = Universe::get_base_id(BaseNickname);
+
+            MouseSetCursor("Arrow", true);   // FUN_0041dde0
+            SetClientMouseCursorDrawFlag(1); // FUN_0041dda0
+            Nav.bLoadingScreenSettled = 0;
+            Nav.ScriptTimeRemainder = 0.0f;
+            SetClientAudioMode(kClientAudioModeRtc);           // FUN_00428030
+            SetFadeImmediate(1.0f);          // FUN_00412070
+            // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
+            SetFadeTarget(0.0f,
+                          static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+            // FUN_004564d0 on DAT_0066d2d0 -- the Gf script manager takes id 0xf.
+            G_GfScriptManager.RegisterEvents();
+            Nav.ScriptTimeRemainder = 0.0f;
+            ResetClientLocationController(); // FUN_00439200 on DAT_00668708
+            EnterClientLocationBase(BaseId); // FUN_0043b290
+            NavBarDestroy();                 // FUN_00442130
             return true;
         }
 

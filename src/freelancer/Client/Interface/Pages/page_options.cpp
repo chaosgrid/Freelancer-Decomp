@@ -46,15 +46,14 @@ bool PageOptions::Create(Win3D* NewParent, void* /*Payload*/)
 bool PageOptions::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
 {
     // FUN_005736a0.
-    if (Msg == kWinMsgCommand)
-    {
-        PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
-        if (A != kOptionsCmdMainMenu)
-            return false;
-        Result = kMenuStateMainMenu;
-        return true;
-    }
-    return Msg == kWinMsgDoubleClick;
+    if (Msg != kWinMsgCommand)
+        return Msg == kWinMsgDoubleClick;
+
+    PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
+    if (A != kOptionsCmdMainMenu)
+        return false;
+    Result = kMenuStateMainMenu;
+    return true;
 }
 
 PageOptions& GetPageOptions()

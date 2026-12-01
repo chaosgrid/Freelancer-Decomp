@@ -191,7 +191,7 @@ void CTradeEquipListLine::Init(WinControl* Parent, Vector const* Position)
         InfoCard->OwnerData = PointerField(this);
         WinControlHalfExtentsFromMesh(&InfoCard->HalfExtents, &InfoCard->MeshHolder);
         InfoCard->HitPriority = 1000;
-        InfoCard->SetProperty(kWinPropHide, 1, 0);
+        InfoCard->Hide();
     }
     else
     {
@@ -283,29 +283,29 @@ void CTradeEquipListLine::Init(WinControl* Parent, Vector const* Position)
 void CTradeEquipListLine::Hide()
 {
     // FUN_004bed40.
-    IconFrame->SetProperty(kWinPropHide, 1, 0);
-    IconMesh->SetProperty(kWinPropHide, 1, 0);
-    InfoFrame->SetProperty(kWinPropHide, 1, 0);
-    HealthBar->SetProperty(kWinPropHide, 1, 0);
-    ItemName->SetProperty(kWinPropHide, 1, 0);
-    ItemCount->SetProperty(kWinPropHide, 1, 0);
+    IconFrame->Hide();
+    IconMesh->Hide();
+    InfoFrame->Hide();
+    HealthBar->Hide();
+    ItemName->Hide();
+    ItemCount->Hide();
     if (InfoCard != nullptr)
-        InfoCard->SetProperty(kWinPropHide, 1, 0);
+        InfoCard->Hide();
 }
 
 void CTradeEquipListLine::Show()
 {
     // FUN_004bedc0. The info card is hidden, not shown.
-    IconFrame->SetProperty(kWinPropHide, 0, 0);
-    IconFrame->SetProperty(kWinPropDisable, 0, 0);
-    IconMesh->SetProperty(kWinPropHide, 0, 0);
-    IconMesh->SetProperty(kWinPropDisable, 0, 0);
-    InfoFrame->SetProperty(kWinPropHide, 0, 0);
-    HealthBar->SetProperty(kWinPropHide, 0, 0);
-    ItemName->SetProperty(kWinPropHide, 0, 0);
-    ItemCount->SetProperty(kWinPropHide, 0, 0);
+    IconFrame->Show();
+    IconFrame->Enable();
+    IconMesh->Show();
+    IconMesh->Enable();
+    InfoFrame->Show();
+    HealthBar->Show();
+    ItemName->Show();
+    ItemCount->Show();
     if (InfoCard != nullptr)
-        InfoCard->SetProperty(kWinPropHide, 1, 0);
+        InfoCard->Hide();
 }
 
 void CTradeEquipListLine::SetHighlight(unsigned char bOn)
@@ -330,7 +330,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* NewItem)
         IconMesh->SetProperty(kWinPropMesh, PointerArg(kCreditsIconMesh), 0);
         ItemName->SetProperty(kTextPropSetIds, 0x476, 0);
         if (InfoCard != nullptr)
-            InfoCard->SetProperty(kWinPropHide, 1, 0);
+            InfoCard->Hide();
         HealthBar->Used = 0.0f;
     }
     else
@@ -558,13 +558,13 @@ void CTradeEquipList::Refresh(int Index)
             {
                 // Only the frame, icon and bar; credits greyed out.
                 Line->Hide();
-                Line->IconFrame->SetProperty(kWinPropHide, 0, 0);
-                Line->IconMesh->SetProperty(kWinPropHide, 0, 0);
-                Line->HealthBar->SetProperty(kWinPropHide, 0, 0);
+                Line->IconFrame->Show();
+                Line->IconMesh->Show();
+                Line->HealthBar->Show();
                 if (Line->Item != nullptr && Line->Item->ArchId == 0)
                 {
-                    Line->IconFrame->SetProperty(kWinPropDisable, 1, 0);
-                    Line->IconMesh->SetProperty(kWinPropDisable, 1, 0);
+                    Line->IconFrame->Disable();
+                    Line->IconMesh->Disable();
                 }
                 Line->SetHighlight(1);
             }
@@ -605,13 +605,13 @@ void CTradeEquipList::Refresh(int Index)
     {
         CTradeEquipListLine* const Line = Lines.at(static_cast<size_t>(Row));
         Line->Hide();
-        Line->IconFrame->SetProperty(kWinPropHide, 0, 0);
-        Line->IconMesh->SetProperty(kWinPropHide, 0, 0);
-        Line->HealthBar->SetProperty(kWinPropHide, 0, 0);
+        Line->IconFrame->Show();
+        Line->IconMesh->Show();
+        Line->HealthBar->Show();
         if (Line->Item != nullptr && Line->Item->ArchId == 0)
         {
-            Line->IconFrame->SetProperty(kWinPropDisable, 1, 0);
-            Line->IconMesh->SetProperty(kWinPropDisable, 1, 0);
+            Line->IconFrame->Disable();
+            Line->IconMesh->Disable();
         }
         Line->SetHighlight(1);
         return;

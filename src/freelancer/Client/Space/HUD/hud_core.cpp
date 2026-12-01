@@ -391,7 +391,7 @@ void HUD_Core::Draw()
     {
         return;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Object, CObject::ClassShip))
     {
         return;
     }
@@ -411,7 +411,7 @@ void HUD_Core::Draw()
     float ShieldMax = 0.0f;
     float ShieldCur = 0.0f;
     if (Base != nullptr && Base->Object != nullptr &&
-        (static_cast<unsigned>(Base->Object->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        IsObjectClass(Base->Object, CObject::ClassEqObj))
     {
         HudSampleShieldHitPoints(static_cast<CEqObj*>(Base->Object), &ShieldMax, &ShieldCur,
                                  nullptr);
@@ -438,7 +438,7 @@ void HUD_Core::Draw()
     {
         return;
     }
-    if ((static_cast<unsigned>(HullObject->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(HullObject, CObject::ClassEqObj))
     {
         return;
     }

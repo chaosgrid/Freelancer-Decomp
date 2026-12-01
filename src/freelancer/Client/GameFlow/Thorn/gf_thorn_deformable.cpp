@@ -127,13 +127,13 @@ GENRESULT DACOM_API FThornDeformable::StartMotion(void* DescArg)
         return PlayResult;
     unsigned long const BlockResult =
         DALib::g_Anim->RegisterHandle(static_cast<unsigned long>(Part));
-    if (BlockResult != 0)
-    {
-        FDUMP(kFdumpWarning,
-              "%s(%d) : *** WARNING: Failed to block bone %s for animation %s, bone may already "
-              "be locked\n",
-              GScriptDeformableFile, 0x143, LockedBone, Desc->Animation);
-    }
+    if (BlockResult == 0)
+        return static_cast<GENRESULT>(BlockResult);
+
+    FDUMP(kFdumpWarning,
+          "%s(%d) : *** WARNING: Failed to block bone %s for animation %s, bone may already "
+          "be locked\n",
+          GScriptDeformableFile, 0x143, LockedBone, Desc->Animation);
     return static_cast<GENRESULT>(BlockResult);
 }
 
@@ -166,15 +166,15 @@ GENRESULT DACOM_API FThornDeformable::StopMotion(void* DescArg)
         return GR_OK;
     FMotionSlot& Motion = Motions[Slot];
     Character->RemoveMotionHandle(Motion.Handle);
-    if (Motion.bActive != 0)
-    {
-        DALib::g_Deform->DestroyHandle(Character->Lod.Instance, Motion.Handle);
-        GetCharacterInfoDb()->ReleaseScript(Motion.ScriptId);
-        Motion.Handle = -1;
-        Motion.ScriptId = 0;
-        Motion.EventId = -1;
-        Motion.bActive = 0;
-    }
+    if (Motion.bActive == 0)
+        return GR_OK;
+
+    DALib::g_Deform->DestroyHandle(Character->Lod.Instance, Motion.Handle);
+    GetCharacterInfoDb()->ReleaseScript(Motion.ScriptId);
+    Motion.Handle = -1;
+    Motion.ScriptId = 0;
+    Motion.EventId = -1;
+    Motion.bActive = 0;
     return GR_OK;
 }
 

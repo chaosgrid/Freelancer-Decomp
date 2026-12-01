@@ -180,13 +180,12 @@ intptr_t NnExit::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Close(1);
         return 0;
     }
-    if (Msg == kWinPropPlaceAtOffset)
-    {
-        float const* const Offset3 = reinterpret_cast<float const*>(A);
-        SetOffset(Offset3[0], Offset3[1], Offset3[2]);
-        SetPosition(&Position);
+    if (Msg != kWinPropPlaceAtOffset)
         return 0;
-    }
+
+    float const* const Offset3 = reinterpret_cast<float const*>(A);
+    SetOffset(Offset3[0], Offset3[1], Offset3[2]);
+    SetPosition(&Position);
     return 0;
 }
 

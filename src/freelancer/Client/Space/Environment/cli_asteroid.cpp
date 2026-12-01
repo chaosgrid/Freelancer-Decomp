@@ -259,19 +259,19 @@ void FAsteroidBand::FreeRingMesh()
 // (end = begin). The storage is kept.
 void FCliAsteroid::ClearExclusionBands()
 {
-    if (BandBegin != nullptr && BandEnd - BandBegin > 0)
+    if (BandBegin == nullptr || BandEnd - BandBegin <= 0)
+        return;
+
+    for (FAsteroidBand** It = BandBegin; It != BandEnd; ++It)
     {
-        for (FAsteroidBand** It = BandBegin; It != BandEnd; ++It)
+        FAsteroidBand* const Band = *It;
+        if (Band != nullptr)
         {
-            FAsteroidBand* const Band = *It;
-            if (Band != nullptr)
-            {
-                Band->FreeRingMesh();
-                operator delete(Band);
-            }
+            Band->FreeRingMesh();
+            operator delete(Band);
         }
-        BandEnd = BandBegin;
     }
+    BandEnd = BandBegin;
 }
 
 void FCliAsteroid::PushExclusionBand(FAsteroidBand* Band)
@@ -329,19 +329,19 @@ void FCliAsteroid::PushDynamicAsteroid(FCliDynamicAsteroid* Dyn)
 // then the vector erased (end = begin). The storage is kept.
 void FCliAsteroid::ClearDynamicAsteroids()
 {
-    if (DynBegin != nullptr && DynEnd - DynBegin > 0)
+    if (DynBegin == nullptr || DynEnd - DynBegin <= 0)
+        return;
+
+    for (void** It = DynBegin; It != DynEnd; ++It)
     {
-        for (void** It = DynBegin; It != DynEnd; ++It)
+        void* const Dyn = *It;
+        if (Dyn != nullptr)
         {
-            void* const Dyn = *It;
-            if (Dyn != nullptr)
-            {
-                (static_cast<FCliDynamicAsteroid*>(Dyn))->Destroy();
-                operator delete(Dyn);
-            }
+            (static_cast<FCliDynamicAsteroid*>(Dyn))->Destroy();
+            operator delete(Dyn);
         }
-        DynEnd = DynBegin;
     }
+    DynEnd = DynBegin;
 }
 
 // Inlined in FUN_00520850: a new manager's tints from the field's -- diffuse (+0xbc) =
@@ -958,24 +958,24 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
                 {
                     do
                     {
-                        if (Reader.is_value("zone"))
+                        if (!Reader.is_value("zone"))
+                            continue;
+
+                        char const* Nick = Reader.get_value_string();
+                        Universe::IZone* Z = const_cast<Universe::IZone*>(
+                            Universe::get_zone(StarSysGetActiveSystemId(), Nick));
+                        if (Z == nullptr)
                         {
-                            char const* Nick = Reader.get_value_string();
-                            Universe::IZone* Z = const_cast<Universe::IZone*>(
-                                Universe::get_zone(StarSysGetActiveSystemId(), Nick));
-                            if (Z == nullptr)
-                            {
-                                FDUMP(kFdumpError,
-                                      "%s(%d) : *** ERROR: DynamicAsteroids, linked to missing "
-                                      "Zone (%s)",
-                                      "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp",
-                                      0x212, Nick);
-                            }
-                            else
-                            {
-                                Dyn->Zone = Z;
-                                bZoneSet = 1;
-                            }
+                            FDUMP(kFdumpError,
+                                  "%s(%d) : *** ERROR: DynamicAsteroids, linked to missing "
+                                  "Zone (%s)",
+                                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp",
+                                  0x212, Nick);
+                        }
+                        else
+                        {
+                            Dyn->Zone = Z;
+                            bZoneSet = 1;
                         }
                     } while (Reader.read_value());
                 }
@@ -1371,13 +1371,13 @@ void FAsteroidBand::BakeLighting()
                     Back[C] = Back[C] + static_cast<float>(
                                             static_cast<double>(Color[C]) * TintedDiffuse[C] * T);
             }
-            if (-kBandLightSoft < -DotF)
-            {
-                double const T = (static_cast<double>(-DotF) + kBandLightSoft) / SoftDenom;
-                for (int C = 0; C < 3; ++C)
-                    Front[C] = Front[C] + static_cast<float>(
-                                              static_cast<double>(Color[C]) * TintedDiffuse[C] * T);
-            }
+            if (!(-kBandLightSoft < -DotF))
+                continue;
+
+            double const T = (static_cast<double>(-DotF) + kBandLightSoft) / SoftDenom;
+            for (int C = 0; C < 3; ++C)
+                Front[C] = Front[C] + static_cast<float>(
+                                          static_cast<double>(Color[C]) * TintedDiffuse[C] * T);
         }
         // Capped from above only; 1.0 and NaN become 1.0.
         for (int C = 0; C < 3; ++C)
@@ -2377,13 +2377,13 @@ void FCliAsteroid::DrawCube(float const* Material, unsigned char* bBlendState, c
         }
     }
     Pipe->SetMaterial((const D3DMATERIAL8*)Material);
-    if (G_AsteroidSkipDraw == 0)
-    {
-        Pipe->DrawIndexedPrimitiveVb(PrimitiveType, Desc->Listing.VertexBuffer,
-                                     static_cast<unsigned int>(Desc->Listing.BaseVertex),
-                                     MeshDesc.SrcCount, MeshIndices,
-                                     MeshIndexCount, 0);
-    }
+    if (G_AsteroidSkipDraw != 0)
+        return;
+
+    Pipe->DrawIndexedPrimitiveVb(PrimitiveType, Desc->Listing.VertexBuffer,
+                                 static_cast<unsigned int>(Desc->Listing.BaseVertex),
+                                 MeshDesc.SrcCount, MeshIndices,
+                                 MeshIndexCount, 0);
 }
 
 // FUN_00522a60 (thiscall on the field). Two tests only -- the common field (+0x04) and the

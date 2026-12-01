@@ -620,7 +620,7 @@ void NnDealer::Update()
         Field4e2 = 0;
     }
 
-    ErrorHelp->SetProperty(kWinPropHide, 1, 0);
+    ErrorHelp->Hide();
     Field4e2 = 0;
 
     // A selection here and on the partner; a
@@ -877,12 +877,12 @@ void NnDealer::Update()
             if (MaxCount > 1)
             {
                 QuantityEdit->SetProperty(kEditPropEditable, 1, 8);
-                QuantityPrompt->SetProperty(kWinPropHide, 0, 0);
+                QuantityPrompt->Show();
             }
             else
             {
                 QuantityEdit->SetProperty(kEditPropEditable, 0, 0);
-                QuantityPrompt->SetProperty(kWinPropHide, 1, 0);
+                QuantityPrompt->Hide();
             }
             Archetype::Equipment* const Shown = Archetype::GetEquipment(TransferItemArchId);
             if (Shown != nullptr && Shown->get_class_type() == Archetype::AClassEngine &&
@@ -936,8 +936,8 @@ void NnDealer::Update()
         int const Cost = ShipHullPrice - PlayerShipTradeInValue - OwnResale + PartnerResale;
         if (ShipBuyProblem != nullptr && Cost > static_cast<int>(GetPlayerCreditsRetail())) // JLE
         {
-            ContinueButton->SetProperty(kWinPropHide, 1, 0);
-            ContinueText->SetProperty(kWinPropHide, 1, 0);
+            ContinueButton->Hide();
+            ContinueText->Hide();
             FormatGroupedNumber(ToolTipText, Cost - static_cast<int>(GetPlayerCreditsRetail()), -1);
             GetIdsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, G_NnTextScratchA, G_NnTextScratchCapacity);
             swprintf(G_NnTextScratchB, 0x1000, G_NnTextScratchA, ToolTipText);
@@ -945,8 +945,8 @@ void NnDealer::Update()
         }
         else
         {
-            ContinueButton->SetProperty(kWinPropHide, 0, 0);
-            ContinueText->SetProperty(kWinPropHide, 0, 0);
+            ContinueButton->Show();
+            ContinueText->Show();
             ShipBuyProblem->SetProperty(kTextPropSetIds, 0, 0);
         }
     }
@@ -954,11 +954,11 @@ void NnDealer::Update()
     // The partner just traded (+0x3b8) -- the buy / sell controls hide.
     if (Inventory->bTradePending != 0)
     {
-        BuySellTradeButton->SetProperty(kWinPropHide, 1, 0);
-        BuyText->SetProperty(kWinPropHide, 1, 0);
-        BuyArrow->SetProperty(kWinPropHide, 1, 0);
-        SellText->SetProperty(kWinPropHide, 1, 0);
-        SellArrow->SetProperty(kWinPropHide, 1, 0);
+        BuySellTradeButton->Hide();
+        BuyText->Hide();
+        BuyArrow->Hide();
+        SellText->Hide();
+        SellArrow->Hide();
     }
 
     if (Inventory->bCheckStockAfterBuy != 0 || Inventory->bCheckHardpointAfterBuy != 0)
@@ -1215,23 +1215,23 @@ intptr_t NnDealer::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 void NnDealer::ShowErrorText(unsigned Ids, int Arg)
 {
     // FUN_0047fd50 (RET 8). No control pointer is null-tested.
-    ErrorHelp->SetProperty(kWinPropHide, 0, 0); // +0x9d4 shown
+    ErrorHelp->Show(); // +0x9d4 shown
 
     // Hide the rest (property 1, 1).
-    BuyText->SetProperty(kWinPropHide, 1, 0);            // +0x9a0
-    BuyArrow->SetProperty(kWinPropHide, 1, 0);           // +0x9a4
-    SellText->SetProperty(kWinPropHide, 1, 0);           // +0x9a8
-    SellArrow->SetProperty(kWinPropHide, 1, 0);          // +0x9ac
-    BuySellTradeButton->SetProperty(kWinPropHide, 1, 0); // +0x9b0
-    QuantityPrompt->SetProperty(kWinPropHide, 1, 0);     // +0x9b4
-    QuantitySlider->SetProperty(kWinPropHide, 1, 0);     // +0x9b8
-    QuantityText->SetProperty(kWinPropHide, 1, 0);       // +0x9bc
-    QuantityPrice->SetProperty(kWinPropHide, 1, 0);      // +0x9c0
-    QuantityTotal->SetProperty(kWinPropHide, 1, 0);      // +0x9c4
-    TransferPriceText->SetProperty(kWinPropHide, 1, 0);  // +0x380
-    QuantityTotalText->SetProperty(kWinPropHide, 1, 0);  // +0x9c8
-    QuantityEdit->SetProperty(kWinPropHide, 1, 0);       // +0x9cc
-    PlusMinus->SetProperty(kWinPropHide, 1, 0);          // +0x9d8
+    BuyText->Hide();            // +0x9a0
+    BuyArrow->Hide();           // +0x9a4
+    SellText->Hide();           // +0x9a8
+    SellArrow->Hide();          // +0x9ac
+    BuySellTradeButton->Hide(); // +0x9b0
+    QuantityPrompt->Hide();     // +0x9b4
+    QuantitySlider->Hide();     // +0x9b8
+    QuantityText->Hide();       // +0x9bc
+    QuantityPrice->Hide();      // +0x9c0
+    QuantityTotal->Hide();      // +0x9c4
+    TransferPriceText->Hide();  // +0x380
+    QuantityTotalText->Hide();  // +0x9c8
+    QuantityEdit->Hide();       // +0x9cc
+    PlusMinus->Hide();          // +0x9d8
 
     // No argument -- the ids goes to the control as is (property 0x1e).
     if (Arg == 0)

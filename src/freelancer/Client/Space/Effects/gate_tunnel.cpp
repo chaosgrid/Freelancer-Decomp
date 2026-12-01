@@ -617,7 +617,7 @@ void FGateTunnel::Update(float Dt)
             if (Ship != nullptr)
             {
                 CObject* Obj = Ship->GetObject();
-                if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+                if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassShip))
                     Obj = nullptr;
                 Obj->beam_object(ShipPosition, ShipOrientation, false);
             }

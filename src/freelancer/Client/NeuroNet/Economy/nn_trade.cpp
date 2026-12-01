@@ -355,15 +355,7 @@ bool NnTrade::GetHardpointTransform(char const* Name, Transform* OutXform)
     }
 
     // Identity, no translation, no offset.
-    OutXform->Rotation.E[2][2] = 1.0f;
-    OutXform->Rotation.E[1][1] = 1.0f;
-    OutXform->Rotation.E[0][0] = 1.0f;
-    OutXform->Rotation.E[2][1] = 0.0f;
-    OutXform->Rotation.E[2][0] = 0.0f;
-    OutXform->Rotation.E[1][2] = 0.0f;
-    OutXform->Rotation.E[1][0] = 0.0f;
-    OutXform->Rotation.E[0][2] = 0.0f;
-    OutXform->Rotation.E[0][1] = 0.0f;
+    MatrixSetIdentity(OutXform->Rotation);
     OutXform->Translation.z = 0.0f;
     OutXform->Translation.y = 0.0f;
     OutXform->Translation.x = 0.0f;
@@ -461,7 +453,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     PlayerCargoEmpty = CreateStaticControl(G_TradeWidgetName, kCargoEmptyMesh, &Zero,
                                            "hp_player_cargo_capacity", &Zero, 1, 1, 0, 1, 0, 0, 1,
                                            0, 0, 0, &Zero);
-    PlayerCargoFull->SetProperty(kWinPropHide, 1, 0);
+    PlayerCargoFull->Hide();
 
     // The other player's full bar with the same colours, hidden.
     FormatTradeWidgetName("TargetCargoBarFull");
@@ -470,7 +462,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
                                           0, 0, 0, &Zero);
     WinControlHalfExtentsFromMesh(&TargetCargoFull->HalfExtents, &TargetCargoFull->MeshHolder);
     SetCargoBarColours(TargetCargoFull);
-    TargetCargoFull->SetProperty(kWinPropHide, 1, 0);
+    TargetCargoFull->Hide();
 
     // Its caption (retail's hardpoint name is spelt "traget").
     FormatTradeWidgetName("TargetCargoText");
@@ -559,14 +551,14 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     PlayerCardFrame = CreateStaticControl(G_TradeWidgetName, kInfoFrameMesh, &CardFrameAt,
                                           "hp_player_infocard_center", &Zero, 0, 1, 1, 0, 0, 0, 1,
                                           0, 0, 0, &Zero);
-    PlayerCardFrame->SetProperty(kWinPropHide, 1, 0);
+    PlayerCardFrame->Hide();
 
     FormatTradeWidgetName("PICClose");
     PlayerCardClose = CreateButtonControl(G_TradeWidgetName, kCloseMesh, kCloseMesh, nullptr,
                                           nullptr, &Zero, "hp_player_infocard_close", &Zero, 0, 0, 0,
                                           1, 0, 0, 0);
     WinControlHalfExtentsFromMesh(&PlayerCardClose->HalfExtents, &PlayerCardClose->MeshHolder);
-    PlayerCardClose->SetProperty(kWinPropHide, 1, 0);
+    PlayerCardClose->Hide();
 
     unsigned const NoColour = 0;
     Vector const ModelViewSize = {0.13f, -0.047f, 0.0f};
@@ -576,7 +568,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     PlayerCardModel = CreateShipViewControl(
         G_TradeWidgetName, &ModelRotSpeed, &Zero, &ModelYpr, &ModelViewSize, "hp_player_infocard_model",
         false, false, &NoColour, &NoColour);
-    PlayerCardModel->SetProperty(kWinPropHide, 1, 0);
+    PlayerCardModel->Hide();
     PlayerCardModel->ViewFlags &= 0x7f;
 
     Vector const PlayerTitleAt = {0.095f, 0.0125f, 0.0f};
@@ -584,7 +576,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     PlayerCardTitle = CreateTextControl(G_TradeWidgetName, "SubHeader", &PlayerTitleAt,
                                         "hp_player_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, 0,
                                         0, 0);
-    PlayerCardTitle->SetProperty(kWinPropHide, 1, 0);
+    PlayerCardTitle->Hide();
     PlayerCardTitle->SetProperty(0x22, 0, 1);
 
     FormatTradeWidgetName("PICInfo");
@@ -601,7 +593,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     TargetCardFrame = CreateStaticControl(G_TradeWidgetName, kInfoFrameMesh, &TargetFrameAt,
                                           "hp_target_infocard_center", &Zero, 0, 1, 1, 0, 0, 0, 1,
                                           0, 0, 0, &Zero);
-    TargetCardFrame->SetProperty(kWinPropHide, 1, 0);
+    TargetCardFrame->Hide();
 
     Vector const TargetCloseAt = {0.01f, 0.0f, 0.0f};
     FormatTradeWidgetName("TICClose");
@@ -609,14 +601,14 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
                                           nullptr, &TargetCloseAt, "hp_target_infocard_close", &Zero,
                                           0, 0, 0, 1, 0, 0, 0);
     WinControlHalfExtentsFromMesh(&TargetCardClose->HalfExtents, &TargetCardClose->MeshHolder);
-    TargetCardClose->SetProperty(kWinPropHide, 1, 0);
+    TargetCardClose->Hide();
 
     Vector const TargetModelAt = {0.01f, 0.0f, 0.0f};
     FormatTradeWidgetName("TICModel");
     TargetCardModel = CreateShipViewControl(
         G_TradeWidgetName, &ModelRotSpeed, &TargetModelAt, &ModelYpr, &ModelViewSize,
         "hp_target_infocard_model", false, false, &NoColour, &NoColour);
-    TargetCardModel->SetProperty(kWinPropHide, 1, 0);
+    TargetCardModel->Hide();
     TargetCardModel->ViewFlags &= 0x7f;
 
     Vector const TargetTitleAt = {0.105f, 0.0125f, 0.0f};
@@ -624,7 +616,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     TargetCardTitle = CreateTextControl(G_TradeWidgetName, "SubHeader", &TargetTitleAt,
                                         "hp_target_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, 0,
                                         0, 0);
-    TargetCardTitle->SetProperty(kWinPropHide, 1, 0);
+    TargetCardTitle->Hide();
     TargetCardTitle->SetProperty(0x22, 0, 1);
 
     FormatTradeWidgetName("TICInfo");
@@ -833,43 +825,43 @@ void NnTrade::SetMode(int NewMode)
     if (NewMode == kTradePanelListsOnly)
     {
         // Everything but the lists hidden.
-        TitleFrame->SetProperty(kWinPropHide, 1, 0);
-        TitleArrow->SetProperty(kWinPropHide, 1, 0);
-        TitleText->SetProperty(kWinPropHide, 1, 0);
+        TitleFrame->Hide();
+        TitleArrow->Hide();
+        TitleText->Hide();
         QuantityLine->Hide(); // FUN_004bed40 inlined
-        QuantityTitle->SetProperty(kWinPropHide, 1, 0);
-        QuantityFrame->SetProperty(kWinPropHide, 1, 0);
-        QuantityAccept->SetProperty(kWinPropHide, 1, 0);
-        QuantityReject->SetProperty(kWinPropHide, 1, 0);
-        QuantityText->SetProperty(kWinPropHide, 1, 0);
-        QuantityBar->SetProperty(kWinPropHide, 1, 0);
+        QuantityTitle->Hide();
+        QuantityFrame->Hide();
+        QuantityAccept->Hide();
+        QuantityReject->Hide();
+        QuantityText->Hide();
+        QuantityBar->Hide();
         for (size_t Index = 0; Index < CenterList->Lines.size(); ++Index)
             CenterList->Lines[Index]->Hide();
-        CenterList->ScrollBar->SetProperty(kWinPropHide, 1, 0);
-        AcceptTradeFrame->SetProperty(kWinPropHide, 1, 0);
-        AcceptTradeText->SetProperty(kWinPropHide, 1, 0);
+        CenterList->ScrollBar->Hide();
+        AcceptTradeFrame->Hide();
+        AcceptTradeText->Hide();
         return;
     }
 
     if (NewMode == kTradePanelOffers)
     {
         // The arrow, the title, the offer list and "accept trade".
-        TitleFrame->SetProperty(kWinPropHide, 1, 0);
-        TitleArrow->SetProperty(kWinPropHide, 0, 0);
-        TitleText->SetProperty(kWinPropHide, 0, 0);
+        TitleFrame->Hide();
+        TitleArrow->Show();
+        TitleText->Show();
         QuantityLine->Hide(); // FUN_004bed40 inlined
-        QuantityTitle->SetProperty(kWinPropHide, 1, 0);
-        QuantityFrame->SetProperty(kWinPropHide, 1, 0);
-        QuantityAccept->SetProperty(kWinPropHide, 1, 0);
-        QuantityReject->SetProperty(kWinPropHide, 1, 0);
-        QuantityText->SetProperty(kWinPropHide, 1, 0);
-        QuantityBar->SetProperty(kWinPropHide, 1, 0);
+        QuantityTitle->Hide();
+        QuantityFrame->Hide();
+        QuantityAccept->Hide();
+        QuantityReject->Hide();
+        QuantityText->Hide();
+        QuantityBar->Hide();
         for (size_t Index = 0; Index < CenterList->Lines.size(); ++Index)
             CenterList->Lines[Index]->Show(); // FUN_004bedc0
-        CenterList->ScrollBar->SetProperty(kWinPropHide, 0, 0);
+        CenterList->ScrollBar->Show();
         CenterList->Refresh(-1);
-        AcceptTradeFrame->SetProperty(kWinPropHide, 0, 0);
-        AcceptTradeText->SetProperty(kWinPropHide, 0, 0);
+        AcceptTradeFrame->Show();
+        AcceptTradeText->Show();
         return;
     }
 
@@ -879,20 +871,20 @@ void NnTrade::SetMode(int NewMode)
     // The quantity panel replaces the offer list.
     for (size_t Index = 0; Index < CenterList->Lines.size(); ++Index)
         CenterList->Lines[Index]->Hide();
-    CenterList->ScrollBar->SetProperty(kWinPropHide, 1, 0);
-    AcceptTradeFrame->SetProperty(kWinPropHide, 1, 0);
-    AcceptTradeText->SetProperty(kWinPropHide, 1, 0);
-    TitleFrame->SetProperty(kWinPropHide, 1, 0);
-    TitleArrow->SetProperty(kWinPropHide, 0, 0);
-    TitleText->SetProperty(kWinPropHide, 0, 0);
+    CenterList->ScrollBar->Hide();
+    AcceptTradeFrame->Hide();
+    AcceptTradeText->Hide();
+    TitleFrame->Hide();
+    TitleArrow->Show();
+    TitleText->Show();
     QuantityLine->SetItem(SelectedItem); // FUN_004bef00
     QuantityLine->Show();                // FUN_004bedc0
-    QuantityTitle->SetProperty(kWinPropHide, 0, 0);
-    QuantityFrame->SetProperty(kWinPropHide, 0, 0);
-    QuantityAccept->SetProperty(kWinPropHide, 0, 0);
-    QuantityReject->SetProperty(kWinPropHide, 0, 0);
-    QuantityText->SetProperty(kWinPropHide, 0, 0);
-    QuantityBar->SetProperty(kWinPropHide, 0, 0);
+    QuantityTitle->Show();
+    QuantityFrame->Show();
+    QuantityAccept->Show();
+    QuantityReject->Show();
+    QuantityText->Show();
+    QuantityBar->Show();
 
     // The other hold's free space is 1000 when the other ship's hold size is unknown.
     EquipDesc Unit = *SelectedItem;
@@ -963,7 +955,7 @@ void NnTrade::SetMode(int NewMode)
     QuantityBar->MinRange = Held;
     QuantityBar->MaxRange = (SelectedItem->Count < Most) ? SelectedItem->Count : Most;
     if (bFromPlayer && SelectedItem->Count == 1)
-        QuantityBar->SetProperty(kWinPropHide, 1, 0);
+        QuantityBar->Hide();
 
     // Re-entered (4) with a value that no longer fits: the voice line; a fresh panel forgets
     // the typed digits.
@@ -1009,7 +1001,7 @@ void NnTrade::AddTargetItem(EquipDesc const* Item)
     if (Item->ArchId != 0 && Archetype::GetEquipment(Item->ArchId) == nullptr)
     {
         G_Server->TerminateTrade(GetPlayerConnectionId(), 0);
-        TradeClose->SetProperty(kWinPropDisable, 1, 0);
+        TradeClose->Disable();
         return;
     }
 
@@ -1345,7 +1337,7 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         // IServer +0x140, then the button is disabled.
         G_Server->TerminateTrade(GetPlayerConnectionId(), 0);
-        TradeClose->SetProperty(kWinPropDisable, 1, 0);
+        TradeClose->Disable();
         return 0;
     }
 

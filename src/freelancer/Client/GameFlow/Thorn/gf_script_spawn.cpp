@@ -29,6 +29,7 @@
 #include "GameFlow/object_prop.h"
 #include "GameFlow/room_control.h"
 #include "thorn_iface.h"
+#include "text_or_empty.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -416,13 +417,13 @@ FThornComponent* FGfScript::SpawnCompound(int Index, FThornEntitySnap const* Sna
     Compound->AnimScript = AnimScript;
     Compound->Category = Category;
     Compound->bUseScene = bUseScene;
-    if (Object != nullptr)
-    {
-        Object->LightGroup = Snap->LtGrp;
-        Object->Layer = Snap->SrtGrp;
-        Object->RenderMode = static_cast<int>(
-            ThornGetRenderType(reinterpret_cast<ThornEntity const*>(Snap), ScriptFile));
-    }
+    if (Object == nullptr)
+        return Compound;
+
+    Object->LightGroup = Snap->LtGrp;
+    Object->Layer = Snap->SrtGrp;
+    Object->RenderMode = static_cast<int>(
+        ThornGetRenderType(reinterpret_cast<ThornEntity const*>(Snap), ScriptFile));
     return Compound;
 }
 
@@ -605,7 +606,7 @@ void FGfScript::ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* 
     Data.Pos.z = PropSnap->Pos.z;
     memcpy(&Data.Orient, &PropSnap->Orient, sizeof(Data.Orient));
     char const* const Loadout = ThornGetUserString(Engine, Index, "loadout");
-    Data.Loadout = Loadout != nullptr ? Loadout : "";
+    Data.Loadout = TextOrEmpty(Loadout);
 
     FObjectProp* const Prop = new FObjectProp(Room, Data);
     *OutObject = Prop;

@@ -50,6 +50,7 @@
 #include "engine/engbase.h"
 #include "render/IRenderPipeline.h"
 #include "render/shading.h"
+#include "bit_cast.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -110,15 +111,6 @@ namespace
     float const kPortraitU1 = 1.0f;        // DAT_00612368 (read only)
     float const kPortraitV1 = 1.0f;        // DAT_0061236c (read only)
     float const kPortraitZ = -30.0f;       // DAT_00612370 (read only)
-
-    // IDeformable::Play takes every trailing argument as a dword; float arguments go through as
-    // their bit patterns.
-    void* FloatArg(float Value)
-    {
-        uintptr_t Bits = 0;
-        memcpy(&Bits, &Value, sizeof(Value));
-        return reinterpret_cast<void*>(Bits);
-    }
     float const kPortraitHalf = 3.0f;      // immediate (+/-)
     unsigned char const kStaticBrightness = 0xff; // DAT_00612378 (read only)
     float const kStaticUvStep = 0.00390625f;       // DAT_005d748c
@@ -152,7 +144,7 @@ namespace
         }
         CBase const* const Base = static_cast<IObjInspectImpl*>(Gameobj);
         CObject* const Object = Base->Object;
-        if (Object == nullptr || (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
         {
             return nullptr;
         }
@@ -619,18 +611,18 @@ void FCommVoice::Play(FCommMessage const* Msg, bool bStaticSound, bool bDuck, bo
         bDucking = 1;
     }
 
-    if (bStaticSound)
+    if (!bStaticSound)
+        return;
+
+    ID_String StaticId;
+    StaticId.Id = CreateID("comm_static_1");
+    Archetype::ISound* const StaticArch = LookupClientSoundArch(&StaticId);
+    ISoundSource* Handle = nullptr;
+    unsigned char const bStarted = PlayClientSoundArch(StaticArch, nullptr, &Handle, 0);
+    Static = Handle;
+    if (bStarted != 0)
     {
-        ID_String StaticId;
-        StaticId.Id = CreateID("comm_static_1");
-        Archetype::ISound* const StaticArch = LookupClientSoundArch(&StaticId);
-        ISoundSource* Handle = nullptr;
-        unsigned char const bStarted = PlayClientSoundArch(StaticArch, nullptr, &Handle, 0);
-        Static = Handle;
-        if (bStarted != 0)
-        {
-            SetClientSoundSourceType(Static, kSoundSourceVoice);
-        }
+        SetClientSoundSourceType(Static, kSoundSourceVoice);
     }
 }
 
@@ -1056,38 +1048,40 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
                 Transform Root;
                 Body->GetRootTransform(&Root); // inlined: slot 18, IEngine slot 40
                 Body->RootTransform = Root;
-                if (ScriptName[0] != 0)
+                if (ScriptName[0] == 0)
+                    continue;
+
+                int PlaybackSlot = -1;
+                for (int Index = 0; Index < 4; ++Index)
                 {
-                    int PlaybackSlot = -1;
-                    for (int Index = 0; Index < 4; ++Index)
+                    if (Body->AnimIds[Index] == -1)
                     {
-                        if (Body->AnimIds[Index] == -1)
-                        {
-                            PlaybackSlot = Index;
-                            break;
-                        }
-                    }
-                    // Retail (FUN_004cb250, the inlined body of FUN_00560ab0) goes on with slot
-                    // -1 when all four are in use and writes the name in front of AnimNames[0];
-                    // the port skips this script then (no name, no Play, no warning).
-                    if (PlaybackSlot == -1)
-                        continue;
-                    Body->AnimNames[PlaybackSlot] = ScriptName; // FUN_004cec20
-                    // The script from gf\CharacterInfo.cpp's database (FUN_004356c0,
-                    // FUN_00434e90 on the stored name).
-                    void* const AnimScript =
-                        GetCharacterInfoDb()->AcquireScriptByName(Body->AnimNames[PlaybackSlot].Data);
-                    if (DALib::g_Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
-                                            const_cast<char*>(ScriptName), nullptr, nullptr,
-                                            FloatArg(1.0f), FloatArg(1.0f), nullptr,
-                                            FloatArg(-1.0f), nullptr) != 0)
-                    {
-                        unsigned int Flags = 0;
-                        PackNibbleByte(&Flags, 0x10000, 2);
-                        FDUMP(Flags, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
-                              "cmn\\EngineCharacter.h", 0x1f7, ScriptName);
+                        PlaybackSlot = Index;
+                        break;
                     }
                 }
+                // Retail (FUN_004cb250, the inlined body of FUN_00560ab0) goes on with slot
+                // -1 when all four are in use and writes the name in front of AnimNames[0];
+                // the port skips this script then (no name, no Play, no warning).
+                if (PlaybackSlot == -1)
+                    continue;
+                Body->AnimNames[PlaybackSlot] = ScriptName; // FUN_004cec20
+                // The script from gf\CharacterInfo.cpp's database (FUN_004356c0,
+                // FUN_00434e90 on the stored name).
+                void* const AnimScript =
+                    GetCharacterInfoDb()->AcquireScriptByName(Body->AnimNames[PlaybackSlot].Data);
+                // IDeformable::Play takes every trailing argument as a dword; a float goes through
+                // as its bit pattern.
+                if (DALib::g_Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
+                                        const_cast<char*>(ScriptName), nullptr, nullptr,
+                                        BitCast<void*>(1.0f), BitCast<void*>(1.0f), nullptr,
+                                        BitCast<void*>(-1.0f), nullptr) == 0)
+                    continue;
+
+                unsigned int Flags = 0;
+                PackNibbleByte(&Flags, 0x10000, 2);
+                FDUMP(Flags, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
+                      "cmn\\EngineCharacter.h", 0x1f7, ScriptName);
             }
 
             // Settle the pose.
@@ -1110,32 +1104,33 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
                 Transform Root;
                 Body->GetRootTransform(&Root); // FUN_004cba10
                 Body->RootTransform = Root;
-                if (ScriptName[0] != 0)
+                if (ScriptName[0] == 0)
+                    continue;
+
+                int PlaybackSlot = -1;
+                for (int Index = 0; Index < 4; ++Index)
                 {
-                    int PlaybackSlot = -1;
-                    for (int Index = 0; Index < 4; ++Index)
+                    if (Body->AnimIds[Index] == -1)
                     {
-                        if (Body->AnimIds[Index] == -1)
-                        {
-                            PlaybackSlot = Index;
-                            break;
-                        }
+                        PlaybackSlot = Index;
+                        break;
                     }
-                    // As in the first pass.
-                    if (PlaybackSlot == -1)
-                        continue;
-                    Body->AnimNames[PlaybackSlot] = ScriptName;
-                    void* const AnimScript =
-                        GetCharacterInfoDb()->AcquireScriptByName(Body->AnimNames[PlaybackSlot].Data);
-                    if (DALib::g_Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
-                                            const_cast<char*>(ScriptName), nullptr,
-                                            FloatArg(0.3f), FloatArg(1.0f), FloatArg(1.0f),
-                                            reinterpret_cast<void*>(static_cast<uintptr_t>(2)),
-                                            FloatArg(-1.0f), nullptr) != 0)
-                    {
-                        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
-                              "cmn\\EngineCharacter.h", 0x1f7, ScriptName);
-                    }
+                }
+                // As in the first pass.
+                if (PlaybackSlot == -1)
+                    continue;
+                Body->AnimNames[PlaybackSlot] = ScriptName;
+                void* const AnimScript =
+                    GetCharacterInfoDb()->AcquireScriptByName(Body->AnimNames[PlaybackSlot].Data);
+                if (DALib::g_Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
+                                        const_cast<char*>(ScriptName), nullptr,
+                                        BitCast<void*>(0.3f), BitCast<void*>(1.0f),
+                                        BitCast<void*>(1.0f),
+                                        reinterpret_cast<void*>(static_cast<uintptr_t>(2)),
+                                        BitCast<void*>(-1.0f), nullptr) != 0)
+                {
+                    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
+                          "cmn\\EngineCharacter.h", 0x1f7, ScriptName);
                 }
             }
         }
@@ -1185,7 +1180,7 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
         }
         CSimple* const Again = SimpleOfWatchable(Speaker.target());
         if (Again != nullptr &&
-            (static_cast<unsigned>(Again->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            IsObjectClass(Again, CObject::ClassShip))
         {
             unsigned const GroupIds = static_cast<CShip const*>(ObjectOfSimple(Again))->get_group_name();
             if (GroupIds != 0)

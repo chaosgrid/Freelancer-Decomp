@@ -259,7 +259,7 @@ namespace
     CSimple* NarrowSimple(FClientGameobj* Go)
     {
         CObject* const Obj = Go->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassSimple))
             return nullptr;
         return static_cast<CSimple*>(Obj);
     }
@@ -267,7 +267,7 @@ namespace
     CShip* NarrowShip(FClientGameobj* Go)
     {
         CObject* const Obj = Go->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassShip))
             return nullptr;
         return static_cast<CShip*>(Obj);
     }
@@ -594,7 +594,7 @@ void ClientObjDb_MoveBeams(float Dt)
     {
         CObject* const Obj = Go->Object;
         CBeam* Beam = nullptr;
-        if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassBeam) == CObject::ClassBeam)
+        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassBeam))
             Beam = static_cast<CBeam*>(Obj);
         Beam->move(Dt);
     }
@@ -619,7 +619,7 @@ namespace
             return;
         // A non-CEqObj was hit on its root.
         CObject* const Obj = Go->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassEqObj))
         {
             *OutSubObjId = SUBOBJ_ID_ROOT;
             return;
@@ -672,7 +672,7 @@ void ClientObjDb_ProcessCollisions()
     {
         CObject* const Obj = Go->Object;
         CBeam* Beam = nullptr;
-        if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassBeam) == CObject::ClassBeam)
+        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassBeam))
             Beam = static_cast<CBeam*>(Obj);
         if (!(Beam->Lifetime >= 0.0f))
             continue;
@@ -797,7 +797,7 @@ namespace
         {
             CObject const* const Obj = Go->cobject();
             CEqObj const* EqObj = nullptr;
-            if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))
                 EqObj = static_cast<CEqObj const*>(Obj);
             if (EqObj->VibeId == VibeId)
                 return Go;

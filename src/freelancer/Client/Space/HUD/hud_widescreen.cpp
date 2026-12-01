@@ -79,16 +79,15 @@ namespace
             return NeuroNetShare(Main, Object);
 
         // The main menu column: the buttons to the left, the "Version" caption to the right.
-        if (dynamic_cast<TypeSelect const*>(Root) != nullptr)
+        if (dynamic_cast<TypeSelect const*>(Root) == nullptr)
+            return 0.0f;
+
+        for (Win3D const* Walk = Object; Walk != nullptr && Walk != Root; Walk = Walk->Parent)
         {
-            for (Win3D const* Walk = Object; Walk != nullptr && Walk != Root; Walk = Walk->Parent)
-            {
-                if (strcmp(Walk->Name, "Version") == 0)
-                    return 1.0f;
-            }
-            return -1.0f;
+            if (strcmp(Walk->Name, "Version") == 0)
+                return 1.0f;
         }
-        return 0.0f;
+        return -1.0f;
     }
 
     void RestoreCamera(FSpaceCamera* Cam)

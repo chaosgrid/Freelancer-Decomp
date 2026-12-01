@@ -321,16 +321,16 @@ namespace
                     C->Current = C->Current->Next;
             }
         }
-        if (C->Current == nullptr)
-        {
-            FScreenQuadBatchNode* const Node = AllocBatchNode(C);
-            C->Current = Node;
-            AppendToLiveList(C, Node);
-            Node->TextureHandle = Texture;
-            Node->BlendMode = BlendMode;
-            Node->RecordCount = 0;
-            Node->RotVertCount = 0;
-        }
+        if (C->Current != nullptr)
+            return C->Current;
+
+        FScreenQuadBatchNode* const Node = AllocBatchNode(C);
+        C->Current = Node;
+        AppendToLiveList(C, Node);
+        Node->TextureHandle = Texture;
+        Node->BlendMode = BlendMode;
+        Node->RecordCount = 0;
+        Node->RotVertCount = 0;
         return C->Current;
     }
 
@@ -361,16 +361,16 @@ namespace
                 C->Current = C->Current->Next;
         }
 
-        if (C->Current == nullptr)
-        {
-            FScreenQuadBatchNode* const Node = AllocBatchNode(C);
-            C->Current = Node;
-            AppendToLiveList(C, Node);
-            Node->TextureHandle = Texture;
-            Node->BlendMode = 0;
-            Node->RecordCount = 0;
-            Node->RotVertCount = 0;
-        }
+        if (C->Current != nullptr)
+            return C;
+
+        FScreenQuadBatchNode* const Node = AllocBatchNode(C);
+        C->Current = Node;
+        AppendToLiveList(C, Node);
+        Node->TextureHandle = Texture;
+        Node->BlendMode = 0;
+        Node->RecordCount = 0;
+        Node->RotVertCount = 0;
         return C;
     }
 

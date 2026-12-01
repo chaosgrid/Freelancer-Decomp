@@ -826,13 +826,13 @@ int FMenuNavState::Update(float DeltaSeconds)
 
     // Once: the loading screen gets its progress bar, drops the startup Image and stops
     // clearing.
-    if (bLoadingScreenSettled == 0)
-    {
-        LoadingScreenCreateProgressBar();
-        LoadingScreenReleaseImage();
-        LoadingScreenSetClear(0);
-        bLoadingScreenSettled = 1;
-    }
+    if (bLoadingScreenSettled != 0)
+        return TransitionCode;
+
+    LoadingScreenCreateProgressBar();
+    LoadingScreenReleaseImage();
+    LoadingScreenSetClear(0);
+    bLoadingScreenSettled = 1;
 
     return TransitionCode;
 }

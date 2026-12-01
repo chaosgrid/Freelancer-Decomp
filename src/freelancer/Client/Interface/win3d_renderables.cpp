@@ -59,14 +59,14 @@ namespace
             G_ImmedBatchA.VertCursor = G_ImmedBatchA.VertBase;
             G_ImmedBatchA.IndexCursor = G_ImmedBatchA.IndexBase;
         }
-        if (G_ImmedBatchB.Dirty != 0)
-        {
-            G_ImmedBatchB.Dirty = 0;
-            G_ImmedBatchB.VertCount = 0;
-            G_ImmedBatchB.IndexCount = 0;
-            G_ImmedBatchB.VertCursor = G_ImmedBatchB.VertBase;
-            G_ImmedBatchB.IndexCursor = G_ImmedBatchB.IndexBase;
-        }
+        if (G_ImmedBatchB.Dirty == 0)
+            return;
+
+        G_ImmedBatchB.Dirty = 0;
+        G_ImmedBatchB.VertCount = 0;
+        G_ImmedBatchB.IndexCount = 0;
+        G_ImmedBatchB.VertCursor = G_ImmedBatchB.VertBase;
+        G_ImmedBatchB.IndexCursor = G_ImmedBatchB.IndexBase;
     }
 
     // {state, value} tables the flush walks until a zero state: DAT_005e6014 (render states

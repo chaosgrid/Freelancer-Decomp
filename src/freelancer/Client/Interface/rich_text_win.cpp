@@ -621,19 +621,19 @@ UiScroll* BaseRichTextWin::CreateScrollBarV()
 
     UiScroll* const Created =
         static_cast<UiScroll*>(WinFactoryCreate(Name, "UIScroll", this, &Payload));
-    if (Created != nullptr)
-    {
-        // Beside the text: the gap plus the width along the control's x axis.
-        Vector Along;
-        Along.x = ScrollBarGap + NormWidth;
-        Along.y = 0.0f;
-        Along.z = 0.0f;
-        Vector Offset;
-        RichTextMathEngine()->TransformMatrix(Offset, Orientation,
-                                              Along);
-        Created->SetOffset(Offset.x, Offset.y, Offset.z);
-        Created->SetTransform(&Placement);
-    }
+    if (Created == nullptr)
+        return Created;
+
+    // Beside the text: the gap plus the width along the control's x axis.
+    Vector Along;
+    Along.x = ScrollBarGap + NormWidth;
+    Along.y = 0.0f;
+    Along.z = 0.0f;
+    Vector Offset;
+    RichTextMathEngine()->TransformMatrix(Offset, Orientation,
+                                          Along);
+    Created->SetOffset(Offset.x, Offset.y, Offset.z);
+    Created->SetTransform(&Placement);
     return Created;
 }
 
@@ -697,20 +697,20 @@ void BaseRichTextWin::SetNormSize(float Width, float Height)
                                            Beside);
         ScrollBarV->SetTransform(&Placed);
     }
-    if (ScrollBarH != nullptr)
-    {
-        ScrollBarH->SetSize(NormWidth, ScrollBarWidth);
-        Transform Below;
-        memset(&Below, 0, sizeof(Below));
-        Below.Rotation.E[0][0] = 1.0f;
-        Below.Rotation.E[1][1] = 1.0f;
-        Below.Rotation.E[2][2] = 1.0f;
-        Below.Translation.y = NormHeight;
-        Transform Placed;
-        RichTextMathEngine()->MulTransform(Placed, Placement,
-                                           Below);
-        ScrollBarH->SetTransform(&Placed);
-    }
+    if (ScrollBarH == nullptr)
+        return;
+
+    ScrollBarH->SetSize(NormWidth, ScrollBarWidth);
+    Transform Below;
+    memset(&Below, 0, sizeof(Below));
+    Below.Rotation.E[0][0] = 1.0f;
+    Below.Rotation.E[1][1] = 1.0f;
+    Below.Rotation.E[2][2] = 1.0f;
+    Below.Translation.y = NormHeight;
+    Transform Placed;
+    RichTextMathEngine()->MulTransform(Placed, Placement,
+                                       Below);
+    ScrollBarH->SetTransform(&Placed);
 }
 
 void BaseRichTextWin::EnsureSurface()

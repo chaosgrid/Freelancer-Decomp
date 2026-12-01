@@ -30,6 +30,7 @@
 #include "common_csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
 #include "dacom.h"
 #include "soundmanager.h"
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -44,14 +45,6 @@ namespace
         if (G_EffectMathEngine == nullptr)
             G_EffectMathEngine = Acquire3DMathEngine();
         return G_EffectMathEngine;
-    }
-
-    // IFxEffect slots take their float argument as the raw dword.
-    void* FloatArg(float Value)
-    {
-        void* Arg = nullptr;
-        std::memcpy(&Arg, &Value, sizeof(float));
-        return Arg;
     }
 
     // These setters retain the original DWORD after their ordered comparisons.
@@ -354,7 +347,7 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     {
         // A fully cloaked equipped object hides the effect (NaN does not).
         CObject const* const Obj = Watched->cobject();
-        if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj &&
+        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj) &&
             static_cast<CEqObj const*>(Obj)->CloakPercent >= 1.0f)
             return 0;
 
@@ -505,16 +498,17 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
         return 0;
     }
 
-    if (FxEffect != nullptr)
-    {
-        Transform World;
-        GetWorldTransform(&World);
-        SetLod(Lod);
-        IFxEffect* const Fx = FxEffect;
-        Fx->SetTransform(0, &World);
-        Fx->ComposeTransforms(nullptr);
-        Fx->Update(FloatArg(Dt));
-    }
+    if (FxEffect == nullptr)
+        return 1;
+
+    Transform World;
+    GetWorldTransform(&World);
+    SetLod(Lod);
+    IFxEffect* const Fx = FxEffect;
+    Fx->SetTransform(0, &World);
+    Fx->ComposeTransforms(nullptr);
+    // IFxEffect slots take their float argument as the raw dword.
+    Fx->Update(BitCast<void*>(Dt));
     return 1;
 }
 
@@ -585,14 +579,14 @@ unsigned char FParticleEffectCruise::UpdateVisibility(float Dt, FSpaceCamera* Ca
     float const SavedLod = Lod;
     unsigned char const Visible = FParticleEffect::UpdateVisibility(Dt, Cam);
     ParticleFlags = static_cast<unsigned char>((ParticleFlags & ~kParticleFlagVisible) | (Visible & 1u));
-    if ((ParticleFlags & kParticleFlagVisible) == 0 && SavedLod > 0.0f)
-    {
-        double Faded = static_cast<double>(SavedLod) - static_cast<double>(Dt) * 0.5;
-        if (Faded < 0.0)
-            Faded = 0.0;
-        Lod = static_cast<float>(Faded);
-        ParticleFlags = static_cast<unsigned char>(ParticleFlags | kParticleFlagVisible);
-    }
+    if (!((ParticleFlags & kParticleFlagVisible) == 0 && SavedLod > 0.0f))
+        return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
+
+    double Faded = static_cast<double>(SavedLod) - static_cast<double>(Dt) * 0.5;
+    if (Faded < 0.0)
+        Faded = 0.0;
+    Lod = static_cast<float>(Faded);
+    ParticleFlags = static_cast<unsigned char>(ParticleFlags | kParticleFlagVisible);
     return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 }
 

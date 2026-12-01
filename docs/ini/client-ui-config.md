@@ -150,7 +150,7 @@ Only commands that still have at least one binding are written, and `key` is alw
 | `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. | [keymap.cpp:313](../../src/freelancer/Client/Interface/keymap.cpp#L313) |
 | `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. | [keymap.cpp:322](../../src/freelancer/Client/Interface/keymap.cpp#L322) |
 
-As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([nn_preferences.cpp:700](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L700)).
+As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([nn_preferences.cpp:699](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L699)).
 
 Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys, and `-1`, mouse button index 0) are only filtered by the UI; a hand-edited file is not checked ([nn_preferences.cpp:68](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L68)).
 
@@ -158,24 +158,24 @@ Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11
 
 ## 2. Options screen definition: `keylist.ini` and `optlist.ini`
 
-Both files describe the rows of the in-game Options screen (class `NnPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([nn_preferences.cpp:70](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L70), [nn_preferences.cpp:2141](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2141)). A file that cannot be opened logs `Could not open` and leaves the page empty.
+Both files describe the rows of the in-game Options screen (class `NnPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([nn_preferences.cpp:70](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L70), [nn_preferences.cpp:2140](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2140)). A file that cannot be opened logs `Could not open` and leaves the page empty.
 
 ### 2.1 `keylist.ini`
 
-Read by `NnPreferences::LoadKeyList` ([nn_preferences.cpp:1661](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1661)): the three row lists are cleared, then the file is read.
+Read by `NnPreferences::LoadKeyList` ([nn_preferences.cpp:1660](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1660)): the three row lists are cleared, then the file is read.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [nn_preferences.cpp:1682](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1682) |
-| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [nn_preferences.cpp:1684](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1684) |
-| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [nn_preferences.cpp:1715](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1715) |
-| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [nn_preferences.cpp:1729](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1729) |
+| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [nn_preferences.cpp:1681](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1681) |
+| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [nn_preferences.cpp:1683](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1683) |
+| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [nn_preferences.cpp:1714](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1714) |
+| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [nn_preferences.cpp:1728](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1728) |
 
-Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [nn_preferences.cpp:1739](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1739)).
+Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [nn_preferences.cpp:1738](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1738)).
 
 ### 2.2 `optlist.ini`
 
-Read by `NnPreferences::LoadOptList` ([nn_preferences.cpp:1981](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1981)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [nn_preferences.cpp:2198](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2198)). Three sections, each a list of `option` lines:
+Read by `NnPreferences::LoadOptList` ([nn_preferences.cpp:1980](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1980)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [nn_preferences.cpp:2197](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2197)). Three sections, each a list of `option` lines:
 
 | Section | Page |
 |---|---|
@@ -185,7 +185,7 @@ Read by `NnPreferences::LoadOptList` ([nn_preferences.cpp:1981](../../src/freela
 
 Each section is padded with blank rows to 15 rows when it has 14 or fewer `option` lines; a page shows 14 rows. Keys other than `option` are ignored.
 
-`option` (repeated, one row each) takes **positional** parameters ([nn_preferences.cpp:1917](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1917)):
+`option` (repeated, one row each) takes **positional** parameters ([nn_preferences.cpp:1916](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L1916)):
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -197,7 +197,7 @@ Each section is padded with blank rows to 15 rows when it has 14 or fewer `optio
 | 5 | int | `-1` | Preset range lower bound (only used for rows driven by the graphics preset, id `0x767`). |
 | 6 | int | `-1` | Preset range upper bound. |
 
-A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([nn_preferences.cpp:2282](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2282)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
+A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([nn_preferences.cpp:2281](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2281)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
 
 ---
 
@@ -295,7 +295,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([perf_options.cpp:343](../../src/freelancer/Client/Core/perf_options.cpp#L343), retail `FUN_004a9380`), in this order:
 
 1. `optlist.ini` is read on a bare Options object in seed mode. For every `option` line the matching performance option takes `Default * 0.01` as its value (`FUN_004afd80`, `ParseOptLine`), and every option whose value differs from its applied value is applied (cockpit 0.01, skip latch set, difficulty 0.02, the rest 0.0 or the percentage).
-2. `ProbeMachineGraphicsLevel` ([nn_preferences.cpp:2198](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2198)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
+2. `ProbeMachineGraphicsLevel` ([nn_preferences.cpp:2197](../../src/freelancer/Client/NeuroNet/nn_preferences.cpp#L2197)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
 3. The row cascade (`ApplyPercent`, `FUN_004b0370`) walks every row of `[Interface]`, `[Audio]` and `[Video]` in file order and sets each row that has a default through the Options screen's own setter: a slider takes `Default * 0.01`, a toggle takes `1.0` when `Default > 0.999` and `0.0` otherwise, the difficulty row takes `Default * 0.5`. Then the graphics preset (row `0x767`) is applied with the probe score, which drives every `[Video]` row that has a preset range.
 
 Step 3 overwrites the step 1 values before anything reads them (no frame has run) and before `PerfOptions.ini` is written, so the `0.01` and `0.02` of step 1 are never observed. Only rows `0x534` (gamma) and `0x657` (environment maps) on a device without the matching ability return early in their setter and keep the step 1 value, which is right for the stock data (0.30 and 1.00). A first-run player ends with cockpit on (`1.00`), transition scripts enabled (`skip_transition_scripts = 1.00`) and `DIFFICULTY_SCALE = 1.00` ("Average"), and those values are what the file stores. Later runs read the file verbatim, so the values persist; the Interface "Defaults" button (cockpit, skip) or the Video one (difficulty) sets them back to the same numbers.
@@ -361,9 +361,9 @@ For `[Resources] DLL` a failed `LoadLibrary` logs an error but the slot is kept 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | string (≤127 chars) | empty | Name that UI definitions use in their `font = ...` keys; looked up case-insensitively, **first** font with the name wins ([font_imp.cpp:627](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L627)). | [font_imp.cpp:565](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L565) |
-| `font` | string (≤127 chars) | empty | GDI face name. | [font_imp.cpp:578](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L578) |
-| `fixed_height` | number | `0.0` | Font height; the font is created non-bold, non-italic, non-underlined. Meaning of `0` is up to the font code; not validated. | [font_imp.cpp:591](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L591) |
+| `nickname` | string (≤127 chars) | empty | Name that UI definitions use in their `font = ...` keys; looked up case-insensitively, **first** font with the name wins ([font_imp.cpp:627](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L627)). | [font_imp.cpp:566](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L566) |
+| `font` | string (≤127 chars) | empty | GDI face name. | [font_imp.cpp:579](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L579) |
+| `fixed_height` | number | `0.0` | Font height; the font is created non-bold, non-italic, non-underlined. Meaning of `0` is up to the font code; not validated. | [font_imp.cpp:592](../../src/freelancer/Client/Common/Fonts/font_imp.cpp#L592) |
 
 A font that cannot be created logs `failed to create FONT font <nickname>` and is skipped from the count; loading continues.
 
@@ -441,15 +441,15 @@ Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCa
 
 ### 7.2 Cockpit files
 
-The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([client_cliobj.cpp:1832](../../src/freelancer/Client/Common/client_cliobj.cpp#L1832), see [archetypes-and-equipment.md](archetypes-and-equipment.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([cockpit_load.cpp:88](../../src/freelancer/Client/Space/cockpit_load.cpp#L88)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
+The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([client_cliobj.cpp:1831](../../src/freelancer/Client/Common/client_cliobj.cpp#L1831), see [archetypes-and-equipment.md](archetypes-and-equipment.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([cockpit_load.cpp:84](../../src/freelancer/Client/Space/cockpit_load.cpp#L84)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
 
-**First person** — `FFirstPersonCamera::Load` ([space_camera_first.cpp:515](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L515)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
+**First person** — `FFirstPersonCamera::Load` ([space_camera_first.cpp:507](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L507)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. | [space_camera_first.cpp:541](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L541) |
-| `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. | [space_camera_first.cpp:556](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L556) |
-| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Maximum head turn: horizontal and vertical angle (degrees; not validated). These two values are global to the cockpit camera. | [space_camera_first.cpp:570](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L570) |
+| `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. | [space_camera_first.cpp:533](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L533) |
+| `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. | [space_camera_first.cpp:548](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L548) |
+| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Maximum head turn: horizontal and vertical angle (degrees; not validated). These two values are global to the cockpit camera. | [space_camera_first.cpp:562](../../src/freelancer/Client/Space/Cameras/space_camera_first.cpp#L562) |
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 
@@ -472,20 +472,20 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 
 ### 7.3 Ship archetype camera keys
 
-The chase (third-person) camera is tuned per ship in the ship archetype (`shiparch.ini` entries, read by the client's `FCliShip::ReadUnknown`, [client_cliobj.cpp:1815](../../src/freelancer/Client/Common/client_cliobj.cpp#L1815)). The angle clamp is in [client_cliobj.cpp:39](../../src/freelancer/Client/Common/client_cliobj.cpp#L39) (`ShipCameraClampTurnAngle`, called from `FCliShip::ReadUnknown`).
+The chase (third-person) camera is tuned per ship in the ship archetype (`shiparch.ini` entries, read by the client's `FCliShip::ReadUnknown`, [client_cliobj.cpp:1814](../../src/freelancer/Client/Common/client_cliobj.cpp#L1814)). The angle clamp is in [client_cliobj.cpp:39](../../src/freelancer/Client/Common/client_cliobj.cpp#L39) (`ShipCameraClampTurnAngle`, called from `FCliShip::ReadUnknown`).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `cockpit` | string | empty | Cockpit file for the ship (section 7.2). | [client_cliobj.cpp:1832](../../src/freelancer/Client/Common/client_cliobj.cpp#L1832) |
-| `camera_offset` | number, number | `0, 0` | Two parameters, stored as `camera_offset[0]`, `camera_offset[1]`; the chase camera builds its look offset as `{0, camera_offset[0], camera_offset[1]}` (y and z). Not validated. | [client_cliobj.cpp:1844](../../src/freelancer/Client/Common/client_cliobj.cpp#L1844), [space_camera_third.h:60](../../src/freelancer/Client/Space/Cameras/space_camera_third.h#L60) |
-| `camera_angular_slerp_multiplier` | number | `0.04` | Orientation-follow multiplier. | [client_cliobj.cpp:1851](../../src/freelancer/Client/Common/client_cliobj.cpp#L1851) |
-| `camera_angular_acceleration` | number | `0.07` | Orientation-follow acceleration. | [client_cliobj.cpp:1857](../../src/freelancer/Client/Common/client_cliobj.cpp#L1857) |
-| `camera_horizontal_turn_angle` | number (degrees) | `0.2` (stored value, radians) | Clamped to `0 ... 90` (a negative value becomes `0`, above 90 becomes `90`), then converted to radians. | [client_cliobj.cpp:1863](../../src/freelancer/Client/Common/client_cliobj.cpp#L1863), [client_cliobj.cpp:39](../../src/freelancer/Client/Common/client_cliobj.cpp#L39) |
-| `camera_vertical_turn_up_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [client_cliobj.cpp:1869](../../src/freelancer/Client/Common/client_cliobj.cpp#L1869) |
-| `camera_vertical_turn_down_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [client_cliobj.cpp:1875](../../src/freelancer/Client/Common/client_cliobj.cpp#L1875) |
-| `camera_turn_look_ahead_slerp_amount` | number | `0.5` | Stored unchanged. | [client_cliobj.cpp:1881](../../src/freelancer/Client/Common/client_cliobj.cpp#L1881) |
+| `cockpit` | string | empty | Cockpit file for the ship (section 7.2). | [client_cliobj.cpp:1831](../../src/freelancer/Client/Common/client_cliobj.cpp#L1831) |
+| `camera_offset` | number, number | `0, 0` | Two parameters, stored as `camera_offset[0]`, `camera_offset[1]`; the chase camera builds its look offset as `{0, camera_offset[0], camera_offset[1]}` (y and z). Not validated. | [client_cliobj.cpp:1843](../../src/freelancer/Client/Common/client_cliobj.cpp#L1843), [space_camera_third.h:60](../../src/freelancer/Client/Space/Cameras/space_camera_third.h#L60) |
+| `camera_angular_slerp_multiplier` | number | `0.04` | Orientation-follow multiplier. | [client_cliobj.cpp:1850](../../src/freelancer/Client/Common/client_cliobj.cpp#L1850) |
+| `camera_angular_acceleration` | number | `0.07` | Orientation-follow acceleration. | [client_cliobj.cpp:1856](../../src/freelancer/Client/Common/client_cliobj.cpp#L1856) |
+| `camera_horizontal_turn_angle` | number (degrees) | `0.2` (stored value, radians) | Clamped to `0 ... 90` (a negative value becomes `0`, above 90 becomes `90`), then converted to radians. | [client_cliobj.cpp:1862](../../src/freelancer/Client/Common/client_cliobj.cpp#L1862), [client_cliobj.cpp:39](../../src/freelancer/Client/Common/client_cliobj.cpp#L39) |
+| `camera_vertical_turn_up_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [client_cliobj.cpp:1868](../../src/freelancer/Client/Common/client_cliobj.cpp#L1868) |
+| `camera_vertical_turn_down_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [client_cliobj.cpp:1874](../../src/freelancer/Client/Common/client_cliobj.cpp#L1874) |
+| `camera_turn_look_ahead_slerp_amount` | number | `0.5` | Stored unchanged. | [client_cliobj.cpp:1880](../../src/freelancer/Client/Common/client_cliobj.cpp#L1880) |
 
-Defaults are the values set by the `FCliShip` constructor ([client_cliobj.cpp:1791](../../src/freelancer/Client/Common/client_cliobj.cpp#L1791)). The other client ship keys read in the same function (`bay_doors_open_snd`, `bay_doors_close_snd`, `pilot_mesh`) are IDs created from a name with `CreateID`.
+Defaults are the values set by the `FCliShip` constructor ([client_cliobj.cpp:1790](../../src/freelancer/Client/Common/client_cliobj.cpp#L1790)). The other client ship keys read in the same function (`bay_doors_open_snd`, `bay_doors_close_snd`, `pilot_mesh`) are IDs created from a name with `CreateID`.
 
 ---
 
@@ -495,11 +495,11 @@ Defaults are the values set by the `FCliShip` constructor ([client_cliobj.cpp:17
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `TgaPath` | string (≤63 chars) | empty | Directory/prefix of the intro images. | [dataconfig_progress.cpp:76](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L76) |
-| `ScreenType` | string (≤63) | empty | Image name for the type screen. | [dataconfig_progress.cpp:78](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L78) |
-| `ScreenExit` | string (≤63) | empty | Exit screen image. | [dataconfig_progress.cpp:80](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L80) |
-| `ScreenReset` | string (≤63) | empty | Reset screen image. | [dataconfig_progress.cpp:82](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L82) |
-| `Screen1` ... `Screen4` | string (≤63) | empty | The four selectable intro screens (the code picks a base index 0, 1 or 2 at random after loading). | [dataconfig_progress.cpp:84](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L84) |
-| `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. | [dataconfig_progress.cpp:92](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L92) |
+| `TgaPath` | string (≤63 chars) | empty | Directory/prefix of the intro images. | [dataconfig_progress.cpp:77](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L77) |
+| `ScreenType` | string (≤63) | empty | Image name for the type screen. | [dataconfig_progress.cpp:79](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L79) |
+| `ScreenExit` | string (≤63) | empty | Exit screen image. | [dataconfig_progress.cpp:81](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L81) |
+| `ScreenReset` | string (≤63) | empty | Reset screen image. | [dataconfig_progress.cpp:83](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L83) |
+| `Screen1` ... `Screen4` | string (≤63) | empty | The four selectable intro screens (the code picks a base index 0, 1 or 2 at random after loading). | [dataconfig_progress.cpp:85](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L85) |
+| `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. | [dataconfig_progress.cpp:93](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L93) |
 
 Any other key logs `unknown ini parameter`. A key that is absent keeps its previous value, so the file can be loaded more than once.

@@ -233,8 +233,8 @@ void NeuroNetNavMap::RefreshMissionInfo()
     if (Path == nullptr)
     {
         // No route -- no abort button, a blank title and text.
-        AbortMissionButton->SetProperty(kWinPropHide, 1, 0);
-        AbortMissionText->SetProperty(kWinPropHide, 1, 0);
+        AbortMissionButton->Hide();
+        AbortMissionText->Hide();
         wcscpy(G_NnTextScratchB, L" ");
         InfoTitle->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
         InfoText->Flags = static_cast<unsigned char>(InfoText->Flags & ~kWin3DVisible);
@@ -283,15 +283,15 @@ void NeuroNetNavMap::RefreshMissionInfo()
 void NeuroNetNavMap::HideObjectTools()
 {
     // FUN_0049f0e0.
-    InZoomButton->SetProperty(kWinPropHide, 1, 0);
-    OutZoomButton->SetProperty(kWinPropHide, 1, 0);
-    InfoButton->SetProperty(kWinPropHide, 1, 0);
-    SetWaypointButton->SetProperty(kWinPropHide, 1, 0);
-    BestPathButton->SetProperty(kWinPropHide, 1, 0);
-    JumpGateButton->SetProperty(kWinPropHide, 1, 0);
-    SelectObjectButton->SetProperty(kWinPropHide, 1, 0);
-    ClearWaypointButton->SetProperty(kWinPropHide, 1, 0);
-    OptionBridge->SetProperty(kWinPropHide, 1, 0);
+    InZoomButton->Hide();
+    OutZoomButton->Hide();
+    InfoButton->Hide();
+    SetWaypointButton->Hide();
+    BestPathButton->Hide();
+    JumpGateButton->Hide();
+    SelectObjectButton->Hide();
+    ClearWaypointButton->Hide();
+    OptionBridge->Hide();
     bObjectToolsShown = 0;
 }
 
@@ -311,9 +311,9 @@ void NeuroNetNavMap::RefreshObjectives()
             FirstScroll = 0;
         ObjectiveScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Count - 1));
         if (FirstScroll == 0)
-            ObjectiveScroll->SetProperty(kWinPropDisable, 1, 0);
+            ObjectiveScroll->Disable();
         else
-            ObjectiveScroll->SetProperty(kWinPropDisable, 0, 0);
+            ObjectiveScroll->Enable();
         if (ObjectiveFirstRow >= Count)
             ObjectiveFirstRow = 0;
 
@@ -353,8 +353,8 @@ void NeuroNetNavMap::RefreshObjectives()
             ObjectiveText[Row]->SetProperty(kWinPropColour,
                                             reinterpret_cast<uintptr_t>(&G_NnPaletteCyan),
                                             1);
-            ObjectiveText[Row]->SetProperty(kWinPropHide, 0, 0);
-            MissionObjective[Row]->SetProperty(kWinPropHide, 0, 0);
+            ObjectiveText[Row]->Show();
+            MissionObjective[Row]->Show();
             ++Row;
             if (Row >= 3)
                 return;
@@ -363,8 +363,8 @@ void NeuroNetNavMap::RefreshObjectives()
         // The rows left, hidden.
         for (; Row < 3; ++Row)
         {
-            ObjectiveText[Row]->SetProperty(kWinPropHide, 1, 0);
-            MissionObjective[Row]->SetProperty(kWinPropHide, 1, 0);
+            ObjectiveText[Row]->Hide();
+            MissionObjective[Row]->Hide();
         }
         return;
     }
@@ -405,15 +405,15 @@ void NeuroNetNavMap::RefreshObjectives()
         FmtStrSprintf(&Waypoint->Marker, G_NnTextScratchA, G_NnTextScratchCapacity);
         wcscat(G_NnTextScratchB, G_NnTextScratchA);
         ObjectiveText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
-        ObjectiveText[Row]->SetProperty(kWinPropHide, 0, 0);
-        MissionObjective[Row]->SetProperty(kWinPropHide, 0, 0);
+        ObjectiveText[Row]->Show();
+        MissionObjective[Row]->Show();
         ++Row;
     }
 
     for (; Row < 3; ++Row)
     {
-        ObjectiveText[Row]->SetProperty(kWinPropHide, 1, 0);
-        MissionObjective[Row]->SetProperty(kWinPropHide, 1, 0);
+        ObjectiveText[Row]->Hide();
+        MissionObjective[Row]->Hide();
     }
 
     // The scroll range over the listed records.
@@ -422,9 +422,9 @@ void NeuroNetNavMap::RefreshObjectives()
         FirstScroll = 0;
     ObjectiveScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Listed - 1));
     if (FirstScroll == 0)
-        ObjectiveScroll->SetProperty(kWinPropDisable, 1, 0);
+        ObjectiveScroll->Disable();
     else
-        ObjectiveScroll->SetProperty(kWinPropDisable, 0, 0);
+        ObjectiveScroll->Enable();
     if (ObjectiveFirstRow >= Listed)
         ObjectiveFirstRow = 0;
 }
@@ -452,7 +452,7 @@ void NeuroNetNavMap::SetFilterMode(int Mode)
         if (ViewMode == kNavMapViewUniverse)
         {
             for (int Index = 0; Index < 4; ++Index)
-                FactionLabels[Index]->SetProperty(kWinPropHide, 0, 0);
+                FactionLabels[Index]->Show();
         }
         else
         {
@@ -481,15 +481,15 @@ void NeuroNetNavMap::SetFilterMode(int Mode)
     // The zone filters only in the political / patrol modes.
     if (G_NavMapFilterMode == kNavMapFilterPolitical || G_NavMapFilterMode == kNavMapFilterPatrol)
     {
-        AllFilter->SetProperty(kWinPropHide, 0, 0);
-        HostileFilter->SetProperty(kWinPropHide, 0, 0);
-        FriendlyFilter->SetProperty(kWinPropHide, 0, 0);
+        AllFilter->Show();
+        HostileFilter->Show();
+        FriendlyFilter->Show();
     }
     else
     {
-        AllFilter->SetProperty(kWinPropHide, 1, 0);
-        HostileFilter->SetProperty(kWinPropHide, 1, 0);
-        FriendlyFilter->SetProperty(kWinPropHide, 1, 0);
+        AllFilter->Hide();
+        HostileFilter->Hide();
+        FriendlyFilter->Hide();
     }
 
     // Mode 6 (the info card) hides the filter row.

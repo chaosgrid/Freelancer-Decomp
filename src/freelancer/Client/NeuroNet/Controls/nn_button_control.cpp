@@ -413,31 +413,23 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
                 Offset.x = X;
                 Offset.y = Y;
                 Offset.z = Z;
-                if (HasInstance(this))
-                {
-                    // FUN_00422b80 builds {+0x60 + offset} and the instance moves.
-                    Vector Placed;
-                    Placed.z = Offset.z + Position.z;
-                    Placed.y = Offset.y + Position.y;
-                    Placed.x = Position.x + Offset.x;
-                    DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Placed);
-                    DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
-                }
+                if (!HasInstance(this))
+                    continue;
+
+                // FUN_00422b80 builds {+0x60 + offset} and the instance moves.
+                Vector Placed;
+                Placed.z = Offset.z + Position.z;
+                Placed.y = Offset.y + Position.y;
+                Placed.x = Position.x + Offset.x;
+                DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Placed);
+                DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
                 continue;
             }
             if (Ini->is_value("hardpoint"))
             {
                 // The attach transform is reset, then filled from the NEW parent's
                 // hardpoint of that name. The name itself is not kept (+0x1d0 is untouched).
-                AttachOrientation.E[0][0] = 1.0f;
-                AttachOrientation.E[0][1] = 0.0f;
-                AttachOrientation.E[0][2] = 0.0f;
-                AttachOrientation.E[1][0] = 0.0f;
-                AttachOrientation.E[1][1] = 1.0f;
-                AttachOrientation.E[1][2] = 0.0f;
-                AttachOrientation.E[2][0] = 0.0f;
-                AttachOrientation.E[2][1] = 0.0f;
-                AttachOrientation.E[2][2] = 1.0f;
+                MatrixSetIdentity(AttachOrientation);
                 AttachPosition.x = 0.0f;
                 AttachPosition.y = 0.0f;
                 AttachPosition.z = 0.0f;
@@ -677,17 +669,14 @@ void NnButtonControl::Draw()
     }
 
     Win3DDisable(kWin3DDepthTest); // FUN_00421ed0(0xb71)
-    if ((ButtonBits2 & kButtonNoMeshRender) != 0 || bGlow != 0)
+    if (((ButtonBits2 & kButtonNoMeshRender) != 0 || bGlow != 0) && HasInstance(this))
     {
-        if (HasInstance(this))
-        {
-            GlowArgb = (static_cast<unsigned long>(Glow[3]) << 24) |
-                       (static_cast<unsigned long>(Glow[0]) << 16) |
-                       (static_cast<unsigned long>(Glow[1]) << 8) |
-                       static_cast<unsigned long>(Glow[2]);
-            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), MeshHolder.EngineInstance,
-                                                  1, Glow, 1, 1.0f, 0); // FUN_00434630
-        }
+        GlowArgb = (static_cast<unsigned long>(Glow[3]) << 24) |
+                   (static_cast<unsigned long>(Glow[0]) << 16) |
+                   (static_cast<unsigned long>(Glow[1]) << 8) |
+                   static_cast<unsigned long>(Glow[2]);
+        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), MeshHolder.EngineInstance,
+                                              1, Glow, 1, 1.0f, 0); // FUN_00434630
     }
     Win3DDisable(kWin3DDepthTest); // FUN_00421ed0(0xb71)
 
@@ -934,15 +923,7 @@ void NnButtonControl::Init(char const* NewMeshPath, char const* NewMesh2,
         // The name is kept, the attach transform reset and filled from the
         // parent's hardpoint of that name (slot 36; its answer is not used).
         strcpy(HardpointName, Hardpoint);
-        AttachOrientation.E[0][0] = 1.0f;
-        AttachOrientation.E[0][1] = 0.0f;
-        AttachOrientation.E[0][2] = 0.0f;
-        AttachOrientation.E[1][0] = 0.0f;
-        AttachOrientation.E[1][1] = 1.0f;
-        AttachOrientation.E[1][2] = 0.0f;
-        AttachOrientation.E[2][0] = 0.0f;
-        AttachOrientation.E[2][1] = 0.0f;
-        AttachOrientation.E[2][2] = 1.0f;
+        MatrixSetIdentity(AttachOrientation);
         AttachPosition.x = 0.0f;
         AttachPosition.y = 0.0f;
         AttachPosition.z = 0.0f;

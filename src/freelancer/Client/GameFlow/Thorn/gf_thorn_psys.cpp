@@ -11,6 +11,7 @@
 #include "dacom.h"
 #include "GameFlow/gf_object_ship.h"
 #include "Common/Graphics/vis_effect_arch.h"
+#include "bit_cast.h"
 
 #include <cstdint>
 #include <cstring>
@@ -18,15 +19,6 @@
 namespace
 {
     char const* const GScriptPsysFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptPsys.cpp";
-
-    // IFxEffect slots 7 / 8 take the float Dt through a pointer-sized argument.
-    void* FloatArg(float Value)
-    {
-        void* Out = nullptr;
-        memcpy(&Out, &Value, sizeof(Value));
-        return Out;
-    }
-
 }
 
 // ---------------------------------------------------------------------------------------
@@ -132,17 +124,18 @@ GENRESULT DACOM_API FThornPsys::StopEffect()
 GENRESULT DACOM_API FThornPsys::Tick(int DeltaMs)
 {
     float const Dt = static_cast<float>(static_cast<double>(DeltaMs) * 0.001);
-    if (Particles.Effect != nullptr)
-    {
-        Transform Xform;
-        memcpy(&Xform, &Local.Orient, sizeof(float) * 9);
-        Xform.Translation.x = Local.Pos.x;
-        Xform.Translation.y = Local.Pos.y;
-        Xform.Translation.z = Local.Pos.z;
-        Particles.Effect->SetTransform(1, &Xform);
-        Particles.Effect->ComposeTransforms(FloatArg(Dt));
-        Particles.Effect->Update(FloatArg(Dt));
-    }
+    if (Particles.Effect == nullptr)
+        return GR_OK;
+
+    Transform Xform;
+    memcpy(&Xform, &Local.Orient, sizeof(float) * 9);
+    Xform.Translation.x = Local.Pos.x;
+    Xform.Translation.y = Local.Pos.y;
+    Xform.Translation.z = Local.Pos.z;
+    Particles.Effect->SetTransform(1, &Xform);
+    // IFxEffect slots 7 / 8 take the float Dt through a pointer-sized argument.
+    Particles.Effect->ComposeTransforms(BitCast<void*>(Dt));
+    Particles.Effect->Update(BitCast<void*>(Dt));
     return GR_OK;
 }
 

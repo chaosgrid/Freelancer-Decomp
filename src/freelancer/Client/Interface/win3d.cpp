@@ -317,15 +317,7 @@ Win3D::Win3D()
     Parent = nullptr;
     NameLength = 0;
     Name[0] = '\0';
-    Orientation.E[2][1] = 0.0f;
-    Orientation.E[2][0] = 0.0f;
-    Orientation.E[1][2] = 0.0f;
-    Orientation.E[1][0] = 0.0f;
-    Orientation.E[0][2] = 0.0f;
-    Orientation.E[0][1] = 0.0f;
-    Orientation.E[2][2] = 1.0f;
-    Orientation.E[1][1] = 1.0f;
-    Orientation.E[0][0] = 1.0f;
+    MatrixSetIdentity(Orientation);
     Position.z = 0.0f;
     Position.y = 0.0f;
     Position.x = 0.0f;

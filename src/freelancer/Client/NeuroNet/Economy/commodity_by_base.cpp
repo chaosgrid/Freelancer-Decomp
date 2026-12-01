@@ -556,11 +556,11 @@ void NnCommodityByBase::RefreshRows()
     int const Extra = Count - 13;
     if (Extra <= 0)
     {
-        Scroll->SetProperty(kWinPropDisable, 1, 0);
+        Scroll->Disable();
         Scroll->Flags = static_cast<unsigned char>(Scroll->Flags & ~kWin3DVisible);
         return;
     }
-    Scroll->SetProperty(kWinPropDisable, 0, 0);
+    Scroll->Enable();
     Scroll->Flags = static_cast<unsigned char>(Scroll->Flags | kWin3DVisible);
     Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Extra + 2));
 }
@@ -612,17 +612,17 @@ intptr_t NnCommodityByBase::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     for (int Line = 0; Line < 13; ++Line)
     {
         FCommodityByBaseRowControls const& Controls = Rows[Line];
-        if (A == reinterpret_cast<uintptr_t>(Controls.Base) ||
-            A == reinterpret_cast<uintptr_t>(Controls.Price) ||
-            A == reinterpret_cast<uintptr_t>(Controls.System) ||
-            A == reinterpret_cast<uintptr_t>(Controls.BuySell))
-        {
-            // Read before the close; no bounds test, as in retail.
-            unsigned const Id = G_CommodityByBaseRows[FirstRow + Line].SpaceObjectId;
-            Close();
-            NavMapRequestFocus(Id, 0); // FUN_004a2aa0
-            return 1;
-        }
+        if (A != reinterpret_cast<uintptr_t>(Controls.Base) &&
+            A != reinterpret_cast<uintptr_t>(Controls.Price) &&
+            A != reinterpret_cast<uintptr_t>(Controls.System) &&
+            A != reinterpret_cast<uintptr_t>(Controls.BuySell))
+            continue;
+
+        // Read before the close; no bounds test, as in retail.
+        unsigned const Id = G_CommodityByBaseRows[FirstRow + Line].SpaceObjectId;
+        Close();
+        NavMapRequestFocus(Id, 0); // FUN_004a2aa0
+        return 1;
     }
     return 0;
 }

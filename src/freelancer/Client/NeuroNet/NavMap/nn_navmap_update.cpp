@@ -564,34 +564,34 @@ void NavMapSetGroupPositions(void const* Data, unsigned int Size)
             // components lie within 128 of the origin (an unordered compare keeps it).
             Vector Pos;
             NavMapBasePosition(&Pos, Record->BaseId, Record->SystemId);
-            if (!(fabs(static_cast<double>(Pos.x)) < kNearOrigin) ||
-                !(fabs(static_cast<double>(Pos.y)) < kNearOrigin) ||
-                !(fabs(static_cast<double>(Pos.z)) < kNearOrigin))
-            {
-                Member.Pos.x = Pos.x;
-                Member.Pos.y = Pos.y;
-                Member.Pos.z = Pos.z;
-                Member.BaseId = Record->BaseId;
-                Member.SystemId = Record->SystemId;
-                Member.RepId = Record->RepId;
-                G_NavMapGroupPositions.push_back(Member); // FUN_004a3680(last, 1, &rec)
-            }
+            if ((fabs(static_cast<double>(Pos.x)) < kNearOrigin) &&
+                (fabs(static_cast<double>(Pos.y)) < kNearOrigin) &&
+                (fabs(static_cast<double>(Pos.z)) < kNearOrigin))
+                continue;
+
+            Member.Pos.x = Pos.x;
+            Member.Pos.y = Pos.y;
+            Member.Pos.z = Pos.z;
+            Member.BaseId = Record->BaseId;
+            Member.SystemId = Record->SystemId;
+            Member.RepId = Record->RepId;
+            G_NavMapGroupPositions.push_back(Member); // FUN_004a3680(last, 1, &rec)
             continue;
         }
 
         // In space -- the record's own position under the same 128.0 test.
-        if (!(fabs(static_cast<double>(Record->Pos.x)) < kNearOrigin) ||
-            !(fabs(static_cast<double>(Record->Pos.y)) < kNearOrigin) ||
-            !(fabs(static_cast<double>(Record->Pos.z)) < kNearOrigin))
-        {
-            Member.Pos.x = Record->Pos.x;
-            Member.Pos.y = Record->Pos.y;
-            Member.Pos.z = Record->Pos.z;
-            Member.BaseId = 0;
-            Member.SystemId = Record->SystemId;
-            Member.RepId = Record->RepId;
-            G_NavMapGroupPositions.push_back(Member);
-        }
+        if ((fabs(static_cast<double>(Record->Pos.x)) < kNearOrigin) &&
+            (fabs(static_cast<double>(Record->Pos.y)) < kNearOrigin) &&
+            (fabs(static_cast<double>(Record->Pos.z)) < kNearOrigin))
+            continue;
+
+        Member.Pos.x = Record->Pos.x;
+        Member.Pos.y = Record->Pos.y;
+        Member.Pos.z = Record->Pos.z;
+        Member.BaseId = 0;
+        Member.SystemId = Record->SystemId;
+        Member.RepId = Record->RepId;
+        G_NavMapGroupPositions.push_back(Member);
     }
 }
 
@@ -993,15 +993,15 @@ bool NeuroNetNavMap::RefreshWaypointItems()
                             static_cast<float>(Scale * static_cast<double>(Record->Pos.y)),
                             static_cast<float>(Scale * static_cast<double>(Record->Pos.z))};
         // x87: any component not equal (or unordered) moves the marker.
-        if (!(Item->Position.x == Pos.x) || !(Item->Position.y == Pos.y) ||
-            !(Item->Position.z == Pos.z) || Item->Variant != Number)
-        {
-            Item->Position.x = Pos.x;
-            Item->Position.y = Pos.y;
-            Item->Position.z = Pos.z;
-            Item->Variant = Number;
-            bMoved = 1;
-        }
+        if ((Item->Position.x == Pos.x) && (Item->Position.y == Pos.y) &&
+            (Item->Position.z == Pos.z) && Item->Variant == Number)
+            continue;
+
+        Item->Position.x = Pos.x;
+        Item->Position.y = Pos.y;
+        Item->Position.z = Pos.z;
+        Item->Variant = Number;
+        bMoved = 1;
     }
     for (int Index = WaypointCount; Index < 0x63; ++Index)
     {
@@ -1068,15 +1068,15 @@ bool NeuroNetNavMap::RefreshWaypointItems()
         float const Scaled[3] = {static_cast<float>(static_cast<double>(Pos.x) * Scale),
                                  static_cast<float>(static_cast<double>(Pos.y) * Scale),
                                  static_cast<float>(static_cast<double>(Pos.z) * Scale)};
-        if (!(Item->Position.x == Scaled[0]) || !(Item->Position.y == Scaled[1]) ||
-            !(Item->Position.z == Scaled[2]))
-        {
-            Item->Position.x = Scaled[0];
-            Item->Position.y = Scaled[1];
-            Item->Position.z = Scaled[2];
-            bMoved = 1;
-            bPathChanged = 1;
-        }
+        if ((Item->Position.x == Scaled[0]) && (Item->Position.y == Scaled[1]) &&
+            (Item->Position.z == Scaled[2]))
+            continue;
+
+        Item->Position.x = Scaled[0];
+        Item->Position.y = Scaled[1];
+        Item->Position.z = Scaled[2];
+        bMoved = 1;
+        bPathChanged = 1;
     }
     for (int Index = PathCount; Index < 0x63; ++Index)
     {
@@ -1110,16 +1110,16 @@ bool NeuroNetNavMap::RefreshWaypointItems()
     }
 
     // The clear-all button with the waypoint count.
-    if (GetPlayerWaypointCountRetail() != LastWaypointCount)
-    {
-        LastWaypointCount = GetPlayerWaypointCountRetail();
-        unsigned const bHide =
-            (GetPlayerWaypointCountRetail() == 0 || bBestPathObjectives != 0) ? 1u : 0u;
-        ClearAllWaypointsButton->SetProperty(kWinPropHide, bHide, 0);
-        ClearAllWaypointsText->SetProperty(kWinPropHide, bHide, 0);
-        RefreshObjectives();
-        BuildJumpLinks(); // FUN_004975a0
-    }
+    if (GetPlayerWaypointCountRetail() == LastWaypointCount)
+        return bMoved != 0;
+
+    LastWaypointCount = GetPlayerWaypointCountRetail();
+    unsigned const bHide =
+        (GetPlayerWaypointCountRetail() == 0 || bBestPathObjectives != 0) ? 1u : 0u;
+    ClearAllWaypointsButton->SetProperty(kWinPropHide, bHide, 0);
+    ClearAllWaypointsText->SetProperty(kWinPropHide, bHide, 0);
+    RefreshObjectives();
+    BuildJumpLinks(); // FUN_004975a0
     return bMoved != 0;
 }
 
@@ -1858,7 +1858,7 @@ void NeuroNetNavMap::Update()
     if (G_bNavMapNoBestPath != 0)
     {
         G_bNavMapNoBestPath = 0;
-        NoBestPathText->SetProperty(kWinPropHide, 0, 0);
+        NoBestPathText->Show();
         NoBestPathTimer = kNavMapNoBestPathSeconds;
     }
     if (NoBestPathTimer > 0.0f)
@@ -1868,7 +1868,7 @@ void NeuroNetNavMap::Update()
         // x87: hidden once less or equal (not while greater or unordered).
         if (Left <= 0.0)
         {
-            NoBestPathText->SetProperty(kWinPropHide, 1, 0);
+            NoBestPathText->Hide();
             NoBestPathTimer = 0.0f;
         }
     }

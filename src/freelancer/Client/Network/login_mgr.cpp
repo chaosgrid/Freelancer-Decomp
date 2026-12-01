@@ -503,22 +503,22 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
                 }
             }
 
-            if (!Info.ServerSig.empty())
+            if (Info.ServerSig.empty())
+                continue;
+
+            FServerInfo* Match = nullptr;
+            for (size_t ServerIndex = 0; ServerIndex < Servers.size(); ++ServerIndex)
             {
-                FServerInfo* Match = nullptr;
-                for (size_t ServerIndex = 0; ServerIndex < Servers.size(); ++ServerIndex)
+                FServerInfo& Server = Servers[ServerIndex];
+                if (Server.ServerSig == Info.ServerSig && Server.Id == Info.Id)
                 {
-                    FServerInfo& Server = Servers[ServerIndex];
-                    if (Server.ServerSig == Info.ServerSig && Server.Id == Info.Id)
-                    {
-                        Match = &Server;
-                        break;
-                    }
+                    Match = &Server;
+                    break;
                 }
-                if (Match != nullptr && Match->bLan == 0)
-                {
-                    PendingDirectServers.push_back(Info);
-                }
+            }
+            if (Match != nullptr && Match->bLan == 0)
+            {
+                PendingDirectServers.push_back(Info);
             }
         } while (false);
     }
@@ -798,17 +798,17 @@ bool CLoginMgr::SetupSinglePlayer()
 // .text:005aa440
 bool CLoginMgr::Logout()
 {
-    if (GetPlayerConnectionId() != 0)
-    {
-        G_Server->DisConnect(GetPlayerConnectionId(), EFLConnection::NONE); // +0x40
-        G_bServerDisconnected = false;
-        G_bServerConnected = false;
-        bConnected = 0;
-        bLoginResponse = 0;
-        bCharacterInfoArrived = 0;
-        Characters.free();          // inlined OwnerList::free
-        bCharacterSelectResponse = 0;
-    }
+    if (GetPlayerConnectionId() == 0)
+        return true;
+
+    G_Server->DisConnect(GetPlayerConnectionId(), EFLConnection::NONE); // +0x40
+    G_bServerDisconnected = false;
+    G_bServerConnected = false;
+    bConnected = 0;
+    bLoginResponse = 0;
+    bCharacterInfoArrived = 0;
+    Characters.free();          // inlined OwnerList::free
+    bCharacterSelectResponse = 0;
     return true;
 }
 
@@ -1042,15 +1042,15 @@ bool CLoginMgr::SetCurrentServer(FServerInfo const& Server)
 // .text:005ab4c0
 bool CLoginMgr::CreateGun()
 {
-    if (G_bInternetServerList != 0 && Gun == nullptr)
-    {
-        // .rdata:005e64d0 -- the same application GUID CDPServer hosts with.
-        GUID Guid = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
-        // operator_new(0x28); no cd-key.
-        Gun = new CGunWrapper("..\\exe\\gundll.dll", Guid, ListServerHost.c_str(),
-                              ListServerPort, nullptr);
-        ServerListPage = 0;
-    }
+    if (G_bInternetServerList == 0 || Gun != nullptr)
+        return true;
+
+    // .rdata:005e64d0 -- the same application GUID CDPServer hosts with.
+    GUID Guid = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
+    // operator_new(0x28); no cd-key.
+    Gun = new CGunWrapper("..\\exe\\gundll.dll", Guid, ListServerHost.c_str(),
+                          ListServerPort, nullptr);
+    ServerListPage = 0;
     return true;
 }
 

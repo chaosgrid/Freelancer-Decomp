@@ -180,15 +180,7 @@ void NnTextControl::Init(char const* StyleName, Vector const* InPosition, char c
     if (Hardpoint != nullptr)
     {
         strcpy(HardpointName, Hardpoint);
-        AttachOrientation.E[0][0] = 1.0f;
-        AttachOrientation.E[1][1] = 1.0f;
-        AttachOrientation.E[2][2] = 1.0f;
-        AttachOrientation.E[2][1] = 0.0f;
-        AttachOrientation.E[2][0] = 0.0f;
-        AttachOrientation.E[1][2] = 0.0f;
-        AttachOrientation.E[1][0] = 0.0f;
-        AttachOrientation.E[0][2] = 0.0f;
-        AttachOrientation.E[0][1] = 0.0f;
+        MatrixSetIdentity(AttachOrientation);
         AttachPosition.z = 0.0f;
         AttachPosition.y = 0.0f;
         AttachPosition.x = 0.0f;
@@ -239,15 +231,7 @@ bool NnTextControl::Create(Win3D* NewParent, void* Data)
             else if (Ini->is_value("hardpoint"))
             {
                 // Unlike Init, the name is NOT copied to +0x1d0.
-                AttachOrientation.E[2][2] = 1.0f;
-                AttachOrientation.E[1][1] = 1.0f;
-                AttachOrientation.E[0][0] = 1.0f;
-                AttachOrientation.E[2][1] = 0.0f;
-                AttachOrientation.E[2][0] = 0.0f;
-                AttachOrientation.E[1][2] = 0.0f;
-                AttachOrientation.E[1][0] = 0.0f;
-                AttachOrientation.E[0][2] = 0.0f;
-                AttachOrientation.E[0][1] = 0.0f;
+                MatrixSetIdentity(AttachOrientation);
                 AttachPosition.z = 0.0f;
                 AttachPosition.y = 0.0f;
                 AttachPosition.x = 0.0f;
@@ -367,13 +351,13 @@ bool NnTextControl::MouseEvent(FWin3DMouseEvent const* Event)
         if (Event->Action == kWin3DMouseRelease)
         {
             // True with or without a parent.
-            if (Parent != nullptr)
-            {
-                WinControl* const ParentControl = Parent->AsWinControl();
-                if (ParentControl != nullptr)
-                    ParentControl->SetProperty(kWinNotifyClick, reinterpret_cast<uintptr_t>(AsWinControl()),
-                                               0);
-            }
+            if (Parent == nullptr)
+                return true;
+
+            WinControl* const ParentControl = Parent->AsWinControl();
+            if (ParentControl != nullptr)
+                ParentControl->SetProperty(kWinNotifyClick, reinterpret_cast<uintptr_t>(AsWinControl()),
+                                           0);
             return true;
         }
     }
@@ -474,19 +458,19 @@ void NnTextControl::Update()
             {
                 TypeElapsed = TypeElapsed - TypeInterval;
                 TypedCount = TypedCount + 1;
-                if (TypedCount >= Length)
-                {
-                    bTypewriter = 0; // before the +0x389 test
-                    if (bTyping != 0)
-                    {
-                        bTyping = 0;
-                        G_TextControlTypingCount = G_TextControlTypingCount - 1;
-                        if (G_TextControlTypingCount <= 0)
-                            StopUiSoundSlot(kUiSoundTypingCharacters);
-                        FontString->SetScale(Width, TextDepth(this));
-                        FontString->SetText(PendingText);
-                    }
-                }
+                if (TypedCount < Length)
+                    continue;
+
+                bTypewriter = 0; // before the +0x389 test
+                if (bTyping == 0)
+                    continue;
+
+                bTyping = 0;
+                G_TextControlTypingCount = G_TextControlTypingCount - 1;
+                if (G_TextControlTypingCount <= 0)
+                    StopUiSoundSlot(kUiSoundTypingCharacters);
+                FontString->SetScale(Width, TextDepth(this));
+                FontString->SetText(PendingText);
             }
         }
     }

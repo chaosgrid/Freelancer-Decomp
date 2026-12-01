@@ -127,15 +127,7 @@ namespace
     // WinControl::HitTest there is no +0x2d3 orientation reset.
     void ControlBoxTransform(WinControl* Control, Transform* OutXform)
     {
-        OutXform->Rotation.E[0][0] = 1.0f;
-        OutXform->Rotation.E[0][1] = 0.0f;
-        OutXform->Rotation.E[0][2] = 0.0f;
-        OutXform->Rotation.E[1][0] = 0.0f;
-        OutXform->Rotation.E[1][1] = 1.0f;
-        OutXform->Rotation.E[1][2] = 0.0f;
-        OutXform->Rotation.E[2][0] = 0.0f;
-        OutXform->Rotation.E[2][1] = 0.0f;
-        OutXform->Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(OutXform->Rotation);
         OutXform->Translation.x = 0.0f;
         OutXform->Translation.y = 0.0f;
         OutXform->Translation.z = 0.0f;
@@ -164,7 +156,7 @@ namespace
 
     IObjRW* WatchedObjRw(BaseWatcher const& Watcher)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+        return WatchedObject(Watcher);
     }
 }
 
@@ -283,20 +275,20 @@ bool HUD_Maneuvers::Create(Win3D* NewParent, void* Data)
         Button->HomeOffset.x = Pos.x;
         Button->HomeOffset.y = Pos.y;
         Button->HomeOffset.z = Pos.z;
-        Button->SetProperty(kWinPropHide, 1, 0);
+        Button->Hide();
     }
 
     Vector const TabPos = {0.0f, 0.292f, -1.0f};             // 0x3e958106, 0xbf800000
     Tab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab1.cmp", &TabPos,
                               nullptr, &Zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);
-    Tab->SetProperty(kWinPropHide, 1, 0);
+    Tab->Hide();
     WinControlHalfExtentsFromMesh(&TabHalfExtents, &Tab->MeshHolder);
 
     Vector const CruisePos = {0.0f, 0.297f, 0.0f};           // 0x3e981062
     CruiseButton = CreateButtonControl("ManeuverCruiseButton", "interface\\HUD\\hud_mnvrwarp.3db",
                                        nullptr, "ui_select_item", nullptr, &CruisePos, nullptr,
                                        &ButtonHalf, 0, 1, 0, 0, IDS_TIP_CRUISE, 0, USER_CRUISE);
-    CruiseButton->SetProperty(kWinPropHide, 1, 0);
+    CruiseButton->Hide();
 
     // Registered in this order.
     unsigned const Commands[0x18] = {
@@ -695,7 +687,7 @@ void HUD_Maneuvers::UpdateButtons()
         if (bAvailable)
         {
             ++Shown;
-            Button->SetProperty(kWinPropHide, 0, 0);
+            Button->Show();
             LastShown = Maneuver;
             Button->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteGrey), 0);
             bool const bCurrent = Maneuver->BehaviorId == Current;
@@ -722,7 +714,7 @@ void HUD_Maneuvers::UpdateButtons()
         else
         {
             // Shown too, gray, and tinted with B = 1.
-            Button->SetProperty(kWinPropHide, 0, 0);
+            Button->Show();
             Button->SetProperty(kWinPropMesh, reinterpret_cast<uintptr_t>(Maneuver->GrayMesh.Data), 0);
             static_cast<NnButtonControl*>(Button)->MontageTile = Maneuver->GrayMontageTile;
             Button->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteGrey), 1);
@@ -759,12 +751,12 @@ void HUD_Maneuvers::UpdateTabAndCruise(int BehaviorId)
     if (BehaviorId != BEHAVIOR_FREE_FLIGHT && BehaviorId != BEHAVIOR_GOTO && BehaviorId != BEHAVIOR_TRAIL && BehaviorId != BEHAVIOR_EVADE &&
         BehaviorId != BEHAVIOR_DOCK)
     {
-        Tab->SetProperty(kWinPropHide, 1, 0);
-        CruiseButton->SetProperty(kWinPropHide, 1, 0);
+        Tab->Hide();
+        CruiseButton->Hide();
         return;
     }
 
-    Tab->SetProperty(kWinPropHide, 0, 0);
+    Tab->Show();
 
     // The offset of the button the tab sits under (Goto: button 1, Dock: button 2, anything
     // else: button 0), read through property 7.
@@ -790,7 +782,7 @@ void HUD_Maneuvers::UpdateTabAndCruise(int BehaviorId)
 
     // The cruise button is shown either way; away from Goto, FreeFlight and Dock it moves left
     // by 0.032 (DAT_005d69c0).
-    CruiseButton->SetProperty(kWinPropHide, 0, 0);
+    CruiseButton->Show();
     if (BehaviorId != BEHAVIOR_GOTO && BehaviorId != BEHAVIOR_FREE_FLIGHT && BehaviorId != BEHAVIOR_DOCK)
         Offset.x = Offset.x - 0.032f;
 
@@ -993,14 +985,14 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
     // With a target, IServer::SetManeuver (slot 66) on the connection DAT_00673344 with
     // {this panel's object id, the target's id, BehaviorId}.
     IObjRW* const Target = Ship->get_target();
-    if (Target != nullptr)
-    {
-        XSetManeuver Maneuver;
-        Maneuver.ShipFrom = WatchedObjRw(HUDItem::Target)->get_id();
-        Maneuver.ObjectId = Target->get_id();
-        Maneuver.Flag = static_cast<unsigned>(BehaviorId);
-        G_Server->SetManeuver(GetPlayerConnectionId(), Maneuver);
-    }
+    if (Target == nullptr)
+        return bResult;
+
+    XSetManeuver Maneuver;
+    Maneuver.ShipFrom = WatchedObjRw(HUDItem::Target)->get_id();
+    Maneuver.ObjectId = Target->get_id();
+    Maneuver.Flag = static_cast<unsigned>(BehaviorId);
+    G_Server->SetManeuver(GetPlayerConnectionId(), Maneuver);
     return bResult;
 }
 
@@ -1109,7 +1101,7 @@ bool HUD_Maneuvers::IsTargetTradeLaneDisrupted()
     if ((Type & OBJ_TRADELANE_RING) == 0)
         return false;
     CObject const* const Object = Target->cobject();
-    if (Object == nullptr || (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
         return false;
     float MaxShield = 0.0f;
     float CurShield = 0.0f;

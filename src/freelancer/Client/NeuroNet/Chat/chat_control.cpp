@@ -923,19 +923,19 @@ bool ChatControl::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
             if (Payload != nullptr)
                 Target = static_cast<RowData*>(Payload)->ChatId;
         }
-        if (Target.Id != G_ChatInputTarget.Id)
+        if (Target.Id == G_ChatInputTarget.Id)
+            return true;
+
+        G_ChatInputTarget = Target;
+        Win3D* const Found = Win3DFindByName("CTID");   // FUN_0059da10, name 0x005cf04c
+        if (Found != nullptr)
         {
-            G_ChatInputTarget = Target;
-            Win3D* const Found = Win3DFindByName("CTID");   // FUN_0059da10, name 0x005cf04c
-            if (Found != nullptr)
-            {
-                // FUN_0045eaf0(&target) + FUN_0057d330 on the input line.
-                ChatTextInputDisplay* const Line = static_cast<ChatTextInputDisplay*>(Found);
-                Line->SetTarget(Target);
-                Line->RebuildDisplay();
-            }
-            ChatControlRefreshAll(this);
+            // FUN_0045eaf0(&target) + FUN_0057d330 on the input line.
+            ChatTextInputDisplay* const Line = static_cast<ChatTextInputDisplay*>(Found);
+            Line->SetTarget(Target);
+            Line->RebuildDisplay();
         }
+        ChatControlRefreshAll(this);
         return true;
     }
     if (Msg == kWinMsgPress && bOwnList)

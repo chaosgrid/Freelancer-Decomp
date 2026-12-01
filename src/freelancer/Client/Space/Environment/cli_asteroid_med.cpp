@@ -61,7 +61,7 @@ void FCliMedAsteroidGameobj::OnSurfaceCollisionHit(FClientCollisionRecord const*
     // Retail also tests Other's CBase (+0xc), never null for a live Other. class & 0x503 is a
     // CShip.
     if (bWatchListed != 0 && Other != nullptr && Other->GetObject() != nullptr &&
-        (static_cast<unsigned>(Other->GetObject()->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+        IsObjectClass(Other->GetObject(), CObject::ClassShip))
     {
         Explode(&Contact->Point);
         return;
@@ -88,7 +88,7 @@ void FCliMedAsteroidGameobj::ReportCollisionToServer(FClientCollisionRecord cons
     {
         CObject* const OtherObj = Other->GetObject();
         unsigned Owner = 0;
-        if (OtherObj != nullptr && (static_cast<unsigned>(OtherObj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        if (OtherObj != nullptr && IsObjectClass(OtherObj, CObject::ClassSimple))
             Owner = static_cast<CSimple const*>(OtherObj)->OwnerPlayer;
         else
             Owner = GetPlayerConnectionId();

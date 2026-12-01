@@ -429,9 +429,9 @@ void NnMissionVendor::RefreshRows()
                                          SummaryDests[Row], SummaryTitles[Row], SummaryRewards[Row]};
 
         for (int Slot = 0; Slot < 6; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropDisable, 0, 0);
+            Controls[Slot]->Enable();
         for (int Slot = 0; Slot < 6; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropHide, 0, 0);
+            Controls[Slot]->Show();
 
         // An unknown class keeps path 0 and ids 0 (unsigned compare).
         char const* Path = IconPaths[0];
@@ -469,9 +469,9 @@ void NnMissionVendor::RefreshRows()
         WinControl* const Controls[6] = {SummaryIcons[Row], IconFrames[Row], SummaryBoxes[Row],
                                          SummaryDests[Row], SummaryTitles[Row], SummaryRewards[Row]};
         for (int Slot = 0; Slot < 6; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropDisable, 1, 0);
+            Controls[Slot]->Disable();
         for (int Slot = 0; Slot < 6; ++Slot)
-            Controls[Slot]->SetProperty(kWinPropHide, 1, 0);
+            Controls[Slot]->Hide();
         SummaryIcons[Row]->SetProperty(kWinPropMesh, PointerArg(IconPaths[0]), 0);
         SummaryBoxes[Row]->SetProperty(kTextPropSetIds, 0, 0);
         SummaryDests[Row]->SetProperty(kTextPropSetIds, 0, 0);
@@ -516,7 +516,7 @@ void NnMissionVendor::UpdateVideo()
     // FUN_0048d140.
     if (Selected < 0)
     {
-        MissionIcon->SetProperty(kWinPropHide, 1, 0);
+        MissionIcon->Hide();
         return;
     }
 
@@ -539,7 +539,7 @@ void NnMissionVendor::UpdateVideo()
     }
     MissionIcon->SetProperty(kWinPropMesh, PointerArg(Path), 0);
     MissionIcon->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
-    MissionIcon->SetProperty(kWinPropHide, 0, 0);
+    MissionIcon->Show();
 }
 
 void NnMissionVendor::Draw()
@@ -563,13 +563,13 @@ void NnMissionVendor::Draw()
                     Control == RowDword(BoxesOffset, HoveredRow))
                     Child->DrawLayer = 0x65;
             }
-            if (Clicked >= 0)
-            {
-                uintptr_t const Control = PointerArg(Child->AsWinControl());
-                if (Control == RowDword(FramesOffset, SelectedRow) ||
-                    Control == RowDword(BoxesOffset, SelectedRow))
-                    Child->DrawLayer = 0x66;
-            }
+            if (Clicked < 0)
+                continue;
+
+            uintptr_t const Control = PointerArg(Child->AsWinControl());
+            if (Control == RowDword(FramesOffset, SelectedRow) ||
+                Control == RowDword(BoxesOffset, SelectedRow))
+                Child->DrawLayer = 0x66;
         }
 
         WireControlsJoinColumn(IconFrames, 5);   // FUN_005a4b50

@@ -528,13 +528,13 @@ void FInventoryShipModel::SortFrom(EquipDescList const* Source)
                     }
                 }
             }
-            if (bSwap)
-            {
-                FInventorySortRecord const Swapped = A;
-                A = B;
-                B = Swapped;
-                bSorted = false;
-            }
+            if (!bSwap)
+                continue;
+
+            FInventorySortRecord const Swapped = A;
+            A = B;
+            B = Swapped;
+            bSorted = false;
         }
     } while (!bSorted);
 
@@ -991,13 +991,13 @@ void NnInventory::Update()
     if (GetPlayerShipArchetypeIdRetail() == 0 && InventoryScroll != nullptr)
         InventoryScroll->SetProperty(kScrollPropSetRange, 0, 0);
 
-    if (JettisonCooldown > 0.0f)
-    {
-        double const Remaining = static_cast<double>(JettisonCooldown) - GetClientFrameTimeCapped();
-        JettisonCooldown = static_cast<float>(Remaining);
-        if (Remaining < 0.0)
-            JettisonCooldown = 0.0f;
-    }
+    if (!(JettisonCooldown > 0.0f))
+        return;
+
+    double const Remaining = static_cast<double>(JettisonCooldown) - GetClientFrameTimeCapped();
+    JettisonCooldown = static_cast<float>(Remaining);
+    if (Remaining < 0.0)
+        JettisonCooldown = 0.0f;
 }
 
 void NnInventory::Close()
@@ -1039,15 +1039,15 @@ bool NnInventory::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         if (Dealer != nullptr)
             Dealer->Flags = static_cast<unsigned char>(Dealer->Flags | kWin3DActive | kWin3DVisible);
         Update();
-        if (Dealer != nullptr)
+        if (Dealer == nullptr)
+            return true;
+
+        Dealer->Update();
+        if (Dealer->TradeMode == kTradeModeShip)
         {
+            Dealer->RestorePlayerShipView();
+            Update();
             Dealer->Update();
-            if (Dealer->TradeMode == kTradeModeShip)
-            {
-                Dealer->RestorePlayerShipView();
-                Update();
-                Dealer->Update();
-            }
         }
         return true;
     }
@@ -1228,13 +1228,13 @@ void NnInventory::TransferEquipmentFromDealer()
         {
             FTransferRecord& A = Records[static_cast<size_t>(Index)];
             FTransferRecord& B = Records[static_cast<size_t>(Index) + 1];
-            if (A.Price < B.Price)
-            {
-                FTransferRecord const Swapped = A;
-                A = B;
-                B = Swapped;
-                bSorted = false;
-            }
+            if (!(A.Price < B.Price))
+                continue;
+
+            FTransferRecord const Swapped = A;
+            A = B;
+            B = Swapped;
+            bSorted = false;
         }
     } while (!bSorted);
 
@@ -1894,12 +1894,12 @@ void NnInventory::CreateControls()
                                             "Interface\\NeuroNet\\Inventory\\cargoempty.3db",
                                             &BarPosition, nullptr, &ZeroVector, 0, 0, 0, 1, 0, 0, 1, 0, 0,
                                             0, &ZeroVector); // +0x4cc
-        EmptyCargoBar->SetProperty(kWinPropHide, 1, 0);
+        EmptyCargoBar->Hide();
         SelectedCargoBar = CreateStaticControl("SelectedCargobar",
                                                "Interface\\NeuroNet\\Inventory\\cargoselected.3db",
                                                &BarPosition, nullptr, &ZeroVector, 0, 0, 0, 1, 0, 0, 1, 0, 0,
                                                0, &ZeroVector); // +0x4d4
-        SelectedCargoBar->SetProperty(kWinPropHide, 1, 0);
+        SelectedCargoBar->Hide();
         Vector const LabelPosition = {FilterBase[0] + 0.166f, FilterBase[1] - 0.489f,
                                       FilterBase[2]};
         CargoLabel = CreateTextControl("CargoLabel", "Normal", &LabelPosition, nullptr, 0.26f,
@@ -2066,15 +2066,15 @@ void NnInventory::Draw()
                 Child->DrawLayer = 1;
             }
         }
-        if (SelectedRow >= 0)
+        if (SelectedRow < 0)
+            continue;
+
+        WinControl* const AsControl = Child->AsWinControl(); // slot 2
+        if (AsControl == ItemButton[SelectedRow] || AsControl == ItemView[SelectedRow]
+            || AsControl == ItemDamage[SelectedRow] || AsControl == EquipToggle[SelectedRow]
+            || AsControl == ItemMesh[SelectedRow])
         {
-            WinControl* const AsControl = Child->AsWinControl(); // slot 2
-            if (AsControl == ItemButton[SelectedRow] || AsControl == ItemView[SelectedRow]
-                || AsControl == ItemDamage[SelectedRow] || AsControl == EquipToggle[SelectedRow]
-                || AsControl == ItemMesh[SelectedRow])
-            {
-                Child->DrawLayer = 2;
-            }
+            Child->DrawLayer = 2;
         }
     }
 
@@ -2468,14 +2468,14 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             FirstRow = static_cast<int>(B);
             break;
         }
-        if (Slider == QuantityControl[1])
-        {
-            JettisonQuantity = static_cast<int>(B);
-            if (JettisonQuantity < 0)
-                JettisonQuantity = 0;
-            swprintf(ToolTipText, 0xff, L"%d", JettisonQuantity);
-            QuantityControl[3]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
-        }
+        if (Slider != QuantityControl[1])
+            break;
+
+        JettisonQuantity = static_cast<int>(B);
+        if (JettisonQuantity < 0)
+            JettisonQuantity = 0;
+        swprintf(ToolTipText, 0xff, L"%d", JettisonQuantity);
+        QuantityControl[3]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
         break;
     }
 
@@ -2491,17 +2491,17 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         }
         if (Control == TradeRouteButton)
         {
-            if (Mode == kNnFilterCommodity && SelectedIndex != -1)
-            {
-                EquipDesc* const Item = GetSelectedItem();
-                if (Item != nullptr)
-                {
-                    unsigned const ArchId = Item->ArchId;
-                    NnMainButtonOnModalOpen(); // FUN_0045a460
-                    WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
-                                     reinterpret_cast<void*>(static_cast<uintptr_t>(ArchId)));
-                }
-            }
+            if (Mode != kNnFilterCommodity || SelectedIndex == -1)
+                return 1;
+
+            EquipDesc* const Item = GetSelectedItem();
+            if (Item == nullptr)
+                return 1;
+
+            unsigned const ArchId = Item->ArchId;
+            NnMainButtonOnModalOpen(); // FUN_0045a460
+            WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
+                             reinterpret_cast<void*>(static_cast<uintptr_t>(ArchId)));
             return 1;
         }
         if (Control == QuantityControl[4])
@@ -2513,20 +2513,20 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         {
             // Jettison the chosen quantity. The item is not null-tested.
             ShowQuantityControls(false);
-            if (SelectedIndex != -1 && bJettisonLocked == 0)
+            if (SelectedIndex == -1 || bJettisonLocked != 0)
+                return 1;
+
+            EquipDesc* const Item = GetSelectedItem();
+            if (Item->bEquipped)
+                return 1;
+
+            IObjRW* const Player = GetPlayerObjRW(); // FUN_0054baf0
+            if (Player != nullptr)
             {
-                EquipDesc* const Item = GetSelectedItem();
-                if (!Item->bEquipped)
-                {
-                    IObjRW* const Player = GetPlayerObjRW(); // FUN_0054baf0
-                    if (Player != nullptr)
-                    {
-                        static_cast<IObjAffect*>(Player)->jettison_cargo(Item->Id, JettisonQuantity,
-                                                                  static_cast<int>(GetPlayerConnectionId()));
-                        JettisonCooldown = 1.0f;
-                        NnVoiceEnqueue(G_NnVoiceCargoJettisonedId, 0);
-                    }
-                }
+                static_cast<IObjAffect*>(Player)->jettison_cargo(Item->Id, JettisonQuantity,
+                                                          static_cast<int>(GetPlayerConnectionId()));
+                JettisonCooldown = 1.0f;
+                NnVoiceEnqueue(G_NnVoiceCargoJettisonedId, 0);
             }
             return 1;
         }
@@ -2580,15 +2580,15 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 
     // The shared tail (0x0047abce): a ship dealer (trade mode 2) with a ship view shows this
     // window's selected item on its own ship too.
-    if (Dealer != nullptr && Dealer->TradeMode == kTradeModeShip && Dealer->Ship.ShipView != nullptr &&
-        GetSelectedItem() != nullptr)
-    {
-        EquipDesc* const Item = GetSelectedItem();
-        Dealer->ClearSelection();
-        Dealer->Ship.ShipView->SelectEquipDesc(Item, true); // FUN_00585d20
-        Dealer->Ship.ShipView->SelectInstance(Ship.ShipView->SelInstance, false,
-                                              static_cast<int>(Item->ArchId)); // FUN_00585bd0
-    }
+    if (Dealer == nullptr || Dealer->TradeMode != kTradeModeShip || Dealer->Ship.ShipView == nullptr ||
+        GetSelectedItem() == nullptr)
+        return 0;
+
+    EquipDesc* const Item = GetSelectedItem();
+    Dealer->ClearSelection();
+    Dealer->Ship.ShipView->SelectEquipDesc(Item, true); // FUN_00585d20
+    Dealer->Ship.ShipView->SelectInstance(Ship.ShipView->SelInstance, false,
+                                          static_cast<int>(Item->ArchId)); // FUN_00585bd0
     return 0;
 }
 
@@ -3074,7 +3074,7 @@ bool NnInventory::FillItemRow(int* Counter, unsigned ArchId, int FilterMode, int
                 swprintf(ToolTipText, 0xff, L"%d", Shown); // PTR_DAT_005d0ec4
                 QuantityText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
                 QuantityText->SetProperty(kWinPropLit, bSelected, 0);
-                QuantityText->SetProperty(kWinPropHide, 0, 0);
+                QuantityText->Show();
             }
             else
             {
@@ -3090,12 +3090,12 @@ bool NnInventory::FillItemRow(int* Counter, unsigned ArchId, int FilterMode, int
             if (EmptyIds != 0)
             {
                 QuantityText->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(EmptyIds), 0);
-                QuantityText->SetProperty(kWinPropHide, 0, 0);
+                QuantityText->Show();
                 QuantityText->SetProperty(kWinPropLit, bSelected, 0);
             }
             else if (bDealerMode == 0 && (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment))
             {
-                QuantityText->SetProperty(kWinPropHide, 1, 0);
+                QuantityText->Hide();
             }
         }
 
@@ -3122,17 +3122,17 @@ bool NnInventory::FillItemRow(int* Counter, unsigned ArchId, int FilterMode, int
                         TransferItemGoodDeal->Flags = static_cast<unsigned char>(TransferItemGoodDeal->Flags & ~(kWin3DActive | kWin3DVisible));
                 }
                 if (ItemGoodDeal[Row] != nullptr)
-                    ItemGoodDeal[Row]->SetProperty(kWinPropDisable, 0, 0);
+                    ItemGoodDeal[Row]->Enable();
             }
             else
             {
                 PriceText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(L""), 0); // DAT_005c8ce0
                 if (ItemGoodDeal[Row] != nullptr)
-                    ItemGoodDeal[Row]->SetProperty(kWinPropDisable, 1, 0);
+                    ItemGoodDeal[Row]->Disable();
                 if (bTransfer != 0)
                 {
                     TransferItemPrice->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(L""), 0);
-                    TransferItemGoodDeal->SetProperty(kWinPropDisable, 1, 0);
+                    TransferItemGoodDeal->Disable();
                 }
             }
         }
@@ -3787,7 +3787,7 @@ void NnInventory::UpdateRowVisibility(int Count)
         if (ItemPrice[Row] != nullptr)
             ItemPrice[Row]->SetProperty(kWinPropHide, HidePriceValue, 0);
         if (ItemQuantity[Row] != nullptr && bHide)
-            ItemQuantity[Row]->SetProperty(kWinPropHide, 1, 0);
+            ItemQuantity[Row]->Hide();
         if (ItemGoodDeal[Row] != nullptr)
             ItemGoodDeal[Row]->SetProperty(kWinPropHide, HidePriceValue, 0);
         if (ItemDamage[Row] != nullptr)
@@ -3798,15 +3798,15 @@ void NnInventory::UpdateRowVisibility(int Count)
         if (EquipToggle[Row] != nullptr)
         {
             if (bHide || Mode == kNnFilterCommodity || Mode == kNnFilterAmmo)
-                EquipToggle[Row]->SetProperty(kWinPropHide, 1, 0);
+                EquipToggle[Row]->Hide();
             if (bDealerMode != 0)
             {
                 if (static_cast<NnDealer*>(this)->TradeMode != kTradeModeShip)
-                    EquipToggle[Row]->SetProperty(kWinPropDisable, 1, 0);
+                    EquipToggle[Row]->Disable();
             }
             else if (!IsPlayerDockedRetail()) // FUN_004c4810
             {
-                EquipToggle[Row]->SetProperty(kWinPropDisable, 1, 0);
+                EquipToggle[Row]->Disable();
             }
         }
 
@@ -3814,9 +3814,9 @@ void NnInventory::UpdateRowVisibility(int Count)
             continue;
 
         uintptr_t const HideValue = bHide ? 1 : 0;
-        ItemButton[Row]->SetProperty(kWinPropHide, 0, 0);
+        ItemButton[Row]->Show();
         ItemMesh[Row]->SetProperty(kWinPropHide, HideValue, 0);
-        ItemView[Row]->SetProperty(kWinPropHide, 0, 0);
+        ItemView[Row]->Show();
         ItemView[Row]->SetProperty(kWinPropDisable, HideValue, 0);
         ItemButton[Row]->SetProperty(kWinPropDisable, HideValue, 0);
         if (bHide)

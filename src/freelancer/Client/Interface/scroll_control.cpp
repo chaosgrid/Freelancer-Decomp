@@ -1262,14 +1262,14 @@ ScrollControl* WinControl::CreateScrollControl(
 {
     // FUN_005a0ef0 (RET 0x70).
     Win3D* const Created = WinFactoryCreate(Name, "ScrollControl", this, nullptr);
-    if (Created != nullptr)
-    {
-        static_cast<ScrollControl*>(Created)->Init(
-            BackMesh, BackOffset, BackHp, BackMouse, bBackNoMeshRender, NextMesh, NextOffset,
-            NextHp, NextMouse, bNextNoMeshRender, PrevMesh, PrevOffset, PrevHp, PrevMouse,
-            bPrevNoMeshRender, ThumbMesh, ThumbOffset0, ThumbOffset1, ThumbHp0, ThumbHp1,
-            ThumbMouse, bThumbNoMeshRender, MinRange, MaxRange, PageSize, bSliderBehavior,
-            bNoZEnableArg);
-    }
+    if (Created == nullptr)
+        return static_cast<ScrollControl*>(Created);
+
+    static_cast<ScrollControl*>(Created)->Init(
+        BackMesh, BackOffset, BackHp, BackMouse, bBackNoMeshRender, NextMesh, NextOffset,
+        NextHp, NextMouse, bNextNoMeshRender, PrevMesh, PrevOffset, PrevHp, PrevMouse,
+        bPrevNoMeshRender, ThumbMesh, ThumbOffset0, ThumbOffset1, ThumbHp0, ThumbHp1,
+        ThumbMouse, bThumbNoMeshRender, MinRange, MaxRange, PageSize, bSliderBehavior,
+        bNoZEnableArg);
     return static_cast<ScrollControl*>(Created);
 }

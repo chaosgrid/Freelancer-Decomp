@@ -42,6 +42,7 @@
 #include "soundmanager.h"
 #include "Space/space_letterbox.h"
 #include "thorn_iface.h"
+#include "text_or_empty.h"
 
 #include <math.h>
 #include <string.h>
@@ -700,7 +701,7 @@ void FGfScriptSequence::AddProp(FObjectProp* Prop, char const* PropName)
 {
     FProp Entry;
     Entry.Prop = Prop;
-    Entry.Name = PropName != nullptr ? PropName : "";
+    Entry.Name = TextOrEmpty(PropName);
     Props.push_back(Entry);
 }
 
@@ -736,7 +737,7 @@ void FGfScriptSequence::AddCharacter(FCharacterObject* Character, char const* Ch
 {
     FCharacter Entry;
     Entry.Character = Character;
-    Entry.Name = CharName != nullptr ? CharName : "";
+    Entry.Name = TextOrEmpty(CharName);
     Characters.push_back(Entry);
 }
 

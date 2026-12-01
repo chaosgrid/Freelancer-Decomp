@@ -687,17 +687,17 @@ int FClientGuidedGameobj::set_target(IObjRW* Target, unsigned short SubTarget, i
 
     // This connection's request goes to the server (IServer slot 4). Retail never writes the
     // pad words.
-    if (bOwnRequest)
-    {
-        XSetTarget Info;
-        Info.ObjectId = get_id();
-        Info.SubObjId = SUBOBJ_ID_NONE;
-        Info.Pad_0x06 = 0;
-        Info.TargetObjectId = (Target != nullptr) ? Target->get_id() : 0u;
-        Info.TargetSubObjId = SubTarget;
-        Info.Pad_0x0e = 0;
-        LocalServer()->SetTarget(GetPlayerConnectionId(), Info);
-    }
+    if (!bOwnRequest)
+        return 0;
+
+    XSetTarget Info;
+    Info.ObjectId = get_id();
+    Info.SubObjId = SUBOBJ_ID_NONE;
+    Info.Pad_0x06 = 0;
+    Info.TargetObjectId = (Target != nullptr) ? Target->get_id() : 0u;
+    Info.TargetSubObjId = SubTarget;
+    Info.Pad_0x0e = 0;
+    LocalServer()->SetTarget(GetPlayerConnectionId(), Info);
     return 0;
 }
 

@@ -124,7 +124,7 @@ void HUD_CruiseProgress::Draw()
     {
         return;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Object, CObject::ClassShip))
     {
         return;
     }
@@ -174,18 +174,18 @@ void HUD_CruiseProgress::Draw()
     }
 
     // 1.0 or more (or NaN) draws nothing.
-    if (Ratio < 1.0f)
-    {
-        // The charge percentage.
-        Text->SetCachedDraw(1, static_cast<unsigned char>(bCharging == 0));
-        bCharging = 1;
-        Text->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteCyan), 1);
-        // 100.0f (0x005ca230), 0.5 (double 0x005c75e8), ftol.
-        int const Percent = static_cast<int>(static_cast<double>(Ratio) * 100.0 + 0.5);
-        swprintf(Line, 0x3c, L"%s - %d%%", ChargingCaption, Percent);   // u"%s - %d%%" 0x005d7fc8
-        Text->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Line), 0);
-        Text->Draw();
-    }
+    if (!(Ratio < 1.0f))
+        return;
+
+    // The charge percentage.
+    Text->SetCachedDraw(1, static_cast<unsigned char>(bCharging == 0));
+    bCharging = 1;
+    Text->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteCyan), 1);
+    // 100.0f (0x005ca230), 0.5 (double 0x005c75e8), ftol.
+    int const Percent = static_cast<int>(static_cast<double>(Ratio) * 100.0 + 0.5);
+    swprintf(Line, 0x3c, L"%s - %d%%", ChargingCaption, Percent);   // u"%s - %d%%" 0x005d7fc8
+    Text->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Line), 0);
+    Text->Draw();
 }
 
 namespace

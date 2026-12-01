@@ -199,16 +199,9 @@ void EngineLightInit(FEngineLight* Light, int LightType)
 FEngineLight::FEngineLight(int LightType)
 {
     // FUN_00410ca0 (thiscall, RET 4). No null test, and only the fields below are written:
-    // +0x04 / +0x08 (the list links) are left as they are. Stores in retail order.
-    this->Orient.E[2][1] = 0.f;
-    this->Orient.E[2][0] = 0.f;
-    this->Orient.E[1][2] = 0.f;
-    this->Orient.E[1][0] = 0.f;
-    this->Orient.E[0][2] = 0.f;
-    this->Orient.E[0][1] = 0.f;
-    this->Orient.E[2][2] = 1.f;
-    this->Orient.E[1][1] = 1.f;
-    this->Orient.E[0][0] = 1.f;
+    // +0x04 / +0x08 (the list links) are left as they are. The stores after the identity are in
+    // retail order.
+    MatrixSetIdentity(this->Orient);
     this->Position.z = 0.f;
     this->Position.y = 0.f;
     this->Position.x = 0.f;
@@ -782,16 +775,14 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
         return true;
     }
 
-    if (_stricmp(Name, "color_curve") == 0)
-    {
-        FLightCurveName CurveName;
-        CurveName.Init(StringIndex(Value, 0));
-        float const Period = static_cast<float>(ValueNum(Value, 1));
-        SetColorCurve(CurveName.Text, Period);
-        return true;
-    }
+    if (_stricmp(Name, "color_curve") != 0)
+        return false;
 
-    return false;
+    FLightCurveName CurveName;
+    CurveName.Init(StringIndex(Value, 0));
+    float const Period = static_cast<float>(ValueNum(Value, 1));
+    SetColorCurve(CurveName.Text, Period);
+    return true;
 }
 
 bool FEngineLight::AffectsPoint(float const* Point3, float ExtraRadius) const
@@ -838,19 +829,19 @@ bool FEngineLight::GetEffectiveColor(float Dist, float* OutColor3)
         bModified = true;
     }
 
-    if (ZoneCurve != nullptr)
-    {
-        FGraphRange Reach;
-        Reach.bClamp = 1;
-        Reach.Min = 0.0f;
-        Reach.Max = D3d.Range;
-        // The unrounded result multiplies each channel.
-        double const Scale = ZoneCurve->Evaluate(Dist, &Reach);
-        OutColor3[0] = static_cast<float>(Scale * OutColor3[0]);
-        OutColor3[1] = static_cast<float>(Scale * OutColor3[1]);
-        OutColor3[2] = static_cast<float>(Scale * OutColor3[2]);
-        bModified = true;
-    }
+    if (ZoneCurve == nullptr)
+        return bModified;
+
+    FGraphRange Reach;
+    Reach.bClamp = 1;
+    Reach.Min = 0.0f;
+    Reach.Max = D3d.Range;
+    // The unrounded result multiplies each channel.
+    double const Scale = ZoneCurve->Evaluate(Dist, &Reach);
+    OutColor3[0] = static_cast<float>(Scale * OutColor3[0]);
+    OutColor3[1] = static_cast<float>(Scale * OutColor3[1]);
+    OutColor3[2] = static_cast<float>(Scale * OutColor3[2]);
+    bModified = true;
 
     return bModified;
 }
@@ -908,26 +899,26 @@ bool FEngineLight::Sample(float const* Point, float* OutDir3, float* InOutAmbien
     // The return value is not read.
     GetEffectiveColor(Dist, OutColor3);
 
-    if (Type == kLightAmbient)
+    if (Type != kLightAmbient)
+        return true;
+
+    // The unrounded curve result is kept on the x87 stack.
+    double Scale = 1.0;
+    if (AmbientCurve != nullptr)
     {
-        // The unrounded curve result is kept on the x87 stack.
-        double Scale = 1.0;
-        if (AmbientCurve != nullptr)
-        {
-            FGraphRange Reach;
-            Reach.bClamp = 1;
-            Reach.Min = 0.0f;
-            Reach.Max = D3d.Range;
-            Scale = AmbientCurve->Evaluate(Dist, &Reach);
-        }
-        // Each product rounded to a float before the add.
-        float const AddR = static_cast<float>(Scale * OutColor3[0]);
-        float const AddG = static_cast<float>(Scale * OutColor3[1]);
-        float const AddB = static_cast<float>(Scale * OutColor3[2]);
-        InOutAmbient3[0] = AddR + InOutAmbient3[0];
-        InOutAmbient3[1] = AddG + InOutAmbient3[1];
-        InOutAmbient3[2] = AddB + InOutAmbient3[2];
+        FGraphRange Reach;
+        Reach.bClamp = 1;
+        Reach.Min = 0.0f;
+        Reach.Max = D3d.Range;
+        Scale = AmbientCurve->Evaluate(Dist, &Reach);
     }
+    // Each product rounded to a float before the add.
+    float const AddR = static_cast<float>(Scale * OutColor3[0]);
+    float const AddG = static_cast<float>(Scale * OutColor3[1]);
+    float const AddB = static_cast<float>(Scale * OutColor3[2]);
+    InOutAmbient3[0] = AddR + InOutAmbient3[0];
+    InOutAmbient3[1] = AddG + InOutAmbient3[1];
+    InOutAmbient3[2] = AddB + InOutAmbient3[2];
     return true;
 }
 
@@ -1043,18 +1034,18 @@ bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, FColorRGB* In
     // Bit 4 (list link) follows bLit.
     unsigned char const OldFlags = Flags;
     bool const bWasLinked = (OldFlags & kLightFlagLinked) != 0;
-    if (bWasLinked != bLit)
+    if (bWasLinked == bLit)
+        return bLit;
+
+    unsigned char const NewFlags = static_cast<unsigned char>(
+        (((static_cast<unsigned>(bLit) << 4) ^ OldFlags) & kLightFlagLinked) ^ OldFlags);
+    Flags = NewFlags;
+    if ((NewFlags & kLightFlagLinked) != 0)
     {
-        unsigned char const NewFlags = static_cast<unsigned char>(
-            (((static_cast<unsigned>(bLit) << 4) ^ OldFlags) & kLightFlagLinked) ^ OldFlags);
-        Flags = NewFlags;
-        if ((NewFlags & kLightFlagLinked) != 0)
-        {
-            LinkIntoRegisteredList(this);
-            return bLit;
-        }
-        UnlinkFromList(this);
+        LinkIntoRegisteredList(this);
+        return bLit;
     }
+    UnlinkFromList(this);
     return bLit;
 }
 

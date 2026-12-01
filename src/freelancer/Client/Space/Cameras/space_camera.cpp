@@ -846,24 +846,24 @@ int DACOM_API FSpaceCamera::ClassifySphere(const Vector* Center, float Radius)
 const Transform* DACOM_API FSpaceCamera::GetViewTransform()
 {
     // LAB_0040f390. Lazily rebuilds the cached view transform {transpose(World), -R^T * p}.
-    if (this->bViewDirty != 0)
-    {
-        if (G_CameraMathEngine == nullptr)
-            G_CameraMathEngine = Acquire3DMathEngine();
-        Vector Out;
-        G_CameraMathEngine->TransposeTransform(Out, this->World, this->WorldPos);
+    if (this->bViewDirty == 0)
+        return &this->ViewXform;
 
-        const float* R = &this->World.E[0][0];
-        float* V = &this->View.E[0][0];
-        V[0] = R[0]; V[1] = R[3]; V[2] = R[6];
-        V[3] = R[1]; V[4] = R[4]; V[5] = R[7];
-        V[6] = R[2]; V[7] = R[5]; V[8] = R[8];
-        this->ViewPos.x = -Out.x;
-        this->ViewPos.y = -Out.y;
-        this->ViewPos.z = -Out.z;
+    if (G_CameraMathEngine == nullptr)
+        G_CameraMathEngine = Acquire3DMathEngine();
+    Vector Out;
+    G_CameraMathEngine->TransposeTransform(Out, this->World, this->WorldPos);
 
-        this->bViewDirty = 0;
-    }
+    const float* R = &this->World.E[0][0];
+    float* V = &this->View.E[0][0];
+    V[0] = R[0]; V[1] = R[3]; V[2] = R[6];
+    V[3] = R[1]; V[4] = R[4]; V[5] = R[7];
+    V[6] = R[2]; V[7] = R[5]; V[8] = R[8];
+    this->ViewPos.x = -Out.x;
+    this->ViewPos.y = -Out.y;
+    this->ViewPos.z = -Out.z;
+
+    this->bViewDirty = 0;
     return &this->ViewXform;
 }
 

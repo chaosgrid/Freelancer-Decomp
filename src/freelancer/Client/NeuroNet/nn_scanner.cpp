@@ -66,16 +66,16 @@ bool NnScanner::Create(Win3D* NewParent, void* Data)
 
         // Hide the controls a scan does not use; the full cargo bar pointer is dropped.
         if (JettisonButton != nullptr)
-            JettisonButton->SetProperty(kWinPropHide, 1, 0);
+            JettisonButton->Hide();
         if (PlayerCash != nullptr)
-            PlayerCash->SetProperty(kWinPropHide, 1, 0);
+            PlayerCash->Hide();
         if (Ship.Toggle != nullptr)
-            Ship.Toggle->SetProperty(kWinPropHide, 1, 0);
+            Ship.Toggle->Hide();
         if (CargoLabel != nullptr)
-            CargoLabel->SetProperty(kWinPropHide, 1, 0);
+            CargoLabel->Hide();
         if (FullCargoBar != nullptr)
         {
-            FullCargoBar->SetProperty(kWinPropHide, 1, 0);
+            FullCargoBar->Hide();
             FullCargoBar = nullptr;
         }
 

@@ -69,32 +69,32 @@ namespace
 
         while (Reader.read_header())
         {
-            if (Reader.is_header("Images") && Reader.read_value())
+            if (!Reader.is_header("Images") || !Reader.read_value())
+                continue;
+
+            do
             {
-                do
-                {
-                    if (Reader.is_value("TgaPath"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.TgaPath);
-                    else if (Reader.is_value("ScreenType"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.ScreenType);
-                    else if (Reader.is_value("ScreenExit"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.ScreenExit);
-                    else if (Reader.is_value("ScreenReset"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.ScreenReset);
-                    else if (Reader.is_value("Screen1"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.Screen[0]);
-                    else if (Reader.is_value("Screen2"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.Screen[1]);
-                    else if (Reader.is_value("Screen3"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.Screen[2]);
-                    else if (Reader.is_value("Screen4"))
-                        ReadIntroPathValue(Reader, GIntroConfigState.Screen[3]);
-                    else if (Reader.is_value("bDrawScripts"))
-                        GIntroConfigState.bDrawScripts = Reader.get_value_bool(0);
-                    else
-                        Reader.log_link("unknown ini parameter");
-                } while (Reader.read_value());
-            }
+                if (Reader.is_value("TgaPath"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.TgaPath);
+                else if (Reader.is_value("ScreenType"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.ScreenType);
+                else if (Reader.is_value("ScreenExit"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.ScreenExit);
+                else if (Reader.is_value("ScreenReset"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.ScreenReset);
+                else if (Reader.is_value("Screen1"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.Screen[0]);
+                else if (Reader.is_value("Screen2"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.Screen[1]);
+                else if (Reader.is_value("Screen3"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.Screen[2]);
+                else if (Reader.is_value("Screen4"))
+                    ReadIntroPathValue(Reader, GIntroConfigState.Screen[3]);
+                else if (Reader.is_value("bDrawScripts"))
+                    GIntroConfigState.bDrawScripts = Reader.get_value_bool(0);
+                else
+                    Reader.log_link("unknown ini parameter");
+            } while (Reader.read_value());
         }
 
         GIntroConfigState.Logo.Length =
@@ -173,50 +173,50 @@ bool LoadClientIniData(char const* IniPath)
 {
     // FUN_005b0c30. Retail also calls FUN_004b6c50 (returns true) and drops the result.
     INI_Reader Reader;
-    if (Reader.open(IniPath, false))
+    if (!Reader.open(IniPath, false))
+        return true;
+
+    while (Reader.read_header())
     {
-        while (Reader.read_header())
+        if (Reader.is_header("Data"))
         {
-            if (Reader.is_header("Data"))
+            if (Reader.read_value())
             {
-                if (Reader.read_value())
+                do
                 {
-                    do
-                    {
-                        LoadClientDataValue(Reader);
-                    } while (Reader.read_value());
-                }
-            }
-            else if (Reader.is_header("Resources"))
-            {
-                // A failed DLL is reported and the null handle is still pushed onto the ids
-                // module list (FUN_0057d800), so the ids of the DLLs after it keep their index.
-                if (Reader.read_value())
-                {
-                    do
-                    {
-                        if (Reader.is_value("DLL"))
-                        {
-                            HMODULE const Module = LoadLibraryA(Reader.get_value_string());
-                            if (Module == nullptr)
-                            {
-                                char const* const Name = Reader.get_value_string();
-                                DWORD const Error = GetLastError();
-                                FDUMP(kFdumpError,
-                                      "%s(%d) : *** ERROR: Couldn't load %s! Error code %d\n",
-                                      kMainCppPath, 0x22c, Name, Error);
-                            }
-                            RegisterIdsResourceModule(Module);
-                        }
-                    } while (Reader.read_value());
-                }
+                    LoadClientDataValue(Reader);
+                } while (Reader.read_value());
             }
         }
+        else if (Reader.is_header("Resources"))
+        {
+            // A failed DLL is reported and the null handle is still pushed onto the ids
+            // module list (FUN_0057d800), so the ids of the DLLs after it keep their index.
+            if (Reader.read_value())
+            {
+                do
+                {
+                    if (!Reader.is_value("DLL"))
+                        continue;
 
-        // Still inside the open success -- FUN_00427a70.
-        char SoundCfgPath[MAX_PATH];
-        GetFileSysPath(SoundCfgPath, "audio\\SoundCFG.ini", nullptr);
-        LoadClientSoundCfgIni(SoundCfgPath);
+                    HMODULE const Module = LoadLibraryA(Reader.get_value_string());
+                    if (Module == nullptr)
+                    {
+                        char const* const Name = Reader.get_value_string();
+                        DWORD const Error = GetLastError();
+                        FDUMP(kFdumpError,
+                              "%s(%d) : *** ERROR: Couldn't load %s! Error code %d\n",
+                              kMainCppPath, 0x22c, Name, Error);
+                    }
+                    RegisterIdsResourceModule(Module);
+                } while (Reader.read_value());
+            }
+        }
     }
+
+    // Only after a successful open -- FUN_00427a70.
+    char SoundCfgPath[MAX_PATH];
+    GetFileSysPath(SoundCfgPath, "audio\\SoundCFG.ini", nullptr);
+    LoadClientSoundCfgIni(SoundCfgPath);
     return true;
 }

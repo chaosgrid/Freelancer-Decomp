@@ -1376,25 +1376,24 @@ namespace Archetype
             return true;
         }
 
-        if (Reader->is_value("surface_hit_effects"))
-        {
-            float Threshold = Reader->get_value_float(0);
-            FCliDistanceRecord* Added = PushEmptyDistanceRecord(&DistanceRecords);
-            if (Added != nullptr)
-            {
-                Added->DistanceThreshold = Threshold;
-                unsigned ValueIndex = 1;
-                while (!Reader->is_value_empty(ValueIndex))
-                {
-                    unsigned EffectId = CreateID(Reader->get_value_string(ValueIndex));
-                    PushEffectIdOnRecord(Added, EffectId);
-                    ValueIndex += 1;
-                }
-            }
-            return true;
-        }
+        if (!Reader->is_value("surface_hit_effects"))
+            return false;
 
-        return false;
+        float Threshold = Reader->get_value_float(0);
+        FCliDistanceRecord* Added = PushEmptyDistanceRecord(&DistanceRecords);
+        if (Added == nullptr)
+            return true;
+
+        Added->DistanceThreshold = Threshold;
+        unsigned ValueIndex = 1;
+        while (!Reader->is_value_empty(ValueIndex))
+        {
+            unsigned EffectId = CreateID(Reader->get_value_string(ValueIndex));
+            PushEffectIdOnRecord(Added, EffectId);
+            ValueIndex += 1;
+        }
+        return true;
+
     }
 
     void FCliObj::Lod(INI_Reader* Reader)
@@ -2974,23 +2973,22 @@ namespace Archetype
             return true;
         }
 
-        // Unlike the base's surface_hit_effects, the appended record is not null-tested.
-        if (Reader->is_value("shield_hit_effects"))
-        {
-            float Threshold = Reader->get_value_float(0);
-            FCliDistanceRecord* Added = PushEmptyDistanceRecord(&ShieldHitEffects);
-            Added->DistanceThreshold = Threshold;
-            unsigned ValueIndex = 1;
-            while (!Reader->is_value_empty(ValueIndex))
-            {
-                unsigned EffectId = CreateID(Reader->get_value_string(ValueIndex));
-                PushEffectIdOnRecord(Added, EffectId);
-                ValueIndex += 1;
-            }
-            return true;
-        }
+        if (!Reader->is_value("shield_hit_effects"))
+            return false;
 
-        return false;
+        // Unlike the base's surface_hit_effects, the appended record is not null-tested.
+        float Threshold = Reader->get_value_float(0);
+        FCliDistanceRecord* Added = PushEmptyDistanceRecord(&ShieldHitEffects);
+        Added->DistanceThreshold = Threshold;
+        unsigned ValueIndex = 1;
+        while (!Reader->is_value_empty(ValueIndex))
+        {
+            unsigned EffectId = CreateID(Reader->get_value_string(ValueIndex));
+            PushEffectIdOnRecord(Added, EffectId);
+            ValueIndex += 1;
+        }
+        return true;
+
     }
 
     // Slot 4 is FUN_00409bd0: FUN_00407050's body, then +0x54 copied when it differs.
@@ -3563,13 +3561,13 @@ namespace Archetype
                   static_cast<double>(Src->SecsBeforeSplash));
             SecsBeforeSplash = Src->SecsBeforeSplash;
         }
-        if (!(Src->SecsBeforeExit == SecsBeforeExit))
-        {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %f: 'secs_before_exit' changed to %f.",
-                  File, 0x74c, static_cast<double>(SecsBeforeExit),
-                  static_cast<double>(Src->SecsBeforeExit));
-            SecsBeforeExit = Src->SecsBeforeExit;
-        }
+        if (Src->SecsBeforeExit == SecsBeforeExit)
+            return;
+
+        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %f: 'secs_before_exit' changed to %f.",
+              File, 0x74c, static_cast<double>(SecsBeforeExit),
+              static_cast<double>(Src->SecsBeforeExit));
+        SecsBeforeExit = Src->SecsBeforeExit;
     }
 
     // LAB_0040c4d0: __RTDynamicCast to CliEQTradeLane (no null test), RefCount saved,
@@ -3624,18 +3622,18 @@ namespace Archetype
     int FCliTradeLane::ReleaseEffectRef()
     {
         EffectRefCount -= 1;
-        if (EffectRefCount == 0)
+        if (EffectRefCount != 0)
+            return EffectRefCount;
+
+        unsigned Slot = 0;
+        while (Slot < 5)
         {
-            unsigned Slot = 0;
-            while (Slot < 5)
+            if (Effects[Slot] != nullptr)
             {
-                if (Effects[Slot] != nullptr)
-                {
-                    Effects[Slot]->Release();
-                    Effects[Slot] = nullptr;
-                }
-                Slot += 1;
+                Effects[Slot]->Release();
+                Effects[Slot] = nullptr;
             }
+            Slot += 1;
         }
         return EffectRefCount;
     }

@@ -358,24 +358,24 @@ bool SpaceSendCommand(FSpaceCommand* Command)
     if (Command->Id <= static_cast<int>(USER_EVENTS))
         return false;
 
+    if (Camera == nullptr)
+        return true;
+
     // The camera's watched object, when it is a ship (ManagerKind 1), gets the record through
     // its slot 115 (+0x1cc; the ship's FUN_00544d70 over EquippedObj's FUN_00534460), result
     // ignored. FSpaceCommand here is FCliEquipFirePacket on the object side.
-    if (Camera != nullptr)
-    {
-        FGameCamera* const GameCamera = Camera;
-        unsigned char* const Held = const_cast<unsigned char*>(
-            reinterpret_cast<unsigned char const*>(GameCamera->Watched.target()));
-        if (Held != nullptr)
-        {
-            FClientGameobj* const Object = reinterpret_cast<FClientGameobj*>(Held - 8);
-            // ManagerKind 1 is the ship bucket: the object is an FClientShipGameobj, whose
-            // slot 115 is FClientEquippedObj::HandleEquipMsg (overridden by the ship).
-            if (Object != nullptr && Object->ManagerKind == EClientGameobjKind::Ship)
-                static_cast<FClientShipGameobj*>(Object)->HandleEquipMsg(
-                    reinterpret_cast<FCliEquipFirePacket const*>(Command));
-        }
-    }
+    FGameCamera* const GameCamera = Camera;
+    unsigned char* const Held = const_cast<unsigned char*>(
+        reinterpret_cast<unsigned char const*>(GameCamera->Watched.target()));
+    if (Held == nullptr)
+        return true;
+
+    FClientGameobj* const Object = reinterpret_cast<FClientGameobj*>(Held - 8);
+    // ManagerKind 1 is the ship bucket: the object is an FClientShipGameobj, whose
+    // slot 115 is FClientEquippedObj::HandleEquipMsg (overridden by the ship).
+    if (Object != nullptr && Object->ManagerKind == EClientGameobjKind::Ship)
+        static_cast<FClientShipGameobj*>(Object)->HandleEquipMsg(
+            reinterpret_cast<FCliEquipFirePacket const*>(Command));
 
     // Every path past the id test answers true.
     return true;

@@ -260,9 +260,9 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
                                             1.0f, IDS_ZERO, 0, 0, 1);
         AmmoText[Index]->SetProperty(kTextPropClickable, 1, 0);
 
-        WeaponNumberText[Index]->SetProperty(kWinPropHide, 1, 0);
-        WeaponText[Index]->SetProperty(kWinPropHide, 1, 0);
-        AmmoText[Index]->SetProperty(kWinPropHide, 1, 0);
+        WeaponNumberText[Index]->Hide();
+        WeaponText[Index]->Hide();
+        AmmoText[Index]->Hide();
     }
 
     Vector const SmallHalf = {0.014f, 0.014f, 0.0f};
@@ -411,7 +411,7 @@ void HUD_Status::RebuildWeaponList()
     {
         CObject* const Object = const_cast<CObject*>(Player->cobject());
         if (Object != nullptr &&
-            (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+            IsObjectClass(Object, CObject::ClassEqObj))
         {
             CEqObj* const Owner = static_cast<CEqObj*>(Object);
             CEquipTraverser Walk(EquipTypeMineDropper | EquipTypeCmDropper | EquipTypeGun);
@@ -673,11 +673,11 @@ void HUD_Status::ToggleExpanded()
     ButtonScaler::AddButton(ViewPanel, 1.0f, 0.1f);
     for (int Index = 0; Index < 10; ++Index)
     {
-        WeaponNumberText[Index]->SetProperty(kWinPropHide, 1, 0);
-        WeaponText[Index]->SetProperty(kWinPropHide, 1, 0);
-        AmmoText[Index]->SetProperty(kWinPropHide, 1, 0);
+        WeaponNumberText[Index]->Hide();
+        WeaponText[Index]->Hide();
+        AmmoText[Index]->Hide();
     }
-    WeaponListScroll->SetProperty(kWinPropHide, 1, 0);
+    WeaponListScroll->Hide();
 }
 
 void HUD_Status::OnMoveFinished()
@@ -733,12 +733,12 @@ void HUD_Status::OnScaleFinished()
             for (int Index = 0; Index < 10; ++Index)
             {
                 WeaponNumberText[Index]->Show();
-                WeaponText[Index]->SetProperty(kWinPropHide, 0, 0);
-                AmmoText[Index]->SetProperty(kWinPropHide, 0, 0);
+                WeaponText[Index]->Show();
+                AmmoText[Index]->Show();
             }
-            WeaponListScroll->SetProperty(kWinPropHide, 0, 0);
+            WeaponListScroll->Show();
         }
-        MinimizedFrame->SetProperty(kWinPropHide, 1, 0);
+        MinimizedFrame->Hide();
         HalfExtents.x = 0.131f;
         HalfExtents.y = 0.117f;
         HalfExtents.z = 0.0f;
@@ -751,7 +751,7 @@ void HUD_Status::OnScaleFinished()
     // Closing, stage 2 -- the minimized frame shown, the repair / battery controls put at -0.4
     // and, with the frame and the toggle button, slid back up over 0.3 s; OnMoveFinished
     // finishes.
-    MinimizedFrame->SetProperty(kWinPropHide, 0, 0);
+    MinimizedFrame->Show();
     ButtonMover::Start(0.3f);
     Vector const ToggleStart = {0.371f, -0.27f, 0.0f};
     ButtonMover::AddButton(ToggleButton, &ToggleStart, &HomePosition);
@@ -801,14 +801,14 @@ void HUD_Status::ToggleLauncher(unsigned short SubId)
     SpaceSendCommand(&Command);
 
     // The ship of the HUDItem target, used without a null test.
-    CShip* const Ship = HudShipOfObjRw(ObjRwFromWatchable(const_cast<Watchable*>(Target.target())));
+    CShip* const Ship = HudShipOfObjRw(WatchedObject(Target));
 
     // The ship's target object when it is a CSimple.
     CSimple* TargetObject = nullptr;
     if (Ship->get_target() != nullptr)
     {
         CObject const* const Object = Ship->get_target()->cobject();
-        if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple))
         {
             TargetObject = static_cast<CSimple*>(const_cast<CObject*>(Object));
         }
@@ -827,14 +827,14 @@ void HUD_Status::ToggleLauncher(unsigned short SubId)
 bool HUD_Status::MouseEvent(FWin3DMouseEvent const* Event)
 {
     // LAB_004db8f0 (this = the WinControl face). Always consumed.
-    if (Event->Button == kWin3DMouseLeft)
+    if (Event->Button != kWin3DMouseLeft)
+        return true;
+
+    NnToolTipHideGlobal();
+    unsigned short const SubId = SubTargetId;
+    if (SubId != SUBOBJ_ID_NONE && Event->Action == kWin3DMousePress)
     {
-        NnToolTipHideGlobal();
-        unsigned short const SubId = SubTargetId;
-        if (SubId != SUBOBJ_ID_NONE && Event->Action == kWin3DMousePress)
-        {
-            ToggleLauncher(SubId);
-        }
+        ToggleLauncher(SubId);
     }
     return true;
 }
@@ -902,7 +902,7 @@ void HUD_Status::Update()
     // LAB_004db340 (this = the WinControl face).
 
     // Once the view object is live, sync the panel with session flag 2.
-    if (bPendingExpandedSync != 0 && ObjRwFromWatchable(const_cast<Watchable*>(ViewObject.target())) != nullptr)
+    if (bPendingExpandedSync != 0 && WatchedObject(ViewObject) != nullptr)
     {
         bPendingExpandedSync = 0;
         unsigned char const bFlag = TestGameSessionFlags(kSessionStatusPanelExpanded) ? 1 : 0;
@@ -945,7 +945,7 @@ void HUD_Status::Update()
                 {
                     CObject* Object = const_cast<CObject*>(ShipTarget->cobject());
                     if (Object != nullptr &&
-                        (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+                        !IsObjectClass(Object, CObject::ClassSimple))
                     {
                         Object = nullptr;
                     }
@@ -996,28 +996,28 @@ void HUD_Status::Update()
             {
                 for (int Index = 0; Index < 10; ++Index)
                 {
-                    WeaponNumberText[Index]->SetProperty(kWinPropHide, 1, 0);
-                    WeaponText[Index]->SetProperty(kWinPropHide, 1, 0);
-                    AmmoText[Index]->SetProperty(kWinPropHide, 1, 0);
+                    WeaponNumberText[Index]->Hide();
+                    WeaponText[Index]->Hide();
+                    AmmoText[Index]->Hide();
                 }
-                WeaponListScroll->SetProperty(kWinPropHide, 1, 0);
+                WeaponListScroll->Hide();
                 RefreshTimer = 1.0f;
             }
             else
             {
                 for (int Index = 0; Index < 10; ++Index)
                 {
-                    WeaponNumberText[Index]->SetProperty(kWinPropHide, 0, 0);
-                    WeaponText[Index]->SetProperty(kWinPropHide, 0, 0);
-                    AmmoText[Index]->SetProperty(kWinPropHide, 0, 0);
+                    WeaponNumberText[Index]->Show();
+                    WeaponText[Index]->Show();
+                    AmmoText[Index]->Show();
                 }
-                WeaponListScroll->SetProperty(kWinPropHide, 0, 0);
+                WeaponListScroll->Show();
             }
         }
 
         // The first update with a live view object selects weapon group 0 -- stored from the
         // active launchers when it does not exist yet.
-        if (bPendingWeaponGroupInit != 0 && ObjRwFromWatchable(const_cast<Watchable*>(ViewObject.target())) != nullptr)
+        if (bPendingWeaponGroupInit != 0 && WatchedObject(ViewObject) != nullptr)
         {
             bPendingWeaponGroupInit = 0;
             if (G_WeaponGroups.FindGroupIndex(0) == -1)
@@ -1034,7 +1034,7 @@ void HUD_Status::Update()
         // With a live HUDItem target, the rest runs once RefreshTimer plus the frame time (kept
         // on the FPU) passes 1.0; <= 1.0 and NaN skip. The sum is stored before the test and
         // 1.0 taken off after it.
-        if (ObjRwFromWatchable(const_cast<Watchable*>(Target.target())) != nullptr)
+        if (WatchedObject(Target) != nullptr)
         {
             double const Sum = GetClientFrameTimeCapped() + static_cast<double>(RefreshTimer);
             RefreshTimer = static_cast<float>(Sum);
@@ -1055,7 +1055,7 @@ void HUD_Status::Update()
                         // for their ammo count; both answers are dropped (as retail).
                         CObject* const Object = const_cast<CObject*>(Player->cobject());
                         if (Object != nullptr &&
-                            (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+                            IsObjectClass(Object, CObject::ClassEqObj))
                         {
                             CEqObj* const Owner = static_cast<CEqObj*>(Object);
                             CEquipTraverser MineWalk(EquipTypeMineDropper);
@@ -1312,7 +1312,7 @@ bool HUD_Status::IsLootInReach()
             CBase* const Base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(Loot));
             CObject* LootObject = nullptr;
             if (Base != nullptr && Base->Object != nullptr &&
-                (static_cast<unsigned>(Base->Object->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
+                IsObjectClass(Base->Object, CObject::ClassLoot))
             {
                 LootObject = Base->Object;
             }
@@ -1355,8 +1355,8 @@ void HUD_Status::ShowWeaponRows()
             G_StatusScratchLine[0] = 0;
             GetIdsStringWWithRawFallback(static_cast<unsigned>(Weapon.IdsName), G_StatusScratchLine,
                                          G_NnTextScratchCapacity);
-            WeaponText[Row]->SetProperty(kWinPropHide, 0, 0);
-            WeaponNumberText[Row]->SetProperty(kWinPropHide, 0, 0);
+            WeaponText[Row]->Show();
+            WeaponNumberText[Row]->Show();
             WeaponText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_StatusScratchLine), 0);
 
             ++Index;
@@ -1366,14 +1366,14 @@ void HUD_Status::ShowWeaponRows()
 
             if (Weapon.AmmoCount >= 0)
             {
-                AmmoText[Row]->SetProperty(kWinPropHide, 0, 0);
+                AmmoText[Row]->Show();
                 char AmmoCountText[0x20];
                 sprintf(AmmoCountText, "%d", Weapon.AmmoCount);
                 AmmoText[Row]->SetNumberText(AmmoCountText);
             }
             else
             {
-                AmmoText[Row]->SetProperty(kWinPropHide, 1, 0);
+                AmmoText[Row]->Hide();
             }
 
             ++Row;
@@ -1393,9 +1393,9 @@ void HUD_Status::ShowWeaponRows()
     // The rows left over are hidden.
     for (; Row < 10; ++Row)
     {
-        WeaponNumberText[Row]->SetProperty(kWinPropHide, 1, 0);
-        AmmoText[Row]->SetProperty(kWinPropHide, 1, 0);
-        WeaponText[Row]->SetProperty(kWinPropHide, 1, 0);
+        WeaponNumberText[Row]->Hide();
+        AmmoText[Row]->Hide();
+        WeaponText[Row]->Hide();
     }
 }
 
@@ -1439,7 +1439,7 @@ void HUD_Status::FireSeekerGuns(int Mode)
     {
         return;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Object, CObject::ClassShip))
     {
         return;
     }
@@ -1600,7 +1600,7 @@ void HUD_Status::TractorInAllLoot()
     {
         float Value = 0.0f;
         CObject const* const Object = Loot[Index]->cobject();
-        if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassLoot))
         {
             Archetype::Equipment const* const Contents =
                 static_cast<CLoot const*>(Object)->ContentsArch;
@@ -1638,16 +1638,16 @@ void HUD_Status::TractorInAllLoot()
         }
         for (int Index = 0; Index < Last; ++Index)
         {
-            if (Values[Index] < Values[Index + 1])
-            {
-                float const Higher = Values[Index + 1];
-                Values[Index + 1] = Values[Index];
-                Values[Index] = Higher;
-                IObjRW* const Swapped = Loot[Index];
-                Loot[Index] = Loot[Index + 1];
-                Loot[Index + 1] = Swapped;
-                bSorted = false;
-            }
+            if (!(Values[Index] < Values[Index + 1]))
+                continue;
+
+            float const Higher = Values[Index + 1];
+            Values[Index + 1] = Values[Index];
+            Values[Index] = Higher;
+            IObjRW* const Swapped = Loot[Index];
+            Loot[Index] = Loot[Index + 1];
+            Loot[Index + 1] = Swapped;
+            bSorted = false;
         }
     } while (!bSorted);
 
@@ -1838,19 +1838,19 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     {
         // Fire launcher 0..9 of Weapons alone at the aim point.
         unsigned const Row = MsgId - USER_FIRE_WEAPON1;
-        if (Weapons.size() > Row)
+        if (Weapons.size() <= Row)
+            return true;
+
+        IObjRW* const Shooter = GetPlayerObjRW();
+        if (Shooter == nullptr)
         {
-            IObjRW* const Shooter = GetPlayerObjRW();
-            if (Shooter == nullptr)
-            {
-                return true;
-            }
-            unsigned short SubId = Weapons[Row].SubId;
-            Vector Aim;
-            G_HudTargetableObjects->GetAimPoint(&Aim);
-            static_cast<IObjAffect*>(Shooter)->fire_weapons(&SubId, 1, &Aim,
-                                                       static_cast<int>(GetPlayerConnectionId()));
+            return true;
         }
+        unsigned short SubId = Weapons[Row].SubId;
+        Vector Aim;
+        G_HudTargetableObjects->GetAimPoint(&Aim);
+        static_cast<IObjAffect*>(Shooter)->fire_weapons(&SubId, 1, &Aim,
+                                                   static_cast<int>(GetPlayerConnectionId()));
         return true;
     }
 
@@ -1948,7 +1948,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         {
             return true;
         }
-        if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (!IsObjectClass(Object, CObject::ClassEqObj))
         {
             return true;
         }

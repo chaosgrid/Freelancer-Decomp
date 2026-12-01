@@ -163,15 +163,7 @@ NeuroNetNavMap::NeuroNetNavMap()
     MapLabelOrigin.x = 0.0f;
     MapLabelOrigin.y = 0.0f;
     MapLabelOrigin.z = 0.0f;
-    MapRotation.E[0][0] = 1.0f;
-    MapRotation.E[0][1] = 0.0f;
-    MapRotation.E[0][2] = 0.0f;
-    MapRotation.E[1][0] = 0.0f;
-    MapRotation.E[1][1] = 1.0f;
-    MapRotation.E[1][2] = 0.0f;
-    MapRotation.E[2][0] = 0.0f;
-    MapRotation.E[2][1] = 0.0f;
-    MapRotation.E[2][2] = 1.0f;
+    MatrixSetIdentity(MapRotation);
 
     // Retail re-stores the holders' instance slot (already -1).
     ZoomedMapMesh.EngineInstance = InvalidInstanceIndex;
@@ -605,7 +597,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_hostilezonefilter.3db", nullptr,
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, IDS_TIP_HOSTILE, 0, 0);
     }
-    HostileFilter->SetProperty(kWinPropHide, 1, 0);
+    HostileFilter->Hide();
     {
         Vector const Position = {0.253f, 0.246f, 0.0f};
         FriendlyFilter = CreateButtonControl(
@@ -613,7 +605,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_friendlyzonefilter.3db", nullptr,
             "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, IDS_TIP_FRIENDLY, 0, 0);
     }
-    FriendlyFilter->SetProperty(kWinPropHide, 1, 0);
+    FriendlyFilter->Hide();
 
     // The object tools, each mesh scaled by 1.7.
     Vector const ToolHalf = {0.02f, 0.02f, 0.0f};
@@ -700,8 +692,8 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         AbortMissionText = CreateTextControl("NavMapAbortMissionText", "ButtonText", &Position,
                                              nullptr, 0.266f, 0.03f, 1.9f, IDS_ABORT_MISSION, 1, 0, 1);
     }
-    AbortMissionButton->SetProperty(kWinPropHide, 1, 0);
-    AbortMissionText->SetProperty(kWinPropHide, 1, 0);
+    AbortMissionButton->Hide();
+    AbortMissionText->Hide();
     {
         Vector const HalfExtents = {0.067f, 0.026f, 0.0f};
         Vector const Position = {kNavMapPanelBaseA + 0.447f, -0.23f, 0.0f};
@@ -724,16 +716,16 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         AbortNoText = CreateTextControl("NavMapAbortNoText", "ButtonText", &Position, nullptr,
                                         0.132f, 0.03f, 1.9f, IDS_NO, 1, 0, 1);
     }
-    AbortYesButton->SetProperty(kWinPropHide, 1, 0);
-    AbortYesText->SetProperty(kWinPropHide, 1, 0);
-    AbortNoButton->SetProperty(kWinPropHide, 1, 0);
-    AbortNoText->SetProperty(kWinPropHide, 1, 0);
+    AbortYesButton->Hide();
+    AbortYesText->Hide();
+    AbortNoButton->Hide();
+    AbortNoText->Hide();
 
     OptionBridge = CreateStaticControl("NavMapOptionBridge",
                                        "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_selector.3db",
                                        &Zero3, nullptr, &Zero3, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
                                        &Zero3b);
-    OptionBridge->SetProperty(kWinPropHide, 1, 0);
+    OptionBridge->Hide();
 
     // The three objective boxes, their scroll bar and texts.
     {
@@ -779,25 +771,25 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         FactionLabels[0] = CreateTextControl("NavMapLibertyLabel", "SubHeader", &Position,
                                              nullptr, 0.132f, 0.03f, 1.9f, IDS_LIBERTY, 0, 0, 1);
     }
-    FactionLabels[0]->SetProperty(kWinPropHide, 1, 0);
+    FactionLabels[0]->Hide();
     {
         Vector const Position = {-0.245f, -0.123f, 0.0f};
         FactionLabels[1] = CreateTextControl("NavMapBretoniaLabel", "SubHeader", &Position,
                                              nullptr, 0.132f, 0.03f, 1.9f, IDS_BRETONIA, 0, 0, 1);
     }
-    FactionLabels[1]->SetProperty(kWinPropHide, 1, 0);
+    FactionLabels[1]->Hide();
     {
         Vector const Position = {0.005f, 0.121f, 0.0f};
         FactionLabels[2] = CreateTextControl("NavMapKusariLabel", "SubHeader", &Position,
                                              nullptr, 0.132f, 0.03f, 1.9f, IDS_KUSARI, 0, 0, 1);
     }
-    FactionLabels[2]->SetProperty(kWinPropHide, 1, 0);
+    FactionLabels[2]->Hide();
     {
         Vector const Position = {0.065f, -0.15f, 0.0f};
         FactionLabels[3] = CreateTextControl("NavMapRheinlandLabel", "SubHeader", &Position,
                                              nullptr, 0.132f, 0.03f, 1.9f, IDS_RHEINLAND, 0, 0, 1);
     }
-    FactionLabels[3]->SetProperty(kWinPropHide, 1, 0);
+    FactionLabels[3]->Hide();
 
     {
         Vector const Position = {-0.274f, 0.266f, 0.0f};
@@ -840,7 +832,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const Position = {-0.159f, kLegendY[Index], 0.0f};
         LegendLabels[Index] = CreateTextControl(kLegendNames[Index], "Normal", &Position, nullptr,
                                                 0.53f, 0.03f, 2.2f, kLegendIds[Index], 0, 0, 1);
-        LegendLabels[Index]->SetProperty(kWinPropHide, 1, 0);
+        LegendLabels[Index]->Hide();
         LegendLabels[Index]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&LegendColor), 1);
     }
 
@@ -942,15 +934,15 @@ bool NeuroNetNavMap::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         // The system view's filter row.
         if (ViewMode != kNavMapViewUniverse)
         {
-            UniverseButton->SetProperty(kWinPropHide, 0, 0);
-            LabelButton->SetProperty(kWinPropHide, 0, 0);
-            PhysicalFilter->SetProperty(kWinPropHide, 0, 0);
-            PoliticalFilter->SetProperty(kWinPropHide, 0, 0);
-            PatrolFilter->SetProperty(kWinPropHide, 0, 0);
-            FilterTitle->SetProperty(kWinPropHide, 0, 0);
-            LegendFilter->SetProperty(kWinPropHide, 0, 0);
-            BaseListFilter->SetProperty(kWinPropHide, 0, 0);
-            MineableFilter->SetProperty(kWinPropHide, 0, 0);
+            UniverseButton->Show();
+            LabelButton->Show();
+            PhysicalFilter->Show();
+            PoliticalFilter->Show();
+            PatrolFilter->Show();
+            FilterTitle->Show();
+            LegendFilter->Show();
+            BaseListFilter->Show();
+            MineableFilter->Show();
 
             unsigned char const bNoZones = MissionZoneIds.empty() ? 1 : 0;
             MissionFilter->SetProperty(kWinPropHide, bNoZones, 0);
@@ -959,43 +951,41 @@ bool NeuroNetNavMap::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
 
             if (G_NavMapFilterMode == kNavMapFilterPolitical || G_NavMapFilterMode == kNavMapFilterPatrol)
             {
-                AllFilter->SetProperty(kWinPropHide, 0, 0);
-                HostileFilter->SetProperty(kWinPropHide, 0, 0);
-                FriendlyFilter->SetProperty(kWinPropHide, 0, 0);
+                AllFilter->Show();
+                HostileFilter->Show();
+                FriendlyFilter->Show();
             }
             else
             {
-                AllFilter->SetProperty(kWinPropHide, 1, 0);
-                HostileFilter->SetProperty(kWinPropHide, 1, 0);
-                FriendlyFilter->SetProperty(kWinPropHide, 1, 0);
+                AllFilter->Hide();
+                HostileFilter->Hide();
+                FriendlyFilter->Hide();
             }
 
             for (int Index = 0; Index < 4; ++Index)
-                FactionLabels[Index]->SetProperty(kWinPropHide, 1, 0);
+                FactionLabels[Index]->Hide();
         }
 
         DebugText->SetProperty(kWinPropHide, bDebugTeleportMode == 0 ? 1 : 0, 0);
-        NoBestPathText->SetProperty(kWinPropHide, 1, 0);
+        NoBestPathText->Hide();
         return false;
     }
 
-    if (Msg == kWinMsgHide)
-    {
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
-        Win3DReparent(this, nullptr);
-        Win3D* Child = GetChildHead();
-        while (Child != nullptr)
-        {
-            Win3D* const Next = Child->GetNextSibling();
-            Win3DDeleteTree(Child);
-            Child = Next;
-        }
-        Destroy();
-        delete this;
-        return true;
-    }
+    if (Msg != kWinMsgHide)
+        return false;
 
-    return false;
+    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Win3DReparent(this, nullptr);
+    Win3D* Child = GetChildHead();
+    while (Child != nullptr)
+    {
+        Win3D* const Next = Child->GetNextSibling();
+        Win3DDeleteTree(Child);
+        Child = Next;
+    }
+    Destroy();
+    delete this;
+    return true;
 }
 
 bool NeuroNetNavMap::OnEvent(unsigned MsgId)
@@ -1140,19 +1130,19 @@ void NeuroNetNavMap::InitialShow()
     MapCorner3[1] = MapSize.y + MapCorner3[1];
 
     // Everything on the filter row hidden.
-    UniverseButton->SetProperty(kWinPropHide, 1, 0);
-    LabelButton->SetProperty(kWinPropHide, 1, 0);
-    PhysicalFilter->SetProperty(kWinPropHide, 1, 0);
-    PoliticalFilter->SetProperty(kWinPropHide, 1, 0);
-    PatrolFilter->SetProperty(kWinPropHide, 1, 0);
-    MissionFilter->SetProperty(kWinPropHide, 1, 0);
-    MineableFilter->SetProperty(kWinPropHide, 1, 0);
-    FilterTitle->SetProperty(kWinPropHide, 1, 0);
-    LegendFilter->SetProperty(kWinPropHide, 1, 0);
-    BaseListFilter->SetProperty(kWinPropHide, 1, 0);
-    AllFilter->SetProperty(kWinPropHide, 1, 0);
-    HostileFilter->SetProperty(kWinPropHide, 1, 0);
-    FriendlyFilter->SetProperty(kWinPropHide, 1, 0);
+    UniverseButton->Hide();
+    LabelButton->Hide();
+    PhysicalFilter->Hide();
+    PoliticalFilter->Hide();
+    PatrolFilter->Hide();
+    MissionFilter->Hide();
+    MineableFilter->Hide();
+    FilterTitle->Hide();
+    LegendFilter->Hide();
+    BaseListFilter->Hide();
+    AllFilter->Hide();
+    HostileFilter->Hide();
+    FriendlyFilter->Hide();
 
     // Tail call through slot 11 (virtual; ButtonMover::Update shares the
     // name, so the Win3D face is named explicitly).

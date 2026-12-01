@@ -545,7 +545,7 @@ CShip* HudShipOfObjRw(IObjRW* ObjRw)
     {
         return nullptr;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Object, CObject::ClassShip))
     {
         return nullptr;
     }
@@ -588,7 +588,7 @@ bool HudIsUnvisitedSolar(CSimple const* Object)
         if ((Type & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0 && Gameobj->bWatchListed != 0)
             return false;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (!IsObjectClass(Object, CObject::ClassSolar))
         return false;
     // The solar's own visit byte OR the visit-map flags (zero when the id has no entry:
     // FUN_004c4da0 leaves the pre-cleared byte alone); bit 0 means visited.
@@ -603,7 +603,7 @@ unsigned char HudObjectVisitFlags(CObject const* Object)
     // FUN_004d4d00.
     if (Object == nullptr)
         return 1;
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (!IsObjectClass(Object, CObject::ClassSolar))
         return 1;
     CSolar const* const Solar = static_cast<CSolar const*>(Object);
     unsigned char const OwnVisit = Solar->GetVisitValue();
@@ -680,7 +680,7 @@ namespace
     // " (%d)" (u" (%d)" 0x005cfb88) for a loot object ((class & 0x803) == 0x803) of more than one unit (CLoot +0xf0).
     void HudCaptionAppendLootCount(CSimple const* Object)
     {
-        if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassLoot) != CObject::ClassLoot)
+        if (!IsObjectClass(Object, CObject::ClassLoot))
         {
             return;
         }
@@ -739,7 +739,7 @@ unsigned GetObjectIdsName(CObject const* Object)
     {
         return 0;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+    if (IsObjectClass(Object, CObject::ClassShip))
     {
         // No null test on Archetype, as retail.
         return static_cast<unsigned>(Object->Archetype->IdsName);
@@ -752,7 +752,7 @@ unsigned GetShipPilotName(CObject const* Object, FHudWideText* Out)
     // FUN_005472d0. Out = "" (DAT_005c8ce0) first.
     wchar_t const* const Empty = L"";
     HudWideTextAssign(Out, Empty, wcslen(Empty));
-    if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip))
     {
         wchar_t const* const Pilot = static_cast<CShip const*>(Object)->get_pilot_name();
         if (Pilot != nullptr)
@@ -860,7 +860,7 @@ bool HudTradelaneCaption(CSimple const* Object, wchar_t* Out, int Capacity)
 {
     // FUN_004e8d30.
     CSolar const* Ring = nullptr;
-    if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassSolar))
     {
         Ring = static_cast<CSolar const*>(Object);
     }
@@ -905,7 +905,7 @@ bool HudTradelaneCaption(CSimple const* Object, wchar_t* Out, int Capacity)
     while (Head->PrevRing != 0)
     {
         CObject* const Next = HudCObjectOf(ClientObjDb_FindObject(Head->PrevRing, 0));
-        if (Next == nullptr || (static_cast<unsigned>(Next->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+        if (Next == nullptr || !IsObjectClass(Next, CObject::ClassSolar))
         {
             return false;
         }
@@ -918,7 +918,7 @@ bool HudTradelaneCaption(CSimple const* Object, wchar_t* Out, int Capacity)
     while (Tail->NextRing != 0)
     {
         CObject* const Next = HudCObjectOf(ClientObjDb_FindObject(Tail->NextRing, 0));
-        if (Next == nullptr || (static_cast<unsigned>(Next->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+        if (Next == nullptr || !IsObjectClass(Next, CObject::ClassSolar))
         {
             return false;
         }
@@ -983,7 +983,7 @@ bool HudBuildObjectCaption(CSimple const* Object, FHudWideText* Out, int Mode,
     }
 
     // Anything but a CEqObj.
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Object, CObject::ClassEqObj))
     {
         if (Name == 0)
         {
@@ -1138,7 +1138,7 @@ bool HudBuildObjectCaption(CSimple const* Object, FHudWideText* Out, int Mode,
                         }
                         CObject const* const Owner = Scan->cobject();
                         if (Owner != nullptr &&
-                            (static_cast<unsigned>(Owner->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+                            IsObjectClass(Owner, CObject::ClassSimple))
                         {
                             FirstIds = GetObjectIdsName(Owner);
                             G_CaptionOwnerBaseId = OwnerBase;
@@ -1215,7 +1215,7 @@ void HudReputationColor(unsigned long* OutArgb, IObjRW* Player, IObjRW* Other)
         if (Gameobj->is_player())
         {
             CObject* const Object = HudCObjectOf(Gameobj);
-            if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) == CObject::ClassShip &&
+            if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip) &&
                 HudShipGroupId(Object) != 0)
             {
                 IObjRW* const PlayerRw = GetPlayerObjRW();
@@ -1226,7 +1226,7 @@ void HudReputationColor(unsigned long* OutArgb, IObjRW* Player, IObjRW* Other)
                     // that read unguarded, as retail does.
                     CObject* PlayerShip = HudCObjectOf(static_cast<IObjInspectImpl*>(PlayerRw));
                     if (PlayerShip != nullptr &&
-                        (static_cast<unsigned>(PlayerShip->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+                        !IsObjectClass(PlayerShip, CObject::ClassShip))
                     {
                         PlayerShip = nullptr;
                     }
@@ -1319,14 +1319,14 @@ void HudTargetBase::SetViewObject(IObjRW* Target)
         if (Gameobj != nullptr)
         {
             CObject const* const Object = Gameobj->cobject();
-            if (Object == nullptr || (static_cast<unsigned>(Object->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+            if (Object == nullptr || !IsObjectClass(Object, CObject::ClassSimple))
             {
                 Found = nullptr;
             }
         }
     }
 
-    IObjRW* const Current = ObjRwFromWatchable(const_cast<Watchable*>(ViewObject.target()));
+    IObjRW* const Current = WatchedObject(ViewObject);
     if (Current == Found)
     {
         return;
@@ -1336,7 +1336,7 @@ void HudTargetBase::SetViewObject(IObjRW* Target)
     ViewObject.set(NewWatched);
     OnViewObjectChanged();
 
-    IObjRW* const Viewed = ObjRwFromWatchable(const_cast<Watchable*>(ViewObject.target()));
+    IObjRW* const Viewed = WatchedObject(ViewObject);
     if (Viewed == nullptr)
     {
         PartCache.Clear();
@@ -1424,7 +1424,7 @@ void HudTargetBase::HideGroupAndEquipParts()
     {
         return;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Object, CObject::ClassEqObj))
     {
         return;
     }
@@ -1521,7 +1521,7 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         1.0 / tan(static_cast<double>(kViewHalfFovX) * static_cast<double>(0.0174533f)));
     ViewCamera.SetHalfFovX(kViewHalfFovX);
 
-    IObjRW* const Viewed = ObjRwFromWatchable(const_cast<Watchable*>(ViewObject.target()));
+    IObjRW* const Viewed = WatchedObject(ViewObject);
     Transform Xform;
     if (!bFixedOrbit)
     {
@@ -1537,7 +1537,7 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         // The HUDItem target (+0x28) when it is a ship, else null -- which retail does not test:
         // GetDirectionMatrix is handed null + 8 (EngineObject::get_transform inlined).
         CObject* Ship = CObjectOfWatcher(HUDItem::Target);
-        if (Ship != nullptr && (static_cast<unsigned>(Ship->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+        if (Ship != nullptr && !IsObjectClass(Ship, CObject::ClassShip))
         {
             Ship = nullptr;
         }
@@ -1555,7 +1555,7 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         // Loot (class & 0x803) stands four times as far (DAT_005cfc9c).
         CObject* const ViewedObject = GetViewCObject();
         if (ViewedObject != nullptr &&
-            (static_cast<unsigned>(ViewedObject->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
+            IsObjectClass(ViewedObject, CObject::ClassLoot))
         {
             Offset.x = Offset.x * 4.0f;
             Offset.y = Offset.y * 4.0f;
@@ -1626,7 +1626,7 @@ void HudTargetBase::ColourGroupParts()
     {
         return;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Object, CObject::ClassEqObj))
     {
         return;
     }
@@ -1678,7 +1678,7 @@ void HudTargetBase::ColourEquipParts()
     {
         return;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Object, CObject::ClassEqObj))
     {
         return;
     }
@@ -1826,7 +1826,7 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
     {
         return 0;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Object, CObject::ClassEqObj))
     {
         return 0;
     }
@@ -2030,7 +2030,7 @@ CEquip* HudTargetBase::FindTargetEquip(unsigned short SubId)
     {
         return nullptr;
     }
-    if ((static_cast<unsigned>(Object->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Object, CObject::ClassShip))
     {
         return nullptr;
     }

@@ -91,25 +91,25 @@ int FvfTexcoordBlockBytes(unsigned Fvf)
 {
     int Total = 0;
     unsigned SetCount = (Fvf >> 8) & 0xFu;
-    if (SetCount != 0)
+    if (SetCount == 0)
+        return Total;
+
+    unsigned Shift = 0x10;
+    unsigned Remaining = SetCount;
+    do
     {
-        unsigned Shift = 0x10;
-        unsigned Remaining = SetCount;
-        do
-        {
-            unsigned Code = (Fvf >> (Shift & 0x1Fu)) & 3U;
-            if (Code == D3DFVF_TEXTUREFORMAT2)
-                Total += 8;
-            else if (Code == D3DFVF_TEXTUREFORMAT3)
-                Total += 0xC;
-            else if (Code == D3DFVF_TEXTUREFORMAT4)
-                Total += 0x10;
-            else if (Code == D3DFVF_TEXTUREFORMAT1)
-                Total += 4;
-            Shift += 2;
-            Remaining -= 1;
-        } while (Remaining != 0);
-    }
+        unsigned Code = (Fvf >> (Shift & 0x1Fu)) & 3U;
+        if (Code == D3DFVF_TEXTUREFORMAT2)
+            Total += 8;
+        else if (Code == D3DFVF_TEXTUREFORMAT3)
+            Total += 0xC;
+        else if (Code == D3DFVF_TEXTUREFORMAT4)
+            Total += 0x10;
+        else if (Code == D3DFVF_TEXTUREFORMAT1)
+            Total += 4;
+        Shift += 2;
+        Remaining -= 1;
+    } while (Remaining != 0);
     return Total;
 }
 

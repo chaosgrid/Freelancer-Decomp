@@ -100,7 +100,7 @@ namespace
 
     IObjRW* WatchedObjRw(BaseWatcher const& Watcher)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+        return WatchedObject(Watcher);
     }
 
     // The inlined chain retail spells out at every use: IObjRW + 0xc (the IObjInspectImpl CBase),
@@ -603,16 +603,16 @@ bool HudTarget::Create(Win3D* NewParent, void* Data)
                                           "interface\\HUD\\HUD_formation.3db", nullptr,
                                           "ui_select_item", nullptr, &FormationPos, nullptr,
                                           &SmallHalf, 0, 1, 0, 0, IDS_TIP_FORMATION_MEMBERS, 0, USER_FORMATION_LIST);
-    FormationButton->SetProperty(kWinPropHide, 1, 0);
+    FormationButton->Hide();
 
     Vector const RankPos = {-0.49f, -0.361f, 0.0f};
     RankText = CreateTextControl("TargetRankText", "HudSmall", &RankPos, nullptr, 0.228f, 0.03f,
                                  0.9f, 0, 1, IDS_TIP_TOUGHNESS_RATING, 1);
 
     HideExpandedControls(true);
-    PreviousButton->SetProperty(kWinPropHide, 1, 0);
-    NextButton->SetProperty(kWinPropHide, 1, 0);
-    TradeButton->SetProperty(kWinPropHide, 1, 0);
+    PreviousButton->Hide();
+    NextButton->Hide();
+    TradeButton->Hide();
     ContactListButton->SetProperty(kWinPropLit, Mode == kTargetPanelContactList ? 1 : 0, 0);
     TargetButton->SetProperty(kWinPropLit, Mode == kTargetPanelTarget ? 1 : 0, 0);
 
@@ -805,8 +805,8 @@ void HudTarget::UpdateLabels()
     {
         return;
     }
-    ShipName->SetProperty(kWinPropHide, 1, 0);
-    SubtargetName->SetProperty(kWinPropHide, 1, 0);
+    ShipName->Hide();
+    SubtargetName->Hide();
     ShipName->SetProperty(kTextPropSetIds, 1, 0);
     SubtargetName->SetProperty(kTextPropSetIds, 1, 0);
 
@@ -836,7 +836,7 @@ void HudTarget::UpdateLabels()
         wcscpy(SubName, IdsText);
         ShipName->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(SubName), 0);
         ShipName->SetProperty(kWinPropHide, Hide, 0);
-        SubtargetName->SetProperty(kWinPropHide, 1, 0);
+        SubtargetName->Hide();
         return;
     }
 
@@ -1078,29 +1078,29 @@ intptr_t HudTarget::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             }
             if (A == reinterpret_cast<uintptr_t>(RequestGroupButton))
             {
-                if (GetPlayerObjRW() != nullptr)
+                if (GetPlayerObjRW() == nullptr)
+                    return 1;
+
+                CObject* const Object = CObjectOfObjRw(WatchedObjRw(ViewObject));
+                if (Object != nullptr && IsClass(Object, CObject::ClassShip) &&
+                    static_cast<CSimple*>(Object)->OwnerPlayer != 0)
                 {
-                    CObject* const Object = CObjectOfObjRw(WatchedObjRw(ViewObject));
-                    if (Object != nullptr && IsClass(Object, CObject::ClassShip) &&
-                        static_cast<CSimple*>(Object)->OwnerPlayer != 0)
-                    {
-                        // Only the low byte of the result is returned.
-                        return static_cast<unsigned char>(HudPostCommand(USER_GROUP_INVITE, 0));
-                    }
+                    // Only the low byte of the result is returned.
+                    return static_cast<unsigned char>(HudPostCommand(USER_GROUP_INVITE, 0));
                 }
                 return 1;
             }
             if (A == reinterpret_cast<uintptr_t>(CommButton))
             {
                 IObjRW* const Player = GetPlayerObjRW();
-                if (Player != nullptr)
-                {
-                    // Evaluated in retail's order: the system id first.
-                    unsigned const SystemId = GetPlayerStarSystemIdRetail();
-                    unsigned const ViewId = View->get_id();
-                    unsigned const PlayerId = Player->get_id();
-                    G_Server->Hail(PlayerId, ViewId, SystemId);
-                }
+                if (Player == nullptr)
+                    return 1;
+
+                // Evaluated in retail's order: the system id first.
+                unsigned const SystemId = GetPlayerStarSystemIdRetail();
+                unsigned const ViewId = View->get_id();
+                unsigned const PlayerId = Player->get_id();
+                G_Server->Hail(PlayerId, ViewId, SystemId);
                 return 1;
             }
             if (A == reinterpret_cast<uintptr_t>(TradeButton))
@@ -1349,9 +1349,9 @@ void HudTarget::Update()
         return;
     }
 
-    ShipName->SetProperty(kWinPropHide, 1, 0);
-    SubtargetName->SetProperty(kWinPropHide, 1, 0);
-    RankText->SetProperty(kWinPropHide, 1, 0);
+    ShipName->Hide();
+    SubtargetName->Hide();
+    RankText->Hide();
     ClearFlagBits(PreviousButton);
     ClearFlagBits(NextButton);
     ClearFlagBits(TradeButton);
@@ -1362,21 +1362,21 @@ bool HudTarget::MouseEvent(FWin3DMouseEvent const* Event)
 {
     // FUN_004e4af0: a release (-1) hides the tool tip; with a picked sub-target and button 2 it
     // plays UI sound 0x18 and routes command 0x1c {view id, SubTargetId} to the camera.
-    if (Event->Button == kWin3DMouseLeft)
-    {
-        NnToolTipHideGlobal();
-        IObjRW* const View = WatchedObjRw(ViewObject);
-        if (SubTargetId != SUBOBJ_ID_NONE && Event->Action == kWin3DMousePress && View != nullptr)
-        {
-            PlayOrRewindUiSoundSlot(kUiSoundHudSubtarget);
-            FSpaceCommand Command = {};
-            Command.Byte26 = 1;
-            Command.Id = USER_SET_TARGET;
-            Command.ObjectId = View->get_id();
-            Command.SubObjectId = SubTargetId;
-            SpaceSendCommand(&Command);
-        }
-    }
+    if (Event->Button != kWin3DMouseLeft)
+        return true;
+
+    NnToolTipHideGlobal();
+    IObjRW* const View = WatchedObjRw(ViewObject);
+    if (SubTargetId == SUBOBJ_ID_NONE || Event->Action != kWin3DMousePress || View == nullptr)
+        return true;
+
+    PlayOrRewindUiSoundSlot(kUiSoundHudSubtarget);
+    FSpaceCommand Command = {};
+    Command.Byte26 = 1;
+    Command.Id = USER_SET_TARGET;
+    Command.ObjectId = View->get_id();
+    Command.SubObjectId = SubTargetId;
+    SpaceSendCommand(&Command);
     return true;
 }
 
@@ -1487,7 +1487,7 @@ void HudTarget::OnScaleFinished()
     SetPos(RequestGroupButton, -0.445f, kRowLoweredY, 0.0f);
     SetPos(ContactListButton, -0.343f, kRowLoweredY, 0.0f);
     SetPos(TargetButton, -0.377f, kRowLoweredY, 0.0f);
-    MinimizedFrame->SetProperty(kWinPropHide, 0, 0);
+    MinimizedFrame->Show();
     SetPos(MinimizedFrame, -0.4105f, kRowLoweredY, -1.0f);
 
     WinControl* const Row[8] = {NextEnemyButton, ScanButton, TractorButton,
@@ -1652,17 +1652,17 @@ bool HudTarget::OnEvent(unsigned MsgId)
         if (Ship == nullptr)
             return true;
         IObjRW* const ShipTarget = Ship->get_target();
-        if (ShipTarget != nullptr)
+        if (ShipTarget == nullptr)
+            return true;
+
+        CObject const* const TargetObject = ShipTarget->cobject();
+        if (TargetObject != nullptr && IsClass(TargetObject, CObject::ClassShip) &&
+            static_cast<CSimple const*>(TargetObject)->OwnerPlayer != 0)
         {
-            CObject const* const TargetObject = ShipTarget->cobject();
-            if (TargetObject != nullptr && IsClass(TargetObject, CObject::ClassShip) &&
-                static_cast<CSimple const*>(TargetObject)->OwnerPlayer != 0)
-            {
-                // The group invite (opcode 0) to the target's owner.
-                unsigned const Owner =
-                    static_cast<unsigned>(static_cast<CSimple const*>(TargetObject)->OwnerPlayer);
-                NnGroupSendWireMessage(0, CHAT_ID(Owner & 0xffffu));
-            }
+            // The group invite (opcode 0) to the target's owner.
+            unsigned const Owner =
+                static_cast<unsigned>(static_cast<CSimple const*>(TargetObject)->OwnerPlayer);
+            NnGroupSendWireMessage(0, CHAT_ID(Owner & 0xffffu));
         }
         return true;
     }
@@ -2271,13 +2271,13 @@ void HudTarget::DrawScanSweep()
         Alpha = Alpha - StepF;
         unsigned char const Fade[4] = {0xff, 0, 0, static_cast<unsigned char>(static_cast<int>(Alpha))};
         Win3DColor4ubv(Fade);
-        if (Index < 10)
-        {
-            Win3DVertex3f(SweepTrail[Index][0], 0.0f, 0.0f);
-            Win3DVertex3f(SweepTrail[Index][0], Height, 0.0f);
-            Win3DVertex3f(0.0f, SweepTrail[Index][1], 0.0f);
-            Win3DVertex3f(Width, SweepTrail[Index][1], 0.0f);
-        }
+        if (Index >= 10)
+            continue;
+
+        Win3DVertex3f(SweepTrail[Index][0], 0.0f, 0.0f);
+        Win3DVertex3f(SweepTrail[Index][0], Height, 0.0f);
+        Win3DVertex3f(0.0f, SweepTrail[Index][1], 0.0f);
+        Win3DVertex3f(Width, SweepTrail[Index][1], 0.0f);
     }
     Win3DEnd();
 

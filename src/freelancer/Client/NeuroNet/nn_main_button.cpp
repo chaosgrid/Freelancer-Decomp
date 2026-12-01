@@ -769,15 +769,7 @@ void NN_MainButton::MakeScaledBackground(float Scale)
     // test on the instance.
     const InstanceIndex Instance = ScaledBackground->MeshHolder.EngineInstance;
     Transform Xform;
-    Xform.Rotation.E[0][0] = 1.0f;
-    Xform.Rotation.E[0][1] = 0.0f;
-    Xform.Rotation.E[0][2] = 0.0f;
-    Xform.Rotation.E[1][0] = 0.0f;
-    Xform.Rotation.E[1][1] = 1.0f;
-    Xform.Rotation.E[1][2] = 0.0f;
-    Xform.Rotation.E[2][0] = 0.0f;
-    Xform.Rotation.E[2][1] = 0.0f;
-    Xform.Rotation.E[2][2] = 1.0f;
+    MatrixSetIdentity(Xform.Rotation);
     const Transform* const Current = DALib::g_Engine->GetInstanceTransform(Instance);
     Xform.Translation.x = Current->Translation.x;
     Xform.Translation.y = Current->Translation.y;
@@ -828,15 +820,7 @@ void NN_MainButton::SetGroupButtonMesh(int Mode)
     // bound instance's current transform (12 dwords) before the mesh is swapped and put back
     // after. The root reuses whatever the button left in it.
     Transform Saved;
-    Saved.Rotation.E[0][0] = 1.0f;
-    Saved.Rotation.E[0][1] = 0.0f;
-    Saved.Rotation.E[0][2] = 0.0f;
-    Saved.Rotation.E[1][0] = 0.0f;
-    Saved.Rotation.E[1][1] = 1.0f;
-    Saved.Rotation.E[1][2] = 0.0f;
-    Saved.Rotation.E[2][0] = 0.0f;
-    Saved.Rotation.E[2][1] = 0.0f;
-    Saved.Rotation.E[2][2] = 1.0f;
+    MatrixSetIdentity(Saved.Rotation);
     Saved.Translation.x = 0.0f;
     Saved.Translation.y = 0.0f;
     Saved.Translation.z = 0.0f;

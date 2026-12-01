@@ -141,15 +141,15 @@ namespace
         // When the precision FUN_004249c0 found (DAT_0061084c) differs from the one the renderer
         // wants (DAT_00610848), put the wanted one back: 24-bit, 53-bit, or the (0, 0) query for
         // anything else.
-        if (G_FpuPrecisionFound != G_FpuPrecisionWanted)
-        {
-            if (G_FpuPrecisionWanted == 24)
-                _control87(_PC_24, _MCW_PC);
-            else if (G_FpuPrecisionWanted == 53)
-                _control87(_PC_53, _MCW_PC);
-            else
-                _control87(0, 0);
-        }
+        if (G_FpuPrecisionFound == G_FpuPrecisionWanted)
+            return;
+
+        if (G_FpuPrecisionWanted == 24)
+            _control87(_PC_24, _MCW_PC);
+        else if (G_FpuPrecisionWanted == 53)
+            _control87(_PC_53, _MCW_PC);
+        else
+            _control87(0, 0);
     }
 
     // FUN_00425140.

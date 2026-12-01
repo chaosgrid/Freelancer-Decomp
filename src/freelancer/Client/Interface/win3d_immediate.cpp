@@ -917,28 +917,28 @@ void Win3DBuildSpherePoints(float* OutPoints, float Radius, int Cols, int Rows)
     }
 
     // Phi the same way, one ring per row; Y and sin(phi) * Radius are rounded once per ring.
-    if (Rows > 0)
+    if (Rows <= 0)
+        return;
+
+    double Phi = 0.0;
+    float* Out = OutPoints;
+    int RowsLeft = Rows;
+    do
     {
-        double Phi = 0.0;
-        float* Out = OutPoints;
-        int RowsLeft = Rows;
-        do
+        const float Y = static_cast<float>(cos(Phi) * static_cast<double>(Radius));
+        const float SinPhiRadius = static_cast<float>(sin(Phi) * static_cast<double>(Radius));
+        for (int Index = 1; Index <= Cols; ++Index)
         {
-            const float Y = static_cast<float>(cos(Phi) * static_cast<double>(Radius));
-            const float SinPhiRadius = static_cast<float>(sin(Phi) * static_cast<double>(Radius));
-            for (int Index = 1; Index <= Cols; ++Index)
-            {
-                Out[1] = Y;
-                Out[0] = static_cast<float>(static_cast<double>(SinPhiRadius) *
-                                            static_cast<double>(CosTable[Index]));
-                Out[2] = static_cast<float>(static_cast<double>(SinPhiRadius) *
-                                            static_cast<double>(SinTable[Index]));
-                Out += 3;
-            }
-            --RowsLeft;
-            Phi += static_cast<double>(PhiStep);
-        } while (RowsLeft != 0);
-    }
+            Out[1] = Y;
+            Out[0] = static_cast<float>(static_cast<double>(SinPhiRadius) *
+                                        static_cast<double>(CosTable[Index]));
+            Out[2] = static_cast<float>(static_cast<double>(SinPhiRadius) *
+                                        static_cast<double>(SinTable[Index]));
+            Out += 3;
+        }
+        --RowsLeft;
+        Phi += static_cast<double>(PhiStep);
+    } while (RowsLeft != 0);
 }
 
 void Win3DDrawSphereGrid(const float* Points, int Cols, int Rows)
@@ -966,24 +966,24 @@ void Win3DDrawSphereGrid(const float* Points, int Cols, int Rows)
     }
 
     // Every longitude line: all Rows points of one column, as a line strip.
-    if (Cols > 0)
+    if (Cols <= 0)
+        return;
+
+    const float* ColStart = Points;
+    int ColsLeft = Cols;
+    do
     {
-        const float* ColStart = Points;
-        int ColsLeft = Cols;
-        do
+        Win3DBegin(kWin3DLineStrip);
+        const float* V = ColStart;
+        for (int RowIndex = 0; RowIndex < Rows; ++RowIndex)
         {
-            Win3DBegin(kWin3DLineStrip);
-            const float* V = ColStart;
-            for (int RowIndex = 0; RowIndex < Rows; ++RowIndex)
-            {
-                Win3DVertex3f(V[0], V[1], V[2]);
-                V += static_cast<size_t>(Cols) * 3;
-            }
-            Win3DEnd();
-            ColStart += 3;
-            --ColsLeft;
-        } while (ColsLeft != 0);
-    }
+            Win3DVertex3f(V[0], V[1], V[2]);
+            V += static_cast<size_t>(Cols) * 3;
+        }
+        Win3DEnd();
+        ColStart += 3;
+        --ColsLeft;
+    } while (ColsLeft != 0);
 }
 
 void Win3DDrawWireSphere(ICamera* Camera, Transform const* Xform, float Radius, int Cols, int Rows)

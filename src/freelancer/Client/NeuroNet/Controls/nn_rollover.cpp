@@ -156,20 +156,20 @@ void NnRolloverControl::LoadRolloverTable()
         return;
     do
     {
-        if (Reader.is_header("RolloverTable") && Reader.read_value())
+        if (!Reader.is_header("RolloverTable") || !Reader.read_value())
+            continue;
+
+        do
         {
-            do
+            if (Reader.is_value("map"))
             {
-                if (Reader.is_value("map"))
-                {
-                    // Both values are read as floats and truncated, key first.
-                    int const Key = static_cast<int>(Reader.get_value_float(0));
-                    int const Value = static_cast<int>(Reader.get_value_float(1));
-                    // A repeated key keeps its first value.
-                    Table.insert(std::pair<int const, int>(Key, Value));
-                }
-            } while (Reader.read_value());
-        }
+                // Both values are read as floats and truncated, key first.
+                int const Key = static_cast<int>(Reader.get_value_float(0));
+                int const Value = static_cast<int>(Reader.get_value_float(1));
+                // A repeated key keeps its first value.
+                Table.insert(std::pair<int const, int>(Key, Value));
+            }
+        } while (Reader.read_value());
     } while (Reader.read_header());
 }
 

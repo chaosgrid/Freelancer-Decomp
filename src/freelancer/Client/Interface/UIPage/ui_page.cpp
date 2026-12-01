@@ -15,6 +15,7 @@
 #include "Space/Environment/star_sphere.h"   // Win3DBindModelview (FUN_00422690)
 
 #include "common_csys.h"
+#include "bit_cast.h"
 
 #include <math.h>
 #include <string.h>
@@ -28,13 +29,6 @@ namespace
     // .data 0x006155ec (-1e-08f), added to the depth of the top-left unproject in
     // MasterWin::Create.
     unsigned const kMasterWinDepthBiasBits = 0xb22bcc77u;
-
-    float FloatFromBits(unsigned Bits)
-    {
-        float Value;
-        memcpy(&Value, &Bits, sizeof(Value));
-        return Value;
-    }
 }
 
 namespace
@@ -188,15 +182,7 @@ namespace UIPage
 
             // Local = identity rotation, translation (Left, Top, 0).
             Transform Local;
-            Local.Rotation.E[0][0] = 1.0f;
-            Local.Rotation.E[0][1] = 0.0f;
-            Local.Rotation.E[0][2] = 0.0f;
-            Local.Rotation.E[1][0] = 0.0f;
-            Local.Rotation.E[1][1] = 1.0f;
-            Local.Rotation.E[1][2] = 0.0f;
-            Local.Rotation.E[2][0] = 0.0f;
-            Local.Rotation.E[2][1] = 0.0f;
-            Local.Rotation.E[2][2] = 1.0f;
+            MatrixSetIdentity(Local.Rotation);
             Local.Translation.x = Entry->Left;
             Local.Translation.y = Entry->Top;
             Local.Translation.z = 0.0f;
@@ -304,7 +290,7 @@ namespace UIPage
         Frame.Rotation.E[2][2] = 1.0f;
         Frame.Translation.x = 0.0f;
         Frame.Translation.y = 0.0f;
-        Frame.Translation.z = FloatFromBits(kMasterWinDepthBiasBits) + TopLeft.z;
+        Frame.Translation.z = BitCast<float>(kMasterWinDepthBiasBits) + TopLeft.z;
 
         PageObject = CreatePage(PageData, &Frame, this);
         return PageObject != nullptr;

@@ -38,25 +38,25 @@ int ComputeInitialEnvironment()
     // [Login]; the character name is DAT_0067e9a0.
     bool const bAutoLogin =
         !G_LoginMgr.LoginName.empty() && G_LoginMgr.SelectCharacterName[0] != 0;
-    if (bAutoLogin)
+    if (!bAutoLogin)
+        return Result;
+
+    // FUN_005accb0 on DAT_0067e84c.
+    if (SinglePlayer() || MenuMpSessionIsReady(&G_LoginMgr.CurrentServer))
     {
-        // FUN_005accb0 on DAT_0067e84c.
-        if (SinglePlayer() || MenuMpSessionIsReady(&G_LoginMgr.CurrentServer))
+        Result = kClientStateQuit;
+        if (ConnectAndLogin(g_display.ini_path.Text) &&        // FUN_005a8960
+            G_LoginMgr.RequestCharacterInfo() != 0 &&          // FUN_005aa680
+            G_LoginMgr.SelectAutoCharacter())                  // FUN_005ab0f0
         {
-            Result = kClientStateQuit;
-            if (ConnectAndLogin(g_display.ini_path.Text) &&        // FUN_005a8960
-                G_LoginMgr.RequestCharacterInfo() != 0 &&          // FUN_005aa680
-                G_LoginMgr.SelectAutoCharacter())                  // FUN_005ab0f0
-            {
-                // FUN_004c4810: the player's base (DAT_00673358) is set.
-                Result = (GetPlayerBaseIdRetail() & 0x3fffffffu) != 0 ? kClientStateBase
-                                                                      : kClientStateSpace;
-            }
-            if (Result == kClientStateQuit)
-            {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", "E:\\FL\\Scratch\\Source\\Client\\main.cpp",
-                      0x476, "ComputeInitialEnvironment() failed - exiting Freelancer");
-            }
+            // FUN_004c4810: the player's base (DAT_00673358) is set.
+            Result = (GetPlayerBaseIdRetail() & 0x3fffffffu) != 0 ? kClientStateBase
+                                                                  : kClientStateSpace;
+        }
+        if (Result == kClientStateQuit)
+        {
+            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", "E:\\FL\\Scratch\\Source\\Client\\main.cpp",
+                  0x476, "ComputeInitialEnvironment() failed - exiting Freelancer");
         }
     }
     return Result;

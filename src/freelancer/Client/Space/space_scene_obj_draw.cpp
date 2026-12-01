@@ -699,13 +699,13 @@ namespace
             if (-RelZ < Radius)
                 Count += LightTreeCollect(OutSlot + Count, Node->Child[3], Query);
         }
-        if (-RelX < Radius)
-        {
-            if (RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[0], Query);
-            if (-RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[2], Query);
-        }
+        if (-RelX >= Radius)
+            return Count;
+
+        if (RelZ < Radius)
+            Count += LightTreeCollect(OutSlot + Count, Node->Child[0], Query);
+        if (-RelZ < Radius)
+            Count += LightTreeCollect(OutSlot + Count, Node->Child[2], Query);
         return Count;
     }
 
@@ -1072,7 +1072,7 @@ namespace
         {
             CObject* const Obj = Go->Object;
             CSolar* Solar = nullptr;
-            if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
                 Solar = static_cast<CSolar*>(Obj);
             if ((static_cast<unsigned char>(Solar->TypeBits) & 7u) != 0 &&
                 static_cast<FClientSolarGameobj*>(Go)->StarSphere == 0)
@@ -1142,7 +1142,7 @@ namespace
 
         // A CEqObj whose archetype has the nomad byte (+0x80) set goes three buckets up.
         CObject* const Obj = Go->Object;
-        if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))
         {
             Archetype::EqObj const* const Arch =
                 static_cast<Archetype::EqObj const*>(Obj->Archetype);
@@ -1494,24 +1494,21 @@ namespace
 
         unsigned char bDidBeamBatch = 0;
 
-        if (TypeIndex < EFT_CUSTOM_EFFECTS)
+        if (TypeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(kGameOptParticles) != 0 && Alchemy != nullptr)
         {
-            if (GetGameOption(kGameOptParticles) != 0 && Alchemy != nullptr)
+            GENRESULT const BeginHr = Alchemy->BeginDraw();
+            if (static_cast<long>(BeginHr) >= 0)
             {
-                GENRESULT const BeginHr = Alchemy->BeginDraw();
-                if (static_cast<long>(BeginHr) >= 0)
+                if (TypeIndex >= 0)
                 {
-                    if (TypeIndex >= 0)
-                    {
-                        EffectTypeBucketWalk(Cam, ClampedDt, TypeIndex);
-                    }
-                    else
-                    {
-                        for (int T = 0; T < EFT_CUSTOM_EFFECTS; ++T)
-                            EffectTypeBucketWalk(Cam, ClampedDt, T);
-                    }
-                    Alchemy->EndDraw();
+                    EffectTypeBucketWalk(Cam, ClampedDt, TypeIndex);
                 }
+                else
+                {
+                    for (int T = 0; T < EFT_CUSTOM_EFFECTS; ++T)
+                        EffectTypeBucketWalk(Cam, ClampedDt, T);
+                }
+                Alchemy->EndDraw();
             }
         }
 
@@ -2183,7 +2180,7 @@ namespace
     CEqObj* EquippedObjEqObj(FClientEquippedObj* Self)
     {
         CObject* const Obj = Self->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassEqObj))
             return nullptr;
         return static_cast<CEqObj*>(Obj);
     }
@@ -2401,7 +2398,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
             {
                 CObject* const Obj = Go->Object;
                 CSolar* Solar = nullptr;
-                if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+                if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
                     Solar = static_cast<CSolar*>(Obj);
                 if ((static_cast<unsigned char>(Solar->TypeBits) & 7u) != 0)
                     continue;
@@ -2484,16 +2481,13 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     unsigned char ClearR = SpaceColor[0];
     unsigned char ClearG = SpaceColor[1];
     unsigned char ClearB = SpaceColor[2];
-    if (G_FieldController != nullptr)
+    if (G_FieldController != nullptr && G_FieldController->GetInsideFade() >= 1.0f)
     {
-        if (G_FieldController->GetInsideFade() >= 1.0f)
-        {
-            FColorRGB Col;
-            G_FieldController->FillFogRgb(&Col);
-            ClearR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.r) * 255.0f));
-            ClearG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.g) * 255.0f));
-            ClearB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.b) * 255.0f));
-        }
+        FColorRGB Col;
+        G_FieldController->FillFogRgb(&Col);
+        ClearR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.r) * 255.0f));
+        ClearG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.g) * 255.0f));
+        ClearB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.b) * 255.0f));
     }
     Gc->Flags = static_cast<unsigned char>(Gc->Flags | kGameCameraClearColour);
     Gc->ClearColor[0] = ClearR;

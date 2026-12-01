@@ -25,24 +25,24 @@ Conventions: *Type* names the getter — *string* (`get_value_string`), *int* (`
 
 ## 1. Sound archetypes (`[Sound]`)
 
-`[Data] sounds = <file>`; loaded by `LoadClientSoundArchIni` ([sound_arch.cpp:2570](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2570)), keys parsed by `FClientSoundArch::ParseValue` ([sound_arch.cpp:2132](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2132)). Only `[Sound]` sections are read; each defines one sound archetype. The `[Data] sounds` key may be repeated to load several files.
+`[Data] sounds = <file>`; loaded by `LoadClientSoundArchIni` ([sound_arch.cpp:2569](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2569)), keys parsed by `FClientSoundArch::ParseValue` ([sound_arch.cpp:2131](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2131)). Only `[Sound]` sections are read; each defines one sound archetype. The `[Data] sounds` key may be repeated to load several files.
 
 A section without `nickname` (or whose nickname is empty) is skipped with `Sound has no nickname`. If the same nickname is defined again, the earlier archetype is **redefined** from the new section (warning `Redefining sound`); two different spellings with the same hash are a collision error and the second is dropped.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | nickname | none | Name of the sound archetype; the hash is the lookup key (also kept as text). | [sound_arch.cpp:2590](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2590) |
-| `file` | string | none | Audio file passed to the sound manager. A later `file` in the same section replaces the earlier one. Not validated here (a missing file is only reported when the sound is loaded). | [sound_arch.cpp:2134](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2134) |
-| `attenuation` | number → int | `0` | Attenuation level, stored as a signed byte. The loader checks it afterwards: values above `0` are clamped to `0`, values below `-96` to `-96`, with a warning `attenuation out of valid range (0, -96)`. `0` is full volume. | [sound_arch.cpp:2142](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2142), [sound_arch.cpp:2619](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2619) |
-| `range` | number [, number] | `-1, -1` (unset) | Audible distance: `range = <min>[, <max>]`. If `max` is omitted it is `min * 30`. A negative `min` resets both to `-1` (unset). A warning `invalid range` is logged when `min >= max`. | [sound_arch.cpp:2148](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2148), [sound_arch.cpp:2639](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2639) |
-| `persistent` | string | not persistent | `space` or `gameflow` (case-insensitive): keep the loaded sound across the space / game-flow phase. Any other value logs `unknown 'persistent' value` and is ignored. | [sound_arch.cpp:2158](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2158) |
-| `type` | string | `normal` | Volume category: `normal`, `interface`, `voice`, `music`, `ambience` (case-insensitive; the spelling is `ambience`). The category selects which user volume (`audio_sfx`, `audio_interface`, `audio_voice`, `audio_music`, `audio_ambient` in `PerfOptions.ini`) applies. Other values log `unknown 'type' value`. | [sound_arch.cpp:2171](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2171), [sound_arch.cpp:2118](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2118) |
-| `streamer` | bool | `false` | Stream the file instead of loading it. | [sound_arch.cpp:2182](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2182) |
-| `is_2d` | bool | `false` | Play as a non-positional (2D) sound. | [sound_arch.cpp:2188](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2188) |
-| `pitch_bendable` | bool | `false` | Allow Doppler/engine pitch bending of the sound. | [sound_arch.cpp:2194](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2194) |
-| `crv_pitch` | number → int | off | Enables random pitch variation: each play picks an integer offset in `-N ... +N` (`N` = the value, stored as a signed byte, so only `1 ... 127` have an effect; `0` or negative = no variation). | [sound_arch.cpp:2200](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2200), [sound_arch.cpp:531](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L531) |
-| `lod1` | nickname | none | Nickname of another sound archetype used as the lower-detail variant; sets **both** LOD slots. Not validated (an unknown name is resolved at play time). | [sound_arch.cpp:2212](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2212) |
-| `lod2` | nickname | none | Second LOD slot only. | [sound_arch.cpp:2214](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2214) |
+| `nickname` | nickname | none | Name of the sound archetype; the hash is the lookup key (also kept as text). | [sound_arch.cpp:2589](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2589) |
+| `file` | string | none | Audio file passed to the sound manager. A later `file` in the same section replaces the earlier one. Not validated here (a missing file is only reported when the sound is loaded). | [sound_arch.cpp:2133](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2133) |
+| `attenuation` | number → int | `0` | Attenuation level, stored as a signed byte. The loader checks it afterwards: values above `0` are clamped to `0`, values below `-96` to `-96`, with a warning `attenuation out of valid range (0, -96)`. `0` is full volume. | [sound_arch.cpp:2141](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2141), [sound_arch.cpp:2618](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2618) |
+| `range` | number [, number] | `-1, -1` (unset) | Audible distance: `range = <min>[, <max>]`. If `max` is omitted it is `min * 30`. A negative `min` resets both to `-1` (unset). A warning `invalid range` is logged when `min >= max`. | [sound_arch.cpp:2147](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2147), [sound_arch.cpp:2638](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2638) |
+| `persistent` | string | not persistent | `space` or `gameflow` (case-insensitive): keep the loaded sound across the space / game-flow phase. Any other value logs `unknown 'persistent' value` and is ignored. | [sound_arch.cpp:2157](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2157) |
+| `type` | string | `normal` | Volume category: `normal`, `interface`, `voice`, `music`, `ambience` (case-insensitive; the spelling is `ambience`). The category selects which user volume (`audio_sfx`, `audio_interface`, `audio_voice`, `audio_music`, `audio_ambient` in `PerfOptions.ini`) applies. Other values log `unknown 'type' value`. | [sound_arch.cpp:2170](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2170), [sound_arch.cpp:2117](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2117) |
+| `streamer` | bool | `false` | Stream the file instead of loading it. | [sound_arch.cpp:2181](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2181) |
+| `is_2d` | bool | `false` | Play as a non-positional (2D) sound. | [sound_arch.cpp:2187](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2187) |
+| `pitch_bendable` | bool | `false` | Allow Doppler/engine pitch bending of the sound. | [sound_arch.cpp:2193](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2193) |
+| `crv_pitch` | number → int | off | Enables random pitch variation: each play picks an integer offset in `-N ... +N` (`N` = the value, stored as a signed byte, so only `1 ... 127` have an effect; `0` or negative = no variation). | [sound_arch.cpp:2199](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2199), [sound_arch.cpp:531](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L531) |
+| `lod1` | nickname | none | Nickname of another sound archetype used as the lower-detail variant; sets **both** LOD slots. Not validated (an unknown name is resolved at play time). | [sound_arch.cpp:2211](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2211) |
+| `lod2` | nickname | none | Second LOD slot only. | [sound_arch.cpp:2213](../../src/freelancer/Client/Common/Audio/sound_arch.cpp#L2213) |
 
 Any other key logs `unknown [Sound] parameter` and is ignored.
 
@@ -103,7 +103,7 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientIniData` ([data
 
 ## 4. Effect types and LOD (`[EffectType]`, `[EffectLOD]`)
 
-These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx.md](client-world-fx.md). The dispatcher is `EffectArchLoadIni` ([vis_effect_arch.cpp:750](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L750)); the parsers are in [effect_type_info.cpp](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp).
+These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx.md](client-world-fx.md). The dispatcher is `EffectArchLoadIni` ([vis_effect_arch.cpp:749](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L749)); the parsers are in [effect_type_info.cpp](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp).
 
 ### 4.1 `[EffectType]`
 
@@ -201,12 +201,12 @@ Files that are loaded as shape databases:
 |---|---|---|
 | `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [mouse.cpp:1100](../../src/freelancer/Client/Common/mouse.cpp#L1100) |
 | `Interface\ButtonTextures.ini` | fixed name | [nn_montage_draw.cpp:44](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L44) |
-| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [nn_navmap.cpp:1057](../../src/freelancer/Client/NeuroNet/NavMap/nn_navmap.cpp#L1057) |
+| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [nn_navmap.cpp:1047](../../src/freelancer/Client/NeuroNet/NavMap/nn_navmap.cpp#L1047) |
 | `Interface\UI\UITextures.ini` | fixed name | [ui_scroll.cpp:157](../../src/freelancer/Client/Interface/UIPage/ui_scroll.cpp#L157) |
-| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [star_sphere.cpp:2631](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2631) |
+| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [star_sphere.cpp:2623](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2623) |
 | the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [hud_element_list.cpp:452](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L452) |
 | every `[Data] effect_shapes` file | `Freelancer.ini` | [dataconfig_progress.cpp:135](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L135), [texture_shapes.cpp:721](../../src/freelancer/Client/Common/Graphics/texture_shapes.cpp#L721) |
-| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [star_sys.cpp:421](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L421), [texture_panels.cpp:969](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L969) |
+| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [star_sys.cpp:421](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L421), [texture_panels.cpp:968](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L968) |
 
 ### 5.1 `[Texture]` section (repeated)
 
@@ -325,28 +325,28 @@ A record is added **as soon as all three keys have been seen in the section** (i
 
 ## 10. Planet-ring file (`FTexturePanels::Load`)
 
-A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([client_equipped_obj.cpp:1056](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1056), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([texture_panels.cpp:940](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L940)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
+A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([client_equipped_obj.cpp:1056](../../src/freelancer/Client/Space/client_equipped_obj.cpp#L1056), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([texture_panels.cpp:939](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L939)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
 
 ### 10.1 `[TexturePanels]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | string, **repeated** | none | Shape database ([section 5](#5-shape-databases-texture-and-shape)) holding the ring textures, resolved against the Data path. | [texture_panels.cpp:973](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L973) |
+| `file` | string, **repeated** | none | Shape database ([section 5](#5-shape-databases-texture-and-shape)) holding the ring textures, resolved against the Data path. | [texture_panels.cpp:972](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L972) |
 
 ### 10.2 `[Exterior]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `color` | number ×3 | previous value | R, G, B of the ring, each `0 ... 255` (divided by 255). | [texture_panels.cpp:985](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L985) |
-| `shape` | string | none | Shape (from the `[TexturePanels]` databases) used for the ring. An unknown name logs `shape ... not found for rings`. | [texture_panels.cpp:991](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L991) |
-| `detail_shape` | string | none | Optional second shape drawn as detail over the first. | [texture_panels.cpp:999](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L999) |
-| `detail_tile` | number, number | previous value | Tiling of the detail shape; the second value is truncated to an integer. | [texture_panels.cpp:1009](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1009) |
-| `opacity` | number | `1.0` | Ring opacity. | [texture_panels.cpp:1014](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1014) |
-| `thickness_edge` | number | `0.1` | Edge fade thickness parameter. | [texture_panels.cpp:1016](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1016) |
-| `inner_edge` | number | `0.1` | Inner edge fade parameter. | [texture_panels.cpp:1018](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1018) |
-| `outer_edge` | number | `0.1` | Outer edge fade parameter. | [texture_panels.cpp:1020](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1020) |
-| `num_segments` | number → int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). Not validated (`0` divides by zero when the angle step is computed). | [texture_panels.cpp:1022](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1022) |
-| `transition_dist` | number | `150` | Distance of the transition between the ring and its far representation. | [texture_panels.cpp:1024](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1024) |
+| `color` | number ×3 | previous value | R, G, B of the ring, each `0 ... 255` (divided by 255). | [texture_panels.cpp:984](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L984) |
+| `shape` | string | none | Shape (from the `[TexturePanels]` databases) used for the ring. An unknown name logs `shape ... not found for rings`. | [texture_panels.cpp:990](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L990) |
+| `detail_shape` | string | none | Optional second shape drawn as detail over the first. | [texture_panels.cpp:998](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L998) |
+| `detail_tile` | number, number | previous value | Tiling of the detail shape; the second value is truncated to an integer. | [texture_panels.cpp:1008](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1008) |
+| `opacity` | number | `1.0` | Ring opacity. | [texture_panels.cpp:1013](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1013) |
+| `thickness_edge` | number | `0.1` | Edge fade thickness parameter. | [texture_panels.cpp:1015](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1015) |
+| `inner_edge` | number | `0.1` | Inner edge fade parameter. | [texture_panels.cpp:1017](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1017) |
+| `outer_edge` | number | `0.1` | Outer edge fade parameter. | [texture_panels.cpp:1019](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1019) |
+| `num_segments` | number → int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). Not validated (`0` divides by zero when the angle step is computed). | [texture_panels.cpp:1021](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1021) |
+| `transition_dist` | number | `150` | Distance of the transition between the ring and its far representation. | [texture_panels.cpp:1023](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L1023) |
 
 ### 10.3 `[Clouds]` (repeated)
 

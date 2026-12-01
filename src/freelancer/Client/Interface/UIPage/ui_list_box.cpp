@@ -38,14 +38,14 @@ bool UiListBox::Create(Win3D* NewParent, void* Payload)
     Win3DRegister(this);
     Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
-    if (Payload != nullptr)
-    {
-        FUiPayloadBounds const* Desc = static_cast<FUiPayloadBounds const*>(Payload);
-        LocalWidth = Desc->Right;
-        Width = Desc->Right;
-        LocalHeight = Desc->Bottom;
-        Height = Desc->Bottom;
-    }
+    if (Payload == nullptr)
+        return true;
+
+    FUiPayloadBounds const* Desc = static_cast<FUiPayloadBounds const*>(Payload);
+    LocalWidth = Desc->Right;
+    Width = Desc->Right;
+    LocalHeight = Desc->Bottom;
+    Height = Desc->Bottom;
     return true;
 }
 

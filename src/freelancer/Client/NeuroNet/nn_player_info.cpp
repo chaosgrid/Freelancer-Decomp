@@ -527,13 +527,13 @@ void NnPlayerInfo::Draw()
     double const Timer =
         GetClientFrameTimeCapped() + static_cast<double>(StatsRequestTimer); // FUN_0042d680
     StatsRequestTimer = static_cast<float>(Timer);
-    if (Timer > 1.0)
-    {
-        StatsRequestTimer = static_cast<float>(Timer - 1.0);
-        unsigned Request = 0;
-        G_Server->RequestPlayerStats(GetPlayerConnectionId(),
-                                     reinterpret_cast<unsigned char*>(&Request), 4);
-    }
+    if (!(Timer > 1.0))
+        return;
+
+    StatsRequestTimer = static_cast<float>(Timer - 1.0);
+    unsigned Request = 0;
+    G_Server->RequestPlayerStats(GetPlayerConnectionId(),
+                                 reinterpret_cast<unsigned char*>(&Request), 4);
 }
 
 void NnPlayerInfo::SortFactions()
@@ -557,13 +557,13 @@ void NnPlayerInfo::SortFactions()
                 FirstKey += static_cast<double>(10.0f);
             if (Second->GroupId == Affiliation)
                 SecondKey += static_cast<double>(10.0f);
-            if (FirstKey > SecondKey)
-            {
-                FNnPlayerInfoFaction const Saved = *First;
-                *First = *Second;
-                *Second = Saved;
-                bSorted = false;
-            }
+            if (!(FirstKey > SecondKey))
+                continue;
+
+            FNnPlayerInfoFaction const Saved = *First;
+            *First = *Second;
+            *Second = Saved;
+            bSorted = false;
         }
     }
 }

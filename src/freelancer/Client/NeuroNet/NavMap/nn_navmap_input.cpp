@@ -194,10 +194,10 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
     if (A == reinterpret_cast<uintptr_t>(AbortNoButton))
     {
-        AbortYesButton->SetProperty(kWinPropHide, 1, 0);
-        AbortYesText->SetProperty(kWinPropHide, 1, 0);
-        AbortNoButton->SetProperty(kWinPropHide, 1, 0);
-        AbortNoText->SetProperty(kWinPropHide, 1, 0);
+        AbortYesButton->Hide();
+        AbortYesText->Hide();
+        AbortNoButton->Hide();
+        AbortNoText->Hide();
         RefreshMissionInfo(); // FUN_0049a580
         return 0;
     }
@@ -687,7 +687,7 @@ bool NeuroNetNavMap::MouseEvent(FWin3DMouseEvent const* Event)
     if (Base != nullptr)
     {
         CObject* const Candidate = Base->cobject();
-        if (Candidate != nullptr && (static_cast<unsigned>(Candidate->ObjectClass) & CObject::ClassObject) == CObject::ClassObject)
+        if (Candidate != nullptr && IsObjectClass(Candidate, CObject::ClassObject))
             Object = Candidate;
     }
     // CObject slot +0x7c beam_object(Pos, the player's orientation,
@@ -695,7 +695,7 @@ bool NeuroNetNavMap::MouseEvent(FWin3DMouseEvent const* Event)
     // whose body 0x062bf1f0 is folded with slot 4 get_orientation.
     Object->beam_object(Pos, Player->get_orientation(), false);
     bDebugTeleportMode = 0;
-    DebugText->SetProperty(kWinPropHide, 1, 0);
+    DebugText->Hide();
     return true;
 }
 
@@ -879,7 +879,7 @@ void NeuroNetNavMap::ShowObjectTools()
     ClickV = V;
     ClickU = U;
     bObjectToolsShown = 1;
-    OptionBridge->SetProperty(kWinPropHide, 0, 0);
+    OptionBridge->Show();
     RayPos.x = static_cast<float>(static_cast<double>(RayPos.x) +
                                    static_cast<double>(OptionBridge->AttachPosition.x));
     RayPos.y = static_cast<float>(static_cast<double>(RayPos.y) +
@@ -1044,7 +1044,7 @@ void NeuroNetNavMap::ShowInfoCard(int IdsName, int IdsInfo, unsigned char Visit,
     FilterModeBeforeInfoCard = G_NavMapFilterMode;
     SetFilterMode(kNavMapFilterInfoCard);
     for (int Index = 0; Index < 4; ++Index)
-        FactionLabels[Index]->SetProperty(kWinPropHide, 1, 0);
+        FactionLabels[Index]->Hide();
     HideObjectTools();
 }
 
@@ -1052,8 +1052,8 @@ void NeuroNetNavMap::AskAbortMission()
 {
     // FUN_0049f2e0. The abort button goes; with a route its title and the question (ids 0x4db
     // in single player, 0x689 in multiplayer) replace the info text, with yes / no.
-    AbortMissionButton->SetProperty(kWinPropHide, 1, 0);
-    AbortMissionText->SetProperty(kWinPropHide, 1, 0);
+    AbortMissionButton->Hide();
+    AbortMissionText->Hide();
     if (G_BestPaths.empty()) // DAT_00672950
         return;
 
@@ -1075,20 +1075,20 @@ void NeuroNetNavMap::AskAbortMission()
     InfoText->AppendContent(Text);
     InfoText->SetScrollOrigin(0, 0);
 
-    AbortYesButton->SetProperty(kWinPropHide, 0, 0);
-    AbortYesText->SetProperty(kWinPropHide, 0, 0);
-    AbortNoButton->SetProperty(kWinPropHide, 0, 0);
-    AbortNoText->SetProperty(kWinPropHide, 0, 0);
+    AbortYesButton->Show();
+    AbortYesText->Show();
+    AbortNoButton->Show();
+    AbortNoText->Show();
 }
 
 void NeuroNetNavMap::ConfirmAbortMission()
 {
     // FUN_0049f540. Yes / no hidden, the info text and the objective
     // rows blanked.
-    AbortYesButton->SetProperty(kWinPropHide, 1, 0);
-    AbortYesText->SetProperty(kWinPropHide, 1, 0);
-    AbortNoButton->SetProperty(kWinPropHide, 1, 0);
-    AbortNoText->SetProperty(kWinPropHide, 1, 0);
+    AbortYesButton->Hide();
+    AbortYesText->Hide();
+    AbortNoButton->Hide();
+    AbortNoText->Hide();
     G_NnTextScratchB[0] = 0;
 
     RenderDisplayList Text;
@@ -1104,7 +1104,7 @@ void NeuroNetNavMap::ConfirmAbortMission()
     InfoText->Flags = static_cast<unsigned char>(InfoText->Flags & ~kWin3DVisible);
     for (int Row = 0; Row < 3; ++Row)
         ObjectiveText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
-    ObjectiveScroll->SetProperty(kWinPropDisable, 1, 0);
+    ObjectiveScroll->Disable();
 
     // Abort the first route's mission (not kinds 7 / 8), then leave
     // the briefing (continue + close) or the NeuroNet screen.
@@ -1225,13 +1225,13 @@ void NeuroNetNavMap::SortBaseList(unsigned char bByBase)
                                      BaseNames[Second.BaseIndex].c_str());
                 }
             }
-            if (Order > 0)
-            {
-                FNavMapBaseEntry const Swap = First;
-                First = Second;
-                Second = Swap;
-                bSorted = false;
-            }
+            if (Order <= 0)
+                continue;
+
+            FNavMapBaseEntry const Swap = First;
+            First = Second;
+            Second = Swap;
+            bSorted = false;
         }
     } while (!bSorted);
 }
@@ -1266,11 +1266,11 @@ void NeuroNetNavMap::RefreshBaseList()
     int const Extra = Count - 15;
     if (Extra <= 0)
     {
-        Scroll->SetProperty(kWinPropDisable, 1, 0);
+        Scroll->Disable();
         Scroll->Flags = static_cast<unsigned char>(Scroll->Flags & ~kWin3DVisible);
         return;
     }
-    Scroll->SetProperty(kWinPropDisable, 0, 0);
+    Scroll->Enable();
     Scroll->Flags = static_cast<unsigned char>(Scroll->Flags | kWin3DVisible);
     Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Extra + 2));
 }

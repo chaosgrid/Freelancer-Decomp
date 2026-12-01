@@ -156,44 +156,44 @@ int FontImp::SearchScaleDelta(float Fixed, int ScreenW, int ScreenH, float Targe
         Step = 1;
     }
     // DAT_005c75f8 (double 0.001).
-    if (std::fabs(Ratio - Target) > 0.001)
+    if (!(std::fabs(Ratio - Target) > 0.001))
+        return Delta;
+
+    for (;;)
     {
-        for (;;)
+        // Compared unsigned.
+        if (static_cast<unsigned>(GetLineHeight()) > static_cast<unsigned>(StartHeight + Delta))
         {
-            // Compared unsigned.
-            if (static_cast<unsigned>(GetLineHeight()) > static_cast<unsigned>(StartHeight + Delta))
+            break;
+        }
+        Realize(StartHeight + Step + Delta);
+        MeasureString(Extent, kPangram, -1);
+        Ratio = static_cast<double>(static_cast<unsigned>(Extent[0])) / WidthF;
+        if (Step > 0)
+        {
+            // Growing -- stop before taking a step that overshoots.
+            if (Ratio > Target)
             {
                 break;
             }
-            Realize(StartHeight + Step + Delta);
-            MeasureString(Extent, kPangram, -1);
-            Ratio = static_cast<double>(static_cast<unsigned>(Extent[0])) / WidthF;
-            if (Step > 0)
-            {
-                // Growing -- stop before taking a step that overshoots.
-                if (Ratio > Target)
-                {
-                    break;
-                }
-                Delta += Step;
-            }
-            else
-            {
-                // Shrinking -- take the step, then stop at or below the target or height 4.
-                Delta += Step;
-                if (Ratio <= Target)
-                {
-                    break;
-                }
-                if (StartHeight + Delta <= 4)
-                {
-                    break;
-                }
-            }
-            if (!(std::fabs(Ratio - Target) > 0.001))
+            Delta += Step;
+        }
+        else
+        {
+            // Shrinking -- take the step, then stop at or below the target or height 4.
+            Delta += Step;
+            if (Ratio <= Target)
             {
                 break;
             }
+            if (StartHeight + Delta <= 4)
+            {
+                break;
+            }
+        }
+        if (!(std::fabs(Ratio - Target) > 0.001))
+        {
+            break;
         }
     }
     return Delta;
@@ -545,82 +545,82 @@ int LoadFonts(char const* Path, IFileSystem* Filesys)
     int Count = 0;
     GetFileSysPath(FullPath, Path, Filesys);
     INI_Reader Reader;
-    if (Reader.open(FullPath, false) && Reader.read_header())
+    if (!Reader.open(FullPath, false) || !Reader.read_header())
+        return Count;
+
+    do
     {
-        do
+        if (!Reader.is_header("TrueType"))
         {
-            if (!Reader.is_header("TrueType"))
+            continue;
+        }
+        TString<0x80> Nickname;
+        Nickname.Length = 0;
+        Nickname.Data[0] = '\0';
+        TString<0x80> FontName;
+        FontName.Length = 0;
+        FontName.Data[0] = '\0';
+        float FixedHeight = 0.0f;
+        while (Reader.read_value())
+        {
+            if (Reader.is_value("nickname"))
             {
-                continue;
-            }
-            TString<0x80> Nickname;
-            Nickname.Length = 0;
-            Nickname.Data[0] = '\0';
-            TString<0x80> FontName;
-            FontName.Length = 0;
-            FontName.Data[0] = '\0';
-            float FixedHeight = 0.0f;
-            while (Reader.read_value())
-            {
-                if (Reader.is_value("nickname"))
+                char const* const Value = Reader.get_value_string();
+                if (Value == nullptr)
                 {
-                    char const* const Value = Reader.get_value_string();
-                    if (Value == nullptr)
-                    {
-                        Nickname.Length = 0;
-                        Nickname.Data[0] = '\0';
-                    }
-                    else
-                    {
-                        Nickname.Length = CopyBoundedString(Nickname.Data, 0x80, Value);
-                    }
-                }
-                else if (Reader.is_value("font"))
-                {
-                    char const* const Value = Reader.get_value_string(0);
-                    if (Value == nullptr)
-                    {
-                        FontName.Length = 0;
-                        FontName.Data[0] = '\0';
-                    }
-                    else
-                    {
-                        FontName.Length = CopyBoundedString(FontName.Data, 0x80, Value);
-                    }
-                }
-                else if (Reader.is_value("fixed_height"))
-                {
-                    FixedHeight = Reader.get_value_float(0);
-                }
-            }
-            // A default FontImp copied onto the list's end (FUN_00418bc0 / FUN_00418cd0).
-            {
-                FontImp Temp;
-                G_FontList.insert(G_FontList.end(), Temp);
-            }
-            FontImp* const Imp = &G_FontList.back();
-            Imp->SetName(Nickname.Data);
-            // Retail's own test of the node pointer (never null).
-            if (Imp != nullptr)
-            {
-                FFontDesc Desc;
-                Desc.Face = FontName.Data;
-                Desc.FixedHeight = FixedHeight;
-                Desc.bBold = false;
-                Desc.bItalic = false;
-                Desc.bUnderline = false;
-                if (Imp->Init(Desc))
-                {
-                    ++Count;
+                    Nickname.Length = 0;
+                    Nickname.Data[0] = '\0';
                 }
                 else
                 {
-                    FDUMP(kFdumpError, "%s(%d) : *** ERROR: failed to create FONT font %s", kFontCpp,
-                          0xae4, Nickname.Data);
+                    Nickname.Length = CopyBoundedString(Nickname.Data, 0x80, Value);
                 }
             }
-        } while (Reader.read_header());
-    }
+            else if (Reader.is_value("font"))
+            {
+                char const* const Value = Reader.get_value_string(0);
+                if (Value == nullptr)
+                {
+                    FontName.Length = 0;
+                    FontName.Data[0] = '\0';
+                }
+                else
+                {
+                    FontName.Length = CopyBoundedString(FontName.Data, 0x80, Value);
+                }
+            }
+            else if (Reader.is_value("fixed_height"))
+            {
+                FixedHeight = Reader.get_value_float(0);
+            }
+        }
+        // A default FontImp copied onto the list's end (FUN_00418bc0 / FUN_00418cd0).
+        {
+            FontImp Temp;
+            G_FontList.insert(G_FontList.end(), Temp);
+        }
+        FontImp* const Imp = &G_FontList.back();
+        Imp->SetName(Nickname.Data);
+        // Retail's own test of the node pointer (never null).
+        if (Imp == nullptr)
+            continue;
+
+        FFontDesc Desc;
+        Desc.Face = FontName.Data;
+        Desc.FixedHeight = FixedHeight;
+        Desc.bBold = false;
+        Desc.bItalic = false;
+        Desc.bUnderline = false;
+        if (Imp->Init(Desc))
+        {
+            ++Count;
+        }
+        else
+        {
+            FDUMP(kFdumpError, "%s(%d) : *** ERROR: failed to create FONT font %s", kFontCpp,
+                  0xae4, Nickname.Data);
+        }
+    } while (Reader.read_header());
     return Count;
 }
 

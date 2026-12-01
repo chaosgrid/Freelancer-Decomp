@@ -176,13 +176,13 @@ bool ModifyPlayerEquipRetail(unsigned short Id, CacheString const* Hardpoint, in
 
     // The GF ObjectShip singleton (FUN_00446be0, DAT_00668a9c): FUN_00447850 / FUN_004477d0.
     FObjectShip* const Ship = GfObjectShip();
-    if (Ship != nullptr)
-    {
-        Ship->UnmountEquipment(Removed, Moved.ArchId, Moved.Id,
-                               reinterpret_cast<CacheString const*>(&Moved.Hardpoint),
-                               static_cast<unsigned>(Moved.Count));
-        Ship->MountEquipment(Added, Moved.ArchId, Moved.Id, Hardpoint, Count, Health);
-    }
+    if (Ship == nullptr)
+        return true;
+
+    Ship->UnmountEquipment(Removed, Moved.ArchId, Moved.Id,
+                           reinterpret_cast<CacheString const*>(&Moved.Hardpoint),
+                           static_cast<unsigned>(Moved.Count));
+    Ship->MountEquipment(Added, Moved.ArchId, Moved.Id, Hardpoint, Count, Health);
     return true;
 }
 

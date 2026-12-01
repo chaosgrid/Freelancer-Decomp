@@ -613,7 +613,7 @@ namespace
     CLoot* TractorLootOf(IObjRW* Target)
     {
         CObject* const Obj = const_cast<CObject*>(Target->cobject());
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassLoot) != CObject::ClassLoot)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassLoot))
             return nullptr;
         return static_cast<CLoot*>(Obj);
     }

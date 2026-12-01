@@ -16,6 +16,7 @@
 #include "dacom.h"
 #include "engine/engbase.h"
 #include "readfile.h" // IFileSystem : IComponentFactory (DALib::g_Data into FDeformLodDesc)
+#include "bit_cast.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -52,20 +53,6 @@ namespace
     {
         Name.Length = 0;
         Name.Data[0] = '\0';
-    }
-
-    // IDeformable::Play takes every trailing argument as a dword; a float goes through as its
-    // bit pattern.
-    void* DwordArg(float Value)
-    {
-        uintptr_t Bits = 0;
-        memcpy(&Bits, &Value, sizeof(Value));
-        return reinterpret_cast<void*>(Bits);
-    }
-
-    void* DwordArg(unsigned Value)
-    {
-        return reinterpret_cast<void*>(static_cast<uintptr_t>(Value));
     }
 }
 
@@ -287,14 +274,14 @@ InstanceIndex FEngineCharacterAccessoryLink::Connect(long Bone)
                                                      &CharacterKey, Instance,
                                                      &AccessoryKey) != 0;
     }
-    if (bFailed)
-    {
-        FDUMP(kFdumpWarning,
-              "%s(%d) : *** WARNING: Accessory - connection failed! (%s)  acc_hp='%s'  "
-              "obj_hp='%s'\n",
-              kEngineCharacterH, 0x4e, Mesh.Data, AccessoryHardpoint.Data,
-              CharacterHardpoint.Data);
-    }
+    if (!bFailed)
+        return Instance;
+
+    FDUMP(kFdumpWarning,
+          "%s(%d) : *** WARNING: Accessory - connection failed! (%s)  acc_hp='%s'  "
+          "obj_hp='%s'\n",
+          kEngineCharacterH, 0x4e, Mesh.Data, AccessoryHardpoint.Data,
+          CharacterHardpoint.Data);
     return Instance;
 }
 
@@ -442,14 +429,14 @@ bool FEngineCharacterBody::Build(Costume const& Key)
         Holder->EngineInstance = Link.Connect(GetRootBone());
 
         // With a material library, the first one into the holder (FUN_00420f30).
-        if (!Found->Materials.empty())
-        {
-            char const* const First = CStrOrEmpty(Found->Materials.front());
-            CacheString Material;
-            Material.clear();
-            Material.Value = StringAlloc(First, true);
-            Holder->SetMaterials(Material.Value, nullptr);
-        }
+        if (Found->Materials.empty())
+            continue;
+
+        char const* const First = CStrOrEmpty(Found->Materials.front());
+        CacheString Material;
+        Material.clear();
+        Material.Value = StringAlloc(First, true);
+        Holder->SetMaterials(Material.Value, nullptr);
     } // Link destroyed (FUN_004de730)
 
     return Deformable != nullptr;
@@ -493,11 +480,14 @@ bool FEngineCharacterBody::PlayAnimation(char const* Name, unsigned Arg2, float 
 
     void* const Script = GetCharacterInfoDb()->AcquireScriptByName(AnimNames[Slot].Data);
 
+    // IDeformable::Play takes every trailing argument as a dword; a float goes through as its
+    // bit pattern.
     GENRESULT const Result = DALib::g_Deform->Play(Deformable, &AnimIds[Slot], Script,
-                                                 const_cast<char*>(Name), DwordArg(Arg2),
-                                                 DwordArg(Arg3), DwordArg(Arg4), DwordArg(1.0f),
-                                                 DwordArg(static_cast<unsigned>(Arg5)),
-                                                 DwordArg(-1.0f), nullptr);
+                                                 const_cast<char*>(Name), BitCast<void*>(Arg2),
+                                                 BitCast<void*>(Arg3), BitCast<void*>(Arg4),
+                                                 BitCast<void*>(1.0f),
+                                                 BitCast<void*>(static_cast<unsigned>(Arg5)),
+                                                 BitCast<void*>(-1.0f), nullptr);
     if (Result != 0)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
@@ -587,14 +577,14 @@ FEngineCharacterBody* FEngineCharacterCache::FindOrCreate(Costume const& Key)
 
         // With a material library, the first one (the local is never cleared again) into the
         // holder's first material slot.
-        if (!Found->Materials.empty())
-        {
-            char const* const First = CStrOrEmpty(Found->Materials.front());
-            CacheString Material;
-            Material.clear();
-            Material.Value = StringAlloc(First, true);
-            Holder->SetMaterials(Material.Value, nullptr);
-        }
+        if (Found->Materials.empty())
+            continue;
+
+        char const* const First = CStrOrEmpty(Found->Materials.front());
+        CacheString Material;
+        Material.clear();
+        Material.Value = StringAlloc(First, true);
+        Holder->SetMaterials(Material.Value, nullptr);
     }
 
     if (Body->Deformable == nullptr)
