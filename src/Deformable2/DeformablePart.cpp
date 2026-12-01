@@ -5,6 +5,7 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePart.cpp.
 
 #include "Deformable2.h"
+#include "bit_cast.h"
 #include "render/slots.h"
 #include "EyeMaterial.h"
 #include "common_misc.h"
@@ -132,9 +133,7 @@ unsigned char FDeformPart::BoundSphere(float* OutRadius, Vector* OutCenter)
     Math->TransformXform(Transformed,
                          *BoneAtC,
                          *OutCenter); // +0x28
-    OutCenter->x = Transformed.x;
-    OutCenter->y = Transformed.y;
-    OutCenter->z = Transformed.z;
+    *OutCenter = Transformed;
     return bOk;
 }
 
@@ -410,11 +409,8 @@ unsigned char FMeshArchetype::Skin(FLodHolder* Holder, FDeformVbDesc* Vb, unsign
                 const float LenSq = (float)(
                     ((double)Out[4] * Out[4] + (double)Out[5] * Out[5]) +
                     (double)Out[3] * Out[3]);
-                int Bits = 0;
-                std::memcpy(&Bits, &LenSq, sizeof(Bits));
-                Bits = (int)(0x5F3759DFu - (unsigned int)(Bits >> 1));
-                float Estimate = 0.0f;
-                std::memcpy(&Estimate, &Bits, sizeof(Estimate));
+                const int Bits = (int)(0x5F3759DFu - (unsigned int)(BitCast<int>(LenSq) >> 1));
+                const float Estimate = BitCast<float>(Bits);
                 const double Y0 = (double)Estimate;
                 const double InvLen =
                     (1.5 - Y0 * Y0 * (double)LenSq * 0.5) * Y0;
@@ -449,8 +445,7 @@ static void NegateVec3(const Vector* Source, Vector* Dest)
 // so an in-place transpose works; the copy keeps that.
 static void Transpose3x3(const Matrix* Source, Matrix* Dest)
 {
-    Matrix Copy;
-    std::memcpy(&Copy, Source, sizeof(Copy));
+    Matrix Copy = *Source;
     Dest->E[0][0] = Copy.E[0][0];
     Dest->E[0][1] = Copy.E[1][0];
     Dest->E[0][2] = Copy.E[2][0];
@@ -470,9 +465,7 @@ void MathTransformVec3(Vector* Dest, const Matrix* Rotation, const Vector* In)
     Math->TransposeTransform(Tmp,
                                                           *Rotation,
                                                           *In); // +0x38
-    Dest->x = Tmp.x;
-    Dest->y = Tmp.y;
-    Dest->z = Tmp.z;
+    *Dest = Tmp;
 }
 
 // FUN_065f71c0: texcoord extra from FVF bits 8–11 count, sizes at bit 16+.
@@ -585,17 +578,14 @@ unsigned char FMeshArchetype::Draw(ICamera* Camera, FDeformPart* Part)
         AcquireMathEngine()->MulTransform(Composed,
                                           *View,
                                           *Root); // +0x1C
-        Transform Modelview;
-        std::memcpy(&Modelview, &Composed, sizeof(Modelview));
+        Transform Modelview = Composed;
         G_Pipeline->SetModelview(&Modelview);
     }
     else
     {
         Transform Identity;
         MatrixSetIdentity(Identity.Rotation);
-        Identity.Translation.x = 0.0f;
-        Identity.Translation.y = 0.0f;
-        Identity.Translation.z = 0.0f;
+        Identity.Translation = {0.0f, 0.0f, 0.0f};
         G_Pipeline->SetWorld(&Identity);
     }
 

@@ -814,9 +814,7 @@ unsigned char FMeshArchetype::GetBoundSphere(float* OutRadius, Vector* OutCenter
             Sum[2] = Points[MaxZ * 3 + 2] + Points[MinZ * 3 + 2];
             float Center[3];
             ScaleVec3(Center, Sum, 0.5f);
-            SphereCenter.x = Center[0];
-            SphereCenter.y = Center[1];
-            SphereCenter.z = Center[2];
+            SphereCenter = {Center[0], Center[1], Center[2]};
             float Extent = (Dx > Dy) ? Dx : Dy;
             if (!(Extent > Dz))
                 Extent = Dz;
@@ -852,9 +850,7 @@ unsigned char FMeshArchetype::GetBoundSphere(float* OutRadius, Vector* OutCenter
                     WriteVec3(NewCenter, (float)((double)Blend[0] * Inv),
                               (float)((double)Blend[1] * Inv),
                               (float)((double)Blend[2] * Inv));
-                    SphereCenter.x = NewCenter[0];
-                    SphereCenter.y = NewCenter[1];
-                    SphereCenter.z = NewCenter[2];
+                    SphereCenter = {NewCenter[0], NewCenter[1], NewCenter[2]};
                 }
                 Index += 1;
             }
@@ -888,9 +884,7 @@ unsigned char FMeshArchetype::GetBoundSphere(float* OutRadius, Vector* OutCenter
         }
         SphereReady = bNonEmpty;
     }
-    OutCenter->x = SphereCenter.x;
-    OutCenter->y = SphereCenter.y;
-    OutCenter->z = SphereCenter.z;
+    *OutCenter = SphereCenter;
     *OutRadius = SphereRadius;
     return 1;
 }

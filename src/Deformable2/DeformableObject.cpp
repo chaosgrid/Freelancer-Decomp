@@ -4,6 +4,7 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp.
 
 #include "Deformable2.h"
+#include "bit_cast.h"
 #include "EyeMaterial.h"
 #include "common_misc.h"
 #include "msvcrt_compat.h"
@@ -413,12 +414,9 @@ void FDeformInstance::DrawParts(void* /*Unused*/, ICamera* Camera, int* OutLod, 
     if (PartCount <= 0)
         return;
     static_assert(sizeof(ICamera*) == sizeof(float), "the radius shares the camera's slot");
-    float Radius = 0.0f;
-    std::memcpy(&Radius, &Camera, sizeof(Radius));
-    Vector Center;
-    Center.x = 0.0f;
-    Center.y = 0.0f;
-    Center.z = 0.0f;
+    float Radius;
+    BitCopy(Radius, Camera);
+    Vector Center = {0.0f, 0.0f, 0.0f};
     int Index = 0;
     do
     {
@@ -429,10 +427,7 @@ void FDeformInstance::DrawParts(void* /*Unused*/, ICamera* Camera, int* OutLod, 
         AcquireMathEngine()->TransformXform(ViewCenter,
                                             *View,
                                             Center); // +0x28
-        Vector Probe;
-        Probe.x = ViewCenter.x;
-        Probe.y = ViewCenter.y;
-        Probe.z = ViewCenter.z;
+        Vector Probe = ViewCenter;
         const int Rank = Camera->ClassifySphere(&Probe, Radius);
         if (Rank > 2)
             Part->DrawLive(Camera, RenderArg);
@@ -498,10 +493,7 @@ int FDeformInstance::PlayAnim(void* Name, void* Extra, void* ArgC, void* ArgD, v
     FBoneRuntime* Bone = PartArray[0].Lod->BoneSlots;
     const Vector* BonePos =
         &Bone->LocalTransform.Translation;
-    Vector Vec;
-    Vec.x = 0.0f;
-    Vec.y = 0.0f;
-    Vec.z = 0.0f;
+    Vector Vec = {0.0f, 0.0f, 0.0f};
     const float ArgCFloat = FloatFromOpaqueDword(ArgC);
     if (ArgCFloat > 0.0f)
     {
@@ -558,9 +550,7 @@ int FDeformInstance::PlayAnim(void* Name, void* Extra, void* ArgC, void* ArgD, v
     I3DMathEngine* Math = AcquireMathEngine();
     Math->QuaternionToMatrix(Xform.Rotation,
                              *reinterpret_cast<const Quaternion*>(Quat)); // +0x54
-    Xform.Translation.x = Pos.x;
-    Xform.Translation.y = Pos.y;
-    Xform.Translation.z = Pos.z;
+    Xform.Translation = Pos;
     const long Applied = (long)(G_Animation->EvalPlayback(
         (unsigned long)Handle,
         (unsigned long)((ptrdiff_t)ArgG), ArgCFloat,
@@ -575,7 +565,7 @@ int FDeformInstance::PlayAnim(void* Name, void* Extra, void* ArgC, void* ArgD, v
     Node->Active = 0;
     LinkListNode(this, Node);
     Node->Event = reinterpret_cast<FIkEvent*>(((ptrdiff_t)Handle));
-    std::memcpy(&Node->StartHeight, &Y, sizeof(float));
+    Node->StartHeight = Y;
     return Handle;
 }
 
@@ -898,7 +888,7 @@ void DACOM_API FDeformInstance::OnLoop(unsigned long ChannelKey, Transform* Xfor
     I3DMathEngine* Math = AcquireMathEngine();
     Math->QuaternionToMatrix(Mat,
                              Quat); // +0x54
-    std::memcpy(&Xform->Rotation, &Mat, sizeof(Mat));
+    Xform->Rotation = Mat;
     if (ForwardSink == nullptr)
         return;
     ForwardSink->OnLoop(ChannelKey, Xform, Context);
@@ -940,6 +930,19 @@ void IkMathQuatToMatrix(Matrix* Out, const Quaternion* Quat)
 // there), TargetPos the point or direction, TargetOrient the orientation target. LockCount
 // joint ids follow the struct at +0x20.
 static_assert(sizeof(FDeformAimDesc) == 0x20, "aim desc lock ids +20");
+
+// The seven-dword play header IChannel::Play reads (EngBase's FPlayHeader).
+struct FIkPlayHeader
+{
+    float StartTime;             // [0]
+    unsigned long LoopFlags;     // [1]
+    float Rate;                  // [2]
+    void* BlendDuration;         // [3] the blend time slot; AllocAimEvent passes its PlayExtra dword
+    float Scale;                 // [4]
+    float TranslationScale;      // [5]
+    const ::Transform* Transform; // [6]
+};
+static_assert(sizeof(FIkPlayHeader) == 7 * 4, "play header is seven dwords");
 
 // FUN_065f5400 (thiscall on the instance: Desc, PlayExtra).
 FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* PlayExtra)
@@ -1036,15 +1039,14 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
         return reinterpret_cast<FIkListNode*>(((ptrdiff_t)-1));
     }
 
-    unsigned long PlayBlob[7];
-    PlayBlob[0] = 0;
-    PlayBlob[1] = (Aim->Flags >> 1) & 0x80u;
-    const float One = 1.0f;
-    std::memcpy(&PlayBlob[2], &One, sizeof(One));
-    PlayBlob[3] = (unsigned long)((ptrdiff_t)PlayExtra);
-    std::memcpy(&PlayBlob[4], &One, sizeof(One));
-    std::memcpy(&PlayBlob[5], &One, sizeof(One));
-    PlayBlob[6] = 0;
+    FIkPlayHeader PlayHeader;
+    PlayHeader.StartTime = 0.0f;
+    PlayHeader.LoopFlags = (Aim->Flags >> 1) & 0x80u;
+    PlayHeader.Rate = 1.0f;
+    PlayHeader.BlendDuration = PlayExtra;
+    PlayHeader.Scale = 1.0f;
+    PlayHeader.TranslationScale = 1.0f;
+    PlayHeader.Transform = nullptr;
     unsigned long CreateCookie[4];
     CreateCookie[0] = 0;
     CreateCookie[1] = 0;
@@ -1058,7 +1060,7 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
         const unsigned long Key = G_Channel->CreateTyped(
             Event, 4, CreateCookie, (void*)((ptrdiff_t)BindB));
         Event->Channels[Index] = (void*)((ptrdiff_t)Key);
-        G_Channel->Play(Key, (float*)PlayBlob);
+        G_Channel->Play(Key, reinterpret_cast<float*>(&PlayHeader));
 
         const FEngineJointBlock* Relative = G_Engine->GetInstanceRelative(JointInstance);
         // (hi + lo) * 0.5 (DAT_06601338) in double, rounded to float once.
@@ -1079,7 +1081,7 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
         G_Engine->GetJointParams(JointInstance, 0, JointQuat);
         Matrix LiveMat;
         IkMathQuatToMatrix(&LiveMat, reinterpret_cast<const Quaternion*>(JointQuat));
-        std::memcpy(&Event->BindMats[Index], &LiveMat, sizeof(LiveMat));
+        Event->BindMats[Index] = LiveMat;
 
         const int LockCount = Aim->LockCount;
         const int* LockIds = reinterpret_cast<const int*>(Aim + 1);

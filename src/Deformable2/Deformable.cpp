@@ -64,13 +64,12 @@ void FBoneRuntime::ComposeWorldMatrix(const Transform* InverseRoot)
         Local,
         LocalTransform,
         Source->BoneToRoot); // +0x1C
-    Transform LocalCopy;
-    std::memcpy(&LocalCopy, &Local, sizeof(LocalCopy));
+    Transform LocalCopy = Local;
     Transform World;
     AcquireMathEngine()->MulTransform(World,
                                       *InverseRoot,
                                       LocalCopy); // +0x1C
-    std::memcpy(&WorldMatrix, &World, sizeof(World));
+    WorldMatrix = World;
 }
 
 // EngBase's IEngine, acquired by QI. Every slot this module calls (+0x20, +0x24,
@@ -251,9 +250,7 @@ FBoneRuntime::FBoneRuntime()
     Flags = 0;
     std::memset(FlagPadding, 0, sizeof(FlagPadding));
     WriteIdentity3x3(&WorldMatrix.Rotation);
-    WorldMatrix.Translation.x = 0.0f;
-    WorldMatrix.Translation.y = 0.0f;
-    WorldMatrix.Translation.z = 0.0f;
+    WorldMatrix.Translation = {0.0f, 0.0f, 0.0f};
 }
 
 // The FUN_065f1550 construct loop body for one slot. The memset stands in for the operator
@@ -354,9 +351,7 @@ void DACOM_API FBoneRuntime::destroy_instance(long /*Inst*/)
 void DACOM_API FBoneRuntime::set_position(long /*Inst*/, Vector const& Pos)
 {
     Vector* const Dest = &LocalTransform.Translation;
-    Dest->x = Pos.x;
-    Dest->y = Pos.y;
-    Dest->z = Pos.z;
+    *Dest = Pos;
     if ((this->Flags & 1u) != 0)
         this->Flags = (unsigned char)(this->Flags | kBoneFlagPoseChanged);
 }
@@ -372,7 +367,7 @@ Vector const& DACOM_API FBoneRuntime::get_position(long /*Inst*/) const
 void DACOM_API FBoneRuntime::set_orientation(long /*Inst*/, Matrix const& Orient)
 {
     const unsigned char Flags = this->Flags;
-    std::memcpy(&LocalTransform.Rotation, &Orient, 9 * sizeof(float));
+    LocalTransform.Rotation = Orient;
     if ((Flags & 1u) != 0)
         this->Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
 }
@@ -393,7 +388,7 @@ Transform const& DACOM_API FBoneRuntime::get_transform(long /*Inst*/) const
 void DACOM_API FBoneRuntime::set_transform(long /*Inst*/, Transform const& Xform)
 {
     const unsigned char Flags = this->Flags;
-    std::memcpy(&LocalTransform, &Xform, 12 * sizeof(float));
+    LocalTransform = Xform;
     if ((Flags & 1u) != 0)
         this->Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
 }
@@ -953,10 +948,7 @@ GENRESULT DACOM_API FDeformable::SetPosePos(void* Instance, const Vector* Pos)
     if (DeformInstance == nullptr)
         return GR_GENERIC;
     DeformInstance->SweepExpiredList();
-    Vector Vec;
-    Vec.x = Pos->x;
-    Vec.y = Pos->y;
-    Vec.z = Pos->z;
+    Vector Vec = *Pos;
     unsigned char bHit = 0;
     FIkListNode* Node = DeformInstance->ListHead;
     while (Node != nullptr)
@@ -968,12 +960,8 @@ GENRESULT DACOM_API FDeformable::SetPosePos(void* Instance, const Vector* Pos)
             float Duration;
             Vector MappedA;
             Vector MappedB;
-            MappedA.x = 0.0f;
-            MappedA.y = 0.0f;
-            MappedA.z = 0.0f;
-            MappedB.x = 0.0f;
-            MappedB.y = 0.0f;
-            MappedB.z = 0.0f;
+            MappedA = {0.0f, 0.0f, 0.0f};
+            MappedB = {0.0f, 0.0f, 0.0f};
             double Sum = 0.0;
             if (G_Animation->GetDurationIfNamed(Handle, &Duration) != 0)
             {
@@ -1052,12 +1040,8 @@ GENRESULT DACOM_API FDeformable::SetHeight(void* Instance, float Height)
             {
                 Vector MappedA;
                 Vector MappedB;
-                MappedA.x = 0.0f;
-                MappedA.y = 0.0f;
-                MappedA.z = 0.0f;
-                MappedB.x = 0.0f;
-                MappedB.y = 0.0f;
-                MappedB.z = 0.0f;
+                MappedA = {0.0f, 0.0f, 0.0f};
+                MappedB = {0.0f, 0.0f, 0.0f};
                 G_Animation->TouchMapped(Handle, &MappedA, &MappedB);
                 Base = Duration;
                 Add = MappedB.y;
@@ -1074,10 +1058,7 @@ GENRESULT DACOM_API FDeformable::SetHeight(void* Instance, float Height)
                                  (double)Ref;
             if (std::fabs(Delta) > 1.1920928955078125e-07)
             {
-                Vector Vec;
-                Vec.x = 0.0f;
-                Vec.y = (float)Delta;
-                Vec.z = 0.0f;
+                Vector Vec = {0.0f, (float)Delta, 0.0f};
                 G_Animation->AddOverlayPos(Handle, &Vec);
             }
         }
@@ -1179,20 +1160,14 @@ GENRESULT DACOM_API FDeformable::GetBoundSphere(void* Instance, float* OutRadius
         return GR_GENERIC;
 
     float BestRadius = 0.0f;
-    Vector FirstCenter;
-    FirstCenter.x = 0.0f;
-    FirstCenter.y = 0.0f;
-    FirstCenter.z = 0.0f;
+    Vector FirstCenter = {0.0f, 0.0f, 0.0f};
     DeformInstance->PartArray[0].BoundSphere(&BestRadius, &FirstCenter);
 
     int Index = 0;
     while (Index < DeformInstance->PartCount)
     {
         float Radius = 0.0f;
-        Vector Center;
-        Center.x = 0.0f;
-        Center.y = 0.0f;
-        Center.z = 0.0f;
+        Vector Center = {0.0f, 0.0f, 0.0f};
         DeformInstance->PartArray[Index].BoundSphere(&Radius, &Center);
         const double Dx = (double)Center.x - (double)FirstCenter.x;
         const double Dy = (double)Center.y - (double)FirstCenter.y;
@@ -1205,9 +1180,7 @@ GENRESULT DACOM_API FDeformable::GetBoundSphere(void* Instance, float* OutRadius
     }
     if (!(BestRadius > 0.0f))
         return GR_GENERIC;
-    OutCenter->x = FirstCenter.x;
-    OutCenter->y = FirstCenter.y;
-    OutCenter->z = FirstCenter.z;
+    *OutCenter = FirstCenter;
     *OutRadius = BestRadius;
     return GR_OK;
 }

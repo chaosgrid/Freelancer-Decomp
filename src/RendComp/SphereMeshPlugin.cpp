@@ -7,6 +7,7 @@
 // Retail: RendComp.dll, Src\RendComp\SphereMesh\SphereMeshArchetype.cpp.
 
 #include "RendComp.h"
+#include "bit_cast.h"
 #include "RenderPlugin.h"
 #include "TriMesh.h"         // the TriMesh archetype (FTriMeshArch)
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -214,7 +215,7 @@ public:
                             Value.Type = 0;
                             Value.Payload0 = 0;
                             Candidate->GetParameterValue(8, &Value);
-                            std::memcpy(&Scale, &Value.Payload0, 4);
+                            BitCopy(Scale, Value.Payload0); // a pointer for types 5-7
                             if (Value.Type == kMaterialParamString || Value.Type == kMaterialParamTextureName)
                             {
                                 if (Value.Payload0 != 0)
@@ -325,9 +326,7 @@ static void SphereFaceRotation(Transform& Out, int Face, float HalfPi)
         break;
     default:
         MatrixSetIdentity(Out.Rotation);
-        Out.Translation.x = 0.0f;
-        Out.Translation.y = 0.0f;
-        Out.Translation.z = 0.0f;
+        Out.Translation = {0.0f, 0.0f, 0.0f};
         return;
     }
     const float C = (float)Cos;
@@ -347,9 +346,7 @@ static void SphereFaceRotation(Transform& Out, int Face, float HalfPi)
         return;
     }
     // [1 0 0; 0 c -s; 0 s c], translation zeroed.
-    Out.Translation.x = 0.0f;
-    Out.Translation.y = 0.0f;
-    Out.Translation.z = 0.0f;
+    Out.Translation = {0.0f, 0.0f, 0.0f};
     Out.Rotation.E[0][0] = 1.0f;
     Out.Rotation.E[0][1] = 0.0f;
     Out.Rotation.E[0][2] = 0.0f;
@@ -1001,10 +998,7 @@ public:
         }
 
         // The modelview origin into a local nothing reads afterwards (as retail).
-        Vector Origin;
-        Origin.x = 0.0f;
-        Origin.y = 0.0f;
-        Origin.z = 0.0f;
+        Vector Origin = {0.0f, 0.0f, 0.0f};
         Vector ViewCentre;
         MathEngineCached(G_MathSphere)->TransformXform(ViewCentre, Pipelined, Origin);
 
@@ -1351,10 +1345,7 @@ public:
             return 0;
         // FUN_06c2afb0: radius < 0.0f (unordered included) -> extent = radius, else
         // Scale * Radius.
-        Vector Center;
-        Center.x = 0.0f;
-        Center.y = 0.0f;
-        Center.z = 0.0f;
+        Vector Center = {0.0f, 0.0f, 0.0f};
         float Extent = Sphere->Radius;
         if (0.0f <= Sphere->Radius)
             Extent = Sphere->Scale * Sphere->Radius;

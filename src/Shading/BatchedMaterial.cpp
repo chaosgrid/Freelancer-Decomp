@@ -7,6 +7,7 @@
 // Retail: Shading.dll, Src\Shading\Materials\BatchedMaterial.cpp.
 
 #include "Material.h"
+#include "bit_cast.h"
 #include "MaterialAnimation.h"
 #include "MaterialLibrary.h"
 #include "engine/engbase.h"
@@ -339,7 +340,7 @@ GENRESULT DACOM_API FBatchedMaterial::Submit(FMaterialSubmitContext* Context, un
         Vector Transformed;
         GBatchedMathEngine->TransformXform(Transformed, *View, *Translation);
         const float Depth = -Transformed.z;
-        std::memcpy(&DepthBits, &Depth, sizeof(Depth));
+        DepthBits = BitCast<unsigned long>(Depth);
     }
     // Retail re-reads Batcher and Inner after the math call.
     return Batcher->Submit(Inner, Context, PrimType, Start, Count, IbStart, IndexSpan,

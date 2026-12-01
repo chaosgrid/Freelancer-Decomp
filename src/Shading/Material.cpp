@@ -1193,8 +1193,7 @@ FAtmosphereMaterial::FAtmosphereMaterial() : FadeOff(1.0f), Alpha(0.75f), bAtmos
     Pad75[0] = 0;
     Pad75[1] = 0;
     Pad75[2] = 0;
-    const unsigned long ScaleBits = 0x3F833333;
-    std::memcpy(&Scale, &ScaleBits, sizeof(Scale));
+    Scale = 1.025f; // 0x3F833333
 }
 
 FBtDetailMapMaterial::FBtDetailMapMaterial()
@@ -2120,9 +2119,7 @@ GENRESULT DACOM_API FDetailMapMaterial::Teardown(FMaterialSubmitContext* /*Conte
 
 static float AtmosphereEps()
 {
-    float Value;
-    std::memcpy(&Value, &kAtmosphereEpsBits, sizeof(Value));
-    return Value;
+    return BitCast<float>(kAtmosphereEpsBits);
 }
 
 static void NegateTwoPassNormals(const FRpVertexSrcDesc* Source, unsigned long Start,

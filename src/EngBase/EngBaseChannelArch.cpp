@@ -5,6 +5,7 @@
 
 #include "x86math.h"
 #include "EngBase.h"
+#include "bit_cast.h"
 #include "readfile.h"
 
 #include <cmath>
@@ -161,7 +162,7 @@ GENRESULT DACOM_API FChannelArchetypeObject::Load(IFileSystem* FileSystem)
         return (GENRESULT)0xFFFFFFFA;
 
     FrameCount = Header[0];
-    std::memcpy(&SampleRate, &Header[1], sizeof(SampleRate));
+    BitCopy(SampleRate, Header[1]); // file dword, stored as is
     Flags = Header[2];
     Stride = ChannelStrideFromHeader(Flags, SampleRate);
 
@@ -514,10 +515,8 @@ GENRESULT DACOM_API FChannelArchetypeObject::CollectRange(float Time0, float Tim
     if (Time0 == Time1)
         return GR_INVALID_PARMS;
 
-    long Start = 0;
-    std::memcpy(&Start, &Time0, sizeof(Start));
-    long Stop = 0;
-    std::memcpy(&Stop, &DurEps, sizeof(Stop));
+    long Start = BitCast<long>(Time0);
+    long Stop = BitCast<long>(DurEps);
     long Step = 1;
     if (Time0 < Time1)
     {

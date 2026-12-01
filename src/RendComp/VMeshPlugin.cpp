@@ -6,6 +6,7 @@
 // Retail: RendComp.dll, the VMesh render plugin.
 
 #include "VMeshPart.h"
+#include "bit_cast.h"
 #include "RendComp.h"
 #include "common_misc.h"
 #include "render/shading.h"
@@ -119,16 +120,13 @@ public:
         // Retail passes the Handle argument's own stack slot as the radius out-parameter
         // (@ 06c2d958), so the start value is the handle's bits.
         float Radius;
-        const uint32_t HandleBits = (uint32_t)((uintptr_t)Handle);
-        std::memcpy(&Radius, &HandleBits, sizeof(Radius));
+        BitCopy(Radius, Handle);
         Vector Center;
         G_Engine->GetInstanceExtent(InstId, 1, &Radius, &Center);
         if (!(Radius <= 0.0f))
             return 1;
 
-        Center.x = Part->Ref->Center.x;
-        Center.y = Part->Ref->Center.y;
-        Center.z = Part->Ref->Center.z;
+        Center = Part->Ref->Center;
         Radius = Part->Ref->Radius;
         G_Engine->SetInstanceExtent(InstId, 1, Radius, &Center);
         return 1;

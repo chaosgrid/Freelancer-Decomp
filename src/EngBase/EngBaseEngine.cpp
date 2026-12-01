@@ -6,6 +6,7 @@
 
 #include "x86math.h"
 #include "EngBase.h"
+#include "bit_cast.h"
 #include "readfile.h"
 #include "text_or_empty.h"
 
@@ -121,7 +122,7 @@ static Transform G_IdentityMatrix = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 
 
 static void InitIdentity3x4(Transform* Dest)
 {
-    std::memcpy(Dest, &G_IdentityMatrix, sizeof(G_IdentityMatrix));
+    *Dest = G_IdentityMatrix;
 }
 
 static void InitInstanceMatrix(FEngineInstance* Instance)
@@ -189,9 +190,7 @@ void FEngineInstance::SetExtentAndInvalidate(float Extent, const Vector* Vec, un
         return;
     }
     this->Extent = Extent;
-    ExtentVec.x = Vec->x;
-    ExtentVec.y = Vec->y;
-    ExtentVec.z = Vec->z;
+    ExtentVec = *Vec;
     InvalidateExtentChain(0);
 }
 
@@ -210,9 +209,7 @@ unsigned char FEngineInstance::InvalidateExtentChain(unsigned char bFromThis)
         Cursor = Cursor->Parent;
     while (Cursor != nullptr)
     {
-        unsigned long Bits = 0;
-        std::memcpy(&Bits, &Cursor->Extent, sizeof(Bits));
-        if (Bits == 0xBF800000)
+        if (BitCast<unsigned long>(Cursor->Extent) == 0xBF800000)
             break;
         Cursor->Extent = -1.0f;
         Cursor = Cursor->Parent;
@@ -242,9 +239,7 @@ void FEngineInstance::ComputeInstanceExtent(unsigned char bRecursive, float* Out
     if (Extent > 0.0f)
     {
         *OutExtent = Extent;
-        OutVec->x = ExtentVec.x;
-        OutVec->y = ExtentVec.y;
-        OutVec->z = ExtentVec.z;
+        *OutVec = ExtentVec;
         return;
     }
 
@@ -326,13 +321,9 @@ void FEngineInstance::ComputeInstanceExtent(unsigned char bRecursive, float* Out
                                                     *WorldXf,
                                                     *reinterpret_cast<const Vector*>(CenterW));
     Extent = Radius;
-    ExtentVec.x = LocalCenter.x;
-    ExtentVec.y = LocalCenter.y;
-    ExtentVec.z = LocalCenter.z;
+    ExtentVec = LocalCenter;
     *OutExtent = Radius;
-    OutVec->x = LocalCenter.x;
-    OutVec->y = LocalCenter.y;
-    OutVec->z = LocalCenter.z;
+    *OutVec = LocalCenter;
 }
 
 // The transform's vtable +0x34 with the instance; its AL decides the FUN_0661f210 recursion.
@@ -367,8 +358,7 @@ unsigned char FEngineInstance::ComposeWorld()
     G_ComposeMath->MulTransform(Composed, // +0x1C
                                         ParentWorld,
                                         Matrix);
-    Transform Copy;
-    std::memcpy(&Copy, &Composed, sizeof(Copy));
+    Transform Copy = Composed;
     Callbacks->set_transform((long)this, Copy);
     if ((bApplied & 0xFF) != 0)
     {
@@ -413,9 +403,7 @@ void DACOM_API FInstanceTransform::initialize_instance(long Inst)
     (void)Inst;
     InitIdentity3x4(&Xform);
     Radius = 0.0f;
-    Center.x = 0.0f;
-    Center.y = 0.0f;
-    Center.z = 0.0f;
+    Center = {0.0f, 0.0f, 0.0f};
 }
 
 // LAB_06612160 (slots 1 and 2): no body.
@@ -433,9 +421,7 @@ void DACOM_API FInstanceTransform::destroy_instance(long Inst)
 void DACOM_API FInstanceTransform::set_position(long Inst, Vector const& Pos)
 {
     (void)Inst;
-    Xform.Translation.x = Pos.x;
-    Xform.Translation.y = Pos.y;
-    Xform.Translation.z = Pos.z;
+    Xform.Translation = Pos;
 }
 
 // LAB_0661f3a0 (slot 4): +0x28.
@@ -449,7 +435,7 @@ Vector const& DACOM_API FInstanceTransform::get_position(long Inst) const
 void DACOM_API FInstanceTransform::set_orientation(long Inst, Matrix const& Orient)
 {
     (void)Inst;
-    std::memcpy(&Xform.Rotation, &Orient, 9 * sizeof(float));
+    Xform.Rotation = Orient;
 }
 
 // LAB_0661f3d0 (slots 6 and 8): +4.
@@ -469,7 +455,7 @@ Transform const& DACOM_API FInstanceTransform::get_transform(long Inst) const
 void DACOM_API FInstanceTransform::set_transform(long Inst, Transform const& NewXform)
 {
     (void)Inst;
-    std::memcpy(&Xform, &NewXform, 12 * sizeof(float));
+    Xform = NewXform;
 }
 
 // LAB_0661f400 (slot 9): +0x34, +0x38..+0x40.
@@ -478,9 +464,7 @@ void DACOM_API FInstanceTransform::get_centered_radius(long Inst, float* OutRadi
 {
     (void)Inst;
     *OutRadius = Radius;
-    OutCenter->x = Center.x;
-    OutCenter->y = Center.y;
-    OutCenter->z = Center.z;
+    *OutCenter = Center;
 }
 
 // LAB_0661f430 (slot 10).
@@ -489,9 +473,7 @@ void DACOM_API FInstanceTransform::set_centered_radius(long Inst, float NewRadiu
 {
     (void)Inst;
     Radius = NewRadius;
-    Center.x = NewCenter.x;
-    Center.y = NewCenter.y;
-    Center.z = NewCenter.z;
+    Center = NewCenter;
 }
 
 // LAB_0661f460 (slot 11).
@@ -2397,14 +2379,12 @@ static unsigned long JointUtfRecordSize(unsigned long Type)
 
 static void CopyRelative3x3(Transform* Dest, const FEngineJointBlock* Rel)
 {
-    std::memcpy(&Dest->Rotation, &Rel->Orient, 9 * sizeof(float));
+    Dest->Rotation = Rel->Orient;
 }
 
 static void CopyRelativeTranslation(Transform* Dest, const FEngineJointBlock* Rel)
 {
-    Dest->Translation.x = Rel->ChildPos.x;
-    Dest->Translation.y = Rel->ChildPos.y;
-    Dest->Translation.z = Rel->ChildPos.z;
+    Dest->Translation = Rel->ChildPos;
 }
 
 static void ApplyFixJoint(Transform* Dest, const FEngineJointBlock* Rel)
@@ -2514,7 +2494,7 @@ static void ApplyRevJoint(Transform* Dest, const FEngineJointBlock* Rel, const f
     MathQuatToMatrix(JointMath(), &Rot, &Quat);
     Matrix Product;
     MathMulMatrix3(JointMath(), &Product, &Rot, &Rel->Orient);
-    std::memcpy(Dest, &Product, sizeof(Product));
+    Dest->Rotation = Product;
     ApplyRestTranslation(Dest, Rel);
 }
 
@@ -2550,7 +2530,7 @@ static void ApplyCylJoint(Transform* Dest, const FEngineJointBlock* Rel, const f
     MathQuatToMatrix(JointMath(), &Rot, &Quat);
     Matrix Product;
     MathMulMatrix3(JointMath(), &Product, &Rel->Orient, &Rot);
-    std::memcpy(Dest, &Product, sizeof(Product));
+    Dest->Rotation = Product;
     Vector Rotated;
     MathTransformVec(JointMath(), &Rotated, &Dest->Rotation, &Rel->ChildPos);
     SlideTranslation(&Dest->Translation, Rel, JointState[0], &Rotated);
@@ -2565,7 +2545,7 @@ static void ApplySphereJoint(Transform* Dest, const FEngineJointBlock* Rel, cons
     MathQuatToMatrix(JointMath(), &Rot, &Quat);
     Matrix Product;
     MathMulMatrix3(JointMath(), &Product, &Rot, &Rel->Orient);
-    std::memcpy(Dest, &Product, sizeof(Product));
+    Dest->Rotation = Product;
     ApplyRestTranslation(Dest, Rel);
 }
 
@@ -2578,7 +2558,7 @@ static void ApplyLooseJoint(Transform* Dest, const FEngineJointBlock* Rel, const
     MathQuatToMatrix(JointMath(), &Rot, &Quat);
     Matrix Product;
     MathMulMatrix3(JointMath(), &Product, &Rot, &Rel->Orient);
-    std::memcpy(Dest, &Product, sizeof(Product));
+    Dest->Rotation = Product;
     AddVec3(&Dest->Translation, JointState, &Rel->ChildPos);
 }
 

@@ -5,6 +5,7 @@
 // Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp and WireMaterial2.cpp.
 
 #include "flmaterials.h"
+#include "bit_cast.h"
 #include "engine/engbase.h" // IEngine
 #include "readfile.h"
 #include "render/shading.h" // ITextureLibrary2, IMaterialLibrary, IMatAnimLibrary, IImaInstance
@@ -1129,7 +1130,7 @@ namespace
             G_NomadMath = FlmCreateMathEngine();
         Transform Combined;
         G_NomadMath->MulTransform(Combined, *View, *World);
-        std::memcpy(Out, &Combined, sizeof(Combined));
+        *Out = Combined;
     }
 
     void NomadInverseLight(const Transform* World, const Transform* View, Vector* OutLight)
@@ -1287,10 +1288,7 @@ namespace
         if (!FlmLookupIdValue(RootId, &Found))
             return Default;
 
-        float Value = Default;
-        const unsigned long Bits = (unsigned long)((intptr_t)(Found));
-        std::memcpy(&Value, &Bits, sizeof(Value));
-        return Value;
+        return BitCast<float>((unsigned long)((intptr_t)(Found)));
     }
 
     // 066f8c84: the engine is captured before the root lookup; a non-null Context always
@@ -3629,8 +3627,7 @@ GENRESULT DACOM_API FColorizeMaterial::Bind(FMaterialSubmitContext* Context)
                     ~FScopedParameterValue() noexcept(false) { FlmReleaseTypedValue(Words); }
                 } Value;
                 Submit->ReplacedMaterial->GetParameterValue(5, Value.Words);
-                float CandidateOpacity;
-                std::memcpy(&CandidateOpacity, &Value.Words[1], sizeof(CandidateOpacity));
+                const float CandidateOpacity = BitCast<float>(Value.Words[1]);
                 // Multiply in x87 precision, then round.
                 Opacity = (float)((double)(CandidateOpacity) *
                                              (double)(Opacity));

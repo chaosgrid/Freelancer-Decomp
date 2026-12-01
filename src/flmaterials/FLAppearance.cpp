@@ -112,12 +112,8 @@ namespace
         {
             IdentityTransform(CameraTransform_);
             IdentityTransform(ViewTransform_);
-            SidePlaneX_.x = 1.0f;
-            SidePlaneX_.y = 0.0f;
-            SidePlaneX_.z = 0.0f;
-            SidePlaneY_.x = 0.0f;
-            SidePlaneY_.y = 1.0f;
-            SidePlaneY_.z = 0.0f;
+            SidePlaneX_ = {1.0f, 0.0f, 0.0f};
+            SidePlaneY_ = {0.0f, 1.0f, 0.0f};
         }
 
         GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
@@ -770,17 +766,13 @@ namespace
         const float Horizontal = (float)((double)HalfWidth / Camera->GetXScaleOverNear());
         const float Vertical = (float)((double)Horizontal / Camera->GetAspect());
         Vector* Right = Camera->SidePlaneX();
-        Right->x = 1.0f;
-        Right->y = 0.0f;
-        Right->z = Horizontal;
+        *Right = {1.0f, 0.0f, Horizontal};
         const double RightScale = (double)kCameraNearConst / CameraAxisLength(Right);
         Right->x = (float)(RightScale * Right->x);
         Right->y = (float)(RightScale * Right->y);
         Right->z = (float)(RightScale * Right->z);
         Vector* Up = Camera->SidePlaneY();
-        Up->x = 0.0f;
-        Up->y = 1.0f;
-        Up->z = Vertical;
+        *Up = {0.0f, 1.0f, Vertical};
         const double UpScale = (double)kCameraNearConst / CameraAxisLength(Up);
         Up->x = (float)(UpScale * Up->x);
         Up->y = (float)(UpScale * Up->y);
@@ -1149,10 +1141,7 @@ namespace
         Camera->BindArg(A, 0, 1);
         {
             const float* Orientation = (const float*)(static_cast<ICamera*>(A))->GetOrientation();
-            Vector Translation;
-            Translation.x = 0.0f;
-            Translation.y = 0.0f;
-            Translation.z = 0.0f;
+            Vector Translation = {};
             Camera->SetOrientationAndTranslation(Orientation, &Translation);
             float Inverse[12];
             Camera->BuildInverseTransform(Inverse);

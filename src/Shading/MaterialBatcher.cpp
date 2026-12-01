@@ -5,6 +5,7 @@
 // Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"
+#include "bit_cast.h"
 #include "render/slots.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
@@ -177,9 +178,7 @@ static float ComputeBatchDepth(const FBatchRecord& Record)
 {
     if ((Record.Flags & kMaterialSubmitSortDepth) != 0)
     {
-        const unsigned long Bits = (unsigned long)Record.SortDepth;
-        float Depth;
-        std::memcpy(&Depth, &Bits, sizeof(Depth));
+        const float Depth = BitCast<float>((unsigned long)Record.SortDepth);
         return -Depth;
     }
     const FRpVertexSrcDesc& Source = *Record.Context.SourceVertices;
@@ -842,18 +841,16 @@ GENRESULT DACOM_API FMaterialBatcher::Submit(IMaterial* Material, FMaterialSubmi
     Transform Combined;
     GBatchMathEngine->MulTransform(Combined, *MatrixB, *MatrixA);
     const unsigned long QueuedFlags = Record.Flags;
-    std::memcpy(&Record.Combined, &Combined, sizeof(Record.Combined));
+    Record.Combined = Combined;
     // Retail re-reads World/View after the math call.
-    std::memcpy(&Record.MatrixDataA,
-        Source->World, sizeof(Record.MatrixDataA));
-    std::memcpy(&Record.MatrixDataB,
-        Source->View, sizeof(Record.MatrixDataB));
+    Record.MatrixDataA = *Source->World;
+    Record.MatrixDataB = *Source->View;
     if ((QueuedFlags & kMaterialSubmitUseBuffers) != 0)
     {
         const FVbListing* Listing = Source->VbListing;
         const FIbScratch* Scratch = Source->IbScratch;
-        std::memcpy(&Record.VertexBufferListing, Listing, sizeof(Record.VertexBufferListing));
-        std::memcpy(&Record.IndexBufferScratch, Scratch, sizeof(Record.IndexBufferScratch));
+        Record.VertexBufferListing = *Listing;
+        Record.IndexBufferScratch = *Scratch;
         Record.Context.VbListing = &Record.VertexBufferListing;
         Record.Context.IbScratch = &Record.IndexBufferScratch;
     }

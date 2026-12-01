@@ -10,6 +10,7 @@
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
 
 #include "RP9.h"
+#include "bit_cast.h"
 #include "Mgsdb.h"
 #include "readfile.h"
 #include "render/slots.h"
@@ -559,9 +560,7 @@ namespace
             // viewer while a positive DEPTHBIAS pushes it away. ZBits is the auto depth format's
             // depth width (create_buffers' mode blob dword 5).
             const float Bias = (float)(-(double)(LONG)(Value) * ldexp(1.0, -DepthBiasZBits));
-            DWORD Bits = 0;
-            memcpy(&Bits, &Bias, sizeof(Bits));
-            return Device->SetRenderState(D3DRS_DEPTHBIAS, Bits);
+            return Device->SetRenderState(D3DRS_DEPTHBIAS, BitCast<DWORD>(Bias));
         }
         case kD3d8RsSoftwareVertexProcessing:
             // D3D9 moved the switch out of the render states. Like D3D8 it is only meaningful
@@ -575,9 +574,7 @@ namespace
         {
             // D3D9 replaced D3DRS_PATCHSEGMENTS (float segments per N-patch edge) with
             // SetNPatchMode(float).
-            float Segments = 0.0f;
-            memcpy(&Segments, &Value, sizeof(Segments));
-            return Device->SetNPatchMode(Segments);
+            return Device->SetNPatchMode(BitCast<float>(Value));
         }
         default:
             return Device->SetRenderState((D3DRENDERSTATETYPE)(D3d8State), Value);
@@ -2434,9 +2431,7 @@ void FRp9TransformCache::LoadAffine(Transform* Out) const
     Out->Rotation.E[2][0] = Values[2];
     Out->Rotation.E[2][1] = Values[6];
     Out->Rotation.E[2][2] = Values[10];
-    Out->Translation.x = Values[12];
-    Out->Translation.y = Values[13];
-    Out->Translation.z = Values[14];
+    Out->Translation = {Values[12], Values[13], Values[14]};
 }
 
 // DAT_06d70540: rp8.dll's lazily created 3DMathEngine. Every user (FUN_06d15e60, FUN_06d15ec0,
@@ -2494,12 +2489,10 @@ void FDirectX9::MulZFlip12(Transform* Out, const Transform* In)
     ZFlip.Rotation.E[2][0] = 0.0f;
     ZFlip.Rotation.E[2][1] = 0.0f;
     ZFlip.Rotation.E[2][2] = -1.0f;
-    ZFlip.Translation.x = 0.0f;
-    ZFlip.Translation.y = 0.0f;
-    ZFlip.Translation.z = 0.0f;
+    ZFlip.Translation = {0.0f, 0.0f, 0.0f};
     Transform Product;
     Rp9MathEngine()->MulTransform(Product, ZFlip, *In);
-    std::memcpy(Out, &Product, sizeof(Product));
+    *Out = Product;
 }
 
 // RP8: FRp8TransformCache::StoreTransposed
@@ -3014,7 +3007,7 @@ GENRESULT DACOM_API FDirectX9::GetDeviceInfo(void* Out520)
     const unsigned long Count = (unsigned long)(Adapters.size());
     if (AdapterIndex_ >= Count)
         return GR_GENERIC;
-    memcpy(Out520, &Adapters[AdapterIndex_], 0x520);
+    memcpy(Out520, &Adapters[AdapterIndex_], sizeof(FRp9Adapter));
     return GR_OK;
 }
 
@@ -3429,7 +3422,7 @@ GENRESULT DACOM_API FDirectX9::ClearBuffers(unsigned long Flags, const void* Rec
     if ((Flags & D3DCLEAR_STENCIL) != 0)
         D3dFlags |= D3DCLEAR_STENCIL;
     float Z;
-    memcpy(&Z, &ZBits, sizeof(Z));
+    BitCopy(Z, ZBits);
     const unsigned long Color = (unsigned long)(PipelineStateValue(PipelineStateClearColor));
     const unsigned long Stencil = (unsigned long)(PipelineStateValue(PipelineStateClearStencil));
     const DWORD Count = (Rects != nullptr) ? 1 : 0;
@@ -3975,7 +3968,7 @@ GENRESULT DACOM_API FDirectX9::GetModelview(Transform* Out12)
 
     Transform Modelview;
     Rp9MathEngine()->MulTransform(Modelview, View, World);
-    std::memcpy(Out12, &Modelview, sizeof(Modelview));
+    *Out12 = Modelview;
     return GR_OK;
 }
 // RP8: FDirectX8::SetProjection
@@ -4011,16 +4004,10 @@ GENRESULT DACOM_API FDirectX9::SetLookat(float EyeX, float EyeY, float EyeZ, flo
     if (Ready != GR_OK)
         return Ready;
 
-    Vector Eye;
-    Eye.x = EyeX;
-    Eye.y = EyeY;
-    Eye.z = EyeZ;
+    Vector Eye = {EyeX, EyeY, EyeZ};
 
     // FUN_06d15da0(&Fwd, &At, &Eye): Fwd = At - Eye, then normalised (no zero check).
-    Vector Fwd;
-    Fwd.x = AtX - EyeX;
-    Fwd.y = AtY - EyeY;
-    Fwd.z = AtZ - EyeZ;
+    Vector Fwd = {AtX - EyeX, AtY - EyeY, AtZ - EyeZ};
     Rp9NormalizeInPlace(Fwd);
 
     // FUN_06d15d50: Z = -Fwd.

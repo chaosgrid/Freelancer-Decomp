@@ -75,7 +75,7 @@ void CImeUiFont::SetLogFont(const LOGFONTA* Font)
 {
     if (memcmp(&m_LogFont, Font, sizeof(m_LogFont)) != 0)
     {
-        memcpy(&m_LogFont, Font, sizeof(m_LogFont));
+        m_LogFont = *Font;
         m_bDirty = true;
     }
 }

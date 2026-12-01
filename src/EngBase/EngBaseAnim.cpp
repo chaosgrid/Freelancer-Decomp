@@ -5,6 +5,7 @@
 
 #include "x86math.h"
 #include "EngBase.h"
+#include "bit_cast.h"
 #include "text_or_empty.h"
 #include "readfile.h"
 
@@ -549,12 +550,12 @@ unsigned long FAnimPlayback::EvalTyped(unsigned long Flags, float Start, float S
     const float Rate = (float)(std::fabs((double)Speed) *
                                           (double)Sign);
     FPlayHeader Header;
-    std::memcpy(&Header.StartTime, &Start, sizeof(float));
+    Header.StartTime = Start;
     Header.LoopFlags = Flags & 0xFE;
-    std::memcpy(&Header.Rate, &Rate, sizeof(float));
-    std::memcpy(&Header.BlendDuration, &BlendDurationBits, sizeof(float));
-    std::memcpy(&Header.Scale, &ScaleBits, sizeof(float));
-    std::memcpy(&Header.TranslationScale, &TranslationScaleBits, sizeof(float));
+    Header.Rate = Rate;
+    BitCopy(Header.BlendDuration, BlendDurationBits);
+    BitCopy(Header.Scale, ScaleBits);
+    BitCopy(Header.TranslationScale, TranslationScaleBits);
     Header.Transform = Transform;
     unsigned long Result = 0;
     if ((Flags & 1) != 0 && Typed.size() != 0)
@@ -568,12 +569,12 @@ unsigned long FAnimPlayback::EvalStoredTyped()
     FTypedChannel* Longest = LongestTyped;
     const float Start = -2.0f;
     FPlayHeader Header;
-    std::memcpy(&Header.StartTime, &Start, sizeof(float));
+    Header.StartTime = Start;
     Header.LoopFlags = Longest->LoopFlags & 0xFE;
-    std::memcpy(&Header.Rate, &Longest->Rate, sizeof(float));
-    std::memset(&Header.BlendDuration, 0, sizeof(float));
-    std::memcpy(&Header.Scale, &Longest->Scale, sizeof(float));
-    std::memcpy(&Header.TranslationScale, &Longest->TranslationScale, sizeof(float));
+    Header.Rate = Longest->Rate;
+    Header.BlendDuration = 0.0f;
+    BitCopy(Header.Scale, Longest->Scale); // may hold a SetUser dword
+    Header.TranslationScale = Longest->TranslationScale;
     Header.Transform = nullptr;
     return PlaybackBindAll(this, &Header, 0);
 }

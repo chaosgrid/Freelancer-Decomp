@@ -8,6 +8,7 @@
 // Retail: RendComp.dll, Src\RendComp\RenderMgr.cpp.
 
 #include "RendComp.h"
+#include "bit_cast.h"
 #include "common_misc.h" // ICamera (RenderInstance reads the camera)
 
 #include <cmath>
@@ -675,9 +676,7 @@ int DACOM_API FRenderManager::QueryGeometry(ArchetypeIndex A, float Lod, void* C
     FLodEntry* Entry = Set->Pick(Lod);
     if (Entry == nullptr)
         return 0;
-    int LodBits = 0;
-    std::memcpy(&LodBits, &Lod, sizeof(LodBits));
-    return Entry->Plugin->QueryGeometry(Entry->Handle, LodBits, C, D, E, F, G) & 0xFF;
+    return Entry->Plugin->QueryGeometry(Entry->Handle, BitCast<int>(Lod), C, D, E, F, G) & 0xFF;
 }
 
 // LAB_06c33350 (IRenderer slot 4). The plugin's answer is cut to its low byte.

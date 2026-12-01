@@ -656,10 +656,7 @@ public:
         LastHitKey = (void*)InstId;
         LastHitAnim = Anim;
         bLastHit = 1;
-        Vector Center;
-        Center.x = 0.0f;
-        Center.y = 0.0f;
-        Center.z = 0.0f;
+        Vector Center = {0.0f, 0.0f, 0.0f};
         float Radius = 0.0f;
         Arch->GetSphere(&Center, &Radius);
         G_Engine->SetInstanceExtent(InstId, 1, Radius, &Center);
@@ -741,8 +738,8 @@ public:
         if (IrcHandleOk(Handle) == 0)
             return 0;
         FTriMeshArch* Mesh = static_cast<FTriMeshArch*>(Handle);
-        float PlaneD = 0.0f;
-        std::memcpy(&PlaneD, &B, sizeof(PlaneD));
+        float PlaneD;
+        BitCopy(PlaneD, B);
         const unsigned char SplitFlags = (unsigned char)((uintptr_t)E);
         FTriMeshArch* Front = nullptr;
         FTriMeshArch* Back = nullptr;

@@ -1424,19 +1424,14 @@ GENRESULT DACOM_API FEyeMaterial::Bind(FMaterialSubmitContext* Context)
     const FBoneRuntime* const Bone = Binding->Bone;
     const Transform* const BoneLocal =
         &Bone->LocalTransform;
-    Vector Axis;
-    Axis.x = BoneLocal->Rotation.E[0][2];
-    Axis.y = BoneLocal->Rotation.E[1][2];
-    Axis.z = BoneLocal->Rotation.E[2][2];
+    Vector Axis = {BoneLocal->Rotation.E[0][2], BoneLocal->Rotation.E[1][2], BoneLocal->Rotation.E[2][2]};
     const InstanceIndex Parent = G_Engine->GetInstanceParent(Bone->Instance);
     if (Parent != InvalidInstanceIndex)
     {
         const Matrix* const Orientation = G_Engine->GetInstanceOrientation(Parent);
         Vector InParent;
         MathTransformVec3(&InParent, Orientation, &Axis);
-        Axis.x = InParent.x;
-        Axis.y = InParent.y;
-        Axis.z = InParent.z;
+        Axis = InParent;
     }
     float U;
     float V;

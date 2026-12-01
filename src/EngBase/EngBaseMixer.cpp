@@ -92,17 +92,12 @@ void MixerBlendPosQuat(float* Out, const float* A, const float* B, float T)
     Local[0] = (float)(((double)(PoseB->Pos.x) - PoseA->Pos.x) * T + PoseA->Pos.x);
     Local[1] = (float)(((double)(PoseB->Pos.y) - PoseA->Pos.y) * T + PoseA->Pos.y);
     Local[2] = (float)(((double)(PoseB->Pos.z) - PoseA->Pos.z) * T + PoseA->Pos.z);
-    OutPose->Pos.x = Local[0];
-    OutPose->Pos.y = Local[1];
-    OutPose->Pos.z = Local[2];
+    OutPose->Pos = {Local[0], Local[1], Local[2]};
     I3DMathEngine* Math = Acquire3DMathEngine();                 // DAT_0662b0f8
     Math->QuatSlerp(*reinterpret_cast<Quaternion*>(Local),
                     PoseA->Quat,
                     PoseB->Quat, T);
-    OutPose->Quat.w = Local[0];
-    OutPose->Quat.x = Local[1];
-    OutPose->Quat.y = Local[2];
-    OutPose->Quat.z = Local[3];
+    OutPose->Quat = {Local[0], Local[1], Local[2], Local[3]};
 }
 
 // FUN_0661d510: both quaternions go through locals before the slerp.
@@ -429,9 +424,7 @@ void FMixerOverlay::UpdateDeltaRate(float Dt)
 Vector* FMixerOverlay::SampleDisplacement(Vector* Out, float Dt)
 {
     (void)Dt;
-    Out->x = 0.0f;
-    Out->y = 0.0f;
-    Out->z = 0.0f;
+    *Out = {0.0f, 0.0f, 0.0f};
     return Out;
 }
 
@@ -826,14 +819,10 @@ void FAnimationObject::MixerBlendAttach(FTypedChannel* Typed, float Duration, un
     Leaf->SampleDisplacement(&Predicted, Duration);
     Blend->Flags |= G_MixerFlagPose;
     const Vector* Start = G_AnimEngine->GetInstancePosition(Typed->Instance);
-    Blend->PoseStart.x = Start->x;
-    Blend->PoseStart.y = Start->y;
-    Blend->PoseStart.z = Start->z;
+    Blend->PoseStart = *Start;
     Vector AnchorOut;
     const Vector* Rate = Anchor->SampleDisplacement(&AnchorOut, Duration);
-    Blend->PoseRate.x = Rate->x;
-    Blend->PoseRate.y = Rate->y;
-    Blend->PoseRate.z = Rate->z;
+    Blend->PoseRate = *Rate;
 
     // Scaled1/Scaled2 are spilled to float; component 0 stays on the FPU.
     const double Inv = (double)(Blend->InvDuration);

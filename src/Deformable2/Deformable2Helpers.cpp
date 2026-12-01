@@ -64,12 +64,6 @@ FVmeshWrapper::FVmeshWrapper(const char* Name, ArchetypeIndex Handle, IVMeshPart
         Part->AddRef();
 }
 
-// FUN_065fdf80 (thiscall on Dest). Retail does not test either pointer for null.
-static void VmeshCopy12(void* Dest, const void* Src)
-{
-    std::memcpy(Dest, Src, 0x30);
-}
-
 // FUN_06600de0: CreateInstance "3DMathEngine" (the decompiler's ICOManager return type is wrong).
 // Retail keeps one lazily-filled cache per call site (DAT_06603170, DAT_066031a4, ...); the port
 // shares one.
@@ -137,8 +131,7 @@ unsigned char FVmeshWrapper::Draw(ICamera* Camera, FDeformPart* Part)
                 AcquireMathEngine()->MulTransform(Composed,
                                                   *View,
                                                   Bone->WorldMatrix); // +0x1C
-                Transform Copy;
-                VmeshCopy12(&Copy, &Composed);
+                Transform Copy = Composed; // FUN_065fdf80, a 0x30-byte copy
                 G_Pipeline->SetWorldN(WorldIndex, &Copy);
             }
             else

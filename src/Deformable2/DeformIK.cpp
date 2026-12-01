@@ -617,8 +617,7 @@ void FSvdMatrix::PseudoInverse(FSvdMatrix* Out)
     FSvdMatrix V;
     V.RowCount = ColCount;
     V.ColCount = ColCount;
-    FSvdMatrix Work;
-    std::memcpy(&Work, this, sizeof(FSvdMatrix));
+    FSvdMatrix Work = *this;
 
     if (SvdCmp(&Work.Cell[0][0], W, &V.Cell[0][0]) == 0)
         FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", G_FdumpFileMat, 0x2E8,
@@ -675,9 +674,7 @@ static int IkEulerOutOfRange(const FEngineJointBlock* Bone, float Yaw, float Pit
 
 static void IkCopy3(Vector* Dest, const Vector* Src)
 {
-    Dest->x = Src->x;
-    Dest->y = Src->y;
-    Dest->z = Src->z;
+    *Dest = *Src;
 }
 
 // FUN_065fb100 (Out, Dir, Parent 3x3, flags byte).
@@ -699,18 +696,13 @@ static void IkLookAt(Matrix* Out, const Vector* Dir, const Matrix* Parent, unsig
         const double Y1 = (double)Col2.y;
         const double Y2 = (double)Col2.z;
         const double Inv = 1.0 / std::sqrt(Y2 * Y2 + Y1 * Y1 + Y0 * Y0);
-        Col1.x = (float)(Y0 * Inv);
-        Col1.y = (float)(Y1 * Inv);
-        Col1.z = (float)(Y2 * Inv);
+        Col1 = {(float)(Y0 * Inv), (float)(Y1 * Inv), (float)(Y2 * Inv)};
         IkCross3(&Col2, &Col0, &Col1);
     }
     else if ((Flags & kIkAimAxisY) != 0)
     {
         IkCopy3(&Col1, Dir);
-        Vector Temp;
-        Temp.x = Parent->E[0][0];
-        Temp.y = Parent->E[1][0];
-        Temp.z = Parent->E[2][0];
+        Vector Temp = {Parent->E[0][0], Parent->E[1][0], Parent->E[2][0]};
         IkCross3(&Col2, &Temp, &Col1);
         const double Inv = 1.0 / IkLen3(&Col2);
         Col2.x = (float)((double)Col2.x * Inv);
@@ -721,9 +713,7 @@ static void IkLookAt(Matrix* Out, const Vector* Dir, const Matrix* Parent, unsig
     else if ((Flags & kIkAimAxisZ) != 0)
     {
         IkCopy3(&Col2, Dir);
-        Col1.x = Parent->E[0][1];
-        Col1.y = Parent->E[1][1];
-        Col1.z = Parent->E[2][1];
+        Col1 = {Parent->E[0][1], Parent->E[1][1], Parent->E[2][1]};
         IkCross3(&Col0, &Col1, &Col2);
         const double Inv = 1.0 / IkLen3(&Col0);
         Col0.x = (float)((double)Col0.x * Inv);
@@ -749,9 +739,7 @@ static void IkCross3(Vector* Dest, const Vector* Left, const Vector* Right)
     const double Z = (double)Left->x * Right->y - (double)Left->y * Right->x;
     const double Y = (double)Left->z * Right->x - (double)Right->z * Left->x;
     const double X = (double)Left->y * Right->z - (double)Left->z * Right->y;
-    Dest->x = (float)X;
-    Dest->y = (float)Y;
-    Dest->z = (float)Z;
+    *Dest = {(float)X, (float)Y, (float)Z};
 }
 
 // FUN_065fb4f0: columns → 3×3.
@@ -770,10 +758,7 @@ static void IkColsToMat(Matrix* Out, const Vector* Col0, const Vector* Col1, con
 
 static void IkCopy4(Quaternion* Dest, const Quaternion* Src)
 {
-    Dest->w = Src->w;
-    Dest->x = Src->x;
-    Dest->y = Src->y;
-    Dest->z = Src->z;
+    *Dest = *Src;
 }
 
 static void IkCopy9(Matrix* Dest, const Matrix* Src)
@@ -832,9 +817,7 @@ static void IkSolveSingleJoint(FIkEvent* Event, FIkApplyGate* Gate, const FEngin
         const double Y = (double)Dir.y;
         const double Z = (double)Dir.z;
         const double Inv = 1.0 / std::sqrt(Y * Y + Z * Z + X * X);
-        Dir.x = (float)(X * Inv);
-        Dir.y = (float)(Y * Inv);
-        Dir.z = (float)(Z * Inv);
+        Dir = {(float)(X * Inv), (float)(Y * Inv), (float)(Z * Inv)};
         Matrix Look;
         IkLookAt(&Look, &Dir, &Local, (unsigned char)Event->AimFlags);
         Trans.E[0][0] = Local.E[0][0];
@@ -1024,9 +1007,7 @@ static void IkQuatLogVec(Vector* Out, const Quaternion* Quat)
     const double W = (double)Quat->w;
     if (std::fabs(1.0 - W) < G_IkLogEps)
     {
-        Out->x = 0.0f;
-        Out->y = 0.0f;
-        Out->z = 0.0f;
+        *Out = {0.0f, 0.0f, 0.0f};
         return;
     }
     const double Scale = std::acos(W) / std::sqrt(1.0 - W * W);
@@ -1044,10 +1025,7 @@ static void IkQuatExp(Quaternion* Out, const Vector* Axis)
     const double Len = IkLen3(Axis);
     if (!(Len > G_IkExpEps))
     {
-        Out->w = 1.0f;
-        Out->x = 0.0f;
-        Out->y = 0.0f;
-        Out->z = 0.0f;
+        *Out = {1.0f, 0.0f, 0.0f, 0.0f};
         return;
     }
     const float W = (float)(std::cos(Len));
@@ -1329,9 +1307,7 @@ static void IkDlsStepJoints(FIkEvent* Event, int JointIters, const float* Delta,
         const FEngineJointBlock* Bone = G_Engine->GetInstanceRelative(Event->JointIds[Joint]);
         if (Event->LockBytes[Joint] == 0)
         {
-            Held3->x = Cursor[-2];
-            Held3->y = Cursor[-1];
-            Held3->z = Cursor[0];
+            *Held3 = {Cursor[-2], Cursor[-1], Cursor[0]};
             Cursor += 3;
         }
         Vector Axis;
@@ -1554,9 +1530,7 @@ void FIkEvent::SolveDls()
                 Vector Arm;
                 if (Link == JointCount)
                 {
-                    Arm.x = 0.0f;
-                    Arm.y = 0.0f;
-                    Arm.z = 0.0f;
+                    Arm = {0.0f, 0.0f, 0.0f};
                 }
                 else
                 {

@@ -203,8 +203,8 @@ bool FMgsdbDatabase::Load(const char* Path, const FRp9Identifier8* Ident,
     CpuSpeed_ = CpuSpeed;
     Ram_ = Ram;
     VideoRam_ = VideoRam;
-    memcpy(&Ident_, Ident, sizeof(Ident_));
-    memcpy(&Caps_, Caps, sizeof(Caps_));
+    Ident_ = *Ident;
+    Caps_ = *Caps;
     bError_ = false;
 
     if ((Ident_.DriverVersion.HighPart | Ident_.DriverVersion.LowPart) == 0)

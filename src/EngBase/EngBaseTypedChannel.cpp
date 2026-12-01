@@ -8,6 +8,7 @@
 
 #include "x86math.h"
 #include "EngBase.h"
+#include "bit_cast.h"
 #include "EngBaseInternal.h"
 #include "readfile.h"
 
@@ -63,9 +64,7 @@ unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
     if (Kind != G_BindKindObject)
     {
         MatrixSetIdentity(Orientation);
-        Delta.x = 0.0f;
-        Delta.y = 0.0f;
-        Delta.z = 0.0f;
+        Delta = {0.0f, 0.0f, 0.0f};
         return 0;
     }
     const Transform* Block = Header->Transform;
@@ -74,16 +73,14 @@ unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
     {
         if (Block != nullptr)
         {
-            std::memcpy(&Orientation, &Block->Rotation, sizeof(Orientation));
-            TypedCopyVec3(&Delta.x, &Block->Translation.x);
-            unsigned long Bits = 0;
-            std::memcpy(&Bits, &Block->Translation.x, sizeof(Bits));
-            return Bits;
+            Orientation = Block->Rotation;
+            Delta = Block->Translation;
+            return BitCast<unsigned long>(Block->Translation.x);
         }
         const Matrix* Orient = G_AnimEngine->GetInstanceOrientation((InstanceIndex)Instance);
-        std::memcpy(&Orientation, Orient, sizeof(Orientation));
+        Orientation = *Orient;
         const Vector* Position = G_AnimEngine->GetInstancePosition((InstanceIndex)Instance);
-        TypedCopyVec3(&Delta.x, &Position->x);
+        Delta = *Position;
         return (unsigned long)((size_t)Position);
     }
     const unsigned char* KeyA = nullptr;
@@ -104,7 +101,7 @@ unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
     Vector Xformed;
     if (Block != nullptr)
     {
-        std::memcpy(&Orientation, &Block->Rotation, sizeof(Orientation));
+        Orientation = Block->Rotation;
         MathTransformMatrix(Math, &Xformed, &Orientation, &Pos);
         Delta.x = Block->Translation.x - Xformed.x;
         Delta.y = Block->Translation.y - Xformed.y;
@@ -127,16 +124,14 @@ unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
         const Matrix* Orient = G_AnimEngine->GetInstanceOrientation((InstanceIndex)Instance);
         Matrix Composed;
         MathMulMatrix(Math, &Composed, Orient, &Transposed);
-        std::memcpy(&Orientation, &Composed, sizeof(Orientation));
+        Orientation = Composed;
         MathTransformMatrix(Math, &Xformed, &Orientation, &Pos);
         const Vector* Position = G_AnimEngine->GetInstancePosition((InstanceIndex)Instance);
         Delta.x = Position->x - Xformed.x;
         Delta.y = Position->y - Xformed.y;
         Delta.z = Position->z - Xformed.z;
     }
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &Delta.y, sizeof(Bits));
-    return Bits;
+    return BitCast<unsigned long>(Delta.y);
 }
 
 static unsigned long ChannelPayloadBytesFromFlags(unsigned long Flags)
@@ -261,16 +256,8 @@ unsigned long FScalarTypedChannel::InterpolatePose(float* Out, const float* A, c
 
 unsigned long FQuatTypedChannel::InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha)
 {
-    Quaternion RightCopy;
-    RightCopy.w = Right[0];
-    RightCopy.x = Right[1];
-    RightCopy.y = Right[2];
-    RightCopy.z = Right[3];
-    Quaternion LeftCopy;
-    LeftCopy.w = Left[0];
-    LeftCopy.x = Left[1];
-    LeftCopy.y = Left[2];
-    LeftCopy.z = Left[3];
+    Quaternion RightCopy = {Right[0], Right[1], Right[2], Right[3]};
+    Quaternion LeftCopy = {Left[0], Left[1], Left[2], Left[3]};
     I3DMathEngine* Math = Acquire3DMathEngine();
     Quaternion Result;
     MathQuatSlerp(Math, &Result, &LeftCopy, &RightCopy, (float)Alpha);
@@ -278,14 +265,10 @@ unsigned long FQuatTypedChannel::InterpolatePose(float* Out, const float* Left, 
     Out[1] = Result.x;
     Out[2] = Result.y;
     Out[3] = Result.z;
-    unsigned long ScaleBits = 0;
-    std::memcpy(&ScaleBits, &Scale, sizeof(ScaleBits));
+    const unsigned long ScaleBits = BitCast<unsigned long>(Scale);
     if (ScaleBits == 0x3F800000)
         return (unsigned long)((size_t)Out);
-    Result.w = 1.0f;
-    Result.x = 0.0f;
-    Result.y = 0.0f;
-    Result.z = 0.0f;
+    Result = {1.0f, 0.0f, 0.0f, 0.0f};
     MathQuatSlerp(Math, &LeftCopy, &Result, reinterpret_cast<const Quaternion*>(Out), Scale);
     Out[0] = LeftCopy.w;
     Out[1] = LeftCopy.x;
@@ -367,17 +350,14 @@ unsigned long FTypedChannel::Step(Vector* Out, float Dt)
     (void)Dt;
     if (Out == nullptr)
         return 0;
-    Out->x = 0.0f;
-    Out->y = 0.0f;
-    Out->z = 0.0f;
+    *Out = {0.0f, 0.0f, 0.0f};
     return 0;
 }
 
 // FUN_0661af70: header[0] is the start time.
 unsigned long DACOM_API FTypedChannel::TimePlayable(const float* Time)
 {
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, Time, sizeof(Bits));
+    const unsigned long Bits = BitCast<unsigned long>(*Time);
     if (Bits == 0xBF800000)
         return 1;
     if (*Time == 0.0f)
@@ -614,12 +594,10 @@ unsigned long FTypedChannel::Tick(float Dt)
                     (double)Dt);
                 // Retail reads +0x78 / +0x84 straight off the object, whatever its class.
                 FPosQuatTypedChannel* Pose = static_cast<FPosQuatTypedChannel*>(this);
-                Frame.Translation.x = Pose->AppliedPos.x;
-                Frame.Translation.y = Pose->AppliedPos.y;
-                Frame.Translation.z = Pose->AppliedPos.z;
+                Frame.Translation = Pose->AppliedPos;
                 I3DMathEngine* Math = Acquire3DMathEngine();
                 Math->QuaternionToMatrix(Rebuilt, Pose->AppliedQuat);
-                std::memcpy(&Frame.Rotation, &Rebuilt, sizeof(Matrix));
+                Frame.Rotation = Rebuilt;
                 IChannelSink* Sink = reinterpret_cast<IChannelSink*>(this->Sink);
                 if (Sink != nullptr)
                 {
@@ -632,12 +610,12 @@ unsigned long FTypedChannel::Tick(float Dt)
             float StartTime = 0.0f;
             if (Rate < 0.0f)
                 StartTime = Duration;
-            std::memcpy(&Header.StartTime, &StartTime, sizeof(float));
+            Header.StartTime = StartTime;
             Header.LoopFlags = Loop;
-            std::memcpy(&Header.Rate, &Rate, sizeof(float));
-            std::memset(&Header.BlendDuration, 0, sizeof(float));
-            std::memcpy(&Header.Scale, &Scale, sizeof(float));
-            std::memcpy(&Header.TranslationScale, &TranslationScale, sizeof(float));
+            Header.Rate = Rate;
+            Header.BlendDuration = 0.0f;
+            BitCopy(Header.Scale, Scale); // may hold a SetUser dword
+            Header.TranslationScale = TranslationScale;
             Header.Transform = Kind == G_BindKindObject ? &Frame : nullptr;
             BindHeader(&Header);
             // Rate >= 0 or unordered takes Frac.
@@ -658,12 +636,12 @@ unsigned long FTypedChannel::Tick(float Dt)
             float StartTime = Frac;
             if (NewRate < 0.0f)
                 StartTime = (float)((double)Duration - Frac);
-            std::memcpy(&Header.StartTime, &StartTime, sizeof(float));
+            Header.StartTime = StartTime;
             Header.LoopFlags = Loop;
-            std::memcpy(&Header.Rate, &NewRate, sizeof(float));
-            std::memset(&Header.BlendDuration, 0, sizeof(float));
-            std::memcpy(&Header.Scale, &Scale, sizeof(float));
-            std::memcpy(&Header.TranslationScale, &TranslationScale, sizeof(float));
+            Header.Rate = NewRate;
+            Header.BlendDuration = 0.0f;
+            BitCopy(Header.Scale, Scale); // may hold a SetUser dword
+            Header.TranslationScale = TranslationScale;
             Header.Transform = nullptr;
             BindHeader(&Header);
         }
@@ -706,21 +684,14 @@ unsigned long FPosQuatTypedChannel::SetOverlayPos(const Vector* Target)
     const float P0Scaled = P0 * Scale;
     const float P1Scaled = P1 * Scale;
     const double P2Scaled = P2 * (double)(Scale);
-    Vector Pos;
-    Pos.x = P0Scaled * TranslationScale;
-    Pos.y = P1Scaled * TranslationScale;
-    Pos.z = (float)(P2Scaled * (double)(TranslationScale));
+    Vector Pos = {P0Scaled * TranslationScale, P1Scaled * TranslationScale, (float)(P2Scaled * (double)(TranslationScale))};
     Vector Xformed;
     MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, &Pos);
     Delta.x = Target->x - Xformed.x;
     Delta.y = Target->y - Xformed.y;
     Delta.z = Target->z - Xformed.z;
-    AppliedPos.x = Target->x;
-    AppliedPos.y = Target->y;
-    AppliedPos.z = Target->z;
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &Target->z, sizeof(Bits));
-    return Bits;
+    AppliedPos = *Target;
+    return BitCast<unsigned long>(Target->z);
 }
 
 // LAB_0661bc80: lerp position, slerp quaternion (3DMath +0x58). Not IK.
@@ -736,21 +707,15 @@ unsigned long FPosQuatTypedChannel::InterpolatePose(float* Out, const float* Lef
     I3DMathEngine* Math = Acquire3DMathEngine();
     Quaternion Quat;
     MathQuatSlerp(Math, &Quat, &LeftPose->Quat, &RightPose->Quat, Blend);
-    OutPose->Quat.w = Quat.w;
-    OutPose->Quat.x = Quat.x;
-    OutPose->Quat.y = Quat.y;
-    OutPose->Quat.z = Quat.z;
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &Quat.x, sizeof(Bits));
-    return Bits;
+    OutPose->Quat = Quat;
+    return BitCast<unsigned long>(Quat.x);
 }
 
 // LAB_0661ba60, the type-6 table's slot 0 (.rdata:PTR_LAB_066290f0[0]).
 unsigned long FPosQuatTypedChannel::Interpolate(float* Out, const float* Left, const float* Right, double Alpha)
 {
     InterpolatePose(Out, Left, Right, Alpha);
-    unsigned long ScaleBits = 0;
-    std::memcpy(&ScaleBits, &Scale, sizeof(ScaleBits));
+    const unsigned long ScaleBits = BitCast<unsigned long>(Scale);
     if (ScaleBits == 0x3F800000)
         return ScaleBits;
     FPosQuatSample* const OutPose = reinterpret_cast<FPosQuatSample*>(Out);
@@ -758,13 +723,8 @@ unsigned long FPosQuatTypedChannel::Interpolate(float* Out, const float* Left, c
     const Quaternion Identity = { 1.0f, 0.0f, 0.0f, 0.0f };
     Quaternion Slerped;
     MathQuatSlerp(Math, &Slerped, &Identity, &OutPose->Quat, Scale);
-    OutPose->Quat.w = Slerped.w;
-    OutPose->Quat.x = Slerped.x;
-    OutPose->Quat.y = Slerped.y;
-    OutPose->Quat.z = Slerped.z;
-    unsigned long LastBits = 0;
-    std::memcpy(&LastBits, &Slerped.z, sizeof(LastBits));
-    return LastBits;
+    OutPose->Quat = Slerped;
+    return BitCast<unsigned long>(Slerped.z);
 }
 
 // LAB_0661bb10, the type-6 table's slot 2 (.rdata:066290f8).
@@ -793,25 +753,15 @@ unsigned long FPosQuatTypedChannel::Apply(const float* Left, const float* Right,
         Math->MulQuat(Composed,
                               MatrixQuat,
                               Sample->Quat);   // +0x18
-        AppliedQuat.w = Composed.w;
-        AppliedQuat.x = Composed.x;
-        AppliedQuat.y = Composed.y;
-        AppliedQuat.z = Composed.z;
-        unsigned long Bits = 0;
-        std::memcpy(&Bits, &Composed.z, sizeof(Bits));
-        return Bits;
+        AppliedQuat = Composed;
+        return BitCast<unsigned long>(Composed.z);
     }
     if (Kind != G_BindKindJoint)
         return Kind;
 
-    TypedCopyVec3(&AppliedPos.x, &Sample->Pos.x);
-    AppliedQuat.w = Sample->Quat.w;
-    AppliedQuat.x = Sample->Quat.x;
-    AppliedQuat.y = Sample->Quat.y;
-    AppliedQuat.z = Sample->Quat.z;
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &Sample->Quat.z, sizeof(Bits));
-    return Bits;
+    AppliedPos = Sample->Pos;
+    AppliedQuat = Sample->Quat;
+    return BitCast<unsigned long>(Sample->Quat.z);
 }
 
 // LAB_0661afe0.
@@ -847,9 +797,7 @@ unsigned long FPosQuatTypedChannel::GetType()
 unsigned long FScalarTypedChannel::CopySampled(float* Out)
 {
     Out[0] = Sampled[0];
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &Sampled[0], sizeof(Bits));
-    return Bits;
+    return BitCast<unsigned long>(Sampled[0]);
 }
 
 // LAB_066121b0, type-4 slot 6: 16 bytes from +0x3C. No null checks.
@@ -916,9 +864,7 @@ unsigned long FPosQuatTypedChannel::TouchMapped(Vector* OutPos, Vector* OutSampl
     Interpolate(Pose, (const float*)KeyA,
                                            (const float*)KeyB,
                                            (double)Alpha);
-    OutSampledPos->x = Pose[0];
-    OutSampledPos->y = Pose[1];
-    OutSampledPos->z = Pose[2];
+    *OutSampledPos = {Pose[0], Pose[1], Pose[2]};
     Vector Xformed;
     MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, OutSampledPos);
     OutPos->x = Xformed.x + Delta.x;
@@ -934,10 +880,7 @@ void FPosQuatTypedChannel::SampleXform(float Time, const float** KeyA, const flo
     Archetype->Sample(Time, (const unsigned char**)KeyA, (const unsigned char**)KeyB, Alpha);
     const float* A = *KeyA;
     const float* B = *KeyB;
-    Vector V;
-    V.x = (B[0] - A[0]) * *Alpha;
-    V.y = (B[1] - A[1]) * *Alpha;
-    V.z = (B[2] - A[2]) * *Alpha;
+    Vector V = {(B[0] - A[0]) * *Alpha, (B[1] - A[1]) * *Alpha, (B[2] - A[2]) * *Alpha};
     V.x = V.x + A[0];
     V.y = V.y + A[1];
     V.z = V.z + A[2];
@@ -971,12 +914,8 @@ unsigned long FPosQuatTypedChannel::UpdateDeltaRate(float Dt)
     const double Dy = S1 - (double)(Now.y);
     const double Dz = (double)S2 - (double)(Now.z);
     const double Inv = 1.0 / (double)Dt;
-    StepDelta.x = (float)((double)Dx * Inv);
-    StepDelta.y = (float)(Dy * Inv);
-    StepDelta.z = (float)(Dz * Inv);
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &StepDelta.y, sizeof(Bits));
-    return Bits;
+    StepDelta = {(float)((double)Dx * Inv), (float)(Dy * Inv), (float)(Dz * Inv)};
+    return BitCast<unsigned long>(StepDelta.y);
 }
 
 // The scaled end frame LAB_0661bd30 inlines twice; each scaling step is rounded to float.
@@ -984,10 +923,7 @@ void FPosQuatTypedChannel::ScaledFrame(unsigned char bLast, Vector* Out)
 {
     const float* Frame = nullptr;
     Archetype->GetFrame(bLast, (const unsigned char**)(&Frame));
-    Vector Scaled;
-    Scaled.x = Scale * Frame[0];
-    Scaled.y = Scale * Frame[1];
-    Scaled.z = Scale * Frame[2];
+    Vector Scaled = {Scale * Frame[0], Scale * Frame[1], Scale * Frame[2]};
     Out->x = Scaled.x * TranslationScale;
     Out->y = Scaled.y * TranslationScale;
     Out->z = Scaled.z * TranslationScale;
@@ -999,10 +935,7 @@ unsigned long FPosQuatTypedChannel::Step(Vector* Out, float Dt)
     const float RatedDt = Dt * Rate;
     float Duration = 0.0f;
     Archetype->GetDuration(&Duration);
-    Vector Step;
-    Step.x = 0.0f;
-    Step.y = 0.0f;
-    Step.z = 0.0f;
+    Vector Step = {0.0f, 0.0f, 0.0f};
     const unsigned char bReverse = (double)(Rate) < 0.0 ? 1 : 0;
     const double SampleTimeWide = bReverse != 0
                                       ? (double)(Time) - (double)RatedDt
@@ -1019,10 +952,7 @@ unsigned long FPosQuatTypedChannel::Step(Vector* Out, float Dt)
     float Alpha = 0.0f;
     Archetype->Sample(Time, (const unsigned char**)(&KeyA),
                             (const unsigned char**)(&KeyB), &Alpha);
-    Vector Lerp;
-    Lerp.x = KeyB[0] - KeyA[0];
-    Lerp.y = KeyB[1] - KeyA[1];
-    Lerp.z = KeyB[2] - KeyA[2];
+    Vector Lerp = {KeyB[0] - KeyA[0], KeyB[1] - KeyA[1], KeyB[2] - KeyA[2]};
     Lerp.x = Lerp.x * Alpha;
     Lerp.y = Lerp.y * Alpha;
     Lerp.z = Lerp.z * Alpha;
@@ -1047,9 +977,7 @@ unsigned long FPosQuatTypedChannel::Step(Vector* Out, float Dt)
         const float Leftover = bReverse != 0 ? Duration - SampleTime : SampleTime - Duration;
         Archetype->Sample(Leftover, (const unsigned char**)(&KeyA),
                                 (const unsigned char**)(&KeyB), &Alpha);
-        Lerp.x = KeyB[0] - KeyA[0];
-        Lerp.y = KeyB[1] - KeyA[1];
-        Lerp.z = KeyB[2] - KeyA[2];
+        Lerp = {KeyB[0] - KeyA[0], KeyB[1] - KeyA[1], KeyB[2] - KeyA[2]};
         Lerp.x = Lerp.x * Alpha;
         Lerp.y = Lerp.y * Alpha;
         Lerp.z = Lerp.z * Alpha;
@@ -1067,10 +995,7 @@ unsigned long FPosQuatTypedChannel::Step(Vector* Out, float Dt)
     else if (Archetype->Sample(SampleTime, (const unsigned char**)(&KeyA),
                                      (const unsigned char**)(&KeyB), &Alpha) == 0)
     {
-        Vector Diff;
-        Diff.x = KeyB[0] - KeyA[0];
-        Diff.y = KeyB[1] - KeyA[1];
-        Diff.z = KeyB[2] - KeyA[2];
+        Vector Diff = {KeyB[0] - KeyA[0], KeyB[1] - KeyA[1], KeyB[2] - KeyA[2]};
         const float Shifted0 = (float)((double)(Diff.x) * (double)Alpha +
                                                   (double)(KeyA[0]));
         const float Shifted1 = (float)((double)(Diff.y) * (double)Alpha +
@@ -1087,9 +1012,7 @@ unsigned long FPosQuatTypedChannel::Step(Vector* Out, float Dt)
 
     Vector Xformed;
     MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, &Step);
-    Out->x = Xformed.x;
-    Out->y = Xformed.y;
-    Out->z = Xformed.z;
+    *Out = Xformed;
     return (unsigned long)((size_t)Out);
 }
 
@@ -1106,15 +1029,8 @@ unsigned long FPosQuatTypedChannel::SetOverlayExtra(const Matrix* Orient)
     Interpolate(Pose, (const float*)KeyA,
                                            (const float*)KeyB,
                                            (double)Alpha);
-    Vector Pos;
-    Pos.x = Pose[0];
-    Pos.y = Pose[1];
-    Pos.z = Pose[2];
-    Quaternion Quat;
-    Quat.w = Pose[3];
-    Quat.x = Pose[4];
-    Quat.y = Pose[5];
-    Quat.z = Pose[6];
+    Vector Pos = {Pose[0], Pose[1], Pose[2]};
+    Quaternion Quat = {Pose[3], Pose[4], Pose[5], Pose[6]};
     FEngineInstance* Instance = reinterpret_cast<FEngineInstance*>((size_t)(this->Instance));
     const Matrix* InstanceOrient = G_AnimEngine->GetInstanceOrientation((InstanceIndex)Instance);
     Matrix Transposed;                                         // FUN_0661caa0
@@ -1141,7 +1057,7 @@ unsigned long FPosQuatTypedChannel::SetOverlayExtra(const Matrix* Orient)
     Delta.x = World.x - Xformed.x;
     Delta.y = World.y - Xformed.y;
     Delta.z = World.z - Xformed.z;
-    std::memcpy(&Orientation, &R2, sizeof(Orientation));
+    Orientation = R2;
     MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, &Pos);
     AppliedPos.x = Xformed.x + Delta.x;
     AppliedPos.y = Xformed.y + Delta.y;
@@ -1151,9 +1067,7 @@ unsigned long FPosQuatTypedChannel::SetOverlayExtra(const Matrix* Orient)
     Matrix R3;
     MathMulMatrix(Acquire3DMathEngine(), &R3, &R2, &QuatMatrix);
     MathMatrixToQuat(Acquire3DMathEngine(), &AppliedQuat, &R3);
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &AppliedQuat.z, sizeof(Bits));
-    return Bits;
+    return BitCast<unsigned long>(AppliedQuat.z);
 }
 
 // The typed-channel vtable. The 15 slots follow retail's __thiscall table order

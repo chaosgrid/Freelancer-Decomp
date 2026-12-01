@@ -5,6 +5,7 @@
 
 #include "x86math.h"
 #include "EngBase.h"
+#include "bit_cast.h"
 #include "readfile.h"
 #include "text_or_empty.h"
 
@@ -146,7 +147,7 @@ int DACOM_API FHardpointObject::CreateArchetype(ArchetypeIndex Archetype, IFileS
                 }
                 FHardpointData* Data = &Entry->second.back().Data;
                 const long Type = ParseHardpointJointType(Outer.cFileName);
-                std::memcpy(&Data->Type, &Type, sizeof(Type));
+                Data->Type = static_cast<unsigned long>(Type);
                 // Signed compares against 0 and 2.
                 if (Type < 0 || Type > 2)
                 {
@@ -333,19 +334,21 @@ unsigned long DACOM_API FHardpointObject::ConnectHardpoints(InstanceIndex InInst
                 Block->ChildPos.x = PosA->x - OutVec.x;
                 Block->ChildPos.y = PosA->y - OutVec.y;
                 Block->ChildPos.z = PosA->z - OutVec.z;
-                std::memcpy(&Block->Orient, &OutMat, sizeof(OutMat));
+                Block->Orient = OutMat;
             }
             else if (TypeB == kJointTypePris || TypeB == kJointTypeRev)
             {
-                std::memcpy(&Block->ParentPos, PosA, 3 * sizeof(float));
-                std::memcpy(&Block->ChildPos, PosB, 3 * sizeof(float));
+                Block->ParentPos = *PosA;
+                Block->ChildPos = *PosB;
                 Matrix OutMat;
                 Vector AxisXformed;
                 MathMulMatrix3(Acquire3DMathEngine(), &OutMat, OrientA, OrientB);
                 MathTransformVec(Acquire3DMathEngine(), &AxisXformed, &OutMat, AxisB);
-                std::memcpy(&Block->Orient, &OutMat, sizeof(OutMat));
-                std::memcpy(&Block->Axis, &AxisXformed, sizeof(AxisXformed));
-                std::memcpy(&Block->Min, &HardpointB->Min, 2 * sizeof(float));
+                Block->Orient = OutMat;
+                Block->Axis = AxisXformed;
+                // File values passed on to CreateJoint: copied as stored.
+                BitCopy(Block->Min, HardpointB->Min);
+                BitCopy(Block->Max, HardpointB->Max);
             }
 
             if (Engine->CreateJoint((InstanceIndex)InstA, (InstanceIndex)InstB, Payload) != 0)
@@ -594,7 +597,7 @@ FHardpointRecord::FHardpointRecord(FHardpointRecord const& Other)
     : Crc(Other.Crc)
     , Name(nullptr)
 {
-    std::memcpy(&Data, &Other.Data, sizeof(Data));
+    Data = Other.Data;
     if (Other.Name != nullptr)
         Name = DuplicateLoweredName(Other.Name);
 }

@@ -658,9 +658,7 @@ namespace
                 else
                 {
                     // Z/Y/X addition order, one final float store.
-                    Out->x = (Z * Mat.E[0][2] + Y * Mat.E[0][1]) + X * Mat.E[0][0];
-                    Out->y = (Z * Mat.E[1][2] + Y * Mat.E[1][1]) + X * Mat.E[1][0];
-                    Out->z = (Z * Mat.E[2][2] + Y * Mat.E[2][1]) + X * Mat.E[2][0];
+                    *Out = {(Z * Mat.E[0][2] + Y * Mat.E[0][1]) + X * Mat.E[0][0], (Z * Mat.E[1][2] + Y * Mat.E[1][1]) + X * Mat.E[1][0], (Z * Mat.E[2][2] + Y * Mat.E[2][1]) + X * Mat.E[2][0]};
                 }
                 ++Src;
                 ++Out;

@@ -255,7 +255,7 @@ void ImeUi_SetAppearance(const _IMEUI_APPEARANCE* Appearance)
     if (!GbInitialized || !Appearance)
         return;
 
-    memcpy(&GAppearance, Appearance, sizeof(_IMEUI_APPEARANCE));
+    GAppearance = *Appearance;
     GAppearance.SymbolOnColor &= 0x00ffffff;
     GAppearance.SymbolOffColor &= 0x00ffffff;
     GAppearance.SymbolBackgroundColor &= 0x00ffffff;

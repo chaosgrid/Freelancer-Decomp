@@ -5,6 +5,7 @@
 
 #include "x86math.h"
 #include "EngBase.h"
+#include "bit_cast.h"
 #include "readfile.h"
 
 #include <cmath>
@@ -225,10 +226,8 @@ unsigned char DACOM_API FAnimationObject::Eval(unsigned long PlaybackId, Vector*
     FAnimPlayback* Playback = nullptr;
     if (FindPlayback(PlaybackId, &Playback) == 0)
         return 0;
-    unsigned long TranslationScaleBits = 0;
-    std::memcpy(&TranslationScaleBits, &TranslationScale, sizeof(TranslationScaleBits));
     const unsigned long Eval = Playback->EvalTyped(Flags, Time, Speed, (unsigned long)((size_t)BlendDuration),
-        (unsigned long)((size_t)Scale), TranslationScaleBits, nullptr);
+        (unsigned long)((size_t)Scale), BitCast<unsigned long>(TranslationScale), nullptr);
     if (Eval == 0xFFFFFFFF)
         return 0;
     // The world position lands in a 12-byte local of this frame and is dropped; the sampled
@@ -253,9 +252,7 @@ unsigned long DACOM_API FAnimationObject::EvalPlayback(unsigned long PlaybackId,
     if (FindPlayback(PlaybackId, &Playback) == 0)
         return 0xFFFFFFFF;
     const unsigned long Result = Playback->EvalTyped(Flags, Time, Speed, (unsigned long)((size_t)BlendDuration),
-        (unsigned long)((size_t)Scale),
-        (unsigned long)((size_t)TranslationScale),
-        Xform);
+        (unsigned long)((size_t)Scale), (unsigned long)((size_t)TranslationScale), Xform);
     if (Result == 0xFFFFFFFF)
         return Result;
     const float BlendTime = FloatFromOpaqueDword(BlendDuration);
@@ -659,7 +656,7 @@ GENRESULT DACOM_API FAnimationChannelFacet::SetUser(unsigned long Key, unsigned 
     FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return GR_OK;
-    std::memcpy(&Typed->Scale, &User, sizeof(Typed->Scale));
+    BitCopy(Typed->Scale, User); // any dword, stored as is
     return GR_OK;
 }
 

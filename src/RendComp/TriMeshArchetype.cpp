@@ -531,14 +531,10 @@ FTriMeshArch::~FTriMeshArch()
 int FTriMeshArch::Reset()
 {
     CloseFaceGroup();
-    Center.x = 0.0f;
-    Center.y = 0.0f;
-    Center.z = 0.0f;
+    Center = {0.0f, 0.0f, 0.0f};
     for (int Index = 0; Index < 6; ++Index)
         Box[Index] = 0.0f;
-    SphereCenter.x = 0.0f;
-    SphereCenter.y = 0.0f;
-    SphereCenter.z = 0.0f;
+    SphereCenter = {0.0f, 0.0f, 0.0f};
     SphereRadius = -1.0f;
     for (size_t Index = 0; Index < Groups.size(); ++Index)
     {
@@ -1672,14 +1668,10 @@ int FTriMeshArch::Clone(FTriMeshArch** Out)
         Copy->Groups.insert(Copy->Groups.end(), 1, Group);
     }
     Copy->Flags = Flags;
-    Copy->Center.x = Center.x;
-    Copy->Center.y = Center.y;
-    Copy->Center.z = Center.z;
+    Copy->Center = Center;
     for (int Index = 0; Index < 6; ++Index)
         Copy->Box[Index] = Box[Index];
-    Copy->SphereCenter.x = SphereCenter.x;
-    Copy->SphereCenter.y = SphereCenter.y;
-    Copy->SphereCenter.z = SphereCenter.z;
+    Copy->SphereCenter = SphereCenter;
     Copy->SphereRadius = SphereRadius;
     std::strncpy(Copy->Name, Name, 0x104);
     Copy->Cursor = Copy->Groups.size();
@@ -1891,9 +1883,7 @@ int FTriMeshArch::GetCenter(Vector* Out)
         return -1;
     if ((Flags & TriMeshArchCenterCached) != 0)
     {
-        Out->x = Center.x;
-        Out->y = Center.y;
-        Out->z = Center.z;
+        *Out = Center;
         return 0;
     }
     Center.z = 0.0f;
@@ -1916,9 +1906,7 @@ int FTriMeshArch::GetCenter(Vector* Out)
         Center.z = (float)(Scale * Center.z);
         Flags |= TriMeshArchCenterCached;
     }
-    Out->x = Center.x;
-    Out->y = Center.y;
-    Out->z = Center.z;
+    *Out = Center;
     return 0;
 }
 
@@ -1929,9 +1917,7 @@ int FTriMeshArch::GetSphere(Vector* OutCenter, float* OutRadius)
         return -1;
     if ((Flags & TriMeshArchSphereCached) != 0)
     {
-        OutCenter->x = SphereCenter.x;
-        OutCenter->y = SphereCenter.y;
-        OutCenter->z = SphereCenter.z;
+        *OutCenter = SphereCenter;
         *OutRadius = SphereRadius;
         return 0;
     }
@@ -1973,9 +1959,7 @@ int FTriMeshArch::GetSphere(Vector* OutCenter, float* OutRadius)
         const float SumY = Points[MaxY * 3 + 1] + Points[MinY * 3 + 1];
         const float SumZ = Points[MaxZ * 3 + 2] + Points[MinZ * 3 + 2];
         // FUN_06c25d10 (Out = In * 0.5f), each product stored as float.
-        SphereCenter.x = 0.5f * SumX;
-        SphereCenter.y = 0.5f * SumY;
-        SphereCenter.z = 0.5f * SumZ;
+        SphereCenter = {0.5f * SumX, 0.5f * SumY, 0.5f * SumZ};
         // The largest extent, ties going to the later operand.
         float Largest = 0.0f;
         const float LargerXY = (ExtentX > ExtentY) ? ExtentX : ExtentY;
@@ -2017,15 +2001,11 @@ int FTriMeshArch::GetSphere(Vector* OutCenter, float* OutRadius)
             const float SumCenterY = PartY + KeepY;
             const float SumCenterZ = PartZ + KeepZ;
             const double Inverse = 1.0 / (double)DistanceFloat;
-            SphereCenter.x = (float)((double)SumCenterX * Inverse);
-            SphereCenter.y = (float)((double)SumCenterY * Inverse);
-            SphereCenter.z = (float)((double)SumCenterZ * Inverse);
+            SphereCenter = {(float)((double)SumCenterX * Inverse), (float)((double)SumCenterY * Inverse), (float)((double)SumCenterZ * Inverse)};
         }
         Flags |= TriMeshArchSphereCached;
     }
-    OutCenter->x = SphereCenter.x;
-    OutCenter->y = SphereCenter.y;
-    OutCenter->z = SphereCenter.z;
+    *OutCenter = SphereCenter;
     *OutRadius = SphereRadius;
     return 0;
 }
@@ -2259,7 +2239,7 @@ int FTriMeshArch::ShareGroupVertices(bool bAll)
         if (TriMeshCompactInto(Shared, SharedCount, &Vertices, &Compacted) == 0)
         {
             TriMeshDescFree(&Vertices);
-            std::memcpy(&Vertices, &Compacted, sizeof(Vertices));
+            Vertices = Compacted;
         }
     }
     delete[] (const unsigned char*)Shared;
@@ -2327,7 +2307,7 @@ int FTriMeshArch::CompactVertices()
         return 0;
     if (Begin != nullptr && Count == 1)
     {
-        std::memcpy(&Vertices, Begin[0]->Vertices, sizeof(Vertices));
+        Vertices = *Begin[0]->Vertices;
         delete Begin[0]->Vertices;
         Begin[0]->Vertices = &Vertices;
         return 0;

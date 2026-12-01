@@ -528,7 +528,7 @@ struct FIkListNode
     unsigned char Active; // +0 = 0 anim (FUN_065f41d0); 1 IK (FUN_065f5400)
     unsigned char Pad01[3];
     struct FIkEvent* Event; // +4 handle or FIkEvent*
-    unsigned long StartHeight; // +8 float bits: the root height FUN_065f41d0 played at
+    float StartHeight; // +8 the root height FUN_065f41d0 played at
     FIkListNode* Prev; // +0xC
     FIkListNode* Next; // +0x10
 };

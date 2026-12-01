@@ -141,9 +141,7 @@ Vector* TransformPoint3(Vector* Dest, const Transform* Xform, const Vector* Poin
 {
     Vector Local;
     MathEngineCached(G_MathRenderMgr)->TransposeTransform(Local, Xform->Rotation, *Point);
-    Dest->x = Local.x;
-    Dest->y = Local.y;
-    Dest->z = Local.z;
+    *Dest = Local;
     return Dest;
 }
 

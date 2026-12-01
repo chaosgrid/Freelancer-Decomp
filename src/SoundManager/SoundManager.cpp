@@ -9,6 +9,7 @@
 // Retail: SoundManager.dll, Src\SoundManager\SoundMan.cpp.
 
 #include "SoundManagerInternal.h"
+#include "bit_cast.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "readfile.h"
 
@@ -302,9 +303,7 @@ namespace
     // FUN_06ee54e0.
     void StoreVec3(Vector* Dest, float X, float Y, float Z)
     {
-        Dest->x = X;
-        Dest->y = Y;
-        Dest->z = Z;
+        *Dest = {X, Y, Z};
     }
 
     // FUN_06ee5500: each component is rounded to float; Z and Y are computed first.
@@ -313,9 +312,7 @@ namespace
         const float Z = static_cast<float>(static_cast<double>(A->z) - static_cast<double>(B->z));
         const float Y = static_cast<float>(static_cast<double>(A->y) - static_cast<double>(B->y));
         const float X = static_cast<float>(static_cast<double>(A->x) - static_cast<double>(B->x));
-        Out->x = X;
-        Out->y = Y;
-        Out->z = Z;
+        *Out = {X, Y, Z};
     }
 
     void NoticeArch(int Line, const char* Fmt, ISoundSource* PlayKey)
@@ -514,12 +511,8 @@ namespace
         Node->DistSq = 0.0f;
         Node->MaxDistance = 0.0f;
         Node->MaxDistSq = 0.0f;
-        Node->Position.x = 0.0f;
-        Node->Position.y = 0.0f;
-        Node->Position.z = 0.0f;
-        Node->Direction.x = 0.0f;
-        Node->Direction.y = 0.0f;
-        Node->Direction.z = 0.0f;
+        Node->Position = {};
+        Node->Direction = {};
         Node->bIs3dCache = 0;
         Node->LastStartTick = 0;
     }
@@ -1053,21 +1046,13 @@ FSoundManager::FSoundManager()
     InstanceEmbeddedCount = 0;
     InitializeCriticalSection(&G_InstanceLock);
     memset(DeviceIdString, 0, sizeof(DeviceIdString));
-    Front.x = 0.0f;
-    Front.y = 0.0f;
-    Front.z = 1.0f;
-    Up.x = 0.0f;
-    Up.y = 1.0f;
-    Up.z = 0.0f;
+    Front = {0.0f, 0.0f, 1.0f};
+    Up = {0.0f, 1.0f, 0.0f};
     PadC0[0] = 0;
     PadC0[1] = 0;
     PadC0[2] = 0;
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
-    Velocity.x = 0.0f;
-    Velocity.y = 0.0f;
-    Velocity.z = 0.0f;
+    Position = {};
+    Velocity = {};
     Pad105[0] = 0;
     Pad105[1] = 0;
     Pad105[2] = 0;
@@ -1331,10 +1316,9 @@ GENRESULT DACOM_API FSoundManager::GetEaxPreview(unsigned long* Env, unsigned lo
     // LAB_06ee2350: raw dword copies of +0x58..+0x64. No null checks. Retail's EAX is left
     // holding the +0x64 dword.
     *Env = static_cast<unsigned long>(EaxEnv);
-    memcpy(Vol, &EaxVol, sizeof(float));
-    memcpy(Decay, &EaxDecay, sizeof(float));
-    unsigned long DampBits;
-    memcpy(&DampBits, &EaxDamp, sizeof(float));
+    *Vol = BitCast<unsigned long>(EaxVol);
+    *Decay = BitCast<unsigned long>(EaxDecay);
+    const unsigned long DampBits = BitCast<unsigned long>(EaxDamp);
     *Damp = DampBits;
     return static_cast<GENRESULT>(DampBits);
 }
@@ -1375,12 +1359,8 @@ GENRESULT DACOM_API FSoundManager::SetOrientationFromMatrix(const Matrix* Orient
     // LAB_06ee2380: Front = column 2, Up = column 1, through the vtable (+0x34).
     Vector InUp;
     Vector InFront;
-    InUp.x = Orient->E[0][1];
-    InUp.y = Orient->E[1][1];
-    InUp.z = Orient->E[2][1];
-    InFront.x = Orient->E[0][2];
-    InFront.y = Orient->E[1][2];
-    InFront.z = Orient->E[2][2];
+    InUp = {Orient->E[0][1], Orient->E[1][1], Orient->E[2][1]};
+    InFront = {Orient->E[0][2], Orient->E[1][2], Orient->E[2][2]};
     return SetOrientation(&InFront, &InUp);
 }
 
@@ -1466,15 +1446,11 @@ GENRESULT DACOM_API FSoundManager::GetOrientationMatrix(Matrix* Out9)
     Vector Right;
     if ((Flags & kSoundFlagRightHanded) != 0)
     {
-        Right.x = static_cast<float>(Uz * Fy - Fz * Uy);
-        Right.y = static_cast<float>(Fz * Ux - Uz * Fx);
-        Right.z = static_cast<float>(Fx * Uy - Ux * Fy);
+        Right = {static_cast<float>(Uz * Fy - Fz * Uy), static_cast<float>(Fz * Ux - Uz * Fx), static_cast<float>(Fx * Uy - Ux * Fy)};
     }
     else
     {
-        Right.x = static_cast<float>(Uy * Fz - Fy * Uz);
-        Right.y = static_cast<float>(Fx * Uz - Fz * Ux);
-        Right.z = static_cast<float>(Fy * Ux - Fx * Uy);
+        Right = {static_cast<float>(Uy * Fz - Fy * Uz), static_cast<float>(Fx * Uz - Fz * Ux), static_cast<float>(Fy * Ux - Fx * Uy)};
     }
     Out9->E[0][0] = Right.x;
     Out9->E[0][1] = SpaceUp.x;
@@ -2130,16 +2106,9 @@ void FSoundManager::ApplyListenerFromSource(ISoundListenerPose* Pose)
     // hands the next setter whatever the previous getter left there.
     Vector InFront;
     Vector InUp;
-    InFront.x = 0.0f;
-    InFront.y = 0.0f;
-    InFront.z = 1.0f;
-    InUp.x = 0.0f;
-    InUp.y = 1.0f;
-    InUp.z = 0.0f;
-    Vector InVec;
-    InVec.x = 0.0f;
-    InVec.y = 0.0f;
-    InVec.z = 0.0f;
+    InFront = {0.0f, 0.0f, 1.0f};
+    InUp = {0.0f, 1.0f, 0.0f};
+    Vector InVec = {};
     float InScalar = 1.0f;
     if (Pose->GetOrientation(&InFront, &InUp) >= 0)
         SetOrientation(&InFront, &InUp);
@@ -3191,9 +3160,9 @@ GENRESULT FSoundManager::GetDeviceSnapshot(void* Out)
 {
     // LAB_06ee4ad0. No memset. The caps copies are dwFree*, not dwMax*.
     unsigned char* Bytes = static_cast<unsigned char*>(Out);
-    memcpy(Bytes + 4, &CapsFlags, 4);
-    memcpy(Bytes + 8, &MaxChannels, 4);
-    memcpy(Bytes + 12, &FreeHw3dBuffers, 4);
+    memcpy(Bytes + 4, &CapsFlags, sizeof(CapsFlags));
+    memcpy(Bytes + 8, &MaxChannels, sizeof(MaxChannels));
+    memcpy(Bytes + 12, &FreeHw3dBuffers, sizeof(FreeHw3dBuffers));
     if (DirectSound == nullptr)
         return GR_OK;
 
@@ -3201,8 +3170,8 @@ GENRESULT FSoundManager::GetDeviceSnapshot(void* Out)
     DSCAPS Caps;
     Caps.dwSize = 0x60;
     DirectSound->GetCaps(&Caps);
-    memcpy(Bytes + 0x10, &Caps.dwFreeHw3DAllBuffers, 4);
-    memcpy(Bytes + 0x14, &Caps.dwFreeHwMixingAllBuffers, 4);
+    memcpy(Bytes + 0x10, &Caps.dwFreeHw3DAllBuffers, sizeof(Caps.dwFreeHw3DAllBuffers));
+    memcpy(Bytes + 0x14, &Caps.dwFreeHwMixingAllBuffers, sizeof(Caps.dwFreeHwMixingAllBuffers));
     memcpy(Bytes + 0x18, &DeviceGuid, sizeof(GUID));
     return GR_OK;
 }

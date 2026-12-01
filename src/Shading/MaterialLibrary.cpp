@@ -758,7 +758,7 @@ static FGlobalMaterialRecordBuffer& GlobalMaterialRecords()
         {
             unsigned char* Destination = (unsigned char*)((uintptr_t)Data + Index * 8UL);
             if (Destination != nullptr)
-                std::memcpy(Destination, &Empty, 8);
+                std::memcpy(Destination, &Empty, sizeof(Empty));
         }
         delete[] GGlobalMaterialRecords.Data;
         GGlobalMaterialRecords.CapacityBytes = 5 * 8;
@@ -782,7 +782,7 @@ static void CopyGlobalRecordBytes(unsigned char* Destination, const unsigned cha
     {
         unsigned char* Target = GlobalRecordAddress(Destination, Offset);
         if (Target != nullptr)
-            std::memcpy(Target, (const unsigned char*)((uintptr_t)Source + Offset), 8);
+            std::memcpy(Target, (const unsigned char*)((uintptr_t)Source + Offset), sizeof(FGlobalMaterialRecord));
     }
 }
 
@@ -793,7 +793,7 @@ static void FillGlobalRecords(unsigned char* Destination, unsigned long Count,
     {
         unsigned char* Target = GlobalRecordAddress(Destination, Index * 8UL);
         if (Target != nullptr)
-            std::memcpy(Target, &Value, 8);
+            std::memcpy(Target, &Value, sizeof(Value));
     }
 }
 

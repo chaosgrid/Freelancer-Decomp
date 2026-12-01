@@ -229,25 +229,25 @@ namespace
         case D3DFMT_A8R8G8B8:
         {
             uint32_t V;
-            std::memcpy(&V, Ptr, 4);
+            std::memcpy(&V, Ptr, sizeof(V));
             return V;
         }
         case D3DFMT_X8R8G8B8:
         {
             uint32_t V;
-            std::memcpy(&V, Ptr, 4);
+            std::memcpy(&V, Ptr, sizeof(V));
             return V | 0xFF000000u;
         }
         case D3DFMT_A8B8G8R8:
         {
             uint32_t V;
-            std::memcpy(&V, Ptr, 4);
+            std::memcpy(&V, Ptr, sizeof(V));
             return PackArgb((uint8_t)(V >> 24), (uint8_t)(V), (uint8_t)(V >> 8), (uint8_t)(V >> 16));
         }
         case D3DFMT_X8B8G8R8:
         {
             uint32_t V;
-            std::memcpy(&V, Ptr, 4);
+            std::memcpy(&V, Ptr, sizeof(V));
             return PackArgb(255u, (uint8_t)(V), (uint8_t)(V >> 8), (uint8_t)(V >> 16));
         }
         case D3DFMT_R8G8B8:
@@ -255,33 +255,33 @@ namespace
         case D3DFMT_R5G6B5:
         {
             uint16_t V;
-            std::memcpy(&V, Ptr, 2);
+            std::memcpy(&V, Ptr, sizeof(V));
             return PackArgb(255u, Expand5((V >> 11) & 0x1Fu), Expand6((V >> 5) & 0x3Fu), Expand5(V & 0x1Fu));
         }
         case D3DFMT_A1R5G5B5:
         {
             uint16_t V;
-            std::memcpy(&V, Ptr, 2);
+            std::memcpy(&V, Ptr, sizeof(V));
             return PackArgb((V & 0x8000u) ? 255u : 0u, Expand5((V >> 10) & 0x1Fu),
                             Expand5((V >> 5) & 0x1Fu), Expand5(V & 0x1Fu));
         }
         case D3DFMT_X1R5G5B5:
         {
             uint16_t V;
-            std::memcpy(&V, Ptr, 2);
+            std::memcpy(&V, Ptr, sizeof(V));
             return PackArgb(255u, Expand5((V >> 10) & 0x1Fu), Expand5((V >> 5) & 0x1Fu), Expand5(V & 0x1Fu));
         }
         case D3DFMT_A4R4G4B4:
         {
             uint16_t V;
-            std::memcpy(&V, Ptr, 2);
+            std::memcpy(&V, Ptr, sizeof(V));
             return PackArgb(Expand4((V >> 12) & 0xFu), Expand4((V >> 8) & 0xFu),
                             Expand4((V >> 4) & 0xFu), Expand4(V & 0xFu));
         }
         case D3DFMT_X4R4G4B4:
         {
             uint16_t V;
-            std::memcpy(&V, Ptr, 2);
+            std::memcpy(&V, Ptr, sizeof(V));
             return PackArgb(255u, Expand4((V >> 8) & 0xFu), Expand4((V >> 4) & 0xFu), Expand4(V & 0xFu));
         }
         case D3DFMT_A8:
@@ -328,24 +328,24 @@ namespace
         switch (Fmt)
         {
         case D3DFMT_A8R8G8B8:
-            std::memcpy(Ptr, &Argb, 4);
+            std::memcpy(Ptr, &Argb, sizeof(Argb));
             break;
         case D3DFMT_X8R8G8B8:
         {
             uint32_t V = Argb | 0xFF000000u;
-            std::memcpy(Ptr, &V, 4);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_A8B8G8R8:
         {
             uint32_t V = PackArgb(A, B, G, R);
-            std::memcpy(Ptr, &V, 4);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_X8B8G8R8:
         {
             uint32_t V = PackArgb(255u, B, G, R);
-            std::memcpy(Ptr, &V, 4);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_R8G8B8:
@@ -356,31 +356,31 @@ namespace
         case D3DFMT_R5G6B5:
         {
             uint16_t V = (uint16_t)(((R >> 3) << 11) | ((G >> 2) << 5) | (B >> 3));
-            std::memcpy(Ptr, &V, 2);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_A1R5G5B5:
         {
             uint16_t V = (uint16_t)(((A >= 128u ? 1u : 0u) << 15) | ((R >> 3) << 10) | ((G >> 3) << 5) | (B >> 3));
-            std::memcpy(Ptr, &V, 2);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_X1R5G5B5:
         {
             uint16_t V = (uint16_t)(((R >> 3) << 10) | ((G >> 3) << 5) | (B >> 3));
-            std::memcpy(Ptr, &V, 2);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_A4R4G4B4:
         {
             uint16_t V = (uint16_t)(((A >> 4) << 12) | ((R >> 4) << 8) | ((G >> 4) << 4) | (B >> 4));
-            std::memcpy(Ptr, &V, 2);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_X4R4G4B4:
         {
             uint16_t V = (uint16_t)(((R >> 4) << 8) | ((G >> 4) << 4) | (B >> 4));
-            std::memcpy(Ptr, &V, 2);
+            std::memcpy(Ptr, &V, sizeof(V));
             break;
         }
         case D3DFMT_A8:
@@ -411,9 +411,9 @@ namespace
     {
         uint16_t C0, C1;
         uint32_t Bits;
-        std::memcpy(&C0, Block, 2);
-        std::memcpy(&C1, Block + 2, 2);
-        std::memcpy(&Bits, Block + 4, 4);
+        std::memcpy(&C0, Block, sizeof(C0));
+        std::memcpy(&C1, Block + 2, sizeof(C1));
+        std::memcpy(&Bits, Block + 4, sizeof(Bits));
 
         uint8_t R[4], G[4], B[4], A[4];
         R[0] = Expand5((C0 >> 11) & 0x1Fu);
@@ -875,7 +875,7 @@ namespace
         if (SrcData == nullptr || SrcSize < 4u + sizeof(FDdsHeader))
             return false;
         uint32_t Magic = 0;
-        std::memcpy(&Magic, SrcData, 4);
+        std::memcpy(&Magic, SrcData, sizeof(Magic));
         if (Magic != kDdsMagic)
             return false;
         FDdsHeader Hdr;
