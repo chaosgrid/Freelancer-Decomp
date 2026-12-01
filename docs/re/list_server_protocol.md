@@ -2,7 +2,7 @@
 
 This page specifies what the list server library `gundll.dll` puts on the wire and what it accepts, so that a list server can be written from it. The library is described in [gundll.md](gundll.md). The original library and the rebuilt one behave the same on the wire; everything below holds for both.
 
-Both programs of the game are clients of the list server: the dedicated server (`FLServer.exe`) registers itself, the game client fetches the list. Both connect with the same library and the same handshake.
+Both programs of the game are clients of the list server: the dedicated server (`FLServer.exe`) registers itself, the game client fetches the list. Both connect with the same library and the same handshake. The project's list server, written from this page, is described in [listserver.md](../listserver.md).
 
 Statements marked **inferred** are not read from the client's code. They describe what a list server has to do, or what the original list server presumably did, as far as the client allows a conclusion. The section "What is inferred" collects them.
 
@@ -17,7 +17,7 @@ Addresses in this page are those of the original `gundll.dll` unless another mod
 - **Accepting.** Accept every connect without a password. Send no reply data with the accept: the client reads connect reply data as transport records and messages, and hands such messages to the game before the "connected" event. A refused connect reaches the game as `E_ACCESSDENIED` (status 4), any other connect failure as `0xC1120401`.
 - **One message per DirectPlay message.** A message is one XML element as UTF-8 text with a terminating NUL byte. There is no binary header and no length field. Several elements in one DirectPlay message are not split: the client reads the first and ignores the rest.
 - **Sending.** The client sends every message with `DPNSEND_GUARANTEED | DPNSEND_NOCOPY`, normal priority, no time-out. A list server sends guaranteed as well (inferred: the client has no retransmission or ordering of its own).
-- **Size.** The client reads the size of a received DirectPlay message as 16 bits (`0x1002fc44`). A message must therefore be shorter than 65,536 bytes, NUL included; keep messages well below that. The client converts the text to UTF-16 and parses it in one buffer; it sends nothing larger itself (the dedicated server's HostData is below 1.5 KB).
+- **Size.** The client reads the size of a received DirectPlay message as 16 bits (`0x1002fc44`). A message must therefore be shorter than 65,536 bytes, NUL included; keep messages well below that. The client converts the text to UTF-16 and parses it in one buffer; it sends nothing larger itself (the dedicated server's HostData is below 1.5 KB). On the server side, `dwMaxRecvMsgSize` of DirectPlay 9's `DPN_CAPS_EX` (`IDirectPlay8Server::SetCaps`) makes DirectPlay discard a larger message as it arrives, without assembling it; the connection stays and the message never reaches the server's handler.
 - **The first two bytes.** The client reads the first two bytes of a message as a little-endian 16-bit number. A value below 1000 marks a transport record (below), any other value application data, which runs to the end of the message. Any text that starts with `<` and a letter gives a value above 1000. A message must have at least two bytes, the last of which is NUL; a message without the NUL at its end is dropped.
 - **Transport records.** Values below 1000 belong to the library's transport: type 0 is an 8-byte latency probe, type 1 a clock record (an 8-byte head and data). A list server needs none of them and sends none. The original client never returns from a message that holds a record of type 2 to 999 or a clock record whose offset and length fields add up to `0xfff8`, nor from a message of one byte; it hangs the game's thread (see [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
 - **End of a connection.** The client ends a connection with DirectPlay's `Close`; the server sees the player leave. A lost link is found by DirectPlay's keep-alives.
@@ -183,7 +183,7 @@ The client sends, when it is connected and the player asks for the Internet serv
 
 - **Every row needs at least six attributes.** The original client reads columns 1 to 5 without testing the count; a shorter row, or a `<Row/>` without attributes (a null row), makes it read past the row or through a null pointer. The rebuilt client skips such rows ([network_hardening.md](../network_hardening.md)).
 - The client de-duplicates entries by server signature and server id. It then asks each listed server directly over DirectPlay for its ping, player count and current settings; the list server takes no part in that.
-- **Page size and order** are the server's choice (inferred): `Num` is 0, and nothing in the client limits a page except the message size.
+- **Page size and order** are the server's choice: `Num` is 0, and nothing in the client limits a page except the message size. Pages of 1 to 40 rows and of up to 16 KB work with the original and the rebuilt library and pass the game's reader.
 
 ## Result codes
 
@@ -193,15 +193,15 @@ The client sends, when it is connected and the player asks for the Internet serv
 
 ## What a list server must do so that original and rebuilt clients work with it
 
-1. Host a DirectPlay 8 client/server session over TCP/IP with the application GUID `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`, on the port the clients' `freelancer.ini` names, without a password. Send no connect reply data.
+1. Host a DirectPlay 8 client/server session over TCP/IP with the application GUID `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`, on the port the clients' `freelancer.ini` names, without a password. Send no connect reply data. The session flags `DPNSESSION_NOENUMS` (no answers to enumeration queries; the library never enumerates) and `DPNSESSION_FAST_SIGNED` work with the original and the rebuilt library on the DirectPlay of current Windows; a signed session needs DirectPlay of DirectX 9 or later on the client.
 2. Send each message as one guaranteed DirectPlay message: one UTF-8 XML element, NUL-terminated, at least two bytes, well under 64 KB. Never send transport records.
 3. Write `Cx` and `HR` as `0x` with lowercase hexadecimal digits, other numbers in decimal, values with the four entities, double quotes only.
 4. Answer Connect with ConnectRes: `HR="0x0"`, the `Cx` of Connect, a `Random`, and an `RSAKey` child holding a `PUBLICKEYBLOB` of type `CALG_RSA_KEYX` with a modulus of 384 to 1024 bits (1024 recommended). Do not send a private key blob: the client stores it in the user's key container.
 5. Answer ConInfo with ConInfoRes, `HR="0x0"`. Answer each step once.
 6. Never refuse a handshake step with `HR` below 0 unless the resulting reconnects are acceptable: the client then opens two new DirectPlay connections per refusal without a pause, the dedicated server about one every 1.5 to 2 s.
-7. Close links that stay idle or stuck in the handshake: the client never gives up by itself and shows "connecting" for as long as the link exists.
+7. Close links that stay idle or stuck in the handshake: the client never gives up by itself and shows "connecting" for as long as the link exists. The game's wrapper connects again at once after the close (status 3), and the handshake runs again; the deadline therefore sets how often such a client comes back. A connect refused by DirectPlay (status 4, `E_ACCESSDENIED`) is also tried again.
 8. Accept HostData with `New`, `Mod` and `Del`; treat every attribute of an `Item` other than `ItemId` as a property; an empty value in `Mod` removes the property. Answer with HostDataRes.
-9. Take the registering server's address from its DirectPlay connection. Tie the entry's lifetime to that connection and replace an entry of the same server signature and server id when it registers again (inferred).
+9. Take the registering server's address from its DirectPlay connection. Tie the entry's lifetime to that connection. Replacing an entry of the same server signature and server id when it registers again (inferred for the original server) lets any client remove another server's entry: both values are in every row of the list. The client keeps the first row of each server signature and server id and drops later ones; when it updates the name, description and player count of that entry from the server's own answer it keeps the row's address and ports. A list server that lists entries oldest first therefore lets whoever holds the oldest entry with a server's signature and id receive the players who choose that server in the list. A list server can narrow this by listing each server signature and server id for one address only: the first address that registers them, kept for a time after its last entry with them has gone, so that a copy registering while the real server reconnects is not listed. This does not help against a copy that registers first (after a restart of the list server, or while the real server has been away longer than that time), and it delays the listing of a server whose address changes by that time.
 10. Answer every Page with a PageRes with `HR="0x0"`; give every `Row` at least six attributes in the column order above, the address as dotted IPv4 text; end the list with a page without rows.
 11. Answer requests the game does not send (other browsing requests, account, friends, chat) with their response element and an `HR` below 0, so that another client is not left waiting (inferred).
 12. Do not serialise a received message back to text with the library's own writer when the list server links the library's code: the writer recurses once per sibling element.
@@ -210,10 +210,10 @@ The client sends, when it is connected and the player asks for the Internet serv
 
 These are not read from the client's code; they follow from what the client accepts, or describe the original list server's behaviour as far as it can be concluded.
 
-- The page size, the order of the rows and the meaning of column 0. The client sorts and filters its list itself; `Str` (a filter) is always empty.
+- The page size, the order of the rows and the meaning of column 0 in the original server. The client sorts and filters its list itself; `Str` (a filter) is always empty. Pages of 1 to 40 rows and up to 16 KB, rows in registration order and a decimal number in column 0 work with both libraries.
 - Expiry of entries. The client shows no sign of a time limit: the dedicated server never sends an update and keeps its connection open, so the entry presumably lives as long as that connection.
 - That the original server took the host's address from the connection, and the ports from `GameOpts`; the client connects to the address in column 5.
-- That the original server answered every HostData, and the unit and use of `Time` in ConInfoRes.
-- That the original server sent clock records; nothing in the client waits for them, and a server works without them.
+- That the original server answered every HostData, and the unit and use of `Time` in ConInfoRes. A HostDataRes with a failing HR (`0x80070005`) leaves both libraries connected and unchanged; `Time="0"` works with both.
+- That the original server sent clock records; nothing in the client waits for them. A server that sends no transport record works with both libraries.
 - What the original server answered to requests of other services, and which `HR` it used to refuse.
 - Whether the original server decrypted `CdKey`. The key name the game sends is the constant `CD-KEY`, so it carries no information.

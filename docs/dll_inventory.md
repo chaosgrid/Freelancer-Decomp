@@ -46,6 +46,7 @@ The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and eve
 | `FLServer.exe` | dedicated server | `src/FLServer` | port |
 | `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/RemoteServer`, `src/RemoteClient`, `src/RemoteCommon` | port |
 | `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/gundll` | port; built into `bin\`, copied to `EXE\` by the Release build |
+| `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/listserver` | project-only program; built into `bin\` |
 
 ## Resource DLLs
 

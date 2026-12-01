@@ -1,5 +1,7 @@
 // Self-contained minimal DirectPlay 8 COM definitions: the GUIDs, the interface vtables, the
-// structures and the message ids that DALib's network classes use.
+// structures and the message ids that DALib's network classes, the list server library
+// (src/gundll) and the list server (src/listserver) use. The list server defines the few
+// DirectPlay 9 values it needs beside them.
 //
 // Every GUID, vtable slot, structure size, field offset and message id is verified against retail
 // Freelancer 1.1 DALib.dll and Microsoft's dpnet.dll.

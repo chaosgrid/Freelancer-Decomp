@@ -84,6 +84,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FLServer", "FLServer\FLServ
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "gundll", "gundll\gundll.vcxproj", "{78F8BE56-0C29-44D5-9697-50AB56F17003}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "listserver", "listserver\listserver.vcxproj", "{C7397326-6E81-433E-A851-2E8CC901A2D2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Win32 = Debug|Win32
@@ -319,6 +321,12 @@ Global
 		{A3C49D2C-9E49-4C76-88CE-579F7126E6FF}.DebugASan|Win32.Build.0 = DebugASan|Win32
 		{A3C49D2C-9E49-4C76-88CE-579F7126E6FF}.Release|Win32.ActiveCfg = Release|Win32
 		{A3C49D2C-9E49-4C76-88CE-579F7126E6FF}.Release|Win32.Build.0 = Release|Win32
+		{C7397326-6E81-433E-A851-2E8CC901A2D2}.Debug|Win32.ActiveCfg = Debug|Win32
+		{C7397326-6E81-433E-A851-2E8CC901A2D2}.Debug|Win32.Build.0 = Debug|Win32
+		{C7397326-6E81-433E-A851-2E8CC901A2D2}.DebugASan|Win32.ActiveCfg = DebugASan|Win32
+		{C7397326-6E81-433E-A851-2E8CC901A2D2}.DebugASan|Win32.Build.0 = DebugASan|Win32
+		{C7397326-6E81-433E-A851-2E8CC901A2D2}.Release|Win32.ActiveCfg = Release|Win32
+		{C7397326-6E81-433E-A851-2E8CC901A2D2}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

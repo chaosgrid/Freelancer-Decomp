@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugASan|Win32">
+      <Configuration>DebugASan</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{C7397326-6E81-433E-A851-2E8CC901A2D2}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>listserver</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <!-- The list server: a console program of this project (docs/listserver.md), built into the
+       configuration's output folder (bin\, bin_debug\, binasan\). It reads listserver.ini beside
+       itself; without that file it runs on its defaults. -->
+  <PropertyGroup>
+    <TargetName>listserver</TargetName>
+    <OutDir>$(ProjectDir)..\..\$(FlBinDirName)\</OutDir>
+    <IntDir>$(ProjectDir)..\obj\listserver\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>ole32.lib;advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\include\dplay8_min.h" />
+    <ClInclude Include="LsCrypto.h" />
+    <ClInclude Include="LsIdentity.h" />
+    <ClInclude Include="LsLog.h" />
+    <ClInclude Include="LsServer.h" />
+    <ClInclude Include="LsSettings.h" />
+    <ClInclude Include="LsText.h" />
+    <ClInclude Include="LsTransport.h" />
+    <ClInclude Include="LsXml.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="listserver_main.cpp" />
+    <ClCompile Include="LsCrypto.cpp" />
+    <ClCompile Include="LsIdentity.cpp" />
+    <ClCompile Include="LsLog.cpp" />
+    <ClCompile Include="LsServer.cpp" />
+    <ClCompile Include="LsSettings.cpp" />
+    <ClCompile Include="LsText.cpp" />
+    <ClCompile Include="LsTransport.cpp" />
+    <ClCompile Include="LsXml.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

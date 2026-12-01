@@ -49,6 +49,8 @@ docs\         documentation
 rebuilt. The multiplayer server list library `gundll.dll` is rebuilt in `src\gundll`;
 the build writes it into `bin\`, and the Release build also copies it to `EXE\`, where a game
 started from `bin\` looks for it (`..\exe\gundll.dll`). Everything else the game loads is built from `src\`.
+`src\listserver` builds `listserver.exe`, a list server that dedicated servers and clients can use
+in place of the community list server ([docs/listserver.md](docs/listserver.md)).
 
 ## Differences from the original game
 
