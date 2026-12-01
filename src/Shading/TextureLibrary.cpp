@@ -451,17 +451,10 @@ namespace
 
     double PlaybackDuration(unsigned int Count, float Rate)
     {
-        const unsigned long long IntegerCount = Count;
+        // FILD qword of the zero-extended count, FDIV float, FSUB double. The count is a frame
+        // vector's size, below 2^31, so its conversion is exact in every precision mode.
         const double Epsilon = 1e-6;
-        double Duration;
-        __asm
-        {
-            fild IntegerCount
-            fdiv Rate
-            fsub Epsilon
-            fstp Duration
-        }
-        return Duration;
+        return static_cast<double>(static_cast<long long>(Count)) / Rate - Epsilon;
     }
 
     void InitializePlayback(FTexturePlayback* Entry, FTextureEntry* Source)
@@ -498,23 +491,9 @@ namespace
 
     unsigned int TruncatePlaybackFrame(double Value)
     {
-        // MSVCRT ftol returns the low dword of an x87 signed-qword conversion.
-        // Preserve its indefinite result for NaN/overflow instead of a C++ cast.
-        unsigned short SavedControl;
-        unsigned short TruncateControl;
-        long long Converted;
-        __asm
-        {
-            fnstcw SavedControl
-            mov ax, SavedControl
-            or ax, 0x0c00
-            mov TruncateControl, ax
-            fldcw TruncateControl
-            fld Value
-            fistp Converted
-            fldcw SavedControl
-        }
-        return (unsigned int)Converted;
+        // MSVCRT ftol: the low dword of a truncating signed-qword conversion (indefinite for
+        // NaN and overflow). The long long cast calls __ftol2, which gives the same bits.
+        return static_cast<unsigned int>(static_cast<long long>(Value));
     }
 
     void SetPlaybackElapsed(FTexturePlayback* Entry, float Seconds)
@@ -531,20 +510,16 @@ namespace
 
     void AdvancePlayback(FTexturePlayback* Entry, float Milliseconds)
     {
-        // FUN_06ebe660 retains x87 precision across FST double and later comparisons.
+        // FUN_06ebe660. Each sum is rounded to double when it is stored to ElapsedTime, and the
+        // comparisons use that rounded value; at the precisions the client runs with (24 and 53
+        // bits) the original's register value is the same.
         if (Entry->FrameCount == 0)
             Entry->FrameCount = (unsigned int)Entry->Source->Frames.size();
         if (Entry->FrameCount <= 1)
             return;
         const float SecondsPerMillisecond = 0.001f;
         const double Zero = 0.0;
-        double Delta;
-        __asm
-        {
-            fld Milliseconds
-            fmul SecondsPerMillisecond
-            fstp Delta
-        }
+        const double Delta = Milliseconds * SecondsPerMillisecond;
         double* Elapsed = &Entry->ElapsedTime;
         const double* Duration = &Entry->TotalDuration;
         float* Direction = &Entry->PlaybackDirection;
@@ -552,118 +527,45 @@ namespace
         switch (Entry->WrapMode)
         {
         case kTextureWrapClamp:
-            __asm
-            {
-                mov ecx, Elapsed
-                mov edx, Duration
-                fld Delta
-                fadd qword ptr [ecx]
-                fst qword ptr [ecx]
-                fld qword ptr [edx]
-                fld st(1)
-                fcompp
-                fnstsw ax
-                test ah, 5
-                jnp ClampLower
-                fstp st(0)
-                fld qword ptr [edx]
-            ClampLower:
-                fcom Zero
-                fnstsw ax
-                test ah, 0x41
-                jz ClampStore
-                fstp st(0)
-                fld Zero
-            ClampStore:
-                fstp Seconds
-            }
+        {
+            // Below the duration the sum, otherwise the duration (NaN too); then anything not
+            // above zero (NaN too) becomes zero.
+            const double next = Delta + *Elapsed;
+            *Elapsed = next;
+            double clamped = *Duration;
+            if (next < *Duration)
+                clamped = next;
+            if (!(clamped > Zero))
+                clamped = Zero;
+            Seconds = static_cast<float>(clamped);
             break;
+        }
         case kTextureWrapLoop:
         {
-            double RoundedNext;
-            __asm
-            {
-                mov ecx, Elapsed
-                fld Delta
-                fadd qword ptr [ecx]
-                fst RoundedNext
-                fstp qword ptr [ecx]
-            }
+            const double RoundedNext = Delta + *Elapsed;
+            *Elapsed = RoundedNext;
             Seconds = (float)std::fmod(RoundedNext, *Duration);
             break;
         }
         case kTextureWrapPingPong:
         {
-            double RoundedNext;
+            const double RoundedNext = *Direction * Delta + *Elapsed;
+            *Elapsed = RoundedNext;
             int Reflection = 0;
-            __asm
-            {
-                mov ecx, Elapsed
-                mov edx, Direction
-                fld dword ptr [edx]
-                fmul Delta
-                fadd qword ptr [ecx]
-                fst RoundedNext
-                fst qword ptr [ecx]
-                fld dword ptr [edx]
-                fcomp Zero
-                fnstsw ax
-                test ah, 5
-                jp ForwardTest
-                fcom Zero
-                fnstsw ax
-                test ah, 5
-                jp ForwardTest
-                mov Reflection, 1
-                fstp st(0)
-                jmp ReflectionDone
-            ForwardTest:
-                fld dword ptr [edx]
-                fcomp Zero
-                fnstsw ax
-                test ah, 0x41
-                jnz KeepExtended
-                mov ecx, Duration
-                fcom qword ptr [ecx]
-                fnstsw ax
-                test ah, 0x41
-                jnz KeepExtended
-                mov Reflection, 2
-                fstp st(0)
-                jmp ReflectionDone
-            KeepExtended:
-                fstp Seconds
-            ReflectionDone:
-            }
+            if (*Direction < Zero && RoundedNext < Zero)
+                Reflection = 1;
+            else if (*Direction > Zero && RoundedNext > *Duration)
+                Reflection = 2;
+            else
+                Seconds = static_cast<float>(RoundedNext);
             if (Reflection != 0)
             {
                 const double Remainder = std::fmod(RoundedNext, *Duration);
                 if (Reflection == 1)
-                {
-                    __asm
-                    {
-                        fld Remainder
-                        fchs
-                        fstp Seconds
-                    }
-                }
+                    Seconds = static_cast<float>(-Remainder);
                 else
-                {
-                    __asm
-                    {
-                        mov ecx, Duration
-                        fld Remainder
-                        fsubr qword ptr [ecx]
-                        fstp Seconds
-                    }
-                }
-                __asm
-                {
-                    mov ecx, Direction
-                    fld dword ptr [ecx]
-                    fchs
-                    fstp dword ptr [ecx]
-                }
+                    Seconds = static_cast<float>(*Duration - Remainder);
+                *Direction = -*Direction;
             }
             break;
         }
@@ -993,19 +895,10 @@ GENRESULT FTextureLibrary::LoadLegacyTextureRecord(IFileSystem* RootFileSystem,
         const FTextureFrame* Source = &Frames[Index];
         FTextureFrame* Destination = &Entry->Frames[Index];
         Destination->ChildIndex = Source->ChildIndex;
-        __asm
-        {
-            mov ecx, Source
-            mov edx, Destination
-            fld dword ptr [ecx+16]
-            fld dword ptr [ecx+12]
-            fld dword ptr [ecx+8]
-            fld dword ptr [ecx+4]
-            fstp dword ptr [edx+4]
-            fstp dword ptr [edx+8]
-            fstp dword ptr [edx+12]
-            fstp dword ptr [edx+16]
-        }
+        // Retail moves the four UV words through FLD/FSTP (docs/deviations.md, "Float copies
+        // through the x87 stack are plain assignments").
+        for (int Corner = 0; Corner < 4; ++Corner)
+            Destination->Uv[Corner] = Source->Uv[Corner];
     }
     Entry->TileRate = FramesPerSecond;
     Entry->Children.resize(TextureCount, nullptr);

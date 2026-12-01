@@ -319,21 +319,11 @@ namespace
         return SaveBufAppendText(Buf, Temporary);
     }
 
+    // Zero skips; any other value, NaN included, is written. The relational operators raise the
+    // invalid-operation flag for a NaN as the original's FCOMP does.
     bool ShouldSaveNonzeroFloat(const float* Value)
     {
-        const float Zero = 0.0f;
-        unsigned char Emit;
-        __asm {
-            mov edx, Value
-            fld dword ptr [edx]
-            fcomp dword ptr Zero
-            fnstsw ax
-            test ah, 44h
-            setp al
-            mov Emit, al
-        }
-        // Equality skips; unordered and nonzero emit.
-        return Emit != 0;
+        return !(*Value >= 0.0f && *Value <= 0.0f);
     }
 
     int SaveBufAppendPromotedFloatAsInteger(FThornSaveBuf* Buf, const char* Format, const float* Value)

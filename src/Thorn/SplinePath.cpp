@@ -95,48 +95,18 @@ namespace
         CoreQuatSlerpWithMath(Math, Dst, A, B, T);
     }
 
-    // Inlined FUN_06f21770 inverse: vector dot kept on x87, then W^2,
-    // unconditional reciprocal, and one float store before quat scaling.
-    // Debug C++ reads signalling Z before adding X^2+Y^2; at PC53 that
-    // changes the first unmasked exception from precision to invalid.
+    // Inlined FUN_06f21770 inverse: unrounded ((X^2+Y^2)+Z^2)+W^2, reciprocal, one float store.
     void QuatInverseScaleRetail(const Quaternion& Q, float& Scale)
     {
         const float One = 1.0f;
-        __asm
-        {
-            mov ecx, Scale
-            mov edx, Q
-            fld dword ptr [edx + 4]
-            fmul st(0), st(0)
-            fld dword ptr [edx + 8]
-            fmul st(0), st(0)
-            faddp st(1), st(0)
-            fld dword ptr [edx + 12]
-            fmul st(0), st(0)
-            faddp st(1), st(0)
-            fld dword ptr [edx]
-            fmul st(0), st(0)
-            faddp st(1), st(0)
-            fdivr One
-            fstp dword ptr [ecx]
-        }
+        Scale = One / (Q.x * Q.x + Q.y * Q.y + Q.z * Q.z + Q.w * Q.w);
     }
 
-    // Debug C++ rounds Product to double before doubling: actual PC64
-    // probes differ in the final float and denormal-operand status.
+    // 2t(1-t) with the product unrounded before the doubling.
     float SquadBlendRetail(const float* T)
     {
         const float One = 1.0f;
-        float Blend;
-        __asm
-        {
-            mov ecx, T
-            fld One
-            fsub dword ptr [ecx]
-            fmul dword ptr [ecx]
-            fadd st(0), st(0)
-            fstp Blend
-        }
+        const float Blend = (One - *T) * *T * 2.0f;
         return Blend;
     }
 
@@ -446,28 +416,12 @@ namespace
         return Total;
     }
 
-    // FUN_06f222d0 22360..22397: one extended reciprocal, 17 float
-    // products/stores. C++ FMUL swaps the retained reciprocal with the
-    // loaded element; actual Debug/Release probes differ in NaN payload/DE.
+    // FUN_06f222d0 22360..22397: the reciprocal of Total is not rounded before the 17 products.
     void NormalizeSegmentSamplesRetail(float* Table, float Total)
     {
         const float One = 1.0f;
-        const int Count = G_SamplesPerSegment;
-        __asm
-        {
-            mov edx, Table
-            mov ecx, Count
-            fld One
-            fdiv Total
-        NormalizeSample:
-            fld st(0)
-            fmul dword ptr [edx]
-            fstp dword ptr [edx]
-            add edx, 4
-            dec ecx
-            jnz NormalizeSample
-            fstp st(0)
-        }
+        for (int index = 0; index < G_SamplesPerSegment; ++index)
+            Table[index] = One / Total * Table[index];
     }
 
     // LAB_06f34180: normalize then negate the tangent, normalize
@@ -505,68 +459,21 @@ namespace
         }
     }
 
+    // The first cross product computes X, Y, Z; the second Z, Y, X. Products are not rounded
+    // before the difference.
     void CrossLookAtVector(Vector& Result, const Vector& A, const Vector& B, bool bReverseOrder)
     {
-        // Retain the old matrix column before products. First cross computes
-        // X/Y/Z; the second computes Z/Y/X. The ordinary Release candidate
-        // changes operand stages and output before an unmasked exception.
-        // A direct output reference also avoids Release NRVO losing the
-        // local aggregate written through an asm LEA.
-        __asm
+        if (!bReverseOrder)
         {
-            mov edx, A
-            mov ecx, B
-            mov eax, Result
-            fld dword ptr [ecx]
-            fld dword ptr [ecx + 4]
-            fld dword ptr [ecx + 8]
-            cmp bReverseOrder, 0
-            jne LookAtReverseCross
-            fld dword ptr [edx + 8]
-            fmul st(0), st(2)
-            fld dword ptr [edx + 4]
-            fmul st(0), st(2)
-            fsubp st(1), st(0)
-            fstp dword ptr [eax]
-            fld dword ptr [edx]
-            fmul st(0), st(1)
-            fld dword ptr [edx + 8]
-            fmul st(0), st(4)
-            fsubp st(1), st(0)
-            fstp dword ptr [eax + 4]
-            fstp st(0)
-            fld dword ptr [edx + 4]
-            fmul st(0), st(2)
-            fld dword ptr [edx]
-            fmul st(0), st(2)
-            fsubp st(1), st(0)
-            fstp dword ptr [eax + 8]
-            fstp st(0)
-            fstp st(0)
-            jmp LookAtCrossDone
-        LookAtReverseCross:
-            fld dword ptr [edx]
-            fmul st(0), st(2)
-            fld dword ptr [edx + 4]
-            fmul st(0), st(4)
-            fsubp st(1), st(0)
-            fstp dword ptr [eax + 8]
-            fld dword ptr [edx + 8]
-            fmul st(0), st(3)
-            fld dword ptr [edx]
-            fmul st(0), st(2)
-            fsubp st(1), st(0)
-            fstp dword ptr [eax + 4]
-            fld dword ptr [edx + 4]
-            fmul st(0), st(1)
-            fld dword ptr [edx + 8]
-            fmul st(0), st(3)
-            fsubp st(1), st(0)
-            fstp dword ptr [eax]
-            fstp st(0)
-            fstp st(0)
-            fstp st(0)
-        LookAtCrossDone:
+            Result.x = A.z * B.y - A.y * B.z;
+            Result.y = A.x * B.z - A.z * B.x;
+            Result.z = A.y * B.x - A.x * B.y;
+        }
+        else
+        {
+            Result.z = A.x * B.y - A.y * B.x;
+            Result.y = A.z * B.x - A.x * B.z;
+            Result.x = A.y * B.z - A.z * B.y;
         }
     }
 
@@ -658,61 +565,19 @@ namespace
 
     void QuatAdd(Quaternion& Dst, const Quaternion& A, const Quaternion& B)
     {
-        // Ordinary double temporaries spill to qword in Debug. At PC64,
-        // 1 + 2^-60 then traps on that spill before the retail W publication.
-        __asm
-        {
-            mov edx, A
-            mov ecx, B
-            fld dword ptr [edx + 12]
-            fadd dword ptr [ecx + 12]
-            fld dword ptr [edx + 8]
-            fadd dword ptr [ecx + 8]
-            fld dword ptr [edx + 4]
-            fadd dword ptr [ecx + 4]
-            fld dword ptr [edx]
-            fadd dword ptr [ecx]
-            mov edx, Dst
-            fstp dword ptr [edx]
-            fstp dword ptr [edx + 4]
-            fstp dword ptr [edx + 8]
-            fstp dword ptr [edx + 12]
-        }
+        Dst.w = A.w + B.w;
+        Dst.x = A.x + B.x;
+        Dst.y = A.y + B.y;
+        Dst.z = A.z + B.z;
     }
 
+    // Called with Dst == Q (EvalCrOrientation); each component reads only its own input.
     void QuatScale(Quaternion& Dst, const Quaternion& Q, float S)
     {
-        float W;
-        float X;
-        float Y;
-        float Z;
-        // Release C++ retained S and reversed the first three FMUL operands:
-        // the differential probe found NaN payload and denormal flag changes.
-        __asm
-        {
-            mov edx, Q
-            fld S
-            fmul dword ptr [edx]
-            fstp W
-            fld S
-            fmul dword ptr [edx + 4]
-            fstp X
-            fld S
-            fmul dword ptr [edx + 8]
-            fstp Y
-            fld S
-            fmul dword ptr [edx + 12]
-            mov edx, Dst
-            mov eax, W
-            mov dword ptr [edx], eax
-            mov eax, X
-            mov dword ptr [edx + 4], eax
-            fstp Z
-            mov eax, Y
-            mov dword ptr [edx + 8], eax
-            mov eax, Z
-            mov dword ptr [edx + 12], eax
-        }
+        Dst.w = S * Q.w;
+        Dst.x = S * Q.x;
+        Dst.y = S * Q.y;
+        Dst.z = S * Q.z;
     }
 
     // FUN_06f24070 is conjugation, with a raw retained W and negated XYZ.
@@ -1835,26 +1700,12 @@ namespace
             return GR_OK;
         }
 
-        // 21f45/21f5b call 23570: retain Z/Y/X, then float-publish X/Y/Z.
-        // Debug C++ spills Z to double first: at PC64, 1-2^-60 traps precision
-        // before a signalling Y; retail instead reaches Y and traps invalid.
+        // 21f45/21f5b call 23570.
         static void SubtractGhostVector(Vector& OutputVector, const Vector& A, const Vector& B)
         {
-            __asm
-            {
-                mov eax, A
-                mov ecx, B
-                mov edx, OutputVector
-                fld dword ptr [eax + 8]
-                fsub dword ptr [ecx + 8]
-                fld dword ptr [eax + 4]
-                fsub dword ptr [ecx + 4]
-                fld dword ptr [eax]
-                fsub dword ptr [ecx]
-                fstp dword ptr [edx]
-                fstp dword ptr [edx + 4]
-                fstp dword ptr [edx + 8]
-            }
+            OutputVector.x = A.x - B.x;
+            OutputVector.y = A.y - B.y;
+            OutputVector.z = A.z - B.z;
         }
 
         // OPEN construction uses CR at 0.1/0.9, with different endpoint staging.
@@ -1875,38 +1726,14 @@ namespace
                            Points_[LiveCount_], 0.9f, Points_[EndGhost]);
             const Vector* LastPoint = &Points_[LiveCount_];
             Vector* GhostPoint = &Points_[EndGhost];
-            float DifferenceZ;
-            float X;
-            float Y;
-            float Z;
-            // Release reassociates the plain C++ additions and selects different NaN payloads,
-            // so this arithmetic/publication sequence stays in asm.
-            __asm
-            {
-                mov ecx, LastPoint
-                mov edx, GhostPoint
-                fld dword ptr [ecx]
-                fsub dword ptr [edx]
-                fld dword ptr [ecx + 4]
-                fsub dword ptr [edx + 4]
-                fld dword ptr [ecx + 8]
-                fsub dword ptr [edx + 8]
-                fstp DifferenceZ
-                fxch st(1)
-                fadd dword ptr [ecx]
-                fstp X
-                fadd dword ptr [ecx + 4]
-                fstp Y
-                fld DifferenceZ
-                fadd dword ptr [ecx + 8]
-                mov eax, X
-                mov dword ptr [edx], eax
-                mov eax, Y
-                mov dword ptr [edx + 4], eax
-                fstp Z
-                mov eax, Z
-                mov dword ptr [edx + 8], eax
-            }
+            // X and Y add the unrounded differences, Z the difference rounded to float.
+            const float DifferenceZ = LastPoint->z - GhostPoint->z;
+            const float X = LastPoint->x - GhostPoint->x + LastPoint->x;
+            const float Y = LastPoint->y - GhostPoint->y + LastPoint->y;
+            const float Z = DifferenceZ + LastPoint->z;
+            GhostPoint->x = X;
+            GhostPoint->y = Y;
+            GhostPoint->z = Z;
         }
 
         // FUN_06f22500 after IPersistString Load: OPEN duplicates ends; CLOSED wrap-around.

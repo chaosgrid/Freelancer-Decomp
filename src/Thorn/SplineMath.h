@@ -1,198 +1,88 @@
-// Private vector arithmetic of the Thorn splines, written in x87 inline assembly so that results
-// match retail bit for bit.
+// Private vector arithmetic of the Thorn splines.
 //
-// Used by SplinePath.cpp: scale, add, subtract and negate on 3-vectors (with variants that
-// mirror where retail stores to memory), the Catmull-Rom position and tangent evaluators and
-// the vector lerp.
+// Used by SplinePath.cpp and ParamCurve.cpp: scale, add, subtract and negate on 3-vectors (the
+// "Stored" variants are the ones retail inlines, the others its helper functions), the
+// Catmull-Rom position and tangent evaluators and the vector lerp. Where retail keeps a value in
+// an x87 register across several operations, the C++ keeps it inside one expression; every
+// assignment to a float rounds as retail's float stores do.
 //
 // Retail: Thorn.dll, the vector helpers of the spline code.
 
 #pragma once
 
-// Private Thorn arithmetic. FUN_06f21000 and its vector helpers retain
-// extended x87 values only where the retail listing omits a float store.
+// Private Thorn arithmetic. FUN_06f21000 and its vector helpers.
 namespace ThornSplineMath
 {
     inline void Scale(float* Dst, const float* Src, float Factor)
     {
-        __asm
-        {
-            mov ecx, Src
-            mov eax, Dst
-            fld Factor
-            fmul dword ptr [ecx + 8]
-            fld Factor
-            fmul dword ptr [ecx + 4]
-            fld Factor
-            fmul dword ptr [ecx]
-            fstp dword ptr [eax]
-            fstp dword ptr [eax + 4]
-            fstp dword ptr [eax + 8]
-        }
+        Dst[0] = Factor * Src[0];
+        Dst[1] = Factor * Src[1];
+        Dst[2] = Factor * Src[2];
     }
 
     inline void Add(float* Dst, const float* A, const float* B)
     {
-        __asm
-        {
-            mov ecx, A
-            mov edx, B
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fadd dword ptr [edx + 8]
-            fld dword ptr [ecx + 4]
-            fadd dword ptr [edx + 4]
-            fld dword ptr [ecx]
-            fadd dword ptr [edx]
-            fstp dword ptr [eax]
-            fstp dword ptr [eax + 4]
-            fstp dword ptr [eax + 8]
-        }
+        Dst[0] = A[0] + B[0];
+        Dst[1] = A[1] + B[1];
+        Dst[2] = A[2] + B[2];
     }
 
     inline void SubtractVector(float* Dst, const float* A, const float* B)
     {
-        __asm
-        {
-            mov ecx, A
-            mov edx, B
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fsub dword ptr [edx + 8]
-            fld dword ptr [ecx + 4]
-            fsub dword ptr [edx + 4]
-            fld dword ptr [ecx]
-            fsub dword ptr [edx]
-            fstp dword ptr [eax]
-            fstp dword ptr [eax + 4]
-            fstp dword ptr [eax + 8]
-        }
+        Dst[0] = A[0] - B[0];
+        Dst[1] = A[1] - B[1];
+        Dst[2] = A[2] - B[2];
     }
 
     inline void DoubleStored(float* Dst, const float* Src)
     {
-        __asm
-        {
-            mov ecx, Src
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fadd st(0), st(0)
-            fstp dword ptr [eax + 8]
-            fld dword ptr [ecx + 4]
-            fadd st(0), st(0)
-            fstp dword ptr [eax + 4]
-            fld dword ptr [ecx]
-            fadd st(0), st(0)
-            fstp dword ptr [eax]
-        }
+        Dst[2] = Src[2] + Src[2];
+        Dst[1] = Src[1] + Src[1];
+        Dst[0] = Src[0] + Src[0];
     }
 
     // Inlined operations in FUN_06f21000 evaluate/store Z, Y, X in that order.
     inline void Subtract(float* Dst, const float* A, const float* B)
     {
-        __asm
-        {
-            mov ecx, A
-            mov edx, B
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fsub dword ptr [edx + 8]
-            fstp dword ptr [eax + 8]
-            fld dword ptr [ecx + 4]
-            fsub dword ptr [edx + 4]
-            fstp dword ptr [eax + 4]
-            fld dword ptr [ecx]
-            fsub dword ptr [edx]
-            fstp dword ptr [eax]
-        }
+        Dst[2] = A[2] - B[2];
+        Dst[1] = A[1] - B[1];
+        Dst[0] = A[0] - B[0];
     }
 
     inline void AddStored(float* Dst, const float* A, const float* B)
     {
-        __asm
-        {
-            mov ecx, A
-            mov edx, B
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fadd dword ptr [edx + 8]
-            fstp dword ptr [eax + 8]
-            fld dword ptr [ecx + 4]
-            fadd dword ptr [edx + 4]
-            fstp dword ptr [eax + 4]
-            fld dword ptr [ecx]
-            fadd dword ptr [edx]
-            fstp dword ptr [eax]
-        }
+        Dst[2] = A[2] + B[2];
+        Dst[1] = A[1] + B[1];
+        Dst[0] = A[0] + B[0];
     }
 
     inline void Negate(float* Dst, const float* Src)
     {
-        __asm
-        {
-            mov ecx, Src
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fchs
-            fld dword ptr [ecx + 4]
-            fchs
-            fld dword ptr [ecx]
-            fchs
-            fstp dword ptr [eax]
-            fstp dword ptr [eax + 4]
-            fstp dword ptr [eax + 8]
-        }
+        Dst[0] = -Src[0];
+        Dst[1] = -Src[1];
+        Dst[2] = -Src[2];
     }
 
     inline void ScaleStored(float* Dst, const float* Src, float Factor)
     {
-        __asm
-        {
-            mov ecx, Src
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fmul Factor
-            fstp dword ptr [eax + 8]
-            fld dword ptr [ecx + 4]
-            fmul Factor
-            fstp dword ptr [eax + 4]
-            fld dword ptr [ecx]
-            fmul Factor
-            fstp dword ptr [eax]
-        }
+        Dst[2] = Src[2] * Factor;
+        Dst[1] = Src[1] * Factor;
+        Dst[0] = Src[0] * Factor;
     }
 
     inline void NegateStored(float* Dst, const float* Src)
     {
-        __asm
-        {
-            mov ecx, Src
-            mov eax, Dst
-            fld dword ptr [ecx + 8]
-            fchs
-            fstp dword ptr [eax + 8]
-            fld dword ptr [ecx + 4]
-            fchs
-            fstp dword ptr [eax + 4]
-            fld dword ptr [ecx]
-            fchs
-            fstp dword ptr [eax]
-        }
+        Dst[2] = -Src[2];
+        Dst[1] = -Src[1];
+        Dst[0] = -Src[0];
     }
 
     inline void CatmullRom3D(const float* P0, const float* P1, const float* P2,
                              const float* P3, float U, float* ResultVector)
     {
-        float U2;
-        float U3;
-        __asm
-        {
-            fld U
-            fmul U
-            fst U2
-            fmul U
-            fstp U3
-        }
+        // U * U * U multiplies the unrounded square by U; only the stored U2 is rounded.
+        const float U2 = U * U;
+        const float U3 = U * U * U;
         float TwiceP1[3], MinusP0[3], Delta[3], Linear[3];
         float FourP2[3], FiveP1[3], TwiceP0[3], Quadratic[3];
         float ThreeP2[3], ThreeP1[3], Cubic[3], Sum[3];
@@ -219,88 +109,30 @@ namespace ThornSplineMath
         AddStored(Sum, Quadratic, Cubic);
         AddStored(Sum, Linear, Sum);
         const float Half = 0.5f;
-        float RoundedZ;
-        __asm
-        {
-            lea ecx, TwiceP1
-            lea edx, Sum
-            mov eax, ResultVector
-            fld dword ptr [ecx]
-            fadd dword ptr [edx]
-            fld dword ptr [ecx + 4]
-            fadd dword ptr [edx + 4]
-            fld dword ptr [ecx + 8]
-            fadd dword ptr [edx + 8]
-            fstp RoundedZ
-            fxch st(1)
-            fmul Half
-            fstp dword ptr [eax]
-            fmul Half
-            fstp dword ptr [eax + 4]
-            fld RoundedZ
-            fmul Half
-            fstp dword ptr [eax + 8]
-        }
+        // X and Y halve the unrounded sums; Z halves the sum rounded to float.
+        const float RoundedZ = TwiceP1[2] + Sum[2];
+        ResultVector[0] = (TwiceP1[0] + Sum[0]) * Half;
+        ResultVector[1] = (TwiceP1[1] + Sum[1]) * Half;
+        ResultVector[2] = RoundedZ * Half;
     }
+
     // Six retail sites zero-extend the sample index to a qword before the multiply, then
     // store the float product.
     inline float SampleParameter(int Index, float Step)
     {
-        const unsigned long long UnsignedIndex = static_cast<unsigned int>(Index);
-        float Result;
-        __asm
-        {
-            fild qword ptr UnsignedIndex
-            fmul Step
-            fstp Result
-        }
-        return Result;
+        const long long UnsignedIndex = static_cast<unsigned int>(Index);
+        return static_cast<float>(static_cast<double>(UnsignedIndex) * Step);
     }
 
-    // The identical interpolation tails of FUN_06f230b0 and FUN_06f23230.
+    // The identical interpolation tails of FUN_06f230b0 and FUN_06f23230. X rounds its product,
+    // Z its difference, Y neither.
     inline void Lerp3D(const float* A, const float* B, float Fraction, float* ResultVector)
     {
-        float ZDifference;
-        float XProduct;
-        float XResult;
-        float YResult;
-        float ZResult;
-        __asm
-        {
-            mov ecx, A
-            mov edx, B
-            mov eax, ResultVector
-            fld dword ptr [edx]
-            fsub dword ptr [ecx]
-            fld dword ptr [edx + 4]
-            fsub dword ptr [ecx + 4]
-            fld dword ptr [edx + 8]
-            fsub dword ptr [ecx + 8]
-            fstp ZDifference
-            fxch st(1)
-            fmul Fraction
-            fstp XProduct
-            fmul Fraction
-            fld ZDifference
-            fmul Fraction
-            fld dword ptr [ecx]
-            fadd XProduct
-            fstp XResult
-            fld dword ptr [ecx + 4]
-            mov edx, XResult
-            fadd st(0), st(2)
-            mov dword ptr [eax], edx
-            fstp YResult
-            fld dword ptr [ecx + 8]
-            mov edx, YResult
-            fadd st(0), st(1)
-            mov dword ptr [eax + 4], edx
-            fstp ZResult
-            mov edx, ZResult
-            fstp st(0)
-            mov dword ptr [eax + 8], edx
-            fstp st(0)
-        }
+        const float XProduct = (B[0] - A[0]) * Fraction;
+        const float ZDifference = B[2] - A[2];
+        ResultVector[0] = A[0] + XProduct;
+        ResultVector[1] = A[1] + (B[1] - A[1]) * Fraction;
+        ResultVector[2] = A[2] + ZDifference * Fraction;
     }
 
     inline void CatmullRomTangent3D(const float* P0, const float* P1, const float* P2,
@@ -317,23 +149,10 @@ namespace ThornSplineMath
         SubtractVector(Quadratic, TwiceP0, FiveP1);
         Add(Quadratic, Quadratic, FourP2);
         Subtract(Quadratic, Quadratic, P3);
-        // 2U stays extended across all three products.
-        __asm
-        {
-            lea eax, Quadratic
-            fld U
-            fadd st(0), st(0)
-            fld dword ptr [eax + 8]
-            fmul st(0), st(1)
-            fstp dword ptr [eax + 8]
-            fld dword ptr [eax + 4]
-            fmul st(0), st(1)
-            fstp dword ptr [eax + 4]
-            fld dword ptr [eax]
-            fmul st(0), st(1)
-            fstp dword ptr [eax]
-            fstp st(0)
-        }
+        // 2U is not rounded before the three products.
+        Quadratic[2] = Quadratic[2] * (U + U);
+        Quadratic[1] = Quadratic[1] * (U + U);
+        Quadratic[0] = Quadratic[0] * (U + U);
         ScaleStored(ThreeP2, P2, 3.0f);
         ScaleStored(ThreeP1, P1, 3.0f);
         NegateStored(MinusP0, P0);
@@ -341,41 +160,22 @@ namespace ThornSplineMath
         Subtract(Cubic, Cubic, ThreeP2);
         AddStored(Cubic, Cubic, P3);
         const float Three = 3.0f;
-        // U^2 and 3U^2 are never stored before the multiplications.
-        __asm
-        {
-            lea eax, Cubic
-            fld U
-            fmul U
-            fmul Three
-            fld dword ptr [eax + 8]
-            fmul st(0), st(1)
-            fstp dword ptr [eax + 8]
-            fld dword ptr [eax + 4]
-            fmul st(0), st(1)
-            fstp dword ptr [eax + 4]
-            fld dword ptr [eax]
-            fmul st(0), st(1)
-            fstp dword ptr [eax]
-            fstp st(0)
-        }
+        // U^2 and 3U^2 are not rounded before the multiplications.
+        Cubic[2] = Cubic[2] * (U * U * Three);
+        Cubic[1] = Cubic[1] * (U * U * Three);
+        Cubic[0] = Cubic[0] * (U * U * Three);
         AddStored(Sum, Quadratic, Cubic);
         AddStored(Sum, Delta, Sum);
         const float Half = 0.5f;
         const float One = 1.0f;
+        ResultVector[0] = Sum[0] * Half;
+        ResultVector[1] = Sum[1] * Half;
+        ResultVector[2] = Sum[2] * Half;
+        // The squared length, its square root and the reciprocal stay in x87 registers across
+        // the three products.
         __asm
         {
-            lea ecx, Sum
             mov eax, ResultVector
-            fld dword ptr [ecx]
-            fmul Half
-            fstp dword ptr [eax]
-            fld dword ptr [ecx + 4]
-            fmul Half
-            fstp dword ptr [eax + 4]
-            fld dword ptr [ecx + 8]
-            fmul Half
-            fstp dword ptr [eax + 8]
             // Extended (X^2+Y^2)+Z^2 and extended sqrt.
             fld dword ptr [eax + 8]
             fld dword ptr [eax + 4]

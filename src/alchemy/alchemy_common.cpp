@@ -1110,21 +1110,14 @@ namespace AlchemyImpl
         _mm_store_ss(&Out[1], SinValue);
     }
 
+    // FUN_0623f6b0: cos to Output[0], sin to Output[1]. Retail uses FCOS and FSIN;
+    // the CRT functions can differ in the last bit and for |AngleRadians| >= 2^63
+    // (docs/deviations.md, "alchemy.dll: sine and cosine of the particle angle on
+    // CPUs without SSE come from the CRT").
     static void ComputeSinCosFpu(float AngleRadians, float* Output)
     {
-        // FUN_0623f6b0: libm reduces angles that x87 deliberately leaves
-        // unchanged when |AngleRadians| >= 2^63 (C2 set). Preserve the
-        // instruction semantics and both float stores; no calls in asm.
-        __asm
-        {
-            fld AngleRadians
-            fcos
-            mov eax, Output
-            fstp dword ptr [eax]
-            fld AngleRadians
-            fsin
-            fstp dword ptr [eax + 4]
-        }
+        Output[0] = std::cos(AngleRadians);
+        Output[1] = std::sin(AngleRadians);
     }
 
     FnAlchemySinCos G_AlchemySinCos = ComputeSinCosFpu; // PTR_FUN_062572a0

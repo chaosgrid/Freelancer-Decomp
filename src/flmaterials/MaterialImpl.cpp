@@ -200,27 +200,13 @@ namespace
     const double kCloakColorizeThreshold = 1.0;
     const double kWireBlendThreshold = 0.99;
 
-    // DAT_06702810 is double 255. MSVCRT ftol truncates via a temporary
-    // x87 rounding mode and FISTP qword; keep its low byte, with no clamp.
+    // DAT_06702810 is double 255. Retail (066fb320..066fb32c) multiplies under
+    // the caller's rounding mode, then MSVCRT _ftol truncates to 64 bits; the
+    // low byte is kept, with no clamp.
     const double GFlmWireColorScale = 255.0;
     unsigned char FlmWireColorByte(float Component)
     {
-        unsigned short SavedControl;
-        unsigned short TruncateControl;
-        long long Converted;
-        __asm
-        {
-            fnstcw SavedControl
-            mov ax, SavedControl
-            or ax, 0x0c00
-            mov TruncateControl, ax
-            fldcw TruncateControl
-            fld Component
-            fmul GFlmWireColorScale
-            fistp Converted
-            fldcw SavedControl
-        }
-        return (unsigned char)(Converted);
+        return static_cast<unsigned char>(static_cast<long long>(Component * GFlmWireColorScale));
     }
 
 

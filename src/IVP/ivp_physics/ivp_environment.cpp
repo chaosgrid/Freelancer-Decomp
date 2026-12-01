@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <float.h>
 #include <new>
 
 // QueryPerformanceCounter / QueryPerformanceFrequency, which retail's
@@ -937,17 +938,18 @@ void IVP_Sim_Unit_Manager::env_set_current_time(IVP_Environment* Environment, fl
 }
 
 // FUN_06360a40. The whole step runs with the x87 precision control set to a
-// 64-bit mantissa (FSTCW; OR 0x300; FLDCW) and the saved control word is
-// reloaded afterwards, so the caller's precision (the client runs at 24 or
-// 53 bits) does not reach the simulation.
+// 64-bit mantissa (retail: FSTCW; OR 0x300; FLDCW) and the saved control word
+// is reloaded afterwards, so the caller's precision (the client runs at 24 or
+// 53 bits) does not reach the simulation. __control87_2 with a null SSE
+// pointer reads and writes only the x87 control word; for every control word
+// with a defined precision encoding the result equals the original's.
 // Clamp: below 0.005f or NaN -> 0.005f; above 0.1f -> 0.1f.
 void IVP_Sim_Unit_Manager::simulate_variable_time_step(IVP_Environment* Environment, float DeltaTime)
 {
-    unsigned short SavedControl;
-    unsigned short ExtendedControl;
-    __asm fstcw SavedControl
-    ExtendedControl = static_cast<unsigned short>(SavedControl | 0x300);
-    __asm fldcw ExtendedControl
+    unsigned int SavedControl;
+    unsigned int ExtendedControl;
+    __control87_2(0, 0, &SavedControl, nullptr);
+    __control87_2(_PC_64, _MCW_PC, &ExtendedControl, nullptr);
 
     if (!(DeltaTime >= 0.005f))
         DeltaTime = 0.005f;
@@ -956,7 +958,7 @@ void IVP_Sim_Unit_Manager::simulate_variable_time_step(IVP_Environment* Environm
 
     EventManager->simulate_variable_time_step(this, Environment, PsiEvent, DeltaTime); // slot 1
 
-    __asm fldcw SavedControl
+    __control87_2(SavedControl, _MCW_EM | _MCW_IC | _MCW_RC | _MCW_PC, &ExtendedControl, nullptr);
 }
 
 // ----------------------------------------------------------------------------

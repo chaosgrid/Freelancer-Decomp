@@ -71,19 +71,8 @@ namespace
 
     bool ParamStrictLess(const float* Left, const float* Right)
     {
-        // FLD/FCOMP; TEST AH,05; JP takes equal/greater/unordered.
-        unsigned char bLess;
-        __asm
-        {
-            mov ecx, Left
-            fld dword ptr [ecx]
-            mov ecx, Right
-            fcomp dword ptr [ecx]
-            fnstsw ax
-            test ah, 05h
-            setnp bLess
-        }
-        return bLess != 0;
+        // Ordered less-than: equal, greater and unordered are false (retail FCOMP; TEST AH,05).
+        return *Left < *Right;
     }
 
     void MergeEvaluationLists(FParamEvaluationList& Destination, FParamEvaluationList& Source)
@@ -170,6 +159,9 @@ namespace
     };
 
     const float G_MinDeltaT = 1.0e-4f;
+
+    // Tangent bits of a step key (all ones), tested by Hermite1D.
+    const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFFu;
 
     union FIntFloat
     {
@@ -288,45 +280,23 @@ namespace
         }
     };
 
-    // FUN_06f33df0: construction copies Value/T raw, but tangent values pass
-    // through FLD/FSTP in reverse load order. Assignment is a different path.
-    __declspec(naked) void __cdecl ConstructHermiteRecord(FHermiteKnot* Destination, const FHermiteKnot* Source)
+    // FUN_06f33df0: Value and T are copied raw; retail moves the tangents
+    // through FLD/FSTP (docs/deviations.md, "Float copies through the x87
+    // stack are plain assignments"). Assignment is a different path.
+    void ConstructHermiteRecord(FHermiteKnot* Destination, const FHermiteKnot* Source)
     {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            test eax, eax
-            jz ConstructionDone
-            mov ecx, dword ptr [esp + 8]
-            mov edx, dword ptr [ecx]
-            mov dword ptr [eax], edx
-            mov edx, dword ptr [ecx + 4]
-            mov dword ptr [eax + 4], edx
-            fld dword ptr [ecx + 0ch]
-            fld dword ptr [ecx + 8]
-            fstp dword ptr [eax + 8]
-            fstp dword ptr [eax + 0ch]
-        ConstructionDone:
-            ret
-        }
+        if (Destination == nullptr)
+            return;
+        std::memcpy(&Destination->Value, &Source->Value, sizeof(float));
+        std::memcpy(&Destination->T, &Source->T, sizeof(float));
+        Destination->MIn = Source->MIn;
+        Destination->MOut = Source->MOut;
     }
 
     // 33160/331b0 assign four DWORDs, without loading tangent floats.
     void AssignHermiteRecord(FHermiteKnot* Destination, const FHermiteKnot* Source)
     {
-        __asm
-        {
-            mov eax, Destination
-            mov ecx, Source
-            mov edx, dword ptr [ecx]
-            mov dword ptr [eax], edx
-            mov edx, dword ptr [ecx + 4]
-            mov dword ptr [eax + 4], edx
-            mov edx, dword ptr [ecx + 8]
-            mov dword ptr [eax + 8], edx
-            mov edx, dword ptr [ecx + 0ch]
-            mov dword ptr [eax + 0ch], edx
-        }
+        std::memcpy(Destination, Source, sizeof(FHermiteKnot));
     }
 
     // FUN_06f30480: all 60 instructions; only normalized S is stored as float.
@@ -407,129 +377,49 @@ namespace
         }
     }
 
-    // FUN_06f30520: exact endpoint/seed/walk arithmetic, followed by an
-    // ordinary typed kernel call. No C++ function is invoked inside asm.
+    // FUN_06f30520: endpoints, a seed index from the time's share of the whole range, then a walk
+    // to the pair that brackets T.
     void HermiteEvaluate(const FHermiteKnot* Begin, int Count, const float* T, FThornExtendedProgress* Output)
     {
+        const int knotCount = Begin != nullptr ? Count : 0;
+        if (knotCount == 1)
+        {
+            StoreParamFloat(Output, &Begin->Value);
+            return;
+        }
+        const int lastIndex = knotCount - 1;
+        const FHermiteKnot* last = Begin + lastIndex;
+        if (*T < Begin->T)
+        {
+            StoreParamFloat(Output, &Begin->Value);
+            return;
+        }
+        if (*T > last->T)
+        {
+            StoreParamFloat(Output, &last->Value);
+            return;
+        }
+        // Truncated to a 64-bit integer from the unrounded quotient; the low half is the index.
+        const long long seed = static_cast<long long>((*T - Begin->T) / (last->T - Begin->T) *
+                                                      static_cast<double>(lastIndex));
+        const FHermiteKnot* knot = Begin + static_cast<int>(seed);
         const FHermiteKnot* Left;
         const FHermiteKnot* Right;
-        int LastIndex;
-        float FirstTime;
-        float LastTime;
-        unsigned short OldControl;
-        unsigned short ChopControl;
-        long long Seed;
-        unsigned char bEndpoint = 0;
-        __asm
+        if (knot->T > *T)
         {
-            mov esi, Begin
-            test esi, esi
-            jnz HermiteReadCount
-            xor eax, eax
-            jmp HermiteCountReady
-        HermiteReadCount:
-            mov eax, Count
-        HermiteCountReady:
-            cmp eax, 1
-            jne HermiteCheckEndpoints
-            fld dword ptr [esi]
-            jmp HermiteEndpointOutput
-        HermiteCheckEndpoints:
-            mov edx, T
-            fld dword ptr [edx]
-            dec eax
-            mov LastIndex, eax
-            shl eax, 4
-            add eax, esi
-            mov edi, eax
-            mov eax, dword ptr [esi + 4]
-            mov ecx, dword ptr [edi + 4]
-            mov FirstTime, eax
-            fcomp FirstTime
-            mov LastTime, ecx
-            fnstsw ax
-            test ah, 05h
-            jp HermiteCheckLastEndpoint
-            fld dword ptr [esi]
-            jmp HermiteEndpointOutput
-        HermiteCheckLastEndpoint:
-            mov edx, T
-            fld dword ptr [edx]
-            fcomp LastTime
-            fnstsw ax
-            test ah, 41h
-            jnz HermiteSeedSegment
-            fld dword ptr [edi]
-            jmp HermiteEndpointOutput
-        HermiteSeedSegment:
-            mov edx, T
-            fld dword ptr [edx]
-            fsub FirstTime
-            fld LastTime
-            fsub FirstTime
-            fdivp st(1), st(0)
-            fimul LastIndex
-            fstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ah, 0ch
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Seed
-            fldcw OldControl
-            mov eax, dword ptr Seed
-            mov ecx, eax
-            shl ecx, 4
-            fld dword ptr [ecx + esi + 4]
-            add ecx, esi
-            mov edx, T
-            fcomp dword ptr [edx]
-            fnstsw ax
-            test ah, 41h
-            jnz HermiteWalkForwardStart
-            cmp ecx, esi
-            jbe HermiteBackwardPair
-        HermiteWalkBackward:
-            fld dword ptr [ecx + 4]
-            mov edx, T
-            fcomp dword ptr [edx]
-            fnstsw ax
-            test ah, 05h
-            jnp HermiteBackwardPair
-            sub ecx, 10h
-            cmp ecx, esi
-            ja HermiteWalkBackward
-        HermiteBackwardPair:
-            lea eax, [ecx + 10h]
-            jmp HermiteSelectedPair
-        HermiteWalkForwardStart:
-            cmp ecx, edi
-            ja HermiteForwardPair
-        HermiteWalkForward:
-            fld dword ptr [ecx + 4]
-            mov edx, T
-            fcomp dword ptr [edx]
-            fnstsw ax
-            test ah, 41h
-            jz HermiteForwardPair
-            add ecx, 10h
-            cmp ecx, edi
-            jbe HermiteWalkForward
-        HermiteForwardPair:
-            mov eax, ecx
-            add ecx, -10h
-        HermiteSelectedPair:
-            mov Left, ecx
-            mov Right, eax
-            jmp HermitePhaseDone
-        HermiteEndpointOutput:
-            mov ecx, Output
-            fstp tbyte ptr [ecx]
-            mov bEndpoint, 1
-        HermitePhaseDone:
+            while (knot > Begin && !(knot->T < *T))
+                --knot;
+            Left = knot;
+            Right = knot + 1;
         }
-        if (!bEndpoint)
-            Hermite1D(*Left, *Right, T, Output);
+        else
+        {
+            while (knot <= last && !(knot->T > *T))
+                ++knot;
+            Left = knot - 1;
+            Right = knot;
+        }
+        Hermite1D(*Left, *Right, T, Output);
     }
 
     void ApplyHermiteTangents(FHermiteKnot* Knots, int Count, int TangentMode)
@@ -541,115 +431,63 @@ namespace
         {
             FHermiteKnot* Current = &Knots[Index];
             FHermiteKnot* Next = &Knots[Index + 1];
-            float DeltaT;
-            float DeltaV;
-            // 300e5..30110: both differences are stored before the clamp,
-            // even for a mode whose branch does not calculate a slope.
-            __asm
-            {
-                mov edx, Next
-                mov ecx, Current
-                fld dword ptr [edx + 4]
-                fsub dword ptr [ecx + 4]
-                fstp DeltaT
-                fld dword ptr [edx]
-                fsub dword ptr [ecx]
-                fstp DeltaV
-                fld DeltaT
-                fcomp G_MinDeltaT
-                fnstsw ax
-                test ah, 05h
-                jp TangentDispatch
-                mov dword ptr DeltaT, 38d1b717h
-            TangentDispatch:
-            }
+            // 300e5..30110: both differences are calculated before the clamp, even for a mode
+            // that does not use them.
+            float DeltaT = Next->T - Current->T;
+            const float DeltaV = Next->Value - Current->Value;
+            if (DeltaT < G_MinDeltaT)
+                DeltaT = G_MinDeltaT;
             switch (TangentMode)
             {
             case 0:
-                __asm
-                {
-                    mov ecx, Current
-                    mov dword ptr [ecx + 0ch], 0ffffffffh
-                }
+                std::memcpy(&Current->MOut, &STEP_TANGENT_BITS, sizeof(float));
                 break;
             case 1:
-                __asm
-                {
-                    mov edx, Next
-                    mov ecx, Current
-                    fld DeltaV
-                    fdiv DeltaT
-                    fst dword ptr [edx + 8]
-                    fstp dword ptr [ecx + 0ch]
-                }
+            {
+                const float slope = DeltaV / DeltaT;
+                Next->MIn = slope;
+                Current->MOut = slope;
                 break;
+            }
             case 4:
-                __asm
-                {
-                    mov ecx, Current
-                    mov edx, Next
-                    mov dword ptr [ecx + 0ch], 0
-                    mov dword ptr [edx + 8], 0
-                }
+                Current->MOut = 0.0f;
+                Next->MIn = 0.0f;
                 break;
             case 5:
-                // TEST AH,41/JNZ takes not-greater, including unordered.
-                // FNSTSW follows the half-product exactly as in retail.
-                __asm
+            {
+                // Bump out: the outgoing tangent unless the value strictly falls.
+                const float tangent = DeltaV / (DeltaT * G_ScalarHalfFloat);
+                if (Current->Value > Next->Value)
                 {
-                    mov ecx, Current
-                    mov edx, Next
-                    fld dword ptr [ecx]
-                    fcomp dword ptr [edx]
-                    fld DeltaT
-                    fmul G_ScalarHalfFloat
-                    fnstsw ax
-                    fdivr DeltaV
-                    test ah, 41h
-                    jnz StoreOutgoing
-                    mov dword ptr [ecx + 0ch], 0
-                    fstp dword ptr [edx + 8]
-                    jmp TangentDone
-                StoreOutgoing:
-                    fstp dword ptr [ecx + 0ch]
-                    mov dword ptr [edx + 8], 0
-                TangentDone:
+                    Current->MOut = 0.0f;
+                    Next->MIn = tangent;
+                }
+                else
+                {
+                    Current->MOut = tangent;
+                    Next->MIn = 0.0f;
                 }
                 break;
+            }
             case 2:
             case 3:
             case 6:
-                // Mode6 TEST AH,05/JP selects mode3 on equal, greater or
-                // unordered; the strictly-less fall-through selects mode2.
-                __asm
+            {
+                // Mode 6 uses the incoming tangent only where the value strictly rises.
+                const float tangent = DeltaV / (DeltaT * G_ScalarHalfFloat);
+                const bool incoming = TangentMode == 2 || (TangentMode == 6 && Current->Value < Next->Value);
+                if (incoming)
                 {
-                    mov ecx, Current
-                    mov edx, Next
-                    cmp TangentMode, 2
-                    je IncomingTangent
-                    cmp TangentMode, 3
-                    je OutgoingTangent
-                    fld dword ptr [ecx]
-                    fcomp dword ptr [edx]
-                    fnstsw ax
-                    test ah, 05h
-                    jp OutgoingTangent
-                IncomingTangent:
-                    fld DeltaT
-                    mov dword ptr [ecx + 0ch], 0
-                    fmul G_ScalarHalfFloat
-                    fdivr DeltaV
-                    fstp dword ptr [edx + 8]
-                    jmp TangentPairDone
-                OutgoingTangent:
-                    fld DeltaT
-                    fmul G_ScalarHalfFloat
-                    fdivr DeltaV
-                    fstp dword ptr [ecx + 0ch]
-                    mov dword ptr [edx + 8], 0
-                TangentPairDone:
+                    Current->MOut = 0.0f;
+                    Next->MIn = tangent;
+                }
+                else
+                {
+                    Current->MOut = tangent;
+                    Next->MIn = 0.0f;
                 }
                 break;
+            }
             default:
                 break;
             }
@@ -782,19 +620,9 @@ namespace
 
         void DACOM_API WrapEvaluateToExtended(int A, int B, FThornExtendedProgress* Output) override
         {
-            int Remainder;
-            float Normalized;
-            // Same 2f810 signed division and mandatory argument rounding.
-            __asm
-            {
-                mov eax, A
-                cdq
-                idiv B
-                mov Remainder, edx
-                fild Remainder
-                fidiv B
-                fstp dword ptr Normalized
-            }
+            // 2f810: signed remainder, then one float store of remainder / B.
+            const int Remainder = A % B;
+            const float Normalized = static_cast<float>(Remainder / static_cast<double>(B));
             EvaluateToExtended(&Normalized, Output);
         }
 
@@ -805,66 +633,20 @@ namespace
             FParamKey* Key = FindKeyById(Id);
             if (Key == nullptr)
                 return 0;
-            float TargetT;
-            unsigned char bAccepted;
             const float Zero = 0.0f;
             const float One = 1.0f;
-            const double EndpointZero = 0.0;
-            const double EndpointOne = 1.0;
-            // Match the parity branches, including unordered. TEST AH,05/JP
-            // retains unordered; TEST AH,44/JP bypasses the endpoint-ID gate
-            // on unequal OR unordered. A NaN time is not rejected here.
-            __asm
+            float TargetT;
+            if (Id == 0)
+                TargetT = Zero;
+            else if (Id == 1)
+                TargetT = One;
+            else
             {
-                mov ecx, Id
-                test ecx, ecx
-                jz ReplaceTimeZero
-                cmp ecx, 1
-                jne ReplaceClampTime
-                fld One
-                jmp ReplaceEndpointZero
-            ReplaceClampTime:
-                fld F0
-                fcom One
-                fnstsw ax
-                test ah, 41h
-                jnz ReplaceLowerBound
-                fstp st(0)
-                fld One
-                jmp ReplaceEndpointZero
-            ReplaceLowerBound:
-                fcom Zero
-                fnstsw ax
-                test ah, 05h
-                jp ReplaceEndpointZero
-                fstp st(0)
-            ReplaceTimeZero:
-                fld Zero
-            ReplaceEndpointZero:
-                fcom EndpointZero
-                fnstsw ax
-                test ah, 44h
-                jp ReplaceEndpointOne
-                test ecx, ecx
-                jnz ReplaceRejected
-            ReplaceEndpointOne:
-                fcom EndpointOne
-                fnstsw ax
-                test ah, 44h
-                jp ReplaceAccepted
-                cmp ecx, 1
-                jne ReplaceRejected
-            ReplaceAccepted:
-                fstp TargetT
-                mov bAccepted, 1
-                jmp ReplaceTimeDone
-            ReplaceRejected:
-                fstp st(0)
-                mov bAccepted, 0
-            ReplaceTimeDone:
+                // A NaN time is accepted; a time at or beyond either end is refused.
+                if (F0 <= Zero || F0 >= One)
+                    return 0;
+                TargetT = F0;
             }
-            if (!bAccepted)
-                return 0;
             Key->T = TargetT;
             Key->Value = F1;
             Key->Extra1 = F3;
@@ -896,43 +678,15 @@ namespace
         {
             const float Zero = 0.0f;
             const float One = 1.0f;
-            int TimeClass;
             // 2f560..2f5f0: reject strictly outside, select only ordered
             // endpoint equality; unordered reaches new-key construction.
-            __asm
-            {
-                fld F0
-                fcomp Zero
-                fnstsw ax
-                test ah, 05h
-                jnp AddTimeRejected
-                fld F0
-                fcomp One
-                fnstsw ax
-                test ah, 41h
-                jz AddTimeRejected
-                fld F0
-                fcomp Zero
-                fnstsw ax
-                test ah, 44h
-                jnp AddTimeZero
-                fld F0
-                fcomp One
-                fnstsw ax
-                test ah, 44h
-                jnp AddTimeOne
-                mov TimeClass, 3
-                jmp AddTimeDone
-            AddTimeRejected:
-                mov TimeClass, -1
-                jmp AddTimeDone
-            AddTimeZero:
-                mov TimeClass, 0
-                jmp AddTimeDone
-            AddTimeOne:
-                mov TimeClass, 1
-            AddTimeDone:
-            }
+            int TimeClass = 3;
+            if (F0 < Zero || F0 > One)
+                TimeClass = -1;
+            else if (F0 == Zero)
+                TimeClass = 0;
+            else if (F0 == One)
+                TimeClass = 1;
             if (TimeClass < 0)
                 return -1;
 
@@ -1022,20 +776,9 @@ namespace
 #pragma warning(disable: 4716) // Virtual evaluator returns extended ST(0).
         float DACOM_API WrapEvaluate(int A, int B) override
         {
-            int Remainder;
-            float Normalized;
-            // 2f810: signed IDIV (including both hardware fault cases), then
-            // integer x87 normalization and ONE float store before slot3.
-            __asm
-            {
-                mov eax, A
-                cdq
-                idiv B
-                mov Remainder, edx
-                fild Remainder
-                fidiv B
-                fstp dword ptr Normalized
-            }
+            // 2f810: signed remainder, then one float store of remainder / B.
+            const int Remainder = A % B;
+            const float Normalized = static_cast<float>(Remainder / static_cast<double>(B));
             return Evaluate(Normalized);
         }
 #pragma warning(pop)
@@ -1099,22 +842,8 @@ namespace
             int InsertAt = 0;
             while (InsertAt < KnotCount_)
             {
-                const float* ExistingTime = &Knots_[InsertAt].T;
-                const float* NewTime = &Record.T;
-                unsigned char bInsertBefore;
-                // TEST AH,41/JNP breaks on less/equal. Greater/unordered
-                // have even parity and advance; no C++ float comparison.
-                __asm
-                {
-                    mov ecx, NewTime
-                    mov edx, ExistingTime
-                    fld dword ptr [ecx]
-                    fcomp dword ptr [edx]
-                    fnstsw ax
-                    test ah, 41h
-                    setnp bInsertBefore
-                }
-                if (bInsertBefore)
+                // Less or equal breaks; greater and unordered advance.
+                if (Record.T <= Knots_[InsertAt].T)
                     break;
                 InsertAt = InsertAt + 1;
             }
@@ -1231,37 +960,14 @@ namespace
             FParamEvaluationList::const_iterator Previous = EvaluationKeys_.end();
             while (Key != EvaluationKeys_.end())
             {
-                const float* KeyTime = &Key->T;
-                unsigned char bGreater;
-                unsigned char bEqual;
-                __asm
-                {
-                    mov ecx, KeyTime
-                    fld dword ptr [ecx]
-                    mov edx, T
-                    fcomp dword ptr [edx]
-                    fnstsw ax
-                    test ah, 41h
-                    setz bGreater
-                }
-                if (bGreater)
+                if (Key->T > *T)
                 {
                     if (Previous == EvaluationKeys_.end())
                         break;
                     EvaluateCatmull(Previous, Key, T, Output);
                     return;
                 }
-                __asm
-                {
-                    mov ecx, KeyTime
-                    fld dword ptr [ecx]
-                    mov edx, T
-                    fcomp dword ptr [edx]
-                    fnstsw ax
-                    test ah, 44h
-                    setnp bEqual
-                }
-                if (bEqual)
+                if (Key->T == *T)
                 {
                     StoreParamFloat(Output, &Key->Value);
                     return;
@@ -1281,19 +987,7 @@ namespace
             FParamEvaluationList::const_iterator Previous = EvaluationKeys_.end();
             while (Key != EvaluationKeys_.end())
             {
-                const float* KeyTime = &Key->T;
-                unsigned char bGreater;
-                __asm
-                {
-                    mov ecx, KeyTime
-                    fld dword ptr [ecx]
-                    mov edx, T
-                    fcomp dword ptr [edx]
-                    fnstsw ax
-                    test ah, 41h
-                    setz bGreater
-                }
-                if (bGreater)
+                if (Key->T > *T)
                 {
                     if (Previous == EvaluationKeys_.end())
                         break;
@@ -1315,20 +1009,8 @@ namespace
         {
             const float* T0 = &Left->T;
             const float* T1 = &Right->T;
-            float U;
-            // 2f266..2f285: extended subtracts/divide, then one FSTP DWORD.
-            __asm
-            {
-                mov eax, T0
-                mov ecx, T1
-                mov edx, T
-                fld dword ptr [edx]
-                fsub dword ptr [eax]
-                fld dword ptr [ecx]
-                fsub dword ptr [eax]
-                fdivp st(1), st(0)
-                fstp U
-            }
+            // 2f266..2f285: unrounded differences and quotient, one float store.
+            const float U = (*T - *T0) / (*T1 - *T0);
             const float* P0 = nullptr;
             const float* P3 = nullptr;
             FParamEvaluationList::const_iterator Outside = Left;

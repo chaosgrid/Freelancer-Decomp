@@ -157,17 +157,12 @@ static void math_mod (void) {
   lua_pushnumber(fmod(First, Second));
 }
 
-/* Retail address binding: LAB_06f566a0 -> math_sqrt. */
+/* Retail address binding: LAB_06f566a0 -> math_sqrt. Retail's FSQRT and sqrt
+** give the same double under round-to-nearest, the only rounding mode the game
+** leaves set. */
 static void math_sqrt (void) {
   const double Input = luaL_check_number(1);
-  double Result;
-  /* Current compiled sqrt/intrinsic differs from owned FSQRT under RC_DOWN. */
-  __asm {
-    fld Input
-    fsqrt
-    fstp Result
-  }
-  lua_pushnumber(Result);
+  lua_pushnumber(sqrt(Input));
 }
 
 static void math_pow (void) {

@@ -84,47 +84,18 @@ namespace
         return lua_gettable();
     }
 
-    // Keep the FMUL result on x87 through the retail chop-to-qword conversion.
+    // The product is truncated to a 64-bit integer; the result is its low 32 bits.
     int LuaMillisecondsToRetailInt(lua_Object Object)
     {
-        const double Scale = 1000.0;
-        unsigned short OldControl;
-        unsigned short ChopControl;
-        long long Result;
         const double Number = lua_getnumber(Object);
-        __asm {
-            fld qword ptr Number
-            fmul qword ptr Scale
-            fnstcw OldControl
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-        }
-        return static_cast<int>(static_cast<unsigned int>(Result));
+        return static_cast<int>(static_cast<unsigned int>(static_cast<long long>(Number * 1000.0)));
     }
 
+    // Truncated to a 64-bit integer; the result is its low 32 bits.
     int LuaNumberToRetailInt(lua_Object Object)
     {
-        unsigned short OldControl;
-        unsigned short ChopControl;
-        long long Result;
         const double Number = lua_getnumber(Object);
-        __asm {
-            fld qword ptr Number
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-        }
-        return static_cast<int>(static_cast<unsigned int>(Result));
+        return static_cast<int>(static_cast<unsigned int>(static_cast<long long>(Number)));
     }
 
     // The inline LIGHT vectors use three float locals, then integer copies.
@@ -133,52 +104,16 @@ namespace
         *Destination = static_cast<float>(lua_getnumber(Object));
     }
 
-    // 2819c..281bf loads the next float before publishing the preceding int.
+    // 2819c..281bf: each float is read before the preceding integer is stored; each integer is
+    // the low 32 bits of the float truncated to 64 bits.
     void StoreLightColorIntegers(const float* Source, int* Output)
     {
-        unsigned short OldControl;
-        unsigned short ChopControl;
-        long long Result;
-        __asm {
-            mov ecx, Source
-            fld dword ptr [ecx]
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-            fld dword ptr [ecx + 4]
-            mov eax, dword ptr Result
-            mov edx, Output
-            mov dword ptr [edx], eax
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-            fld dword ptr [ecx + 8]
-            mov eax, dword ptr Result
-            mov dword ptr [edx + 4], eax
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-            mov eax, dword ptr Result
-            mov dword ptr [edx + 8], eax
-        }
+        const float red = Source[0];
+        const float green = Source[1];
+        Output[0] = static_cast<int>(static_cast<long long>(red));
+        const float blue = Source[2];
+        Output[1] = static_cast<int>(static_cast<long long>(green));
+        Output[2] = static_cast<int>(static_cast<long long>(blue));
     }
 
     void ScaleLightAngle(const float* Source, float* Destination)
@@ -573,27 +508,12 @@ namespace
     lua_Object GetLightFloatIndex(lua_Object Table, const float* Index);
     void StoreSceneAmbientIntegers(const float* Source, void* Output);
 
-    // 27cab/27d12: TEST AH,44h + JNP selects false only for equality.
-    // Unordered/nonzero is true, with the original x87 comparison effects.
+    // 27cab/27d12: zero gives 0; any other value, NaN included, gives 1. The relational
+    // operators raise the invalid-operation flag for a NaN as the original's FCOMP does.
     unsigned char ReadFogByte(lua_Object Object)
     {
-        const unsigned long long ZeroBits = 0;
-        unsigned char Result;
         const double Number = lua_getnumber(Object);
-        __asm {
-            fld qword ptr Number
-            fcomp qword ptr ZeroBits
-            fnstsw ax
-            test ah, 44h
-            jnp FogByteEqual
-            mov al, 1
-            jmp FogByteStore
-        FogByteEqual:
-            xor al, al
-        FogByteStore:
-            mov Result, al
-        }
-        return Result;
+        return !(Number >= 0.0 && Number <= 0.0) ? 1 : 0;
     }
 
     void LoadFogKeys(lua_Object Fog, FThornFog8* Target, int* Mask)
@@ -666,19 +586,14 @@ namespace
     }
 
     // LIGHT color/diffuse and 28750 probes convert the unsigned index only
-    // after the table predicate and lua_pushobject callback.
+    // after the table predicate and lua_pushobject callback. The index counts
+    // table entries, below 2^31, so its conversion to double is exact.
     lua_Object GetLightDoubleProbe(lua_Object Table, unsigned int Index)
     {
         if (lua_istable(Table) == 0)
             return G_ThornLuaNil;
         lua_pushobject(Table);
-        const unsigned long long IntegerIndex = Index;
-        double Number;
-        __asm {
-            fild qword ptr IntegerIndex
-            fstp qword ptr Number
-        }
-        lua_pushnumber(Number);
+        lua_pushnumber(static_cast<double>(Index));
         return lua_gettable();
     }
 
@@ -699,16 +614,11 @@ namespace
     // table predicate, even when that predicate selects the cached nil.
     lua_Object GetLightFloatProbe(lua_Object Table, unsigned int Index)
     {
-        const unsigned long long IntegerIndex = Index;
-        float FloatIndex;
-        __asm {
-            fild qword ptr IntegerIndex
-            fstp dword ptr FloatIndex
-        }
+        const float FloatIndex = static_cast<float>(Index);
         return GetLightFloatIndex(Table, &FloatIndex);
     }
 
-    // FUN_06f28750: X/Y are float locals; Z remains ST0 until publication.
+    // FUN_06f28750: X and Y are float locals; Z goes from the double straight to the output.
     bool ReadVec3Complete(lua_Object Table, float* Output)
     {
         for (unsigned int Index = 1; Index <= 3; ++Index)
@@ -725,15 +635,9 @@ namespace
         StoreLuaNumberFloat(GetIndexOrNil(Table, 2.0), &Coordinates[1]);
         const lua_Object Z = GetIndexOrNil(Table, 3.0);
         const double Number = lua_getnumber(Z);
-        __asm {
-            fld qword ptr Number
-            fld dword ptr Coordinates[0]
-            mov edx, Output
-            mov ecx, dword ptr Coordinates[4]
-            fstp dword ptr [edx]
-            fstp dword ptr [edx + 8]
-            mov dword ptr [edx + 4], ecx
-        }
+        Output[0] = Coordinates[0];
+        Output[2] = static_cast<float>(Number);
+        std::memcpy(&Output[1], &Coordinates[1], sizeof(float));
         return true;
     }
 
@@ -1018,40 +922,18 @@ namespace
         const int EntryMask = *Mask;
         if ((EntryMask & kThornLightBitColor) != 0)
         {
-            const unsigned int ColorScaleBits = 0x3b808081u;
+            const float COLOR_SCALE = 1.0f / 255.0f; // 0x3b808081
             const int* Colors = Props->Color;
             float* Diffuse = Props->Diffuse;
-            unsigned int ColorBits[4];
-            // Plain C++ publishes R/G before loading blue and B/alpha before mask 0x800. Retail
-            // (06f24b80) publishes R/G after loading blue, then the mask before the last store.
-            __asm
-            {
-                mov ecx, Colors
-                mov edx, Diffuse
-                lea ebx, ColorBits
-                mov eax, EntryMask
-                fild dword ptr [ecx]
-                mov dword ptr [ebx + 0ch], 03f800000h
-                or eax, 0800h
-                fmul dword ptr ColorScaleBits
-                fstp dword ptr [ebx]
-                mov esi, dword ptr [ebx]
-                fild dword ptr [ecx + 4]
-                fmul dword ptr ColorScaleBits
-                fstp dword ptr [ebx + 4]
-                fild dword ptr [ecx + 8]
-                mov dword ptr [edx], esi
-                mov esi, dword ptr [ebx + 4]
-                mov dword ptr [edx + 4], esi
-                fmul dword ptr ColorScaleBits
-                mov ecx, Mask
-                mov dword ptr [ecx], eax
-                fstp dword ptr [ebx + 8]
-                mov esi, dword ptr [ebx + 8]
-                mov dword ptr [edx + 8], esi
-                mov esi, dword ptr [ebx + 0ch]
-                mov dword ptr [edx + 0ch], esi
-            }
+            // Each integer is widened to double, so it enters the product unrounded as with FILD.
+            const float red = static_cast<float>(Colors[0] * static_cast<double>(COLOR_SCALE));
+            const float green = static_cast<float>(Colors[1] * static_cast<double>(COLOR_SCALE));
+            const float blue = static_cast<float>(Colors[2] * static_cast<double>(COLOR_SCALE));
+            Diffuse[0] = red;
+            Diffuse[1] = green;
+            *Mask = EntryMask | kThornLightBitDiffuse;
+            Diffuse[2] = blue;
+            Diffuse[3] = 1.0f;
         }
         const int InfiniteMask = *Mask;
         if ((InfiniteMask & kThornLightBitInfinite) != 0)
@@ -1061,29 +943,12 @@ namespace
         }
         // Only an ordered cutoff < 0 takes this branch; greater, equal and unordered skip it.
         const int CutoffMask = *Mask;
-        if ((CutoffMask & kThornLightBitCutoff) != 0)
+        if ((CutoffMask & kThornLightBitCutoff) != 0 && Props->Cutoff < 0.0f)
         {
-            const unsigned int ZeroBits = 0;
-            const float* Cutoff = &Props->Cutoff;
-            unsigned char bOrderedNegative;
-            // Optimized C++ compares zero to cutoff and executes a waiting FSTP on the unordered
-            // path; retail (06f24be4) has no waiting instruction after the compare.
-            __asm
-            {
-                mov ecx, Cutoff
-                fld dword ptr [ecx]
-                fcomp dword ptr ZeroBits
-                fnstsw ax
-                test ah, 05h
-                setnp bOrderedNegative
-            }
-            if (bOrderedNegative != 0)
-            {
-                Props->Type = 1;
-                std::memcpy(&Props->Cutoff, &ZeroBits, sizeof(ZeroBits));
-                std::memcpy(&Props->Theta, &ZeroBits, sizeof(ZeroBits));
-                *Mask = CutoffMask | kThornLightBitType;
-            }
+            Props->Type = 1;
+            Props->Cutoff = 0.0f;
+            Props->Theta = 0.0f;
+            *Mask = CutoffMask | kThornLightBitType;
         }
     }
 
@@ -1121,23 +986,12 @@ namespace
             *Mask = LoadedMask;
     }
 
+    // Zero gives false; any other value, NaN included, gives true. The relational operators
+    // raise the invalid-operation flag for a NaN as the original's FCOMP does.
     bool IsIkLuaNumberNonzero(lua_Object Object)
     {
         const double Number = lua_getnumber(Object);
-        const double Zero = 0.0;
-        unsigned char bResult;
-        // Actual Debug emits FUCOMPP for C++ !=, even with local /fp:except:
-        // that omits retail's invalid flag for quiet NaN. Only this ordered
-        // comparison is explicit; the Lua function call remains ordinary C++.
-        __asm
-        {
-            fld qword ptr Number
-            fcomp qword ptr Zero
-            fnstsw ax
-            test ah, 44h
-            setp bResult
-        }
-        return bResult != 0;
+        return !(Number >= 0.0 && Number <= 0.0);
     }
 
     // FUN_06f2a5b0: mutate the live packet in the order of the Lua callbacks.
@@ -1233,78 +1087,25 @@ namespace
         return Descriptor;
     }
 
-    // 29550..29578: nil still executes FLD zero / FMUL 1000 / retail ftol.
+    // 29550..29578: nil still runs the conversion, on zero.
     int ReadSceneStartMilliseconds(lua_Object Object)
     {
         const int bNil = lua_isnil(Object);
-        const unsigned int ScaleBits = 0x447a0000u;
-        unsigned short OldControl;
-        unsigned short ChopControl;
-        long long Result;
         const double Number = bNil != 0 ? 0.0 : lua_getnumber(Object);
-        __asm {
-            fld qword ptr Number
-            fmul dword ptr ScaleBits
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-        }
-        return static_cast<int>(static_cast<unsigned int>(Result));
+        return static_cast<int>(static_cast<unsigned int>(static_cast<long long>(Number * 1000.0)));
     }
 
-    // 2964b..2966c retains Z below the X/Y ftol operations. Y is loaded
-    // before publishing X; the third conversion consumes the retained Z.
+    // 2964b..2966c: all three floats are read before the first integer is stored; each integer
+    // is the low 32 bits of the float truncated to 64 bits.
     void StoreSceneAmbientIntegers(const float* Source, void* Output)
     {
-        unsigned short OldControl;
-        unsigned short ChopControl;
-        long long Result;
-        __asm {
-            mov ecx, Source
-            fld dword ptr [ecx + 8]
-            fld dword ptr [ecx]
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-            fld dword ptr [ecx + 4]
-            mov eax, dword ptr Result
-            mov edx, Output
-            mov dword ptr [edx], eax
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-            mov eax, dword ptr Result
-            mov dword ptr [edx + 4], eax
-            fwait
-            fnstcw OldControl
-            fwait
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-            mov eax, dword ptr Result
-            mov dword ptr [edx + 8], eax
-        }
+        const float z = Source[2];
+        const float x = Source[0];
+        const float y = Source[1];
+        int* const words = static_cast<int*>(Output);
+        words[0] = static_cast<int>(static_cast<long long>(x));
+        words[1] = static_cast<int>(static_cast<long long>(y));
+        words[2] = static_cast<int>(static_cast<long long>(z));
     }
 
     void LoadSceneEntityDesc(lua_Object Table, FThornEntitySnap* Descriptor)

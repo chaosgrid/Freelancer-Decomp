@@ -1352,15 +1352,10 @@ namespace
         const bool bSuccess = ReadResult != 0 && BytesRead == sizeof(ReadValue);
         if (bSuccess)
         {
+            // Retail moves a float word through FLD/FSTP (docs/deviations.md, "Float copies
+            // through the x87 stack are plain assignments").
             if (bFloat)
-            {
-                __asm
-                {
-                    fld dword ptr ReadValue
-                    mov eax, Output
-                    fstp dword ptr [eax]
-                }
-            }
+                *reinterpret_cast<float*>(Output) = *reinterpret_cast<const float*>(&ReadValue);
             else
                 *Output = ReadValue;
         }

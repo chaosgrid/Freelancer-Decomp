@@ -69,8 +69,7 @@ extern I3DMathEngine* G_SceneCsysMathEngine;  // ThornSceneHelpers.cpp
     void NegateVector3(Vector* Result, const Vector* Source)
 ;
 
-    // FUN_06f3b670: load all eight FP words before output; word3 is raw.
-    // Preserve x87 sNaN conversion and input/output overlap ordering.
+    // FUN_06f3b670: every word is read before the first store; word [1][0] is a raw copy.
     void Transpose9(Matrix* Out9, const Matrix* In9)
 ;
 
@@ -131,6 +130,12 @@ static_assert(sizeof(FThornRetailLightTarget) == 0x68, "retail compact light tar
 ;
 
     int ReadRetailInt(const unsigned char* Blob, unsigned int Offset)
+;
+
+    void WriteRetailFloat(unsigned char* Blob, unsigned int Offset, float Value)
+;
+
+    void WriteRetailInt(unsigned char* Blob, unsigned int Offset, int Value)
 ;
 
     // FUN_06f2eb20: compact source record (+0x00..+0x24) to the retail light

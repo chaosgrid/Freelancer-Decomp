@@ -274,17 +274,8 @@ static int real_constant (FuncState *fs, const real *Number) {
   while (--c >= lim) {
     if (ttype(&cnt[c]) == LUA_T_NUMBER) {
       const real *ExistingNumber = &nvalue(&cnt[c]);
-      unsigned short ComparisonStatus;
-      /* Retail 06f53ff1 returns on C3 after one signaling FCOMP.
-         Two C comparisons add a waiting FLD before this return. */
-      __asm {
-        mov eax, ExistingNumber
-        fld qword ptr [eax]
-        mov eax, Number
-        fcomp qword ptr [eax]
-        fnstsw ComparisonStatus
-      }
-      if (ComparisonStatus & 0x4000)
+      /* retail 06f53ff1: equal or unordered; a NaN matches any number constant */
+      if (!(*ExistingNumber < *Number) && !(*ExistingNumber > *Number))
         return c;
     }
   }
@@ -297,65 +288,17 @@ static int real_constant (FuncState *fs, const real *Number) {
 }
 
 
-/* Actual Debug/Release ordinary C candidates changed the recovered waiting
-   reload and collapsed the equality stages. These three owned x87 regions
-   preserve 53f11..59; every compiler/CRT/parser call remains ordinary C. */
+/* Retail 06f53f11..06f53f59. */
 static void code_number (LexState *ls, const real *Number) {
-  static const real Zero = 0;
-  static const real Maximum = (real)MAX_WORD;
-  real Absolute;
-  int bInBounds;
-  unsigned short ComparisonStatus;
-  __asm {
-    mov eax, Number
-    fld qword ptr [eax]
-    fcomp qword ptr Zero
-    fld qword ptr [eax]
-    fnstsw ax
-    test ah, 1
-    jz NumberAbsoluteReady
-    fchs
-  NumberAbsoluteReady:
-    fld qword ptr Zero
-    fcomp st(1)
-    fnstsw ax
-    test ah, 41h
-    jz NumberBoundsRejected
-    fcom qword ptr Maximum
-    fnstsw ax
-    test ah, 41h
-    jz NumberBoundsRejected
-    /* Exact decoded-double/FCHS transport, retaining the original ST0. */
-    fst qword ptr Absolute
-    mov bInBounds, 1
-    jmp NumberBoundsFinished
-  NumberBoundsRejected:
-    fstp st(0)
-    mov bInBounds, 0
-  NumberBoundsFinished:
-  }
-  if (bInBounds) {
-    /* Modern signed-64 truncation consumes a duplicate; the native listing
-       must retain the owned absolute below it. This is not a CRT clone. */
-    const __int64 Integral = (__int64)Absolute;
-    const int Converted = (int)(unsigned int)Integral;
-    __asm {
-      fild dword ptr Converted
-      fcomp st(1)
-      fnstsw ComparisonStatus
-      fstp st(0)
-    }
-    /* AH40/JZ rejects unequal only; unordered has C3 and is accepted. */
-    if (ComparisonStatus & 0x4000) {
-      __asm {
-        mov eax, Number
-        fld qword ptr [eax]
-        fcomp qword ptr Zero
-        fnstsw ComparisonStatus
-      }
-      /* AH01/JNZ selects negative or unordered opcode9, else opcode7. */
-      code_oparg(ls, (ComparisonStatus & 0x0100) ? PUSHNUMBERNEG : PUSHNUMBER,
-                 Converted, 1);
+  real Absolute = *Number;
+  int Converted;
+  if (!(Absolute >= 0))  /* negative or NaN */
+    Absolute = -Absolute;
+  if (!(Absolute > (real)MAX_WORD)) {  /* in range, or NaN */
+    Converted = (int)(unsigned int)(__int64)Absolute;
+    /* equal, or NaN: a NaN becomes PUSHNUMBERNEG 0 */
+    if (!((real)Converted < Absolute) && !((real)Converted > Absolute)) {
+      code_oparg(ls, !(*Number >= 0) ? PUSHNUMBERNEG : PUSHNUMBER, Converted, 1);
       return;
     }
   }

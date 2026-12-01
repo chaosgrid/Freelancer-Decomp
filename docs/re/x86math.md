@@ -39,7 +39,7 @@ The slot order of `I3DMathEngine` does not match the reconstruction in the Liber
 ## Differences in the port
 
 1. There is no CRT `_initterm` or onexit. `DllMain` builds the table explicitly after a successful `new`.
-2. The FastDot kernels are naked `thiscall` members of `FFastDot` (result in ST0), because MSVC cannot express a free `__thiscall`. The thresholds and the layout are the same. Slots 16 and 17 stay `DACOM_API` stdcall.
+2. The FastDot kernels are naked `thiscall` members of `FFastDot`. As in the original, each kernel returns its result unrounded in ST0, and `StoreKernelAdd` adds the translation to that value before the single `float` store. A C++ return would round the result to `float` before the addition. The thresholds and the layout are the same. Slots 16 and 17 stay `DACOM_API` stdcall.
 3. The object is created with `::operator new(8, nothrow)` and placement new. MSVC writes the vfptr itself, and the original does it by hand. `sizeof == 8`.
 4. `QueryInterface` and `CreateInstance` of the port check the output pointer for NULL. The original writes without a check.
 5. Some methods are not completely checked with respect to the preparation of arguments on the FP stack.

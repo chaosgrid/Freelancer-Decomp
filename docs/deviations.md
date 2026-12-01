@@ -747,6 +747,57 @@ Code: `src/include/x87_trig.h` (`X87Sin`, `X87Cos`, `X87Tan`, `X87Atan` and the 
 **Port.** The helpers execute the same instruction and round the result once, to the width retail stores it at. Their argument is a `double`, though. A value that retail keeps in a register at 64 bits reaches the instruction rounded to 53 bits, because the compiler has no 80-bit type. An angle that comes out of a trigonometric call inside the step can therefore differ from retail's in the last bits (up to about 11 bits of retail's 64-bit significand are not in the argument). Outside the step, the precision control rounds such values to 24 or 53 bits, and a `double` holds them exactly. No visible effect is known. A physics run does not reproduce retail's values bit for bit.
 **Why.** Holding the values at 64 bits would need 80-bit arithmetic in the source, which the compiler does not offer.
 
+### alchemy.dll: sine and cosine of the particle angle on CPUs without SSE come from the CRT
+
+Status: permanent. Same behaviour, different source. On a CPU without SSE a billboard corner can differ from retail's in the last bits.
+Code: `src/alchemy/alchemy_common.cpp` (`ComputeSinCosFpu`).
+
+**Retail.** `FUN_0623f6b0` computes the cosine and sine of a particle's angle with `FCOS` and `FSIN` and stores them as floats. It is used only when the CPU has no SSE; otherwise `FUN_0623f590` (the SSE polynomial, reproduced as `ComputeSinCosSse`) is used.
+**Port.** `ComputeSinCosFpu` calls `std::cos` and `std::sin` on the float angle. For angles below 2^63 in magnitude the cosine is the same, and the sine differs for four angles (two under a 53-bit precision control) by one unit in the last place, at most 6e-8. For larger angles `FSIN` and `FCOS` return the angle unchanged, the CRT functions a value between -1 and 1. The values only scale the corner offsets of billboards. Every CPU that runs the supported Windows versions has SSE, so the function is not reached there.
+**Why.** The x87 instructions have no C++ form with the same result bits.
+
+### Thorn camera property animation: fields interpolated with the progress rounded to float
+
+Status: permanent. Same behaviour, different representation. An interpolated camera field can differ from retail's in the last bits when the x87 precision control is wider than 24 bits.
+Code: `src/Thorn/ThornEvent.cpp` (`InterpolateCameraProps`, called from `FThornEvent::TickCameraPropAnim`).
+
+**Retail.** The CAMERA PROP ANIM tick keeps the event's progress, an 80-bit x87 value, in a register and computes each selected field (field of view, aspect, near and far clip distance) as `(target - captured) * progress + captured`. Only the field is stored as float.
+**Port.** The progress is rounded to float first, and each field is computed from that float in C++. Under the client's 24-bit precision control the progress has at most 24 significant bits, and the fields are identical to retail's. Under a 53- or 64-bit precision control a field differs by at most 1.2e-4 for values below 2048, and by up to 2.4e-4 with a directed rounding mode; relative to a field that lies near zero by cancellation, up to 6.6e-3. The fields set the field of view and the clip distances of the Thorn camera (the aspect is stored only) and the cameras linked to it.
+**Why.** The 80-bit progress has no C++ type, and the interpolation in C++ takes it as float.
+
+### flmaterials.dll: the wire colour bytes are converted with a C++ cast
+
+Status: permanent. Same behaviour, different source.
+Code: `src/flmaterials/MaterialImpl.cpp` (`FlmWireColorByte`).
+
+**Retail.** `066fb320..066fb32c` multiplies a colour component of the wire materials by the double 255.0 under the caller's rounding mode and calls `_ftol`, which truncates the product to 64 bits. The low byte is the colour channel; there is no clamp.
+**Port.** The product is cast to `long long`, which the compiler implements with the CRT's `__ftol2` (see [crt_compat.md](crt_compat.md)), and the low byte is kept. The byte is the same as retail's for every float in every precision and rounding mode.
+**Why.** The cast is the C++ form of the `_ftol` call.
+
+### Thorn, Shading, IVP: floating-point code in C++ that differs only on inputs or x87 modes the game does not produce
+
+Status: permanent. Same behaviour, different source. A result can differ from retail's only for the inputs and x87 modes listed below, none of which the game produces.
+Code: `src/Thorn/SplineMath.h`, `ParamCurve.cpp`, `SplinePath.cpp`, `ThornEvent.cpp`, `ThornLua.cpp`, `ThornSceneHelpers.cpp`, `lua32/src/lobject.c`, `lua32/src/lvm.c`, `lua32/src/lib/lmathlib.c` (`math_sqrt`); `src/Shading/TextureLibrary.cpp` (`PlaybackDuration`, `AdvancePlayback`); `src/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`).
+
+**Retail.** These functions use x87 instructions directly.
+**Port.** They are C++ expressions of the same operations in the same order, compiled to x87 code (`/arch:IA32`). For every other input the results and the raised exception flags are retail's. The exceptions:
+- A signalling NaN meets another NaN in one operation (Thorn vector, quaternion and interpolation helpers, the curve tangents): the resulting NaN can have another payload or sign. Arithmetic, Lua numbers and `atof` produce only quiet NaNs.
+- Under a 24-bit precision control, a count of 2^31 or more: Shading `PlaybackDuration` (the frame count), Thorn `SampleParameter` with a step other than 0.0625 (every caller passes 0.0625), `GetLightDoubleProbe` (the index). The counts are sizes of containers in a 32-bit process.
+- Under a 64-bit precision control: Shading `AdvancePlayback` compares and stores the elapsed time rounded to double, and Thorn `CrossLookAtVector` can round a product once more. The game sets that precision only inside the physics step, which runs no Shading or Thorn code.
+- `simulate_variable_time_step` sets the 64-bit precision with `__control87_2`, which leaves a caller's control word with the reserved precision encoding 01 unchanged. Nothing in the game or the CRT sets that encoding.
+- Lua `math_sqrt` differs by one unit in the last place under a directed rounding mode. The game leaves round-to-nearest set while scripts run.
+- With x87 exceptions unmasked (the client's `+X` switch, FLServer's exception option) the same inputs trap, but the trap can come at another instruction, and with another exception code when several operands fault. Lua's number parser (`LuaParseSignedNumberObject`) has no `FWAIT` after its store, so a pending trap is reported at the next x87 instruction. The process ends at the trap in both forms.
+**Why.** An exact form for these inputs would need the instructions as assembly.
+
+### Float copies through the x87 stack are plain assignments
+
+Status: permanent. Same behaviour, different source. A copied float can differ from retail's only when it holds a signalling NaN.
+Code: `src/Thorn/ParamCurve.cpp` (`ConstructHermiteRecord`, `FParamCurve::ReplaceKey`), `src/Thorn/ThornEvent.cpp` (`ReadColumn`, `ApplyPsysSparam`), `src/Thorn/ThornLua.cpp` (`ReadVec3Complete`), `src/Thorn/ThornSceneHelpers.cpp` (`Transpose9`), `src/Shading/TextureLibrary.cpp` (the frame rectangles in `FTextureLibrary::LoadLegacyTextureRecord`), `src/Shading/Material.cpp` (`ReadSinglePassWord`).
+
+**Retail.** These functions move a float by loading it onto the x87 stack (`FLD`) and storing it (`FSTP`). A signalling NaN is stored as a quiet NaN, and the load raises the invalid-operation flag, which traps when x87 exceptions are unmasked (the client's `+X` switch, FLServer's exception option).
+**Port.** The copy is a C++ assignment. The compiler emits `FLD`/`FSTP` as retail does, or an integer move, which keeps a signalling NaN as it is and raises no flag. The Debug builds always use `FLD`/`FSTP`. Every value other than a signalling NaN is stored with the same bits. Where the copied value later enters arithmetic or a comparison (the columns that `ReadColumn` reads feed the cross product in `BuildAxisFrame`), a signalling NaN is quieted and raises the flag there. Arithmetic, Lua numbers and the text conversions never produce a signalling NaN. Raw words read from a file (the frame rectangles and single-pass words of Shading) and uninitialised memory (a matrix column that `BuildAxisFrame` leaves unwritten) can hold one.
+**Why.** An exact copy of a signalling NaN needs the instructions as assembly or a bit-level emulation.
+
 ### Star lens flare: bead and spine vectors grow in other steps than retail's, the bead draw order follows heap addresses
 
 Status: permanent. Same behaviour, different source. The draw order of the beads can differ from retail's for the same star.

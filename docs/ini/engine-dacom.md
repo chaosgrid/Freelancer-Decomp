@@ -43,7 +43,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L331), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1332), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L657).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L331), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1325), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L657).
 
 ---
 
@@ -239,19 +239,19 @@ None of the numeric ranges are validated.
 
 ## 10. `[Alchemy]` (particle effects)
 
-Read by `ApplyAlchemyIniAndPools` ([alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1399)) with the retail integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
+Read by `ApplyAlchemyIniAndPools` ([alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1392)) with the retail integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `FxBasicAppearance.poolSize` | int | 1000 | Maximum live basic particles (each uses 4 vertices and 6 indices). Not validated; 0 allocates an empty pool. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1405) |
-| `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1407) |
-| `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1411) |
-| `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1413) |
-| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the retail comment: enough for all tradelane rings of a system). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1415) |
-| `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1417) |
-| `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1419) |
-| `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1421) |
-| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the retail code). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1424) |
+| `FxBasicAppearance.poolSize` | int | 1000 | Maximum live basic particles (each uses 4 vertices and 6 indices). Not validated; 0 allocates an empty pool. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1398) |
+| `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1400) |
+| `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1404) |
+| `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1406) |
+| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the retail comment: enough for all tradelane rings of a system). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1408) |
+| `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1410) |
+| `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1412) |
+| `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1414) |
+| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the retail code). | [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1417) |
 
 Retail comments mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; they are only commented-out hints and are not read.
 
@@ -302,12 +302,12 @@ Read by `FMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/Sh
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `FTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L754)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
+Read in the `FTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L656)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L775) |
-| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L783) |
+| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L677) |
+| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L685) |
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 

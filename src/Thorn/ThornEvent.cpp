@@ -36,33 +36,15 @@ namespace
             std::memcpy(Slot, &Value, sizeof(Value));
     }
 
-    // FUN_06f2ecc0: keep Z/Y/X differences on x87 until every input is read.
+    // FUN_06f2ecc0: Z/Y/X differences; every input is read before the first store.
     void Cross3(Vector* Result, const Vector* A, const Vector* B)
     {
-        __asm
-        {
-            mov ecx, A
-            mov eax, B
-            fld dword ptr [ecx]
-            fmul dword ptr [eax+4]
-            fld dword ptr [ecx+4]
-            fmul dword ptr [eax]
-            fsubp st(1), st(0)
-            fld dword ptr [ecx+8]
-            fmul dword ptr [eax]
-            fld dword ptr [eax+8]
-            fmul dword ptr [ecx]
-            fsubp st(1), st(0)
-            fld dword ptr [ecx+4]
-            fmul dword ptr [eax+8]
-            fld dword ptr [ecx+8]
-            fmul dword ptr [eax+4]
-            mov eax, Result
-            fsubp st(1), st(0)
-            fstp dword ptr [eax]
-            fstp dword ptr [eax+4]
-            fstp dword ptr [eax+8]
-        }
+        const float x = A->y * B->z - A->z * B->y;
+        const float y = A->z * B->x - B->z * A->x;
+        const float z = A->x * B->y - A->y * B->x;
+        Result->x = x;
+        Result->y = y;
+        Result->z = z;
     }
 
     // FUN_06f2ec80: (X*X + Y*Y) + Z*Z, then extended reciprocal.
@@ -112,21 +94,14 @@ namespace
         }
     }
 
-    // FUN_06f2ed00/20/40: column getters convert via x87, Z/Y/X load order.
+    // FUN_06f2ed00/20/40: the column getters; retail moves the words through
+    // FLD/FSTP (docs/deviations.md, "Float copies through the x87 stack are
+    // plain assignments"). V is never part of M9.
     void ReadColumn(const Matrix* M9, int Col, Vector* V)
     {
-        const float* Source = &M9->E[0][Col];
-        __asm
-        {
-            mov ecx, Source
-            fld dword ptr [ecx+24]
-            mov eax, V
-            fld dword ptr [ecx+12]
-            fld dword ptr [ecx]
-            fstp dword ptr [eax]
-            fstp dword ptr [eax+4]
-            fstp dword ptr [eax+8]
-        }
+        V->x = M9->E[0][Col];
+        V->y = M9->E[1][Col];
+        V->z = M9->E[2][Col];
     }
 
     GENRESULT SceneMathMulTransform(I3DMathEngine* Math, Transform* Out, const Transform* A, const Transform* B)
@@ -241,88 +216,26 @@ namespace
     {
         const float* LastLeft = bInitial ? &Front->y : &Up->z;
         const float* LastRight = bInitial ? &Up->z : &Front->y;
-        __asm
-        {
-            mov ecx, Up
-            mov edx, Front
-            mov eax, Result
-            fld dword ptr [edx+4]
-            fmul dword ptr [ecx]
-            fld dword ptr [ecx+4]
-            fmul dword ptr [edx]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax+8]
-            fld dword ptr [ecx+8]
-            fmul dword ptr [edx]
-            fld dword ptr [edx+8]
-            fmul dword ptr [ecx]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax+4]
-            fld dword ptr [edx+8]
-            fmul dword ptr [ecx+4]
-            mov ecx, LastLeft
-            mov edx, LastRight
-            fld dword ptr [ecx]
-            fmul dword ptr [edx]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax]
-        }
+        Result->z = Front->y * Up->x - Up->y * Front->x;
+        Result->y = Up->z * Front->x - Front->z * Up->x;
+        Result->x = Front->z * Up->y - *LastLeft * *LastRight;
     }
 
     // Inlined in FUN_06f2e440: Dir cross Side, Z/Y/X float stores.
     void CrossAxisUp3(Vector* Result, const Vector* Dir, const Vector* Side)
     {
-        __asm
-        {
-            mov ecx, Dir
-            mov edx, Side
-            mov eax, Result
-            fld dword ptr [edx+4]
-            fmul dword ptr [ecx]
-            fld dword ptr [ecx+4]
-            fmul dword ptr [edx]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax+8]
-            fld dword ptr [ecx+8]
-            fmul dword ptr [edx]
-            fld dword ptr [edx+8]
-            fmul dword ptr [ecx]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax+4]
-            fld dword ptr [edx+8]
-            fmul dword ptr [ecx+4]
-            fld dword ptr [edx+4]
-            fmul dword ptr [ecx+8]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax]
-        }
+        Result->z = Side->y * Dir->x - Dir->y * Side->x;
+        Result->y = Dir->z * Side->x - Side->z * Dir->x;
+        Result->x = Side->z * Dir->y - Side->y * Dir->z;
     }
 
     bool AxisDotNotGreater(const Vector* Up, const Vector* Dir)
     {
-        // DAT_06f5a248 = 3fefae147ae147ae (double 0.99).
+        // DAT_06f5a248 = 3fefae147ae147ae (double 0.99). |dot| > 0.99 is two comparisons of the
+        // unrounded sum; not-greater includes unordered.
         const double Threshold = 0.99;
-        unsigned char bNotGreater;
-        __asm
-        {
-            mov ecx, Up
-            mov edx, Dir
-            fld dword ptr [ecx+8]
-            fmul dword ptr [edx+8]
-            fld dword ptr [ecx+4]
-            fmul dword ptr [edx+4]
-            faddp st(1), st(0)
-            fld dword ptr [ecx]
-            fmul dword ptr [edx]
-            faddp st(1), st(0)
-            fabs
-            fcomp qword ptr Threshold
-            fnstsw ax
-            test ah, 41h
-            setnz bNotGreater
-        }
-        // Not-greater includes unordered; greater takes the near-parallel fallback.
-        return bNotGreater != 0;
+        return !(Up->z * Dir->z + Up->y * Dir->y + Up->x * Dir->x > Threshold ||
+                 Up->z * Dir->z + Up->y * Dir->y + Up->x * Dir->x < -Threshold);
     }
 
     // FUN_06f2e440: look-at frame from direction + Lua up/front axis IDs (0..5).
@@ -499,71 +412,19 @@ namespace
     }
 #pragma warning(pop)
 
-    // Signed 32-bit difference, times float U, plus From, all on x87; plain
-    // C++ spilled the operands to double.
-#pragma warning(push)
-#pragma warning(disable: 4716) // The x86 double result is left in ST(0).
-    __declspec(noinline) double ComputeLightColor(int From, int To, const float* U)
-    {
-        const unsigned int DifferenceBits = static_cast<unsigned int>(To) -
-                                            static_cast<unsigned int>(From);
-        const int Difference = static_cast<int>(DifferenceBits);
-        __asm
-        {
-            fild dword ptr Difference
-            mov eax, U
-            fmul dword ptr [eax]
-            fiadd dword ptr From
-        }
-    }
-#pragma warning(pop)
-
-    // FOG tick: both inputs stay on x87 through FSUB/FMUL/FADD. Plain C++
-    // reloads From or adds early float stores, which differ for SNaN/load order.
+    // FOG, LIGHT and REVERB ticks: (To - From) * U + From, rounded once to float.
     void FogLerpFloat(const float* From, const float* To, const float* U, float* ResultValue)
     {
-        __asm
-        {
-            mov eax, From
-            fld dword ptr [eax]
-            mov eax, To
-            fld dword ptr [eax]
-            fsub st(0), st(1)
-            mov eax, U
-            fmul dword ptr [eax]
-            fadd st(0), st(1)
-            mov eax, ResultValue
-            fstp dword ptr [eax]
-            fstp st(0)
-        }
+        *ResultValue = (*To - *From) * *U + *From;
     }
 
-    // FOG tick: int32 wrapped difference, FILD, FMUL/FIADD, then _ftol's chop
-    // to qword returning the low 32 bits. No float store.
+    // FOG and LIGHT ticks: the int32 wrapped difference times U plus From, truncated to 64 bits;
+    // the low 32 bits are kept.
     int FogLerpInteger(int From, int To, const float* U)
     {
-        int Difference;
-        long long Result;
-        unsigned short OldControl;
-        unsigned short ChopControl;
-        __asm
-        {
-            mov eax, To
-            sub eax, From
-            mov Difference, eax
-            fild Difference
-            mov eax, U
-            fmul dword ptr [eax]
-            fiadd From
-            fstcw OldControl
-            mov ax, OldControl
-            or ax, 0c00h
-            mov ChopControl, ax
-            fldcw ChopControl
-            fistp qword ptr Result
-            fldcw OldControl
-        }
-        return static_cast<int>(static_cast<unsigned int>(Result));
+        const int Difference = static_cast<int>(static_cast<unsigned int>(To) - static_cast<unsigned int>(From));
+        return static_cast<int>(static_cast<unsigned int>(
+            static_cast<__int64>(Difference * static_cast<double>(*U) + From)));
     }
 
     void CopyLightProps(FThornLightProps* Dst, const FThornLightProps* Src)
@@ -606,72 +467,20 @@ namespace
         Out->Theta = Entity->LightTheta;
     }
 
-    // Input-first signalling compare against 1.0; plain C++ reverses the
-    // operands or moves the FWAIT boundary.
+    // Input-first signalling compare against 1.0: less and unordered skip.
     bool IsLightInterpolationComplete(const float* U)
     {
-        static const float One = 1.0f;
-        unsigned short Status;
-        __asm
-        {
-            mov eax, U
-            fld dword ptr [eax]
-            fcomp dword ptr One
-            fnstsw Status
-        }
-        // Less/unordered skip; equal/greater continue.
-        return (Status & 0x0100u) == 0;
+        return *U >= 1.0f;
     }
 
-    // Keeps the X/Y differences on x87, rounds Z's difference and X's product
-    // to float, and stores each result before the next final FSTP. Plain C++
-    // changed these lifetimes in both Debug and Release.
+    // X's product and Z's difference are rounded to float; Y stays unrounded to its sum.
     void InterpolateLightDirection(Vector* Out, const Vector* From, const Vector* To, const float* U)
     {
-        float Capture[3];
-        float DifferenceZ;
-        float DeltaX;
-        float Result[3];
-        __asm
-        {
-            mov eax, To
-            fld dword ptr [eax]
-            mov edx, From
-            mov ecx, dword ptr [edx]
-            mov dword ptr Capture, ecx
-            fsub dword ptr Capture
-            mov ecx, dword ptr [edx + 4]
-            fld dword ptr [eax + 4]
-            mov edx, dword ptr [edx + 8]
-            mov dword ptr Capture[4], ecx
-            fsub dword ptr Capture[4]
-            fld dword ptr [eax + 8]
-            mov dword ptr Capture[8], edx
-            fsub dword ptr Capture[8]
-            fstp dword ptr DifferenceZ
-            fxch st(1)
-            mov eax, U
-            fmul dword ptr [eax]
-            fstp dword ptr DeltaX
-            fmul dword ptr [eax]
-            fld dword ptr DifferenceZ
-            fmul dword ptr [eax]
-            fld dword ptr DeltaX
-            fadd dword ptr Capture
-            fstp dword ptr Result
-            mov eax, dword ptr Result
-            fxch st(1)
-            fadd dword ptr Capture[4]
-            mov ecx, Out
-            mov dword ptr [ecx], eax
-            fstp dword ptr Result[4]
-            mov eax, dword ptr Result[4]
-            fadd dword ptr Capture[8]
-            mov dword ptr [ecx + 4], eax
-            fstp dword ptr Result[8]
-            mov eax, dword ptr Result[8]
-            mov dword ptr [ecx + 8], eax
-        }
+        const float DeltaX = (To->x - From->x) * *U;
+        const float DifferenceZ = To->z - From->z;
+        Out->x = DeltaX + From->x;
+        Out->y = (To->y - From->y) * *U + From->y;
+        Out->z = DifferenceZ * *U + From->z;
     }
 
     // LAB_06f45890 mask loop. Out starts as the live primary; Target is the
@@ -710,12 +519,9 @@ namespace
         }
         if ((Mask & kThornLightBitColor) != 0)
         {
-            Out->Color[0] = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
-                ComputeLightColor(Capture->Color[0], Target->Color[0], U))));
-            Out->Color[1] = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
-                ComputeLightColor(Capture->Color[1], Target->Color[1], U))));
-            Out->Color[2] = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
-                ComputeLightColor(Capture->Color[2], Target->Color[2], U))));
+            Out->Color[0] = FogLerpInteger(Capture->Color[0], Target->Color[0], U);
+            Out->Color[1] = FogLerpInteger(Capture->Color[1], Target->Color[1], U);
+            Out->Color[2] = FogLerpInteger(Capture->Color[2], Target->Color[2], U);
         }
         Mask = *MaskOwner; // Retail rereads the mask after the color conversions.
         if ((Mask & kThornLightBitInfinite) != 0 && IsLightInterpolationComplete(U))
@@ -769,50 +575,19 @@ namespace
         std::memcpy(Out4, &ResultQuat, sizeof(ResultQuat));
     }
 
-    // Each subtraction/product stays on x87 until its final float store.
+    // Each component: (To - From) * Scale + From, rounded once to float.
     void LerpSpatialPosition(Vector* ResultPosition, const Vector* From, const Vector* To, const float* Scale)
     {
-        __asm
-        {
-            mov eax, ResultPosition
-            mov ecx, From
-            mov edx, To
-            mov esi, Scale
-            fld dword ptr [edx]
-            fsub dword ptr [ecx]
-            fmul dword ptr [esi]
-            fadd dword ptr [ecx]
-            fstp dword ptr [eax]
-            fld dword ptr [edx+4]
-            fsub dword ptr [ecx+4]
-            fmul dword ptr [esi]
-            fadd dword ptr [ecx+4]
-            fstp dword ptr [eax+4]
-            fld dword ptr [edx+8]
-            fsub dword ptr [ecx+8]
-            fmul dword ptr [esi]
-            fadd dword ptr [ecx+8]
-            fstp dword ptr [eax+8]
-        }
+        ResultPosition->x = (To->x - From->x) * *Scale + From->x;
+        ResultPosition->y = (To->y - From->y) * *Scale + From->y;
+        ResultPosition->z = (To->z - From->z) * *Scale + From->z;
     }
 
-    // Stores the delta as float but adds old Applied to the still-extended
-    // delta before storing the new accumulator.
+    // The delta is stored as float; the new total adds the old one to the unrounded delta.
     void AccumulateAxisDelta(const float* AnimT, const float* Angle, float* Applied, float* Delta)
     {
-        __asm
-        {
-            mov eax, Applied
-            mov ecx, AnimT
-            mov edx, Angle
-            fld dword ptr [ecx]
-            fmul dword ptr [edx]
-            fsub dword ptr [eax]
-            mov ecx, Delta
-            fst dword ptr [ecx]
-            fadd dword ptr [eax]
-            fstp dword ptr [eax]
-        }
+        *Delta = *AnimT * *Angle - *Applied;
+        *Applied = (*AnimT * *Angle - *Applied) + *Applied;
     }
 
     // FCOS is stored to float, FSIN stays on x87 through all three columns, and
@@ -1042,43 +817,15 @@ namespace
         }
     }
 
-    // Squared-length test keeps the Y/Z differences on x87. Zero exits;
-    // nonzero or unordered goes on to the look-at helper.
+    // Squared-length test with the Y/Z differences unrounded. Zero exits; nonzero or unordered goes
+    // on to the look-at helper. The relational compare signals on NaN as FCOMP does.
     bool BuildAttachLookDirection(Vector* DirectionOut, const Vector* Target, const Vector* Origin)
     {
-        unsigned char bUseDirection;
-        const float Zero = 0.0f;
-        __asm
-        {
-            mov ecx, Target
-            mov edx, Origin
-            mov eax, DirectionOut
-            fld dword ptr [ecx+8]
-            fsub dword ptr [edx+8]
-            fld dword ptr [ecx+4]
-            fsub dword ptr [edx+4]
-            fld dword ptr [ecx]
-            fsub dword ptr [edx]
-            fstp dword ptr [eax]
-            fst dword ptr [eax+4]
-            fld st(1)
-            fstp dword ptr [eax+8]
-            fld dword ptr [eax]
-            fmul dword ptr [eax]
-            fld st(1)
-            fmul st(0), st(2)
-            faddp st(1), st(0)
-            fld st(2)
-            fmul st(0), st(3)
-            faddp st(1), st(0)
-            fcomp dword ptr Zero
-            fnstsw ax
-            fstp st(0)
-            test ah, 44h
-            fstp st(0)
-            setp bUseDirection
-        }
-        return bUseDirection != 0;
+        DirectionOut->x = Target->x - Origin->x;
+        DirectionOut->y = Target->y - Origin->y;
+        DirectionOut->z = Target->z - Origin->z;
+        return !(DirectionOut->x * DirectionOut->x + (Target->y - Origin->y) * (Target->y - Origin->y) +
+                 (Target->z - Origin->z) * (Target->z - Origin->z) <= 0.0f);
     }
 
     // Identity written with raw MOVs, even with a pending x87 trap.
@@ -1195,22 +942,18 @@ namespace
     }
 
     // FUN_06f43560: descriptor +0xc8 is untouched; +0xd0 is runtime state.
+    // Retail loads the value once with FLD and stores it with FST/FSTP
+    // (docs/deviations.md, "Float copies through the x87 stack are plain
+    // assignments").
     void ApplyPsysSparam(FThornEntity* Entity, const float* Value)
     {
-        float Argument;
-        float* Runtime = &Entity->PsysRuntimeSparam;
-        __asm {
-            mov eax, Value
-            fld dword ptr [eax]
-            fst dword ptr Argument
-            mov edx, Runtime
-            fstp dword ptr [edx]
-        }
-        // The control is read only after the runtime float is stored.
+        const float Argument = *Value;
+        Entity->PsysRuntimeSparam = Argument;
+        // Retail reads the control after it stores the runtime float.
         IPSysControl* Control = Entity->PsysControl;
         if (Control != nullptr)
         {
-            // Slot 6; the argument was already rounded above.
+            // Slot 6.
             Control->SetSparam(Argument);
         }
     }
@@ -1340,21 +1083,7 @@ namespace
 
     void InterpolateFloorHeight(const float* Capture, const float* Target, const float* ScaleSource, float* HeightOutput)
     {
-        // Capture stays on x87 below the unrounded difference/product.
-        float Height;
-        __asm
-        {
-            mov ecx, Capture
-            fld dword ptr [ecx]
-            mov edx, Target
-            fld dword ptr [edx]
-            fsub st(0), st(1)
-            mov ecx, ScaleSource
-            fmul dword ptr [ecx]
-            fadd st(0), st(1)
-            fstp Height
-            fstp st(0)
-        }
+        const float Height = (*Target - *Capture) * *ScaleSource + *Capture;
         std::memcpy(HeightOutput, &Height, sizeof(Height));
     }
 
@@ -1383,62 +1112,22 @@ namespace
         return Value;
     }
 
+    // The original keeps the 80-bit progress in a register; here it is rounded to float first
+    // (docs/deviations.md, "Thorn camera property animation: fields interpolated with the progress
+    // rounded to float"). Fov, aspect, near, far in the original's order.
     void InterpolateCameraProps(float* ResultValues, const float* TargetValues,
                                 const float* CapturedValues,
                                 const FThornExtendedProgress* Progress, int Mask)
     {
-        // The extended progress stays on x87 under each pair of loads; only the
-        // interpolated fields get float stores.
-        __asm
-        {
-            mov ecx, Progress
-            fld tbyte ptr [ecx]
-            mov ecx, CapturedValues
-            mov edx, TargetValues
-            mov edi, ResultValues
-            mov eax, Mask
-            test al, 1
-            jz CameraInterpolationAspect
-            fld dword ptr [ecx]
-            fld dword ptr [edx]
-            fsub st(0), st(1)
-            fmul st(0), st(2)
-            fadd st(0), st(1)
-            fstp dword ptr [edi]
-            fstp st(0)
-        CameraInterpolationAspect:
-            test al, 8
-            jz CameraInterpolationNear
-            fld dword ptr [ecx + 0ch]
-            fld dword ptr [edx + 0ch]
-            fsub st(0), st(1)
-            fmul st(0), st(2)
-            fadd st(0), st(1)
-            fstp dword ptr [edi + 0ch]
-            fstp st(0)
-        CameraInterpolationNear:
-            test al, 2
-            jz CameraInterpolationFar
-            fld dword ptr [ecx + 4]
-            fld dword ptr [edx + 4]
-            fsub st(0), st(1)
-            fmul st(0), st(2)
-            fadd st(0), st(1)
-            fstp dword ptr [edi + 4]
-            fstp st(0)
-        CameraInterpolationFar:
-            test al, 4
-            jz CameraInterpolationDone
-            fld dword ptr [ecx + 8]
-            fld dword ptr [edx + 8]
-            fsub st(0), st(1)
-            fmul st(0), st(2)
-            fadd st(0), st(1)
-            fstp dword ptr [edi + 8]
-            fstp st(0)
-        CameraInterpolationDone:
-            fstp st(0)
-        }
+        const float u = StoreAnimT(Progress);
+        if ((Mask & 1) != 0)
+            ResultValues[0] = (TargetValues[0] - CapturedValues[0]) * u + CapturedValues[0];
+        if ((Mask & 8) != 0)
+            ResultValues[3] = (TargetValues[3] - CapturedValues[3]) * u + CapturedValues[3];
+        if ((Mask & 2) != 0)
+            ResultValues[1] = (TargetValues[1] - CapturedValues[1]) * u + CapturedValues[1];
+        if ((Mask & 4) != 0)
+            ResultValues[2] = (TargetValues[2] - CapturedValues[2]) * u + CapturedValues[2];
     }
 
     void CaptureCameraProps(FThornEntity* Entity, float* Out4)
@@ -2561,66 +2250,30 @@ void FThornEvent::ReleaseMotionOwnedState()
     MotionAnimationStorage.Reset();
 }
 
-#pragma warning(push)
-#pragma warning(disable: 4716) // Preserve the retail extended ST(0) return.
-#pragma float_control(precise, off, push) // Keep the complete curve FMUL/FADD result in ST(0).
 float FThornEvent::EvaluateControlBackedCurve(float Scale, int TimeMs)
 {
-    // FUN_06f454f0. TEST AH,44h / JNP takes only ordered equality (equal 40h
-    // has odd parity; unordered 44h even).
-    const float Zero = 0.0f;
-    const float One = 1.0f;
-    bool bScaleZero;
-    __asm
+    // FUN_06f454f0. Only an ordered zero scale gives 1; the relational compares signal on NaN as
+    // the original's FCOMP does.
+    if (Scale <= 0.0f && Scale >= 0.0f)
+        return 1.0f;
+    const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
+                                     static_cast<unsigned int>(Desc.StartMs);
+    // Volatile keeps the 64-bit integer load: converting a known 32-bit unsigned value adds 2^32
+    // with an FADD, which rounds under a 24-bit precision control.
+    const volatile long long ExtendedElapsed = ElapsedBits;
+    const int Duration = Desc.DurationMs;
+    IParamCurve* Curve = ParamCurve;
+    const float Ratio = static_cast<float>(ExtendedElapsed / static_cast<double>(Duration));
+    if (Curve != nullptr)
     {
-        fld Scale
-        fcomp Zero
-        fnstsw ax
-        test ah, 44h
-        setnp al
-        mov bScaleZero, al
+        const int Period = PcurvePeriod;
+        // StartPercent is read only after the callback.
+        if (Period > 0)
+            return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period) * Scale + StartPercent;
+        return Curve->Evaluate(Ratio) * Scale + StartPercent;
     }
-    if (bScaleZero)
-    {
-        __asm { fld One }
-    }
-    else
-    {
-        const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
-                                         static_cast<unsigned int>(Desc.StartMs);
-        const long long ExtendedElapsed = ElapsedBits;
-        const int Duration = Desc.DurationMs;
-        IParamCurve* Curve = ParamCurve;
-        float Ratio;
-        // The ratio is always computed and stored, even on the wrap path. FST
-        // does not pop: the unbound path uses the extended ST(0).
-        __asm
-        {
-            fild qword ptr ExtendedElapsed
-            fidiv Duration
-            fst Ratio
-        }
-        if (Curve != nullptr)
-        {
-            const int Period = PcurvePeriod;
-            __asm { fstp st(0) }
-            // StartPercent is read only after the callback.
-            if (Period > 0)
-                return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period) * Scale + StartPercent;
-            return Curve->Evaluate(Ratio) * Scale + StartPercent;
-        }
-        // The unbound quotient stays extended through both operations.
-        const float* StartPercentValue = &StartPercent;
-        __asm
-        {
-            fmul Scale
-            mov edx, StartPercentValue
-            fadd dword ptr [edx]
-        }
-    }
+    return ExtendedElapsed / static_cast<double>(Duration) * Scale + StartPercent;
 }
-#pragma float_control(pop)
-#pragma warning(pop)
 
 namespace
 {
@@ -2903,42 +2556,23 @@ float FThornEvent::EvaluateProgress(int TimeMs) const
 }
 #pragma warning(pop)
 
-#pragma warning(push)
-#pragma warning(disable: 4716) // Return the reloaded ratio or curve's original ST(0).
 float FThornEvent::EvaluateProgressNoPeriodWrap(int TimeMs) const
 {
-    // FUN_06f493e0: unlike EvaluateProgress, this copy always stores the
-    // quotient as float, also on the unbound path.
+    // FUN_06f493e0: unlike EvaluateProgress, this copy always rounds the quotient to float, also
+    // on the unbound path.
     const int Duration = Desc.DurationMs;
-    const float One = 1.0f;
     if (Duration == 0)
-    {
-        __asm { fld One }
-    }
-    else
-    {
-        const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
-                                          static_cast<unsigned int>(Desc.StartMs);
-        const long long ExtendedElapsed = ElapsedBits;
-        IParamCurve* Curve = ParamCurve;
-        float Ratio;
-        __asm
-        {
-            fild qword ptr ExtendedElapsed
-            fidiv Duration
-            fstp Ratio
-        }
-        if (Curve != nullptr)
-        {
-            return Curve->Evaluate(Ratio);
-        }
-        else
-        {
-            __asm { fld Ratio }
-        }
-    }
+        return 1.0f;
+    const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
+                                     static_cast<unsigned int>(Desc.StartMs);
+    // Volatile keeps the 64-bit integer load (see EvaluateControlBackedCurve).
+    const volatile long long ExtendedElapsed = ElapsedBits;
+    IParamCurve* Curve = ParamCurve;
+    const float Ratio = static_cast<float>(ExtendedElapsed / static_cast<double>(Duration));
+    if (Curve != nullptr)
+        return Curve->Evaluate(Ratio);
+    return Ratio;
 }
-#pragma warning(pop)
 
 void FThornEvent::EvaluateProgressExtended(int TimeMs, FThornExtendedProgress* Result,
                                            bool bNoPeriodWrap) const
@@ -3187,22 +2821,10 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
     Math->TransposeTransform(ChildInversePosition, ChildOrientation, ChildPosition);
     std::memcpy(&TransformedPosition, &ChildInversePosition, sizeof(TransformedPosition));
     Vector NegativePosition;
-    const Vector* PositionSource = &TransformedPosition;
-    Vector* PositionResult = &NegativePosition;
-    // Each Z/Y/X word is stored right after its FCHS.
-    __asm {
-        mov ecx, PositionSource
-        mov eax, PositionResult
-        fld dword ptr [ecx+8]
-        fchs
-        fstp dword ptr [eax+8]
-        fld dword ptr [ecx+4]
-        fchs
-        fstp dword ptr [eax+4]
-        fld dword ptr [ecx]
-        fchs
-        fstp dword ptr [eax]
-    }
+    // Each Z/Y/X word is stored right after its negation.
+    NegativePosition.z = -TransformedPosition.z;
+    NegativePosition.y = -TransformedPosition.y;
+    NegativePosition.x = -TransformedPosition.x;
     // Raw DWORD transpose (via FUN_06f428b0); unlike FUN_06f3b670 there is no
     // x87 load/store of the matrix words.
     Transform InverseChild;
@@ -3867,17 +3489,7 @@ unsigned char FThornEvent::TickPsysPropAnim(int TimeMs, FThornScene* Scene)
                 std::memcpy(&Result, &Primary->PsysRuntimeSparam, sizeof(Result));
                 if ((PsysMask & kThornPsysBitSparam) != 0)
                 {
-                    const float* Capture = &SparamCapture;
-                    __asm {
-                        mov edx, Capture
-                        fld dword ptr [edx]
-                        fld dword ptr Target
-                        fsub st(0), st(1)
-                        fmul dword ptr Scale
-                        fadd st(0), st(1)
-                        fstp dword ptr Result
-                        fstp st(0)
-                    }
+                    Result = (Target - SparamCapture) * Scale + SparamCapture;
                 }
                 ApplyPsysSparam(Primary, &Result);
             }

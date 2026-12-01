@@ -10,6 +10,7 @@
 #include "readfile.h"
 #include "ThornControlCalls.h"
 
+#include <cfloat>
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
@@ -106,55 +107,42 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Copy9(&Dst->E[0][0], &Src->E[0][0]);
     }
 
-    // FUN_06f23090: separate input/output, all FLD/FCHS before stores.
+    // FUN_06f23090: all three components are read before the first store, so Result may be
+    // Source.
     void NegateVector3(Vector* Result, const Vector* Source)
     {
-        __asm
-        {
-            mov ecx, Source
-            fld dword ptr [ecx+8]
-            mov eax, Result
-            fchs
-            fld dword ptr [ecx+4]
-            fchs
-            fld dword ptr [ecx]
-            fchs
-            fstp dword ptr [eax]
-            fstp dword ptr [eax+4]
-            fstp dword ptr [eax+8]
-        }
+        const float z = -Source->z;
+        const float y = -Source->y;
+        const float x = -Source->x;
+        Result->x = x;
+        Result->y = y;
+        Result->z = z;
     }
 
-    // FUN_06f3b670: load all eight FP words before output; word3 is raw.
-    // Preserve x87 sNaN conversion and input/output overlap ordering.
+    // FUN_06f3b670: every word is read before the first store, so Out9 may be In9. The [1][0]
+    // word is copied as raw bits; retail moves the other eight through FLD/FSTP (docs/deviations.md,
+    // "Float copies through the x87 stack are plain assignments").
     void Transpose9(Matrix* Out9, const Matrix* In9)
     {
-        unsigned int RawWord;
-        __asm
-        {
-            mov ecx, In9
-            fld dword ptr [ecx+20h]
-            mov eax, dword ptr [ecx+0ch]
-            fld dword ptr [ecx+14h]
-            mov RawWord, eax
-            fld dword ptr [ecx+8]
-            mov eax, Out9
-            fld dword ptr [ecx+1ch]
-            fld dword ptr [ecx+10h]
-            fld dword ptr [ecx+4]
-            fld dword ptr [ecx+18h]
-            fld dword ptr [ecx]
-            mov ecx, RawWord
-            fstp dword ptr [eax]
-            mov dword ptr [eax+4], ecx
-            fstp dword ptr [eax+8]
-            fstp dword ptr [eax+0ch]
-            fstp dword ptr [eax+10h]
-            fstp dword ptr [eax+14h]
-            fstp dword ptr [eax+18h]
-            fstp dword ptr [eax+1ch]
-            fstp dword ptr [eax+20h]
-        }
+        const float e22 = In9->E[2][2];
+        unsigned int rawE10;
+        std::memcpy(&rawE10, &In9->E[1][0], sizeof(rawE10));
+        const float e12 = In9->E[1][2];
+        const float e02 = In9->E[0][2];
+        const float e21 = In9->E[2][1];
+        const float e11 = In9->E[1][1];
+        const float e01 = In9->E[0][1];
+        const float e20 = In9->E[2][0];
+        const float e00 = In9->E[0][0];
+        Out9->E[0][0] = e00;
+        std::memcpy(&Out9->E[0][1], &rawE10, sizeof(rawE10));
+        Out9->E[0][2] = e20;
+        Out9->E[1][0] = e01;
+        Out9->E[1][1] = e11;
+        Out9->E[1][2] = e21;
+        Out9->E[2][0] = e02;
+        Out9->E[2][1] = e12;
+        Out9->E[2][2] = e22;
     }
 
     // FUN_06f3b9a0: math +0x38 TransposeTransform(out, csys.orient, csys.pos).
@@ -296,126 +284,81 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         return Value;
     }
 
+    void WriteRetailFloat(unsigned char* Blob, unsigned int Offset, float Value)
+    {
+        std::memcpy(Blob + Offset, &Value, sizeof(Value));
+    }
+
+    void WriteRetailInt(unsigned char* Blob, unsigned int Offset, int Value)
+    {
+        std::memcpy(Blob + Offset, &Value, sizeof(Value));
+    }
+
     // FUN_06f2eb20: compact source record (+0x00..+0x24) to the retail light
     // record (+0x00..+0x64). FThornLightProps is a port-side normalized record,
     // so its adapter is kept separate from this raw-layout code.
     void ConvertCompactLightRetail(const unsigned char* Source, unsigned char* Target)
     {
-        // Selective writes and literal x87 branches; the TEST AH,05h + JP
-        // compares take equal/greater/unordered, strict less falls through.
-        const unsigned int Constant_6f5a1d4 = 0x0u;
-        const unsigned int Constant_6f5a230 = 0x3c8efa35u;
-        const unsigned long long Constant_6f5a270 = 0x400921fb60000000ull;
-        const unsigned int Constant_6f5a26c = 0x3f8ccccdu;
-        const unsigned int Constant_6f5a268 = 0x40490fdbu;
-        const unsigned int Constant_6f5a1e8 = 0x3b808081u;
-        const unsigned long long Constant_6f5a260 = 0x3f1a36e2eb1c432dull;
-        const unsigned long long Constant_6f5a258 = 0x47efffffe0000000ull;
-        const unsigned int Constant_6f5a250 = 0x3e800000u;
-        const unsigned int Constant_6f5a1b8 = 0x3f800000u;
-        float Scratch[4];
-        __asm
+        const float LIGHT_PI = 3.14159274101257324f;             // 0x40490fdb
+        const double LIGHT_PI_DOUBLE = 3.1415927410125732421875; // 0x400921fb60000000
+        const float DEGREES_TO_RADIANS = 0.0174532924f;          // 0x3c8efa35
+        const float CUTOFF_WIDEN = 1.1f;                         // 0x3f8ccccd
+        const float COLOR_SCALE = 1.0f / 255.0f;                 // 0x3b808081
+        const double MINIMUM_RANGE = 0.0001;                     // 0x3f1a36e2eb1c432d
+        const double FLOAT_MAXIMUM = FLT_MAX;                    // 0x47efffffe0000000
+        const float MINIMUM_ATTENUATION = 0.0001f;               // 0x38d1b717
+        // Type 3 leaves +0x60/+0x64 untouched; type 1 is an ordered negative cutoff.
+        if (ReadRetailInt(Source, 0x24) != 0)
+            WriteRetailInt(Target, 0x00, 3);
+        else
         {
-            mov edx, Source
-            mov ecx, Target
-            lea ebx, Scratch
-            mov eax, dword ptr [edx + 024h]
-            test eax, eax
-            je Compact_6f2eb3a
-            mov dword ptr [ecx], 3
-            jmp Compact_6f2eba2
-            Compact_6f2eb3a:
-            fld dword ptr [edx + 01ch]
-            fcomp dword ptr Constant_6f5a1d4
-            fnstsw ax
-            test ah, 5
-            jp Compact_6f2eb5d
-            mov eax, 040490fdbh
-            mov dword ptr [ecx], 1
-            mov dword ptr [ecx + 060h], eax
-            mov dword ptr [ecx + 064h], eax
-            jmp Compact_6f2eba2
-            Compact_6f2eb5d:
-            mov dword ptr [ecx], 2
-            fld dword ptr [edx + 01ch]
-            fmul dword ptr Constant_6f5a230
-            fcom qword ptr Constant_6f5a270
-            fnstsw ax
-            test ah, 5
-            jnp Compact_6f2eb81
-            fstp st(0)
-            fld qword ptr Constant_6f5a270
-            Compact_6f2eb81:
-            fst dword ptr [ecx + 060h]
-            fmul dword ptr Constant_6f5a26c
-            fcom dword ptr Constant_6f5a268
-            fnstsw ax
-            test ah, 5
-            jnp Compact_6f2eb9f
-            fstp st(0)
-            fld dword ptr Constant_6f5a268
-            Compact_6f2eb9f:
-            fstp dword ptr [ecx + 064h]
-            Compact_6f2eba2:
-            fild dword ptr [edx]
-            lea eax, [ecx + 4]
-            mov dword ptr [ebx + 0ch], 03f800000h
-            fmul dword ptr Constant_6f5a1e8
-            fstp dword ptr [ebx]
-            mov esi, dword ptr [ebx]
-            fild dword ptr [edx + 4]
-            fmul dword ptr Constant_6f5a1e8
-            fstp dword ptr [ebx + 4]
-            fild dword ptr [edx + 8]
-            mov dword ptr [eax], esi
-            mov esi, dword ptr [ebx + 4]
-            mov dword ptr [eax + 4], esi
-            fmul dword ptr Constant_6f5a1e8
-            fstp dword ptr [ebx + 8]
-            mov esi, dword ptr [ebx + 8]
-            mov dword ptr [eax + 8], esi
-            mov esi, dword ptr [ebx + 0ch]
-            mov dword ptr [eax + 0ch], esi
-            xor eax, eax
-            lea esi, [ecx + 014h]
-            mov dword ptr [esi], eax
-            mov dword ptr [esi + 4], eax
-            mov dword ptr [esi + 8], eax
-            mov dword ptr [esi + 0ch], eax
-            lea esi, [ecx + 024h]
-            mov dword ptr [esi], eax
-            mov dword ptr [esi + 4], eax
-            mov dword ptr [esi + 8], eax
-            mov dword ptr [esi + 0ch], eax
-            mov esi, 03f800000h
-            mov dword ptr [ecx + 050h], esi
-            fld dword ptr [edx + 018h]
-            fcomp qword ptr Constant_6f5a260
-            fnstsw ax
-            test ah, 5
-            jp Compact_6f2ec4a
-            fld qword ptr Constant_6f5a258
-            mov dword ptr [ecx + 058h], 038d1b717h
-            fsqrt
-            mov dword ptr [ecx + 054h], 0
-            mov dword ptr [ecx + 05ch], 0
-            fstp dword ptr [ecx + 04ch]
-            jmp CompactDone
-            Compact_6f2ec4a:
-            mov dword ptr [ecx + 054h], esi
-            mov dword ptr [ecx + 058h], 0
-            fld dword ptr [edx + 018h]
-            fld st(0)
-            fmul st(0), st(1)
-            fmul dword ptr Constant_6f5a250
-            fdivr dword ptr Constant_6f5a1b8
-            fstp dword ptr [ecx + 05ch]
-            fstp st(0)
-            fld dword ptr [edx + 018h]
-            fadd st(0), st(0)
-            fstp dword ptr [ecx + 04ch]
-            jmp CompactDone
-        CompactDone:
+            const float cutoff = ReadRetailFloat(Source, 0x1c);
+            if (cutoff < 0.0f)
+            {
+                WriteRetailInt(Target, 0x00, 1);
+                WriteRetailFloat(Target, 0x60, LIGHT_PI);
+                WriteRetailFloat(Target, 0x64, LIGHT_PI);
+            }
+            else
+            {
+                WriteRetailInt(Target, 0x00, 2);
+                // A float times a float fits a double exactly (at PC 24 it is rounded to 24 bits
+                // first), so the local holds the x87 value. NaN takes the clamp.
+                double theta = cutoff * static_cast<double>(DEGREES_TO_RADIANS);
+                if (!(theta < LIGHT_PI_DOUBLE))
+                    theta = LIGHT_PI_DOUBLE;
+                WriteRetailFloat(Target, 0x60, static_cast<float>(theta));
+                const float phi = theta * CUTOFF_WIDEN < LIGHT_PI
+                    ? static_cast<float>(theta * CUTOFF_WIDEN) : LIGHT_PI;
+                WriteRetailFloat(Target, 0x64, phi);
+            }
+        }
+        // Each integer is widened to double, so it enters the product unrounded as with FILD.
+        const float red = static_cast<float>(ReadRetailInt(Source, 0x00) * static_cast<double>(COLOR_SCALE));
+        const float green = static_cast<float>(ReadRetailInt(Source, 0x04) * static_cast<double>(COLOR_SCALE));
+        const float blue = static_cast<float>(ReadRetailInt(Source, 0x08) * static_cast<double>(COLOR_SCALE));
+        WriteRetailFloat(Target, 0x04, red);
+        WriteRetailFloat(Target, 0x08, green);
+        WriteRetailFloat(Target, 0x0c, blue);
+        WriteRetailFloat(Target, 0x10, 1.0f);
+        std::memset(Target + 0x14, 0, 0x10);
+        std::memset(Target + 0x24, 0, 0x10);
+        WriteRetailFloat(Target, 0x50, 1.0f);
+        // Below 0.0001 (strictly less; NaN takes the second branch).
+        const float range = ReadRetailFloat(Source, 0x18);
+        if (range < MINIMUM_RANGE)
+        {
+            WriteRetailFloat(Target, 0x58, MINIMUM_ATTENUATION);
+            WriteRetailFloat(Target, 0x54, 0.0f);
+            WriteRetailFloat(Target, 0x5c, 0.0f);
+            WriteRetailFloat(Target, 0x4c, static_cast<float>(std::sqrt(FLOAT_MAXIMUM)));
+        }
+        else
+        {
+            WriteRetailFloat(Target, 0x54, 1.0f);
+            WriteRetailFloat(Target, 0x58, 0.0f);
+            WriteRetailFloat(Target, 0x5c, static_cast<float>(1.0 / (static_cast<double>(range) * range * 0.25)));
+            WriteRetailFloat(Target, 0x4c, static_cast<float>(static_cast<double>(range) + range));
         }
     }
 
