@@ -9,6 +9,7 @@
 #include "alchemy_common.h"
 #include "alchemy_effectarchetype.h"
 #include "alchemy_effectobject.h"
+#include "bit_cast.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -239,11 +240,8 @@ namespace AlchemyImpl
             return GR_ALE_LOAD_FAIL;
         }
 
-        float Version;
-        std::memcpy(&Version, &VersionBits, sizeof(Version));
-        const unsigned long ThresholdBits = kAleVersion11Bits;
-        float Threshold;
-        std::memcpy(&Threshold, &ThresholdBits, sizeof(Threshold));
+        const float Version = BitCast<float>(VersionBits);
+        const float Threshold = BitCast<float>(kAleVersion11Bits);
 
         for (long Index = 0; Index < Count; ++Index)
         {
@@ -360,9 +358,9 @@ namespace AlchemyImpl
             }
             // Retail's counter wraps at 32 bits; unsigned avoids signed overflow.
             unsigned int SuffixBits;
-            std::memcpy(&SuffixBits, &Suffix, sizeof(SuffixBits));
+            SuffixBits = static_cast<unsigned int>(Suffix);
             ++SuffixBits;
-            std::memcpy(&Suffix, &SuffixBits, sizeof(Suffix));
+            Suffix = static_cast<int>(SuffixBits);
             std::sprintf(G_EffectResolvedName, "%s#%d%s", Base, Suffix, Ext);
             CurrentName = G_EffectResolvedName;
         }

@@ -8,6 +8,7 @@
 
 #include "alchemy_common.h"
 #include "alchemy_genericfx.h"
+#include "bit_cast.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -85,10 +86,10 @@ namespace AlchemyImpl
                     Transform* World = nullptr;
                     Fx->GetNodeTransform(0, &World);
                     Transform Saved;
-                    std::memcpy(&Saved, &G_NodeWalkXform, sizeof(Saved));
-                    std::memcpy(&G_NodeWalkXform, World, sizeof(G_NodeWalkXform));
+                    Saved = G_NodeWalkXform;
+                    G_NodeWalkXform = *World;
                     PropagateNodeChainTransform(Child, A);
-                    std::memcpy(&G_NodeWalkXform, &Saved, sizeof(G_NodeWalkXform));
+                    G_NodeWalkXform = Saved;
                 }
                 Node = Fx->GetNextSibling();
             }
@@ -104,8 +105,7 @@ namespace AlchemyImpl
                 IDAComponent* Next = CallGetNextSibling(Node);
                 // +0x14 per-node update (A carries the dt float bits), then
                 // +0x20 GetNodeFlags: retail stores the whole node+4 dword.
-                float Dt = 0.0f;
-                std::memcpy(&Dt, &A, sizeof(float));
+                float Dt = BitCast<float>(A);
                 AsFxNode(Node)->UpdateNode(Dt);
                 unsigned long Flag = 0;
                 AsFxNode(Node)->GetNodeFlags(&Flag);
@@ -305,9 +305,9 @@ namespace AlchemyImpl
                     Ext[0] = '\0';
             }
             unsigned int SuffixBits;
-            std::memcpy(&SuffixBits, &Suffix, sizeof(SuffixBits));
+            SuffixBits = static_cast<unsigned int>(Suffix);
             ++SuffixBits;
-            std::memcpy(&Suffix, &SuffixBits, sizeof(Suffix));
+            Suffix = static_cast<int>(SuffixBits);
             std::sprintf(G_NodeLibraryResolvedName, "%s#%d%s", Base, Suffix, Ext);
             CurrentName = G_NodeLibraryResolvedName;
         }
@@ -381,7 +381,7 @@ namespace AlchemyImpl
         StartFx->ComposeNodeTransform(A, &G_NodeWalkXform);
         Transform* World = nullptr;
         StartFx->GetNodeTransform(0, &World);
-        std::memcpy(&G_NodeWalkXform, World, sizeof(G_NodeWalkXform));
+        G_NodeWalkXform = *World;
         PropagateNodeChainTransform(StartFx->GetFirstChild(), A);
         return GR_OK;
     }
@@ -395,8 +395,7 @@ namespace AlchemyImpl
         if (StartNode == nullptr)
             return GR_OK;
 
-        float Dt = 0.0f;
-        std::memcpy(&Dt, &A, sizeof(float));
+        float Dt = BitCast<float>(A);
         AsFxNode(StartNode)->UpdateNode(Dt);
         unsigned long Flag = 0;
         AsFxNode(StartNode)->GetNodeFlags(&Flag);
@@ -768,10 +767,8 @@ namespace AlchemyImpl
         Desc.size = 8;
         Desc.interface_name = kFxNodeFactory;
         DACOM_Acquire()->CreateInstance(&Desc, reinterpret_cast<void**>(&InitNode_));
-        // kInitNodeBoundBits is 0x7F7FFFFF (FLT_MAX), pushed at 0x0620156b.
-        float InitBound = 0.0f;
-        std::memcpy(&InitBound, &kInitNodeBoundBits, sizeof(float));
-        AsFxNode(InitNode_)->SetNodeDuration(InitBound);
+        // 0x7F7FFFFF (FLT_MAX), pushed at 0x0620156b.
+        AsFxNode(InitNode_)->SetNodeDuration(BitCast<float>(0x7F7FFFFFu));
         if (G_RootNode == nullptr)
         {
             G_RootNode = InitNode_;

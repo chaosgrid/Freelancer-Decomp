@@ -1204,7 +1204,7 @@ void RoomData::add_set_script_light(unsigned long Id, Csys const& Frame,
     (void)Id;
     RoomLightInfo* const Light = AppendRoomRecord(Lights);
     Light->Frame = Frame;
-    memcpy(&Light->Direction, &Props->Direction, sizeof(Light->Direction));
+    Light->Direction = Props->Direction;
     // The blob from its +0x28 (Type) to its end: the 0x1a dwords of the D3DLIGHT8.
     static_assert(sizeof(FThornLightProps) - offsetof(FThornLightProps, Type) == 0x1a * sizeof(unsigned),
                   "the light blob's D3DLIGHT8 tail is 0x1a dwords");

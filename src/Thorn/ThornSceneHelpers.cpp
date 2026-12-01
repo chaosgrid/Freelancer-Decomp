@@ -7,6 +7,7 @@
 // Retail: Thorn.dll, the helper functions of Src\THORN\Thorn.cpp.
 
 #include "ThornScene.h"
+#include "bit_cast.h"
 #include "readfile.h"
 #include "ThornControlCalls.h"
 
@@ -75,9 +76,7 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
 
     void Copy3(Vector* Dst, const Vector* Src)
     {
-        Dst->x = Src->x;
-        Dst->y = Src->y;
-        Dst->z = Src->z;
+        *Dst = *Src;
     }
 
     void Copy9(float* Dst, const float* Src)
@@ -98,19 +97,17 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         const float z = -Source->z;
         const float y = -Source->y;
         const float x = -Source->x;
-        Result->x = x;
-        Result->y = y;
-        Result->z = z;
+        *Result = {x, y, z};
     }
 
-    // FUN_06f3b670: every word is read before the first store, so Out9 may be In9. The [1][0]
-    // word is copied as raw bits; retail moves the other eight through FLD/FSTP (docs/deviations.md,
-    // "Float copies through the x87 stack are plain assignments").
+    // FUN_06f3b670: every word is read before the first store, so Out9 may be In9. Retail moves
+    // the [1][0] word with integer moves and the other eight through FLD/FSTP; here all nine are
+    // plain assignments (docs/deviations.md, "Float copies through the x87 stack are plain
+    // assignments").
     void Transpose9(Matrix* Out9, const Matrix* In9)
     {
         const float e22 = In9->E[2][2];
-        unsigned int rawE10;
-        std::memcpy(&rawE10, &In9->E[1][0], sizeof(rawE10));
+        const float e10 = In9->E[1][0];
         const float e12 = In9->E[1][2];
         const float e02 = In9->E[0][2];
         const float e21 = In9->E[2][1];
@@ -119,7 +116,7 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         const float e20 = In9->E[2][0];
         const float e00 = In9->E[0][0];
         Out9->E[0][0] = e00;
-        std::memcpy(&Out9->E[0][1], &rawE10, sizeof(rawE10));
+        Out9->E[0][1] = e10;
         Out9->E[0][2] = e20;
         Out9->E[1][0] = e01;
         Out9->E[1][1] = e11;
@@ -139,10 +136,10 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Matrix Orientation;
         Vector Position;
         Vector Result;
-        std::memcpy(&Orientation, &Csys->Rotation, sizeof(Orientation));
-        std::memcpy(&Position, &Csys->Translation, sizeof(Position));
+        Orientation = Csys->Rotation;
+        Position = Csys->Translation;
         Math->TransposeTransform(Result, Orientation, Position);
-        std::memcpy(Out3, &Result, sizeof(Result));
+        *Out3 = Result;
     }
 
     // FUN_06f3b970: nine then three forward DWORD copies. Reading each word
@@ -204,28 +201,30 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Matrix OrientationInput;
         Vector PositionInput;
         Vector TransformedPosition;
-        std::memcpy(&OrientationInput, &Csys->Rotation, sizeof(OrientationInput));
-        std::memcpy(&PositionInput, &Csys->Translation, sizeof(PositionInput));
+        OrientationInput = Csys->Rotation;
+        PositionInput = Csys->Translation;
         Math->TransposeTransform(TransformedPosition, OrientationInput, PositionInput);
         Vector Tmp;
-        std::memcpy(&Tmp, &TransformedPosition, sizeof(Tmp));
+        Tmp = TransformedPosition;
         Vector Neg;
         if (NegateOrder == EEventInverseNegateOrder::Shared)
             NegateVector3(&Neg, &Tmp);
         else
         {
-            std::memcpy(&Neg, &Tmp, sizeof(Neg));
+            Neg = Tmp;
             if (NegateOrder == EEventInverseNegateOrder::Position)
                 NegateInversePositionWords(&Neg);
             else
                 NegateInverseOrientationWords(&Neg);
         }
-        // Raw word transpose, as in the inline inverse of FUN_06f409a0/06f40b30.
-        unsigned int Transposed[9];
-        const int SourceIndices[9] = {0, 3, 6, 1, 4, 7, 2, 5, 8};
-        for (int Index = 0; Index < 9; ++Index)
-            std::memcpy(&Transposed[Index], &Csys->Rotation.E[0][0] + SourceIndices[Index], sizeof(Transposed[Index]));
-        PackCsysWords(Out12, Transposed, &Neg);
+        // Raw transpose (integer moves), as in the inline inverse of FUN_06f409a0/06f40b30.
+        Matrix Transposed;
+        for (int Row = 0; Row < 3; ++Row)
+        {
+            for (int Column = 0; Column < 3; ++Column)
+                BitCopy(Transposed.E[Row][Column], Csys->Rotation.E[Column][Row]);
+        }
+        PackCsysWords(Out12, &Transposed, &Neg);
     }
 
     // Retail calls the typed foreign slots without native wrapper guards.
@@ -235,10 +234,10 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Transform TransformInput;
         Vector SourceInput;
         Vector Result;
-        std::memcpy(&TransformInput, Xform, sizeof(TransformInput));
-        std::memcpy(&SourceInput, Source, sizeof(SourceInput));
+        TransformInput = *Xform;
+        SourceInput = *Source;
         const GENRESULT Status = Math->TransformXform(Result, TransformInput, SourceInput);
-        std::memcpy(Out, &Result, sizeof(Result));
+        *Out = Result;
         return Status;
     }
 
@@ -247,10 +246,10 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Matrix LeftInput;
         Matrix RightInput;
         Matrix Result;
-        std::memcpy(&LeftInput, A, sizeof(LeftInput));
-        std::memcpy(&RightInput, B, sizeof(RightInput));
+        LeftInput = *A;
+        RightInput = *B;
         const GENRESULT Status = Math->MulMatrix(Result, LeftInput, RightInput);
-        std::memcpy(Out, &Result, sizeof(Result));
+        *Out = Result;
         return Status;
     }
 
@@ -411,7 +410,7 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         {
             unsigned int Word;
             std::memcpy(&Word, Source + Index * sizeof(Word), sizeof(Word));
-            std::memcpy(&Entity->LiveSceneBlob[Index], &Word, sizeof(Word));
+            Entity->LiveSceneBlob[Index] = Word;
         }
         if (Entity->UpAxisSink != nullptr)
             *Entity->UpAxisSink = Entity->LiveSceneBlob[5];
@@ -430,7 +429,7 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         const __int64 Converted = static_cast<__int64>(static_cast<double>(*Value) * 255.0);
         const unsigned int Word = static_cast<unsigned int>(Converted);
         int Result;
-        std::memcpy(&Result, &Word, sizeof(Result));
+        Result = static_cast<int>(Word);
         return Result;
     }
 
@@ -488,7 +487,7 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         I3DMathEngine* Math = AcquireSceneEventMathEngine();
         Vector Result;
         SceneMathTransform(Math, &Result, &Inv, Position);
-        std::memcpy(Position, &Result, sizeof(Result));
+        *Position = Result;
     }
 
     // FUN_06f40b30: GeoControl GetOrientation, then the inline parent inverse
@@ -508,7 +507,7 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         I3DMathEngine* Math = AcquireSceneEventMathEngine();
         Matrix Result;
         SceneMathMulMatrix(Math, &Result, &Inv.Rotation, Orientation);
-        std::memcpy(Orientation, &Result, sizeof(Result));
+        *Orientation = Result;
     }
 
     // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
@@ -523,14 +522,12 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
 
     void ApplyCameraProps(FThornEntity* Entity, const float* FovNearFarAspect)
     {
-        // Raw writes in near/far/fov/aspect order, before the SETs.
+        // Raw writes in near/far/fov/aspect order (as retail), before the SETs.
         const int StoreOrder[4] = {1, 2, 0, 3};
         for (int Index = 0; Index < 4; ++Index)
         {
             const int Field = StoreOrder[Index];
-            unsigned int Word;
-            std::memcpy(&Word, &FovNearFarAspect[Field], sizeof(Word));
-            std::memcpy(&Entity->CameraRuntimeProps[Field], &Word, sizeof(Word));
+            BitCopy(Entity->CameraRuntimeProps[Field], FovNearFarAspect[Field]);
         }
         if (Entity->CameraControl != nullptr)
         {

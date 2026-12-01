@@ -7,6 +7,7 @@
 
 #include "AI/Behaviors/common_trailbehavior.h"
 
+#include "bit_cast.h"  // BitCast
 #include "common_aisteer.h"        // FAiTarget, GetIfaceVectorMagnitude, GetIfacePositionOrZero,
                                    // ClampedDot3, BearingAngleToIface, IsAlignedAndOutsideHeadingCone,
                                    // GetInterceptClearanceOfIface, GetObjectTypeOrZero
@@ -111,8 +112,7 @@ TrailBehavior::TrailBehavior(int InTypeId)
     , Field240(20.0f)
     , CatchUpRange244(1500.0f)
 {
-    unsigned const Field224Bits = 0x3d1de9e7u;
-    std::memcpy(&Field224, &Field224Bits, sizeof(Field224));
+    Field224 = BitCast<float>(0x3d1de9e7u);
 }
 
 // FUN_062ca4c0 (scalar deleting FUN_062ca4a0): the four set_pointer(0) calls are the members'

@@ -62,7 +62,6 @@ namespace AlchemyImpl
     extern const char kMsgEndWithoutBegin[];
     extern const unsigned int kAlchemyVbFvf; // D3DFVF_XYZ|DIFFUSE|TEX1
     extern const unsigned long kAlchemyVertexStride; // FUN_06208aa0 pointer += 0x18
-    extern const unsigned long kInitNodeBoundBits;
     extern const unsigned long kBatchListCount; // DAT_062578b4 .. DAT_062578e4 stride 0xC
     extern const char kDrawContextCpp[];
     extern const char kMsgEndBeforeBegin[];
@@ -107,7 +106,6 @@ namespace AlchemyImpl
     extern const float kDefaultCollideReflect;
     extern const float kDefaultCollideWidth;
     extern const float kDefaultCollideHeight;
-    extern const unsigned long kDustKillAgeBits;
 
     // ---- Shared globals -------------------------------------------------
     // FUN_0623ef70 / IAlchemy+0x14: DAT_06256d68 table (= dacom DAT_065b8530),

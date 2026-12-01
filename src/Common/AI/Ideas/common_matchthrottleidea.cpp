@@ -7,6 +7,7 @@
 // Retail: Common.dll, class MatchThrottle2Idea.
 
 #include "AI/Ideas/common_idea.h"
+#include "bit_cast.h"  // BitCast
 #include "common_aisteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/common_behavior.h"  // Behavior_GetProjectedThrottle / D8, Behavior_GetTimeToAccelerate / ...
 #include "common_cequip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
@@ -199,11 +200,9 @@ int MatchThrottle2Idea::Update(float DeltaTime)
     double const DistSq = (static_cast<double>(Delta.x) * Delta.x + static_cast<double>(Delta.y) * Delta.y) +
                           static_cast<double>(Delta.z) * Delta.z;
     float const DistSqF = static_cast<float>(DistSq);
-    int DistSqBits;
-    std::memcpy(&DistSqBits, &DistSqF, sizeof(DistSqBits));
+    int const DistSqBits = BitCast<int>(DistSqF);
     int const SeedBits = 0x5f3759df - (DistSqBits >> 1);           // arithmetic shift
-    float Seed;
-    std::memcpy(&Seed, &SeedBits, sizeof(Seed));
+    float const Seed = BitCast<float>(SeedBits);
     float const Distance = static_cast<float>(
         ((1.5f - ((static_cast<double>(Seed) * Seed) * DistSq) * 0.5f) * Seed) * DistSq);
 

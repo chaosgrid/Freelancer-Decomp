@@ -5,6 +5,7 @@
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp, ImpFxTexInfo.cpp and ImpFxAppearance.cpp.
 
 #include "alchemy_genericfx.h"
+#include "bit_cast.h"
 
 #include "alchemy_common.h"
 #include "alchemy_ramp.h"
@@ -50,10 +51,10 @@ namespace AlchemyImpl
             FGenericFxObjectBase* Owner, const float* Six, const float& Age, const float& Duration)
         {
             const double Reciprocal = 1.0 / static_cast<double>(Duration);
-            std::memcpy(&Particle.PosX, Six, sizeof(float) * 6);
-            std::memcpy(&Particle.Age, &Age, sizeof(Age));
+            std::memcpy(&Particle.Pos.x, Six, sizeof(float) * 6);
+            Particle.Age = Age;
             Particle.Appearance = Owner;
-            std::memcpy(&Particle.Duration, &Duration, sizeof(Duration));
+            Particle.Duration = Duration;
             Particle.InvDuration = static_cast<float>(Reciprocal);
         }
 #pragma float_control(pop)
@@ -558,7 +559,7 @@ namespace AlchemyImpl
         {
             PropertySet_->ClassName.Assign(Desc->NameAt4);
         }
-        std::memcpy(&Duration_, &PropertySet_->LifeSpan, sizeof(Duration_));
+        BitCopy(Duration_, PropertySet_->LifeSpan); // a dword move, as retail
         return GR_OK;
     }
 
@@ -624,13 +625,13 @@ namespace AlchemyImpl
     {
         if (Index == 0)
         {
-            std::memcpy(&NodeWorldXform_, Source, sizeof(NodeWorldXform_));
+            NodeWorldXform_ = *Source;
             NodeFlags_ |= kNodeFlagWorldXformSet;
             return GR_OK;
         }
         if (Index == 1)
         {
-            std::memcpy(&NodeLocalXform_, Source, sizeof(NodeLocalXform_));
+            NodeLocalXform_ = *Source;
             NodeFlags_ |= kNodeFlagLocalXformSet;
             return GR_OK;
         }
@@ -666,19 +667,15 @@ namespace AlchemyImpl
                 for (Index = 0; Index < 12; ++Index)
                     reinterpret_cast<float*>(&NodeLocalXform_)[Index] =
                         (Index == 0 || Index == 4 || Index == 8) ? 1.0f : 0.0f;
-                std::memcpy(&NodeWorldXform_, Parent, sizeof(NodeWorldXform_));
+                NodeWorldXform_ = *Parent;
                 return GR_OK;
             }
             IAnimatedTransform* const Anim = FindNodeAnimatedTransform();
-            unsigned long TimeA = 0;
-            unsigned long TimeB = 0;
-            std::memcpy(&TimeB, &Age_, sizeof(TimeB));
-            std::memcpy(&TimeA, &AppearanceOuterTime_, sizeof(TimeA));
-            Anim->Evaluate(TimeA, TimeB, &NodeLocalXform_);
+            Anim->Evaluate(AppearanceOuterTime_, Age_, &NodeLocalXform_);
             Transform Composed;
             NodeTransformMath()->MulTransform(Composed, *Parent,
                                               NodeLocalXform_);
-            std::memcpy(&NodeWorldXform_, &Composed, sizeof(NodeWorldXform_));
+            NodeWorldXform_ = Composed;
             return GR_OK;
         }
 
@@ -687,24 +684,20 @@ namespace AlchemyImpl
             Transform Composed;
             NodeTransformMath()->MulTransform(Composed, *Parent,
                                               NodeLocalXform_);
-            std::memcpy(&NodeWorldXform_, &Composed, sizeof(NodeWorldXform_));
+            NodeWorldXform_ = Composed;
             return GR_OK;
         }
 
         Transform Local = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), { 0.0f, 0.0f, 0.0f } };
         IAnimatedTransform* const Anim = FindNodeAnimatedTransform();
-        unsigned long TimeA = 0;
-        unsigned long TimeB = 0;
-        std::memcpy(&TimeB, &Age_, sizeof(TimeB));
-        std::memcpy(&TimeA, &AppearanceOuterTime_, sizeof(TimeA));
-        Anim->Evaluate(TimeA, TimeB, &Local);
+        Anim->Evaluate(AppearanceOuterTime_, Age_, &Local);
         Transform Composed;
         NodeTransformMath()->MulTransform(Composed, *Parent,
                                           NodeLocalXform_);
-        std::memcpy(&NodeWorldXform_, &Composed, sizeof(NodeWorldXform_));
+        NodeWorldXform_ = Composed;
         NodeTransformMath()->MulTransform(Composed, NodeWorldXform_,
                                           Local);
-        std::memcpy(&NodeWorldXform_, &Composed, sizeof(NodeWorldXform_));
+        NodeWorldXform_ = Composed;
         return GR_OK;
     }
 
@@ -721,7 +714,7 @@ namespace AlchemyImpl
         NodeTransformMath()->MulTransform(Rel,
                                           Inverse,
                                           NodeWorldXform_); // +0x1C
-        std::memcpy(Out, &Rel, sizeof(Rel));
+        *Out = Rel;
         return GR_OK;
     }
 
@@ -729,8 +722,8 @@ namespace AlchemyImpl
     // FUN_06215d80), which OnPropertySetChanged does here.
     void FGenericFxObjectBase::InitNodeFromArchetype(FGenericFxObjectBase* Archetype)
     {
-        // Float bits copied without an x87 load/store.
-        std::memcpy(&Duration_, &Archetype->PropertySet_->LifeSpan, sizeof(Duration_));
+        // Retail copies the float's bits without an x87 load/store.
+        BitCopy(Duration_, Archetype->PropertySet_->LifeSpan);
         if (PropertySet_ != nullptr)
         {
             PropertySet_->Release();
@@ -772,14 +765,12 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FGenericFxObjectBase::EmitOne(const float* Six, unsigned long Extra,
+    GENRESULT DACOM_API FGenericFxObjectBase::EmitOne(const float* Six, float Age,
                                                         float Duration)
     {
         FAppearancePool* Pool = PoolForAppearanceFactory(FactoryName_);
         if (Pool == nullptr || Six == nullptr || Duration == 0.0f)
             return GR_GENERIC;
-        float Age = 0.0f;
-        std::memcpy(&Age, &Extra, 4);
         void* PoolItem = EmitOneParticle(Pool, this, Six, Age, Duration);
         if (PoolItem == nullptr)
             return GR_GENERIC;
@@ -841,7 +832,7 @@ namespace AlchemyImpl
     {
         if (Hash != kNodeLifeSpanHash)
             return GR_ALE_CREATE_FAIL;
-        std::memcpy(Out, &LifeSpan, sizeof(LifeSpan));
+        BitCopy(*Out, LifeSpan);
         return GR_OK;
     }
 

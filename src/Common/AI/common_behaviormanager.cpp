@@ -8,6 +8,7 @@
 // Retail: Common.dll, Common\Ai\IBehaviorManager.cpp.
 
 #include "common_iface.h"
+#include "bit_cast.h"  // BitCast
 #include "AI/common_behavior.h" // class Behavior -- what BehaviorDispatchTable holds
 #include "AI/Behaviors/common_dockbehavior.h" // DockBehavior -- BehaviorDispatchTable[7] (get_docking_port)
 
@@ -92,7 +93,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* Owner)
     // The current-directive storage (two zero dwords and a -1), the attack-override timer pair.
     int const MinusOne = -1;
     memset(&DirectiveStorage, 0, 8);
-    memcpy(&DirectiveStorage.BehaviorId, &MinusOne, sizeof(int));
+    DirectiveStorage.BehaviorId = static_cast<unsigned int>(MinusOne);
     AttackOverrideTimer = 0.0f;
     AttackOverridePeriod = 1.0f;
 
@@ -291,8 +292,7 @@ EvaluateResult IBehaviorManager::external_player_evaluate(int PlayerIndex)
         return EvalSkip;
 
     Behavior* const Current = BehaviorDispatchTable[PlayerIndex];
-    unsigned int ContextParam = 0;
-    std::memcpy(&ContextParam, &BehaviorTimerC, sizeof(ContextParam));
+    unsigned int const ContextParam = BitCast<unsigned int>(BehaviorTimerC);
     return Current->evaluate(ContextParam);
 }
 
@@ -447,7 +447,7 @@ bool IBehaviorManager::set_current_directive(IDirectiveInfo const& Dir,
 {
     // 0x062d3d70, RET 8. FUN_062d3420 is SetCurrentBehavior, FUN_062ec970 SetFollowLeader.
     // The three dwords go to +0xC4 first; every branch reads them back.
-    std::memcpy(&DirectiveStorage, &Dir, sizeof(DirectiveStorage));
+    DirectiveStorage = Dir;
     int* const Stored = reinterpret_cast<int*>(&DirectiveStorage);
     int const* const Incoming = reinterpret_cast<int const*>(&Dir);
 
@@ -695,12 +695,8 @@ void IBehaviorManager::update_current_behavior_direction(Vector const& Dir)
     UserTurningInputState = bIsZero ? 0 : 1;
 
     // DAT_063a033c (0x3f34fdf4, 0.707f) and DAT_063a0350 (0x3dcccccd, 0.1f).
-    unsigned int const LevelThresholdBits = 0x3f34fdf4u;
-    float LevelThreshold;
-    std::memcpy(&LevelThreshold, &LevelThresholdBits, sizeof(LevelThreshold));
-    unsigned int const BlendBits = 0x3dcccccdu;
-    float Blend;
-    std::memcpy(&Blend, &BlendBits, sizeof(Blend));
+    float const LevelThreshold = BitCast<float>(0x3f34fdf4u);
+    float const Blend = BitCast<float>(0x3dcccccdu);
 
     if (CurrentBehaviorIndex != -1 && BehaviorDispatchTable[CurrentBehaviorIndex] != nullptr)
     {
@@ -1562,9 +1558,7 @@ void IBehaviorManager::RelevelShipUpDirection(bool bApply)
     // unless the threshold is strictly greater.
     double const ForwardY =
         std::fabs((static_cast<double>(Rotation.E[2][2]) + Rotation.E[0][2]) * 0.0f + Rotation.E[1][2]);
-    unsigned int const LevelThresholdBits = 0x3f34fdf4u;      // DAT_063a033c, 0.707f
-    float LevelThreshold;
-    std::memcpy(&LevelThreshold, &LevelThresholdBits, sizeof(LevelThreshold));
+    float const LevelThreshold = BitCast<float>(0x3f34fdf4u);      // DAT_063a033c, 0.707f
     if (!(LevelThreshold > ForwardY))
         return;
 

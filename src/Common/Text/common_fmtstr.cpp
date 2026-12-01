@@ -645,7 +645,7 @@ int FmtStr::flatten(void* Dest, unsigned int MaxSize) const
         }
         else if (V->TypeTag == FmtStr::TagNavMarker)
         {
-            memcpy(&Rec->Marker, V->Marker, sizeof(NavMarker));
+            Rec->Marker = *V->Marker;
             Written = 0x17;
         }
         else

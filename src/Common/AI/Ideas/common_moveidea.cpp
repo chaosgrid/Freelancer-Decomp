@@ -7,6 +7,7 @@
 // Retail: Common.dll, class MoveIdea.
 
 #include "AI/Ideas/common_idea.h"
+#include "bit_cast.h"
 #include "AI/Ideas/common_idea_internal.h"
 #include "common_aisteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/common_behavior.h"
@@ -543,8 +544,7 @@ void MoveIdea::SetThrottleScale(float Value)
     case kMoveModeCruise:     Type = ThrustEquipCruise;    break;
     default:
     {
-        int ValueBits;
-        std::memcpy(&ValueBits, &Value, sizeof(ValueBits));
+        int const ValueBits = BitCast<int>(Value);
         Type = (ThrustEquipType)ValueBits;
         break;
     }

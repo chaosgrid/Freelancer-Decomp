@@ -65,7 +65,7 @@ CommReferrable::CommReferrable()
 CommReferrable::CommReferrable(const CommReferrable& Other)
 {
     // .text:06261080: the whole TString<64> block-copied.
-    memcpy(&MsgIdPrefix, &Other.MsgIdPrefix, sizeof(MsgIdPrefix));
+    MsgIdPrefix = Other.MsgIdPrefix;
 }
 
 CommReferrable& CommReferrable::operator=(const CommReferrable& Other)

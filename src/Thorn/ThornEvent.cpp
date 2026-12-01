@@ -37,9 +37,7 @@ namespace
         const float x = A->y * B->z - A->z * B->y;
         const float y = A->z * B->x - B->z * A->x;
         const float z = A->x * B->y - A->y * B->x;
-        Result->x = x;
-        Result->y = y;
-        Result->z = z;
+        *Result = {x, y, z};
     }
 
     // FUN_06f2ec80: (X*X + Y*Y) + Z*Z, then extended reciprocal.
@@ -94,9 +92,7 @@ namespace
     // plain assignments"). V is never part of M9.
     void ReadColumn(const Matrix* M9, int Col, Vector* V)
     {
-        V->x = M9->E[0][Col];
-        V->y = M9->E[1][Col];
-        V->z = M9->E[2][Col];
+        *V = {M9->E[0][Col], M9->E[1][Col], M9->E[2][Col]};
     }
 
     GENRESULT SceneMathMulTransform(I3DMathEngine* Math, Transform* Out, const Transform* A, const Transform* B)
@@ -104,10 +100,10 @@ namespace
         Transform LeftInput;
         Transform RightInput;
         Transform Result;
-        std::memcpy(&LeftInput, A, sizeof(LeftInput));
-        std::memcpy(&RightInput, B, sizeof(RightInput));
+        LeftInput = *A;
+        RightInput = *B;
         const GENRESULT Status = Math->MulTransform(Result, LeftInput, RightInput);
-        std::memcpy(Out, &Result, sizeof(Result));
+        *Out = Result;
         return Status;
     }
 
@@ -116,10 +112,10 @@ namespace
         Transform TransformInput;
         Vector SourceInput;
         Vector Result;
-        std::memcpy(&TransformInput, Xform, sizeof(TransformInput));
-        std::memcpy(&SourceInput, Source, sizeof(SourceInput));
+        TransformInput = *Xform;
+        SourceInput = *Source;
         const GENRESULT Status = Math->Rotate(Result, TransformInput, SourceInput);
-        std::memcpy(Out, &Result, sizeof(Result));
+        *Out = Result;
         return Status;
     }
 
@@ -127,9 +123,9 @@ namespace
     {
         Quaternion QuaternionInput;
         Matrix MatrixResult;
-        std::memcpy(&QuaternionInput, &Source, sizeof(QuaternionInput));
+        QuaternionInput = Source;
         const GENRESULT Status = Math->QuaternionToMatrix(MatrixResult, QuaternionInput);
-        std::memcpy(Out, &MatrixResult, sizeof(MatrixResult));
+        *Out = MatrixResult;
         return Status;
     }
 
@@ -140,7 +136,7 @@ namespace
         I3DMathEngine* Math = AcquireSceneEventMathEngine();
         Transform Result;
         SceneMathMulTransform(Math, &Result, Inverse, Source);
-        std::memcpy(Destination, &Result, sizeof(Result));
+        *Destination = Result;
     }
 
     // Hardpoint callers use FUN_06f3b9a0 (math DAT_06f61e1c), then pass the
@@ -152,18 +148,21 @@ namespace
         MulTransformByPreparedInverse(&Inverse, Xform12, Xform12);
     }
 
-    // Csys math cache, Z/Y/X negate, raw transpose, then the event math cache.
+    // Csys math cache, Z/Y/X negate, raw transpose (integer moves, as retail), then the event
+    // math cache.
     void TransformFloorHardpoint(const FThornCsys* Parent, Transform* Hardpoint)
     {
         Vector NegativePosition;
         TransposeTransformCsysPos(&NegativePosition, Parent);
         NegateInverseOrientationWords(&NegativePosition);
-        unsigned int Transposed[9];
-        const int SourceIndices[9] = {0, 3, 6, 1, 4, 7, 2, 5, 8};
-        for (int Index = 0; Index < 9; ++Index)
-            std::memcpy(Transposed + Index, &Parent->Rotation.E[0][0] + SourceIndices[Index], sizeof(unsigned int));
+        Matrix Transposed;
+        for (int Row = 0; Row < 3; ++Row)
+        {
+            for (int Column = 0; Column < 3; ++Column)
+                BitCopy(Transposed.E[Row][Column], Parent->Rotation.E[Column][Row]);
+        }
         Transform Inverse;
-        PackCsysWords(&Inverse, Transposed, &NegativePosition);
+        PackCsysWords(&Inverse, &Transposed, &NegativePosition);
         MulTransformByPreparedInverse(&Inverse, Hardpoint, Hardpoint);
     }
 
@@ -335,10 +334,8 @@ namespace
             Vector ColY;
             Vector ColZ;
             Vector ColX;
-            // Retail reads Z as raw DWORDs before the x87 Y getter.
-            std::memcpy(&ColZ.x, &Out9->E[0][2], 4);
-            std::memcpy(&ColZ.y, &Out9->E[1][2], 4);
-            std::memcpy(&ColZ.z, &Out9->E[2][2], 4);
+            // Z is read before the Y getter.
+            ColZ = {Out9->E[0][2], Out9->E[1][2], Out9->E[2][2]};
             ReadColumn(Out9, 1, &ColY);
             Cross3(&ColX, &ColY, &ColZ);
             Normalize3(&ColX);
@@ -426,7 +423,7 @@ namespace
     {
         if (Dst == nullptr || Src == nullptr)
             return;
-        std::memcpy(Dst, Src, sizeof(FThornLightProps));
+        *Dst = *Src;
     }
 
     void PackEntityLightProps(FThornLightProps* Out, const FThornEntity* Entity)
@@ -551,7 +548,7 @@ namespace
     void Quat4ToMat9(Matrix* Out9, const Quaternion* Src4)
     {
         Quaternion Quat;
-        std::memcpy(&Quat, Src4, sizeof(Quat));
+        Quat = *Src4;
         I3DMathEngine* Math = AcquireSceneEventMathEngine();
         SceneQuatToMatrix(Math, Out9, Quat);
     }
@@ -563,11 +560,11 @@ namespace
         Quaternion ToQuat;
         Quaternion ResultQuat;
         // Inputs are read after the math cache is acquired; U stays a pointer.
-        std::memcpy(&FromQuat, &From4, sizeof(FromQuat));
-        std::memcpy(&ToQuat, &To4, sizeof(ToQuat));
+        FromQuat = From4;
+        ToQuat = To4;
         // QuatSlerp (+0x58) with the weight pushed as a raw dword.
         I3DMathEngineQuatSlerpRaw(Math, ResultQuat, FromQuat, ToQuat, U);
-        std::memcpy(Out4, &ResultQuat, sizeof(ResultQuat));
+        *Out4 = ResultQuat;
     }
 
     // Each component: (To - From) * Scale + From, rounded once to float.
@@ -688,18 +685,18 @@ namespace
         I3DMathEngine* Math = AcquireSceneEventMathEngine();
         Quaternion BaseQuaternion;
         Matrix BaseMatrix;
-        std::memcpy(&BaseQuaternion, &BaseQuat4, sizeof(BaseQuaternion));
+        BaseQuaternion = BaseQuat4;
         Math->QuaternionToMatrix(BaseMatrix, BaseQuaternion);
         Matrix Base9;
-        std::memcpy(&Base9, &BaseMatrix, sizeof(BaseMatrix));
+        Base9 = BaseMatrix;
         Math = AcquireSceneEventMathEngine();
         Matrix ResultMatrix;
         if (Kind <= 2u)
             SceneMathMulMatrix(Math, &ResultMatrix, &Rot, &Base9);
         else
             SceneMathMulMatrix(Math, &ResultMatrix, &Base9, &Rot);
-        // Raw nine-word copy before the primary orientation callback.
-        std::memcpy(Orient9, &ResultMatrix, sizeof(ResultMatrix));
+        // Copied before the primary orientation callback.
+        *Orient9 = ResultMatrix;
     }
 
     // FUN_06f43140(mask): IFogControl from packed +0x138. Bits 1 / 0xA / 0x70 / 4.
@@ -736,7 +733,7 @@ namespace
             // copies all 0x24 dwords out; with no control bound the blob is
             // copied untouched. Seeding from LightEntityDescriptor keeps the
             // RangeTemp/CutoffTemp/Unused words that have no normalized field.
-            std::memcpy(Out, &Entity->LightEntityDescriptor, sizeof(*Out));
+            *Out = Entity->LightEntityDescriptor;
             if (Entity->D3dLightControl != nullptr)
             {
                 // The D3DLIGHT8 that starts at Type (+0x28).
@@ -754,7 +751,7 @@ namespace
                 Entity->LightControl->GetOn(&Out->On);
                 ConvertCompactLight(Out);
             }
-            std::memcpy(&Entity->LightEntityDescriptor, Out, sizeof(Entity->LightEntityDescriptor));
+            Entity->LightEntityDescriptor = *Out;
             return;
         }
         if (Entity->Snap.Type == kThornEntityScene)
@@ -848,7 +845,7 @@ namespace
         InitializeEventFrameWords(Orient);
         std::memset(Pos, 0, sizeof(float) * 3);
         const Vector* SecondaryPosition = (*SecondaryEntry)->InnerGetPos();
-        std::memcpy(Pos, SecondaryPosition, sizeof(float) * 3);
+        *Pos = *SecondaryPosition;
 
         if (Event->TargetPart != nullptr && Event->TargetType != 0)
         {
@@ -867,15 +864,15 @@ namespace
                     if (Parent != nullptr)
                     {
                         MulXformByInverseCsys(Parent, &Hardpoint);
-                        std::memcpy(Orient, &Hardpoint.Rotation, sizeof(float) * 9);
-                        std::memcpy(Pos, &Hardpoint.Translation, sizeof(float) * 3);
+                        *Orient = Hardpoint.Rotation;
+                        *Pos = Hardpoint.Translation;
                     }
                 }
             }
         }
 
         Vector StablePosition;
-        std::memcpy(&StablePosition, Pos, sizeof(StablePosition));
+        StablePosition = *Pos;
         Vector Direction;
         Direction.x = Pos->x - Event->IkEffectorXform.Translation.x;
         Direction.y = Pos->y - Event->IkEffectorXform.Translation.y;
@@ -890,13 +887,13 @@ namespace
         I3DMathEngine* Math = AcquireSceneEventMathEngine();
         Vector WorldPosition;
         SceneMathTransform(Math, &WorldPosition, Parent, &StablePosition);
-        std::memcpy(Pos, &WorldPosition, sizeof(WorldPosition));
+        *Pos = WorldPosition;
         // Retail rereads the parent and the math engine after the point transform.
         Parent = Event->ParentCsys;
         Math = AcquireSceneEventMathEngine();
         Matrix WorldOrientation;
         SceneMathMulMatrix(Math, &WorldOrientation, &Parent->Rotation, Orient);
-        std::memcpy(Orient, &WorldOrientation, sizeof(WorldOrientation));
+        *Orient = WorldOrientation;
     }
 
     unsigned char HrToAl(GENRESULT Hr)
@@ -926,7 +923,7 @@ namespace
         {
             const unsigned int EndBits = static_cast<unsigned int>(Event->Desc.DurationMs) +
                                          static_cast<unsigned int>(Event->Desc.StartMs);
-            std::memcpy(&Event->EndTimeMs, &EndBits, sizeof(Event->EndTimeMs));
+            Event->EndTimeMs = static_cast<int>(EndBits);
         }
     }
 
@@ -1013,8 +1010,8 @@ namespace
         SpatialScaleDone:
         }
         // The initial FST dword feeds the later axis pass.
-        std::memcpy(RoundedProgress, &T, sizeof(T));
-        std::memcpy(ResultScale, &Scale, sizeof(Scale));
+        *RoundedProgress = T;
+        *ResultScale = Scale;
     }
 
     // FLOOR tick: extended T stays below Delta/Remain and is stored as float
@@ -1072,14 +1069,14 @@ namespace
             fstp st(0)
         FloorScaleDone:
         }
-        // Raw copy; avoids an x87 load of a denormal.
-        std::memcpy(ScaleOutput, &Scale, sizeof(Scale));
+        // Copied raw, as retail (no x87 load of a possibly denormal value).
+        BitCopy(*ScaleOutput, Scale);
     }
 
     void InterpolateFloorHeight(const float* Capture, const float* Target, const float* ScaleSource, float* HeightOutput)
     {
         const float Height = (*Target - *Capture) * *ScaleSource + *Capture;
-        std::memcpy(HeightOutput, &Height, sizeof(Height));
+        *HeightOutput = Height;
     }
 
     void EvaluateAnimT(FThornEvent* Event, int TimeMs, FThornExtendedProgress* Result)
@@ -1135,13 +1132,9 @@ namespace
             Entity->CameraControl->GetFar(&Entity->CameraRuntimeProps[2]);
             Entity->CameraControl->GetAspect(&Entity->CameraRuntimeProps[3]);
         }
-        // Forward raw DWORD copy.
+        // Forward raw copy, one dword at a time (as retail).
         for (int Index = 0; Index < 4; ++Index)
-        {
-            unsigned int Word;
-            std::memcpy(&Word, &Entity->CameraRuntimeProps[Index], sizeof(Word));
-            std::memcpy(&Out4[Index], &Word, sizeof(Word));
-        }
+            BitCopy(Out4[Index], Entity->CameraRuntimeProps[Index]);
     }
 
     ISubtitleControl* SubtitleOf(FThornEntity* Entity)
@@ -1322,7 +1315,7 @@ void FThornEvent::ApplyFloorHeightDesc(const void* DescIn)
     const FThornFloorEventDesc* const In = static_cast<const FThornFloorEventDesc*>(DescIn);
     if (In->Common.Type == kThornTypeFloorHeightAnim)
     {
-        std::memcpy(&FloorTarget, &In->FloorHeight, sizeof(FloorTarget));
+        FloorTarget = In->FloorHeight;
         SetFloorTargetPart(In->TargetPart);
         TargetType = In->TargetType;
     }
@@ -1516,8 +1509,7 @@ FThornEvent::FThornEvent(int Type, const void* Desc)
     }
     else if (Type == kThornTypeStartSubScene)
     {
-        float StartTimeValue = 0.0f;
-        std::memcpy(&StartTimeValue, &static_cast<const FThornSubSceneEventDesc*>(Desc)->StartTime, sizeof(StartTimeValue));
+        const float StartTimeValue = static_cast<const FThornSubSceneEventDesc*>(Desc)->StartTime;
         Event->ApplySubSceneDesc(Desc, StartTimeValue);
         Event->Desc.UniqueId = Event->UniqueId;
     }
@@ -1762,7 +1754,7 @@ void FThornEvent::FinalizeDesc()
     // Start prologue's job (ApplyEndTime), which START_PSYS alone lacks.
     const unsigned int EndBits = static_cast<unsigned int>(StartTimeMs) +
                                  static_cast<unsigned int>(Desc.DurationMs);
-    std::memcpy(&EndTimeMs, &EndBits, sizeof(EndTimeMs));
+    EndTimeMs = static_cast<int>(EndBits);
 }
 
 void FThornEvent::ApplyUserEventDesc(const void* DescIn)
@@ -1782,7 +1774,7 @@ void FThornEvent::ApplySubtitleDesc(const void* DescIn)
     // FUN_06f49d00: a mismatched descriptor keeps the existing subtitle id.
     const FThornSubtitleEventDesc* const In = static_cast<const FThornSubtitleEventDesc*>(DescIn);
     if (In->Common.Type == kThornTypeSubtitle)
-        std::memcpy(&Strid, &In->Strid, sizeof(Strid));
+        Strid = static_cast<int>(In->Strid);
     FinalizeDesc();
 }
 
@@ -1793,7 +1785,7 @@ void FThornEvent::ApplySubSceneDesc(const void* DescIn, float StartTimeValue)
     Desc.Type = kThornTypeStartSubScene;
     const FThornSubSceneEventDesc* const In = static_cast<const FThornSubSceneEventDesc*>(DescIn);
     if (In->Common.Type == kThornTypeStartSubScene)
-        std::memcpy(&SubSceneStartTime, &In->StartTime, sizeof(SubSceneStartTime));
+        SubSceneStartTime = In->StartTime;
     else
         SubSceneStartTime = 0.0f;
     FinalizeDesc();
@@ -1844,7 +1836,7 @@ void FThornEvent::ApplyAttachDesc(const void* DescIn)
     const FThornAttachEventDesc* const In = static_cast<const FThornAttachEventDesc*>(DescIn);
     if (In->Common.Type == kThornTypeAttachEntity)
     {
-        std::memcpy(&PathOffset, &In->Offset, sizeof(PathOffset));
+        PathOffset = In->Offset;
         TargetType = In->TargetType;
         LookAtUpAxis = In->UpAxis;
         LookAtFrontAxis = In->FrontAxis;
@@ -1874,10 +1866,10 @@ void FThornEvent::ApplyPathAnimDesc(const void* DescIn)
     const FThornPathEventDesc* const In = static_cast<const FThornPathEventDesc*>(DescIn);
     if (In->Common.Type == kThornTypePathAnim)
     {
-        std::memcpy(&StartPercent, &In->StartPercent, sizeof(StartPercent));
-        std::memcpy(&StopPercent, &In->StopPercent, sizeof(StopPercent));
-        std::memcpy(&PercentDelta, &In->PercentDelta, sizeof(PercentDelta));
-        std::memcpy(&PathOffset, &In->Offset, sizeof(PathOffset));
+        StartPercent = In->StartPercent;
+        StopPercent = In->StopPercent;
+        PercentDelta = In->PercentDelta;
+        PathOffset = In->Offset;
         LookAtUpAxis = In->LookAtUpAxis;
         LookAtFrontAxis = In->LookAtFrontAxis;
     }
@@ -1886,9 +1878,7 @@ void FThornEvent::ApplyPathAnimDesc(const void* DescIn)
         StartPercent = 0.0f;
         StopPercent = 1.0f;
         PercentDelta = 1.0f;
-        PathOffset.x = 0.0f;
-        PathOffset.y = 0.0f;
-        PathOffset.z = 0.0f;
+        PathOffset = {0.0f, 0.0f, 0.0f};
         LookAtUpAxis = 1;
         LookAtFrontAxis = 5;
     }
@@ -1935,14 +1925,14 @@ void FThornEvent::ApplyMotionDesc(const void* DescIn)
     if (In->Common.Type == kThornTypeStartMotion)
     {
         // Every scalar is stored before either string operation.
-        std::memcpy(&Heading, &In->Heading, sizeof(Heading));
+        Heading = In->Heading;
         Field_0x40 = In->Field40;
-        std::memcpy(&MotionStartTime, &In->StartTime, sizeof(MotionStartTime));
-        std::memcpy(&TimeScale, &In->TimeScale, sizeof(TimeScale));
+        MotionStartTime = In->StartTime;
+        TimeScale = In->TimeScale;
         Field_0x50 = In->Field50;
-        std::memcpy(&TransTime, &In->TransTime, sizeof(TransTime));
-        std::memcpy(&TransScale, &In->TransScale, sizeof(TransScale));
-        std::memcpy(&Weight, &In->Weight, sizeof(Weight));
+        TransTime = In->TransTime;
+        TransScale = In->TransScale;
+        Weight = In->Weight;
         const char* AnimationName = In->Animation;
         if (AnimationName != nullptr)
         {
@@ -1998,11 +1988,11 @@ void FThornEvent::ApplySpatialPropAnimDesc(const void* DescIn)
     }
     SpatialMask = In->Mask;
     const bool bQuaternionOrientation = (Desc.Flags & kThornFlagQuatOrient) != 0;
-    // Forward word copy; stays defined if the input aliases this storage.
+    // Forward copy, one value at a time; stays defined if the input aliases this storage.
     for (int Index = 0; Index < 9; ++Index)
-        std::memcpy(&TargetOrient.E[0][0] + Index, &In->Orient.E[0][0] + Index, 4);
+        (&TargetOrient.E[0][0])[Index] = (&In->Orient.E[0][0])[Index];
     for (int Index = 0; Index < 3; ++Index)
-        std::memcpy(&TargetPos.x + Index, &In->Position.x + Index, 4);
+        (&TargetPos.x)[Index] = (&In->Position.x)[Index];
     if (bQuaternionOrientation)
     {
         for (int Index = 0; Index < 4; ++Index)
@@ -2028,7 +2018,7 @@ void FThornEvent::ApplySpatialPropAnimDesc(const void* DescIn)
     }
     // Read only after the string call, as retail does.
     TargetType = In->TargetType;
-    std::memcpy(&AxisRotAngle, &In->AxisRotAngle, sizeof(AxisRotAngle));
+    AxisRotAngle = In->AxisRotAngle;
     AxisRotAxis = In->AxisRotAxis;
     FinalizeDesc();
 }
@@ -2061,7 +2051,7 @@ void FThornEvent::ApplyCameraPropAnimDesc(const void* DescIn)
     {
         CamMask = In->Mask;
         for (int Index = 0; Index < 4; ++Index)
-            std::memcpy(CamTarget + Index, &In->Target[Index], 4);
+            CamTarget[Index] = In->Target[Index];
     }
     else
         CamMask = 0; // The four target words are kept on a mismatch.
@@ -2084,16 +2074,13 @@ void FThornEvent::ApplyPsysPropAnimDesc(const void* DescIn)
     if (In->Common.Type == kThornTypePsysPropAnim)
     {
         PsysMask = In->Mask;
-        // Raw DWORD read before its store.
-        unsigned int TargetBits;
-        std::memcpy(&TargetBits, &In->Sparam, sizeof(TargetBits));
-        std::memcpy(&SparamTarget, &TargetBits, sizeof(TargetBits));
+        // A raw dword move, as retail.
+        BitCopy(SparamTarget, In->Sparam);
     }
     else
     {
         PsysMask = 0;
-        const unsigned int ZeroBits = 0;
-        std::memcpy(&SparamTarget, &ZeroBits, sizeof(SparamTarget));
+        SparamTarget = 0.0f;
     }
     FinalizeDesc();
 }
@@ -2140,18 +2127,15 @@ void FThornEvent::ApplyReverbPropAnimDesc(const void* DescIn)
 
 void FThornEvent::ApplyAudioPropAnimDesc(const void* DescIn)
 {
-    // Raw defaults, written before the common curve callbacks.
+    // Defaults, written before the common curve callbacks.
     AudioTarget.Ain = 0x168;
     AudioTarget.Aout = 0x168;
-    const unsigned int ZeroBits = 0;
-    const unsigned int MinBits = 0x42480000;
-    const unsigned int MaxBits = 0x447a0000;
-    std::memcpy(&AudioTarget.Attenuation, &ZeroBits, 4);
-    std::memcpy(&AudioTarget.Pan, &ZeroBits, 4);
-    std::memcpy(&AudioTarget.Dmin, &MinBits, 4);
-    std::memcpy(&AudioTarget.Dmax, &MaxBits, 4);
-    std::memcpy(&AudioTarget.Atout, &ZeroBits, 4);
-    std::memcpy(&AudioTarget.Rmix, &ZeroBits, 4);
+    AudioTarget.Attenuation = 0.0f;
+    AudioTarget.Pan = 0.0f;
+    AudioTarget.Dmin = BitCast<float>(0x42480000u);
+    AudioTarget.Dmax = BitCast<float>(0x447a0000u);
+    AudioTarget.Atout = 0.0f;
+    AudioTarget.Rmix = 0.0f;
     ApplyCommonDesc(DescIn);
     Desc.Type = kThornTypeAudioPropAnim;
     // Type reread after the callbacks; a mismatch clears only the mask.
@@ -2163,8 +2147,8 @@ void FThornEvent::ApplyAudioPropAnimDesc(const void* DescIn)
         for (int Index = 0; Index < 8; ++Index)
         {
             unsigned int Word;
-            std::memcpy(&Word, reinterpret_cast<const unsigned char*>(&In->Target) + Index * 4, 4);
-            std::memcpy(reinterpret_cast<unsigned char*>(&AudioTarget) + Index * 4, &Word, 4);
+            std::memcpy(&Word, reinterpret_cast<const unsigned char*>(&In->Target) + Index * 4, sizeof(Word));
+            std::memcpy(reinterpret_cast<unsigned char*>(&AudioTarget) + Index * 4, &Word, sizeof(Word));
         }
     }
     else
@@ -2354,8 +2338,8 @@ void* FThornEvent::GetDesc()
         return &AudioPropDesc.Common;
     if (Type == kThornTypeStartSubScene)
     {
-        std::memcpy(&SubSceneDesc.Common, &Desc, sizeof(SubSceneDesc.Common));
-        std::memcpy(&SubSceneDesc.StartTime, &SubSceneStartTime, sizeof(SubSceneStartTime));
+        SubSceneDesc.Common = Desc;
+        SubSceneDesc.StartTime = SubSceneStartTime;
         return &SubSceneDesc.Common;
     }
     if (Type == kThornTypeAttachEntity)
@@ -2393,12 +2377,12 @@ void* FThornEvent::GetDesc()
     }
     if (Type == kThornTypeSpatialPropAnim)
     {
-        std::memcpy(&SpatialDesc.Common, &Desc, sizeof(SpatialDesc.Common));
+        SpatialDesc.Common = Desc;
         SpatialDesc.Mask = SpatialMask;
-        std::memcpy(&SpatialDesc.Orient, &TargetOrient, sizeof(TargetOrient));
-        std::memcpy(&SpatialDesc.Position, &TargetPos, sizeof(TargetPos));
-        std::memcpy(&SpatialDesc.Quaternion, &TargetQuat, sizeof(TargetQuat));
-        std::memcpy(&SpatialDesc.AxisRotAngle, &AxisRotAngle, sizeof(AxisRotAngle));
+        SpatialDesc.Orient = TargetOrient;
+        SpatialDesc.Position = TargetPos;
+        SpatialDesc.Quaternion = TargetQuat;
+        SpatialDesc.AxisRotAngle = AxisRotAngle;
         SpatialDesc.AxisRotAxis = AxisRotAxis;
         SpatialDesc.TargetPart = TargetPart;
         SpatialDesc.TargetType = TargetType;
@@ -2421,8 +2405,8 @@ void* FThornEvent::GetDesc()
     }
     if (Type == kThornTypeSubtitle)
     {
-        std::memcpy(&SubtitleDesc.Common, &Desc, sizeof(SubtitleDesc.Common));
-        std::memcpy(&SubtitleDesc.Strid, &Strid, sizeof(Strid));
+        SubtitleDesc.Common = Desc;
+        SubtitleDesc.Strid = static_cast<unsigned int>(Strid);
         return &SubtitleDesc.Common;
     }
     return &Desc;
@@ -2430,8 +2414,8 @@ void* FThornEvent::GetDesc()
 
 void FThornEvent::PackAttachDesc()
 {
-    std::memcpy(&AttachDesc.Common, &Desc, sizeof(AttachDesc.Common));
-    std::memcpy(&AttachDesc.Offset, &PathOffset, sizeof(AttachDesc.Offset));
+    AttachDesc.Common = Desc;
+    AttachDesc.Offset = PathOffset;
     AttachDesc.TargetType = TargetType;
     AttachDesc.UpAxis = LookAtUpAxis;
     AttachDesc.FrontAxis = LookAtFrontAxis;
@@ -2440,7 +2424,7 @@ void FThornEvent::PackAttachDesc()
 
 void FThornEvent::PackSoundDesc()
 {
-    std::memcpy(&SoundDesc.Common, &Desc, sizeof(SoundDesc.Common));
+    SoundDesc.Common = Desc;
     SoundDesc.SoundStartTime = SoundStartTime;
 }
 
@@ -2448,7 +2432,7 @@ void FThornEvent::PackConnectDesc()
 {
     // Event +0x28: the common words, then hardpoint (+0x54 = desc +0x2c) and parent_hardpoint
     // (+0x58 = desc +0x30), the name pointers themselves (not copies).
-    std::memcpy(&ConnectDesc.Common, &Desc, sizeof(ConnectDesc.Common));
+    ConnectDesc.Common = Desc;
     ConnectDesc.Hardpoint = Hardpoint;
     ConnectDesc.ParentHardpoint = ParentHardpoint;
 }
@@ -2459,17 +2443,17 @@ void FThornEvent::PackIkDesc()
     // address at +0x2c, count_to_root +0x30, up +0x34, front +0x38, damping +0x3c,
     // point_at +0x40, move_to +0x41, transition_duration +0x44, the two name strings' c_str at
     // +0x48 / +0x4c (null without a name) and target_type +0x50.
-    std::memcpy(&IkDesc.Common, &Desc, sizeof(IkDesc.Common));
+    IkDesc.Common = Desc;
     IkDesc.Key = this;
     IkDesc.CountToRoot = CountToRoot;
     IkDesc.LookAtUpAxis = LookAtUpAxis;
     IkDesc.LookAtFrontAxis = LookAtFrontAxis;
-    std::memcpy(&IkDesc.Damping, &Damping, sizeof(Damping));
+    IkDesc.Damping = Damping;
     IkDesc.bPointAt = bPointAt;
     IkDesc.bMoveTo = bMoveTo;
     IkDesc.Pad42[0] = 0;
     IkDesc.Pad42[1] = 0;
-    std::memcpy(&IkDesc.TransitionDuration, &TransitionDuration, sizeof(TransitionDuration));
+    IkDesc.TransitionDuration = TransitionDuration;
     IkDesc.EndEffector = EndEffector;
     IkDesc.TargetPart = TargetPart;
     IkDesc.TargetType = TargetType;
@@ -2480,20 +2464,20 @@ void FThornEvent::PackMotionDesc()
     // FUN_06f43af0's layout (thorn_iface.h FThornMotionEventDesc): the common words, then
     // start_time +0x2c, trans_time +0x30, time_scale +0x34, weight +0x38, animation +0x3c,
     // the byte +0x40, heading +0x44, locked_bone +0x48, trans_scale +0x4c, +0x50.
-    std::memcpy(&MotionDesc.Common, &Desc, sizeof(MotionDesc.Common));
-    std::memcpy(&MotionDesc.StartTime, &MotionStartTime, sizeof(MotionStartTime));
-    std::memcpy(&MotionDesc.TransTime, &TransTime, sizeof(TransTime));
-    std::memcpy(&MotionDesc.TimeScale, &TimeScale, sizeof(TimeScale));
-    std::memcpy(&MotionDesc.Weight, &Weight, sizeof(Weight));
+    MotionDesc.Common = Desc;
+    MotionDesc.StartTime = MotionStartTime;
+    MotionDesc.TransTime = TransTime;
+    MotionDesc.TimeScale = TimeScale;
+    MotionDesc.Weight = Weight;
     MotionDesc.Animation = Animation;
     // Field40/Field50: meaning unknown, copied through.
     MotionDesc.Field40 = Field_0x40;
     MotionDesc.Pad41[0] = 0;
     MotionDesc.Pad41[1] = 0;
     MotionDesc.Pad41[2] = 0;
-    std::memcpy(&MotionDesc.Heading, &Heading, sizeof(Heading));
+    MotionDesc.Heading = Heading;
     MotionDesc.LockedBone = LockedBone;
-    std::memcpy(&MotionDesc.TransScale, &TransScale, sizeof(TransScale));
+    MotionDesc.TransScale = TransScale;
     MotionDesc.Field50 = Field_0x50;
 }
 
@@ -2767,9 +2751,7 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
 
     Transform Child;
     MatrixSetIdentity(Child.Rotation);
-    Child.Translation.z = 0.0f;
-    Child.Translation.y = 0.0f;
-    Child.Translation.x = 0.0f;
+    Child.Translation = {0.0f, 0.0f, 0.0f};
     FThornEntity* Secondary = *SecondaryEntry;
     GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
     CopyPoseWordsForward(&Child.Translation, &Secondary->Snap.Pos);
@@ -2794,9 +2776,7 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
 
     Transform PrimaryXform;
     MatrixSetIdentity(PrimaryXform.Rotation);
-    PrimaryXform.Translation.z = 0.0f;
-    PrimaryXform.Translation.y = 0.0f;
-    PrimaryXform.Translation.x = 0.0f;
+    PrimaryXform.Translation = {0.0f, 0.0f, 0.0f};
     FThornEntity* Primary = *PrimaryEntry;
     GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
     CopyPoseWordsForward(&PrimaryXform.Translation, &Primary->Snap.Pos);
@@ -2810,32 +2790,28 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
     Matrix ChildOrientation;
     Vector ChildPosition;
     Vector ChildInversePosition;
-    std::memcpy(&ChildOrientation, &Child.Rotation, sizeof(ChildOrientation));
-    std::memcpy(&ChildPosition, &Child.Translation, sizeof(ChildPosition));
+    ChildOrientation = Child.Rotation;
+    ChildPosition = Child.Translation;
     Math->TransposeTransform(ChildInversePosition, ChildOrientation, ChildPosition);
-    std::memcpy(&TransformedPosition, &ChildInversePosition, sizeof(TransformedPosition));
+    TransformedPosition = ChildInversePosition;
     Vector NegativePosition;
     // Each Z/Y/X word is stored right after its negation.
     NegativePosition.z = -TransformedPosition.z;
     NegativePosition.y = -TransformedPosition.y;
     NegativePosition.x = -TransformedPosition.x;
-    // Raw DWORD transpose (via FUN_06f428b0); unlike FUN_06f3b670 there is no
-    // x87 load/store of the matrix words.
+    // Raw transpose (via FUN_06f428b0), integer moves as retail; unlike FUN_06f3b670 there
+    // is no x87 load/store of the matrix words.
     Transform InverseChild;
     for (int Row = 0; Row < 3; ++Row)
     {
         for (int Column = 0; Column < 3; ++Column)
-        {
-            unsigned int Word;
-            std::memcpy(&Word, &Child.Rotation.E[Column][Row], sizeof(Word));
-            std::memcpy(&InverseChild.Rotation.E[Row][Column], &Word, sizeof(Word));
-        }
+            BitCopy(InverseChild.Rotation.E[Row][Column], Child.Rotation.E[Column][Row]);
     }
     PackCsysWords(&InverseChild, &InverseChild, &NegativePosition);
     Transform Result;
     Math = AcquireSceneEventMathEngine();
     SceneMathMulTransform(Math, &Result, &InverseChild, &PrimaryXform);
-    std::memcpy(&AttachXform, &Result, sizeof(Result));
+    AttachXform = Result;
     return 1;
 }
 
@@ -2863,7 +2839,7 @@ unsigned char FThornEvent::TickFogPropAnim(int TimeMs, FThornScene* Scene)
     if (FogMask != 0)
     {
         FThornFog8 Target;
-        std::memcpy(&Target, &FogTarget, sizeof(Target));
+        Target = FogTarget;
         FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
         if (PrimaryEntry != nullptr)
         {
@@ -2918,7 +2894,7 @@ unsigned char FThornEvent::StartPsysPropAnim(FThornScene* Scene)
         IPSysControl* Control = Primary->PsysControl;
         if (Control != nullptr)
             Control->GetSparam(&Primary->PsysRuntimeSparam);
-        std::memcpy(&SparamCapture, &Primary->PsysRuntimeSparam, sizeof(SparamCapture));
+        SparamCapture = Primary->PsysRuntimeSparam;
     }
     // Flags/duration/start are read after the capture callbacks.
     ApplyEndTime(this);
@@ -2952,7 +2928,7 @@ unsigned char FThornEvent::TickReverbPropAnim(int TimeMs, FThornScene* Scene)
     if (ReverbMask != 0)
     {
         FThornReverb4 Target;
-        std::memcpy(&Target, &ReverbTarget, sizeof(Target));
+        Target = ReverbTarget;
         FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
         if (PrimaryEntry != nullptr)
         {
@@ -3008,7 +2984,7 @@ unsigned char FThornEvent::TickAudioPropAnim(int TimeMs, FThornScene* Scene)
     if (AudioMask != 0)
     {
         FThornAudio8 To;
-        std::memcpy(&To, &AudioTarget, sizeof(To));
+        To = AudioTarget;
         if (SecondaryIndex != -1)
         {
             FThornEntity* Secondary = Scene->EntityAt(SecondaryIndex);
@@ -3090,11 +3066,10 @@ unsigned char FThornEvent::StartFloorHeightAnim(FThornScene* Scene)
         if (Secondary != nullptr)
         {
             GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
-            std::memcpy(&FloorTarget, &Secondary->Snap.Pos.y, sizeof(FloorTarget));
+            FloorTarget = Secondary->Snap.Pos.y;
         }
     }
-    const unsigned int Zero = 0;
-    std::memcpy(&FloorWrapLast, &Zero, sizeof(Zero));
+    FloorWrapLast = 0.0f;
     ApplyEndTime(this);
     return 1;
 }
@@ -3126,7 +3101,7 @@ unsigned char FThornEvent::Start(FThornScene* Scene, int TimeMs)
         const __int64 Converted = static_cast<__int64>(SubSceneStartTime);
         const unsigned int LowWord = static_cast<unsigned int>(Converted);
         int StartValue;
-        std::memcpy(&StartValue, &LowWord, sizeof(StartValue));
+        StartValue = static_cast<int>(LowWord);
         return HrToAl(Control->Start(StartValue));
     }
     if (NativeEventType == kThornTypeStartPsys)
@@ -3275,7 +3250,7 @@ unsigned char FThornEvent::Start(FThornScene* Scene, int TimeMs)
         }
         else
         {
-            ReverbCapture[0] = BitCast<float>(0);
+            BitCopy(ReverbCapture[0], 0u); // the environment id slot holds integer bits
             ReverbCapture[1] = 0.0f;
             ReverbCapture[2] = 1.0f;
             ReverbCapture[3] = 1.0f;
@@ -3426,7 +3401,7 @@ unsigned char FThornEvent::TickCameraPropAnim(int TimeMs, FThornScene* Scene)
     {
         float TargetValues[4];
         for (int Index = 0; Index < 4; ++Index)
-            std::memcpy(&TargetValues[Index], &CamTarget[Index], sizeof(float));
+            TargetValues[Index] = CamTarget[Index];
         // Only -1 skips; any other signed ID goes through the lookup.
         if (SecondaryIndex != -1)
         {
@@ -3445,7 +3420,7 @@ unsigned char FThornEvent::TickCameraPropAnim(int TimeMs, FThornScene* Scene)
             FThornEntity* Primary = *PrimaryEntry;
             float ResultValues[4];
             for (int Index = 0; Index < 4; ++Index)
-                std::memcpy(&ResultValues[Index], &Primary->CameraRuntimeProps[Index], sizeof(float));
+                ResultValues[Index] = Primary->CameraRuntimeProps[Index];
             InterpolateCameraProps(ResultValues, TargetValues, CamCapture, &Progress, CamMask);
             ApplyCameraProps(Primary, ResultValues);
         }
@@ -3460,12 +3435,12 @@ unsigned char FThornEvent::TickPsysPropAnim(int TimeMs, FThornScene* Scene)
     if (PsysMask != 0)
     {
         float Target;
-        std::memcpy(&Target, &SparamTarget, sizeof(Target));
+        Target = SparamTarget;
         if (SecondaryIndex != -1)
         {
             FThornEntity* Secondary = Scene->EntityAt(SecondaryIndex);
             if (Secondary != nullptr && Secondary->Snap.Type == kThornEntityPsys)
-                std::memcpy(&Target, &Secondary->PsysRuntimeSparam, sizeof(Target));
+                Target = Secondary->PsysRuntimeSparam;
         }
         FThornEntity** PrimaryEntry = Scene->FindEntityEntry(PrimaryIndex);
         if (PrimaryEntry != nullptr)
@@ -3479,7 +3454,7 @@ unsigned char FThornEvent::TickPsysPropAnim(int TimeMs, FThornScene* Scene)
             {
                 FThornEntity* Primary = *PrimaryEntry;
                 float Result;
-                std::memcpy(&Result, &Primary->PsysRuntimeSparam, sizeof(Result));
+                Result = Primary->PsysRuntimeSparam;
                 if ((PsysMask & kThornPsysBitSparam) != 0)
                 {
                     Result = (Target - SparamCapture) * Scale + SparamCapture;
@@ -3498,7 +3473,7 @@ unsigned char FThornEvent::TickLightPropAnim(int TimeMs, FThornScene* Scene)
         return RetailStillRunningPredicate(TimeMs, EndTimeMs);
 
     FThornLightProps Target;
-    std::memcpy(&Target, &LightTarget, sizeof(Target));
+    Target = LightTarget;
     if (SecondaryIndex != -1)
     {
         FThornEntity** SecondaryEntry = Scene->FindEntityEntry(SecondaryIndex);
@@ -3526,7 +3501,7 @@ unsigned char FThornEvent::TickLightPropAnim(int TimeMs, FThornScene* Scene)
                     ConvertCompactLightRetail(reinterpret_cast<const unsigned char*>(&Live),
                                               reinterpret_cast<unsigned char*>(&Live.Type));
                 }
-                std::memcpy(&Target, &Live, sizeof(Target));
+                Target = Live;
             }
             else if ((*SecondaryEntry)->Snap.Type == kThornEntityScene)
             {
@@ -3550,7 +3525,7 @@ unsigned char FThornEvent::TickLightPropAnim(int TimeMs, FThornScene* Scene)
 
         FThornLightProps Output = {};
         if ((*PrimaryEntry)->Snap.Type == kThornEntityLight)
-            std::memcpy(&Output, &(*PrimaryEntry)->LightEntityDescriptor, sizeof(Output));
+            Output = (*PrimaryEntry)->LightEntityDescriptor;
         else if ((*PrimaryEntry)->Snap.Type == kThornEntityScene)
         {
             // Only the three colour words reach the scene sink; the rest is
@@ -3589,7 +3564,7 @@ unsigned char FThornEvent::TickSpatialPropAnim(int TimeMs, FThornScene* Scene)
         // The position is copied to +0xdc before the orientation getter.
         FThornEntity* Primary = *PrimaryEntry;
         GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
-        std::memcpy(&CapturePos, &Primary->Snap.Pos, sizeof(CapturePos));
+        CapturePos = Primary->Snap.Pos;
         Primary = *PrimaryEntry;
         GetRetailRelativeOrientation(Primary, &Primary->Snap.Orient);
         I3DMathEngine* Math = AcquireSceneEventMathEngine();
@@ -3601,7 +3576,7 @@ unsigned char FThornEvent::TickSpatialPropAnim(int TimeMs, FThornScene* Scene)
         {
             FThornEntity* Secondary = *SecondaryEntry;
             GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
-            std::memcpy(&TargetPos, &Secondary->Snap.Pos, sizeof(TargetPos));
+            TargetPos = Secondary->Snap.Pos;
             Secondary = *SecondaryEntry;
             GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
             Math = AcquireSceneEventMathEngine();
@@ -3626,8 +3601,8 @@ unsigned char FThornEvent::TickSpatialPropAnim(int TimeMs, FThornScene* Scene)
                             MulXformByInverseCsys(Parent, &HpXform);
                         // All 12 words are copied and the quaternion rebuilt
                         // even without a parent; the GENRESULT is ignored.
-                        std::memcpy(&TargetOrient, &HpXform.Rotation, sizeof(TargetOrient));
-                        std::memcpy(&TargetPos, &HpXform.Translation, sizeof(TargetPos));
+                        TargetOrient = HpXform.Rotation;
+                        TargetPos = HpXform.Translation;
                         Math = AcquireSceneEventMathEngine();
                         SpatialMatrixToQuaternion(Math, TargetQuat, &TargetOrient);
                     }
@@ -3677,9 +3652,7 @@ unsigned char FThornEvent::TickAttachEntity(int TimeMs, FThornScene* Scene)
 
     Transform Child;
     MatrixSetIdentity(Child.Rotation);
-    Child.Translation.z = 0.0f;
-    Child.Translation.y = 0.0f;
-    Child.Translation.x = 0.0f;
+    Child.Translation = {0.0f, 0.0f, 0.0f};
     FThornEntity* Secondary = *SecondaryEntry;
     GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
     Copy3(&Child.Translation, &Secondary->Snap.Pos);
@@ -3797,9 +3770,7 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
     {
         Transform PathXform;
         MatrixSetIdentity(PathXform.Rotation);
-        PathXform.Translation.x = 0.0f;
-        PathXform.Translation.y = 0.0f;
-        PathXform.Translation.z = 0.0f;
+        PathXform.Translation = {0.0f, 0.0f, 0.0f};
         GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
         Copy9(&PathXform.Rotation, &Secondary->Snap.Orient);
         GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
@@ -3820,9 +3791,7 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
             {
                 Transform PathXform;
                 MatrixSetIdentity(PathXform.Rotation);
-                PathXform.Translation.x = 0.0f;
-                PathXform.Translation.y = 0.0f;
-                PathXform.Translation.z = 0.0f;
+                PathXform.Translation = {0.0f, 0.0f, 0.0f};
                 GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
                 Copy9(&PathXform.Rotation, &Secondary->Snap.Orient);
                 Vector Rotated;
@@ -3840,7 +3809,7 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
             if (Secondary->MotionPath->GetOrientationAt(Percent, &QuaternionWords) == GR_OK)
             {
                 Quaternion Quat;
-                std::memcpy(&Quat, &QuaternionWords, sizeof(Quat));
+                Quat = QuaternionWords;
                 Matrix PathMatrix;
                 I3DMathEngine* Math = AcquireSceneEventMathEngine();
                 Math->QuaternionToMatrix(PathMatrix, Quat);
@@ -3873,7 +3842,7 @@ unsigned char FThornEvent::TickFloorHeightAnim(int TimeMs, FThornScene* Scene)
         if (CaptureControl != nullptr)
             CaptureControl->GetFloorHeight(&FloorCapture);
         else
-            std::memcpy(&FloorCapture, &Primary->FloorHeight, sizeof(FloorCapture));
+            FloorCapture = Primary->FloorHeight;
         // The secondary ID is read after the primary GET callback.
         if (SecondaryIndex != -1)
         {
@@ -3882,7 +3851,7 @@ unsigned char FThornEvent::TickFloorHeightAnim(int TimeMs, FThornScene* Scene)
             {
                 FThornEntity* Secondary = *SecondaryEntry;
                 GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
-                std::memcpy(&FloorTarget, &Secondary->Snap.Pos.y, sizeof(FloorTarget));
+                FloorTarget = Secondary->Snap.Pos.y;
                 if (TargetPart != nullptr && TargetType != 0)
                 {
                     const int SecondaryType = (*SecondaryEntry)->Snap.Type;
@@ -3900,7 +3869,7 @@ unsigned char FThornEvent::TickFloorHeightAnim(int TimeMs, FThornScene* Scene)
                             const FThornCsys* Parent = ParentCsys;
                             if (Parent != nullptr)
                                 TransformFloorHardpoint(Parent, &Hardpoint);
-                            std::memcpy(&FloorTarget, &Hardpoint.Translation.y, sizeof(FloorTarget));
+                            FloorTarget = Hardpoint.Translation.y;
                         }
                     }
                 }
@@ -3913,7 +3882,7 @@ unsigned char FThornEvent::TickFloorHeightAnim(int TimeMs, FThornScene* Scene)
             float Height;
             InterpolateFloorHeight(&FloorCapture, &FloorTarget, &Scale, &Height);
             ThornSetFloorHeight(OutputControl, &Height);
-            std::memcpy(&Primary->FloorHeight, &Height, sizeof(Height));
+            Primary->FloorHeight = Height;
         }
     }
     return RetailStillRunningPredicate(TimeMs, EndTimeMs);

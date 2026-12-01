@@ -7,6 +7,7 @@
 // Port-only: replaces a call into the old MSVCRT so that ini values parse identically.
 
 #include "Core/msvcrt_atof.h"
+#include "bit_cast.h"  // BitCast
 
 #include <cctype>
 #include <cstdint>
@@ -250,9 +251,7 @@ namespace
                 Bits |= Fraction;
             }
         }
-        double Result;
-        memcpy(&Result, &Bits, sizeof(Result));
-        return Result;
+        return BitCast<double>(Bits);
     }
 }
 
@@ -316,9 +315,7 @@ double MsvcrtAtof(char const* Text)
     if (Stored == 0)
     {
         uint64_t Bits = bNegative ? UINT64_C(0x8000000000000000) : 0;
-        double Result;
-        memcpy(&Result, &Bits, sizeof(Result));
-        return Result;
+        return BitCast<double>(Bits);
     }
 
     int Power = ExplicitExponent - Fractional + Significant - Stored;

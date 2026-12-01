@@ -11,6 +11,7 @@
 #include "alchemy_common.h"
 #include "alchemy_math.h"
 #include "alchemy_ramp.h"
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstring>
@@ -98,11 +99,9 @@ namespace AlchemyImpl
             StoreAlchemyFpuFloat(LengthSq, static_cast<double>(Vec[0]) * Vec[0] +
                                               static_cast<double>(Vec[1]) * Vec[1] +
                                               static_cast<double>(Vec[2]) * Vec[2]);
-            long Bits = 0;
-            std::memcpy(&Bits, &LengthSq, sizeof(Bits));
+            long Bits = BitCast<long>(LengthSq);
             Bits = 0x5F3759DF - (Bits >> 1);
-            float Guess = 0.0f;
-            std::memcpy(&Guess, &Bits, sizeof(Guess));
+            const float Guess = BitCast<float>(Bits);
             const double Scale =
                 (1.5 - static_cast<double>(Guess) * Guess * LengthSq * 0.5) * Guess;
             StoreAlchemyFpuFloat(Vec[0], Scale * Vec[0]);
@@ -215,14 +214,10 @@ namespace AlchemyImpl
           bResetEmitHistory_(1),
           EmitFraction_(0.0f)
     {
-        PrevNodePos_.x = 0.0f;
-        PrevNodePos_.y = 0.0f;
-        PrevNodePos_.z = 0.0f;
+        PrevNodePos_ = {0.0f, 0.0f, 0.0f};
         // FUN_06206c70 on +0xbc (identity rotation), then +0xe0..+0xe8 = 0.
         FillIdentity3x3(&EmitterXform_.Rotation);
-        EmitterXform_.Translation.x = 0.0f;
-        EmitterXform_.Translation.y = 0.0f;
-        EmitterXform_.Translation.z = 0.0f;
+        EmitterXform_.Translation = {0.0f, 0.0f, 0.0f};
         bIsEmitterNode_ = 1; // byte +0x95
     }
 
@@ -355,9 +350,7 @@ namespace AlchemyImpl
             bResetEmitHistory_ = 0;
             EmitCount =
                 static_cast<long>(static_cast<unsigned long>(EmitCount) + Set->InitialParticles);
-            PrevNodePos_.x = NodeWorldXform_.Translation.x;
-            PrevNodePos_.y = NodeWorldXform_.Translation.y;
-            PrevNodePos_.z = NodeWorldXform_.Translation.z;
+            PrevNodePos_ = NodeWorldXform_.Translation;
         }
 
         // Keyed bursts (EmitCount +0x5c): every key with LastEmitTime_ <= time <= Age adds
@@ -415,9 +408,7 @@ namespace AlchemyImpl
         const double InvCountExt = 1.0 / static_cast<double>(EmitNowF);
         float FullDelta[3] = { Delta.x, Delta.y, Delta.z };
         float Velocity[3] = { 0.0f, 0.0f, 0.0f };
-        PrevNodePos_.x = NodeWorldXform_.Translation.x;
-        PrevNodePos_.y = NodeWorldXform_.Translation.y;
-        PrevNodePos_.z = NodeWorldXform_.Translation.z;
+        PrevNodePos_ = NodeWorldXform_.Translation;
         const float InvCount = static_cast<float>(InvCountExt);
         float Step[3] = { static_cast<float>(Delta.x * InvCountExt),
                           static_cast<float>(Delta.y * InvCountExt),

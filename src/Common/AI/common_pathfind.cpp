@@ -175,7 +175,7 @@ void PathfindManager::submit_user_zone(UserZone const& NewZone)
 {
     // FUN_062db800; the 0x58-byte zone is copied whole.
     bUserZoneActive = true;
-    std::memcpy(&Zone, &NewZone, sizeof(UserZone));
+    Zone = NewZone;
 }
 
 bool PathfindManager::get_user_zone(UserZone& OutZone)
@@ -183,7 +183,7 @@ bool PathfindManager::get_user_zone(UserZone& OutZone)
     // FUN_062c5ac0; OutZone is untouched when no zone is set.
     if (bUserZoneActive)
     {
-        std::memcpy(&OutZone, &Zone, sizeof(UserZone));
+        OutZone = Zone;
         return true;
     }
     return false;

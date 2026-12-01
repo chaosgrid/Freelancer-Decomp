@@ -6,6 +6,7 @@
 // Retail: Common.dll, class LaneAction.
 
 #include "common_cequip.h"
+#include "bit_cast.h"  // BitCast
 #include "x86math.h"
 
 #include "common_cobject.h"
@@ -205,11 +206,9 @@ void LaneAction::InitializeApproach()
         // S stays unrounded; only its float image seeds the guess.
         double const SpeedSq = ((double)Vel.x * Vel.x + (double)Vel.y * Vel.y) + (double)Vel.z * Vel.z;
         float const SpeedSqImage = (float)SpeedSq;
-        int Bits;
-        memcpy(&Bits, &SpeedSqImage, sizeof(Bits));
+        int Bits = BitCast<int>(SpeedSqImage);
         Bits = 0x5f3759df - (Bits >> 1);
-        float Guess;
-        memcpy(&Guess, &Bits, sizeof(Guess));
+        float const Guess = BitCast<float>(Bits);
         // 1.5f DAT_0639e6d0, 0.5f DAT_0639c13c, 2500.0f DAT_0639f3cc; one rounding into each of
         // +0xf0 and +0xec.
         double const Refine = 1.5 - (((double)Guess * Guess) * SpeedSq) * 0.5;

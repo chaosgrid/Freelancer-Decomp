@@ -242,7 +242,7 @@ void SystemManagerTimerTable::AccumulateTimerLevel(void* Candidate)
     if (CandidateId == CurrentId && 1 < CandidateState && CandidateState < 8)
     {
         float Value;
-        std::memcpy(&Value, &Damage->Damage, sizeof(float));
+        Value = Damage->Damage;
         Level += Value;
     }
 }

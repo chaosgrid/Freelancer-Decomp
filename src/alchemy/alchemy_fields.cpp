@@ -8,6 +8,7 @@
 #include "alchemy_common.h"
 #include "alchemy_math.h"
 #include "alchemy_ramp.h"
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstring>
@@ -644,11 +645,9 @@ namespace AlchemyImpl
         const double R3 = (AlchemyRand01() - 0.5) * 2.0;
         const float LengthSq = static_cast<float>(R3 * R3 + static_cast<double>(R2) * R2 +
                                                   static_cast<double>(R1) * R1);
-        long Bits = 0;
-        std::memcpy(&Bits, &LengthSq, sizeof(Bits));
+        const long Bits = BitCast<long>(LengthSq);
         const long GuessBits = 0x5f3759dfL - (Bits >> 1);
-        float Guess = 0.0f;
-        std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+        const float Guess = BitCast<float>(GuessBits);
         const double Scale =
             (1.5 - static_cast<double>(Guess) * Guess * LengthSq * 0.5) * Guess;
         float Dir[3];
@@ -952,8 +951,7 @@ namespace AlchemyImpl
         StoreAlchemyFpuFloat(DistSq, DistSqExt);
         if (DistSqExt > RadiusSq_)
         {
-            const unsigned long KillBits = kDustKillAgeBits;
-            std::memcpy(Age, &KillBits, 4);
+            *Age = BitCast<float>(0x7F7FFFFFu);
             return;
         }
         const double Height =

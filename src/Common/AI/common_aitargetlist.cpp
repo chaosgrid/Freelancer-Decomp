@@ -300,17 +300,17 @@ void FAiTargetVector::InsertAiTargets(FAiTarget* Where, unsigned Count, FAiTarge
         FAiTarget* Dest = NewBuf;
         for (FAiTarget* Src = Begin; Src != Where; ++Src, ++Dest)
         {
-            std::memcpy(Dest, Src, kElemStride);
+            *Dest = *Src;
         }
         // Count copies of Value
         for (unsigned Filled = 0; Filled < Count; ++Filled, ++Dest)
         {
-            std::memcpy(Dest, &Value, kElemStride);
+            *Dest = Value;
         }
         // [Where, End) -> after the inserted block
         for (FAiTarget* Src = Where; Src != End; ++Src, ++Dest)
         {
-            std::memcpy(Dest, Src, kElemStride);
+            *Dest = *Src;
         }
 
         // Raw operator delete (0x06391d5a); retail does not call the destroy-range helper here.
@@ -337,18 +337,18 @@ void FAiTargetVector::InsertAiTargets(FAiTarget* Where, unsigned Count, FAiTarge
         FAiTarget* Dest = Where + Count;
         for (FAiTarget* Src = Where; Src != End; ++Src, ++Dest)
         {
-            std::memcpy(Dest, Src, kElemStride);
+            *Dest = *Src;
         }
 
         // Fill the (Count - TailLength) slots past the old End, then [Where, old End).
         FAiTarget* Fill = End;
         for (unsigned Extra = Count - TailLength; Extra != 0; --Extra, ++Fill)
         {
-            std::memcpy(Fill, &Value, kElemStride);
+            *Fill = Value;
         }
         for (FAiTarget* Slot = Where; Slot != End; ++Slot)
         {
-            std::memcpy(Slot, &Value, kElemStride);
+            *Slot = Value;
         }
 
         End += Count;
@@ -366,7 +366,7 @@ void FAiTargetVector::InsertAiTargets(FAiTarget* Where, unsigned Count, FAiTarge
     FAiTarget* Dest = End;
     for (FAiTarget* Src = End - Count; Src != End; ++Src, ++Dest)
     {
-        std::memcpy(Dest, Src, kElemStride);
+        *Dest = *Src;
     }
 
     FAiTarget* Back = End;
@@ -375,12 +375,12 @@ void FAiTargetVector::InsertAiTargets(FAiTarget* Where, unsigned Count, FAiTarge
     {
         --Src;
         --Back;
-        std::memcpy(Back, Src, kElemStride);
+        *Back = *Src;
     }
 
     for (FAiTarget* Slot = Where; Slot != Where + Count; ++Slot)
     {
-        std::memcpy(Slot, &Value, kElemStride);
+        *Slot = Value;
     }
 
     End += Count;

@@ -162,12 +162,8 @@ namespace AlchemyImpl
         FPooledParticle* Next;
         FPooledParticle* Prev;
         FGenericFxObjectBase* Appearance;
-        float PosX;
-        float PosY;
-        float PosZ;
-        float VelX;
-        float VelY;
-        float VelZ;
+        Vector Pos;
+        Vector Vel;
         float Age;
         float Duration;
         float InvDuration;
@@ -886,7 +882,7 @@ namespace AlchemyImpl
 
         // Port-only position. Retail has this method -- FUN_06215f40 / FUN_0620e430 /
         // FUN_0620be90 are its three bodies -- but its real slot is not known (not +0x68).
-        virtual GENRESULT DACOM_API EmitOne(const float* Six, unsigned long Extra,
+        virtual GENRESULT DACOM_API EmitOne(const float* Six, float Age,
                                             float Duration) = 0;
 
         // Retail +0x9C / +0xA0 on the four batched appearances' outer vtables (basic
@@ -1124,7 +1120,7 @@ namespace AlchemyImpl
                                                    unsigned long C) = 0;             // +0x24
         virtual GENRESULT DACOM_API GetPackedModes(unsigned long* A, unsigned long* B,
                                                    unsigned long* C) = 0;            // +0x28
-        virtual void DACOM_API Evaluate(unsigned long TimeA, unsigned long TimeB,
+        virtual void DACOM_API Evaluate(float TimeA, float TimeB,
                                         Transform* Out) = 0;                        // +0x2C
         // +0x30 LAB_06243690: a shared one-argument "return 0" filler.
         virtual GENRESULT DACOM_API Slot0x30(unsigned long Arg) = 0;

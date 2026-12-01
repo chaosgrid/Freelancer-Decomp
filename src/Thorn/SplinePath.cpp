@@ -10,6 +10,7 @@
 // Retail: Thorn.dll, CV_CRSplinePath and CV_CROrientationSplinePath.
 
 #include "Thorn.h"
+#include "bit_cast.h"
 #include "SplineMath.h"
 
 #include <cmath>
@@ -70,10 +71,10 @@ namespace
         Quaternion Product;
         // The actual factory precedes all foreign operand reads. The sole
         // MulQuat producer is callback-free, and writes a separate scratch.
-        std::memcpy(&InputA, &A, sizeof(InputA));
-        std::memcpy(&InputB, &B, sizeof(InputB));
+        InputA = A;
+        InputB = B;
         Math->MulQuat(Product, InputA, InputB);
-        std::memcpy(&Dst, &Product, sizeof(Dst));
+        Dst = Product;
     }
 
     void CoreQuatSlerpWithMath(I3DMathEngine* Math, Quaternion& Dst,
@@ -82,11 +83,11 @@ namespace
         Quaternion InputA;
         Quaternion InputB;
         Quaternion Result;
-        std::memcpy(&InputA, &A, sizeof(InputA));
-        std::memcpy(&InputB, &B, sizeof(InputB));
+        InputA = A;
+        InputB = B;
         // QuatSlerp (+0x58) with the weight pushed as a raw dword, as retail (06f248dd).
         I3DMathEngineQuatSlerpRaw(Math, Result, InputA, InputB, T);
-        std::memcpy(&Dst, &Result, sizeof(Dst));
+        Dst = Result;
     }
 
     void CoreQuatSlerp(Quaternion& Dst, const Quaternion& A, const Quaternion& B, const float* T)
@@ -222,10 +223,11 @@ namespace
             fstp dword ptr [edx + 40h]
             fstp dword ptr [edx + 4ch]
         }
-        std::memcpy(Scratch + 18, Scratch + 3, sizeof(float));
-        std::memcpy(Scratch + 21, Scratch + 4, sizeof(float));
-        std::memcpy(Scratch + 24, Scratch + 5, sizeof(float));
-        std::memcpy(Scratch + 22, Scratch + 8, sizeof(float));
+        // Raw copies, as retail: the values may be subnormal (see above).
+        BitCopy(Scratch[18], Scratch[3]);
+        BitCopy(Scratch[21], Scratch[4]);
+        BitCopy(Scratch[24], Scratch[5]);
+        BitCopy(Scratch[22], Scratch[8]);
         std::memcpy(Mat9, Scratch + 16, 9 * sizeof(float));
     }
 
@@ -480,29 +482,25 @@ namespace
     void BuildLookAtFromTangent(const Vector& Tangent, float* OutXform)
     {
         Vector Forward;
-        std::memcpy(&Forward, &Tangent, sizeof(Forward));
+        Forward = Tangent;
         NormalizeLookAtVector(Forward);
         Forward.z = -Forward.z;
         Forward.y = -Forward.y;
         Forward.x = -Forward.x;
 
         Vector UpRef;
-        std::memcpy(&UpRef.x, OutXform + 1, sizeof(float));
-        std::memcpy(&UpRef.y, OutXform + 4, sizeof(float));
-        std::memcpy(&UpRef.z, OutXform + 7, sizeof(float));
+        UpRef = {OutXform[1], OutXform[4], OutXform[7]};
 
         Vector AxisYRaw;
         CrossLookAtVector(AxisYRaw, Forward, UpRef, false);
         Vector AxisY;
-        std::memcpy(&AxisY, &AxisYRaw, sizeof(AxisY));
+        AxisY = AxisYRaw;
         NormalizeLookAtVector(AxisY);
 
         // 342f9..34333 reads the old X column, and uses the unnormalized
         // first cross retained in the other local vector.
         Vector ExistingX;
-        std::memcpy(&ExistingX.x, OutXform, sizeof(float));
-        std::memcpy(&ExistingX.y, OutXform + 3, sizeof(float));
-        std::memcpy(&ExistingX.z, OutXform + 6, sizeof(float));
+        ExistingX = {*OutXform, OutXform[3], OutXform[6]};
         Vector AxisZ;
         CrossLookAtVector(AxisZ, AxisYRaw, ExistingX, true);
         const float One = 1.0f;
@@ -580,19 +578,18 @@ namespace
         Dst.z = S * Q.z;
     }
 
-    // FUN_06f24070 is conjugation, with a raw retained W and negated XYZ.
+    // FUN_06f24070 is conjugation: W copied raw (integer moves, as retail), XYZ negated.
     void QuatConjugate(Quaternion& Dst, const Quaternion& Q)
     {
         const float X = -Q.x;
-        unsigned int W;
-        std::memcpy(&W, &Q.w, sizeof(W));
+        const unsigned int W = BitCast<unsigned int>(Q.w);
         const float Y = -Q.y;
         const double Z = -static_cast<double>(Q.z);
-        std::memcpy(&Dst.w, &W, sizeof(W));
-        std::memcpy(&Dst.x, &X, sizeof(float));
+        BitCopy(Dst.w, W);
+        Dst.x = X;
         const float StoredZ = static_cast<float>(Z);
-        std::memcpy(&Dst.y, &Y, sizeof(float));
-        std::memcpy(&Dst.z, &StoredZ, sizeof(float));
+        Dst.y = Y;
+        Dst.z = StoredZ;
     }
 
     // Standalone FUN_06f24190 keeps the ratio extended; the three
@@ -609,11 +606,10 @@ namespace
     {
         if (!IsQuatLogAccepted(Q.w))
         {
-            const unsigned int Zero = 0;
-            std::memcpy(&Dst.w, &Zero, sizeof(Zero));
-            std::memcpy(&Dst.x, &Q.x, sizeof(float));
-            std::memcpy(&Dst.y, &Q.y, sizeof(float));
-            std::memcpy(&Dst.z, &Q.z, sizeof(float));
+            Dst.w = 0.0f;
+            Dst.x = Q.x;
+            Dst.y = Q.y;
+            Dst.z = Q.z;
             return;
         }
 
@@ -675,22 +671,20 @@ namespace
         }
         if (bFallback)
         {
-            const unsigned int Zero = 0;
-            std::memcpy(&Dst.w, &Zero, sizeof(Zero));
-            std::memcpy(&Dst.x, &Q.x, sizeof(float));
-            std::memcpy(&Dst.y, &Q.y, sizeof(float));
-            std::memcpy(&Dst.z, &Q.z, sizeof(float));
+            Dst.w = 0.0f;
+            Dst.x = Q.x;
+            Dst.y = Q.y;
+            Dst.z = Q.z;
             return;
         }
         if (bRoundScale)
         {
             Vector Scaled;
             ThornSplineMath::Scale(&Scaled.x, &Q.x, Scale);
-            const unsigned int Zero = 0;
-            std::memcpy(&Dst.w, &Zero, sizeof(Zero));
-            std::memcpy(&Dst.x, &Scaled.x, sizeof(float));
-            std::memcpy(&Dst.y, &Scaled.y, sizeof(float));
-            std::memcpy(&Dst.z, &Scaled.z, sizeof(float));
+            Dst.w = 0.0f;
+            Dst.x = Scaled.x;
+            Dst.y = Scaled.y;
+            Dst.z = Scaled.z;
         }
     }
 
@@ -739,9 +733,9 @@ namespace
             ThornSplineMath::Scale(&Result.x, &Q.x, Scale);
         else
         {
-            std::memcpy(&Result.x, &Q.x, sizeof(float));
-            std::memcpy(&Result.y, &Q.y, sizeof(float));
-            std::memcpy(&Result.z, &Q.z, sizeof(float));
+            Result.x = Q.x;
+            Result.y = Q.y;
+            Result.z = Q.z;
         }
         // FCOS follows Scale3D, and consumes its explicit float norm.
         __asm
@@ -750,7 +744,7 @@ namespace
             fcos
             fstp Result.w
         }
-        std::memcpy(&Dst, &Result, sizeof(Result));
+        Dst = Result;
     }
 
     // FUN_06f24670 rounds the norm before FSIN. The first inline exp
@@ -1039,9 +1033,7 @@ namespace
             if (bClosed_ && StorageIndex == LastLive_)
                 StorageIndex = FirstLive_;
 
-            std::memcpy(&Points_[StorageIndex].x, Point, sizeof(float));
-            std::memcpy(&Points_[StorageIndex].y, Point + 1, sizeof(float));
-            std::memcpy(&Points_[StorageIndex].z, Point + 2, sizeof(float));
+            Points_[StorageIndex] = {*Point, Point[1], Point[2]};
 
             if (!bClosed_)
             {
@@ -1147,7 +1139,7 @@ namespace
             std::memcpy(&MatrixInput, MatrixRecords, sizeof(MatrixInput));
             Math->MatrixToQuaternion(QuaternionResult, MatrixInput);
             Quaternion Quat;
-            std::memcpy(&Quat, &QuaternionResult, sizeof(Quat));
+            Quat = QuaternionResult;
 
             const float* NextRecord = MatrixRecords + 9;
             float Position[3];
@@ -1209,7 +1201,7 @@ namespace
             I3DMathEngine* Math = AcquireSplineMathEngine();
             Quaternion QuaternionInput;
             Matrix MatrixResult;
-            std::memcpy(&QuaternionInput, &Quat, sizeof(QuaternionInput));
+            QuaternionInput = Quat;
             Math->QuaternionToMatrix(MatrixResult, QuaternionInput);
             std::memcpy(OutTransform, &MatrixResult, sizeof(MatrixResult));
             return static_cast<GENRESULT>(-1);
@@ -1240,10 +1232,10 @@ namespace
             if (Index >= static_cast<unsigned int>(PointCount_))
                 return static_cast<GENRESULT>(-2);
             const Vector& Point = Points_[Index + 1];
-            // One dword at a time, preserving overlap.
-            std::memcpy(Out, &Point.x, sizeof(float));
-            std::memcpy(Out + 1, &Point.y, sizeof(float));
-            std::memcpy(Out + 2, &Point.z, sizeof(float));
+            // One component at a time, preserving overlap.
+            *Out = Point.x;
+            Out[1] = Point.y;
+            Out[2] = Point.z;
             return GR_OK;
         }
 
@@ -1251,7 +1243,7 @@ namespace
         {
             if (Index >= static_cast<unsigned int>(PointCount_))
                 return static_cast<GENRESULT>(-2);
-            std::memcpy(Out, Times_ + Index + 1, sizeof(float));
+            *Out = Times_[Index + 1];
             return GR_OK;
         }
 
@@ -1262,10 +1254,10 @@ namespace
             if (Index >= static_cast<unsigned int>(PointCount_))
                 return static_cast<GENRESULT>(-2);
             const Quaternion& Orientation = Quats_[Index + 1];
-            std::memcpy(Out, &Orientation.w, sizeof(float));
-            std::memcpy(Out + 1, &Orientation.x, sizeof(float));
-            std::memcpy(Out + 2, &Orientation.y, sizeof(float));
-            std::memcpy(Out + 3, &Orientation.z, sizeof(float));
+            *Out = Orientation.w;
+            Out[1] = Orientation.x;
+            Out[2] = Orientation.y;
+            Out[3] = Orientation.z;
             return GR_OK;
         }
 
@@ -1344,7 +1336,7 @@ namespace
                 EvalOrientation(T, &Orientation.w);
                 I3DMathEngine* Math = AcquireSplineMathEngine();
                 Quaternion QuaternionInput;
-                std::memcpy(&QuaternionInput, &Orientation, sizeof(QuaternionInput));
+                QuaternionInput = Orientation;
                 Matrix MatrixResult;
                 Math->QuaternionToMatrix(MatrixResult, QuaternionInput);
                 std::memcpy(OutXform, &MatrixResult, sizeof(MatrixResult));
@@ -1386,7 +1378,7 @@ namespace
             BuildSlot5MatrixRetail(Tangent, &Mat9);
             I3DMathEngine* Math = AcquireSplineMathEngine();
             Matrix MatrixInput;
-            std::memcpy(&MatrixInput, &Mat9, sizeof(MatrixInput));
+            MatrixInput = Mat9;
             Quaternion QuaternionResult;
             Math->MatrixToQuaternion(QuaternionResult, MatrixInput);
             std::memcpy(Out, &QuaternionResult, sizeof(QuaternionResult));
@@ -1662,14 +1654,14 @@ namespace
                 SetOrientationInternal(Index, &Identity.w);
         }
 
-        // Copy each DWORD before reading the next, as 22a20's MOV pairs do.
-        // This also preserves partial overlap and signaling-NaN payload bits.
+        // Copy each component before reading the next (22a20 uses MOV pairs), so a
+        // partly overlapping source and destination behave as in retail.
         static void CopyQuaternionWords(Quaternion* Destination, const float* Source)
         {
-            std::memcpy(&Destination->w, Source, sizeof(float));
-            std::memcpy(&Destination->x, Source + 1, sizeof(float));
-            std::memcpy(&Destination->y, Source + 2, sizeof(float));
-            std::memcpy(&Destination->z, Source + 3, sizeof(float));
+            Destination->w = *Source;
+            Destination->x = Source[1];
+            Destination->y = Source[2];
+            Destination->z = Source[3];
         }
 
         // FUN_06f22a20: indexed orientation write followed by endpoint ghosts.
@@ -1716,9 +1708,7 @@ namespace
             SubtractGhostVector(Difference, Points_[0], Points_[1]);
             Vector StartGhost;
             SubtractGhostVector(StartGhost, Points_[1], Difference);
-            std::memcpy(&Points_[0].x, &StartGhost.x, sizeof(float));
-            std::memcpy(&Points_[0].y, &StartGhost.y, sizeof(float));
-            std::memcpy(&Points_[0].z, &StartGhost.z, sizeof(float));
+            Points_[0] = StartGhost;
 
             const int EndGhost = LiveCount_ + 1;
             CatmullRomVec3(Points_[LiveCount_ - 1], Points_[LiveCount_ - 1], Points_[LiveCount_],
@@ -1730,9 +1720,7 @@ namespace
             const float X = LastPoint->x - GhostPoint->x + LastPoint->x;
             const float Y = LastPoint->y - GhostPoint->y + LastPoint->y;
             const float Z = DifferenceZ + LastPoint->z;
-            GhostPoint->x = X;
-            GhostPoint->y = Y;
-            GhostPoint->z = Z;
+            *GhostPoint = {X, Y, Z};
         }
 
         // FUN_06f22500 after IPersistString Load: OPEN duplicates ends; CLOSED wrap-around.
@@ -1786,7 +1774,7 @@ namespace
 
                 float SegmentLength = 0.0f;
                 float IncomingTotal;
-                std::memcpy(&IncomingTotal, &TotalLength_, sizeof(float));
+                IncomingTotal = TotalLength_;
                 {
                     std::vector<float> SegmentSamples(G_SamplesPerSegment, 0.0f);
                     float* Table = SegmentSamples.data();
@@ -1849,16 +1837,16 @@ namespace
                 // OPEN-one interior reaches the named missing-row residual below.
                 if (*T <= 0.0f)
                 {
-                    std::memcpy(Out, &Points_[FirstLive_].x, sizeof(float));
-                    std::memcpy(Out + 1, &Points_[FirstLive_].y, sizeof(float));
-                    std::memcpy(Out + 2, &Points_[FirstLive_].z, sizeof(float));
+                    *Out = Points_[FirstLive_].x;
+                    Out[1] = Points_[FirstLive_].y;
+                    Out[2] = Points_[FirstLive_].z;
                     return true;
                 }
                 if (*T >= 1.0f)
                 {
-                    std::memcpy(Out, &Points_[LastLive_].x, sizeof(float));
-                    std::memcpy(Out + 1, &Points_[LastLive_].y, sizeof(float));
-                    std::memcpy(Out + 2, &Points_[LastLive_].z, sizeof(float));
+                    *Out = Points_[LastLive_].x;
+                    Out[1] = Points_[LastLive_].y;
+                    Out[2] = Points_[LastLive_].z;
                     return true;
                 }
             }
@@ -1917,18 +1905,18 @@ namespace
             // OPEN-one interior reaches the named missing-row residual below.
             if (*T <= 0.0f)
             {
-                std::memcpy(Out, &Quats_[FirstLive_].w, sizeof(float));
-                std::memcpy(Out + 1, &Quats_[FirstLive_].x, sizeof(float));
-                std::memcpy(Out + 2, &Quats_[FirstLive_].y, sizeof(float));
-                std::memcpy(Out + 3, &Quats_[FirstLive_].z, sizeof(float));
+                *Out = Quats_[FirstLive_].w;
+                Out[1] = Quats_[FirstLive_].x;
+                Out[2] = Quats_[FirstLive_].y;
+                Out[3] = Quats_[FirstLive_].z;
                 return true;
             }
             if (*T >= 1.0f)
             {
-                std::memcpy(Out, &Quats_[LastLive_].w, sizeof(float));
-                std::memcpy(Out + 1, &Quats_[LastLive_].x, sizeof(float));
-                std::memcpy(Out + 2, &Quats_[LastLive_].y, sizeof(float));
-                std::memcpy(Out + 3, &Quats_[LastLive_].z, sizeof(float));
+                *Out = Quats_[LastLive_].w;
+                Out[1] = Quats_[LastLive_].x;
+                Out[2] = Quats_[LastLive_].y;
+                Out[3] = Quats_[LastLive_].z;
                 return true;
             }
             int Seg = 0;
@@ -1954,10 +1942,10 @@ namespace
             EvalCrOrientation(Q0, Q1, Q2, Q3, U1, SampleB);
             Quaternion Result;
             CoreQuatSlerp(Result, SampleA, SampleB, &Fraction);
-            std::memcpy(Out, &Result.w, sizeof(float));
-            std::memcpy(Out + 1, &Result.x, sizeof(float));
-            std::memcpy(Out + 2, &Result.y, sizeof(float));
-            std::memcpy(Out + 3, &Result.z, sizeof(float));
+            *Out = Result.w;
+            Out[1] = Result.x;
+            Out[2] = Result.y;
+            Out[3] = Result.z;
             return true;
         }
 

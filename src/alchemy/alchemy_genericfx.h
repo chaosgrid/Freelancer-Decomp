@@ -197,7 +197,7 @@ namespace AlchemyImpl
 
         // FUN_06215f40 / FUN_0620e430 / FUN_0620be90. Not at +0x68 (that is
         // GetSubtreeDuration); declared at the end of IGenericFx.
-        GENRESULT DACOM_API EmitOne(const float* Six, unsigned long Extra,
+        GENRESULT DACOM_API EmitOne(const float* Six, float Age,
                                     float Duration) override;
         // Outer +0x68 (FxNode LAB_06202840): node+0x88.
         GENRESULT DACOM_API GetSubtreeDuration(float* OutSeconds) override

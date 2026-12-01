@@ -8,6 +8,7 @@
 #include "alchemy_common.h"
 #include "alchemy_appearances.h"
 #include "alchemy_math.h"
+#include "bit_cast.h"
 #include "optional_fixes.h"  // FL_FIX_FX_COLOR_RAMP_WEIGHT, FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
 
 #include <intrin.h>
@@ -1782,11 +1783,8 @@ namespace AlchemyImpl
             switch (Mode)
             {
             case RampModeStep:
-            {
-                const unsigned long StepBits = 0xFFFFFFFFu;
-                std::memcpy(&Prev.OutSlope, &StepBits, sizeof(StepBits));
+                BitCopy(Prev.OutSlope, 0xFFFFFFFFu); // the step marker, tested as an integer
                 break;
-            }
             case RampModeLinear:
             {
                 const float Slope = static_cast<float>(static_cast<double>(Dv) / Dt);
@@ -1847,8 +1845,7 @@ namespace AlchemyImpl
             return B->Value;
         const double Span = static_cast<double>(B->Time) - A->Time;
         const float U = static_cast<float>((static_cast<double>(Time) - A->Time) / Span);
-        unsigned long OutBits = 0;
-        std::memcpy(&OutBits, &A->OutSlope, sizeof(OutBits));
+        const unsigned long OutBits = BitCast<unsigned long>(A->OutSlope);
         if (OutBits == 0xFFFFFFFFu)
             return A->Value;
         const double U2 = static_cast<double>(U) * U;
@@ -2159,12 +2156,10 @@ namespace AlchemyImpl
         const float kDegToRad = 0.017453292f;
 
         const double RadC = static_cast<double>(AngleC) * kDegToRad;
-        const unsigned long ZeroBits = 0;
-        const unsigned long OneBits = 0x3F800000;
-        std::memcpy(Out9 + 1, &ZeroBits, sizeof(ZeroBits));
-        std::memcpy(Out9 + 4, &OneBits, sizeof(OneBits));
-        std::memcpy(Out9 + 5, &ZeroBits, sizeof(ZeroBits));
-        std::memcpy(Out9 + 7, &ZeroBits, sizeof(ZeroBits));
+        Out9[1] = 0.0f;
+        Out9[4] = BitCast<float>(0x3F800000u);
+        Out9[5] = 0.0f;
+        Out9[7] = 0.0f;
         float RadCf;
         StoreAlchemyFpuFloat(RadCf, RadC);
         const double CosC = ComputeAlchemyFpuCosineAndClear(RadC, Out9[3]);
@@ -2205,7 +2200,7 @@ namespace AlchemyImpl
 
     // +0x2C LAB_06243a60. The ramp's outer time is TimeA. Rotation children are
     // evaluated in the order 4, 5, 3, then FUN_06243c50(Out; child3, child5, child4).
-    void DACOM_API FFxAnimatedTransform::Evaluate(unsigned long TimeA, unsigned long TimeB,
+    void DACOM_API FFxAnimatedTransform::Evaluate(float TimeA, float TimeB,
                                                   Transform* Out)
     {
         const unsigned long IdentityBits[12] = {
@@ -2215,12 +2210,8 @@ namespace AlchemyImpl
         if (ChannelFlags_ == kChannelAllIdentity)
             return;
 
-        // The two times travel as float bit patterns (the interface declares them as
-        // unsigned long); retail pushes the raw dwords into the child calls.
-        float TimeAf;
-        float TimeBf;
-        std::memcpy(&TimeAf, &TimeA, sizeof(float));
-        std::memcpy(&TimeBf, &TimeB, sizeof(float));
+        // The two times are float parameters; retail pushes them into the child calls as raw
+        // dwords.
 
         if ((ChannelFlags_ & kChannelRotateMask) != kChannelRotateMask)
         {
@@ -2230,9 +2221,9 @@ namespace AlchemyImpl
             float Rotate4;
             float Rotate5;
             float Rotate3;
-            StoreAlchemyFpuFloat(Rotate4, ForwardAppearanceSingleEval(Child4, TimeAf, TimeBf));
-            StoreAlchemyFpuFloat(Rotate5, ForwardAppearanceSingleEval(Child5, TimeAf, TimeBf));
-            StoreAlchemyFpuFloat(Rotate3, ForwardAppearanceSingleEval(Child3, TimeAf, TimeBf));
+            StoreAlchemyFpuFloat(Rotate4, ForwardAppearanceSingleEval(Child4, TimeA, TimeB));
+            StoreAlchemyFpuFloat(Rotate5, ForwardAppearanceSingleEval(Child5, TimeA, TimeB));
+            StoreAlchemyFpuFloat(Rotate3, ForwardAppearanceSingleEval(Child3, TimeA, TimeB));
             BuildEulerRotation3x3(&Out->Rotation.E[0][0], Rotate3, Rotate5, Rotate4);
         }
 
@@ -2243,11 +2234,11 @@ namespace AlchemyImpl
             Transform ScaleXform;
             std::memcpy(&ScaleXform, IdentityBits, sizeof(IdentityBits));
             StoreAlchemyFpuFloat(ScaleXform.Rotation.E[0][0],
-                                 ForwardAppearanceSingleEval(Children_[6], TimeAf, TimeBf));
+                                 ForwardAppearanceSingleEval(Children_[6], TimeA, TimeB));
             StoreAlchemyFpuFloat(ScaleXform.Rotation.E[1][1],
-                                 ForwardAppearanceSingleEval(Children_[7], TimeAf, TimeBf));
+                                 ForwardAppearanceSingleEval(Children_[7], TimeA, TimeB));
             StoreAlchemyFpuFloat(ScaleXform.Rotation.E[2][2],
-                                 ForwardAppearanceSingleEval(Children_[8], TimeAf, TimeBf));
+                                 ForwardAppearanceSingleEval(Children_[8], TimeA, TimeB));
 
             I3DMathEngine* Math = Shared3DMath();
             Transform Composed;
@@ -2255,7 +2246,7 @@ namespace AlchemyImpl
                 Composed,
                 ScaleXform,
                 *Out);
-            std::memcpy(Out, &Composed, sizeof(Composed));
+            *Out = Composed;
         }
 
         if ((ChannelFlags_ & kChannelTranslateMask) == kChannelTranslateMask)
@@ -2267,11 +2258,11 @@ namespace AlchemyImpl
         FAnimatedSingleRamp* const Child0 = Children_[0];
         float Translate2;
         float Translate1;
-        StoreAlchemyFpuFloat(Translate2, ForwardAppearanceSingleEval(Child2, TimeAf, TimeBf));
-        StoreAlchemyFpuFloat(Translate1, ForwardAppearanceSingleEval(Child1, TimeAf, TimeBf));
-        StoreAlchemyFpuFloat(Out->Translation.x, ForwardAppearanceSingleEval(Child0, TimeAf, TimeBf));
-        std::memcpy(&Out->Translation.y, &Translate1, sizeof(Translate1));
-        std::memcpy(&Out->Translation.z, &Translate2, sizeof(Translate2));
+        StoreAlchemyFpuFloat(Translate2, ForwardAppearanceSingleEval(Child2, TimeA, TimeB));
+        StoreAlchemyFpuFloat(Translate1, ForwardAppearanceSingleEval(Child1, TimeA, TimeB));
+        StoreAlchemyFpuFloat(Out->Translation.x, ForwardAppearanceSingleEval(Child0, TimeA, TimeB));
+        Out->Translation.y = Translate1;
+        Out->Translation.z = Translate2;
     }
 #pragma float_control(pop)
 

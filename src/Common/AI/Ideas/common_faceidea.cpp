@@ -126,7 +126,7 @@ void FaceIdea::SetBasis(Matrix const& Basis)
 {
     TargetKind = kFaceTargetBasis;
     // Nine dwords to +0x34: sizeof(Matrix), and the extent of the ctor-zeroed block.
-    std::memcpy(&ZeroBlock34, &Basis, sizeof(ZeroBlock34));
+    ZeroBlock34 = Basis;
 }
 
 // FUN_062d75e0.

@@ -7,6 +7,7 @@
 
 #include "common_aisteer.h"
 #include "AI/common_aisteer_internal.h"
+#include "bit_cast.h"  // BitCast
 #include "x86math.h"
 #include "common_csys.h"          // Acquire3DMathEngine, Matrix
 #include "common_physys.h"        // PhySys::FindRayCollisions, RayHit, Quaternion
@@ -663,11 +664,9 @@ namespace
     // (1.5f*y - (0.5f*X*y)*(y*y)).
     double FastInvSqrtNewton(float X)
     {
-        int Bits;
-        std::memcpy(&Bits, &X, sizeof(Bits));
+        int Bits = BitCast<int>(X);
         Bits = 0x5f3759df - (Bits >> 1);
-        float Y;
-        std::memcpy(&Y, &Bits, sizeof(Y));
+        float const Y = BitCast<float>(Bits);
         return (1.5f - (((double)Y * Y) * X) * 0.5f) * Y;
     }
 

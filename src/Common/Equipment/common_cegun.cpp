@@ -6,6 +6,7 @@
 // Retail: Common.dll, Common\CEGun.cpp.
 
 #include "common_cequip.h"
+#include "bit_cast.h"  // BitCast
 #include "x86math.h"
 
 #include "common_animdb.h"  // AnimDB::Add/Rem
@@ -239,8 +240,7 @@ CEGun::CEGun(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Gun const* Arc
     TargetPoint.x = 0.0f;
     TargetPoint.y = 0.0f;
     TargetPoint.z = 0.0f;
-    unsigned AgeBits = 0x7f7fffffu;
-    memcpy(&TargetPointAge, &AgeBits, sizeof(TargetPointAge));
+    TargetPointAge = BitCast<float>(0x7f7fffffu);
 }
 
 CEGun::CEGun(CEGun const& Other)

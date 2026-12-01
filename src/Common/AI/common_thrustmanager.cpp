@@ -6,6 +6,7 @@
 // Retail: Common.dll, class ThrustManager.
 
 #include "common_systemmanager.h"
+#include "bit_cast.h"  // BitCast
 #include "common_aisteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
 #include "AI/common_behavior.h"  // Behavior_GetTransform (FUN_062e61f0)
 #include "common_csys.h"      // Transform, Acquire3DMathEngine
@@ -163,9 +164,7 @@ void ThrustManager::SetAxisThrottle(Vector const& Wanted)
         return;
 
     // Epsilon = DAT_063a07e4 raw bits (~1.049e-6f).
-    unsigned int const EpsilonBits = 0x358637BEu;
-    float Epsilon;
-    std::memcpy(&Epsilon, &EpsilonBits, sizeof(Epsilon));
+    float const Epsilon = BitCast<float>(0x358637BEu);
 
     // The squares stay unrounded; greater or unordered counts as moved.
     double const DeltaX = (double)Wanted.x - AxisThrottle.x;

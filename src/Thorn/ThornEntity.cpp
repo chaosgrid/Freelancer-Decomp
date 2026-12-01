@@ -10,6 +10,7 @@
 #include "ThornScene.h"
 #include "readfile.h"
 #include "ThornControlCalls.h"
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -167,9 +168,7 @@ void ThornInitLightEntityDefaults(FThornLightProps* Props)
     Props->Color[0] = ReadRetailInt(Retail, 0x44);
     Props->Color[1] = ReadRetailInt(Retail, 0x48);
     Props->Color[2] = ReadRetailInt(Retail, 0x4c);
-    Props->Direction.x = ReadRetailFloat(Retail, 0x50);
-    Props->Direction.y = ReadRetailFloat(Retail, 0x54);
-    Props->Direction.z = ReadRetailFloat(Retail, 0x58);
+    Props->Direction = {ReadRetailFloat(Retail, 0x50), ReadRetailFloat(Retail, 0x54), ReadRetailFloat(Retail, 0x58)};
     Props->RangeTemp = ReadRetailFloat(Retail, 0x5c);
     Props->CutoffTemp = ReadRetailFloat(Retail, 0x60);
     Props->On = ReadRetailInt(Retail, 0x64);
@@ -180,7 +179,7 @@ void ThornInitLightEntityDefaults(FThornLightProps* Props)
     Props->Diffuse[2] = ReadRetailFloat(Retail, 0x78);
     Props->Diffuse[3] = ReadRetailFloat(Retail, 0x7c);
     Props->Range = ReadRetailFloat(Retail, 0xb8);
-    std::memcpy(&Props->Unused1e, &kOneBits, sizeof(Props->Unused1e));
+    Props->Unused1e = static_cast<int>(kOneBits);
     Props->Atten[0] = ReadRetailFloat(Retail, 0xc0);
     Props->Atten[1] = ReadRetailFloat(Retail, 0xc4);
     Props->Atten[2] = ReadRetailFloat(Retail, 0xc8);
@@ -200,7 +199,7 @@ static void InitializeLightEntityPortState(FThornEntity* Entity)
     FThornLightProps Defaults;
     ThornInitLightEntityDefaults(&Defaults);
     // FUN_06f41840 writes these defaults into the +0x160 blob itself.
-    std::memcpy(&Entity->LightEntityDescriptor, &Defaults, sizeof(Entity->LightEntityDescriptor));
+    Entity->LightEntityDescriptor = Defaults;
     UnpackEntityLightProps(Entity, &Defaults);
     Entity->LightRuntimeState[0] = 0;
     Entity->LightRuntimeState[1] = 0;
@@ -295,8 +294,8 @@ FThornEntity::FThornEntity(int Type, const FThornEntitySnap* Desc, FThornScene* 
     // Common construction reads strings before the original descriptor pose.
     AssignEntityName(Desc->Name);
     AssignEntityTemplate(Desc->TemplateName);
-    std::memcpy(&LoadPos, &Desc->Pos, sizeof(LoadPos));
-    std::memcpy(&LoadOrient, &Desc->Orient, sizeof(LoadOrient));
+    LoadPos = Desc->Pos;
+    LoadOrient = Desc->Orient;
     if (Type == kThornEntityCompound || Type == kThornEntityDeformable)
         Snap.FloorHeight = 0.0f;
     else if (Type == kThornEntityCamera || Type == kThornEntityMonitor)
@@ -328,7 +327,7 @@ FThornEntity::FThornEntity(int Type, const FThornEntitySnap* Desc, FThornScene* 
     if (Type == kThornEntityCompound || Type == kThornEntityDeformable)
     {
         // The typed constructors replay floor and pose after ApplyDesc.
-        std::memcpy(&FloorHeight, &Snap.FloorHeight, sizeof(FloorHeight));
+        FloorHeight = Snap.FloorHeight;
         InnerSetPos(&LoadPos);
         InnerSetOrient(&LoadOrient);
     }
@@ -537,7 +536,7 @@ void FThornEntity::InnerApplyDesc(const FThornEntitySnap* SnapIn)
 
     if (DescriptorOwnerType == kThornEntityPsys &&
         (SnapIn->Flags & kThornEntityFlagReference) == 0 && SnapIn->Type == kThornEntityPsys)
-        std::memcpy(&Snap.PsysSparam, &SnapIn->PsysSparam, sizeof(Snap.PsysSparam));
+        Snap.PsysSparam = SnapIn->PsysSparam;
 
     if ((DescriptorOwnerType == kThornEntityScene || DescriptorOwnerType == kThornEntitySubScene) &&
         (SnapIn->Flags & kThornEntityFlagReference) == 0 && SnapIn->Type == kThornEntityScene)
@@ -545,8 +544,8 @@ void FThornEntity::InnerApplyDesc(const FThornEntitySnap* SnapIn)
         for (int Index = 0; Index < 15; ++Index)
         {
             unsigned int Word;
-            std::memcpy(&Word, &SnapIn->SceneBlob[Index], sizeof(Word));
-            std::memcpy(&Snap.SceneBlob[Index], &Word, sizeof(Word));
+            Word = SnapIn->SceneBlob[Index];
+            Snap.SceneBlob[Index] = Word;
         }
         ApplySceneBlob(this, Snap.SceneBlob, 0xFF);
     }
@@ -583,7 +582,7 @@ void FThornEntity::InnerApplyDesc(const FThornEntitySnap* SnapIn)
         (SnapIn->Type == kThornEntityCompound || SnapIn->Type == kThornEntityDeformable))
     {
         // Only the descriptor copy (FUN_06f40f80); FUN_06f40f90 sets the runtime value.
-        std::memcpy(&Snap.FloorHeight, &SnapIn->FloorHeight, sizeof(Snap.FloorHeight));
+        Snap.FloorHeight = SnapIn->FloorHeight;
     }
 
     if (DescriptorOwnerType != kThornEntityCamera && DescriptorOwnerType != kThornEntityMonitor)
@@ -624,15 +623,11 @@ void FThornEntity::InnerSetPos(const Vector* Pos)
     // FUN_06f40900 / LAB_06f49f00 (vtable +0x0c). CAMERA (FUN_06f41490): after
     // the store, a non-MONITOR fans out to the +0x88 list via child +0x0c.
     for (int Index = 0; Index < 3; ++Index)
-    {
-        unsigned int Word;
-        std::memcpy(&Word, &Pos->x + Index, sizeof(Word));
-        std::memcpy(&Snap.Pos.x + Index, &Word, sizeof(Word));
-    }
+        (&Snap.Pos.x)[Index] = (&Pos->x)[Index];
     if (GeoControl != nullptr)
     {
         Vector World;
-        std::memcpy(&World, Pos, sizeof(World));
+        World = *Pos;
         if (ParentCsys != nullptr)
         {
             const FThornCsys* Parent = ParentCsys;
@@ -640,7 +635,7 @@ void FThornEntity::InnerSetPos(const Vector* Pos)
             Vector Out;
             // The GENRESULT is not tested.
             SceneMathTransform(Math, &Out, Parent, Pos);
-            std::memcpy(&World, &Out, sizeof(World));
+            World = Out;
         }
         GeoControl->SetPosition(&World);
     }
@@ -661,17 +656,14 @@ void FThornEntity::InnerSetOrient(const Matrix* Orient)
 {
     // FUN_06f40ab0 / LAB_06f49f20 (vtable +0x10). CAMERA (FUN_06f414d0): after
     // the store, fans out to the linked list via child +0x10; MONITOR nodes
-    // are terminal. Forward word copy (REP MOVSD), defined for overlap.
+    // are terminal. Forward raw copy one dword at a time (REP MOVSD in retail), defined for
+    // overlap.
     for (int Index = 0; Index < 9; ++Index)
-    {
-        unsigned int Word;
-        std::memcpy(&Word, &Orient->E[0][0] + Index, sizeof(Word));
-        std::memcpy(&Snap.Orient.E[0][0] + Index, &Word, sizeof(Word));
-    }
+        BitCopy((&Snap.Orient.E[0][0])[Index], (&Orient->E[0][0])[Index]);
     if (GeoControl != nullptr)
     {
         Matrix World;
-        std::memcpy(&World, Orient, sizeof(World));
+        World = *Orient;
         if (ParentCsys != nullptr)
         {
             const FThornCsys* Parent = ParentCsys;
@@ -679,7 +671,7 @@ void FThornEntity::InnerSetOrient(const Matrix* Orient)
             Matrix Out9;
             // The GENRESULT is not tested.
             SceneMathMulMatrix(Math, &Out9, &Parent->Rotation, Orient);
-            std::memcpy(&World, &Out9, sizeof(World));
+            World = Out9;
         }
         GeoControl->SetOrientation(&World);
     }
@@ -714,8 +706,8 @@ void FThornEntity::InitializeSoundDefaults()
     Audio[2] = 1.0f;
     Audio[3] = 1000000000.0f;
     const int DefaultAinAout = 0x168;
-    std::memcpy(&Audio[4], &DefaultAinAout, sizeof(DefaultAinAout));
-    std::memcpy(&Audio[5], &DefaultAinAout, sizeof(DefaultAinAout));
+    BitCopy(Audio[4], DefaultAinAout); // integer cone angles in float slots
+    BitCopy(Audio[5], DefaultAinAout);
     std::memcpy(Snap.Audio, Audio, sizeof(Snap.Audio));
 }
 

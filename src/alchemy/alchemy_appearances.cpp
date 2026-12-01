@@ -64,9 +64,9 @@ namespace AlchemyImpl
         // FUN_06206c40 rounds all three velocity products before position additions.
         __declspec(noinline) void MeshParticleStep(const FPooledParticle& Particle, float Dt, float* Out)
         {
-            const double Z = static_cast<double>(Dt) * Particle.VelZ;
-            const double Y = static_cast<double>(Dt) * Particle.VelY;
-            const double X = static_cast<double>(Dt) * Particle.VelX;
+            const double Z = static_cast<double>(Dt) * Particle.Vel.z;
+            const double Y = static_cast<double>(Dt) * Particle.Vel.y;
+            const double X = static_cast<double>(Dt) * Particle.Vel.x;
             Out[0] = static_cast<float>(X);
             Out[1] = static_cast<float>(Y);
             Out[2] = static_cast<float>(Z);
@@ -87,12 +87,10 @@ namespace AlchemyImpl
             const double SumYz = SquareY + SquareZ;
             const double SquareX = static_cast<double>(Difference[0]) * Difference[0];
             const float LengthSquared = static_cast<float>(SumYz + SquareX);
-            std::int32_t LengthBits = 0;
-            std::memcpy(&LengthBits, &LengthSquared, sizeof(LengthBits));
+            const std::int32_t LengthBits = BitCast<std::int32_t>(LengthSquared);
             const std::uint32_t GuessBits = 0x5f3759dfu -
                 static_cast<std::uint32_t>(LengthBits >> 1);
-            float Guess;
-            std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+            const float Guess = BitCast<float>(GuessBits);
             const double GuessSquared = static_cast<double>(Guess) * Guess;
             const double InverseLength = (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
             const double Distance = InverseLength * LengthSquared;
@@ -166,12 +164,10 @@ namespace AlchemyImpl
                 RoundedLengthSquared = static_cast<float>(SumYz + SquareX);
                 LengthSquared = RoundedLengthSquared;
             }
-            std::int32_t LengthBits;
-            std::memcpy(&LengthBits, &RoundedLengthSquared, sizeof(LengthBits));
+            const std::int32_t LengthBits = BitCast<std::int32_t>(RoundedLengthSquared);
             const std::uint32_t GuessBits = 0x5f3759dfu -
                 static_cast<std::uint32_t>(LengthBits >> 1);
-            float Guess;
-            std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+            const float Guess = BitCast<float>(GuessBits);
             const double GuessSquared = static_cast<double>(Guess) * Guess;
             const double InverseLength = (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
             const double Distance = InverseLength * LengthSquared;
@@ -180,7 +176,7 @@ namespace AlchemyImpl
             if (Distance + Sphere[3] < Radius)
             {
                 std::memcpy(Sphere, Center, sizeof(float) * 3);
-                std::memcpy(Sphere + 3, &Radius, sizeof(Radius));
+                Sphere[3] = Radius;
                 return;
             }
             if (static_cast<double>(Radius) + RoundedDistance < Sphere[3])
@@ -205,7 +201,7 @@ namespace AlchemyImpl
                 Sphere[1] = static_cast<float>(static_cast<double>(Offset[1]) + Sphere[1]);
                 Sphere[2] = static_cast<float>(static_cast<double>(Offset[2]) + Sphere[2]);
             }
-            std::memcpy(Sphere + 3, &NewRadius, sizeof(NewRadius));
+            Sphere[3] = NewRadius;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -216,10 +212,7 @@ namespace AlchemyImpl
         // about 1.0e-6.
         float PerpAxisParallelEpsilon()
         {
-            const unsigned long Bits = 0x358637BEu;
-            float Value = 0.0f;
-            std::memcpy(&Value, &Bits, sizeof(Value));
-            return Value;
+            return BitCast<float>(0x358637BEu);
         }
 
         // Pipeline calls FxPerpAppearance::DrawOrEnqueue makes (FUN_06233170): SetTexture at
@@ -919,9 +912,9 @@ namespace AlchemyImpl
         const float FirstInnerTime = static_cast<float>(static_cast<double>(Head->InvDuration) * Head->Age);
         const double FirstRadius = ForwardAppearanceSingleEval(
             Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstInnerTime) * Scale;
-        std::memcpy(OutSphere, &Head->PosX, sizeof(float) * 2);
+        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
         OutSphere[3] = static_cast<float>(FirstRadius);
-        std::memcpy(OutSphere + 2, &Head->PosZ, sizeof(float));
+        OutSphere[2] = Head->Pos.z;
         const FPooledParticle* const Tail = InstanceListTail_;
         if (Head != Tail)
         {
@@ -929,9 +922,9 @@ namespace AlchemyImpl
             const double TailRadius = ForwardAppearanceSingleEval(
                 Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime) * Scale;
             float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->PosX, sizeof(float) * 2);
+            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
             TailSphere[3] = static_cast<float>(TailRadius);
-            std::memcpy(TailSphere + 2, &Tail->PosZ, sizeof(float));
+            TailSphere[2] = Tail->Pos.z;
             MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
                 EPerpRectBoundsDistance::PerpUnroundedXyz);
             const FPooledParticle* Particle = Head->Next;
@@ -941,9 +934,9 @@ namespace AlchemyImpl
                 const double Radius = ForwardAppearanceSingleEval(
                     Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale;
                 float Sphere[4];
-                std::memcpy(Sphere, &Particle->PosX, sizeof(float) * 2);
+                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
                 Sphere[3] = static_cast<float>(Radius);
-                std::memcpy(Sphere + 2, &Particle->PosZ, sizeof(float));
+                Sphere[2] = Particle->Pos.z;
                 MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
                     EPerpRectBoundsDistance::PerpUnroundedXyz);
             }
@@ -953,7 +946,7 @@ namespace AlchemyImpl
             WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
         float WorldSphere[4];
         std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        std::memcpy(WorldSphere + 3, OutSphere + 3, sizeof(float));
+        WorldSphere[3] = OutSphere[3];
         std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
         return GR_OK;
     }
@@ -1018,8 +1011,7 @@ namespace AlchemyImpl
         G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, static_cast<int>(Descriptor_->BlendInfo[1]));
 
         // node+0xbc: the first dword of the frame block FUN_06244f30 fills (Texture_.Frame[0]).
-        void* FrameTexture = nullptr;
-        std::memcpy(&FrameTexture, &Texture_.Frame[0], sizeof(FrameTexture));
+        void* const FrameTexture = BitCast<void*>(Texture_.Frame[0]);
         G_RenderPipeline->SetTextureStageTexture(0, FrameTexture);
 
         const Transform IdentityXform = {
@@ -1076,11 +1068,11 @@ namespace AlchemyImpl
             Vector C;
             Shared3DMath()->TransformXform(C,
                 ViewWorld,
-                *reinterpret_cast<const Vector*>(&Particle->PosX));
+                Particle->Pos);
             if (C.z > 0.0f)
                 continue;
             float OuterTime;
-            std::memcpy(&OuterTime, &AppearanceOuterTime_, sizeof(float));
+            OuterTime = AppearanceOuterTime_;
             const float InnerTime = static_cast<float>(static_cast<double>(Particle->InvDuration) * Particle->Age);
             const float Alpha = static_cast<float>(ForwardAppearanceSingleEval(
                 Descriptor_->SizeRamp, OuterTime, InnerTime));
@@ -1104,7 +1096,7 @@ namespace AlchemyImpl
                     Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime);
                 const std::uint32_t CountBits = Texture_.FrameCount - 1u;
                 std::int32_t SignedCount;
-                std::memcpy(&SignedCount, &CountBits, sizeof(SignedCount));
+                SignedCount = static_cast<int>(CountBits);
                 const std::int64_t FrameInteger = static_cast<std::int64_t>(FramePosition * SignedCount);
                 const std::int32_t Frame = static_cast<std::int32_t>(FrameInteger);
                 if (Frame != LastFrame)
@@ -1125,7 +1117,7 @@ namespace AlchemyImpl
                 Vector V;
                 Shared3DMath()->TransformMatrix(V,
                     ViewWorld.Rotation,
-                    *reinterpret_cast<const Vector*>(&Particle->VelX));
+                    Particle->Vel);
                 const double N0 = static_cast<double>(C.y) * V.z - static_cast<double>(V.y) * C.z;
                 const double N1 = static_cast<double>(V.x) * C.z - static_cast<double>(C.x) * V.z;
                 const double N2 = static_cast<double>(C.x) * V.y - static_cast<double>(V.x) * C.y;
@@ -1136,11 +1128,9 @@ namespace AlchemyImpl
                 const double SquareA = static_cast<double>(Ua) * Ua;
                 const double SumBa = SquareB + SquareA;
                 const float LengthSquared = static_cast<float>(SumBa + Uc * Uc);
-                std::int32_t LengthBits;
-                std::memcpy(&LengthBits, &LengthSquared, sizeof(LengthBits));
+                const std::int32_t LengthBits = BitCast<std::int32_t>(LengthSquared);
                 const std::uint32_t GuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(LengthBits >> 1);
-                float Guess;
-                std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+                const float Guess = BitCast<float>(GuessBits);
                 const double InverseLength = (1.5 - (((static_cast<double>(Guess) * Guess) * LengthSquared) * 0.5)) * Guess;
                 const float NormalX = static_cast<float>(static_cast<double>(Ua) * InverseLength);
                 const float NormalY = static_cast<float>(static_cast<double>(Ub) * InverseLength);
@@ -1196,7 +1186,7 @@ namespace AlchemyImpl
                                       (static_cast<double>(C.x) - Px) - Uy;
                 Vertex->Diffuse = Diffuse;
                 if (Corner != 0)
-                    std::memcpy(&Vertex->V, &FrameBlock[VIndex], sizeof(float));
+                    BitCopy(Vertex->V, FrameBlock[VIndex]);
                 Vertex->X = static_cast<float>(X);
                 double Y;
                 if (bStreak)
@@ -1237,7 +1227,7 @@ namespace AlchemyImpl
             *View,
             NodeWorldXform_);
         Transform ViewWorld;
-        std::memcpy(&ViewWorld, &ViewTemporary, sizeof(ViewTemporary));
+        ViewWorld = ViewTemporary;
         float FrameBlock[5];
         std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
         const FAppearanceRampDescriptor* const InitialDescriptor = Descriptor_;
@@ -1261,7 +1251,7 @@ namespace AlchemyImpl
             Vector C;
             Shared3DMath()->TransformXform(C,
                 ViewWorld,
-                *reinterpret_cast<const Vector*>(&Particle->PosX));
+                Particle->Pos);
             const unsigned long Color = ForwardAppearanceColorEval(
                 Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
             const std::int64_t AlphaInteger = static_cast<std::int64_t>(static_cast<double>(Alpha) * 255.0);
@@ -1284,7 +1274,7 @@ namespace AlchemyImpl
                     Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime);
                 const std::uint32_t CountBits = Texture_.FrameCount - 1u;
                 std::int32_t SignedCount;
-                std::memcpy(&SignedCount, &CountBits, sizeof(SignedCount));
+                SignedCount = static_cast<int>(CountBits);
                 const std::int64_t FrameInteger = static_cast<std::int64_t>(FramePosition * SignedCount);
                 const std::int32_t Frame = static_cast<std::int32_t>(FrameInteger);
                 if (Frame != LastFrame)
@@ -1313,8 +1303,8 @@ namespace AlchemyImpl
                                   static_cast<double>(Trig[1]) * Alpha + C.x;
                 const unsigned long UvIndex = 2 - Corner;
                 Vertex->Diffuse = Diffuse;
-                std::memcpy(&Vertex->U, &TriU[UvIndex], sizeof(float));
-                std::memcpy(&Vertex->V, &TriV[UvIndex], sizeof(float));
+                Vertex->U = TriU[UvIndex];
+                Vertex->V = TriV[UvIndex];
                 Vertex->X = static_cast<float>(X);
                 if (Corner == 2)
                     Vertex->Y = static_cast<float>(ThirdY);
@@ -1503,9 +1493,9 @@ namespace AlchemyImpl
             Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, FirstInnerTime);
         const double FirstSide = static_cast<double>(FirstB) > FirstC ? FirstB : FirstC;
         const double FirstRadius = FirstSide * FirstPrimary;
-        std::memcpy(OutSphere, &Head->PosX, sizeof(float) * 2);
+        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
         OutSphere[3] = static_cast<float>(FirstRadius);
-        std::memcpy(OutSphere + 2, &Head->PosZ, sizeof(float));
+        OutSphere[2] = Head->Pos.z;
         const FPooledParticle* Tail = InstanceListTail_;
         if (Head != Tail)
         {
@@ -1519,9 +1509,9 @@ namespace AlchemyImpl
             const double TailSide = static_cast<double>(TailB) > TailC ? TailB : TailC;
             const double TailRadius = TailSide * TailPrimary;
             float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->PosX, sizeof(float) * 2);
+            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
             TailSphere[3] = static_cast<float>(TailRadius);
-            std::memcpy(TailSphere + 2, &Tail->PosZ, sizeof(float));
+            TailSphere[2] = Tail->Pos.z;
             MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
                 EPerpRectBoundsDistance::RectRoundedYzx);
             const FPooledParticle* Particle = Head->Next;
@@ -1537,9 +1527,9 @@ namespace AlchemyImpl
                 const double Side = static_cast<double>(B) > C ? B : C;
                 const double Radius = Side * Primary;
                 float Sphere[4];
-                std::memcpy(Sphere, &Particle->PosX, sizeof(float) * 2);
+                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
                 Sphere[3] = static_cast<float>(Radius);
-                std::memcpy(Sphere + 2, &Particle->PosZ, sizeof(float));
+                Sphere[2] = Particle->Pos.z;
                 MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
                     EPerpRectBoundsDistance::RectRoundedYzx);
             }
@@ -1550,7 +1540,7 @@ namespace AlchemyImpl
             *reinterpret_cast<const Vector*>(OutSphere));
         float WorldSphere[4];
         std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        std::memcpy(WorldSphere + 3, OutSphere + 3, sizeof(float));
+        WorldSphere[3] = OutSphere[3];
         std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
         return GR_OK;
     }
@@ -1609,8 +1599,7 @@ namespace AlchemyImpl
         CallSetRenderState(G_RenderPipeline, D3DRS_SRCBLEND, static_cast<int>(Blend[0]));
         CallSetRenderState(G_RenderPipeline, D3DRS_DESTBLEND, static_cast<int>(Blend[1]));
 
-        unsigned long FrameTexture = 0;
-        std::memcpy(&FrameTexture, &Texture_.Frame[0], sizeof(FrameTexture));
+        const unsigned long FrameTexture = BitCast<unsigned long>(Texture_.Frame[0]);
         CallRenderPipelineSetTexture(G_RenderPipeline, 0, static_cast<int>(FrameTexture));
 
         Transform ViewWorld;
@@ -1688,16 +1677,14 @@ namespace AlchemyImpl
                 continue;
             Vector Position;
             Vector Velocity;
-            std::memcpy(&Position, &Particle->PosX, sizeof(Position));
-            std::memcpy(&Velocity, &Particle->VelX, sizeof(Velocity));
+            Position = Particle->Pos;
+            Velocity = Particle->Vel;
             const double VelocitySquared = ((static_cast<double>(Velocity.z) * Velocity.z) +
                 (static_cast<double>(Velocity.y) * Velocity.y)) + (static_cast<double>(Velocity.x) * Velocity.x);
             const float VelocitySeed = static_cast<float>(VelocitySquared);
-            std::int32_t VelocityBits;
-            std::memcpy(&VelocityBits, &VelocitySeed, sizeof(VelocityBits));
+            const std::int32_t VelocityBits = BitCast<std::int32_t>(VelocitySeed);
             const std::uint32_t VelocityGuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(VelocityBits >> 1);
-            float VelocityGuess;
-            std::memcpy(&VelocityGuess, &VelocityGuessBits, sizeof(VelocityGuess));
+            const float VelocityGuess = BitCast<float>(VelocityGuessBits);
             const double VelocityInverse = (1.5 - (((static_cast<double>(VelocityGuess) * VelocityGuess) *
                 VelocitySquared) * 0.5)) * VelocityGuess;
             const float Speed = static_cast<float>(VelocityInverse * VelocitySquared);
@@ -1711,9 +1698,7 @@ namespace AlchemyImpl
             }
             else
             {
-                Velocity.x = 0.0f;
-                Velocity.y = 1.0f;
-                Velocity.z = 0.0f;
+                Velocity = {0.0f, 1.0f, 0.0f};
             }
             Vector Direction;
             Direction.z = static_cast<float>(static_cast<double>(Position.z) - LocalCamera.z);
@@ -1724,11 +1709,9 @@ namespace AlchemyImpl
                 const double DirectionSquared = ((static_cast<double>(Direction.z) * Direction.z) +
                     (static_cast<double>(Direction.x) * Direction.x)) + (static_cast<double>(Direction.y) * Direction.y);
                 const float DirectionSeed = static_cast<float>(DirectionSquared);
-                std::int32_t DirectionBits;
-                std::memcpy(&DirectionBits, &DirectionSeed, sizeof(DirectionBits));
+                const std::int32_t DirectionBits = BitCast<std::int32_t>(DirectionSeed);
                 const std::uint32_t DirectionGuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(DirectionBits >> 1);
-                float DirectionGuess;
-                std::memcpy(&DirectionGuess, &DirectionGuessBits, sizeof(DirectionGuess));
+                const float DirectionGuess = BitCast<float>(DirectionGuessBits);
                 const double DirectionInverse = (1.5 - (((static_cast<double>(DirectionGuess) * DirectionGuess) *
                     DirectionSquared) * 0.5)) * DirectionGuess;
                 const double DirectionLength = DirectionInverse * DirectionSquared;
@@ -1741,9 +1724,7 @@ namespace AlchemyImpl
                 }
                 else
                 {
-                    Direction.x = 0.0f;
-                    Direction.y = 1.0f;
-                    Direction.z = 0.0f;
+                    Direction = {0.0f, 1.0f, 0.0f};
                 }
                 const double UnroundedFacing = std::fabs(((static_cast<double>(Direction.z) * Velocity.z) +
                     (static_cast<double>(Velocity.y) * Direction.y)) + (static_cast<double>(Direction.x) * Velocity.x));
@@ -1808,7 +1789,7 @@ namespace AlchemyImpl
             }
             else
             {
-                std::memcpy(&P0, &Position, sizeof(P0));
+                P0 = Position;
                 if (bStretch)
                 {
                     const double Extent = (static_cast<double>(Speed) * SpeedStretch) + Length;
@@ -1838,11 +1819,9 @@ namespace AlchemyImpl
             const double NormalSquared = ((NormalX * NormalX) + (static_cast<double>(NormalY) * NormalY)) +
                 (NormalZ * NormalZ);
             const float NormalSeed = static_cast<float>(NormalSquared);
-            std::int32_t NormalBits;
-            std::memcpy(&NormalBits, &NormalSeed, sizeof(NormalBits));
+            const std::int32_t NormalBits = BitCast<std::int32_t>(NormalSeed);
             const std::uint32_t NormalGuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(NormalBits >> 1);
-            float NormalGuess;
-            std::memcpy(&NormalGuess, &NormalGuessBits, sizeof(NormalGuess));
+            const float NormalGuess = BitCast<float>(NormalGuessBits);
             const double NormalInverse = (1.5 - (((static_cast<double>(NormalGuess) * NormalGuess) *
                 NormalSquared) * 0.5)) * NormalGuess;
             const double NormalLength = NormalInverse * NormalSquared;
@@ -2016,9 +1995,9 @@ namespace AlchemyImpl
         const float FirstInnerTime = static_cast<float>(static_cast<double>(Head->InvDuration) * Head->Age);
         const double FirstRadius = ForwardAppearanceSingleEval(
             Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstInnerTime) * Scale;
-        std::memcpy(OutSphere, &Head->PosX, sizeof(float) * 2);
+        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
         OutSphere[3] = static_cast<float>(FirstRadius);
-        std::memcpy(OutSphere + 2, &Head->PosZ, sizeof(float));
+        OutSphere[2] = Head->Pos.z;
         const FPooledParticle* Tail = InstanceListTail_;
         if (Head != Tail)
         {
@@ -2026,9 +2005,9 @@ namespace AlchemyImpl
             const double TailRadius = ForwardAppearanceSingleEval(
                 Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime) * Scale;
             float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->PosX, sizeof(float) * 2);
+            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
             TailSphere[3] = static_cast<float>(TailRadius);
-            std::memcpy(TailSphere + 2, &Tail->PosZ, sizeof(float));
+            TailSphere[2] = Tail->Pos.z;
             MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
                 EPerpRectBoundsDistance::PerpUnroundedXyz);
             const FPooledParticle* Particle = Head->Next;
@@ -2038,9 +2017,9 @@ namespace AlchemyImpl
                 const double Radius = ForwardAppearanceSingleEval(
                     Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale;
                 float Sphere[4];
-                std::memcpy(Sphere, &Particle->PosX, sizeof(float) * 2);
+                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
                 Sphere[3] = static_cast<float>(Radius);
-                std::memcpy(Sphere + 2, &Particle->PosZ, sizeof(float));
+                Sphere[2] = Particle->Pos.z;
                 MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
                     EPerpRectBoundsDistance::PerpUnroundedXyz);
             }
@@ -2050,7 +2029,7 @@ namespace AlchemyImpl
             WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
         float WorldSphere[4];
         std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        std::memcpy(WorldSphere + 3, OutSphere + 3, sizeof(float));
+        WorldSphere[3] = OutSphere[3];
         std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
         return GR_OK;
     }
@@ -2070,15 +2049,11 @@ namespace AlchemyImpl
         Vector* const Axis = &reinterpret_cast<FPooledPerpParticle*>(InstanceListTail_)->Axis;
         if (bParallel)
         {
-            Axis->x = 0.0f;
-            Axis->y = 0.0f;
-            Axis->z = 1.0f;
+            *Axis = {0.0f, 0.0f, 1.0f};
         }
         else
         {
-            Axis->x = 1.0f;
-            Axis->y = 0.0f;
-            Axis->z = 0.0f;
+            *Axis = {1.0f, 0.0f, 0.0f};
         }
         return GR_OK;
     }
@@ -2129,8 +2104,7 @@ namespace AlchemyImpl
         G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, static_cast<int>(Descriptor_->BlendInfo[0]));
         G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, static_cast<int>(Descriptor_->BlendInfo[1]));
 
-        void* FrameTexture = nullptr;
-        std::memcpy(&FrameTexture, &Texture_.Frame[0], sizeof(FrameTexture));
+        void* const FrameTexture = BitCast<void*>(Texture_.Frame[0]);
         G_RenderPipeline->SetTextureStageTexture(0, FrameTexture);
 
         ICamera* const Camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
@@ -2139,7 +2113,7 @@ namespace AlchemyImpl
         Shared3DMath()->MulTransform(ViewWorld, *reinterpret_cast<const Transform*>(View),
                                    NodeWorldXform_);
         Transform Modelview;
-        std::memcpy(&Modelview, &ViewWorld, sizeof(Modelview));
+        Modelview = ViewWorld;
         G_RenderPipeline->SetModelview(&Modelview);
 
         AlDrawContextDraw(G_PerpDrawContext);
@@ -2190,7 +2164,7 @@ namespace AlchemyImpl
         std::int32_t LastFrame = -1;
         ICamera* const Camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
         Vector CameraPosition;
-        std::memcpy(&CameraPosition, Camera->GetPosition(), sizeof(CameraPosition));
+        CameraPosition = *Camera->GetPosition();
         const float Scale = static_cast<float>(ForwardAppearanceSingleEval(
             Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_));
 
@@ -2208,17 +2182,15 @@ namespace AlchemyImpl
 
             Vector* const Axis = &reinterpret_cast<FPooledPerpParticle*>(Particle)->Axis;
             Vector Velocity;
-            std::memcpy(&Velocity, &Particle->VelX, sizeof(Velocity));
+            Velocity = Particle->Vel;
             Vector PreviousAxis;
-            std::memcpy(&PreviousAxis, Axis, sizeof(PreviousAxis));
+            PreviousAxis = *Axis;
             const double VelocitySquared = ((static_cast<double>(Velocity.x) * Velocity.x) +
                 (static_cast<double>(Velocity.z) * Velocity.z)) + (static_cast<double>(Velocity.y) * Velocity.y);
             const float RoundedVelocitySquared = static_cast<float>(VelocitySquared);
-            std::int32_t VelocityBits;
-            std::memcpy(&VelocityBits, &RoundedVelocitySquared, sizeof(VelocityBits));
+            const std::int32_t VelocityBits = BitCast<std::int32_t>(RoundedVelocitySquared);
             const std::uint32_t VelocityGuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(VelocityBits >> 1);
-            float VelocityGuess;
-            std::memcpy(&VelocityGuess, &VelocityGuessBits, sizeof(VelocityGuess));
+            const float VelocityGuess = BitCast<float>(VelocityGuessBits);
             const double VelocityInverse = (1.5 - (((static_cast<double>(VelocityGuess) * VelocityGuess) *
                 VelocitySquared) * 0.5)) * VelocityGuess;
             const double VelocityLength = VelocitySquared * VelocityInverse;
@@ -2231,9 +2203,7 @@ namespace AlchemyImpl
             }
             else
             {
-                Velocity.x = 0.0f;
-                Velocity.y = 1.0f;
-                Velocity.z = 0.0f;
+                Velocity = {0.0f, 1.0f, 0.0f};
                 const double DifferenceX = -static_cast<double>(PreviousAxis.x);
                 const double DifferenceY = 1.0 - PreviousAxis.y;
                 const double DifferenceZ = -static_cast<double>(PreviousAxis.z);
@@ -2246,7 +2216,7 @@ namespace AlchemyImpl
                 }
             }
             Vector Position;
-            std::memcpy(&Position, &Particle->PosX, sizeof(Position));
+            Position = Particle->Pos;
             if (bCameraFade)
             {
                 Vector LocalCamera;
@@ -2258,11 +2228,9 @@ namespace AlchemyImpl
                 const double CameraSquared = ((static_cast<double>(ToCamera.x) * ToCamera.x) +
                     (static_cast<double>(ToCamera.z) * ToCamera.z)) + (static_cast<double>(ToCamera.y) * ToCamera.y);
                 const float RoundedCameraSquared = static_cast<float>(CameraSquared);
-                std::int32_t CameraBits;
-                std::memcpy(&CameraBits, &RoundedCameraSquared, sizeof(CameraBits));
+                const std::int32_t CameraBits = BitCast<std::int32_t>(RoundedCameraSquared);
                 const std::uint32_t CameraGuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(CameraBits >> 1);
-                float CameraGuess;
-                std::memcpy(&CameraGuess, &CameraGuessBits, sizeof(CameraGuess));
+                const float CameraGuess = BitCast<float>(CameraGuessBits);
                 const double CameraInverse = (1.5 - (((static_cast<double>(CameraGuess) * CameraGuess) *
                     CameraSquared) * 0.5)) * CameraGuess;
                 const double CameraLength = CameraSquared * CameraInverse;
@@ -2275,9 +2243,7 @@ namespace AlchemyImpl
                 }
                 else
                 {
-                    ToCamera.x = 0.0f;
-                    ToCamera.y = 1.0f;
-                    ToCamera.z = 0.0f;
+                    ToCamera = {0.0f, 1.0f, 0.0f};
                 }
                 const double Dot = ((static_cast<double>(ToCamera.x) * Velocity.x) +
                     (static_cast<double>(ToCamera.z) * Velocity.z)) + (static_cast<double>(ToCamera.y) * Velocity.y);
@@ -2333,11 +2299,9 @@ namespace AlchemyImpl
                 (static_cast<double>(PreviousAxis.y) * Velocity.x));
             const float NormalSquared = static_cast<float>(((static_cast<double>(NormalX) * NormalX) +
                 (static_cast<double>(NormalZ) * NormalZ)) + (static_cast<double>(NormalY) * NormalY));
-            std::int32_t NormalBits;
-            std::memcpy(&NormalBits, &NormalSquared, sizeof(NormalBits));
+            const std::int32_t NormalBits = BitCast<std::int32_t>(NormalSquared);
             const std::uint32_t NormalGuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(NormalBits >> 1);
-            float NormalGuess;
-            std::memcpy(&NormalGuess, &NormalGuessBits, sizeof(NormalGuess));
+            const float NormalGuess = BitCast<float>(NormalGuessBits);
             const double NormalInverse = (1.5 - (((static_cast<double>(NormalGuess) * NormalGuess) *
                 NormalSquared) * 0.5)) * NormalGuess;
             const double NormalizedX = static_cast<double>(NormalX) * NormalInverse;
@@ -2351,7 +2315,7 @@ namespace AlchemyImpl
                 (static_cast<double>(NormalizedZ) * Velocity.x));
             NewAxis.z = static_cast<float>((static_cast<double>(NormalizedY) * Velocity.x) -
                 (static_cast<double>(Velocity.y) * NormalizedX));
-            std::memcpy(Axis, &NewAxis, sizeof(NewAxis));
+            *Axis = NewAxis;
             const float ScaledNormalX = static_cast<float>(NormalizedX * HalfSize);
             const float ScaledNormalY = static_cast<float>(static_cast<double>(NormalizedY) * HalfSize);
             const float ScaledNormalZ = static_cast<float>(static_cast<double>(NormalizedZ) * HalfSize);
@@ -2392,11 +2356,11 @@ namespace AlchemyImpl
             else
             {
                 FAlchemyVertex* const Vertex = Context.LockedVerts;
-                std::memcpy(&Vertex->Z, &VertexBZ, sizeof(VertexBZ));
-                std::memcpy(&Vertex->U, &FrameBlock[1], sizeof(Vertex->U));
+                Vertex->Z = VertexBZ;
+                BitCopy(Vertex->U, FrameBlock[1]);
                 Vertex->X = static_cast<float>(static_cast<double>(Position.x) - SumX);
                 Vertex->Diffuse = Diffuse;
-                std::memcpy(&Vertex->V, &FrameBlock[2], sizeof(Vertex->V));
+                BitCopy(Vertex->V, FrameBlock[2]);
                 Vertex->Y = static_cast<float>(VertexBY);
                 Context.LockedVerts = Vertex + 1;
                 IndexB = Context.VertCount;
@@ -2410,11 +2374,11 @@ namespace AlchemyImpl
             else
             {
                 FAlchemyVertex* const Vertex = Context.LockedVerts;
-                std::memcpy(&Vertex->Z, &VertexCZ, sizeof(VertexCZ));
-                std::memcpy(&Vertex->U, &FrameBlock[3], sizeof(Vertex->U));
+                Vertex->Z = VertexCZ;
+                BitCopy(Vertex->U, FrameBlock[3]);
                 Vertex->X = static_cast<float>(static_cast<double>(SumX) + Position.x);
                 Vertex->Diffuse = Diffuse;
-                std::memcpy(&Vertex->V, &FrameBlock[4], sizeof(Vertex->V));
+                BitCopy(Vertex->V, FrameBlock[4]);
                 Vertex->Y = static_cast<float>(VertexCY);
                 Context.LockedVerts = Vertex + 1;
                 IndexC = Context.VertCount;
@@ -2433,7 +2397,7 @@ namespace AlchemyImpl
                 Vertex.Y = static_cast<float>(static_cast<double>(Position.y) - DifferenceY);
                 Vertex.X = static_cast<float>(static_cast<double>(Position.x) - DifferenceX);
                 FAlchemyVertex* const Out = Context.LockedVerts;
-                std::memcpy(Out, &Vertex, sizeof(Vertex));
+                *Out = Vertex;
                 Context.LockedVerts = Out + 1;
                 IndexD = Context.VertCount;
                 Context.VertCount = static_cast<unsigned short>(Context.VertCount + 1);
@@ -2525,7 +2489,7 @@ namespace AlchemyImpl
         const float Scale = static_cast<float>(ForwardAppearanceSingleEval(
             Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_));
         float FirstOuterTime;
-        std::memcpy(&FirstOuterTime, &AppearanceOuterTime_, sizeof(float));
+        FirstOuterTime = AppearanceOuterTime_;
         const float FirstInnerTime = static_cast<float>(static_cast<double>(Head->InvDuration) * Head->Age);
         const float FirstPrimary = static_cast<float>(ForwardAppearanceSingleEval(
             Descriptor_->PrimarySizeRamp, FirstOuterTime, FirstInnerTime) * Scale);
@@ -2535,9 +2499,9 @@ namespace AlchemyImpl
             Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, FirstInnerTime);
         const double FirstSide = FirstC > static_cast<double>(FirstB) ? FirstC : FirstB;
         const double FirstRadius = FirstSide * FirstPrimary;
-        std::memcpy(OutSphere, &Head->PosX, sizeof(float) * 2);
+        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
         OutSphere[3] = static_cast<float>(FirstRadius);
-        std::memcpy(OutSphere + 2, &Head->PosZ, sizeof(float));
+        OutSphere[2] = Head->Pos.z;
         const FPooledParticle* const Tail = InstanceListTail_;
         if (Head != Tail)
         {
@@ -2551,9 +2515,9 @@ namespace AlchemyImpl
             const double TailSide = TailC > static_cast<double>(TailB) ? TailC : TailB;
             const double TailRadius = TailSide * TailPrimary;
             float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->PosX, sizeof(float) * 2);
+            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
             TailSphere[3] = static_cast<float>(TailRadius);
-            std::memcpy(TailSphere + 2, &Tail->PosZ, sizeof(float));
+            TailSphere[2] = Tail->Pos.z;
             MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
                 EPerpRectBoundsDistance::RectRoundedYzx);
             const FPooledParticle* Particle = Head->Next;
@@ -2569,9 +2533,9 @@ namespace AlchemyImpl
                 const double Side = C > static_cast<double>(B) ? C : B;
                 const double Radius = Side * Primary;
                 float Sphere[4];
-                std::memcpy(Sphere, &Particle->PosX, sizeof(float) * 2);
+                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
                 Sphere[3] = static_cast<float>(Radius);
-                std::memcpy(Sphere + 2, &Particle->PosZ, sizeof(float));
+                Sphere[2] = Particle->Pos.z;
                 MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
                     EPerpRectBoundsDistance::RectRoundedYzx);
             }
@@ -2581,7 +2545,7 @@ namespace AlchemyImpl
             WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
         float WorldSphere[4];
         std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        std::memcpy(WorldSphere + 3, OutSphere + 3, sizeof(float));
+        WorldSphere[3] = OutSphere[3];
         std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
         return GR_OK;
     }
@@ -2630,9 +2594,9 @@ namespace AlchemyImpl
             float InverseW;
             ComputeGeneralInverseTransform(NodeWorldXform_,
                 InverseTemporary, InverseW);
-            std::memcpy(&InverseNode, &InverseTemporary, sizeof(InverseNode));
+            InverseNode = InverseTemporary;
             ICamera* const Camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
-            std::memcpy(&CameraPosition, Camera->GetPosition(), sizeof(CameraPosition));
+            CameraPosition = *Camera->GetPosition();
         }
         float FrameBlock[5];
         std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
@@ -2657,15 +2621,11 @@ namespace AlchemyImpl
             if (SizeScale < TinyScale)
                 continue;
             float Position[3];
-            std::memcpy(Position, &Particle->PosX, sizeof(Position));
+            std::memcpy(Position, &Particle->Pos.x, sizeof(Position));
             Transform M;
             if (static_cast<unsigned char>(Descriptor_->LocalTransform->IsIdentity()) == 0)
             {
-                unsigned long OuterBits;
-                unsigned long InnerBits;
-                std::memcpy(&OuterBits, &AppearanceOuterTime_, sizeof(OuterBits));
-                std::memcpy(&InnerBits, &InnerTime, sizeof(InnerBits));
-                Descriptor_->LocalTransform->Evaluate(OuterBits, InnerBits, &M);
+                Descriptor_->LocalTransform->Evaluate(AppearanceOuterTime_, InnerTime, &M);
                 Position[0] = static_cast<float>(static_cast<double>(M.Translation.x) + Position[0]);
                 Position[1] = static_cast<float>(static_cast<double>(Position[1]) + M.Translation.y);
                 Position[2] = static_cast<float>(static_cast<double>(Position[2]) + M.Translation.z);
@@ -2673,9 +2633,7 @@ namespace AlchemyImpl
             else
             {
                 FillIdentity3x3(&M.Rotation);
-                M.Translation.z = 0.0f;
-                M.Translation.y = 0.0f;
-                M.Translation.x = 0.0f;
+                M.Translation = {0.0f, 0.0f, 0.0f};
             }
             if (bCameraFade)
             {
@@ -2700,11 +2658,9 @@ namespace AlchemyImpl
                 const double SquareY = static_cast<double>(Direction[1]) * Direction[1];
                 const double LengthSquared = SumXz + SquareY;
                 const float SeedInput = static_cast<float>(LengthSquared);
-                std::int32_t LengthBits;
-                std::memcpy(&LengthBits, &SeedInput, sizeof(LengthBits));
+                const std::int32_t LengthBits = BitCast<std::int32_t>(SeedInput);
                 const std::uint32_t GuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(LengthBits >> 1);
-                float Guess;
-                std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+                const float Guess = BitCast<float>(GuessBits);
                 const double InverseLength = (1.5 - (((static_cast<double>(Guess) * Guess) * LengthSquared) * 0.5)) * Guess;
                 const double Length = InverseLength * LengthSquared;
                 if (!(Length <= TinyLength))
@@ -2746,7 +2702,7 @@ namespace AlchemyImpl
                     Descriptor_->FrameRamp, AppearanceOuterTime_, InnerTime);
                 const std::uint32_t CountBits = Texture_.FrameCount - 1u;
                 std::int32_t SignedCount;
-                std::memcpy(&SignedCount, &CountBits, sizeof(SignedCount));
+                SignedCount = static_cast<int>(CountBits);
                 const std::int64_t FrameInteger = static_cast<std::int64_t>(FramePosition * SignedCount);
                 const std::int32_t Frame = static_cast<std::int32_t>(FrameInteger);
                 if (Frame != LastFrame)
@@ -2829,12 +2785,12 @@ namespace AlchemyImpl
                 }
                 else if (Corner != 3)
                 {
-                    std::memcpy(&Vertex->Z, &Corners[Corner][2], sizeof(float));
+                    Vertex->Z = Corners[Corner][2];
                     Vertex->X = static_cast<float>(LoadAppearanceScalar(Corners[Corner][0]));
-                    std::memcpy(&Vertex->U, &FrameBlock[Corner == 1 ? 1 : 3], sizeof(float));
+                    BitCopy(Vertex->U, FrameBlock[Corner == 1 ? 1 : 3]);
                     Vertex->Y = static_cast<float>(Y);
                     Vertex->Diffuse = Diffuse;
-                    std::memcpy(&Vertex->V, &FrameBlock[Corner == 1 ? 2 : 4], sizeof(float));
+                    BitCopy(Vertex->V, FrameBlock[Corner == 1 ? 2 : 4]);
                 }
                 else
                 {
@@ -2844,12 +2800,12 @@ namespace AlchemyImpl
                     Values[2] = static_cast<float>(LoadAppearanceScalar(Corners[3][2]));
                     Values[1] = static_cast<float>(LoadAppearanceScalar(Corners[3][1]));
                     Values[0] = static_cast<float>(LoadAppearanceScalar(Corners[3][0]));
-                    std::memcpy(&Vertex->X, &Values[0], sizeof(float));
-                    std::memcpy(&Vertex->Y, &Values[1], sizeof(float));
-                    std::memcpy(&Vertex->Z, &Values[2], sizeof(float));
+                    Vertex->X = Values[0];
+                    Vertex->Y = Values[1];
+                    Vertex->Z = Values[2];
                     Vertex->Diffuse = Diffuse;
-                    std::memcpy(&Vertex->U, &Values[3], sizeof(float));
-                    std::memcpy(&Vertex->V, &Values[4], sizeof(float));
+                    Vertex->U = Values[3];
+                    Vertex->V = Values[4];
                 }
                 Indices[Corner] = static_cast<unsigned short>(Count);
                 G_OrientedDrawContext.LockedVerts = Vertex + 1;
@@ -2862,8 +2818,7 @@ namespace AlchemyImpl
         ++G_DrawCounters[1];
         G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, static_cast<int>(Descriptor_->BlendInfo[0]));
         G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, static_cast<int>(Descriptor_->BlendInfo[1]));
-        void* FrameTexture;
-        std::memcpy(&FrameTexture, Texture_.Frame, sizeof(FrameTexture));
+        void* const FrameTexture = BitCast<void*>(Texture_.Frame[0]);
         G_RenderPipeline->SetTextureStageTexture(0, FrameTexture);
         ICamera* const Camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
         Transform ViewWorld;
@@ -2880,12 +2835,8 @@ namespace AlchemyImpl
           LastDt_(BitCast<float>(0x3d4ccccdu)), LastCameraStep_(0.0f)
     {
         FillIdentity3x3(&ViewXform_.Rotation);
-        ViewXform_.Translation.x = 0.0f;
-        ViewXform_.Translation.y = 0.0f;
-        ViewXform_.Translation.z = 0.0f;
-        LastCameraPos_.x = 0.0f;
-        LastCameraPos_.y = 0.0f;
-        LastCameraPos_.z = 0.0f;
+        ViewXform_.Translation = {0.0f, 0.0f, 0.0f};
+        LastCameraPos_ = {0.0f, 0.0f, 0.0f};
     }
 
     // FUN_0620f6b0: the set FUN_0620ef80 (perp's builder, cached at node+0xe8).
@@ -2989,9 +2940,9 @@ namespace AlchemyImpl
         const float FirstInnerTime = static_cast<float>(static_cast<double>(Head->InvDuration) * Head->Age);
         const double FirstRadius = ForwardAppearanceSingleEval(
             Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstInnerTime);
-        std::memcpy(OutSphere, &Head->PosX, sizeof(float) * 2);
+        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
         OutSphere[3] = static_cast<float>(FirstRadius);
-        std::memcpy(OutSphere + 2, &Head->PosZ, sizeof(float));
+        OutSphere[2] = Head->Pos.z;
         const FPooledParticle* const Tail = InstanceListTail_;
         if (Head != Tail)
         {
@@ -2999,9 +2950,9 @@ namespace AlchemyImpl
             const double TailRadius = ForwardAppearanceSingleEval(
                 Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime);
             float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->PosX, sizeof(float) * 2);
+            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
             TailSphere[3] = static_cast<float>(TailRadius);
-            std::memcpy(TailSphere + 2, &Tail->PosZ, sizeof(float));
+            TailSphere[2] = Tail->Pos.z;
             MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
                 EPerpRectBoundsDistance::PerpUnroundedXyz);
             const FPooledParticle* Particle = Head->Next;
@@ -3011,9 +2962,9 @@ namespace AlchemyImpl
                 const double Radius = ForwardAppearanceSingleEval(
                     Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime);
                 float Sphere[4];
-                std::memcpy(Sphere, &Particle->PosX, sizeof(float) * 2);
+                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
                 Sphere[3] = static_cast<float>(Radius);
-                std::memcpy(Sphere + 2, &Particle->PosZ, sizeof(float));
+                Sphere[2] = Particle->Pos.z;
                 MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
                     EPerpRectBoundsDistance::PerpUnroundedXyz);
             }
@@ -3023,7 +2974,7 @@ namespace AlchemyImpl
             WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
         float WorldSphere[4];
         std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        std::memcpy(WorldSphere + 3, OutSphere + 3, sizeof(float));
+        WorldSphere[3] = OutSphere[3];
         std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
         return GR_OK;
     }
@@ -3040,12 +2991,8 @@ namespace AlchemyImpl
         FPooledParticle* Particle = static_cast<FPooledParticle*>(AllocPoolItem(&G_PoolDust));
         if (Particle != nullptr)
         {
-            Particle->PosX = Six[0];
-            Particle->PosY = Six[1];
-            Particle->PosZ = Six[2];
-            Particle->VelX = Six[3];
-            Particle->VelY = Six[4];
-            Particle->VelZ = Six[5];
+            Particle->Pos = {Six[0], Six[1], Six[2]};
+            Particle->Vel = {Six[3], Six[4], Six[5]};
             Particle->Appearance = this;
             Particle->Age = Age;
             Particle->Duration = Duration;
@@ -3103,7 +3050,7 @@ namespace AlchemyImpl
 
         Vector CameraPos;
         ICamera* const PositionCamera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
-        std::memcpy(&CameraPos, PositionCamera->GetPosition(), sizeof(CameraPos));
+        CameraPos = *PositionCamera->GetPosition();
         Vector CameraDelta;
         StoreAlchemyFpuFloat(CameraDelta.x, static_cast<double>(CameraPos.x) - LastCameraPos_.x);
         StoreAlchemyFpuFloat(CameraDelta.y, static_cast<double>(CameraPos.y) - LastCameraPos_.y);
@@ -3158,13 +3105,13 @@ namespace AlchemyImpl
             if ((Flags & kAppFlagFlipTexU) != 0)
             {
                 const double Swap = LoadAppearanceScalar(FrameBlock[1]);
-                std::memcpy(&FrameBlock[1], &FrameBlock[3], sizeof(float));
+                BitCopy(FrameBlock[1], FrameBlock[3]);
                 StoreAlchemyFpuFloat(FrameBlock[3], (Swap));
             }
             if ((Flags & kAppFlagFlipTexV) != 0)
             {
                 const double Swap = LoadAppearanceScalar(FrameBlock[2]);
-                std::memcpy(&FrameBlock[2], &FrameBlock[4], sizeof(float));
+                BitCopy(FrameBlock[2], FrameBlock[4]);
                 StoreAlchemyFpuFloat(FrameBlock[4], (Swap));
             }
             const float& U0 = FrameBlock[1];
@@ -3177,7 +3124,7 @@ namespace AlchemyImpl
                 float C[3];
                 Shared3DMath()->TransformXform(*reinterpret_cast<Vector*>(C),
                     ViewXform_,
-                    *reinterpret_cast<const Vector*>(&Particle->PosX));
+                    Particle->Pos);
 
                 if (!(C[2] > -1.0f) && !(LastView[2] > -1.0f))
                 {
@@ -3209,11 +3156,9 @@ namespace AlchemyImpl
                     float LenSq;
                     StoreAlchemyFpuFloat(LenSq, ((static_cast<double>(Uy) * Uy +
                         static_cast<double>(Ux) * Ux) + UnroundedUz * UnroundedUz));
-                    std::int32_t LengthBits;
-                    std::memcpy(&LengthBits, &LenSq, sizeof(LengthBits));
+                    const std::int32_t LengthBits = BitCast<std::int32_t>(LenSq);
                     const std::uint32_t GuessBits = 0x5f3759dfu - static_cast<std::uint32_t>(LengthBits >> 1);
-                    float Guess;
-                    std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+                    const float Guess = BitCast<float>(GuessBits);
                     const double GuessSquared = static_cast<double>(Guess) * Guess;
                     const double InvLen = (1.5 - ((GuessSquared * LenSq) * 0.5)) * Guess;
                     StoreAlchemyFpuFloat(Ux, (static_cast<double>(Ux) * InvLen));
@@ -3328,7 +3273,7 @@ namespace AlchemyImpl
                         {
                             FAlchemyVertex* const Vert = G_DustDrawContext.LockedVerts;
                             StoreAlchemyFpuFloat(Vert->X, static_cast<double>(C[0]) + Bx);
-                            std::memcpy(&Vert->Z, &LastZ, sizeof(float));
+                            Vert->Z = LastZ;
                             Vert->Diffuse = Diffuse;
                             StoreAlchemyFpuFloat(Vert->Y, LastY);
                             StoreAlchemyFpuFloat(Vert->U, LoadAppearanceScalar(U0));
@@ -3349,21 +3294,18 @@ namespace AlchemyImpl
                 ++G_DrawCounters[1];
                 CallSetRenderState(G_RenderPipeline, D3DRS_SRCBLEND, static_cast<int>(Descriptor_->BlendInfo[0]));
                 CallSetRenderState(G_RenderPipeline, D3DRS_DESTBLEND, static_cast<int>(Descriptor_->BlendInfo[1]));
-                unsigned long FrameTexture = 0;
-                std::memcpy(&FrameTexture, &Texture_.Frame[0], sizeof(FrameTexture));
+                const unsigned long FrameTexture = BitCast<unsigned long>(Texture_.Frame[0]);
                 CallRenderPipelineSetTexture(G_RenderPipeline, 0, static_cast<int>(FrameTexture));
                 Transform Identity;
                 FillIdentity3x3(&Identity.Rotation);
-                Identity.Translation.x = 0.0f;
-                Identity.Translation.y = 0.0f;
-                Identity.Translation.z = 0.0f;
+                Identity.Translation = {0.0f, 0.0f, 0.0f};
                 CallRenderPipelineSetTransform(G_RenderPipeline, &Identity);
                 AlDrawContextDraw(G_DustDrawContext);
             }
         }
 
-        std::memcpy(&LastCameraPos_, &CameraPos, sizeof(CameraPos));
-        std::memcpy(&LastCameraStep_, &StepLen, sizeof(StepLen));
+        LastCameraPos_ = CameraPos;
+        LastCameraStep_ = StepLen;
         return GR_OK;
     }
 #pragma function(sqrt)
@@ -3406,12 +3348,8 @@ namespace AlchemyImpl
             static_cast<FPooledParticle*>(AllocPoolItem(&G_PoolBeam));
         if (Particle != nullptr)
         {
-            Particle->PosX = Six[0];
-            Particle->PosY = Six[1];
-            Particle->PosZ = Six[2];
-            Particle->VelX = Six[3];
-            Particle->VelY = Six[4];
-            Particle->VelZ = Six[5];
+            Particle->Pos = {Six[0], Six[1], Six[2]};
+            Particle->Vel = {Six[3], Six[4], Six[5]};
             Particle->Appearance = this;
             Particle->Age = Age;
             Particle->Duration = Duration;
@@ -3459,14 +3397,10 @@ namespace AlchemyImpl
             const FPooledParticle* Particle, const double& Frame, const float& Primary)
         {
             const double Product = Frame * Primary;
-            std::uint32_t Word;
-            std::memcpy(&Word, &Particle->PosX, sizeof(Word));
-            std::memcpy(Sphere, &Word, sizeof(Word));
-            std::memcpy(&Word, &Particle->PosY, sizeof(Word));
-            std::memcpy(Sphere + 1, &Word, sizeof(Word));
+            Sphere[0] = Particle->Pos.x;
+            Sphere[1] = Particle->Pos.y;
             const double Radius = Product * 0.5;
-            std::memcpy(&Word, &Particle->PosZ, sizeof(Word));
-            std::memcpy(Sphere + 2, &Word, sizeof(Word));
+            Sphere[2] = Particle->Pos.z;
             StoreAlchemyFpuFloat(Sphere[3], Radius);
         }
 
@@ -3503,12 +3437,10 @@ namespace AlchemyImpl
                 StoreAlchemyFpuFloat(RoundedLengthSquared, SumYz + SquareX);
                 LengthSquared = RoundedLengthSquared;
             }
-            std::int32_t LengthBits;
-            std::memcpy(&LengthBits, &RoundedLengthSquared, sizeof(LengthBits));
+            const std::int32_t LengthBits = BitCast<std::int32_t>(RoundedLengthSquared);
             const std::uint32_t GuessBits = 0x5f3759dfu -
                 static_cast<std::uint32_t>(LengthBits >> 1);
-            float Guess;
-            std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+            const float Guess = BitCast<float>(GuessBits);
             const double GuessSquared = static_cast<double>(Guess) * Guess;
             const double InverseLength = (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
             const double Distance = InverseLength * LengthSquared;
@@ -3518,7 +3450,7 @@ namespace AlchemyImpl
             if (Distance + Sphere[3] < Radius)
             {
                 std::memcpy(Sphere, Center, sizeof(float) * 3);
-                std::memcpy(Sphere + 3, &Radius, sizeof(Radius));
+                Sphere[3] = Radius;
                 return;
             }
             if (static_cast<double>(Radius) + RoundedDistance < Sphere[3])
@@ -3543,7 +3475,7 @@ namespace AlchemyImpl
                 StoreAlchemyFpuFloat(Sphere[1], static_cast<double>(Offset[1]) + Sphere[1]);
                 StoreAlchemyFpuFloat(Sphere[2], static_cast<double>(Offset[2]) + Sphere[2]);
             }
-            std::memcpy(Sphere + 3, &NewRadius, sizeof(NewRadius));
+            Sphere[3] = NewRadius;
         }
         #pragma float_control(pop)
         #pragma optimize("", on)
@@ -3598,7 +3530,7 @@ namespace AlchemyImpl
             WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
         float WorldSphere[4];
         std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        std::memcpy(WorldSphere + 3, OutSphere + 3, sizeof(float));
+        WorldSphere[3] = OutSphere[3];
         std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
         return GR_OK;
     }
@@ -3700,7 +3632,7 @@ namespace AlchemyImpl
         }
         else
         {
-            std::memcpy(&Texture, &Texture_.Frame[0], sizeof(Texture));
+            Texture = BitCast<unsigned long>(Texture_.Frame[0]);
             FillMode = 3;
         }
         G_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(Texture));
@@ -3825,8 +3757,8 @@ namespace AlchemyImpl
             FAlchemyVertex* const Vertex = G_BeamDrawContext.LockedVerts;
             std::memcpy(&Vertex->X, Pos, 3 * sizeof(float));
             Vertex->Diffuse = Diffuse;
-            std::memcpy(&Vertex->U, &U, sizeof(float));
-            std::memcpy(&Vertex->V, &V, sizeof(float));
+            BitCopy(Vertex->U, U);
+            BitCopy(Vertex->V, V);
             G_BeamDrawContext.LockedVerts = Vertex + 1;
             G_BeamDrawContext.VertCount = static_cast<unsigned short>(Count + 1);
             return static_cast<unsigned short>(Count);
@@ -3846,7 +3778,7 @@ namespace AlchemyImpl
             Words.Y = static_cast<float>(LoadAppearanceScalar(Pos[1]));
             Words.X = static_cast<float>(LoadAppearanceScalar(Pos[0]));
             Words.Diffuse = Diffuse;
-            std::memcpy(Vertex, &Words, sizeof(Words));
+            *Vertex = Words;
             G_BeamDrawContext.LockedVerts = Vertex + 1;
             G_BeamDrawContext.VertCount = static_cast<unsigned short>(Count + 1);
             return static_cast<unsigned short>(Count);
@@ -3892,7 +3824,7 @@ namespace AlchemyImpl
                 *reinterpret_cast<Vector*>(Tip),
                 *reinterpret_cast<const Vector*>(NegNodePos));
             float Difference[3];
-            BeamSubtract(Difference, &Head->PosX, Tip);
+            BeamSubtract(Difference, &Head->Pos.x, Tip);
             if (BeamLongSegmentXyz(Difference))
             {
                 bHaveTip = true;
@@ -3909,12 +3841,12 @@ namespace AlchemyImpl
             if ((Descriptor_->Flags & kAppFlagBeamDisablePlaceHolder) != kAppFlagBeamDisablePlaceHolder)
             {
                 float Difference[3];
-                BeamSubtract(Difference, &Next->PosX, &Head->PosX);
+                BeamSubtract(Difference, &Next->Pos.x, &Head->Pos.x);
                 if (BeamLongSegmentXyz(Difference))
                 {
                     const float K = static_cast<float>(BeamExtrapolation(Next->Age, Head->Age));
                     BeamScale(Difference, Difference, K);
-                    BeamSubtract(Tip, &Head->PosX, Difference);
+                    BeamSubtract(Tip, &Head->Pos.x, Difference);
                     bHaveTip = true;
                 }
             }
@@ -3928,18 +3860,16 @@ namespace AlchemyImpl
         State.Counter = 0;
         State.Node = this;
         FillIdentity3x3(&State.Xform.Rotation);
-        State.Xform.Translation.x = 0.0f;
-        State.Xform.Translation.y = 0.0f;
-        State.Xform.Translation.z = 0.0f;
+        State.Xform.Translation = {0.0f, 0.0f, 0.0f};
         State.PrevPos[0] = 0.0f;
         State.PrevPos[1] = 0.0f;
         State.PrevPos[2] = 0.0f;
         Transform Basis;
         ICamera* const Camera = reinterpret_cast<ICamera*>(static_cast<std::uintptr_t>(G_DrawCookie));
         ComposeTransform(&Basis, reinterpret_cast<const Transform*>(Camera->GetOrientation()), NodeWorldXform_);
-        std::memcpy(&State.Xform, &Basis, sizeof(Basis));
+        State.Xform = Basis;
 
-        const float* LeadPos = &Head->PosX;
+        const float* LeadPos = &Head->Pos.x;
         bool bTipNoCap = false;
         if (bHaveTip)
         {
@@ -3972,7 +3902,7 @@ namespace AlchemyImpl
                 if (State.Idx[0] != 0xffff)
                     JoinRing(State, Tip, Diffuse, NewIdx);
 
-                std::memcpy(State.PrevPos, Tip, 3 * sizeof(float));
+                std::memcpy(State.PrevPos, Tip, sizeof(State.PrevPos));
                 State.Idx[0] = NewIdx[0];
                 State.Idx[1] = NewIdx[1];
                 State.Idx[2] = NewIdx[2];
@@ -3994,11 +3924,11 @@ namespace AlchemyImpl
         while (Lead != nullptr)
         {
             float Difference[3];
-            BeamSubtract(Difference, &Lag->PosX, Last);
+            BeamSubtract(Difference, &Lag->Pos.x, Last);
             if (BeamLongSegmentXzy(Difference))
             {
-                EmitRing(State, Lead, &Lag->PosX);
-                Last = &Lag->PosX;
+                EmitRing(State, Lead, &Lag->Pos.x);
+                Last = &Lag->Pos.x;
             }
             Lead = Lead->Next;
             Lag = Lag->Next;
@@ -4026,17 +3956,18 @@ namespace AlchemyImpl
         float Rgb[3];
         ForwardAppearanceRgbEval(State.Node->Descriptor_->ColorRamp, Rgb,
             State.Node->AppearanceOuterTime_, T);
-        // Only red is loaded through x87; green, blue and alpha are raw words.
+        // Only red goes through LoadAppearanceScalar; green and blue are raw word copies, as
+        // retail; alpha is the computed float.
         const double Red = LoadAppearanceScalar(Rgb[0]);
-        std::memcpy(&OutRgba[1], &Rgb[1], sizeof(float));
-        std::memcpy(&OutRgba[2], &Rgb[2], sizeof(float));
+        BitCopy(OutRgba[1], Rgb[1]);
+        BitCopy(OutRgba[2], Rgb[2]);
         OutRgba[0] = static_cast<float>(Red);
-        std::memcpy(&OutRgba[3], &Alpha, sizeof(float));
+        OutRgba[3] = Alpha;
         const FLBeamAppearance* const Node = State.Node;
         const long Parity = Node->bRibbonParity_ ? 1 : 0;
         const float* const V = ((State.Counter & 1) == Parity)
             ? &Node->Texture_.Frame[2] : &Node->Texture_.Frame[4];
-        std::memcpy(OutV, V, sizeof(float));
+        BitCopy(*OutV, *V);
     }
     #pragma float_control(pop)
 
@@ -4078,12 +4009,12 @@ namespace AlchemyImpl
         float Rgba[4];
         ForwardAppearanceRgbEval(State.Node->Descriptor_->ColorRamp, Rgba,
             State.Node->AppearanceOuterTime_, T);
-        std::memcpy(&Rgba[3], &Alpha, sizeof(float));
+        Rgba[3] = Alpha;
         float V;
         const FLBeamAppearance* const Node = State.Node;
         const float* const VWord = ((State.Counter & 1) == (Node->bRibbonParity_ ? 1 : 0))
             ? &Node->Texture_.Frame[2] : &Node->Texture_.Frame[4];
-        std::memcpy(&V, VWord, sizeof(float));
+        BitCopy(V, *VWord);
         const unsigned long Diffuse = PackRingColor(Rgba);
 
         unsigned short NewIdx[4];
@@ -4119,7 +4050,7 @@ namespace AlchemyImpl
         State.Idx[1] = NewIdx[1];
         State.Idx[2] = NewIdx[2];
         State.Idx[3] = NewIdx[3];
-        std::memcpy(State.PrevPos, Pos, 3 * sizeof(float));
+        std::memcpy(State.PrevPos, Pos, sizeof(State.PrevPos));
         ++State.Counter;
     }
     #pragma float_control(pop)
@@ -4211,15 +4142,15 @@ namespace AlchemyImpl
             if (Count == 0)
             {
                 // The radius is written before the Z word is read.
-                std::memcpy(&OutSphere[0], &Particle->PosX, sizeof(float));
-                std::memcpy(&OutSphere[1], &Particle->PosY, sizeof(float));
+                OutSphere[0] = Particle->Pos.x;
+                OutSphere[1] = Particle->Pos.y;
                 OutSphere[3] = 0.0f;
-                std::memcpy(&OutSphere[2], &Particle->PosZ, sizeof(float));
+                OutSphere[2] = Particle->Pos.z;
             }
             else
             {
                 float Center[3];
-                std::memcpy(Center, &Particle->PosX, sizeof(Center));
+                std::memcpy(Center, &Particle->Pos.x, sizeof(Center));
                 MergeMeshBoundsPoint(OutSphere, Center);
             }
             Particle = Particle->Next;
@@ -4320,12 +4251,9 @@ namespace AlchemyImpl
     // FUN_06224c20: (this, Six, Age, Duration),
     // always returns 0. Reached through vtable 0x0624dd90 +0x68 and the this+0xc adjustor
     // thunk FUN_06227330.
-    GENRESULT DACOM_API FxMeshAppearance::EmitOne(const float* Six, unsigned long Extra,
+    GENRESULT DACOM_API FxMeshAppearance::EmitOne(const float* Six, float Age,
                                                   float Duration)
     {
-        float Age = 0.0f;
-        std::memcpy(&Age, &Extra, 4);
-
         // A full mesh pool (DAT_06257a58 == 0) first gives up its oldest particle through
         // its owner (FUN_06224fd0 -> FUN_062257f0; the mesh cleanup is FreePoolItem's mesh
         // branch).
@@ -4385,11 +4313,7 @@ namespace AlchemyImpl
                                { 0.0f, 0.0f, 0.0f } };
             {
                 const float Phase = Age / Duration;
-                unsigned long TimeA = 0;
-                unsigned long TimeB = 0;
-                std::memcpy(&TimeA, &AppearanceOuterTime_, sizeof(TimeA));
-                std::memcpy(&TimeB, &Phase, sizeof(TimeB));
-                Set->ParticleTransform->Evaluate(TimeA, TimeB, &Anim);
+                Set->ParticleTransform->Evaluate(AppearanceOuterTime_, Phase, &Anim);
             }
             const Transform T = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                   { Six[0], Six[1], Six[2] } };
@@ -4414,12 +4338,8 @@ namespace AlchemyImpl
         {
             // The caller's Six (not the transformed copy); the mesh through FUN_062257b0
             // (AddRef, no Release of the old).
-            Particle->PosX = Six[0];
-            Particle->PosY = Six[1];
-            Particle->PosZ = Six[2];
-            Particle->VelX = Six[3];
-            Particle->VelY = Six[4];
-            Particle->VelZ = Six[5];
+            Particle->Pos = {Six[0], Six[1], Six[2]};
+            Particle->Vel = {Six[3], Six[4], Six[5]};
             Particle->Appearance = this;
             Particle->Duration = Duration;
             Particle->Age = Age;
@@ -4465,15 +4385,14 @@ namespace AlchemyImpl
             FPooledParticle* FieldParticle = InstanceListHead_;
             while (FieldParticle != nullptr)
             {
-                AsFxNode(*Field)->ApplyFieldToVel(&FieldParticle->PosX, &FieldParticle->Age);
+                AsFxNode(*Field)->ApplyFieldToVel(&FieldParticle->Pos.x, &FieldParticle->Age);
                 FieldParticle = FieldParticle->Next;
             }
             AsFxNode(*Field)->EndField();
             ++Field;
         }
 
-        unsigned long DtBits = 0;
-        std::memcpy(&DtBits, &Dt, sizeof(DtBits));
+        const unsigned long DtBits = BitCast<unsigned long>(Dt);
         FPooledParticle* Particle = InstanceListHead_;
         while (Particle != nullptr)
         {
@@ -4482,9 +4401,9 @@ namespace AlchemyImpl
             {
                 float Step[3];
                 MeshParticleStep(*Particle, Dt, Step);
-                Particle->PosX += Step[0];
-                Particle->PosY += Step[1];
-                Particle->PosZ += Step[2];
+                Particle->Pos.x += Step[0];
+                Particle->Pos.y += Step[1];
+                Particle->Pos.z += Step[2];
                 IFxMesh* const ParticleMesh = reinterpret_cast<FPooledMeshParticle*>(Particle)->Mesh;
                 ParticleMesh->Update(reinterpret_cast<void*>(static_cast<std::uintptr_t>(DtBits)));
                 Particle = Particle->Next;
@@ -4532,14 +4451,10 @@ namespace AlchemyImpl
                                        { 0.0f, 0.0f, 0.0f } };
                     {
                         const float Phase = Item->Age / Item->Duration;
-                        unsigned long TimeA = 0;
-                        unsigned long TimeB = 0;
-                        std::memcpy(&TimeA, &AppearanceOuterTime_, sizeof(TimeA));
-                        std::memcpy(&TimeB, &Phase, sizeof(TimeB));
-                        Set->ParticleTransform->Evaluate(TimeA, TimeB, &Anim);
+                        Set->ParticleTransform->Evaluate(AppearanceOuterTime_, Phase, &Anim);
                     }
                     const Transform T = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                          { Item->PosX, Item->PosY, Item->PosZ } };
+                                          { Item->Pos.x, Item->Pos.y, Item->Pos.z } };
                     Transform X;
                     Math->MulTransform(X,
                                        *World,
@@ -4553,14 +4468,12 @@ namespace AlchemyImpl
                 else
                 {
                     Transform M;
-                    std::memcpy(&M, Mesh->GetTransform(), sizeof(M));
+                    M = *Mesh->GetTransform();
                     Vector WorldPos;
                     Math->TransformXform(WorldPos,
                                          *World,
-                                         *reinterpret_cast<const Vector*>(&Item->PosX)); // +0x28
-                    M.Translation.x = WorldPos.x;
-                    M.Translation.y = WorldPos.y;
-                    M.Translation.z = WorldPos.z;
+                                         Item->Pos); // +0x28
+                    M.Translation = WorldPos;
                     Mesh->SetTransform(&M);
                 }
             }
@@ -4772,7 +4685,7 @@ namespace AlchemyImpl
         {
             Quaternion Product;
             ParticleMath()->MulQuat(Product, A, B);
-            std::memcpy(&Out, &Product, sizeof(Product));
+            Out = Product;
         }
 
 #pragma optimize("", off)
@@ -4781,12 +4694,10 @@ namespace AlchemyImpl
         __declspec(noinline) double ParticleInverseSqrt(const double& LengthSquared)
         {
             const float RoundedLengthSquared = static_cast<float>(LengthSquared);
-            std::int32_t LengthBits;
-            std::memcpy(&LengthBits, &RoundedLengthSquared, sizeof(LengthBits));
+            const std::int32_t LengthBits = BitCast<std::int32_t>(RoundedLengthSquared);
             const std::uint32_t GuessBits = 0x5f3759dfu -
                 static_cast<std::uint32_t>(LengthBits >> 1);
-            float Guess;
-            std::memcpy(&Guess, &GuessBits, sizeof(Guess));
+            const float Guess = BitCast<float>(GuessBits);
             const double GuessSquared = static_cast<double>(Guess) * Guess;
             return (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
         }
@@ -4823,10 +4734,7 @@ namespace AlchemyImpl
         // (0xbfe921fb51000000 = -0.7853981573134661, read from the PE bytes).
         double ParticleTwistAngle()
         {
-            const unsigned long long Bits = 0xbfe921fb51000000ull;
-            double Value = 0.0;
-            std::memcpy(&Value, &Bits, sizeof(Value));
-            return Value;
+            return BitCast<double>(0xbfe921fb51000000ull);
         }
 
         // One sphere of FUN_0622fa10's merge, after the first: Out grows to hold Child.
@@ -4899,7 +4807,7 @@ namespace AlchemyImpl
                 StoreAlchemyFpuFloat(Out[1], static_cast<double>(Offset[1]) + Out[1]);
                 StoreAlchemyFpuFloat(Out[2], static_cast<double>(Offset[2]) + Out[2]);
             }
-            std::memcpy(Out + 3, &NewRadius, sizeof(NewRadius));
+            Out[3] = NewRadius;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -4916,22 +4824,22 @@ namespace AlchemyImpl
                                                                  const float& Dt)
     {
         FParticleAppRecord* const R = AsParticleRecord(Record);
-        const volatile float StepZ = static_cast<float>(static_cast<double>(Dt) * Record->VelZ);
-        const volatile float StepY = static_cast<float>(static_cast<double>(Dt) * Record->VelY);
-        const volatile float StepX = static_cast<float>(static_cast<double>(Dt) * Record->VelX);
-        Record->PosX = static_cast<float>(static_cast<double>(StepX) + Record->PosX);
-        Record->PosY = static_cast<float>(static_cast<double>(StepY) + Record->PosY);
-        Record->PosZ = static_cast<float>(static_cast<double>(StepZ) + Record->PosZ);
+        const volatile float StepZ = static_cast<float>(static_cast<double>(Dt) * Record->Vel.z);
+        const volatile float StepY = static_cast<float>(static_cast<double>(Dt) * Record->Vel.y);
+        const volatile float StepX = static_cast<float>(static_cast<double>(Dt) * Record->Vel.x);
+        Record->Pos.x = static_cast<float>(static_cast<double>(StepX) + Record->Pos.x);
+        Record->Pos.y = static_cast<float>(static_cast<double>(StepY) + Record->Pos.y);
+        Record->Pos.z = static_cast<float>(static_cast<double>(StepZ) + Record->Pos.z);
 
         Transform M;
         FillIdentity3x3(&M.Rotation);
-        std::memcpy(&M.Translation, &Record->PosX, 3 * sizeof(float));
+        M.Translation = Record->Pos;
 
         const unsigned long Flags = ParticleProps()->Flags; // [[node+0xc0]+0xa0]
         if ((Flags & kParticleFlagUseDynamicRotation) != 0)
         {
             float N[3];
-            std::memcpy(N, &Record->VelX, sizeof(N));
+            std::memcpy(N, &Record->Vel.x, sizeof(N));
             const float LenSqA = static_cast<float>(
                 (static_cast<double>(N[2]) * N[2] + static_cast<double>(N[0]) * N[0]) +
                 static_cast<double>(N[1]) * N[1]);
@@ -4940,9 +4848,9 @@ namespace AlchemyImpl
             StoreAlchemyFpuFloat(N[0], static_cast<double>(N[0]) * InvLen);
             StoreAlchemyFpuFloat(N[1], static_cast<double>(N[1]) * InvLen);
             const double Nz = InvLen * N[2];
-            const volatile double SpeedZ = Record->VelZ;
-            const volatile double SpeedY = Record->VelY;
-            const volatile double SpeedX = Record->VelX;
+            const volatile double SpeedZ = Record->Vel.z;
+            const volatile double SpeedY = Record->Vel.y;
+            const volatile double SpeedX = Record->Vel.x;
             const double SquareX = SpeedX * SpeedX;
             const double SquareY = SpeedY * SpeedY;
             const double SumXy = SquareX + SquareY;
@@ -4961,7 +4869,7 @@ namespace AlchemyImpl
                 const float Scale = static_cast<float>(static_cast<double>(Sine) / ParticleAxisLength(Axis));
                 const double RoundedHalf = StoredHalf;
                 const float Cosine = static_cast<float>(ComputeAlchemyFpuCosine(RoundedHalf));
-                std::memcpy(&Q.w, &Cosine, sizeof(Cosine));
+                Q.w = Cosine;
                 ScaleParticleQuaternionVector(Q, Axis, Scale);
             }
             else
@@ -4974,7 +4882,7 @@ namespace AlchemyImpl
                 Quaternion Q1;
                 const double RoundedHalf = StoredHalf;
                 const float Cosine = static_cast<float>(ComputeAlchemyFpuCosine(RoundedHalf));
-                std::memcpy(&Q1.w, &Cosine, sizeof(Cosine));
+                Q1.w = Cosine;
                 ScaleParticleQuaternionVector(Q1, Axis, Scale);
                 const float TwistAxis[3] = {0.0f, 0.0f, 1.0f};
                 const double Twist = ParticleTwistAngle();
@@ -4983,11 +4891,11 @@ namespace AlchemyImpl
                     static_cast<double>(TwistSine) / ParticleAxisLength(TwistAxis));
                 Quaternion Q2;
                 const float TwistCosine = static_cast<float>(ComputeAlchemyFpuCosine(Twist));
-                std::memcpy(&Q2.w, &TwistCosine, sizeof(TwistCosine));
+                Q2.w = TwistCosine;
                 ScaleParticleQuaternionVector(Q2, TwistAxis, TwistScale);
                 MultiplyParticleQuaternions(Q, Q1, Q2);
             }
-            std::memcpy(&R->VelQuat, &Q, sizeof(Q));
+            R->VelQuat = Q;
             R->Blend = 0.0f;
 
             Matrix Rotation;
@@ -5012,13 +4920,13 @@ namespace AlchemyImpl
                     R->Blend = 1.0f;
                 // Capture the raw interpolation word before lazy creation.
                 float SlerpWeight;
-                std::memcpy(&SlerpWeight, &R->Blend, sizeof(SlerpWeight));
+                BitCopy(SlerpWeight, R->Blend);
                 Quaternion Slerped;
                 // QuatSlerp (+0x58) with the weight pushed as a raw dword.
                 I3DMathEngineQuatSlerpRaw(ParticleMath(), Slerped,
                     R->BlendQuat,
                     R->VelQuat, &SlerpWeight);
-                std::memcpy(&R->BlendQuat, &Slerped, sizeof(Slerped));
+                R->BlendQuat = Slerped;
                 ParticleMath()->QuaternionToMatrix(Rotation,
                     R->BlendQuat); // +0x54
             }
@@ -5027,7 +4935,7 @@ namespace AlchemyImpl
                 ParticleMath()->QuaternionToMatrix(Rotation,
                     R->VelQuat); // +0x54
             }
-            std::memcpy(&M, &Rotation, sizeof(float) * 9);
+            M.Rotation = Rotation;
         }
 
         R->LifeEffect->SetTransform(1, &M);
@@ -5087,9 +4995,9 @@ namespace AlchemyImpl
             {
                 // FUN_06231d30.
                 Record->Base.Appearance = this;
-                std::memcpy(&Record->Base.PosX, CapturedSix, sizeof(CapturedSix));
-                std::memcpy(&Record->Base.Duration, &Duration, sizeof(Duration));
-                std::memcpy(&Record->Base.Age, &Age, sizeof(Age));
+                std::memcpy(&Record->Base.Pos.x, CapturedSix, sizeof(CapturedSix));
+                Record->Base.Duration = Duration;
+                Record->Base.Age = Age;
                 Record->LifeEffect = Held.Value;
                 if (Held.Value != nullptr)
                     Held.Value->AddRef();
@@ -5193,7 +5101,7 @@ namespace AlchemyImpl
                         Transform M = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                        {0.0f, 0.0f, 0.0f}};
                         // Position dwords copied without conversion.
-                        std::memcpy(&M.Translation, &Record->PosX, 3 * sizeof(float));
+                        M.Translation = Record->Pos;
                         R->DeathEffect->SetTransform(1, &M);
                         if (IsNonzeroParticleField(AppearanceOuterTime_))
                             ForwardEffectFloat(R->DeathEffect, &IFxEffect::SetOuterTime,

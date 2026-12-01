@@ -330,9 +330,7 @@ FThornScene::FThornScene()
       LoopCarryMs_(0), SceneUpAxis_(1), SceneFrontAxis_(2)
 {
     MatrixSetIdentity(SceneForwardCsys_.Rotation);
-    SceneForwardCsys_.Translation.x = 0.0f;
-    SceneForwardCsys_.Translation.y = 0.0f;
-    SceneForwardCsys_.Translation.z = 0.0f;
+    SceneForwardCsys_.Translation = {0.0f, 0.0f, 0.0f};
 }
 
 // Retail sets the scene's axes (+0x98/+0x94) only from a SCENE entity, and
@@ -458,8 +456,8 @@ namespace
                               const FThornEntitySnap& Snapshot)
     {
         Destination->Type = Snapshot.Type;
-        std::memcpy(&Destination->Orient, &Snapshot.Orient, sizeof(Destination->Orient));
-        std::memcpy(&Destination->Pos, &Snapshot.Pos, sizeof(Destination->Pos));
+        Destination->Orient = Snapshot.Orient;
+        Destination->Pos = Snapshot.Pos;
         Destination->LtGrp = Snapshot.LtGrp;
         Destination->SrtGrp = Snapshot.SrtGrp;
         Destination->Flags = Snapshot.Flags;
@@ -643,9 +641,9 @@ GENRESULT FThornScene::GetEntityPos(int Index, Vector* OutVec3)
     Transform ParentInput;
     Vector PositionInput;
     Vector World;
-    std::memcpy(&ParentInput.Rotation, &Parent->Rotation, sizeof(ParentInput.Rotation));
-    std::memcpy(&ParentInput.Translation, &Parent->Translation, sizeof(ParentInput.Translation));
-    std::memcpy(&PositionInput, OutVec3, sizeof(PositionInput));
+    ParentInput.Rotation = Parent->Rotation;
+    ParentInput.Translation = Parent->Translation;
+    PositionInput = *OutVec3;
     Math->TransformXform(World, ParentInput, PositionInput);
     // All three result words are loaded before any is stored.
     unsigned int ResultWords[3];
@@ -670,8 +668,8 @@ GENRESULT FThornScene::GetEntityOrient(int Index, Matrix* OutMat9)
     Matrix ParentOrientation;
     Matrix OrientationInput;
     Matrix World;
-    std::memcpy(&ParentOrientation, &Parent->Rotation, sizeof(ParentOrientation));
-    std::memcpy(&OrientationInput, OutMat9, sizeof(OrientationInput));
+    ParentOrientation = Parent->Rotation;
+    OrientationInput = *OutMat9;
     Math->MulMatrix(World, ParentOrientation, OrientationInput);
     float WorldWords[9];
     std::memcpy(WorldWords, &World, sizeof(WorldWords));
@@ -809,9 +807,9 @@ void FThornScene::PushBoundGeoFromScene(const Transform& OldInverse, bool bOrien
         I3DMathEngine* Math = AcquireSceneCsysMathEngine();
         Vector Position;
         Vector PositionResult;
-        std::memcpy(&Position, &PositionWords, sizeof(Position));
+        Position = PositionWords;
         Math->TransformXform(PositionResult, OldInverse, Position);
-        std::memcpy(&PositionWords, &PositionResult, sizeof(PositionWords));
+        PositionWords = PositionResult;
         Entity->InnerSetPos(&PositionWords);
 
         if (!bOrient)
@@ -822,9 +820,9 @@ void FThornScene::PushBoundGeoFromScene(const Transform& OldInverse, bool bOrien
         Math = AcquireSceneCsysMathEngine();
         Matrix Orientation;
         Matrix OrientationResult;
-        std::memcpy(&Orientation, &OrientationWords, sizeof(Orientation));
+        Orientation = OrientationWords;
         Math->MulMatrix(OrientationResult, OldInverse.Rotation, Orientation);
-        std::memcpy(&OrientationWords, &OrientationResult, sizeof(OrientationWords));
+        OrientationWords = OrientationResult;
         Entity->InnerSetOrient(&OrientationWords);
     }
 }

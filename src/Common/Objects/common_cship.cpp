@@ -7,6 +7,7 @@
 
 #include "common_cobject.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDbSystemId
+#include "bit_cast.h"  // BitCast
 #include "x86math.h"
 #include "x87_trig.h"   // retail's inline FSIN / FCOS (CShip::generate_follow_offset)
 
@@ -1568,11 +1569,9 @@ bool CShip::check_formation_follower_status(float MaxDistance)
         // Approximate distance: the 0x5f3759df inverse square root of S rounded to float, one
         // Newton step against the unrounded S (0.5 = DAT_0639c13c, 1.5 = DAT_0639e6d0), times S.
         float const SRounded = (float)(S);
-        int Bits;
-        memcpy(&Bits, &SRounded, sizeof(Bits));
+        int Bits = BitCast<int>(SRounded);
         Bits = 0x5f3759df - (Bits >> 1);
-        float Y;
-        memcpy(&Y, &Bits, sizeof(Y));
+        float const Y = BitCast<float>(Bits);
         double Dist = (double)(Y) * Y;
         Dist *= S;
         Dist *= (double)(0.5f);

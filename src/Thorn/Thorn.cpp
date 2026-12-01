@@ -9,6 +9,7 @@
 // Retail: Thorn.dll.
 
 #include "Thorn.h"
+#include "bit_cast.h"
 #include "text_or_empty.h"
 #include "dacom_factory.h"   // FDacomComponentFactory
 #include "readfile.h"
@@ -133,9 +134,7 @@ namespace
               ComContext_(nullptr), ContextTailRelease_(ComContext_), LoadParser_(nullptr), SaveParser_(nullptr)
         {
             Outer_ = &Inner_;
-            Scene_.ForwardCsys().Translation.x = 0.0f;
-            Scene_.ForwardCsys().Translation.y = 0.0f;
-            Scene_.ForwardCsys().Translation.z = 0.0f;
+            Scene_.ForwardCsys().Translation = {0.0f, 0.0f, 0.0f};
             std::memset(&Scene_.ForwardCsys().Rotation, 0, sizeof(Scene_.ForwardCsys().Rotation));
             Scene_.ForwardCsys().Rotation.E[0][0] = 1.0f;
             Scene_.ForwardCsys().Rotation.E[1][1] = 1.0f;
@@ -574,20 +573,15 @@ namespace
         // IGeoTransformControl facet (+4, .rdata:06f5ad34). QueryInterface / AddRef / Release
         // are the forwarding overrides above.
 
-        // Slot 3, LAB_06f3b530: snapshot the inverse csys, raw-copy three dwords into the
+        // Slot 3, LAB_06f3b530: snapshot the inverse csys, copy the three floats into the
         // forward position, rebuild the inverse and push it to the bound entities.
         GENRESULT DACOM_API SetPosition(const Vector* Position) override
         {
-            Transform OldInverse;
-            std::memcpy(&OldInverse, SceneCsys(), sizeof(OldInverse));
+            Transform OldInverse = *SceneCsys();
             const float* Source = &Position->x;
-            // The three raw forward stores are sequential, matching overlapping input.
+            // Three raw forward copies, sequential, matching overlapping input (as retail).
             for (int Index = 0; Index < 3; ++Index)
-            {
-                unsigned int Word;
-                std::memcpy(&Word, Source + Index, sizeof(Word));
-                std::memcpy(&ScenePos()->x + Index, &Word, sizeof(Word));
-            }
+                BitCopy((&ScenePos()->x)[Index], Source[Index]);
             RebuildSceneCsys();
             Scene_.PushBoundGeoFromScene(OldInverse, false);
             return GR_OK;
@@ -596,16 +590,11 @@ namespace
         // Slot 4, LAB_06f3b6c0: the same for the nine orientation dwords.
         GENRESULT DACOM_API SetOrientation(const Matrix* Orient9) override
         {
-            Transform OldInverse;
-            std::memcpy(&OldInverse, SceneCsys(), sizeof(OldInverse));
+            Transform OldInverse = *SceneCsys();
             const float* Source = &Orient9->E[0][0];
-            // A forward raw copy, with no floating-point conversion.
+            // A forward raw copy, one dword at a time (as retail).
             for (int Index = 0; Index < 9; ++Index)
-            {
-                unsigned int Word;
-                std::memcpy(&Word, Source + Index, sizeof(Word));
-                std::memcpy(&SceneOrient()->E[0][0] + Index, &Word, sizeof(Word));
-            }
+                BitCopy((&SceneOrient()->E[0][0])[Index], Source[Index]);
             RebuildSceneCsys();
             Scene_.PushBoundGeoFromScene(OldInverse, true);
             return GR_OK;
@@ -614,14 +603,14 @@ namespace
         // Slot 5, LAB_06f3b860: three dwords from facet+0x54. Nothing is null-tested.
         GENRESULT DACOM_API GetPosition(Vector* OutPosition) override
         {
-            std::memcpy(OutPosition, ScenePos(), 3 * sizeof(float));
+            *OutPosition = *ScenePos();
             return GR_OK;
         }
 
         // Slot 6, LAB_06f3b880: nine dwords from facet+0x30.
         GENRESULT DACOM_API GetOrientation(Matrix* OutOrient9) override
         {
-            std::memcpy(OutOrient9, SceneOrient(), 9 * sizeof(float));
+            *OutOrient9 = *SceneOrient();
             return GR_OK;
         }
 

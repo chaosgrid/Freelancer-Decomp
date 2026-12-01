@@ -408,9 +408,9 @@ namespace AlchemyImpl
                     Ext[0] = '\0';
             }
             unsigned int SuffixBits;
-            std::memcpy(&SuffixBits, &Suffix, sizeof(SuffixBits));
+            SuffixBits = static_cast<unsigned int>(Suffix);
             ++SuffixBits;
-            std::memcpy(&Suffix, &SuffixBits, sizeof(Suffix));
+            Suffix = static_cast<int>(SuffixBits);
             std::sprintf(G_NodeLibraryResolvedName, "%s#%d%s", Base, Suffix, Ext);
             CurrentName = G_NodeLibraryResolvedName;
         }

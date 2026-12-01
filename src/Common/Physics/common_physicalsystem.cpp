@@ -8,6 +8,7 @@
 // Retail: Common.dll, class PhysicalSystem.
 
 #include "Physics/common_physys_internal.h"
+#include "bit_cast.h"  // BitCast
 
 using namespace CmnPhySys;
 
@@ -60,9 +61,7 @@ namespace
     unsigned PhySys_PartIdOfEdge(IVP_Compact_Edge const* Edge)
     {
         IVP_U_Float_Point const* Point = Edge->GetStartPoint();
-        unsigned PartId;
-        memcpy(&PartId, &Point->HesseVal, sizeof(PartId));
-        return PartId;
+        return BitCast<unsigned>(Point->HesseVal);
     }
 }
 
@@ -188,7 +187,7 @@ static void PhySys_SyncObjectFromBody(CObject* Object)
 
     static_assert(sizeof(Matrix) == sizeof(Matrix), "EngineObject orientation is 9 floats");
     Object->WorldPosition = Position;
-    memcpy(&Object->Orientation, &Orientation, sizeof(Matrix));
+    Object->Orientation = Orientation;
 
     // With an engine instance, read the instance extent (flags 1) and write the same values
     // back, then update the jointed children. Retail reuses the position copy as the vector

@@ -644,7 +644,7 @@ namespace
         Node->Prev = Head->Prev;
         Head->Prev = Node;
         Node->Prev->Next = Node;
-        memcpy(&Node->Value, &Template, sizeof(FSpatialNode));
+        Node->Value = Template;
         ++Size;
         return &Head->Prev->Value;
     }

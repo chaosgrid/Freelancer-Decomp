@@ -13,6 +13,7 @@
 #include "readfile.h"
 #include "ThornScene.h"
 #include "text_or_empty.h"
+#include "bit_cast.h"
 
 #include <cstdio>
 #include <cstring>
@@ -638,7 +639,7 @@ namespace
         const double Number = lua_getnumber(Z);
         Output[0] = Coordinates[0];
         Output[2] = static_cast<float>(Number);
-        std::memcpy(&Output[1], &Coordinates[1], sizeof(float));
+        Output[1] = Coordinates[1];
         return true;
     }
 
@@ -668,9 +669,9 @@ namespace
         }
         else
             std::memset(Coordinates, 0, sizeof(Coordinates));
-        // 22d50 is three raw DWORD copies, not a floating-point reload.
+        // Raw DWORD copies, as retail (22d50).
         for (int Index = 0; Index < 3; ++Index)
-            std::memcpy(&Orientation->E[Index][Column], &Coordinates[Index], sizeof(float));
+            BitCopy(Orientation->E[Index][Column], Coordinates[Index]);
     }
 
     // The entity-only SPATIAL block (06f29c3d) runs after all typed tails.
@@ -760,7 +761,7 @@ namespace
         Descriptor->Mask |= kThornSpatialBitOrient;
         Matrix Orient;
         // The complete modern object supplies retained columns for absent rows.
-        std::memcpy(&Orient, &Descriptor->Orient, sizeof(Orient));
+        Orient = Descriptor->Orient;
         const double RowIndices[3] = {1.0, 2.0, 3.0};
         for (int Column = 0; Column < 3; ++Column)
         {
@@ -771,9 +772,9 @@ namespace
             float Coordinates[3];
             ReadSpatialEventVector(Row, Coordinates, 3);
             for (int Index = 0; Index < 3; ++Index)
-                std::memcpy(&Orient.E[Index][Column], &Coordinates[Index], sizeof(float));
+                Orient.E[Index][Column] = Coordinates[Index];
         }
-        std::memcpy(&Descriptor->Orient, &Orient, sizeof(Orient));
+        Descriptor->Orient = Orient;
     }
 
     // The case continues with target_part/target_type even when spatialprops
@@ -900,7 +901,7 @@ namespace
         // non-numeric value to 0.0) and still sets the mask bit.
         if (ReadRetailFloatField(Light, "range", &Props->RangeTemp))
         {
-            std::memcpy(&Props->Range, &Props->RangeTemp, sizeof(Props->Range));
+            Props->Range = Props->RangeTemp;
             LoadedMask = LoadedMask | kThornLightBitRange;
         }
         if (ReadRetailFloatField(Light, "cutoff", &Props->CutoffTemp))
@@ -962,7 +963,7 @@ namespace
         if (lua_isnil(Environment) == 0)
         {
             const int Value = LuaNumberToRetailInt(Environment);
-            std::memcpy(&Target->Environment, &Value, sizeof(Value));
+            Target->Environment = static_cast<unsigned int>(Value);
             LoadedMask = kThornReverbBitEnvironment;
         }
         const lua_Object Volume = GetFieldOrNil(Reverb, "vol");
@@ -1073,6 +1074,8 @@ namespace
             if (Index == 4 || Index == 5)
             {
                 const int Bits = LuaNumberToRetailInt(Value);
+                // Integer bits in a float slot, written to the scene file as %u: copied as bits,
+                // never through the x87 stack.
                 std::memcpy(&Descriptor->Audio[Index], &Bits, sizeof(Bits));
             }
             else
@@ -1209,7 +1212,7 @@ namespace
                     TemplateName = Name;
                 Descriptor = new FThornEntitySnap{};
                 float* Output = Type == kThornEntityPsys ? &Descriptor->PsysSparam : &Descriptor->FloorHeight;
-                std::memset(Output, 0, sizeof(float));
+                *Output = 0.0f;
                 const lua_Object Properties = GetFieldOrNil(Table, Type == kThornEntityPsys ? "psysprops" : "compoundprops");
                 if (lua_istable(Properties) != 0)
                 {
@@ -1821,7 +1824,7 @@ namespace
             {
                 FThornEntitySnap SpatialSnap = *PrimaryDesc;
                 const unsigned int PositionBits = static_cast<unsigned int>(SpatialSnap.Flags) | 2u;
-                std::memcpy(&SpatialSnap.Pos.x, &PositionBits, sizeof(PositionBits));
+                BitCopy(SpatialSnap.Pos.x, PositionBits);
                 // 25904..2593c copies common17+SOUND8 before Slot37 and before any temporary.
                 G_LoadScriptEngine->UpdateEntity(Common.PrimaryIndex, &SpatialSnap);
             }

@@ -7,6 +7,7 @@
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "Physics/common_physys_internal.h"
+#include "bit_cast.h"  // BitCast
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`
 
 using namespace CmnPhySys;
@@ -313,7 +314,7 @@ namespace
     float PhySys_GetRadius(CObject const* Object, bool bIncludeChildren, uint32_t UseHullSlot, Vector& OutCenter)
     {
         float Radius;                                       // the UseHull slot
-        memcpy(&Radius, &UseHullSlot, sizeof(Radius));
+        BitCopy(Radius, UseHullSlot);
         uint32_t ObjectSlot = (uint32_t)(uintptr_t)Object; // its low byte is the flag
         switch (Object->PhysicsControlMode)
         {

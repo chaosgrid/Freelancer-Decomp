@@ -547,7 +547,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* ReferenceBodyOrNull, I
         // The reference body's narrow-phase cache slot (get_cache_object_no_lock), whose
         // WorldTransform is copied.
         IVP_NarrowPhaseCacheSlot* const Slot = ReferenceBodyOrNull->get_cache_object_no_lock();
-        memcpy(&LocalBase, &Slot->WorldTransform, sizeof(IVP_U_Matrix));
+        LocalBase = Slot->WorldTransform;
     }
     else
     {

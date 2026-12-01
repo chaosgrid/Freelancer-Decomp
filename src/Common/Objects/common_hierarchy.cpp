@@ -802,7 +802,7 @@ void HardpointSummary::hardpoint_callback2(char const* Name, void* Context)
     HardpointInfo Found;
     unsigned long const Hit = DALib::g_Hardpoint->GetHardpoint(Self->FillPart, &Query, &Found);
     if ((unsigned char)Hit != 0)
-        memcpy(&Self->Infos[Self->FillCursor], &Found, sizeof(HardpointInfo));
+        Self->Infos[Self->FillCursor] = Found;
 
     Self->Instances[Self->FillCursor] = Self->FillInstance;
     Self->FillCursor++;

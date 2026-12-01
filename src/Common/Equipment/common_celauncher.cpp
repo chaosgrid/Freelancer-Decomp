@@ -198,8 +198,8 @@ bool CELauncher::Connect(char const* HpName)
             return false;
         }
         Barrels[Barrel].EngineIndex = (int)(Found);
-        memcpy(&Barrels[Barrel].Orient, &Info.Orient, sizeof(Matrix));
-        memcpy(&Barrels[Barrel].Position, &Info.Position, sizeof(Vector));
+        Barrels[Barrel].Orient = Info.Orient;
+        Barrels[Barrel].Position = Info.Position;
     }
     return true;
 }

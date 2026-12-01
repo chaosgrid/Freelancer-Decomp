@@ -184,7 +184,6 @@ namespace AlchemyImpl
         "You must call begin_draw method before call end_draw method.\n";
     const unsigned int kAlchemyVbFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     const unsigned long kAlchemyVertexStride = 0x18; // FUN_06208aa0 pointer += 0x18
-    const unsigned long kInitNodeBoundBits = 0x7F7FFFFF;
     const unsigned long kBatchListCount = 4; // DAT_062578b4 .. DAT_062578e4 stride 0xC
     const char kDrawContextCpp[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxDrawContext.cpp";
@@ -350,7 +349,6 @@ namespace AlchemyImpl
     const float kDefaultCollideReflect = 0.7f;
     const float kDefaultCollideWidth = 10.0f;
     const float kDefaultCollideHeight = 10.0f;
-    const unsigned long kDustKillAgeBits = 0x7F7FFFFF;
     // FUN_0623f1f0's state (DAT_06257bac) and call counter (DAT_06257bb0).
     unsigned long G_AlchemyRandState = 0;
     unsigned long G_AlchemyRandCounter = 0;
@@ -526,12 +524,8 @@ namespace AlchemyImpl
             return nullptr;
         FPooledParticle* Particle = reinterpret_cast<FPooledParticle*>(Item);
         Particle->Appearance = Appearance;
-        Particle->PosX = Six[0];
-        Particle->PosY = Six[1];
-        Particle->PosZ = Six[2];
-        Particle->VelX = Six[3];
-        Particle->VelY = Six[4];
-        Particle->VelZ = Six[5];
+        Particle->Pos = {Six[0], Six[1], Six[2]};
+        Particle->Vel = {Six[3], Six[4], Six[5]};
         Particle->Age = Age;
         Particle->Duration = Duration;
         Particle->InvDuration = 1.0f / Duration;
@@ -547,9 +541,7 @@ namespace AlchemyImpl
         if (Pool->Stride == kStridePerp)
         {
             Vector* Axis = &reinterpret_cast<FPooledPerpParticle*>(Item)->Axis;
-            Axis->x = 0.0f;
-            Axis->y = 0.0f;
-            Axis->z = 0.0f;
+            *Axis = {0.0f, 0.0f, 0.0f};
         }
         else if (Pool->Stride >= 0x34)
             AssignComPtr(&reinterpret_cast<FPooledBeamParticle*>(Item)->Field_0x30, nullptr);
@@ -635,12 +627,12 @@ namespace AlchemyImpl
             else
             {
                 // Retail rounds only the Z product before the three additions.
-                const double DeltaX = static_cast<double>(Dt) * Particle->VelX;
-                const double DeltaY = static_cast<double>(Dt) * Particle->VelY;
-                const float DeltaZ = static_cast<float>(static_cast<double>(Dt) * Particle->VelZ);
-                Particle->PosX = static_cast<float>(DeltaX + Particle->PosX);
-                Particle->PosY = static_cast<float>(DeltaY + Particle->PosY);
-                Particle->PosZ = static_cast<float>(static_cast<double>(DeltaZ) + Particle->PosZ);
+                const double DeltaX = static_cast<double>(Dt) * Particle->Vel.x;
+                const double DeltaY = static_cast<double>(Dt) * Particle->Vel.y;
+                const float DeltaZ = static_cast<float>(static_cast<double>(Dt) * Particle->Vel.z);
+                Particle->Pos.x = static_cast<float>(DeltaX + Particle->Pos.x);
+                Particle->Pos.y = static_cast<float>(DeltaY + Particle->Pos.y);
+                Particle->Pos.z = static_cast<float>(static_cast<double>(DeltaZ) + Particle->Pos.z);
                 Particle = Particle->Next;
             }
         }
@@ -715,7 +707,7 @@ namespace AlchemyImpl
     {
         Vector Temporary;
         Shared3DMath()->TransformXform(Temporary, Xform, Input);
-        std::memcpy(&Out, &Temporary, sizeof(Out));
+        Out = Temporary;
         return &Out;
     }
 
@@ -731,7 +723,7 @@ namespace AlchemyImpl
     {
         Transform Temporary;
         Shared3DMath()->GeneralInverse(Temporary, OutW, Source);
-        std::memcpy(&Out, &Temporary, sizeof(Out));
+        Out = Temporary;
         return &Out;
     }
 
@@ -973,7 +965,7 @@ namespace AlchemyImpl
     {
         Transform Result;
         Shared3DMath()->MulTransform(Result, *A, B);
-        std::memcpy(Out, &Result, sizeof(Result));
+        *Out = Result;
     }
 
     // FUN_06244f30 (the frame lookup the draws make) is FFxTextureWrapper::LookupFrame
@@ -1042,11 +1034,9 @@ namespace AlchemyImpl
     // precision and CVTTSS2SI's indefinite result, without C++ conversion UB.
     static void ComputeSinCosSse(float AngleRadians, float* Out)
     {
-        unsigned long AngleBits;
-        std::memcpy(&AngleBits, &AngleRadians, sizeof(AngleBits));
+        const unsigned long AngleBits = BitCast<unsigned long>(AngleRadians);
         const unsigned long AbsBits = AngleBits & 0x7FFFFFFFu;
-        float AbsAngle;
-        std::memcpy(&AbsAngle, &AbsBits, sizeof(AbsAngle));
+        const float AbsAngle = BitCast<float>(AbsBits);
         __m128 CosValue = _mm_load_ss(&AbsAngle);
         CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0x3F22F983u)));
         __m128 SinValue = CosValue;
@@ -1070,13 +1060,13 @@ namespace AlchemyImpl
         CosValue = _mm_mul_ss(CosValue, CosValue);
         __m128 SinFactor = SinValue;
         SinValue = _mm_mul_ss(SinValue, SinValue);
-        std::memcpy(&Out[0], &CosSign, sizeof(CosSign));
+        BitCopy(Out[0], CosSign);
         const __m128 CosSquare = CosValue;
         CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0xBB996966u)));
         const __m128 SinSquare = SinValue;
         SinValue = _mm_mul_ss(SinValue, _mm_set_ss(BitCast<float>(0xBB996966u)));
         CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
-        std::memcpy(&Out[1], &SinSign, sizeof(SinSign));
+        BitCopy(Out[1], SinSign);
         SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
         CosValue = _mm_mul_ss(CosValue, CosSquare);
         const __m128 CosSignValue = _mm_load_ss(&Out[0]);
@@ -1443,7 +1433,7 @@ namespace AlchemyImpl
                 while (Particle != nullptr)
                 {
                     if (!bLiveItemsOnly || Particle->Age < Particle->Duration)
-                        AsFxNode(*Position)->ApplyFieldToVel(&Particle->PosX, &Particle->Age);
+                        AsFxNode(*Position)->ApplyFieldToVel(&Particle->Pos.x, &Particle->Age);
                     Particle = Particle->Next;
                 }
                 AsFxNode(*Position)->EndField();
@@ -1852,7 +1842,7 @@ namespace AlchemyImpl
             else
             {
                 float FloatValue;
-                std::memcpy(&FloatValue, &Value, sizeof(FloatValue));
+                BitCopy(FloatValue, Value); // a file dword, passed on unchanged
                 Set->SetPropFloat(Hash, FloatValue);
             }
         }

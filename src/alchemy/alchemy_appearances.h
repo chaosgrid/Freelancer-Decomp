@@ -347,14 +347,12 @@ namespace AlchemyImpl
 
         // FUN_06224c20 (vtable 0x0624dd90 +0x68): the mesh emit-one. Asks the bound
         // IFxMeshFactory (DAT_06257b9c) for the particle's IFxMesh; see the body.
-        GENRESULT DACOM_API EmitOne(const float* Six, unsigned long Extra,
+        GENRESULT DACOM_API EmitOne(const float* Six, float Age,
                                     float Duration) override;
         // Outer +0xBC is FUN_06227330, the this+0xc thunk into FUN_06224c20 (EmitOne).
         GENRESULT DACOM_API SpawnParticle(const float* Six, float Age, float Duration) override
         {
-            unsigned long AgeBits = 0;
-            std::memcpy(&AgeBits, &Age, sizeof(AgeBits));
-            return EmitOne(Six, AgeBits, Duration);
+            return EmitOne(Six, Age, Duration);
         }
         // Outer +0x14 -> FUN_06225470. See the .cpp.
         GENRESULT DACOM_API UpdateNode(float Dt) override;

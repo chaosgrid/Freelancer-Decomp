@@ -7,6 +7,7 @@
 
 #include "AI/Behaviors/common_lootbehavior.h"
 
+#include "bit_cast.h"  // BitCast
 #include "common_aisteer.h"        // FAiTarget
 #include "common_archetype.h"      // Archetype::Ship::HoldSize, Archetype::Root::get_class_type
 #include "common_cequip.h"         // ScanList
@@ -57,11 +58,9 @@ namespace
         double const Dz = static_cast<double>(A.z) - B.z;
         double const DistSq = (Dz * Dz + Dx * Dx) + Dy * Dy;
         float const DistSqF = static_cast<float>(DistSq);
-        int Bits;
-        std::memcpy(&Bits, &DistSqF, sizeof(Bits));
+        int const Bits = BitCast<int>(DistSqF);
         int const SeedBits = 0x5f3759df - (Bits >> 1);
-        float Seed;
-        std::memcpy(&Seed, &SeedBits, sizeof(Seed));
+        float const Seed = BitCast<float>(SeedBits);
         return ((1.5f - ((static_cast<double>(Seed) * Seed) * DistSq) * 0.5f) * Seed) * DistSq;
     }
 

@@ -9,6 +9,7 @@
 
 #include "Thorn.h"
 #include "SplineMath.h"
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstring>
@@ -287,8 +288,8 @@ namespace
     {
         if (Destination == nullptr)
             return;
-        std::memcpy(&Destination->Value, &Source->Value, sizeof(float));
-        std::memcpy(&Destination->T, &Source->T, sizeof(float));
+        BitCopy(Destination->Value, Source->Value);
+        BitCopy(Destination->T, Source->T);
         Destination->MIn = Source->MIn;
         Destination->MOut = Source->MOut;
     }
@@ -296,7 +297,7 @@ namespace
     // 33160/331b0 assign four DWORDs, without loading tangent floats.
     void AssignHermiteRecord(FHermiteKnot* Destination, const FHermiteKnot* Source)
     {
-        std::memcpy(Destination, Source, sizeof(FHermiteKnot));
+        *Destination = *Source;
     }
 
     // FUN_06f30480: all 60 instructions; only normalized S is stored as float.
@@ -440,7 +441,7 @@ namespace
             switch (TangentMode)
             {
             case 0:
-                std::memcpy(&Current->MOut, &STEP_TANGENT_BITS, sizeof(float));
+                BitCopy(Current->MOut, STEP_TANGENT_BITS); // a marker, tested as an integer
                 break;
             case 1:
             {
@@ -661,16 +662,12 @@ namespace
             FParamKey* Key = FindKeyById(Id);
             if (Key == nullptr)
                 return 0;
-            // Sequential raw reads, including output aliasing a later field.
-            unsigned int Word;
-            std::memcpy(&Word, &Key->T, sizeof(Word));
-            std::memcpy(Out0, &Word, sizeof(Word));
-            std::memcpy(&Word, &Key->Value, sizeof(Word));
-            std::memcpy(Out1, &Word, sizeof(Word));
-            std::memcpy(&Word, &Key->Extra0, sizeof(Word));
-            std::memcpy(Out2, &Word, sizeof(Word));
-            std::memcpy(&Word, &Key->Extra1, sizeof(Word));
-            std::memcpy(Out3, &Word, sizeof(Word));
+            // Sequential raw reads, one field at a time, so an output that aliases a later
+            // field reads as in retail.
+            BitCopy(*Out0, Key->T);
+            BitCopy(*Out1, Key->Value);
+            BitCopy(*Out2, Key->Extra0);
+            BitCopy(*Out3, Key->Extra1);
             return 1;
         }
 
@@ -707,11 +704,11 @@ namespace
 
             const int ReturnedId = NextId_;
             FParamKey* Record = new FParamKey;
-            // 2edc0 copies raw DWORDs, without x87 conversion.
-            std::memcpy(&Record->T, &F0, sizeof(float));
-            std::memcpy(&Record->Value, &F1, sizeof(float));
-            std::memcpy(&Record->Extra0, &F2, sizeof(float));
-            std::memcpy(&Record->Extra1, &F3, sizeof(float));
+            // Raw DWORD copies, as retail (2edc0).
+            BitCopy(Record->T, F0);
+            BitCopy(Record->Value, F1);
+            BitCopy(Record->Extra0, F2);
+            BitCopy(Record->Extra1, F3);
             Record->Id = ReturnedId;
             // No local payload cleanup in retail if list/map allocation throws.
             EvaluationKeys_.push_back(*Record);
@@ -721,7 +718,7 @@ namespace
             do
             {
                 const unsigned int NextBits = static_cast<unsigned int>(NextId_) + 1u;
-                std::memcpy(&NextId_, &NextBits, sizeof(NextId_));
+                NextId_ = static_cast<int>(NextBits);
             }
             while (NextId_ == -1 || NextId_ == 0 || NextId_ == 1);
             Rebuild();
@@ -793,7 +790,7 @@ namespace
             for (FParamKeyMap::const_iterator Mapped = KeysOwner_.Items.begin();
                  Mapped != KeysOwner_.Items.end(); ++Mapped)
             {
-                std::memcpy(&*Key, Mapped->second, sizeof(FParamKey));
+                *Key = *Mapped->second;
                 ++Key;
             }
             SortEvaluationList(EvaluationKeys_);
@@ -809,12 +806,12 @@ namespace
             {
                 const FParamKey* Key = Mapped->second;
                 FHermiteKnot Record;
-                // 2fb62..2fb87 packs raw DWORDs; tangent construction's x87
+                // Packed as raw DWORDs, as retail (2fb62..2fb87); tangent construction's x87
                 // loads belong to 33df0, not this temporary-record assembly.
-                std::memcpy(&Record.Value, &Key->Value, sizeof(float));
-                std::memcpy(&Record.T, &Key->T, sizeof(float));
-                std::memcpy(&Record.MIn, &Key->Extra0, sizeof(float));
-                std::memcpy(&Record.MOut, &Key->Extra1, sizeof(float));
+                BitCopy(Record.Value, Key->Value);
+                BitCopy(Record.T, Key->T);
+                BitCopy(Record.MIn, Key->Extra0);
+                BitCopy(Record.MOut, Key->Extra1);
                 InsertDerivedRecord(Record);
                 ApplyHermiteTangents(Knots_, KnotCount_, Spec_->HermiteType);
             }
@@ -856,7 +853,7 @@ namespace
                 const unsigned int Growth = CountBits <= 1u ? 1u : CountBits;
                 const unsigned int NewCapacityBits = CountBits + Growth;
                 int NewCapacity;
-                std::memcpy(&NewCapacity, &NewCapacityBits, sizeof(NewCapacity));
+                NewCapacity = static_cast<int>(NewCapacityBits);
                 // 3033f..3034e: signed-negative -> zero, then wrapping SHL4.
                 const unsigned int AllocationBytes = (NewCapacity < 0 ? 0u : NewCapacityBits) << 4;
                 std::unique_ptr<FHermiteKnot, FParamHermiteDeleter> Grown(
@@ -890,7 +887,7 @@ namespace
             }
 
             const unsigned int CountAfterBits = static_cast<unsigned int>(KnotCount_) + 1u;
-            std::memcpy(&KnotCount_, &CountAfterBits, sizeof(KnotCount_));
+            KnotCount_ = static_cast<int>(CountAfterBits);
             return InsertAt + 1;
         }
 
@@ -930,12 +927,12 @@ namespace
             {
                 if (ParamStrictLess(&Key->Value, &Tracker))
                 {
-                    std::memcpy(&Key->Value, &Tracker, sizeof(float));
+                    Key->Value = Tracker;
                     FParamKey* Payload = FindKeyById(Key->Id);
                     if (Payload != nullptr)
-                        std::memcpy(&Payload->Value, &Tracker, sizeof(float));
+                        Payload->Value = Tracker;
                 }
-                std::memcpy(&Tracker, &Key->Value, sizeof(float));
+                Tracker = Key->Value;
                 ++Key;
             }
         }
