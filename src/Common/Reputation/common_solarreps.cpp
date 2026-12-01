@@ -94,8 +94,8 @@ namespace
                     else
                     {
                         unsigned Len = (unsigned)std::strlen(Text);
-                        if (Len >= 16u)
-                            Len = 15u;
+                        if (Len >= 16)
+                            Len = 15;
                         std::memcpy(Group.Data, Text, Len);
                         Group.Data[Len] = '\0';
                         Group.Length = Len;

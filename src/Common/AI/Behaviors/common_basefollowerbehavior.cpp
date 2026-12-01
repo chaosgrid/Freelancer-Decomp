@@ -237,16 +237,16 @@ int BaseFollowerBehavior::OnUpdate()
             // on ">=-or-unordered" and clears the latch, so the goto delegate runs only
             // while the leader is strictly slower. The sum stays on the x87 stack, hence double.
             Vector const Vel = Watched->get_velocity();
-            double const SpeedSq = (static_cast<double>(Vel.x) * Vel.x
-                                    + static_cast<double>(Vel.y) * Vel.y)
-                                   + static_cast<double>(Vel.z) * Vel.z;
+            double const SpeedSq = ((double)Vel.x * Vel.x
+                                    + (double)Vel.y * Vel.y)
+                                   + (double)Vel.z * Vel.z;
             if (SpeedSq < 100.0)
             {
                 if (bGotoDelegateActive == 0)
                 {
                     pub::AI::DirectiveGotoOp Op;
                     Op.GotoKind = kGotoKindObject;
-                    Op.TargetId = static_cast<int32_t>(Watched->get_id());
+                    Op.TargetId = (int32_t)Watched->get_id();
                     Op.ArrivalRange = 100.0f;   // 0x42c80000
                     GotoDelegate->OnApplyDirective(&Op);
                     GotoDelegate->OnEngage();
@@ -328,9 +328,9 @@ int BaseFollowerBehavior::OnUpdate()
                                                                       Sys->SelfTarget.CachedPos);
             }
             // Kept on the x87 stack, so double; ((dz*dz + dx*dx) + dy*dy) in retail's order.
-            double const Dx = static_cast<double>(Sys->SelfTarget.CachedPos.x) - CandidateCenter.x;
-            double const Dy = static_cast<double>(Sys->SelfTarget.CachedPos.y) - CandidateCenter.y;
-            double const Dz = static_cast<double>(Sys->SelfTarget.CachedPos.z) - CandidateCenter.z;
+            double const Dx = (double)Sys->SelfTarget.CachedPos.x - CandidateCenter.x;
+            double const Dy = (double)Sys->SelfTarget.CachedPos.y - CandidateCenter.y;
+            double const Dz = (double)Sys->SelfTarget.CachedPos.z - CandidateCenter.z;
             double const Distance = std::sqrt((Dz * Dz + Dx * Dx) + Dy * Dy);
             // ">=-or-unordered" issues the dock directive; commit only strictly inside.
             CommitDirectly = (Distance < CandidateRadius);
@@ -360,7 +360,7 @@ int BaseFollowerBehavior::OnUpdate()
         {
             pub::AI::DirectiveDockOp Op;
             Op.DockObjectId = Order.DockObjectId;
-            Op.NextRingId = static_cast<int32_t>(Order.SecondaryObjectId);
+            Op.NextRingId = (int32_t)Order.SecondaryObjectId;
             DockDelegate->OnApplyDirective(&Op);
             // FUN_062c50c0 copies the offset into the delegate's +0x444.
             Vector const Offset = GetRotatedOffset();
@@ -547,7 +547,7 @@ void BaseFollowerBehavior::slide_strafe_burst(StrafeDir Dir)
 // Slot 21, LAB_062cf300.
 void BaseFollowerBehavior::OnObjectLeftSystem(void* Arg)
 {
-    unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
+    unsigned int const LeftId = (unsigned int)reinterpret_cast<uintptr_t>(Arg);
     IObjRW* const Lead = WatchedObject(LeadWatcher);
     if (Lead == nullptr)
         return;

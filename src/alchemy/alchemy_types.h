@@ -670,7 +670,7 @@ namespace AlchemyImpl
         kNodeFlagSkipNodeAnim = 0x2,   // skip the Node_Transform animation in the compose
         kNodeFlagLocalXformSet = 0x4,  // the raw transform was set from outside
         kNodeFlagWorldXformSet = 0x8,  // the composed transform was set from outside
-        kNodeFlagDead = 0x80000000u    // IsNodeDead
+        kNodeFlagDead = 0x80000000    // IsNodeDead
     };
 
     // IFxNode returned by QI. The property protocol (retail IFxNodePropertySet, the set

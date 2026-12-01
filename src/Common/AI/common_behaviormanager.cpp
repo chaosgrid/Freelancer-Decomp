@@ -93,7 +93,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* Owner)
     // The current-directive storage (two zero dwords and a -1), the attack-override timer pair.
     int const MinusOne = -1;
     memset(&DirectiveStorage, 0, 8);
-    DirectiveStorage.BehaviorId = static_cast<unsigned int>(MinusOne);
+    DirectiveStorage.BehaviorId = (unsigned int)MinusOne;
     AttackOverrideTimer = 0.0f;
     AttackOverridePeriod = 1.0f;
 
@@ -126,7 +126,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* Owner)
     Pathfind = nullptr;
     BehaviorDirty = 0;
     bScanState = 1;
-    CombatAiFlags = static_cast<unsigned char>(CombatAiFlags | 1);
+    CombatAiFlags = (unsigned char)(CombatAiFlags | 1);
     for (int Index = 0; Index < 5; ++Index)
         DirectiveCallbacks[Index] = nullptr;
     ContentCbPtr = nullptr;
@@ -155,11 +155,11 @@ IBehaviorManager::IBehaviorManager(IObjRW* Owner)
     // called in this order. Periods: 3.0f (DAT_063a0340), 0.2f (DAT_063a0344), 1.0f.
     // BehaviorTimerC and the attack period are rewritten between the draws; the period ends
     // as DAT_063a0348 == 1.0f.
-    BehaviorTimerA = static_cast<float>(std::rand()) * (1.0f / 32768.0f) * 3.0f;
+    BehaviorTimerA = (float)std::rand() * (1.0f / 32768.0f) * 3.0f;
     BehaviorTimerC = 0.0f;
     AttackOverridePeriod = 1.0f;
-    BehaviorTimerB = static_cast<float>(std::rand()) * (1.0f / 32768.0f) * 0.2f;
-    AttackOverrideTimer = static_cast<float>(std::rand()) * (1.0f / 32768.0f) * 1.0f;
+    BehaviorTimerB = (float)std::rand() * (1.0f / 32768.0f) * 0.2f;
+    AttackOverrideTimer = (float)std::rand() * (1.0f / 32768.0f) * 1.0f;
     AttackOverridePeriod = 1.0f;
 
     // IObjInspect::is_player (+0xBC) on the owner.
@@ -273,7 +273,7 @@ bool IBehaviorManager::enable_maneuver(int Maneuver, bool bEnable)
     // external_player_evaluate reads.
     if (Maneuver == -1)
         return false;
-    unsigned Bit = 2u << (static_cast<unsigned>(Maneuver) & 0x1f);
+    unsigned Bit = 2u << ((unsigned)Maneuver & 0x1f);
     if (bEnable) {
         ManeuverMask &= ~Bit;
     } else {
@@ -288,7 +288,7 @@ EvaluateResult IBehaviorManager::external_player_evaluate(int PlayerIndex)
     // BehaviorDispatchTable[PlayerIndex]'s evaluate (+0x18) with the raw dword at +0xdc
     // (BehaviorTimerC) replacing the argument; no null test on the entry.
     if (!((LockManeuversByte == 0 || PlayerIndex == CurrentBehaviorIndex) &&
-        ((ManeuverMask & (2u << (static_cast<unsigned int>(PlayerIndex) & 0x1f))) == 0)))
+        ((ManeuverMask & (2u << ((unsigned int)PlayerIndex & 0x1f))) == 0)))
         return EvalSkip;
 
     Behavior* const Current = BehaviorDispatchTable[PlayerIndex];
@@ -429,7 +429,7 @@ void IBehaviorManager::reset_current_behavior_direction()
 void IBehaviorManager::set_camera_mode(IBehaviorManager::IBehaviorCameraMode Mode)
 {
     // 0x062da4d0: this+0x154.
-    CameraLevelStatus = static_cast<int>(Mode);
+    CameraLevelStatus = (int)Mode;
 }
 
 void IBehaviorManager::set_content_callback(pub::AI::ContentCallback* Callback)
@@ -438,7 +438,7 @@ void IBehaviorManager::set_content_callback(pub::AI::ContentCallback* Callback)
     ContentCbPtr = Callback;
     if (Callback != nullptr)
     {
-        ContentCbCreationType = static_cast<unsigned>(Callback->get_creation_type());
+        ContentCbCreationType = (unsigned)Callback->get_creation_type();
     }
 }
 
@@ -458,7 +458,7 @@ bool IBehaviorManager::set_current_directive(IDirectiveInfo const& Dir,
         Stored[2] = 0;
         if (CurrentBehaviorIndex != -1)
             BehaviorDispatchTable[CurrentBehaviorIndex]->cancel_notify();
-        SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), false, nullptr);
+        SetCurrentBehavior((int)DefaultBehaviorIndex, false, nullptr);
         Sys->FormationLeaders.SetFollowLeader(nullptr);
         return true;
     }
@@ -480,7 +480,7 @@ bool IBehaviorManager::set_current_directive(IDirectiveInfo const& Dir,
     if (Stored[0] == 1)
         return SetCurrentBehavior(Stored[2], true, const_cast<pub::AI::BaseOp*>(Op));
 
-    SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), false, nullptr);
+    SetCurrentBehavior((int)DefaultBehaviorIndex, false, nullptr);
     return true;
 }
 
@@ -559,7 +559,7 @@ void IBehaviorManager::set_state_graph(int GraphId, bool bForce)
 
     // get_type (+0x88) writes into bForce's own stack slot; any type bit other than 0x200
     // clears CombatAiFlags bit 0 too.
-    unsigned int Type = static_cast<unsigned int>(bForce);   // the reused param_2 dword
+    unsigned int Type = (unsigned int)bForce;   // the reused param_2 dword
     ObjRwFromWatchable(WatchablePtr)->get_type(Type);
     if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         CombatAiFlags &= 0xFE;
@@ -579,7 +579,7 @@ void IBehaviorManager::set_state_graph(int GraphId, bool bForce)
     IDirectiveInfo Dir;
     Dir.Kind = 0;
     Dir.Priority = pub::AI::DirPriNone;
-    Dir.BehaviorId = static_cast<unsigned>(-1);
+    Dir.BehaviorId = (unsigned)(-1);
     set_current_directive(Dir, nullptr);
 }
 
@@ -690,8 +690,8 @@ void IBehaviorManager::update_current_behavior_direction(Vector const& Dir)
     if (Clamped.y > 1.0) Clamped.y = 1.0f;
 
     // Unordered counts as not equal.
-    bool const bIsZero = ((static_cast<double>(Clamped.z) * Clamped.z + static_cast<double>(Clamped.y) * Clamped.y) +
-                          static_cast<double>(Clamped.x) * Clamped.x) == 0.0;
+    bool const bIsZero = (((double)Clamped.z * Clamped.z + (double)Clamped.y * Clamped.y) +
+                          (double)Clamped.x * Clamped.x) == 0.0;
     UserTurningInputState = bIsZero ? 0 : 1;
 
     // DAT_063a033c (0x3f34fdf4, 0.707f) and DAT_063a0350 (0x3dcccccd, 0.1f).
@@ -729,9 +729,9 @@ void IBehaviorManager::update_current_behavior_direction(Vector const& Dir)
                     // strictly greater.
                     Vector const WorldUp{ 0.0f, 1.0f, 0.0f };
                     Vector const Column2 = MatrixColumn2(ShipRotation2);
-                    double const DotUp = (static_cast<double>(Column2.z) * WorldUp.z +
-                                          static_cast<double>(Column2.y) * WorldUp.y) +
-                                         static_cast<double>(Column2.x) * WorldUp.x;
+                    double const DotUp = ((double)Column2.z * WorldUp.z +
+                                          (double)Column2.y * WorldUp.y) +
+                                         (double)Column2.x * WorldUp.x;
                     if (LevelThreshold > std::fabs(DotUp))
                     {
                         // The same re-level RelevelShipUpDirection does. Retail builds the
@@ -757,7 +757,7 @@ void IBehaviorManager::update_current_behavior_direction(Vector const& Dir)
             // Threshold = (float)(0.1f + 0.707f).
             Vector const Forward{ -ShipRotation.E[0][2], -ShipRotation.E[1][2], -ShipRotation.E[2][2] };
             Vector const UpHint = ShipUpDirection;
-            float const FrameThreshold = static_cast<float>(static_cast<double>(Blend) + LevelThreshold);
+            float const FrameThreshold = (float)((double)Blend + LevelThreshold);
             Vector Steer;
             if (BuildPerpendicularFrame(Forward, &Frame, FrameThreshold, &UpHint))
             {
@@ -772,10 +772,10 @@ void IBehaviorManager::update_current_behavior_direction(Vector const& Dir)
 
                 // Retail also computes z = L1.z + L0.z and then overwrites it with the
                 // clamped z.
-                Steer.x = static_cast<float>(static_cast<double>(Local0.x) * Clamped.x -
-                                             static_cast<double>(Local1.x) * Clamped.y);
-                Steer.y = static_cast<float>(static_cast<double>(Local1.y) * Clamped.y -
-                                             static_cast<double>(Local0.y) * Clamped.x);
+                Steer.x = (float)((double)Local0.x * Clamped.x -
+                                             (double)Local1.x * Clamped.y);
+                Steer.y = (float)((double)Local1.y * Clamped.y -
+                                             (double)Local0.y * Clamped.x);
                 Steer.z = Clamped.z;
             }
             else
@@ -1097,12 +1097,12 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
     {
         // The sum is stored rounded but compared unrounded; fmod runs on the rounded value.
         // Only a strictly greater sum wraps and fires FUN_062ed780 (Sys+0x142C).
-        double const SumD = static_cast<double>(Dt) + static_cast<double>(AttackOverrideTimer);
-        AttackOverrideTimer = static_cast<float>(SumD);
-        if (SumD > static_cast<double>(AttackOverridePeriod))
+        double const SumD = (double)Dt + (double)AttackOverrideTimer;
+        AttackOverrideTimer = (float)SumD;
+        if (SumD > (double)AttackOverridePeriod)
         {
-            AttackOverrideTimer = static_cast<float>(std::fmod(static_cast<double>(AttackOverrideTimer),
-                                                               static_cast<double>(AttackOverridePeriod)));
+            AttackOverrideTimer = (float)std::fmod((double)AttackOverrideTimer,
+                                                               (double)AttackOverridePeriod);
             Sys->Targeting.UpdateAttackTargetOverride();
         }
 
@@ -1161,9 +1161,9 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
     if (ObjRwFromWatchable(WatchablePtr)->is_player())
     {
         // Unrounded for the compare.
-        double const MagSq = static_cast<double>(LastCommandedDirection.x) * LastCommandedDirection.x
-                           + static_cast<double>(LastCommandedDirection.y) * LastCommandedDirection.y
-                           + static_cast<double>(LastCommandedDirection.z) * LastCommandedDirection.z;
+        double const MagSq = (double)LastCommandedDirection.x * LastCommandedDirection.x
+                           + (double)LastCommandedDirection.y * LastCommandedDirection.y
+                           + (double)LastCommandedDirection.z * LastCommandedDirection.z;
         if (MagSq != 0.0)
             update_current_behavior_direction(LastCommandedDirection);
     }
@@ -1195,14 +1195,14 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
     bool bReevaluate = false;
     float const NewTimerC = Dt + BehaviorTimerC;
     {
-        double const NewTimerAExt = static_cast<double>(Dt) + BehaviorTimerA;
-        float const NewTimerA = static_cast<float>(NewTimerAExt);
+        double const NewTimerAExt = (double)Dt + BehaviorTimerA;
+        float const NewTimerA = (float)NewTimerAExt;
         BehaviorTimerA = NewTimerA;
         BehaviorTimerB = Dt + BehaviorTimerB;
         BehaviorTimerC = NewTimerC;
         if (NewTimerAExt >= 3.0)
         {
-            BehaviorTimerA = static_cast<float>(std::fmod(static_cast<double>(NewTimerA), 3.0));
+            BehaviorTimerA = (float)std::fmod((double)NewTimerA, 3.0);
             bTimerAWrapped = true;
             bReevaluate = true;
         }
@@ -1252,7 +1252,7 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
             if (FinishedIndex != -1)
             {
                 DirDwords[0] = 0;
-                SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), true, nullptr);
+                SetCurrentBehavior((int)DefaultBehaviorIndex, true, nullptr);
                 NotifyDirectiveCallbacks();
             }
             PendingCompletedBehavior = -1;
@@ -1285,7 +1285,7 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
     {
         // On the player's own ship a status 2 or 3 behavior is abandoned right away.
         if (BehaviorStatus == kBehaviorUpdateFinished || BehaviorStatus == kBehaviorUpdateAborted)
-            SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), true, nullptr);
+            SetCurrentBehavior((int)DefaultBehaviorIndex, true, nullptr);
 
         // Defaults, overwritten below.
         bAllowUserSteering = 1;
@@ -1357,9 +1357,9 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
                         // Both get_position calls in this order; the sum stays on the x87 stack.
                         Vector const& SelfPos = ObjRwFromWatchable(WatchablePtr)->get_position();
                         Vector const& TgtPos = Target->get_position();
-                        double const Dx = static_cast<double>(TgtPos.x) - SelfPos.x;
-                        double const Dy = static_cast<double>(TgtPos.y) - SelfPos.y;
-                        double const Dz = static_cast<double>(TgtPos.z) - SelfPos.z;
+                        double const Dx = (double)TgtPos.x - SelfPos.x;
+                        double const Dy = (double)TgtPos.y - SelfPos.y;
+                        double const Dz = (double)TgtPos.z - SelfPos.z;
                         bInRange = ((Dz * Dz + Dy * Dy) + Dx * Dx) < 1000000.0f;
                     }
 
@@ -1435,8 +1435,8 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
                 PendingCompletedBehavior = DirDwords[2];
                 DirDwords[0] = 0;
             }
-            if (CurrentBehaviorIndex != static_cast<int>(DefaultBehaviorIndex))
-                SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), false, nullptr);
+            if (CurrentBehaviorIndex != (int)DefaultBehaviorIndex)
+                SetCurrentBehavior((int)DefaultBehaviorIndex, false, nullptr);
         }
         else
         {
@@ -1462,16 +1462,16 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
                 for (int Index = 0; Index < ScoreCount; ++Index)
                 {
                     float const Own = BehaviorScores[Index].Weight;
-                    BehaviorScores[Index].Weight = static_cast<float>(Total + static_cast<double>(Own));
-                    Total = static_cast<double>(Own) + Total;
+                    BehaviorScores[Index].Weight = (float)(Total + (double)Own);
+                    Total = (double)Own + Total;
                 }
-                float const TotalF = static_cast<float>(Total);
+                float const TotalF = (float)Total;
 
                 // One rounding, at the end.
-                double const Unit = static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f);
-                float const Pick = static_cast<float>(
-                    (static_cast<double>(TotalF) - static_cast<double>(1.0e-5f)) * Unit +
-                    static_cast<double>(1.0e-5f));
+                double const Unit = (double)rand() * (double)(1.0f / 32768.0f);
+                float const Pick = (float)(
+                    ((double)TotalF - (double)(1.0e-5f)) * Unit +
+                    (double)(1.0e-5f));
 
                 // Walk to the first prefix sum strictly greater than the draw. Retail
                 // (062d32e0..062d32f2) walks the 21-entry table, not the ScoreCount scores of
@@ -1514,7 +1514,7 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
     if (PendingCompletedBehavior != -1 && (PendingCompletedBehavior == CurrentBehaviorIndex || PendingCompletedBehavior == BEHAVIOR_LAUNCH))
     {
         DirDwords[0] = 0;
-        SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), true, nullptr);
+        SetCurrentBehavior((int)DefaultBehaviorIndex, true, nullptr);
         NotifyDirectiveCallbacks();
     }
     PendingCompletedBehavior = -1;
@@ -1634,7 +1634,7 @@ bool IBehaviorManager::SetCurrentBehavior(int NewIndex, bool bForce, void* Direc
     if (Sys->SelfTarget.Iface->is_player())
     {
         // ManeuverMask bit (NewIndex + 1), then LockManeuversByte; either refuses.
-        if ((ManeuverMask & (2u << (static_cast<unsigned>(NewIndex) & 31))) != 0)
+        if ((ManeuverMask & (2u << ((unsigned)NewIndex & 31))) != 0)
             return false;
         if (LockManeuversByte != 0)
             return false;
@@ -1643,7 +1643,7 @@ bool IBehaviorManager::SetCurrentBehavior(int NewIndex, bool bForce, void* Direc
         // input on the ThrustManager (Sys+0x18) is released on the way.
         if (NewIndex == BEHAVIOR_IDLE)
         {
-            EffectiveIndex = static_cast<int>(DefaultBehaviorIndex);
+            EffectiveIndex = (int)DefaultBehaviorIndex;
             ThrustManager* const Thrust = &Sys->Thrust;
             Thrust->SetThrottle(0.0f, kThrottleModeCruise);                           // FUN_062e89a0(0, 2)
             Thrust->SetThrottle(0.0f, kThrottleModeEngine);                           // FUN_062e89a0(0, 0)
@@ -1709,7 +1709,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
 {
     if (CurrentBehaviorIndex == -1)
         return;
-    if (static_cast<unsigned int>(Event->Type) > 7u)
+    if ((unsigned int)Event->Type > 7)
         return;
 
     void* const Data = Event->Data;
@@ -1735,7 +1735,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
         if (Dir[0] != 2)
             return;
         int const OldTarget = Dir[2];
-        if (static_cast<int>(Maneuver->Flag) != OldTarget)
+        if ((int)Maneuver->Flag != OldTarget)
             return;
         Dir[0] = 0;
         Dir[2] = -1;
@@ -1763,14 +1763,14 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
         if (LeftId == Sys->SelfTarget.Iface->get_id())
             Rec->SetLeaderExitGateId(0);
 
-        Sys->ClearFormationLeaderWatcherIfTarget(static_cast<int>(LeftId));
+        Sys->ClearFormationLeaderWatcherIfTarget((int)LeftId);
 
         // Behavior slot 21 (+0x54) with the ShipId dword.
         for (int Index = 0; Index < 21; ++Index)
         {
             Behavior* const Entry = BehaviorDispatchTable[Index];
             if (Entry != nullptr)
-                Entry->OnObjectLeftSystem(reinterpret_cast<void*>(static_cast<uintptr_t>(LeftId)));
+                Entry->OnObjectLeftSystem(reinterpret_cast<void*>((uintptr_t)LeftId));
         }
 
         if ((LeftFlags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
@@ -1800,7 +1800,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
             return;
         if (LeftId != Sys->SelfTarget.Iface->get_id())
             return;
-        SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), true, nullptr);
+        SetCurrentBehavior((int)DefaultBehaviorIndex, true, nullptr);
         return;
     }
 
@@ -1834,7 +1834,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
         if (Watched->get_id() !=
             Request->ShipId)
             return;
-        if ((Request->TargetType & 0x120u) == 0)
+        if ((Request->TargetType & 0x120) == 0)
             return;
         Rec->SetLeaderDockTargetId(Request->TargetId,
                         Request->bHasPort);
@@ -1851,7 +1851,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
         if (*static_cast<unsigned int const*>(Data) ==
             Sys->SelfTarget.Iface->get_id())
         {
-            SetCurrentBehavior(static_cast<int>(DefaultBehaviorIndex), false, nullptr);
+            SetCurrentBehavior((int)DefaultBehaviorIndex, false, nullptr);
             TickSuppressedFlag = 1;
             return;
         }

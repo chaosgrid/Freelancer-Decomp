@@ -82,7 +82,7 @@ namespace AlchemyImpl
         }
         Rec16_[Rec16Count_ - 1].B = Assigned;
 
-        if (static_cast<long>(NextId_) <= static_cast<long>(Assigned))
+        if ((long)NextId_ <= (long)Assigned)
             NextId_ = Assigned;
         if (OutId != nullptr)
             *OutId = Assigned;
@@ -258,7 +258,7 @@ namespace AlchemyImpl
         {
             const unsigned long Growth = Rec16Count_ > 1 ? Rec16Count_ : 1;
             const unsigned long Capacity = Rec16Count_ + Growth;
-            const unsigned long AllocationCount = static_cast<long>(Capacity) < 0 ? 0 : Capacity;
+            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
             FAleRec16* Next = new FAleRec16[AllocationCount];
             for (unsigned long Index = 0; Index < Position; ++Index)
                 Next[Index] = Rec16_[Index];
@@ -283,7 +283,7 @@ namespace AlchemyImpl
         {
             const unsigned long Growth = Rec8Count_ > 1 ? Rec8Count_ : 1;
             const unsigned long Capacity = Rec8Count_ + Growth;
-            const unsigned long AllocationCount = static_cast<long>(Capacity) < 0 ? 0 : Capacity;
+            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
             FAleRec8* Next = new FAleRec8[AllocationCount];
             for (unsigned long Index = 0; Index < Position; ++Index)
                 Next[Index] = Rec8_[Index];

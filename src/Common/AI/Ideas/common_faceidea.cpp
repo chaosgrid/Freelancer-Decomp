@@ -257,9 +257,9 @@ int FaceIdea::Update(float /*DeltaTime*/)
         // non-rotating target: |angular velocity|^2 < 0.01 (DAT_0639e6b0), summed
         // (y*y + z*z) + x*x in double. Flag clear, >= 0.01 or unordered take the
         // fallback.
-        double const AngularSq = (static_cast<double>(AngularVelocity.y) * AngularVelocity.y +
-                                  static_cast<double>(AngularVelocity.z) * AngularVelocity.z) +
-                                 static_cast<double>(AngularVelocity.x) * AngularVelocity.x;
+        double const AngularSq = ((double)AngularVelocity.y * AngularVelocity.y +
+                                  (double)AngularVelocity.z * AngularVelocity.z) +
+                                 (double)AngularVelocity.x * AngularVelocity.x;
         if (bUseUpHint == 0 || !(AngularSq < 0.01))
         {
             NoTargetFallback();
@@ -383,7 +383,7 @@ int FaceIdea::Update(float /*DeltaTime*/)
     // DodgeIdea uses at its analogous site), recompute the frame toward
     // Pathfind->AvoidTargetPoint. Retail writes the same stack frame every case filled.
     Matrix& ThrottleFrame = WorkingFrame;
-    if ((static_cast<unsigned char>(Pathfind->AvoidRecordKind) & kAvoidRecordPoint) != 0)
+    if (((unsigned char)Pathfind->AvoidRecordKind & kAvoidRecordPoint) != 0)
     {
         bool const Gate = Sys->Thrust.CheckSteeringGate();
         RefreshCachedIfacePosition(Sys);
@@ -452,7 +452,7 @@ int FaceIdea::Update(float /*DeltaTime*/)
         Vector LeadDelta;
         LeadDelta.x = LeadX - Center.x;
         LeadDelta.y = LeadY - Center.y;
-        LeadDelta.z = static_cast<float>((static_cast<double>(NodePosAgain.z) + NodeVelocity.z) - Center.z);
+        LeadDelta.z = (float)(((double)NodePosAgain.z + NodeVelocity.z) - Center.z);
 
         Vector DirectDir{};
         Vector LeadDir{};
@@ -476,18 +476,18 @@ int FaceIdea::Update(float /*DeltaTime*/)
     // Cap the steering vector's magnitude at this->0x94, comparing squared lengths
     // in double first. x multiplies its unrounded x*Inv by Cap; y and z round
     // their *Inv to float first.
-    double const SteerSq = (static_cast<double>(SteerVector.z) * SteerVector.z +
-                            static_cast<double>(SteerVector.y) * SteerVector.y) +
-                           static_cast<double>(SteerVector.x) * SteerVector.x;
+    double const SteerSq = ((double)SteerVector.z * SteerVector.z +
+                            (double)SteerVector.y * SteerVector.y) +
+                           (double)SteerVector.x * SteerVector.x;
     double const MagnitudeCap = TurnThrottle;
     if (SteerSq > MagnitudeCap * MagnitudeCap)
     {
         double const Inv = 1.0 / std::sqrt(SteerSq);
-        float const UnitY = static_cast<float>(SteerVector.y * Inv);
-        float const UnitZ = static_cast<float>(SteerVector.z * Inv);
-        SteerVector.x = static_cast<float>(MagnitudeCap * (SteerVector.x * Inv));
-        SteerVector.y = static_cast<float>(static_cast<double>(UnitY) * MagnitudeCap);
-        SteerVector.z = static_cast<float>(static_cast<double>(UnitZ) * MagnitudeCap);
+        float const UnitY = (float)(SteerVector.y * Inv);
+        float const UnitZ = (float)(SteerVector.z * Inv);
+        SteerVector.x = (float)(MagnitudeCap * (SteerVector.x * Inv));
+        SteerVector.y = (float)((double)UnitY * MagnitudeCap);
+        SteerVector.z = (float)((double)UnitZ * MagnitudeCap);
     }
 
     if (bUpValid != 0)

@@ -159,7 +159,7 @@ namespace AlchemyImpl
     {
         FFxEffectObject* const Effect = new FFxEffectObject();
         IFxEffectArchetype* Archetype = nullptr;
-        const unsigned long Hash = static_cast<unsigned long>(reinterpret_cast<unsigned int>(Key));
+        const unsigned long Hash = (unsigned long)reinterpret_cast<unsigned int>(Key);
         if (FindByHash(Hash, &Archetype) != GR_OK)
         {
             if (Archetype != nullptr)
@@ -201,18 +201,18 @@ namespace AlchemyImpl
             Chunk.WriteBytes(Header16 + 12, 4);
             unsigned long RecCount = Archetype->GetRec16Count();
             Chunk.WriteBytes(&RecCount, 4);
-            for (long Index = 0; Index < static_cast<long>(RecCount); ++Index)
+            for (long Index = 0; Index < (long)RecCount; ++Index)
             {
                 FAleRec16 Rec;
-                Archetype->GetRec16(static_cast<unsigned long>(Index), &Rec);
+                Archetype->GetRec16((unsigned long)Index, &Rec);
                 Chunk.WriteBytes(&Rec, 16);
             }
             RecCount = Archetype->GetRec8Count();
             Chunk.WriteBytes(&RecCount, 4);
-            for (long Index = 0; Index < static_cast<long>(RecCount); ++Index)
+            for (long Index = 0; Index < (long)RecCount; ++Index)
             {
                 FAleRec8 Rec;
-                Archetype->GetRec8(static_cast<unsigned long>(Index), &Rec);
+                Archetype->GetRec8((unsigned long)Index, &Rec);
                 Chunk.WriteBytes(&Rec, 8);
             }
             Entry = Entry->Next;
@@ -358,9 +358,9 @@ namespace AlchemyImpl
             }
             // Retail's counter wraps at 32 bits; unsigned avoids signed overflow.
             unsigned int SuffixBits;
-            SuffixBits = static_cast<unsigned int>(Suffix);
+            SuffixBits = (unsigned int)Suffix;
             ++SuffixBits;
-            Suffix = static_cast<int>(SuffixBits);
+            Suffix = (int)SuffixBits;
             std::sprintf(G_EffectResolvedName, "%s#%d%s", Base, Suffix, Ext);
             CurrentName = G_EffectResolvedName;
         }

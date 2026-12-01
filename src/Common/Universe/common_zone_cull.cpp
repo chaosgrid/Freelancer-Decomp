@@ -445,14 +445,14 @@ bool __cdecl FrustumCull(Geometry::Frustum const& Frustum, Universe::IZone const
     float const Distance = Frustum.Distance;
     Vector const Back = VecNegate(FrustumColumn(Frustum, 2));
 
-    unsigned const Horizontal = Straddle & 3u;
-    if (Horizontal == 1u || Horizontal == 2u)
+    unsigned const Horizontal = Straddle & 3;
+    if (Horizontal == 1 || Horizontal == 2)
     {
         float const Spread = (float)(X87Tan((double)Frustum.AngleX * 0.5) * Distance);
         Vector const Right = FrustumColumn(Frustum, 0);
         Vector Center = Vec3Add(Frustum.Xform.Translation, Vec3Scale(Back, Distance));
         float Sweep;
-        if ((Straddle & 1u) != 0)
+        if ((Straddle & 1) != 0)
         {
             Vector const Shift = Vec3Scale(Right, -Spread);
             Center = MakeVector(Shift.x + Center.x, Shift.y + Center.y, Shift.z + Center.z);
@@ -471,15 +471,15 @@ bool __cdecl FrustumCull(Geometry::Frustum const& Frustum, Universe::IZone const
         }
     }
 
-    unsigned const Vertical = Straddle & 0xcu;
-    if (Vertical != 4u && Vertical != 8u)
+    unsigned const Vertical = Straddle & 0xc;
+    if (Vertical != 4 && Vertical != 8)
         return false;
 
     float const Spread = (float)(X87Tan((double)Frustum.AngleY * 0.5) * Distance);
     Vector const Up = FrustumColumn(Frustum, 1);
     Vector Center = Vec3Add(Frustum.Xform.Translation, Vec3Scale(Back, Distance));
     float Sweep;
-    if ((Straddle & 4u) != 0)
+    if ((Straddle & 4) != 0)
     {
         Vector const Shift = Vec3Scale(Up, Spread);
         Center = MakeVector(Shift.x + Center.x, Shift.y + Center.y, Shift.z + Center.z);

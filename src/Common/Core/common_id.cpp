@@ -62,11 +62,11 @@ namespace
             int Bit = 8;
             do
             {
-                if ((Work & 0x8000u) == 0)
+                if ((Work & 0x8000) == 0)
                     Work = Work << 1;
                 else
-                    Work = (Work << 1) ^ 0x1021u;
-                Work &= 0xFFFFu;
+                    Work = (Work << 1) ^ 0x1021;
+                Work &= 0xFFFF;
                 Bit -= 1;
             } while (Bit != 0);
             GMakeIdTable[ByteIndex] = (unsigned short)Work;
@@ -86,7 +86,7 @@ namespace
         while (BitIndex < BitCount)
         {
             unsigned int Mask = 1u << ((BitCount - BitIndex) - 1);
-            if ((Source & 1u) == 0)
+            if ((Source & 1) == 0)
                 Result = Result & ~Mask;
             else
                 Result = Result | Mask;
@@ -116,25 +116,25 @@ namespace
             if (State->bUseTablePath != 0)
             {
                 unsigned int Crc = State->RunningCrc;
-                State->RunningCrc = State->Table[(Crc & 0xFFu) ^ Byte] ^ (Crc >> 8);
+                State->RunningCrc = State->Table[(Crc & 0xFF) ^ Byte] ^ (Crc >> 8);
                 return;
             }
-            unsigned int Shift = State->CrcWidth - 8u;
+            unsigned int Shift = State->CrcWidth - 8;
             State->RunningCrc =
                 ((unsigned int)Byte << Shift) ^
-                State->Table[State->RunningCrc & 0xFFu] ^
+                State->Table[State->RunningCrc & 0xFF] ^
                 (State->RunningCrc >> 8);
             return;
         }
 
         unsigned int Crc = State->RunningCrc;
-        unsigned int Shift = State->CrcWidth - 8u;
+        unsigned int Shift = State->CrcWidth - 8;
         if (State->bUseTablePath != 0)
         {
-            State->RunningCrc = State->Table[((Crc >> Shift) & 0xFFu) ^ Byte] ^ (Crc << 8);
+            State->RunningCrc = State->Table[((Crc >> Shift) & 0xFF) ^ Byte] ^ (Crc << 8);
             return;
         }
-        State->RunningCrc = State->Table[(Crc >> Shift) & 0xFFu] ^ (Crc << 8) ^ Byte;
+        State->RunningCrc = State->Table[(Crc >> Shift) & 0xFF] ^ (Crc << 8) ^ Byte;
     }
 
     unsigned int FinalizeStaticId(FFlidCrcState* State)
@@ -142,8 +142,8 @@ namespace
         // The tail of CreateStaticID; bit 31 marks a static id.
         unsigned int Width32 = State->RegisterWidth;
         unsigned int CrcWidth = State->CrcWidth;
-        unsigned int Msb = 1u << (CrcWidth - 1u);
-        unsigned int Mask = (Msb * 2u - 1u) | 1u;
+        unsigned int Msb = 1u << (CrcWidth - 1);
+        unsigned int Mask = (Msb * 2 - 1u) | 1u;
         unsigned int Xored = Mask & (State->RunningCrc ^ State->XorOut);
 
         unsigned int Folded = 0;
@@ -159,7 +159,7 @@ namespace
             {
                 do
                 {
-                    unsigned int Byte = Remain & 0xFFu;
+                    unsigned int Byte = Remain & 0xFF;
                     Folded = Folded | (Byte << (Width32 - ShiftPos));
                     ShiftPos += 8;
                     Remain >>= 8;
@@ -167,7 +167,7 @@ namespace
             }
         }
 
-        return (Folded >> (Width32 - CrcWidth)) | 0x80000000u;
+        return (Folded >> (Width32 - CrcWidth)) | 0x80000000;
     }
 }
 
@@ -233,22 +233,22 @@ int CFLIDMaker::Initialize()
         if (State->bReflectIn != 0)
             Work = ReflectBits(ByteIndex, 8);
 
-        unsigned int Msb = 1u << (State->CrcWidth - 1u);
-        Work = Work << (State->CrcWidth - 8u);
+        unsigned int Msb = 1u << (State->CrcWidth - 1);
+        Work = Work << (State->CrcWidth - 8);
         int Bit = 8;
         do
         {
             if ((Msb & Work) == 0)
                 Work = Work << 1;
             else
-                Work = (Work * 2u) ^ State->Polynomial;
+                Work = (Work * 2) ^ State->Polynomial;
             Bit -= 1;
         } while (Bit != 0);
 
         if (State->bReflectIn != 0 && (int)State->CrcWidth > 0)
             Work = ReflectBits(Work, (int)State->CrcWidth);
 
-        unsigned int Mask = (Msb * 2u - 1u) | 1u;
+        unsigned int Mask = (Msb * 2 - 1u) | 1u;
         State->Table[ByteIndex] = Mask & Work;
         ByteIndex += 1;
     } while (ByteIndex < 0x100);
@@ -269,8 +269,8 @@ unsigned int CFLIDMaker::CreateStaticID(char const* Name)
         return 0;
 
     unsigned int Length = (unsigned int)strlen(Name);
-    if (Length > NicknameCopyBytes - 1u)
-        Length = NicknameCopyBytes - 1u;
+    if (Length > NicknameCopyBytes - 1)
+        Length = NicknameCopyBytes - 1;
 
     char Local[NicknameCopyBytes];
     memcpy(Local, Name, Length);
@@ -294,7 +294,7 @@ unsigned int CFLIDMaker::AllocateObjectID()
 {
     unsigned int Id = NextDynamicId;
     NextDynamicId = Id + 1;
-    return Id & 0x3FFFFFFFu;
+    return Id & 0x3FFFFFFF;
 }
 
 unsigned int __cdecl CreateID(char const* Name)
@@ -322,7 +322,7 @@ bool ID_String::IsEmpty() const
 char const* ID_String::get_string() const
 {
     // Four rotating 0x20-byte slots at DAT_0640a780 (counter DAT_0658a818); "0x" + hex.
-    unsigned int SlotOffset = (GIdStringHexSlot & 3u) * IdStringHexSlotBytes;
+    unsigned int SlotOffset = (GIdStringHexSlot & 3) * IdStringHexSlotBytes;
     GIdStringHexSlot += 1;
     char* Slot = GIdStringHexScratch + SlotOffset;
     Slot[0] = '0';

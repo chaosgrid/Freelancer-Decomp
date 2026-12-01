@@ -174,9 +174,9 @@ EvaluateResult FormationBehavior::evaluate(unsigned int Context)
     // DAT_0639fbd8 = 25000000.0f. Summed in double in retail's (x, z, y) order; unordered
     // leaves.
     Vector const& TargetPos = Target->get_position();
-    double const Dx = static_cast<double>(TargetPos.x) - Sys->SelfTarget.CachedPos.x;
-    double const Dy = static_cast<double>(TargetPos.y) - Sys->SelfTarget.CachedPos.y;
-    double const Dz = static_cast<double>(TargetPos.z) - Sys->SelfTarget.CachedPos.z;
+    double const Dx = (double)TargetPos.x - Sys->SelfTarget.CachedPos.x;
+    double const Dy = (double)TargetPos.y - Sys->SelfTarget.CachedPos.y;
+    double const Dz = (double)TargetPos.z - Sys->SelfTarget.CachedPos.z;
     double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
     if (!(DistSq <= 25000000.0))
         return EvalSkip;
@@ -193,7 +193,7 @@ EvaluateResult FormationBehavior::evaluate(unsigned int Context)
 bool FormationBehavior::OnApplyDirective(void* DirectiveOp)
 {
     (void)DirectiveOp;
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 
@@ -201,8 +201,8 @@ bool FormationBehavior::OnApplyDirective(void* DirectiveOp)
 void FormationBehavior::set_direction(Vector const& Dir)
 {
     // Unordered |Dir|^2 counts as not set.
-    double const LenSq = (static_cast<double>(Dir.x) * Dir.x + static_cast<double>(Dir.y) * Dir.y)
-                         + static_cast<double>(Dir.z) * Dir.z;
+    double const LenSq = ((double)Dir.x * Dir.x + (double)Dir.y * Dir.y)
+                         + (double)Dir.z * Dir.z;
     if (!(LenSq > 0.0))
     {
         bDirectionSet2a8 = 0;
@@ -218,8 +218,8 @@ void FormationBehavior::set_direction(Vector const& Dir)
     if (Factor > 0.0)
     {
         double const Inverse = 1.0 / Factor;
-        FaceAxis2ac.x = static_cast<float>(Inverse * FaceAxis2ac.x);
-        FaceAxis2ac.y = static_cast<float>(Inverse * FaceAxis2ac.y);
+        FaceAxis2ac.x = (float)(Inverse * FaceAxis2ac.x);
+        FaceAxis2ac.y = (float)(Inverse * FaceAxis2ac.y);
     }
     // Clamp to [-1, 1] in retail's compare order (NaN becomes -1).
     FaceAxis2ac.x = !(FaceAxis2ac.x > -1.0f) ? -1.0f : (!(FaceAxis2ac.x < 1.0f) ? 1.0f : FaceAxis2ac.x);
@@ -302,9 +302,9 @@ void FormationBehavior::UpdateFollowerSteering()
     {
         Matrix const& OwnBasis = SysMgr->SelfTarget.Iface->get_transform().Rotation;
         Vector const OwnBackward{ -OwnBasis.E[0][2], -OwnBasis.E[1][2], -OwnBasis.E[2][2] };
-        double const Facing = static_cast<double>(OwnBackward.z) * LeaderBackward.z
-                            + static_cast<double>(OwnBackward.y) * LeaderBackward.y
-                            + static_cast<double>(OwnBackward.x) * LeaderBackward.x;
+        double const Facing = (double)OwnBackward.z * LeaderBackward.z
+                            + (double)OwnBackward.y * LeaderBackward.y
+                            + (double)OwnBackward.x * LeaderBackward.x;
         if (Facing > 0.0)
         {
             NavRefreshPhysicalBounds(SysMgr);
@@ -321,7 +321,7 @@ void FormationBehavior::UpdateFollowerSteering()
             NavRefreshPhysicalBounds(SysMgr);
 
             // Radius + Standoff stays unrounded; kept when >= 0 or unordered.
-            double const Reach = static_cast<double>(SysMgr->SelfTarget.CachedRadius) + Standoff;
+            double const Reach = (double)SysMgr->SelfTarget.CachedRadius + Standoff;
             if (!(Reach < 0.0))
                 Clearance = Reach;
         }
@@ -330,7 +330,7 @@ void FormationBehavior::UpdateFollowerSteering()
     // Pull the formation slot back along the leader's local Z by the unrounded Clearance.
     Vector const AdjustedOffset{ Offset290.x,
                                  Offset290.y,
-                                 static_cast<float>(static_cast<double>(Offset290.z) - Clearance) };
+                                 (float)((double)Offset290.z - Clearance) };
     Vector AdjustedWorld{ 0.0f, 0.0f, 0.0f };
     Math->TransformMatrix(AdjustedWorld, LeaderBasis, AdjustedOffset);
     Vector const TargetPoint{ AdjustedWorld.x + Anchor.x,

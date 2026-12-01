@@ -32,7 +32,7 @@ using CmnReputation::GStoryFactionIds;
 namespace
 {
     const char kReputationSource[] = "E:\\FL\\Scratch\\Source\\Common\\Reputation.cpp";
-    const unsigned kMissingGroup = 0xFFFFFFFFu;
+    const unsigned kMissingGroup = 0xFFFFFFFF;
 
     char const* const kStoryFactionNames[] = {
         "fc_ln_grp",

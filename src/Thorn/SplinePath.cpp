@@ -272,10 +272,10 @@ namespace
             }
             strspn(Number, G_PersistDigits);
             const unsigned int Span =
-                static_cast<unsigned int>(strspn(Number, G_PersistNumberChars));
+                (unsigned int)strspn(Number, G_PersistNumberChars);
             if (Span == 0)
                 return false;
-            Local[Index] = static_cast<float>(atof(Number));
+            Local[Index] = (float)atof(Number);
             const char* After = Number + Span;
             *Cursor = After;
             if (*After == '}' && Index != Needed - 1)
@@ -296,21 +296,21 @@ namespace
             // its explicit float store follows that first publication.
             volatile float X = Local[0];
             volatile float Y = Local[1];
-            const double Z = static_cast<double>(Local[2]);
+            const double Z = (double)Local[2];
             std::memcpy(Out, const_cast<const float*>(&X), sizeof(float));
-            volatile float StoredZ = static_cast<float>(Z);
+            volatile float StoredZ = (float)Z;
             std::memcpy(Out + 1, const_cast<const float*>(&Y), sizeof(float));
             std::memcpy(Out + 2, const_cast<const float*>(&StoredZ), sizeof(float));
             return true;
         }
         volatile float W = Local[0];
         volatile float X = Local[1];
-        const double Y = static_cast<double>(Local[2]);
+        const double Y = (double)Local[2];
         std::memcpy(Out, const_cast<const float*>(&W), sizeof(float));
-        volatile float StoredY = static_cast<float>(Y);
-        const double Z = static_cast<double>(Local[3]);
+        volatile float StoredY = (float)Y;
+        const double Z = (double)Local[3];
         std::memcpy(Out + 1, const_cast<const float*>(&X), sizeof(float));
-        volatile float StoredZ = static_cast<float>(Z);
+        volatile float StoredZ = (float)Z;
         std::memcpy(Out + 2, const_cast<const float*>(&StoredY), sizeof(float));
         std::memcpy(Out + 3, const_cast<const float*>(&StoredZ), sizeof(float));
         return true;
@@ -584,10 +584,10 @@ namespace
         const float X = -Q.x;
         const unsigned int W = BitCast<unsigned int>(Q.w);
         const float Y = -Q.y;
-        const double Z = -static_cast<double>(Q.z);
+        const double Z = -(double)Q.z;
         BitCopy(Dst.w, W);
         Dst.x = X;
-        const float StoredZ = static_cast<float>(Z);
+        const float StoredZ = (float)Z;
         Dst.y = Y;
         Dst.z = StoredZ;
     }
@@ -599,7 +599,7 @@ namespace
     {
         // An inline gate lets Release retain W for acos and pop it on the
         // fallback. That waiting pop precedes the retail raw W/XYZ stores.
-        return std::fabs(static_cast<double>(W)) < 1.0;
+        return std::fabs((double)W) < 1.0;
     }
 
     void QuatLogRetail(Quaternion& Dst, const Quaternion& Q, bool bRoundScale)
@@ -615,7 +615,7 @@ namespace
 
         // The mandatory modern std::acos call publishes a double result.
         // That published double is the input to the owned arithmetic below.
-        const double Angle = std::acos(static_cast<double>(Q.w));
+        const double Angle = std::acos((double)Q.w);
         const float Epsilon = G_QuatSinEps;
         float Scale;
         float X;
@@ -1008,14 +1008,14 @@ namespace
         // index >= LastLive (FUN_06f224f0), then forwards to FUN_06f22880.
         GENRESULT DACOM_API SetPoint(unsigned int Index, float* OutPoint) override
         {
-            if (!bInnerAllocated_ || Index >= static_cast<unsigned int>(LastLive_))
-                return static_cast<GENRESULT>(-1);
-            return SetPointInternal(static_cast<int>(Index), OutPoint);
+            if (!bInnerAllocated_ || Index >= (unsigned int)LastLive_)
+                return (GENRESULT)(-1);
+            return SetPointInternal((int)Index, OutPoint);
         }
 
         GENRESULT DACOM_API LoadPoints(const float* Pts, unsigned long Count) override
         {
-            return LoadPointsInternal(Pts, static_cast<int>(Count));
+            return LoadPointsInternal(Pts, (int)Count);
         }
 
         // FUN_06f22880: update one live point, repair the endpoint ghosts, and
@@ -1025,9 +1025,9 @@ namespace
         {
             // Retail +0x10 is the complete allocated point count (N+3).
             // Slot3 already restricts Index < LastLive, so Index+1 is valid.
-            if (static_cast<unsigned int>(Index) >= static_cast<unsigned int>(PointCount_))
-                return static_cast<GENRESULT>(-2);
-            int StorageIndex = static_cast<int>(static_cast<unsigned int>(Index) + 1u);
+            if ((unsigned int)Index >= (unsigned int)PointCount_)
+                return (GENRESULT)(-2);
+            int StorageIndex = (int)((unsigned int)Index + 1);
             // Retail redirects the closing duplicate itself to FirstLive;
             // the final real point at LastLive-1 remains a separate record.
             if (bClosed_ && StorageIndex == LastLive_)
@@ -1057,22 +1057,22 @@ namespace
         {
             if (!bInnerAllocated_)
                 return 0;
-            return static_cast<unsigned long>(LastLive_);
+            return (unsigned long)LastLive_;
         }
 
         // FUN_06f34990 / FUN_06f349d0: wrapper-level failure is -1; the
         // inner accessors use -2 only after a valid wrapper dispatch.
         GENRESULT DACOM_API GetPoint(unsigned int Index, float* OutPoint) override
         {
-            if (!bInnerAllocated_ || Index > static_cast<unsigned int>(LastLive_))
-                return static_cast<GENRESULT>(-1);
+            if (!bInnerAllocated_ || Index > (unsigned int)LastLive_)
+                return (GENRESULT)(-1);
             return GetPointRetail(Index, OutPoint);
         }
 
         GENRESULT DACOM_API GetPointTime(unsigned int Index, float* OutValue) override
         {
-            if (!bInnerAllocated_ || Index > static_cast<unsigned int>(LastLive_))
-                return static_cast<GENRESULT>(-1);
+            if (!bInnerAllocated_ || Index > (unsigned int)LastLive_)
+                return (GENRESULT)(-1);
             return GetTimeRetail(Index, OutValue);
         }
         // LAB_06f347a0: forward the requested open/closed byte to the inner
@@ -1088,7 +1088,7 @@ namespace
         // closed-state byte (not a GENRESULT success code).
         GENRESULT DACOM_API IsClosed() override
         {
-            return static_cast<GENRESULT>(bClosed_);
+            return (GENRESULT)bClosed_;
         }
         // 351e0: missing inner / unsigned Index >= LastLive -> -1;
         // otherwise return the actual orientation setter result.
@@ -1096,9 +1096,9 @@ namespace
         GENRESULT DACOM_API SetOrientation(unsigned int Index, float* Orientation) override
         {
             if (!bOrientation_)
-                return static_cast<GENRESULT>(-7);
-            if (!bInnerAllocated_ || Index >= static_cast<unsigned int>(LastLive_))
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-7);
+            if (!bInnerAllocated_ || Index >= (unsigned int)LastLive_)
+                return (GENRESULT)(-1);
             return SetOrientationInternal(Index, Orientation);
         }
         // 35220: require an inner and Count == its LastLive snapshot.
@@ -1107,9 +1107,9 @@ namespace
         GENRESULT DACOM_API SetOrientations(unsigned int Count, float* Records) override
         {
             if (!bOrientation_)
-                return static_cast<GENRESULT>(-7);
-            if (!bInnerAllocated_ || Count != static_cast<unsigned int>(LastLive_))
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-7);
+            if (!bInnerAllocated_ || Count != (unsigned int)LastLive_)
+                return (GENRESULT)(-1);
             for (unsigned int Index = 0; Index < Count; ++Index)
                 SetOrientationInternal(Index, Records + Index * 4);
             return GR_OK;
@@ -1119,9 +1119,9 @@ namespace
         GENRESULT DACOM_API GetOrientation(unsigned int Index, float* OutOrientation) override
         {
             if (!bOrientation_)
-                return static_cast<GENRESULT>(-7);
-            if (!bInnerAllocated_ || Index > static_cast<unsigned int>(LastLive_))
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-7);
+            if (!bInnerAllocated_ || Index > (unsigned int)LastLive_)
+                return (GENRESULT)(-1);
             return GetOrientationRetail(Index, OutOrientation);
         }
         // Slot 13. Position-only LAB_06f347f0 (vtable PTR_LAB_06f5aa78) returns -7. The
@@ -1132,7 +1132,7 @@ namespace
         GENRESULT DACOM_API SetTransform(unsigned int Index, const float* MatrixRecords) override
         {
             if (!bOrientation_)
-                return static_cast<GENRESULT>(-7);
+                return (GENRESULT)(-7);
             I3DMathEngine* Math = AcquireSplineMathEngine();
             Matrix MatrixInput;
             Quaternion QuaternionResult;
@@ -1146,7 +1146,7 @@ namespace
             std::memcpy(Position, NextRecord, sizeof(Position));
             GENRESULT PositionResult = SetPoint(Index, Position);
             if (PositionResult != GR_OK)
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
 
             return SetOrientation(Index, &Quat.w);
         }
@@ -1155,9 +1155,9 @@ namespace
         GENRESULT DACOM_API SetTransforms(unsigned int Count, const float* TransformRecords) override
         {
             if (!bOrientation_)
-                return static_cast<GENRESULT>(-7);
+                return (GENRESULT)(-7);
             if (!bInnerAllocated_)
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
 
             float* PositionBuffer = new float[Count * 3];
             float* QuatBuffer = new float[Count * 4];
@@ -1188,9 +1188,9 @@ namespace
         GENRESULT DACOM_API GetTransform(unsigned int Index, float* OutTransform) override
         {
             if (!bOrientation_)
-                return static_cast<GENRESULT>(-7);
-            if (!bInnerAllocated_ || static_cast<unsigned int>(LastLive_) < Index)
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-7);
+            if (!bInnerAllocated_ || (unsigned int)LastLive_ < Index)
+                return (GENRESULT)(-1);
             Quaternion Quat;
             Vector Position;
             // Both getter results are discarded and their outputs consumed.
@@ -1204,7 +1204,7 @@ namespace
             QuaternionInput = Quat;
             Math->QuaternionToMatrix(MatrixResult, QuaternionInput);
             std::memcpy(OutTransform, &MatrixResult, sizeof(MatrixResult));
-            return static_cast<GENRESULT>(-1);
+            return (GENRESULT)(-1);
         }
 
         // LAB_06f34670 (IMotionPath slot 7) -> FUN_06f224e0: inner+0x4, the un-normalised total
@@ -1213,7 +1213,7 @@ namespace
         GENRESULT PathLength(float* OutLength) const
         {
             if (!bInnerAllocated_)
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
             *OutLength = GetCoreLength();
             return GR_OK;
         }
@@ -1229,8 +1229,8 @@ namespace
         // evaluation methods.
         GENRESULT GetPointRetail(unsigned int Index, float* Out) const
         {
-            if (Index >= static_cast<unsigned int>(PointCount_))
-                return static_cast<GENRESULT>(-2);
+            if (Index >= (unsigned int)PointCount_)
+                return (GENRESULT)(-2);
             const Vector& Point = Points_[Index + 1];
             // One component at a time, preserving overlap.
             *Out = Point.x;
@@ -1241,8 +1241,8 @@ namespace
 
         GENRESULT GetTimeRetail(unsigned int Index, float* Out) const
         {
-            if (Index >= static_cast<unsigned int>(PointCount_))
-                return static_cast<GENRESULT>(-2);
+            if (Index >= (unsigned int)PointCount_)
+                return (GENRESULT)(-2);
             *Out = Times_[Index + 1];
             return GR_OK;
         }
@@ -1250,9 +1250,9 @@ namespace
         GENRESULT GetOrientationRetail(unsigned int Index, float* Out) const
         {
             if (!bOrientationReady_)
-                return static_cast<GENRESULT>(-8);
-            if (Index >= static_cast<unsigned int>(PointCount_))
-                return static_cast<GENRESULT>(-2);
+                return (GENRESULT)(-8);
+            if (Index >= (unsigned int)PointCount_)
+                return (GENRESULT)(-2);
             const Quaternion& Orientation = Quats_[Index + 1];
             *Out = Orientation.w;
             Out[1] = Orientation.x;
@@ -1284,16 +1284,16 @@ namespace
                 }
             } Cleanup = {this, false};
             bClosed_ = false;
-            const unsigned int UnsignedCount = static_cast<unsigned int>(Count);
+            const unsigned int UnsignedCount = (unsigned int)Count;
             if (UnsignedCount != 0)
             {
                 LiveCount_ = Count;
                 FirstLive_ = 1;
                 LastLive_ = Count;
-                PointCount_ = static_cast<int>(UnsignedCount + 3u);
+                PointCount_ = (int)(UnsignedCount + 3);
                 AllocStorage();
                 for (unsigned int Index = 0; Index < UnsignedCount; ++Index)
-                    std::memcpy(Points_ + FirstLive_ + Index, Pts + Index * 3u, sizeof(Vector));
+                    std::memcpy(Points_ + FirstLive_ + Index, Pts + Index * 3, sizeof(Vector));
                 ApplyCtorGhosts();
                 RebuildSampleTables();
             }
@@ -1318,7 +1318,7 @@ namespace
         GENRESULT EvaluateLookAt(const float* T, float* OutVec3) const
         {
             if (!bInnerAllocated_)
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
             EvalTangent(T, OutVec3);
             return GR_OK;
         }
@@ -1326,7 +1326,7 @@ namespace
         GENRESULT EvaluateTransform(const float* T, float* OutXform)
         {
             if (!bInnerAllocated_)
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
             Vector Position;
             if (bOrientation_)
             {
@@ -1360,7 +1360,7 @@ namespace
         {
             // Both concrete slot-5 bodies test the logical inner owner first.
             if (!bInnerAllocated_)
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
             if (bOrientation_)
             {
                 // 35530 forwards the actual caller output and discards GR.
@@ -1373,7 +1373,7 @@ namespace
             // empty/open-one cores or segment zero read outside its row
             // or neighbor array. Preserve the defined output path below.
             if (!EvalTangent(T, &Tangent.x))
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
             Matrix Mat9;
             BuildSlot5MatrixRetail(Tangent, &Mat9);
             I3DMathEngine* Math = AcquireSplineMathEngine();
@@ -1388,12 +1388,12 @@ namespace
         unsigned long PersistEstimateSize() const
         {
             const unsigned long PositionCount = bInnerAllocated_
-                ? static_cast<unsigned long>(LastLive_) : 0ul;
+                ? (unsigned long)LastLive_ : 0ul;
             if (!bOrientation_)
                 return PositionCount * G_PersistVec3Bytes + G_PersistPrefixBytes;
 
             const unsigned long OrientationCount = bInnerAllocated_
-                ? static_cast<unsigned long>(LastLive_) : 0ul;
+                ? (unsigned long)LastLive_ : 0ul;
             return PositionCount * G_PersistOrientVec3Bytes
                 + OrientationCount * G_PersistQuatBytes + G_PersistPrefixBytes;
         }
@@ -1476,7 +1476,7 @@ namespace
                 Written++;
             }
 
-            LoadPointsInternal(Packed, static_cast<int>(Written));
+            LoadPointsInternal(Packed, (int)Written);
             if (bOrientation_)
                 SetOrientations(Written, PackedQuats);
             bClosed_ = bClosed;
@@ -1504,7 +1504,7 @@ namespace
             const int Used =
                 sprintf(Buffer, G_PersistFlagFmt, bClosedToken ? G_PersistClosed : G_PersistOpen);
 
-            unsigned long Offset = static_cast<unsigned long>(Used);
+            unsigned long Offset = (unsigned long)Used;
 
             // FUN_06f22500(inner, 0) -- force OPEN ghosts, then emit SavedCount points via slot 6.
             bClosed_ = false;
@@ -1516,26 +1516,26 @@ namespace
             {
                 Vector Point;
                 GetPointRetail(Written, &Point.x);
-                volatile double PointZ = static_cast<double>(Point.z);
-                volatile double PointY = static_cast<double>(Point.y);
-                volatile double PointX = static_cast<double>(Point.x);
+                volatile double PointZ = (double)Point.z;
+                volatile double PointY = (double)Point.y;
+                volatile double PointX = (double)Point.x;
                 const int VecWrote =
                     sprintf(Buffer + Offset, G_PersistVec3Fmt, PointX, PointY, PointZ);
 
-                Offset += static_cast<unsigned long>(VecWrote);
+                Offset += (unsigned long)VecWrote;
 
                 if (bOrientation_)
                 {
                     Quaternion Quat;
                     GetOrientationRetail(Written, &Quat.w);
-                    volatile double QuatZ = static_cast<double>(Quat.z);
-                    volatile double QuatY = static_cast<double>(Quat.y);
-                    volatile double QuatX = static_cast<double>(Quat.x);
-                    volatile double QuatW = static_cast<double>(Quat.w);
+                    volatile double QuatZ = (double)Quat.z;
+                    volatile double QuatY = (double)Quat.y;
+                    volatile double QuatX = (double)Quat.x;
+                    volatile double QuatW = (double)Quat.w;
                     const int QuatWrote =
                         sprintf(Buffer + Offset, G_PersistQuatFmt, QuatW, QuatX, QuatY, QuatZ);
 
-                    Offset += static_cast<unsigned long>(QuatWrote);
+                    Offset += (unsigned long)QuatWrote;
                 }
 
                 if (Offset >= Size)
@@ -1560,7 +1560,7 @@ namespace
         GENRESULT DACOM_API GetPositionAt(float T, Vector* OutVec3) override
         {
             if (!HasInnerSpline())
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-1);
             EvaluatePosition(&T, &OutVec3->x);
             return GR_OK;
         }
@@ -1629,7 +1629,7 @@ namespace
         void AllocStorage()
         {
             FSplineCoreStorage& Storage = *CoreStorage_;
-            const unsigned int Size = static_cast<unsigned int>(PointCount_);
+            const unsigned int Size = (unsigned int)PointCount_;
             Storage.Points.resize(Size);
             Points_ = Storage.Points.data();
             Storage.Times.resize(Size);
@@ -1643,7 +1643,7 @@ namespace
         void FillIdentityQuats()
         {
             // 22ca0 snapshots LastLive once and invokes the ordinary setter.
-            const unsigned int Last = static_cast<unsigned int>(LastLive_);
+            const unsigned int Last = (unsigned int)LastLive_;
             if (Last == 0)
                 return;
             bOrientationReady_ = true;
@@ -1668,15 +1668,15 @@ namespace
         GENRESULT SetOrientationInternal(unsigned int Index, const float* Orientation)
         {
             if (!bOrientationReady_)
-                return static_cast<GENRESULT>(-8);
-            if (Index >= static_cast<unsigned int>(PointCount_))
-                return static_cast<GENRESULT>(-1);
+                return (GENRESULT)(-8);
+            if (Index >= (unsigned int)PointCount_)
+                return (GENRESULT)(-1);
 
             unsigned int StorageIndex = Index + 1;
             if (bClosed_)
             {
-                if (StorageIndex == static_cast<unsigned int>(LastLive_))
-                    StorageIndex = static_cast<unsigned int>(FirstLive_);
+                if (StorageIndex == (unsigned int)LastLive_)
+                    StorageIndex = (unsigned int)FirstLive_;
                 CopyQuaternionWords(Quats_ + StorageIndex, Orientation);
                 CopyQuaternionWords(Quats_ + LastLive_, &Quats_[FirstLive_].w);
                 CopyQuaternionWords(Quats_ + LastLive_ + 1, &Quats_[FirstLive_ + 1].w);
@@ -1732,14 +1732,14 @@ namespace
                 return;
             if (bClosed_)
             {
-                LastLive_ = static_cast<int>(static_cast<unsigned int>(PointCount_) - 2u);
+                LastLive_ = (int)((unsigned int)PointCount_ - 2);
                 Points_[LastLive_] = Points_[FirstLive_];
                 Points_[LastLive_ + 1] = Points_[FirstLive_ + 1];
                 Points_[0] = Points_[LastLive_ - 1];
                 return;
             }
 
-            LastLive_ = static_cast<int>(static_cast<unsigned int>(PointCount_) - 3u);
+            LastLive_ = (int)((unsigned int)PointCount_ - 3);
             Points_[0] = Points_[FirstLive_];
             Points_[LastLive_ + 1] = Points_[LastLive_];
         }
@@ -1762,15 +1762,15 @@ namespace
             SampleTableRows_ = LastLive_;
             TotalLength_ = 0.0f;
 
-            unsigned int RowIndex = 1u;
-            for (unsigned int Segment = static_cast<unsigned int>(FirstLive_);
-                 Segment < static_cast<unsigned int>(LastLive_); ++Segment, ++RowIndex)
+            unsigned int RowIndex = 1;
+            for (unsigned int Segment = (unsigned int)FirstLive_;
+                 Segment < (unsigned int)LastLive_; ++Segment, ++RowIndex)
             {
                 Vector P0;
                 Vector P1;
                 Vector P2;
                 Vector P3;
-                NeighborPoints(static_cast<int>(Segment), P0, P1, P2, P3);
+                NeighborPoints((int)Segment, P0, P1, P2, P3);
 
                 float SegmentLength = 0.0f;
                 float IncomingTotal;
@@ -1784,26 +1784,26 @@ namespace
                     for (int Sample = 1; Sample <= G_CrSamples; ++Sample)
                     {
                         Vector Cur;
-                        CatmullRomVec3(P0, P1, P2, P3, static_cast<float>(Sample) * G_CrStep, Cur);
+                        CatmullRomVec3(P0, P1, P2, P3, (float)Sample * G_CrStep, Cur);
                         AccumulateSegmentSampleRetail(Prev, Cur, IncomingTotal, SegmentLength, Table[Sample]);
                     }
                     CoreStorage_->SampleRows[RowIndex] = SegmentSamples;
                 }
                 // FUN_06f22630 publishes Total before the waiting Time store.
                 TotalLength_ += SegmentLength;
-                Times_[Segment + 1u] = ReadPublishedTotal(TotalLength_);
+                Times_[Segment + 1] = ReadPublishedTotal(TotalLength_);
             }
-            for (unsigned int Index = 1u; Index < RowIndex; ++Index)
+            for (unsigned int Index = 1; Index < RowIndex; ++Index)
             {
-                float* Table = SegmentTable(static_cast<int>(Index));
+                float* Table = SegmentTable((int)Index);
                 NormalizeSegmentSamplesRetail(Table, TotalLength_);
             }
             // 22726/2272c/22735 run after every row normalizer.
             Times_[1] = 0.0f;
             Times_[0] = 0.0f;
-            Times_[static_cast<unsigned int>(LastLive_) + 1u] = 0.0f;
+            Times_[(unsigned int)LastLive_ + 1] = 0.0f;
             // 22600 is the caller's separate time normalization stage.
-            for (unsigned int Index = 0u; Index < static_cast<unsigned int>(PointCount_); ++Index)
+            for (unsigned int Index = 0; Index < (unsigned int)PointCount_; ++Index)
                 Times_[Index] /= TotalLength_;
             return true;
         }
@@ -1986,9 +1986,9 @@ namespace
     // LAB_06f22dc0 / LAB_06f22ec0 walk of +0x38; EBX is inner FUN_06f230b0 param_1.
     inline bool FSplinePath::FindPathSegment(const float* T, int& Seg) const
     {
-        unsigned int TableIndex = static_cast<unsigned int>(FirstLive_);
+        unsigned int TableIndex = (unsigned int)FirstLive_;
         unsigned int Segment = 0;
-        const unsigned int Last = static_cast<unsigned int>(LastLive_);
+        const unsigned int Last = (unsigned int)LastLive_;
         while (TableIndex < Last)
         {
             // Stops only on ordered Times[Index] > T; equal, less and unordered advance.
@@ -1997,10 +1997,10 @@ namespace
             ++Segment;
             ++TableIndex;
         }
-        Seg = static_cast<int>(Segment);
+        Seg = (int)Segment;
         // Retail dispatches even for absent row/point -1. Keep failure for
         // that undefined storage, never clamp to another row.
-        return Segment >= static_cast<unsigned int>(FirstLive_) && Segment < Last;
+        return Segment >= (unsigned int)FirstLive_ && Segment < Last;
     }
 
     // FUN_06f22f80: locate sample i and lerp fraction inside the 17-entry table.
@@ -2012,7 +2012,7 @@ namespace
         std::vector<float> SampleCopy(CoreStorage_->SampleRows[Seg]);
         const float* Table = SampleCopy.data();
         // An exact table hit selects the preceding interval.
-        int Index = static_cast<int>(SampleCopy.size()) / 2;
+        int Index = (int)SampleCopy.size() / 2;
         int Step = Index;
         do
         {

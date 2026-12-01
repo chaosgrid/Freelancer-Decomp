@@ -114,10 +114,10 @@ bool FollowBehavior::OnApplyDirective(void* Param)
             Offset290.y = Op->FollowOffsetY;
             Offset290.z = Op->FollowOffsetZ;
             // x87: summed and square-rooted in double, rounded to float once.
-            Distance2a8 = static_cast<float>(std::sqrt(
-                (static_cast<double>(Offset290.x) * Offset290.x
-                 + static_cast<double>(Offset290.y) * Offset290.y)
-                + static_cast<double>(Offset290.z) * Offset290.z));
+            Distance2a8 = (float)std::sqrt(
+                ((double)Offset290.x * Offset290.x
+                 + (double)Offset290.y * Offset290.y)
+                + (double)Offset290.z * Offset290.z);
             FollowDistance = Op->FollowDistance;
 
             (void)ObjAffectOf(OwnerContext)->set_follow_offset(Offset290); // no null test
@@ -125,14 +125,14 @@ bool FollowBehavior::OnApplyDirective(void* Param)
             SysMgr->FormationLeaders.SetFollowLeader(
                 WatchedObject(LeadWatcher));
 
-            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+            StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
             return true;
         }
 
         EngageRange = Op->EngageRange;
     }
 
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -277,7 +277,7 @@ void FollowBehavior::UpdateFollowerSteering()
         // The bound (DAT_0639fb58 = 100.0f) stays unrounded on the x87 stack.
         double const Clearance = GetInterceptClearanceOfIface(
             &SysMgr->SelfTarget, LeaderObjectOf(LeadWatcher));
-        if (!(Clearance < static_cast<double>(Distance2a8) + 100.0))
+        if (!(Clearance < (double)Distance2a8 + 100.0))
         {
             Face.SetPosition(TargetPoint);
         }
@@ -285,7 +285,7 @@ void FollowBehavior::UpdateFollowerSteering()
         {
             // The unrounded magnitude is compared with 1.0f (DAT_0639a1d0).
             double const LeaderSpeed = GetIfaceVectorMagnitude(LeaderObjectOf(LeadWatcher));
-            float Weight = static_cast<float>(LeaderSpeed);
+            float Weight = (float)LeaderSpeed;
             if (LeaderSpeed < 1.0)
             {
                 Weight = 1.0f;
@@ -310,7 +310,7 @@ void FollowBehavior::UpdateFollowerSteering()
             double const PX = ProjectedOut->x;
             double const PY = ProjectedOut->y;
             double const PZ = ProjectedOut->z;
-            Speed = static_cast<float>(std::sqrt((PX * PX + PY * PY) + PZ * PZ));
+            Speed = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
             if (Speed < 0.0f)
                 Speed = 0.0f;
 
@@ -319,13 +319,13 @@ void FollowBehavior::UpdateFollowerSteering()
             // Scalar stays unrounded. The x and y products are stored to float before
             // TargetPoint is added; the z product stays on the x87 stack and is added unrounded.
             double const Scalar =
-                (static_cast<double>(Weight) * LeadClearanceScale + SysMgr->SelfTarget.CachedRadius) + Speed;
-            float const ProductX = static_cast<float>(-static_cast<double>(Forward.x) * Scalar);
-            float const ProductY = static_cast<float>(-static_cast<double>(Forward.y) * Scalar);
-            double const ProductZ = -static_cast<double>(Forward.z) * Scalar;
+                ((double)Weight * LeadClearanceScale + SysMgr->SelfTarget.CachedRadius) + Speed;
+            float const ProductX = (float)(-(double)Forward.x * Scalar);
+            float const ProductY = (float)(-(double)Forward.y * Scalar);
+            double const ProductZ = -(double)Forward.z * Scalar;
             Vector const Aim{ ProductX + TargetPoint.x,
                               ProductY + TargetPoint.y,
-                              static_cast<float>(ProductZ + TargetPoint.z) };
+                              (float)(ProductZ + TargetPoint.z) };
             Face.SetPosition(Aim);
         }
     }

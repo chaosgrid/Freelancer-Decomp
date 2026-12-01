@@ -143,9 +143,9 @@ namespace
         if (Buf->Len == 0)
             return 0;
         unsigned long Written = 0;
-        Buf->FileSystemOwner.FileSystem->Write(0, Buf->Data, static_cast<unsigned long>(Buf->Len),
+        Buf->FileSystemOwner.FileSystem->Write(0, Buf->Data, (unsigned long)Buf->Len,
                                &Written, nullptr);
-        const int Result = Written == static_cast<unsigned long>(Buf->Len) ? 0 : -1;
+        const int Result = Written == (unsigned long)Buf->Len ? 0 : -1;
         Buf->Len = 0;
         return Result;
     }
@@ -159,21 +159,21 @@ namespace
         Buf->Data = nullptr;
         Buf->Cap = Capacity;
         Buf->StorageCapacity = Capacity;
-        Buf->Data = new (std::nothrow) char[static_cast<unsigned int>(Capacity)];
+        Buf->Data = new (std::nothrow) char[(unsigned int)Capacity];
         return 0;
     }
 
     int SaveBufAppendText(FThornSaveBuf* Buf, const char* Text)
     {
         // FUN_06f2cda0: strlen before the optional flush.
-        const unsigned int Length = static_cast<unsigned int>(std::strlen(Text));
+        const unsigned int Length = (unsigned int)std::strlen(Text);
         int Result = 0;
-        if (static_cast<unsigned int>(Buf->Len) + Length > static_cast<unsigned int>(Buf->Cap))
+        if ((unsigned int)Buf->Len + Length > (unsigned int)Buf->Cap)
             Result = SaveBufFlush(Buf);
 
         // Copies through the NUL even when the flush failed; as in retail,
         // text longer than Cap overruns the buffer.
-        char* Destination = Buf->Data + static_cast<unsigned int>(Buf->Len);
+        char* Destination = Buf->Data + (unsigned int)Buf->Len;
         const char* Cursor = Text;
         char Byte;
         do
@@ -184,7 +184,7 @@ namespace
             ++Destination;
         }
         while (Byte != '\0');
-        Buf->Len = static_cast<int>(static_cast<unsigned int>(Buf->Len) + Length);
+        Buf->Len = (int)((unsigned int)Buf->Len + Length);
         return Result;
     }
 
@@ -195,8 +195,8 @@ namespace
         va_list Attempt;
         va_start(Args, Format);
         va_copy(Attempt, Args);
-        int Written = _vsnprintf(Buf->Data + static_cast<unsigned int>(Buf->Len),
-            static_cast<unsigned int>(Buf->Cap) - static_cast<unsigned int>(Buf->Len),
+        int Written = _vsnprintf(Buf->Data + (unsigned int)Buf->Len,
+            (unsigned int)Buf->Cap - (unsigned int)Buf->Len,
             Format, Attempt);
         va_end(Attempt);
         if (Written < 0)
@@ -208,24 +208,24 @@ namespace
                 return Result;
             }
             va_copy(Attempt, Args);
-            Written = _vsnprintf(Buf->Data + static_cast<unsigned int>(Buf->Len),
-                static_cast<unsigned int>(Buf->Cap) - static_cast<unsigned int>(Buf->Len),
+            Written = _vsnprintf(Buf->Data + (unsigned int)Buf->Len,
+                (unsigned int)Buf->Cap - (unsigned int)Buf->Len,
                 Format, Attempt);
             va_end(Attempt);
             while (Written < 0)
             {
                 // Resize result ignored; no retry bound, as in retail.
-                SaveBufSetCapacity(Buf, static_cast<int>(static_cast<unsigned int>(Buf->Cap) * 2u));
+                SaveBufSetCapacity(Buf, (int)((unsigned int)Buf->Cap * 2));
                 va_copy(Attempt, Args);
-                Written = _vsnprintf(Buf->Data + static_cast<unsigned int>(Buf->Len),
-                    static_cast<unsigned int>(Buf->Cap) - static_cast<unsigned int>(Buf->Len),
+                Written = _vsnprintf(Buf->Data + (unsigned int)Buf->Len,
+                    (unsigned int)Buf->Cap - (unsigned int)Buf->Len,
                     Format, Attempt);
                 va_end(Attempt);
             }
         }
         va_end(Args);
-        Buf->Len = static_cast<int>(static_cast<unsigned int>(Buf->Len) +
-                                   static_cast<unsigned int>(Written));
+        Buf->Len = (int)((unsigned int)Buf->Len +
+                                   (unsigned int)Written);
         return 0;
     }
 
@@ -233,7 +233,7 @@ namespace
     int SaveBufAppendNamedFloat(FThornSaveBuf* Buf, const char* Format,
                                 const char* Key, const float* Value)
     {
-        const double Promoted = static_cast<double>(*Value);
+        const double Promoted = (double)(*Value);
         return SaveBufAppendVariadic(Buf, Format, Key, Promoted);
     }
 
@@ -263,7 +263,7 @@ namespace
     int SaveBufAppendFloat(FThornSaveBuf* Buf, const char* Format, const float* Value)
     {
         char Temporary[512];
-        std::sprintf(Temporary, Format, static_cast<double>(*Value));
+        std::sprintf(Temporary, Format, (double)(*Value));
         return SaveBufAppendText(Buf, Temporary);
     }
 
@@ -273,8 +273,8 @@ namespace
     {
         const __int64 ExtendedMilliseconds = Milliseconds;
         static const double GMillisecondsToSeconds = 0.001;
-        const float Seconds = static_cast<float>(
-            static_cast<double>(ExtendedMilliseconds) * GMillisecondsToSeconds);
+        const float Seconds = (float)(
+            (double)ExtendedMilliseconds * GMillisecondsToSeconds);
         return SaveBufAppendFloat(Buf, Format, &Seconds);
     }
 
@@ -283,8 +283,8 @@ namespace
                                         const int* Milliseconds)
     {
         static const double GMillisecondsToSeconds = 0.001;
-        const float Seconds = static_cast<float>(
-            static_cast<double>(*Milliseconds) * GMillisecondsToSeconds);
+        const float Seconds = (float)(
+            (double)(*Milliseconds) * GMillisecondsToSeconds);
         return SaveBufAppendFloat(Buf, Format, &Seconds);
     }
 
@@ -297,9 +297,9 @@ namespace
     int SaveBufAppendVector(FThornSaveBuf* Buf, const char* Format, const float* Values)
     {
         char Temporary[512];
-        const double Z = static_cast<double>(Values[2]);
-        const double Y = static_cast<double>(Values[1]);
-        const double X = static_cast<double>(Values[0]);
+        const double Z = (double)Values[2];
+        const double Y = (double)Values[1];
+        const double X = (double)Values[0];
         std::sprintf(Temporary, Format, X, Y, Z);
         return SaveBufAppendText(Buf, Temporary);
     }
@@ -332,7 +332,7 @@ namespace
         // Retail quirk: passes the float promoted to double to sprintf("%d"),
         // which prints the double's low dword. That word is passed explicitly
         // here to avoid variadic UB.
-        const double PromotedValue = static_cast<double>(*Value);
+        const double PromotedValue = (double)(*Value);
         int IntegerWord;
         static_assert(sizeof(PromotedValue) == 8 && sizeof(IntegerWord) == 4,
                       "Thorn writer requires an eight-byte double and four-byte int");
@@ -345,7 +345,7 @@ namespace
     {
         static_assert(sizeof(SecondaryDesc) == 4, "Thorn writer requires Win32 pointers");
         const unsigned int Words[2] = {IntegerWord,
-            static_cast<unsigned int>(reinterpret_cast<ULONG_PTR>(SecondaryDesc))};
+            (unsigned int)reinterpret_cast<ULONG_PTR>(SecondaryDesc)};
         double Payload;
         std::memcpy(&Payload, Words, sizeof(Payload));
         char Temporary[512];
@@ -363,34 +363,34 @@ namespace
         // FUN_06f2cc90: heap scratch sized from the format and value lengths.
         if (Value == nullptr)
             Value = "NULL";
-        const unsigned int AllocationSize = static_cast<unsigned int>(std::strlen(Format)) +
-                                            static_cast<unsigned int>(std::strlen(Value)) + 2u;
+        const unsigned int AllocationSize = (unsigned int)std::strlen(Format) +
+                                            (unsigned int)std::strlen(Value) + 2;
         char* Temporary = static_cast<char*>(::operator new(AllocationSize));
         std::sprintf(Temporary, Format, Value);
-        const unsigned int Pending = static_cast<unsigned int>(Buf->Len);
-        const unsigned int FormattedLength = static_cast<unsigned int>(std::strlen(Temporary));
+        const unsigned int Pending = (unsigned int)Buf->Len;
+        const unsigned int FormattedLength = (unsigned int)std::strlen(Temporary);
         unsigned int Remaining = AllocationSize;
         char* Cursor = Temporary;
         int Result = 0;
-        if (Pending + FormattedLength > static_cast<unsigned int>(Buf->Cap))
+        if (Pending + FormattedLength > (unsigned int)Buf->Cap)
             Result = SaveBufFlush(Buf);
 
         // Remaining is the allocation size only on the first test.
-        while (Remaining > static_cast<unsigned int>(Buf->Cap))
+        while (Remaining > (unsigned int)Buf->Cap)
         {
-            const unsigned int ChunkLength = static_cast<unsigned int>(Buf->Cap);
+            const unsigned int ChunkLength = (unsigned int)Buf->Cap;
             char* Destination = Buf->Data;
-            Buf->Len = static_cast<int>(ChunkLength);
+            Buf->Len = (int)ChunkLength;
             std::strncpy(Destination, Cursor, ChunkLength);
-            Cursor += static_cast<unsigned int>(Buf->Len);
-            Remaining = static_cast<unsigned int>(std::strlen(Cursor));
+            Cursor += (unsigned int)Buf->Len;
+            Remaining = (unsigned int)std::strlen(Cursor);
             Result = SaveBufFlush(Buf);
         }
         if (Remaining != 0)
         {
-            const int Written = std::sprintf(Buf->Data + static_cast<unsigned int>(Buf->Len), "%s", Cursor);
-            Buf->Len = static_cast<int>(static_cast<unsigned int>(Buf->Len) +
-                                       static_cast<unsigned int>(Written));
+            const int Written = std::sprintf(Buf->Data + (unsigned int)Buf->Len, "%s", Cursor);
+            Buf->Len = (int)((unsigned int)Buf->Len +
+                                       (unsigned int)Written);
         }
         ::operator delete(Temporary);
         return Result;
@@ -450,15 +450,15 @@ namespace
         else
             std::sprintf(Temporary, Token);
         *Started = '\x01'; // Set after the first sprintf.
-        const unsigned int Pending = static_cast<unsigned int>(Buf->Len);
-        const unsigned int Length = static_cast<unsigned int>(std::strlen(Temporary));
+        const unsigned int Pending = (unsigned int)Buf->Len;
+        const unsigned int Length = (unsigned int)std::strlen(Temporary);
         int Result = 0;
-        if (Pending + Length > static_cast<unsigned int>(Buf->Cap))
+        if (Pending + Length > (unsigned int)Buf->Cap)
             Result = SaveBufFlush(Buf);
-        const int Written = std::sprintf(Buf->Data + static_cast<unsigned int>(Buf->Len),
+        const int Written = std::sprintf(Buf->Data + (unsigned int)Buf->Len,
                                          "%s", Temporary);
-        Buf->Len = static_cast<int>(static_cast<unsigned int>(Buf->Len) +
-                                   static_cast<unsigned int>(Written));
+        Buf->Len = (int)((unsigned int)Buf->Len +
+                                   (unsigned int)Written);
         return Result;
     }
 
@@ -559,7 +559,7 @@ namespace
 
     int SaveLightAngle(FThornSaveBuf* Buf, const float* Value)
     {
-        const unsigned int ScaleBits = 0x42652ee0u;
+        const unsigned int ScaleBits = 0x42652ee0;
         float Scale;
         std::memcpy(&Scale, &ScaleBits, sizeof(Scale));
         const float Scaled = *Value * Scale;
@@ -658,7 +658,7 @@ namespace
         int Result = 0;
         for (unsigned int Index = 0; Index < Count; ++Index)
         {
-            const int Id = Curve->GetKeyId(static_cast<int>(Index));
+            const int Id = Curve->GetKeyId((int)Index);
             if (Id == -1)
                 continue;
             float Values[4];
@@ -666,22 +666,22 @@ namespace
                 continue;
             char* PointOutput = Temporary + HeaderLength;
             const char* PointFormat = "{ %.6f, %.6f, %.6f, %.6f },";
-            const double W = static_cast<double>(Values[3]);
-            const double Z = static_cast<double>(Values[2]);
-            const double Y = static_cast<double>(Values[1]);
-            const double X = static_cast<double>(Values[0]);
+            const double W = (double)Values[3];
+            const double Z = (double)Values[2];
+            const double Y = (double)Values[1];
+            const double X = (double)Values[0];
             std::sprintf(PointOutput, PointFormat, X, Y, Z, W);
-            const unsigned int Length = static_cast<unsigned int>(std::strlen(Temporary));
-            const bool bFlush = static_cast<unsigned int>(Buf->Len) + Length >
-                static_cast<unsigned int>(Buf->Cap);
+            const unsigned int Length = (unsigned int)std::strlen(Temporary);
+            const bool bFlush = (unsigned int)Buf->Len + Length >
+                (unsigned int)Buf->Cap;
             const int AppendResult = SaveBufAppendText(Buf, Temporary);
             if (bFlush)
                 Result = AppendResult; // Last flush replaces earlier results.
             HeaderLength = 0;
         }
         std::sprintf(Temporary, "}}");
-        const bool bFlush = static_cast<unsigned int>(Buf->Len) + 2u >
-            static_cast<unsigned int>(Buf->Cap);
+        const bool bFlush = (unsigned int)Buf->Len + 2 >
+            (unsigned int)Buf->Cap;
         const int AppendResult = SaveBufAppendText(Buf, Temporary);
         return bFlush ? AppendResult : Result;
     }
@@ -701,8 +701,8 @@ namespace
         char Temporary[512];
         // Read order is retail's: two doubles, then seven float stores before
         // promotion.
-        const double M22 = static_cast<double>(Orientation->E[2][2]);
-        const double M12 = static_cast<double>(Orientation->E[1][2]);
+        const double M22 = (double)Orientation->E[2][2];
+        const double M12 = (double)Orientation->E[1][2];
         const volatile float M02 = Orientation->E[0][2];
         const volatile float M21 = Orientation->E[2][1];
         const volatile float M11 = Orientation->E[1][1];
@@ -713,13 +713,13 @@ namespace
         volatile double Arguments[9];
         Arguments[8] = M22;
         Arguments[7] = M12;
-        Arguments[6] = static_cast<double>(M02);
-        Arguments[5] = static_cast<double>(M21);
-        Arguments[4] = static_cast<double>(M11);
-        Arguments[3] = static_cast<double>(M01);
-        Arguments[2] = static_cast<double>(M20);
-        Arguments[1] = static_cast<double>(M10);
-        Arguments[0] = static_cast<double>(M00);
+        Arguments[6] = (double)M02;
+        Arguments[5] = (double)M21;
+        Arguments[4] = (double)M11;
+        Arguments[3] = (double)M01;
+        Arguments[2] = (double)M20;
+        Arguments[1] = (double)M10;
+        Arguments[0] = (double)M00;
         // x86 va_list over the nine doubles.
         va_list Args = reinterpret_cast<va_list>(const_cast<double*>(Arguments));
         std::vsprintf(Temporary, Format, Args);
@@ -773,8 +773,8 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
     bool bWroteEntity = false;
     for (unsigned int Ordinal = 0; Ordinal < LiveEntityCount(); ++Ordinal)
     {
-        const int Index = static_cast<int>(reinterpret_cast<INT_PTR>(
-            EntityHandle(static_cast<int>(Ordinal))));
+        const int Index = (int)reinterpret_cast<INT_PTR>(
+            EntityHandle((int)Ordinal));
         if (Index == -1)
             continue;
         FThornEntitySnap* Entity = EntitySnap(Index);
@@ -805,7 +805,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
                                              sizeof(TemplateScratch));
         SaveBufAppendStringValue(&Buf, "\t\ttemplate_name = \"%s\",\r\n", TemplateName);
         SaveBufAppendInteger(&Buf, "\t\tlt_grp = %d,", Entity->LtGrp);
-        SaveBufAppendInteger(&Buf, " srt_grp = %d,", static_cast<signed char>(Entity->SrtGrp));
+        SaveBufAppendInteger(&Buf, " srt_grp = %d,", (signed char)Entity->SrtGrp);
         SaveBufAppendInteger(&Buf, " usr_flg = %d", Entity->UsrFlg);
 
         if (Entity->Flags != 0)
@@ -842,7 +842,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
                 if ((Entity->Flags & kThornEntityFlagFogPropsRemoved) != 0)
                     SaveBufAppendStringFormat(&Buf, " FOG_PROPS_REMOVED", &FlagStarted);
             }
-            const unsigned int UnknownFlags = static_cast<unsigned int>(Entity->Flags) & ~KnownFlags;
+            const unsigned int UnknownFlags = (unsigned int)Entity->Flags & ~KnownFlags;
             if (UnknownFlags != 0)
             {
                 FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s",
@@ -850,8 +850,8 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
                       0xa91, "Unknown flag value detected on entity\n");
                 if (FlagStarted)
                     SaveBufAppendInteger(&Buf, "+", 0);
-                SaveBufAppendInteger(&Buf, " %d", static_cast<int>(
-                    static_cast<unsigned int>(Entity->Flags) & ~KnownFlags));
+                SaveBufAppendInteger(&Buf, " %d", (int)(
+                    (unsigned int)Entity->Flags & ~KnownFlags));
             }
         }
 
@@ -883,7 +883,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
         else if (Entity->Type == kThornEntityLight)
         {
             SaveBufAppendLiteral(&Buf, ",\r\n\t\tlightprops =\r\n\t\t{\r\n");
-            SaveLightProps(&Buf, "\t\t\t", "\r\n", &Entity->Light, 0xffffffffu);
+            SaveLightProps(&Buf, "\t\t\t", "\r\n", &Entity->Light, 0xffffffff);
             SaveBufAppendLiteral(&Buf, "\t\t}");
         }
         else if (Entity->Type == kThornEntitySound)
@@ -917,7 +917,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
                 const unsigned long Size = Persist->EstimateSize();
                 if (Size != 0)
                 {
-                    char* Data = new char[Size + 1u];
+                    char* Data = new char[Size + 1];
                     // The path object is reread after the size call and allocation.
                     Entity->MotionPath.MotionPath->Save(Data, Size);
                     SaveBufAppendStringValue(&Buf, ",\r\n\t\t\tpath_data = \"%s\"\r\n", Data);
@@ -940,10 +940,10 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
             for (unsigned long Prop = 0; Prop < PropCount; ++Prop)
             {
                 char* Value = nullptr;
-                const char* Key = UserPropKey(Index, static_cast<int>(Prop));
+                const char* Key = UserPropKey(Index, (int)Prop);
                 if (Key == nullptr)
                     continue;
-                if (UserProp(reinterpret_cast<void*>(static_cast<INT_PTR>(Index)), Key, &Value) != GR_OK)
+                if (UserProp(reinterpret_cast<void*>((INT_PTR)Index), Key, &Value) != GR_OK)
                     continue;
                 SaveBufAppendStringValue(&Buf, "\t\t\t%s = ", Key);
                 SaveBufAppendStringValue(&Buf, "\"%s\",\r\n", Value);
@@ -957,11 +957,11 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
     SaveBufAppendLiteral(&Buf, "\r\n};\r\n");
     SaveBufAppendLiteral(&Buf, "\r\nevents =\r\n{");
 
-    for (unsigned int Index = 0; Index < static_cast<unsigned int>(MasterCount_); ++Index)
+    for (unsigned int Index = 0; Index < (unsigned int)MasterCount_; ++Index)
     {
         // One descriptor read serves all the writes below.
         FThornEventDesc* Descriptor = static_cast<FThornEventDesc*>(
-            EventDescByIndex(static_cast<int>(Index)));
+            EventDescByIndex((int)Index));
         FThornEntitySnap* Primary = EntitySnap(Descriptor->PrimaryIndex);
         FThornEntitySnap* Secondary = Descriptor->SecondaryIndex >= 0
             ? EntitySnap(Descriptor->SecondaryIndex) : nullptr;
@@ -969,7 +969,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
         const char* EventName = EventTypeName(Descriptor->Type);
         SaveBufAppendStringValue(&Buf, "%s\r\n\t", Index == 0 ? "" : ",");
         SaveBufAppendUnsignedMilliseconds(&Buf, "{%.3f",
-                                          static_cast<unsigned int>(Descriptor->StartMs));
+                                          (unsigned int)Descriptor->StartMs);
         SaveBufAppendStringValue(&Buf, ", %s", EventName);
         SaveBufAppendStringValue(&Buf, ", {\"%s\"", Primary->Name);
         if (Secondary != nullptr)
@@ -1003,7 +1003,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
                 const unsigned int Size = ComContext->GetUserEventStringLength(UserDescriptor);
                 if (Size != 0)
                 {
-                    char* Buffer = static_cast<char*>(::operator new(Size + 1u));
+                    char* Buffer = static_cast<char*>(::operator new(Size + 1));
                     const GENRESULT Hr = ComContext->GetUserEventString(UserDescriptor, Buffer, Size);
                     if (Hr == GR_OK)
                         SaveBufAppendStringValue(&Buf, ", user_event_string = \"%s\"", Buffer);
@@ -1035,7 +1035,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
             const FThornLightEventDesc* Packet = reinterpret_cast<const FThornLightEventDesc*>(Descriptor);
             SaveBufAppendLiteral(&Buf, ", lightprops = {");
             SaveLightProps(&Buf, "", "", &Packet->Target,
-                           static_cast<unsigned int>(Packet->Mask));
+                           (unsigned int)Packet->Mask);
             SaveBufAppendLiteral(&Buf, "}");
             SaveUseScriptDuration(&Buf, Descriptor);
             SaveEventParamCurve(&Buf, Descriptor);
@@ -1193,8 +1193,8 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
             SaveBufAppendRawFloat(&Buf, ", damping = %.6f", &Packet->Damping);
             SaveBufAppendStringValue(&Buf, ", up = %s", kAxisNames[Packet->LookAtUpAxis]);
             SaveBufAppendStringValue(&Buf, ", front = %s", kAxisNames[Packet->LookAtFrontAxis]);
-            SaveBufAppendInteger(&Buf, ", point_at = %d", static_cast<int>(Packet->bPointAt));
-            SaveBufAppendInteger(&Buf, ", move_to = %d", static_cast<int>(Packet->bMoveTo));
+            SaveBufAppendInteger(&Buf, ", point_at = %d", (int)Packet->bPointAt);
+            SaveBufAppendInteger(&Buf, ", move_to = %d", (int)Packet->bMoveTo);
             SaveBufAppendRawFloat(&Buf, ", transition_duration = %.3f", &Packet->TransitionDuration);
             SaveUseScriptDuration(&Buf, Descriptor);
         }
@@ -1245,7 +1245,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
                 {
                     const FThornEntitySnap* SecondaryDesc = Secondary != nullptr
                         ? Secondary : nullptr;
-                    SaveBufAppendIntegerAsDouble(&Buf, static_cast<unsigned int>(Audio == 4 ? Packet->Target.Ain : Packet->Target.Aout),
+                    SaveBufAppendIntegerAsDouble(&Buf, (unsigned int)(Audio == 4 ? Packet->Target.Ain : Packet->Target.Aout),
                                                  SecondaryDesc);
                 }
                 else
@@ -1267,7 +1267,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
             if (Descriptor->EventFlags != 0)
                 SaveBufAppendInteger(&Buf, ", event_flags = %d", Descriptor->EventFlags);
             SaveBufAppendLiteral(&Buf, ", fogprops = {");
-            SaveFogProps(&Buf, &Packet->Target, static_cast<unsigned char>(Packet->Mask));
+            SaveFogProps(&Buf, &Packet->Target, (unsigned char)Packet->Mask);
             SaveBufAppendLiteral(&Buf, "}");
             SaveEventParamCurve(&Buf, Descriptor);
         }
@@ -1277,7 +1277,7 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
             if (Descriptor->EventFlags != 0)
                 SaveBufAppendInteger(&Buf, ", event_flags = %d", Descriptor->EventFlags);
             SaveBufAppendLiteral(&Buf, ", reverbprops = {");
-            SaveReverbProps(&Buf, &Packet->Target, static_cast<unsigned char>(Packet->Mask));
+            SaveReverbProps(&Buf, &Packet->Target, (unsigned char)Packet->Mask);
             SaveBufAppendLiteral(&Buf, "}");
             SaveEventParamCurve(&Buf, Descriptor);
         }

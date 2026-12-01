@@ -566,7 +566,7 @@ float CEqObj::attitude_towards(CEqObj const* Other) const
 {
     // FUN_062aa640. No null test on Other; 0.0f when the reputation call fails.
     float Attitude = 0.0f;
-    int const Result = Reputation::Vibe::AttitudeTowards(this->VibeId, Other->VibeId, Attitude);
+    int const Result = Reputation::Vibe::AttitudeTowards(VibeId, Other->VibeId, Attitude);
     if (Result != 0)
         return 0.0f;
     return Attitude;
@@ -577,7 +577,7 @@ void CEqObj::attitude_towards_symmetrical(float& OutAtt, CEqObj const* Other,
 {
     // FUN_062aa600. No null test on Other; both outputs are zeroed only when the call fails.
     int const Result = Reputation::Vibe::AttitudeTowardsSymmetrical(
-        this->VibeId, Other->VibeId, OutAtt, OutReverse);
+        VibeId, Other->VibeId, OutAtt, OutReverse);
     if (Result != 0)
     {
         OutAtt = 0.0f;
@@ -659,7 +659,7 @@ ObjActivateResult CEqObj::activate(bool bOn, unsigned DockIndex)
     // FUN_062ab130. Retail bounds DockIndex against the archetype's docking spheres
     // (Archetype+0x84), not against DockingPoints (+0x184), which init_docking_points builds
     // 1:1 from them.
-    if (DockIndex == 0xffffffffu)
+    if (DockIndex == 0xffffffff)
         return ObjActivateFailed;
     Archetype::EqObj const* Arch = eqobjarch();
     if (DockIndex >= Arch->DockingSpheres.size())

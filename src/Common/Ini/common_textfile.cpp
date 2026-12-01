@@ -317,7 +317,7 @@ unsigned int LineParser32::read_string(char* Dest, char const* Terminators)
     unsigned int const Count = (unsigned int)strcspn(Start, Terminators);
     memcpy(Dest, Start, Count);
     Dest[Count] = '\0';
-    Position += Count + 1u;
+    Position += Count + 1;
     return Count;
 }
 
@@ -373,7 +373,7 @@ unsigned int LineParser32::read_terminator(char* Dest, char Term)
     }
     char const* const Start = Buffer + Position;
     Position += Count;
-    while (Count != 0 && (Start[Count - 1u] == ' ' || Start[Count - 1u] == '\t'))
+    while (Count != 0 && (Start[Count - 1] == ' ' || Start[Count - 1] == '\t'))
         Count -= 1;
     memcpy(Dest, Start, Count);
     Dest[Count] = '\0';
@@ -398,7 +398,7 @@ unsigned int LineParser32::read_terminator2(char* Dest, char TermA, char TermB)
         } while (Count < Remain);
     }
     Position += Count;
-    while (Count != 0 && (Dest[Count - 1u] == ' ' || Dest[Count - 1u] == '\t'))
+    while (Count != 0 && (Dest[Count - 1] == ' ' || Dest[Count - 1] == '\t'))
         Count -= 1;
     Dest[Count] = '\0';
     return Count;
@@ -453,7 +453,7 @@ bool TextFile32::read_line(LineParser32& Line)
     // .text:0630f2c0. LineNum is bumped on every call, failures included. A line is at most a
     // 0x3ff-byte window; a longer one is split there. The pair partner (byte ^ 7: "\r\n" or
     // "\n\r") is consumed only when inside the window.
-    unsigned int const Start = (View != nullptr) ? Cursor : 0u;
+    unsigned int const Start = (View != nullptr) ? Cursor : 0;
     LineNum += 1;
 
     if (View != nullptr && Cursor < Size)
@@ -475,9 +475,9 @@ bool TextFile32::read_line(LineParser32& Line)
                     continue;
 
                 TextLength = Index;
-                unsigned int Next = Index + 1u;
+                unsigned int Next = Index + 1;
                 if (Next < Window && Src[Next] == (char)(Ch ^ 7))
-                    Next += 1u;
+                    Next += 1;
                 Consumed = Next;
                 break;
             }

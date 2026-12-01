@@ -111,11 +111,11 @@ PathfindManager::PathfindManager(IBehaviorManager* NewOwner)
 
     // Three phase offsets, rand() * (1/32768) (DAT_063997d0) * Period, rand() called in
     // this order.
-    ZoneProbeTimer = static_cast<float>(std::rand()) * 3.0517578e-05f * ZoneProbePeriod;
+    ZoneProbeTimer = (float)std::rand() * 3.0517578e-05f * ZoneProbePeriod;
     AvoidanceTickPeriod = 0.5f;
-    AvoidanceTickTimer = static_cast<float>(std::rand()) * 3.0517578e-05f * AvoidanceTickPeriod;
+    AvoidanceTickTimer = (float)std::rand() * 3.0517578e-05f * AvoidanceTickPeriod;
     AvoidRecordPeriod = 0.1f;
-    AvoidRecordTimer = static_cast<float>(std::rand()) * 3.0517578e-05f * AvoidRecordPeriod;
+    AvoidRecordTimer = (float)std::rand() * 3.0517578e-05f * AvoidRecordPeriod;
 
     bBlendAvoidNudge = false;
     ZoneProperties = 0;
@@ -192,7 +192,7 @@ bool PathfindManager::get_user_zone(UserZone& OutZone)
 void PathfindManager::SetAvoidanceAllowed(int Value, unsigned int Mask)
 {
     // FUN_062dd3d0
-    unsigned char const Byte = static_cast<unsigned char>(Value);
+    unsigned char const Byte = (unsigned char)Value;
     if ((Mask & kAvoidancePoint) != 0)
         bAvoidPointAllowed = Byte;
     unsigned int const Bit0 = Mask & kAvoidanceObstacleNudge;
@@ -237,14 +237,14 @@ void PathfindManager::Update(float Dt)
 
     // The behaviour index is read before the probe.
     int const BehaviorIndex = Owner->CurrentBehaviorIndex;
-    double const ZoneClock = static_cast<double>(Dt) + ZoneProbeTimer;
-    float const ZoneClockStored = static_cast<float>(ZoneClock);
+    double const ZoneClock = (double)Dt + ZoneProbeTimer;
+    float const ZoneClockStored = (float)ZoneClock;
     ZoneProbeTimer = ZoneClockStored;
     if (ZoneClock > ZoneProbePeriod)
     {
         // fmod of the stored (rounded) clock.
-        ZoneProbeTimer = static_cast<float>(std::fmod(static_cast<double>(ZoneClockStored),
-                                                static_cast<double>(ZoneProbePeriod)));
+        ZoneProbeTimer = (float)std::fmod((double)ZoneClockStored,
+                                                (double)ZoneProbePeriod);
 
         // Zone properties of a 20.0f sphere around the owner.
         Vector const& Position = PathfindOwnerObject(Owner)->get_position();
@@ -254,7 +254,7 @@ void PathfindManager::Update(float Dt)
         Probe.Radius = 20.0f;
         unsigned const ZoneProps = System->GetSphereProperties(&Probe);
 
-        ZoneProperties = static_cast<int>(ZoneProps);
+        ZoneProperties = (int)ZoneProps;
         ZoneStatusFlags = 0;
         if ((ZoneProps & 0x7000) != 0)
         {
@@ -276,13 +276,13 @@ void PathfindManager::Update(float Dt)
 
     // AvoidRecordKind as it was before the refresh.
     int const PreviousRecord = AvoidRecordKind;
-    double const RecordClock = static_cast<double>(Dt) + AvoidRecordTimer;
-    float const RecordClockStored = static_cast<float>(RecordClock);
+    double const RecordClock = (double)Dt + AvoidRecordTimer;
+    float const RecordClockStored = (float)RecordClock;
     AvoidRecordTimer = RecordClockStored;
     if (RecordClock > AvoidRecordPeriod)
     {
-        AvoidRecordTimer = static_cast<float>(std::fmod(static_cast<double>(RecordClockStored),
-                                                static_cast<double>(AvoidRecordPeriod)));
+        AvoidRecordTimer = (float)std::fmod((double)RecordClockStored,
+                                                (double)AvoidRecordPeriod);
         RefreshAvoidance();
     }
 
@@ -313,13 +313,13 @@ void PathfindManager::Update(float Dt)
 
     // The avoidance runs on its own clock and is handed its period as its Dt; the period
     // becomes 0.1f (DAT_0639d20c) while it is active or has a contact, 0.5f otherwise.
-    double const AvoidClock = static_cast<double>(Dt) + AvoidanceTickTimer;
-    float const AvoidClockStored = static_cast<float>(AvoidClock);
+    double const AvoidClock = (double)Dt + AvoidanceTickTimer;
+    float const AvoidClockStored = (float)AvoidClock;
     AvoidanceTickTimer = AvoidClockStored;
     if (AvoidClock > AvoidanceTickPeriod)
     {
-        AvoidanceTickTimer = static_cast<float>(std::fmod(static_cast<double>(AvoidClockStored),
-                                                static_cast<double>(AvoidanceTickPeriod)));
+        AvoidanceTickTimer = (float)std::fmod((double)AvoidClockStored,
+                                                (double)AvoidanceTickPeriod);
         Avoidance.Update(AvoidanceTickPeriod);
         if (Avoidance.Active != 0 || Avoidance.HasContact != 0)
         {
@@ -368,7 +368,7 @@ void PathfindManager::RefreshAvoidance()
     }
     IObjRW* Obstacle = nullptr;
     Vector Direction;
-    if (SelectObstacleDirection(&Direction, &Obstacle, static_cast<unsigned>(AvoidExcludeId)) != 0)
+    if (SelectObstacleDirection(&Direction, &Obstacle, (unsigned)AvoidExcludeId) != 0)
     {
         return;
     }
@@ -468,7 +468,7 @@ int PathfindManager::SelectAvoidancePoint(Vector* OutPoint, float* OutScale, int
     // The avoidance point, unless its contact is the excluded AvoidExcludeId.
     Vector Point;
     unsigned ObjectId;
-    if (Avoidance.GetAvoidPoint(&Point, &ObjectId) && ObjectId != static_cast<unsigned>(AvoidExcludeId))
+    if (Avoidance.GetAvoidPoint(&Point, &ObjectId) && ObjectId != (unsigned)AvoidExcludeId)
     {
         *OutPoint = Point;
         *OutScale = Avoidance.GetCloseRateScale();
@@ -496,7 +496,7 @@ int PathfindManager::SelectObstacleDirection(Vector* OutDirection, IObjRW** OutO
     OutDirection->x = 0.0f;
     bNudgeObstacleFound = false;
     IObjInspect* const Obstacle =
-        Sys->Timers.FindClosestObstacleToAvoid(ExcludeId, static_cast<unsigned>(NudgeObstacleTypeMask));
+        Sys->Timers.FindClosestObstacleToAvoid(ExcludeId, (unsigned)NudgeObstacleTypeMask);
     if (Obstacle != nullptr)
     {
         // The shape-biased direction around it (FUN_062e55b0).
@@ -504,7 +504,7 @@ int PathfindManager::SelectObstacleDirection(Vector* OutDirection, IObjRW** OutO
         *OutDirection = *ComputeShapeBiasedAvoidDirection(&Direction, &Sys->SelfTarget, Obstacle);
         *OutObstacle = static_cast<IObjRW*>(Obstacle);
         bNudgeObstacleFound = true;
-        NudgeObstacleId = static_cast<int>(Obstacle->get_id());
+        NudgeObstacleId = (int)Obstacle->get_id();
         return 0;
     }
 
@@ -515,7 +515,7 @@ int PathfindManager::SelectObstacleDirection(Vector* OutDirection, IObjRW** OutO
 
     *OutObstacle = Owner->ObjectDb->FindById(&ObjectId);
     bNudgeObstacleFound = true;
-    NudgeObstacleId = static_cast<int>(ObjectId);
+    NudgeObstacleId = (int)ObjectId;
     return 0;
 }
 
@@ -570,7 +570,7 @@ bool ClampPointToBoxSurface(FOrientedBox const* Box, Vector const* Src, Vector* 
         Overshoot[Axis] = std::fabs(In[Axis]) - HalfExtent[Axis];
         if (Overshoot[Axis] >= 0.0f)
         {
-            OutAxis[Axis] = static_cast<float>(_copysign(HalfExtent[Axis], In[Axis]));
+            OutAxis[Axis] = (float)_copysign(HalfExtent[Axis], In[Axis]);
             bWasOutside = true;
         }
         else
@@ -592,7 +592,7 @@ bool ClampPointToBoxSurface(FOrientedBox const* Box, Vector const* Src, Vector* 
     {
         NearestAxis = 1;
     }
-    OutAxis[NearestAxis] = static_cast<float>(_copysign(HalfExtent[NearestAxis], In[NearestAxis]));
+    OutAxis[NearestAxis] = (float)_copysign(HalfExtent[NearestAxis], In[NearestAxis]);
 
     return bWasOutside;
 }

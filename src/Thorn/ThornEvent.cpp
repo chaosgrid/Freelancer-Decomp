@@ -245,9 +245,9 @@ namespace
         // A null or sentinel (6) scene up axis skips BOTH scene selections.
         if (SceneUpAxis != nullptr && *SceneUpAxis != kThornAxisUnset)
         {
-            UpIdx = static_cast<int>(*SceneUpAxis);
+            UpIdx = (int)(*SceneUpAxis);
             if (SceneFrontAxis != nullptr && *SceneFrontAxis != kThornAxisUnset)
-                FrontIdx = static_cast<int>(*SceneFrontAxis);
+                FrontIdx = (int)(*SceneFrontAxis);
         }
 
         Vector TableFront;
@@ -392,8 +392,8 @@ namespace
 #pragma warning(disable: 4716) // The x86 double result is left in ST(0).
     __declspec(noinline) double ComputeAudioLerpInteger(int From, int To)
     {
-        const unsigned int DifferenceBits = static_cast<unsigned int>(To) -
-                                            static_cast<unsigned int>(From);
+        const unsigned int DifferenceBits = (unsigned int)To -
+                                            (unsigned int)From;
         const unsigned long long Difference = DifferenceBits;
         __asm
         {
@@ -414,9 +414,9 @@ namespace
     // the low 32 bits are kept.
     int FogLerpInteger(int From, int To, const float* U)
     {
-        const int Difference = static_cast<int>(static_cast<unsigned int>(To) - static_cast<unsigned int>(From));
-        return static_cast<int>(static_cast<unsigned int>(
-            static_cast<__int64>(Difference * static_cast<double>(*U) + From)));
+        const int Difference = (int)((unsigned int)To - (unsigned int)From);
+        return (int)(unsigned int)(
+            (__int64)(Difference * (double)(*U) + From));
     }
 
     void CopyLightProps(FThornLightProps* Dst, const FThornLightProps* Src)
@@ -438,9 +438,9 @@ namespace
             Out->Color[2] = Entity->SceneAmbient[2];
             return;
         }
-        Out->Color[0] = static_cast<int>(Entity->LightColor[0]);
-        Out->Color[1] = static_cast<int>(Entity->LightColor[1]);
-        Out->Color[2] = static_cast<int>(Entity->LightColor[2]);
+        Out->Color[0] = (int)Entity->LightColor[0];
+        Out->Color[1] = (int)Entity->LightColor[1];
+        Out->Color[2] = (int)Entity->LightColor[2];
         Copy3(&Out->Direction, &Entity->LightDirection);
         Out->RangeTemp = Entity->LightRange;
         Out->Range = Entity->LightRange;
@@ -589,11 +589,11 @@ namespace
 
     void ApplyAxisRotFpu(Matrix* Orient9, const Quaternion& BaseQuat4, int AxisId, const float* DeltaDeg)
     {
-        const unsigned int PiOver180Bits = 0x3c8efa35u;
-        const unsigned int Kind = static_cast<unsigned int>(AxisId);
+        const unsigned int PiOver180Bits = 0x3c8efa35;
+        const unsigned int Kind = (unsigned int)AxisId;
         Matrix Rot;
         InitializeEventFrameWords(&Rot);
-        if (Kind <= 5u)
+        if (Kind <= 5)
         {
             float CosValue;
             __asm
@@ -691,7 +691,7 @@ namespace
         Base9 = BaseMatrix;
         Math = AcquireSceneEventMathEngine();
         Matrix ResultMatrix;
-        if (Kind <= 2u)
+        if (Kind <= 2)
             SceneMathMulMatrix(Math, &ResultMatrix, &Rot, &Base9);
         else
             SceneMathMulMatrix(Math, &ResultMatrix, &Base9, &Rot);
@@ -877,8 +877,8 @@ namespace
         Direction.x = Pos->x - Event->IkEffectorXform.Translation.x;
         Direction.y = Pos->y - Event->IkEffectorXform.Translation.y;
         Direction.z = Pos->z - Event->IkEffectorXform.Translation.z;
-        BuildAxisFrame(Orient, &Direction, static_cast<unsigned>(Event->LookAtFrontAxis),
-                       static_cast<unsigned>(Event->LookAtUpAxis), Event->SceneFrontAxis,
+        BuildAxisFrame(Orient, &Direction, (unsigned)Event->LookAtFrontAxis,
+                       (unsigned)Event->LookAtUpAxis, Event->SceneFrontAxis,
                        Event->SceneUpAxis);
         const FThornCsys* Parent = Event->ParentCsys;
         if (Parent == nullptr)
@@ -906,8 +906,8 @@ namespace
         // LAB_06f483a0 / LAB_06f485e0: unsigned compare (JC), then a negative
         // end time means unbounded. A signed compare differs for a negative
         // clock or a high-bit end value.
-        const unsigned int TimeBits = static_cast<unsigned int>(TimeMs);
-        const unsigned int EndBits = static_cast<unsigned int>(EndTimeMs);
+        const unsigned int TimeBits = (unsigned int)TimeMs;
+        const unsigned int EndBits = (unsigned int)EndTimeMs;
         if (TimeBits < EndBits)
             return 1;
         if (EndTimeMs < 0)
@@ -921,9 +921,9 @@ namespace
             Event->EndTimeMs = -1;
         else
         {
-            const unsigned int EndBits = static_cast<unsigned int>(Event->Desc.DurationMs) +
-                                         static_cast<unsigned int>(Event->Desc.StartMs);
-            Event->EndTimeMs = static_cast<int>(EndBits);
+            const unsigned int EndBits = (unsigned int)Event->Desc.DurationMs +
+                                         (unsigned int)Event->Desc.StartMs;
+            Event->EndTimeMs = (int)EndBits;
         }
     }
 
@@ -1183,7 +1183,7 @@ bool FThornConnectString::Assign(const char* Source)
     const size_t SourceLength = std::strlen(Source);
     // Retail's inline max_size/_Xlen check. Allocation is plain new[], not
     // the VC6 reference-counted std::string buffer.
-    if (SourceLength > 0xfffffffdu)
+    if (SourceLength > 0xfffffffd)
         throw std::length_error("Thorn descriptor string too long");
     if (SourceLength == 0)
     {
@@ -1191,7 +1191,7 @@ bool FThornConnectString::Assign(const char* Source)
         return false;
     }
 
-    if (Capacity > 31u || Capacity < SourceLength)
+    if (Capacity > 31 || Capacity < SourceLength)
     {
         // Retail frees the old buffer before growing (trim=true), leaving an
         // aliased source dangling; here it stays alive until copied.
@@ -1201,19 +1201,19 @@ bool FThornConnectString::Assign(const char* Source)
         if (Data && SourceAddress >= DataAddress && SourceAddress - DataAddress <= Length)
             AliasedData = std::move(Data);
         Reset();
-        size_t NewCapacity = SourceLength | 31u;
-        if (NewCapacity > 0xfffffffdu)
+        size_t NewCapacity = SourceLength | 31;
+        if (NewCapacity > 0xfffffffd)
             NewCapacity = SourceLength;
         try
         {
-            Data.reset(new char[NewCapacity + 1u]);
+            Data.reset(new char[NewCapacity + 1]);
         }
         catch (const std::bad_alloc&)
         {
             // The CRT's _Copy retries with the exact length. Its new-handler/COW
             // exception behaviour is not reproduced.
             NewCapacity = SourceLength;
-            Data.reset(new char[NewCapacity + 1u]);
+            Data.reset(new char[NewCapacity + 1]);
         }
         Capacity = NewCapacity;
         std::memcpy(Data.get(), Source, SourceLength);
@@ -1343,7 +1343,7 @@ void FThornEvent::ReleaseFloorOwnedState()
 }
 
 FThornEvent::FThornEvent(int DescriptorStorageType)
-    : ParentCsys(nullptr), bOwnsParentCsys(0), SceneUpAxis(nullptr), SceneFrontAxis(nullptr), StartTimeMs(0), UniqueId(static_cast<int>(G_NextEventId++)), Type(0), PrimaryIndex(-1), SecondaryIndex(-1),
+    : ParentCsys(nullptr), bOwnsParentCsys(0), SceneUpAxis(nullptr), SceneFrontAxis(nullptr), StartTimeMs(0), UniqueId((int)G_NextEventId++), Type(0), PrimaryIndex(-1), SecondaryIndex(-1),
       EndTimeMs(-1), Unused20(0), bFloorEventOwner(DescriptorStorageType == kThornTypeFloorHeightAnim), NativeEventType(DescriptorStorageType), UserEventDesc{}, FogDesc{}, PsysPropDesc{}, AudioPropDesc{}, LightDesc{}, ReverbDesc{}, CameraDesc{}, SetCameraDesc{}, FloorDesc{}, PathDesc{},
       ParamCurve(DescriptorStorageType == kThornTypeFogPropAnim
           ? FogDesc.Common.ParamCurve : DescriptorStorageType == kThornTypePsysPropAnim
@@ -1752,9 +1752,9 @@ void FThornEvent::FinalizeDesc()
     // Every retail tail (FUN_06f465f0, FUN_06f48700, ...) sets +0x1c =
     // DurationMs + StartMs unconditionally. USE_SCRIPT_DURATION -> -1 is the
     // Start prologue's job (ApplyEndTime), which START_PSYS alone lacks.
-    const unsigned int EndBits = static_cast<unsigned int>(StartTimeMs) +
-                                 static_cast<unsigned int>(Desc.DurationMs);
-    EndTimeMs = static_cast<int>(EndBits);
+    const unsigned int EndBits = (unsigned int)StartTimeMs +
+                                 (unsigned int)Desc.DurationMs;
+    EndTimeMs = (int)EndBits;
 }
 
 void FThornEvent::ApplyUserEventDesc(const void* DescIn)
@@ -1763,7 +1763,7 @@ void FThornEvent::ApplyUserEventDesc(const void* DescIn)
     Desc.Type = kThornTypeUserEvent;
     const FThornUserEventDesc* const In = static_cast<const FThornUserEventDesc*>(DescIn);
     UserEventDesc.ExternalPayloadWord = In->Common.Type == kThornTypeUserEvent
-        ? In->ExternalPayloadWord : 0u;
+        ? In->ExternalPayloadWord : 0;
     FinalizeDesc();
 }
 
@@ -1774,7 +1774,7 @@ void FThornEvent::ApplySubtitleDesc(const void* DescIn)
     // FUN_06f49d00: a mismatched descriptor keeps the existing subtitle id.
     const FThornSubtitleEventDesc* const In = static_cast<const FThornSubtitleEventDesc*>(DescIn);
     if (In->Common.Type == kThornTypeSubtitle)
-        Strid = static_cast<int>(In->Strid);
+        Strid = (int)In->Strid;
     FinalizeDesc();
 }
 
@@ -2235,21 +2235,21 @@ float FThornEvent::EvaluateControlBackedCurve(float Scale, int TimeMs)
     // the original's FCOMP does.
     if (Scale <= 0.0f && Scale >= 0.0f)
         return 1.0f;
-    const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
-                                     static_cast<unsigned int>(Desc.StartMs);
+    const unsigned int ElapsedBits = (unsigned int)TimeMs -
+                                     (unsigned int)Desc.StartMs;
     // Volatile keeps the 64-bit integer load: converting a known 32-bit unsigned value adds 2^32
     // with an FADD, which rounds under a 24-bit precision control.
     const volatile long long ExtendedElapsed = ElapsedBits;
     const int Duration = Desc.DurationMs;
     IParamCurve* Curve = ParamCurve;
-    const float Ratio = static_cast<float>(ExtendedElapsed / static_cast<double>(Duration));
+    const float Ratio = (float)(ExtendedElapsed / (double)Duration);
     if (Curve == nullptr)
-        return ExtendedElapsed / static_cast<double>(Duration) * Scale + StartPercent;
+        return ExtendedElapsed / (double)Duration * Scale + StartPercent;
 
     const int Period = PcurvePeriod;
     // StartPercent is read only after the callback.
     if (Period > 0)
-        return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period) * Scale + StartPercent;
+        return Curve->WrapEvaluate((int)ElapsedBits, Period) * Scale + StartPercent;
     return Curve->Evaluate(Ratio) * Scale + StartPercent;
 }
 
@@ -2406,7 +2406,7 @@ void* FThornEvent::GetDesc()
     if (Type == kThornTypeSubtitle)
     {
         SubtitleDesc.Common = Desc;
-        SubtitleDesc.Strid = static_cast<unsigned int>(Strid);
+        SubtitleDesc.Strid = (unsigned int)Strid;
         return &SubtitleDesc.Common;
     }
     return &Desc;
@@ -2500,8 +2500,8 @@ float FThornEvent::EvaluateProgress(int TimeMs) const
     }
     else
     {
-        const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
-                                          static_cast<unsigned int>(Desc.StartMs);
+        const unsigned int ElapsedBits = (unsigned int)TimeMs -
+                                          (unsigned int)Desc.StartMs;
         const long long ExtendedElapsed = ElapsedBits;
         IParamCurve* Curve = ParamCurve;
         if (Curve != nullptr)
@@ -2509,7 +2509,7 @@ float FThornEvent::EvaluateProgress(int TimeMs) const
             const int Period = PcurvePeriod;
             if (Period > 0)
             {
-                return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period);
+                return Curve->WrapEvaluate((int)ElapsedBits, Period);
             }
             else
             {
@@ -2541,12 +2541,12 @@ float FThornEvent::EvaluateProgressNoPeriodWrap(int TimeMs) const
     const int Duration = Desc.DurationMs;
     if (Duration == 0)
         return 1.0f;
-    const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
-                                     static_cast<unsigned int>(Desc.StartMs);
+    const unsigned int ElapsedBits = (unsigned int)TimeMs -
+                                     (unsigned int)Desc.StartMs;
     // Volatile keeps the 64-bit integer load (see EvaluateControlBackedCurve).
     const volatile long long ExtendedElapsed = ElapsedBits;
     IParamCurve* Curve = ParamCurve;
-    const float Ratio = static_cast<float>(ExtendedElapsed / static_cast<double>(Duration));
+    const float Ratio = (float)(ExtendedElapsed / (double)Duration);
     if (Curve != nullptr)
         return Curve->Evaluate(Ratio);
     return Ratio;
@@ -2568,8 +2568,8 @@ void FThornEvent::EvaluateProgressExtended(int TimeMs, FThornExtendedProgress* R
         return;
     }
     IParamCurve* Curve = ParamCurve;
-    const unsigned int ElapsedBits = static_cast<unsigned int>(TimeMs) -
-                                      static_cast<unsigned int>(Desc.StartMs);
+    const unsigned int ElapsedBits = (unsigned int)TimeMs -
+                                      (unsigned int)Desc.StartMs;
     const long long ExtendedElapsed = ElapsedBits;
     if (!bNoPeriodWrap && Curve != nullptr)
     {
@@ -2577,7 +2577,7 @@ void FThornEvent::EvaluateProgressExtended(int TimeMs, FThornExtendedProgress* R
         if (Period > 0)
         {
             // Keeps the wrap-evaluate result in 80 bits.
-            Curve->WrapEvaluateToExtended(static_cast<int>(ElapsedBits), Period, Result);
+            Curve->WrapEvaluateToExtended((int)ElapsedBits, Period, Result);
             return;
         }
     }
@@ -2878,7 +2878,7 @@ unsigned char FThornEvent::TickFogPropAnim(int TimeMs, FThornScene* Scene)
                 }
                 // Mask 0; retail pushes a third argument that is unused.
                 ApplySceneBlob(Primary, &Out, 0);
-                ApplySceneFog(Primary, static_cast<unsigned char>(FogMask));
+                ApplySceneFog(Primary, (unsigned char)FogMask);
             }
         }
     }
@@ -3022,11 +3022,11 @@ unsigned char FThornEvent::TickAudioPropAnim(int TimeMs, FThornScene* Scene)
             if ((Mask & kThornAudioBitDmax) != 0)
                 AudioLerpFloat(&AudioCapture.Dmax, &To.Dmax, &Out.Dmax);
             if ((Mask & kThornAudioBitAin) != 0)
-                Out.Ain = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
-                    ComputeAudioLerpInteger(AudioCapture.Ain, To.Ain))));
+                Out.Ain = (int)(unsigned int)(__int64)(
+                    ComputeAudioLerpInteger(AudioCapture.Ain, To.Ain));
             if ((Mask & kThornAudioBitAout) != 0)
-                Out.Aout = static_cast<int>(static_cast<unsigned int>(static_cast<__int64>(
-                    ComputeAudioLerpInteger(AudioCapture.Aout, To.Aout))));
+                Out.Aout = (int)(unsigned int)(__int64)(
+                    ComputeAudioLerpInteger(AudioCapture.Aout, To.Aout));
             if ((Mask & kThornAudioBitAtout) != 0)
                 AudioLerpFloat(&AudioCapture.Atout, &To.Atout, &Out.Atout);
             if ((Mask & kThornAudioBitRmix) != 0)
@@ -3055,9 +3055,9 @@ unsigned char FThornEvent::StartFloorHeightAnim(FThornScene* Scene)
         {
             // One widened load feeds both stores; reloading would add a
             // denormal exception between them.
-            const double Height = static_cast<double>(Primary->Snap.FloorHeight);
-            Primary->FloorHeight = static_cast<float>(Height);
-            FloorCapture = static_cast<float>(Height);
+            const double Height = (double)Primary->Snap.FloorHeight;
+            Primary->FloorHeight = (float)Height;
+            FloorCapture = (float)Height;
         }
     }
     if (SecondaryIndex != -1)
@@ -3098,10 +3098,10 @@ unsigned char FThornEvent::Start(FThornScene* Scene, int TimeMs)
         if (Primary == nullptr || Primary->ScriptControl == nullptr)
             return 0;
         IScriptControl* Control = Primary->ScriptControl;
-        const __int64 Converted = static_cast<__int64>(SubSceneStartTime);
-        const unsigned int LowWord = static_cast<unsigned int>(Converted);
+        const __int64 Converted = (__int64)SubSceneStartTime;
+        const unsigned int LowWord = (unsigned int)Converted;
         int StartValue;
-        StartValue = static_cast<int>(LowWord);
+        StartValue = (int)LowWord;
         return HrToAl(Control->Start(StartValue));
     }
     if (NativeEventType == kThornTypeStartPsys)
@@ -3730,8 +3730,8 @@ unsigned char FThornEvent::TickAttachEntity(int TimeMs, FThornScene* Scene)
             if (BuildAttachLookDirection(&Direction, &Target, &Primary->Snap.Pos))
             {
                 Matrix Orientation;
-                BuildAxisFrame(&Orientation, &Direction, static_cast<unsigned>(LookAtFrontAxis),
-                               static_cast<unsigned>(LookAtUpAxis), SceneFrontAxis, SceneUpAxis);
+                BuildAxisFrame(&Orientation, &Direction, (unsigned)LookAtFrontAxis,
+                               (unsigned)LookAtUpAxis, SceneFrontAxis, SceneUpAxis);
                 (*PrimaryEntry)->InnerSetOrient(&Orientation);
             }
         }
@@ -3799,8 +3799,8 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
                 SceneMathRotate(Math, &Rotated, &PathXform, &PathVector);
                 Copy3(&PathVector, &Rotated);
                 BuildAxisFrame(&Orientation, &PathVector,
-                               static_cast<unsigned>(LookAtFrontAxis),
-                               static_cast<unsigned>(LookAtUpAxis), SceneFrontAxis, SceneUpAxis);
+                               (unsigned)LookAtFrontAxis,
+                               (unsigned)LookAtUpAxis, SceneFrontAxis, SceneUpAxis);
             }
         }
         else

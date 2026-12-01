@@ -43,7 +43,7 @@ namespace AlchemyImpl
     constexpr unsigned long kAleNameMax = 0x100;
 
     // Node_ClassName, the first property of every node's set (alchemy_genericfx.cpp's base table).
-    constexpr unsigned long kNodeClassNameHash = 0xF54EF296u;
+    constexpr unsigned long kNodeClassNameHash = 0xF54EF296;
     extern const unsigned long kCrc32Poly;
 
     extern const char kAlchemySection[];

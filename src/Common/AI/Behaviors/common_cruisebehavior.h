@@ -73,7 +73,7 @@ public:
     void OnEngage() override { Engage(); }                              // 3 FUN_062ce380
     void OnDisengage() override { Disengage(); }                           // 4 FUN_062ce3a0
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
-    EvaluateResult evaluate(unsigned int) override { return static_cast<EvaluateResult>(1); } // 6
+    EvaluateResult evaluate(unsigned int) override { return (EvaluateResult)1; } // 6
 
     // No fields of its own: Behavior's +0x04..+0x29 only; retail size 0x2c.
 };

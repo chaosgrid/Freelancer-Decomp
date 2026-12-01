@@ -107,11 +107,11 @@ bool EvadeBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemM
 int EvadeBehavior::PickDodgeStyle()
 {
     pub::AI::Personality::EvadeDodgeUseStruct const& P = SysMgr->PersonalityData.EvadeDodgeParams;
-    float const Sum = static_cast<float>(((static_cast<double>(P.EvadeDodgeStyleWeightWaggle) +
+    float const Sum = (float)((((double)P.EvadeDodgeStyleWeightWaggle +
                                             P.EvadeDodgeStyleWeightWaggleRandom) +
                                            P.EvadeDodgeStyleWeightSlide) +
                                           P.EvadeDodgeStyleWeightCorkscrew);
-    double const R = static_cast<double>(std::rand()) * Sum * GRandScale;
+    double const R = (double)std::rand() * Sum * GRandScale;
 
     double Bound = P.EvadeDodgeStyleWeightWaggle;
     if (R < Bound)
@@ -183,13 +183,13 @@ void EvadeBehavior::OnEngage()
     // r < Outrun + Reverse -> 0, otherwise 1.
     int Fate;
     {
-        float const Sum = static_cast<float>((static_cast<double>(B.EvadeBreakStyleWeightOutrun) +
+        float const Sum = (float)(((double)B.EvadeBreakStyleWeightOutrun +
                                               B.EvadeBreakStyleWeightSideways) +
                                              B.EvadeBreakStyleWeightReverse);
-        double const R = static_cast<double>(std::rand()) * Sum * GRandScale;
+        double const R = (double)std::rand() * Sum * GRandScale;
         if (R < B.EvadeBreakStyleWeightReverse)
             Fate = kBreakStyleReverse;
-        else if (R < static_cast<double>(B.EvadeBreakStyleWeightOutrun) + B.EvadeBreakStyleWeightReverse)
+        else if (R < (double)B.EvadeBreakStyleWeightOutrun + B.EvadeBreakStyleWeightReverse)
             Fate = kBreakStyleOutrun;
         else
             Fate = kBreakStyleSideways;
@@ -205,10 +205,10 @@ void EvadeBehavior::OnEngage()
 
     // Delay * variance rounded to a float local; Delay - rand() * local / 32768 -> FUN_062d93c0.
     {
-        float const Spread = static_cast<float>(static_cast<double>(B.EvadeBreakAfterburnerDelay) *
+        float const Spread = (float)((double)B.EvadeBreakAfterburnerDelay *
                                                 B.EvadeBreakAfterburnerDelayVariancePercent);
-        double const R = static_cast<double>(std::rand()) * Spread * GRandScale;
-        BreakAway.AfterburnerDelay = static_cast<float>(static_cast<double>(B.EvadeBreakAfterburnerDelay) - R);
+        double const R = (double)std::rand() * Spread * GRandScale;
+        BreakAway.AfterburnerDelay = (float)((double)B.EvadeBreakAfterburnerDelay - R);
     }
 
     if (!SysMgr->SelfTarget.Iface->is_player())
@@ -366,7 +366,7 @@ int EvadeBehavior::OnUpdate()
             return kBehaviorUpdateFinished;
         }
         // Strictly greater, the sum unrounded.
-        if (!(static_cast<double>(BreakTime2ac) + DodgeTime2a8 > Elapsed2b0))
+        if (!((double)BreakTime2ac + DodgeTime2a8 > Elapsed2b0))
         {
             UpdateResult = kBehaviorUpdateFinished;
             return kBehaviorUpdateFinished;
@@ -423,18 +423,18 @@ int EvadeBehavior::OnUpdate()
             pub::AI::Personality::EvadeDodgeUseStruct const& D = Pers.EvadeDodgeParams;
             // Angle * 3.0f (DAT_0639dfd4) clamped to pi/2 (DAT_0639f5d4); the compare uses the
             // unrounded product.
-            double const Angle = static_cast<double>(D.EvadeDodgeConeAngle) * 3.0f;
-            Dodge.ConeAngle = (Angle > 1.5707964f) ? 1.5707964f : static_cast<float>(Angle);   // .text:062a66b0
+            double const Angle = (double)D.EvadeDodgeConeAngle * 3.0f;
+            Dodge.ConeAngle = (Angle > 1.5707964f) ? 1.5707964f : (float)Angle;   // .text:062a66b0
             // Same clamp -> FUN_062d88b0 (+0x44).
-            double const Turn = static_cast<double>(D.EvadeDodgeWaggleAxisConeAngle) * 3.0f;
-            Dodge.WaggleAxisConeAngle = (Turn > 1.5707964f) ? 1.5707964f : static_cast<float>(Turn);
+            double const Turn = (double)D.EvadeDodgeWaggleAxisConeAngle * 3.0f;
+            Dodge.WaggleAxisConeAngle = (Turn > 1.5707964f) ? 1.5707964f : (float)Turn;
             // Greater than 1 halves it, otherwise (unordered included) doubles it.
             double Interval = D.EvadeDodgeIntervalTime;
             if (Interval > 1.0)
                 Interval = Interval * 0.5f;
             else
                 Interval = Interval + Interval;
-            Dodge.IntervalTime = static_cast<float>(Interval);      // .text:063275d0
+            Dodge.IntervalTime = (float)Interval;      // .text:063275d0
             Dodge.TurnThrottle = 1.0f;                              // FUN_062d8910
             Dodge.SlideThrottle = 1.0f;                             // FUN_062d8930
         }
@@ -529,7 +529,7 @@ bool EvadeBehavior::OnApplyDirective(void* DirectiveOp)
     Watcher2a0.set(Target != nullptr
                        ? reinterpret_cast<Watchable const*>(static_cast<char*>(Target) + 8)
                        : nullptr);
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 
@@ -540,7 +540,7 @@ void EvadeBehavior::OnObjectLeftSystem(void* Arg)
 {
     if (!IsWatching(Watcher2a0))
         return;
-    if (WatchedObject(Watcher2a0)->get_id() != static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg)))
+    if (WatchedObject(Watcher2a0)->get_id() != (unsigned int)reinterpret_cast<uintptr_t>(Arg))
         return;
     Watcher2a0.set(nullptr);
 }

@@ -353,10 +353,10 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         ConvertCompactLightRetail(Source, Target.Bytes);
         Blob->Type = ReadRetailInt(Target.Bytes, 0x00);
         for (int Index = 0; Index < 4; ++Index)
-            Blob->Diffuse[Index] = ReadRetailFloat(Target.Bytes, static_cast<unsigned int>(0x04 + Index * 4));
+            Blob->Diffuse[Index] = ReadRetailFloat(Target.Bytes, (unsigned int)(0x04 + Index * 4));
         Blob->Range = ReadRetailFloat(Target.Bytes, 0x4c);
         for (int Index = 0; Index < 3; ++Index)
-            Blob->Atten[Index] = ReadRetailFloat(Target.Bytes, static_cast<unsigned int>(0x54 + Index * 4));
+            Blob->Atten[Index] = ReadRetailFloat(Target.Bytes, (unsigned int)(0x54 + Index * 4));
         // Type3 leaves these two output words untouched in retail.
         if (ReadRetailInt(Source, 0x24) == 0)
         {
@@ -387,9 +387,9 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         Entity->LightOn = In->On;
         Entity->LightInfinite = In->Infinite;
         Entity->LightType = In->Type;
-        Entity->LightColor[0] = static_cast<float>(In->Color[0]);
-        Entity->LightColor[1] = static_cast<float>(In->Color[1]);
-        Entity->LightColor[2] = static_cast<float>(In->Color[2]);
+        Entity->LightColor[0] = (float)In->Color[0];
+        Entity->LightColor[1] = (float)In->Color[1];
+        Entity->LightColor[2] = (float)In->Color[2];
         Copy3(&Entity->LightDirection, &In->Direction);
         Entity->LightRange = In->Range;
         Entity->LightCutoff = In->Cutoff;
@@ -426,10 +426,10 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
     int LightColorToInteger(const float* Value)
     {
         // Float * 255.0, qword _ftol, low 32 bits kept.
-        const __int64 Converted = static_cast<__int64>(static_cast<double>(*Value) * 255.0);
-        const unsigned int Word = static_cast<unsigned int>(Converted);
+        const __int64 Converted = (__int64)((double)(*Value) * 255.0);
+        const unsigned int Word = (unsigned int)Converted;
         int Result;
-        Result = static_cast<int>(Word);
+        Result = (int)Word;
         return Result;
     }
 

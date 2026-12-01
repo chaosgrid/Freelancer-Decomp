@@ -82,12 +82,12 @@ int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out
     out3[0] = 0;
     out3[1] = 0;
     out3[2] = 0;
-    if (mask & 1u) out3[0] = 1;
-    if (mask & 2u) out3[0] = 2;
-    if (mask & 4u) out3[0] = 3;
-    if (mask & 8u) out3[1] = 1;
-    if (mask & 0x10u) out3[1] = 2;
-    if (mask & 0x20u) out3[1] = 3;
+    if (mask & 1) out3[0] = 1;
+    if (mask & 2) out3[0] = 2;
+    if (mask & 4) out3[0] = 3;
+    if (mask & 8) out3[1] = 1;
+    if (mask & 0x10) out3[1] = 2;
+    if (mask & 0x20) out3[1] = 3;
     if (mask & Universe::kZonePropNebula) out3[2] = 1;
     return 1;
 }
@@ -464,7 +464,7 @@ static unsigned const GAttackOrderClassMasks[14] = {
     OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
     OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_DOCKING_RING | OBJ_STATION |
         OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE,
-    0xffffffffu,
+    0xffffffff,
     0x00000000u, 0x063a9df4u,
 };
 
@@ -758,7 +758,7 @@ void TargetManager::UpdateAttackTargetOverride()
         IDirectiveInfo const* directive = behaviorMgr->get_current_directive();
         int const directiveKind = directive->Kind;
         int const directiveArg = directive->Priority;
-        int const directiveTag = static_cast<int>(directive->BehaviorId);
+        int const directiveTag = (int)directive->BehaviorId;
         bool const isIdleDirective = (directiveKind == 1 && directiveArg == 0);
         if (directiveTag != BEHAVIOR_DELAY && directiveTag != BEHAVIOR_IDLE && isIdleDirective)
         {
@@ -891,7 +891,7 @@ void TargetManager::UpdateAttackTargetOverride()
     static unsigned const kAggressionThresholdBits[5] = {
         0x3e19999au, 0x3eb33333u, 0x3f266666u, 0x3f59999au, 0x3f800000u,
     };
-    static unsigned const kAggressionThresholdDefaultBits = 0x3f000000u;
+    static unsigned const kAggressionThresholdDefaultBits = 0x3f000000;
     int const aggressionTierSel = Job.SceneToughnessThreshold;   // Sys+0x1828
     unsigned const aggressionThresholdBits =
         (aggressionTierSel >= 0 && aggressionTierSel <= 4)
@@ -1153,7 +1153,7 @@ void TargetManager::UpdateAttackTargetOverride()
             // Retail calls get_formation_followers even on a null ship (it faults in the
             // callee, 062ee149); the port counts no followers for a non-ship owner.
             unsigned const followerCount =
-                ownerShip != nullptr ? (unsigned)ownerShip->get_formation_followers(followers, 0x20) : 0u;
+                ownerShip != nullptr ? (unsigned)ownerShip->get_formation_followers(followers, 0x20) : 0;
             // Unsigned count and index.
             for (unsigned f = 0; f < followerCount; ++f)
             {

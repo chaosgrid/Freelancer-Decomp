@@ -30,11 +30,11 @@ namespace CmnAiSteer
     // unrounded value: ((1.5f - y*y*LenSq*0.5f) * y) * LenSq == ~sqrt(LenSq).
     inline double InlineFastLength(double LenSq)
     {
-        float const LenSqImage = static_cast<float>(LenSq);
+        float const LenSqImage = (float)LenSq;
         int Bits = BitCast<int>(LenSqImage);
         Bits = 0x5f3759df - (Bits >> 1);
         float const Guess = BitCast<float>(Bits);
-        double const Refined = (1.5f - static_cast<double>(Guess) * Guess * LenSq * 0.5f) * Guess;
+        double const Refined = (1.5f - (double)Guess * Guess * LenSq * 0.5f) * Guess;
         return Refined * LenSq;
     }
 

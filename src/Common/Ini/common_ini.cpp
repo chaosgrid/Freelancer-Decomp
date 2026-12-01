@@ -163,7 +163,7 @@ namespace
         size_t const Used = strlen(Dest);
         size_t Add = strlen(Src);
         if (Used + Add >= DestChars)
-            Add = DestChars - 1u - Used;
+            Add = DestChars - 1 - Used;
         memcpy(Dest + Used, Src, Add);
         Dest[Used + Add] = '\0';
     }
@@ -201,8 +201,8 @@ char const* __cdecl StringIndex(char const* Text, unsigned int Index)
         while (End > Cursor && HasParseClass(End[-1], ParseClassSpace))
             End -= 1;
         size_t Copy = End - Cursor;
-        if (Copy > sizeof(GStringIndexScratch) - 1u)
-            Copy = sizeof(GStringIndexScratch) - 1u;
+        if (Copy > sizeof(GStringIndexScratch) - 1)
+            Copy = sizeof(GStringIndexScratch) - 1;
         memcpy(GStringIndexScratch, Cursor, Copy);
         GStringIndexScratch[Copy] = '\0';
         return GStringIndexScratch;
@@ -406,7 +406,7 @@ void INI_Reader::FBiniFile::ReportMissingParam(unsigned int Index) const
     char Buffer[0x100];
     _snprintf(Buffer, sizeof(Buffer), "header [%s] value %s missing parameter %u",
               String(Block->NameOffset), String(Value->NameOffset), Index);
-    Buffer[sizeof(Buffer) - 1u] = '\0';
+    Buffer[sizeof(Buffer) - 1] = '\0';
     MessageBoxA(nullptr, Buffer, "ERROR", 0);
 }
 
@@ -605,11 +605,11 @@ bool INI_Reader::is_end() const
         unsigned int const Table = Bini.FileHeader->StringTableOffset;
         if (Bini.View != nullptr)
             return !(Bini.Cursor < Table);
-        return !(0u < Table);
+        return !(0 < Table);
     }
     if (Text.View != nullptr)
         return !(Text.Cursor < Text.Size);
-    return !(0u < Text.Size);
+    return !(0 < Text.Size);
 }
 
 bool INI_Reader::ReadTextHeader()
@@ -818,13 +818,13 @@ char const* INI_Reader::get_line_ptr()
             return EmptyC;
         _snprintf(GBiniLineScratch, sizeof(GBiniLineScratch), "%s = ",
                   Bini.String(Bini.Value->NameOffset));
-        GBiniLineScratch[sizeof(GBiniLineScratch) - 1u] = '\0';
+        GBiniLineScratch[sizeof(GBiniLineScratch) - 1] = '\0';
         AppendBounded(GBiniLineScratch, sizeof(GBiniLineScratch), Bini.JoinParams());
         return GBiniLineScratch;
     }
 
     _snprintf(GTextLineScratch, sizeof(GTextLineScratch), "%s = %s", ValueName, ValueParams);
-    GTextLineScratch[sizeof(GTextLineScratch) - 1u] = '\0';
+    GTextLineScratch[sizeof(GTextLineScratch) - 1] = '\0';
     return GTextLineScratch;
 }
 

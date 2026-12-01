@@ -75,7 +75,7 @@ void PhySys::PhyCollisionStateManager::enable_collisions(bool bEnable, bool bImm
         return;
 
     // Collision detection is enabled exactly when the two location bits read 01.
-    bool const bWasEnabled = (Body->flags & 0x300u) == 0x100u;
+    bool const bWasEnabled = (Body->flags & 0x300) == 0x100;
 
     if (!bEnable)
     {
@@ -114,7 +114,7 @@ void PhySys::PhyCollisionStateManager::enable_collisions(bool bEnable, bool bImm
     if (Body->controller_phantom == nullptr)
     {
         IVP_Template_Phantom Template;
-        Template.client_data = (void*)(uintptr_t)1;
+        Template.client_data = (void*)1;
         OwnerObject->BodyPtr->convert_to_phantom(&Template);
         IVP_Real_Object* const Converted = OwnerObject->BodyPtr;
         Converted->controller_phantom->add_listener_phantom(this);
@@ -129,7 +129,7 @@ void PhySys::PhyCollisionStateManager::enable_collisions(bool bEnable, bool bImm
         return;
     if (CollisionType != 0)
         return;
-    if ((BodyAfter->flags & 0x300u) != 0x100u)
+    if ((BodyAfter->flags & 0x300) != 0x100)
         return;
     if (IntruderCount != 0)
         return;
@@ -143,7 +143,7 @@ bool PhySys::PhyCollisionStateManager::get_desired_collision_state() const
     IVP_Real_Object const* const Body = OwnerObject->BodyPtr;
     if (Body == nullptr)
         return false;
-    return (Body->flags & 0x300u) == 0x100u;
+    return (Body->flags & 0x300) == 0x100;
 }
 
 bool PhySys::PhyCollisionStateManager::get_actual_collision_state() const
@@ -152,7 +152,7 @@ bool PhySys::PhyCollisionStateManager::get_actual_collision_state() const
     IVP_Real_Object const* const Body = OwnerObject->BodyPtr;
     if (Body == nullptr)
         return false;
-    if ((Body->flags & 0x300u) != 0x100u)
+    if ((Body->flags & 0x300) != 0x100)
         return false;
     return Body->controller_phantom == nullptr;
 }
@@ -167,7 +167,7 @@ void PhySys::PhyCollisionStateManager::update(float Dt)
         return;
     if (CollisionType != 0)
         return;
-    if ((Body->flags & 0x300u) != 0x100u)
+    if ((Body->flags & 0x300) != 0x100)
         return;
     if (IntruderCount == 0)
     {

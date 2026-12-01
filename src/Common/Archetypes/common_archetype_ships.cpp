@@ -144,7 +144,7 @@ namespace Archetype
         {
             if (Info.Hardpoint.Value[0] == '\0')
                 return true;
-            if ((Info.Arch.Id & 0x3fffffffu) == 0)
+            if ((Info.Arch.Id & 0x3fffffff) == 0)
                 return true;
             return false;
         }

@@ -164,7 +164,7 @@ void LaunchAction::Start()
         // by the DirectiveLaunchOp ctor.
         IDirectiveInfo Dir;
         Dir.Kind = 1;
-        Dir.Priority = static_cast<pub::AI::DirectivePriority>(Op.Priority);
+        Dir.Priority = (pub::AI::DirectivePriority)Op.Priority;
         Dir.BehaviorId = 8;
 
         BM->set_current_directive(Dir, &Op);

@@ -40,7 +40,7 @@ namespace AlchemyImpl
         Desc.Flags = kAleFileFlags;
         Desc.FindHandle = 0xFFFFFFFF;
         const int Result = Filesys->OpenByDesc(&Desc);
-        Handle = static_cast<unsigned long>(Result);
+        Handle = (unsigned long)Result;
         if (Result == -1)
         {
             FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", "alchemy.cpp", 0x1E,
@@ -88,7 +88,7 @@ namespace AlchemyImpl
             Buffer[0] = '\0';
             return 0;
         }
-        if (static_cast<unsigned long>(Length) > MaxChars)
+        if ((unsigned long)Length > MaxChars)
             return -1;
         int Result = ReadBytes(Buffer, Length);
         if ((Length & 1) != 0)
@@ -103,7 +103,7 @@ namespace AlchemyImpl
     {
         unsigned short Length = 0;
         if (Text != nullptr)
-            Length = static_cast<unsigned short>(std::strlen(Text) + 1);
+            Length = (unsigned short)(std::strlen(Text) + 1);
         WriteBytes(&Length, 2);
         if (Length == 0)
             return 0;

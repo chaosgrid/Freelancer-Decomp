@@ -418,7 +418,7 @@ namespace
     {
         double const Half = (double)X * 0.5f;
         unsigned Bits = BitCast<unsigned>(X);
-        Bits = 0x5f3759dfu - (Bits >> 1);
+        Bits = 0x5f3759df - (Bits >> 1);
         float const Y = BitCast<float>(Bits);
         return 1.5f * (double)Y - (Half * Y) * ((double)Y * Y);
     }
@@ -800,7 +800,7 @@ namespace
         {
             Dot = -1.0f;
         }
-        return std::fabs(std::acos(static_cast<double>(Dot)));
+        return std::fabs(std::acos((double)Dot));
     }
 }
 
@@ -826,19 +826,19 @@ double BearingAngleToIface(IObjInspect const* Self, IObjInspect const* Target)
     float const Dy = PosSelf.y - PosTarget.y;
     float const Dz = PosSelf.z - PosTarget.z;
 
-    double const Len = std::sqrt((static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy)
-                                 + static_cast<double>(Dx) * Dx);
+    double const Len = std::sqrt(((double)Dz * Dz + (double)Dy * Dy)
+                                 + (double)Dx * Dx);
 
     float Nx;
     float Ny;
     double Nz;
     // Not-greater (or unordered) takes the zero path.
-    if (Len > static_cast<double>(0.01f))
+    if (Len > (double)0.01f)
     {
         // The inverse stays unrounded; x and y are rounded to float, z stays on the stack.
         double const Inv = 1.0 / Len;
-        Nx = static_cast<float>(Dx * Inv);
-        Ny = static_cast<float>(Dy * Inv);
+        Nx = (float)(Dx * Inv);
+        Ny = (float)(Dy * Inv);
         Nz = Dz * Inv;
     }
     else
@@ -849,8 +849,8 @@ double BearingAngleToIface(IObjInspect const* Self, IObjInspect const* Target)
         Nz = 0.0;
     }
 
-    float const Dot = static_cast<float>((Nz * M.E[2][2] + static_cast<double>(Ny) * M.E[1][2])
-                                         + static_cast<double>(M.E[0][2]) * Nx);
+    float const Dot = (float)((Nz * M.E[2][2] + (double)Ny * M.E[1][2])
+                                         + (double)M.E[0][2] * Nx);
     return BearingClampedAcos(Dot);
 }
 
@@ -873,21 +873,21 @@ double BearingAngleToPoint(IObjInspect const* Self, Vector const& ComparisonPoin
     float const Dy = PosSelf.y - ComparisonPoint.y;
     float const Dz = PosSelf.z - ComparisonPoint.z;
 
-    double const Len = std::sqrt((static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy)
-                                 + static_cast<double>(Dx) * Dx);
+    double const Len = std::sqrt(((double)Dz * Dz + (double)Dy * Dy)
+                                 + (double)Dx * Dx);
 
     double Nx;
     double Ny;
     double Nz;
     // Not-greater (or unordered) takes the zero path.
-    if (Len > static_cast<double>(0.01f))
+    if (Len > (double)0.01f)
     {
         // Unlike the sibling above, the inverse is rounded to float here, and the three
         // products stay unrounded on the stack.
-        float const Inv = static_cast<float>(1.0 / Len);
-        Nx = static_cast<double>(Inv) * Dx;
-        Ny = static_cast<double>(Dy) * Inv;
-        Nz = static_cast<double>(Dz) * Inv;
+        float const Inv = (float)(1.0 / Len);
+        Nx = (double)Inv * Dx;
+        Ny = (double)Dy * Inv;
+        Nz = (double)Dz * Inv;
     }
     else
     {
@@ -896,6 +896,6 @@ double BearingAngleToPoint(IObjInspect const* Self, Vector const& ComparisonPoin
         Nz = 0.0;
     }
 
-    float const Dot = static_cast<float>((Nz * M.E[2][2] + Ny * M.E[1][2]) + Nx * M.E[0][2]);
+    float const Dot = (float)((Nz * M.E[2][2] + Ny * M.E[1][2]) + Nx * M.E[0][2]);
     return BearingClampedAcos(Dot);
 }

@@ -85,7 +85,7 @@ namespace
     // process-wide rand() stream.
     inline unsigned NextLcgRaw(unsigned& Seed)
     {
-        Seed = Seed * 214013u + 2531011u;
+        Seed = Seed * 214013 + 2531011u;
         return (Seed >> 16) & 0x7fff;
     }
 
@@ -105,7 +105,7 @@ bool __cdecl compute_cube_orientation(unsigned long Seed, Matrix* InOutOrient, A
     unsigned RandState = Seed;
     unsigned WarmCount = (NextLcgRaw(RandState) >> 13) & 3;
     for (; WarmCount != 0; --WarmCount)
-        RandState = RandState * 214013u + 2531011u;
+        RandState = RandState * 214013 + 2531011u;
 
     if (Freq >= 0.0f)
     {

@@ -44,7 +44,7 @@ namespace AlchemyImpl
 
     __declspec(noinline) double ComputeAlchemyFpuWideInteger(const std::int64_t& Value)
     {
-        return static_cast<double>(Value);
+        return (double)Value;
     }
 
     __declspec(noinline) void StoreAlchemyFpuFloat(float& Out, const double& Value)
@@ -61,7 +61,7 @@ namespace AlchemyImpl
         unsigned int CurrentControl;
         __control87_2(0, 0, &SavedControl, nullptr);
         __control87_2(_RC_CHOP, _MCW_RC, &CurrentControl, nullptr);
-        const std::int64_t Converted = static_cast<std::int64_t>(Value);
+        const std::int64_t Converted = (std::int64_t)Value;
         __control87_2(SavedControl, _MCW_RC, &CurrentControl, nullptr);
         return Converted;
     }

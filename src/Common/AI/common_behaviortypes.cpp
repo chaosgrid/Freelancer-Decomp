@@ -96,10 +96,10 @@ public:
     explicit BehaviorTypeDesc(int InTypeId, char const* InName)
         : TypeId(InTypeId), NameLength(0)
     {
-        int Length = static_cast<int>(strlen(InName));
+        int Length = (int)strlen(InName);
         if (Length > 0x1F)
             Length = 0x1F;
-        memcpy(Name, InName, static_cast<size_t>(Length));
+        memcpy(Name, InName, (size_t)Length);
         Name[Length] = '\0';
         NameLength = Length;
         GBehaviorRegistry[TypeId] = this;

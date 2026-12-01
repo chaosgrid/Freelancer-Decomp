@@ -289,7 +289,7 @@ namespace AlchemyImpl
                     // every collision retains this base and an empty extension.
                     // Unsigned increment preserves the retail 32-bit counter wrap.
                     ++Suffix;
-                    std::sprintf(G_ResolvedName, "unnamed#%d", static_cast<int>(Suffix));
+                    std::sprintf(G_ResolvedName, "unnamed#%d", (int)Suffix);
                     CurrentName = G_ResolvedName;
                 }
                 Set.Value->SetPropName(0xefa8ce01, CurrentName);
@@ -408,9 +408,9 @@ namespace AlchemyImpl
                     Ext[0] = '\0';
             }
             unsigned int SuffixBits;
-            SuffixBits = static_cast<unsigned int>(Suffix);
+            SuffixBits = (unsigned int)Suffix;
             ++SuffixBits;
-            Suffix = static_cast<int>(SuffixBits);
+            Suffix = (int)SuffixBits;
             std::sprintf(G_NodeLibraryResolvedName, "%s#%d%s", Base, Suffix, Ext);
             CurrentName = G_NodeLibraryResolvedName;
         }

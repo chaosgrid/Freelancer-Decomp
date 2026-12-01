@@ -114,7 +114,7 @@ namespace AlchemyImpl
         // Outer +0x1C (FxNode LAB_062026a0 and every sibling): `[node+4] >> 31`.
         GENRESULT DACOM_API IsNodeDead() override
         {
-            return static_cast<GENRESULT>(NodeFlags_ >> 31);
+            return (GENRESULT)(NodeFlags_ >> 31);
         }
         // Outer +0x20 / +0x24 (FxNode LAB_062026d0 / LAB_062026f0): the flags dword.
         GENRESULT DACOM_API GetNodeFlags(unsigned long* Out) override
@@ -252,7 +252,7 @@ namespace AlchemyImpl
         // overrides it.
         GENRESULT DACOM_API GetBoundingSphere(float* /*OutSphere*/) override
         {
-            return static_cast<GENRESULT>(0xfffffff9);
+            return (GENRESULT)0xfffffff9;
         }
         // Outer +0x90 / +0x94 / +0x98 (FxNode LAB_06202960 / 980 / 9a0): the family tag
         // bytes node+0x94 (appearance) / +0x95 (emitter) / +0x96 (field).
@@ -285,7 +285,7 @@ namespace AlchemyImpl
         }
         GENRESULT DACOM_API EndBatchedDraw() override { return GR_OK; }
         // Appearance +0xA8: every retail body returns 0xfffffff9.
-        GENRESULT DACOM_API Pad42() override { return static_cast<GENRESULT>(0xfffffff9); }
+        GENRESULT DACOM_API Pad42() override { return (GENRESULT)0xfffffff9; }
         // FUN_06244430, inner +0x5c / appearance +0xB0 (remove a field): the unchecked
         // iterator starts at the by-value argument itself. Retail's malformed algorithm is
         // kept, not a search by field or index.

@@ -379,7 +379,7 @@ static bool SplitTextAtSize(const wchar_t* Text, int TextLen,
         return false;
     }
 
-    if ((SplitFlags & 1u) == 0)
+    if ((SplitFlags & 1) == 0)
     {
         int SplitPos = FitCount;
         while (SplitPos > 0)

@@ -163,7 +163,7 @@ namespace Archetype
         void CopyConstructHpTypes(unsigned*& Begin, unsigned*& End, unsigned*& Cap,
                                   unsigned const* SrcBegin, unsigned const* SrcEnd)
         {
-            unsigned const Count = SrcBegin == nullptr ? 0u : (unsigned)(SrcEnd - SrcBegin);
+            unsigned const Count = SrcBegin == nullptr ? 0 : (unsigned)(SrcEnd - SrcBegin);
             Begin = static_cast<unsigned*>(malloc(Count * sizeof(unsigned)));
             unsigned Index = 0;
             for (; Index < Count; ++Index)
@@ -178,8 +178,8 @@ namespace Archetype
         void AssignHpTypes(unsigned*& Begin, unsigned*& End, unsigned*& Cap,
                            unsigned const* SrcBegin, unsigned const* SrcEnd)
         {
-            unsigned const Count = SrcBegin == nullptr ? 0u : (unsigned)(SrcEnd - SrcBegin);
-            unsigned const Capacity = Begin == nullptr ? 0u : (unsigned)(Cap - Begin);
+            unsigned const Count = SrcBegin == nullptr ? 0 : (unsigned)(SrcEnd - SrcBegin);
+            unsigned const Capacity = Begin == nullptr ? 0 : (unsigned)(Cap - Begin);
             if (Count > Capacity)
             {
                 free(Begin);
@@ -454,7 +454,7 @@ namespace Archetype
 
         if (Reader.is_value("type"))
         {
-            ObjectType = ::DecodeType(Reader.get_value_string(0));
+            ObjectType = DecodeType(Reader.get_value_string(0));
             return true;
         }
 
@@ -926,7 +926,7 @@ namespace Archetype
         case AClassAsteroid:         return GAsteroidDb.KeyAt(Index);
         case AClassDynamicAsteroid:  return GDynamicAsteroidDb.KeyAt(Index);
         case AClassEquipment:        return GEquipmentDb.KeyAt(Index);
-        default:                     return 0xFFFFFFFFu;
+        default:                     return 0xFFFFFFFF;
         }
     }
 

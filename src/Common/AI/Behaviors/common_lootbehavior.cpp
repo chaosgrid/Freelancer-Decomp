@@ -31,7 +31,7 @@ namespace
     CObject const* CObjectOfClass(IObjInspect const* Obj, unsigned Mask)
     {
         CObject const* const C = Obj->cobject();
-        if (C != nullptr && (static_cast<unsigned>(C->ObjectClass) & Mask) == Mask)
+        if (C != nullptr && ((unsigned)C->ObjectClass & Mask) == Mask)
             return C;
         return nullptr;
     }
@@ -44,8 +44,8 @@ namespace
         CShip const* const Ship = static_cast<CShip const*>(CObjectOfClass(OwnShip(Sys), CObject::ClassShip));
         Archetype::Ship const* const Arch = static_cast<Archetype::Ship const*>(Ship->Archetype);
         double Fraction = 0.0;
-        if (static_cast<double>(Arch->HoldSize) > 0.0)
-            Fraction = static_cast<double>(Ship->get_cargo_hold_remaining()) / Arch->HoldSize;
+        if ((double)Arch->HoldSize > 0.0)
+            Fraction = (double)Ship->get_cargo_hold_remaining() / Arch->HoldSize;
         return Fraction > 0.2;
     }
 
@@ -53,15 +53,15 @@ namespace
     // x87 stack, only its float image seeding the magic.
     double FastDistance(Vector const& A, Vector const& B)
     {
-        double const Dx = static_cast<double>(A.x) - B.x;
-        double const Dy = static_cast<double>(A.y) - B.y;
-        double const Dz = static_cast<double>(A.z) - B.z;
+        double const Dx = (double)A.x - B.x;
+        double const Dy = (double)A.y - B.y;
+        double const Dz = (double)A.z - B.z;
         double const DistSq = (Dz * Dz + Dx * Dx) + Dy * Dy;
-        float const DistSqF = static_cast<float>(DistSq);
+        float const DistSqF = (float)DistSq;
         int const Bits = BitCast<int>(DistSqF);
         int const SeedBits = 0x5f3759df - (Bits >> 1);
         float const Seed = BitCast<float>(SeedBits);
-        return ((1.5f - ((static_cast<double>(Seed) * Seed) * DistSq) * 0.5f) * Seed) * DistSq;
+        return ((1.5f - (((double)Seed * Seed) * DistSq) * 0.5f) * Seed) * DistSq;
     }
 
     // FUN_062ecd90: `this` is the SystemManager+0x1498 tractor record {TractorOwner, TractorTargetWatcher,
@@ -151,7 +151,7 @@ bool LootBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemMa
                                                   EquipValRange, 0.0f) == 0)
         {
             // Double 0.75 (.rdata:0639fe28), rounded once.
-            TractorReach168 = static_cast<float>(static_cast<double>(Tractor.Value) * 0.75);
+            TractorReach168 = (float)((double)Tractor.Value * 0.75);
         }
     }
     return bOk;
@@ -216,7 +216,7 @@ bool LootBehavior::IsLootUnclaimed(IObjRW* Loot)
     if (List == nullptr)
         return false;
 
-    for (int Index = 0; static_cast<unsigned>(Index) < static_cast<unsigned>(List->Count); ++Index)   // unsigned compare
+    for (int Index = 0; (unsigned)Index < (unsigned)List->Count; ++Index)   // unsigned compare
     {
         IObjRW* const Other = WatchedObject(List->Entries[Index]);
         if (Other == OwnShip(SysMgr))
@@ -263,7 +263,7 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
     if (List == nullptr)
         return false;
 
-    for (int Index = 0; static_cast<unsigned>(Index) < static_cast<unsigned>(List->Count); ++Index)
+    for (int Index = 0; (unsigned)Index < (unsigned)List->Count; ++Index)
     {
         IObjRW* const Candidate = WatchedObject(List->Entries[Index]);
         unsigned CandidateType = 0;                                 // not pre-set in retail
@@ -287,7 +287,7 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
             break;
 #endif
 
-        int const Kind = static_cast<int>(Loot->ContentsArch->get_class_type());
+        int const Kind = (int)Loot->ContentsArch->get_class_type();
         if (Kind == Archetype::AClassCommodity)
         {
             // Commodities need loot flag bit 0 and, when the personality lists goods
@@ -346,7 +346,7 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
         double const Distance = FastDistance(LootPos, OwnPos);
         if (Distance < BestDistance)
         {
-            BestDistance = static_cast<float>(Distance);
+            BestDistance = (float)Distance;
             Best = Candidate;
         }
     }
@@ -448,10 +448,10 @@ bool LootBehavior::OnApplyDirective(void* DirectiveOp)
     if (WatchedObject(Target.Watcher) != nullptr)
     {
         Target.bDirected = 1;
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     Flag16c = Op->Field_10;
     return false;
 }

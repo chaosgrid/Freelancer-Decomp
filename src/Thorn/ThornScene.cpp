@@ -77,8 +77,8 @@ namespace
     void InsertMasterEvent(FThornEvent** Slot, FThornEvent* Event)
     {
         while (Event != nullptr && Slot[-1] != nullptr &&
-               static_cast<unsigned int>(Event->StartTimeMs) <
-                   static_cast<unsigned int>(Slot[-1]->StartTimeMs))
+               (unsigned int)Event->StartTimeMs <
+                   (unsigned int)Slot[-1]->StartTimeMs)
         {
             *Slot = Slot[-1];
             --Slot;
@@ -96,8 +96,8 @@ namespace
             FThornEvent* Event = Nodes[Index];
             FThornEvent** Slot = Nodes + Index;
             if (Event == nullptr || Nodes[0] == nullptr ||
-                static_cast<unsigned int>(Nodes[0]->StartTimeMs) <=
-                    static_cast<unsigned int>(Event->StartTimeMs))
+                (unsigned int)Nodes[0]->StartTimeMs <=
+                    (unsigned int)Event->StartTimeMs)
             {
                 InsertMasterEvent(Slot, Event);
             }
@@ -114,8 +114,8 @@ namespace
     bool MasterEventPrecedes(const FThornEvent* Left, const FThornEvent* Right)
     {
         return Left != nullptr && Right != nullptr &&
-               static_cast<unsigned int>(Left->StartTimeMs) <
-                   static_cast<unsigned int>(Right->StartTimeMs);
+               (unsigned int)Left->StartTimeMs <
+                   (unsigned int)Right->StartTimeMs;
     }
 
     // FUN_06f401b0: median of three by the unsigned +0x08 key. Branch order
@@ -126,13 +126,13 @@ namespace
         {
             if (Second != nullptr)
             {
-                const unsigned int FirstKey = static_cast<unsigned int>(First->StartTimeMs);
-                const unsigned int SecondKey = static_cast<unsigned int>(Second->StartTimeMs);
+                const unsigned int FirstKey = (unsigned int)First->StartTimeMs;
+                const unsigned int SecondKey = (unsigned int)Second->StartTimeMs;
                 if (FirstKey < SecondKey)
                 {
                     if (Third == nullptr)
                         return First;
-                    const unsigned int ThirdKey = static_cast<unsigned int>(Third->StartTimeMs);
+                    const unsigned int ThirdKey = (unsigned int)Third->StartTimeMs;
                     if (SecondKey < ThirdKey)
                         return Second;
                     if (ThirdKey <= FirstKey)
@@ -164,8 +164,8 @@ namespace
         {
             FThornEvent* LeftNode = *Left;
             while (LeftNode != nullptr && Pivot != nullptr &&
-                   static_cast<unsigned int>(LeftNode->StartTimeMs) <
-                   static_cast<unsigned int>(Pivot->StartTimeMs))
+                   (unsigned int)LeftNode->StartTimeMs <
+                   (unsigned int)Pivot->StartTimeMs)
             {
                 Left = Left + 1;
                 LeftNode = *Left;
@@ -177,8 +177,8 @@ namespace
                 if (Pivot == nullptr || *Right == nullptr)
                     break;
             }
-            while (static_cast<unsigned int>(Pivot->StartTimeMs) <
-                   static_cast<unsigned int>((*Right)->StartTimeMs));
+            while ((unsigned int)Pivot->StartTimeMs <
+                   (unsigned int)(*Right)->StartTimeMs);
 
             if (Right <= Left)
                 return Left;
@@ -193,7 +193,7 @@ namespace
     {
         while (End - Begin > 16)
         {
-            const int Count = static_cast<int>(End - Begin);
+            const int Count = (int)(End - Begin);
             FThornEvent* Pivot = SelectRetailMedianNode(Begin[0], Begin[Count / 2], End[-1]);
             FThornEvent** Middle = PartitionRetailNodes(Begin, End, Pivot);
             if (End - Middle <= Middle - Begin)
@@ -288,7 +288,7 @@ namespace
     // LAB_06f38d20: the Count gate precedes signed-map selection and traversal.
     const char* NthSortedUserPropKey(const FThornEntity* Entity, int N)
     {
-        if (static_cast<unsigned int>(N) >= Entity->UserProps->size())
+        if ((unsigned int)N >= Entity->UserProps->size())
             return nullptr;
         FThornUserProps::const_iterator Prop = Entity->UserProps->begin();
         for (int Step = 0; Step < N; ++Step)
@@ -427,17 +427,17 @@ void FThornScene::Clear()
 
 unsigned long FThornScene::EntityCount() const
 {
-    return static_cast<unsigned long>(EntityCount_);
+    return (unsigned long)EntityCount_;
 }
 
 unsigned long FThornScene::LiveEntityCount() const
 {
-    return static_cast<unsigned long>(Entities_.size());
+    return (unsigned long)Entities_.size();
 }
 
 bool FThornScene::EntityExists(int Index) const
 {
-    if (static_cast<unsigned int>(Index) >= static_cast<unsigned int>(EntityCount_))
+    if ((unsigned int)Index >= (unsigned int)EntityCount_)
         return false;
     return Entities_.find(Index) != Entities_.end();
 }
@@ -575,15 +575,15 @@ void* FThornScene::EntityHandle(int Index)
     // Slot 7 enumerates signed keys in order; Index is an unsigned ordinal.
     std::map<int, FThornEntity*>::iterator Entry = Entities_.begin();
     unsigned int Seen = 0;
-    const unsigned int Ordinal = static_cast<unsigned int>(Index);
+    const unsigned int Ordinal = (unsigned int)Index;
     while (Seen < Ordinal && Entry != Entities_.end())
     {
         ++Entry;
         ++Seen;
     }
     if (Entry == Entities_.end())
-        return reinterpret_cast<void*>(static_cast<INT_PTR>(-1));
-    return reinterpret_cast<void*>(static_cast<INT_PTR>(Entry->first));
+        return reinterpret_cast<void*>((INT_PTR)(-1));
+    return reinterpret_cast<void*>((INT_PTR)Entry->first);
 }
 
 FThornEntitySnap* FThornScene::EntitySnap(int Index)
@@ -613,7 +613,7 @@ unsigned long FThornScene::UserPropCount(int Index) const
     // LAB_06f38ca0: lookup by key, entity +0x80; a miss gives 0.
     if (!EntityExists(Index))
         return 0;
-    return static_cast<unsigned long>(EntityAt(Index)->UserProps->size());
+    return (unsigned long)EntityAt(Index)->UserProps->size();
 }
 
 const char* FThornScene::UserPropKey(int Index, int N) const
@@ -829,7 +829,7 @@ void FThornScene::PushBoundGeoFromScene(const Transform& OldInverse, bool bOrien
 
 GENRESULT FThornScene::UserProp(void* Handle, const char* Key, char** Out)
 {
-    const int Index = static_cast<int>(reinterpret_cast<INT_PTR>(Handle));
+    const int Index = (int)reinterpret_cast<INT_PTR>(Handle);
     if (!EntityExists(Index))
         return GR_GENERIC;
     FThornUserProps::iterator Prop;
@@ -885,7 +885,7 @@ GENRESULT FThornScene::AddEntityFromDesc(void* Desc, int* OutIndex)
     // new one leaks, as in retail.
     Entities_.insert(std::make_pair(EntityCount_, Entity));
     *OutIndex = EntityCount_;
-    EntityCount_ = static_cast<int>(static_cast<unsigned int>(EntityCount_) + 1u);
+    EntityCount_ = (int)((unsigned int)EntityCount_ + 1);
     if (PlaybackState_ == 0)
         PlaybackState_ = kThornPlaybackLoaded;
     return GR_OK;
@@ -962,22 +962,22 @@ GENRESULT FThornScene::AddEventFromDesc(const void* Desc, int* OutId)
     BindEventSceneAxes(Event);
     // Insert after equal start times (unsigned compare).
     int Pos = 0;
-    const unsigned int StartKey = static_cast<unsigned int>(Event->StartTimeMs);
+    const unsigned int StartKey = (unsigned int)Event->StartTimeMs;
     while (Pos < MasterCount_ &&
-           static_cast<unsigned int>(Master_[Pos]->StartTimeMs) <= StartKey)
+           (unsigned int)Master_[Pos]->StartTimeMs <= StartKey)
         ++Pos;
 
     // As in retail, a failed grow leaks the event.
     if (MasterCount_ == MasterCap_)
     {
         // Grow by max(size, 1), no minimum capacity.
-        const unsigned int Count = Master_ != nullptr ? static_cast<unsigned int>(MasterCount_) : 0u;
-        const unsigned int Growth = Count > 1u ? Count : 1u;
+        const unsigned int Count = Master_ != nullptr ? (unsigned int)MasterCount_ : 0;
+        const unsigned int Growth = Count > 1 ? Count : 1;
         const unsigned int CapacityBits = Count + Growth;
-        const int NewCapacity = static_cast<int>(CapacityBits);
-        const unsigned int AllocationCount = NewCapacity < 0 ? 0u : CapacityBits;
+        const int NewCapacity = (int)CapacityBits;
+        const unsigned int AllocationCount = NewCapacity < 0 ? 0 : CapacityBits;
         FThornEvent** NewMaster = reinterpret_cast<FThornEvent**>(
-            new unsigned char[AllocationCount * static_cast<unsigned int>(sizeof(FThornEvent*))]);
+            new unsigned char[AllocationCount * (unsigned int)sizeof(FThornEvent*)]);
         for (int Index = 0; Index < Pos; ++Index)
             NewMaster[Index] = Master_[Index];
         NewMaster[Pos] = Event;
@@ -986,7 +986,7 @@ GENRESULT FThornScene::AddEventFromDesc(const void* Desc, int* OutId)
         // Free, then capacity, end and begin, in retail's order.
         delete[] reinterpret_cast<unsigned char*>(Master_);
         MasterCap_ = NewCapacity;
-        MasterCount_ = static_cast<int>((Master_ != nullptr ? static_cast<unsigned int>(MasterCount_) : 0u) + 1u);
+        MasterCount_ = (int)((Master_ != nullptr ? (unsigned int)MasterCount_ : 0) + 1u);
         Master_ = NewMaster;
     }
     else
@@ -994,7 +994,7 @@ GENRESULT FThornScene::AddEventFromDesc(const void* Desc, int* OutId)
         for (int Index = MasterCount_; Index > Pos; --Index)
             Master_[Index] = Master_[Index - 1];
         Master_[Pos] = Event;
-        MasterCount_ = static_cast<int>(static_cast<unsigned int>(MasterCount_) + 1u);
+        MasterCount_ = (int)((unsigned int)MasterCount_ + 1);
     }
     *OutId = Event->UniqueId;
     return GR_OK;
@@ -1049,19 +1049,19 @@ void FThornScene::RebuildPending()
     PendingBegin_ = 0;
     const int SourceCount = Master_ != nullptr ? MasterCount_ : 0;
     const int Capacity = Pending_ != nullptr ? PendingCap_ : 0;
-    if (static_cast<unsigned int>(SourceCount) > static_cast<unsigned int>(Capacity))
+    if ((unsigned int)SourceCount > (unsigned int)Capacity)
     {
         // Retail releases old storage before rereading the allocation count.
         delete[] Pending_;
         const int LiveCount = Master_ != nullptr ? MasterCount_ : 0;
-        const unsigned int AllocationCount = LiveCount < 0 ? 0u : static_cast<unsigned int>(LiveCount);
+        const unsigned int AllocationCount = LiveCount < 0 ? 0 : (unsigned int)LiveCount;
         Pending_ = new FThornEvent*[AllocationCount];
         FThornEvent** Read = Master_;
         FThornEvent** End = MasterCount_ == 0 ? Master_ : Master_ + MasterCount_;
         FThornEvent** Write = Pending_;
         for (; Read != End; ++Read, ++Write)
             *Write = *Read;
-        PendingCount_ = static_cast<int>(Write - Pending_);
+        PendingCount_ = (int)(Write - Pending_);
         PendingCap_ = PendingCount_;
         return;
     }
@@ -1100,7 +1100,7 @@ void FThornScene::CompactPendingFrom(FThornEvent** SelectedBegin, FThornEvent** 
     FThornEvent** Write = SelectedBegin;
     for (FThornEvent** Read = SelectedEnd; Read != LiveEnd; ++Read)
         *Write++ = *Read;
-    PendingCount_ = static_cast<int>(Write - Pending_);
+    PendingCount_ = (int)(Write - Pending_);
 }
 
 void FThornScene::DrainTimedStops(const int* TimeMs, bool bBeforeStartTime,
@@ -1112,27 +1112,27 @@ void FThornScene::DrainTimedStops(const int* TimeMs, bool bBeforeStartTime,
         // The event's unsigned start is reread on each iteration.
         while (Stop != StopTimes_->end())
         {
-            if (!(static_cast<double>(*Stop) <
-                  static_cast<double>(static_cast<unsigned int>(*TimeMs))))
+            if (!((double)(*Stop) <
+                  (double)(unsigned int)(*TimeMs)))
                 break;
-            UpdateActive(static_cast<int>(static_cast<unsigned int>(
-                static_cast<long long>(*Stop))));
+            UpdateActive((int)(unsigned int)(
+                (long long)(*Stop)));
             // The same node is read again after the callbacks.
-            UpdatedTimes->insert(static_cast<int>(static_cast<unsigned int>(
-                static_cast<long long>(*Stop))));
+            UpdatedTimes->insert((int)(unsigned int)(
+                (long long)(*Stop)));
             Stop = StopTimes_->erase(Stop);
         }
     }
     else if (Stop != StopTimes_->end())
     {
         // Tick rounds its signed clock to float once before draining.
-        const float RoundedTime = static_cast<float>(*TimeMs);
+        const float RoundedTime = (float)(*TimeMs);
         do
         {
             if (!(*Stop < RoundedTime))
                 break;
-            UpdateActive(static_cast<int>(static_cast<unsigned int>(
-                static_cast<long long>(*Stop))));
+            UpdateActive((int)(unsigned int)(
+                (long long)(*Stop)));
             // The node is erased only after UpdateActive.
             Stop = StopTimes_->erase(Stop);
         } while (Stop != StopTimes_->end());
@@ -1145,17 +1145,17 @@ void FThornScene::DispatchWindow(int OldTime, int NewTime)
     // prefix before it is not erased.
     int TakeFrom = 0;
     while (TakeFrom < PendingCount_ &&
-           static_cast<unsigned int>(Pending_[TakeFrom]->StartTimeMs) <
-               static_cast<unsigned int>(OldTime))
+           (unsigned int)Pending_[TakeFrom]->StartTimeMs <
+               (unsigned int)OldTime)
         ++TakeFrom;
     if (TakeFrom >= PendingCount_ ||
-        static_cast<unsigned int>(Pending_[TakeFrom]->StartTimeMs) >
-            static_cast<unsigned int>(NewTime))
+        (unsigned int)Pending_[TakeFrom]->StartTimeMs >
+            (unsigned int)NewTime)
         return;
     int TakeTo = TakeFrom;
     while (TakeTo < PendingCount_ &&
-           static_cast<unsigned int>(Pending_[TakeTo]->StartTimeMs) <=
-               static_cast<unsigned int>(NewTime))
+           (unsigned int)Pending_[TakeTo]->StartTimeMs <=
+               (unsigned int)NewTime)
         ++TakeTo;
     FThornEvent** SelectedBegin = Pending_ + TakeFrom;
     FThornEvent** SelectedEnd = Pending_ + TakeTo;
@@ -1202,7 +1202,7 @@ void FThornScene::DispatchWindow(int OldTime, int NewTime)
                     AppendActiveGroupEvent(Event);
                     if (Event->EndTimeMs >= 0)
                     {
-                        const float StopTime = static_cast<float>(Event->EndTimeMs);
+                        const float StopTime = (float)Event->EndTimeMs;
                         std::list<float>::iterator Stop = StopTimes_->begin();
                         while (Stop != StopTimes_->end())
                         {
@@ -1212,7 +1212,7 @@ void FThornScene::DispatchWindow(int OldTime, int NewTime)
                             else
                                 ++Stop;
                         }
-                        StopTimes_->push_back(static_cast<float>(Event->EndTimeMs));
+                        StopTimes_->push_back((float)Event->EndTimeMs);
                         StopTimes_->sort();
                     }
                 }
@@ -1235,11 +1235,11 @@ void FThornScene::AppendActiveGroupEvent(FThornEvent* Event)
     }
 
     FThornEvent** Position = ActiveCount_ == 0 ? Active_ : Active_ + ActiveCount_;
-    const int Growth = Active_ != nullptr && static_cast<unsigned int>(ActiveCount_) > 1
+    const int Growth = Active_ != nullptr && (unsigned int)ActiveCount_ > 1
                            ? ActiveCount_ : 1;
-    const int Capacity = static_cast<int>(static_cast<unsigned int>(ActiveCount_) +
-                                         static_cast<unsigned int>(Growth));
-    const unsigned int AllocationCount = Capacity < 0 ? 0 : static_cast<unsigned int>(Capacity);
+    const int Capacity = (int)((unsigned int)ActiveCount_ +
+                                         (unsigned int)Growth);
+    const unsigned int AllocationCount = Capacity < 0 ? 0 : (unsigned int)Capacity;
     std::unique_ptr<FThornEvent*[]> Storage(new FThornEvent*[AllocationCount]);
     FThornEvent** Write = Storage.get();
     // The old begin is read after the allocation; Position was saved before it.
@@ -1327,14 +1327,14 @@ void FThornScene::FrameUpdateEntities(int TimeMs)
         const int Type = Entity->Snap.Type;
         if ((Type == kThornEntityCompound || Type == kThornEntityDeformable) &&
             Entity->CompoundControl != nullptr)
-            Entity->CompoundControl->AdvanceTime(static_cast<int>(static_cast<unsigned int>(TimeMs) -
-                            static_cast<unsigned int>(ClockMs_)));
+            Entity->CompoundControl->AdvanceTime((int)((unsigned int)TimeMs -
+                            (unsigned int)ClockMs_));
         else if (Type == kThornEntitySubScene && Entity->ScriptControl != nullptr)
-            Entity->ScriptControl->Tick(static_cast<int>(static_cast<unsigned int>(TimeMs) -
-                            static_cast<unsigned int>(ClockMs_)));
+            Entity->ScriptControl->Tick((int)((unsigned int)TimeMs -
+                            (unsigned int)ClockMs_));
         else if (Type == kThornEntityPsys && Entity->PsysControl != nullptr)
-            Entity->PsysControl->Tick(static_cast<int>(static_cast<unsigned int>(TimeMs) -
-                            static_cast<unsigned int>(ClockMs_)));
+            Entity->PsysControl->Tick((int)((unsigned int)TimeMs -
+                            (unsigned int)ClockMs_));
         ++FrameIt;
     }
     ClockMs_ = TimeMs;
@@ -1390,8 +1390,8 @@ GENRESULT FThornScene::StartPlayback(int Arg)
 
     if (bLoop_ != 0)
     {
-        const int Delta = static_cast<int>(static_cast<unsigned int>(Arg) -
-                                           static_cast<unsigned int>(LoopCarryMs_));
+        const int Delta = (int)((unsigned int)Arg -
+                                           (unsigned int)LoopCarryMs_);
         PlaybackState_ = kThornPlaybackLoop;
         Tick(Delta);
         return GR_OK;
@@ -1429,8 +1429,8 @@ GENRESULT FThornScene::PausePlayback()
 GENRESULT FThornScene::Tick(int DtMs)
 {
     const int OldTime = ClockMs_;
-    int NewTime = static_cast<int>(static_cast<unsigned int>(OldTime) +
-                                   static_cast<unsigned int>(DtMs));
+    int NewTime = (int)((unsigned int)OldTime +
+                                   (unsigned int)DtMs);
 
     if (DtMs < 0)
     {
@@ -1444,7 +1444,7 @@ GENRESULT FThornScene::Tick(int DtMs)
     // unsigned backwards test exits.
     const int WindowOld = ClockMs_;
     ClockAfterDt_ = NewTime;
-    if (static_cast<unsigned int>(NewTime) < static_cast<unsigned int>(WindowOld))
+    if ((unsigned int)NewTime < (unsigned int)WindowOld)
     {
         return GR_OK;
     }
@@ -1463,7 +1463,7 @@ GENRESULT FThornScene::Tick(int DtMs)
     if (ClockMs_ != 0)
         FrameUpdateEntities(ClockMs_);
 
-    if (static_cast<unsigned int>(NewTime) <= static_cast<unsigned int>(DurationMs_))
+    if ((unsigned int)NewTime <= (unsigned int)DurationMs_)
         return GR_OK;
 
     if (bLoop_ != 0)

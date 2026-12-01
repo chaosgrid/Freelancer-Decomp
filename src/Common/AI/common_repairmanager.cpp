@@ -81,8 +81,8 @@ void PotionHelper::Update(float Dt, IObjRW* Object)
 
     // FST keeps the unrounded sum in ST0 for the state-1/2 compares; MSVCRT runs the FPU at
     // 53-bit precision, so double reproduces it and the float store rounds as FST does.
-    double const Elapsed = static_cast<double>(Dt) + static_cast<double>(Timer);
-    Timer = static_cast<float>(Elapsed);
+    double const Elapsed = (double)Dt + (double)Timer;
+    Timer = (float)Elapsed;
 
     switch (State)
     {
@@ -125,7 +125,7 @@ RepairManager::RepairManager()
 // the walk. Arch is the cargo's archetype (enumerate_cargo pushes CEquip+0xc).
 bool RepairManager::enumerate(unsigned short const& Id, Archetype::Equipment const* Arch, int InCount)
 {
-    int const ClassType = static_cast<int>(Arch->get_class_type());
+    int const ClassType = (int)Arch->get_class_type();
     if (ClassType == Archetype::AClassRepairKit)
     {
         Hull.EquipId = Id;

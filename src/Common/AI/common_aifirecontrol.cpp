@@ -118,7 +118,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         Vector FirePos;
         ComputeLeadFirePosition(&FirePos, Target, SUBOBJ_ID_NONE, 1, SpreadAngle, Slot.HardpointId);
 
-        OwnShip()->fire_weapons(&Slot.HardpointId, 1u, &FirePos, -1);
+        OwnShip()->fire_weapons(&Slot.HardpointId, 1, &FirePos, -1);
 
         // A classified munition restarts its phase at -FireInterval.
         if (Slot.MunitionKind != FGunGroupSlot::KindPlain)
@@ -621,7 +621,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
             continue;
 
         // A classified munition restarts its phase at -FireInterval.
-        OwnShip()->fire_weapons(&Slot.HardpointId, 1u, nullptr, -1);
+        OwnShip()->fire_weapons(&Slot.HardpointId, 1, nullptr, -1);
         if (Slot.MunitionKind != FGunGroupSlot::KindPlain)
             Slot.Phase = -Slot.FireInterval;
     }
@@ -762,7 +762,7 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
         if (GNearFieldAimResetSuppressed != 0)
             continue;
 
-        OwnShip()->fire_weapons(&Slot.HardpointId, 1u, nullptr, -1);
+        OwnShip()->fire_weapons(&Slot.HardpointId, 1, nullptr, -1);
         if (Slot.MunitionKind != FGunGroupSlot::KindPlain)
             Slot.Phase = -Slot.FireInterval;
     }
@@ -780,7 +780,7 @@ void SystemManagerGunGroupManager::DropAllMines()
     unsigned Index = 0;
     do
     {
-        OwnShip()->fire_weapons(&MineDroppers[Index].HardpointId, 1u, nullptr, -1);
+        OwnShip()->fire_weapons(&MineDroppers[Index].HardpointId, 1, nullptr, -1);
         ++Index;
     } while (Index < (unsigned)MineDropperCount);
 }
@@ -1033,9 +1033,9 @@ bool FCmDropperWatcher::Bind(SystemManager* NewOwner)
     // 0x40, so with exactly eight countermeasure droppers the terminator runs into the
     // formation-leader block, and from nine on the ids do too. The port passes 8 and counts
     // at most 8: a ship with more droppers cycles the first eight.
-    int const kMaxIds = static_cast<int>(sizeof(Ids) / sizeof(Ids[0]));
+    int const kMaxIds = (int)(sizeof(Ids) / sizeof(Ids[0]));
     IObjRW* const Obj = WatchedObject(Owner->Watcher);
-    int const Result = Obj->find_equipment(Ids, static_cast<unsigned>(kMaxIds), EquipTypeCmDropper);
+    int const Result = Obj->find_equipment(Ids, (unsigned)kMaxIds, EquipTypeCmDropper);
 
     // Count the ids up to the first zero, at most 8.
     if (Result == 0)

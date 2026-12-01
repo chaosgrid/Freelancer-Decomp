@@ -90,20 +90,20 @@ namespace
     int LuaMillisecondsToRetailInt(lua_Object Object)
     {
         const double Number = lua_getnumber(Object);
-        return static_cast<int>(static_cast<unsigned int>(static_cast<long long>(Number * 1000.0)));
+        return (int)(unsigned int)(long long)(Number * 1000.0);
     }
 
     // Truncated to a 64-bit integer; the result is its low 32 bits.
     int LuaNumberToRetailInt(lua_Object Object)
     {
         const double Number = lua_getnumber(Object);
-        return static_cast<int>(static_cast<unsigned int>(static_cast<long long>(Number)));
+        return (int)(unsigned int)(long long)Number;
     }
 
     // The inline LIGHT vectors use three float locals, then integer copies.
     __declspec(noinline) void StoreLuaNumberFloat(lua_Object Object, float* Destination)
     {
-        *Destination = static_cast<float>(lua_getnumber(Object));
+        *Destination = (float)lua_getnumber(Object);
     }
 
     // 2819c..281bf: each float is read before the preceding integer is stored; each integer is
@@ -112,10 +112,10 @@ namespace
     {
         const float red = Source[0];
         const float green = Source[1];
-        Output[0] = static_cast<int>(static_cast<long long>(red));
+        Output[0] = (int)(long long)red;
         const float blue = Source[2];
-        Output[1] = static_cast<int>(static_cast<long long>(green));
-        Output[2] = static_cast<int>(static_cast<long long>(blue));
+        Output[1] = (int)(long long)green;
+        Output[2] = (int)(long long)blue;
     }
 
     void ScaleLightAngle(const float* Source, float* Destination)
@@ -217,7 +217,7 @@ namespace
                         (*Output)->AddKey(F0, F1, F2, F3);
                     }
                     ++Point;
-                    Row = GetIndexOrNil(Points, static_cast<double>(Point));
+                    Row = GetIndexOrNil(Points, (double)Point);
                 }
                 return 0;
             }
@@ -261,9 +261,9 @@ namespace
             "UNKNOWN_ENTITY", "COMPOUND",     "DEFORMABLE", "CAMERA",      "MONITOR",
             "LIGHT",          "SOUND",        "MARKER",     "HARDPOINT",   "SCENE",
             "SUB_SCENE",      "MOTION_PATH",  "DELETED",    "PSYS"};
-        const int EntityCount = static_cast<int>(sizeof(EntityNames) / sizeof(EntityNames[0]));
+        const int EntityCount = (int)(sizeof(EntityNames) / sizeof(EntityNames[0]));
         for (int Index = 0; Index < EntityCount; ++Index)
-            SetGlobalNumber(EntityNames[Index], static_cast<double>(Index));
+            SetGlobalNumber(EntityNames[Index], (double)Index);
 
         struct FNamedId
         {
@@ -292,16 +292,16 @@ namespace
             {"START_FLR_HEIGHT_ANIM", 18},
             {"SUBTITLE", 19},
         };
-        const int EventCount = static_cast<int>(sizeof(EventIds) / sizeof(EventIds[0]));
+        const int EventCount = (int)(sizeof(EventIds) / sizeof(EventIds[0]));
         for (int Index = 0; Index < EventCount; ++Index)
-            SetGlobalNumber(EventIds[Index].Name, static_cast<double>(EventIds[Index].Id));
+            SetGlobalNumber(EventIds[Index].Name, (double)EventIds[Index].Id);
         // PTR_s_UNDEFINED_06f5e1e8 (SET_MONITOR, START_LIGHT_PROPERTY_ANIM, …): dump only, not setglobal.
 
         static const char* const AxisNames[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
                                                 "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
-        const int AxisCount = static_cast<int>(sizeof(AxisNames) / sizeof(AxisNames[0]));
+        const int AxisCount = (int)(sizeof(AxisNames) / sizeof(AxisNames[0]));
         for (int Index = 0; Index < AxisCount; ++Index)
-            SetGlobalNumber(AxisNames[Index], static_cast<double>(Index));
+            SetGlobalNumber(AxisNames[Index], (double)Index);
 
         SetGlobalNumber("REFERENCE", 1.0);
         SetGlobalNumber("HIDDEN", 16.0);
@@ -458,8 +458,8 @@ namespace
             }
             while (lua_isnil(GetLightDoubleProbe(Points, Point)) == 0);
         }
-        const unsigned int Count = Point - 1u;
-        const unsigned int Bytes = Count * 12u;
+        const unsigned int Count = Point - 1;
+        const unsigned int Bytes = Count * 12;
         float* Packed = static_cast<float*>(::operator new(Bytes));
         float* Output = Packed;
         for (unsigned int Index = 1; Index <= Count; ++Index)
@@ -595,7 +595,7 @@ namespace
         if (lua_istable(Table) == 0)
             return G_ThornLuaNil;
         lua_pushobject(Table);
-        lua_pushnumber(static_cast<double>(Index));
+        lua_pushnumber((double)Index);
         return lua_gettable();
     }
 
@@ -608,7 +608,7 @@ namespace
         lua_pushobject(Table);
         // 27c28..27c30: widen the pointed float only after pushobject.
         // Every current caller supplies an unexposed local float index.
-        lua_pushnumber(static_cast<double>(*Index));
+        lua_pushnumber((double)(*Index));
         return lua_gettable();
     }
 
@@ -616,7 +616,7 @@ namespace
     // table predicate, even when that predicate selects the cached nil.
     lua_Object GetLightFloatProbe(lua_Object Table, unsigned int Index)
     {
-        const float FloatIndex = static_cast<float>(Index);
+        const float FloatIndex = (float)Index;
         return GetLightFloatIndex(Table, &FloatIndex);
     }
 
@@ -638,7 +638,7 @@ namespace
         const lua_Object Z = GetIndexOrNil(Table, 3.0);
         const double Number = lua_getnumber(Z);
         Output[0] = Coordinates[0];
-        Output[2] = static_cast<float>(Number);
+        Output[2] = (float)Number;
         Output[1] = Coordinates[1];
         return true;
     }
@@ -928,9 +928,9 @@ namespace
             const int* Colors = Props->Color;
             float* Diffuse = Props->Diffuse;
             // Each integer is widened to double, so it enters the product unrounded as with FILD.
-            const float red = static_cast<float>(Colors[0] * static_cast<double>(COLOR_SCALE));
-            const float green = static_cast<float>(Colors[1] * static_cast<double>(COLOR_SCALE));
-            const float blue = static_cast<float>(Colors[2] * static_cast<double>(COLOR_SCALE));
+            const float red = (float)(Colors[0] * (double)COLOR_SCALE);
+            const float green = (float)(Colors[1] * (double)COLOR_SCALE);
+            const float blue = (float)(Colors[2] * (double)COLOR_SCALE);
             Diffuse[0] = red;
             Diffuse[1] = green;
             *Mask = EntryMask | kThornLightBitDiffuse;
@@ -963,7 +963,7 @@ namespace
         if (lua_isnil(Environment) == 0)
         {
             const int Value = LuaNumberToRetailInt(Environment);
-            Target->Environment = static_cast<unsigned int>(Value);
+            Target->Environment = (unsigned int)Value;
             LoadedMask = kThornReverbBitEnvironment;
         }
         const lua_Object Volume = GetFieldOrNil(Reverb, "vol");
@@ -1013,8 +1013,8 @@ namespace
         {
             // The parser's transient ID occupies the key field. The factory
             // replaces it with the new event's own key; this is never dereferenced.
-            const unsigned int IdBits = static_cast<unsigned int>(LuaNumberToRetailInt(Value));
-            Destination->Key = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(IdBits));
+            const unsigned int IdBits = (unsigned int)LuaNumberToRetailInt(Value);
+            Destination->Key = reinterpret_cast<const void*>((std::uintptr_t)IdBits);
         }
         Value = GetFieldOrNil(Props, "count_to_root");
         if (lua_isnil(Value) == 0)
@@ -1096,7 +1096,7 @@ namespace
     {
         const int bNil = lua_isnil(Object);
         const double Number = bNil != 0 ? 0.0 : lua_getnumber(Object);
-        return static_cast<int>(static_cast<unsigned int>(static_cast<long long>(Number * 1000.0)));
+        return (int)(unsigned int)(long long)(Number * 1000.0);
     }
 
     // 2964b..2966c: all three floats are read before the first integer is stored; each integer
@@ -1107,9 +1107,9 @@ namespace
         const float x = Source[0];
         const float y = Source[1];
         int* const words = static_cast<int*>(Output);
-        words[0] = static_cast<int>(static_cast<long long>(x));
-        words[1] = static_cast<int>(static_cast<long long>(y));
-        words[2] = static_cast<int>(static_cast<long long>(z));
+        words[0] = (int)(long long)x;
+        words[1] = (int)(long long)y;
+        words[2] = (int)(long long)z;
     }
 
     void LoadSceneEntityDesc(lua_Object Table, FThornEntitySnap* Descriptor)
@@ -1121,7 +1121,7 @@ namespace
         Descriptor->SceneBlob[5] = 6;
         Descriptor->SceneBlob[6] = 6;
         FThornFog8 FogTarget = {};
-        Descriptor->SceneBlob[4] = static_cast<unsigned int>(
+        Descriptor->SceneBlob[4] = (unsigned int)(
             ReadSceneStartMilliseconds(GetFieldOrNil(Table, "start_time")));
         const lua_Object Ambient = GetFieldOrNil(Table, "ambient");
         if (lua_isnil(Ambient) == 0)
@@ -1148,10 +1148,10 @@ namespace
         }
         const lua_Object Up = GetFieldOrNil(Table, "up");
         if (lua_isnil(Up) == 0)
-            Descriptor->SceneBlob[5] = static_cast<unsigned int>(LuaNumberToRetailInt(Up));
+            Descriptor->SceneBlob[5] = (unsigned int)LuaNumberToRetailInt(Up);
         const lua_Object Front = GetFieldOrNil(Table, "front");
         if (lua_isnil(Front) == 0)
-            Descriptor->SceneBlob[6] = static_cast<unsigned int>(LuaNumberToRetailInt(Front));
+            Descriptor->SceneBlob[6] = (unsigned int)LuaNumberToRetailInt(Front);
         LoadFogKeys(Table, &FogTarget, nullptr);
         // A genuine typed fog object supplies its raw packet words.
         std::memcpy(&Descriptor->SceneBlob[7], &FogTarget, sizeof(FogTarget));
@@ -1191,13 +1191,13 @@ namespace
         unsigned char UserFlags = 0;
         const lua_Object Lt = GetFieldOrNil(Table, "lt_grp");
         if (lua_isnil(Lt) == 0)
-            LtGroup = static_cast<unsigned char>(LuaNumberToRetailInt(Lt));
+            LtGroup = (unsigned char)LuaNumberToRetailInt(Lt);
         const lua_Object Sort = GetFieldOrNil(Table, "srt_grp");
         if (lua_isnil(Sort) == 0)
-            SortGroup = static_cast<unsigned char>(LuaNumberToRetailInt(Sort));
+            SortGroup = (unsigned char)LuaNumberToRetailInt(Sort);
         const lua_Object User = GetFieldOrNil(Table, "usr_flg");
         if (lua_isnil(User) == 0)
-            UserFlags = static_cast<unsigned char>(LuaNumberToRetailInt(User));
+            UserFlags = (unsigned char)LuaNumberToRetailInt(User);
 
         {
             FParsedEntityPersistOwner Persist;
@@ -1654,7 +1654,7 @@ namespace
         {
             const lua_Object Strid = GetFieldOrNil(Props, "strid");
             if (lua_isnil(Strid) == 0)
-                Descriptor->Strid = static_cast<unsigned int>(LuaNumberToRetailInt(Strid));
+                Descriptor->Strid = (unsigned int)LuaNumberToRetailInt(Strid);
         }
         RegisterParsedEvent(Temporary, Descriptor, Common);
     }
@@ -1805,7 +1805,7 @@ namespace
                 char Message[8192];
                 std::sprintf(Message,
                              "THORN: Failed to create event of type %d(%s).  Secondary entity not found.\n",
-                             Type, ThornEventTypeDebugName(static_cast<unsigned int>(Type)));
+                             Type, ThornEventTypeDebugName((unsigned int)Type));
                 FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", kLuaParserCpp, 0x505, Message);
                 Common.Type = 0;
             }
@@ -1823,7 +1823,7 @@ namespace
             if ((Common.Flags & kThornFlagPosition) != 0)
             {
                 FThornEntitySnap SpatialSnap = *PrimaryDesc;
-                const unsigned int PositionBits = static_cast<unsigned int>(SpatialSnap.Flags) | 2u;
+                const unsigned int PositionBits = (unsigned int)SpatialSnap.Flags | 2;
                 BitCopy(SpatialSnap.Pos.x, PositionBits);
                 // 25904..2593c copies common17+SOUND8 before Slot37 and before any temporary.
                 G_LoadScriptEngine->UpdateEntity(Common.PrimaryIndex, &SpatialSnap);
@@ -1940,7 +1940,7 @@ namespace
         if (Size < 1)
         {
             FdumpLuaError(0x481, "LUA unable to read file \n");
-            return static_cast<GENRESULT>(-1);
+            return (GENRESULT)(-1);
         }
         char* Buffer = new char[Size + 1];
         unsigned long BytesRead = 0;
@@ -1949,7 +1949,7 @@ namespace
         {
             FdumpLuaError(0x489, "LUA unable to read file \n");
             delete[] Buffer;
-            return static_cast<GENRESULT>(-1);
+            return (GENRESULT)(-1);
         }
         // ReadFile::GetFileSysPath -> CopyPath writes a terminated string.
         char ChunkName[80];
@@ -1960,14 +1960,14 @@ namespace
         if (ParseResult != 0)
         {
             FdumpLuaError(0x497, "LUA unable to parse file \n");
-            return static_cast<GENRESULT>(-1);
+            return (GENRESULT)(-1);
         }
         G_TableEntryCount = 0;
         lua_beginblock();
         const lua_Object Entities = lua_getglobal("entities");
         // Retail leaves this block open on the invalid-entities return.
         if (lua_isnil(Entities) != 0 || lua_istable(Entities) == 0)
-            return static_cast<GENRESULT>(-1);
+            return (GENRESULT)(-1);
         lua_pushobject(Entities);
         lua_pushcfunction(CountTableEntry);
         lua_callfunction(lua_getglobal("foreach"));
@@ -1981,7 +1981,7 @@ namespace
             lua_callfunction(lua_getglobal("foreach"));
         }
         EventCount_ = G_TableEntryCount;
-        DurationMs_ = static_cast<unsigned int>(LuaMillisecondsToRetailInt(lua_getglobal("duration")));
+        DurationMs_ = (unsigned int)LuaMillisecondsToRetailInt(lua_getglobal("duration"));
         G_LoadDurationMs = DurationMs_;
         lua_endblock();
         return GR_OK;
@@ -1991,7 +1991,7 @@ namespace
                                         IThornComContext* ComContext)
     {
         if (EntityCount_ == 0 && DurationMs_ == 0 && Load(FileSystem) < 0)
-            return static_cast<GENRESULT>(-1);
+            return (GENRESULT)(-1);
         G_LoadScriptEngine = Engine;
         // 2a946: retain the borrowed current parser context after a successful Load.
         // Nested Builds replace this module state; no AddRef, Release or restoration.

@@ -102,7 +102,7 @@ namespace
     void CountStringCacheCopy(unsigned int Bytes)
     {
         FStringCacheTally& Tally = GStringCacheTally[GStringCacheSource];
-        Tally.Strings += 1u;
+        Tally.Strings += 1;
         Tally.Bytes += Bytes;
     }
 
@@ -161,7 +161,7 @@ void __cdecl StringCacheSetSource(unsigned int ClientId)
     // Port-only (the original has no such function): RemoteClient.dll names the client whose
     // packet the server thread is handling, and 0 again afterwards; an id outside 1..128 counts
     // as 0.
-    GStringCacheSource = ClientId < StringCacheSourceCount ? ClientId : 0u;
+    GStringCacheSource = ClientId < StringCacheSourceCount ? ClientId : 0;
 }
 
 char* __cdecl StringAlloc(char const* Text, bool bTemporary)
@@ -174,18 +174,18 @@ char* __cdecl StringAlloc(char const* Text, bool bTemporary)
     {
         // Not interned: the copy goes directly below the top cursor.
         unsigned int const Length = (unsigned int)strlen(Text);
-        if (Length + 1u > GStringCacheTop - GStringCacheBottom)
+        if (Length + 1 > GStringCacheTop - GStringCacheBottom)
         {
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", StringCacheSource,
                   0xb9, 0x600);
             ReportStringCacheFull(0xb9);
             return GStringCachePool;
         }
-        GStringCacheTop -= Length + 1u;
+        GStringCacheTop -= Length + 1;
         char* const Copy = GStringCachePool + GStringCacheTop;
-        memcpy(Copy, Text, Length + 1u);
-        GStringCacheTemporaryCount += 1u;
-        CountStringCacheCopy(Length + 1u);
+        memcpy(Copy, Text, Length + 1);
+        GStringCacheTemporaryCount += 1;
+        CountStringCacheCopy(Length + 1);
         return Copy;
     }
 
@@ -195,7 +195,7 @@ char* __cdecl StringAlloc(char const* Text, bool bTemporary)
         return Found->second;
 
     unsigned int const Length = (unsigned int)strlen(Text);
-    if (Length + 1u > GStringCacheTop - GStringCacheBottom)
+    if (Length + 1 > GStringCacheTop - GStringCacheBottom)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", StringCacheSource,
               0xa9, 0x600);
@@ -205,13 +205,13 @@ char* __cdecl StringAlloc(char const* Text, bool bTemporary)
 
     // Unique insert of {copy, 0}: an existing key (with a null value) keeps its node.
     char* const Copy = GStringCachePool + GStringCacheBottom;
-    memcpy(Copy, Text, Length + 1u);
+    memcpy(Copy, Text, Length + 1);
     std::pair<FStringCacheIndex::iterator, bool> const Inserted =
         GStringCacheIndex->insert(FStringCacheIndex::value_type(Copy, nullptr));
     Inserted.first->second = Copy;
-    GStringCacheInternedCount += 1u;
-    GStringCacheBottom = GStringCacheBottom + Length + 1u;
-    CountStringCacheCopy(Length + 1u);
+    GStringCacheInternedCount += 1;
+    GStringCacheBottom = GStringCacheBottom + Length + 1;
+    CountStringCacheCopy(Length + 1);
     return Copy;
 }
 

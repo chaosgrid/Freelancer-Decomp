@@ -76,7 +76,7 @@ namespace AlchemyImpl
         GENRESULT DACOM_API DrawNodes(void* Cookie, IDAComponent* StartNode) override;
         GENRESULT DACOM_API GetDrawCookie() override
         {
-            return static_cast<GENRESULT>(G_DrawCookie);
+            return (GENRESULT)G_DrawCookie;
         }
         GENRESULT DACOM_API CreateNamedNode(const char* Name, void* Unused) override;
         GENRESULT DACOM_API AttachNode(IDAComponent* ParentRaw, IDAComponent* ChildRaw) override;
@@ -100,7 +100,7 @@ namespace AlchemyImpl
         }
         GENRESULT DACOM_API GetUseMaterialBatcher() override
         {
-            return static_cast<GENRESULT>(G_Defaults.bUseMaterialBatcher);
+            return (GENRESULT)G_Defaults.bUseMaterialBatcher;
         }
         GENRESULT DACOM_API EnqueueAppearance(void* ListIndexRaw, IDAComponent* AppearanceRaw) override;
         void* DACOM_API GetVertexBufferHandle() override
@@ -115,11 +115,11 @@ namespace AlchemyImpl
         GENRESULT DACOM_API Slot38() override { return GR_OK; }
         GENRESULT DACOM_API GetFlagA() override
         {
-            return static_cast<GENRESULT>(G_DrawFlagA);
+            return (GENRESULT)G_DrawFlagA;
         }
         GENRESULT DACOM_API GetFlagB() override
         {
-            return static_cast<GENRESULT>(G_DrawFlagB);
+            return (GENRESULT)G_DrawFlagB;
         }
 
     private:

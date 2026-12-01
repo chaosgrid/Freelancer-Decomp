@@ -36,8 +36,8 @@ static void RotateBasisRowsXZ(Vector* Rows, double Angle)
     {
         double const X = Rows[Row].x;
         double const Z = Rows[Row].z;
-        Rows[Row].x = static_cast<float>(X * Cos - Sin * Z);
-        Rows[Row].z = static_cast<float>(Cos * Z + X * Sin);
+        Rows[Row].x = (float)(X * Cos - Sin * Z);
+        Rows[Row].z = (float)(Cos * Z + X * Sin);
     }
 }
 
@@ -134,7 +134,7 @@ void LaunchBehavior::Disengage()
 
     SetAvoidanceAllowed(1, kAvoidanceObstacleNudge | kAvoidancePoint);
 
-    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+    StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
 
     BehaviorMgr->SetDirectiveResult(BEHAVIOR_LAUNCH, 0);
 }
@@ -172,12 +172,12 @@ bool LaunchBehavior::ApplyDirective(void const* Param)
 
     if (RawBlock != nullptr)
     {
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
         UpdateResult = kBehaviorUpdateRunning;
         return true;
     }
 
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -308,9 +308,9 @@ int LaunchBehavior::Update()
 
         // Delta2 is loaded unconditionally and never stored; a tick result of 1 then skips
         // the dot test.
-        double const Delta2X = static_cast<double>(Sys->SelfTarget.CachedPos.x) - DockPointC.x;
-        double const Delta2Y = static_cast<double>(Sys->SelfTarget.CachedPos.y) - DockPointC.y;
-        double const Delta2Z = static_cast<double>(Sys->SelfTarget.CachedPos.z) - DockPointC.z;
+        double const Delta2X = (double)Sys->SelfTarget.CachedPos.x - DockPointC.x;
+        double const Delta2Y = (double)Sys->SelfTarget.CachedPos.y - DockPointC.y;
+        double const Delta2Z = (double)Sys->SelfTarget.CachedPos.z - DockPointC.z;
         if (TickResult != 1)
         {
             // Continue only on a strictly positive dot (DAT_06399408 = 0.0f).
@@ -339,7 +339,7 @@ int LaunchBehavior::Update()
             return kBehaviorUpdateBusy;
         }
 
-        StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+        StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
         UpdateResult = kBehaviorUpdateFinished;
         return kBehaviorUpdateFinished;
     }
@@ -354,7 +354,7 @@ int LaunchBehavior::Update()
             UpdateResult = kBehaviorUpdateBusy;
             return kBehaviorUpdateBusy;
         }
-        StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+        StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
         UpdateResult = kBehaviorUpdateFinished;
         return kBehaviorUpdateFinished;
     }
@@ -525,7 +525,7 @@ bool LaunchBehavior::StartLaunchSequence()
         bStraightLaunch = 0;
 
     // switch (Type - 1); anything above 7 (unsigned) just returns.
-    switch (static_cast<int>(Type))
+    switch ((int)Type)
     {
     case TERM_BERTH:
         bHalfThrottleOnExit = 1;
@@ -536,8 +536,8 @@ bool LaunchBehavior::StartLaunchSequence()
         // ApproachBasis3 gets the inlined rotation with the double DAT_0639e2d0; the other
         // two go through FUN_062ce320 with the float immediate 0x40490fdb.
         RotateBasisRowsXZ(ApproachBasis3, 3.1415927410125732);                  // DAT_0639e2d0
-        RotateBasisRowsXZ(ApproachBasis2, static_cast<double>(3.14159274f));
-        RotateBasisRowsXZ(LaunchBasis, static_cast<double>(3.14159274f));
+        RotateBasisRowsXZ(ApproachBasis2, (double)3.14159274f);
+        RotateBasisRowsXZ(LaunchBasis, (double)3.14159274f);
         return true;
     case TERM_PAD:
     case TERM_MOOR_SMALL:

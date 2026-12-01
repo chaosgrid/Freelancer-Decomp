@@ -150,8 +150,8 @@ int FaceBehavior::OnEvaluateReadiness(float Unused)
                 {
                     // Own speed squared on the x87 stack, strictly above 2500.0f (DAT_0639f9c8).
                     Vector const V = Sys->SelfTarget.Iface->get_velocity();
-                    double const SpeedSq = (static_cast<double>(V.z) * V.z + static_cast<double>(V.y) * V.y) +
-                                           static_cast<double>(V.x) * V.x;
+                    double const SpeedSq = ((double)V.z * V.z + (double)V.y * V.y) +
+                                           (double)V.x * V.x;
                     if (SpeedSq > 2500.0)
                     {
                         Result = Sys->Timers.IsTimer3Active() ? 0 : 1;   // FUN_062e8830
@@ -381,9 +381,9 @@ int FaceBehavior::Update()
             // all come from the same vector). Kept on the x87 stack, hence double.
             Vector Axis;
             Vec3Assign(&Axis, FaceAxisX, FaceAxisY, FaceAxisZ);
-            double const MagnitudeSquared = (static_cast<double>(Axis.x) * Axis.x
-                                             + static_cast<double>(Axis.y) * Axis.y)
-                                          + static_cast<double>(Axis.z) * Axis.z;
+            double const MagnitudeSquared = ((double)Axis.x * Axis.x
+                                             + (double)Axis.y * Axis.y)
+                                          + (double)Axis.z * Axis.z;
 
             // Strictly > 0 uses the explicit axis (tag 5).
             if (MagnitudeSquared > 0.0)
@@ -467,7 +467,7 @@ bool FaceBehavior::OnApplyDirective(void* Message)
 {
     if (Message == nullptr)
     {
-        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         return false;
     }
 
@@ -486,30 +486,30 @@ bool FaceBehavior::OnApplyDirective(void* Message)
                                    : nullptr);
         if (GetWatchedRawBlock() == nullptr)
         {
-            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             return false;
         }
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
     case kFaceKindPoint:
     {
         TargetPosition5c = Op->FacePoint;
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
     case kFaceKindOrientation:
     {
         OrientMatrix38 = Op->Orientation;
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
         return true;
     }
     case kFaceKindAhead:
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
         TargetKind2c = kFaceKindAhead;
         return true;
     default:
-        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         return false;
     }
 }
@@ -539,9 +539,9 @@ void FaceBehavior::set_direction(Vector const& Offset)
     float const TurnSensitivity = BehaviorMgr->get_turn_sensitivity_factor();
     if (TurnSensitivity > 0.0f)
     {
-        double const Rescale = 1.0 / static_cast<double>(TurnSensitivity);
-        FaceAxisX = static_cast<float>(Rescale * FaceAxisX);
-        FaceAxisY = static_cast<float>(Rescale * FaceAxisY);
+        double const Rescale = 1.0 / (double)TurnSensitivity;
+        FaceAxisX = (float)(Rescale * FaceAxisX);
+        FaceAxisY = (float)(Rescale * FaceAxisY);
     }
 
     // Clamp to [-1, 1]. Retail's third FCOMP per axis re-tests the lower bound with no
@@ -570,7 +570,7 @@ void FaceBehavior::OnObjectLeftSystem(void* Arg)
     IObjRW* const Watched = GetWatchedRawBlock();
     if (Watched == nullptr)
         return;
-    if (Watched->get_id() != static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg)))
+    if (Watched->get_id() != (unsigned int)reinterpret_cast<uintptr_t>(Arg))
         return;
     Watcher30.set(nullptr);
 }

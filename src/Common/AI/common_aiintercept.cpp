@@ -78,12 +78,12 @@ double EstimateLeadInterceptDistance(FAiTarget* Elem, IObjInspect const* TargetI
     Vector Dir{ TargetPos.x - ElemPos.x, TargetPos.y - ElemPos.y, TargetPos.z - ElemPos.z };
 
     // Normalise in place with the unrounded reciprocal (1.0f is DAT_0639a1d0).
-    double const InvLen = 1.0f / std::sqrt((static_cast<double>(Dir.z) * Dir.z +
-                                            static_cast<double>(Dir.y) * Dir.y) +
-                                           static_cast<double>(Dir.x) * Dir.x);
-    Dir.x = static_cast<float>(Dir.x * InvLen);
-    Dir.y = static_cast<float>(Dir.y * InvLen);
-    Dir.z = static_cast<float>(Dir.z * InvLen);
+    double const InvLen = 1.0f / std::sqrt(((double)Dir.z * Dir.z +
+                                            (double)Dir.y * Dir.y) +
+                                           (double)Dir.x * Dir.x);
+    Dir.x = (float)(Dir.x * InvLen);
+    Dir.y = (float)(Dir.y * InvLen);
+    Dir.z = (float)(Dir.z * InvLen);
 
     Self->RefreshPos();
 
@@ -107,17 +107,17 @@ double EstimateLeadInterceptDistance(FAiTarget* Elem, IObjInspect const* TargetI
         float UnusedRadius;
         Vector Centre;
         Target->get_physical_radius(UnusedRadius, Centre);
-        double const Dx = static_cast<double>(Centre.x) - ElemPos.x;
-        double const Dy = static_cast<double>(Centre.y) - ElemPos.y;
-        double const Dz = static_cast<double>(Centre.z) - ElemPos.z;
+        double const Dx = (double)Centre.x - ElemPos.x;
+        double const Dy = (double)Centre.y - ElemPos.y;
+        double const Dz = (double)Centre.z - ElemPos.z;
         return InlineFastLength((Dz * Dz + Dy * Dy) + Dx * Dx);
     }
 
     // Hit: 0.0f (DAT_06399408) when the ray origin is already inside the box, else the
     // fast length of (HitPoint - RayOrigin).
-    double const Dx = static_cast<double>(HitPoint.x) - RayOrigin.x;
-    double const Dy = static_cast<double>(HitPoint.y) - RayOrigin.y;
-    double const Dz = static_cast<double>(HitPoint.z) - RayOrigin.z;
+    double const Dx = (double)HitPoint.x - RayOrigin.x;
+    double const Dy = (double)HitPoint.y - RayOrigin.y;
+    double const Dz = (double)HitPoint.z - RayOrigin.z;
     double const HitDistSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
     if (bStartsInside)
         return 0.0;
@@ -528,9 +528,9 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspe
     float const WorkX = LocalPos.x;
     float WorkY = LocalPos.y;
     float WorkZ = LocalPos.z;
-    double const LocalLenSq = (static_cast<double>(LocalPos.x) * LocalPos.x +
-                               static_cast<double>(LocalPos.y) * LocalPos.y) +
-                              static_cast<double>(LocalPos.z) * LocalPos.z;
+    double const LocalLenSq = ((double)LocalPos.x * LocalPos.x +
+                               (double)LocalPos.y * LocalPos.y) +
+                              (double)LocalPos.z * LocalPos.z;
     if (InlineFastLength(LocalLenSq) < 1e-5)
     {
         Out->x = 1.0f;
@@ -543,9 +543,9 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspe
     Vector ExtentsMin;
     Vector ExtentsMax;
     Target->get_archetype_extents(ExtentsMin, ExtentsMax);
-    double const HorizontalHalf = ((static_cast<double>(ExtentsMax.z) - ExtentsMin.z) +
-                                   (static_cast<double>(ExtentsMax.x) - ExtentsMin.x)) * 0.5;
-    double const VerticalExtent = static_cast<double>(ExtentsMax.y) - ExtentsMin.y;
+    double const HorizontalHalf = (((double)ExtentsMax.z - ExtentsMin.z) +
+                                   ((double)ExtentsMax.x - ExtentsMin.x)) * 0.5;
+    double const VerticalExtent = (double)ExtentsMax.y - ExtentsMin.y;
     bool const bFlatObstacle = (HorizontalHalf / VerticalExtent) > 2.0;
     bool const bTallObstacle = (VerticalExtent / HorizontalHalf) > 2.0;
 
@@ -554,13 +554,13 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspe
     double Axial;
     if (bFlatObstacle)
     {
-        double const Scaled = static_cast<double>(LocalPos.x) * 0.3f;
-        double const Inv = 1.0 / std::sqrt((static_cast<double>(WorkZ) * WorkZ + static_cast<double>(WorkY) * WorkY) +
+        double const Scaled = (double)LocalPos.x * 0.3f;
+        double const Inv = 1.0 / std::sqrt(((double)WorkZ * WorkZ + (double)WorkY * WorkY) +
                                            Scaled * Scaled);
-        float const InvF = static_cast<float>(Inv);
+        float const InvF = (float)Inv;
         Axial = Scaled * Inv;
-        WorkY = static_cast<float>(static_cast<double>(InvF) * WorkY);
-        WorkZ = static_cast<float>(static_cast<double>(WorkZ) * InvF);
+        WorkY = (float)((double)InvF * WorkY);
+        WorkZ = (float)((double)WorkZ * InvF);
     }
     else
     {
@@ -570,21 +570,21 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspe
     // Tall: damp y by 0.3f and renormalise; z is not written.
     if (bTallObstacle)
     {
-        double const Scaled = static_cast<double>(WorkY) * 0.3f;
-        double const Inv = 1.0 / std::sqrt((static_cast<double>(WorkZ) * WorkZ + Scaled * Scaled) + Axial * Axial);
+        double const Scaled = (double)WorkY * 0.3f;
+        double const Inv = 1.0 / std::sqrt(((double)WorkZ * WorkZ + Scaled * Scaled) + Axial * Axial);
         Axial = Axial * Inv;
-        WorkY = static_cast<float>(Inv * Scaled);
+        WorkY = (float)(Inv * Scaled);
     }
 
     // The local dodge direction: unit (-Axial, -W.y, 0); x uses the unrounded Inv2, y
     // and z float(Inv2) (z = Inv2F * 0.0f, DAT_06399408).
     double const NegAxial = -Axial;
-    double const NegY = -static_cast<double>(WorkY);
+    double const NegY = -(double)WorkY;
     double const Inv2 = 1.0 / std::sqrt(NegY * NegY + NegAxial * NegAxial);
-    float const Inv2F = static_cast<float>(Inv2);
-    Direction.x = static_cast<float>(Inv2 * NegAxial);
-    Direction.y = static_cast<float>(NegY * Inv2F);
-    Direction.z = static_cast<float>(static_cast<double>(Inv2F) * 0.0f);
+    float const Inv2F = (float)Inv2;
+    Direction.x = (float)(Inv2 * NegAxial);
+    Direction.y = (float)(NegY * Inv2F);
+    Direction.z = (float)((double)Inv2F * 0.0f);
 
     // Back to world space (Rotate, +0x30).
     Vector World;
@@ -616,26 +616,26 @@ double EstimateTurnCircleApproachCost(IObjInspect* Iface, Vector const& Point,
     ToPoint.z = Point.z - Frame.Translation.z;
 
     // A rounded copy of LenSq is kept; the fast length uses the unrounded sum.
-    double const LenSq = (static_cast<double>(ToPoint.z) * ToPoint.z + static_cast<double>(ToPoint.y) * ToPoint.y) +
-                         static_cast<double>(ToPoint.x) * ToPoint.x;
-    float const LenSqF = static_cast<float>(LenSq);
+    double const LenSq = ((double)ToPoint.z * ToPoint.z + (double)ToPoint.y * ToPoint.y) +
+                         (double)ToPoint.x * ToPoint.x;
+    float const LenSqF = (float)LenSq;
     double const Dist = InlineFastLength(LenSq);
 
     // MaxRange = max(Radius * 5.0f, 100.0) unrounded; Dist must lie strictly inside
     // (0.01f, MaxRange), else 1.0f.
-    double MaxRange = static_cast<double>(Radius) * 5.0f;
+    double MaxRange = (double)Radius * 5.0f;
     if (!(MaxRange > 100.0))
         MaxRange = 100.0;
-    if (!(Dist > static_cast<double>(0.01f)))
+    if (!(Dist > (double)0.01f))
         return DefaultResult;
     if (!(Dist < MaxRange))
         return DefaultResult;
 
     // Normalise by 1 / sqrt(rounded LenSq), kept unrounded.
-    double const Inv = 1.0 / std::sqrt(static_cast<double>(LenSqF));
-    ToPoint.x = static_cast<float>(ToPoint.x * Inv);
-    ToPoint.y = static_cast<float>(ToPoint.y * Inv);
-    ToPoint.z = static_cast<float>(ToPoint.z * Inv);
+    double const Inv = 1.0 / std::sqrt((double)LenSqF);
+    ToPoint.x = (float)(ToPoint.x * Inv);
+    ToPoint.y = (float)(ToPoint.y * Inv);
+    ToPoint.z = (float)(ToPoint.z * Inv);
 
     // A zero speed argument is refilled from the iface (slots +0xf0 / +0xd8).
     if (AngularSpeed == 0.0f)
@@ -644,9 +644,9 @@ double EstimateTurnCircleApproachCost(IObjInspect* Iface, Vector const& Point,
         LinearSpeed = Iface->get_speed(1.0f, ThrustEquipEngine);
 
     // The unrounded quotient must exceed 0.01f.
-    double const TurnRadiusD = static_cast<double>(LinearSpeed) / AngularSpeed;
-    float const TurnRadius = static_cast<float>(TurnRadiusD);
-    if (!(TurnRadiusD > static_cast<double>(0.01f)))
+    double const TurnRadiusD = (double)LinearSpeed / AngularSpeed;
+    float const TurnRadius = (float)TurnRadiusD;
+    if (!(TurnRadiusD > (double)0.01f))
         return DefaultResult;
 
     // The two turn-circle centres, +/-TurnRadius along the local x axis.
@@ -662,39 +662,39 @@ double EstimateTurnCircleApproachCost(IObjInspect* Iface, Vector const& Point,
     ToRight.x = Point.x - RightCentre.x;
     ToRight.y = Point.y - RightCentre.y;
     ToRight.z = Point.z - RightCentre.z;
-    float const DistRight = static_cast<float>(InlineFastLength(
-        (static_cast<double>(ToRight.z) * ToRight.z + static_cast<double>(ToRight.y) * ToRight.y) +
-        static_cast<double>(ToRight.x) * ToRight.x));
+    float const DistRight = (float)InlineFastLength(
+        ((double)ToRight.z * ToRight.z + (double)ToRight.y * ToRight.y) +
+        (double)ToRight.x * ToRight.x);
 
     Vector ToLeft;
     ToLeft.x = Point.x - LeftCentre.x;
     ToLeft.y = Point.y - LeftCentre.y;
     ToLeft.z = Point.z - LeftCentre.z;
     double const DistLeft = InlineFastLength(
-        (static_cast<double>(ToLeft.z) * ToLeft.z + static_cast<double>(ToLeft.y) * ToLeft.y) +
-        static_cast<double>(ToLeft.x) * ToLeft.x);
+        ((double)ToLeft.z * ToLeft.z + (double)ToLeft.y * ToLeft.y) +
+        (double)ToLeft.x * ToLeft.x);
 
     // Unordered keeps the left distance. Inside a turn circle (strictly less than the
     // rounded TurnRadius) the approach costs extra; otherwise 1.0f.
-    double const MinCentreDist = (static_cast<double>(DistRight) < DistLeft) ? DistRight : DistLeft;
-    if (!(MinCentreDist < static_cast<double>(TurnRadius)))
+    double const MinCentreDist = ((double)DistRight < DistLeft) ? DistRight : DistLeft;
+    if (!(MinCentreDist < (double)TurnRadius))
         return DefaultResult;
 
-    float const Scaled = static_cast<float>(MinCentreDist * AngularSpeed);
+    float const Scaled = (float)(MinCentreDist * AngularSpeed);
 
     // Facing is clamped at 0 only when strictly negative.
     Vector Forward;
     Forward.x = -Frame.Rotation.E[0][2];
     Forward.y = -Frame.Rotation.E[1][2];
     Forward.z = -Frame.Rotation.E[2][2];
-    double const FacingD = (static_cast<double>(ToPoint.z) * Forward.z + static_cast<double>(ToPoint.y) * Forward.y) +
-                           static_cast<double>(Forward.x) * ToPoint.x;
-    float Facing = static_cast<float>(FacingD);
+    double const FacingD = ((double)ToPoint.z * Forward.z + (double)ToPoint.y * Forward.y) +
+                           (double)Forward.x * ToPoint.x;
+    float Facing = (float)FacingD;
     if (FacingD < 0.0)
         Facing = 0.0f;
 
     // _CIpow(Facing, 2.0) (DAT_0639c420), unrounded.
-    return std::pow(static_cast<double>(Facing), 2.0) * Scaled / LinearSpeed;
+    return std::pow((double)Facing, 2.0) * Scaled / LinearSpeed;
 }
 
 // FUN_062e6200. The null guard is retail's. Retail reuses its argument slot as the
@@ -719,7 +719,7 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* Base
         return nullptr;
 
     // OBJ_MOON | OBJ_PLANET.
-    if ((GetObjectTypeOrZero(BaseIface) & 0x3u) == 0)
+    if ((GetObjectTypeOrZero(BaseIface) & 0x3) == 0)
         return nullptr;
 
     unsigned BaseId = 0;

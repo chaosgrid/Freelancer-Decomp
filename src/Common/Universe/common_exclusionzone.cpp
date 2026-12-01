@@ -218,10 +218,10 @@ namespace
     template <typename TZone>
     void ZoneArrayPushBack(TZone**& First, TZone**& Last, TZone**& End, TZone* Value)
     {
-        if ((unsigned)(End - Last) < 1u)
+        if ((unsigned)(End - Last) < 1)
         {
-            unsigned const Size = (First == nullptr) ? 0u : (unsigned)(Last - First);
-            unsigned const Grow = (First == nullptr || !(1u < Size)) ? 1u : Size;
+            unsigned const Size = (First == nullptr) ? 0 : (unsigned)(Last - First);
+            unsigned const Grow = (First == nullptr || !(1 < Size)) ? 1 : Size;
             int Capacity = (int)(Size + Grow);
             if (Capacity < 0)
                 Capacity = 0;
@@ -232,7 +232,7 @@ namespace
             *Out = Value;
             operator delete(First);
             End = Block + Capacity;
-            Last = Block + (Size + 1u);
+            Last = Block + (Size + 1);
             First = Block;
             return;
         }
@@ -261,8 +261,8 @@ namespace
     template <typename TZone>
     void ZoneArrayAssign(TZone**& First, TZone**& Last, TZone**& End, TZone** OtherFirst, TZone** OtherLast)
     {
-        unsigned const OtherSize = (OtherFirst == nullptr) ? 0u : (unsigned)(OtherLast - OtherFirst);
-        unsigned const Size = (First == nullptr) ? 0u : (unsigned)(Last - First);
+        unsigned const OtherSize = (OtherFirst == nullptr) ? 0 : (unsigned)(OtherLast - OtherFirst);
+        unsigned const Size = (First == nullptr) ? 0 : (unsigned)(Last - First);
         if (!(OtherSize > Size))
         {
             TZone** Out = First;
@@ -272,7 +272,7 @@ namespace
             return;
         }
 
-        unsigned const Capacity = (First == nullptr) ? 0u : (unsigned)(End - First);
+        unsigned const Capacity = (First == nullptr) ? 0 : (unsigned)(End - First);
         if (!(OtherSize > Capacity))
         {
             TZone** Out = First;

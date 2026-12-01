@@ -203,7 +203,7 @@ namespace
     // (undefined behaviour, not reproduced).
     unsigned long ParseRdlxNumber(wchar_t const* Value, int Len)
     {
-        std::wstring Temp(Value, (std::wstring::size_type)Len + 1u);
+        std::wstring Temp(Value, (std::wstring::size_type)Len + 1);
         if (Len > 2 && Temp[0] == L'0' && Temp[1] == L'x')
         {
             return wcstoul(Temp.c_str(), nullptr, 16);
@@ -340,7 +340,7 @@ void __cdecl ParseRdlxTag(RdlxParseContext& Ctx, wchar_t const* TagName, unsigne
 
                 if (bApply)
                 {
-                    AttrsIn = (AttrsIn & 0xffu) | (ColorValue << 8);
+                    AttrsIn = (AttrsIn & 0xff) | (ColorValue << 8);
                     Mask |= kTextAttrColorMask;
                 }
             }
@@ -352,7 +352,7 @@ void __cdecl ParseRdlxTag(RdlxParseContext& Ctx, wchar_t const* TagName, unsigne
                     // hence -1) and bits 0-2 keep bold/italic/underline; an index of 0 or above
                     // 32 wraps inside bits 3-7 and never reaches the colour bits.
                     unsigned char const FontByte = (unsigned char)ParseRdlxNumber(Value, ValueLen);
-                    unsigned char const OldByte0 = (unsigned char)(AttrsIn & 0xffu);
+                    unsigned char const OldByte0 = (unsigned char)(AttrsIn & 0xff);
                     unsigned char const Byte0 =
                         (unsigned char)((unsigned char)(FontByte * 8 - 1) ^ (~OldByte0 & kTextAttrStyleMask));
                     AttrsIn = (AttrsIn & ~0xffu) | Byte0;
@@ -368,7 +368,7 @@ void __cdecl ParseRdlxTag(RdlxParseContext& Ctx, wchar_t const* TagName, unsigne
                 if (bExplicitValue)
                 {
                     bool bSet = ParseRdlxBool(Value, ValueLen);
-                    unsigned int Byte0 = AttrsIn & 0xffu;
+                    unsigned int Byte0 = AttrsIn & 0xff;
                     Byte0 = bSet ? (Byte0 | kTextAttrBold) : (Byte0 & ~kTextAttrBold);
                     AttrsIn = (AttrsIn & ~0xffu) | Byte0;
                     Mask |= kTextAttrBold;
@@ -383,7 +383,7 @@ void __cdecl ParseRdlxTag(RdlxParseContext& Ctx, wchar_t const* TagName, unsigne
                 if (bExplicitValue)
                 {
                     bool bSet = ParseRdlxBool(Value, ValueLen);
-                    unsigned int Byte0 = AttrsIn & 0xffu;
+                    unsigned int Byte0 = AttrsIn & 0xff;
                     Byte0 = bSet ? (Byte0 | kTextAttrItalic) : (Byte0 & ~kTextAttrItalic);
                     AttrsIn = (AttrsIn & ~0xffu) | Byte0;
                     Mask |= kTextAttrItalic;
@@ -398,7 +398,7 @@ void __cdecl ParseRdlxTag(RdlxParseContext& Ctx, wchar_t const* TagName, unsigne
                 if (bExplicitValue)
                 {
                     bool bSet = ParseRdlxBool(Value, ValueLen);
-                    unsigned int Byte0 = AttrsIn & 0xffu;
+                    unsigned int Byte0 = AttrsIn & 0xff;
                     Byte0 = bSet ? (Byte0 | kTextAttrUnderline) : (Byte0 & ~kTextAttrUnderline);
                     AttrsIn = (AttrsIn & ~0xffu) | Byte0;
                     Mask |= kTextAttrUnderline;

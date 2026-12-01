@@ -409,7 +409,7 @@ namespace
 // FUN_06284370
 float __cdecl PhySys::GetRadiusR(CObject const* Object, bool bIncludeChildren, Vector& OutCenter)
 {
-    return PhySys_GetRadius(Object, bIncludeChildren, 1u, OutCenter);
+    return PhySys_GetRadius(Object, bIncludeChildren, 1, OutCenter);
 }
 
 // ============================================================================

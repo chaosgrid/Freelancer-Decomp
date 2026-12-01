@@ -110,7 +110,7 @@ int IObjInspectImpl::get_toughness() const
         return 0;
     unsigned Rank = 0;
     Reputation::Vibe::GetRank(Eq->VibeId, Rank);
-    return static_cast<int>(Rank);
+    return (int)Rank;
 }
 
 Vector const& IObjInspectImpl::get_position() const
@@ -552,7 +552,7 @@ int IObjInspectImpl::get_rank(uint& OutRank) const
     CEqObj* Eq = InspectEqObj(Object);
     if (Eq == nullptr)
         return -3;
-    int VibeId = static_cast<int>(Eq->VibeId);
+    int VibeId = (int)Eq->VibeId;
     unsigned Rank;
     if (Reputation::Vibe::GetRank(VibeId, Rank) == 0) {
         OutRank = Rank;
@@ -567,7 +567,7 @@ int IObjInspectImpl::get_affiliation(uint& OutAffil) const
     CEqObj* Eq = InspectEqObj(Object);
     if (Eq == nullptr)
         return -3;
-    int VibeId = static_cast<int>(Eq->VibeId);
+    int VibeId = (int)Eq->VibeId;
     unsigned Affiliation;
     if (Reputation::Vibe::GetAffiliation(VibeId, Affiliation, false) == 0) {
         OutAffil = Affiliation;
@@ -651,7 +651,7 @@ int IObjInspectImpl::get_reputation(float& OutRep, uint const& GroupId) const
     CEqObj* Eq = InspectEqObj(Object);
     if (Eq == nullptr)
         return -3;
-    int VibeId = static_cast<int>(Eq->VibeId);
+    int VibeId = (int)Eq->VibeId;
     int Result = Reputation::Vibe::GetGroupFeelingsTowards(VibeId, GroupId, OutRep);
     if (Result != 0)
         return -4;
@@ -738,7 +738,7 @@ int IObjInspectImpl::find_equipment(unsigned short* const Buf, uint MaxCount,
         return -3;
 
     uint Index = 0;
-    CEquipTraverser Walk(static_cast<int>(TypeMask));
+    CEquipTraverser Walk((int)TypeMask);
     for (CEquip* EqItem = Eq->EquipManager.Traverse(Walk); EqItem != nullptr;
          EqItem = Eq->EquipManager.Traverse(Walk))
     {
@@ -783,7 +783,7 @@ int IObjInspectImpl::get_equipment_val(EquipmentVal& OutVal, unsigned short cons
     // FUN_062c0460 (from the listing). Writes one dword (one byte for gun types 9 / 0xa) at
     // &OutVal, nothing else.
     unsigned char* const Out = reinterpret_cast<unsigned char*>(&OutVal);
-    int const Kind = static_cast<int>(Type);
+    int const Kind = (int)Type;
 
     if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
         return -3;
@@ -848,7 +848,7 @@ int IObjInspectImpl::get_equipment_val(EquipmentVal& OutVal, unsigned short cons
         {
             // Unsigned widening; HullDamage +0x80.
             unsigned const PerFire = Gun->GetProjectilesPerFire();
-            FloatVal = static_cast<float>(static_cast<double>(PerFire) * Ammo->HullDamage);
+            FloatVal = (float)((double)PerFire * Ammo->HullDamage);
             std::memcpy(Out, &FloatVal, sizeof(FloatVal));
             return 0;
         }
@@ -888,7 +888,7 @@ int IObjInspectImpl::get_equipment_val(EquipmentVal& OutVal, unsigned short cons
             CSimple* Target = nullptr;
             unsigned short SubId = 0;
             Gun->GetTarget(Target, SubId);
-            IntVal = Target != nullptr ? static_cast<int>(Target->Id) : 0;
+            IntVal = Target != nullptr ? (int)Target->Id : 0;
             std::memcpy(Out, &IntVal, sizeof(IntVal));
             return 0;
         }
@@ -1111,12 +1111,12 @@ int IObjInspectImpl::get_dock_hardpoints(int Index, TERMINAL_TYPE* Type, Transfo
 
     std::vector<Archetype::EqObj::DockingSphere> const& Spheres =
         static_cast<Archetype::EqObj const*>(Object->Archetype)->DockingSpheres;
-    if (Index == -1 || Spheres.data() == nullptr || static_cast<unsigned>(Index) >= Spheres.size())
+    if (Index == -1 || Spheres.data() == nullptr || (unsigned)Index >= Spheres.size())
         return -4;
-    Archetype::EqObj::DockingSphere const& Sphere = Spheres[static_cast<unsigned>(Index)];
+    Archetype::EqObj::DockingSphere const& Sphere = Spheres[(unsigned)Index];
 
     if (Type != nullptr)
-        *Type = static_cast<TERMINAL_TYPE>(Sphere.Type);
+        *Type = (TERMINAL_TYPE)Sphere.Type;
     if (Distance != nullptr)
         *Distance = Sphere.Radius;
 
@@ -1200,7 +1200,7 @@ int IObjInspectImpl::enumerate_cargo(CargoEnumerator* Enum) const
     while (E != nullptr)
     {
         unsigned short const Id = E->Id;
-        if (!Enum->enumerate(Id, E->Arch, static_cast<int>(static_cast<CECargo*>(E)->Count)))
+        if (!Enum->enumerate(Id, E->Arch, (int)static_cast<CECargo*>(E)->Count))
             break;
         E = Eq->EquipManager.Traverse(Walk);
     }
@@ -1391,7 +1391,7 @@ int IObjInspectImpl::get_lane_start(IObjInspect const* Self, IObjInspect const*&
 {
     // FUN_062c1080. ObjectDb (+0xac) is read through the CSimple narrowing with no null test.
     CSimple const* Simple = nullptr;
-    if (Object != nullptr && (static_cast<unsigned>(Object->ObjectClass) & 3) == 3)
+    if (Object != nullptr && ((unsigned)Object->ObjectClass & 3) == 3)
         Simple = static_cast<CSimple const*>(Object);
     return ResolveLaneStart(this, Self, OutLane, OutStart, OutEnd, Simple->ObjectDb);
 }
@@ -1415,8 +1415,8 @@ int IObjInspectImpl::get_lane_direction(Transform const& Xform, bool* OutDir) co
     float const Dy = Center.y - Xform.Translation.y;
     float const Dz = Center.z - Xform.Translation.z;
     Matrix const& Rot = get_transform().Rotation;
-    double const Dot = (static_cast<double>(Dz) * Rot.E[2][2] + static_cast<double>(Rot.E[1][2]) * Dy) +
-                       static_cast<double>(Rot.E[0][2]) * Dx;
+    double const Dot = ((double)Dz * Rot.E[2][2] + (double)Rot.E[1][2] * Dy) +
+                       (double)Rot.E[0][2] * Dx;
     *OutDir = (Dot < 0.0);
     return 0;
 }
@@ -1435,9 +1435,9 @@ int IObjInspectImpl::get_ring_side(Transform const& Xform, bool* OutSide) const
     float const M12 = Rot.E[1][2];
     float const M22 = Rot.E[2][2];
     Vector const& Pos = get_position();
-    double const Dx = static_cast<double>(Xform.Translation.x) - Pos.x;
-    double const Dy = static_cast<double>(Xform.Translation.y) - Pos.y;
-    double const Dz = static_cast<double>(Xform.Translation.z) - Pos.z;
+    double const Dx = (double)Xform.Translation.x - Pos.x;
+    double const Dy = (double)Xform.Translation.y - Pos.y;
+    double const Dz = (double)Xform.Translation.z - Pos.z;
     double const Dot = (M22 * Dz + Dy * M12) + Dx * M02;
     *OutSide = (Dot > 0.0);
     return 0;
@@ -1481,5 +1481,5 @@ template class COMMON_API std::vector<IObjInspect*>;
 void InitEquipStatusBits(EquipStatus* Status)
 {
     Status->Flags = Status->Flags & 0xf8;
-    Status->EquipFlags &= 0xe0000000u;
+    Status->EquipFlags &= 0xe0000000;
 }

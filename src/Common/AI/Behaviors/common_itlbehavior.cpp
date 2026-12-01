@@ -196,7 +196,7 @@ int InstantTradeLaneBehavior::Update()
         // so it must not be re-derived from LaneState afterwards.
         int const ManagerArg118 = (LaneState == kItlStateFailed) ? 2 : 0;
 
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
         OnDisengage();
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, ManagerArg118);    // FUN_062d29a0
         UpdateResult = kBehaviorUpdateFinished;

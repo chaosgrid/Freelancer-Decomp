@@ -14,7 +14,7 @@ namespace CmnText
     // byte0 = style index, bytes 1-3 = color), seeded by the static initializer at RVA 0xc6290.
     // TextRenderContext, both DeviceTRC ctors and TRANode (0xc7380/0xc7b40/0xc7bf0/0xc8658) copy
     // it at construction. Nothing but that initializer writes it, so it is a constant here.
-    static const unsigned long GDefaultTextAttribsPacked = 0xFFFFFF00u;
+    static const unsigned long GDefaultTextAttribsPacked = 0xFFFFFF00;
 
     // DAT_063ed66c, the image scale (screen height / 600) InitializeRichText sets. Defined in
     // common_textrender.cpp; DeviceTRC::execute_image and ImageNode::GetVisualSize

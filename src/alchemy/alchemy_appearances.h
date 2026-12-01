@@ -273,7 +273,7 @@ namespace AlchemyImpl
         GENRESULT DACOM_API UpdateNode(float Dt) override;
         GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) override;
         // FUN_0623b2c0, outer +0xA8: fixed unsupported result, no side effects.
-        GENRESULT DACOM_API Pad42() override { return static_cast<GENRESULT>(0xfffffff9); }
+        GENRESULT DACOM_API Pad42() override { return (GENRESULT)0xfffffff9; }
 
         // Outer +0xD0 LAB_0623b2f0 / +0xD4 LAB_0623b310.
         GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) override;

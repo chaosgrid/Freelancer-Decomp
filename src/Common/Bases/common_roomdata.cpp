@@ -73,7 +73,7 @@ namespace
                 // the unrounded x87 result when its multiply runs (value_num).
                 Set.ColorR = Reader.get_value_float(0) * kByteToUnit;
                 Set.ColorG = Reader.get_value_float(1) * kByteToUnit;
-                Set.ColorB = static_cast<float>(Reader.value_num(2) * static_cast<double>(kByteToUnit));
+                Set.ColorB = (float)(Reader.value_num(2) * (double)kByteToUnit);
             }
             else if (Reader.is_value("scale"))
             {
@@ -110,7 +110,7 @@ namespace
             else if (bAcceptNumLights && Reader.is_value("numlights"))
             {
                 // Line blocks only. +0xe24, truncated from the unrounded x87 value.
-                Set.NumLineLights = static_cast<long>(Reader.value_num(0));
+                Set.NumLineLights = (long)Reader.value_num(0);
             }
             // Retail's final else calls get_file_name and discards the result (a gutted
             // diagnostic).
@@ -193,8 +193,8 @@ namespace
     // One channel of the scene entity's ambient colour: the dword read as a signed int.
     float AmbientChannel(unsigned int Raw)
     {
-        int const Value = static_cast<int>(Raw);
-        return static_cast<float>(Value * kInv255Double);
+        int const Value = (int)Raw;
+        return (float)(Value * kInv255Double);
     }
 
     // Shadow / glare blob direction turned by the entity's 3x3 through the 3DMathEngine (lazy
@@ -205,13 +205,13 @@ namespace
         Vector Turned;
         I3DMathEngine* const Math = Acquire3DMathEngine();
         Math->TransformMatrix(Turned, Frame.Orient, BlobDirection);
-        double const LengthSq = static_cast<double>(Turned.x) * Turned.x +
-                                static_cast<double>(Turned.y) * Turned.y +
-                                static_cast<double>(Turned.z) * Turned.z;
+        double const LengthSq = (double)Turned.x * Turned.x +
+                                (double)Turned.y * Turned.y +
+                                (double)Turned.z * Turned.z;
         double const InvLength = 1.0 / sqrt(LengthSq);
-        Out.x = static_cast<float>(Turned.x * InvLength);
-        Out.y = static_cast<float>(Turned.y * InvLength);
-        Out.z = static_cast<float>(Turned.z * InvLength);
+        Out.x = (float)(Turned.x * InvLength);
+        Out.y = (float)(Turned.y * InvLength);
+        Out.z = (float)(Turned.z * InvLength);
     }
 }
 
@@ -225,7 +225,7 @@ void RoomData::read_set_script(char const* RelPath)
     if (Engine == nullptr)
         return;
 
-    int const EntityCount = static_cast<int>(Engine->GetEntityCount());
+    int const EntityCount = (int)Engine->GetEntityCount();
     int Index = 0;
     for (Index = 0; Index < EntityCount; ++Index)
     {
@@ -235,13 +235,13 @@ void RoomData::read_set_script(char const* RelPath)
         char const* const Template = Entity->TemplateName;
         char const* const Name = Entity->Name;
         unsigned char const LightGroup = Entity->LtGrp;
-        signed char const Layer = static_cast<signed char>(Entity->SrtGrp);
+        signed char const Layer = (signed char)Entity->SrtGrp;
         int const Type = Entity->Type;
-        unsigned const Flags = static_cast<unsigned>(Entity->Flags);
+        unsigned const Flags = (unsigned)Entity->Flags;
         unsigned long const RenderType = ThornGetRenderType(Entity, RelPath);
         // Read for every entity before the type test.
-        bool const bLit = ((Flags >> 2) & 1u) != 0;
-        bool const bVisible = ((Flags >> 1) & 1u) != 0;
+        bool const bLit = ((Flags >> 2) & 1) != 0;
+        bool const bVisible = ((Flags >> 1) & 1) != 0;
         char const* const CategoryName = ThornGetUserString(Engine, Index, "category");
 
         if (Type == kThornEntityCompound)
@@ -516,17 +516,17 @@ void RoomData::setup_Camera()
 
     if (CallDacomStricmp(CameraName, "debug_detailtest") == 0)
     {
-        Camera.Frame.Pos.x = BitCast<float>(0xbf804189u);
+        Camera.Frame.Pos.x = BitCast<float>(0xbf804189);
         Camera.Frame.Pos.y = BitCast<float>(0x3fb58106u);
         Camera.Frame.Pos.z = BitCast<float>(0x4033a5e3u);
         Camera.Frame.Orient.E[0][0] = BitCast<float>(0x3f7c28f6u);
-        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbcfc5048u);
+        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbcfc5048);
         Camera.Frame.Orient.E[0][2] = BitCast<float>(0x3e2dab9fu);
-        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbaaa64c3u);
+        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbaaa64c3);
         Camera.Frame.Orient.E[1][1] = BitCast<float>(0x3f7b8bacu);
         Camera.Frame.Orient.E[1][2] = BitCast<float>(0x3e3dbf48u);
-        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbe3089a0u);
-        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbe3b2fecu);
+        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbe3089a0);
+        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbe3b2fec);
         Camera.Frame.Orient.E[2][2] = BitCast<float>(0x3f77c84bu);
         Camera.Fov = 35.0f;
         Camera.NearPlane = 0.25f;
@@ -557,15 +557,15 @@ void RoomData::setup_Camera()
     if (CallDacomStricmp(CameraName, "debug_anim") == 0)
     {
         // FUN_06275ee0 builds the 3x3 from three COLUMN vectors.
-        Camera.Frame.Pos.x = BitCast<float>(0xc0343958u);
+        Camera.Frame.Pos.x = BitCast<float>(0xc0343958);
         Camera.Frame.Pos.y = BitCast<float>(0x3f9851ecu);
         Camera.Frame.Pos.z = BitCast<float>(0x409ff7cfu);
         Camera.Frame.Orient.E[0][0] = BitCast<float>(0x3d252157u);
-        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbdd2dcb1u);
-        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbf7e6e44u);
-        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbe333db0u);
+        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbdd2dcb1);
+        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbf7e6e44);
+        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbe333db0);
         Camera.Frame.Orient.E[1][1] = BitCast<float>(0x3f7a8390u);
-        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbdde2ac3u);
+        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbdde2ac3);
         Camera.Frame.Orient.E[0][2] = BitCast<float>(0x3f7bd662u);
         Camera.Frame.Orient.E[1][2] = BitCast<float>(0x3e369ec3u);
         Camera.Frame.Orient.E[2][2] = BitCast<float>(0x3caf8bdfu);
@@ -1139,10 +1139,10 @@ void RoomData::read_Hotspot_block(INI_Reader* Reader)
         else if (Reader->is_value("behavior"))
         {
             char const* Text = MallocCopy(Reader->get_value_string());
-            Button.Behavior = static_cast<int>(select_option_from_string(
+            Button.Behavior = (int)select_option_from_string(
                 const_cast<char*>(Text), kExitDoorBehaviors,
-                static_cast<int>(sizeof(kExitDoorBehaviors) / sizeof(kExitDoorBehaviors[0])),
-                Reader->get_file_name()));
+                (int)(sizeof(kExitDoorBehaviors) / sizeof(kExitDoorBehaviors[0])),
+                Reader->get_file_name());
             malloc_strfree(const_cast<char**>(&Text));
         }
         // %s is the ADDRESS of INI_Reader::get_name (see IniReaderGetNameCode), as in retail.
@@ -1160,9 +1160,9 @@ void RoomData::read_Hotspot_block(INI_Reader* Reader)
             Button.SetVirtualRoom = MallocCopy(Reader->get_value_string());
         // _ftol (64-bit truncation, low dword kept) on the unrounded x87 value, OR'ed in.
         else if (Reader->is_value("state_send"))
-            Button.StateSend |= static_cast<unsigned int>(static_cast<__int64>(Reader->value_num(0)));
+            Button.StateSend |= (unsigned int)(__int64)Reader->value_num(0);
         else if (Reader->is_value("state_read"))
-            Button.StateRead |= static_cast<unsigned int>(static_cast<__int64>(Reader->value_num(0)));
+            Button.StateRead |= (unsigned int)(__int64)Reader->value_num(0);
         else if (Reader->is_value("state_transition"))
         {
             // All four slots in use -> the value is dropped.
@@ -1229,7 +1229,7 @@ void RoomData::add_set_script_Prop(char const* Template, char const* Name, int C
     Prop->bFog = bFog;
     Prop->bRoomMain = bRoomMain;
     Prop->LightGroup = LightGroup;
-    Prop->Layer = static_cast<unsigned char>(Layer);
+    Prop->Layer = (unsigned char)Layer;
     Prop->RenderType = RenderType;
     malloc_strcpy(const_cast<char**>(&Prop->Loadout), Loadout);
     Prop->PriorityId = PriorityId;

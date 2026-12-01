@@ -121,11 +121,11 @@ bool StrafeBehavior::OnApplyDirective(void* DirectiveOp)
         unsigned const* const OpTarget = &static_cast<pub::AI::DirectiveStrafeOp const*>(DirectiveOp)->TargetId;
         if (SysMgr->Timers.FindVerifiedObject(OpTarget) != nullptr)
         {
-            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+            StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
             return true;
         }
     }
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -149,8 +149,8 @@ int StrafeBehavior::OnEvaluateReadiness(float Unused)
                 // DAT_0639fa48 = 400.0f; unordered takes it too.
                 Vector const Velocity = Target->get_velocity();
                 double const SpeedSq =
-                    (static_cast<double>(Velocity.x) * Velocity.x + static_cast<double>(Velocity.y) * Velocity.y) +
-                    static_cast<double>(Velocity.z) * Velocity.z;
+                    ((double)Velocity.x * Velocity.x + (double)Velocity.y * Velocity.y) +
+                    (double)Velocity.z * Velocity.z;
                 if (!(SpeedSq > 400.0))
                 {
                     Result = 1;
@@ -186,19 +186,19 @@ void StrafeBehavior::OnEngage()
     for (;;)
     {
         Angular = Behavior_GetAngularDistanceTravelled(Owner, 1.0f, 0.0f, 0.0f, Step);
-        double const Next = static_cast<double>(Step) + static_cast<double>(0.1f);
-        Step = static_cast<float>(Next);
+        double const Next = (double)Step + (double)0.1f;
+        Step = (float)Next;
         if (Next > 10.0)
             break;
-        if (!(static_cast<double>(Angular) < 1.5707963705062866 ||
-              static_cast<double>(Angular) == 1.5707963705062866))
+        if (!((double)Angular < 1.5707963705062866 ||
+              (double)Angular == 1.5707963705062866))
             break;
     }
 
     // FUN_062e5af0 (engine speed), times (Step + 1.0).
     float const Speed = Behavior_GetSpeed(Owner, 1.0f, ThrustEquipEngine);
-    TriggerRange2c = static_cast<float>(static_cast<double>(Speed) *
-                                        (static_cast<double>(Step) + 1.0));
+    TriggerRange2c = (float)((double)Speed *
+                                        ((double)Step + 1.0));
 
     Vector ExtentMin{ 0.0f, 0.0f, 0.0f };
     Vector ExtentMax{ 0.0f, 0.0f, 0.0f };
@@ -257,8 +257,8 @@ int StrafeBehavior::OnUpdate()
     {
         Vector const Velocity = Target->get_velocity();
         double const SpeedSq =
-            (static_cast<double>(Velocity.x) * Velocity.x + static_cast<double>(Velocity.y) * Velocity.y) +
-            static_cast<double>(Velocity.z) * Velocity.z;
+            ((double)Velocity.x * Velocity.x + (double)Velocity.y * Velocity.y) +
+            (double)Velocity.z * Velocity.z;
         if (SpeedSq > 400.0)
         {
             UpdateResult = kBehaviorUpdateAborted;
@@ -285,7 +285,7 @@ int StrafeBehavior::OnUpdate()
         // through slot 4 (get_orientation), ICF-folded with slot 3 get_transform, and
         // TransformXform reads its translation at +0x24; the port asks slot 3 explicitly.
         Vector const Local{ 0.0f, 0.0f,
-                            static_cast<float>(static_cast<double>(ForwardExtent44) * 1.2) };
+                            (float)((double)ForwardExtent44 * 1.2) };
         Transform const& Xform = Sys->SelfTarget.Iface->get_transform();
         Vector Ahead{ 0.0f, 0.0f, 0.0f };
         Acquire3DMathEngine()->TransformXform(Ahead, Xform, Local);
@@ -315,8 +315,8 @@ int StrafeBehavior::OnUpdate()
         }
 
         // The inlined 0x5f3759df fast length on the unrounded squared length; >= skips.
-        double const GapSq = (static_cast<double>(Gap.z) * Gap.z + static_cast<double>(Gap.y) * Gap.y)
-                           + static_cast<double>(Gap.x) * Gap.x;
+        double const GapSq = ((double)Gap.z * Gap.z + (double)Gap.y * Gap.y)
+                           + (double)Gap.x * Gap.x;
         double const GapLength = CmnAiSteer::InlineFastLength(GapSq);
         if (GapLength < TriggerRange2c)
             SelectStrafePoint(kStrafeModeRunAway, Target);
@@ -327,28 +327,28 @@ int StrafeBehavior::OnUpdate()
         // Toward = (TargetPos - SelfPos) / fast length; only the length is stored to float.
         Vector const& TargetPos = Target->get_position();
         Vector Toward{ TargetPos.x - SelfPos.x, TargetPos.y - SelfPos.y, TargetPos.z - SelfPos.z };
-        double const TowardSq = (static_cast<double>(Toward.z) * Toward.z
-                                 + static_cast<double>(Toward.y) * Toward.y)
-                              + static_cast<double>(Toward.x) * Toward.x;
-        float const Length = static_cast<float>(CmnAiSteer::InlineFastLength(TowardSq));
-        double const Inv = 1.0 / static_cast<double>(Length);
-        Toward.x = static_cast<float>(Toward.x * Inv);
-        Toward.y = static_cast<float>(Toward.y * Inv);
-        Toward.z = static_cast<float>(Toward.z * Inv);
+        double const TowardSq = ((double)Toward.z * Toward.z
+                                 + (double)Toward.y * Toward.y)
+                              + (double)Toward.x * Toward.x;
+        float const Length = (float)CmnAiSteer::InlineFastLength(TowardSq);
+        double const Inv = 1.0 / (double)Length;
+        Toward.x = (float)(Toward.x * Inv);
+        Toward.y = (float)(Toward.y * Inv);
+        Toward.z = (float)(Toward.z * Inv);
 
         // Only a strictly negative facing dot continues (DAT_0639c430 = 0.0 double).
         Matrix const& Orientation = Sys->SelfTarget.Iface->get_orientation();
         Vector const Column2 = MatrixColumn2(Orientation);
         Vector const Backward{ -Column2.x, -Column2.y, -Column2.z };
-        double const Facing = (static_cast<double>(Backward.z) * Toward.z
-                               + static_cast<double>(Backward.y) * Toward.y)
-                            + static_cast<double>(Backward.x) * Toward.x;
+        double const Facing = ((double)Backward.z * Toward.z
+                               + (double)Backward.y * Toward.y)
+                            + (double)Backward.x * Toward.x;
         if (Facing < 0.0)
         {
             // FUN_062e6010(Target) + StrafeDistance34, strictly less than Length.
-            double const Reach = static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(Target)) +
-                                 static_cast<double>(StrafeDistance34);
-            if (Reach < static_cast<double>(Length))
+            double const Reach = (double)Behavior_GetIfaceMaxScalarAttribute(Target) +
+                                 (double)StrafeDistance34;
+            if (Reach < (double)Length)
                 SelectStrafePoint(kStrafeModeAttack, Target);
         }
     }
@@ -428,7 +428,7 @@ void StrafeBehavior::SelectStrafePoint(int Mode, IObjInspect const* Target)
         }
 
         // Radius times the double 5.0 (DAT_0639fa58).
-        Move.SetRange3c(static_cast<float>(static_cast<double>(Sys->SelfTarget.CachedRadius) * 5.0));
+        Move.SetRange3c((float)((double)Sys->SelfTarget.CachedRadius * 5.0));
 
         StrafeMode48 = Mode;
         return;

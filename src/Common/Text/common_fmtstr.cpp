@@ -36,7 +36,7 @@ void __cdecl ExtractMissionLogData(FmtStr* Fmt, unsigned char*& Buffer, int& Rem
     // Retail (063137bb) passes a size of 0 to unflatten, which reads on past Remaining when the
     // entry there is longer. The port empties Fmt (as unflatten of nothing does) and moves
     // nothing when the entry does not fit in Remaining or nests deeper than 16 levels.
-    if (Remaining <= 0 || FmtStrFlatSize(Buffer, static_cast<unsigned int>(Remaining)) == 0)
+    if (Remaining <= 0 || FmtStrFlatSize(Buffer, (unsigned int)Remaining) == 0)
     {
         Fmt->unflatten(nullptr, 0);
         return;
@@ -206,7 +206,7 @@ bool FmtStr::Val::operator==(const Val& Other) const
         A = A->Next;
         B = B->Next;
     }
-    return (A == nullptr && B == nullptr);
+    return A == nullptr && B == nullptr;
     // Default: compare the values themselves
 }
 
@@ -452,7 +452,7 @@ bool FmtStr::operator==(const FmtStr& Other) const
         A = A->Next;
         B = B->Next;
     }
-    return (A == nullptr && B == nullptr);
+    return A == nullptr && B == nullptr;
 }
 
 void FmtStr::destroy()

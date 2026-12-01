@@ -46,7 +46,7 @@ namespace AlchemyImpl
         unsigned long EffectRecordDistance(const FFxEffectNodeRec* First,
                                            const FFxEffectNodeRec* Last)
         {
-            return First == Last ? 0 : static_cast<unsigned long>(Last - First);
+            return First == Last ? 0 : (unsigned long)(Last - First);
         }
 
         FFxEffectNodeRec* CopyEffectRecords(const FFxEffectNodeRec* First,
@@ -183,7 +183,7 @@ namespace AlchemyImpl
         for (long Index = 0; Index < RootNodeCount_; ++Index, ++Record)
         {
             IGenericFx* const Fx = AsFx(Record->Node);
-            if (static_cast<unsigned char>(Fx->IsNodeDead()) != 0)
+            if ((unsigned char)Fx->IsNodeDead() != 0)
                 continue;
             if (Fx->SetNodeTransform(SlotIndex, Source) == GR_OK)
                 continue;
@@ -230,7 +230,7 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FFxEffectObject::FindNodeById(void* IdRaw, void** Out)
     {
         const unsigned long Id =
-            static_cast<unsigned long>(reinterpret_cast<unsigned int>(IdRaw));
+            (unsigned long)reinterpret_cast<unsigned int>(IdRaw);
         for (unsigned long Index = 0; Index < NodeCount_; ++Index)
         {
             if (Nodes_[Index].Id != Id)
@@ -243,7 +243,7 @@ namespace AlchemyImpl
 
     GENRESULT DACOM_API FFxEffectObject::IsFinished(void* Arg)
     {
-        return WalkNodesFlagged(static_cast<unsigned long>(reinterpret_cast<unsigned int>(Arg)));
+        return WalkNodesFlagged((unsigned long)reinterpret_cast<unsigned int>(Arg));
     }
 
     GENRESULT DACOM_API FFxEffectObject::EnumerateNodes(void* A, void* B)
@@ -253,7 +253,7 @@ namespace AlchemyImpl
 
     GENRESULT DACOM_API FFxEffectObject::DestroyNodes(void* Arg)
     {
-        return DispatchFlagsToAlchemy(static_cast<unsigned long>(reinterpret_cast<unsigned int>(Arg)));
+        return DispatchFlagsToAlchemy((unsigned long)reinterpret_cast<unsigned int>(Arg));
     }
 
     GENRESULT DACOM_API FFxEffectObject::GetBoundingSphere(void* Arg)
@@ -317,7 +317,7 @@ namespace AlchemyImpl
         for (long Index = 0; Index < RootNodeCount_; ++Index, ++Record)
         {
             IDAComponent* Node = Record->Node;
-            if (static_cast<unsigned char>(AsFx(Node)->IsNodeDead()) != 0)
+            if ((unsigned char)AsFx(Node)->IsNodeDead() != 0)
                 continue;
             Result = (G_EffectAlchemy->*Method)(Arg, Node);
         }
@@ -341,19 +341,19 @@ namespace AlchemyImpl
             if (TransformExtra_ != nullptr &&
                 Record->Node == TransformExtra_->Node)
                 continue;
-            if (static_cast<unsigned char>(AsFx(Record->Node)->IsNodeDead()) != 0)
+            if ((unsigned char)AsFx(Record->Node)->IsNodeDead() != 0)
                 continue;
 
             if (Flags == (kFxNodeClassEmitter | kFxNodeClassField | kFxNodeClassAppearance))
-                return static_cast<GENRESULT>(0);
+                return 0;
             if ((Flags & kFxNodeClassEmitter) != 0 && CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsEmitter) != 0)
-                return static_cast<GENRESULT>(0);
+                return 0;
             if ((Flags & kFxNodeClassField) != 0 && CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsField) != 0)
-                return static_cast<GENRESULT>(0);
+                return 0;
             if ((Flags & kFxNodeClassAppearance) != 0 && CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsAppearance) != 0)
-                return static_cast<GENRESULT>(0);
+                return 0;
         }
-        return static_cast<GENRESULT>(1);
+        return 1;
     }
 
     GENRESULT FFxEffectObject::DispatchFlagsToAlchemy(unsigned long Flags)
@@ -363,10 +363,10 @@ namespace AlchemyImpl
         {
             const unsigned long Count = NodeCount_;
             for (long Index = 0; Index < RootNodeCount_ &&
-                                  static_cast<unsigned long>(Index) < Count; ++Index, ++Record)
+                                  (unsigned long)Index < Count; ++Index, ++Record)
             {
                 IDAComponent* Node = Record->Node;
-                if (static_cast<unsigned char>(AsFx(Node)->IsNodeDead()) == 0)
+                if ((unsigned char)AsFx(Node)->IsNodeDead() == 0)
                     G_EffectAlchemy->SubmitNode(Node);
             }
             DestroyNodeRecords();
@@ -379,7 +379,7 @@ namespace AlchemyImpl
         do
         {
             IDAComponent* Node = Record->Node;
-            if (static_cast<unsigned char>(AsFx(Node)->IsNodeDead()) == 0)
+            if ((unsigned char)AsFx(Node)->IsNodeDead() == 0)
             {
                 if (((Flags & kFxNodeClassEmitter) != 0 &&
                      CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsEmitter) != 0) ||
@@ -433,47 +433,47 @@ namespace AlchemyImpl
             ++SphereCount;
 
             // Volatile float stores retain the retail FST/FSTP rounding boundaries.
-            const volatile float Dx = static_cast<float>(static_cast<double>(NodeSphere[0]) - Sphere[0]);
-            const volatile float Dy = static_cast<float>(static_cast<double>(NodeSphere[1]) - Sphere[1]);
-            const double DzWide = static_cast<double>(NodeSphere[2]) - Sphere[2];
-            const volatile float Dz = static_cast<float>(DzWide);
-            const double Dot = (DzWide * Dz + static_cast<double>(Dy) * Dy) + static_cast<double>(Dx) * Dx;
-            const volatile float DotStored = static_cast<float>(Dot);
+            const volatile float Dx = (float)((double)NodeSphere[0] - Sphere[0]);
+            const volatile float Dy = (float)((double)NodeSphere[1] - Sphere[1]);
+            const double DzWide = (double)NodeSphere[2] - Sphere[2];
+            const volatile float Dz = (float)DzWide;
+            const double Dot = (DzWide * Dz + (double)Dy * Dy) + (double)Dx * Dx;
+            const volatile float DotStored = (float)Dot;
             const float DotForBits = DotStored;
             const std::uint32_t DotBits = BitCast<std::uint32_t>(DotForBits);
-            const std::uint32_t SeedBits = 0x5f3759dfu - static_cast<std::uint32_t>(static_cast<std::int32_t>(DotBits) >> 1);
+            const std::uint32_t SeedBits = 0x5f3759df - (std::uint32_t)((std::int32_t)DotBits >> 1);
             const float Seed = BitCast<float>(SeedBits);
-            const double SeedSquared = static_cast<double>(Seed) * Seed;
+            const double SeedSquared = (double)Seed * Seed;
             const double Correction = 1.5 - (SeedSquared * Dot) * 0.5;
-            const volatile float Distance = static_cast<float>((Correction * Seed) * Dot);
+            const volatile float Distance = (float)((Correction * Seed) * Dot);
 
-            if (static_cast<double>(Distance) + Sphere[3] < NodeSphere[3])
+            if ((double)Distance + Sphere[3] < NodeSphere[3])
             {
                 Sphere[0] = NodeSphere[0];
                 Sphere[1] = NodeSphere[1];
                 Sphere[2] = NodeSphere[2];
                 Sphere[3] = NodeSphere[3];
             }
-            else if (!(static_cast<double>(NodeSphere[3]) + Distance < Sphere[3]))
+            else if (!((double)NodeSphere[3] + Distance < Sphere[3]))
             {
-                const double NewRadius = ((static_cast<double>(NodeSphere[3]) + Sphere[3]) + Distance) * 0.5;
+                const double NewRadius = (((double)NodeSphere[3] + Sphere[3]) + Distance) * 0.5;
                 // An ordered <= epsilon skips; unordered continues.
-                if (!(static_cast<double>(Distance) <= 1e-6))
+                if (!((double)Distance <= 1e-6))
                 {
                     const double Reciprocal = 1.0 / Distance;
-                    const double NormalX = static_cast<double>(Dx) * Reciprocal;
-                    const volatile float NormalY = static_cast<float>(Reciprocal * Dy);
-                    const volatile float NormalZ = static_cast<float>(static_cast<double>(Dz) * Reciprocal);
+                    const double NormalX = (double)Dx * Reciprocal;
+                    const volatile float NormalY = (float)(Reciprocal * Dy);
+                    const volatile float NormalZ = (float)((double)Dz * Reciprocal);
                     const double Offset = NewRadius - Sphere[3];
-                    const volatile float OffsetStored = static_cast<float>(Offset);
+                    const volatile float OffsetStored = (float)Offset;
                     const double ShiftX = Offset * NormalX;
-                    const double ShiftY = static_cast<double>(NormalY) * OffsetStored;
-                    const volatile float ShiftZ = static_cast<float>(static_cast<double>(NormalZ) * OffsetStored);
-                    Sphere[0] = static_cast<float>(ShiftX + Sphere[0]);
-                    Sphere[1] = static_cast<float>(ShiftY + Sphere[1]);
-                    Sphere[2] = static_cast<float>(static_cast<double>(ShiftZ) + Sphere[2]);
+                    const double ShiftY = (double)NormalY * OffsetStored;
+                    const volatile float ShiftZ = (float)((double)NormalZ * OffsetStored);
+                    Sphere[0] = (float)(ShiftX + Sphere[0]);
+                    Sphere[1] = (float)(ShiftY + Sphere[1]);
+                    Sphere[2] = (float)((double)ShiftZ + Sphere[2]);
                 }
-                Sphere[3] = static_cast<float>(NewRadius);
+                Sphere[3] = (float)NewRadius;
             }
         }
         return SphereCount != 0 ? GR_OK : GR_GENERIC;
@@ -524,7 +524,7 @@ namespace AlchemyImpl
         {
             const unsigned long Growth = NodeCount_ > InsertCount ? NodeCount_ : InsertCount;
             const unsigned long Capacity = NodeCount_ + Growth;
-            const unsigned long AllocationCount = static_cast<long>(Capacity) < 0 ? 0 : Capacity;
+            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
             FFxEffectNodeRec* Next = static_cast<FFxEffectNodeRec*>(
                 ::operator new(sizeof(FFxEffectNodeRec) * AllocationCount));
             FFxEffectNodeRec* const NewPosition = CopyEffectRecords(Nodes_, Position, Next);
@@ -567,7 +567,7 @@ namespace AlchemyImpl
         {
             const unsigned long Growth = NodeCount_ > 1 ? NodeCount_ : 1;
             const unsigned long Capacity = NodeCount_ + Growth;
-            const unsigned long AllocationCount = static_cast<long>(Capacity) < 0 ? 0 : Capacity;
+            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
             FFxEffectNodeRec* Next = static_cast<FFxEffectNodeRec*>(
                 ::operator new(sizeof(FFxEffectNodeRec) * AllocationCount));
             FFxEffectNodeRec* const NewPosition = CopyEffectRecords(Nodes_, Position, Next);
@@ -608,7 +608,7 @@ namespace AlchemyImpl
         DestroyNodeRecords();
         if (NodeCapacity_ < RecCount)
         {
-            const unsigned long AllocationCount = static_cast<long>(RecCount) < 0 ? 0 : RecCount;
+            const unsigned long AllocationCount = (long)RecCount < 0 ? 0 : RecCount;
             FFxEffectNodeRec* Next = static_cast<FFxEffectNodeRec*>(
                 ::operator new(sizeof(FFxEffectNodeRec) * AllocationCount));
             CopyEffectRecords(Nodes_, NodeRecordsEnd(), Next);
@@ -621,10 +621,10 @@ namespace AlchemyImpl
         }
         unsigned long SortedRootCount = 0;
         unsigned long OverrideId = kNodeParentRoot;
-        for (long Index = 0; Index < static_cast<long>(RecCount); ++Index)
+        for (long Index = 0; Index < (long)RecCount; ++Index)
         {
             FAleRec16 Rec = {};
-            InitialArchetype->GetRec16(static_cast<unsigned long>(Index), &Rec);
+            InitialArchetype->GetRec16((unsigned long)Index, &Rec);
 
             FFxTemporaryInterface Created;
             IDAComponent*& Node = Created.Value;
@@ -654,7 +654,7 @@ namespace AlchemyImpl
                           0x11d, "couldn't create instace of folder\n");
                     return GR_GENERIC;
                 }
-                if (Rec.B == 0xEE223B51u)
+                if (Rec.B == 0xEE223B51)
                     OverrideId = Rec.D;
             }
 
@@ -750,10 +750,10 @@ namespace AlchemyImpl
     void FFxEffectObject::BindRec8Associates(IFxEffectArchetype* InitialArchetype)
     {
         const unsigned long Rec8Count = InitialArchetype->GetRec8Count();
-        for (long Index = 0; Index < static_cast<long>(Rec8Count); ++Index)
+        for (long Index = 0; Index < (long)Rec8Count; ++Index)
         {
             FAleRec8 Rec8 = {};
-            InitialArchetype->GetRec8(static_cast<unsigned long>(Index), &Rec8);
+            InitialArchetype->GetRec8((unsigned long)Index, &Rec8);
             IDAComponent* NodeA = FindNodeById(Rec8.A);
             // A pair naming a node this effect does not have is skipped.
             if (NodeA == nullptr)

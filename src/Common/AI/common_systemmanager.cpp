@@ -102,7 +102,7 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int TargetId)
         IObjRW* const Watched = WatchedObject(*W);
         if (Watched == nullptr)
             continue;
-        if (static_cast<int>(Watched->get_id()) != TargetId)
+        if ((int)Watched->get_id() != TargetId)
             continue;
         W->set(nullptr);
     }
@@ -162,7 +162,7 @@ bool SystemManager::Init(IObjRW* Object, IBehaviorManager* Manager)
     Owner = Manager;
 
     // The object is dereferenced without a test.
-    OwnerObjectId = static_cast<int>(WatchedObject(Watcher)->get_id());
+    OwnerObjectId = (int)WatchedObject(Watcher)->get_id();
 
     (void)Timers.Arm(this);
 
@@ -255,8 +255,8 @@ void SystemManager::Update(float Dt)
 
     // Every three seconds (strictly past 3.0f, DAT_063a07b0) the cargo is re-tallied.
     RepairManager& Repair = this->Repair;
-    double const CheckTimer = static_cast<double>(Dt) + static_cast<double>(Repair.CheckTimer);
-    Repair.CheckTimer = static_cast<float>(CheckTimer);
+    double const CheckTimer = (double)Dt + (double)Repair.CheckTimer;
+    Repair.CheckTimer = (float)CheckTimer;
     if (CheckTimer > 3.0)
     {
         Repair.CheckTimer = 0.0f;

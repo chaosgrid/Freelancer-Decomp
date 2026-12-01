@@ -217,7 +217,7 @@ unsigned ElemVectorSize(FAiTargetVector const* Vector)
     if (Begin == nullptr)
         return 0;
 
-    return static_cast<unsigned>(Vector->End - Begin);
+    return (unsigned)(Vector->End - Begin);
 }
 
 // FUN_062ed100. Retail skips the copy for a null Dest but still advances both pointers; only
@@ -294,7 +294,7 @@ void FAiTargetVector::InsertAiTargets(FAiTarget* Where, unsigned Count, FAiTarge
         int const NewCapacity = (int)(Size + Growth);
         int const AllocCount = (NewCapacity >= 0) ? NewCapacity : 0;
         FAiTarget* const NewBuf = static_cast<FAiTarget*>(
-            ::operator new(static_cast<std::size_t>(AllocCount) * kElemStride));
+            ::operator new((std::size_t)AllocCount * kElemStride));
 
         // [Begin, Where) -> NewBuf
         FAiTarget* Dest = NewBuf;
@@ -445,14 +445,14 @@ FAiTargetVector* SystemManagerTimerTable::BuildAiTargetList()
     int Capacity = 0;
     if (Vec->Begin != nullptr)
     {
-        Capacity = static_cast<int>(Vec->Cap - Vec->Begin);
+        Capacity = (int)(Vec->Cap - Vec->Begin);
     }
     // Unsigned compare.
     if ((unsigned)Capacity < (unsigned)Wanted)
     {
         int const AllocCount = (Wanted >= 0) ? Wanted : 0;
         FAiTarget* const NewBuf = static_cast<FAiTarget*>(
-            ::operator new(static_cast<std::size_t>(AllocCount) * kElemStride));
+            ::operator new((std::size_t)AllocCount * kElemStride));
 
         CopyElemRange(Vec->Begin, Vec->End, NewBuf);
         DestroyAiTargetRange(Vec, Vec->Begin, Vec->End);

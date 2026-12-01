@@ -394,7 +394,7 @@ namespace AlchemyImpl
 
         ApplyAlchemyIniAndPools(Manager);
 
-        const int Count = static_cast<int>(sizeof(G_Specs) / sizeof(G_Specs[0]));
+        const int Count = (int)(sizeof(G_Specs) / sizeof(G_Specs[0]));
         for (int Index = 2; Index < Count; ++Index)
         {
             RegisterComponent(G_Specs[Index]);

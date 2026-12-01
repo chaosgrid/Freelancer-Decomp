@@ -86,13 +86,13 @@ void GuideBehavior::OnEngage()
     // Summed (x, z, y) and square-rooted in double, rounded once.
     Vector Pos{ 0.0f, 0.0f, 0.0f };
     GetIfacePositionOrZero(&Pos, WatchedObject(EscortWatcher));
-    double const Dx = static_cast<double>(Pos.x) - GuideDestination.x;
-    double const Dy = static_cast<double>(Pos.y) - GuideDestination.y;
-    double const Dz = static_cast<double>(Pos.z) - GuideDestination.z;
+    double const Dx = (double)Pos.x - GuideDestination.x;
+    double const Dy = (double)Pos.y - GuideDestination.y;
+    double const Dz = (double)Pos.z - GuideDestination.z;
     bEscortFollowing = bStartFollowing;
     ProgressDelta = 0.0f;
     ApproachAngleRad = 0.0f;
-    LastSampleDistance = static_cast<float>(std::sqrt((Dx * Dx + Dz * Dz) + Dy * Dy));
+    LastSampleDistance = (float)std::sqrt((Dx * Dx + Dz * Dz) + Dy * Dy);
 }
 
 // Slot 4, FUN_062cf4f0.
@@ -149,7 +149,7 @@ bool GuideBehavior::OnApplyDirective(void* DirectiveOp)
     DestinationWatcher.set(GotoTarget != nullptr ? static_cast<Watchable const*>(GotoTarget) : nullptr);
     SampleInterval = Op->SampleInterval;
     CourseAngleThreshold = Op->CourseAngleThreshold;
-    Field110 = static_cast<float>(Op->Field_AC);                    // int -> float (FILD)
+    Field110 = (float)Op->Field_AC;                    // int -> float (FILD)
     ProgressHighThreshold = Op->ProgressHighThreshold;
     ProgressLowThreshold = Op->ProgressLowThreshold;
     if (Op->GotoParams.TetherObjectId != 0)
@@ -163,11 +163,11 @@ bool GuideBehavior::OnApplyDirective(void* DirectiveOp)
             // A positive |FollowOffset| gives len + 100.0f (DAT_0639fb58), rounded once;
             // otherwise FollowDistance.
             pub::AI::DirectiveFollowOp const& Follow = Op->FollowParams;
-            double const Len = std::sqrt((static_cast<double>(Follow.FollowOffsetX) * Follow.FollowOffsetX
-                                          + static_cast<double>(Follow.FollowOffsetY) * Follow.FollowOffsetY)
-                                         + static_cast<double>(Follow.FollowOffsetZ) * Follow.FollowOffsetZ);
+            double const Len = std::sqrt(((double)Follow.FollowOffsetX * Follow.FollowOffsetX
+                                          + (double)Follow.FollowOffsetY * Follow.FollowOffsetY)
+                                         + (double)Follow.FollowOffsetZ * Follow.FollowOffsetZ);
             if (Len > 0.0)
-                EscortMinClearance = static_cast<float>(Len + 100.0);
+                EscortMinClearance = (float)(Len + 100.0);
             else
                 EscortMinClearance = Follow.FollowDistance;
             if (!GotoDelegate->OnApplyDirective(&GotoOp))
@@ -182,14 +182,14 @@ bool GuideBehavior::OnApplyDirective(void* DirectiveOp)
     }
     GuideRange = Op->GuideRange;
     bStartFollowing = Op->bStartFollowing;
-    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | (bResult ? static_cast<unsigned>(kBehaviorFlagDirectiveAccepted) : 0u));
+    StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDirectiveAccepted) | (bResult ? (unsigned)kBehaviorFlagDirectiveAccepted : 0));
     return bResult;
 }
 
 // Slot 21, LAB_062cf300.
 void GuideBehavior::OnObjectLeftSystem(void* Arg)
 {
-    unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
+    unsigned int const LeftId = (unsigned int)reinterpret_cast<uintptr_t>(Arg);
     IObjRW* const Lead = WatchedObject(EscortWatcher);
     if (Lead == nullptr)
         return;
@@ -245,7 +245,7 @@ int GuideBehavior::Update()
     if (ObjA == nullptr)
     {
         // Only this exit clears the flag bit.
-        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         UpdateResult = kBehaviorUpdateAborted;
         return kBehaviorUpdateAborted;
     }
@@ -265,7 +265,7 @@ int GuideBehavior::Update()
         IObjRW* const ObjB = WatchedObject(DestinationWatcher);
         if (ObjB == nullptr)
         {
-            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 1);
             UpdateResult = kBehaviorUpdateFinished;
             return kBehaviorUpdateFinished;
@@ -286,8 +286,8 @@ int GuideBehavior::Update()
     // ---- this tick's three steering measurements, each rounded to float ----
     Vector WatchedAPos;
     GetIfacePositionOrZero(&WatchedAPos, ObjA);
-    float const Clearance = static_cast<float>(GetInterceptClearanceOfIface(NavElem, ObjA));            // FUN_062e4bb0
-    float const RadialClearance = static_cast<float>(GetSignedRadialClearanceToPoint(NavElem, GuideDestination)); // FUN_062e4ea0
+    float const Clearance = (float)GetInterceptClearanceOfIface(NavElem, ObjA);            // FUN_062e4bb0
+    float const RadialClearance = (float)GetSignedRadialClearanceToPoint(NavElem, GuideDestination); // FUN_062e4ea0
     float const Dist = (float)Distance3(&WatchedAPos, &GuideDestination);                 // FUN_062e4f20
 
     // Both flags gate the event table further down.
@@ -480,7 +480,7 @@ int GuideBehavior::Update()
         return kBehaviorUpdateRunning;
     }
 
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 0);
     UpdateResult = kBehaviorUpdateFinished;
     return kBehaviorUpdateFinished;

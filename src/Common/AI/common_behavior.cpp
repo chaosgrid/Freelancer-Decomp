@@ -35,7 +35,7 @@ float Behavior_GetProjectedThrottle(IObjInspect const* Obj, float Value, ThrustE
 // site has already called through the same pointer.
 void Behavior::ReleaseDirectiveTarget()
 {
-    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+    StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
 }
 
 // FUN_062e5af0. Same shape as Behavior_GetProjectedThrottle, slot 0xd8 (get_speed).
@@ -225,7 +225,7 @@ Behavior::Behavior(int InTypeId)
     ObjectDb = nullptr;
     DeltaTime = 0.0f;
     bDisabled = 0;
-    StateFlags = static_cast<unsigned char>(StateFlags & ~(kBehaviorFlagDisengageRequested | kBehaviorFlagDirectiveAccepted));
+    StateFlags = (unsigned char)(StateFlags & ~(kBehaviorFlagDisengageRequested | kBehaviorFlagDirectiveAccepted));
     Readiness = 2;
     UpdateResult = kBehaviorUpdateRunning;
 }
@@ -240,7 +240,7 @@ void Behavior::SetObjectDb(IObjDB* InObjectDb)
 // IBehaviorManager::set_current_directive.
 void Behavior::cancel_notify()
 {
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
 }
 
 // Vtable slot 3 (+0x0c), FUN_062d20d0.
@@ -248,7 +248,7 @@ void Behavior::OnEngage()
 {
     Readiness = 1;
     UpdateResult = kBehaviorUpdateRunning;
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDisengageRequested);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDisengageRequested);
     DeltaTime = 0.0f;
 }
 
@@ -283,7 +283,7 @@ int Behavior::GetStatus()
 // FUN_062d21d0: tail-jump to FUN_062dd3d0 (PathfindManager::SetAvoidanceAllowed); no null tests.
 void Behavior::SetAvoidanceAllowed(int Value, int Mask)
 {
-    BehaviorMgr->Pathfind->SetAvoidanceAllowed(Value, static_cast<unsigned int>(Mask));
+    BehaviorMgr->Pathfind->SetAvoidanceAllowed(Value, (unsigned int)Mask);
 }
 
 // ----------------------------------------------------------------------------

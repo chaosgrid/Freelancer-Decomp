@@ -437,7 +437,7 @@ FmtStr MarshalBuffer::get_FmtStr()
     // longer than what is left. The port returns an empty FmtStr and moves nothing then, as
     // get_void moves nothing for a value that does not fit.
     FmtStr Result;
-    if (Remaining <= 0 || FmtStrFlatSize(Cursor, static_cast<unsigned int>(Remaining)) == 0)
+    if (Remaining <= 0 || FmtStrFlatSize(Cursor, (unsigned int)Remaining) == 0)
         return Result;
     int const Consumed = Result.unflatten(Cursor, 0);
     Remaining -= Consumed;
@@ -578,7 +578,7 @@ Costume MarshalBuffer::get_Costume()
     // the eight AccessoryIds writes the ninth id over the count and runs on past the costume. The
     // port reads at most eight ids and stores a count of at most eight; a negative count reads
     // none, as in retail.
-    if (static_cast<int>(C.AccessoryCount) > 8)
+    if ((int)C.AccessoryCount > 8)
         C.AccessoryCount = 8;
     Scratch = 0;
     for (int Index = 0; Index < (int)C.AccessoryCount; ++Index)

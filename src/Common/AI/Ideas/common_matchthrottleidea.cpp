@@ -91,13 +91,13 @@ bool MatchThrottle2Idea::SetContext(IObjRW* InObject, SystemManager* InHandle, I
     // stored over a pushed dword and reused as FUN_062e5850's third argument.
     // 300.0f is .rdata:0639fe30.
     float const CruiseSpeed = Behavior_GetSpeed(Owner, 1.0f, ThrustEquipCruise);
-    Speed4c = static_cast<float>(
-        static_cast<double>(Behavior_GetTimeToAccelerate(Owner, 0.0f, CruiseSpeed, 0.0f, ThrustEquipCruise)) + 300.0f);
+    Speed4c = (float)(
+        (double)Behavior_GetTimeToAccelerate(Owner, 0.0f, CruiseSpeed, 0.0f, ThrustEquipCruise) + 300.0f);
 
     // Same pair for Engine; 50.0f is .rdata:0639e6d4.
     float const EngineSpeed = Behavior_GetSpeed(Owner, 1.0f, ThrustEquipEngine);
-    Speed50 = static_cast<float>(
-        static_cast<double>(Behavior_GetTimeToAccelerate(Owner, 0.0f, EngineSpeed, 0.0f, ThrustEquipEngine)) + 50.0f);
+    Speed50 = (float)(
+        (double)Behavior_GetTimeToAccelerate(Owner, 0.0f, EngineSpeed, 0.0f, ThrustEquipEngine) + 50.0f);
     return true;
 }
 
@@ -124,9 +124,9 @@ void MatchThrottle2Idea::SyncCruise(float DeltaTime)
     if (bCruise)
     {
         // 900.0f is .rdata:063a0494; unordered leaves.
-        double const SpeedSq = (static_cast<double>(Velocity.y) * Velocity.y +
-                                static_cast<double>(Velocity.z) * Velocity.z) +
-                               static_cast<double>(Velocity.x) * Velocity.x;
+        double const SpeedSq = ((double)Velocity.y * Velocity.y +
+                                (double)Velocity.z * Velocity.z) +
+                               (double)Velocity.x * Velocity.x;
         if (SpeedSq > 900.0f && bEngaged == 0)
             Thrust.engage_cruise(true);
         return;
@@ -197,14 +197,14 @@ int MatchThrottle2Idea::Update(float DeltaTime)
 
     // Distance by the 0x5f3759df trick: DistSq stays double except for the rounded
     // copy that supplies the bit pattern; DistSq * s * (1.5 - 0.5 * s * s * DistSq).
-    double const DistSq = (static_cast<double>(Delta.x) * Delta.x + static_cast<double>(Delta.y) * Delta.y) +
-                          static_cast<double>(Delta.z) * Delta.z;
-    float const DistSqF = static_cast<float>(DistSq);
+    double const DistSq = ((double)Delta.x * Delta.x + (double)Delta.y * Delta.y) +
+                          (double)Delta.z * Delta.z;
+    float const DistSqF = (float)DistSq;
     int const DistSqBits = BitCast<int>(DistSqF);
     int const SeedBits = 0x5f3759df - (DistSqBits >> 1);           // arithmetic shift
     float const Seed = BitCast<float>(SeedBits);
-    float const Distance = static_cast<float>(
-        ((1.5f - ((static_cast<double>(Seed) * Seed) * DistSq) * 0.5f) * Seed) * DistSq);
+    float const Distance = (float)(
+        ((1.5f - (((double)Seed * Seed) * DistSq) * 0.5f) * Seed) * DistSq);
 
     // bMatchCruise: ask whether the watched ship cruises / rides a lane (slot 23).
     bool bWatchedCruise = false;
@@ -213,13 +213,13 @@ int MatchThrottle2Idea::Update(float DeltaTime)
         Watched->is_cruise_active(bWatchedCruise, bWatchedLane);
 
     Vector const WatchedVel = Watched->get_velocity();
-    float const WatchedSpeed = static_cast<float>(std::sqrt(
-        (static_cast<double>(WatchedVel.x) * WatchedVel.x + static_cast<double>(WatchedVel.y) * WatchedVel.y) +
-        static_cast<double>(WatchedVel.z) * WatchedVel.z));
+    float const WatchedSpeed = (float)std::sqrt(
+        ((double)WatchedVel.x * WatchedVel.x + (double)WatchedVel.y * WatchedVel.y) +
+        (double)WatchedVel.z * WatchedVel.z);
     Vector const OwnVel = Owner->get_velocity();
-    float const OwnSpeed = static_cast<float>(std::sqrt(
-        (static_cast<double>(OwnVel.x) * OwnVel.x + static_cast<double>(OwnVel.y) * OwnVel.y) +
-        static_cast<double>(OwnVel.z) * OwnVel.z));
+    float const OwnSpeed = (float)std::sqrt(
+        ((double)OwnVel.x * OwnVel.x + (double)OwnVel.y * OwnVel.y) +
+        (double)OwnVel.z * OwnVel.z);
 
     // The throttle that matches the watched speed: cruise only when cruising and not
     // in a lane, engine otherwise.
@@ -235,7 +235,7 @@ int MatchThrottle2Idea::Update(float DeltaTime)
 
         // Inside 95% of the standoff (0.95 is a double, .rdata:063a04a0) the aim is
         // zero.
-        if (static_cast<double>(Distance28) * 0.95 > Distance)
+        if ((double)Distance28 * 0.95 > Distance)
         {
             Aim = Vector{ 0.0f, 0.0f, 0.0f };
         }
@@ -245,8 +245,8 @@ int MatchThrottle2Idea::Update(float DeltaTime)
             // + own cached radius + Distance28.
             Nav->RefreshPos();
             float const OwnRadius = Nav->CachedRadius;
-            float const Standoff = static_cast<float>(
-                (static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(Watched)) + OwnRadius) + Distance28);
+            float const Standoff = (float)(
+                ((double)Behavior_GetIfaceMaxScalarAttribute(Watched) + OwnRadius) + Distance28);
             // Unit vector from the watched centre to the own centre.
             Nav->RefreshPos();
             Vector Away;
@@ -290,8 +290,8 @@ int MatchThrottle2Idea::Update(float DeltaTime)
     float Throttle;
     int Mode;
     // Dot accumulated x, z, y.
-    double const Facing = (static_cast<double>(OwnFwd.x) * WatchedFwd.x + static_cast<double>(OwnFwd.z) * WatchedFwd.z) +
-                          static_cast<double>(OwnFwd.y) * WatchedFwd.y;
+    double const Facing = ((double)OwnFwd.x * WatchedFwd.x + (double)OwnFwd.z * WatchedFwd.z) +
+                          (double)OwnFwd.y * WatchedFwd.y;
     if (!(Facing > 0.0) && !(Distance28 > 0.0f))
     {
         Throttle = 1.0f;
@@ -303,9 +303,9 @@ int MatchThrottle2Idea::Update(float DeltaTime)
         Vector AimDir;
         VecNormalize3(&Aim, &AimDir);
         double const Cos = ClampedDot3(WatchedFwd, AimDir);         // FUN_062e1630
-        double const AimLen = std::sqrt((static_cast<double>(Aim.x) * Aim.x + static_cast<double>(Aim.z) * Aim.z) +
-                                        static_cast<double>(Aim.y) * Aim.y);
-        float const Closing = static_cast<float>(AimLen * Cos);
+        double const AimLen = std::sqrt(((double)Aim.x * Aim.x + (double)Aim.z * Aim.z) +
+                                        (double)Aim.y * Aim.y);
+        float const Closing = (float)(AimLen * Cos);
 
         // Retail calls get_speed(1.0f, type) and discards the result; Speed2c takes
         // the matching cached speed.
@@ -326,23 +326,23 @@ int MatchThrottle2Idea::Update(float DeltaTime)
         // Unordered skips the bias block.
         if (ClosingWindow54 < std::fabs(Closing))
         {
-            ThrottleBias30 = static_cast<float>(static_cast<double>(Closing) / Speed2c);
-            if (static_cast<double>(WatchedSpeed) > 0.01 && OwnSpeed > WatchedSpeed && Closing > 0.0f)
+            ThrottleBias30 = (float)((double)Closing / Speed2c);
+            if ((double)WatchedSpeed > 0.01 && OwnSpeed > WatchedSpeed && Closing > 0.0f)
             {
                 // Time to slow from the own speed to the watched one, and the
                 // distance covered meanwhile (stored to +0x2c).
-                ThrustEquipType const Type = static_cast<ThrustEquipType>(Mode);
+                ThrustEquipType const Type = (ThrustEquipType)Mode;
                 float const SlowTime = Behavior_GetTimeToAccelerate(Owner, 0.0f, OwnSpeed, WatchedSpeed, Type);
                 float const SlowDistance = Behavior_GetDistanceTravelled(Owner, 0.0f, OwnSpeed, SlowTime, Type);
                 Speed2c = SlowDistance;
-                if (Closing <= SlowDistance && static_cast<double>(SlowDistance) > 0.01)
+                if (Closing <= SlowDistance && (double)SlowDistance > 0.01)
                     ThrottleBias30 = 0.0f;
             }
             if (Closing < ClosingFloor40)
                 ThrottleBias30 = ClosingBias44;
         }
 
-        Throttle = static_cast<float>(static_cast<double>(MatchThrottle) + ThrottleBias30);
+        Throttle = (float)((double)MatchThrottle + ThrottleBias30);
         if (Throttle < 0.0f)
             Throttle = 0.0f;
     }
@@ -394,9 +394,9 @@ int MatchThrottle2Idea::Update(float DeltaTime)
     // The watched ship's nudge vector (slot 21); its length is compared unrounded.
     Vector Nudge{ 0.0f, 0.0f, 0.0f };
     Watched->get_nudge_vec(Nudge);
-    double const NudgeLenD = std::sqrt((static_cast<double>(Nudge.z) * Nudge.z + static_cast<double>(Nudge.y) * Nudge.y) +
-                                       static_cast<double>(Nudge.x) * Nudge.x);
-    float const NudgeLen = static_cast<float>(NudgeLenD);
+    double const NudgeLenD = std::sqrt(((double)Nudge.z * Nudge.z + (double)Nudge.y * Nudge.y) +
+                                       (double)Nudge.x * Nudge.x);
+    float const NudgeLen = (float)NudgeLenD;
     if (!(NudgeLenD > 0.1f))
     {
         Vector const Zero{ 0.0f, 0.0f, 0.0f };

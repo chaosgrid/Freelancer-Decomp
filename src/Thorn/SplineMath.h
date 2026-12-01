@@ -120,8 +120,8 @@ namespace ThornSplineMath
     // store the float product.
     inline float SampleParameter(int Index, float Step)
     {
-        const long long UnsignedIndex = static_cast<unsigned int>(Index);
-        return static_cast<float>(static_cast<double>(UnsignedIndex) * Step);
+        const long long UnsignedIndex = (unsigned int)Index;
+        return (float)((double)UnsignedIndex * Step);
     }
 
     // The identical interpolation tails of FUN_06f230b0 and FUN_06f23230. X rounds its product,

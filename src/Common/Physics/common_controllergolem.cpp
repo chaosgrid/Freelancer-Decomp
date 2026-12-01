@@ -300,7 +300,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* EventSim,
 
     float const Dt = EventSim->delta_time;
     float const IDt = EventSim->i_delta_time;
-    ::IVP_Time const& Now = EventSim->environment->current_time;
+    IVP_Time const& Now = EventSim->environment->current_time;
 
     // Everything retail keeps on the x87 stack is double below; a value is rounded only where
     // retail stores it to a float slot.
@@ -337,7 +337,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* EventSim,
 
     // Flag bits 0x0C00 at Body+0x78 clear: the body is offset from its core's origin, so the
     // core-to-object shift is rotated into world space and taken out of the error.
-    if ((Body->flags & 0x0C00u) == 0)
+    if ((Body->flags & 0x0C00) == 0)
     {
         IVP_U_Point ShiftWorld;
         Core->MWorldFCore.vmult(&Body->shift_core_f_object, &ShiftWorld);
@@ -503,7 +503,7 @@ int FLControllerGolem::beam_to_target(IVP_Event_Sim const* EventSim, int Reason)
 // They stand for AnimDB::Update's direct calls on [CObject+0x60]; no null test of their own
 // (the caller tests).
 
-void __cdecl PhySys::GolemSetTargetPosition(::FLControllerGolem* Golem,
+void __cdecl PhySys::GolemSetTargetPosition(FLControllerGolem* Golem,
                                             Vector const& TargetPosition,
                                             Vector const& TargetSpeed,
                                             IVP_Time const& Time)
@@ -511,7 +511,7 @@ void __cdecl PhySys::GolemSetTargetPosition(::FLControllerGolem* Golem,
     Golem->set_target_position(TargetPosition, TargetSpeed, Time);
 }
 
-void __cdecl PhySys::GolemSetTargetQuaternion(::FLControllerGolem* Golem,
+void __cdecl PhySys::GolemSetTargetQuaternion(FLControllerGolem* Golem,
                                               IVP_U_Quat const* TargetQuat,
                                               IVP_Time const& Time,
                                               IVP_U_Quat const* TargetRotQuatOrNull,

@@ -169,7 +169,7 @@ unsigned long ScriptBehavior::get_key() const
 {
     // .text:06261d90 (export 2848, ICF-folded with a dozen trivial getters): the dword at
     // +0x00, BehaviorId.
-    return static_cast<unsigned long>(BehaviorId);
+    return (unsigned long)BehaviorId;
 }
 
 // .text:0632e530. Starts with destroy() inlined (StringArray freed for i < the old
@@ -179,7 +179,7 @@ void ScriptBehavior::init(CharacterBehaviorDescription const& Desc)
 {
     destroy();
     BehaviorId = -1;
-    LocationId = static_cast<unsigned>(Desc.LocationId);
+    LocationId = (unsigned)Desc.LocationId;
     bApplySpatial = Desc.bApplySpatial;
     bAutoplay = Desc.bAutoplay;
     bGenericScript = Desc.bGenericScript;
@@ -249,10 +249,10 @@ void ScriptBehavior::marshal(MarshalBuffer* Buf) const
 // truncated buffer).
 void ScriptBehavior::unmarshal(MarshalBuffer* Buf)
 {
-    unsigned int Scratch = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Buf));
+    unsigned int Scratch = (unsigned int)reinterpret_cast<uintptr_t>(Buf);
 
     Buf->get_void(&Scratch, 4);
-    BehaviorId = static_cast<int>(Scratch);
+    BehaviorId = (int)Scratch;
     Buf->get_void(&Scratch, 4);
     LocationId = Scratch;
     bApplySpatial = Buf->get_bool();
@@ -264,7 +264,7 @@ void ScriptBehavior::unmarshal(MarshalBuffer* Buf)
     StartRoomLocationId = Scratch;
     bBindSingleCharacter = Buf->get_bool();
     Buf->get_void(&Scratch, 4);
-    IdArrayCount = static_cast<int>(Scratch);
+    IdArrayCount = (int)Scratch;
     // Retail reads IdArrayCount entries into the 32-entry arrays and re-reads the bound from the
     // object each pass (0632e23f), so the 33rd string pointer lands on the count. The port reads
     // at most 32.
@@ -277,7 +277,7 @@ void ScriptBehavior::unmarshal(MarshalBuffer* Buf)
         StringArray[I] = Buf->get_string();
     }
     Buf->get_void(&Scratch, 4);
-    StringArray2Count = static_cast<int>(Scratch);
+    StringArray2Count = (int)Scratch;
     // The same for the second pair (0632e28f): StringArray2Dword[32] is the count itself.
     if (StringArray2Count > 32)
         StringArray2Count = 32;

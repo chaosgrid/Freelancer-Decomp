@@ -317,9 +317,9 @@ bool CEScanner::Update(float Dt, unsigned Flags)
         goto Done;
 
     {
-        unsigned EffectiveMask = 0x357ffdffu;
+        unsigned EffectiveMask = 0x357ffdff;
         if (OwnerIsStaticSolar(Owner))
-            EffectiveMask = 0x157f0000u;
+            EffectiveMask = 0x157f0000;
 
         unsigned NewTypes = EffectiveMask & ~CachedTypeMask;
 

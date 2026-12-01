@@ -71,7 +71,7 @@ namespace
     {
         static const char Empty[] = "";
         const std::size_t Length = std::strlen(Source);
-        if (Length > 0xfffffffdu)
+        if (Length > 0xfffffffd)
             throw std::length_error("Thorn descriptor string too long");
         if (Length == 0)
         {
@@ -179,7 +179,7 @@ void ThornInitLightEntityDefaults(FThornLightProps* Props)
     Props->Diffuse[2] = ReadRetailFloat(Retail, 0x78);
     Props->Diffuse[3] = ReadRetailFloat(Retail, 0x7c);
     Props->Range = ReadRetailFloat(Retail, 0xb8);
-    Props->Unused1e = static_cast<int>(kOneBits);
+    Props->Unused1e = (int)kOneBits;
     Props->Atten[0] = ReadRetailFloat(Retail, 0xc0);
     Props->Atten[1] = ReadRetailFloat(Retail, 0xc4);
     Props->Atten[2] = ReadRetailFloat(Retail, 0xc8);
@@ -482,9 +482,9 @@ char* FThornEntity::AssignEntityName(const char* Source)
     if (Source == nullptr)
         return nullptr;
     const std::size_t Length = std::strlen(Source);
-    const std::size_t SnapshotSize = (Length + 4u) & ~std::size_t(3u);
+    const std::size_t SnapshotSize = (Length + 4) & ~std::size_t(3);
     char* Snapshot = static_cast<char*>(_alloca(SnapshotSize));
-    std::memcpy(Snapshot, Source, Length + 1u);
+    std::memcpy(Snapshot, Source, Length + 1);
     NameStorage->assign(Snapshot, Length);
     return NameStorage->data();
 }
@@ -494,9 +494,9 @@ char* FThornEntity::AssignEntityTemplate(const char* Source)
     if (Source == nullptr)
         return nullptr;
     const std::size_t Length = std::strlen(Source);
-    const std::size_t SnapshotSize = (Length + 4u) & ~std::size_t(3u);
+    const std::size_t SnapshotSize = (Length + 4) & ~std::size_t(3);
     char* Snapshot = static_cast<char*>(_alloca(SnapshotSize));
-    std::memcpy(Snapshot, Source, Length + 1u);
+    std::memcpy(Snapshot, Source, Length + 1);
     TemplateStorage->assign(Snapshot, Length);
     return TemplateStorage->data();
 }

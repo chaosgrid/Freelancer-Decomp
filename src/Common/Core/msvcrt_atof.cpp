@@ -135,7 +135,7 @@ namespace
                     ++Product[Column + 2];
             }
         }
-        while (Exponent > 0 && (Product[5] & 0x8000u) == 0)
+        while (Exponent > 0 && (Product[5] & 0x8000) == 0)
         {
             ShiftLeft(Product, 6);
             --Exponent;
@@ -147,7 +147,7 @@ namespace
             Left.Exponent = 0;
             return;
         }
-        if (Product[0] > 0x8000u || (Product[0] == 0x8000u && (Product[1] & 1u)))
+        if (Product[0] > 0x8000u || (Product[0] == 0x8000 && (Product[1] & 1)))
         {
             unsigned int Index = 1;
             while (Index < 6 && ++Product[Index] == 0)
@@ -170,7 +170,7 @@ namespace
         unsigned int Group = 0;
         while (Remaining != 0)
         {
-            unsigned int Digit = Remaining & 7u;
+            unsigned int Digit = Remaining & 7;
             Remaining >>= 3;
             if (Digit != 0)
             {
@@ -210,10 +210,10 @@ namespace
         else if (High != 0)
         {
             uint64_t Significand = High >> 11;
-            uint64_t const Tail = High & 0x7ffu;
+            uint64_t const Tail = High & 0x7ff;
             // _ld12tod rounds strictly greater than halfway; an exact midpoint
             // is truncated even when its retained low bit is odd.
-            if (Tail > 0x400u || (Tail == 0x400u && Value.Mantissa[0] != 0))
+            if (Tail > 0x400 || (Tail == 0x400 && Value.Mantissa[0] != 0))
                 ++Significand;
             if (Significand == (UINT64_C(1) << 53))
             {
@@ -243,8 +243,8 @@ namespace
                             (Value.Mantissa[0] >> Shift)) :
                             (unsigned short)(High >> (Shift - 16)));
                     uint64_t Rounded = Shifted >> 11;
-                    uint64_t const Remainder = Shifted & 0x7ffu;
-                    if (Remainder > 0x400u || (Remainder == 0x400u && Extra != 0))
+                    uint64_t const Remainder = Shifted & 0x7ff;
+                    if (Remainder > 0x400 || (Remainder == 0x400 && Extra != 0))
                         ++Rounded;
                     Fraction = Rounded >> 1;
                 }
@@ -333,7 +333,7 @@ double MsvcrtAtof(char const* Text)
         }
     }
     Value.Exponent = 0x3fff + 79;
-    while ((Value.Mantissa[4] & 0x8000u) == 0)
+    while ((Value.Mantissa[4] & 0x8000) == 0)
     {
         ShiftLeft(Value.Mantissa, 5);
         --Value.Exponent;

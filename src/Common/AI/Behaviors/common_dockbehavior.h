@@ -123,7 +123,7 @@ public:
     void OnDisengage() override { Disengage(); }                               // 4  LAB_062c3910
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }             // 5  LAB_062c35c0 (RET 4)
     EvaluateResult evaluate(unsigned int) override                       // 6  LAB_062c35f0 (RET 4)
-    { return static_cast<EvaluateResult>(CheckClearanceProgress()); }
+    { return (EvaluateResult)CheckClearanceProgress(); }
     bool allow_user_steering() override { return IsClearanceState(); }                // 11 LAB_062c3000
     void set_direction(Vector const& Dir) override { SubmitGotoDirective(Dir); } // 12 LAB_062c5540
     // 13 LAB_062c5650 / 14 LAB_062c5670: `ECX = [this+0x2f0]; if (ECX) JMP [[ECX]+0x34/+0x38]`

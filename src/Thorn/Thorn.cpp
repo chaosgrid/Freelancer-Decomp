@@ -235,11 +235,11 @@ namespace
             const GENRESULT LoadResult = LoadParser_->Load(FileSystem);
             if (LoadResult >= 0)
             {
-                Scene_.SetDuration(static_cast<int>(LoadParser_->GetDuration()));
+                Scene_.SetDuration((int)LoadParser_->GetDuration());
                 LoadParser_->Build(FileSystem,
                                    static_cast<IScriptEngine*>(this), ComContext_);
                 Scene_.MarkLoaded();
-                Scene_.FinalizeLoad(static_cast<int>(LoadParser_->GetDuration()));
+                Scene_.FinalizeLoad((int)LoadParser_->GetDuration());
                 Result = GR_OK;
             }
             if (bDefaultParser)
@@ -259,18 +259,18 @@ namespace
             int CameraIndex = 0;
             for (unsigned long Index = 0; Index < Scene_.EntityCount(); ++Index)
             {
-                const int Handle = static_cast<int>(reinterpret_cast<std::intptr_t>(
-                    GetEntityHandle(static_cast<int>(Index))));
+                const int Handle = (int)reinterpret_cast<std::intptr_t>(
+                    GetEntityHandle((int)Index));
                 const FThornEntity* Entity = Scene_.EntityAt(Handle);
                 if (Entity->Snap.Type == kThornEntityMonitor)
                 {
                     ++MonitorCount;
-                    MonitorIndex = static_cast<int>(Index);
+                    MonitorIndex = (int)Index;
                 }
                 else if (Entity->Snap.Type == kThornEntityCamera)
                 {
                     ++CameraCount;
-                    CameraIndex = static_cast<int>(Index);
+                    CameraIndex = (int)Index;
                 }
             }
             if (MonitorCount != 1 || CameraCount != 1 || Scene_.HasEventType(kThornTypeSetCamera))
@@ -300,9 +300,9 @@ namespace
             const bool bDefaultParser = SaveParser_ == nullptr;
             if (bDefaultParser)
                 SaveParser_ = new(std::nothrow) FThornDefaultSaveParser(Scene_);
-            SaveParser_->SetEntityCount(static_cast<unsigned int>(Scene_.LiveEntityCount()));
-            SaveParser_->SetEventCount(static_cast<unsigned int>(Scene_.EventCount()));
-            SaveParser_->SetDuration(static_cast<unsigned int>(Scene_.DurationMs()));
+            SaveParser_->SetEntityCount((unsigned int)Scene_.LiveEntityCount());
+            SaveParser_->SetEventCount((unsigned int)Scene_.EventCount());
+            SaveParser_->SetDuration((unsigned int)Scene_.DurationMs());
             const GENRESULT Hr = SaveParser_->Save(Fs, static_cast<IScriptEngine*>(this), ComContext_);
             if (bDefaultParser)
             {
@@ -338,14 +338,14 @@ namespace
 
         GENRESULT DACOM_API AttachEntity(int Index, void* EngineObj) override
         {
-            if (static_cast<unsigned int>(Index) >= Scene_.EntityCount())
+            if ((unsigned int)Index >= Scene_.EntityCount())
                 return GR_GENERIC;
             return Scene_.Attach(Index, EngineObj);
         }
 
         GENRESULT DACOM_API DetachEntity(int Index) override
         {
-            if (static_cast<unsigned int>(Index) >= Scene_.EntityCount())
+            if ((unsigned int)Index >= Scene_.EntityCount())
                 return GR_GENERIC;
             return Scene_.Detach(Index);
         }
@@ -379,7 +379,7 @@ namespace
         GENRESULT DACOM_API GetPlayState() override
         {
             // LAB_06f39440: return this+0x2c.
-            return static_cast<GENRESULT>(Scene_.PlaybackState());
+            return (GENRESULT)Scene_.PlaybackState();
         }
 
         GENRESULT DACOM_API StartPlayback(int Arg) override { return Scene_.StartPlayback(Arg); }
@@ -839,7 +839,7 @@ namespace
             return;
         }
 
-        const int Count = static_cast<int>(sizeof(G_ParamCurveRegistrations) / sizeof(G_ParamCurveRegistrations[0]));
+        const int Count = (int)(sizeof(G_ParamCurveRegistrations) / sizeof(G_ParamCurveRegistrations[0]));
         for (int Index = 0; Index < Count; ++Index)
         {
             const FThornCurveRegistration& Registration = G_ParamCurveRegistrations[Index];
@@ -858,7 +858,7 @@ namespace
             return;
         }
 
-        const int Count = static_cast<int>(sizeof(G_SplineNames) / sizeof(G_SplineNames[0]));
+        const int Count = (int)(sizeof(G_SplineNames) / sizeof(G_SplineNames[0]));
         for (int Index = 0; Index < Count; ++Index)
         {
             const EThornFactoryKind Kind = Index == 0 ? KindSplinePos : KindSplineOrient;

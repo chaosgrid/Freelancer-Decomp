@@ -45,7 +45,7 @@ void DrasticEvadeBehavior::OnEngage()
 void DrasticEvadeBehavior::OnDisengage()
 {
     Behavior::OnDisengage();
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
 }
 
 // Slot 5, LAB_062c8760.
@@ -67,10 +67,10 @@ int DrasticEvadeBehavior::OnUpdate()
     if (EvadeMode == kDrasticEvadeNudge)
     {
         // Strict timer < duration on the unrounded x87 sum (FST, not FSTP).
-        double const Timer = static_cast<double>(DeltaTime) + static_cast<double>(StateTimer2c);
-        StateTimer2c = static_cast<float>(Timer);
+        double const Timer = (double)DeltaTime + (double)StateTimer2c;
+        StateTimer2c = (float)Timer;
         IObjAffect* const Affect = OwnerContext;   // [+0x14]+4
-        if (Timer < static_cast<double>(DurationThreshold30))
+        if (Timer < (double)DurationThreshold30)
         {
             Vector const Nudge = { NudgeOffset.x, NudgeOffset.y, 0.0f };
             Affect->set_nudge_vec(Nudge);
@@ -86,8 +86,8 @@ int DrasticEvadeBehavior::OnUpdate()
     if (EvadeMode == kDrasticEvadeReverse)
     {
         // Same accumulate/compare; FUN_062e89a0 with full reverse while running, 0 when expired.
-        double const Timer = static_cast<double>(DeltaTime) + static_cast<double>(StateTimer2c);
-        StateTimer2c = static_cast<float>(Timer);
+        double const Timer = (double)DeltaTime + (double)StateTimer2c;
+        StateTimer2c = (float)Timer;
         ThrustManager* const Thrust = &SysMgr->Thrust;
         if (Timer < (double)DurationThreshold30)
         {
@@ -109,10 +109,10 @@ bool DrasticEvadeBehavior::OnApplyDirective(void* DirectiveOp)
 {
     pub::AI::DirectiveDrasticEvadeOp const* const Op =
         static_cast<pub::AI::DirectiveDrasticEvadeOp const*>(DirectiveOp);
-    EvadeMode = static_cast<int>(Op->Mode);
+    EvadeMode = (int)Op->Mode;
     if (EvadeMode == kDrasticEvadeNudge)
         std::memcpy(&NudgeOffset, &Op->NudgeX, sizeof(NudgeOffset));   // three float-bit dwords
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     DurationThreshold30 = Op->Duration;
     return true;
 }

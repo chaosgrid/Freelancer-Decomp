@@ -30,20 +30,20 @@ namespace
     // rounded once. No zero-length guard in retail, and none added here.
     void NormalizeInPlace(Vector& V)
     {
-        double const Len = std::sqrt((static_cast<double>(V.x) * V.x + static_cast<double>(V.y) * V.y) +
-                                     static_cast<double>(V.z) * V.z);
+        double const Len = std::sqrt(((double)V.x * V.x + (double)V.y * V.y) +
+                                     (double)V.z * V.z);
         double const InvLen = 1.0 / Len;
-        V.x = static_cast<float>(InvLen * V.x);
-        V.y = static_cast<float>(InvLen * V.y);
-        V.z = static_cast<float>(InvLen * V.z);
+        V.x = (float)(InvLen * V.x);
+        V.y = (float)(InvLen * V.y);
+        V.z = (float)(InvLen * V.z);
     }
 
     // MoveIdea::Update's inline speed of a get_velocity() result: sum order x, z, y,
     // unrounded.
     double VelocityMagnitude(Vector const& V)
     {
-        return std::sqrt((static_cast<double>(V.x) * V.x + static_cast<double>(V.z) * V.z)
-                         + static_cast<double>(V.y) * V.y);
+        return std::sqrt(((double)V.x * V.x + (double)V.z * V.z)
+                         + (double)V.y * V.y);
     }
 }
 
@@ -143,20 +143,20 @@ int MoveIdea::Update(float DeltaTime)
     {
         // FUN_062e4bb0; the unrounded clearance squared, rounded once.
         double const Clearance = NavInterceptClearanceOfIface(Nav, WatchedOuter);
-        BestDistSq = static_cast<float>(Clearance * Clearance);
+        BestDistSq = (float)(Clearance * Clearance);
     }
     else if (TargetKind48 == kMoveTargetPoint)
     {
         // (dz*dz + dy*dy) + dx*dx in double; rounded once.
-        double const Dx = static_cast<double>(Lead.x) - Position.x;
-        double const Dy = static_cast<double>(Lead.y) - Position.y;
-        double const Dz = static_cast<double>(Lead.z) - Position.z;
-        BestDistSq = static_cast<float>((Dz * Dz + Dy * Dy) + Dx * Dx);
+        double const Dx = (double)Lead.x - Position.x;
+        double const Dy = (double)Lead.y - Position.y;
+        double const Dz = (double)Lead.z - Position.z;
+        BestDistSq = (float)((Dz * Dz + Dy * Dy) + Dx * Dx);
     }
 
     // Commit only on strictly-less (unordered continues); Range*Range is unrounded.
     float const Range = ArrivalRange;
-    if (BestDistSq < static_cast<double>(Range) * Range)
+    if (BestDistSq < (double)Range * Range)
     {
         Commit();
         return 1;
@@ -166,7 +166,7 @@ int MoveIdea::Update(float DeltaTime)
     // record (PathfindManager +0x214..+0x243) through a pointer to its start.
     unsigned char* const SlotBlock = reinterpret_cast<unsigned char*>(&Context->Pathfind->AvoidRecordKind);
 
-    bool const bSlotOverride = ((*reinterpret_cast<unsigned int const*>(SlotBlock) >> 1) & 1u) != 0;
+    bool const bSlotOverride = ((*reinterpret_cast<unsigned int const*>(SlotBlock) >> 1) & 1) != 0;
 
     Vector Goal{ 0.0f, 0.0f, 0.0f };
     if (bSlotOverride)
@@ -187,10 +187,10 @@ int MoveIdea::Update(float DeltaTime)
         // z's product is rounded to float first; x's and y's stay unrounded until
         // the Lead add.
         double const Far = 10000.0;
-        float const FarZ = static_cast<float>(static_cast<double>(Direction.z) * Far);
-        Goal.x = static_cast<float>(static_cast<double>(Direction.x) * Far + Lead.x);
-        Goal.y = static_cast<float>(static_cast<double>(Direction.y) * Far + Lead.y);
-        Goal.z = static_cast<float>(static_cast<double>(FarZ) + Lead.z);
+        float const FarZ = (float)((double)Direction.z * Far);
+        Goal.x = (float)((double)Direction.x * Far + Lead.x);
+        Goal.y = (float)((double)Direction.y * Far + Lead.y);
+        Goal.z = (float)((double)FarZ + Lead.z);
     }
 
     // Leaving cruise: threshold 3.0f (DAT_063a0408) * 300.0 (DAT_063a0470), squared,
@@ -198,7 +198,7 @@ int MoveIdea::Update(float DeltaTime)
     if (Mode == kMoveModeCruise && StopStyle != kMoveStopFlyThrough)
     {
         double const Threshold = 3.0 * 300.0;
-        if (Threshold * Threshold > static_cast<double>(BestDistSq))
+        if (Threshold * Threshold > (double)BestDistSq)
         {
             Mode = kMoveModeEngine;
         }
@@ -210,7 +210,7 @@ int MoveIdea::Update(float DeltaTime)
     if (StopStyle == kMoveStopThrottleCut || StopStyle == kMoveStopIdea)
     {
         Vector const Velocity = Handle->SelfTarget.Iface->get_velocity();
-        float const Magnitude = static_cast<float>(VelocityMagnitude(Velocity));
+        float const Magnitude = (float)VelocityMagnitude(Velocity);
 
         if (StopStyle == kMoveStopThrottleCut)
         {
@@ -225,7 +225,7 @@ int MoveIdea::Update(float DeltaTime)
     }
 
     // DAT_063a0468 == 0.8f; the product is never stored.
-    double const ScaledSpeed = static_cast<double>(Speed) * 0.8f;
+    double const ScaledSpeed = (double)Speed * 0.8f;
 
     // Read after the possible `Mode = 0` above; the slot override can force 0.
     int ModeEff = Mode;
@@ -243,7 +243,7 @@ int MoveIdea::Update(float DeltaTime)
 
     // Gate and its square unrounded; unordered counts as not-close.
     double const Gate = ScaledSpeed + ArrivalRange;
-    bool const bClose = (static_cast<double>(BestDistSq) < Gate * Gate);
+    bool const bClose = ((double)BestDistSq < Gate * Gate);
 
     // Each ModeEff arm makes its own get_velocity() call, as retail does. Every
     // Thrust receiver is `[this+8] + 0x18`, recomputed per call and never tested.
@@ -316,7 +316,7 @@ int MoveIdea::Update(float DeltaTime)
         Vector const Velocity = Handle->SelfTarget.Iface->get_velocity();
         // This arm compares against the float 0.1f (DAT_0639d20c), not the double
         // the other two arms use.
-        if (VelocityMagnitude(Velocity) > static_cast<double>(0.1f))
+        if (VelocityMagnitude(Velocity) > (double)0.1f)
         {
             if (StopStyle == kMoveStopThrottleCut)
             {
@@ -357,9 +357,9 @@ int MoveIdea::Update(float DeltaTime)
         double const Cost = EstimateTurnCircleApproachCost(
             Object, Goal,
             MaxAngularSpeedXY60, MaxSpeed5c);
-        if (Cost < static_cast<double>(Speed2))
+        if (Cost < (double)Speed2)
         {
-            Speed2 = static_cast<float>(Cost);
+            Speed2 = (float)Cost;
         }
     }
 
@@ -466,7 +466,7 @@ void MoveIdea::SetWatchObject(void const* Object2)
     // Both mirrors re-read the watcher (not Object2), untested. The id goes through
     // a fresh Context->+0xc, the position through the captured one.
     IObjRW* const Outer = WatchedObject(Watcher);
-    Context->Pathfind->AvoidExcludeId = static_cast<int>(Outer->get_id());
+    Context->Pathfind->AvoidExcludeId = (int)Outer->get_id();
     IObjRW* const OuterAgain = WatchedObject(Watcher);
     Vector const& Pos = OuterAgain->get_position();
     Vector* const PosDest = &Pathfind->CachedTargetPosition;

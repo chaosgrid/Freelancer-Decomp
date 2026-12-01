@@ -32,19 +32,19 @@ namespace AlchemyImpl
         unsigned char G_DustAgeMinusUpdateDt = 0;
 
         // Field property-name hashes (the names of the rows below).
-        const unsigned long kGravityFieldGravityHash = 0xE02B8BD4U;
-        const unsigned long kAirFieldMagnitudeHash = 0xE5E3524CU;
-        const unsigned long kAirFieldApproachHash = 0x10423CEBU;
-        const unsigned long kRadialFieldRadiusHash = 0xFF28F620U;
-        const unsigned long kRadialFieldAttenuationHash = 0x1A433168U;
-        const unsigned long kRadialFieldMagnitudeHash = 0x0064B3B9U;
-        const unsigned long kRadialFieldApproachHash = 0xF3CF5EA5U;
-        const unsigned long kTurbulenceFieldMagnitudeHash = 0x1CEAC6D1U;
-        const unsigned long kTurbulenceFieldApproachHash = 0x1B970B9AU;
-        const unsigned long kCollideFieldReflectivityHash = 0xF2468210U;
-        const unsigned long kCollideFieldWidthHash = 0x138BDB51U;
-        const unsigned long kCollideFieldHeightHash = 0x11336C98U;
-        const unsigned long kSphereEmitterMaxRadiusHash = 0x1874DE74U;
+        const unsigned long kGravityFieldGravityHash = 0xE02B8BD4;
+        const unsigned long kAirFieldMagnitudeHash = 0xE5E3524C;
+        const unsigned long kAirFieldApproachHash = 0x10423CEB;
+        const unsigned long kRadialFieldRadiusHash = 0xFF28F620;
+        const unsigned long kRadialFieldAttenuationHash = 0x1A433168;
+        const unsigned long kRadialFieldMagnitudeHash = 0x0064B3B9;
+        const unsigned long kRadialFieldApproachHash = 0xF3CF5EA5;
+        const unsigned long kTurbulenceFieldMagnitudeHash = 0x1CEAC6D1;
+        const unsigned long kTurbulenceFieldApproachHash = 0x1B970B9A;
+        const unsigned long kCollideFieldReflectivityHash = 0xF2468210;
+        const unsigned long kCollideFieldWidthHash = 0x138BDB51;
+        const unsigned long kCollideFieldHeightHash = 0x11336C98;
+        const unsigned long kSphereEmitterMaxRadiusHash = 0x1874DE74;
 
         // The field sets' property tables (.data 0x06256240 gravity, 0x06255af4 air,
         // 0x062569c8 radial, 0x06256ccc turbulence, 0x06255d78 collide, 0x06255aa8 dust),
@@ -309,7 +309,7 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FxGravityField::UpdateNode(float Dt)
     {
         TickLifetime(Dt);
-        Gravity_ = static_cast<float>(
+        Gravity_ = (float)(
             GravityProps()->GravityRamp->Eval(AppearanceOuterTime_, Age_) * Dt);
         return GR_OK;
     }
@@ -397,8 +397,8 @@ namespace AlchemyImpl
     {
         TickLifetime(Dt);
         FFxAirFieldPropertySet* const Set = AirProps();
-        Approach_ = static_cast<float>(Set->ApproachRamp->Eval(AppearanceOuterTime_, Age_));
-        Magnitude_ = static_cast<float>(Set->MagnitudeRamp->Eval(AppearanceOuterTime_, Age_));
+        Approach_ = (float)Set->ApproachRamp->Eval(AppearanceOuterTime_, Age_);
+        Magnitude_ = (float)Set->MagnitudeRamp->Eval(AppearanceOuterTime_, Age_);
         Blend_ = Dt * Approach_ * 4.0f;
         if (Blend_ > 1.0f)
             Blend_ = 1.0f;
@@ -502,11 +502,11 @@ namespace AlchemyImpl
         FFxRadialFieldPropertySet* const Set = RadialProps(); // node+0x9c
         const double Radius = Set->RadiusRamp->Eval(AppearanceOuterTime_, Age_);
         if (Radius < 0.001)
-            DistScale_ = static_cast<float>(1.0 / static_cast<double>(0.001f));
+            DistScale_ = (float)(1.0 / (double)0.001f);
         else
-            DistScale_ = static_cast<float>(1.0 / Radius);
-        Approach_ = static_cast<float>(Set->ApproachRamp->Eval(AppearanceOuterTime_, Age_));
-        Magnitude_ = static_cast<float>(Set->MagnitudeRamp->Eval(AppearanceOuterTime_, Age_));
+            DistScale_ = (float)(1.0 / Radius);
+        Approach_ = (float)Set->ApproachRamp->Eval(AppearanceOuterTime_, Age_);
+        Magnitude_ = (float)Set->MagnitudeRamp->Eval(AppearanceOuterTime_, Age_);
         Blend_ = Dt * Approach_ * 4.0f;
         if (Blend_ > 1.0f)
             Blend_ = 1.0f;
@@ -536,23 +536,23 @@ namespace AlchemyImpl
         // in ST0 and multiplies the stored float.
         const float Dx = Cache_[0] - PosVel6[0];
         const float Dy = Cache_[1] - PosVel6[1];
-        const double DzExt = static_cast<double>(Cache_[2]) - PosVel6[2];
-        const float Dz = static_cast<float>(DzExt);
+        const double DzExt = (double)Cache_[2] - PosVel6[2];
+        const float Dz = (float)DzExt;
         // Summed in the order z, x, y, all in the FPU.
         const double DistExt =
-            std::sqrt(DzExt * Dz + static_cast<double>(Dx) * Dx + static_cast<double>(Dy) * Dy) *
+            std::sqrt(DzExt * Dz + (double)Dx * Dx + (double)Dy * Dy) *
             DistScale_;
         // Kept when <= 1 or unordered.
-        float Dist = static_cast<float>(DistExt);
+        float Dist = (float)DistExt;
         if (DistExt > 1.0)
             Dist = 1.0f;
         // The falloff ramp is not null-checked.
         const double Scale =
             RadialProps()->FalloffRamp->Eval(AppearanceOuterTime_, Dist) * -Magnitude_;
         // Tx stays in ST0; Ty and Tz are stored as float.
-        const double TargetX = static_cast<double>(Dx) * Scale;
-        const float TargetY = static_cast<float>(static_cast<double>(Dy) * Scale);
-        const float TargetZ = static_cast<float>(static_cast<double>(Dz) * Scale);
+        const double TargetX = (double)Dx * Scale;
+        const float TargetY = (float)((double)Dy * Scale);
+        const float TargetZ = (float)((double)Dz * Scale);
         // Retail's node+0xa8: min(Dt * Approach * 4.0f, 1.0f) from the update (Blend_).
         LerpVel3(Vel, TargetX, TargetY, TargetZ, Blend_);
     }
@@ -618,10 +618,10 @@ namespace AlchemyImpl
         FFxTurbulenceFieldPropertySet* const Set = TurbulenceProps();
         const double Approach = Set->ApproachRamp->Eval(AppearanceOuterTime_, Age_);
         FFxTurbulenceFieldPropertySet* const MagnitudeSet = TurbulenceProps();
-        Approach_ = static_cast<float>(Approach);
-        Magnitude_ = static_cast<float>(MagnitudeSet->MagnitudeRamp->Eval(AppearanceOuterTime_, Age_));
-        const double Blend = static_cast<double>(Dt) * Approach_ * 4.0;
-        Blend_ = static_cast<float>(Blend);
+        Approach_ = (float)Approach;
+        Magnitude_ = (float)MagnitudeSet->MagnitudeRamp->Eval(AppearanceOuterTime_, Age_);
+        const double Blend = (double)Dt * Approach_ * 4.0;
+        Blend_ = (float)Blend;
         if (Blend > 1.0)
             Blend_ = 1.0f;
         return GR_OK;
@@ -640,25 +640,25 @@ namespace AlchemyImpl
         float* Vel = PosVel6 + 3;
         // FUN_0623f1f0 leaves its product in ST0; R1/R2 are stored as float and R3 stays in
         // the FPU.
-        const float R1 = static_cast<float>((AlchemyRand01() - 0.5) * 2.0);
-        const float R2 = static_cast<float>((AlchemyRand01() - 0.5) * 2.0);
+        const float R1 = (float)((AlchemyRand01() - 0.5) * 2.0);
+        const float R2 = (float)((AlchemyRand01() - 0.5) * 2.0);
         const double R3 = (AlchemyRand01() - 0.5) * 2.0;
-        const float LengthSq = static_cast<float>(R3 * R3 + static_cast<double>(R2) * R2 +
-                                                  static_cast<double>(R1) * R1);
+        const float LengthSq = (float)(R3 * R3 + (double)R2 * R2 +
+                                                  (double)R1 * R1);
         const long Bits = BitCast<long>(LengthSq);
         const long GuessBits = 0x5f3759dfL - (Bits >> 1);
         const float Guess = BitCast<float>(GuessBits);
         const double Scale =
-            (1.5 - static_cast<double>(Guess) * Guess * LengthSq * 0.5) * Guess;
+            (1.5 - (double)Guess * Guess * LengthSq * 0.5) * Guess;
         float Dir[3];
-        Dir[0] = static_cast<float>(R2 * Scale);
-        Dir[1] = static_cast<float>(R1 * Scale);
-        Dir[2] = static_cast<float>(R3 * Scale);
+        Dir[0] = (float)(R2 * Scale);
+        Dir[1] = (float)(R1 * Scale);
+        Dir[2] = (float)(R3 * Scale);
         // The push and the x product stay in the FPU; y and z are stored as float.
         const double Push = AlchemyRand01() * Magnitude_;
-        const double TargetX = static_cast<double>(Dir[0]) * Push;
-        const float TargetY = static_cast<float>(static_cast<double>(Dir[1]) * Push);
-        const float TargetZ = static_cast<float>(static_cast<double>(Dir[2]) * Push);
+        const double TargetX = (double)Dir[0] * Push;
+        const float TargetY = (float)((double)Dir[1] * Push);
+        const float TargetZ = (float)((double)Dir[2] * Push);
         LerpVel3(Vel, TargetX, TargetY, TargetZ, Blend_);
     }
 
@@ -719,11 +719,11 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FFxCollideFieldPropertySet::GetPropAnimatedSingleRamp(
         unsigned long Hash, INestedSingleRamp** Out)
     {
-        if (Hash == kCollideFieldReflectivityHash || Hash == 0xE462B789u)
+        if (Hash == kCollideFieldReflectivityHash || Hash == 0xE462B789)
             return HandOutFieldRamp(ReflectRamp, Out);
-        if (Hash == kCollideFieldWidthHash || Hash == 0x061AAF28u)
+        if (Hash == kCollideFieldWidthHash || Hash == 0x061AAF28)
             return HandOutFieldRamp(WidthRamp, Out);
-        if (Hash == kCollideFieldHeightHash || Hash == 0x16FF3474u)
+        if (Hash == kCollideFieldHeightHash || Hash == 0x16FF3474)
             return HandOutFieldRamp(HeightRamp, Out);
         return GR_ALE_CREATE_FAIL;
     }
@@ -742,7 +742,7 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FxCollideField::UpdateNode(float Dt)
     {
         TickLifetime(Dt);
-        Reflect_ = static_cast<float>(CollideProps()->ReflectRamp->Eval(AppearanceOuterTime_, Age_));
+        Reflect_ = (float)CollideProps()->ReflectRamp->Eval(AppearanceOuterTime_, Age_);
         UpdateDt_ = Dt;
         return GR_OK;
     }
@@ -759,9 +759,9 @@ namespace AlchemyImpl
                      NormalSource);
         std::memcpy(Normal_, &RotatedNormal, sizeof(RotatedNormal));
         // The length stays in the FPU. No zero-length guard.
-        const double LengthSq = static_cast<double>(Normal_[0]) * Normal_[0] +
-                                static_cast<double>(Normal_[1]) * Normal_[1] +
-                                static_cast<double>(Normal_[2]) * Normal_[2];
+        const double LengthSq = (double)Normal_[0] * Normal_[0] +
+                                (double)Normal_[1] * Normal_[1] +
+                                (double)Normal_[2] * Normal_[2];
         const double InvLength = 1.0 / ComputeAlchemyFpuSquareRoot(LengthSq);
         StoreAlchemyFpuFloat(Normal_[0], InvLength * Normal_[0]);
         StoreAlchemyFpuFloat(Normal_[1], InvLength * Normal_[1]);
@@ -790,16 +790,16 @@ namespace AlchemyImpl
                               Pos[2] + ScaledNormal_[2] };
         const float T1[3] = { T0[0] - Corner_[0], T0[1] - Corner_[1], T0[2] - Corner_[2] };
         // An ordered D0 < 0 exits; equal and unordered go on.
-        const double D0Ext = (static_cast<double>(T1[2]) * N[2] + static_cast<double>(T1[1]) * N[1]) +
-                             static_cast<double>(T1[0]) * N[0];
+        const double D0Ext = ((double)T1[2] * N[2] + (double)T1[1] * N[1]) +
+                             (double)T1[0] * N[0];
         if (D0Ext < 0.0)
             return;
-        const float D0 = static_cast<float>(D0Ext);
+        const float D0 = (float)D0Ext;
 
         const float S = UpdateDt_;
         const float V1[3] = { S * Vel[0], S * Vel[1], S * Vel[2] };
-        const double VnExt = (static_cast<double>(V1[2]) * N[2] + static_cast<double>(V1[1]) * N[1]) +
-                             static_cast<double>(V1[0]) * N[0];
+        const double VnExt = ((double)V1[2] * N[2] + (double)V1[1] * N[1]) +
+                             (double)V1[0] * N[0];
         if (VnExt < 0.0)
             return;
 
@@ -808,49 +808,49 @@ namespace AlchemyImpl
         const float V3[3] = { V2[0] + T0[0], V2[1] + T0[1], V2[2] + T0[2] };
         const float V4[3] = { V3[0] - Corner_[0], V3[1] - Corner_[1], V3[2] - Corner_[2] };
         // <= 0 or unordered goes on.
-        const double D1 = (static_cast<double>(V4[2]) * N[2] + static_cast<double>(V4[1]) * N[1]) +
-                          static_cast<double>(V4[0]) * N[0];
+        const double D1 = ((double)V4[2] * N[2] + (double)V4[1] * N[1]) +
+                          (double)V4[0] * N[0];
         if (D1 > 0.0)
             return;
 
         // Uses the float-stored D0.
-        const float T = static_cast<float>(static_cast<double>(D0) /
-                                           (static_cast<double>(D0) - D1));
+        const float T = (float)((double)D0 /
+                                           ((double)D0 - D1));
         const float V5[3] = { V2[0] * T, V2[1] * T, V2[2] * T };
         Pos[0] = V5[0] + T0[0];
         Pos[1] = V5[1] + T0[1];
         Pos[2] = V5[2] + T0[2];
 
         // Speed <= 0.001 or unordered returns with the position already written.
-        const float Speed = static_cast<float>(
-            std::sqrt(static_cast<double>(Vel[0]) * Vel[0] + static_cast<double>(Vel[1]) * Vel[1] +
-                      static_cast<double>(Vel[2]) * Vel[2]));
-        if (!(static_cast<double>(Speed) > kCollideSpeedEpsilon))
+        const float Speed = (float)(
+            std::sqrt((double)Vel[0] * Vel[0] + (double)Vel[1] * Vel[1] +
+                      (double)Vel[2] * Vel[2]));
+        if (!((double)Speed > kCollideSpeedEpsilon))
             return;
 
-        const double InvSpeed = 1.0 / static_cast<double>(Speed);
-        const float Dir[3] = { static_cast<float>(InvSpeed * Vel[0]),
-                               static_cast<float>(InvSpeed * Vel[1]),
-                               static_cast<float>(InvSpeed * Vel[2]) };
+        const double InvSpeed = 1.0 / (double)Speed;
+        const float Dir[3] = { (float)(InvSpeed * Vel[0]),
+                               (float)(InvSpeed * Vel[1]),
+                               (float)(InvSpeed * Vel[2]) };
         // Reflection: FUN_0621a490 scales a copy of N by K; FUN_0621a460 subtracts Dir.
         const double DotDirN =
-            (static_cast<double>(Dir[2]) * N[2] + static_cast<double>(Dir[1]) * N[1]) +
-            static_cast<double>(Dir[0]) * N[0];
-        const float K = static_cast<float>(DotDirN + DotDirN);
+            ((double)Dir[2] * N[2] + (double)Dir[1] * N[1]) +
+            (double)Dir[0] * N[0];
+        const float K = (float)(DotDirN + DotDirN);
         float Reflected[3] = { K * N[0], K * N[1], K * N[2] };
         Reflected[0] = Reflected[0] - Dir[0];
         Reflected[1] = Reflected[1] - Dir[1];
         Reflected[2] = Reflected[2] - Dir[2];
-        const double VelScale = -(static_cast<double>(Speed) * Reflect_);
-        Vel[0] = static_cast<float>(VelScale * Reflected[0]);
-        Vel[1] = static_cast<float>(VelScale * Reflected[1]);
-        Vel[2] = static_cast<float>(VelScale * Reflected[2]);
+        const double VelScale = -((double)Speed * Reflect_);
+        Vel[0] = (float)(VelScale * Reflected[0]);
+        Vel[1] = (float)(VelScale * Reflected[1]);
+        Vel[2] = (float)(VelScale * Reflected[2]);
 
         // The rest of the step, along the reflected velocity.
-        const double Residual = (1.0 - static_cast<double>(T)) * S;
-        const float W[3] = { static_cast<float>(Residual * Vel[0]),
-                             static_cast<float>(Residual * Vel[1]),
-                             static_cast<float>(Residual * Vel[2]) };
+        const double Residual = (1.0 - (double)T) * S;
+        const float W[3] = { (float)(Residual * Vel[0]),
+                             (float)(Residual * Vel[1]),
+                             (float)(Residual * Vel[2]) };
         Pos[0] = Pos[0] - W[0];
         Pos[1] = Pos[1] - W[1];
         Pos[2] = Pos[2] - W[2];
@@ -920,8 +920,8 @@ namespace AlchemyImpl
         UpdateDt_ = Dt;
         TickLifetime(Dt);
         const double Radius = DustProps()->RadiusRamp->Eval(AppearanceOuterTime_, Age_);
-        Radius_ = static_cast<float>(Radius);
-        RadiusSq_ = static_cast<float>(Radius * Radius);
+        Radius_ = (float)Radius;
+        RadiusSq_ = (float)(Radius * Radius);
         return GR_OK;
     }
 
@@ -944,9 +944,9 @@ namespace AlchemyImpl
         Math->InverseTransform(Local,
                                           NodeWorldXform_,
                                           *reinterpret_cast<const Vector*>(PosVel6)); // +0x3C
-        const double DistSqExt = (static_cast<double>(Local.y) * Local.y +
-                                  static_cast<double>(Local.x) * Local.x) +
-                                 static_cast<double>(Local.z) * Local.z;
+        const double DistSqExt = ((double)Local.y * Local.y +
+                                  (double)Local.x * Local.x) +
+                                 (double)Local.z * Local.z;
         float DistSq;
         StoreAlchemyFpuFloat(DistSq, DistSqExt);
         if (DistSqExt > RadiusSq_)
@@ -955,20 +955,20 @@ namespace AlchemyImpl
             return;
         }
         const double Height =
-            1.0 - (static_cast<double>(Radius_) - Local.z) /
-                      (static_cast<double>(Radius_) + static_cast<double>(Radius_));
+            1.0 - ((double)Radius_ - Local.z) /
+                      ((double)Radius_ + (double)Radius_);
         double Fade = 1.0;
         if (Local.z < 0.0f)
         {
             const float Band = RadiusSq_ * 0.8f;
             if (DistSq > Band)
-                Fade = 1.0 - (static_cast<double>(DistSq) - Band) /
-                                 (static_cast<double>(RadiusSq_) - Band);
+                Fade = 1.0 - ((double)DistSq - Band) /
+                                 ((double)RadiusSq_ - Band);
         }
         const double NewAge = Height * Fade * 10.0f;
-        *Age = static_cast<float>(NewAge);
+        *Age = (float)NewAge;
         if (G_DustAgeMinusUpdateDt != 0)
-            *Age = static_cast<float>(NewAge - UpdateDt_);
+            *Age = (float)(NewAge - UpdateDt_);
     }
 
 } // namespace AlchemyImpl

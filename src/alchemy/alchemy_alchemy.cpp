@@ -305,9 +305,9 @@ namespace AlchemyImpl
                     Ext[0] = '\0';
             }
             unsigned int SuffixBits;
-            SuffixBits = static_cast<unsigned int>(Suffix);
+            SuffixBits = (unsigned int)Suffix;
             ++SuffixBits;
-            Suffix = static_cast<int>(SuffixBits);
+            Suffix = (int)SuffixBits;
             std::sprintf(G_NodeLibraryResolvedName, "%s#%d%s", Base, Suffix, Ext);
             CurrentName = G_NodeLibraryResolvedName;
         }
@@ -419,7 +419,7 @@ namespace AlchemyImpl
             FdumpAlchemyWarning(0x12C, kMsgDrawWithoutBegin);
             return GR_GENERIC;
         }
-        G_DrawCookie = static_cast<unsigned long>(reinterpret_cast<unsigned int>(Cookie));
+        G_DrawCookie = (unsigned long)reinterpret_cast<unsigned int>(Cookie);
         IDAComponent* Start = StartNode;
         if (Start == nullptr)
             Start = G_RootNode;
@@ -570,7 +570,7 @@ namespace AlchemyImpl
         if (Start == nullptr)
             Start = G_RootNode;
         if (Start == nullptr)
-            return static_cast<GENRESULT>(0xfffffff8);
+            return (GENRESULT)0xfffffff8;
 
         bool bFound = false;
         WalkNodePreOrder(Start, [&](IDAComponent* Node) {
@@ -585,7 +585,7 @@ namespace AlchemyImpl
             }
             return true;
         });
-        return bFound ? GR_OK : static_cast<GENRESULT>(0xfffffff8);
+        return bFound ? GR_OK : (GENRESULT)0xfffffff8;
     }
 
     GENRESULT DACOM_API FAlchemy::SetUpdateCallback(void* Fn)
@@ -673,7 +673,7 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FAlchemy::EnqueueAppearance(void* ListIndexRaw, IDAComponent* AppearanceRaw)
     {
         const unsigned long ListIndex =
-            static_cast<unsigned long>(reinterpret_cast<unsigned int>(ListIndexRaw));
+            (unsigned long)reinterpret_cast<unsigned int>(ListIndexRaw);
         return EnqueueAppearanceToList(ListIndex, AppearanceRaw);
     }
 

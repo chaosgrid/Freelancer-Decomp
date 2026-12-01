@@ -32,8 +32,8 @@
 // alchemy_common.h.
 namespace AlchemyImpl
 {
-    const GENRESULT GR_ALE_LOAD_FAIL = static_cast<GENRESULT>(0xFFFFFFFA);
-    const GENRESULT GR_ALE_CREATE_FAIL = static_cast<GENRESULT>(0xFFFFFFF8);
+    const GENRESULT GR_ALE_LOAD_FAIL = (GENRESULT)0xFFFFFFFA;
+    const GENRESULT GR_ALE_CREATE_FAIL = (GENRESULT)0xFFFFFFF8;
     const void* kRegisterPriority = reinterpret_cast<void*>(0x80000000);
 
     const char kAleNodeName[] = "ALEffectLib";
@@ -58,38 +58,38 @@ namespace AlchemyImpl
     // unlike DACOM_CRC::GetCRC32 which lowercases. VisEffect effect_crc and
     // InsertArchetype keys are this hash of the ALE effect name.
     static const unsigned long kAlchemyCrc32Table[256] = {
-        0x00000000u, 0x09073096u, 0x120E612Cu, 0x1B0951BAu, 0xFF6DC419u, 0xF66AF48Fu, 0xED63A535u, 0xE46495A3u,
-        0xFEDB8832u, 0xF7DCB8A4u, 0xECD5E91Eu, 0xE5D2D988u, 0x01B64C2Bu, 0x08B17CBDu, 0x13B82D07u, 0x1ABF1D91u,
-        0xFDB71064u, 0xF4B020F2u, 0xEFB97148u, 0xE6BE41DEu, 0x02DAD47Du, 0x0BDDE4EBu, 0x10D4B551u, 0x19D385C7u,
-        0x036C9856u, 0x0A6BA8C0u, 0x1162F97Au, 0x1865C9ECu, 0xFC015C4Fu, 0xF5066CD9u, 0xEE0F3D63u, 0xE7080DF5u,
-        0xFB6E20C8u, 0xF269105Eu, 0xE96041E4u, 0xE0677172u, 0x0403E4D1u, 0x0D04D447u, 0x160D85FDu, 0x1F0AB56Bu,
-        0x05B5A8FAu, 0x0CB2986Cu, 0x17BBC9D6u, 0x1EBCF940u, 0xFAD86CE3u, 0xF3DF5C75u, 0xE8D60DCFu, 0xE1D13D59u,
-        0x06D930ACu, 0x0FDE003Au, 0x14D75180u, 0x1DD06116u, 0xF9B4F4B5u, 0xF0B3C423u, 0xEBBA9599u, 0xE2BDA50Fu,
-        0xF802B89Eu, 0xF1058808u, 0xEA0CD9B2u, 0xE30BE924u, 0x076F7C87u, 0x0E684C11u, 0x15611DABu, 0x1C662D3Du,
-        0xF6DC4190u, 0xFFDB7106u, 0xE4D220BCu, 0xEDD5102Au, 0x09B18589u, 0x00B6B51Fu, 0x1BBFE4A5u, 0x12B8D433u,
-        0x0807C9A2u, 0x0100F934u, 0x1A09A88Eu, 0x130E9818u, 0xF76A0DBBu, 0xFE6D3D2Du, 0xE5646C97u, 0xEC635C01u,
-        0x0B6B51F4u, 0x026C6162u, 0x196530D8u, 0x1062004Eu, 0xF40695EDu, 0xFD01A57Bu, 0xE608F4C1u, 0xEF0FC457u,
-        0xF5B0D9C6u, 0xFCB7E950u, 0xE7BEB8EAu, 0xEEB9887Cu, 0x0ADD1DDFu, 0x03DA2D49u, 0x18D37CF3u, 0x11D44C65u,
-        0x0DB26158u, 0x04B551CEu, 0x1FBC0074u, 0x16BB30E2u, 0xF2DFA541u, 0xFBD895D7u, 0xE0D1C46Du, 0xE9D6F4FBu,
-        0xF369E96Au, 0xFA6ED9FCu, 0xE1678846u, 0xE860B8D0u, 0x0C042D73u, 0x05031DE5u, 0x1E0A4C5Fu, 0x170D7CC9u,
-        0xF005713Cu, 0xF90241AAu, 0xE20B1010u, 0xEB0C2086u, 0x0F68B525u, 0x066F85B3u, 0x1D66D409u, 0x1461E49Fu,
-        0x0EDEF90Eu, 0x07D9C998u, 0x1CD09822u, 0x15D7A8B4u, 0xF1B33D17u, 0xF8B40D81u, 0xE3BD5C3Bu, 0xEABA6CADu,
-        0xEDB88320u, 0xE4BFB3B6u, 0xFFB6E20Cu, 0xF6B1D29Au, 0x12D54739u, 0x1BD277AFu, 0x00DB2615u, 0x09DC1683u,
-        0x13630B12u, 0x1A643B84u, 0x016D6A3Eu, 0x086A5AA8u, 0xEC0ECF0Bu, 0xE509FF9Du, 0xFE00AE27u, 0xF7079EB1u,
-        0x100F9344u, 0x1908A3D2u, 0x0201F268u, 0x0B06C2FEu, 0xEF62575Du, 0xE66567CBu, 0xFD6C3671u, 0xF46B06E7u,
-        0xEED41B76u, 0xE7D32BE0u, 0xFCDA7A5Au, 0xF5DD4ACCu, 0x11B9DF6Fu, 0x18BEEFF9u, 0x03B7BE43u, 0x0AB08ED5u,
-        0x16D6A3E8u, 0x1FD1937Eu, 0x04D8C2C4u, 0x0DDFF252u, 0xE9BB67F1u, 0xE0BC5767u, 0xFBB506DDu, 0xF2B2364Bu,
-        0xE80D2BDAu, 0xE10A1B4Cu, 0xFA034AF6u, 0xF3047A60u, 0x1760EFC3u, 0x1E67DF55u, 0x056E8EEFu, 0x0C69BE79u,
-        0xEB61B38Cu, 0xE266831Au, 0xF96FD2A0u, 0xF068E236u, 0x140C7795u, 0x1D0B4703u, 0x060216B9u, 0x0F05262Fu,
-        0x15BA3BBEu, 0x1CBD0B28u, 0x07B45A92u, 0x0EB36A04u, 0xEAD7FFA7u, 0xE3D0CF31u, 0xF8D99E8Bu, 0xF1DEAE1Du,
-        0x1B64C2B0u, 0x1263F226u, 0x096AA39Cu, 0x006D930Au, 0xE40906A9u, 0xED0E363Fu, 0xF6076785u, 0xFF005713u,
-        0xE5BF4A82u, 0xECB87A14u, 0xF7B12BAEu, 0xFEB61B38u, 0x1AD28E9Bu, 0x13D5BE0Du, 0x08DCEFB7u, 0x01DBDF21u,
-        0xE6D3D2D4u, 0xEFD4E242u, 0xF4DDB3F8u, 0xFDDA836Eu, 0x19BE16CDu, 0x10B9265Bu, 0x0BB077E1u, 0x02B74777u,
-        0x18085AE6u, 0x110F6A70u, 0x0A063BCAu, 0x03010B5Cu, 0xE7659EFFu, 0xEE62AE69u, 0xF56BFFD3u, 0xFC6CCF45u,
-        0xE00AE278u, 0xE90DD2EEu, 0xF2048354u, 0xFB03B3C2u, 0x1F672661u, 0x166016F7u, 0x0D69474Du, 0x046E77DBu,
-        0x1ED16A4Au, 0x17D65ADCu, 0x0CDF0B66u, 0x05D83BF0u, 0xE1BCAE53u, 0xE8BB9EC5u, 0xF3B2CF7Fu, 0xFAB5FFE9u,
-        0x1DBDF21Cu, 0x14BAC28Au, 0x0FB39330u, 0x06B4A3A6u, 0xE2D03605u, 0xEBD70693u, 0xF0DE5729u, 0xF9D967BFu,
-        0xE3667A2Eu, 0xEA614AB8u, 0xF1681B02u, 0xF86F2B94u, 0x1C0BBE37u, 0x150C8EA1u, 0x0E05DF1Bu, 0x0702EF8Du,
+        0x00000000u, 0x09073096u, 0x120E612Cu, 0x1B0951BAu, 0xFF6DC419, 0xF66AF48F, 0xED63A535, 0xE46495A3,
+        0xFEDB8832, 0xF7DCB8A4, 0xECD5E91E, 0xE5D2D988, 0x01B64C2Bu, 0x08B17CBDu, 0x13B82D07u, 0x1ABF1D91u,
+        0xFDB71064, 0xF4B020F2, 0xEFB97148, 0xE6BE41DE, 0x02DAD47Du, 0x0BDDE4EBu, 0x10D4B551u, 0x19D385C7u,
+        0x036C9856u, 0x0A6BA8C0u, 0x1162F97Au, 0x1865C9ECu, 0xFC015C4F, 0xF5066CD9, 0xEE0F3D63, 0xE7080DF5,
+        0xFB6E20C8, 0xF269105E, 0xE96041E4, 0xE0677172, 0x0403E4D1u, 0x0D04D447u, 0x160D85FDu, 0x1F0AB56Bu,
+        0x05B5A8FAu, 0x0CB2986Cu, 0x17BBC9D6u, 0x1EBCF940u, 0xFAD86CE3, 0xF3DF5C75, 0xE8D60DCF, 0xE1D13D59,
+        0x06D930ACu, 0x0FDE003Au, 0x14D75180u, 0x1DD06116u, 0xF9B4F4B5, 0xF0B3C423, 0xEBBA9599, 0xE2BDA50F,
+        0xF802B89E, 0xF1058808, 0xEA0CD9B2, 0xE30BE924, 0x076F7C87u, 0x0E684C11u, 0x15611DABu, 0x1C662D3Du,
+        0xF6DC4190, 0xFFDB7106, 0xE4D220BC, 0xEDD5102A, 0x09B18589u, 0x00B6B51Fu, 0x1BBFE4A5u, 0x12B8D433u,
+        0x0807C9A2u, 0x0100F934u, 0x1A09A88Eu, 0x130E9818u, 0xF76A0DBB, 0xFE6D3D2D, 0xE5646C97, 0xEC635C01,
+        0x0B6B51F4u, 0x026C6162u, 0x196530D8u, 0x1062004Eu, 0xF40695ED, 0xFD01A57B, 0xE608F4C1, 0xEF0FC457,
+        0xF5B0D9C6, 0xFCB7E950, 0xE7BEB8EA, 0xEEB9887C, 0x0ADD1DDFu, 0x03DA2D49u, 0x18D37CF3u, 0x11D44C65u,
+        0x0DB26158u, 0x04B551CEu, 0x1FBC0074u, 0x16BB30E2u, 0xF2DFA541, 0xFBD895D7, 0xE0D1C46D, 0xE9D6F4FB,
+        0xF369E96A, 0xFA6ED9FC, 0xE1678846, 0xE860B8D0, 0x0C042D73u, 0x05031DE5u, 0x1E0A4C5Fu, 0x170D7CC9u,
+        0xF005713C, 0xF90241AA, 0xE20B1010, 0xEB0C2086, 0x0F68B525u, 0x066F85B3u, 0x1D66D409u, 0x1461E49Fu,
+        0x0EDEF90Eu, 0x07D9C998u, 0x1CD09822u, 0x15D7A8B4u, 0xF1B33D17, 0xF8B40D81, 0xE3BD5C3B, 0xEABA6CAD,
+        0xEDB88320, 0xE4BFB3B6, 0xFFB6E20C, 0xF6B1D29A, 0x12D54739u, 0x1BD277AFu, 0x00DB2615u, 0x09DC1683u,
+        0x13630B12u, 0x1A643B84u, 0x016D6A3Eu, 0x086A5AA8u, 0xEC0ECF0B, 0xE509FF9D, 0xFE00AE27, 0xF7079EB1,
+        0x100F9344u, 0x1908A3D2u, 0x0201F268u, 0x0B06C2FEu, 0xEF62575D, 0xE66567CB, 0xFD6C3671, 0xF46B06E7,
+        0xEED41B76, 0xE7D32BE0, 0xFCDA7A5A, 0xF5DD4ACC, 0x11B9DF6Fu, 0x18BEEFF9u, 0x03B7BE43u, 0x0AB08ED5u,
+        0x16D6A3E8u, 0x1FD1937Eu, 0x04D8C2C4u, 0x0DDFF252u, 0xE9BB67F1, 0xE0BC5767, 0xFBB506DD, 0xF2B2364B,
+        0xE80D2BDA, 0xE10A1B4C, 0xFA034AF6, 0xF3047A60, 0x1760EFC3u, 0x1E67DF55u, 0x056E8EEFu, 0x0C69BE79u,
+        0xEB61B38C, 0xE266831A, 0xF96FD2A0, 0xF068E236, 0x140C7795u, 0x1D0B4703u, 0x060216B9u, 0x0F05262Fu,
+        0x15BA3BBEu, 0x1CBD0B28u, 0x07B45A92u, 0x0EB36A04u, 0xEAD7FFA7, 0xE3D0CF31, 0xF8D99E8B, 0xF1DEAE1D,
+        0x1B64C2B0u, 0x1263F226u, 0x096AA39Cu, 0x006D930Au, 0xE40906A9, 0xED0E363F, 0xF6076785, 0xFF005713,
+        0xE5BF4A82, 0xECB87A14, 0xF7B12BAE, 0xFEB61B38, 0x1AD28E9Bu, 0x13D5BE0Du, 0x08DCEFB7u, 0x01DBDF21u,
+        0xE6D3D2D4, 0xEFD4E242, 0xF4DDB3F8, 0xFDDA836E, 0x19BE16CDu, 0x10B9265Bu, 0x0BB077E1u, 0x02B74777u,
+        0x18085AE6u, 0x110F6A70u, 0x0A063BCAu, 0x03010B5Cu, 0xE7659EFF, 0xEE62AE69, 0xF56BFFD3, 0xFC6CCF45,
+        0xE00AE278, 0xE90DD2EE, 0xF2048354, 0xFB03B3C2, 0x1F672661u, 0x166016F7u, 0x0D69474Du, 0x046E77DBu,
+        0x1ED16A4Au, 0x17D65ADCu, 0x0CDF0B66u, 0x05D83BF0u, 0xE1BCAE53, 0xE8BB9EC5, 0xF3B2CF7F, 0xFAB5FFE9,
+        0x1DBDF21Cu, 0x14BAC28Au, 0x0FB39330u, 0x06B4A3A6u, 0xE2D03605, 0xEBD70693, 0xF0DE5729, 0xF9D967BF,
+        0xE3667A2E, 0xEA614AB8, 0xF1681B02, 0xF86F2B94, 0x1C0BBE37u, 0x150C8EA1u, 0x0E05DF1Bu, 0x0702EF8Du,
     };
 
     // Kept for any reader of G_Crc32Table / G_bCrc32Ready (alchemy_common.h).
@@ -118,7 +118,7 @@ namespace AlchemyImpl
         const unsigned char* Bytes = reinterpret_cast<const unsigned char*>(Name);
         while (*Bytes != 0)
         {
-            const unsigned long Mix = static_cast<unsigned long>(*Bytes) ^ (Crc & 0xFF);
+            const unsigned long Mix = (unsigned long)(*Bytes) ^ (Crc & 0xFF);
             Crc = (Crc >> 8) ^ G_Crc32Table[Mix];
             Bytes += 1;
         }
@@ -506,7 +506,7 @@ namespace AlchemyImpl
         if (Pool == nullptr || Link == nullptr || Pool->Items == nullptr ||
             Pool->FreeNodes == nullptr || Pool->Stride < 0x30)
             return nullptr;
-        const unsigned long Index = static_cast<unsigned long>(Link - Pool->FreeNodes);
+        const unsigned long Index = (unsigned long)(Link - Pool->FreeNodes);
         if (Index >= Pool->Capacity)
             return nullptr;
         return reinterpret_cast<FPooledParticle*>(static_cast<unsigned char*>(Pool->Items) +
@@ -562,16 +562,16 @@ namespace AlchemyImpl
     // per axis, at the float store. Callers never pass null.
     void LerpVel3(float* Vel, const float* Target, float Alpha)
     {
-        LerpVel3(Vel, static_cast<double>(Target[0]), Target[1], Target[2], Alpha);
+        LerpVel3(Vel, (double)Target[0], Target[1], Target[2], Alpha);
     }
 
     // The same lerp when the x target never left the FPU (radial 0x062366a9 / turbulence
     // 0x0623e427): x stays double; y and z were rounded to float.
     void LerpVel3(float* Vel, double TargetX, float TargetY, float TargetZ, float Alpha)
     {
-        Vel[0] = static_cast<float>((TargetX - Vel[0]) * Alpha + Vel[0]);
-        Vel[1] = static_cast<float>((static_cast<double>(TargetY) - Vel[1]) * Alpha + Vel[1]);
-        Vel[2] = static_cast<float>((static_cast<double>(TargetZ) - Vel[2]) * Alpha + Vel[2]);
+        Vel[0] = (float)((TargetX - Vel[0]) * Alpha + Vel[0]);
+        Vel[1] = (float)(((double)TargetY - Vel[1]) * Alpha + Vel[1]);
+        Vel[2] = (float)(((double)TargetZ - Vel[2]) * Alpha + Vel[2]);
     }
 
 
@@ -586,15 +586,15 @@ namespace AlchemyImpl
     double AlchemyRand01()
     {
         const unsigned long State = G_AlchemyRandState;
-        unsigned long Mixed = ((State & 0xFFu) << 8) ^ (State & 0xFF00u);
-        Mixed |= (G_AlchemyRandCounter ^ State) & 0xFFu;
-        const unsigned long Bit = ((State >> 14) & 1u) ^ (State & 1u);
+        unsigned long Mixed = ((State & 0xFF) << 8) ^ (State & 0xFF00);
+        Mixed |= (G_AlchemyRandCounter ^ State) & 0xFF;
+        const unsigned long Bit = ((State >> 14) & 1) ^ (State & 1);
         G_AlchemyRandCounter = G_AlchemyRandCounter + 1;
         const unsigned long Next = Bit + Mixed * 2;
         G_AlchemyRandState = Next;
-        const unsigned long Byte = (Next & 0xFFu) ^ ((Next >> 8) & 0xFFu);
-        return static_cast<double>(static_cast<long>(Byte)) *
-               static_cast<double>(kAlchemyRandScale);
+        const unsigned long Byte = (Next & 0xFF) ^ ((Next >> 8) & 0xFF);
+        return (double)(long)Byte *
+               (double)kAlchemyRandScale;
     }
 
     // FUN_062188c0 (basic; perp FUN_06234c70, rect FUN_0623a4a0, oriented FUN_0622de40 are
@@ -612,7 +612,7 @@ namespace AlchemyImpl
         FPooledParticle* Particle = Owner->InstanceListHead_;
         while (Particle != nullptr)
         {
-            Particle->Age = static_cast<float>(static_cast<double>(Dt) + Particle->Age);
+            Particle->Age = (float)((double)Dt + Particle->Age);
             if (Particle->Age > Particle->Duration)
             {
                 FPooledParticle* const Next = Particle->Next;
@@ -627,12 +627,12 @@ namespace AlchemyImpl
             else
             {
                 // Retail rounds only the Z product before the three additions.
-                const double DeltaX = static_cast<double>(Dt) * Particle->Vel.x;
-                const double DeltaY = static_cast<double>(Dt) * Particle->Vel.y;
-                const float DeltaZ = static_cast<float>(static_cast<double>(Dt) * Particle->Vel.z);
-                Particle->Pos.x = static_cast<float>(DeltaX + Particle->Pos.x);
-                Particle->Pos.y = static_cast<float>(DeltaY + Particle->Pos.y);
-                Particle->Pos.z = static_cast<float>(static_cast<double>(DeltaZ) + Particle->Pos.z);
+                const double DeltaX = (double)Dt * Particle->Vel.x;
+                const double DeltaY = (double)Dt * Particle->Vel.y;
+                const float DeltaZ = (float)((double)Dt * Particle->Vel.z);
+                Particle->Pos.x = (float)(DeltaX + Particle->Pos.x);
+                Particle->Pos.y = (float)(DeltaY + Particle->Pos.y);
+                Particle->Pos.z = (float)((double)DeltaZ + Particle->Pos.z);
                 Particle = Particle->Next;
             }
         }
@@ -738,7 +738,7 @@ namespace AlchemyImpl
         Pool->FreeCount -= 1;
         UnlinkPoolNode(&Pool->FreeHead, &Pool->FreeTail, Node);
         AppendPoolNode(&Pool->UsedHead, &Pool->UsedTail, Node);
-        const unsigned long LinkOffset = static_cast<unsigned long>(
+        const unsigned long LinkOffset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(Node) -
             reinterpret_cast<std::uintptr_t>(Pool->FreeNodes));
         const unsigned long ItemOffset = (LinkOffset >> 3) * Pool->Stride;
@@ -748,7 +748,7 @@ namespace AlchemyImpl
 
     void FreePoolItem(FAppearancePool* Pool, void* Item)
     {
-        const unsigned long Offset = static_cast<unsigned long>(
+        const unsigned long Offset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(Item) -
             reinterpret_cast<std::uintptr_t>(Pool->Items));
         const unsigned long Index = Offset / Pool->Stride;
@@ -866,7 +866,7 @@ namespace AlchemyImpl
 
     static unsigned long MaxSignedDword(unsigned long Left, unsigned long Right)
     {
-        return static_cast<long>(Left) > static_cast<long>(Right) ? Left : Right;
+        return (long)Left > (long)Right ? Left : Right;
     }
 
     // FUN_06202260: the VB hint and draw-context limit have distinct initial values.
@@ -979,8 +979,8 @@ namespace AlchemyImpl
                                   unsigned long Diffuse, float U, float V)
     {
         const long Count = Context.VertCount;
-        if (Count > static_cast<long>(Context.RequestedVerts))
-            return static_cast<unsigned short>(Context.RequestedVerts);
+        if (Count > (long)Context.RequestedVerts)
+            return (unsigned short)Context.RequestedVerts;
         FAlchemyVertex* const Vert = Context.LockedVerts;
         Vert->X = X;
         Vert->Y = Y;
@@ -989,8 +989,8 @@ namespace AlchemyImpl
         Vert->U = U;
         Vert->V = V;
         Context.LockedVerts = Vert + 1;
-        Context.VertCount = static_cast<unsigned short>(Count + 1);
-        return static_cast<unsigned short>(Count);
+        Context.VertCount = (unsigned short)(Count + 1);
+        return (unsigned short)Count;
     }
 
     // FUN_06208b50 (thiscall, RET 0x10), 0x06208b50..0x06208bb2: (u16 [+6]) + 5 > [+0x1c]
@@ -999,7 +999,7 @@ namespace AlchemyImpl
     void AlSubmitQuadIndices(FAlDrawContext& Context, unsigned short I0, unsigned short I1,
                              unsigned short I2, unsigned short I3)
     {
-        if (static_cast<long>(Context.IndexCount) + 5 > static_cast<long>(Context.RequestedIndices))
+        if ((long)Context.IndexCount + 5 > (long)Context.RequestedIndices)
             return;
         unsigned short* const Index = Context.LockedIndices;
         Index[0] = I0;
@@ -1008,8 +1008,8 @@ namespace AlchemyImpl
         Index[3] = I2;
         Index[4] = I1;
         Index[5] = I3;
-        Context.IndexCount = static_cast<unsigned short>(Context.IndexCount + 6);
-        Context.PrimCount = static_cast<unsigned short>(Context.PrimCount + 2);
+        Context.IndexCount = (unsigned short)(Context.IndexCount + 6);
+        Context.PrimCount = (unsigned short)(Context.PrimCount + 2);
         Context.LockedIndices = Index + 6;
     }
 
@@ -1019,14 +1019,14 @@ namespace AlchemyImpl
     void AlSubmitTriangleIndices(FAlDrawContext& Context, unsigned short I0, unsigned short I1,
                                  unsigned short I2)
     {
-        if (static_cast<long>(Context.IndexCount) + 2 > static_cast<long>(Context.RequestedIndices))
+        if ((long)Context.IndexCount + 2 > (long)Context.RequestedIndices)
             return;
         unsigned short* const Index = Context.LockedIndices;
         Index[0] = I0;
         Index[1] = I1;
         Index[2] = I2;
-        Context.IndexCount = static_cast<unsigned short>(Context.IndexCount + 3);
-        Context.PrimCount = static_cast<unsigned short>(Context.PrimCount + 1);
+        Context.IndexCount = (unsigned short)(Context.IndexCount + 3);
+        Context.PrimCount = (unsigned short)(Context.PrimCount + 1);
         Context.LockedIndices = Index + 3;
     }
 
@@ -1035,7 +1035,7 @@ namespace AlchemyImpl
     static void ComputeSinCosSse(float AngleRadians, float* Out)
     {
         const unsigned long AngleBits = BitCast<unsigned long>(AngleRadians);
-        const unsigned long AbsBits = AngleBits & 0x7FFFFFFFu;
+        const unsigned long AbsBits = AngleBits & 0x7FFFFFFF;
         const float AbsAngle = BitCast<float>(AbsBits);
         __m128 CosValue = _mm_load_ss(&AbsAngle);
         CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0x3F22F983u)));
@@ -1044,9 +1044,9 @@ namespace AlchemyImpl
         const int CosQuadrant = _mm_cvtt_ss2si(CosValue);
         const int SinQuadrant = _mm_cvtt_ss2si(SinValue);
         const unsigned long CosSign =
-            (static_cast<unsigned long>(CosQuadrant) << 30) & 0x80000000u;
-        const unsigned long SinSign = (AngleBits & 0x80000000u) ^
-            ((static_cast<unsigned long>(SinQuadrant) << 30) & 0x80000000u);
+            ((unsigned long)CosQuadrant << 30) & 0x80000000;
+        const unsigned long SinSign = (AngleBits & 0x80000000) ^
+            (((unsigned long)SinQuadrant << 30) & 0x80000000);
         const __m128 CosQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), CosQuadrant);
         const __m128 SinQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), SinQuadrant);
         CosValue = _mm_sub_ss(CosValue, CosQuadrantFloat);
@@ -1062,9 +1062,9 @@ namespace AlchemyImpl
         SinValue = _mm_mul_ss(SinValue, SinValue);
         BitCopy(Out[0], CosSign);
         const __m128 CosSquare = CosValue;
-        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0xBB996966u)));
+        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0xBB996966)));
         const __m128 SinSquare = SinValue;
-        SinValue = _mm_mul_ss(SinValue, _mm_set_ss(BitCast<float>(0xBB996966u)));
+        SinValue = _mm_mul_ss(SinValue, _mm_set_ss(BitCast<float>(0xBB996966)));
         CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
         BitCopy(Out[1], SinSign);
         SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
@@ -1072,8 +1072,8 @@ namespace AlchemyImpl
         const __m128 CosSignValue = _mm_load_ss(&Out[0]);
         SinValue = _mm_mul_ss(SinValue, SinSquare);
         const __m128 SinSignValue = _mm_load_ss(&Out[1]);
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0xBF255DE7u)));
-        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0xBF255DE7u)));
+        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
+        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
         CosValue = _mm_mul_ss(CosValue, CosSquare);
         CosFactor = _mm_or_ps(CosFactor, CosSignValue);
         SinValue = _mm_mul_ss(SinValue, SinSquare);
@@ -1126,7 +1126,7 @@ namespace AlchemyImpl
     {
         Context.RequestedVerts = VertCount;
         Context.RequestedIndices = IndexCount;
-        if (static_cast<long>(G_DrawMaxVertices) < static_cast<long>(VertCount))
+        if ((long)G_DrawMaxVertices < (long)VertCount)
         {
             char Message[256];
             _snprintf(Message, sizeof(Message), kMsgMaxVerticesExceeded, VertCount,
@@ -1135,7 +1135,7 @@ namespace AlchemyImpl
             FdumpDrawContextError(0x76, Message);
             return false;
         }
-        if (static_cast<long>(G_DrawMaxIndices) < static_cast<long>(IndexCount))
+        if ((long)G_DrawMaxIndices < (long)IndexCount)
         {
             char Message[256];
             _snprintf(Message, sizeof(Message), kMsgMaxIndicesExceeded, IndexCount,
@@ -1156,7 +1156,7 @@ namespace AlchemyImpl
             G_DrawVbHandle, &Context.VbOffset, reinterpret_cast<void**>(&Context.LockedVerts), VertCount);
         const GENRESULT IbLock =
             G_RpIndexBuffer
-                ->LockIb(reinterpret_cast<void*>(static_cast<unsigned int>(-1)),
+                ->LockIb(reinterpret_cast<void*>((unsigned int)(-1)),
                          &Context.IbOffset, reinterpret_cast<void**>(&Context.LockedIndices), IndexCount);
         return VbLock >= 0 && IbLock >= 0;
     }
@@ -1175,13 +1175,13 @@ namespace AlchemyImpl
             return 0;
         }
         CallUnlockVb(G_RpVertexBuffer, G_DrawVbHandle);
-        CallUnlockIb(G_RpIndexBuffer, reinterpret_cast<void*>(static_cast<unsigned int>(-1)));
-        if (static_cast<long>(Context.RequestedVerts) < static_cast<long>(Context.VertCount))
+        CallUnlockIb(G_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
+        if ((long)Context.RequestedVerts < (long)Context.VertCount)
         {
             FdumpDrawContextError(0xA9, kMsgMoreVerts);
             Context.IndexCount = 0;
         }
-        if (static_cast<long>(Context.RequestedIndices) < static_cast<long>(Context.IndexCount))
+        if ((long)Context.RequestedIndices < (long)Context.IndexCount)
         {
             FdumpDrawContextError(0xB1, kMsgMoreIndices);
             Context.IndexCount = 0;
@@ -1205,7 +1205,7 @@ namespace AlchemyImpl
         }
         if (CallSelectVb(G_RpVertexBuffer, G_DrawVbHandle) < 0)
             return GR_OK;
-        if (CallSelectIb(G_RpIndexBuffer, reinterpret_cast<void*>(static_cast<unsigned int>(-1)),
+        if (CallSelectIb(G_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)),
                          Context.VbOffset) < 0)
             return GR_OK;
         CallDrawIndexed(G_RpDraw, Context.Prim, 0, Context.VertCount, Context.IbOffset,
@@ -1313,7 +1313,7 @@ namespace AlchemyImpl
             return strtoul(Buffer, nullptr, 16);
 
         strspn(Buffer, kCharsetDigits);
-        return static_cast<unsigned long>(MsvcrtAtoi(Buffer));
+        return (unsigned long)MsvcrtAtoi(Buffer);
     }
 
     // FUN_06203c20 owns only the parser across exceptions; an open section is
@@ -1336,7 +1336,7 @@ namespace AlchemyImpl
                                      unsigned long Default, unsigned long* Out)
     {
         unsigned long LocalResult =
-            static_cast<unsigned long>(reinterpret_cast<uintptr_t>(Parser));
+            (unsigned long)reinterpret_cast<uintptr_t>(Parser);
         if (Out == nullptr)
             Out = &LocalResult;
 
@@ -1421,7 +1421,7 @@ namespace AlchemyImpl
             return;
         do
         {
-            if (static_cast<unsigned char>(AsFxNode(*Position)->IsNodeDead()) != 0)
+            if ((unsigned char)AsFxNode(*Position)->IsNodeDead() != 0)
             {
                 Owner->EraseAssociatedField(Position);
                 LoopEnd = Owner->AssociatedFields_ + Owner->FieldCount_;
@@ -1613,9 +1613,9 @@ namespace AlchemyImpl
         int Result = Chunk->ReadBytes(Header, 4);
         if (Result < 0)
             return -6;
-        Anim->SetPackedModes(static_cast<unsigned long>(static_cast<long>(Header[0])),
-                             static_cast<unsigned long>(static_cast<long>(Header[1])),
-                             static_cast<unsigned long>(static_cast<long>(Header[2])));
+        Anim->SetPackedModes((unsigned long)(long)Header[0],
+                             (unsigned long)(long)Header[1],
+                             (unsigned long)(long)Header[2]);
         if (Header[3] >= 0)
             return Result;
         for (unsigned long Channel = 0; Channel < 9; ++Channel)
@@ -1950,7 +1950,7 @@ namespace AlchemyImpl
             }
             Hash = RemapNodeLibHash(Hash);
             const unsigned long RemappedType =
-                RemapNodeLibKind(static_cast<unsigned long>(Type), VersionBits);
+                RemapNodeLibKind((unsigned long)Type, VersionBits);
             ReadNodeLibProperty(Chunk, Set, Hash, RemappedType, VersionBits);
         }
         return Result;
@@ -1970,8 +1970,8 @@ namespace AlchemyImpl
         // each. Write results are ignored throughout the writer.
         void WriteRampSingleBlock(FAleChunk* Chunk, IRampSingle* Ramp)
         {
-            const unsigned char Mode = static_cast<unsigned char>(Ramp->GetMode());
-            const unsigned char Count = static_cast<unsigned char>(Ramp->GetKeyCount());
+            const unsigned char Mode = (unsigned char)Ramp->GetMode();
+            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
             Chunk->WriteBytes(&Mode, 1);
             Chunk->WriteBytes(&Count, 1);
             for (unsigned char Index = 0; Index < Count; ++Index)
@@ -1989,8 +1989,8 @@ namespace AlchemyImpl
         // +0x24, GetKeyRgb +0x28 (twelve bytes).
         void WriteRampColorBlock(FAleChunk* Chunk, IRampColor* Ramp)
         {
-            const unsigned char Mode = static_cast<unsigned char>(Ramp->GetMode());
-            const unsigned char Count = static_cast<unsigned char>(Ramp->GetKeyCount());
+            const unsigned char Mode = (unsigned char)Ramp->GetMode();
+            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
             Chunk->WriteBytes(&Mode, 1);
             Chunk->WriteBytes(&Count, 1);
             for (unsigned char Index = 0; Index < Count; ++Index)
@@ -2012,13 +2012,13 @@ namespace AlchemyImpl
         {
             float Weight = 0.0f;
             Single->GetWeight(&Weight);
-            const unsigned long KeyCount = static_cast<unsigned long>(Single->GetKeyCount());
+            const unsigned long KeyCount = (unsigned long)Single->GetKeyCount();
             unsigned long LoopType = 0;
             Single->GetLoopType(&LoopType);
             Chunk->WriteBytes(&Weight, 4);
             Chunk->WriteBytes(&LoopType, 2);
             Chunk->WriteBytes(&KeyCount, 2);
-            const unsigned short Count = static_cast<unsigned short>(KeyCount);
+            const unsigned short Count = (unsigned short)KeyCount;
             for (unsigned short Index = 0; Index < Count; ++Index)
             {
                 float Value[3] = {0.0f, 0.0f, 0.0f};
@@ -2036,8 +2036,8 @@ namespace AlchemyImpl
         // child released.
         void WriteRampSingleRampBlock(FAleChunk* Chunk, INestedSingleRamp* Ramp)
         {
-            const unsigned char Mode = static_cast<unsigned char>(Ramp->GetMode());
-            const unsigned char Count = static_cast<unsigned char>(Ramp->GetKeyCount());
+            const unsigned char Mode = (unsigned char)Ramp->GetMode();
+            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
             Chunk->WriteBytes(&Mode, 1);
             Chunk->WriteBytes(&Count, 1);
             for (unsigned char Index = 0; Index < Count; ++Index)
@@ -2055,8 +2055,8 @@ namespace AlchemyImpl
 
         void WriteAnimatedSingleRampBlock(FAleChunk* Chunk, INestedSingleRamp* Ramp)
         {
-            const unsigned char Mode = static_cast<unsigned char>(Ramp->GetMode());
-            const unsigned char Count = static_cast<unsigned char>(Ramp->GetKeyCount());
+            const unsigned char Mode = (unsigned char)Ramp->GetMode();
+            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
             Chunk->WriteBytes(&Mode, 1);
             Chunk->WriteBytes(&Count, 1);
             for (unsigned char Index = 0; Index < Count; ++Index)
@@ -2076,8 +2076,8 @@ namespace AlchemyImpl
         // GetKeyValue +0x28 (AddRef'd), FUN_0622ad90 per child.
         void WriteRampColorRampBlock(FAleChunk* Chunk, IRampColorRamp* Ramp)
         {
-            const unsigned char Mode = static_cast<unsigned char>(Ramp->GetMode());
-            const unsigned char Count = static_cast<unsigned char>(Ramp->GetKeyCount());
+            const unsigned char Mode = (unsigned char)Ramp->GetMode();
+            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
             Chunk->WriteBytes(&Mode, 1);
             Chunk->WriteBytes(&Count, 1);
             for (unsigned char Index = 0; Index < Count; ++Index)
@@ -2103,9 +2103,9 @@ namespace AlchemyImpl
             unsigned long Modes[3] = {0, 0, 0};
             Anim->GetPackedModes(&Modes[0], &Modes[1], &Modes[2]);
             unsigned char Header[4];
-            Header[0] = static_cast<unsigned char>(Modes[0]);
-            Header[1] = static_cast<unsigned char>(Modes[1]);
-            Header[2] = static_cast<unsigned char>(Modes[2]);
+            Header[0] = (unsigned char)Modes[0];
+            Header[1] = (unsigned char)Modes[1];
+            Header[2] = (unsigned char)Modes[2];
             Anim->UpdateChannelFlags();
             unsigned long Flags = 0;
             Anim->GetChannelFlags(&Flags);
@@ -2140,13 +2140,13 @@ namespace AlchemyImpl
             const unsigned long Hash = Row->Hash;
             const unsigned long Kind = Row->Kind;
 
-            unsigned short Type = static_cast<unsigned short>(Kind);
+            unsigned short Type = (unsigned short)Kind;
             if (Kind == kFxPropBool)
             {
                 unsigned char Value = 0;
                 Set->GetPropBool(Hash, &Value);
                 if (Value != 0)
-                    Type = static_cast<unsigned short>(Type | kNodeLibTypeBoolSet);
+                    Type = (unsigned short)(Type | kNodeLibTypeBoolSet);
             }
             Chunk->WriteBytes(&Type, 2);
             Chunk->WriteBytes(&Hash, 4);

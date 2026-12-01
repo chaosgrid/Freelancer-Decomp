@@ -90,7 +90,7 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* EventSim,
     Delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
 
     // The same core-shift block as the golem's integrator.
-    if ((Body->flags & 0x0C00u) == 0)
+    if ((Body->flags & 0x0C00) == 0)
     {
         IVP_U_Point ShiftWorld;
         Core->MWorldFCore.vmult(&Body->shift_core_f_object, &ShiftWorld);

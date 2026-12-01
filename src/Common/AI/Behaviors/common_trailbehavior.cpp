@@ -189,7 +189,7 @@ void TrailBehavior::OnEngage()
 
     // The personality's TrailUseStruct (Sys+0x16ac).
     pub::AI::Personality::TrailUseStruct const& P = TrailParamsOf(SysMgr);
-    FacingCos1f0 = X87CosF(static_cast<double>(P.TrailLockConeAngle));
+    FacingCos1f0 = X87CosF((double)P.TrailLockConeAngle);
     LagTime1fc = P.TrailBreakTime;
     AxisTime204 = P.TrailMinNoLockTime;
     AxisZ208 = P.TrailBreakRollThrottle;
@@ -544,11 +544,11 @@ bool TrailBehavior::OnApplyDirective(void* DirectiveOp)
         {
             DirectiveTarget.set(reinterpret_cast<Watchable const*>(static_cast<char*>(Target) + 8));
             bHasDirectiveTarget1e0 = 1;
-            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+            StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
             return true;
         }
     }
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     return false;
 }
 
@@ -567,9 +567,9 @@ void TrailBehavior::set_direction(Vector const& Dir)
     float const Factor = BehaviorMgr->get_turn_sensitivity_factor();
     if (Factor > 0.0f)
     {
-        double const Rescale = 1.0 / static_cast<double>(Factor);
-        DirectionX230 = static_cast<float>(Rescale * DirectionX230);
-        DirectionY234 = static_cast<float>(Rescale * DirectionY234);
+        double const Rescale = 1.0 / (double)Factor;
+        DirectionX230 = (float)(Rescale * DirectionX230);
+        DirectionY234 = (float)(Rescale * DirectionY234);
     }
     DirectionX230 = ClampUnit(DirectionX230);
     DirectionY234 = ClampUnit(DirectionY234);

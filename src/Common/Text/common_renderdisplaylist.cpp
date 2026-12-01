@@ -538,7 +538,7 @@ namespace
     void ResetStyleToAttributes(StyleCollection::Style& Entry, TextRenderAttributes const& Attrs)
     {
         EraseAllStyleNodes(Entry);
-        TRANode Temp(Attrs, 0xFFFFFFFFu, 0u);
+        TRANode Temp(Attrs, 0xFFFFFFFF, 0);
         RDLNode* const FirstClone = Temp.Clone();
         InsertRdlCloneBefore(Entry, Entry.NodeList, FirstClone);
         delete FirstClone;

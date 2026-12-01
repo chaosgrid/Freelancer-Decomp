@@ -758,13 +758,13 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* Obj)
 
 // CObject update-flag constants, exported from .rdata 0x0639e524..0x0639e53c. UPDATE_DUMB is
 // NO_DYNAMICS|NO_SCANNER|NO_BEHAVIOR|NO_ACTIONS|NO_COUNTERMEASURE_AI.
-unsigned int const CObject::UPDATE_DEFAULT = 0x00u;
-unsigned int const CObject::NO_DYNAMICS = 0x01u;
-unsigned int const CObject::NO_SCANNER = 0x04u;
-unsigned int const CObject::NO_BEHAVIOR = 0x08u;
-unsigned int const CObject::NO_ACTIONS = 0x10u;
-unsigned int const CObject::NO_COUNTERMEASURE_AI = 0x20u;
-unsigned int const CObject::UPDATE_DUMB = 0x3Du;
+unsigned int const CObject::UPDATE_DEFAULT = 0x00;
+unsigned int const CObject::NO_DYNAMICS = 0x01;
+unsigned int const CObject::NO_SCANNER = 0x04;
+unsigned int const CObject::NO_BEHAVIOR = 0x08;
+unsigned int const CObject::NO_ACTIONS = 0x10;
+unsigned int const CObject::NO_COUNTERMEASURE_AI = 0x20;
+unsigned int const CObject::UPDATE_DUMB = 0x3D;
 
 Vector CObject::get_center_of_mass() const
 {

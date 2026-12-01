@@ -48,11 +48,11 @@ namespace AlchemyImpl
         // The property tables the sets enumerate (.data 0x06257700 emitter, 0x06255e28
         // cone, 0x06255f30 cube, 0x06256c4c sphere; {name, hash, kind, min, max}).
         const FNodePropertyRow kEmitterPropertyRows[] = {
-            {"Emitter_LODCurve", 0xFE077E05U, kFxPropSingleRampRamp, 0.0f, 1.0f},
+            {"Emitter_LODCurve", 0xFE077E05, kFxPropSingleRampRamp, 0.0f, 1.0f},
             {"Emitter_InitialParticles", 0x0F9A9D52U, kFxPropInt, 0.0f, 1000.0f},
             {"Emitter_Frequency", 0x023C350CU, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
-            {"Emitter_MaxParticles", 0xF5042852U, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
-            {"Emitter_EmitCount", 0xE7221F95U, kFxPropAnimatedSingleRamp, 0.0f, 5000.0f},
+            {"Emitter_MaxParticles", 0xF5042852, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
+            {"Emitter_EmitCount", 0xE7221F95, kFxPropAnimatedSingleRamp, 0.0f, 5000.0f},
             {"Emitter_InitLifeSpan", 0x0A635880U, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
             {"Emitter_Pressure", 0x0AB180C5U, kFxPropAnimatedSingleRamp, -kNodePropertyRowMax, kNodePropertyRowMax},
             {"Emitter_VelocityApproach", 0x0681233EU, kFxPropAnimatedSingleRamp, 0.0f, 1.0f},
@@ -60,21 +60,21 @@ namespace AlchemyImpl
         };
         const FNodePropertyRow kConePropertyRows[] = {
             {"ConeEmitter_MinRadius", 0x1C73D16BU, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
-            {"ConeEmitter_MaxRadius", 0xF636F07FU, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
+            {"ConeEmitter_MaxRadius", 0xF636F07F, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
             {"ConeEmitter_MinSpread", 0x100E7F55U, kFxPropAnimatedSingleRamp, 0.0f, 90.0f},
-            {"ConeEmitter_MaxSpread", 0xFA4B5E41U, kFxPropAnimatedSingleRamp, 0.0f, 90.0f},
+            {"ConeEmitter_MaxSpread", 0xFA4B5E41, kFxPropAnimatedSingleRamp, 0.0f, 90.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
         const FNodePropertyRow kCubePropertyRows[] = {
-            {"CubeEmitter_Width", 0xFD22A11CU, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
-            {"CubeEmitter_Height", 0xEFB0F8CFU, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
+            {"CubeEmitter_Width", 0xFD22A11C, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
+            {"CubeEmitter_Height", 0xEFB0F8CF, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
             {"CubeEmitter_Depth", 0x14B74EB2U, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
-            {"CubeEmitter_MinSpread", 0xE282006BU, kFxPropAnimatedSingleRamp, 0.0f, 90.0f},
+            {"CubeEmitter_MinSpread", 0xE282006B, kFxPropAnimatedSingleRamp, 0.0f, 90.0f},
             {"CubeEmitter_MaxSpread", 0x08C7217FU, kFxPropAnimatedSingleRamp, 0.0f, 90.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
         const FNodePropertyRow kSpherePropertyRows[] = {
-            {"SphereEmitter_MinRadius", 0xF231FF60U, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
+            {"SphereEmitter_MinRadius", 0xF231FF60, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
             {"SphereEmitter_MaxRadius", 0x1874DE74U, kFxPropAnimatedSingleRamp, 0.0f, kNodePropertyRowMax},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
@@ -96,14 +96,14 @@ namespace AlchemyImpl
         __declspec(noinline) void FastNormalize3(float* Vec)
         {
             float LengthSq;
-            StoreAlchemyFpuFloat(LengthSq, static_cast<double>(Vec[0]) * Vec[0] +
-                                              static_cast<double>(Vec[1]) * Vec[1] +
-                                              static_cast<double>(Vec[2]) * Vec[2]);
+            StoreAlchemyFpuFloat(LengthSq, (double)Vec[0] * Vec[0] +
+                                              (double)Vec[1] * Vec[1] +
+                                              (double)Vec[2] * Vec[2]);
             long Bits = BitCast<long>(LengthSq);
             Bits = 0x5F3759DF - (Bits >> 1);
             const float Guess = BitCast<float>(Bits);
             const double Scale =
-                (1.5 - static_cast<double>(Guess) * Guess * LengthSq * 0.5) * Guess;
+                (1.5 - (double)Guess * Guess * LengthSq * 0.5) * Guess;
             StoreAlchemyFpuFloat(Vec[0], Scale * Vec[0]);
             StoreAlchemyFpuFloat(Vec[1], Scale * Vec[1]);
             StoreAlchemyFpuFloat(Vec[2], Scale * Vec[2]);
@@ -303,7 +303,7 @@ namespace AlchemyImpl
 
     GENRESULT DACOM_API FFxEmitterBase::SetNodeFlags(unsigned long Flags)
     {
-        if (AssociatedAppearance_ != nullptr && static_cast<long>(Flags) < 0)
+        if (AssociatedAppearance_ != nullptr && (long)Flags < 0)
             AsFxNode(AssociatedAppearance_)->ReleaseEmitterRef();
         NodeFlags_ = Flags;
         return GR_OK;
@@ -318,8 +318,8 @@ namespace AlchemyImpl
         if (AssociatedAppearance_ == nullptr)
             return GR_OK;
         IGenericFx* const Appearance = AsFxNode(AssociatedAppearance_);
-        if (static_cast<unsigned char>(Appearance->IsNodeDead()) != 0 ||
-            static_cast<long>(NodeFlags_) < 0)
+        if ((unsigned char)Appearance->IsNodeDead() != 0 ||
+            (long)NodeFlags_ < 0)
         {
             AssociatedAppearance_->Release();
             AssociatedAppearance_ = nullptr;
@@ -331,17 +331,17 @@ namespace AlchemyImpl
 
         // Each stored as float.
         FFxEmitterPropertySet* const Set = EmitterProps(); // node+0x9c
-        Pressure_ = static_cast<float>(Set->PressureRamp->Eval(AppearanceOuterTime_, Age_));
+        Pressure_ = (float)Set->PressureRamp->Eval(AppearanceOuterTime_, Age_);
         InitLifeSpan_ =
-            static_cast<float>(Set->InitLifeSpanRamp->Eval(AppearanceOuterTime_, Age_));
+            (float)Set->InitLifeSpanRamp->Eval(AppearanceOuterTime_, Age_);
         const float Frequency =
-            static_cast<float>(Set->FrequencyRamp->Eval(AppearanceOuterTime_, Age_));
+            (float)Set->FrequencyRamp->Eval(AppearanceOuterTime_, Age_);
 
         // Elapsed is stored as float, but the product with the frequency uses the unrounded
         // difference; ftol truncates.
-        const double ElapsedExt = static_cast<double>(Age_) - LastEmitTime_;
-        const float Elapsed = static_cast<float>(ElapsedExt);
-        long EmitCount = static_cast<long>(ElapsedExt * Frequency);
+        const double ElapsedExt = (double)Age_ - LastEmitTime_;
+        const float Elapsed = (float)ElapsedExt;
+        long EmitCount = (long)(ElapsedExt * Frequency);
 
         // First frame after construction / re-association: InitialParticles (+0x64) is
         // added (unsigned) and the previous position reset to the current translation.
@@ -349,7 +349,7 @@ namespace AlchemyImpl
         {
             bResetEmitHistory_ = 0;
             EmitCount =
-                static_cast<long>(static_cast<unsigned long>(EmitCount) + Set->InitialParticles);
+                (long)((unsigned long)EmitCount + Set->InitialParticles);
             PrevNodePos_ = NodeWorldXform_.Translation;
         }
 
@@ -359,12 +359,12 @@ namespace AlchemyImpl
             IDAComponent* KeyObject = nullptr;
             Set->EmitCountRamp->GetKeyValue(0, &KeyObject);
             IFxAnimatedSingle* Keys = static_cast<IFxAnimatedSingle*>(KeyObject);
-            const long KeyCount = static_cast<long>(Keys->GetKeyCount());
+            const long KeyCount = (long)Keys->GetKeyCount();
             long KeyIndex = 0;
             for (KeyIndex = 0; KeyIndex < KeyCount; ++KeyIndex)
             {
                 float KeyTime = 0.0f;
-                if (Keys->GetKeyTime(static_cast<int>(KeyIndex), &KeyTime) != GR_OK)
+                if (Keys->GetKeyTime((int)KeyIndex, &KeyTime) != GR_OK)
                     continue;
                 // Ordered compares: NaN key times neither skip nor stop.
                 if (KeyTime < LastEmitTime_)
@@ -372,10 +372,10 @@ namespace AlchemyImpl
                 if (KeyTime > Age_)
                     break;
                 float Value[3] = { 0.0f, 0.0f, 0.0f };
-                if (Keys->GetKeyValue(static_cast<int>(KeyIndex), Value) != GR_OK)
+                if (Keys->GetKeyValue((int)KeyIndex, Value) != GR_OK)
                     continue;
                 // The sum stays in double before the truncation.
-                EmitCount = static_cast<long>(static_cast<double>(EmitCount) + Value[0]);
+                EmitCount = (long)((double)EmitCount + Value[0]);
             }
             if (Keys != nullptr)
                 Keys->Release();
@@ -385,9 +385,9 @@ namespace AlchemyImpl
         // sum, the truncation uses the unrounded one.
         const double FractionExt =
             Set->LodCurveRamp->Eval(AppearanceOuterTime_, LodInput_) * EmitCount + EmitFraction_;
-        EmitFraction_ = static_cast<float>(FractionExt);
-        long EmitNow = static_cast<long>(FractionExt);
-        const float EmitNowF = static_cast<float>(EmitNow);
+        EmitFraction_ = (float)FractionExt;
+        long EmitNow = (long)FractionExt;
+        const float EmitNowF = (float)EmitNow;
         EmitFraction_ = EmitFraction_ - EmitNowF;
 
         // Nothing to emit; a frequency of exactly 0 settles the history at Age.
@@ -405,27 +405,27 @@ namespace AlchemyImpl
         Acquire3DMath()->InverseTransform(Delta,
                                           NodeWorldXform_,
                                           PrevNodePos_); // +0x3C
-        const double InvCountExt = 1.0 / static_cast<double>(EmitNowF);
+        const double InvCountExt = 1.0 / (double)EmitNowF;
         float FullDelta[3] = { Delta.x, Delta.y, Delta.z };
         float Velocity[3] = { 0.0f, 0.0f, 0.0f };
         PrevNodePos_ = NodeWorldXform_.Translation;
-        const float InvCount = static_cast<float>(InvCountExt);
-        float Step[3] = { static_cast<float>(Delta.x * InvCountExt),
-                          static_cast<float>(Delta.y * InvCountExt),
-                          static_cast<float>(Delta.z * InvCountExt) };
+        const float InvCount = (float)InvCountExt;
+        float Step[3] = { (float)(Delta.x * InvCountExt),
+                          (float)(Delta.y * InvCountExt),
+                          (float)(Delta.z * InvCountExt) };
 
         // Elapsed <= 0 (or unordered) skips. 1 / -Elapsed and the VelocityApproach Eval stay
         // double; the scaled delta is rounded to float.
         if (Elapsed > 0.0f)
         {
-            const double NegInvElapsed = 1.0 / -static_cast<double>(Elapsed);
-            const float Scaled[3] = { static_cast<float>(Delta.x * NegInvElapsed),
-                                      static_cast<float>(Delta.y * NegInvElapsed),
-                                      static_cast<float>(Delta.z * NegInvElapsed) };
+            const double NegInvElapsed = 1.0 / -(double)Elapsed;
+            const float Scaled[3] = { (float)(Delta.x * NegInvElapsed),
+                                      (float)(Delta.y * NegInvElapsed),
+                                      (float)(Delta.z * NegInvElapsed) };
             const double Approach = Set->VelocityApproachRamp->Eval(AppearanceOuterTime_, Age_);
-            Velocity[0] = static_cast<float>(Scaled[0] * Approach);
-            Velocity[1] = static_cast<float>(Scaled[1] * Approach);
-            Velocity[2] = static_cast<float>(Scaled[2] * Approach);
+            Velocity[0] = (float)(Scaled[0] * Approach);
+            Velocity[1] = (float)(Scaled[1] * Approach);
+            Velocity[2] = (float)(Scaled[2] * Approach);
         }
 
         // Sub-frame spacing; no motion compensation when the appearance shares this
@@ -445,13 +445,13 @@ namespace AlchemyImpl
         // Room = MaxParticles minus the appearance's live count (outer +0xCC), in double; an
         // ordered room < N clamps N to ftol(room).
         const float MaxParticles =
-            static_cast<float>(Set->MaxParticlesRamp->Eval(AppearanceOuterTime_, Age_));
+            (float)Set->MaxParticlesRamp->Eval(AppearanceOuterTime_, Age_);
         unsigned long LiveCount = 0;
         Appearance->GetLiveInstanceCount(&LiveCount);
         const double Room =
-            static_cast<double>(MaxParticles) - static_cast<double>(static_cast<long>(LiveCount));
+            (double)MaxParticles - (double)(long)LiveCount;
         if (Room < EmitNowF)
-            EmitNow = static_cast<long>(Room);
+            EmitNow = (long)Room;
 
         // Begin fields (outer +0xB4), N emits (node slot 20), end fields (outer +0xC0).
         Appearance->BeginFields();
@@ -478,23 +478,23 @@ namespace AlchemyImpl
     {
         // Q = W * AgeOffset (FUN_06206ab0, each stored as float).
         Vector Q;
-        StoreAlchemyFpuFloat(Q.z, static_cast<double>(Vel3[2]) * AgeOffset);
-        StoreAlchemyFpuFloat(Q.y, static_cast<double>(Vel3[1]) * AgeOffset);
-        StoreAlchemyFpuFloat(Q.x, static_cast<double>(Vel3[0]) * AgeOffset);
+        StoreAlchemyFpuFloat(Q.z, (double)Vel3[2] * AgeOffset);
+        StoreAlchemyFpuFloat(Q.y, (double)Vel3[1] * AgeOffset);
+        StoreAlchemyFpuFloat(Q.x, (double)Vel3[0] * AgeOffset);
         // The common sampler tail (cone 0621bb88, cube 0621d541, sphere 0623be5c): x and y
         // sums stay in the FPU until + PosOffset; the z sum is rounded to float first.
         Vector Pos;
-        const double SumX = static_cast<double>(Q.x) + Pos3[0];
-        const double SumY = static_cast<double>(Pos3[1]) + Q.y;
+        const double SumX = (double)Q.x + Pos3[0];
+        const double SumY = (double)Pos3[1] + Q.y;
         float SumZ;
-        StoreAlchemyFpuFloat(SumZ, static_cast<double>(Pos3[2]) + Q.z);
+        StoreAlchemyFpuFloat(SumZ, (double)Pos3[2] + Q.z);
         StoreAlchemyFpuFloat(Pos.x, SumX + PosOffset3[0]);
         StoreAlchemyFpuFloat(Pos.y, SumY + PosOffset3[1]);
-        StoreAlchemyFpuFloat(Pos.z, static_cast<double>(SumZ) + PosOffset3[2]);
+        StoreAlchemyFpuFloat(Pos.z, (double)SumZ + PosOffset3[2]);
         Vector Vel;
-        StoreAlchemyFpuFloat(Vel.x, static_cast<double>(Vel3[0]) + VelIn3[0]);
-        StoreAlchemyFpuFloat(Vel.y, static_cast<double>(Vel3[1]) + VelIn3[1]);
-        StoreAlchemyFpuFloat(Vel.z, static_cast<double>(Vel3[2]) + VelIn3[2]);
+        StoreAlchemyFpuFloat(Vel.x, (double)Vel3[0] + VelIn3[0]);
+        StoreAlchemyFpuFloat(Vel.y, (double)Vel3[1] + VelIn3[1]);
+        StoreAlchemyFpuFloat(Vel.z, (double)Vel3[2] + VelIn3[2]);
 
         I3DMathEngine* Math = Shared3DMath();
         Vector Rotated = { 0.0f, 0.0f, 0.0f };
@@ -576,12 +576,12 @@ namespace AlchemyImpl
     {
         FFxConeEmitterPropertySet* const Set = ConeProps();
         const float Time = Dt + Age_;
-        MinRadius_ = static_cast<float>(Set->MinRadiusRamp->Eval(AppearanceOuterTime_, Time));
-        RadiusRange_ = static_cast<float>(Set->MaxRadiusRamp->Eval(AppearanceOuterTime_, Time) -
+        MinRadius_ = (float)Set->MinRadiusRamp->Eval(AppearanceOuterTime_, Time);
+        RadiusRange_ = (float)(Set->MaxRadiusRamp->Eval(AppearanceOuterTime_, Time) -
                                           MinRadius_);
-        MinSpreadRad_ = static_cast<float>(Set->MinSpreadRamp->Eval(AppearanceOuterTime_, Time) *
+        MinSpreadRad_ = (float)(Set->MinSpreadRamp->Eval(AppearanceOuterTime_, Time) *
                                            kDegToRad);
-        SpreadRangeRad_ = static_cast<float>(
+        SpreadRangeRad_ = (float)(
             Set->MaxSpreadRamp->Eval(AppearanceOuterTime_, Time) * kDegToRad - MinSpreadRad_);
         return UpdateEmitter(Dt);
     }
@@ -589,7 +589,7 @@ namespace AlchemyImpl
     // LAB_0621ba90 (thiscall): the spread and radius stay in the FPU; then the common tail.
     void FxConeEmitter::EmitParticle(float AgeOffset, const float* PosOffset3, const float* Vel3)
     {
-        const float Azimuth = static_cast<float>(AlchemyRand01() * kTwoPi);
+        const float Azimuth = (float)(AlchemyRand01() * kTwoPi);
         const double Spread = AlchemyRand01() * SpreadRangeRad_ + MinSpreadRad_;
         float Dir[3];
         SpreadDirection(Azimuth, Spread, Dir);
@@ -665,12 +665,12 @@ namespace AlchemyImpl
     {
         FFxCubeEmitterPropertySet* const Set = CubeProps();
         const float Time = Dt + Age_;
-        Width_ = static_cast<float>(Set->WidthRamp->Eval(AppearanceOuterTime_, Time));
-        Height_ = static_cast<float>(Set->HeightRamp->Eval(AppearanceOuterTime_, Time));
-        Depth_ = static_cast<float>(Set->DepthRamp->Eval(AppearanceOuterTime_, Time));
-        MinSpreadRad_ = static_cast<float>(Set->MinSpreadRamp->Eval(AppearanceOuterTime_, Time) *
+        Width_ = (float)Set->WidthRamp->Eval(AppearanceOuterTime_, Time);
+        Height_ = (float)Set->HeightRamp->Eval(AppearanceOuterTime_, Time);
+        Depth_ = (float)Set->DepthRamp->Eval(AppearanceOuterTime_, Time);
+        MinSpreadRad_ = (float)(Set->MinSpreadRamp->Eval(AppearanceOuterTime_, Time) *
                                            kDegToRad);
-        SpreadRangeRad_ = static_cast<float>(
+        SpreadRangeRad_ = (float)(
             Set->MaxSpreadRamp->Eval(AppearanceOuterTime_, Time) * kDegToRad - MinSpreadRad_);
         return UpdateEmitter(Dt);
     }
@@ -679,7 +679,7 @@ namespace AlchemyImpl
     // order height (y), width (x), depth (z).
     void FxCubeEmitter::EmitParticle(float AgeOffset, const float* PosOffset3, const float* Vel3)
     {
-        const float Azimuth = static_cast<float>(AlchemyRand01() * kTwoPi);
+        const float Azimuth = (float)(AlchemyRand01() * kTwoPi);
         const double Spread = AlchemyRand01() * SpreadRangeRad_ + MinSpreadRad_;
         float Dir[3];
         SpreadDirection(Azimuth, Spread, Dir);
@@ -743,8 +743,8 @@ namespace AlchemyImpl
     {
         FFxSphereEmitterPropertySet* const Set = SphereProps();
         const float Time = Dt + Age_;
-        MinRadius_ = static_cast<float>(Set->MinRadiusRamp->Eval(AppearanceOuterTime_, Time));
-        RadiusRange_ = static_cast<float>(Set->MaxRadiusRamp->Eval(AppearanceOuterTime_, Time) -
+        MinRadius_ = (float)Set->MinRadiusRamp->Eval(AppearanceOuterTime_, Time);
+        RadiusRange_ = (float)(Set->MaxRadiusRamp->Eval(AppearanceOuterTime_, Time) -
                                           MinRadius_);
         return UpdateEmitter(Dt);
     }

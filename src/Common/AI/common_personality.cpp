@@ -463,9 +463,9 @@ float Personality::get_range_threshold_value()
     // the current compiler rounds it to float on return. No module calls this function.
     double const Base = 5000.0f;
     if (JobParams.RangeThreshold == 1)
-        return static_cast<float>(Base * 0.66666666666666663);
+        return (float)(Base * 0.66666666666666663);
     if (JobParams.RangeThreshold == 2)
-        return static_cast<float>(Base * 0.33333333333333331);
+        return (float)(Base * 0.33333333333333331);
     return 5000.0f;
 }
 

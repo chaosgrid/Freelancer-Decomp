@@ -40,8 +40,8 @@ namespace
         {
             double const X = M.E[Row][0];
             double const Z = M.E[Row][2];
-            M.E[Row][0] = static_cast<float>(X * Cos - Sin * Z);
-            M.E[Row][2] = static_cast<float>(Cos * Z + X * Sin);
+            M.E[Row][0] = (float)(X * Cos - Sin * Z);
+            M.E[Row][2] = (float)(Cos * Z + X * Sin);
         }
     }
 
@@ -54,8 +54,8 @@ namespace
         {
             double const Y = M.E[Row][1];
             double const Z = M.E[Row][2];
-            M.E[Row][1] = static_cast<float>(Y * Cos + Sin * Z);
-            M.E[Row][2] = static_cast<float>(Cos * Z - Y * Sin);
+            M.E[Row][1] = (float)(Y * Cos + Sin * Z);
+            M.E[Row][2] = (float)(Cos * Z - Y * Sin);
         }
     }
 }
@@ -150,8 +150,8 @@ int BreakAwayIdea::Update(float DeltaTime)
     // Reroll timer: the unrounded sum is compared, reroll runs on >= (unordered
     // skips). Both fields start at 100000.0f so the first tick always rerolls;
     // Commit() re-arms that.
-    double const RerollClock = static_cast<double>(DeltaTime) + IntervalElapsed;
-    IntervalElapsed = static_cast<float>(RerollClock);
+    double const RerollClock = (double)DeltaTime + IntervalElapsed;
+    IntervalElapsed = (float)RerollClock;
     if (RerollClock >= IntervalTime)
     {
         // Frame60 = look-at basis opposite the owner's heading, world up as hint.
@@ -205,8 +205,8 @@ int BreakAwayIdea::Update(float DeltaTime)
         if (Clearance == 0)
         {
             // Unrounded sum compared; not-greater (or unordered) keeps waiting.
-            double const Waited = static_cast<double>(DeltaTime) + ReverseHoldElapsed;
-            ReverseHoldElapsed = static_cast<float>(Waited);
+            double const Waited = (double)DeltaTime + ReverseHoldElapsed;
+            ReverseHoldElapsed = (float)Waited;
             if (!(Waited > ReverseHoldTime))
             {
                 return 0;
@@ -270,8 +270,8 @@ int BreakAwayIdea::Update(float DeltaTime)
             Vector const Col2 = MatrixColumn2(Handle->SelfTarget.Iface->get_transform().Rotation);
             Vec3Assign(&OwnerBack, -Col2.x, -Col2.y, -Col2.z);
         }
-        double const Facing = (static_cast<double>(OwnerBack.x) * Aim.x + static_cast<double>(OwnerBack.z) * Aim.z)
-                              + static_cast<double>(OwnerBack.y) * Aim.y;
+        double const Facing = ((double)OwnerBack.x * Aim.x + (double)OwnerBack.z * Aim.z)
+                              + (double)OwnerBack.y * Aim.y;
 
         if (Facing > 0.0)
         {
@@ -303,8 +303,8 @@ int BreakAwayIdea::Update(float DeltaTime)
         Handle->Thrust.SetAxisThrottle(Drive);
 
         // Unrounded sum compared; strictly-less or unordered skips.
-        double const Elapsed = static_cast<double>(DeltaTime) + AfterburnerElapsed;
-        AfterburnerElapsed = static_cast<float>(Elapsed);
+        double const Elapsed = (double)DeltaTime + AfterburnerElapsed;
+        AfterburnerElapsed = (float)Elapsed;
         if (Elapsed >= AfterburnerDelay)
         {
             Handle->Thrust.SetThrustersActive(true);
@@ -338,8 +338,8 @@ int BreakAwayIdea::Update(float DeltaTime)
     Handle->Thrust.SetThrottle(Throttle, kThrottleModeEngine);
 
     // Unrounded sum compared; strictly-less or unordered skips.
-    double const Elapsed = static_cast<double>(DeltaTime) + AfterburnerElapsed;
-    AfterburnerElapsed = static_cast<float>(Elapsed);
+    double const Elapsed = (double)DeltaTime + AfterburnerElapsed;
+    AfterburnerElapsed = (float)Elapsed;
     if (Elapsed >= AfterburnerDelay)
     {
         Handle->Thrust.SetThrustersActive(true);
@@ -379,7 +379,7 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
     {
         bNearlyAstern = IsPointOutsideHeadingCone(ObjInspectOf(Watched)->get_position(),
                                                   ObjInspectOf(Object),
-                                                  BitCast<float>(0xbf7ff972u));
+                                                  BitCast<float>(0xbf7ff972));
 
         Vector const Sync{ bNearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
         Handle->Thrust.SetNudgeDirection(Sync);   // Handle+0x18 untested
@@ -405,7 +405,7 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
         // (0xbf3504f3).
         bool const bAstern = IsPointOutsideHeadingCone(ObjInspectOf(Watched)->get_position(),
                                                        ObjInspectOf(Object),
-                                                       BitCast<float>(0xbf34fdf4u));
+                                                       BitCast<float>(0xbf34fdf4));
         if (!bAstern || bNearlyAstern)
         {
             bReversing = 0;

@@ -110,8 +110,8 @@ namespace
         for (int Row = 0; Row < 3; ++Row)
         {
             double const X = M.E[Row][0];
-            M.E[Row][0] = static_cast<float>(X * C - S * M.E[Row][2]);
-            M.E[Row][2] = static_cast<float>(C * M.E[Row][2] + X * S);
+            M.E[Row][0] = (float)(X * C - S * M.E[Row][2]);
+            M.E[Row][2] = (float)(C * M.E[Row][2] + X * S);
         }
     }
 
@@ -121,8 +121,8 @@ namespace
         for (int Row = 0; Row < 3; ++Row)
         {
             double const Y = M.E[Row][1];
-            M.E[Row][1] = static_cast<float>(S * M.E[Row][2] + Y * C);
-            M.E[Row][2] = static_cast<float>(C * M.E[Row][2] - Y * S);
+            M.E[Row][1] = (float)(S * M.E[Row][2] + Y * C);
+            M.E[Row][2] = (float)(C * M.E[Row][2] - Y * S);
         }
     }
 }
@@ -139,18 +139,18 @@ int DodgeIdea::Update(float DeltaTime)
     FAiTarget* const NavRecord = &Sys->SelfTarget;
 
     // Reroll runs only when the unrounded difference is <= 0 (unordered skips).
-    double const TimerLeft = static_cast<double>(IntervalTimeLeft) - static_cast<double>(DeltaTime);
+    double const TimerLeft = (double)IntervalTimeLeft - (double)DeltaTime;
     PathfindManager* const Pathfind = Manager->Pathfind;
-    IntervalTimeLeft = static_cast<float>(TimerLeft);
+    IntervalTimeLeft = (float)TimerLeft;
     float TurnAngle3c = 0.0f;
     if (TimerLeft <= 0.0)
     {
         // One rounding; DAT_063997d0 == 2^-15.
-        double const Draw8c = static_cast<double>(rand()) * (1.0 / 32768.0);
-        IntervalTimeLeft = static_cast<float>(static_cast<double>(IntervalTime) -
-                                     (static_cast<double>(IntervalTimeVariancePercent) * IntervalTime) * Draw8c);
+        double const Draw8c = (double)rand() * (1.0 / 32768.0);
+        IntervalTimeLeft = (float)((double)IntervalTime -
+                                     ((double)IntervalTimeVariancePercent * IntervalTime) * Draw8c);
 
-        DodgeDistanceScale = static_cast<float>((static_cast<double>(rand()) * DodgeDistanceVariance) * (1.0 / 32768.0) + 1.0);
+        DodgeDistanceScale = (float)(((double)rand() * DodgeDistanceVariance) * (1.0 / 32768.0) + 1.0);
 
         Vector ProbeDirection{};
         if (Pathfind->GetUserZoneApproachDirection(&ProbeDirection) == 0)
@@ -173,11 +173,11 @@ int DodgeIdea::Update(float DeltaTime)
             case kDodgeStyleWaggle:
             {
                 // Two draws, each rounded once.
-                float const Angle1 = static_cast<float>(
-                    (1.0 - (static_cast<double>(rand()) * ConeAngleVariancePercent) * (1.0 / 32768.0)) * ConeAngle);
-                double const Draw2 = static_cast<double>(rand()) * (1.0 / 32768.0);
+                float const Angle1 = (float)(
+                    (1.0 - ((double)rand() * ConeAngleVariancePercent) * (1.0 / 32768.0)) * ConeAngle);
+                double const Draw2 = (double)rand() * (1.0 / 32768.0);
                 double const Spread2 = Draw2 * WaggleAxisConeAngle;
-                float const Angle2 = static_cast<float>((Spread2 + Spread2) - WaggleAxisConeAngle);
+                float const Angle2 = (float)((Spread2 + Spread2) - WaggleAxisConeAngle);
 
                 Vector const UpHint{ 0.0f, 1.0f, 0.0f };
                 if (bHasPreferredForward != 0)
@@ -194,33 +194,33 @@ int DodgeIdea::Update(float DeltaTime)
                 switch (GenericWeightedPick(&Picker.LastDirection))
                 {
                 case kDodgeDirLeft:   // XZ by Angle1, then YZ by Angle2
-                    RotateFrameXZ(WorkingFrame, X87Cos(static_cast<double>(Angle1)),
-                                  X87Sin(static_cast<double>(Angle1)));
-                    RotateFrameYZ(WorkingFrame, X87Cos(static_cast<double>(Angle2)),
-                                  X87Sin(static_cast<double>(Angle2)));
+                    RotateFrameXZ(WorkingFrame, X87Cos((double)Angle1),
+                                  X87Sin((double)Angle1));
+                    RotateFrameYZ(WorkingFrame, X87Cos((double)Angle2),
+                                  X87Sin((double)Angle2));
                     break;
                 case kDodgeDirRight:   // XZ by -Angle1, cosine rounded to float
                 {
-                    double const Neg = -static_cast<double>(Angle1);
+                    double const Neg = -(double)Angle1;
                     float const CosNeg = X87CosF(Neg);
                     RotateFrameXZ(WorkingFrame, CosNeg, X87Sin(Neg));
-                    RotateFrameYZ(WorkingFrame, X87Cos(static_cast<double>(Angle2)),
-                                  X87Sin(static_cast<double>(Angle2)));
+                    RotateFrameYZ(WorkingFrame, X87Cos((double)Angle2),
+                                  X87Sin((double)Angle2));
                     break;
                 }
                 case kDodgeDirUp:   // YZ by Angle1, then XZ by Angle2
-                    RotateFrameYZ(WorkingFrame, X87Cos(static_cast<double>(Angle1)),
-                                  X87Sin(static_cast<double>(Angle1)));
-                    RotateFrameXZ(WorkingFrame, X87Cos(static_cast<double>(Angle2)),
-                                  X87Sin(static_cast<double>(Angle2)));
+                    RotateFrameYZ(WorkingFrame, X87Cos((double)Angle1),
+                                  X87Sin((double)Angle1));
+                    RotateFrameXZ(WorkingFrame, X87Cos((double)Angle2),
+                                  X87Sin((double)Angle2));
                     break;
                 case kDodgeDirDown:   // YZ by -Angle1, cosine rounded to float
                 {
-                    double const Neg = -static_cast<double>(Angle1);
+                    double const Neg = -(double)Angle1;
                     float const CosNeg = X87CosF(Neg);
                     RotateFrameYZ(WorkingFrame, CosNeg, X87Sin(Neg));
-                    RotateFrameXZ(WorkingFrame, X87Cos(static_cast<double>(Angle2)),
-                                  X87Sin(static_cast<double>(Angle2)));
+                    RotateFrameXZ(WorkingFrame, X87Cos((double)Angle2),
+                                  X87Sin((double)Angle2));
                     break;
                 }
                 default:
@@ -231,8 +231,8 @@ int DodgeIdea::Update(float DeltaTime)
 
             case kDodgeStyleWaggleRandom:
             {
-                float const Angle1 = static_cast<float>(
-                    (1.0 - (static_cast<double>(rand()) * ConeAngleVariancePercent) * (1.0 / 32768.0)) * ConeAngle);
+                float const Angle1 = (float)(
+                    (1.0 - ((double)rand() * ConeAngleVariancePercent) * (1.0 / 32768.0)) * ConeAngle);
 
                 Matrix Basis;
                 if (bHasPreferredForward != 0)
@@ -282,10 +282,10 @@ int DodgeIdea::Update(float DeltaTime)
                 // Dot summed z, y, x in double against 0.7f (DAT_063a04f0); less, equal
                 // or unordered keeps the draw.
                 Vector const Draw = RandomVector(1.0f);
-                double const Dot = (static_cast<double>(Draw.z) * VectorB8.z +
-                                    static_cast<double>(Draw.y) * VectorB8.y) +
-                                   static_cast<double>(Draw.x) * VectorB8.x;
-                if (Dot > static_cast<double>(0.7f))
+                double const Dot = ((double)Draw.z * VectorB8.z +
+                                    (double)Draw.y * VectorB8.y) +
+                                   (double)Draw.x * VectorB8.x;
+                if (Dot > (double)0.7f)
                     VectorB8 = Vector{ -Draw.x, -Draw.y, -Draw.z };
                 else
                     VectorB8 = Draw;
@@ -317,7 +317,7 @@ int DodgeIdea::Update(float DeltaTime)
     IObjRW* const Target = WatchedObject(Picker.Watcher);
     if (Target != nullptr && !Sys->SelfTarget.Iface->is_player())
     {
-        float const Clearance = static_cast<float>(GetInterceptClearanceOfIface(NavRecord, Target));
+        float const Clearance = (float)GetInterceptClearanceOfIface(NavRecord, Target);
         if (Picker.bAlongWatchedHeading != 0)
         {
             IObjInspect const* const SelfIface = ObjInspectOf(Object);
@@ -325,13 +325,13 @@ int DodgeIdea::Update(float DeltaTime)
 
             // Limit stays double. Too far: scale the target's speed by ChaseSpeedScale;
             // too close: use the own ship's speed; unordered leaves Value unchanged.
-            double const Limit = static_cast<double>(DodgeDistanceScale) * DodgeDistance;
-            if (Limit + 5.0 < static_cast<double>(Clearance))
-                Value = static_cast<float>(static_cast<double>(Value) * ChaseSpeedScale);
-            else if (Limit - 5.0 > static_cast<double>(Clearance))
+            double const Limit = (double)DodgeDistanceScale * DodgeDistance;
+            if (Limit + 5.0 < (double)Clearance)
+                Value = (float)((double)Value * ChaseSpeedScale);
+            else if (Limit - 5.0 > (double)Clearance)
                 Value = Behavior_GetSpeed(SelfIface, 1.0f, ThrustEquipEngine);
 
-            if (static_cast<double>(Value) < 50.0)
+            if ((double)Value < 50.0)
                 Value = 50.0f;
 
             ThrottleCommand = Behavior_GetProjectedThrottle(SelfIface, Value, ThrustEquipEngine);
@@ -392,19 +392,19 @@ int DodgeIdea::Update(float DeltaTime)
         // Dot summed z, y, x in double; compared against (double)0.9999f, unordered
         // takes the else arm.
         Matrix const& Current = *IfaceOrientation(Sys);
-        double const Dot = (static_cast<double>(Current.E[2][2]) * VectorB8.z +
-                            static_cast<double>(Current.E[1][2]) * VectorB8.y) +
-                           static_cast<double>(Current.E[0][2]) * VectorB8.x;
-        if (std::fabs(Dot) < static_cast<double>(0.9999f))
+        double const Dot = ((double)Current.E[2][2] * VectorB8.z +
+                            (double)Current.E[1][2] * VectorB8.y) +
+                           (double)Current.E[0][2] * VectorB8.x;
+        if (std::fabs(Dot) < (double)0.9999f)
         {
             // Cross product formed in double, each component rounded once.
             Matrix const& Second = *IfaceOrientation(Sys);
             double const Cx = Second.E[0][2];
             double const Cy = Second.E[1][2];
             double const Cz = Second.E[2][2];
-            Vector const Cross{ static_cast<float>(Cz * VectorB8.y - Cy * VectorB8.z),
-                                static_cast<float>(Cx * VectorB8.z - Cz * VectorB8.x),
-                                static_cast<float>(Cy * VectorB8.x - Cx * VectorB8.y) };
+            Vector const Cross{ (float)(Cz * VectorB8.y - Cy * VectorB8.z),
+                                (float)(Cx * VectorB8.z - Cz * VectorB8.x),
+                                (float)(Cy * VectorB8.x - Cx * VectorB8.y) };
             Vector Normalized;
             VecNormalize3(&Cross, &Normalized);
             Vector const Nudge{ SlideThrottle * Normalized.x, SlideThrottle * Normalized.y,

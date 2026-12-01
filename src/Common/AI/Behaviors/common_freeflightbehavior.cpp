@@ -28,7 +28,7 @@ FreeFlightBehavior::~FreeFlightBehavior()
 void FreeFlightBehavior::OnEngage()
 {
     Behavior::OnEngage();
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     bCruiseRangePending = 1;
     Flag3fc = 0;
     Move.SetAngle38(3.14159274f);                             // 0x40490fdb
@@ -79,7 +79,7 @@ EvaluateResult FreeFlightBehavior::evaluate(unsigned int Context)
 bool FreeFlightBehavior::OnApplyDirective(void* DirectiveOp)
 {
     (void)DirectiveOp;
-    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
     SteerAxis.x = 0.0f;
     SteerAxis.y = 0.0f;
     SteerAxis.z = 0.0f;

@@ -43,7 +43,7 @@ bool __cdecl ThornGetUserInt(IScriptEngine* Engine, int Index, char const* Key, 
     char const* Text = ThornGetUserString(Engine, Index, Key);
     if (Text == nullptr)
         return false;
-    *Out = static_cast<int>(MsvcrtAtoi(Text));
+    *Out = (int)MsvcrtAtoi(Text);
     return true;
 }
 
@@ -53,7 +53,7 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* Engine, int Index, char const* Key
     char const* Text = ThornGetUserString(Engine, Index, Key);
     if (Text == nullptr)
         return false;
-    *Out = static_cast<float>(MsvcrtAtof(Text)); // MSVCRT.DLL atof, IAT 063992f0
+    *Out = (float)MsvcrtAtof(Text); // MSVCRT.DLL atof, IAT 063992f0
     return true;
 }
 
@@ -62,9 +62,9 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* Entity, char const* 
     // 0627bd60. Retail ignores the second argument; no null test of Entity (UsrFlg +0x42).
     (void)Unused;
     unsigned char const Flags = Entity->UsrFlg;
-    unsigned long Result = (Flags & 1u) != 0 ? 1ul : 0ul;
-    if (((Flags >> 1) & 1u) != 0)
-        Result = 2ul;
+    unsigned long Result = (Flags & 1) != 0 ? 1ul : 0ul;
+    if (((Flags >> 1) & 1) != 0)
+        Result = 2;
     return Result;
 }
 
@@ -134,7 +134,7 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* Engine, char const* ActorName)
     if (Engine == nullptr)
         return Out;
 
-    int const Count = static_cast<int>(Engine->GetEntityCount());
+    int const Count = (int)Engine->GetEntityCount();
     int Index = 0;
     for (Index = 0; Index < Count; ++Index)
     {

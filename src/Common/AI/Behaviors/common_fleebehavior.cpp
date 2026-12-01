@@ -157,9 +157,9 @@ int FleeBehavior::OnEvaluateReadiness(float Unused)
     // Strictly below FleeWhenHullDamagedPercent (Sys+0x194c); unordered does not flee.
     bool bFlee = false;
     {
-        double const Ratio = (static_cast<double>(HitPtsA) + static_cast<double>(ShieldCur)) /
-                             (static_cast<double>(MaxHitPtsB) + static_cast<double>(ShieldMax));
-        if (Ratio < static_cast<double>(Job.FleeWhenHullDamagedPercent))
+        double const Ratio = ((double)HitPtsA + (double)ShieldCur) /
+                             ((double)MaxHitPtsB + (double)ShieldMax);
+        if (Ratio < (double)Job.FleeWhenHullDamagedPercent)
         {
             bFlee = true;
             FleeReason = ContentCallback::FleeReasonDamaged;
@@ -167,8 +167,8 @@ int FleeBehavior::OnEvaluateReadiness(float Unused)
     }
 
     // Targeting.AggressionRatio (Sys+0x1438) strictly above the per-level threshold.
-    if (static_cast<double>(Sys->Targeting.AggressionRatio) >
-        static_cast<double>(FleeHostileRatioThreshold(Job.FleeSceneThreatStyle)))   // Sys+0x1948
+    if ((double)Sys->Targeting.AggressionRatio >
+        (double)FleeHostileRatioThreshold(Job.FleeSceneThreatStyle))   // Sys+0x1948
     {
         bFlee = true;
         FleeReason = ContentCallback::FleeReasonTough;
@@ -214,7 +214,7 @@ int FleeBehavior::Perform()
         float Radius = 500.0f;
         uint const OwnerId = Sys->SelfTarget.Iface->get_id();
         if (!BehaviorMgr->RequestFleeDestination(
-                OwnerId, static_cast<ContentCallback::FleeReason>(FleeReason),
+                OwnerId, (ContentCallback::FleeReason)FleeReason,
                 Type, Destination, DestinationId, Radius))
         {
             // Fallback: type 3, the cached physical centre pushed 10000 along X only.
@@ -231,7 +231,7 @@ int FleeBehavior::Perform()
             Radius = 500.0f;
         }
 
-        FleeDestType = static_cast<int>(Type);
+        FleeDestType = (int)Type;
         if (FleeDestType == ContentCallback::FleeDestDock)
         {
             // Save the dock delegate's current op when it is the active directive (type 7).
@@ -259,7 +259,7 @@ int FleeBehavior::Perform()
             else
             {
                 Op.GotoKind = kGotoKindObject;
-                Op.TargetId = static_cast<int32_t>(DestinationId);
+                Op.TargetId = (int32_t)DestinationId;
             }
             Op.ArrivalRange = Radius;
             bHasSavedDirective = 0;

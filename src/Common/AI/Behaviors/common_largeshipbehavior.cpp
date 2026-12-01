@@ -228,10 +228,10 @@ int LargeShipBehavior::Update()
         if (HostileCount > 0)
         {
             // The unrounded reciprocal multiplies each sum, one rounding each.
-            double const InvCount = 1.0 / static_cast<double>(HostileCount);
-            HostileCentre.x = static_cast<float>(HostileCentre.x * InvCount);
-            HostileCentre.y = static_cast<float>(HostileCentre.y * InvCount);
-            HostileCentre.z = static_cast<float>(HostileCentre.z * InvCount);
+            double const InvCount = 1.0 / (double)HostileCount;
+            HostileCentre.x = (float)(HostileCentre.x * InvCount);
+            HostileCentre.y = (float)(HostileCentre.y * InvCount);
+            HostileCentre.z = (float)(HostileCentre.z * InvCount);
 
             if (bThreatCooldownExpired)
             {
@@ -272,9 +272,9 @@ int LargeShipBehavior::Update()
                     Vec3Assign(&Delta, Pos.x - SelfPos.x, Pos.y - SelfPos.y, Pos.z - SelfPos.z);
 
                     // Summed (x, z, y) in double; unordered skips.
-                    double const DistSq = (static_cast<double>(Delta.x) * Delta.x
-                                           + static_cast<double>(Delta.z) * Delta.z)
-                                        + static_cast<double>(Delta.y) * Delta.y;
+                    double const DistSq = ((double)Delta.x * Delta.x
+                                           + (double)Delta.z * Delta.z)
+                                        + (double)Delta.y * Delta.y;
                     if (!(FastLengthFromSquared(DistSq) < 1500.0))  // DAT_0639ff94
                     {
                         continue;
@@ -291,28 +291,28 @@ int LargeShipBehavior::Update()
                 {
                     // Push away from the crowd: aim 500 units along the reverse of its
                     // bearing. One float rounding per component.
-                    double const InvNearby = 1.0 / static_cast<double>(NearbyCount);
+                    double const InvNearby = 1.0 / (double)NearbyCount;
                     Vector AwayDir = {};
                     Vec3Assign(&AwayDir,
-                               static_cast<float>(NearbyCentre.x * InvNearby - SelfPos.x),
-                               static_cast<float>(NearbyCentre.y * InvNearby - SelfPos.y),
-                               static_cast<float>(NearbyCentre.z * InvNearby - SelfPos.z));
+                               (float)(NearbyCentre.x * InvNearby - SelfPos.x),
+                               (float)(NearbyCentre.y * InvNearby - SelfPos.y),
+                               (float)(NearbyCentre.z * InvNearby - SelfPos.z));
 
                     // A real FSQRT here, not the fast length. x*inv stays unrounded; y*inv and
                     // z*inv are stored to float before their own * 500.
-                    double const InvLen = 1.0 / std::sqrt((static_cast<double>(AwayDir.x) * AwayDir.x
-                                                           + static_cast<double>(AwayDir.z) * AwayDir.z)
-                                                          + static_cast<double>(AwayDir.y) * AwayDir.y);
+                    double const InvLen = 1.0 / std::sqrt(((double)AwayDir.x * AwayDir.x
+                                                           + (double)AwayDir.z * AwayDir.z)
+                                                          + (double)AwayDir.y * AwayDir.y);
                     double const PushX = (AwayDir.x * InvLen) * 500.0;             // DAT_0639ff90
-                    float const NormY = static_cast<float>(AwayDir.y * InvLen);
-                    float const NormZ = static_cast<float>(AwayDir.z * InvLen);
-                    double const PushY = static_cast<double>(NormY) * 500.0;
-                    double const PushZ = static_cast<double>(NormZ) * 500.0;
+                    float const NormY = (float)(AwayDir.y * InvLen);
+                    float const NormZ = (float)(AwayDir.z * InvLen);
+                    double const PushY = (double)NormY * 500.0;
+                    double const PushZ = (double)NormZ * 500.0;
                     Vector Goal = {};
                     Vec3Assign(&Goal,
-                               static_cast<float>(HostileCentre.x - PushX),
-                               static_cast<float>(HostileCentre.y - PushY),
-                               static_cast<float>(HostileCentre.z - PushZ));
+                               (float)(HostileCentre.x - PushX),
+                               (float)(HostileCentre.y - PushY),
+                               (float)(HostileCentre.z - PushZ));
                     AvoidanceGoalPos = Goal;
                 }
                 else
@@ -322,15 +322,15 @@ int LargeShipBehavior::Update()
 
                 // Hold the goal within +/-50 units of our own altitude (DAT_0639e6d4); the
                 // bounds stay unrounded for the compares.
-                double const Ceiling = static_cast<double>(SelfPos.y) + 50.0;
+                double const Ceiling = (double)SelfPos.y + 50.0;
                 if (Ceiling < AvoidanceGoalPos.y)
                 {
-                    AvoidanceGoalPos.y = static_cast<float>(Ceiling);
+                    AvoidanceGoalPos.y = (float)Ceiling;
                 }
-                double const Floor = static_cast<double>(SelfPos.y) - 50.0;
+                double const Floor = (double)SelfPos.y - 50.0;
                 if (Floor > AvoidanceGoalPos.y)
                 {
-                    AvoidanceGoalPos.y = static_cast<float>(Floor);
+                    AvoidanceGoalPos.y = (float)Floor;
                 }
 
                 // Already close enough: skip straight to the shared tail's ticks.
@@ -339,9 +339,9 @@ int LargeShipBehavior::Update()
                            AvoidanceGoalPos.x - SelfPos.x,
                            AvoidanceGoalPos.y - SelfPos.y,
                            AvoidanceGoalPos.z - SelfPos.z);
-                double const ToGoalSq = (static_cast<double>(ToGoal.x) * ToGoal.x
-                                         + static_cast<double>(ToGoal.z) * ToGoal.z)
-                                      + static_cast<double>(ToGoal.y) * ToGoal.y;
+                double const ToGoalSq = ((double)ToGoal.x * ToGoal.x
+                                         + (double)ToGoal.z * ToGoal.z)
+                                      + (double)ToGoal.y * ToGoal.y;
                 if (FastLengthFromSquared(ToGoalSq) < 100.0)  // DAT_0639fb58
                 {
                     Face.Update(DeltaTime);
@@ -384,12 +384,12 @@ int LargeShipBehavior::Update()
 
                     // Retail renormalises the ray in place on every qualifying iteration
                     // (idempotent after the first); one rounding per component.
-                    double const RayInv = 1.0 / std::sqrt((static_cast<double>(RayDir.x) * RayDir.x
-                                                           + static_cast<double>(RayDir.y) * RayDir.y)
-                                                          + static_cast<double>(RayDir.z) * RayDir.z);
-                    RayDir.x = static_cast<float>(RayDir.x * RayInv);
-                    RayDir.y = static_cast<float>(RayDir.y * RayInv);
-                    RayDir.z = static_cast<float>(RayDir.z * RayInv);
+                    double const RayInv = 1.0 / std::sqrt(((double)RayDir.x * RayDir.x
+                                                           + (double)RayDir.y * RayDir.y)
+                                                          + (double)RayDir.z * RayDir.z);
+                    RayDir.x = (float)(RayDir.x * RayInv);
+                    RayDir.y = (float)(RayDir.y * RayInv);
+                    RayDir.z = (float)(RayDir.z * RayInv);
 
                     Elem->RefreshPos();
                     float const Limit = Elem->CachedRadius + 500.0f;  // DAT_0639ff90
@@ -398,9 +398,9 @@ int LargeShipBehavior::Update()
 
                     // Already inside the candidate's clearance envelope: latch "blocked" and
                     // stop steering this tick. The differences stay unrounded, summed (z, y, x).
-                    double const DX = static_cast<double>(SelfPos.x) - Elem->CachedPos.x;
-                    double const DY = static_cast<double>(SelfPos.y) - Elem->CachedPos.y;
-                    double const DZ = static_cast<double>(SelfPos.z) - Elem->CachedPos.z;
+                    double const DX = (double)SelfPos.x - Elem->CachedPos.x;
+                    double const DY = (double)SelfPos.y - Elem->CachedPos.y;
+                    double const DZ = (double)SelfPos.z - Elem->CachedPos.z;
                     if (FastLengthFromSquared((DZ * DZ + DY * DY) + DX * DX) < Limit)
                     {
                         bBlocked = true;
@@ -425,10 +425,10 @@ int LargeShipBehavior::Update()
                 // stay unrounded until the add; z's is stored to float first.
                 if (BestHit != 0.0f)
                 {
-                    AvoidanceGoalPos.x = static_cast<float>(static_cast<double>(RayDir.x) * BestHit + SelfPos.x);
-                    AvoidanceGoalPos.y = static_cast<float>(static_cast<double>(RayDir.y) * BestHit + SelfPos.y);
-                    float const ScaledZ = static_cast<float>(static_cast<double>(RayDir.z) * BestHit);
-                    AvoidanceGoalPos.z = static_cast<float>(static_cast<double>(ScaledZ) + SelfPos.z);
+                    AvoidanceGoalPos.x = (float)((double)RayDir.x * BestHit + SelfPos.x);
+                    AvoidanceGoalPos.y = (float)((double)RayDir.y * BestHit + SelfPos.y);
+                    float const ScaledZ = (float)((double)RayDir.z * BestHit);
+                    AvoidanceGoalPos.z = (float)((double)ScaledZ + SelfPos.z);
                 }
 
                 // Retail re-tests bBlocked separately because LAB_062d0905 is also reached

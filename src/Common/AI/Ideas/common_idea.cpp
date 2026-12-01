@@ -61,7 +61,7 @@ bool BaseIdea::SetContext(IObjRW* InObject, SystemManager* InHandle, IBehaviorMa
 // FUN_062d4e50; no null tests.
 void BaseIdea::PublishTargetId(unsigned int Id)
 {
-    Context->Pathfind->AvoidExcludeId = static_cast<int>(Id);
+    Context->Pathfind->AvoidExcludeId = (int)Id;
 }
 
 // ----------------------------------------------------------------------------

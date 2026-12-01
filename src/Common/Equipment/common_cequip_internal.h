@@ -14,7 +14,7 @@
 namespace CmnCequip
 {
     const char kCAttachedEquipSource[] = "E:\\FL\\Scratch\\Source\\Common\\CAttachedEquip.cpp";
-    const unsigned kAttachedEquipMask = 0x1fe0u;
+    const unsigned kAttachedEquipMask = 0x1fe0;
     const long kInvalidEngineInstance = -1;
 
     // IEngine+0xc4 for an instance id (retail never tests the result for null where it reads it).

@@ -526,12 +526,12 @@ void __cdecl Reputation::Vibe::FreeDynamic()
 
 int __cdecl Reputation::Vibe::GetAffiliation(int const& GroupId, unsigned& Out, bool ExcludeIfPlayerOwned)
 {
-    Out = 0xffffffffu;
+    Out = 0xffffffff;
     VibeValue const* V = FindVibe(GroupId);
     if (V == nullptr)
         return -2;
     if (ExcludeIfPlayerOwned && V->ClientID != 0)
-        Out = 0xffffffffu;
+        Out = 0xffffffff;
     else
         Out = V->Affiliation;
     return 0;
@@ -661,7 +661,7 @@ int __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& GroupId, unsign
         Out = 0.0f;
 
     float Override = 0.0f;
-    if (OtherGroupId != 0xffffffffu)
+    if (OtherGroupId != 0xffffffff)
     {
         std::size_t Index = 0;
         for (; Index < V->GroupFeelings.size(); ++Index)

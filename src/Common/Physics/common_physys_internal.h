@@ -169,7 +169,7 @@ namespace CmnPhySys
     // IEngine +0xd8 GetRelatedInstance(From, Flags, Cursor): Cursor -1 starts a walk, -1 ends it.
     inline long PhySys_RelatedInstance(long From, unsigned long Flags, long Cursor)
     {
-        return (DALib::g_Engine->GetRelatedInstance(From, Flags, Cursor));
+        return DALib::g_Engine->GetRelatedInstance(From, Flags, Cursor);
     }
 
     // IEngine +0x80 GetInstanceUserData: the CObject PhySys stored on the instance, or null.
@@ -187,7 +187,7 @@ namespace CmnPhySys
     // IEngine +0xd4 GetInstanceParent.
     inline long PhySys_InstanceParent(long Instance)
     {
-        return (DALib::g_Engine->GetInstanceParent(Instance));
+        return DALib::g_Engine->GetInstanceParent(Instance);
     }
 
     // FUN_062883c0: re-pose Object's jointed child instances (common_physys.cpp).

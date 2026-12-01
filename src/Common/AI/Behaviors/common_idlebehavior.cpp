@@ -69,7 +69,7 @@ int IdleBehavior::Update()
 // its own method rather than a cast to that unrelated type.
 bool IdleBehavior::RequestFlag()
 {
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 

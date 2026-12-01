@@ -234,9 +234,9 @@ void SystemManagerTimerTable::AccumulateTimerLevel(void* Candidate)
         return;
     FBehaviorDamageEvent const* const Damage = static_cast<FBehaviorDamageEvent const*>(Candidate);
 
-    int const CurrentId = static_cast<int>(Owner->SelfTarget.Iface->get_id());
+    int const CurrentId = (int)Owner->SelfTarget.Iface->get_id();
 
-    int const CandidateId = static_cast<int>(Damage->ObjId);
+    int const CandidateId = (int)Damage->ObjId;
     int const CandidateState = Damage->Cause;
 
     if (CandidateId == CurrentId && 1 < CandidateState && CandidateState < 8)
@@ -547,7 +547,7 @@ namespace
     float const g_AiObstacleRadiusScale = 1.0f;
 
     // get_scanlist's `Type` and the per-candidate type re-test; retail spells it twice.
-    unsigned const kAvoidScanTypeMask = 0x207f8010u;
+    unsigned const kAvoidScanTypeMask = 0x207f8010;
 
     // SystemManager+0x14FC -- the owner's own FAiTarget. Duplicates common_aitargetlist.cpp's
     // OwnerElementOf(), which has internal linkage there.
@@ -743,7 +743,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned Exclud
         RefreshAiTargetFlags(Candidate);
         float EffectiveTime = LookAheadTime;
         // Bit 29 of the type flags.
-        bool bUseBoxTest = ((Candidate.CachedFlags >> 29) & 1u) != 0;
+        bool bUseBoxTest = ((Candidate.CachedFlags >> 29) & 1) != 0;
 
         IObjRW* CandidateLeader = nullptr;
         Candidate.Iface->get_formation_leader(CandidateLeader);

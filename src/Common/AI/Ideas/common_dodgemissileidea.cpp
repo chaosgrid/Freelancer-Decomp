@@ -28,9 +28,9 @@ namespace
     Vector DodgeCross(Vector const& Dir, Vector const& Axis)
     {
         Vector Result;
-        Result.x = static_cast<float>(static_cast<double>(Dir.y) * Axis.z - static_cast<double>(Axis.y) * Dir.z);
-        Result.y = static_cast<float>(static_cast<double>(Dir.z) * Axis.x - static_cast<double>(Axis.z) * Dir.x);
-        Result.z = static_cast<float>(static_cast<double>(Axis.y) * Dir.x - static_cast<double>(Dir.y) * Axis.x);
+        Result.x = (float)((double)Dir.y * Axis.z - (double)Axis.y * Dir.z);
+        Result.y = (float)((double)Dir.z * Axis.x - (double)Axis.z * Dir.x);
+        Result.z = (float)((double)Axis.y * Dir.x - (double)Dir.y * Axis.x);
         return Result;
     }
 }
@@ -82,7 +82,7 @@ int DodgeMissileIdea::Update(float /*DeltaTime*/)
     // DAT_0639f534 == 0x3e490fdb == pi/16, also the spread angle.
     float const SpreadAngle = 0.19634954f;
     // DAT_063a0540: float 0.7f widened to double.
-    double const HeadOnCosine = static_cast<double>(0.7f);
+    double const HeadOnCosine = (double)0.7f;
 
     // Volume probe: a zero return means "avoid, go this way instead" and takes
     // over the whole tick; same shape as BreakAwayIdea::Update's probe arm.
@@ -138,9 +138,9 @@ int DodgeMissileIdea::Update(float /*DeltaTime*/)
         // associative).
         Matrix const& Rot = Owner->get_transform().Rotation;
         Vector const Fwd = MatrixColumn2(Rot);
-        double const HeadOnDot = static_cast<double>(Dir.z) * Fwd.z
-                               + static_cast<double>(Dir.y) * Fwd.y
-                               + static_cast<double>(Dir.x) * Fwd.x;
+        double const HeadOnDot = (double)Dir.z * Fwd.z
+                               + (double)Dir.y * Fwd.y
+                               + (double)Dir.x * Fwd.x;
         if (!(std::fabs(HeadOnDot) > HeadOnCosine))
         {
             return 0;
@@ -175,9 +175,9 @@ int DodgeMissileIdea::Update(float /*DeltaTime*/)
         // Same dot as mode 2, gated the other way (see the section comment).
         Matrix const& Rot = Owner->get_transform().Rotation;
         Vector const Fwd = MatrixColumn2(Rot);
-        double const HeadOnDot = static_cast<double>(Dir.z) * Fwd.z
-                               + static_cast<double>(Dir.y) * Fwd.y
-                               + static_cast<double>(Dir.x) * Fwd.x;
+        double const HeadOnDot = (double)Dir.z * Fwd.z
+                               + (double)Dir.y * Fwd.y
+                               + (double)Dir.x * Fwd.x;
 
         // |dot| >= 0.7f or unordered: UP column; strictly-less: FORWARD column.
         // Both re-fetch get_transform.

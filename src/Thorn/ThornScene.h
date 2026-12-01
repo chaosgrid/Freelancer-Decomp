@@ -623,7 +623,7 @@ public:
     GENRESULT SaveToFileSystem(IFileSystem* FileSystem, IThornComContext* ComContext,
                                unsigned int SavedDurationMs);
 
-    unsigned long EventCount() const { return static_cast<unsigned long>(MasterCount_); }
+    unsigned long EventCount() const { return (unsigned long)MasterCount_; }
     void* EventDescByIndex(int Index);
     void* EventDescById(int Id);
     bool HasEventType(int Type) const;

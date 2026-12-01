@@ -151,7 +151,7 @@ int DockBehavior::Update()
 
     // Player owner with StateFlags32c bit 7: a dock target whose status is not strictly
     // positive (unordered included) fires the owner's IObjAffect slot_6c(1, 0) once.
-    if (Owner->is_player() && static_cast<signed char>(StateFlags32c & 0xff) < 0)
+    if (Owner->is_player() && (signed char)(StateFlags32c & 0xff) < 0)
     {
         IObjRW* const Target = WatchedObject(Watcher324);
         float Health = 1.0f;
@@ -171,10 +171,10 @@ int DockBehavior::Update()
     {
         IObjRW* const Target = WatchedObject(Watcher324);
         Vector const Velocity = Target->get_velocity();
-        double const SpeedSq = (static_cast<double>(Velocity.x) * Velocity.x +
-                                static_cast<double>(Velocity.y) * Velocity.y) +
-                               static_cast<double>(Velocity.z) * Velocity.z;
-        if (SpeedSq > static_cast<double>(0.3f))
+        double const SpeedSq = ((double)Velocity.x * Velocity.x +
+                                (double)Velocity.y * Velocity.y) +
+                               (double)Velocity.z * Velocity.z;
+        if (SpeedSq > (double)0.3f)
         {
             // The target is moving: release both Ideas.
             Face.Commit();
@@ -284,7 +284,7 @@ bool DockBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemMa
     DestPointOffset.x = 0.0f;
     DestPointOffset.y = 0.0f;
     DestPointOffset.z = 0.0f;
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
 
     // get_hardpoint (IObjInspect +0xc0) returns non-zero when there is no such hardpoint;
     // then the +0x430 offset is zeroed.
@@ -351,14 +351,14 @@ void DockBehavior::RecomputeApproach()
     {
         float const Speed = Behavior_GetSpeed(OwnerContext, 1.0f,
                                                          IObject::ThrustEquipEngine);
-        BrakingDistance = static_cast<float>(
-            static_cast<double>(Behavior_GetCoastDistance(OwnerContext, Speed)) * 1.4f);
+        BrakingDistance = (float)(
+            (double)Behavior_GetCoastDistance(OwnerContext, Speed) * 1.4f);
     }
 
     SetAvoidanceAllowed(1, kAvoidanceObstacleNudge | kAvoidancePoint);   // FUN_062d21d0
 
     // Bit 7 of the low byte set.
-    if (static_cast<signed char>(StateFlags32c) < 0)
+    if ((signed char)StateFlags32c < 0)
     {
         // IObjInspect +0x138 on the watched object (target - 8, or null).
         IObjInspect const* const WatchedObj = HeaderBlockFromWatched(Watched);
@@ -396,9 +396,9 @@ void DockBehavior::RecomputeApproach()
         Vector const& WatchedPos = Obj3->get_position();
 
         // Kept on the x87 stack, hence double.
-        double const Dx = static_cast<double>(WatchedPos.x) - ThreatPos.x;
-        double const Dy = static_cast<double>(WatchedPos.y) - ThreatPos.y;
-        double const Dz = static_cast<double>(WatchedPos.z) - ThreatPos.z;
+        double const Dx = (double)WatchedPos.x - ThreatPos.x;
+        double const Dy = (double)WatchedPos.y - ThreatPos.y;
+        double const Dz = (double)WatchedPos.z - ThreatPos.z;
         double const DistSq = Dx * Dx + Dy * Dy + Dz * Dz;
         if (!(DistSq < kApproachRangeSq))
         {
@@ -443,7 +443,7 @@ void DockBehavior::Disengage()
         GotoDirective.NavPilotPtr = nullptr;
     }
 
-    if (static_cast<signed char>(StateFlags32c) < 0)
+    if ((signed char)StateFlags32c < 0)
     {
         Move.SetField44(kMoveStopFlyThrough);                                    // FUN_062d88b0
 
@@ -545,9 +545,9 @@ int DockBehavior::CheckClearanceProgress()
 
     // Speed squared on the x87 stack, strictly below 0.3f (DAT_0639f484).
     Vector const Velocity = Candidate->get_velocity();
-    double const SpeedSq = static_cast<double>(Velocity.x) * Velocity.x +
-                           static_cast<double>(Velocity.y) * Velocity.y +
-                           static_cast<double>(Velocity.z) * Velocity.z;
+    double const SpeedSq = (double)Velocity.x * Velocity.x +
+                           (double)Velocity.y * Velocity.y +
+                           (double)Velocity.z * Velocity.z;
     return (SpeedSq < 0.3f) ? 1 : 2;
 }
 
@@ -561,9 +561,9 @@ void DockBehavior::SubmitGotoDirective(Vector const& ReferencePoint)
 
     // TEST AH,0x44 / JP equality idiom: anything but exactly zero (unordered included)
     // forwards the direction unchanged.
-    double const MagSq = static_cast<double>(ReferencePoint.x) * ReferencePoint.x +
-                         static_cast<double>(ReferencePoint.y) * ReferencePoint.y +
-                         static_cast<double>(ReferencePoint.z) * ReferencePoint.z;
+    double const MagSq = (double)ReferencePoint.x * ReferencePoint.x +
+                         (double)ReferencePoint.y * ReferencePoint.y +
+                         (double)ReferencePoint.z * ReferencePoint.z;
     if (!(MagSq == 0.0))
     {
         Pilot->set_direction(ReferencePoint);
@@ -593,7 +593,7 @@ void DockBehavior::SubmitGotoDirective(Vector const& ReferencePoint)
         Op.GotoKind = kGotoKindObject;
         Watchable const* const Watched = Watcher324.target();
         IObjRW const* const Obj = HeaderBlockFromWatched(Watched);
-        Op.TargetId = static_cast<int32_t>(Obj->get_id());
+        Op.TargetId = (int32_t)Obj->get_id();
     }
 
     Pilot->OnApplyDirective(&Op);
@@ -691,7 +691,7 @@ void DockBehavior::EnterState(int NewState)
         {
             Op.GotoKind = kGotoKindObject;
             // The watched object is not null-tested, as retail.
-            Op.TargetId = static_cast<int32_t>(
+            Op.TargetId = (int32_t)(
                 WatchedObject(Watcher324)->get_id());
         }
 
@@ -714,9 +714,9 @@ void DockBehavior::EnterState(int NewState)
             SystemManager* const Sys = SysMgr;
 
             Vector Delta;
-            Delta.x = static_cast<float>(static_cast<double>(Sys->SelfTarget.CachedPos.x) - DestPoint3cc.x);
-            Delta.y = static_cast<float>(static_cast<double>(Sys->SelfTarget.CachedPos.y) - DestPoint3cc.y);
-            Delta.z = static_cast<float>(static_cast<double>(Sys->SelfTarget.CachedPos.z) - DestPoint3cc.z);
+            Delta.x = (float)((double)Sys->SelfTarget.CachedPos.x - DestPoint3cc.x);
+            Delta.y = (float)((double)Sys->SelfTarget.CachedPos.y - DestPoint3cc.y);
+            Delta.z = (float)((double)Sys->SelfTarget.CachedPos.z - DestPoint3cc.z);
 
             // The watched object is not null-tested; FUN_062e6010 gives its size.
             IObjRW* const Watched = WatchedObject(Watcher324);
@@ -730,17 +730,17 @@ void DockBehavior::EnterState(int NewState)
             // z are rounded after the multiply by Size, and z once more after the doubling.
             double const OneThird = 0.3333333432674408;
             Vector Offset;
-            Offset.x = static_cast<float>((static_cast<double>(Col0x) * Size * 2.0) * OneThird);
-            float const ScaledY = static_cast<float>(static_cast<double>(Col0y) * Size);
-            Offset.y = static_cast<float>((static_cast<double>(ScaledY) * 2.0) * OneThird);
-            float const ScaledZ = static_cast<float>(static_cast<double>(Col0z) * Size);
-            float const DoubledZ = static_cast<float>(static_cast<double>(ScaledZ) * 2.0);
-            Offset.z = static_cast<float>(static_cast<double>(DoubledZ) * OneThird);
+            Offset.x = (float)(((double)Col0x * Size * 2.0) * OneThird);
+            float const ScaledY = (float)((double)Col0y * Size);
+            Offset.y = (float)(((double)ScaledY * 2.0) * OneThird);
+            float const ScaledZ = (float)((double)Col0z * Size);
+            float const DoubledZ = (float)((double)ScaledZ * 2.0);
+            Offset.z = (float)((double)DoubledZ * OneThird);
 
             // Kept on greater or unordered, otherwise negated.
-            double const Facing = static_cast<double>(Offset.y) * Delta.y
-                                + static_cast<double>(Offset.x) * Delta.x
-                                + static_cast<double>(Offset.z) * Delta.z;
+            double const Facing = (double)Offset.y * Delta.y
+                                + (double)Offset.x * Delta.x
+                                + (double)Offset.z * Delta.z;
             if (Facing <= 0.0)
             {
                 Offset.x = -Offset.x;
@@ -752,9 +752,9 @@ void DockBehavior::EnterState(int NewState)
             // product is stored as a double, the result as a float.
             float const SpreadHalf = 128.0f;
             float const SpreadLow = -SpreadHalf;
-            double const RandUnit = static_cast<double>(rand()) * 3.0517578125e-05;
-            float const Spread = static_cast<float>(
-                (static_cast<double>(SpreadHalf) - SpreadLow) * RandUnit + SpreadLow);
+            double const RandUnit = (double)rand() * 3.0517578125e-05;
+            float const Spread = (float)(
+                ((double)SpreadHalf - SpreadLow) * RandUnit + SpreadLow);
 
             // Column 1 of a second get_transform() call, times Spread, plus Offset. x goes
             // through a float temporary first; z stays on the x87 stack.
@@ -762,34 +762,34 @@ void DockBehavior::EnterState(int NewState)
             float const Col1x = Rot1.E[0][1];
             float const Col1y = Rot1.E[1][1];
             float const Col1z = Rot1.E[2][1];
-            float const SpreadX = static_cast<float>(static_cast<double>(Col1x) * Spread);
-            float const JitterX = static_cast<float>(static_cast<double>(SpreadX) + Offset.x);
-            float const JitterY = static_cast<float>(static_cast<double>(Col1y) * Spread + Offset.y);
-            double const JitterZ = static_cast<double>(Col1z) * Spread + Offset.z;
+            float const SpreadX = (float)((double)Col1x * Spread);
+            float const JitterX = (float)((double)SpreadX + Offset.x);
+            float const JitterY = (float)((double)Col1y * Spread + Offset.y);
+            double const JitterZ = (double)Col1z * Spread + Offset.z;
 
             // InterceptPoint39c = DestPoint3cc + (64 - 200) * Facing38c + jitter (DAT_0639f480,
             // DAT_0639f488). x stays on the x87 stack; y and z are rounded after the multiply,
             // z once more after adding Dest.z.
             double const Back = 64.0 - 200.0;
             double const BackX = Back * Facing38c.x;
-            float const BackY = static_cast<float>(Back * Facing38c.y);
-            float const BackZ = static_cast<float>(Back * Facing38c.z);
+            float const BackY = (float)(Back * Facing38c.y);
+            float const BackZ = (float)(Back * Facing38c.z);
             double const BaseX = BackX + DestPoint3cc.x;
-            double const BaseY = static_cast<double>(BackY) + DestPoint3cc.y;
-            float const BaseZ = static_cast<float>(static_cast<double>(BackZ) + DestPoint3cc.z);
-            InterceptPoint39c.x = static_cast<float>(BaseX + JitterX);
-            InterceptPoint39c.y = static_cast<float>(BaseY + JitterY);
-            InterceptPoint39c.z = static_cast<float>(static_cast<double>(BaseZ) + JitterZ);
+            double const BaseY = (double)BackY + DestPoint3cc.y;
+            float const BaseZ = (float)((double)BackZ + DestPoint3cc.z);
+            InterceptPoint39c.x = (float)(BaseX + JitterX);
+            InterceptPoint39c.y = (float)(BaseY + JitterY);
+            InterceptPoint39c.z = (float)((double)BaseZ + JitterZ);
 
             // StandOffRadius from the watched object's size: times 0.5f (DAT_0639c13c) for
             // 0x80, times 1/3 for 0x40 only, otherwise unchanged.
             unsigned int const TypeBits = StateFlags32c;
             if ((TypeBits & OBJ_TRADELANE_RING) != 0)
-                StandOffRadius = static_cast<float>(
-                    static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(Watched)) * 0.5);
+                StandOffRadius = (float)(
+                    (double)Behavior_GetIfaceMaxScalarAttribute(Watched) * 0.5);
             else if ((TypeBits & OBJ_JUMP_GATE) != 0)
-                StandOffRadius = static_cast<float>(
-                    static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(Watched)) * OneThird);
+                StandOffRadius = (float)(
+                    (double)Behavior_GetIfaceMaxScalarAttribute(Watched) * OneThird);
         }
 
         // LAB_062c4151, reached from both branches.
@@ -856,8 +856,8 @@ void DockBehavior::EnterState(int NewState)
         Move.SetPosition(SavedPosition3fc);           // FUN_062d5840
         Move.Offset4c = HpMountOffset; // FUN_062d5a80
         // Float radius times double DAT_0639f518 (0.6), rounded once.
-        Move.SetRange3c(static_cast<float>(
-            static_cast<double>(DockPointRadius) * kEnterState9RadiusScale));
+        Move.SetRange3c((float)(
+            (double)DockPointRadius * kEnterState9RadiusScale));
 
         if ((StateFlags32c & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
@@ -897,16 +897,16 @@ void DockBehavior::EnterState(int NewState)
         StateTimer340 = 0.0f;
         return;
     case kDockStateDone:
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
         Disengage();
-        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, 0);   // FUN_062d29a0
         return;
     case kDockStateFailed:
         // Same sequence, result 2.
-        StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
         Disengage();
-        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, 2);   // FUN_062d29a0
         return;
     default:
@@ -1058,7 +1058,7 @@ int DockBehavior::UpdateApproachTail()
         // In retail's order; OwnerContext is not null-tested.
         if ((LaneNextRing == nullptr) &&
             !OwnerContext->is_player() &&
-            (static_cast<char>(StateFlags32c) < 0))
+            ((char)StateFlags32c < 0))
         {
             EnterState(kDockStateDone);
             UpdateResult = kBehaviorUpdateRunning;
@@ -1076,9 +1076,9 @@ int DockBehavior::UpdateApproachTail()
             Delta.x = Sys->SelfTarget.CachedPos.x - DestPoint3cc.x;
             Delta.y = Sys->SelfTarget.CachedPos.y - DestPoint3cc.y;
             Delta.z = Sys->SelfTarget.CachedPos.z - DestPoint3cc.z;
-            double const Along = static_cast<double>(Delta.z) * Facing38c.z
-                               + static_cast<double>(Delta.y) * Facing38c.y
-                               + static_cast<double>(Delta.x) * Facing38c.x;
+            double const Along = (double)Delta.z * Facing38c.z
+                               + (double)Delta.y * Facing38c.y
+                               + (double)Delta.x * Facing38c.x;
             // Retail then compares against 200.0f (DAT_0639f488) and exits on not-greater,
             // always taken for a negative value, so 062c4b0e-062c4bfe is unreachable.
             bPastDock = Along < 0.0;
@@ -1101,11 +1101,11 @@ int DockBehavior::UpdateApproachTail()
         // The slot-0x5c mode and target id are filled in only on the sign-bit branch.
         int SlotMode = kRequestEventDock;
         int TargetQuery = 0;
-        if (static_cast<char>(StateFlags32c) < 0)
+        if ((char)StateFlags32c < 0)
         {
             SavedPosition3fc = DestPoint3cc;
             // LaneNextRing is not null-tested.
-            TargetQuery = static_cast<int>(LaneNextRing->get_id());
+            TargetQuery = (int)LaneNextRing->get_id();
             SlotMode = kRequestEventTradelane;
         }
         if (ApproachClearedFlag334 != 0)
@@ -1119,7 +1119,7 @@ int DockBehavior::UpdateApproachTail()
         bRequestPending = 1;
 
         // The docking object is not null-tested.
-        int const EngineQuery = static_cast<int>(WatchedObject(Watcher324)->get_id());
+        int const EngineQuery = (int)WatchedObject(Watcher324)->get_id();
 
         // IObjAffect slot 23 (+0x5c) with this+0x2c, our own RequestCB base, last; the shape
         // is fixed by Server.dll's Ship body .text:06d02670. Result unused; no null test on
@@ -1187,17 +1187,17 @@ int DockBehavior::UpdateApproachTail()
         (void)Face.Update(DeltaTime);
         int MoveResult = Move.Update(DeltaTime);
 
-        if (static_cast<char>(StateFlags32c) < 0)
+        if ((char)StateFlags32c < 0)
         {
             if (MoveResult != 1)
             {
                 // SavedPosition3fc + Facing38c * .rdata:DAT_0639f530 (-25.0f). x and y stay on
                 // the x87 stack until the add; z's product is rounded first.
                 Vector RetreatPoint;
-                RetreatPoint.x = static_cast<float>(static_cast<double>(Facing38c.x) * -25.0 + SavedPosition3fc.x);
-                RetreatPoint.y = static_cast<float>(static_cast<double>(Facing38c.y) * -25.0 + SavedPosition3fc.y);
-                float const BackZ = static_cast<float>(static_cast<double>(Facing38c.z) * -25.0);
-                RetreatPoint.z = static_cast<float>(static_cast<double>(BackZ) + SavedPosition3fc.z);
+                RetreatPoint.x = (float)((double)Facing38c.x * -25.0 + SavedPosition3fc.x);
+                RetreatPoint.y = (float)((double)Facing38c.y * -25.0 + SavedPosition3fc.y);
+                float const BackZ = (float)((double)Facing38c.z * -25.0);
+                RetreatPoint.z = (float)((double)BackZ + SavedPosition3fc.z);
                 // FUN_062e53e0.
                 if (!IsPointOutsideHeadingCone(RetreatPoint, OwnerContext, 0.0f))
                     break;
@@ -1291,9 +1291,9 @@ bool DockBehavior::CheckCanProceed()
         Delta.y = Sys->SelfTarget.CachedPos.y - DestPoint3cc.y;
         Delta.z = Sys->SelfTarget.CachedPos.z - DestPoint3cc.z;
         // On the x87 stack; false on >= 0 or unordered.
-        double const Along = static_cast<double>(Delta.z) * Facing38c.z
-                           + static_cast<double>(Delta.y) * Facing38c.y
-                           + static_cast<double>(Delta.x) * Facing38c.x;
+        double const Along = (double)Delta.z * Facing38c.z
+                           + (double)Delta.y * Facing38c.y
+                           + (double)Delta.x * Facing38c.x;
         if (!(Along < 0.0))
             return false;
         // Retail then compares against 200.0f (DAT_0639f488) and goes to the range test on
@@ -1312,7 +1312,7 @@ bool DockBehavior::CheckCanProceed()
     }
 
     IObjRW* const Watched = WatchedObject(Watcher324);
-    float const Range = static_cast<float>(1000.0 * 1.05);           // float times double
+    float const Range = (float)(1000.0 * 1.05);           // float times double
     return IsWithinInterceptRangeOfIface(&Sys->SelfTarget, Watched, Range);
 }
 
@@ -1360,10 +1360,10 @@ void DockBehavior::AdvancePreamble()
     {
         if (!(ProxWatcherComputeSpeedCap(&ProxWatcher450,
                                          OwnerContext, SysMgr, ThrustEquipEngine, 1.0f) >
-              static_cast<double>(LinearCap)))
+              (double)LinearCap))
         {
-            LinearCap = static_cast<float>(ProxWatcherComputeSpeedCap(
-                &ProxWatcher450, OwnerContext, SysMgr, ThrustEquipEngine, 1.0f));
+            LinearCap = (float)ProxWatcherComputeSpeedCap(
+                &ProxWatcher450, OwnerContext, SysMgr, ThrustEquipEngine, 1.0f);
         }
     }
 
@@ -1414,11 +1414,11 @@ void DockBehavior::BuildFinalApproachSpline()
     Span.x = Spline.P2.x - Spline.P1.x;
     Span.y = Spline.P2.y - Spline.P1.y;
     Span.z = Spline.P2.z - Spline.P1.z;
-    double const SpanLength = std::sqrt(static_cast<double>(Span.z) * Span.z
-                                        + static_cast<double>(Span.y) * Span.y
-                                        + static_cast<double>(Span.x) * Span.x);
-    float const LeadIn = static_cast<float>(SpanLength * 0.5);
-    float const LeadOut = static_cast<float>(SpanLength * 2.5);
+    double const SpanLength = std::sqrt((double)Span.z * Span.z
+                                        + (double)Span.y * Span.y
+                                        + (double)Span.x * Span.x);
+    float const LeadIn = (float)(SpanLength * 0.5);
+    float const LeadOut = (float)(SpanLength * 2.5);
 
     // Rotation column 2; retail negates it (FUN_062c5a70) and back (FCHS), an exact identity.
     Transform const& Xform = Sys->SelfTarget.Iface->get_transform();
@@ -1481,8 +1481,8 @@ double const DockBehavior::kEnterState9RadiusScale = 0.6;
 float DockBehavior::QueryHandleRange(void* HandleField, int Mode)
 {
     DockProximityWatcher const* const Watcher = static_cast<DockProximityWatcher const*>(HandleField);
-    if (static_cast<unsigned char>(Mode) != 0)
-        return static_cast<float>(static_cast<double>(Watcher->FarDistance) * Watcher->CruiseSpeedRatio);
+    if ((unsigned char)Mode != 0)
+        return (float)((double)Watcher->FarDistance * Watcher->CruiseSpeedRatio);
     return Watcher->FarDistance;
 }
 
@@ -1501,7 +1501,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
     IObjRW* const Watched = WatchedObject(Watcher324);
     if (Watched == nullptr)
     {
-        StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
+        StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
         return true;
     }
 
@@ -1553,13 +1553,13 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
                 Self, 1.0f, IObject::ThrustEquipCruise);
             double const ProxSpeed = Behavior_GetSpeed(
                 ProxObj, 1.0f, IObject::ThrustEquipEngine);
-            ProxWatcher450.CruiseSpeedRatio = static_cast<float>(OwnSpeed / ProxSpeed);
+            ProxWatcher450.CruiseSpeedRatio = (float)(OwnSpeed / ProxSpeed);
         }
         // Kept on >= 1.0f or unordered.
         if (ProxWatcher450.CruiseSpeedRatio < 1.0f)
             ProxWatcher450.CruiseSpeedRatio = 1.0f;
     }
-    StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
     return true;
 }
 
@@ -1567,7 +1567,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
 // id is the one leaving (passed by the manager's loop at .text:062d405c).
 void DockBehavior::OnObjectLeftSystem(void* Arg)
 {
-    unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
+    unsigned int const LeftId = (unsigned int)reinterpret_cast<uintptr_t>(Arg);
     IObjRW* const Watched = WatchedObject(Watcher324);
     if (Watched != nullptr && Watched->get_id() == LeftId)
         Watcher324.set(nullptr);

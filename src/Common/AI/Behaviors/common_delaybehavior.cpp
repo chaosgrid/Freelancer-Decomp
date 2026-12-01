@@ -70,12 +70,12 @@ int DelayBehavior::Update()
     Watcher2c.Update(DeltaTime);   // result discarded
 
     // Retail compares the unrounded x87 sum; strictly greater.
-    double const Sum = static_cast<double>(DelayElapsed) + DeltaTime;
-    DelayElapsed = static_cast<float>(Sum);
+    double const Sum = (double)DelayElapsed + DeltaTime;
+    DelayElapsed = (float)Sum;
     if (Sum > DelayDuration)
     {
         // Fixed sentinel/reset bit-pattern retail writes verbatim (0xccbebc20).
-        unsigned int SentinelBits = 0xccbebc20u;
+        unsigned int SentinelBits = 0xccbebc20;
         DelayElapsed = *reinterpret_cast<float*>(&SentinelBits);
 
         // 0x14 is DelayBehavior's own index in the BehaviorDispatchTable (GuideBehavior uses 0xe).
@@ -92,7 +92,7 @@ bool DelayBehavior::ApplyDirective(void const* Param)
     float Value = static_cast<pub::AI::DirectiveDelayOp const*>(Param)->DelaySeconds;
 
     DelayDuration = Value;
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     DelayElapsed = Value; // retail writes the same value to both fields
 
     return true;

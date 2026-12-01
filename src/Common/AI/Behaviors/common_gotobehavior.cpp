@@ -116,7 +116,7 @@ void ProxWatcherInit(FProximityWatcher* Watcher, SystemManager* SysMgr, void* Ta
             Self, 1.0f, IObject::ThrustEquipCruise);
         double const WatchedSpeed = Behavior_GetSpeed(
             Watched, 1.0f, IObject::ThrustEquipEngine);
-        *Ratio = static_cast<float>(OwnSpeed / WatchedSpeed);
+        *Ratio = (float)(OwnSpeed / WatchedSpeed);
     }
     // Unordered keeps the value.
     if (*Ratio < 1.0f)
@@ -148,15 +148,15 @@ void ProxWatcherRecomputeZoneFlags(FProximityWatcher* Watcher, SystemManager* Sy
     // (z*z + x*x) + y*y of the float differences, square-rooted unrounded; unordered
     // leaves bit 1 clear.
     *ZoneFlags = 0;
-    double const Distance = std::sqrt((static_cast<double>(Dz) * Dz + static_cast<double>(Dx) * Dx) +
-                                      static_cast<double>(Dy) * Dy);
+    double const Distance = std::sqrt(((double)Dz * Dz + (double)Dx * Dx) +
+                                      (double)Dy * Dy);
     if (RadialClearance > Distance)
         *ZoneFlags = kProxZoneOverlap;
 
     // Retail re-reads the watcher before each of the next two calls and re-guards neither.
     IObjRW* const ClearanceObj = WatchedObject(Watcher->Watcher);
     // Rounded to float (stored into the RefPoint argument's home slot).
-    float const InterceptClearance = static_cast<float>(GetInterceptClearanceOfIface(SteerElem, ClearanceObj)); // FUN_062e4bb0
+    float const InterceptClearance = (float)GetInterceptClearanceOfIface(SteerElem, ClearanceObj); // FUN_062e4bb0
 
     IObjRW* const CruiseObj = WatchedObject(Watcher->Watcher);
     bool bCruiseActive = false;
@@ -165,11 +165,11 @@ void ProxWatcherRecomputeZoneFlags(FProximityWatcher* Watcher, SystemManager* Sy
     // The limits are re-derived on the x87 stack for each compare and never stored.
     float const CruiseScale = Watcher->CruiseSpeedRatio;
     double const NearLimit = bCruiseActive
-        ? static_cast<double>(Watcher->NearDistance) * CruiseScale
-        : static_cast<double>(Watcher->NearDistance);
+        ? (double)Watcher->NearDistance * CruiseScale
+        : (double)Watcher->NearDistance;
     double const FarLimit = bCruiseActive
-        ? static_cast<double>(Watcher->FarDistance) * CruiseScale
-        : static_cast<double>(Watcher->FarDistance);
+        ? (double)Watcher->FarDistance * CruiseScale
+        : (double)Watcher->FarDistance;
 
     // DAT_0639e6d4 = 50.0f, the half-width of the hysteresis band around each limit.
     double const HysteresisBand = 50.0;
@@ -200,7 +200,7 @@ double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerConte
     if (Obj == nullptr)
         return 0.0f;
 
-    ThrustEquipType const ThrustType = static_cast<ThrustEquipType>(Selector);
+    ThrustEquipType const ThrustType = (ThrustEquipType)Selector;
 
     // The value argument is SelectorValue only for Selector 1, else 1.0f; the selector is
     // passed on unchanged.
@@ -229,14 +229,14 @@ double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerConte
         float const FarThreshold = Watcher->FarDistance;
         FAiTarget* const SteerElem = &SysMgr->SelfTarget;
         double const Clearance = GetInterceptClearanceOfIface(SteerElem, Obj); // FUN_062e4bb0
-        float const Blend = static_cast<float>(
-            1.0 - ((Clearance - NearThreshold) / (static_cast<double>(FarThreshold) - NearThreshold))); // DAT_0639a1d0 = 1.0f
+        float const Blend = (float)(
+            1.0 - ((Clearance - NearThreshold) / ((double)FarThreshold - NearThreshold))); // DAT_0639a1d0 = 1.0f
 
         // Retail really multiplies by Blend twice (a square), unrounded until the caller's
         // store.
         float const FullSpeed = Behavior_GetSpeed(
             WatchedObject(Watcher->Watcher), 1.0f, ThrustType);
-        ZoneSpeed = (static_cast<double>(FullSpeed) * Blend) * Blend;
+        ZoneSpeed = ((double)FullSpeed * Blend) * Blend;
 
         // DAT_0639e884 = 10.0f; unordered keeps the value.
         if (ZoneSpeed < 10.0)
@@ -244,7 +244,7 @@ double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerConte
     }
 
     // `!(a > b)` so NaN returns the zone speed, as retail does.
-    return !(ZoneSpeed > static_cast<double>(OwnerSpeed)) ? ZoneSpeed : static_cast<double>(OwnerSpeed);
+    return !(ZoneSpeed > (double)OwnerSpeed) ? ZoneSpeed : (double)OwnerSpeed;
 }
 
 // FUN_062c2d90.
@@ -276,7 +276,7 @@ void ProxWatcherNotifyZoneChange(FProximityWatcher* Watcher, SystemManager* SysM
 
     // FUN_062d2a10.
     (void)BehaviorMgr->NotifyTetherEvent(
-        OwnerId, WatchedId, static_cast<pub::AI::ContentCallback::TetherStatusType>(Code), RefPoint);
+        OwnerId, WatchedId, (pub::AI::ContentCallback::TetherStatusType)Code, RefPoint);
 }
 
 // ============================================================================
@@ -355,7 +355,7 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
     // The receiver's embedded 32-entry scratch array (+0x1c..+0x9c).
     IObjRW** const Followers = FollowerScratch;
     unsigned const Count =
-        Ship != nullptr ? static_cast<unsigned>(Ship->get_formation_followers(Followers, 0x20)) : 0u;
+        Ship != nullptr ? (unsigned)Ship->get_formation_followers(Followers, 0x20) : 0;
 
     // Retail's `TEST; JBE` rejects only an exactly-zero count, hence unsigned.
     if (Count == 0)
@@ -422,16 +422,16 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
         double const Cosine = ClampedDot3(DeltaDir, OwnerBack);
 
         // The distance is stored rounded; the projection uses the unrounded one.
-        double const Distance = std::sqrt((static_cast<double>(Delta.z) * Delta.z +
-                                           static_cast<double>(Delta.y) * Delta.y) +
-                                          static_cast<double>(Delta.x) * Delta.x);
-        float const DistanceRounded = static_cast<float>(Distance);
+        double const Distance = std::sqrt(((double)Delta.z * Delta.z +
+                                           (double)Delta.y * Delta.y) +
+                                          (double)Delta.x * Delta.x);
+        float const DistanceRounded = (float)Distance;
         double const Projection = Cosine * Distance;
 
         // Running maximum of the signed longitudinal offset (positive == the follower is
         // behind its station).
-        if (Projection > static_cast<double>(MaxProjection))
-            MaxProjection = static_cast<float>(Projection);
+        if (Projection > (double)MaxProjection)
+            MaxProjection = (float)Projection;
 
         if (DistanceRounded > MaxDistance)
             MaxDistance = DistanceRounded;
@@ -440,8 +440,8 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
         Vector FollowerFacing;
         GetNegatedIfaceDirection(&FollowerFacing, Follower);
         double const AlignCos = ClampedDot3(OwnerFacing, FollowerFacing);
-        if (AlignCos < static_cast<double>(MinAlignCos))
-            MinAlignCos = static_cast<float>(AlignCos);
+        if (AlignCos < (double)MinAlignCos)
+            MinAlignCos = (float)AlignCos;
     }
 
     // Retail computes the widest follower distance and never reads it.
@@ -455,22 +455,22 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
     if (MaxProjection > -20.0f)
     {
         // The blend stays on the x87 stack throughout.
-        double Blend = static_cast<double>(MaxProjection) / ProjectionDivisor;
+        double Blend = (double)MaxProjection / ProjectionDivisor;
         // Squared only below 20.0f; at or above it the linear ratio is used as-is.
         if (MaxProjection < 20.0f)
         {
             Blend = Blend * Blend;
-            if (Blend < static_cast<double>(0.01f))
+            if (Blend < (double)0.01f)
                 Blend = 0.0;
         }
 
         // Speed - Blend*Speed, rounded, then floored at half the speed (rounded target
         // against the unrounded floor).
-        float TargetSpeed = static_cast<float>(static_cast<double>(MinFollowerSpeed) -
+        float TargetSpeed = (float)((double)MinFollowerSpeed -
                                                Blend * MinFollowerSpeed);
-        double const SpeedFloor = static_cast<double>(MinFollowerSpeed) * 0.5;
-        if (static_cast<double>(TargetSpeed) < SpeedFloor)
-            TargetSpeed = static_cast<float>(SpeedFloor);
+        double const SpeedFloor = (double)MinFollowerSpeed * 0.5;
+        if ((double)TargetSpeed < SpeedFloor)
+            TargetSpeed = (float)SpeedFloor;
         Out->Speed = TargetSpeed;
 
         // FUN_062e5b70.
@@ -478,15 +478,15 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
             Behavior_GetProjectedThrottle(OwnerObjOf(Sys), TargetSpeed, ThrustType);
 
         // The first compare uses the unrounded angle, the second the rounded copy.
-        double const AngleExact = std::acos(static_cast<double>(MinAlignCos));
-        float const Angle = static_cast<float>(AngleExact);
+        double const AngleExact = std::acos((double)MinAlignCos);
+        float const Angle = (float)AngleExact;
 
         // +0x9c / +0xa0; the ctor seeds them with 0.1f and 0.2f radians.
         float const NarrowAngle = FormationNarrowAngle;
         float const WideAngle = FormationWideAngle;
 
         float AngularTarget;
-        if (AngleExact < static_cast<double>(NarrowAngle))
+        if (AngleExact < (double)NarrowAngle)
         {
             // The FLT_MAX sentinel: the clamp below turns it into "no angular limit".
             AngularTarget = 3.402823466e+38f;
@@ -496,17 +496,17 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
             // Floored at half the minimum angular speed. With retail's 0.1/0.2 seeds the ramp
             // peaks at exactly that half, so the whole band collapses to the floor; other
             // seeds make the ramp live.
-            AngularTarget = static_cast<float>(
-                (static_cast<double>(WideAngle) - Angle) *
-                (static_cast<double>(MinFollowerAngularSpeed) / WideAngle));
-            double const AngularFloor = static_cast<double>(MinFollowerAngularSpeed) * 0.5;
-            if (static_cast<double>(AngularTarget) < AngularFloor)
-                AngularTarget = static_cast<float>(AngularFloor);
+            AngularTarget = (float)(
+                ((double)WideAngle - Angle) *
+                ((double)MinFollowerAngularSpeed / WideAngle));
+            double const AngularFloor = (double)MinFollowerAngularSpeed * 0.5;
+            if ((double)AngularTarget < AngularFloor)
+                AngularTarget = (float)AngularFloor;
         }
         else
         {
             // DAT_0639fa50 = 0.2 (double).
-            AngularTarget = static_cast<float>(static_cast<double>(MinFollowerAngularSpeed) * 0.2);
+            AngularTarget = (float)((double)MinFollowerAngularSpeed * 0.2);
         }
 
         // Clamp down to the slowest follower's turn rate.
@@ -530,7 +530,7 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
     // While cruising the flag keeps the 1 stored above. Otherwise it means "the formation
     // is tight"; NaN in either test writes 0.
     if (!bCruise)
-        Out->bCruiseAllowed = (MaxProjection < 20.0f && static_cast<double>(MinAlignCos) > 0.99) ? 1 : 0;
+        Out->bCruiseAllowed = (MaxProjection < 20.0f && (double)MinAlignCos > 0.99) ? 1 : 0;
 
     return true;
 }
@@ -637,16 +637,16 @@ EvaluateResult GotoBehavior::evaluate(unsigned int Context)
 
     // DAT_063a227c = 25.0f; unordered gives EvalBlocked.
     Vector const Velocity = Target->get_velocity();
-    double const SpeedSq = static_cast<double>(Velocity.x) * Velocity.x
-                         + static_cast<double>(Velocity.y) * Velocity.y
-                         + static_cast<double>(Velocity.z) * Velocity.z;
+    double const SpeedSq = (double)Velocity.x * Velocity.x
+                         + (double)Velocity.y * Velocity.y
+                         + (double)Velocity.z * Velocity.z;
     return (SpeedSq > 25.0) ? EvalSkip : EvalBlocked;
 }
 
 // Slot 21, FUN_062c6d30.
 void GotoBehavior::OnObjectLeftSystem(void* Arg)
 {
-    unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
+    unsigned int const LeftId = (unsigned int)reinterpret_cast<uintptr_t>(Arg);
     IObjRW* const Dest = WatchedObject(Watcher310);
     if (Dest != nullptr && Dest->get_id() == LeftId)
         Watcher310.set(nullptr);
@@ -774,10 +774,10 @@ int GotoBehavior::Update()
             if (Clearance < ArrivalRange)
             {
                 // Arrived.
-                StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+                StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
                 bCruising = 0;
                 OnDisengage();
-                StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+                StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
                 BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
                 UpdateResult = kBehaviorUpdateFinished;
                 return kBehaviorUpdateFinished;
@@ -796,18 +796,18 @@ int GotoBehavior::Update()
         if (GotoWatchedObject(Watcher310) == nullptr)
         {
             // The watched object is gone. Retail disengages and reports twice.
-            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+            StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
             OnDisengage();
-            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
 
             if (Elem->Iface->is_player())
                 ObjAffectOf(OwnerContext)->slot_6c(3, 0);
 
-            StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+            StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
             bCruising = 0;
             OnDisengage();
-            StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+            StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
             BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
             UpdateResult = Result;
             return Result;
@@ -821,10 +821,10 @@ int GotoBehavior::Update()
             if (LengthSquaredXyz(Velocity) > 25.0)
             {
                 ObjAffectOf(OwnerContext)->slot_6c(2, 0);
-                StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+                StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
                 bCruising = 0;
                 OnDisengage();
-                StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+                StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
                 BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
                 UpdateResult = Result;
                 return Result;
@@ -845,10 +845,10 @@ int GotoBehavior::Update()
 
             if (Clearance < ArrivalRange)
             {
-                StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+                StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
                 bCruising = 0;
                 OnDisengage();
-                StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+                StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
                 BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
                 UpdateResult = kBehaviorUpdateFinished;
                 return kBehaviorUpdateFinished;
@@ -1024,7 +1024,7 @@ int GotoBehavior::Update()
         if (bRunMove)
         {
             Move.SetScale40(Throttle);
-            Index = static_cast<unsigned int>(Move.Update(DeltaTime));
+            Index = (unsigned int)Move.Update(DeltaTime);
         }
 
         // Jump table PTR_LAB_062fe658; an index above 3 keeps Result 3.
@@ -1064,10 +1064,10 @@ int GotoBehavior::Update()
     }
 
     // LAB_062fe5ea: finish and report to the manager.
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDisengageRequested);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
     bCruising = 0;
     OnDisengage();
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
     if (Result == 2)
         BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
     else
@@ -1079,7 +1079,7 @@ int GotoBehavior::Update()
 // Slot 10, LAB_062fe670: apply a pub::AI::DirectiveGotoOp.
 bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
 {
-    StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDisengageRequested);
+    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDisengageRequested);
     // The whole op (0x1c dwords, vptr included).
     std::memcpy(static_cast<void*>(&GotoOp), DirectiveOp, sizeof(GotoOp));
     pub::AI::DirectiveGotoOp const& Op = *static_cast<pub::AI::DirectiveGotoOp const*>(DirectiveOp);
@@ -1117,7 +1117,7 @@ bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
         ActiveTargetPos = Spline.P2;
         break;
     default:
-        StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);
+        StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
         return false;
     }
 
@@ -1155,7 +1155,7 @@ bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
     ProxWatcherInit(reinterpret_cast<FProximityWatcher*>(&Watcher370), SysMgr, ProxTarget,
                     ProxNear, ProxFar, ProxRatio);                  // FUN_062c29f0
 
-    StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
+    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     bSteerAxisSet = 0;
     return true;
 }
@@ -1189,9 +1189,9 @@ void GotoBehavior::set_direction(Vector const& Dir)
     }
     else if (GotoKind == kGotoKindObject)
     {
-        double const LengthSq = static_cast<double>(Dir.x) * Dir.x
-                              + static_cast<double>(Dir.y) * Dir.y
-                              + static_cast<double>(Dir.z) * Dir.z;
+        double const LengthSq = (double)Dir.x * Dir.x
+                              + (double)Dir.y * Dir.y
+                              + (double)Dir.z * Dir.z;
         bProceed = LengthSq > 0.0;
     }
     if (!bProceed)
@@ -1210,8 +1210,8 @@ void GotoBehavior::set_direction(Vector const& Dir)
     if (Factor > 0.0)
     {
         double const InvFactor = 1.0 / Factor;
-        SteerAxis.x = static_cast<float>(InvFactor * SteerAxis.x);
-        SteerAxis.y = static_cast<float>(InvFactor * SteerAxis.y);
+        SteerAxis.x = (float)(InvFactor * SteerAxis.x);
+        SteerAxis.y = (float)(InvFactor * SteerAxis.y);
     }
     SteerAxis.x = GotoClampUnit(SteerAxis.x);
     SteerAxis.y = GotoClampUnit(SteerAxis.y);

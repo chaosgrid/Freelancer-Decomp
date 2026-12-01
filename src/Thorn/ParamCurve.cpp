@@ -162,7 +162,7 @@ namespace
     const float G_MinDeltaT = 1.0e-4f;
 
     // Tangent bits of a step key (all ones), tested by Hermite1D.
-    const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFFu;
+    const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFF;
 
     union FIntFloat
     {
@@ -401,9 +401,9 @@ namespace
             return;
         }
         // Truncated to a 64-bit integer from the unrounded quotient; the low half is the index.
-        const long long seed = static_cast<long long>((*T - Begin->T) / (last->T - Begin->T) *
-                                                      static_cast<double>(lastIndex));
-        const FHermiteKnot* knot = Begin + static_cast<int>(seed);
+        const long long seed = (long long)((*T - Begin->T) / (last->T - Begin->T) *
+                                                      (double)lastIndex);
+        const FHermiteKnot* knot = Begin + (int)seed;
         const FHermiteKnot* Left;
         const FHermiteKnot* Right;
         if (knot->T > *T)
@@ -518,7 +518,7 @@ namespace
         if (ThornNameEqual(FactoryName, "LinearPCurve"))
             return bDeadSecondLinear ? &Specs[6] : &Specs[2];
 
-        const int Count = static_cast<int>(sizeof(Specs) / sizeof(Specs[0]));
+        const int Count = (int)(sizeof(Specs) / sizeof(Specs[0]));
         for (int Index = 0; Index < Count; ++Index)
         {
             if (ThornNameEqual(FactoryName, Specs[Index].FactoryName))
@@ -623,7 +623,7 @@ namespace
         {
             // 2f810: signed remainder, then one float store of remainder / B.
             const int Remainder = A % B;
-            const float Normalized = static_cast<float>(Remainder / static_cast<double>(B));
+            const float Normalized = (float)(Remainder / (double)B);
             EvaluateToExtended(&Normalized, Output);
         }
 
@@ -717,8 +717,8 @@ namespace
             // 2f6c2 rereads the counter only after map publication.
             do
             {
-                const unsigned int NextBits = static_cast<unsigned int>(NextId_) + 1u;
-                NextId_ = static_cast<int>(NextBits);
+                const unsigned int NextBits = (unsigned int)NextId_ + 1;
+                NextId_ = (int)NextBits;
             }
             while (NextId_ == -1 || NextId_ == 0 || NextId_ == 1);
             Rebuild();
@@ -744,13 +744,13 @@ namespace
         // LAB_06f2f7b0 returns the key-map count VALUE, not a field address.
         unsigned int DACOM_API GetKeyCount() override
         {
-            return static_cast<unsigned int>(KeysOwner_.Items.size());
+            return (unsigned int)KeysOwner_.Items.size();
         }
 
         int DACOM_API GetKeyId(int Index) override
         {
             FParamEvaluationList::const_iterator Key = EvaluationKeys_.begin();
-            unsigned int Remaining = static_cast<unsigned int>(Index);
+            unsigned int Remaining = (unsigned int)Index;
             while (Remaining != 0 && Key != EvaluationKeys_.end())
             {
                 --Remaining;
@@ -775,7 +775,7 @@ namespace
         {
             // 2f810: signed remainder, then one float store of remainder / B.
             const int Remainder = A % B;
-            const float Normalized = static_cast<float>(Remainder / static_cast<double>(B));
+            const float Normalized = (float)(Remainder / (double)B);
             return Evaluate(Normalized);
         }
 #pragma warning(pop)
@@ -845,17 +845,17 @@ namespace
                 InsertAt = InsertAt + 1;
             }
 
-            const unsigned int Available = static_cast<unsigned int>(KnotCapacity_) -
-                                           static_cast<unsigned int>(KnotCount_);
-            if (Available < 1u)
+            const unsigned int Available = (unsigned int)KnotCapacity_ -
+                                           (unsigned int)KnotCount_;
+            if (Available < 1)
             {
-                const unsigned int CountBits = Knots_ == nullptr ? 0u : static_cast<unsigned int>(KnotCount_);
-                const unsigned int Growth = CountBits <= 1u ? 1u : CountBits;
+                const unsigned int CountBits = Knots_ == nullptr ? 0 : (unsigned int)KnotCount_;
+                const unsigned int Growth = CountBits <= 1 ? 1 : CountBits;
                 const unsigned int NewCapacityBits = CountBits + Growth;
                 int NewCapacity;
-                NewCapacity = static_cast<int>(NewCapacityBits);
+                NewCapacity = (int)NewCapacityBits;
                 // 3033f..3034e: signed-negative -> zero, then wrapping SHL4.
-                const unsigned int AllocationBytes = (NewCapacity < 0 ? 0u : NewCapacityBits) << 4;
+                const unsigned int AllocationBytes = (NewCapacity < 0 ? 0 : NewCapacityBits) << 4;
                 std::unique_ptr<FHermiteKnot, FParamHermiteDeleter> Grown(
                     static_cast<FHermiteKnot*>(::operator new(AllocationBytes)));
                 FHermiteKnot* NewKnots = Grown.get();
@@ -886,8 +886,8 @@ namespace
                 AssignHermiteRecord(&Knots_[InsertAt], &Record);
             }
 
-            const unsigned int CountAfterBits = static_cast<unsigned int>(KnotCount_) + 1u;
-            KnotCount_ = static_cast<int>(CountAfterBits);
+            const unsigned int CountAfterBits = (unsigned int)KnotCount_ + 1;
+            KnotCount_ = (int)CountAfterBits;
             return InsertAt + 1;
         }
 

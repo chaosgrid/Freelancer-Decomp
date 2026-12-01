@@ -21,10 +21,10 @@ namespace AlchemyImpl
     namespace
     {
         // The base set's hashes (.data 0x062572b0 table below).
-        const unsigned long kNodeNameHash = 0xEFA8CE01u;
-        const unsigned long kNodeLifeSpanHash = 0xF27FDE7Du;
-        const unsigned long kNodeTransformHash = 0xE13A59A1u;
-        const unsigned long kAppearanceLodCurveHash = 0x0C53B008u;
+        const unsigned long kNodeNameHash = 0xEFA8CE01;
+        const unsigned long kNodeLifeSpanHash = 0xF27FDE7D;
+        const unsigned long kNodeTransformHash = 0xE13A59A1;
+        const unsigned long kAppearanceLodCurveHash = 0x0C53B008;
 
         // The base set's property table, .data 0x062572b0 (walked by FUN_0623f960).
         const FNodePropertyRow kNodePropertyRows[] = {
@@ -50,12 +50,12 @@ namespace AlchemyImpl
         __declspec(noinline) void InitializeListParticle(FPooledParticle& Particle,
             FGenericFxObjectBase* Owner, const float* Six, const float& Age, const float& Duration)
         {
-            const double Reciprocal = 1.0 / static_cast<double>(Duration);
+            const double Reciprocal = 1.0 / (double)Duration;
             std::memcpy(&Particle.Pos.x, Six, sizeof(float) * 6);
             Particle.Age = Age;
             Particle.Appearance = Owner;
             Particle.Duration = Duration;
-            Particle.InvDuration = static_cast<float>(Reciprocal);
+            Particle.InvDuration = (float)Reciprocal;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -152,8 +152,8 @@ namespace AlchemyImpl
         else if (Text != Buffer)
         {
             // Reuse only when length < capacity (signed compare).
-            Length = static_cast<unsigned long>(std::strlen(Text));
-            if (!(static_cast<long>(Length) < static_cast<long>(Capacity)))
+            Length = (unsigned long)std::strlen(Text);
+            if (!((long)Length < (long)Capacity))
             {
                 delete[] Buffer;
                 Buffer = new char[Length + 1];
@@ -653,7 +653,7 @@ namespace AlchemyImpl
         const unsigned long Flags = NodeFlags_;
         if ((Flags & kNodeFlagWorldXformSet) != 0)
         {
-            NodeFlags_ = Flags & ~static_cast<unsigned long>(kNodeFlagWorldXformSet);
+            NodeFlags_ = Flags & ~(unsigned long)kNodeFlagWorldXformSet;
             return GR_OK;
         }
 
@@ -1070,7 +1070,7 @@ namespace AlchemyImpl
     // vector, no QueryInterface. Field +0xa4 is ApplyFieldToVel (position and age).
     GENRESULT DACOM_API FGenericFxObjectBase::TestParticleSpawn(const float* Six, float Age, float Duration)
     {
-        if (static_cast<double>(Duration) < 0.01)
+        if ((double)Duration < 0.01)
             return GR_GENERIC;
 
         float SixCopy[6];
@@ -1122,7 +1122,7 @@ namespace AlchemyImpl
     void FGenericFxObjectBase::EvictOldestListParticle(FAppearancePool* Pool)
     {
         const unsigned long Index =
-            static_cast<unsigned long>(Pool->UsedHead - Pool->FreeNodes);
+            (unsigned long)(Pool->UsedHead - Pool->FreeNodes);
         FPooledParticle* const Particle = reinterpret_cast<FPooledParticle*>(
             static_cast<unsigned char*>(Pool->Items) + Index * Pool->Stride);
         FGenericFxObjectBase* const Owner =
@@ -1144,7 +1144,7 @@ namespace AlchemyImpl
         if (Pool->FreeCount == 0)
         {
             const unsigned long OldestIndex =
-                static_cast<unsigned long>(Pool->UsedHead - Pool->FreeNodes);
+                (unsigned long)(Pool->UsedHead - Pool->FreeNodes);
             FPooledParticle* Oldest = reinterpret_cast<FPooledParticle*>(
                 static_cast<unsigned char*>(Pool->Items) + OldestIndex * Pool->Stride);
             FGenericFxObjectBase* OldestOwner =
@@ -1179,7 +1179,7 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FGenericFxObjectBase::GetAssociatedFieldAt(unsigned long Index,
                                                                 IDAComponent** Out)
     {
-        if (static_cast<long>(Index) < 0 || AssociatedFields_ == nullptr || Index >= FieldCount_)
+        if ((long)Index < 0 || AssociatedFields_ == nullptr || Index >= FieldCount_)
         {
             FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
                   "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxAppearance.cpp",

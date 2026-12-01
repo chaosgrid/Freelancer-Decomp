@@ -17,7 +17,7 @@ namespace AlchemyImpl
 {
     // GetKeyFactoryName on the flat ramps (06209130 single, 062097b0 colour): a flat ramp
     // has no key objects to create.
-    static const GENRESULT kRampNoKeyFactory = static_cast<GENRESULT>(0xFFFFFFF9);
+    static const GENRESULT kRampNoKeyFactory = (GENRESULT)0xFFFFFFF9;
 
     // The ramp interpolation mode (SetMode / GetMode, and FFxAnimatedSingle::ComputeSlopes):
     // the weight between two keys is U (linear), U*U (ease-in), 1-(1-U)^2 (ease-out) or
@@ -179,8 +179,8 @@ namespace AlchemyImpl
             const int CurrentCount = LastIndex_ + 1;
             if (CurrentCount + 1 <= Capacity_)
                 return;
-            const double Scaled = static_cast<double>(CurrentCount) * static_cast<double>(0.1f);
-            int Step = static_cast<int>(static_cast<long long>(Scaled));
+            const double Scaled = (double)CurrentCount * (double)0.1f;
+            int Step = (int)(long long)Scaled;
             if (Step <= 1)
                 Step = 1;
             const int NewCapacity = CurrentCount + Step;

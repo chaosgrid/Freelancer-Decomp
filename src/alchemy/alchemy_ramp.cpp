@@ -32,7 +32,7 @@ namespace AlchemyImpl
     // precision control (exe DAT_00610848 = 0x35), so the port passes a double.
     static long RampFtol(double Value)
     {
-        return static_cast<long>(static_cast<long long>(Value));
+        return (long)static_cast<long long>(Value);
     }
 
     // CPUID leaf 1, EDX bit 25: SSE.
@@ -68,28 +68,28 @@ namespace AlchemyImpl
     // [1] 06242980.
     static double RampSingleLinear(float A, float B, float T)
     {
-        return (static_cast<double>(B) - A) * T + A;
+        return ((double)B - A) * T + A;
     }
 
     // [2] 062429a0.
     static double RampSingleEaseIn(float A, float B, float T)
     {
-        return (static_cast<double>(B) - A) * (static_cast<double>(T) * T) + A;
+        return ((double)B - A) * ((double)T * T) + A;
     }
 
     // [3] 062429c0.
     static double RampSingleEaseOut(float A, float B, float T)
     {
-        const double OneMinusT = static_cast<double>(kRampOne) - T;
-        const double W = static_cast<double>(kRampOne) - OneMinusT * OneMinusT;
-        return (static_cast<double>(B) - A) * W + A;
+        const double OneMinusT = (double)kRampOne - T;
+        const double W = (double)kRampOne - OneMinusT * OneMinusT;
+        return ((double)B - A) * W + A;
     }
 
     // [4] 062429f0.
     static double RampSingleSmooth(float A, float B, float T)
     {
-        const double W = (static_cast<double>(kRampThree) - (static_cast<double>(T) + T)) * T * T;
-        return (static_cast<double>(B) - A) * W + A;
+        const double W = ((double)kRampThree - ((double)T + T)) * T * T;
+        return ((double)B - A) * W + A;
     }
 
     // [5] 06242a20: equal and unordered take the ease-out body.
@@ -141,18 +141,18 @@ namespace AlchemyImpl
     static unsigned long RampColorBlend(unsigned long A, unsigned long B, double Weight)
     {
         const long W = RampFtol(Weight * kRamp255);
-        const long RedA = static_cast<long>((A >> 16) & 0xFF);
-        const long GreenA = static_cast<long>((A >> 8) & 0xFF);
-        const long BlueA = static_cast<long>(A & 0xFF);
-        const long RedB = static_cast<long>((B >> 16) & 0xFF);
-        const long GreenB = static_cast<long>((B >> 8) & 0xFF);
-        const long BlueB = static_cast<long>(B & 0xFF);
+        const long RedA = (long)((A >> 16) & 0xFF);
+        const long GreenA = (long)((A >> 8) & 0xFF);
+        const long BlueA = (long)(A & 0xFF);
+        const long RedB = (long)((B >> 16) & 0xFF);
+        const long GreenB = (long)((B >> 8) & 0xFF);
+        const long BlueB = (long)(B & 0xFF);
         const long Red = (((RedB - RedA) * W) >> 8) + RedA;
         const long Green = (((GreenB - GreenA) * W) >> 8) + GreenA;
         const long Blue = (((BlueB - BlueA) * W) >> 8) + BlueA;
-        return ((static_cast<unsigned long>(Red) << 16) & 0xFF0000) |
-               ((static_cast<unsigned long>(Green) << 8) & 0xFF00) |
-               (static_cast<unsigned long>(Blue) & 0xFF);
+        return (((unsigned long)Red << 16) & 0xFF0000) |
+               (((unsigned long)Green << 8) & 0xFF00) |
+               ((unsigned long)Blue & 0xFF);
     }
 
     // [0] 06241cc0 / 06242070: step, the whole dword including its top byte.
@@ -170,21 +170,21 @@ namespace AlchemyImpl
     // [2] 06241d50 / 06242100: W = T * T.
     static unsigned long RampColorEaseIn(unsigned long A, unsigned long B, float T)
     {
-        return RampColorBlend(A, B, static_cast<double>(T) * T);
+        return RampColorBlend(A, B, (double)T * T);
     }
 
     // [3] 06241de0 / 06242190: W = 1 - (1 - T)^2.
     static unsigned long RampColorEaseOut(unsigned long A, unsigned long B, float T)
     {
-        const double OneMinusT = static_cast<double>(kRampOne) - T;
-        return RampColorBlend(A, B, static_cast<double>(kRampOne) - OneMinusT * OneMinusT);
+        const double OneMinusT = (double)kRampOne - T;
+        return RampColorBlend(A, B, (double)kRampOne - OneMinusT * OneMinusT);
     }
 
     // [4] 06241e80: W = (3 - (T + T)) * T * T.
     static unsigned long RampColorSmooth(unsigned long A, unsigned long B, float T)
     {
         return RampColorBlend(
-            A, B, (static_cast<double>(kRampThree) - (static_cast<double>(T) + T)) * T * T);
+            A, B, ((double)kRampThree - ((double)T + T)) * T * T);
     }
 
     // [5] 06241f10 / 062422b0: unsigned compare of the packed dwords.
@@ -213,24 +213,24 @@ namespace AlchemyImpl
     {
         const float Weight = (T * -2.0f + 3.0f) * T * T * kRamp255;
         const int W = _mm_cvtss_si32(_mm_set_ss(Weight));
-        const unsigned short WeightB = static_cast<unsigned short>(W);
-        const unsigned short WeightA = static_cast<unsigned short>(0xFF - WeightB);
+        const unsigned short WeightB = (unsigned short)W;
+        const unsigned short WeightA = (unsigned short)(0xFF - WeightB);
         unsigned long Result = 0;
         for (int Channel = 0; Channel < 3; ++Channel)
         {
             const unsigned int ByteA = (A >> (Channel * 8)) & 0xFF;
             const unsigned int ByteB = (B >> (Channel * 8)) & 0xFF;
-            const unsigned int PartB = static_cast<unsigned short>(ByteB * WeightB) >> 8;
-            const unsigned int PartA = static_cast<unsigned short>(ByteA * WeightA) >> 8;
-            int Sum = static_cast<int>(static_cast<short>(PartB)) +
-                      static_cast<int>(static_cast<short>(PartA));
+            const unsigned int PartB = (unsigned short)(ByteB * WeightB) >> 8;
+            const unsigned int PartA = (unsigned short)(ByteA * WeightA) >> 8;
+            int Sum = (int)(short)PartB +
+                      (int)(short)PartA;
             if (Sum > 0x7FFF)
                 Sum = 0x7FFF;
             if (Sum < 0)
                 Sum = 0;
             if (Sum > 0xFF)
                 Sum = 0xFF;
-            Result |= static_cast<unsigned long>(Sum) << (Channel * 8);
+            Result |= (unsigned long)Sum << (Channel * 8);
         }
         return Result;
     }
@@ -251,13 +251,13 @@ namespace AlchemyImpl
     static unsigned long RampPackRgb(const float* Rgb)
     {
         const unsigned long Green =
-            static_cast<unsigned long>(RampFtol(static_cast<double>(Rgb[1]) * kRamp255));
+            (unsigned long)RampFtol((double)Rgb[1] * kRamp255);
         const unsigned long Red =
-            static_cast<unsigned long>(RampFtol(static_cast<double>(Rgb[0]) * kRamp255));
+            (unsigned long)RampFtol((double)Rgb[0] * kRamp255);
         unsigned long Packed = Green | (Red << 8);
         Packed <<= 8;
         const unsigned long Blue =
-            static_cast<unsigned long>(RampFtol(static_cast<double>(Rgb[2]) * kRamp255));
+            (unsigned long)RampFtol((double)Rgb[2] * kRamp255);
         return Packed | Blue;
     }
 
@@ -265,9 +265,9 @@ namespace AlchemyImpl
     // DAT_0624bc98.
     static void RampUnpackRgb(unsigned long Packed, float* Out)
     {
-        Out[0] = static_cast<float>((Packed >> 16) & 0xFF) * kRampInv255;
-        Out[1] = static_cast<float>((Packed >> 8) & 0xFF) * kRampInv255;
-        Out[2] = static_cast<float>(Packed & 0xFF) * kRampInv255;
+        Out[0] = (float)((Packed >> 16) & 0xFF) * kRampInv255;
+        Out[1] = (float)((Packed >> 8) & 0xFF) * kRampInv255;
+        Out[2] = (float)(Packed & 0xFF) * kRampInv255;
     }
 
     // ---- FxRampSingle (vtable 0x0624bbf0) -------------------------------------------------
@@ -349,9 +349,9 @@ namespace AlchemyImpl
         if (Keys_.Count() > 1)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double Span = static_cast<double>(Keys_.At(1).Time) - Keys_.At(0).Time;
+            const double Span = (double)Keys_.At(1).Time - Keys_.At(0).Time;
             if (!(Span == 0.0))
-                InvSpan_ = static_cast<float>(static_cast<double>(kRampOne) / Span);
+                InvSpan_ = (float)((double)kRampOne / Span);
         }
     }
 
@@ -410,14 +410,14 @@ namespace AlchemyImpl
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
             const double Span =
-                static_cast<double>(Keys_.At(Index + 1).Time) - Keys_.At(Index).Time;
+                (double)Keys_.At(Index + 1).Time - Keys_.At(Index).Time;
             if (Span == 0.0)
                 InvSpan_ = 0.0f;
             else
-                InvSpan_ = static_cast<float>(static_cast<double>(kRampOne) / Span);
+                InvSpan_ = (float)((double)kRampOne / Span);
         }
         const float U =
-            static_cast<float>((static_cast<double>(Time) - Keys_.At(Index).Time) * InvSpan_);
+            (float)(((double)Time - Keys_.At(Index).Time) * InvSpan_);
         // The interpolator's ST0 is returned as it is.
         return Interpolator_(Keys_.At(Index).Value, Keys_.At(Index + 1).Value, U);
     }
@@ -563,9 +563,9 @@ namespace AlchemyImpl
         if (Keys_.Count() > 1)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double Span = static_cast<double>(Keys_.At(1).Time) - Keys_.At(0).Time;
+            const double Span = (double)Keys_.At(1).Time - Keys_.At(0).Time;
             if (!(Span == 0.0))
-                InvSpan_ = static_cast<float>(static_cast<double>(kRampOne) / Span);
+                InvSpan_ = (float)((double)kRampOne / Span);
         }
     }
 
@@ -632,14 +632,14 @@ namespace AlchemyImpl
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
             const double Span =
-                static_cast<double>(Keys_.At(Index + 1).Time) - Keys_.At(Index).Time;
+                (double)Keys_.At(Index + 1).Time - Keys_.At(Index).Time;
             if (Span == 0.0)
                 InvSpan_ = 0.0f;
             else
-                InvSpan_ = static_cast<float>(static_cast<double>(kRampOne) / Span);
+                InvSpan_ = (float)((double)kRampOne / Span);
         }
         const float U =
-            static_cast<float>((static_cast<double>(Time) - Keys_.At(Index).Time) * InvSpan_);
+            (float)(((double)Time - Keys_.At(Index).Time) * InvSpan_);
         return Interpolator_(Keys_.At(Index).Value, Keys_.At(Index + 1).Value, U);
     }
 
@@ -899,7 +899,7 @@ namespace AlchemyImpl
             static_cast<float>(TTraits::EvalChild(Keys_.At(Index + 1).Value, InnerTime));
         const double FloorValue = TTraits::EvalChild(Keys_.At(Index).Value, InnerTime);
         const double FloorTime = Keys_.At(Index).Time;
-        const double U = (static_cast<double>(OuterTime) - FloorTime) /
+        const double U = ((double)OuterTime - FloorTime) /
                          (static_cast<double>(Keys_.At(Index + 1).Time) - FloorTime);
         const double One = kRampOne;
 
@@ -913,7 +913,7 @@ namespace AlchemyImpl
             W = One - (One - U) * (One - U);
             break;
         case RampModeEaseInOut:
-            W = U * ((static_cast<double>(kRampThree) - (U + U)) * U);
+            W = U * (((double)kRampThree - (U + U)) * U);
             break;
         case RampModeEaseInWhenFalling:
             if (NextValue < FloorValue)
@@ -930,7 +930,7 @@ namespace AlchemyImpl
         default:
             break;
         }
-        return FloorValue * (One - W) + static_cast<double>(NextValue) * W;
+        return FloorValue * (One - W) + (double)NextValue * W;
     }
 
     // 06207880 / 062070d0.
@@ -1188,8 +1188,8 @@ namespace AlchemyImpl
         Keys_.At(Index).Value->EvalRgb(Floor, InnerTime);
         // U, W and 1 - W stay on the x87 stack.
         const double FloorTime = Keys_.At(Index).Time;
-        const double U = (static_cast<double>(OuterTime) - FloorTime) /
-                         (static_cast<double>(Keys_.At(Index + 1).Time) - FloorTime);
+        const double U = ((double)OuterTime - FloorTime) /
+                         ((double)Keys_.At(Index + 1).Time - FloorTime);
         const double One = kRampOne;
 
         // Mode 1 and every Mode above 6 blend with W = U.
@@ -1203,13 +1203,13 @@ namespace AlchemyImpl
             W = One - (One - U) * (One - U);
             break;
         case RampModeEaseInOut:
-            W = U * ((static_cast<double>(kRampThree) - (U + U)) * U);
+            W = U * (((double)kRampThree - (U + U)) * U);
             break;
         case RampModeEaseInWhenFalling:
         {
             // Ease-in only when SumFloor > SumNext (unordered takes ease-out).
-            const double SumNext = (static_cast<double>(Next[0]) + Next[1]) + Next[2];
-            const double SumFloor = (static_cast<double>(Floor[0]) + Floor[1]) + Floor[2];
+            const double SumNext = ((double)Next[0] + Next[1]) + Next[2];
+            const double SumFloor = ((double)Floor[0] + Floor[1]) + Floor[2];
             if (SumFloor > SumNext)
                 W = U * U;
             else
@@ -1219,8 +1219,8 @@ namespace AlchemyImpl
         case RampModeEaseInWhenRising:
         {
             // The sums pushed the other way: ease-in only when SumNext > SumFloor.
-            const double SumFloor = (static_cast<double>(Floor[0]) + Floor[1]) + Floor[2];
-            const double SumNext = (static_cast<double>(Next[0]) + Next[1]) + Next[2];
+            const double SumFloor = ((double)Floor[0] + Floor[1]) + Floor[2];
+            const double SumNext = ((double)Next[0] + Next[1]) + Next[2];
             if (SumNext > SumFloor)
                 W = U * U;
             else
@@ -1234,15 +1234,15 @@ namespace AlchemyImpl
         // The three Floor * (1 - W) and the first two Next * W products are stored as
         // floats; Next[2] * W stays on the stack until its add.
         const double OneMinusW = One - W;
-        const float FloorPart0 = static_cast<float>(Floor[0] * OneMinusW);
-        const float FloorPart1 = static_cast<float>(Floor[1] * OneMinusW);
-        const float FloorPart2 = static_cast<float>(Floor[2] * OneMinusW);
-        const float NextPart0 = static_cast<float>(Next[0] * W);
-        const float NextPart1 = static_cast<float>(Next[1] * W);
+        const float FloorPart0 = (float)(Floor[0] * OneMinusW);
+        const float FloorPart1 = (float)(Floor[1] * OneMinusW);
+        const float FloorPart2 = (float)(Floor[2] * OneMinusW);
+        const float NextPart0 = (float)(Next[0] * W);
+        const float NextPart1 = (float)(Next[1] * W);
         const double NextPart2 = Next[2] * W;
-        Out[0] = static_cast<float>(static_cast<double>(NextPart0) + FloorPart0);
-        Out[1] = static_cast<float>(static_cast<double>(NextPart1) + FloorPart1);
-        Out[2] = static_cast<float>(NextPart2 + FloorPart2);
+        Out[0] = (float)((double)NextPart0 + FloorPart0);
+        Out[1] = (float)((double)NextPart1 + FloorPart1);
+        Out[2] = (float)(NextPart2 + FloorPart2);
         return Out;
     }
 
@@ -1270,14 +1270,14 @@ namespace AlchemyImpl
         const unsigned long Next = Keys_.At(Index + 1).Value->EvalPacked(InnerTime);
         const unsigned long Floor = Keys_.At(Index).Value->EvalPacked(InnerTime);
 #if !FL_FIX_FX_COLOR_RAMP_WEIGHT
-        const long W = RampFtol(static_cast<double>(InnerTime) * kRamp255);
+        const long W = RampFtol((double)InnerTime * kRamp255);
 #endif
-        const long RedNext = static_cast<long>((Next >> 16) & 0xFF);
-        const long GreenNext = static_cast<long>((Next >> 8) & 0xFF);
-        const long BlueNext = static_cast<long>(Next & 0xFF);
-        const long RedFloor = static_cast<long>((Floor >> 16) & 0xFF);
-        const long GreenFloor = static_cast<long>((Floor >> 8) & 0xFF);
-        const long BlueFloor = static_cast<long>(Floor & 0xFF);
+        const long RedNext = (long)((Next >> 16) & 0xFF);
+        const long GreenNext = (long)((Next >> 8) & 0xFF);
+        const long BlueNext = (long)(Next & 0xFF);
+        const long RedFloor = (long)((Floor >> 16) & 0xFF);
+        const long GreenFloor = (long)((Floor >> 8) & 0xFF);
+        const long BlueFloor = (long)(Floor & 0xFF);
 #if FL_FIX_FX_COLOR_RAMP_WEIGHT
         // The segment position of OuterTime with the mode easing, as EvalRgb (06207ef0) computes
         // it; the span cannot be 0 here (the search ends with t(i) <= OuterTime < t(i+1)). Modes
@@ -1320,9 +1320,9 @@ namespace AlchemyImpl
         const long Green = (((GreenFloor - GreenNext) * W) >> 8) + GreenNext;
         const long Blue = (((BlueFloor - BlueNext) * W) >> 8) + BlueNext;
 #endif
-        return ((static_cast<unsigned long>(Red) << 16) & 0xFF0000) |
-               ((static_cast<unsigned long>(Green) << 8) & 0xFF00) |
-               (static_cast<unsigned long>(Blue) & 0xFF);
+        return (((unsigned long)Red << 16) & 0xFF0000) |
+               (((unsigned long)Green << 8) & 0xFF00) |
+               ((unsigned long)Blue & 0xFF);
     }
 
     // 062080f0.
@@ -1568,7 +1568,7 @@ namespace AlchemyImpl
     {
         if (Track_ == nullptr)
             return 0;
-        return static_cast<int>(Track_->Keys.size());
+        return (int)Track_->Keys.size();
     }
 
     // 06242fd0 (Weight at +4).
@@ -1612,7 +1612,7 @@ namespace AlchemyImpl
     // rest is the VC6 vector insert-one (grow to size + max(size, 1)).
     int FFxAnimatedSingle::InsertTrackKey(FTrack* Track, const FKey& Key)
     {
-        const int Count = static_cast<int>(Track->Keys.size());
+        const int Count = (int)Track->Keys.size();
         int Index = 0;
         while (Index < Count && !(Key.Time <= Track->Keys[Index].Time))
             ++Index;
@@ -1727,7 +1727,7 @@ namespace AlchemyImpl
     // as in FUN_06246780 (insert FUN_06246d50). No bounds check.
     int FFxAnimatedSingle::SetTrackKeyTime(FTrack* Track, int Index, float NewTime)
     {
-        const int Count = static_cast<int>(Track->Keys.size());
+        const int Count = (int)Track->Keys.size();
         int Scan = 0;
         while (Scan < Count)
         {
@@ -1749,7 +1749,7 @@ namespace AlchemyImpl
         Moved.OutSlope = Old.OutSlope;
         Track->Keys.erase(Track->Keys.begin() + Index);
 
-        const int Remaining = static_cast<int>(Track->Keys.size());
+        const int Remaining = (int)Track->Keys.size();
         int Insert = 0;
         while (Insert < Remaining && !(NewTime <= Track->Keys[Insert].Time))
             ++Insert;
@@ -1769,7 +1769,7 @@ namespace AlchemyImpl
     void FFxAnimatedSingle::ComputeTrackSlopes(FTrack* Track, unsigned long Mode)
     {
         Track->LoopType = 0;
-        const int Count = static_cast<int>(Track->Keys.size());
+        const int Count = (int)Track->Keys.size();
         int CurIndex = 1;
         while (CurIndex < Count)
         {
@@ -1779,25 +1779,25 @@ namespace AlchemyImpl
             const float Dv = Cur.Value - Prev.Value;
             if (Dt < 0.0001f)
                 Dt = 0.0001f;
-            const double Half = static_cast<double>(Dv) / (static_cast<double>(Dt) * 0.5f);
+            const double Half = (double)Dv / ((double)Dt * 0.5f);
             switch (Mode)
             {
             case RampModeStep:
-                BitCopy(Prev.OutSlope, 0xFFFFFFFFu); // the step marker, tested as an integer
+                BitCopy(Prev.OutSlope, 0xFFFFFFFF); // the step marker, tested as an integer
                 break;
             case RampModeLinear:
             {
-                const float Slope = static_cast<float>(static_cast<double>(Dv) / Dt);
+                const float Slope = (float)((double)Dv / Dt);
                 Cur.InSlope = Slope;
                 Prev.OutSlope = Slope;
                 break;
             }
             case RampModeEaseIn:
                 Prev.OutSlope = 0.0f;
-                Cur.InSlope = static_cast<float>(Half);
+                Cur.InSlope = (float)Half;
                 break;
             case RampModeEaseOut:
-                Prev.OutSlope = static_cast<float>(Half);
+                Prev.OutSlope = (float)Half;
                 Cur.InSlope = 0.0f;
                 break;
             case RampModeEaseInOut:
@@ -1808,11 +1808,11 @@ namespace AlchemyImpl
                 if (Prev.Value > Cur.Value)
                 {
                     Prev.OutSlope = 0.0f;
-                    Cur.InSlope = static_cast<float>(Half);
+                    Cur.InSlope = (float)Half;
                 }
                 else
                 {
-                    Prev.OutSlope = static_cast<float>(Half);
+                    Prev.OutSlope = (float)Half;
                     Cur.InSlope = 0.0f;
                 }
                 break;
@@ -1820,11 +1820,11 @@ namespace AlchemyImpl
                 if (Prev.Value < Cur.Value)
                 {
                     Prev.OutSlope = 0.0f;
-                    Cur.InSlope = static_cast<float>(Half);
+                    Cur.InSlope = (float)Half;
                 }
                 else
                 {
-                    Prev.OutSlope = static_cast<float>(Half);
+                    Prev.OutSlope = (float)Half;
                     Cur.InSlope = 0.0f;
                 }
                 break;
@@ -1846,7 +1846,7 @@ namespace AlchemyImpl
         const double Span = static_cast<double>(B->Time) - A->Time;
         const float U = static_cast<float>((static_cast<double>(Time) - A->Time) / Span);
         const unsigned long OutBits = BitCast<unsigned long>(A->OutSlope);
-        if (OutBits == 0xFFFFFFFFu)
+        if (OutBits == 0xFFFFFFFF)
             return A->Value;
         const double U2 = static_cast<double>(U) * U;
         const double U3 = U * U2;
@@ -1868,7 +1868,7 @@ namespace AlchemyImpl
     //   ftol((T - T0) / Span * Last) and steps from there.
     double FFxAnimatedSingle::EvalTrack(FTrack* Track, float Time)
     {
-        const int Count = static_cast<int>(Track->Keys.size());
+        const int Count = (int)Track->Keys.size();
         const FKey* const Begin = Track->Keys.data();
         const unsigned long LoopType = Track->LoopType;
         if (Count == 1)
@@ -2155,7 +2155,7 @@ namespace AlchemyImpl
     {
         const float kDegToRad = 0.017453292f;
 
-        const double RadC = static_cast<double>(AngleC) * kDegToRad;
+        const double RadC = (double)AngleC * kDegToRad;
         Out9[1] = 0.0f;
         Out9[4] = BitCast<float>(0x3F800000u);
         Out9[5] = 0.0f;
@@ -2170,7 +2170,7 @@ namespace AlchemyImpl
         StoreAlchemyFpuFloat(Out9[6], -SinC);
         StoreAlchemyFpuFloat(Out9[8], CosC);
 
-        const double RadA = static_cast<double>(AngleA) * kDegToRad;
+        const double RadA = (double)AngleA * kDegToRad;
         float CosA;
         StoreAlchemyFpuFloat(CosA, ComputeAlchemyFpuCosine(RadA));
         const double SinA = ComputeAlchemyFpuSine(RadA);
@@ -2179,12 +2179,12 @@ namespace AlchemyImpl
         {
             const double Row1 = Out9[3 + Column];
             StoreAlchemyFpuFloat(Out9[3 + Column],
-                                 static_cast<double>(CosA) * Row1 - SinA * Out9[6 + Column]);
+                                 (double)CosA * Row1 - SinA * Out9[6 + Column]);
             StoreAlchemyFpuFloat(Out9[6 + Column],
-                                 static_cast<double>(CosA) * Out9[6 + Column] + Row1 * SinA);
+                                 (double)CosA * Out9[6 + Column] + Row1 * SinA);
         }
 
-        const double RadB = static_cast<double>(AngleB) * kDegToRad;
+        const double RadB = (double)AngleB * kDegToRad;
         float CosB;
         StoreAlchemyFpuFloat(CosB, ComputeAlchemyFpuCosine(RadB));
         const double SinB = ComputeAlchemyFpuSine(RadB);
@@ -2192,9 +2192,9 @@ namespace AlchemyImpl
         {
             const double Row0 = Out9[Column];
             StoreAlchemyFpuFloat(Out9[Column],
-                                 static_cast<double>(CosB) * Row0 - SinB * Out9[3 + Column]);
+                                 (double)CosB * Row0 - SinB * Out9[3 + Column]);
             StoreAlchemyFpuFloat(Out9[3 + Column],
-                                 static_cast<double>(CosB) * Out9[3 + Column] + Row0 * SinB);
+                                 (double)CosB * Out9[3 + Column] + Row0 * SinB);
         }
     }
 

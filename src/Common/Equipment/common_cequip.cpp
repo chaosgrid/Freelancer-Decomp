@@ -53,8 +53,8 @@ namespace
     const unsigned kInternalEquipMask = EquipTypeCargo | EquipTypeEngine | EquipTypePower |
                                         EquipTypeScanner | EquipTypeTractor | EquipTypeRepairDroid |
                                         EquipTypeInternalFX | EquipTypeTradeLane | EquipTypeArmor;
-    static_assert(kInternalListMask == 0xc10003u && kExternalListMask == 0xff3efffcu &&
-                      kExternalEquipMask == 0x1fe3u && kInternalEquipMask == 0x1ff0000u,
+    static_assert(kInternalListMask == 0xc10003 && kExternalListMask == 0xff3efffc &&
+                      kExternalEquipMask == 0x1fe3 && kInternalEquipMask == 0x1ff0000,
                   "the retail traverser masks");
 
     // DAT_063fc198: CEquip::IdentifyEquipment's 0x40-byte result buffer.
@@ -625,7 +625,7 @@ CExternalEquip const* __cdecl CExternalEquip::cast(CEquip const* Equip)
 // Traverse has set it).
 CEquipTraverser::CEquipTraverser()
 {
-    TypeMask = 0xFFFFFFFFu;
+    TypeMask = 0xFFFFFFFF;
     bIncludeDestroyed = 0;
     State = kStateStart;
     Current = nullptr;
@@ -1032,7 +1032,7 @@ bool CEquipManager::VerifyListSync(EquipDescList const& Other) const
     }
 
     // Phase 2: every live equip that reports a GetEquipDesc() must appear somewhere in Other.
-    CEquipTraverser Walk((int)(0xFFFFFFFFu));
+    CEquipTraverser Walk((int)(0xFFFFFFFF));
     for (;;)
     {
         CEquip const* Equip = const_cast<CEquipManager*>(this)->Traverse(Walk);
