@@ -38,6 +38,7 @@
 #include "common_csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
 #include "server_cobject.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
 #include "string_ids.h"
+#include "bit_cast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -90,7 +91,7 @@ namespace
         Music.BattleMusic = 0;
         Music.OverrideMusic = pub::GetNicknameId(Nickname);
         Music.bPlayOnce = 1;
-        std::memcpy(&Music.FadeBits, &GRmMusicFade, sizeof(float));
+        Music.FadeBits = BitCast<unsigned int>(GRmMusicFade);
         return Music;
     }
 }
@@ -384,9 +385,9 @@ bool FRandomMissionObject::UpdateDockedObjective(FMissionPlayer* Player, bool* b
         Created->Ids = 0x3319;
         Created->Objective.Type = 0x10;
         FNNObjectiveNavMarker* Marker = static_cast<FNNObjectiveNavMarker*>(Created);
-        Marker->Marker.Data[0] = State->GetSystemId();
-        Marker->Marker.Data[1] = 0;
-        std::memcpy(&Marker->Marker.Data[2], &Position, sizeof(Vector));
+        Marker->Marker.SystemId = State->GetSystemId();
+        Marker->Marker.Field04 = 0;
+        Marker->Marker.Position = Position;
         Player->Objectives.Objectives.push_front(Created);
         *bChanged = true;
         return *bChanged;
@@ -439,8 +440,7 @@ bool FRandomMissionObject::UpdatePathObjectives(FMissionPlayer* Player, bool* bC
         Vector Now;
         State->GetPosition(&Now);
         FNNObjectiveType5 const* Leg = static_cast<FNNObjectiveType5 const*>(Front);
-        Vector LegPoint;
-        std::memcpy(&LegPoint, &Leg->Marker.Data[2], sizeof(Vector));
+        Vector const LegPoint = Leg->Marker.Position;
         // FUN_06eb7810: each difference is stored as a float; the sum y*y + z*z + x*x stays
         // on the x87 stack. Unordered keeps the objective.
         float const DeltaX = Now.x - LegPoint.x;

@@ -24,6 +24,7 @@
 #include "server_pub.h"
 #include "common_tstring.h"
 #include "x86math.h"            // Transform
+#include "bit_cast.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -605,8 +606,7 @@ bool FEncounterParameters::Refresh(float Time)
 {
     // The -1.0f tests compare the raw bits (0xbf800000). A reroll is due unless
     // Time - LastRerollTime < RerollInterval (x87 C0 test).
-    unsigned int LastBits;
-    memcpy(&LastBits, &LastRerollTime, sizeof(LastBits));
+    unsigned int const LastBits = BitCast<unsigned int>(LastRerollTime);
     bool const bFirst = LastBits == 0xbf800000u;
     bool bReroll;
     if (bFirst)
@@ -981,9 +981,7 @@ void FEncounterParameters::SpawnFormation(FSpawnRequest const* Request, FSpawnPl
         for (int Column = 0; Column < 3; ++Column)
             Placement.Rotation.E[Row][Column] = Leader.Orientation.E[Row][Column];
     }
-    Placement.Translation.x = Leader.Position.x;
-    Placement.Translation.y = Leader.Position.y;
-    Placement.Translation.z = Leader.Position.z;
+    Placement.Translation = Leader.Position;
 
     // formation_by_class through the faction's formations, else formation.
     ID_String FormationId;

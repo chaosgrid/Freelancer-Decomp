@@ -17,6 +17,7 @@
 #include "Universe/SystemInfo.h"
 #include "server_pub.h"
 #include "x86math.h"
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -48,11 +49,8 @@ namespace
     float SqrtGuess(double LengthSquared)
     {
         float const Stored = static_cast<float>(LengthSquared);
-        int32_t Bits;
-        memcpy(&Bits, &Stored, sizeof(Bits));
-        Bits = 0x5f3759df - (Bits >> 1);
-        float Guess;
-        memcpy(&Guess, &Bits, sizeof(Guess));
+        int32_t const Bits = 0x5f3759df - (BitCast<int32_t>(Stored) >> 1);
+        float const Guess = BitCast<float>(Bits);
         return Guess;
     }
 
@@ -76,13 +74,9 @@ namespace
     void InitEmptyRing(FTradeLaneRing* Ring)
     {
         Ring->ObjectId = 0;
-        Ring->Position.x = 0.0f;
-        Ring->Position.y = 0.0f;
-        Ring->Position.z = 0.0f;
+        Ring->Position = {0.0f, 0.0f, 0.0f};
         SetMatrixIdentity(&Ring->Placement.Rotation);
-        Ring->Placement.Translation.x = 0.0f;
-        Ring->Placement.Translation.y = 0.0f;
-        Ring->Placement.Translation.z = 0.0f;
+        Ring->Placement.Translation = {0.0f, 0.0f, 0.0f};
         Ring->Reputation = 0xffffffffu;
     }
 
@@ -221,9 +215,7 @@ namespace
         GetLaneRingsOf(System, StartRing->ObjectId, &Rings);
         if (Rings.empty())
         {
-            Out->Position.x = 0.0f;
-            Out->Position.y = 0.0f;
-            Out->Position.z = 0.0f;
+            Out->Position = {0.0f, 0.0f, 0.0f};
             Out->Reputation = 0xffffffffu;
             Out->ObjectId = 0;
             return false;
@@ -538,9 +530,7 @@ bool __cdecl FindObstacleCenter(unsigned int SystemId, Vector Center, float Rang
         }
     }
 
-    OutCenter->x = 0.0f;
-    OutCenter->y = 0.0f;
-    OutCenter->z = 0.0f;
+    *OutCenter = {0.0f, 0.0f, 0.0f};
     if (ObstacleCount <= 0)
         return ObstacleCount > 0;
 
@@ -572,9 +562,8 @@ void __cdecl PickPointsAround(Vector const* Center, float const* MinRange, float
         for (int Index = 0; Index < 16; ++Index)
         {
             double const Angle = static_cast<double>(Index) * 0.3926990926265717;
-            GRingDirections[Index].x = static_cast<float>(std::cos(Angle));
-            GRingDirections[Index].y = 0.0f;
-            GRingDirections[Index].z = static_cast<float>(std::sin(Angle));
+            GRingDirections[Index] = {static_cast<float>(std::cos(Angle)), 0.0f,
+                                      static_cast<float>(std::sin(Angle))};
         }
         bRingDirectionsBuilt = true;
     }
@@ -715,9 +704,7 @@ bool __cdecl BuildNnPath(FSystemInfo* System, Vector const* From, Vector const* 
         // Retail leaves EntryPoint unset when no lane matches (never: the exit ring is a lane
         // end); the port starts it at 0.
         Vector EntryPoint;
-        EntryPoint.x = 0.0f;
-        EntryPoint.y = 0.0f;
-        EntryPoint.z = 0.0f;
+        EntryPoint = {0.0f, 0.0f, 0.0f};
         for (std::list<FNnPathLeg>::iterator Lane = Planner.Lanes.begin();
              Lane != Planner.Lanes.end(); ++Lane)
         {

@@ -19,6 +19,7 @@
 #include "server_controller.h"
 #include "server_gameobject.h"             // FSystemEnterEvent (controller message 0x3b)
 #include "x86math.h"
+#include "bit_cast.h"
 
 #include <algorithm>
 #include <cctype>
@@ -99,19 +100,13 @@ namespace
             for (int Column = 0; Column < 3; ++Column)
                 PlacementXform.Rotation.E[Row][Column] = Placement->Orientation.E[Row][Column];
         }
-        PlacementXform.Translation.x = Placement->Position.x;
-        PlacementXform.Translation.y = Placement->Position.y;
-        PlacementXform.Translation.z = Placement->Position.z;
+        PlacementXform.Translation = Placement->Position;
         Vector Source;
-        Source.x = Point->x;
-        Source.y = Point->y;
-        Source.z = Point->z;
+        Source = *Point;
         Vector Result;
         ContentMathEngine()->TransformXform(Result, PlacementXform, Source);
         Vector Out;
-        Out.x = Result.x;
-        Out.y = Result.y;
-        Out.z = Result.z;
+        Out = Result;
         return Out;
     }
 
@@ -381,16 +376,12 @@ namespace
              It != Ahead->end() && Spawned == 0; ++It)
         {
             Vector Offset;
-            Offset.x = 0.0f;
-            Offset.y = 0.0f;
-            Offset.z = GetSpacePopAheadStep() * -2.0f;                         // DAT_06fbbb64
+            Offset = {0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f};                         // DAT_06fbbb64
             Vector const AheadPoint = TransformByPlacement(Placement, &Offset);
             FSpaceObjPlacement AheadPlacement;
             SetPlacementAt(&AheadPlacement, &AheadPoint);
             Vector NoVelocity;
-            NoVelocity.x = 0.0f;
-            NoVelocity.y = 0.0f;
-            NoVelocity.z = 0.0f;
+            NoVelocity = {0.0f, 0.0f, 0.0f};
             FSpawnRequest Request(false, kSpawnZonesAhead, GSpacePopControllerId, Ship, AheadPlacement, NoVelocity,
                                   &GSpacePopExclusionSpheres);
             // 0.33f = DAT_06fbbb3c.
@@ -444,9 +435,7 @@ namespace
             return;
 
         Vector NoVelocity;
-        NoVelocity.x = 0.0f;
-        NoVelocity.y = 0.0f;
-        NoVelocity.z = 0.0f;
+        NoVelocity = {0.0f, 0.0f, 0.0f};
         int Spawned = 0;
         for (int Pass = 0; Pass < 2; ++Pass)
         {
@@ -610,9 +599,7 @@ void __cdecl SpacePopClampBlockAttitudes(FContentPlayerShip* PlayerShip,
     unsigned int Objects[0x40];
     unsigned int ObjectCount = 0;
     Vector Origin;
-    Origin.x = 0.0f;
-    Origin.y = 0.0f;
-    Origin.z = 0.0f;
+    Origin = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(SystemId, Objects, 0x40, Origin, -1.0f, OBJ_SHIP_MASK, ObjectCount);
     int const BlockRep = Params->ReputationHandle->GetReputation();          // FUN_06f33f80
 
@@ -737,12 +724,8 @@ void __cdecl CollectSpacePopZones(FSystemInfo* System, FSpaceObjPlacement const*
     View.Translation = Placement->Position;
     unsigned int AheadIds[0x14];
     unsigned int AheadCount = 0;
-    float AngleX;
-    float AngleY;
-    unsigned int const AngleXBits = 0x3f9c61aau;                            // 1.2217305
-    unsigned int const AngleYBits = 0x3f77954du;                            // 0.9670910
-    std::memcpy(&AngleX, &AngleXBits, sizeof(AngleX));
-    std::memcpy(&AngleY, &AngleYBits, sizeof(AngleY));
+    float const AngleX = 1.2217305f;                                        // 0x3f9c61aa
+    float const AngleY = 0.9671219f;                                        // 0x3f77954d
     pub::System::InZones(System->SystemId, View, AngleX, AngleY, 4000.0f, AheadIds, 0x14,
                          AheadCount);
     for (unsigned int Index = 0; Index < AheadCount; ++Index)
@@ -846,11 +829,8 @@ Vector __cdecl SubtractVectors(Vector const& A, Vector const& B)
 // (0.5f DAT_06fb605c, 1.5f DAT_06fb6058); returned unrounded on the x87 stack, so double here.
 double __cdecl FastReciprocalSqrt(float Value)
 {
-    int Bits;
-    std::memcpy(&Bits, &Value, sizeof(Bits));
-    Bits = 0x5f3759df - (Bits >> 1);
-    float Guess;
-    std::memcpy(&Guess, &Bits, sizeof(Guess));
+    int const Bits = 0x5f3759df - (BitCast<int>(Value) >> 1);
+    float const Guess = BitCast<float>(Bits);
     double const Step = 1.5f - static_cast<double>(Guess) * Guess * Value * 0.5f;
     return Step * Guess;
 }
@@ -859,16 +839,12 @@ bool __cdecl SpacePopPositionIsExcluded(Vector const* Position)
 {
     // Inlined in FUN_06f5ac10 before any transform construction or encounter selection.
     Vector Point;
-    Point.x = Position->x;
-    Point.y = Position->y;
-    Point.z = Position->z;
+    Point = *Position;
     for (size_t Index = 0; Index < GSpacePopExclusionSpheres.size(); ++Index)
     {
         FSpacePopExclusionSphere const* Sphere = &GSpacePopExclusionSpheres[Index];
         Vector Center;
-        Center.x = Sphere->X;
-        Center.y = Sphere->Y;
-        Center.z = Sphere->Z;
+        Center = {Sphere->X, Sphere->Y, Sphere->Z};
         Vector const Delta = SubtractVectors(Center, Point);
         // (z*z + y*y) + x*x, stored as float.
         float const Square = static_cast<float>(

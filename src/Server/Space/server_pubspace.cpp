@@ -29,7 +29,7 @@
 #include "../server_internal.h"
 #include <windows.h>
 #include <cmath>
-#include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
+#include <cstring>
 #include <map>
 #include <set>
 #include <vector>
@@ -937,17 +937,11 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& system_id_ref, const Tran
                 float const C = static_cast<float>(std::cos(Angle) * static_cast<double>(Radius));
                 float const S = static_cast<float>(std::sin(Angle) * static_cast<double>(Radius));
                 if (Selection == POS_SEL_XY_PLANE) {
-                    Offset.x = C;
-                    Offset.y = S;
-                    Offset.z = 0.0f;
+                    Offset = {C, S, 0.0f};
                 } else if (Selection == POS_SEL_YZ_PLANE) {
-                    Offset.x = 0.0f;
-                    Offset.y = C;
-                    Offset.z = S;
+                    Offset = {0.0f, C, S};
                 } else {
-                    Offset.x = C;
-                    Offset.y = 0.0f;
-                    Offset.z = S;
+                    Offset = {C, 0.0f, S};
                 }
             }
 
@@ -971,9 +965,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& system_id_ref, const Tran
                 }
                 float OtherRadius = 0.0f;
                 Vector Other;
-                Other.x = 0.0f;
-                Other.y = 0.0f;
-                Other.z = 0.0f;
+                Other = {0.0f, 0.0f, 0.0f};
                 if ((Id & 0x3fffffffu) != 0) {
                     GameObject* const Obj = Server_LookupLiveObject(Id);
                     if (Obj != nullptr) {
@@ -1035,9 +1027,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& system_id_ref, const Vecto
             Count2 = System->scan_objects(Ids, 0x400, &pos, SearchRadius, OBJ_PLANET);
             for (unsigned int Index = 0; Index < Count2; ++Index) {
                 Vector Other;
-                Other.x = 0.0f;
-                Other.y = 0.0f;
-                Other.z = 0.0f;
+                Other = {0.0f, 0.0f, 0.0f};
                 float OtherRadius = 0.0f;
                 unsigned int const Id = Ids[Index];
                 if ((Id & 0x3fffffffu) != 0) {
@@ -1085,9 +1075,7 @@ static void SpaceObj_InitTransferParms(PhySys::CreateParms& Parms)
     Parms.bEnableCollisions = 1;
     Parms.Name[0] = 0;
     Parms.bHasInertia = 0;
-    Parms.Inertia.x = 0.0f;
-    Parms.Inertia.y = 0.0f;
-    Parms.Inertia.z = 0.0f;
+    Parms.Inertia = {0.0f, 0.0f, 0.0f};
 }
 
 // SpaceObj::JumpIn -- retail .text:06cfa220 (ordinal 0x1a220, cdecl). The arrival location
@@ -1185,9 +1173,7 @@ SERVER_API int __cdecl Launch(const unsigned int& launch_obj_id, const unsigned 
         SpaceObj_InitTransferParms(Parms);
         LaunchSystem->remove_ship(ShipRw, &Parms);                       // FUN_06d0d000
         Vector Pos;
-        Pos.x = 0.0f;
-        Pos.y = 0.0f;
-        Pos.z = 0.0f;
+        Pos = {0.0f, 0.0f, 0.0f};
         Matrix const Orient(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);

@@ -115,14 +115,10 @@ void FRandEncParams::Spawn(bool bForced)
 
         Transform Target;
         Target.Rotation = TargetRotation;
-        Target.Translation.x = TargetPosition.x;
-        Target.Translation.y = TargetPosition.y;
-        Target.Translation.z = TargetPosition.z;
+        Target.Translation = TargetPosition;
         Transform Around;
         SetMatrixIdentity(&Around.Rotation);
-        Around.Translation.x = 0.0f;
-        Around.Translation.y = 0.0f;
-        Around.Translation.z = 0.0f;
+        Around.Translation = {0.0f, 0.0f, 0.0f};
         PlaceFacingAnchor(&Target, &SpawnAngle, &SpawnDistance, &Around);  // FUN_06f243d0
 
         FSystemInfo* const System = Player->GetSystemRecord();
@@ -131,9 +127,7 @@ void FRandEncParams::Spawn(bool bForced)
             unsigned int const SystemId = System->SystemId;
             float const Radius = static_cast<float>(EmptyPosRadius);
             Vector Point;
-            Point.x = Around.Translation.x;
-            Point.y = Around.Translation.y;
-            Point.z = Around.Translation.z;
+            Point = Around.Translation;
             bool bEmpty = true;
             pub::SpaceObj::IsPosEmpty(SystemId, Point, Radius, bEmpty);
             if (!bEmpty)
@@ -144,9 +138,7 @@ void FRandEncParams::Spawn(bool bForced)
                     pub::SpaceObj::POS_SEL_3D_VOLUME;
                 pub::SpaceObj::GetEmptyPos(SystemId, AroundTransform, Radius, Radius, Selection,
                                            Point);
-                Around.Translation.x = Point.x;
-                Around.Translation.y = Point.y;
-                Around.Translation.z = Point.z;
+                Around.Translation = Point;
             }
         }
 
@@ -218,9 +210,7 @@ bool FRandEncParams::SpawnFormation(Transform const* Placement, int Count,
         }
         Params.ControllerId = ControllerId;
         Params.Orientation = Placement->Rotation;
-        Params.Position.x = Placement->Translation.x;
-        Params.Position.y = Placement->Translation.y;
-        Params.Position.z = Placement->Translation.z;
+        Params.Position = Placement->Translation;
         Params.Longevity = bNoDockTarget ? 24.0f : -1.0f;
         Params.Priority = Priority;
         for (std::list<unsigned int>::iterator Label = Labels.begin(); Label != Labels.end();
@@ -411,9 +401,7 @@ namespace
     {
         int const Y = std::rand() * 0xc9 / 32768;
         FRandEncPosition Point;
-        Point.Position.x = X;
-        Point.Position.y = static_cast<float>(static_cast<long long>(static_cast<unsigned int>(Y)));
-        Point.Position.z = Z;
+        Point.Position = {X, static_cast<float>(static_cast<long long>(static_cast<unsigned int>(Y))), Z};
         Point.Weight = Weight;
         Params->Positions.push_back(Point);
     }
@@ -456,9 +444,7 @@ namespace
     void PushLaneSpawnPoint(FRandEncTLParams* Lane, float X, int ZScale, float Weight)
     {
         FRandEncPosition Point;
-        Point.Position.x = X;
-        Point.Position.y = 0.0f;
-        Point.Position.z = static_cast<float>(Lane->Direction * ZScale);
+        Point.Position = {X, 0.0f, static_cast<float>(Lane->Direction * ZScale)};
         Point.Weight = Weight;
         Lane->Positions.push_back(Point);
     }
@@ -574,9 +560,7 @@ void FRandEncTLParams::Spawn(bool bForced)
 
     Transform Placement;
     SetMatrixIdentity(&Placement.Rotation);
-    Placement.Translation.x = 0.0f;
-    Placement.Translation.y = 0.0f;
-    Placement.Translation.z = 0.0f;
+    Placement.Translation = {0.0f, 0.0f, 0.0f};
 
     // The list, then the directive holder (retail releases it while still empty, a no-op).
     FMissionDirectiveList LeaderDirectives;
@@ -667,9 +651,7 @@ bool FRandEncTLParams::SpawnLaneFormation(Transform const* Placement, int Count,
         // Longevity 24.0f = DAT_06fbc18c.
         Params.ControllerId = ControllerId;
         Params.Orientation = Placement->Rotation;
-        Params.Position.x = Placement->Translation.x;
-        Params.Position.y = Placement->Translation.y;
-        Params.Position.z = Placement->Translation.z;
+        Params.Position = Placement->Translation;
         Params.Longevity = 24.0f;
         for (std::list<unsigned int>::iterator Label = Labels.begin(); Label != Labels.end();
              ++Label)

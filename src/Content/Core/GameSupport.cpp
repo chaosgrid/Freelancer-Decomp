@@ -233,9 +233,7 @@ namespace
                 reinterpret_cast<FBestPathPoint*>(Data.data() + sizeof(FBestPathHeader));
             int Count = 0;
             Vector Last;
-            Last.x = 0.0f;
-            Last.y = 0.0f;
-            Last.z = 0.0f;
+            Last = {0.0f, 0.0f, 0.0f};
             for (std::list<FNnPathLeg>::const_iterator Leg = Legs.begin(); Leg != Legs.end(); ++Leg)
                 AppendLegPoints(Points, &Count, &Last, &*Leg, Request->FromSystemId);
 
@@ -368,9 +366,7 @@ namespace
                 // object.
                 FBestPathPoint* LastPoint = nullptr;
                 Vector Last;
-                Last.x = 0.0f;
-                Last.y = 0.0f;
-                Last.z = 0.0f;
+                Last = {0.0f, 0.0f, 0.0f};
                 for (std::list<FNnPathLeg>::const_iterator Leg = Legs.begin();
                      Leg != Legs.end() && Count < MaxPoints; ++Leg)
                 {

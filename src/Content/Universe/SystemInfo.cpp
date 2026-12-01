@@ -22,6 +22,7 @@
 #include "common_ini.h"
 #include "server_pub.h"
 #include "server_cobject.h"     // pub::SpaceObj::Destroy, DESTROY_VANISH
+#include "bit_cast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -114,15 +115,11 @@ void FSystemInfo::LoadFromReader(INI_Reader* Reader, bool bLoadEncounters)
         {
             unsigned int ObjectId = 0;
             Vector Position;
-            Position.x = 0.0f;
-            Position.y = 0.0f;
-            Position.z = 0.0f;
+            Position = {0.0f, 0.0f, 0.0f};
             // The 0x30 block is copied whole below.
             Transform Placement;
             SetMatrixIdentity(&Placement.Rotation);
-            Placement.Translation.x = 0.0f;
-            Placement.Translation.y = 0.0f;
-            Placement.Translation.z = 0.0f;
+            Placement.Translation = {0.0f, 0.0f, 0.0f};
             unsigned int PrevRing = 0;
             unsigned int NextRing = 0;
             unsigned int Reputation = 0;   // retail leaves it uninitialised
@@ -149,9 +146,7 @@ void FSystemInfo::LoadFromReader(INI_Reader* Reader, bool bLoadEncounters)
                     float Z = Reader->get_value_float(2);
                     float Y = Reader->get_value_float(1);
                     float X = Reader->get_value_float(0);
-                    Position.x = X;
-                    Position.y = Y;
-                    Position.z = Z;
+                    Position = {X, Y, Z};
                 }
                 else if (Reader->is_value("rotate"))
                 {
@@ -1092,9 +1087,7 @@ int FSystemInfo::BuildPatrolPaths(std::vector<FZonePathLabel>* Labels)
     // Up to 32 objects of the system, any distance.
     unsigned int ObjectIds[0x20];
     Vector Origin;
-    Origin.x = 0.0f;
-    Origin.y = 0.0f;
-    Origin.z = 0.0f;
+    Origin = {0.0f, 0.0f, 0.0f};
     unsigned int ObjectCount;
     pub::System::ScanObjects(SystemId, ObjectIds, 0x20, Origin, -1.0f,
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
@@ -1158,9 +1151,7 @@ static FTradeLaneRing MakeTradeLaneRing(FTradeLaneRingInfo const& Info)
 FTradeLane::FTradeLane()
 {
     SetMatrixIdentity(&Placement.Rotation);
-    Placement.Translation.x = 0.0f;
-    Placement.Translation.y = 0.0f;
-    Placement.Translation.z = 0.0f;
+    Placement.Translation = {0.0f, 0.0f, 0.0f};
 }
 
 // FUN_06f77e00.
@@ -1197,9 +1188,7 @@ namespace
             for (int Column = 0; Column < 3; ++Column)
                 Out->Rotation.E[Row][Column] = Orientation->E[Row][Column];
         }
-        Out->Translation.x = 0.0f;
-        Out->Translation.y = 0.0f;
-        Out->Translation.z = 0.0f;
+        Out->Translation = {0.0f, 0.0f, 0.0f};
     }
 
     // One live ring of FUN_06f77090 (inlined three times), reputation -1.
@@ -1226,9 +1215,7 @@ int FSystemInfo::RebuildTradeLanes()
     unsigned int Rings[0x80];
     unsigned int RingCount = 0;
     Vector Origin;
-    Origin.x = 0.0f;
-    Origin.y = 0.0f;
-    Origin.z = 0.0f;
+    Origin = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(SystemId, Rings, 0x80, Origin, -1.0f, OBJ_TRADELANE_RING, RingCount);
 
     for (unsigned int Index = 0; Index < RingCount; ++Index)
@@ -1472,8 +1459,7 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
     // The ring's owner (results ignored). Rep shares the DistanceSq slot (see above); a
     // failed GetSolarRep keeps those bits. GetAffiliation stores -1 on failure.
     FTradeLaneRing const Ring = TheLane->Rings[Selected->RingIndex];
-    int Rep;
-    std::memcpy(&Rep, &DistanceSq, sizeof(Rep));
+    int Rep = BitCast<int>(DistanceSq);
     unsigned int Affiliation = 0;
     pub::SpaceObj::GetSolarRep(Ring.ObjectId, Rep);
     pub::Reputation::GetAffiliation(Rep, Affiliation);
@@ -1518,9 +1504,7 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
     Attack->System = this;
     Attack->FormationsToSpawn = 1;
     FRandEncPosition Position;
-    Position.Position.x = 0.0f;
-    Position.Position.y = 0.0f;
-    Position.Position.z = static_cast<float>(*Direction * 1400);
+    Position.Position = {0.0f, 0.0f, static_cast<float>(*Direction * 1400)};
     Position.Weight = 80.0f;
     Attack->Positions.push_back(Position);
     Attack->FormationsToSpawn = 1;
@@ -1845,12 +1829,8 @@ double __cdecl DistanceSquaredToSegment(Vector const* Point, Vector const* Start
 // 0x5f3759df - (bits >> 1), an arithmetic shift of the float's bits.
 static float ReciprocalSqrtGuess(float Value)
 {
-    int Bits;
-    std::memcpy(&Bits, &Value, sizeof(Bits));
-    int const GuessBits = 0x5f3759df - (Bits >> 1);
-    float Guess;
-    std::memcpy(&Guess, &GuessBits, sizeof(Guess));
-    return Guess;
+    int const GuessBits = 0x5f3759df - (BitCast<int>(Value) >> 1);
+    return BitCast<float>(GuessBits);
 }
 
 // TU53 FUN_06f672d0. Constants: DAT_06fb605c = 0.5f, DAT_06fb6058 = 1.5f, DAT_06fb6060 =

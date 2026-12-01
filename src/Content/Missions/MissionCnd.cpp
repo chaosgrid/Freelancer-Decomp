@@ -722,15 +722,11 @@ void CndDistCircle::OnActivate()
     Matrix Orientation;
     pub::SpaceObj::GetLocation(CircleObjId, CircleCenter, Orientation);
     Vector Forward;
-    Forward.x = 0.0f;
-    Forward.y = 0.0f;
-    Forward.z = -1.0f;
+    Forward = {0.0f, 0.0f, -1.0f};
     // TransformMatrix is engine vtbl +0x2c.
     Vector Axis;
     ContentMathEngine()->TransformMatrix(Axis, Orientation, Forward);
-    Normal.x = Axis.x;
-    Normal.y = Axis.y;
-    Normal.z = Axis.z;
+    Normal = Axis;
     // (x*x + y*y) + z*z, 1/sqrt kept on the x87 stack.
     double const InvLength =
         1.0 / sqrt(static_cast<double>(Normal.x) * Normal.x +
@@ -1794,7 +1790,7 @@ bool CndNpcSystemEnter::Matches(pub::Controller::EMessage EventId, void const* E
             return false;
         }
         // Once only "Player" is left (case-sensitive): drop it and start.
-        if (Awaited.size() != 1 || memcmp(Awaited.front().Label.Data, "Player", 7) != 0)
+        if (Awaited.size() != 1 || memcmp(Awaited.front().Label.Data, "Player", sizeof("Player")) != 0)
             return false;
 
         Awaited.clear();

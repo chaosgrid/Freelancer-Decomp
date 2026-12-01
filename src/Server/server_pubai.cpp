@@ -36,7 +36,7 @@
 #include <cstdint>
 #include <new>
 #include <cmath>
-#include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
+#include <cstring>
 #include <map>
 #include <stdexcept>   // std::out_of_range (Server_VibeID_Free, FUN_06d15f90)
 #include <vector>
@@ -108,13 +108,9 @@ SERVER_API OP_RTYPE __cdecl SubmitState(unsigned int Flid, BaseOp* Op) {
         // unknown kind, +0x04 for an unknown mode). The port zeroes those fields first.
         Zone.Mode = SetZoneBehaviorParams::kZoneSphere;
         Zone.Invert = 0;
-        Zone.TargetPoint.x = 0.0f;
-        Zone.TargetPoint.y = 0.0f;
-        Zone.TargetPoint.z = 0.0f;
+        Zone.TargetPoint = {0.0f, 0.0f, 0.0f};
         Zone.Radius = 0.0f;
-        Zone.BoxHalfExtent.x = 0.0f;
-        Zone.BoxHalfExtent.y = 0.0f;
-        Zone.BoxHalfExtent.z = 0.0f;
+        Zone.BoxHalfExtent = {0.0f, 0.0f, 0.0f};
         Zone.TargetKey = 0;
 
         if (Params->InvertMode == SetZoneBehaviorParams::kInvertNormal) {
@@ -129,9 +125,7 @@ SERVER_API OP_RTYPE __cdecl SubmitState(unsigned int Flid, BaseOp* Op) {
         // BoxMin = Params+0x24..+0x2c, BoxMax = Params+0x30..+0x38.
         if (Params->Mode == SetZoneBehaviorParams::kZoneSphere) {
             Zone.Mode = SetZoneBehaviorParams::kZoneSphere;
-            Zone.TargetPoint.x = Params->TargetPoint.x;
-            Zone.TargetPoint.y = Params->TargetPoint.y;
-            Zone.TargetPoint.z = Params->TargetPoint.z;
+            Zone.TargetPoint = Params->TargetPoint;
             Zone.Radius = Params->Radius;
         } else if (Params->Mode == SetZoneBehaviorParams::kZoneBox) {
             // Center = (max + min) * 0.5f (DAT_06d6b9cc), each component stored to float
@@ -141,9 +135,7 @@ SERVER_API OP_RTYPE __cdecl SubmitState(unsigned int Flid, BaseOp* Op) {
             float const CenterX = (Params->BoxMax.x + Params->BoxMin.x) * 0.5f;
             float const CenterY = (Params->BoxMax.y + Params->BoxMin.y) * 0.5f;
             float const CenterZ = (Params->BoxMax.z + Params->BoxMin.z) * 0.5f;
-            Zone.BoxCenter.x = CenterX;
-            Zone.BoxCenter.y = CenterY;
-            Zone.BoxCenter.z = CenterZ;
+            Zone.BoxCenter = {CenterX, CenterY, CenterZ};
             Zone.BoxHalfExtent.x = std::fabs(Params->BoxMin.x - CenterX);
             Zone.BoxHalfExtent.y = std::fabs(Params->BoxMin.y - CenterY);
             Zone.BoxHalfExtent.z = std::fabs(Params->BoxMin.z - CenterZ);
@@ -245,9 +237,7 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
             DirectiveFollowOp* Follow = static_cast<DirectiveFollowOp*>(Op);
             Info.followTargetID = Follow->TargetId;
             Info.followDistance = Follow->FollowDistance;
-            Info.followOffset.x = Follow->FollowOffsetX;
-            Info.followOffset.y = Follow->FollowOffsetY;
-            Info.followOffset.z = Follow->FollowOffsetZ;
+            Info.followOffset = {Follow->FollowOffsetX, Follow->FollowOffsetY, Follow->FollowOffsetZ};
             Info.followEngageRange = Follow->EngageRange;
             Info.directiveKind = DIRECTIVE_KIND_FOLLOW;
         } else if (Op->OpType == OpType_DirectiveIdleOp) {

@@ -21,7 +21,7 @@
 #include "../../include/server_types.h"     // ServerStats (EqObj::destroy)
 #include "../../include/rpc_iclient_args.h"        // ServerBurnFuseInfo (EqObj::light_fuse)
 #include <map>                                  // ServerFuseDB::Get (EqObj::light_fuse)
-#include <cstring>                              // memcpy (EqObj::build_equip_loot)
+#include <cstring>
 #include "../../include/server_pub.h"
 #include "../../include/common_physys.h"
 #include "../../include/common_id.h"
@@ -2765,9 +2765,7 @@ bool EqObj::build_equip_loot(CAttachedEquip const* Equip, FLootRecord& Out)
     // IEngine slots 36 (position) and 38 (orientation) on the root instance.
     long const Instance = Equip->GetRootIndex();
     Vector const* const Position = DALib::g_Engine->GetInstancePosition(Instance);
-    Out.Position.x = Position->x;
-    Out.Position.y = Position->y;
-    Out.Position.z = Position->z;
+    Out.Position = *Position;
     Matrix const* const Orientation = DALib::g_Engine->GetInstanceOrientation(Instance);
     Out.Orientation = *Orientation;
 
@@ -2800,9 +2798,7 @@ bool EqObj::build_equip_loot(CAttachedEquip const* Equip, FLootRecord& Out)
     float const SpinY = static_cast<float>(rand()) * 3.0517578125e-05f;
     float const SpinX = static_cast<float>(rand()) * 3.0517578125e-05f;
     float const SpinZ = static_cast<float>(rand()) * 3.0517578125e-05f;
-    Out.AngularVelocity.x = SpinX;
-    Out.AngularVelocity.y = SpinY;
-    Out.AngularVelocity.z = SpinZ;
+    Out.AngularVelocity = {SpinX, SpinY, SpinZ};
 
     // Normalised and scaled to rand() / 32768 * 3 + 2 (doubles DAT_06d656c8 /
     // DAT_06d656c0); one rounding of the factor.

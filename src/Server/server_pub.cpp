@@ -35,7 +35,7 @@
 #include <cstdint>
 #include <new>
 #include <cmath>
-#include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
+#include <cstring>
 #include <map>
 #include <stdexcept>   // std::out_of_range (Server_VibeID_Free, FUN_06d15f90)
 #include <vector>

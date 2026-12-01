@@ -27,7 +27,7 @@
 #include "server_internal.h"
 #include <windows.h>
 #include <new>
-#include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
+#include <cstring>
 #include <cstdlib>     // rand, wcstombs
 #include "../include/server_iserverimpl.h"   // IServerImpl, Server
 #include "../include/common_ini.h"

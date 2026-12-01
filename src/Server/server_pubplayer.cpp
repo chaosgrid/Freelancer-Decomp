@@ -36,7 +36,7 @@
 #include <cstdint>
 #include <new>
 #include <cmath>
-#include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
+#include <cstring>
 #include <map>
 #include <stdexcept>   // std::out_of_range (Server_VibeID_Free, FUN_06d15f90)
 #include <vector>
@@ -371,9 +371,7 @@ SERVER_API int __cdecl SetInitialPos(const unsigned int& player_id, const Vector
     if (!IsValidPlayer(player_id)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(player_id);
     if (!p) return -2;
-    p->initial_pos.x = pos.x;
-    p->initial_pos.y = pos.y;
-    p->initial_pos.z = pos.z;
+    p->initial_pos = pos;
     return 0;
 }
 

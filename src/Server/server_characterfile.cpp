@@ -347,9 +347,7 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
             continue;
 
         // ---- per-[Player] reset ----------------------------------------------
-        Record.Position.x = 0.0f;
-        Record.Position.y = 0.0f;
-        Record.Position.z = 0.0f;
+        Record.Position = {0.0f, 0.0f, 0.0f};
         for (int Row = 0; Row < 3; ++Row)
             for (int Col = 0; Col < 3; ++Col)
                 Record.Orientation.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
@@ -520,14 +518,12 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
             } else if (Reader.is_value("num_misn_failures")) {
                 Record.NumMissionFailures = (int)(long long)Reader.get_value_float(0);
             } else if (Reader.is_value("pos")) {
-                Record.Position.x = (float)Reader.get_value_float(0);
-                Record.Position.y = (float)Reader.get_value_float(1);
-                Record.Position.z = (float)Reader.get_value_float(2);
+                Record.Position = {(float)Reader.get_value_float(0), (float)Reader.get_value_float(1),
+                                   (float)Reader.get_value_float(2)};
             } else if (Reader.is_value("rotate")) {
                 Vector Angles;
-                Angles.x = (float)Reader.get_value_float(0);
-                Angles.y = (float)Reader.get_value_float(1);
-                Angles.z = (float)Reader.get_value_float(2);
+                Angles = {(float)Reader.get_value_float(0), (float)Reader.get_value_float(1),
+                          (float)Reader.get_value_float(2)};
                 Matrix const Rotation = EulerMatrix(Angles);
                 Record.Orientation = Rotation;
             } else if (Reader.is_value("starting_ring")) {
@@ -793,9 +789,7 @@ void PlayerData::apply_saved_character(PlayerData::FSavedCharacter const& Record
     for (int I = 0; I < static_cast<int>(costume.AccessoryCount); ++I)
         costume.AccessoryIds[I] = Record.BaseCostume.AccessoryIds[I];
 
-    initial_pos.x = Record.Position.x;
-    initial_pos.y = Record.Position.y;
-    initial_pos.z = Record.Position.z;
+    initial_pos = Record.Position;
     initial_ornt = Record.Orientation;
 
     ship_archetype = Record.ShipArchetype;                         // +0x264

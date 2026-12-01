@@ -125,9 +125,7 @@ namespace
         unsigned int Objects[0x3e8];
         unsigned int Count = 0;
         Vector Origin;
-        Origin.x = 0.0f;
-        Origin.y = 0.0f;
-        Origin.z = 0.0f;
+        Origin = {0.0f, 0.0f, 0.0f};
         pub::System::ScanObjects(Msg[0], Objects, 0x3e8, Origin, 3.40282347e+38f,
                                  OBJ_SOLAR_NO_WAYPOINT_MASK, Count);
 
@@ -388,8 +386,7 @@ namespace
             // pub:: call does not write it: GoodId starts as ShipId, the commodity flag as the
             // low byte of the float sum.
             unsigned int GoodId = ShipId;
-            unsigned int WorthBits = 0;
-            std::memcpy(&WorthBits, &Worth, sizeof(WorthBits));
+            unsigned int const WorthBits = BitCast<unsigned int>(Worth);
             bool bCommodity = (WorthBits & 0xff) != 0;
 
             for (std::vector<EquipDesc>::iterator Item = Items->begin(); Item != Items->end();
@@ -1008,8 +1005,8 @@ namespace
             Track.BattleMusic = 0;
             Track.OverrideMusic = pub::GetNicknameId("music_death");
             Track.bPlayOnce = 1;
-            float Fade = -1.0f;
-            std::memcpy(&Track.FadeBits, &Fade, sizeof(Fade));
+            float const Fade = -1.0f;
+            Track.FadeBits = BitCast<unsigned int>(Fade);
             pub::Audio::SetMusic(Event->OwnerPlayer, Track);
         }
 
@@ -1049,11 +1046,8 @@ bool __cdecl TestExclusionSpheres(Vector const* Position,
         double DZ = static_cast<double>(Position->z) - It->Z;
         double Square = DZ * DZ + DY * DY + DX * DX;
         float StoredSquare = static_cast<float>(Square);
-        int Bits;
-        std::memcpy(&Bits, &StoredSquare, sizeof(Bits));
-        Bits = 0x5f3759df - (Bits >> 1);
-        float Guess;
-        std::memcpy(&Guess, &Bits, sizeof(Guess));
+        int const Bits = 0x5f3759df - (BitCast<int>(StoredSquare) >> 1);
+        float const Guess = BitCast<float>(Bits);
         double Distance =
             (1.5f - static_cast<double>(Guess) * Guess * Square * 0.5f) * Guess * Square;
         if (Distance < It->Radius)

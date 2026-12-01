@@ -705,9 +705,7 @@ ImpulseAction::ImpulseAction()
     , Damage(0.0f)
 {
     Hardpoint.clear();
-    PosOffset.x = 0.0f;
-    PosOffset.y = 0.0f;
-    PosOffset.z = 0.0f;
+    PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
 // FUN_06cfcf60.
@@ -747,9 +745,7 @@ bool ImpulseAction::Read(INI_Reader& Reader)
             float const X = (float)Reader.get_value_float(0);
             float const Y = (float)Reader.get_value_float(1);
             float const Z = (float)Reader.get_value_float(2);
-            PosOffset.x = X;
-            PosOffset.y = Y;
-            PosOffset.z = Z;
+            PosOffset = {X, Y, Z};
         }
     }
     return true;
@@ -831,12 +827,8 @@ TumbleAction::TumbleAction()
     , ThrottleHigh(0.0f)
     , bEngineKill(false)
 {
-    TurnThrottleLow.x = 0.0f;
-    TurnThrottleLow.y = 0.0f;
-    TurnThrottleLow.z = 0.0f;
-    TurnThrottleHigh.x = 1.0f;
-    TurnThrottleHigh.y = 1.0f;
-    TurnThrottleHigh.z = 1.0f;
+    TurnThrottleLow = {0.0f, 0.0f, 0.0f};
+    TurnThrottleHigh = {1.0f, 1.0f, 1.0f};
 }
 
 // LAB_06cfd010.
@@ -932,9 +924,7 @@ void TumbleAction::Trigger(unsigned SourceId, unsigned short SubObjId)
 
                     // Results unused.
                     Vector AxisThrottle;
-                    AxisThrottle.x = Rotated.x;
-                    AxisThrottle.y = Rotated.y;
-                    AxisThrottle.z = Rotated.z;
+                    AxisThrottle = Rotated;
                     static_cast<IObjAffect*>(Owner)->set_axis_throttle(AxisThrottle);
 
                     float const Throttle = RandomBetween(rand(), ThrottleLow, ThrottleHigh);

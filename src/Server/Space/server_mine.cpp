@@ -32,9 +32,7 @@ Mine::Mine()
     , bTriggered(false)
     , TriggerObjId(0)
 {
-    Target.x = 0.0f;
-    Target.y = 0.0f;
-    Target.z = 0.0f;
+    Target = {0.0f, 0.0f, 0.0f};
 }
 
 // ---------------------------------------------------------------------------

@@ -147,14 +147,8 @@ namespace
         fprintf(File, "%u, ", static_cast<unsigned int>(RepInstance));
         fprintf(File, "%d, ", Marker.Field04);
         fprintf(File, "%u, ", Marker.SystemId);
-        float X;
-        float Y;
-        float Z;
-        std::memcpy(&X, &Marker.Position.x, sizeof(float));
-        std::memcpy(&Y, &Marker.Position.y, sizeof(float));
-        std::memcpy(&Z, &Marker.Position.z, sizeof(float));
-        fprintf(File, "%f, %f, %f ", static_cast<double>(X), static_cast<double>(Y),
-                static_cast<double>(Z));
+        fprintf(File, "%f, %f, %f ", static_cast<double>(Marker.Position.x),
+                static_cast<double>(Marker.Position.y), static_cast<double>(Marker.Position.z));
         fprintf(File, "END");
     }
 
@@ -199,14 +193,8 @@ namespace
 
     void SavePosition(FILE* File, Vector const* In, char const* Format)
     {
-        float X;
-        float Y;
-        float Z;
-        std::memcpy(&X, &In->x, sizeof(float));
-        std::memcpy(&Y, &In->y, sizeof(float));
-        std::memcpy(&Z, &In->z, sizeof(float));
-        fprintf(File, Format, static_cast<double>(X), static_cast<double>(Y),
-                static_cast<double>(Z));
+        fprintf(File, Format, static_cast<double>(In->x), static_cast<double>(In->y),
+                static_cast<double>(In->z));
     }
 }
 

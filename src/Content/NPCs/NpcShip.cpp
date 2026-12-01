@@ -106,9 +106,7 @@ namespace
 FContentNpcShipParams::FContentNpcShipParams()
 {
     Pilot.clear();
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
     CommCostume.PartIds[0] = 0;
     CommCostume.PartIds[1] = 0;
     CommCostume.PartIds[2] = 0;
@@ -241,15 +239,9 @@ FContentNpcShip::FContentNpcShip(FContentNpcShipParams const* Params)
     Info.ControllerId = 0;
     Info.SystemID = 0;
     Info.ShipArchID = 0;
-    Info.Position.x = 0.0f;
-    Info.Position.y = 0.0f;
-    Info.Position.z = 0.0f;
-    Info.AngularVelocity.x = 0.0f;
-    Info.AngularVelocity.y = 0.0f;
-    Info.AngularVelocity.z = 0.0f;
-    Info.Velocity.x = 0.0f;
-    Info.Velocity.y = 0.0f;
-    Info.Velocity.z = 0.0f;
+    Info.Position = {0.0f, 0.0f, 0.0f};
+    Info.AngularVelocity = {0.0f, 0.0f, 0.0f};
+    Info.Velocity = {0.0f, 0.0f, 0.0f};
     Info.GroupNameId = 0;
     Info.LoadoutID = 0;
     Info.CostumeHead = 0;
@@ -385,9 +377,7 @@ FContentNpcShip::FContentNpcShip(FContentNpcShipParams const* Params)
         }
     }
 
-    FleePosition.x = 0.0f;
-    FleePosition.y = 0.0f;
-    FleePosition.z = 0.0f;
+    FleePosition = {0.0f, 0.0f, 0.0f};
     FleeState = kFleeStateGuide;
     FleeObjectId = 0;
     FleeDistance = 0.0f;
@@ -601,9 +591,7 @@ bool FContentNpcShip::request_flee_destination(uint ObjectId, FleeReason Reason,
             {
                 // Other kinds leave the destination unset in retail.
                 Vector Destination;
-                Destination.x = 0.0f;
-                Destination.y = 0.0f;
-                Destination.z = 0.0f;
+                Destination = {0.0f, 0.0f, 0.0f};
                 int Kind = static_cast<int>(OutType);
                 if (Kind > 0)
                 {
@@ -740,9 +728,7 @@ void FContentNpcShip::SetLastHailPlayer(FContentPlayerState* Player)
 // FUN_06f33f40.
 void FContentNpcShip::ClearFlee()
 {
-    FleePosition.x = 0.0f;
-    FleePosition.y = 0.0f;
-    FleePosition.z = 0.0f;
+    FleePosition = {0.0f, 0.0f, 0.0f};
     FleeState = kFleeStateGuide;
     FleeObjectId = 0;
     FleeDistance = 0.0f;
@@ -819,9 +805,7 @@ void FContentNpcShip::Relocate(FSystemInfo* NewSystem, Vector const* Position,
     // 06f14b26) also pass no system, and pub::SpaceObj::Relocate ignores them for system 0.
     // RelocateShip (TU53 FUN_06f67740) is pub::SpaceObj::Relocate plus the dock queues.
     Vector LocalPosition;
-    LocalPosition.x = 0.0f;
-    LocalPosition.y = 0.0f;
-    LocalPosition.z = 0.0f;
+    LocalPosition = {0.0f, 0.0f, 0.0f};
     Matrix LocalOrientation(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);

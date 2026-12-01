@@ -1045,9 +1045,7 @@ FRmOfferQuery::FRmOfferQuery()
     , PlayerId(0)
     , DestSys(0)
 {
-    ObjectivePos.x = 0.0f;
-    ObjectivePos.y = 0.0f;
-    ObjectivePos.z = 0.0f;
+    ObjectivePos = {0.0f, 0.0f, 0.0f};
 }
 
 // LAB_06f99ea0. No length check on the 0x400-byte stack buffer, as in retail.
@@ -2034,9 +2032,7 @@ bool __cdecl BuildRmShipGroup(FRmOfferQuery const* Query, FRmShipComponent* Comp
         }
         Loot.bRelPos = 1;
         Loot.Info.SystemID = Query->DestSys;
-        Loot.RelPosOffset.x = 0.0f;
-        Loot.RelPosOffset.y = 0.0f;
-        Loot.RelPosOffset.z = 0.0f;
+        Loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
         Loot.Info.HitPtsScale = static_cast<float>(
             static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) *
                 static_cast<double>(0.7f) +
@@ -2307,9 +2303,7 @@ void FRmDestroySolarsFilter::SpawnSolars(
                 Solar.ArchetypeId = Arch->ArchetypeId;
                 Solar.LoadoutId = Arch->LoadoutId;
 
-                unsigned int const FractionCapBits = 0x3f7fbe77u;
-                float FractionCap = 0.0f;
-                std::memcpy(&FractionCap, &FractionCapBits, sizeof(FractionCap));
+                float const FractionCap = 0.999f;                                   // 0x3f7fbe77
                 float Fraction = (Scaled - Arch->DifficultyMin) /
                                  (Arch->DifficultyMax - Arch->DifficultyMin);
                 if (!(Fraction < FractionCap))
@@ -2775,9 +2769,7 @@ void FRmAssassinateFilter::SpawnSolars(
                 Solar.ArchetypeId = Arch->ArchetypeId;
                 Solar.LoadoutId = Arch->LoadoutId;
 
-                unsigned int const FractionCapBits = 0x3f7fbe77u;
-                float FractionCap = 0.0f;
-                std::memcpy(&FractionCap, &FractionCapBits, sizeof(FractionCap));
+                float const FractionCap = 0.999f;                                   // 0x3f7fbe77
                 float Fraction = (Scaled - Arch->DifficultyMin) /
                                  (Arch->DifficultyMax - Arch->DifficultyMin);
                 if (!(Fraction < FractionCap))

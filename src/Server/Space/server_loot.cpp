@@ -390,18 +390,18 @@ void Loot::split_stack()
         float const SpinA = static_cast<float>(
             static_cast<double>(SpinRollA) * (1.0 / 32768.0) * 0.8 - 0.4);
         Vector SpinX;
-        SpinX.x = static_cast<float>(static_cast<double>(Rot.E[0][0]) * static_cast<double>(SpinA));
-        SpinX.y = static_cast<float>(static_cast<double>(Rot.E[1][0]) * static_cast<double>(SpinA));
-        SpinX.z = static_cast<float>(static_cast<double>(Rot.E[2][0]) * static_cast<double>(SpinA));
+        SpinX = {static_cast<float>(static_cast<double>(Rot.E[0][0]) * static_cast<double>(SpinA)),
+                 static_cast<float>(static_cast<double>(Rot.E[1][0]) * static_cast<double>(SpinA)),
+                 static_cast<float>(static_cast<double>(Rot.E[2][0]) * static_cast<double>(SpinA))};
 
         // The same about the third column.
         int const SpinRollB = rand();
         float const SpinB = static_cast<float>(
             static_cast<double>(SpinRollB) * (1.0 / 32768.0) * 0.8 - 0.4);
         Vector SpinZ;
-        SpinZ.x = static_cast<float>(static_cast<double>(Rot.E[0][2]) * static_cast<double>(SpinB));
-        SpinZ.y = static_cast<float>(static_cast<double>(Rot.E[1][2]) * static_cast<double>(SpinB));
-        SpinZ.z = static_cast<float>(static_cast<double>(Rot.E[2][2]) * static_cast<double>(SpinB));
+        SpinZ = {static_cast<float>(static_cast<double>(Rot.E[0][2]) * static_cast<double>(SpinB)),
+                 static_cast<float>(static_cast<double>(Rot.E[1][2]) * static_cast<double>(SpinB)),
+                 static_cast<float>(static_cast<double>(Rot.E[2][2]) * static_cast<double>(SpinB))};
 
         // Record +0x5c.
         Record.AngularVelocity.x =

@@ -33,9 +33,8 @@ void __cdecl PlaceFacingAnchor(Transform const* Anchor, float const* Heading, fl
                                Transform* Out)
 {
     Vector Offset;
-    Offset.x = static_cast<float>(std::cos(static_cast<double>(*Heading)) * *Range);
-    Offset.y = 0.0f;
-    Offset.z = static_cast<float>(-(std::sin(static_cast<double>(*Heading)) * *Range));
+    Offset = {static_cast<float>(std::cos(static_cast<double>(*Heading)) * *Range), 0.0f,
+              static_cast<float>(-(std::sin(static_cast<double>(*Heading)) * *Range))};
 
     // 3DMathEngine slot +0x28.
     Vector Position;

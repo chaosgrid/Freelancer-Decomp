@@ -403,9 +403,7 @@ FRmShipSpawn::~FRmShipSpawn()
 FRmShipGroup::FRmShipGroup()
 {
     MatrixSetIdentity(Orientation);
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
     Name.Length = 0;
     Name.Data[0] = '\0';
     Formation.Id = CreateID("transport_liberty");

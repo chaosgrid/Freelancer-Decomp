@@ -30,6 +30,7 @@
 #include "server_pub.h"
 #include "server_controller.h"
 #include "common_text.h"
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -1099,7 +1100,7 @@ ActPlayMusic::ActPlayMusic(FMissionScript* InMission)
     Music.OverrideMusic = 0;
     Music.bPlayOnce = 0;
     float const NoFade = -1.0f;
-    memcpy(&Music.FadeBits, &NoFade, sizeof(NoFade));
+    Music.FadeBits = BitCast<unsigned int>(NoFade);
 }
 
 // LAB_06ecd160: slots 0..3 are the track ids, 4 the fade, 5 the bool at +0x1c.
@@ -1119,7 +1120,7 @@ void ActPlayMusic::Parse(INI_Reader& Reader)
     if (!Reader.is_value_empty(4) && _stricmp(Reader.get_value_string(4), "none") != 0)
     {
         float const Fade = Reader.get_value_float(4);
-        memcpy(&Music.FadeBits, &Fade, sizeof(Fade));
+        Music.FadeBits = BitCast<unsigned int>(Fade);
     }
     if (!Reader.is_value_empty(5) && _stricmp(Reader.get_value_string(5), "none") != 0)
         Music.bPlayOnce = Reader.get_value_bool(5) ? 1 : 0;
@@ -1818,9 +1819,7 @@ void ActNagDistLeaving::Parse(INI_Reader& Reader)
         float const Z = Reader.get_value_float(5);
         float const Y = Reader.get_value_float(4);
         float const X = Reader.get_value_float(3);
-        Position.x = X;
-        Position.y = Y;
-        Position.z = Z;
+        Position = {X, Y, Z};
         bHasPosition = 1;
         if (!Reader.is_value_empty(6))
             FailMadLibId = static_cast<unsigned int>(Reader.get_value_int(6));
@@ -1920,9 +1919,7 @@ void ActNagDistTowards::Parse(INI_Reader& Reader)
     float const Z = Reader.get_value_float(5);
     float const Y = Reader.get_value_float(4);
     float const X = Reader.get_value_float(3);
-    Position.x = X;
-    Position.y = Y;
-    Position.z = Z;
+    Position = {X, Y, Z};
     if (!Reader.is_value_empty(6))
         FailMadLibId = static_cast<unsigned int>(Reader.get_value_int(6));
     if (!Reader.is_value_empty(7))
@@ -2085,9 +2082,7 @@ void ActCallThorn::Parse(INI_Reader& Reader)
     float const Z = static_cast<float>(Reader.get_value_int(3));
     float const Y = static_cast<float>(Reader.get_value_int(2));
     float const X = static_cast<float>(Reader.get_value_int(1));
-    Position.x = X;
-    Position.y = Y;
-    Position.z = Z;
+    Position = {X, Y, Z};
     Mode = 2;
 }
 
@@ -2595,9 +2590,7 @@ void ActSetFlee::Parse(INI_Reader& Reader)
         float const Z = Reader.get_value_float(4);
         float const Y = Reader.get_value_float(3);
         float const X = Reader.get_value_float(2);
-        Position.x = X;
-        Position.y = Y;
-        Position.z = Z;
+        Position = {X, Y, Z};
         Distance = Reader.get_value_float(5);
         bFlag = Reader.get_value_bool(6) ? 1 : 0;
         return;
@@ -3310,9 +3303,7 @@ bool ActRelocateForm::Execute()
     {
         FContentShipBase* const Member = *It;
         Vector SlotPosition;
-        SlotPosition.x = 0.0f;
-        SlotPosition.y = 0.0f;
-        SlotPosition.z = 0.0f;
+        SlotPosition = {0.0f, 0.0f, 0.0f};
         Matrix SlotOrientation;
         memset(&SlotOrientation, 0, sizeof(SlotOrientation));
         Formation->GetSlotTransform(Member->FormationSlot, &SlotPosition, &SlotOrientation);
@@ -3321,9 +3312,7 @@ bool ActRelocateForm::Execute()
         Matrix WorldRotation;
         ContentMathEngine()->MulMatrix(WorldRotation, Placement.Rotation, SlotOrientation);
         Vector Position;
-        Position.x = WorldPosition.x;
-        Position.y = WorldPosition.y;
-        Position.z = WorldPosition.z;
+        Position = WorldPosition;
         Matrix Orientation;
         Orientation = WorldRotation;
         unsigned int const SystemId = Mission->PlayerState->GetSystemRecord()->SystemId;
@@ -3358,9 +3347,7 @@ bool ActRelocateShip::Execute()
         return true;
     unsigned int const SystemId = Mission->PlayerState->GetSystemRecord()->SystemId;
     Vector Position;
-    Position.x = Placement.Translation.x;
-    Position.y = Placement.Translation.y;
-    Position.z = Placement.Translation.z;
+    Position = Placement.Translation;
     Matrix Orientation;
     Orientation = Placement.Rotation;
     RelocateShip(&ObjectId, &SystemId, &Position, &Orientation);
@@ -3597,9 +3584,7 @@ void ActNnPath::Parse(INI_Reader& Reader)
         Position = Finder.Position;
         return;
     }
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
 }
 
 // LAB_06ecc610 (the mission's NN path +0x21c; Reset = FUN_06f1c990).
@@ -4099,11 +4084,8 @@ namespace
             float const LengthSq = static_cast<float>(static_cast<double>(DX) * DX +
                                                       static_cast<double>(DY) * DY +
                                                       static_cast<double>(DZ) * DZ);
-            int Bits;
-            memcpy(&Bits, &LengthSq, sizeof(Bits));
-            Bits = 0x5f3759df - (Bits >> 1);
-            float Guess;
-            memcpy(&Guess, &Bits, sizeof(Guess));
+            int const Bits = 0x5f3759df - (BitCast<int>(LengthSq) >> 1);
+            float const Guess = BitCast<float>(Bits);
             double const Inverse = (1.5 - static_cast<double>(Guess) * Guess * LengthSq * 0.5) *
                                    Guess;
             double const NX = DX * Inverse;
@@ -4176,9 +4158,7 @@ bool ActSpawnShip::Execute()
         if (bPosition != 0)
         {
             Group.bRelPos = 0;
-            Group.Position.x = Placement.Translation.x;
-            Group.Position.y = Placement.Translation.y;
-            Group.Position.z = Placement.Translation.z;
+            Group.Position = Placement.Translation;
         }
         if (bOrientation != 0)
             Group.Orientation = Placement.Rotation;
@@ -4360,9 +4340,7 @@ bool ActSpawnFormation::Execute()
         return true;
     }
     FMissionShipGroup Group = *It;
-    Group.Position.x = Placement.Translation.x;
-    Group.Position.y = Placement.Translation.y;
-    Group.Position.z = Placement.Translation.z;
+    Group.Position = Placement.Translation;
     if (bOrientation != 0)
         Group.Orientation = Placement.Rotation;
     Mission->SpawnMissionShipGroup(&Group);
@@ -4402,9 +4380,7 @@ bool ActSpawnLoot::Execute()
         return true;
     }
     FMissionLoot Loot = *It;
-    Loot.Info.Position.x = Placement.Translation.x;
-    Loot.Info.Position.y = Placement.Translation.y;
-    Loot.Info.Position.z = Placement.Translation.z;
+    Loot.Info.Position = Placement.Translation;
     if (bOrientation != 0)
         Loot.Info.Orientation = Placement.Rotation;
     Mission->SpawnMissionLoot(&Loot);

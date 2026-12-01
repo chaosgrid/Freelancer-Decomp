@@ -530,9 +530,7 @@ MedMine::MedMine()
     , RechargeTime(1.0f)
     , ExplosionOffset(0.0f)
 {
-    Direction.x = 0.0f;
-    Direction.y = 0.0f;
-    Direction.z = 0.0f;
+    Direction = {0.0f, 0.0f, 0.0f};
 }
 
 // FUN_06d04ce0 (scalar deleting destructor FUN_06d04cb0). No null test before

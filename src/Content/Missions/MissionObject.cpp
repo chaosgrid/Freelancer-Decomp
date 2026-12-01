@@ -143,11 +143,7 @@ namespace
     // The position triple of a NavMarker (+8..+0x13 of FmtStr::NavMarker).
     Vector GetMarkerPosition(FmtStr::NavMarker const& Marker)
     {
-        Vector Position;
-        std::memcpy(&Position.x, &Marker.Position.x, sizeof(float));
-        std::memcpy(&Position.y, &Marker.Position.y, sizeof(float));
-        std::memcpy(&Position.z, &Marker.Position.z, sizeof(float));
-        return Position;
+        return Marker.Position;
     }
 
     // The type 5 objective fields slot 11 writes: +0x38 reputation, +0x3c the connection's
@@ -157,9 +153,7 @@ namespace
     {
         Objective->RepInstance = RepInstance;
         Objective->SystemId = GotoSystemId;
-        std::memcpy(&Objective->Marker.Position.x, &Point.x, sizeof(float));
-        std::memcpy(&Objective->Marker.Position.y, &Point.y, sizeof(float));
-        std::memcpy(&Objective->Marker.Position.z, &Point.z, sizeof(float));
+        Objective->Marker.Position = Point;
         Objective->Marker.Field04 = 1;
         Objective->Marker.SystemId = CurrentSystemId;
     }
@@ -1575,13 +1569,9 @@ void FMissionObject::PlaceJumpersAtLaunch(unsigned int const* Parms)
         pub::SpaceObj::GetType(Parms[3], Type);
         Transform Placement;
         Placement.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        Placement.Translation.x = 0.0f;
-        Placement.Translation.y = 0.0f;
-        Placement.Translation.z = 0.0f;
+        Placement.Translation = {0.0f, 0.0f, 0.0f};
         Vector Position;
-        Position.x = 0.0f;
-        Position.y = 0.0f;
-        Position.z = 0.0f;
+        Position = {0.0f, 0.0f, 0.0f};
         Matrix Orientation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         int Kind = 0;
         bool bAnchor = true;
@@ -1961,9 +1951,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
 {
     Transform Placement;
     Placement.Rotation = Group->Orientation;
-    Placement.Translation.x = Group->Position.x;
-    Placement.Translation.y = Group->Position.y;
-    Placement.Translation.z = Group->Position.z;
+    Placement.Translation = Group->Position;
     // Set when the record's formation is unknown; nothing is created then.
     bool bNoFormation = false;
     std::list<FContentNpcShipParams> Blocks;
@@ -2076,9 +2064,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
         if (Group->bRelPos == 0)
         {
             Local.Rotation = Group->Orientation;
-            Local.Translation.x = Group->Position.x;
-            Local.Translation.y = Group->Position.y;
-            Local.Translation.z = Group->Position.z;
+            Local.Translation = Group->Position;
         }
         else
         {
@@ -2104,9 +2090,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
                 // FUN_06eb70f0 / FUN_06eb7130.
                 Vector AnchorPosition;
                 AnchorObject->GetPosition(&AnchorPosition);
-                Anchor.Translation.x = AnchorPosition.x;
-                Anchor.Translation.y = AnchorPosition.y;
-                Anchor.Translation.z = AnchorPosition.z;
+                Anchor.Translation = AnchorPosition;
                 Matrix AnchorOrientation;
                 AnchorObject->GetOrientation(&AnchorOrientation);
                 CopyRotation(&Anchor.Rotation, &AnchorOrientation);
@@ -2142,9 +2126,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
             {
                 unsigned int SystemId = PlayerSystem->SystemId;
                 Vector Position;
-                Position.x = Local.Translation.x;
-                Position.y = Local.Translation.y;
-                Position.z = Local.Translation.z;
+                Position = Local.Translation;
                 bool bEmpty = true;
                 pub::SpaceObj::IsPosEmpty(SystemId, Position, Ship->Radius, bEmpty);
                 if (!bEmpty)
@@ -2155,9 +2137,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
                     pub::SpaceObj::PosSelectionType const Selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
                     pub::SpaceObj::GetEmptyPos(SystemId, Base, Ship->Radius, Ship->Radius, Selection,
                                                Position);
-                    Local.Translation.x = Position.x;
-                    Local.Translation.y = Position.y;
-                    Local.Translation.z = Position.z;
+                    Local.Translation = Position;
                 }
             }
         }
@@ -2166,9 +2146,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
         if (Ship == Group->Ships.begin())
             Placement = Local;
 
-        Params->Position.x = Local.Translation.x;
-        Params->Position.y = Local.Translation.y;
-        Params->Position.z = Local.Translation.z;
+        Params->Position = Local.Translation;
         Params->Orientation = Local.Rotation;
         Params->CreationType = kNpcCreationMission;
         Params->ControllerId = ControllerId;
@@ -2486,9 +2464,7 @@ bool FMissionObject::SpawnMissionSolar(TString<0x30> const* Name, Transform cons
         Matrix const SavedOrientation = Solar->Orientation;
         if (Placement != nullptr)
         {
-            Solar->Position.x = Placement->Translation.x;
-            Solar->Position.y = Placement->Translation.y;
-            Solar->Position.z = Placement->Translation.z;
+            Solar->Position = Placement->Translation;
             Solar->Orientation = Placement->Rotation;
         }
         bResult = SpawnMissionSolarRecord(&*Solar);
@@ -2686,9 +2662,7 @@ namespace
                 float const Y = Reader->get_value_float(1);
                 float const X = Reader->get_value_float(0);
                 float const Z = Reader->get_value_float(2);
-                Solar->Position.x = X;
-                Solar->Position.y = Y;
-                Solar->Position.z = Z;
+                Solar->Position = {X, Y, Z};
             }
             else if (Reader->is_value("orientation"))
             {
@@ -2868,9 +2842,7 @@ namespace
                 float const Y = Reader->get_value_float(1);
                 float const X = Reader->get_value_float(0);
                 float const Z = Reader->get_value_float(2);
-                Group->Position.x = X;
-                Group->Position.y = Y;
-                Group->Position.z = Z;
+                Group->Position = {X, Y, Z};
             }
             else if (Reader->is_value("rel_pos"))
             {
@@ -2957,9 +2929,7 @@ FMissionLoot::FMissionLoot()
     Info.bMission = 0;
     RelPosObj.Length = 0;
     RelPosObj.Data[0] = '\0';
-    RelPosOffset.x = 0.0f;
-    RelPosOffset.y = 0.0f;
-    RelPosOffset.z = 0.0f;
+    RelPosOffset = {0.0f, 0.0f, 0.0f};
 }
 
 // The stack template in FUN_06f172f0.
@@ -2984,9 +2954,7 @@ FMissionSolar::FMissionSolar()
     Orientation.E[0][0] = 1.0f;
     Orientation.E[1][1] = 1.0f;
     Orientation.E[2][2] = 1.0f;
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
     // FUN_06eac5b0 leaves the accessories as they are.
     SpaceCostume.PartIds[0] = 0;
     SpaceCostume.PartIds[1] = 0;
@@ -3110,9 +3078,7 @@ FMissionShipGroup::FMissionShipGroup()
     Orientation.E[0][0] = 1.0f;
     Orientation.E[1][1] = 1.0f;
     Orientation.E[2][2] = 1.0f;
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
     RelPosObj.Length = 0;
     RelPosObj.Data[0] = '\0';
     ArrivalObj.Length = 0;
@@ -3386,9 +3352,7 @@ void FMissionNnPath::Load(INI_Reader* Reader, FMissionObject* InMission)
     float const Z = Reader->get_value_float(4);
     float const Y = Reader->get_value_float(3);
     float const X = Reader->get_value_float(2);
-    Position.x = X;
-    Position.y = Y;
-    Position.z = Z;
+    Position = {X, Y, Z};
     if (!Reader->is_value_empty(5))
         Label = Reader->get_value_string(5);
     SystemId = static_cast<unsigned int>(Reader->get_value_int(6));
@@ -3521,9 +3485,7 @@ void FMissionNnPath::Reset()
     Label = static_cast<char const*>(nullptr);
     TravelIds = 1;
     TargetIds = 1;
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
     SystemId = 0;
     State = kNnPathIdle;
     bArrived = 0;

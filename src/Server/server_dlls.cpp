@@ -20,7 +20,7 @@
 #include "server_internal.h"
 #include <windows.h>
 #include <cmath>
-#include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
+#include <cstring>
 #include <list>
 #include <cstdlib>     // rand, wcstombs
 #include "../include/server_iserverimpl.h"   // IServerImpl, Server

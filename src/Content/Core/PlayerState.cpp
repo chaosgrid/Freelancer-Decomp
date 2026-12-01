@@ -181,9 +181,7 @@ unsigned int FContentPlayerState::GetShipId() const
 Vector* FContentPlayerState::GetPosition(Vector* Out) const
 {
     Vector Position;
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
     if (ShipObject != nullptr)
     {
         ShipObject->GetPosition(&Position);

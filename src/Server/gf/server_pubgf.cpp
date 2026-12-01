@@ -68,9 +68,7 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& system_id, const unsi
     if ((system_id & 0x3fffffff) == 0) return -2;
 
     if (base_id == GCachedBasePosId) {
-        out_pos.x = GCachedBasePos.x;
-        out_pos.y = GCachedBasePos.y;
-        out_pos.z = GCachedBasePos.z;
+        out_pos = GCachedBasePos;
         return 0;
     }
 
@@ -90,12 +88,8 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& system_id, const unsi
         if (!Sys->GetSystemObject(Index, &Record)) continue;
         if (Record.DockWith != base_id) continue;
         GCachedBasePosId = base_id;
-        GCachedBasePos.x = Record.Pos.x;
-        GCachedBasePos.y = Record.Pos.y;
-        GCachedBasePos.z = Record.Pos.z;
-        out_pos.x = Record.Pos.x;
-        out_pos.y = Record.Pos.y;
-        out_pos.z = Record.Pos.z;
+        GCachedBasePos = Record.Pos;
+        out_pos = Record.Pos;
         return 0;
     }
     return -2;

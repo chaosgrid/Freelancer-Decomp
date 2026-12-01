@@ -95,8 +95,10 @@ namespace
 		Security.lpSecurityDescriptor = NULL;
 		Security.nLength = 0xc;
 		Security.bInheritHandle = TRUE;
+		// The shared block the crash reporter reads, in bytes.
+		DWORD const CRASH_BLOCK_BYTES = 0x1c50;
 		HANDLE Mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &Security, PAGE_READWRITE, 0,
-			0x1c50, NULL);
+			CRASH_BLOCK_BYTES, NULL);
 		if (Mapping == NULL)
 		{
 			return Result;
@@ -106,7 +108,7 @@ namespace
 			FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, 0);
 		if (Block != NULL)
 		{
-			memset(Block, 0, 0x714 * 4);
+			memset(Block, 0, CRASH_BLOCK_BYTES);
 			HANDLE EventDone = CreateEventA(&Security, FALSE, FALSE, NULL);
 			if (EventDone != NULL)
 			{
@@ -152,7 +154,7 @@ namespace
 							}
 
 							Words[0x28 / 4] = 0x100;
-							memcpy(Block + 0x1210, L"common.dll", 22);
+							memcpy(Block + 0x1210, L"common.dll", sizeof(L"common.dll"));
 
 							char ModulePath[0x104];
 							GetModuleFileNameA(NULL, ModulePath, 0x104);
@@ -161,7 +163,7 @@ namespace
 
 							AppendDxDiagReport();
 							memcpy(Block + 0x1418, GCrashReportFiles,
-								wcslen(GCrashReportFiles) * 2 + 2);
+								(wcslen(GCrashReportFiles) + 1) * sizeof(wchar_t));
 
 							ErrorHandler::deactivate();
 

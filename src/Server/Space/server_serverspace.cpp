@@ -207,9 +207,7 @@ bool Server_DestroyInTransit(GameObject* Obj)
     Event.SystemId = 0;
     Event.OwnerPlayer = 0;
     Event.Kind = 0;
-    Event.Position.x = 0.0f;
-    Event.Position.y = 0.0f;
-    Event.Position.z = 0.0f;
+    Event.Position = {0.0f, 0.0f, 0.0f};
     Event.ObjId = Obj->get_id();
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDestroyed, &Event);
 
@@ -466,9 +464,7 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
     }
 
     PlayerData& Slot = Players[PlayerId];
-    OutPos->x = Slot.initial_pos.x;
-    OutPos->y = Slot.initial_pos.y;
-    OutPos->z = Slot.initial_pos.z;
+    *OutPos = Slot.initial_pos;
     Quaternion Orient;
     Server_MathEngine()->MatrixToQuaternion(
         Orient, Slot.initial_ornt);

@@ -123,9 +123,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
         Parms.bEnableCollisions = 1;
         Parms.Name[0] = '\0';                                              // +0x1e
         Parms.bHasInertia = 0;                                             // +0x26
-        Parms.Inertia.x = 0.0f;
-        Parms.Inertia.y = 0.0f;
-        Parms.Inertia.z = 0.0f;
+        Parms.Inertia = {0.0f, 0.0f, 0.0f};
 
         Sys->remove_ship(Obj, &Parms);
         Sys->player_switched_out(session_id, DestSystemId);
@@ -142,9 +140,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: Couldn't find arrival gate %s.",
                   "E:\\FL\\Scratch\\Source\\Server\\space\\IServerS.cpp", 0x8d,
                   DestGate.get_string());
-            Pos.x = 0.0f;
-            Pos.y = 0.0f;
-            Pos.z = 0.0f;
+            Pos = {0.0f, 0.0f, 0.0f};
             Orient = Matrix(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);
@@ -259,9 +255,7 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
         // The result is not tested. Retail leaves HpPos as the stack held it when the call
         // fails; the port starts it at zero.
         Vector HpPos;
-        HpPos.x = 0.0f;
-        HpPos.y = 0.0f;
-        HpPos.z = 0.0f;
+        HpPos = {0.0f, 0.0f, 0.0f};
         HardpointPositionA(ShipArch->EngineIndex, "HpMount", &HpPos, nullptr);
 
         // FUN_06d00830.
@@ -297,14 +291,10 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
         }
 
         // Retail stores the zero velocities again although the request already holds them.
-        Req.Velocity.x = 0.0f;
-        Req.Velocity.y = 0.0f;
-        Req.Velocity.z = 0.0f;
+        Req.Velocity = {0.0f, 0.0f, 0.0f};
         Req.ObjId = ship_id;
         Req.OwnerPlayer = session_id;
-        Req.AngularVelocity.x = 0.0f;
-        Req.AngularVelocity.y = 0.0f;
-        Req.AngularVelocity.z = 0.0f;
+        Req.AngularVelocity = {0.0f, 0.0f, 0.0f};
 
         // The com_ costume; the accessory loop count is signed, no clamp.
         Req.VibeGroupId = p->rep_vibe;
@@ -799,9 +789,7 @@ void IServerImpl::RequestGroupPositions(unsigned int session_id, unsigned char* 
                 GameObject* const MemberShip =
                     MemberSystem->find_object(Member->ship_object_id, OBJ_SHIP_MASK);
                 if (MemberShip == nullptr) {
-                    Entry->position.x = 0.0f;
-                    Entry->position.y = 0.0f;
-                    Entry->position.z = 0.0f;
+                    Entry->position = {0.0f, 0.0f, 0.0f};
                 } else {
                     Entry->position = MemberShip->get_position();
                 }

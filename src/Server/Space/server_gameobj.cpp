@@ -155,9 +155,7 @@ void GameObject::leave_system(PhySys::CreateParms* OutParms)
             Inertia = PhySys::GetMomentOfInertia(Raw);
         else
         {
-            Inertia.x = 0.0f;
-            Inertia.y = 0.0f;
-            Inertia.z = 0.0f;
+            Inertia = {0.0f, 0.0f, 0.0f};
         }
         OutParms->Inertia = Inertia;
         OutParms->bEnableCollisions = PhySys::GetCollisionState(Raw) ? 1 : 0;

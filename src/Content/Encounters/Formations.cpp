@@ -76,9 +76,7 @@ Vector FFormation::GetSlotPosition(unsigned int Index) const
         Result.z = Rotated.z + Position.z;
         return Result;
     }
-    Result.x = 0.0f;
-    Result.y = 0.0f;
-    Result.z = 0.0f;
+    Result = {0.0f, 0.0f, 0.0f};
     return Result;
 }
 
@@ -116,9 +114,7 @@ void __cdecl LoadFormation(INI_Reader* Reader)
 {
     FFormation Formation;
     Formation.Nickname.clear();
-    Formation.Position.x = 0.0f;                       // FUN_06eb7810(0, 0, 0)
-    Formation.Position.y = 0.0f;
-    Formation.Position.z = 0.0f;
+    Formation.Position = {0.0f, 0.0f, 0.0f};    // FUN_06eb7810(0, 0, 0)
     SetMatrixIdentity(&Formation.Orientation);
 
     ID_String Key;

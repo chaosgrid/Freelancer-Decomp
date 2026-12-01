@@ -203,9 +203,7 @@ void Solar::ChooseSystemArrivalLocation(GameObject* Arriving, Vector& OutPos, Ma
         double const Angle = static_cast<double>(static_cast<float>(Random) * 3.0517578125e-05f)
                            * 6.2831854820251465;
         Vector Local;
-        Local.x = static_cast<float>(cos(Angle) * 500.0);
-        Local.y = static_cast<float>(sin(Angle) * 500.0);
-        Local.z = -350.0f;
+        Local = {static_cast<float>(cos(Angle) * 500.0), static_cast<float>(sin(Angle) * 500.0), -350.0f};
         Vector Out;
         Server_MathEngine()->TransformXform(Out, Xform, Local);
         OutPos = Out;

@@ -471,9 +471,9 @@ void FObjListGotoVec::Parse(INI_Reader* Reader)
     bNoFailOnTimeout = 1;
     ParseGotoKind(Reader->get_value_string(0), &Op.bGotoNoCruise, &Op.bGotoCruise);
     Op.GotoKind = kGotoKindPoint;
-    Op.Destination.x = static_cast<float>(Reader->get_value_int(1));
-    Op.Destination.y = static_cast<float>(Reader->get_value_int(2));
-    Op.Destination.z = static_cast<float>(Reader->get_value_int(3));
+    Op.Destination = {static_cast<float>(Reader->get_value_int(1)),
+                      static_cast<float>(Reader->get_value_int(2)),
+                      static_cast<float>(Reader->get_value_int(3))};
     Op.ArrivalRange = static_cast<float>(Reader->get_value_int(4));
     Op.bFlyThrough = Reader->get_value_bool(5) ? 1 : 0;
     if (!Reader->is_value_empty(6))
@@ -648,9 +648,9 @@ void FObjListGuide::Parse(INI_Reader* Reader)
     Op.FollowParams.FollowOffsetZ = static_cast<float>(Reader->get_value_int(3));
     Op.GotoParams.GotoKind = kGotoKindPoint;
     ParseGotoKind(Reader->get_value_string(4), &Op.GotoParams.bGotoNoCruise, &Op.GotoParams.bGotoCruise);
-    Op.GotoParams.Destination.x = static_cast<float>(Reader->get_value_int(5));
-    Op.GotoParams.Destination.y = static_cast<float>(Reader->get_value_int(6));
-    Op.GotoParams.Destination.z = static_cast<float>(Reader->get_value_int(7));
+    Op.GotoParams.Destination = {static_cast<float>(Reader->get_value_int(5)),
+                                 static_cast<float>(Reader->get_value_int(6)),
+                                 static_cast<float>(Reader->get_value_int(7))};
     Op.GotoParams.ArrivalRange = static_cast<float>(Reader->get_value_int(8));
     Op.GotoParams.bFlyThrough = Reader->get_value_bool(9) ? 1 : 0;
     Op.GotoParams.MaxSpeed = static_cast<float>(Reader->get_value_int(10));
@@ -963,9 +963,8 @@ namespace
         if (!Reader->is_value_empty(3))
         {
             Op->Mode = pub::AI::SetZoneBehaviorParams::kZoneSphere;
-            Op->TargetPoint.x = (float)Reader->get_value_int(Index);
-            Op->TargetPoint.y = (float)Reader->get_value_int(Index + 1);
-            Op->TargetPoint.z = (float)Reader->get_value_int(Index + 2);
+            Op->TargetPoint = {(float)Reader->get_value_int(Index), (float)Reader->get_value_int(Index + 1),
+                               (float)Reader->get_value_int(Index + 2)};
             Op->Radius = (float)Reader->get_value_int(Index + 3);
             Index += 4;
         }
@@ -1007,9 +1006,7 @@ int FObjListStayInRange::GetType()
 // FUN_06f27db0.
 void FObjListStayInRange::SetSphere(Vector const* Center, float Radius)
 {
-    Op.TargetPoint.x = Center->x;
-    Op.TargetPoint.y = Center->y;
-    Op.TargetPoint.z = Center->z;
+    Op.TargetPoint = *Center;
     Op.Radius = Radius;
     Op.Mode = pub::AI::SetZoneBehaviorParams::kZoneSphere;
     Op.InvertMode = pub::AI::SetZoneBehaviorParams::kInvertNormal;
@@ -1293,12 +1290,13 @@ int FObjListInstantTradelane::GetType()
 }
 
 // FUN_06f27870.
-void FObjListInstantTradelane::SetLane(unsigned int const* TradeLaneId, unsigned int OffsetBits,
+void FObjListInstantTradelane::SetLane(unsigned int const* TradeLaneId, float Offset,
                                        unsigned int const* NextRingId)
 {
     Op.TradeLaneId = *TradeLaneId;
     Op.ExitRingId = static_cast<int32_t>(*NextRingId);
-    Op.LaneSpeed = static_cast<int32_t>(OffsetBits);
+    // The op declares +0x14 as an integer; the offset's float bits are stored.
+    Op.LaneSpeed = BitCast<int32_t>(Offset);
 }
 
 // LAB_06f27970. Retail calls vtbl +4 and drops the result. Without a launch object (or dock

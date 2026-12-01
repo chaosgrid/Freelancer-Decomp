@@ -39,9 +39,7 @@ bool FSystemZone::GetPathEnds(Vector* OutFirst, Vector* OutSecond)
         for (int Column = 0; Column < 3; ++Column)
             Placement.Rotation.E[Row][Column] = Orientation.E[Row][Column];
     }
-    Placement.Translation.x = Position.x;
-    Placement.Translation.y = Position.y;
-    Placement.Translation.z = Position.z;
+    Placement.Translation = Position;
 
     Vector Offset;
     Offset.x = 0.0f;
@@ -49,18 +47,14 @@ bool FSystemZone::GetPathEnds(Vector* OutFirst, Vector* OutSecond)
     Offset.z = 0.0f;
     Vector Transformed;
     GetZoneMath()->TransformXform(Transformed, Placement, Offset);     // slot +0x28
-    OutFirst->x = Transformed.x;
-    OutFirst->y = Transformed.y;
-    OutFirst->z = Transformed.z;
+    *OutFirst = Transformed;
 
     // (0, y * -0.5f, 0), DAT_06fbd6c4.
     Offset.x = 0.0f;
     Offset.y = Size.y * -0.5f;
     Offset.z = 0.0f;
     GetZoneMath()->TransformXform(Transformed, Placement, Offset);
-    OutSecond->x = Transformed.x;
-    OutSecond->y = Transformed.y;
-    OutSecond->z = Transformed.z;
+    *OutSecond = Transformed;
     return true;
 }
 

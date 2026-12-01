@@ -109,9 +109,7 @@ namespace
     {
         Vector Position;
         Npc->GetPosition(&Position);
-        Out->Translation.x = Position.x;
-        Out->Translation.y = Position.y;
-        Out->Translation.z = Position.z;
+        Out->Translation = Position;
         Matrix Orientation;
         Npc->GetOrientation(&Orientation);
         CopyRotation(&Out->Rotation, &Orientation);

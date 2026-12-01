@@ -1529,9 +1529,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                 // retail read address 0x60 and fault; so does the port.
                 if (SinglePlayer()) {
                     Vector const& LivePos = LiveObj->get_position();
-                    SavedPos.x = LivePos.x;
-                    SavedPos.y = LivePos.y;
-                    SavedPos.z = LivePos.z;
+                    SavedPos = LivePos;
                 } else {
                     CObject const* const Cobj = LiveObj->cobject();
                     CObject const* const Ship =
@@ -1545,14 +1543,10 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                     if (Remote != nullptr) {
                         if (Remote->GetSampleCount() != 0) {
                             Vector const Latest = Remote->GetLatestUpdate();
-                            SavedPos.x = Latest.x;
-                            SavedPos.y = Latest.y;
-                            SavedPos.z = Latest.z;
+                            SavedPos = Latest;
                         } else {
                             Vector const& LivePos = LiveObj->get_position();
-                            SavedPos.x = LivePos.x;
-                            SavedPos.y = LivePos.y;
-                            SavedPos.z = LivePos.z;
+                            SavedPos = LivePos;
                         }
                     }
                 }

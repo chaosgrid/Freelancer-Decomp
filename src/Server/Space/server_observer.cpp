@@ -68,9 +68,7 @@ Observer::Observer(unsigned int InPlayerId)
     bShipGone = 0;
     ElapsedTime = 0.0;
     PlayerId = InPlayerId;
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
 }
 
 // Inside FUN_06d0f6d0.
@@ -372,15 +370,9 @@ void Observer::update(double Dt)
             Info.OwnerId = 0u;
             Info.SubObjId = SUBOBJ_ID_NONE;
             Info.Pad0e = 0u;
-            Info.Position.x = 0.0f;
-            Info.Position.y = 0.0f;
-            Info.Position.z = 0.0f;
-            Info.Velocity.x = 0.0f;
-            Info.Velocity.y = 0.0f;
-            Info.Velocity.z = 0.0f;
-            Info.AngularVelocity.x = 0.0f;
-            Info.AngularVelocity.y = 0.0f;
-            Info.AngularVelocity.z = 0.0f;
+            Info.Position = {0.0f, 0.0f, 0.0f};
+            Info.Velocity = {0.0f, 0.0f, 0.0f};
+            Info.AngularVelocity = {0.0f, 0.0f, 0.0f};
             Info.OwnerPlayer = 0u;
             ServerCreateProjectileInfo_Fill(&Info, static_cast<CProjectile*>(Raw));
 
@@ -397,15 +389,9 @@ void Observer::update(double Dt)
             Info.OwnerId = 0u;
             Info.SubObjId = SUBOBJ_ID_NONE;
             Info.Pad0e = 0u;
-            Info.Position.x = 0.0f;
-            Info.Position.y = 0.0f;
-            Info.Position.z = 0.0f;
-            Info.Velocity.x = 0.0f;
-            Info.Velocity.y = 0.0f;
-            Info.Velocity.z = 0.0f;
-            Info.AngularVelocity.x = 0.0f;
-            Info.AngularVelocity.y = 0.0f;
-            Info.AngularVelocity.z = 0.0f;
+            Info.Position = {0.0f, 0.0f, 0.0f};
+            Info.Velocity = {0.0f, 0.0f, 0.0f};
+            Info.AngularVelocity = {0.0f, 0.0f, 0.0f};
             Info.OwnerPlayer = 0u;
             ServerCreateProjectileInfo_Fill(&Info, static_cast<CProjectile*>(Raw));
 

@@ -27,6 +27,7 @@
 #include "common_misc.h"            // random_inside_cylinder
 #include "server_pub.h"
 #include "x86math.h"                // Vector, Matrix
+#include "bit_cast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -190,9 +191,8 @@ namespace
                 {
                     double const AzimuthAngle = Azimuth * 0.39269909262657166;       // DAT_06fbbc48
                     Vector& Direction = Directions[Azimuth * 16 + Polar];
-                    Direction.x = static_cast<float>(std::cos(AzimuthAngle) * SinPolar);
-                    Direction.y = static_cast<float>(std::sin(AzimuthAngle) * SinPolar);
-                    Direction.z = CosPolar;
+                    Direction = {static_cast<float>(std::cos(AzimuthAngle) * SinPolar),
+                                 static_cast<float>(std::sin(AzimuthAngle) * SinPolar), CosPolar};
                 }
             }
             bDirectionsBuilt = true;
@@ -489,11 +489,8 @@ namespace
             double const Dz = static_cast<double>(RingPosition.z) - Position->z;
             double const LengthSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
             float const LengthSqF = static_cast<float>(LengthSq);
-            int Bits;
-            std::memcpy(&Bits, &LengthSqF, sizeof(Bits));
-            Bits = 0x5f3759df - (Bits >> 1);
-            float Guess;
-            std::memcpy(&Guess, &Bits, sizeof(Guess));
+            int const Bits = 0x5f3759df - (BitCast<int>(LengthSqF) >> 1);
+            float const Guess = BitCast<float>(Bits);
             double const Length =
                 ((1.5f - static_cast<double>(Guess) * Guess * LengthSq * 0.5f) * Guess) * LengthSq;
             // Found when 5000 (DAT_06fd0eb0, loaded as an unsigned 64-bit value) is below it.
@@ -716,9 +713,7 @@ namespace
             int const Direction = bForward ? 1 : -1;
 
             Vector Local;
-            Local.x = 0.0f;
-            Local.y = 0.0f;
-            Local.z = bForward ? -*Offset : *Offset;
+            Local = {0.0f, 0.0f, bForward ? -*Offset : *Offset};
             Vector Rotated;
             GetSpaceMathEngine()->TransformMatrix(Rotated, RingMatrix, Local);
             Vector ExitPoint;
@@ -850,10 +845,7 @@ namespace
 
         TRefHandle<FObjListDirective> Directive;
         CreateObjListDirective(OBJLIST_INSTANT_TRADELANE, &Directive.Pointer);                           // FUN_06f24870
-        // The offset's float bits go to the op's +0x14.
-        unsigned int OffsetBits;
-        std::memcpy(&OffsetBits, &Offset, sizeof(OffsetBits));
-        static_cast<FObjListInstantTradelane*>(Directive.Pointer)->SetLane(&RingId, OffsetBits,
+        static_cast<FObjListInstantTradelane*>(Directive.Pointer)->SetLane(&RingId, Offset,
                                                                            &NextRingId); // FUN_06f27870
         AddLeaderDirective(&Leader, Directive);
         return true;
@@ -1093,9 +1085,8 @@ namespace
         float const InvRight = static_cast<float>(
             1.0 / std::sqrt((RightX * RightX + RightY * RightY) + RightZ * RightZ));
         Vector Right;
-        Right.x = static_cast<float>(RightX * InvRight);
-        Right.y = static_cast<float>(RightY * InvRight);
-        Right.z = static_cast<float>(RightZ * InvRight);
+        Right = {static_cast<float>(RightX * InvRight), static_cast<float>(RightY * InvRight),
+                 static_cast<float>(RightZ * InvRight)};
         Vector UpRaw;
         Matrix const Orientation = BuildColumnMatrix(Right, Forward, &UpRaw);
         SetBlocksOrientation(Blocks, Orientation);
@@ -1387,9 +1378,7 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
     FGuideDesc* Desc = static_cast<FGuideDesc*>(Leader->GuideDesc.Pointer);
     bool const bWander = Desc->Type == GUIDE_TYPE_WANDER;
     Vector Origin;                                                                  // retail zeroes it per pick
-    Origin.x = 0.0f;
-    Origin.y = 0.0f;
-    Origin.z = 0.0f;
+    Origin = {0.0f, 0.0f, 0.0f};
 
     if (Plan->Kind == SPAWN_PLAN_DOCK)
     {

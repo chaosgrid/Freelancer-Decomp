@@ -30,6 +30,7 @@
 #include "Comms/Voices.h"             // FindVoiceLineDuration (FUN_06f67780)
 #include "server_pub.h"
 #include "server_controller.h"   // pub::SetTimer, pub::Controller
+#include "bit_cast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1916,8 +1917,8 @@ FGcsLineFidgetStatusReport::FGcsLineFidgetStatusReport(FSystemInfo* InSystem,
     // so a failing call leaves the pointer's bits.
     unsigned int const ShipBits =
         static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(Ship));
-    float Health = 0.0f;
-    std::memcpy(&Health, &ShipBits, sizeof(Health));
+    float Health;
+    BitCopy(Health, ShipBits);
     pub::SpaceObj::GetRelativeHealth(Ship->SpaceObjId, Health);
     // Double DAT_06fb7120 (0.3) / DAT_06fb70f0 (0.75) / DAT_06fb70c0 (1.0); unordered falls
     // through to "none".
@@ -3525,9 +3526,7 @@ void FGcsDockHailHandler::OnSystemLoaded(unsigned int const* SystemId)
     unsigned int Objects[0x40];
     unsigned int Count = 0;
     Vector Center;
-    Center.x = 0.0f;
-    Center.y = 0.0f;
-    Center.z = 0.0f;
+    Center = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(*SystemId, Objects, 0x40, Center, -1.0f, OBJ_STATION | OBJ_CAPITAL, Count);
     FindSystemInfo(SystemId);   // result unused
 
@@ -3639,8 +3638,9 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
         if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, System, Words[2], Words[0]))
             return;
         // Relative health (status not tested) below DAT_06fb5810 (1.0); unordered fails.
-        float Health = 0.0f;
-        std::memcpy(&Health, &ParmsBits, sizeof(Health));
+        // The Parms pointer's bits stay in the slot when the call fails.
+        float Health;
+        BitCopy(Health, ParmsBits);
         pub::SpaceObj::GetRelativeHealth(Words[0], Health);
         if (!(Health < 1.0f))
             return;
@@ -4152,9 +4152,7 @@ void __cdecl RecordGcsComm(int Category, FSystemInfo* System, unsigned int Speak
     FGcsRecentComm Comm;
     Comm.System = System;
     Comm.Time = static_cast<float>(GetContentGameTime());
-    Comm.Position.x = -0.1f;
-    Comm.Position.y = -0.1f;
-    Comm.Position.z = -0.1f;
+    Comm.Position = {-0.1f, -0.1f, -0.1f};
     Comm.Speaker = Speaker;
     Comm.Listener = Listener;
     Comm.Field_0x1c = -1;

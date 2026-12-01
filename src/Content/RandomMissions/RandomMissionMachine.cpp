@@ -109,11 +109,9 @@ FmtStr* FRmObjectiveType2::Build(IRmTextParamSource* Source)
             Source->GetTextParam(*Param, &Text);
         Text.end_mad_lib();
         FmtStr::NavMarker Marker;
-        std::memcpy(&Marker.Data[0], &MarkerSystemId, sizeof(unsigned int));
-        std::memcpy(&Marker.Data[1], &MarkerValue, sizeof(unsigned int));
-        std::memcpy(&Marker.Data[2], &MarkerPosition.x, sizeof(float));
-        std::memcpy(&Marker.Data[3], &MarkerPosition.y, sizeof(float));
-        std::memcpy(&Marker.Data[4], &MarkerPosition.z, sizeof(float));
+        Marker.SystemId = MarkerSystemId;
+        Marker.Field04 = MarkerValue;
+        Marker.Position = MarkerPosition;
         Text.append_nav_marker(Marker);
     }
     return &Text;
@@ -269,11 +267,9 @@ FmtStr* FRmObjectiveType4::Build(IRmTextParamSource* Source)
     if (RmIsAwayFromOrigin(MarkerPosition))
     {
         FmtStr::NavMarker Marker;
-        std::memcpy(&Marker.Data[0], &MarkerSystemId, sizeof(unsigned int));
-        std::memcpy(&Marker.Data[1], &MarkerValue, sizeof(unsigned int));
-        std::memcpy(&Marker.Data[2], &MarkerPosition.x, sizeof(float));
-        std::memcpy(&Marker.Data[3], &MarkerPosition.y, sizeof(float));
-        std::memcpy(&Marker.Data[4], &MarkerPosition.z, sizeof(float));
+        Marker.SystemId = MarkerSystemId;
+        Marker.Field04 = MarkerValue;
+        Marker.Position = MarkerPosition;
         Text.append_nav_marker(Marker);
     }
     Text.append_int(static_cast<unsigned int>(Seconds));
@@ -1327,10 +1323,7 @@ void FRmRuntimeMachine::UpdatePlayerObjectives(unsigned int InPlayerId)
                     Vector Now;
                     State->GetPosition(&Now);
                     FNNObjectiveType5 const* Leg = static_cast<FNNObjectiveType5 const*>(Front);
-                    Vector LegPoint;
-                    std::memcpy(&LegPoint.x, &Leg->Marker.Data[2], sizeof(float));
-                    std::memcpy(&LegPoint.y, &Leg->Marker.Data[3], sizeof(float));
-                    std::memcpy(&LegPoint.z, &Leg->Marker.Data[4], sizeof(float));
+                    Vector const LegPoint = Leg->Marker.Position;
                     Vector Delta;
                     Vec3Assign(&Delta, Now.x - LegPoint.x, Now.y - LegPoint.y,
                                Now.z - LegPoint.z);
@@ -1647,7 +1640,7 @@ namespace
         Prefs[1].Range = Range;                         // +0x2c0
         Prefs[2].Range = Range;                         // +0x2cc
         Prefs[3].Range = Range;                         // +0x2d8
-        std::memset(&Job->FleeWhenHullDamagedPercent, 0, sizeof(float));   // +0x3c8 dword 0
+        Job->FleeWhenHullDamagedPercent = 0.0f;         // +0x3c8
         Job->bFleeWhenLeaderFleesStyle = 0;             // +0x3cc
         Job->bFleeNoWeaponsStyle = 0;                   // +0x3cd
         Prefs[0].WeaponFlags = 1;                       // +0x2b8
@@ -1731,7 +1724,7 @@ bool FRmRuntimeMachine::SpawnShipGroup(FRmShipGroup* Group, bool bNotFirst)
         ApplyNpcShipArchById(Block, &Ship->Npc.NpcShipArch.Id, nullptr, nullptr);
         ApplyNpcShipFaction(Ship->Npc.Affiliation, Name.Gender, Block);
         Block->CreationType = kNpcCreationRandomMission;
-        std::memcpy(&Block->Orientation, &Group->Orientation, sizeof(Matrix));
+        Block->Orientation = Group->Orientation;
         Block->ControllerId = Mission->ControllerId;
         Block->LabelIds = Ship->LabelIds;
         Block->DockIndex = Group->ArrivalDockIndex;
@@ -1786,9 +1779,7 @@ bool FRmRuntimeMachine::SpawnShipGroup(FRmShipGroup* Group, bool bNotFirst)
         Placement.Rotation.E[0][0] = 1.0f;
         Placement.Rotation.E[1][1] = 1.0f;
         Placement.Rotation.E[2][2] = 1.0f;
-        Placement.Translation.x = SpawnPoint.x;
-        Placement.Translation.y = SpawnPoint.y;
-        Placement.Translation.z = SpawnPoint.z;
+        Placement.Translation = SpawnPoint;
         PlaceFormationBlocks(&Blocks, FindFormation(&Group->Formation.Id), &Placement);
     }
 

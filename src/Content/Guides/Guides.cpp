@@ -157,9 +157,7 @@ void FMbDockGuide::Parse(INI_Reader* Reader)
     float const Y = Reader->get_value_float(2);
     float const X = Reader->get_value_float(1);
     float const Z = Reader->get_value_float(3);
-    FirstPosition.x = X;
-    FirstPosition.y = Y;
-    FirstPosition.z = Z;
+    FirstPosition = {X, Y, Z};
     DockTargetId = pub::GetNicknameId(Reader->get_value_string(4));
     Range = Reader->get_value_float(5);
 }

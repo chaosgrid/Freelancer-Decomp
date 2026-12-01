@@ -23,6 +23,7 @@
 #include "server_pub.h"
 #include "server_controller.h"   // pub::Controller::_SendMessage
 #include "server_cobject.h"      // EQInfo, TerminalInfo, ActivateEquipment, GetTerminalInfo
+#include "bit_cast.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -108,11 +109,8 @@ namespace
     // times Square).
     double ApproximateSqrt(float StoredSquare, double Square)
     {
-        int Bits;
-        std::memcpy(&Bits, &StoredSquare, sizeof(Bits));
-        Bits = 0x5f3759df - (Bits >> 1);
-        float Y;
-        std::memcpy(&Y, &Bits, sizeof(Y));
+        int const Bits = 0x5f3759df - (BitCast<int>(StoredSquare) >> 1);
+        float const Y = BitCast<float>(Bits);
         double Step = 1.5 - static_cast<double>(Y) * Y * Square * 0.5;
         return Step * Y * Square;
     }
@@ -262,15 +260,11 @@ void __cdecl ResetFormationState(FContentShipBase* Ship)
 {
     unsigned int FormationId = Ship->FormationId;
     Vector Offset;
-    Offset.x = 0.0f;
-    Offset.y = 0.0f;
-    Offset.z = 0.0f;
+    Offset = {0.0f, 0.0f, 0.0f};
     if (Ship->Formation != nullptr)
     {
         Vector SlotPosition = Ship->Formation->GetSlotPosition(Ship->FormationSlot);
-        Offset.x = SlotPosition.x;
-        Offset.y = SlotPosition.y;
-        Offset.z = SlotPosition.z;
+        Offset = SlotPosition;
     }
 
     pub::AI::SetPersonalityParams Params;
@@ -853,9 +847,7 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* ClassIds,
         // in it, as here. Deviation: before the first call the retail slot is stack residue;
         // the port starts it at zero.
         Vector Work;
-        Work.x = 0.0f;
-        Work.y = 0.0f;
-        Work.z = 0.0f;
+        Work = {0.0f, 0.0f, 0.0f};
         for (std::list<int>::iterator It = Candidates.begin(); It != Candidates.end(); ++It)
         {
             pub::SpaceObj::GetTerminalInfo(*DockTargetId, *It, Info);
@@ -938,19 +930,13 @@ bool __cdecl IsShipAtDockPoint(unsigned int SystemId, unsigned int const* ShipId
 
     Transform HardpointXform;
     HardpointXform.Rotation = HardpointOrientation;
-    HardpointXform.Translation.x = Hardpoint.x;
-    HardpointXform.Translation.y = Hardpoint.y;
-    HardpointXform.Translation.z = Hardpoint.z;
+    HardpointXform.Translation = Hardpoint;
     Vector Back;
-    Back.x = 0.0f;
-    Back.y = 0.0f;
-    Back.z = -5000.0f;
+    Back = {0.0f, 0.0f, -5000.0f};
     Vector FarPoint;
     ContentMathEngine()->TransformXform(FarPoint, HardpointXform, Back);
     Vector Far;
-    Far.x = FarPoint.x;
-    Far.y = FarPoint.y;
-    Far.z = FarPoint.z;
+    Far = FarPoint;
 
     double ToFarSquare = DistanceSquared(ShipPosition, Far);
     float ToFarStored = static_cast<float>(ToFarSquare);
@@ -1645,17 +1631,13 @@ namespace
     Vector CopyVector(Vector const& Source)
     {
         Vector Out;
-        Out.x = Source.x;
-        Out.y = Source.y;
-        Out.z = Source.z;
+        Out = Source;
         return Out;
     }
 
     Matrix CopyMatrix(Matrix const& Source)
     {
-        Matrix Out;
-        std::memcpy(&Out, &Source, sizeof(Out));
-        return Out;
+        return Source;
     }
 
     // .rdata 06fbbb70: the ship id CheckDockPermission gets for a ship that does not exist
@@ -1701,9 +1683,7 @@ namespace
             TerminalType != TERM_MOOR_LARGE)
         {
             Vector Axis;
-            Axis.x = Params->Orientation.E[0][1];
-            Axis.y = Params->Orientation.E[1][1];
-            Axis.z = Params->Orientation.E[2][1];
+            Axis = {Params->Orientation.E[0][1], Params->Orientation.E[1][1], Params->Orientation.E[2][1]};
             float SinHalf = static_cast<float>(std::sin(1.5707963267948966));
             double Length = std::sqrt(static_cast<double>(Axis.x) * Axis.x +
                                       static_cast<double>(Axis.y) * Axis.y +
@@ -1719,13 +1699,11 @@ namespace
             Matrix Current = CopyMatrix(Params->Orientation);
             Matrix Product;
             GetSpaceMathEngine()->MulMatrix(Product, Rotation, Current);
-            std::memcpy(&Params->Orientation, &Product, sizeof(Product));
+            Params->Orientation = Product;
         }
 
         Vector MountPosition;
-        MountPosition.x = 0.0f;
-        MountPosition.y = 0.0f;
-        MountPosition.z = 0.0f;
+        MountPosition = {0.0f, 0.0f, 0.0f};
         Matrix MountOrientation;
         std::memset(&MountOrientation, 0, sizeof(MountOrientation));
         pub::FindHardpoint("HpMount", Params->ShipArchId, MountPosition, MountOrientation);
@@ -1797,9 +1775,7 @@ FContentNpcShip* __cdecl LaunchQueuedShips()
     pub::SpaceObj::TerminalInfo Info;
     std::memset(&Info, 0, sizeof(Info));
     Vector HardpointPosition;
-    HardpointPosition.x = 0.0f;
-    HardpointPosition.y = 0.0f;
-    HardpointPosition.z = 0.0f;
+    HardpointPosition = {0.0f, 0.0f, 0.0f};
     Matrix HardpointOrientation;
     std::memset(&HardpointOrientation, 0, sizeof(HardpointOrientation));
 
@@ -1977,9 +1953,7 @@ void __cdecl PlaceFormationBlocks(std::list<FContentNpcShipParams>* Blocks, FFor
     // block's transform. Declared outside the loop for the same carry-over; retail's first
     // values are indeterminate, the port's are zero.
     Vector SlotPosition;
-    SlotPosition.x = 0.0f;
-    SlotPosition.y = 0.0f;
-    SlotPosition.z = 0.0f;
+    SlotPosition = {0.0f, 0.0f, 0.0f};
     Matrix SlotOrientation;
     std::memset(&SlotOrientation, 0, sizeof(SlotOrientation));
     for (std::list<FContentNpcShipParams>::iterator It = Blocks->begin(); It != Blocks->end();
@@ -1989,12 +1963,10 @@ void __cdecl PlaceFormationBlocks(std::list<FContentNpcShipParams>* Blocks, FFor
 
         Vector World;
         GetSpaceMathEngine()->TransformXform(World, *Placement, SlotPosition);
-        It->Position.x = World.x;
-        It->Position.y = World.y;
-        It->Position.z = World.z;
+        It->Position = World;
 
         Matrix Orientation;
         GetSpaceMathEngine()->MulMatrix(Orientation, Placement->Rotation, SlotOrientation);
-        std::memcpy(&It->Orientation, &Orientation, sizeof(Orientation));
+        It->Orientation = Orientation;
     }
 }

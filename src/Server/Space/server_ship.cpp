@@ -331,9 +331,7 @@ void Ship::tick_jettison(float Dt)
     float const B = static_cast<float>(
         static_cast<double>(static_cast<float>(rand()) * 3.0517578125e-05f) *
         static_cast<double>(0.8f) - static_cast<double>(0.4f));
-    Record.AngularVelocity.x = M.E[0][2] * B + Ax;
-    Record.AngularVelocity.y = M.E[1][2] * B + Ay;
-    Record.AngularVelocity.z = M.E[2][2] * B + Az;
+    Record.AngularVelocity = {M.E[0][2] * B + Ax, M.E[1][2] * B + Ay, M.E[2][2] * B + Az};
 
     OwnerSystem->create_loot(get_id(), 1, &Record, 1);   // FUN_06d08a40
 
@@ -377,9 +375,7 @@ void Ship::compute_jettison_launch(Vector* OutPos, Matrix* OutOrient, Vector* Ou
         // The raw object's position and orientation; minus column 1.
         *OutPos = Object->WorldPosition;
         *OutOrient = Object->Orientation;
-        Dir.x = -OutOrient->E[0][1];
-        Dir.y = -OutOrient->E[1][1];
-        Dir.z = -OutOrient->E[2][1];
+        Dir = {-OutOrient->E[0][1], -OutOrient->E[1][1], -OutOrient->E[2][1]};
     }
 
     *OutVel = Dir;

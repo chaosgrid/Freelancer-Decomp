@@ -636,9 +636,7 @@ void __cdecl LoadSolarFormations(INI_Reader* Reader)
                 FRmSolarFormationSlot Slot;
                 // FUN_06efc7a0: identity.
                 MatrixSetIdentity(Slot.Orientation);
-                Slot.Position.x = 0.0f;
-                Slot.Position.y = 0.0f;
-                Slot.Position.z = 0.0f;
+                Slot.Position = {0.0f, 0.0f, 0.0f};
 
                 if (_stricmp(Reader->get_value_string(0), "mandatory") == 0)
                     bMandatory = 1;
@@ -650,9 +648,7 @@ void __cdecl LoadSolarFormations(INI_Reader* Reader)
                 float const X = Reader->get_value_float(2);
                 float const Y = Reader->get_value_float(3);
                 float const Z = Reader->get_value_float(4);
-                Slot.Position.x = X;
-                Slot.Position.y = Y;
-                Slot.Position.z = Z;
+                Slot.Position = {X, Y, Z};
 
                 if (!Reader->is_value_empty(5))
                 {

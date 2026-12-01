@@ -32,9 +32,7 @@ static Vector Guided_TransformMatrix(Matrix const& M, Vector const& V)
     Vector Tmp;
     Server_MathEngine()->TransformMatrix(Tmp, M, V);
     Vector Out;
-    Out.x = Tmp.x;
-    Out.y = Tmp.y;
-    Out.z = Tmp.z;
+    Out = Tmp;
     return Out;
 }
 
@@ -132,9 +130,7 @@ void Guided::arm()
     Parms.bPhysicalUnmoveable = 0;
     Parms.bResolveCompoundMindists = 0;
     Parms.Name[0] = '\0';
-    Parms.Position.x = 0.0f;
-    Parms.Position.y = 0.0f;
-    Parms.Position.z = 0.0f;
+    Parms.Position = {0.0f, 0.0f, 0.0f};
     Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
@@ -200,9 +196,7 @@ bool Guided::update(float Dt)
     // vt+0xe0); otherwise, or when that fails, the target's centre of mass. Retail leaves
     // the slot unwritten if the re-read finds no target (ruled out above); the port zeroes it.
     Vector TargetPos;
-    TargetPos.x = 0.0f;
-    TargetPos.y = 0.0f;
-    TargetPos.z = 0.0f;
+    TargetPos = {0.0f, 0.0f, 0.0f};
     IObjRW* const PosTarget = cguided()->get_target();
     if (PosTarget != nullptr)
     {
@@ -225,9 +219,7 @@ bool Guided::update(float Dt)
     {
         // Same shape for velocity: sub-object velocity (CEqObj vt+0xdc), else the target's.
         Vector TargetVel;
-        TargetVel.x = 0.0f;
-        TargetVel.y = 0.0f;
-        TargetVel.z = 0.0f;
+        TargetVel = {0.0f, 0.0f, 0.0f};
         IObjRW* const VelTarget = cguided()->get_target();
         if (VelTarget != nullptr)
         {
@@ -388,9 +380,7 @@ void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
     // Retail fetches the transform again.
     Transform const& Xform2 = get_transform();
     Vector Forward;
-    Forward.x = -Xform2.Rotation.E[0][2];
-    Forward.y = -Xform2.Rotation.E[1][2];
-    Forward.z = -Xform2.Rotation.E[2][2];
+    Forward = {-Xform2.Rotation.E[0][2], -Xform2.Rotation.E[1][2], -Xform2.Rotation.E[2][2]};
 
     Vector Wanted;
     Wanted.z = static_cast<float>(static_cast<double>(Forward.z) * static_cast<double>(Speed));
@@ -548,9 +538,7 @@ void Guided::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_
     Archetype::MotorData const* const Motor2 = cguided()->MotorArch;
     Transform const& Xform = get_transform();
     Vector Axis;
-    Axis.x = Xform.Rotation.E[0][2];
-    Axis.y = Xform.Rotation.E[1][2];
-    Axis.z = Xform.Rotation.E[2][2];
+    Axis = {Xform.Rotation.E[0][2], Xform.Rotation.E[1][2], Xform.Rotation.E[2][2]};
 
     // Accel is MotorData+0xc.
     float const Mass = get_mass();

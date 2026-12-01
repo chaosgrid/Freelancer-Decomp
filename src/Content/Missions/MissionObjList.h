@@ -349,7 +349,7 @@ public:
     void Parse(INI_Reader* Reader) override;         // 06f278a0
     int GetType() override;                          // 06f250a0: 0x13 (same body as Dock's)
     // FUN_06f27870 (caller TU53).
-    void SetLane(unsigned int const* TradeLaneId, unsigned int OffsetBits,
+    void SetLane(unsigned int const* TradeLaneId, float Offset,
                  unsigned int const* NextRingId);
 
     pub::AI::DirectiveInstantTradelaneOp Op;         // +0x10c

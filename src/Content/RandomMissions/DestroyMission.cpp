@@ -551,9 +551,9 @@ void FRandomMissionData::LoadValue(INI_Reader* Reader)
     }
     if (Reader->is_value("objective_pos"))
     {
-        ObjectivePos.x = static_cast<float>(Reader->get_value_int(0));
-        ObjectivePos.y = static_cast<float>(Reader->get_value_int(1));
-        ObjectivePos.z = static_cast<float>(Reader->get_value_int(2));
+        ObjectivePos = {static_cast<float>(Reader->get_value_int(0)),
+                        static_cast<float>(Reader->get_value_int(1)),
+                        static_cast<float>(Reader->get_value_int(2))};
         return;
     }
     if (Reader->is_value("objective_zone"))
@@ -845,9 +845,7 @@ void FRandomMissionLoader::CollectZonesThroughJumps(unsigned int PlayerId, FSyst
 
         bool bFound = false;
         Vector Arrival;
-        Arrival.x = 1e10f;                          // 0x501502f9
-        Arrival.y = 1e10f;
-        Arrival.z = 1e10f;
+        Arrival = {1e10f, 1e10f, 1e10f};                          // 0x501502f9
         for (unsigned int BackIndex = 0; BackIndex < Target->Jumps.size(); ++BackIndex)
         {
             if (Target->Jumps[BackIndex].ObjectId == Jump.GotoObject)
@@ -1021,9 +1019,7 @@ int FRandomMissionLoader::CreateMission(FRmMissionRequest const* Request,
         else
         {
             Vector Origin;
-            Origin.x = 0.0f;
-            Origin.y = 0.0f;
-            Origin.z = 0.0f;
+            Origin = {0.0f, 0.0f, 0.0f};
             Mission->EnemyGroup = PickEnemyGroup(BaseSystem, &Origin, Mission->OfferGroup);
         }
     }
