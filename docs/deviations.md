@@ -7,7 +7,7 @@ The entries come in five groups, in this order:
 1. Features that exist only in the port.
 2. Changes needed to run on current Windows.
 3. Safety fixes. Retail reads memory it never wrote, reads or writes past the end of a buffer, uses memory it freed, or returns a value without meaning, so its behaviour is undefined. The port behaves in a defined way.
-4. Small differences in results: floating-point results that can differ in the last bits, the handling of a signalling NaN, an order that follows heap addresses, another regular-expression library, and memory freed at shutdown.
+4. Small differences in results: floating-point results that can differ in the last bits, the handling of a signalling NaN, an order that follows heap addresses, and memory freed at shutdown.
 5. Parts of the original that the port leaves out.
 
 Every entry is permanent.
@@ -80,20 +80,6 @@ When retail lists the ACM drivers, it accepts only the exact name `Fraunhofer II
 
 The reason: the system Fraunhofer ACM in modern Windows reports the name `(decode only)`. The retail lookup rejects such a driver although it decodes the game's MP3/WAV. The first matching driver is selected. Opening and decoding still go through ACM. Other MP3 codecs are not accepted.
 
-### `atoi`/`atol`/`_wtoi`: own copy of MSVCRT instead of the port's CRT
-
-Status: permanent. Needed with the current C runtime, whose `atoi`/`atol`/`_wtoi` saturate where the retail ones wrap.
-Code: `src/include/msvcrt_compat.h` (`MsvcrtAtoi`, `MsvcrtWtoi`).
-
-Retail calls `atoi`/`atol`/`_wtoi` from the system `MSVCRT.DLL`. They loop without an overflow check, so the sum wraps modulo 2^32. The port is built with UCRT, where these functions saturate the result to `INT_MAX`/`INT_MIN`. The game data stores hash IDs as decimal numbers with the high bit set. For example, `ship_archetype = 2806013121` would turn into `0x7fffffff`. Every retail call is therefore ported as `MsvcrtAtoi`/`MsvcrtWtoi`. Their behaviour was compared with the 32-bit `msvcrt.dll` of Windows 10 19045: 2 million random strings, 0 mismatches.
-
-Remaining differences:
-
-- Retail asks whichever `msvcrt.dll` is installed in the OS. For old OS versions, the set of whitespace characters and Unicode digits accepted by `_wtoi` was not measured.
-- The port takes `isspace`/`isdigit` from a fixed "C" locale table. Retail does not change `LC_CTYPE`, so in practice there is no difference.
-
-Rule for new code: a port of a call to `MSVCRT.DLL::atoi`/`atol`/`_wtoi`/`_wtol` is written as `MsvcrtAtoi`/`MsvcrtWtoi`. If retail calls something else at that place (`strtoul`, its own parser), exactly that must be carried over. `src/Content` and `src/imeui` contain no bare `atoi`/`atol`/`_wtoi`. `src/RP9` has not been checked for this.
-
 ### FLServer: IRichEditOle reference across OnDestroy
 
 Status: permanent. Needed with the current MFC and rich edit control, whose base `OnDestroy` drops the last reference to `IRichEditOle`.
@@ -122,8 +108,6 @@ Module: movie.dll (`src/movie/MovieRuntime.cpp`, `MovieInitOnexitTable`).
 **Why.** The result has no meaning in retail, so the port can give the value the current runtime expects. Nothing else reads it.
 
 ## Safety fixes
-
-The fixed value of the unwritten chat gate variable is a safety fix too. It is described in the entry "Server.dll: chat commands on std::wregex instead of GRETA".
 
 ### Universe loader: stack slots start at zero, `CopyRelPath` is bounded
 
@@ -161,248 +145,106 @@ Status: permanent safety fix. Retail accepts an index equal to the element count
 
 `Gun::get_hp_type_by_index` (`062f68c0..062f690a`) compares the index with the size of the `HpGunTypes` vector (members `HpGunTypesBegin`/`HpGunTypesEnd`) with `CMP EDX,EAX / JG` (`062f68f8`). It therefore accepts `Index == Count` and reads a dword past the end of the array.
 
-The port (`src/Common/Archetypes/common_archetype_weapons.cpp:357`) returns `HpTypeNone` for this index, as for any other out-of-range one. With an empty vector, the default table `DAT_063ecc38` is used (24 dwords, `0 <= Index <= 0x17`). Those bounds match.
+The port (`src/Common/Archetypes/common_archetype_weapons.cpp:356`) returns `HpTypeNone` for this index, as for any other out-of-range one. With an empty vector, the default table `DAT_063ecc38` is used (24 dwords, `0 <= Index <= 0x17`). Those bounds match.
 
-The same applies to `ShieldGenerator::get_hp_type_by_index` (`src/Common/Archetypes/common_archetype_equipment.cpp:1464`; the non-empty-vector branch stops at `Count`).
+The same applies to `ShieldGenerator::get_hp_type_by_index` (`src/Common/Archetypes/common_archetype_equipment.cpp:1463`; the non-empty-vector branch stops at `Count`).
 
 ### All modules: indeterminate stack bytes are written as zeros
 
-Status: permanent safety fix. Retail passes on or keeps bytes it never wrote (stack and heap garbage). The port writes zeros, or another fixed start value where the entry names one.
+Status: permanent safety fix. Retail sends, saves or reads bytes it never wrote (stack and heap contents). The port writes zeros, or another fixed start value where the list names one.
 
-**Retail.** Local structures on the stack or heap do not write some of their bytes (padding, upper halves of words, field tails). The "value" then goes to the wire or to the receiver as garbage. For example, `HandlePacket` has a frame without initialisation (`SUB ESP,0x214` at `06d81185`), and the packet constructors do not touch the payload. In the same way, constructors leave members as the allocator returned them, and functions use locals or out-parameters that no path has written. For example, the `MPCritSec` constructor (Common.dll `06304750`) writes only the byte `+0x18`, and the `CERepairDroid` constructor (`0629fbc0`) writes only its vtable.
-**Port.** It writes 0 (or the start value named in the list). Retail's value is undefined, so it cannot be reproduced.
-**Why a player cannot see it.** Most of the values below are written by retail before anything reads them; there the zero is never seen. The places where a reader can see the value are marked "read". There retail goes on with whatever the memory held, and the zero is one of the values that memory can hold, so the port behaves as retail can.
+**Retail.** Some bytes of a local record, a constructed object or an out-parameter are not written on some path: padding, field tails, members that a constructor leaves, locals that a failed call or a missing ini key does not fill. Their value is whatever the memory held.
+**Port.** It writes 0, or the start value named in the list.
+**What a run can observe.** Where the bytes go into a network packet or a file, retail sends or writes what the memory held, and the port sends or writes the fixed value. Where code reads them, retail goes on with what the memory held, and the port with the fixed value, which is one of the values that memory can hold. Places where the bytes are written before any read, or where nothing reads them and they stay in the process, show no difference and are not listed.
 
-Known places in rpclocal:
+Sent in a packet:
 
-- ch2 `CREATEMINE +0x0e` (`Info.Pad0e`, `rpc_payload_ch2.cpp`; retail writes the word `+0x0c`, `06d81ae7`).
-- `REPAIROBJECT +0x06` (`Info.Pad_0x06`, `06d82b73/63/5f`).
-- `CHARSELECTVERIFIED +0x04`.
-- `SETDIRECTIVE` padding `+0x09..0x0b` and `+0x91..0x93` (heap packet, `06d9d030`).
-- `REQUESTSPACESCRIPT`: the tail of the 0x104 field after the name copy, and the byte `+0x14` for a foreign enum (`06d8aa84..06d8aaa1`).
-- ch3 `LOGIN`: the 0x404 window (`wcscpy` into a stack window, `rpc_payload_ch3.cpp`).
-- `DAMAGEOBJECT`: the upper half of the record id (`06d9081d`, `DamageEntry::SubObjId` is a `ushort`).
-- `CollisionGroupDesc::Id`, upper half on decoding (`rpc_wire_varlen.cpp`). The nodes are built from eight uninitialised stack bytes: `FUN_06d85500` from the slot `ESP+0x14`, and only the word `06d8f6af` is written.
-- The upper halves of the `CollisionGroupDesc` and damage list nodes (`06da47d5`, `06da490b`).
-- `RPCIDBlockFromWire` (`rpc_containers.cpp`): the eight costume ids, which retail leaves as heap contents.
-- `DeliverCreateGuided` (`rpc_payload_ch2.cpp`): `+0x26` and `+0x36` of the stack record.
-- `CServerSetMissionObjectivesPacket::Decode` (`rpc_wire_ch2.cpp`): bytes 0..3 of each objective record, which retail leaves as heap contents.
-- `MarshalCharacterInfo` (`rpc_payload_ch2.cpp`): before the first record retail's copy pointer is unwritten. The port treats it as null, which `FUN_06d955c0` skips.
+- Server.dll, `Server_NotifyRepChange` (`src/Server/server_pubrep.cpp`): the affiliation (`+0x08`) in multiplayer. RemoteClient.dll copies it into `SETREPUTATION` and sends it when it is not -1.
+- Server.dll, `IServerImpl::CharacterSelect` (`src/Server/server_iserverimpl.cpp`): `+0x04` (the attitude) of the `SETREPUTATION` argument, which RemoteClient.dll sends in multiplayer.
+- Server.dll, `CCharacterSet` (`src/include/server_characterset.h`): `SaveFailureCount`, which `CharacterInfoReq` does not write when its flag is set. RemoteClient.dll sends it in multiplayer, and the client reads it.
+- Common.dll, `CostumeHint::CostumeHint` (`src/Common/Bases/common_baseproperties.cpp`, `06311370`): the accessory ids past the count. `Serialize` copies the whole costume, and in multiplayer it goes into the `LOADHINT` packet.
+- freelancer.exe, `ClientObjDb_UpdateRemotePhysics` (`src/freelancer/Client/Space/client_objdb.cpp`): `+0x28` of `SSPObjUpdateInfo`, which RemoteServer.dll sends to the server.
+- freelancer.exe, `RequestBestPathRetail` (`src/freelancer/Client/Space/player_spawn.cpp`): bytes `+0x09..+0x0b` of the request, which RemoteServer.dll copies into the packet.
 
-Known places in Server.dll:
+Written to a file:
 
-- `EQInfo` in `pub::SpaceObj::Dock` and `SetDockEquipment` (`src/Server/Space/server_pubspace.cpp`, `src/Content/SpaceSupport/DockQueues.cpp`). Retail writes the dword `+0` and the byte `+4`.
-- `PhySys::CreateParms` in `JumpIn`, `Relocate` and `Launch` (`Name[1..7]`, `Pad27`; `SpaceObj_InitTransferParms`).
-- `FInvincibility` in `SetInvincible` and the `SPRequestInvincibility` record (padding `+6/+7`, `server_iservers.cpp`).
-- `payload+4` in `IServerImpl::CommComplete` when both ids fail to resolve.
-- `PhantomParms +0x07..0x0f` in `Phantom::Create`.
-- `SrvLauncher::SrvLauncher` (`src/Server/Space/server_serverequip.cpp`): `+0x0c` and `+0x10`.
-- `SrvMineDropper::launch` (same file): `+0x4c` / `+0x50` of the launch record (used only for guided munitions).
-- `Ship::Ship` (`src/Server/Space/server_ship.cpp`): `+0xB4`.
-- `Ship::request_event` (same file): bytes `+0xd..+0xf` of the message for request type 0.
-- `pub::AI::SubmitState` (`src/Server/server_pubai.cpp`): the fields of the zone record that the zone kind does not use (`+0x08`, `+0x14`, `+0x54` for a box, `+0x08` for kind 2, `+0x00` for an unknown kind, `+0x04` for an unknown mode).
-- `Server_NotifyRepChange` (`src/Server/server_pubrep.cpp`): `+0x04` in single player, `+0x08` / `+0x0c` in multiplayer (rpclocal serializes them).
-- `PlayerData::serialize_to_file` (`src/Server/server_playerdb.cpp`, `FUN_06d4ccd0`): the orientation copied into the character record. Only the `rotate` branch writes it; when that branch does not run (the character is docked, or its ship is not found), retail copies nine stack dwords into the record, and the port copies zeros. On a missing reputation vibe, `Vibe::Get` writes none of its out-parameters. Retail then hands an unwritten stack word to `WideToHex` as the name pointer and uses unwritten affiliation, rank and relation count. The port starts the name pointer at null, on which `WideToHex` faults, and the other three at `0xffffffff`, 0 and 0, which are therefore never used.
-- `PlayerDB::create_restart_file` (same file): the dword the template's magic is read into starts at 0, so a file shorter than four bytes matches neither magic.
-- `Server_LoadInitialDlls` (`src/Server/server_dlls.cpp`): a line whose priority matches no row keeps the previous priority; for the first line that is stack contents in retail and 0 (`HIGHEST`) in the port. Read in that case.
-- `MakeInvincibleAction::Trigger` (`src/Server/server_fuse.cpp`): bytes `+0x0a` / `+0x0b` of the record.
-- `IServerImpl::CharacterSelect` (`src/Server/server_iserverimpl.cpp`): `+0x04` of the `SETREPUTATION` argument.
-- `SubmitDirective` (`src/Server/server_pubai.cpp`): the padding `+0x09` and `+0x91` (rpclocal zeroes it again).
-- `Guided::update` (`src/Server/Space/server_guided.cpp`): the aim point when the second look-up finds no target (an earlier test rules this out).
-- `Guided::on_collision`, `Bullet::on_collision` (same file): `+0x10..+0x1b` (the hit position) of the munition collision record.
-- `IServerImpl::SystemSwitchOutComplete` (`src/Server/Space/server_iservers.cpp`): `+0x1f..+0x25` and `+0x27` of the transit creation parameters.
-- `IServerImpl::PlayerLaunch` (same file): the hardpoint position, read when the call that fills it fails, and the rank before the call.
-- `FObserverTrackedList::FObserverTrackedList` (`src/Server/Space/server_observer.cpp`): the allocator byte.
-- `Observer::update` (same file): the two 2-byte pads of the `CREATEGUIDED` record.
-- `StarSystem::StarSystem` (`src/Server/Space/server_starsys.cpp`): the allocator bytes of the ten object lists and `+0x04`.
-- `StarSystem::add_player` (same file): `+0x0c` of the `SETREPUTATION` record.
-- `StarSystem::load_object` (same file): the fields of the creation parameters that retail's inlined constructor leaves and `CSolar::ReadObj` overwrites.
-- `CCharacterSet` (`src/include/server_characterset.h`): `SaveFailureCount`, which `CharacterInfoReq` does not write when its flag is set.
-- `CEqObjCreateInfo`, `CShipCreateInfo` (`src/include/server_createinfo.h`): the accessory array `+0x24..+0x43`, the position and quaternion `+0x4c..+0x64`, and the two vectors of the ship info. Every fill overwrites them.
-- `FSavedCharacter` (`src/include/server_playerdata.h`, `FUN_06d46ab0`): position, orientation, interface and the accessory slots past the count.
+- Server.dll, `PlayerData::serialize_to_file` (`src/Server/server_playerdb.cpp`, `FUN_06d4ccd0`): the orientation copied into the character record. Only the `rotate` branch writes it; when that branch does not run (the character is docked, or its ship is not found), retail copies nine stack dwords into the record, and the port copies zeros. On a missing reputation vibe, `Vibe::Get` writes none of its out-parameters. Retail then hands an unwritten stack word to `WideToHex` as the name pointer and writes unwritten affiliation, rank and relation count into the file. The port starts the name pointer at null, on which `WideToHex` faults, and the other three at `0xffffffff`, 0 and 0, which are therefore never used.
+- Content.dll, `ActNnPath::ActNnPath` (`src/Content/Missions/MissionAct.cpp`): the position (`+0x0c`) of an action that gives neither a position nor a label and system, or whose object look-up fails. `Execute` copies it into the mission's NN path, which the save game holds.
+- Content.dll, `FMissionRandEncRespawn` (`Priority`) and `FMissionObject` (exit gate) (`src/Content/Missions/MissionObject.h`): a `[MsnRandEncSave]` without `ol_priority` keeps the start value and writes it back as `ol_priority`; an NPC that jumped alone before any player jump is saved with the exit gate as `arrival_obj`.
+- Content.dll, `FMissionObject::SnapshotVibeInfos` (`src/Content/Missions/MissionSave.cpp`): the reputations of the label rows, which go into the save game's `[MsnVibeInfo]`.
+- Content.dll, `FRandomMissionData` (`src/Content/RandomMissions/RandomMission.h`): `random_seed` (`+0x64`). A save without the key keeps the start value, writes it back and seeds `srand` with it.
 
-Known places in Content.dll (files under `src/Content/`), besides the `EQInfo` of `SetDockEquipment` above:
+Read by code:
 
-- `ChooseDockTerminal` (`SpaceSupport/DockQueues.cpp`): the difference vector before the first `GetHardpoint` call.
-- `FContentShipBase` (`NPCs/ShipBase.h`, `NPCs/ShipBase.cpp`): `CurrentDirective` (`+0x164`) starts at `end()`; every user stores `end()` before reading it.
-- `ActLockDock::ActLockDock` (`Missions/MissionAct.cpp`): `+0x74`.
-- `ActSendComm::ActSendComm`, `ActEtherComm::ActEtherComm` (same file): the accessory slots of the costume.
-- `ActSpawnShipRel::ActSpawnShipRel` (same file): `+0xd8`.
-- `FMissionLoot::FMissionLoot` (`Missions/MissionObject.cpp`, `FUN_06f18c10`): `+0x62` / `+0x63` of the loot record.
-- `FContentBase::GetCommoditiesForSale`, `FContentBase::GetCommoditiesInDemand` (`Bases/BaseDB.cpp`): the count and the minimum inventory when a market call fails. Read in that case.
-- `LoadGcsExclusions` (`Bases/GenericScripts.cpp`): the voice id before the first `voice` line. Read for an empty first voice.
-- `HasCombatVoiceRoles` (`Comms/Gcs.cpp`): the type when `GetType` fails. Read in that case.
-- `FGcsConversationManager::Update` (`Comms/Gcs.cpp`), received in `FNpcShipEventList::HandleMessage` (`SpaceSupport/NpcShipEvents.cpp`): the fifth word of the message the conversation manager sends itself.
-- `FEncounterParameters` (`Encounters/EncounterParams.h`): `+0x04..+0x14` and `+0x28` of the zone key local, which `FUN_06f78ef0` overwrites before use.
-- `FRandEncParams::FRandEncParams` (`Encounters/RandomEncounters.cpp`, `.h`): `+0x0c`, `+0x10` (null) and `+0x88`.
-- `FRandEncTLParams::Spawn` (same files): the location when `GetLocation` fails. Read in that case.
-- `FCargoScanRoute::FCargoScanRoute` (`Guides/PatrolGuides.cpp`): `+0x58` starts at 0, and `+0x5c` of the copy at -1.0 ("off").
-- `ActSetOrient::ActSetOrient` (`+0x40..+0x4c`), `ActNnPath::ActNnPath` (`+0x0c`, `+0x50` / `+0x54`), `ActPlayerForm::ActPlayerForm` (`+0x40`, null), `ActSetVibeLblToShip::ActSetVibeLblToShip` and `ActSetVibeShipToLbl::ActSetVibeShipToLbl` (`+0x44` / `+0x48`) (`Missions/MissionAct.cpp`). `ActLockDock` and `ActSpawnShipRel` (listed above) start their member at -1, a value `Execute` treats as no choice.
-- `CndDistCircle::Matches` (`Missions/MissionCnd.cpp`): `+0x78` when `GetLocation` fails. Read in that case.
-- `FMissionObject::PlaceJumpersAtLaunch` (`Missions/MissionObject.cpp`, `FUN_06f14c10`): without a player state, the selection kind starts at 0 and the orientation at identity. Read in that case.
-- `FMissionRandEncRespawn` (`Priority`) and `FMissionObject` (destination system and exit gate) (`Missions/MissionObject.h`).
-- The members of the objective list directives that the factory does not write (`Missions/MissionObjList.h`); `Parse` writes them before any reader.
-- `FMissionObject::SnapshotVibeInfos` (`Missions/MissionSave.cpp`): the reputations of the label rows.
-- `GetFactionFeelingMask`, `GetVibeFeelingMask` (`NPCs/Cargo.cpp`): the mask after a failed look-up. Read in that case.
-- `LoadFactionProps` (`NPCs/FactionProps.cpp`): the frame locals that outlive a section.
-- `FContentNpcShip::Relocate` (`NPCs/NpcShip.cpp`): the position and orientation locals when none is given. Read in that case.
-- `CollectHostileGroups` (`RandomMissions/DestroyMission.cpp`): the feeling when `GetReputation` fails. Read in that case.
-- `FRandomMissionData` (`RandomMissions/RandomMission.h`): `random_seed` (`+0x64`). Read: a save without the key keeps the start value.
-- `FDestroyMission` (`+0x25c`), `FRmOffer` (`+0x2c..+0x38`), `FRmShipComponent` (`+0x44`), `FRmSolarComponent` (`+0x34`), `FRmObjectiveType2` (`+0x48..+0x5b`), `FRmObjectiveType3` (`+0x6c`, null), `FRmObjectiveType4` (`+0x5c`) (`RandomMissions/`).
-- `LoadSolarFormations` (`RandomMissions/RandomMissionDB.cpp`): the two values that a line reuses from the previous `pos` line. Read for the first line.
-- `LoadKillableSolars`, `LoadVignetteCriticalLoot` (`RandomMissions/RandomMissionLoot.cpp`): the value compared with the previous section's before the first successful call (read), and `WhyDesired` / `ArchetypeId` of the temporary record.
-- `FRmParamText::Parse` (`RandomMissions/RandomMissionRuntime.cpp`): the value that an unknown name appends, for the first value. Read in that case.
-- `InitEmptyRing`, `BuildNnPath` (`SpaceSupport/SpacePaths.cpp`): the position of the empty rings, the entry point, and the position and reputation of the start ring.
-- `SetFormationAttitudes` (same file): the type when `GetType` fails. Read in that case.
+- rpclocal: `REQUESTSPACESCRIPT` (`src/rpclocal/rpc_payload_ch2.cpp`): the 0x104-byte name field. With an empty name nothing is copied, and the client's space-script camera reads the field as the script name.
+- Server.dll, `IServerImpl::CommComplete` (`src/Server/Space/server_iservers.cpp`): `payload+4` when both ids fail to resolve; Content.dll's handler looks the system up with it.
+- Server.dll, `PlayerDB::create_restart_file` (`src/Server/server_playerdb.cpp`): the dword the template's magic is read into starts at 0, so a file shorter than four bytes matches neither magic.
+- Server.dll, `Server_LoadInitialDlls` (`src/Server/server_dlls.cpp`): a line whose priority matches no row keeps the previous priority; for the first line that is stack contents in retail and 0 (`HIGHEST`) in the port.
+- Server.dll, `IServerImpl::PlayerLaunch` (`src/Server/Space/server_iservers.cpp`): the hardpoint position when the call that fills it fails.
+- Content.dll, `ChooseDockTerminal` (`src/Content/SpaceSupport/DockQueues.cpp`): the difference vector when the first `GetHardpoint` call fails.
+- Content.dll, `ActLockDock::ActLockDock` (`+0x74`) and `ActSpawnShipRel::ActSpawnShipRel` (`+0xd8`) (`src/Content/Missions/MissionAct.cpp`): the mode starts at -1, a value `Execute` treats as no choice; read when the script gives a mode word the parser does not know.
+- Content.dll, `FContentBase::GetCommoditiesForSale`, `FContentBase::GetCommoditiesInDemand` (`src/Content/Bases/BaseDB.cpp`): the count and the minimum inventory when a market call fails.
+- Content.dll, `LoadGcsExclusions` (`src/Content/Bases/GenericScripts.cpp`): the voice id before the first `voice` line, read for an empty first voice.
+- Content.dll, `HasCombatVoiceRoles` (`src/Content/Comms/Gcs.cpp`): the type when `GetType` fails.
+- Content.dll, `FGcsConversationManager::Update` (`src/Content/Comms/Gcs.cpp`): the fifth word of the message the conversation manager sends itself, which `FNpcShipEventList::HandleMessage` (`src/Content/SpaceSupport/NpcShipEvents.cpp`) tests.
+- Content.dll, `FRandEncTLParams::Spawn` (`src/Content/Encounters/RandomEncounters.cpp`): the location when `GetLocation` fails.
+- Content.dll, `FCargoScanRoute::FCargoScanRoute` (`src/Content/Guides/PatrolGuides.cpp`): `+0x5c` of the copy starts at -1.0 ("off"); a guide cloned for a formation member reads it while it tractors or collects.
+- Content.dll, `CndDistCircle::Matches` (`src/Content/Missions/MissionCnd.cpp`): `+0x78` when `GetLocation` fails.
+- Content.dll, `FMissionObject::PlaceJumpersAtLaunch` (`src/Content/Missions/MissionObject.cpp`, `FUN_06f14c10`): without a player state, the selection kind starts at 0 and the orientation at identity.
+- Content.dll, the objective list directives (`src/Content/Missions/MissionObjList.h`): the members that the factory does not write. A directive built in code without `Parse` leaves `bNoFailOnTimeout` (`+0x17c`) unwritten, and `FContentNpcShip::OnCommLineDone` (`src/Content/NPCs/NpcShip.cpp`) reads it; 0 fails the mission.
+- Content.dll, `GetFactionFeelingMask`, `GetVibeFeelingMask` (`src/Content/NPCs/Cargo.cpp`): the mask after a failed look-up.
+- Content.dll, `LoadFactionProps` (`src/Content/NPCs/FactionProps.cpp`): the frame locals that outlive a section, read for a section without an affiliation, an empty voice name or a failed good look-up.
+- Content.dll, `CollectHostileGroups` (`src/Content/RandomMissions/DestroyMission.cpp`): the feeling when `GetReputation` fails.
+- Content.dll, `LoadSolarFormations` (`src/Content/RandomMissions/RandomMissionDB.cpp`): the two values that a line reuses from the previous `pos` line, read for the first line.
+- Content.dll, `LoadKillableSolars`, `LoadVignetteCriticalLoot` (`src/Content/RandomMissions/RandomMissionLoot.cpp`): the value compared with the previous section's before the first successful call, and `ArchetypeId` of the temporary record for a section without an archetype line.
+- Content.dll, `FRmParamText::Parse` (`src/Content/RandomMissions/RandomMissionRuntime.cpp`): the value that an unknown name appends, for the first value.
+- Content.dll, `SetFormationAttitudes` (`src/Content/SpaceSupport/SpacePaths.cpp`): the type when `GetType` fails.
+- Common.dll, `BreakAwayIdea::BreakAwayIdea` (`src/Common/AI/Ideas/common_breakawayidea.cpp`): the frame (`+0x60`), read in sideways mode when the pilot's `evade_break_interval_time` is above 100000.
+- Common.dll, `RayTransformedBoxNearestHit` (`src/Common/AI/common_airaycast.cpp`): the two-point scratch. Retail copies from it also when the clipper found no hit (a NaN ray direction when the target position equals the own position); the port then hands out the zero point.
+- Common.dll, `SystemManagerTimerTable::FindClosestObstacleToAvoid` (`src/Common/AI/common_sysmgr_timertable.cpp`): the six box values when `get_archetype_extents` fails.
+- Common.dll, the `inherit =` copy in the `[Ship]`, `[Solar]` and `[Asteroid]` loaders (`src/Common/Archetypes/common_archetypeloader.cpp`): the base `operator=` runs straight from the donor. Retail runs it from a temporary whose `+0x04` is never written and which `Root::operator=` then releases.
+- Common.dll, `NewChar::Database::Load` (`src/Common/Archetypes/common_newchar.cpp`): the name, description and money of the first `[Package]` start at 0; read when the section lacks the key.
+- Common.dll, `ScriptBehavior::unmarshal`, `MissionVendorProperties::unmarshal` (`src/Common/Bases/common_scriptbehavior.cpp`, `src/Common/Bases/common_baseproperties.cpp`): the stack cell of the last dword (`+0x25c`) and of `IconTextureId` starts at 0; read for a truncated buffer.
+- Common.dll, `MarshalBuffer::get_Costume` (`src/Common/Core/common_marshalbuffer.cpp`): the scratch of a short read.
+- Common.dll, `ComputeAimAngles` of `CEGun` (`src/Common/Equipment/common_cegun.cpp`): the lead vector when `ComputeTgtLeadPosition` fails (a destroyed gun).
+- Common.dll, `CELauncher::CELauncher` (`src/Common/Equipment/common_celauncher.cpp`): the barrel records apart from `EngineIndex`, read for a launcher without `HpFire01`, whose `Connect` fails.
+- Common.dll, `Personality::JobStruct::JobStruct` (`src/Common/AI/common_personality.cpp`, `src/include/common_personality.h`): `bWaitForLeaderTarget`, read for a `[JobBlock]` without `wait_for_leader_target`.
+- Common.dll, `CPlayerAccount::GetTextKey` (`src/Common/Core/common_playeraccount.cpp`): the 0x2c-byte stack buffer, read when the `InstallKey` registry value is shorter than 0x29 bytes.
+- Common.dll, `PhyArch::LoadSurfaces` (`src/Common/Physics/common_phyarch.cpp`): the chunk count of a `.sur` file that ends right after the first part id; it bounds the loop.
+- Common.dll, `BspPartition::SplitEntries` (`src/Common/Physics/common_spatial.cpp`): the best plane when no candidate wins (more than eight entries, all close to the centroid).
+- Common.dll, `DeviceTRC::DeviceTRC` (`src/Common/Text/common_textrender.cpp`): `ClipRect`, which `get_clip_rect` returns when `GetClipRgn` fails or there is no device context.
+- ReadFile.dll, `SeekFile` (`src/ReadFile/ReadFile.cpp`): the high dword of the size for a seek from the end when `GetFileSize` fails.
+- RendComp.dll, `FLodSet::Resize` (`src/RendComp/RenderManager.cpp`, `FUN_06c31f30`): the switch floats; a multi-level set without a `Switch2` file reads `Switch[1]`.
+- RP9.dll, `FDirectX9::GetTextureDim` (`src/RP9/RP9.cpp`): the surface descriptor when `GetLevelDesc` fails.
+- RemoteServer.dll, `RPCHandleServerPacket` (`src/RemoteServer/RemoteServer_serverchannel.cpp`): `+0x1c` of `REPLACEMISSIONOBJECTIVE`, which the client stores as the objective's state.
+- Thorn.dll, `LoadPointsInternal` of the spline path (`src/Thorn/SplinePath.cpp`): for a path of one point, retail grows the point vector with an unwritten stack fill that the start point reads as its second point; the port's storage is zeros. The case of 0 points is listed in [retail_bugs_fixed.md](retail_bugs_fixed.md).
+- SoundManager.dll, `FSoundManager::StartupDevice` (`src/SoundManager/SoundManager.cpp`): retail copies the default algorithm name into its buffer only after it obtained a profile parser, so without a parser it compares an unwritten buffer. The port fills the buffer before it asks for the parser.
+- freelancer.exe, `LoadRichFontsFromIni` (`src/freelancer/Client/Common/Fonts/rich_fonts.cpp`): the style id before the first `name` line.
+- freelancer.exe, `FShapeDB::FindOrCreate` (`src/freelancer/Client/Common/Graphics/texture_shapes.cpp`): the new value is a default `FTexShape`, whose alpha cache readers take as "not probed".
+- freelancer.exe, `MiscUtilAppendRepInstanceName` (`src/freelancer/Client/Common/misc_util.cpp`): the display name pointer starts at null; on a miss of `GetName` the rebuild branch runs.
+- freelancer.exe, `FUiPageDesc::LoadFromFile` (`src/freelancer/Client/Interface/UIPage/ui_page_desc.cpp`): the float after the caption of a `UITextMsgButton` line starts at 0 before the first line. As in retail, a later line without the value keeps the previous line's; for the first line retail has stack contents.
+- freelancer.exe, `PlayUiSoundSlotFlag1` (`src/freelancer/Client/Interface/ui_sounds.cpp`) and `NnVoicePlay` (`src/freelancer/Client/NeuroNet/nn_messaging.cpp`): the upper bits of the play key, read for every such sound.
+- freelancer.exe, `ChatTextInputDisplay::ChatTextInputDisplay` (`src/freelancer/Client/NeuroNet/Chat/chat_text_input.cpp`): `+0x534`, which `Create` does not write and `Update` compares with the channel table's generation.
+- freelancer.exe, `NeuroNetStoryStar::NeuroNetStoryStar` (`src/freelancer/Client/NeuroNet/Missions/nn_story_star.cpp`) and `NeuroNetMissionMessage::NeuroNetMissionMessage` (`src/freelancer/Client/NeuroNet/Missions/nn_mission_message.cpp`): the control pointers that `SetProperty` compares the clicked control against.
+- freelancer.exe, `NnPreferences::RefreshRows` (`src/freelancer/Client/NeuroNet/nn_preferences.cpp`): the level text is blanked outside the known values; the level comes from the performance options without a clamp.
+- freelancer.exe, `FAsteroidBillboardBlock::ComputeLighting` (`src/freelancer/Client/Space/Environment/asteroid_billboard.cpp`): the direction and colour before the first accepted light, read when the first light is off.
+- freelancer.exe, `FClientShipGameobj::AttachPilotMesh` (`src/freelancer/Client/Space/client_ship_gameobj.cpp`): the hardpoint record, which retail reads whether or not the look-up filled it.
+- freelancer.exe, `FObjectShip::StartEngineSound` (`src/freelancer/Client/GameFlow/gf_object_ship.cpp`): bits 3..7 of the flag byte, part of the sound's play key.
+- freelancer.exe, `FGfScript::SpawnCompound` (`src/freelancer/Client/GameFlow/Thorn/`): the category when a reference prop is missing.
+- freelancer.exe, `FLoginHistory::Load` (`src/freelancer/Client/Network/login_mgr.cpp`): the id before the first record, read for a first record without a readable `id`.
+- freelancer.exe, `NnDealer::Update` (`src/freelancer/Client/NeuroNet/Economy/nn_dealer.cpp`): the message id on the ship dealer's path unless a cap sets it.
+- freelancer.exe, `FClientShipGameobj::SubmitDraw` (`src/freelancer/Client/Space/client_ship_gameobj.cpp`): a local when the interface query fails.
+- freelancer.exe, `JumpEffectIniLoad` (`src/freelancer/Client/Space/Effects/jump_effect.cpp`): the fields of the first section that the section does not set.
+- freelancer.exe, `HUD_Core::DrawBars` (`src/freelancer/Client/Space/HUD/hud_core.cpp`): the saved z function when `GetRenderState` fails.
+- freelancer.exe, `HUD_Maneuvers::RequestManeuver` (`src/freelancer/Client/Space/HUD/hud_maneuvers.cpp`): the type word when `get_type` fails.
+- freelancer.exe, `HudTargetableObjects::DrawContactMarkers` and the lead-fire marker of `HudTargetableObjects::DrawOnScreenTarget` (`src/freelancer/Client/Space/HUD/hud_targetable_objects.cpp`): the projected vector when the projection fails.
+- gundll.dll, `CGunQueue` (`src/gundll/GunNetQueue.cpp`): the allocator member, which the destructor reads and releases when the creation of the queue's event fails.
 
-Known places in Common.dll (files under `src/Common/`):
+Not settled whether anything reads the bytes:
 
-- `GotoBehavior::GotoBehavior` (`AI/Behaviors/common_gotobehavior.cpp`): the tail of the proximity watcher (`ProxCruiseSpeedRatio`, `ProxZoneFlags`, `SavedFlags388`). Read: `Update` can read `ProxZoneFlags` (`062fe1c4`) before `FUN_062c2af0` writes it.
-- `DrasticEvadeBehavior::DrasticEvadeBehavior` (`AI/Behaviors/common_drasticevadebehavior.cpp`): `+0x2c` (retail `FUN_062c8730` writes the base part and `+0x30..+0x40` only; `OnEngage` writes `+0x2c` before `OnUpdate` reads it).
-- `InstantTradeLaneBehavior::InstantTradeLaneBehavior` (`AI/Behaviors/common_itlbehavior.cpp`): every own field; retail `FUN_062cee50` installs the two vtables and writes nothing else.
-- `LargeShipBehavior::Update` (`AI/Behaviors/common_largeshipbehavior.cpp`): the parts of the `FAiTarget` scratch that are not used.
-- `MatchThrottle2Idea::MatchThrottle2Idea` (`AI/Ideas/common_matchthrottleidea.cpp`): `+0x28`, `+0x4c` and `+0x50`, which retail `FUN_062d5aa0` leaves to `SetWatchAnd...` and `SetContext`.
-- `BreakAwayIdea::BreakAwayIdea`, `DodgeMissileIdea::DodgeMissileIdea`, `SplineMoveIdea::SplineMoveIdea` (`AI/Ideas/`): the fields their retail constructors do not write.
-- `FaceIdea::FaceIdea` (`AI/Ideas/common_faceidea.cpp`): among others the region `+0x65..+0x8b`, which retail `FUN_062d6750` does not write. Read: case 2 of `FaceIdea::Update` reads three floats of it (`+0x6c`, `+0x78`, `+0x84`) as an up vector, so retail rolls the ship towards a direction that depends on the heap contents, and the port computes with a zero vector.
-- `DirectiveWaitForShip::DirectiveWaitForShip` (`AI/common_directiveops.cpp`): `+0x10`; retail `062db250` writes `+0x04..+0x0c` only. Nothing in Common.dll reads the member.
-- `RayTransformedBoxNearestHit`, `RaySegmentCapsuleFirstHit` (`AI/common_airaycast.cpp`): the two-point scratch. Read: retail copies from it also when the clipper found no hit (a zero or NaN ray direction, no valid parameter); the port then hands out the zero point.
-- `SystemManagerTimerTable::FindClosestObstacleToAvoid` (`AI/common_sysmgr_timertable.cpp`): the six box values. Read when `get_archetype_extents` fails.
-- `SystemManager::SystemManager` (`AI/common_systemmanager.cpp`): `OwnerObjectId`, `Pad15`, the thrust manager after its owner, `TractorOwner`, the owner and check timer of the repair manager, and the cached parts of `SelfTarget`.
-- `Archetype::Root::Root(Root const&)` (`Archetypes/common_archetype.cpp`): `Companion` starts at null; retail's `operator=` releases a companion pointer it never set.
-- `Archetype::EqObj::EqObj(EqObj const&)` (`Archetypes/common_archetype_ships.cpp`): `bNomad` and `bDockingCamera` get the values of the default constructor.
-- The `inherit =` copy in the `[Ship]`, `[Solar]` and `[Asteroid]` loaders (`Archetypes/common_archetypeloader.cpp`): the base `operator=` runs straight from the donor. Retail runs it from a temporary whose `+0x04` is never written and which `Root::operator=` then releases.
-- `NewChar::Database::Load` (`Archetypes/common_newchar.cpp`): the name, description and money of the first `[Package]` start at 0.
-- `ScriptBehavior::unmarshal`, `MissionVendorProperties::unmarshal` (`Bases/common_scriptbehavior.cpp`, `Bases/common_baseproperties.cpp`): the stack cell of the last dword (`+0x25c`) and of `IconTextureId` starts at 0. It differs only for a truncated buffer.
-- `CHARACTER_ID::CHARACTER_ID` (`Core/common_id.cpp`): the whole buffer; retail writes only `Buffer[0]`.
-- `MarshalBuffer::get_Costume` (`Core/common_marshalbuffer.cpp`): the local costume and the scratch of a short read.
-- `MPCritSec::MPCritSec` (`Core/common_mpcritsec.cpp`): the bytes of the critical section.
-- `CNonPhysAttachment::CNonPhysAttachment` (`Equipment/common_cattachment.cpp`): `CachedShieldFlag` (`+0xd`).
-- `CEEngine::CEEngine` (`Equipment/common_ceengine.cpp`): `+0x48`.
-- `ComputeAimAngles` of `CEGun` (`Equipment/common_cegun.cpp`): the lead vector. Read when `ComputeTgtLeadPosition` fails (a destroyed gun).
-- `CELauncher::CELauncher` (`Equipment/common_celauncher.cpp`): the barrel records apart from `EngineIndex`.
-- `CELauncher::ComputeLaunchInfo` (same file): the orientation and padding of the default record.
-- `CERepairDroid::CERepairDroid` (`Equipment/common_cesmallequip.cpp`): `HitPts`.
-- `CArchGroupManager::CArchGroupManager` (`Objects/common_carchgroup.cpp`): `+0x04` / `+0x05`.
-- `CAsteroidField::CAsteroidField` (`Objects/common_casteroidfield.cpp`): `SystemId` (`+0x40`).
-- `CAsteroid::CAsteroid` (`Objects/common_casteroidobj.cpp`): `bMine`, `bInstantKill`, `OpaqueE4`.
-- `CAsteroidCube::CAsteroidCube` (`Objects/common_casteroidsystem.cpp`): `CubeId`, `Orient`, `Pos`, `SystemId` and the byte `+0x44`.
-- `CAsteroidSystem::CAsteroidSystem` (same file): `FindIter` starts at `end()`.
-- `CShip::CShip` (`Objects/common_cship.cpp`): `+0x21c`.
-- `LaneAction::LaneAction` (`Objects/common_laneaction.cpp`): `+0xcc..+0xe7` and `+0xf9..+0xfb`.
-- `FLControllerGolem` (`Physics/common_controllergolem.cpp`): the pad at `+0x10` of the motion block.
-- `PhySys::AttachGolemController` (same file): `+0x1c` of the parameters keeps 0.0f; retail copies an unwritten stack local there. Nothing reads it.
-- `CDeadReckonedVector::CDeadReckonedVector` (`Physics/common_deadreckonedvector.cpp`): `Samples` and `Timestamps`.
-- `PhySys::Controller::Controller` (`Physics/common_phycontroller.cpp`): `+0x0c`.
-- `CostumeDescriptions::load_costumes` (`Reputation/common_costume.cpp`): the scratch record.
-- `Reputation::set` (`Reputation/common_reputation.cpp`): the id fields (`+0x14`, `+0x18`, `+0x1c`) of a group the function creates; retail copies stack contents into them.
-- `Behavior::Behavior` (`AI/common_behavior.cpp`, `FUN_062d2020`): `BehaviorMgr` and bits 2..7 of `StateFlags`.
-- `IBehaviorManager::IBehaviorManager` (`AI/common_behaviormanager.cpp`): the fields its constructor does not write, among them a byte into which retail ORs bit 0.
-- `BaseIdea` (`AI/Ideas/common_idea.h`): `Context` (`+0x0c`).
-- `FaceIdea::Update` (`AI/Ideas/common_faceidea.cpp`): a local that no writer leaves outside 0..5.
-- `DirectiveFaceOp::DirectiveFaceOp` (`AI/common_directiveops.cpp`, `062dafb0`): the orientation. `SetZoneBehaviorParams::SetZoneBehaviorParams` (same file, `062dad60`): the mode and the box.
-- `Personality::JobStruct::JobStruct` (`AI/common_personality.cpp`, `src/include/common_personality.h`): the rest of the two attack order arrays, `bWaitForLeaderTarget` and `ScanForCargo`.
-- `FleeBehavior::FleeBehavior` (`+0x3c..+0x48`), `FollowBehavior::FollowBehavior` (`Distance2a8`), `FormationBehavior::FormationBehavior` (`FaceAxis2ac`, `FUN_062cbfe0`), `StrafeBehavior::StrafeBehavior` (`FUN_062c9540`) (`AI/Behaviors/`).
-- `SystemManagerTimerTable::BuildAiTargetList` (`AI/common_aitargetlist.cpp`): the fields of the target record besides the six it writes.
-- `PotionHelper` (`src/include/common_repairmanager.h`): `Type`, which only slot 0 writes.
-- `CharacterProperties::CharacterProperties`, `CostumeHint::CostumeHint` (`06311370`): the accessory ids of the costume; `BaseHint::BaseHint` (`063111e0`): `Kind` (`Bases/common_baseproperties.cpp`).
-- `SetpointProperties` (`src/include/common_roomdata.h`): the padding byte `+0x02`.
-- `CPlayerAccount::GetTextKey` (`Core/common_playeraccount.cpp`): the 0x2c-byte stack buffer.
-- `CEquipTraverser::CEquipTraverser` (`Equipment/common_cequip.cpp`): `Current` (`+0xc`).
-- `CSimple::CSimple(CSimple const&)` (`Objects/common_csimple.cpp`, `FUN_062811b0`): retail copies bit 0 into the flag byte with XOR / AND / XOR and keeps the other bits of a byte it never wrote. The port stores bit 0 alone.
-- `CSolar::init_physics` (`Objects/common_csolar.cpp`): the bytes of the defaults.
-- `InitEquipStatusBits` (`Objects/common_iobjinspectimpl.cpp`): the bits that retail's inlined copies in `HasReadyWeaponSlot` and `SetWatcherActive` leave.
-- `PhyArch::LoadSurfaces` (`Physics/common_phyarch.cpp`): the values before their first read; a later read keeps the previous part's value, as in retail.
-- `PhySys_FillTemplateInertia`, `PhySys_FillTemplateDamping`, `PhySys::BuildIVP_Sphere` (`Physics/common_physys_build.cpp`): the template floats at `+0x30` and `+0x48`, which retail fills from an unwritten stack slot, and the unread bytes of the defaults.
-- `CRemotePhysicsController::do_simulation_controller`, `PhySys::RCBegin` (`Physics/common_remotephysics.cpp`): the fourth dword of a copied point. Nothing reads it.
-- `BspPartition::SplitEntries` (`Physics/common_spatial.cpp`): the best plane before a candidate wins.
-- `XMLReader::read_buffer` (`Text/common_rdlio.cpp`): the reserved words of the `VARIANT`.
-- `TRANode::TRANode`, both constructors (`Text/common_rdlnodes.cpp`, `src/include/common_text.h`): `+0x08`, which nothing reads.
-- `RenderDisplayList::RenderDisplayList` (`Text/common_renderdisplaylist.cpp`): the allocator byte `+0x00`.
-- `TextRenderContext::TextRenderContext`, both constructors (`+0x20`, `+0x28`), and `DeviceTRC::DeviceTRC` (`ClipRect`) (`Text/common_textrender.cpp`).
-- `NebulaExclusionZoneMgr::NebulaExclusionZoneMgr` (`Universe/common_exclusionzone.cpp`, `062bc660`): `MaxDist` (`+0x14`). Nothing in Common.dll reads it.
-
-Known places in the physics library of Common.dll (files under `src/IVP/`):
-
-- `IVP_Ledge_Mindist::RescheduleCollisionEvent` (`ivp_collision/ivp_mindist.cpp`): `+0x28..+0x30` of the context.
-- `IVP_Mindist_Base::IVP_Mindist_Base` (same file): the bits of `StateFlags` that retail keeps from the heap, the synapse fields, `+0x50..+0x58` and `+0x60..+0x6f`.
-- `IVP_Ledge_Mindist::IVP_Ledge_Mindist` (same file): `ManagerNext` / `ManagerPrev`.
-- `IVP_Contact_Point::IVP_Contact_Point` (`ivp_physics/ivp_contact_point.cpp`): the whole 0x74-byte object before the fields are set.
-- `IVP_Simulation_Unit::IVP_Simulation_Unit` (`ivp_physics/ivp_simulation_unit.cpp`): the upper bits of `State`, and `Prev` / `Next`.
-- `IVP_Real_Object::init_core_rest_state_and_damping` (`ivp_physics/ivp_real_object.cpp`): the inertia scratch for an object that is neither a polygon nor a ball. Retail breaks at `INT3` (`06345c78`) and then computes the inertia from stack contents; the port breaks at the same place and computes from zeros. Only polygons and balls exist in the game.
-- `FIVP_ContactPointDeletedEvent` (`ivp_collision/ivp_listmanager_topology.cpp`): the fields of the event record that retail does not write (`06355261..06355284`).
-- `IVP_SurfaceBuilder_Ledge_Soup::SplitBuildNodeList`, `IVP_SurfaceBuilder_Ledge_Soup::ComputeMassProperties` (`ivp_compact_builder/ivp_surface_builder_ledge_soup.cpp`): the fourth dword of a copied point, which no reader uses; and `Field_0x0C` of the accumulator (`ivp_surface_builder_ledge_soup.h`).
-
-Known places in further modules:
-
-- alchemy.dll: the beam ribbon (`FUN_06205720`, `src/alchemy/alchemy_appearances.cpp`): three ring indices and the previous position. `FRampSingle` (`src/alchemy/alchemy_ramp.h`): the cached span, segment and interpolator until `AddKey` / `SetMode` write them.
-- EngBase.dll: `CopyTransformState` (`src/EngBase/EngBaseEngine.cpp`): the two locals of the centred radius pair.
-- FLServer.exe: `CFLSummaryForm::CFLSummaryForm` (`src/FLServer/FLSummaryForm.cpp`, `0040e930`): `bInitialized`, which the timer and `OnUpdate` read.
-- ReadFile.dll: `SeekFile` (`src/ReadFile/ReadFile.cpp`): the high dword of the size for a seek from the end. Read when `GetFileSize` fails.
-- RendComp.dll: `AcquireMathEngine` (`src/RendComp/RendComp.cpp`, `FUN_06c34e60`): the out slot; `FLodSet::Resize` (`src/RendComp/RenderManager.cpp`, `FUN_06c31f30`): the switch floats; `FRenderManager::FRenderManager` (same file): the engine pointer; the sphere mesh's `Draw` (`src/RendComp/SphereMeshPlugin.cpp`): `+0x18` of the material context.
-- RP9.dll: `FMgsdbDatabase::FMgsdbDatabase` (`src/RP9/Mgsdb.cpp`): the scanner fields, counters and copied structures; `FDirectX9::GetTextureFormat`, `FDirectX9::GetTextureDim` (same file): the surface descriptor, read when the call fails or the handle tag is neither 0 nor 1.
-
-Known places in RemoteServer.dll (`src/RemoteServer/RemoteServer_serverchannel.cpp`, `RPCHandleServerPacket`): the padding and byte `+0x47` of each element of `CREATELOOT`; `+0x0c`, the padding and the rest of the display name of `SETREPUTATION`; the relation pointer of an empty `SETGROUPFEELINGS` list and its padding; `Pad0e` of `CREATEMINE`; bytes `+5..+7` of `SETMISSIONOBJECTIVESTATE`; `+0x1c` and the padding of `REPLACEMISSIONOBJECTIVE`; the entry pointer of `SETMISSIONOBJECTIVES` with a count of 0 (null); the word `+0x06` of `REPAIROBJECT`.
-
-Known places in Thorn.dll (`src/Thorn/`):
-
-- `CaptureLiveLightProps` (`ThornEvent.cpp`): the 0x24-dword output for a light entity and for other entity types, and the output of `FThornEvent::TickLightPropAnim` for a scene entity. The receivers read only the colour words.
-- `FThornEvent::FThornEvent` (`ThornEvent.cpp`): the four reverb target words, which retail `FUN_06f49070` leaves unwritten on a type mismatch.
-- `LoadPointsInternal` of the spline path (`SplinePath.cpp`): for a path of one point, retail grows the point vector with an unwritten stack fill that the start point reads as its second point; the port's storage is zeros. The case of 0 points is listed in [retail_bugs_fixed.md](retail_bugs_fixed.md).
-
-Known places in SoundManager.dll: `FSoundManager::StartupDevice` (`src/SoundManager/SoundManager.cpp`). Retail copies the default algorithm name into its buffer only after it obtained a profile parser, so without a parser it compares an unwritten buffer. The port fills the buffer before it asks for the parser.
-
-Known places in freelancer.exe (files under `src/freelancer/Client/`):
-
-- `LoadRichFontsFromIni` (`Common/Fonts/rich_fonts.cpp`): the style id before the first `name` line.
-- `FTexShape::SetRect` (`Common/Graphics/texture_shapes.cpp`): the frame block, so a failed call reads 0.
-- `FShapeDB::FindOrCreate` (same file): the new value is a default `FTexShape`.
-- `FShapeDB::Load` (same file): the group local starts at -1.
-- `MiscUtilAppendRepInstanceName` (`Common/misc_util.cpp`): the display name pointer starts at null; on a miss of `GetName` the rebuild branch runs.
-- `FCliShip::FCliShip` (`Common/client_cliobj.cpp`): `+0x54`, which only `Inherit` copies.
-- `RichTextEditWin::Draw` (`Interface/rich_text_win.cpp`): the vertical offset for an alignment mode above 3.
-- `FUiPageDesc::LoadFromFile` (`Interface/UIPage/ui_page_desc.cpp`): the float after the caption of a `UITextMsgButton` line starts at 0 before the first line. As in retail, a later line without the value keeps the previous line's; for the first line retail has stack contents.
-- `PlayUiSoundSlotFlag1` (`Interface/ui_sounds.cpp`) and `NnVoicePlay` (`NeuroNet/nn_messaging.cpp`): the upper bits of the play key. Read: every such sound.
-- `ChatTextInputDisplay::ChatTextInputDisplay` (`NeuroNet/Chat/chat_text_input.cpp`): the channel table pointer and the three flags (`+0x530..+0x539`). `Create` sets the table only when the global channel table exists, and `NextTarget` / `PrevTarget` read it without a null test in both versions, so without that table retail would use whatever the allocation held where the port uses null.
-- `NnPrompt::NnPrompt` (`NeuroNet/Dialogs/nn_prompt.cpp`): `+0x330`.
-- `NnInventory::SetProperty` (`NeuroNet/Economy/nn_inventory.cpp`): the toggle state before slot 42 writes it.
-- `NnShipTrader::Create` (`NeuroNet/Economy/nn_ship_trader.cpp`): the format buffer, whose load retail does not test.
-- `NeuroNetStoryStar::NeuroNetStoryStar` (`NeuroNet/Missions/nn_story_star.cpp`) and `NeuroNetMissionMessage::NeuroNetMissionMessage` (`NeuroNet/Missions/nn_mission_message.cpp`): the control pointers that `SetProperty` compares the clicked control against.
-- `NnPreferences::SetSliderOption`, `NnPreferences::ShowRowTip`, `NnPreferences::RefreshRows` (`NeuroNet/nn_preferences.cpp`): the text is blanked and the info id is 0 outside the known values.
-- `FGfScriptSequence::FGfScriptSequence` (`GameFlow/Thorn/gf_script_sequence.cpp`): `+0x68`.
-- `FEquipVisualSet::Attach` (`Space/Effects/equip_visual_set.cpp`): dwords 1..3 and 16..22 of the joint payload.
-- `DrawFlashlightFlares` (`Space/Effects/flash_light.cpp`): the frame block of the shine texture.
-- `FAsteroidBillboardBlock::ComputeLighting` (`Space/Environment/asteroid_billboard.cpp`): the direction and colour before the first accepted light. Read when the first light is off.
-- `FCommVoice::FCommVoice`, `FCommWindow::FCommWindow` (`Space/HUD/hud_comm.cpp`): the voice iterator at `+0x34`, padding bytes, and `+0x14..+0x23` of the window. Nothing reads them before they are written.
-- `HudTarget::HudTarget` (`Space/HUD/hud_target.cpp`): `+0x58c` / `+0x590`.
-- `HudTargetableObjects::HudTargetableObjects` (`Space/HUD/hud_targetable_objects.cpp`): `+0x3e8` / `+0x3ec`.
-- `IClientImpl::SendServerCreateSolar` (`Space/client_iclient_space.cpp`): `+0x74..+0x90` and `+0xb8..+0xe7` of the creation parameters; `CShip::init` reads neither.
-- `ClientObjDb_UpdateRemotePhysics` (`Space/client_objdb.cpp`): `+0x28` and the three bytes after `+0x2c` of `SSPObjUpdateInfo`. Read: sent to the server.
-- `FClientShipGameobj::AttachPilotMesh` (`Space/client_ship_gameobj.cpp`): the hardpoint record, which retail reads whether or not the lookup filled it.
-- `RequestBestPathRetail` (`Space/player_spawn.cpp`): bytes `+0x09..+0x0b` of the request. Read: sent to the server.
-- `FCliTradeLane::FCliTradeLane` (`Common/client_cliobj.cpp`, `FUN_0040bd90`): the five effect pointers at `+0xb4`.
-- `CursorConstruct` (`Common/mouse.cpp`, `FUN_0041e550`): `Fps` (`+0x68`).
-- `FontStringChild::Paint`, `NumberStringChild::Paint` (`Common/Fonts/font_string.cpp`): the four rectangle dwords of the frame; the records carry their own coordinates.
-- `FObjectShip::StartEngineSound` (`GameFlow/gf_object_ship.cpp`): bits 3..7 of the flag byte. Read: part of the sound's play key.
-- `FGfScript::FGfScript` (`+0x34`, `+0x5c`, `+0x60`) and `FGfScript::SpawnCompound` (the category when a reference prop is missing; read then) (`GameFlow/Thorn/`).
-- `FToolTipHoverInfo` (`Interface/tooltip_hover.h`), `ToolTipHoverInit` (`Interface/cargo_bar_control.cpp`), `WinControl::ShowToolTip` (`Interface/wincontrol_base.cpp`), `FUiFastTableTip` (`Interface/UIPage/ui_fast_table.h`), `HudTargetBase::UpdateSubTargetToolTip` (`Space/HUD/hud_target_base.cpp`): `+0x48..+0x5f` (world position and half extents) of the hover record.
-- `FLImeInputBox::DrawString` (`Interface/fl_ime_input_box.cpp`): the tail of the origin record, which `Paint` does not read.
-- `UiListBox::UiListBox` (`+0x8b0` / `+0x8b4`) and `UiShipViewControl::UiShipViewControl` (`+0x570..+0x578`) (`Interface/UIPage/`).
-- `FLoginHistory::Load` (`Network/login_mgr.cpp`): the id before the first record. Read: a first record without a readable `id`.
-- The constructors of `NnLoadSave`, `NnPause`, `NnPlayerInfo`, `NnPreferences`, `NnOfferDialog`, `NnRolloverControl`, `NnButtonControl`, `NnToggleButtonControl`, `ChatControl`, `NnDealer`, `FInventoryShipModel`, `NnInventory`, `MissionObjectiveWindow`, `MissionLogMoveToNNWindow` (`NeuroNet/`) and `HUD_Waypoint` (`Space/HUD/hud_waypoint.cpp`): members that their `Create`, `Init` or `SetMode` write before anything reads them.
-- `NnDealer::Update` (`NeuroNet/Economy/nn_dealer.cpp`): the message id on the ship dealer's path unless a cap sets it. Read in that case (no message).
-- `FClientShipGameobj::SubmitDraw` (`Space/client_ship_gameobj.cpp`): a local when the interface query fails. Read in that case.
-- `JumpEffectIniLoad` (`Space/Effects/jump_effect.cpp`): the fields of the first section that the section does not set. Read in that case.
-- `FCliMedAsteroidGameobj::ReportCollisionToServer` (`Space/Environment/cli_asteroid_med.cpp`): the word `+0x0a`. Read: sent to the server.
-- `FCommMessage::FCommMessage`, `FCommChannel::FCommChannel`, `HUD_Receiver::HUD_Receiver` (`Space/HUD/hud_comm.cpp`): the members that retail leaves until the ini or `HUD_Receiver` sets them.
-- `HUD_Core::DrawBars` (`Space/HUD/hud_core.cpp`): the saved z function when `GetRenderState` fails. Read in that case.
-- `HUD_Maneuvers::RequestManeuver` (`Space/HUD/hud_maneuvers.cpp`): the type word when `get_type` fails. Read in that case.
-- `HudTargetableObjects::DrawContactMarkers` and the lead-fire marker of `HudTargetableObjects::DrawOnScreenTarget` (`Space/HUD/hud_targetable_objects.cpp`): the projected vector. Read when the projection fails.
-
-Known places in gundll.dll (files under `src/gundll/`):
-
-- `CGunConnection::ScheduleHostDataFlush` (`GunHost.cpp`): the third word of the flush item, which retail leaves unwritten (`0x10005a40`; `0x10005a53..0x10005a75` write the other four). The queue does not read it.
-- `GunXmlParse` (`GunXmlParser.cpp`): the pointer to the copied text, which retail takes from an unwritten stack slot and frees when the document cannot be allocated and the caller keeps its text (`0x1001cb91`, `0x1001cc78`). The library always hands its text over, so the path is not taken.
-- `CGunQueue` (`GunNetQueue.cpp`): the allocator member, which retail leaves as the memory held when the creation of the queue's event fails.
+- Common.dll, `CNonPhysAttachment::CNonPhysAttachment` (`src/Common/Equipment/common_cattachment.cpp`): `CachedShieldFlag` (`+0xd`), which `EnableCollisions` reads on paths that may not be reachable.
+- Common.dll physics library, `IVP_Contact_Point::IVP_Contact_Point` (`src/IVP/ivp_physics/ivp_contact_point.cpp`): the whole 0x74-byte object before the fields are set.
+- Thorn.dll, `CaptureLiveLightProps` (`src/Thorn/ThornEvent.cpp`): the 0x24-dword output for a light entity.
 
 **Scope.** The value does not exist in retail. New places that follow the same rule refer to this entry. The packet bytes that retail does write are unchanged (see [re/packet_format_quirks.md](re/packet_format_quirks.md)).
 
@@ -578,6 +420,16 @@ Code: `src/Server/server_pubrep.cpp` (`pub::Reputation::GetAttitude`, `pub::Repu
 **Port.** Both functions return -3 for that case. The other results are retail's.
 **Why a player cannot see it.** No caller in the game reads the result: Content.dll discards it at every call. Only a server plugin that calls the exports sees the value.
 
+### Server.dll: chat commands on std::wregex instead of GRETA
+
+Status: permanent safety fix. Retail lets a chat message through to the command pass by a test of a variable that nothing writes. The port gives the variable a fixed value.
+Code: `src/Server/server_chat.cpp` (`Server_SubmitChat`).
+
+**Retail.** `IServerImpl::SubmitChat` (`0x06d191b0`) tests `CMP [ESP+0x24],ESI` (`.text:06d193f8`) before the command pass. The slot is the third output argument of `BinaryRDLReader::extract_text_from_buffer`, which that function (Common `0632a8a0`) does not write and nothing in the frame writes before. Whether a message that starts with '/' runs a command therefore depends on what the stack held.
+**Port.** `DecodedSize` starts at 1, so the test reduces to `GChatText[0] == '/'` (`.text:06d19402`): every message that starts with '/' goes through the command pass.
+
+The commands are matched with `std::wregex` in place of retail's statically linked GRETA (`FUN_06d1be80`, `FUN_06d1f300`), set up to give the same matches for the eight patterns.
+
 ### gundll.dll: an end tag is refused before its terminator would be written past the text
 
 Status: permanent safety fix. Retail writes two zero bytes up to about 250 bytes behind a received text and damages the heap. The port refuses the message.
@@ -586,15 +438,6 @@ Code: gundll.dll (`src/gundll/GunXmlParser.cpp`, `CXmlLexer::EndTag`).
 **Retail.** The end tag reader (`0x1002ee70`) takes the tag's name position after it has read the next token (`0x1002eeb4`). When that token is `"` or `/>` its start has replaced the name's, while the length is still the name's, and the handler writes its terminating NUL (`0x1001cf13`) at that start plus the name's length. At the text's end plus 0 or 1 characters the write lands in the end tag word of the library's own heap block, which nothing checks; beyond that it writes outside the block. With a name of eight characters the heap was damaged (`c0000374`).
 **Port.** The reader refuses the end tag with `0xC1121C02` (tags do not match) when the write would fall beyond the text's end plus 1. Up to that point it does what retail does, including retail's result when the name matches. The message is dropped as any malformed message is. The refusal records no error position; the receive path does not ask for one.
 **Why a player cannot see it.** A list server sends well-formed XML, which has no such end tag. Only a malformed message from a list server reaches the case, and retail damages its heap there.
-
-### gundll.dll: sibling elements are read in a loop and binary values are decoded into a heap buffer
-
-Status: permanent safety fix. Retail's stack can overflow on very large elements. The port uses a loop and a heap buffer.
-Code: gundll.dll (`src/gundll/GunXmlParser.cpp`, `CXmlLexer::ChildElement`; `src/gundll/GunMessageFields.cpp`, `GunReadBlob`).
-
-**Retail.** The grammar reads the next sibling element by calling itself again (`0x1002ec10`, `0x1002ec44`): two calls deeper per sibling, so about 45,000 siblings exhaust a 1 MB stack. The reader of a binary value (`0x1002e100`) decodes into a stack buffer of the value's length (`_alloca`, `0x1002e158`), so a value of about a million characters overflows the stack.
-**Port.** The siblings are read in a loop that takes the same tokens and gives the same results. The binary value is decoded into a heap block of the same size, freed on every path; the only new result is `E_OUTOFMEMORY` when the block cannot be allocated.
-**Why a player cannot see it.** The client reads the size of a received message as 16 bits (`0x1002fc44`), so a message holds at most 0xffff bytes: about 16,000 siblings and a stack buffer of at most 64 KB, which retail handles. Neither overflow can be reached from a list server; the port gives the same result for every input that can.
 
 ### gundll.dll: a block is freed once
 
@@ -717,22 +560,6 @@ Module: freelancer.exe (`src/freelancer/Client/Common/Audio/sound_arch.cpp`, `Sh
 **Retail.** At shutdown every sound archetype is released until its count is 0, and the set is emptied. The archetype objects and the file data they hold stay allocated until the process ends.
 **Port.** After the same releases, the port frees each archetype's file data and the archetype object, then empties the set.
 **Why.** The memory is the port's own allocation and nothing uses it after this point. Freeing it changes nothing that a player can notice and keeps the memory checker's report of the debug builds free of these blocks.
-
-### Server.dll: chat commands on std::wregex instead of GRETA
-
-Status: permanent. Another regular-expression library for the eight chat command patterns, set up to give GRETA's matches, and a fixed value for a test that retail reads from an unwritten variable (safety fix).
-Code: `src/Server/server_chat.cpp` (`ChatCommand_Make` :354 = `FUN_06d18ac0`, `FChatCommand::match` :359 = `FUN_06d18be0`, `Server_SubmitChat` :556..).
-
-**Retail.** `IServerImpl::SubmitChat` (`0x06d191b0`) builds a table of eight commands (`{rpattern*, callback}`, `new rpattern(wstring, 0x8000, 0)`) on a statically linked GRETA (`FUN_06d1be80`, `FUN_06d1f300`, matchers `LAB_06d2b200`…`LAB_06d2b610`, character classes via `iswctype`).
-**Port.** `std::wregex` (ECMAScript) with `std::regex_search(..., match_continuous)` over `std::wcmatch`. GRETA is not ported. The patterns are the same (`.rdata` `06d6898c`…`06d6888c`): `^echo\s+(.*)`, `^(invite|i)\s+(.*)`, `^(join|j)\s+(.*)`, `^(leave|lv)`, `^(universe|u)\s+(.*)`, `^(system|s)\s+(.*)`, `^(local|l)\s+(.*)`, `^(group|g)\s+(.*)`. Some adjustments keep the GRETA behaviour:
-
-- `.` becomes `[^\n]`, because GRETA with `0x8000` fails only on NUL and `'\n'`.
-- `\s` becomes a class of 0x09–0x0D, 0x20 and codes ≥0x100 with C1_SPACE (`ChatCommand_SpaceClass()`).
-- `match_continuous` is used instead of MSVC's multiline `^`, because GRETA's `^` is the start of the text only.
-- Case is significant.
-- The patterns are not freed on unload (as in `FUN_06d18a60`).
-
-**Unwritten gate variable (safety fix).** The test that lets a message through to the command pass is `CMP [ESP+0x24],ESI` (`.text:06d193f8`). It reads the uninitialised third output argument of `BinaryRDLReader::extract_text_from_buffer` (Common `0632a8a0` does not write it). The port sets `DecodedSize = 1` (`server_chat.cpp:611`), and the test reduces to `GChatText[0] == '/'` (`.text:06d19402`). The comment at `0x06d191b0` names the undefined read.
 
 ## Left out
 

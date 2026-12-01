@@ -41,7 +41,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 
 ### 1.7 Bytes retail never writes
 
-Where retail leaves padding or the tail of a field uninitialised, the port writes zeros. This is a safety fix, listed in [deviations.md](../deviations.md) ("All modules: indeterminate stack bytes are written as zeros"), and not a wire quirk. The wire size and the bytes that retail does write are the same.
+Where retail leaves padding or the tail of a field uninitialised, the port writes zeros. This is a safety fix, described in [deviations.md](../deviations.md) ("All modules: indeterminate stack bytes are written as zeros"), which lists the places where such bytes reach the wire, and not a wire quirk. The wire size and the bytes that retail does write are the same.
 
 ## 2. Channel 1 (`FLPACKET_COMMON_*`, both directions)
 
