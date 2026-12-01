@@ -8,6 +8,7 @@
 #include "alchemy_common.h"
 #include "alchemy_math.h"
 #include "alchemy_ramp.h"
+#include "bit_cast.h"
 #include "common_misc.h"
 #include "render/shading.h"
 
@@ -264,24 +265,17 @@ namespace AlchemyImpl
 
         // ---- FxBasicAppearance fill helpers (FUN_06216550 / FUN_06216f20) ----
 
-        float FloatFromBits(unsigned long Bits)
-        {
-            float Value = 0.0f;
-            std::memcpy(&Value, &Bits, sizeof(Value));
-            return Value;
-        }
-
         // 0x3d088880 (DAT_0624cdd8, ~1/30): the streak's backward shift per unit of
         // camera-space speed along the screen axis.
         float StreakShiftScale()
         {
-            return FloatFromBits(0x3d088880u);
+            return BitCast<float>(0x3d088880u);
         }
 
         // 0x3f5db3d7 (DAT_0624cddc) = sqrt(3)/2: the triangle's lower corners.
         float TriangleCornerScale()
         {
-            return FloatFromBits(0x3f5db3d7u);
+            return BitCast<float>(0x3f5db3d7u);
         }
 
         // Math engine vt+0x28 TransformXform, the call both fills make for a point through the
@@ -304,13 +298,13 @@ namespace AlchemyImpl
                 FrameBlock[3] = static_cast<float>(LoadAppearanceScalar(FrameBlock[1]));
                 std::memcpy(&FrameBlock[1], &Previous, sizeof(Previous));
             }
-            if ((Flags & kAppFlagFlipTexV) != 0)
-            {
-                std::uint32_t Previous;
-                std::memcpy(&Previous, &FrameBlock[4], sizeof(Previous));
-                FrameBlock[4] = static_cast<float>(LoadAppearanceScalar(FrameBlock[2]));
-                std::memcpy(&FrameBlock[2], &Previous, sizeof(Previous));
-            }
+            if ((Flags & kAppFlagFlipTexV) == 0)
+                return;
+
+            std::uint32_t Previous;
+            std::memcpy(&Previous, &FrameBlock[4], sizeof(Previous));
+            FrameBlock[4] = static_cast<float>(LoadAppearanceScalar(FrameBlock[2]));
+            std::memcpy(&FrameBlock[2], &Previous, sizeof(Previous));
         }
 
         // FUN_06216f20's per-corner UV table: flag 1 selects
@@ -1092,7 +1086,7 @@ namespace AlchemyImpl
                 Descriptor_->SizeRamp, OuterTime, InnerTime));
             const float Size = static_cast<float>(ForwardAppearanceSingleEval(
                 Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            if (Alpha < FloatFromBits(0x3c23d70au))
+            if (Alpha < BitCast<float>(0x3c23d70au))
                 continue;
             const unsigned long Color = ForwardAppearanceColorEval(
                 Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
@@ -1262,7 +1256,7 @@ namespace AlchemyImpl
                 Descriptor_->SizeRamp, AppearanceOuterTime_, InnerTime));
             const float Size = static_cast<float>(ForwardAppearanceSingleEval(
                 Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            if (Alpha < FloatFromBits(0x3c23d70au))
+            if (Alpha < BitCast<float>(0x3c23d70au))
                 continue;
             Vector C;
             Shared3DMath()->TransformXform(C,
@@ -1638,12 +1632,12 @@ namespace AlchemyImpl
 #pragma float_control(except, on, push)
     void FxRectAppearance::FillGeometry()
     {
-        const float TinyLength = FloatFromBits(0x358637bdu);
-        const float TinyAlpha = FloatFromBits(0x38d1b717u);
-        const float SpeedStretch = FloatFromBits(0x3d08850au);
-        const float FacingCull = FloatFromBits(0x3f7c1c5cu);
-        const float FacingFade = FloatFromBits(0x3f5db3d7u);
-        const float FacingFadeScale = FloatFromBits(0x4106b33du);
+        const float TinyLength = BitCast<float>(0x358637bdu);
+        const float TinyAlpha = BitCast<float>(0x38d1b717u);
+        const float SpeedStretch = BitCast<float>(0x3d08850au);
+        const float FacingCull = BitCast<float>(0x3f7c1c5cu);
+        const float FacingFade = BitCast<float>(0x3f5db3d7u);
+        const float FacingFadeScale = BitCast<float>(0x4106b33du);
         ++G_DrawCounters[4];
         const FPooledParticle* Particle = InstanceListHead_;
         const bool bFrameLookup = Texture_.FrameCount != 1 && (Descriptor_->Flags & kAppFlagUseCommonTexFrame) == 0;
@@ -2163,11 +2157,11 @@ namespace AlchemyImpl
 #pragma float_control(except, on, push)
     void FxPerpAppearance::FillGeometry()
     {
-        const float TinyLength = FloatFromBits(0x358637bdu);
-        const float TinyAxisSquared = FloatFromBits(0x322bcc76u);
-        const float FacingCull = FloatFromBits(0x3f7c1c5cu);
-        const float FacingFade = FloatFromBits(0x3f5db3d7u);
-        const float FacingFadeScale = FloatFromBits(0x4106b33du);
+        const float TinyLength = BitCast<float>(0x358637bdu);
+        const float TinyAxisSquared = BitCast<float>(0x322bcc76u);
+        const float FacingCull = BitCast<float>(0x3f7c1c5cu);
+        const float FacingFade = BitCast<float>(0x3f5db3d7u);
+        const float FacingFadeScale = BitCast<float>(0x4106b33du);
 
         ++G_DrawCounters[5];
         FPooledParticle* Particle = InstanceListHead_;
@@ -2611,11 +2605,11 @@ namespace AlchemyImpl
     #pragma float_control(except, on, push)
     GENRESULT DACOM_API FxOrientedAppearance::DrawOrEnqueue()
     {
-        const float TinyScale = FloatFromBits(0x2d2febffu);
-        const float TinyLength = FloatFromBits(0x358637bdu);
-        const float FacingCull = FloatFromBits(0x3f7c1c5cu);
-        const float FacingFade = FloatFromBits(0x3f5db3d7u);
-        const float FacingFadeScale = FloatFromBits(0x4106b33du);
+        const float TinyScale = BitCast<float>(0x2d2febffu);
+        const float TinyLength = BitCast<float>(0x358637bdu);
+        const float FacingCull = BitCast<float>(0x3f7c1c5cu);
+        const float FacingFade = BitCast<float>(0x3f5db3d7u);
+        const float FacingFadeScale = BitCast<float>(0x4106b33du);
         ++G_DrawCounters[6];
         const FPooledParticle* Particle = InstanceListHead_;
         if (Particle == nullptr)
@@ -2883,7 +2877,7 @@ namespace AlchemyImpl
     // +0x11c = 0.05 (0x3d4ccccd), +0x120..+0x12c = 0.
     FLDustAppearance::FLDustAppearance(const char* PrimaryIid, const char* FactoryName)
         : FFxBillboardAppearance(PrimaryIid, FactoryName, &kDustClass),
-          LastDt_(FloatFromBits(0x3d4ccccdu)), LastCameraStep_(0.0f)
+          LastDt_(BitCast<float>(0x3d4ccccdu)), LastCameraStep_(0.0f)
     {
         FillIdentity3x3(&ViewXform_.Rotation);
         ViewXform_.Translation.x = 0.0f;
@@ -3083,15 +3077,15 @@ namespace AlchemyImpl
 #pragma intrinsic(sqrt)
     GENRESULT DACOM_API FLDustAppearance::DrawOrEnqueue()
     {
-        const float kFadeNear = FloatFromBits(0x42c80000u);    // 100
-        const float kFadeFar = FloatFromBits(0x44960000u);     // 1200
-        const float kJerkLow = FloatFromBits(0x41a00000u);     // 20
-        const float kJerkHigh = FloatFromBits(0x420c0000u);    // 35
-        const float kStreakScale = FloatFromBits(0x3d0f5c29u); // 0.035
-        const float kStreakMax = FloatFromBits(0x42c80000u);   // 100
-        const float kTailScale = FloatFromBits(0x3f266666u);   // 0.65
-        const float kHeadScale = FloatFromBits(0x3fc4ec4fu);   // 1.53846
-        const float kMinAlpha = FloatFromBits(0x3c23d70au);    // 0.01
+        const float kFadeNear = BitCast<float>(0x42c80000u);    // 100
+        const float kFadeFar = BitCast<float>(0x44960000u);     // 1200
+        const float kJerkLow = BitCast<float>(0x41a00000u);     // 20
+        const float kJerkHigh = BitCast<float>(0x420c0000u);    // 35
+        const float kStreakScale = BitCast<float>(0x3d0f5c29u); // 0.035
+        const float kStreakMax = BitCast<float>(0x42c80000u);   // 100
+        const float kTailScale = BitCast<float>(0x3f266666u);   // 0.65
+        const float kHeadScale = BitCast<float>(0x3fc4ec4fu);   // 1.53846
+        const float kMinAlpha = BitCast<float>(0x3c23d70au);    // 0.01
 
         ++G_DrawCounters[8];
         FPooledParticle* Particle = InstanceListHead_;
@@ -5008,7 +5002,7 @@ namespace AlchemyImpl
                     R->VelQuat.y = 0.0f;
                     R->VelQuat.z = 0.0f;
                     R->Blend = (static_cast<double>(Dt) + R->Blend) +
-                        static_cast<double>(FloatFromBits(0x3c23d70au)); // DAT_0624c350
+                        static_cast<double>(BitCast<float>(0x3c23d70au)); // DAT_0624c350
                 }
                 else
                 {
@@ -5073,60 +5067,60 @@ namespace AlchemyImpl
         const char* const LifeName = LifeNameString.Buffer;
 
         FParticleEffectReference Child;
-        if (G_RuntimeAlchemy != nullptr)
+        if (G_RuntimeAlchemy == nullptr)
+            return GR_OK;
+
+        IAlchemy* const Alchemy = G_RuntimeAlchemy;
+        IFxEffectLibrary* const Library = G_RuntimeEffectLibrary;
+        const unsigned long Key = Alchemy->HashNodeName(LifeName);
+        if (Library->CreateEffect(static_cast<IGenericFx*>(this),
+                                  reinterpret_cast<void*>(static_cast<std::uintptr_t>(Key)),
+                                  &Child.Value) == GR_OK)
         {
-            IAlchemy* const Alchemy = G_RuntimeAlchemy;
-            IFxEffectLibrary* const Library = G_RuntimeEffectLibrary;
-            const unsigned long Key = Alchemy->HashNodeName(LifeName);
-            if (Library->CreateEffect(static_cast<IGenericFx*>(this),
-                                      reinterpret_cast<void*>(static_cast<std::uintptr_t>(Key)),
-                                      &Child.Value) == GR_OK)
+            FParticleEffectReference Held(Child.Value);
+            float CapturedSix[6];
+            std::memcpy(CapturedSix, Six, sizeof(CapturedSix));
+
+            FParticleAppRecord* const Record =
+                static_cast<FParticleAppRecord*>(AllocPoolItem(&G_PoolParticle));
+            if (Record != nullptr)
             {
-                FParticleEffectReference Held(Child.Value);
-                float CapturedSix[6];
-                std::memcpy(CapturedSix, Six, sizeof(CapturedSix));
-
-                FParticleAppRecord* const Record =
-                    static_cast<FParticleAppRecord*>(AllocPoolItem(&G_PoolParticle));
-                if (Record != nullptr)
-                {
-                    // FUN_06231d30.
-                    Record->Base.Appearance = this;
-                    std::memcpy(&Record->Base.PosX, CapturedSix, sizeof(CapturedSix));
-                    std::memcpy(&Record->Base.Duration, &Duration, sizeof(Duration));
-                    std::memcpy(&Record->Base.Age, &Age, sizeof(Age));
-                    Record->LifeEffect = Held.Value;
-                    if (Held.Value != nullptr)
-                        Held.Value->AddRef();
-                    InitializeParticleReciprocal(*Record);
-                }
-                AppendParticleNode(&InstanceListHead_, &InstanceListTail_,
-                                   Record != nullptr ? &Record->Base : nullptr);
-                Held.Reset();
-
-                FParticleAppRecord* const Tail = AsParticleRecord(InstanceListTail_);
-                Tail->UnusedSpawnWords_0x30[0] = 0;
-                Tail->UnusedSpawnWords_0x30[1] = 0x3f800000u;
-                Tail->UnusedSpawnWords_0x30[2] = 0;
-                Tail->UnusedSpawnWords_0x4c[0] = 0x3f800000u;
-                Tail->UnusedSpawnWords_0x4c[1] = 0;
-                Tail->UnusedSpawnWords_0x4c[2] = 0;
-                Tail->BlendQuat.w = 1.0f;
-                Tail->BlendQuat.z = 0.0f;
-                Tail->BlendQuat.y = 0.0f;
-                Tail->BlendQuat.x = 0.0f;
-                Tail->VelQuat.w = 1.0f;
-                Tail->VelQuat.z = 0.0f;
-                Tail->VelQuat.y = 0.0f;
-                Tail->VelQuat.x = 0.0f;
-                Tail->Blend = 0.0f;
-                IntegrateRecord(InstanceListTail_, 0.0f);
-
-                if (IsNonzeroParticleField(AppearanceOuterTime_))
-                    ForwardEffectFloat(Child.Value, &IFxEffect::SetOuterTime, AppearanceOuterTime_);
-                if (IsNonunitParticleField(LodInput_))
-                    ForwardEffectFloat(Child.Value, &IFxEffect::SetLodInput, LodInput_);
+                // FUN_06231d30.
+                Record->Base.Appearance = this;
+                std::memcpy(&Record->Base.PosX, CapturedSix, sizeof(CapturedSix));
+                std::memcpy(&Record->Base.Duration, &Duration, sizeof(Duration));
+                std::memcpy(&Record->Base.Age, &Age, sizeof(Age));
+                Record->LifeEffect = Held.Value;
+                if (Held.Value != nullptr)
+                    Held.Value->AddRef();
+                InitializeParticleReciprocal(*Record);
             }
+            AppendParticleNode(&InstanceListHead_, &InstanceListTail_,
+                               Record != nullptr ? &Record->Base : nullptr);
+            Held.Reset();
+
+            FParticleAppRecord* const Tail = AsParticleRecord(InstanceListTail_);
+            Tail->UnusedSpawnWords_0x30[0] = 0;
+            Tail->UnusedSpawnWords_0x30[1] = 0x3f800000u;
+            Tail->UnusedSpawnWords_0x30[2] = 0;
+            Tail->UnusedSpawnWords_0x4c[0] = 0x3f800000u;
+            Tail->UnusedSpawnWords_0x4c[1] = 0;
+            Tail->UnusedSpawnWords_0x4c[2] = 0;
+            Tail->BlendQuat.w = 1.0f;
+            Tail->BlendQuat.z = 0.0f;
+            Tail->BlendQuat.y = 0.0f;
+            Tail->BlendQuat.x = 0.0f;
+            Tail->VelQuat.w = 1.0f;
+            Tail->VelQuat.z = 0.0f;
+            Tail->VelQuat.y = 0.0f;
+            Tail->VelQuat.x = 0.0f;
+            Tail->Blend = 0.0f;
+            IntegrateRecord(InstanceListTail_, 0.0f);
+
+            if (IsNonzeroParticleField(AppearanceOuterTime_))
+                ForwardEffectFloat(Child.Value, &IFxEffect::SetOuterTime, AppearanceOuterTime_);
+            if (IsNonunitParticleField(LodInput_))
+                ForwardEffectFloat(Child.Value, &IFxEffect::SetLodInput, LodInput_);
         }
         return GR_OK;
     }

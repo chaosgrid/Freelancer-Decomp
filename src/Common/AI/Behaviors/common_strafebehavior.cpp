@@ -49,7 +49,7 @@ namespace
     // null receiver -- retail dispatches through it either way.
     IObjInspect const* WatchedSelf(SystemManager* Sys)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
+        return WatchedObject(Sys->Watcher);
     }
 
     // The SystemManager+0x14fc self record (an FAiTarget, see common_aitargetlist.cpp).

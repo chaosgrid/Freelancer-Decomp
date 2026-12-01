@@ -1042,29 +1042,28 @@ namespace Archetype
         if (read_comm_ini_data(Reader))
             return true;
 
+        if (!Reader.is_value("hp_type"))
+            return false;
+
         // hp_type = <class name>, <hardpoint>, ... An unknown class (or value 0) swallows the
         // line; otherwise one LegalHpTypes entry with its hardpoint names.
-        if (Reader.is_value("hp_type"))
-        {
-            unsigned Value = 0;
-            if (!TryLookupHpType(Reader.get_value_string(0), &Value) || Value == 0)
-                return true;
-            HpAttachmentType const Type = (HpAttachmentType)Value;
-
-            LegalHps.push_back(LegalHpTypes());
-            LegalHpTypes& Entry = LegalHps.back();
-            Entry.Type = Type;
-
-            for (int Index = 1; !Reader.is_value_empty(Index); ++Index)
-            {
-                CacheString Hp;
-                Hp.Value = StringAlloc(Reader.get_value_string(Index), false);
-                Entry.Hardpoints.push_back(Hp);
-            }
+        unsigned Value = 0;
+        if (!TryLookupHpType(Reader.get_value_string(0), &Value) || Value == 0)
             return true;
-        }
+        HpAttachmentType const Type = (HpAttachmentType)Value;
 
-        return false;
+        LegalHps.push_back(LegalHpTypes());
+        LegalHpTypes& Entry = LegalHps.back();
+        Entry.Type = Type;
+
+        for (int Index = 1; !Reader.is_value_empty(Index); ++Index)
+        {
+            CacheString Hp;
+            Hp.Value = StringAlloc(Reader.get_value_string(Index), false);
+            Entry.Hardpoints.push_back(Hp);
+        }
+        return true;
+
     }
 
     // FUN_062f29a0. Returns the inner vector even when it is empty; only "no element of this

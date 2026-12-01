@@ -364,14 +364,14 @@ namespace
                     ++Candidate.Counts[Candidate.Plane.Classify(Entries[Index].Position, Entries[Index].Radius)];
                 }
                 unsigned const Score = ScoreCounts(Candidate.Counts);
-                if (Score < BestScore)
+                if (Score >= BestScore)
+                    continue;
+
+                Best = Candidate;
+                BestScore = Score;
+                if (Score == 0)
                 {
-                    Best = Candidate;
-                    BestScore = Score;
-                    if (Score == 0)
-                    {
-                        break; // leaves this row only; the outer loop runs on
-                    }
+                    break; // leaves this row only; the outer loop runs on
                 }
             }
         }
@@ -414,16 +414,16 @@ namespace
                 float const Dx = Entries[Index].Position.x - Centroid.x;
                 double const DLen = std::sqrt(((double)Dz * Dz + (double)Dy * Dy) +
                                               (double)Dx * Dx);
-                if (DLen > 0.01)
-                {
-                    double const DInv = 1.0 / DLen;
-                    float const Tx = (float)(Dx * DInv);
-                    float const Ty = (float)(Dy * DInv);
-                    float const Tz = (float)(Dz * DInv);
-                    Sum.x = Tx + Sum.x;
-                    Sum.y = Ty + Sum.y;
-                    Sum.z = Tz + Sum.z;
-                }
+                if (!(DLen > 0.01))
+                    continue;
+
+                double const DInv = 1.0 / DLen;
+                float const Tx = (float)(Dx * DInv);
+                float const Ty = (float)(Dy * DInv);
+                float const Tz = (float)(Dz * DInv);
+                Sum.x = Tx + Sum.x;
+                Sum.y = Ty + Sum.y;
+                Sum.z = Tz + Sum.z;
             }
             Len = std::sqrt(((double)(Sum.z) * Sum.z + (double)(Sum.y) * Sum.y) +
                             (double)(Sum.x) * Sum.x);
@@ -653,16 +653,16 @@ namespace
     {
         for (FListNode* Node = Head->Next; Node != Head; Node = Node->Next)
         {
-            if (&Node->Value == Value)
-            {
-                Node->Prev->Next = Node->Next;
-                Node->Next->Prev = Node->Prev;
-                Node->Next = FreeNodes;
-                FreeNodes = Node;
-                --LiveNodes;
-                --Size;
-                return;
-            }
+            if (&Node->Value != Value)
+                continue;
+
+            Node->Prev->Next = Node->Next;
+            Node->Next->Prev = Node->Prev;
+            Node->Next = FreeNodes;
+            FreeNodes = Node;
+            --LiveNodes;
+            --Size;
+            return;
         }
     }
 
@@ -1559,15 +1559,15 @@ int BspPartition::QueryRay(FSpatialRay const* Ray, FSpatialQueryResult* Result)
                                                    (double)(ToHit.y) * ToHit.y));
         QueryRayNode(Node->Children[Side], &Near, Result);
     }
-    if (Node->Children[Other] != nullptr)
-    {
-        // The far side from the hit point, with the full length again.
-        FSpatialRay Far;
-        Far.Origin = Hit;
-        Far.Direction = Ray->Direction;
-        Far.Length = Ray->Length;
-        QueryRayNode(Node->Children[Other], &Far, Result);
-    }
+    if (Node->Children[Other] == nullptr)
+        return (int)Result->Count;
+
+    // The far side from the hit point, with the full length again.
+    FSpatialRay Far;
+    Far.Origin = Hit;
+    Far.Direction = Ray->Direction;
+    Far.Length = Ray->Length;
+    QueryRayNode(Node->Children[Other], &Far, Result);
     return (int)Result->Count;
 }
 

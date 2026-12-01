@@ -85,7 +85,7 @@ void GuideBehavior::OnEngage()
     SampleElapsed = 0.0f;
     // Summed (x, z, y) and square-rooted in double, rounded once.
     Vector Pos{ 0.0f, 0.0f, 0.0f };
-    GetIfacePositionOrZero(&Pos, ObjRwFromWatchable(const_cast<Watchable*>(EscortWatcher.target())));
+    GetIfacePositionOrZero(&Pos, WatchedObject(EscortWatcher));
     double const Dx = static_cast<double>(Pos.x) - GuideDestination.x;
     double const Dy = static_cast<double>(Pos.y) - GuideDestination.y;
     double const Dz = static_cast<double>(Pos.z) - GuideDestination.z;
@@ -117,7 +117,7 @@ int GuideBehavior::OnEvaluateReadiness(float Value)
     (void)Value;
     if ((StateFlags & kBehaviorFlagDirectiveAccepted) != 0)
     {
-        IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(EscortWatcher.target()));
+        IObjRW* const Lead = WatchedObject(EscortWatcher);
         if (Lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&SysMgr->SelfTarget, Lead, GuideRange))
@@ -156,7 +156,7 @@ bool GuideBehavior::OnApplyDirective(void* DirectiveOp)
     {
         IObjRW* const Escort = SysMgr->Timers.FindVerifiedObject(&Op->GotoParams.TetherObjectId);
         EscortWatcher.set(Escort != nullptr ? static_cast<Watchable const*>(Escort) : nullptr);
-        if (ObjRwFromWatchable(const_cast<Watchable*>(EscortWatcher.target())) != nullptr)
+        if (WatchedObject(EscortWatcher) != nullptr)
         {
             EscortMaxClearance = Op->GotoParams.TetherNearRange;
             TetherFarRangeBits = *reinterpret_cast<unsigned const*>(&Op->GotoParams.TetherFarRange);
@@ -190,7 +190,7 @@ bool GuideBehavior::OnApplyDirective(void* DirectiveOp)
 void GuideBehavior::OnObjectLeftSystem(void* Arg)
 {
     unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
-    IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(EscortWatcher.target()));
+    IObjRW* const Lead = WatchedObject(EscortWatcher);
     if (Lead == nullptr)
         return;
     if (Lead->get_id() == LeftId)
@@ -241,7 +241,7 @@ void GuideBehavior::FireGuideEvent(IObjRW* Watched, FAiTarget* NavElem, int Even
 int GuideBehavior::Update()
 {
     // ---- entry guards ----
-    IObjRW* const ObjA = ObjRwFromWatchable(const_cast<Watchable*>(EscortWatcher.target()));
+    IObjRW* const ObjA = WatchedObject(EscortWatcher);
     if (ObjA == nullptr)
     {
         // Only this exit clears the flag bit.
@@ -262,7 +262,7 @@ int GuideBehavior::Update()
     int const GotoMode = GotoOp.GotoKind;
     if (GotoMode == kGotoKindObject)
     {
-        IObjRW* const ObjB = ObjRwFromWatchable(const_cast<Watchable*>(DestinationWatcher.target()));
+        IObjRW* const ObjB = WatchedObject(DestinationWatcher);
         if (ObjB == nullptr)
         {
             StateFlags = static_cast<unsigned char>(StateFlags & ~kBehaviorFlagDirectiveAccepted);

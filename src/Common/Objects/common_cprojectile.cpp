@@ -59,14 +59,14 @@ int CProjectile::update(float Dt, unsigned Flags)
 {
     CObject::update(Dt, Flags);
     Lifetime -= Dt;
-    if (OwnerSafeTime > 0.0f)
+    if (!(OwnerSafeTime > 0.0f))
+        return 0;
+
+    OwnerSafeTime -= Dt;
+    if (OwnerSafeTime <= 0.0f)
     {
-        OwnerSafeTime -= Dt;
-        if (OwnerSafeTime <= 0.0f)
-        {
-            OwnerSafeTime = 0.0f;
-            expire_safe_time();
-        }
+        OwnerSafeTime = 0.0f;
+        expire_safe_time();
     }
     return 0;
 }

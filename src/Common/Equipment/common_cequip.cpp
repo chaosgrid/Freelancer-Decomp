@@ -116,16 +116,6 @@ namespace
     }
 }
 
-namespace CmnCequip
-{
-    // The Watchable a BaseWatcher currently watches (null when the target died), as the raw
-    // pointer the action classes then step back 8 bytes from to reach the IObjRW.
-    void* WatchedTarget(BaseWatcher const& Watcher)
-    {
-        return (void*)Watcher.target();
-    }
-}
-
 CEquip::CEquip(unsigned TypeBits, CEqObj* OwnerObj, unsigned short EquipId,
                Archetype::Equipment const* ArchObj, bool bMissionFlag)
 {
@@ -313,7 +303,7 @@ bool CEquip::IsTemporary() const
 bool CEquip::CanDelete() const
 {
     // RVA 0x3adc0: equipment on a solar can never be deleted.
-    if (Owner != nullptr && (Owner->ObjectClass & CObject::ClassSolar) == CObject::ClassSolar)
+    if (Owner != nullptr && IsObjectClass(Owner, CObject::ClassSolar))
         return false;
     return IsDestroyed();
 }
@@ -492,13 +482,13 @@ long CExternalEquip::GetParentConnector(bool bSearch) const
     if (!bSearch)
         return ConnectionIndex;
     long HitInst = -1;
-    if (!FindHardpoint(Owner->EngineInstanceId, HardpointName.Value, HitInst))
-    {
-        FDUMP(kFdumpWarning,
-              "%s(%d) : *** WARNING: CExternalEquip: Object (%s) missing hardpoint (%s) for item (%s)\n",
-              kCExternalEquipSource, 0x8e, Owner->Archetype->Nickname.get_string(),
-              HardpointName.Value, Arch->Nickname.get_string());
-    }
+    if (FindHardpoint(Owner->EngineInstanceId, HardpointName.Value, HitInst))
+        return HitInst;
+
+    FDUMP(kFdumpWarning,
+          "%s(%d) : *** WARNING: CExternalEquip: Object (%s) missing hardpoint (%s) for item (%s)\n",
+          kCExternalEquipSource, 0x8e, Owner->Archetype->Nickname.get_string(),
+          HardpointName.Value, Arch->Nickname.get_string());
     return HitInst;
 }
 
@@ -570,14 +560,14 @@ bool CExternalEquip::GetCenterOfMass(Vector& Out) const
     Out.x = 0.0f;
     Out.y = 0.0f;
     Out.z = 0.0f;
-    if (IsConnected())
-    {
-        long const ConnIdx = GetParentConnector(false);
-        const Vector* Pos = DALib::g_Engine->GetInstancePosition(ConnIdx);
-        Out.x = Pos->x;
-        Out.y = Pos->y;
-        Out.z = Pos->z;
-    }
+    if (!IsConnected())
+        return false;
+
+    long const ConnIdx = GetParentConnector(false);
+    const Vector* Pos = DALib::g_Engine->GetInstancePosition(ConnIdx);
+    Out.x = Pos->x;
+    Out.y = Pos->y;
+    Out.z = Pos->z;
     return false;
 }
 

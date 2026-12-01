@@ -273,22 +273,22 @@ long __cdecl FindChild(long Instance, char const* Name)
 {
     long Found = -1;
     long Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
-    if (Child != -1)
+    if (Child == -1)
+        return Found;
+
+    do
     {
-        do
-        {
-            if (Found != -1)
-                return Found;
-            FEngineName Info = {nullptr, 0};
-            char const* ChildName = DALib::g_Engine->GetInstanceName(&Info, Child)->Text;
-            if (ChildName == nullptr)
-                ChildName = "";
-            if (_stricmp(ChildName, Name) == 0)
-                return Child;
-            Found = FindChild(Child, Name);
-            Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, Child);
-        } while (Child != -1);
-    }
+        if (Found != -1)
+            return Found;
+        FEngineName Info = {nullptr, 0};
+        char const* ChildName = DALib::g_Engine->GetInstanceName(&Info, Child)->Text;
+        if (ChildName == nullptr)
+            ChildName = "";
+        if (_stricmp(ChildName, Name) == 0)
+            return Child;
+        Found = FindChild(Child, Name);
+        Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, Child);
+    } while (Child != -1);
     return Found;
 }
 
@@ -309,17 +309,16 @@ COMMON_API long __cdecl GetRoot(long Inst)
 COMMON_API CObject* __cdecl GetRoot(CObject const* Obj)
 {
     long Inst = Obj->EngineInstanceId;
-    if (Inst != -1)
+    if (Inst == -1)
+        return const_cast<CObject*>(Obj);
+
+    long ParentInst;
+    do
     {
-        long ParentInst;
-        do
-        {
-            ParentInst = Inst;
-            Inst = DALib::g_Engine->GetInstanceParent(ParentInst);
-        } while (Inst != -1);
-        return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(ParentInst));
-    }
-    return const_cast<CObject*>(Obj);
+        ParentInst = Inst;
+        Inst = DALib::g_Engine->GetInstanceParent(ParentInst);
+    } while (Inst != -1);
+    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(ParentInst));
 }
 
 COMMON_API void __cdecl HardpointToObject(long Inst, HardpointInfo& Info)
@@ -379,14 +378,14 @@ COMMON_API int __cdecl NumHardpoints(long Inst, bool bFlag)
 
     CountHardpointsOn(Inst);
 
-    if (bFlag)
+    if (!bFlag)
+        return Count;
+
+    for (long Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, InvalidInstanceIndex);
+         Child != -1;
+         Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, Child))
     {
-        for (long Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, InvalidInstanceIndex);
-             Child != -1;
-             Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, Child))
-        {
-            CountHardpointsOn(Child);
-        }
+        CountHardpointsOn(Child);
     }
 
     return Count;

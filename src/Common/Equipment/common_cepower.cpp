@@ -66,7 +66,7 @@ bool CEPower::Update(float Dt, unsigned Flags)
         Owner->Power = (NewPower < Owner->MaxPower) ? (float)(NewPower) : Owner->MaxPower;
 
         // The thrust capacitor exists only on ships (Owner is null-tested only here).
-        if (Owner != nullptr && (Owner->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+        if (Owner != nullptr && IsObjectClass(Owner, CObject::ClassShip))
         {
             float const ThrustChargeRate =
                 IsDestroyed() ? 0.0f : PowerArch()->ThrustChargeRate;

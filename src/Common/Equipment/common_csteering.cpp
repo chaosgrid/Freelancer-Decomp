@@ -326,13 +326,13 @@ void CNudgeEngine::SetNudgeVec(Vector const& Vec)
     // Only an ordered length > 1 normalises, by the unrounded reciprocal.
     double const Len = sqrt(((double)Vec.z * Vec.z + (double)Vec.y * Vec.y) + (double)Vec.x * Vec.x);
     CurrentNudge = Vec;
-    if (Len > 1.0)
-    {
-        double const Inv = 1.0 / Len;
-        CurrentNudge.x = (float)(Inv * CurrentNudge.x);
-        CurrentNudge.y = (float)(Inv * CurrentNudge.y);
-        CurrentNudge.z = (float)(Inv * CurrentNudge.z);
-    }
+    if (!(Len > 1.0))
+        return;
+
+    double const Inv = 1.0 / Len;
+    CurrentNudge.x = (float)(Inv * CurrentNudge.x);
+    CurrentNudge.y = (float)(Inv * CurrentNudge.y);
+    CurrentNudge.z = (float)(Inv * CurrentNudge.z);
 }
 
 void CNudgeEngine::SetOwner(CShip* Ship)

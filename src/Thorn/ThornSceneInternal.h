@@ -36,12 +36,6 @@ extern I3DMathEngine* G_SceneCsysMathEngine;  // ThornSceneHelpers.cpp
     I3DMathEngine* AcquireSceneEventMathEngine()
 ;
 
-    void IdentityOrient(Matrix* Out9)
-;
-
-    unsigned int BitsAsUInt(const float* Slot)
-;
-
     // Raw DWORD pose copy (FUN_06f38950/06f38a80). Forward reads/stores
     // keep overlapping outputs right and avoid x87 conversion.
     void CopyPoseWordsForward(float* Dst, const float* Src, int Count)

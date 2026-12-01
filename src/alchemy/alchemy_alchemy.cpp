@@ -207,14 +207,13 @@ namespace AlchemyImpl
         if (RefCount_ != 0)
             --RefCount_;
         const unsigned long Next = RefCount_;
-        if (Next == 0)
-        {
-            RefCount_ = 1;
-            if (Owner_ != nullptr)
-                delete Owner_;
-            return 0;
-        }
-        return Next;
+        if (Next != 0)
+            return Next;
+
+        RefCount_ = 1;
+        if (Owner_ != nullptr)
+            delete Owner_;
+        return 0;
     }
 
     GENRESULT DACOM_API FAlchemy::QueryInterface(const char* Iid, void** Out)
@@ -346,14 +345,14 @@ namespace AlchemyImpl
         }
         const GENRESULT Result = VertexBuffer->CreateVb(
             kAlchemyVbFvf, G_MaxVertices, reinterpret_cast<unsigned int**>(&G_VbHandle), kRpBufferDynamic);
-        if (Result < 0)
-        {
-            FdumpAlchemyError(0x43, kMsgCreateVb);
-            VertexBuffer = G_RpVertexBuffer;
-            if (VertexBuffer != nullptr)
-                VertexBuffer->DestroyVb(&G_VbHandle);
-            G_VbHandle = nullptr;
-        }
+        if (Result >= 0)
+            return GR_OK;
+
+        FdumpAlchemyError(0x43, kMsgCreateVb);
+        VertexBuffer = G_RpVertexBuffer;
+        if (VertexBuffer != nullptr)
+            VertexBuffer->DestroyVb(&G_VbHandle);
+        G_VbHandle = nullptr;
         return GR_OK;
     }
 

@@ -468,23 +468,23 @@ void __cdecl Update(float Dt)
             // does the blending. Setters FUN_06343580 then FUN_06343670.
             FLControllerGolem* const Golem =
                 reinterpret_cast<FLControllerGolem*>(GetGolemController(Obj));  // CObject+0x60
-            if (Golem != nullptr)
-            {
-                IVP_Time const Now = PhySys::GetCurrentTime(Obj->PhysicsSystemId);
+            if (Golem == nullptr)
+                continue;
 
-                // Lazily cached singleton (DAT_063fc018), no null test.
-                I3DMathEngine* const GolemMath = Acquire3DMathEngine();
+            IVP_Time const Now = PhySys::GetCurrentTime(Obj->PhysicsSystemId);
 
-                // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the mode-2 branch.
-                Quaternion GolemQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-                GolemMath->MatrixToQuaternion(GolemQuat, Obj->Orientation);
-                IVP_U_Quat const GolemIvpQuat = {GolemQuat.x, GolemQuat.y, GolemQuat.z, GolemQuat.w};
+            // Lazily cached singleton (DAT_063fc018), no null test.
+            I3DMathEngine* const GolemMath = Acquire3DMathEngine();
 
-                Vector const GolemZeroSpeed = {0.0f, 0.0f, 0.0f};
+            // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the mode-2 branch.
+            Quaternion GolemQuat = {0.0f, 0.0f, 0.0f, 0.0f};
+            GolemMath->MatrixToQuaternion(GolemQuat, Obj->Orientation);
+            IVP_U_Quat const GolemIvpQuat = {GolemQuat.x, GolemQuat.y, GolemQuat.z, GolemQuat.w};
 
-                PhySys::GolemSetTargetPosition(Golem, Obj->WorldPosition, GolemZeroSpeed, Now);
-                PhySys::GolemSetTargetQuaternion(Golem, &GolemIvpQuat, Now, nullptr, 0.0f);
-            }
+            Vector const GolemZeroSpeed = {0.0f, 0.0f, 0.0f};
+
+            PhySys::GolemSetTargetPosition(Golem, Obj->WorldPosition, GolemZeroSpeed, Now);
+            PhySys::GolemSetTargetQuaternion(Golem, &GolemIvpQuat, Now, nullptr, 0.0f);
             continue;
         }
         if (Mode != PhySys::ANIM_TECHNIQUE_MERGED)

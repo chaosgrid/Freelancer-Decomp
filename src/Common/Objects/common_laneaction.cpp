@@ -223,8 +223,7 @@ void LaneAction::InitializeApproach()
     // No null tests on the cobject() result or the CEqObj narrowing.
     CObject* const Dock = (CObject*)Traveller->cobject();                 // slot 84 (+0x150)
     Dock->enable_collisions_r(false);
-    CEqObj* const DockEq = (Dock != nullptr && (Dock->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
-        ? static_cast<CEqObj*>(Dock) : nullptr;
+    CEqObj* const DockEq = ObjectCast<CEqObj>(Dock, CObject::ClassEqObj);
     DockEq->set_control_exclusion(3);
     PhySys::Controller::Register(this, Dock);
 
@@ -374,10 +373,7 @@ void LaneAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<
         {
             // No null test on the CSimple narrowing (ObjectDb +0xac).
             CObject const* const Resolved = TradelaneObj()->cobject();
-            CSimple const* const Simple =
-                (Resolved != nullptr && (Resolved->ObjectClass & CObject::ClassSimple) == CObject::ClassSimple)
-                    ? static_cast<CSimple const*>(Resolved)
-                    : nullptr;
+            CSimple const* const Simple = ObjectCast<CSimple>(Resolved, CObject::ClassSimple);
             IObjDB* const ObjDb = Simple->ObjectDb;
 
             if (ObjDb != nullptr)
@@ -548,7 +544,7 @@ void LaneAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<
     }
 
     CObject* const Committed = (CObject*)TradelaneObj()->cobject();
-    if (Committed != nullptr && (Committed->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+    if (Committed != nullptr && IsObjectClass(Committed, CObject::ClassShip))
     {
         static_cast<CShip*>(Committed)->set_tradelane_speed(LaneSpeed);
     }

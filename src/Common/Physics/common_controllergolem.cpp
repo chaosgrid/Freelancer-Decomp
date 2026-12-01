@@ -384,14 +384,14 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* EventSim,
         for (int Axis = 2; Axis >= 0; --Axis)
         {
             double const AxisForce = fabs((double)(Core->Mass) * Delta.k[Axis] * IDtSquared);
-            if (AxisForce >= MaxTranslationForce.k[Axis])
-            {
-                // Negated when the delta is below zero or unordered, hence !(>=).
-                double Clamped = (double)Core->InvMass * Dt * Dt * MaxTranslationForce.k[Axis];
-                if (!(Delta.k[Axis] >= 0.0f))
-                    Clamped = -Clamped;
-                Delta.k[Axis] = (float)(Clamped);
-            }
+            if (!(AxisForce >= MaxTranslationForce.k[Axis]))
+                continue;
+
+            // Negated when the delta is below zero or unordered, hence !(>=).
+            double Clamped = (double)Core->InvMass * Dt * Dt * MaxTranslationForce.k[Axis];
+            if (!(Delta.k[Axis] >= 0.0f))
+                Clamped = -Clamped;
+            Delta.k[Axis] = (float)(Clamped);
         }
     }
 
@@ -462,14 +462,14 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* EventSim,
         for (int Axis = 2; Axis >= 0; --Axis)
         {
             double const AxisTorque = (double)(IDt) * RotInertiaAxis[Axis] * RotDelta[Axis];
-            if (fabs(AxisTorque) >= MaxTorque.k[Axis])
-            {
-                // The sign follows the signed torque (not the delta); unordered negates.
-                double Clamped = (double)InvRotInertiaAxis[Axis] * Dt * MaxTorque.k[Axis];
-                if (!(AxisTorque >= 0.0))
-                    Clamped = -Clamped;
-                RotDelta[Axis] = (float)(Clamped);
-            }
+            if (!(fabs(AxisTorque) >= MaxTorque.k[Axis]))
+                continue;
+
+            // The sign follows the signed torque (not the delta); unordered negates.
+            double Clamped = (double)InvRotInertiaAxis[Axis] * Dt * MaxTorque.k[Axis];
+            if (!(AxisTorque >= 0.0))
+                Clamped = -Clamped;
+            RotDelta[Axis] = (float)(Clamped);
         }
     }
 

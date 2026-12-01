@@ -248,7 +248,7 @@ int SplineMoveIdea::Update(float Dt)
 
     // Move's bearing default back to pi (0x40490fdb).
     Move.Throttle = (float)BankBlend;
-    Move.MaxThrustBearing = BitsToFloat(0x40490fdbu);
+    Move.MaxThrustBearing = BitCast<float>(0x40490fdbu);
     Move.TargetKind48 = kMoveTargetPoint;
 
     // Retail dereferences the Context->Pathfind chain unconditionally.

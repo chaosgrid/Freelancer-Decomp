@@ -56,7 +56,7 @@ FireResult CEMineDropper::CanFire(Vector const& Target) const
     // RVA 0x3a270: no mine drops while the owning ship cruises.
     FireResult Result = CELauncher::CanFire(Target);
     if (Result == FireOk && Owner != nullptr &&
-        (Owner->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+        IsObjectClass(Owner, CObject::ClassShip))
     {
         CShip* Ship = static_cast<CShip*>(Owner);
         if (Ship->is_cruise_active())

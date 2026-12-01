@@ -249,31 +249,31 @@ namespace
         // A system without msg_id_prefix is an error unless it is one of the listed
         // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice in
         // retail.
-        if (Record.CommReferrable::GetMsgIdPrefix().Length == 0)
+        if (Record.CommReferrable::GetMsgIdPrefix().Length != 0)
+            return;
+
+        static char const* const kSystemsWithoutPrefix[] = {
+            "St01", "St02", "St03", "St02b", "St02c", "St03", "St03b", "Tut", "Ew05",
+            "FP7_system", "Ew06",
+        };
+        char const* Name = Record.Nickname;
+        bool bListed = false;
+        unsigned Index = 0;
+        for (; Index < sizeof(kSystemsWithoutPrefix) / sizeof(kSystemsWithoutPrefix[0]); ++Index)
         {
-            static char const* const kSystemsWithoutPrefix[] = {
-                "St01", "St02", "St03", "St02b", "St02c", "St03", "St03b", "Tut", "Ew05",
-                "FP7_system", "Ew06",
-            };
-            char const* Name = Record.Nickname;
-            bool bListed = false;
-            unsigned Index = 0;
-            for (; Index < sizeof(kSystemsWithoutPrefix) / sizeof(kSystemsWithoutPrefix[0]); ++Index)
+            if (strcmp(Name, kSystemsWithoutPrefix[Index]) == 0)
             {
-                if (strcmp(Name, kSystemsWithoutPrefix[Index]) == 0)
-                {
-                    bListed = true;
-                    break;
-                }
-            }
-            if (!bListed)
-            {
-                FDUMP(kFdumpError,
-                      "%s(%d) : *** ERROR: System \"%s\" has no msg_id_prefix information, which it "
-                      "will need to be referred to by space GCS - See TAYBRO",
-                      kSystemsSource, 0xb49, Name);
+                bListed = true;
+                break;
             }
         }
+        if (bListed)
+            return;
+
+        FDUMP(kFdumpError,
+              "%s(%d) : *** ERROR: System \"%s\" has no msg_id_prefix information, which it "
+              "will need to be referred to by space GCS - See TAYBRO",
+              kSystemsSource, 0xb49, Name);
     }
 
     struct FZoneShapeName

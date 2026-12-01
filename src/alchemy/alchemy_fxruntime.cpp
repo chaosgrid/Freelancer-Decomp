@@ -48,14 +48,13 @@ namespace AlchemyImpl
         if (RefCount_ != 0)
             --RefCount_;
         const unsigned long Next = RefCount_;
-        if (Next == 0)
-        {
-            RefCount_ = 1;
-            if (Owner_ != nullptr)
-                delete Owner_;
-            return 0;
-        }
-        return Next;
+        if (Next != 0)
+            return Next;
+
+        RefCount_ = 1;
+        if (Owner_ != nullptr)
+            delete Owner_;
+        return 0;
     }
 
     GENRESULT DACOM_API FFxRuntime::QueryInterface(const char* Iid, void** Out)

@@ -148,16 +148,15 @@ namespace AlchemyImpl
         if (RefCount_ != 0)
             --RefCount_;
         const unsigned long Next = RefCount_;
-        if (Next == 0)
-        {
-            // Retail sets the count (+0x20) back to 1 before the scalar deleting
-            // destructor (vtable+0x44), so a reentrant Release does not reach 0 again.
-            RefCount_ = 1;
-            this->~FFxEffectObject();
-            ::operator delete(this);
-            return 0;
-        }
-        return Next;
+        if (Next != 0)
+            return Next;
+
+        // Retail sets the count (+0x20) back to 1 before the scalar deleting
+        // destructor (vtable+0x44), so a reentrant Release does not reach 0 again.
+        RefCount_ = 1;
+        this->~FFxEffectObject();
+        ::operator delete(this);
+        return 0;
     }
 
     GENRESULT DACOM_API FFxEffectObject::SetTransform(unsigned long A, const Transform* B)

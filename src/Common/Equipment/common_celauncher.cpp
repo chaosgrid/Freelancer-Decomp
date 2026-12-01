@@ -296,7 +296,7 @@ FireResult CELauncher::CanFire(Vector const& Target) const
         return FireNoAmmo;
     if (Owner->CloakPercent >= 1.0f)
         return FireCloakActive;
-    if (Owner != nullptr && (Owner->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+    if (Owner != nullptr && IsObjectClass(Owner, CObject::ClassShip))
     {
         CShip* Ship = static_cast<CShip*>(Owner);
         if (Ship->is_using_tradelane())

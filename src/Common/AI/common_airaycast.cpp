@@ -633,14 +633,14 @@ int RaySegmentCapsuleIntersect(Vector const& RayOrigin, Vector const& RayDir, fl
         TTopFar = -(double)B;
         bTopRoots = true;
     }
-    if (bTopRoots)
+    if (!bTopRoots)
+        return Count;
+
+    if ((double)d3 * TTopFar + o3 >= Height)
     {
-        if ((double)d3 * TTopFar + o3 >= Height)
-        {
-            OutT[Count++] = (float)(TTopFar * InvDirLen);
-            if (Count == 2)
-                return 2;
-        }
+        OutT[Count++] = (float)(TTopFar * InvDirLen);
+        if (Count == 2)
+            return 2;
     }
 
     return Count;
@@ -662,18 +662,18 @@ bool RaySegmentCapsuleFirstHit(Vector const& RayOrigin, Vector const& RayDir, fl
     for (int i = 0; i < HitCount; ++i)
     {
         // Skips less and unordered.
-        if (Ts[i] >= 0.0f)
-        {
-            // y and z products are rounded before the origin is added; x adds the origin
-            // to the unrounded t*dx.
-            float const T = Ts[i];
-            float const Ty = T * RayDir.y;
-            float const Tz = T * RayDir.z;
-            Points[ValidCount] = Vector{ (float)((double)T * RayDir.x + RayOrigin.x),
-                                         Ty + RayOrigin.y,
-                                         Tz + RayOrigin.z };
-            ++ValidCount;
-        }
+        if (!(Ts[i] >= 0.0f))
+            continue;
+
+        // y and z products are rounded before the origin is added; x adds the origin
+        // to the unrounded t*dx.
+        float const T = Ts[i];
+        float const Ty = T * RayDir.y;
+        float const Tz = T * RayDir.z;
+        Points[ValidCount] = Vector{ (float)((double)T * RayDir.x + RayOrigin.x),
+                                     Ty + RayOrigin.y,
+                                     Tz + RayOrigin.z };
+        ++ValidCount;
     }
     *OutPoint = Points[0];
     return ValidCount > 0;

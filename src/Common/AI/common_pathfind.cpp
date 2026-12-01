@@ -381,9 +381,9 @@ void PathfindManager::RefreshAvoidance()
     PathfindOwnerObject(Owner)->is_cruise_active(bCruise);
     unsigned ObstacleType = 0;
     if (AvoidObstacleWatcher.target() != nullptr
-        && ObjRwFromWatchable(const_cast<Watchable*>(AvoidObstacleWatcher.target())) != nullptr)
+        && WatchedObject(AvoidObstacleWatcher) != nullptr)
     {
-        ObjRwFromWatchable(const_cast<Watchable*>(AvoidObstacleWatcher.target()))->get_type(ObstacleType);
+        WatchedObject(AvoidObstacleWatcher)->get_type(ObstacleType);
     }
 
     // Without blending the direction goes straight to the ThrustManager (FUN_062e8ce0).
@@ -510,14 +510,13 @@ int PathfindManager::SelectObstacleDirection(Vector* OutDirection, IObjRW** OutO
 
     // Otherwise the avoidance direction and its contact, looked up by id.
     unsigned ObjectId = 0;
-    if (Avoidance.GetAvoidDirection(OutDirection, &ObjectId))
-    {
-        *OutObstacle = Owner->ObjectDb->FindById(&ObjectId);
-        bNudgeObstacleFound = true;
-        NudgeObstacleId = static_cast<int>(ObjectId);
-        return 0;
-    }
-    return 2;
+    if (!Avoidance.GetAvoidDirection(OutDirection, &ObjectId))
+        return 2;
+
+    *OutObstacle = Owner->ObjectDb->FindById(&ObjectId);
+    bNudgeObstacleFound = true;
+    NudgeObstacleId = static_cast<int>(ObjectId);
+    return 0;
 }
 
 // ============================================================================
@@ -580,20 +579,20 @@ bool ClampPointToBoxSurface(FOrientedBox const* Box, Vector const* Src, Vector* 
         }
     }
 
-    if (!bWasOutside)
+    if (bWasOutside)
+        return bWasOutside;
+
+    int NearestAxis = 2;
+    if (Overshoot[0] >= Overshoot[1])
     {
-        int NearestAxis = 2;
-        if (Overshoot[0] >= Overshoot[1])
-        {
-            if (Overshoot[0] >= Overshoot[2])
-                NearestAxis = 0;
-        }
-        else if (Overshoot[1] >= Overshoot[2])
-        {
-            NearestAxis = 1;
-        }
-        OutAxis[NearestAxis] = static_cast<float>(_copysign(HalfExtent[NearestAxis], In[NearestAxis]));
+        if (Overshoot[0] >= Overshoot[2])
+            NearestAxis = 0;
     }
+    else if (Overshoot[1] >= Overshoot[2])
+    {
+        NearestAxis = 1;
+    }
+    OutAxis[NearestAxis] = static_cast<float>(_copysign(HalfExtent[NearestAxis], In[NearestAxis]));
 
     return bWasOutside;
 }

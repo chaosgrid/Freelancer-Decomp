@@ -175,21 +175,21 @@ bool NebulaExclusionZone::set_zone(Universe::IZone const* Zone, Universe::IZone 
     double const Immersion = Parent->GetImmersion(Zone->GetPos());
     float const Inside = (float)Immersion;
 
-    // Below 1.0 or unordered reports.
-    if (!(Immersion >= 1.0))
-    {
-        // Retail passes the two zone ids (uints) for the two %s -- undefined behaviour. The port
-        // prints the same ids as ID_String text ("0x...") instead.
-        ID_String ParentId;
-        ParentId.Id = Parent->GetId();
-        ID_String ZoneId;
-        ZoneId.Id = Zone->GetId();
-        char const* const ParentText = ParentId.get_string();
-        char const* const ZoneText = ZoneId.get_string();
-        FDUMP(kFdumpError,
-            "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zone (%s) is not fully inside nebula zone (%s)\n",
-            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1f5, ZoneText, ParentText);
-    }
+    // 1.0 and above returns at once; below 1.0 or unordered reports first.
+    if (Immersion >= 1.0)
+        return Inside > 0.0f;
+
+    // Retail passes the two zone ids (uints) for the two %s -- undefined behaviour. The port
+    // prints the same ids as ID_String text ("0x...") instead.
+    ID_String ParentId;
+    ParentId.Id = Parent->GetId();
+    ID_String ZoneId;
+    ZoneId.Id = Zone->GetId();
+    char const* const ParentText = ParentId.get_string();
+    char const* const ZoneText = ZoneId.get_string();
+    FDUMP(kFdumpError,
+        "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zone (%s) is not fully inside nebula zone (%s)\n",
+        "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1f5, ZoneText, ParentText);
 
     return Inside > 0.0f;
 }

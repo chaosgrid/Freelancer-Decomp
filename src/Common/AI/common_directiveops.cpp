@@ -571,15 +571,15 @@ SetZoneBehaviorParams::SetZoneBehaviorParams(SetZoneBehaviorParams const& Other)
 bool SetZoneBehaviorParams::validate()
 {
     // .text:062dad90. A NaN radius passes; a NaN target sum fails.
-    if (InvertMode != kInvertClearUserZone)
+    if (InvertMode == kInvertClearUserZone)
+        return true;
+
+    if (Radius == 0.0f)
+        return false;
+    if (TargetId == 0)
     {
-        if (Radius == 0.0f)
-            return false;
-        if (TargetId == 0)
-        {
-            return ((double)TargetPoint.x * TargetPoint.x + (double)TargetPoint.y * TargetPoint.y) +
-                   (double)TargetPoint.z * TargetPoint.z > 0.0;
-        }
+        return ((double)TargetPoint.x * TargetPoint.x + (double)TargetPoint.y * TargetPoint.y) +
+               (double)TargetPoint.z * TargetPoint.z > 0.0;
     }
     return true;
 }

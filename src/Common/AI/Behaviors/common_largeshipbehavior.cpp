@@ -122,17 +122,11 @@ static void RefreshAiTargetFlags(FAiTarget& Self)
     Self.bFlagsValid = 1;
 }
 
-// The owning ship's IObjInspect: SystemManager+0x08 watcher target, -8 Watchable adjust.
+// The owning ship's IObjInspect: the object of the SystemManager+0x08 watcher, or null.
 // Retail inlines it three times and re-reads it each iteration.
 static IObjInspect const* OwnerObjInspectOf(SystemManager* Sys)
 {
-    Watchable const* const Watched = Sys->Watcher.target();
-    if (Watched == nullptr)
-    {
-        return nullptr;
-    }
-    unsigned char* const Raw = reinterpret_cast<unsigned char*>(const_cast<Watchable*>(Watched)) - 8;
-    return reinterpret_cast<IObjRW*>(Raw);
+    return WatchedObject(Sys->Watcher);
 }
 
 // Retail inlines the 0x5f3759df fast length three times in Update(); the squared length and
@@ -218,16 +212,16 @@ int LargeShipBehavior::Update()
 
             // DAT_0639f540 = -0.6f here, not the -0.2f the other consumer uses. Iface is
             // dereferenced with no null test.
-            if (Attitude <= -0.6f)
-            {
-                // Retail dispatches slot +0x10 (folded with get_transform) and reads
-                // Transform+0x24.
-                Vector const& Pos = Elem->Iface->get_transform().Translation;
-                HostileCentre.x += Pos.x;
-                HostileCentre.y += Pos.y;
-                HostileCentre.z += Pos.z;
-                ++HostileCount;
-            }
+            if (!(Attitude <= -0.6f))
+                continue;
+
+            // Retail dispatches slot +0x10 (folded with get_transform) and reads
+            // Transform+0x24.
+            Vector const& Pos = Elem->Iface->get_transform().Translation;
+            HostileCentre.x += Pos.x;
+            HostileCentre.y += Pos.y;
+            HostileCentre.z += Pos.z;
+            ++HostileCount;
         }
 
         bool bBlocked = false;

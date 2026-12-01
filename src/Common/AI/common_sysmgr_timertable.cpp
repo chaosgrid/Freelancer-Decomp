@@ -274,7 +274,7 @@ bool SystemManagerTimerTable::Arm(SystemManager* Owner)
     this->Owner = Owner;
 
     // Retail re-reads the watcher here.
-    IObjRW* const Object = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    IObjRW* const Object = WatchedObject(Owner->Watcher);
     // The scanner equipment id the AI target list rebuild is gated on.
     if (Object->find_equipment(&ScannerEquipId, 1, EquipTypeScanner) != 0)
         return false;
@@ -522,14 +522,14 @@ void SystemManagerTimerTable::Update(float DeltaTime)
 
     // Decay only while the old Level is positive. The unrounded difference is tested, so
     // only a strictly negative result clamps to 0.
-    if (Level > 0.0f)
-    {
-        double const NewLevel = Level -
-            (double)DecayScale * DecayRate * DeltaTime;
-        Level = (float)NewLevel;
-        if (NewLevel < 0.0)
-            Level = 0.0f;
-    }
+    if (!(Level > 0.0f))
+        return;
+
+    double const NewLevel = Level -
+        (double)DecayScale * DecayRate * DeltaTime;
+    Level = (float)NewLevel;
+    if (NewLevel < 0.0)
+        Level = 0.0f;
 }
 
 using namespace CmnAiSteer;
@@ -560,7 +560,7 @@ namespace
     // rather than caching it; reproduced, since the watcher target can go null in between.
     IObjRW* AiOwnerObjectOf(SystemManager* Sys)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
+        return WatchedObject(Sys->Watcher);
     }
 
     // Lazily cached type flags, inlined three times in SystemManagerTimerTable::FindClosestObstacleToAvoid. Unlike
@@ -687,7 +687,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned Exclud
     {
         // Retail also re-tests the adjusted pointer (dead: only a literal 0x8 entry hits it).
         IObjRW* const CandidateObj =
-            ObjRwFromWatchable(const_cast<Watchable*>(List->Entries[Index].target()));
+            WatchedObject(List->Entries[Index]);
         if (CandidateObj == nullptr)
             continue;
 

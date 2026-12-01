@@ -283,18 +283,17 @@ bool IBehaviorManager::enable_maneuver(int Maneuver, bool bEnable)
 
 EvaluateResult IBehaviorManager::external_player_evaluate(int PlayerIndex)
 {
-    // 0x062d3f40, RET 4. Otherwise tail-jumps into BehaviorDispatchTable[PlayerIndex]'s
-    // evaluate (+0x18) with the raw dword at +0xdc (BehaviorTimerC) replacing the argument; no
-    // null test on the entry.
-    if ((LockManeuversByte == 0 || PlayerIndex == CurrentBehaviorIndex) &&
-        ((ManeuverMask & (2u << (static_cast<unsigned int>(PlayerIndex) & 0x1f))) == 0))
-    {
-        Behavior* const Current = BehaviorDispatchTable[PlayerIndex];
-        unsigned int ContextParam = 0;
-        std::memcpy(&ContextParam, &BehaviorTimerC, sizeof(ContextParam));
-        return Current->evaluate(ContextParam);
-    }
-    return EvalSkip;
+    // 0x062d3f40, RET 4. When the player may use the maneuver, tail-jumps into
+    // BehaviorDispatchTable[PlayerIndex]'s evaluate (+0x18) with the raw dword at +0xdc
+    // (BehaviorTimerC) replacing the argument; no null test on the entry.
+    if (!((LockManeuversByte == 0 || PlayerIndex == CurrentBehaviorIndex) &&
+        ((ManeuverMask & (2u << (static_cast<unsigned int>(PlayerIndex) & 0x1f))) == 0)))
+        return EvalSkip;
+
+    Behavior* const Current = BehaviorDispatchTable[PlayerIndex];
+    unsigned int ContextParam = 0;
+    std::memcpy(&ContextParam, &BehaviorTimerC, sizeof(ContextParam));
+    return Current->evaluate(ContextParam);
 }
 
 bool IBehaviorManager::get_camera_level_status()
@@ -1025,7 +1024,7 @@ void IBehaviorManager::InsertNotification(IObjRW* Target, unsigned Extra, float 
         return;
     // ObjectClass & 0x103 == 0x103 -> CEqObj-derived.
     CObject* OwnerObj = const_cast<CObject*>(Owner);
-    if ((static_cast<unsigned>(OwnerObj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(OwnerObj, CObject::ClassEqObj))
         return;
     IBehaviorManager* Mgr = static_cast<CEqObj*>(OwnerObj)->get_behavior_interface();
     if (Mgr == nullptr)
@@ -1329,7 +1328,7 @@ void IBehaviorManager::UpdateBehaviorTick(float Dt)
                             // manager and asks its dock behavior ([+0x190], table[7]).
                             CObject const* const PartnerObj = Partner->cobject();
                             if (PartnerObj != nullptr
-                                && (static_cast<unsigned>(PartnerObj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                                && IsObjectClass(PartnerObj, CObject::ClassShip))
                             {
                                 IBehaviorManager* const PartnerMgr =
                                     static_cast<CEqObj*>(const_cast<CObject*>(PartnerObj))->get_behavior_interface();
@@ -1699,7 +1698,7 @@ bool IBehaviorManager::SetCurrentBehavior(int NewIndex, bool bForce, void* Direc
     // No guard on the watched object; a CEqObj owner gets the new index in CEqObj+0x1a0.
     IObjRW* const WatchedObj = ObjRwFromWatchable(WatchablePtr);
     CObject const* const Owned = WatchedObj->cobject();
-    if (Owned != nullptr && (static_cast<unsigned>(Owned->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+    if (Owned != nullptr && IsObjectClass(Owned, CObject::ClassEqObj))
     {
         static_cast<CEqObj*>(const_cast<CObject*>(Owned))->BehaviorIndex = EffectiveIndex;
     }
@@ -1764,7 +1763,7 @@ void IBehaviorManager::OnEvent(FBehaviorManagerEvent const* Event)
         CObject const* const WatchedCobj =
             ObjRwFromWatchable(WatchablePtr)->cobject();
         if (WatchedCobj != nullptr &&
-            (static_cast<unsigned int>(WatchedCobj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            IsObjectClass(WatchedCobj, CObject::ClassShip))
             static_cast<CShip*>(const_cast<CObject*>(WatchedCobj))->leaving_system_update(LeftId);
 
         if (LeftId == Sys->SelfTarget.Iface->get_id())

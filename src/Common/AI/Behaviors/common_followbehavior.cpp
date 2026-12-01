@@ -41,20 +41,20 @@ FollowBehavior::FollowBehavior(int InTypeId)
 void FollowBehavior::OnEngage()
 {
     BaseFollowerBehavior::OnEngage();
-    IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target()));
+    IObjRW* const Lead = WatchedObject(LeadWatcher);
     if (Lead == nullptr)
         return;
     (void)ObjAffectOf(Lead)->add_follow_follower(OwnerContext);
     // Retail re-reads the watcher here (FUN_062ec970).
     SysMgr->FormationLeaders.SetFollowLeader(
-        ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target())));
+        WatchedObject(LeadWatcher));
 }
 
 // Slot 4, FUN_062ccce0.
 void FollowBehavior::OnDisengage()
 {
     BaseFollowerBehavior::OnDisengage();
-    IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target()));
+    IObjRW* const Lead = WatchedObject(LeadWatcher);
     if (Lead == nullptr)
         return;
     (void)ObjAffectOf(Lead)->remove_follow_follower(OwnerContext);
@@ -65,7 +65,7 @@ void FollowBehavior::OnDisengage()
 int FollowBehavior::OnEvaluateReadiness(float Value)
 {
     (void)Value;
-    IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target()));
+    IObjRW* const Lead = WatchedObject(LeadWatcher);
     if ((StateFlags & kBehaviorFlagDirectiveAccepted) == 0 || Lead == nullptr)
     {
         Readiness = (bDisabled != 0) ? 3 : 2;
@@ -108,7 +108,7 @@ bool FollowBehavior::OnApplyDirective(void* Param)
         IObjRW* const Candidate = SysMgr->Timers.FindVerifiedObject(&Op->TargetId);
         LeadWatcher.set(Candidate);
 
-        if (ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target())) != nullptr)
+        if (WatchedObject(LeadWatcher) != nullptr)
         {
             Offset290.x = Op->FollowOffsetX;
             Offset290.y = Op->FollowOffsetY;
@@ -123,7 +123,7 @@ bool FollowBehavior::OnApplyDirective(void* Param)
             (void)ObjAffectOf(OwnerContext)->set_follow_offset(Offset290); // no null test
 
             SysMgr->FormationLeaders.SetFollowLeader(
-                ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target())));
+                WatchedObject(LeadWatcher));
 
             StateFlags = static_cast<unsigned char>(StateFlags | kBehaviorFlagDirectiveAccepted);
             return true;
@@ -147,7 +147,7 @@ namespace
 // nothing" sentinel, because 8 - 8 is 0 anyway.
 IObjRW* LeaderObjectOf(BaseWatcher const& Watcher)
 {
-    return ObjRwFromWatchable(const_cast<void*>(static_cast<void const*>(Watcher.target())));
+    return WatchedObject(Watcher);
 }
 
 // Lazy per-frame bounds refill, inlined twice into UpdateFollowerSteering (062cd236,

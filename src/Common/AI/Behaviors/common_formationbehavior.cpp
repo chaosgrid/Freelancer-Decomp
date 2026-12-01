@@ -78,7 +78,7 @@ int FormationBehavior::OnEvaluateReadiness(float Value)
             ? reinterpret_cast<Watchable const*>(reinterpret_cast<unsigned char*>(Default) + 8)
             : nullptr);
     }
-    if (ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target())) != nullptr)
+    if (WatchedObject(LeadWatcher) != nullptr)
         Result = 1;
     Readiness = (bDisabled != 0) ? 3 : Result;
     return Readiness;
@@ -251,8 +251,7 @@ void FormationBehavior::UpdateFollowerSteering()
             : nullptr);
     }
 
-    IObjRW* const Leader = ObjRwFromWatchable(
-        const_cast<void*>(static_cast<void const*>(LeadWatcher.target())));
+    IObjRW* const Leader = WatchedObject(LeadWatcher);
     if (Leader == nullptr)
         return;
 
@@ -267,8 +266,7 @@ void FormationBehavior::UpdateFollowerSteering()
 
     // The leader's own formation offset; retail re-unwraps the watcher for it.
     Vector LeaderFormationOffset{ 0.0f, 0.0f, 0.0f };
-    (void)ObjRwFromWatchable(const_cast<void*>(static_cast<void const*>(
-        LeadWatcher.target())))->get_formation_offset(LeaderFormationOffset);
+    (void)WatchedObject(LeadWatcher)->get_formation_offset(LeaderFormationOffset);
 
     I3DMathEngine* const Math = Acquire3DMathEngine();
 
@@ -369,8 +367,7 @@ Vector FormationBehavior::GetRotatedOffset()
     Vector FormationOffsetLocal{ 0.0f, 0.0f, 0.0f };
     (void)OwnerContext->get_formation_offset(FormationOffsetLocal);   // no null test
 
-    IObjRW* const Leader = ObjRwFromWatchable(
-        const_cast<void*>(static_cast<void const*>(LeadWatcher.target())));
+    IObjRW* const Leader = WatchedObject(LeadWatcher);
 
     // The 3x3 rotation only.
     Matrix const LeaderBasis = Behavior_GetTransform(Leader)->Rotation;

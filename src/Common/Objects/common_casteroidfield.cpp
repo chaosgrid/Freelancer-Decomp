@@ -358,25 +358,25 @@ void CAsteroidField::load(INI_Reader& Reader, int CubeSizeParm)
                     // "_difficulty" but stores nothing for them (see LootableZoneEntry).
                 } while (Reader.read_value());
 
-                if (bHasDynamicLoot)
+                if (!bHasDynamicLoot)
+                    continue;
+
+                if (NamedZone != nullptr)
                 {
-                    if (NamedZone != nullptr)
-                    {
-                        NamedZone->SetLootableInfo(Entry);   // slot +0x8c
-                        LootZones.push_back(NamedZone);
-                    }
-                    else if (Zone != nullptr)
-                    {
-                        // The field's own zone (+0x28) takes it; not added to LootZones.
-                        Zone->SetLootableInfo(Entry);
-                    }
-                    else
-                    {
-                        FDUMP(kFdumpError,
-                              "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
-                              "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x246,
-                              Reader.get_file_name());
-                    }
+                    NamedZone->SetLootableInfo(Entry);   // slot +0x8c
+                    LootZones.push_back(NamedZone);
+                }
+                else if (Zone != nullptr)
+                {
+                    // The field's own zone (+0x28) takes it; not added to LootZones.
+                    Zone->SetLootableInfo(Entry);
+                }
+                else
+                {
+                    FDUMP(kFdumpError,
+                          "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
+                          "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x246,
+                          Reader.get_file_name());
                 }
             }
         }

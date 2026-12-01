@@ -310,20 +310,19 @@ namespace Archetype
             return true;
         }
 
-        if (Reader.is_value("hp_gun_type"))
-        {
-            unsigned Index = 0;
-            while (!Reader.is_value_empty(Index))
-            {
-                unsigned HpType = 0;
-                if (TryLookupHpType(Reader.get_value_string(Index), &HpType))
-                    PushGunHpType(*this, HpType);
-                Index += 1;
-            }
-            return true;
-        }
+        if (!Reader.is_value("hp_gun_type"))
+            return false;
 
-        return false;
+        unsigned Index = 0;
+        while (!Reader.is_value_empty(Index))
+        {
+            unsigned HpType = 0;
+            if (TryLookupHpType(Reader.get_value_string(Index), &HpType))
+                PushGunHpType(*this, HpType);
+            Index += 1;
+        }
+        return true;
+
     }
 
     void Gun::redefine(Root const& Other)

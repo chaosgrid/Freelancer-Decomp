@@ -775,7 +775,7 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* Handle, unsigned FilterA
         CObject* const Root = GetRoot(static_cast<CObject*>(Intruder->client_data));
         if (Root == nullptr)
             continue;
-        if ((uint8_t)((unsigned)Root->ObjectClass & CObject::ClassSimple) != CObject::ClassSimple)
+        if (!IsObjectClass(Root, CObject::ClassSimple))
             continue;
         CSimple* const Simple = static_cast<CSimple*>(Root);
         if ((Simple->TypeBits & FilterA) == 0)

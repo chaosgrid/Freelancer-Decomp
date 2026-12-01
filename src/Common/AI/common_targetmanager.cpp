@@ -117,14 +117,14 @@ void TargetManager::SetAttackState(int NewState)
         {
             unsigned int TargetId = 0;
             IObjRW* Target = nullptr;
-            ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()))->get_target(Target);
+            WatchedObject(Sys->Watcher)->get_target(Target);
             if (Target != nullptr)
             {
                 TargetId = Target->get_id();
             }
 
             // The owner is re-resolved here.
-            unsigned int const OwnerId = ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()))->get_id();
+            unsigned int const OwnerId = WatchedObject(Sys->Watcher)->get_id();
             Listener->combat_state_notification(pub::AI::ContentCallback::CSNEngage, OwnerId, TargetId);
         }
 
@@ -137,14 +137,14 @@ void TargetManager::SetAttackState(int NewState)
     case kAttackStateNoEngage:
         if (Listener != nullptr)
         {
-            unsigned int const OwnerId = ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()))->get_id();
+            unsigned int const OwnerId = WatchedObject(Sys->Watcher)->get_id();
             Listener->combat_state_notification(pub::AI::ContentCallback::CSNNoEngage, OwnerId, 0);
         }
         break;
     case kAttackStateCombatOver:
         if (Listener != nullptr)
         {
-            unsigned int const OwnerId = ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()))->get_id();
+            unsigned int const OwnerId = WatchedObject(Sys->Watcher)->get_id();
             Listener->combat_state_notification(pub::AI::ContentCallback::CSNCombatOver, OwnerId, 0);
         }
         break;
@@ -243,7 +243,7 @@ bool TargetManager::enumerate_equip(unsigned short Id, unsigned Type)
         TargetManager_EnsurePhysicalCacheFresh(Owner);
 
         IObjRW* Target = nullptr;
-        IObjRW* const Obj = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+        IObjRW* const Obj = WatchedObject(Owner->Watcher);
         Obj->get_target(Target);
 
         Vector SubCenter;
@@ -322,21 +322,21 @@ void TargetManager::UpdateCommitTimer(float Dt)
         return;
     double const Sum = (double)(Dt) + CommitTimer;
     CommitTimer = (float)(Sum);
-    if (Sum > 10.0)
-    {
-        CommitTimer = 0.0f;
-        AnchorPosition.z = 0.0f;
-        AnchorPosition.y = 0.0f;
-        AnchorPosition.x = 0.0f;
-        bCommitted = false;
-    }
+    if (!(Sum > 10.0))
+        return;
+
+    CommitTimer = 0.0f;
+    AnchorPosition.z = 0.0f;
+    AnchorPosition.y = 0.0f;
+    AnchorPosition.x = 0.0f;
+    bCommitted = false;
 }
 
 IObjRW* TargetManager::GetTarget() const
 {
     // FUN_062ed5a0. The owner object is not null-tested, as in retail.
     IObjRW* Target = nullptr;
-    IObjRW* const Obj = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    IObjRW* const Obj = WatchedObject(Owner->Watcher);
     Obj->get_target(Target);
     return Target;
 }
@@ -345,7 +345,7 @@ unsigned short TargetManager::GetSubTarget() const
 {
     // FUN_062ed5e0; resolved as in GetTarget.
     unsigned short SubTarget = SUBOBJ_ID_NONE;
-    IObjRW* const Obj = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    IObjRW* const Obj = WatchedObject(Owner->Watcher);
     Obj->get_subtarget(SubTarget);
     return SubTarget;
 }
@@ -356,7 +356,7 @@ double TargetManager::GetHostilePowerRatio()
     float Hostile = 0.0f;
 
     // The owner object is not null-tested, as in retail.
-    IObjRW* const Self = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    IObjRW* const Self = WatchedObject(Owner->Watcher);
     float Own = (float)(Self->get_toughness());
 
     TargetManager_EnsurePhysicalCacheFresh(Owner);
@@ -564,7 +564,7 @@ FAiTarget* TargetManager::SelectAttackCandidate(
 
             // The owner object is not null-tested, as in retail.
             Vector const OwnerPos =
-                ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()))->get_position();
+                WatchedObject(Owner->Watcher)->get_position();
 
             // FAiTarget::RefreshPos inlined (guard raised before the call).
             if (cand->bPosValid == 0)
@@ -610,7 +610,7 @@ FAiTarget* TargetManager::SelectAttackCandidate(
             // Slot 0x150 is cobject(), declared as returning CObject const*. This site needs
             // the CShip it actually is -- the 0x503 class mask below is CObject::ObjectClass.
             CShip* ship = (CShip*)candIface->cobject();
-            if (ship == nullptr || ((unsigned)ship->ObjectClass & CObject::ClassShip) != CObject::ClassShip)
+            if (ship == nullptr || !IsObjectClass(ship, CObject::ClassShip))
             {
                 continue;
             }
@@ -659,22 +659,22 @@ FAiTarget* TargetManager::SelectAttackCandidate(
             }
             int pickIndex = scaledIndex;
 
-            if (StickyTarget != nullptr)
+            if (StickyTarget == nullptr)
+                return candidatesOut[pickIndex];
+
+            bool found = false;
+            int j = 0;
+            for (; j < matchCount; ++j)
             {
-                bool found = false;
-                int j = 0;
-                for (; j < matchCount; ++j)
+                // The candidate's +0x84 Iface compared with the sticky object (IObjInspect
+                // is IObjRW's base at offset 0, so the pointer values are the same).
+                if (candidatesOut[j]->Iface == StickyTarget)
                 {
-                    // The candidate's +0x84 Iface compared with the sticky object (IObjInspect
-                    // is IObjRW's base at offset 0, so the pointer values are the same).
-                    if (candidatesOut[j]->Iface == StickyTarget)
-                    {
-                        found = true;
-                        break;
-                    }
+                    found = true;
+                    break;
                 }
-                pickIndex = found ? j : scaledIndex;
             }
+            pickIndex = found ? j : scaledIndex;
 
             return candidatesOut[pickIndex];
         }
@@ -691,12 +691,12 @@ FAiTarget* TargetManager::SelectAttackCandidate(
 static void NotifyOverrideCommitTail(SystemManager* Sys)
 {
     IObjRW* OwnerTarget = nullptr;
-    ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()))->get_target(OwnerTarget);
+    WatchedObject(Sys->Watcher)->get_target(OwnerTarget);
     if (OwnerTarget == nullptr)
     {
         return;
     }
-    IObjRW* const Owner = ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
+    IObjRW* const Owner = WatchedObject(Sys->Watcher);
     static_cast<IObjAffect*>(Owner)->set_target(nullptr, SUBOBJ_ID_NONE, -1);
 }
 
@@ -712,7 +712,7 @@ void TargetManager::UpdateAttackTargetOverride()
     IBehaviorManager* behaviorMgr = Sys->Owner;
     // Loaded at entry; the receiver of the two user-zone probes.
     PathfindManager* const probe = behaviorMgr->Pathfind;
-    IObjRW* const owner0 = ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
+    IObjRW* const owner0 = WatchedObject(Sys->Watcher);
     // Sys+0x1584, the personality; JobParams is at +0x2A0 (Sys+0x1824).
     pub::AI::Personality::JobStruct const& Job = Sys->PersonalityData.JobParams;
 
@@ -734,23 +734,21 @@ void TargetManager::UpdateAttackTargetOverride()
     if (overrideTarget != nullptr && overrideTarget != owner0)
     {
         unsigned char const committedFlag = Sys->FormationLeaders.bLeaderIdleFormation;
-        if (committedFlag != 1)
-        {
-            // LAB_062ed83d: with JobParams.bWaitForLeaderTarget set and a leader without a
-            // target, suppress this tick. Otherwise skip the directive gate and go on to the
-            // committed check; the override is not applied on this path either way.
-            overrideTarget->get_target(directiveProbeTarget);
-            if (Job.bWaitForLeaderTarget == 1 && directiveProbeTarget == nullptr)
-            {
-                return;
-            }
-            skipDirectiveGate = true;
-        }
-        else
+        if (committedFlag == 1)
         {
             NotifyOverrideCommitTail(Sys);
             return;
         }
+
+        // LAB_062ed83d: with JobParams.bWaitForLeaderTarget set and a leader without a
+        // target, suppress this tick. Otherwise skip the directive gate and go on to the
+        // committed check; the override is not applied on this path either way.
+        overrideTarget->get_target(directiveProbeTarget);
+        if (Job.bWaitForLeaderTarget == 1 && directiveProbeTarget == nullptr)
+        {
+            return;
+        }
+        skipDirectiveGate = true;
     }
 
     // --- LAB_062ed866: directive gate ---
@@ -775,7 +773,7 @@ void TargetManager::UpdateAttackTargetOverride()
 
     // The owner object is not null-tested, as in retail.
     Vector const selfPos =
-        ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()))->get_position();
+        WatchedObject(Sys->Watcher)->get_position();
 
     bool committedThisTick = false;
     if (AttackState == kAttackStateEngaged)
@@ -931,7 +929,7 @@ void TargetManager::UpdateAttackTargetOverride()
         {
             CShip* const candShip =
                 (CShip*)cand->Iface->cobject();
-            if (candShip != nullptr && ((unsigned)candShip->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+            if (candShip != nullptr && IsObjectClass(candShip, CObject::ClassShip))
             {
                 TargetedEnemyCount = candShip->get_targeted_enemy_count();
             }
@@ -1072,7 +1070,7 @@ void TargetManager::UpdateAttackTargetOverride()
         // The current target is the sticky candidate; retail re-reads the owner here, with no
         // null guard.
         IObjRW* stickyTarget = nullptr;
-        ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()))->get_target(stickyTarget);
+        WatchedObject(Owner->Watcher)->get_target(stickyTarget);
 
         FAiTarget* const selected = SelectAttackCandidate(candidateSlots, matchCount,
                                                           stickyTarget, &selectionPriority);
@@ -1091,7 +1089,7 @@ void TargetManager::UpdateAttackTargetOverride()
             unsigned const subObjNone = 0; // SUBOBJ_ID_NONE
             // The owner is re-resolved with no null guard, as in retail.
             IObjRW* currentTarget = nullptr;
-            ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()))->get_target(currentTarget);
+            WatchedObject(Owner->Watcher)->get_target(currentTarget);
 
             bool bAlreadyOnTarget = (static_cast<void*>(currentTarget) == static_cast<void*>(selectedIface));
             if (!bAlreadyOnTarget && currentTarget != nullptr && selectedIface != nullptr)
@@ -1102,7 +1100,7 @@ void TargetManager::UpdateAttackTargetOverride()
             }
             if (!bAlreadyOnTarget)
             {
-                (void)static_cast<IObjAffect*>(ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target())))
+                (void)static_cast<IObjAffect*>(WatchedObject(Owner->Watcher))
                     ->set_target(static_cast<IObjRW*>(selectedIface), (unsigned short)subObjNone, -1);
             }
 
@@ -1118,13 +1116,13 @@ void TargetManager::UpdateAttackTargetOverride()
                 // Leader-override path: the owner is re-pointed at the leader's target
                 // (directiveProbeTarget) unless already on it. No null guards on the owner.
                 IObjRW* ownerTargetD = nullptr;
-                ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()))->get_target(ownerTargetD);
+                WatchedObject(Owner->Watcher)->get_target(ownerTargetD);
                 if (directiveProbeTarget == ownerTargetD)
                 {
                     return;
                 }
                 IObjRW* ownerTargetE = nullptr;
-                ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()))->get_target(ownerTargetE);
+                WatchedObject(Owner->Watcher)->get_target(ownerTargetE);
                 if (ownerTargetE == directiveProbeTarget)
                 {
                     return;
@@ -1138,7 +1136,7 @@ void TargetManager::UpdateAttackTargetOverride()
                         return;
                     }
                 }
-                (void)static_cast<IObjAffect*>(ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target())))
+                (void)static_cast<IObjAffect*>(WatchedObject(Owner->Watcher))
                     ->set_target(directiveProbeTarget, (unsigned short)subObjNone, -1);
                 return;
             }
@@ -1146,8 +1144,8 @@ void TargetManager::UpdateAttackTargetOverride()
             // No leader override: push the new target onto every non-player formation
             // follower of the owner's ship instead.
             CShip* ownerShip = (CShip*)
-                ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()))->cobject();
-            if (ownerShip == nullptr || ((unsigned)ownerShip->ObjectClass & CObject::ClassShip) != CObject::ClassShip)
+                WatchedObject(Owner->Watcher)->cobject();
+            if (ownerShip == nullptr || !IsObjectClass(ownerShip, CObject::ClassShip))
             {
                 ownerShip = nullptr;
             }
@@ -1176,10 +1174,10 @@ void TargetManager::UpdateAttackTargetOverride()
     // When the owner still holds a target, retail clears it. No null guards on the owner.
     {
         IObjRW* previousTarget = nullptr;
-        ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()))->get_target(previousTarget);
+        WatchedObject(Owner->Watcher)->get_target(previousTarget);
         if (previousTarget != nullptr)
         {
-            (void)static_cast<IObjAffect*>(ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target())))
+            (void)static_cast<IObjAffect*>(WatchedObject(Owner->Watcher))
                 ->set_target(nullptr, SUBOBJ_ID_NONE, -1);
         }
     }
@@ -1193,7 +1191,7 @@ bool TargetManager::RetargetOwner(IObjRW* Target, unsigned short SubTarget)
 {
     // No null guard on the ship, as in retail.
     IObjRW* Current = nullptr;
-    IObjRW* const Ship = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    IObjRW* const Ship = WatchedObject(Owner->Watcher);
     Ship->get_target(Current);
 
     if (Current == Target)
@@ -1203,7 +1201,7 @@ bool TargetManager::RetargetOwner(IObjRW* Target, unsigned short SubTarget)
         return true;
 
     // The ship is re-resolved, then its IObjAffect sub-object.
-    IObjRW* const Again = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    IObjRW* const Again = WatchedObject(Owner->Watcher);
     static_cast<IObjAffect*>(Again)->set_target(Target, SubTarget, -1);
     return true;
 }

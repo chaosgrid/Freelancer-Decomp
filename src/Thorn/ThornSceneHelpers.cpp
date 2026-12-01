@@ -44,22 +44,6 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         return G_SceneEventMathEngine;
     }
 
-    void IdentityOrient(Matrix* Out9)
-    {
-        std::memset(Out9, 0, sizeof(float) * 9);
-        Out9->E[0][0] = 1.0f;
-        Out9->E[1][1] = 1.0f;
-        Out9->E[2][2] = 1.0f;
-    }
-
-    unsigned int BitsAsUInt(const float* Slot)
-    {
-        unsigned int Value = 0;
-        if (Slot != nullptr)
-            std::memcpy(&Value, Slot, sizeof(Value));
-        return Value;
-    }
-
     // Raw DWORD pose copy (FUN_06f38950/06f38a80). Forward reads/stores
     // keep overlapping outputs right and avoid x87 conversion.
     void CopyPoseWordsForward(float* Dst, const float* Src, int Count)
@@ -470,22 +454,22 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
             Entity->D3dLightControl->SetLight(&Live.Type);
         }
         ILightControl* Light = Entity->LightControl;
-        if (Light != nullptr)
-        {
-            int Color[3];
-            Color[0] = LightColorToInteger(&Live.Diffuse[0]);
-            Color[1] = LightColorToInteger(&Live.Diffuse[1]);
-            Color[2] = LightColorToInteger(&Live.Diffuse[2]);
-            Light->SetColor(Color);
-            Entity->LightControl->SetDirection(&Live.Direction);
-            Entity->LightControl->SetRange(Live.Range);
-            if (Live.Type == kThornLightPoint)
-                Entity->LightControl->SetCutoff(-1.0f);
-            else
-                Entity->LightControl->SetCutoff(Live.Cutoff * PiOver180);
-            Entity->LightControl->SetInfinite((Live.Type == kThornLightDirect) ? 1 : 0);
-            Entity->LightControl->SetOn(Live.On);
-        }
+        if (Light == nullptr)
+            return;
+
+        int Color[3];
+        Color[0] = LightColorToInteger(&Live.Diffuse[0]);
+        Color[1] = LightColorToInteger(&Live.Diffuse[1]);
+        Color[2] = LightColorToInteger(&Live.Diffuse[2]);
+        Light->SetColor(Color);
+        Entity->LightControl->SetDirection(&Live.Direction);
+        Entity->LightControl->SetRange(Live.Range);
+        if (Live.Type == kThornLightPoint)
+            Entity->LightControl->SetCutoff(-1.0f);
+        else
+            Entity->LightControl->SetCutoff(Live.Cutoff * PiOver180);
+        Entity->LightControl->SetInfinite((Live.Type == kThornLightDirect) ? 1 : 0);
+        Entity->LightControl->SetOn(Live.On);
     }
 
     // FUN_06f409a0: GeoControl GetPosition, then the inline parent inverse and
@@ -495,16 +479,16 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         if (Entity->GeoControl == nullptr)
             return;
         Entity->GeoControl->GetPosition(Position);
-        if (Entity->ParentCsys != nullptr)
-        {
-            const FThornCsys* Parent = Entity->ParentCsys;
-            Transform Inv;
-            InvertEventParentCsys(&Inv, Parent, EEventInverseNegateOrder::Position);
-            I3DMathEngine* Math = AcquireSceneEventMathEngine();
-            Vector Result;
-            SceneMathTransform(Math, &Result, &Inv, Position);
-            std::memcpy(Position, &Result, sizeof(Result));
-        }
+        if (Entity->ParentCsys == nullptr)
+            return;
+
+        const FThornCsys* Parent = Entity->ParentCsys;
+        Transform Inv;
+        InvertEventParentCsys(&Inv, Parent, EEventInverseNegateOrder::Position);
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        Vector Result;
+        SceneMathTransform(Math, &Result, &Inv, Position);
+        std::memcpy(Position, &Result, sizeof(Result));
     }
 
     // FUN_06f40b30: GeoControl GetOrientation, then the inline parent inverse
@@ -515,16 +499,16 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
         if (Entity->GeoControl == nullptr)
             return;
         Entity->GeoControl->GetOrientation(Orientation);
-        if (Entity->ParentCsys != nullptr)
-        {
-            const FThornCsys* Parent = Entity->ParentCsys;
-            Transform Inv;
-            InvertEventParentCsys(&Inv, Parent, EEventInverseNegateOrder::Orientation);
-            I3DMathEngine* Math = AcquireSceneEventMathEngine();
-            Matrix Result;
-            SceneMathMulMatrix(Math, &Result, &Inv.Rotation, Orientation);
-            std::memcpy(Orientation, &Result, sizeof(Result));
-        }
+        if (Entity->ParentCsys == nullptr)
+            return;
+
+        const FThornCsys* Parent = Entity->ParentCsys;
+        Transform Inv;
+        InvertEventParentCsys(&Inv, Parent, EEventInverseNegateOrder::Orientation);
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        Matrix Result;
+        SceneMathMulMatrix(Math, &Result, &Inv.Rotation, Orientation);
+        std::memcpy(Orientation, &Result, sizeof(Result));
     }
 
     // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
@@ -556,15 +540,15 @@ I3DMathEngine* G_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Re
             Entity->CameraControl->SetNear(&Entity->CameraRuntimeProps[1]);
             Entity->CameraControl->SetFar(&Entity->CameraRuntimeProps[2]);
         }
-        if (Entity->Snap.Type != kThornEntityMonitor)
+        if (Entity->Snap.Type == kThornEntityMonitor)
+            return;
+
+        FThornMonitorLinkNode* Node = Entity->MonitorLinks.Sentinel->Next;
+        while (Node != Entity->MonitorLinks.Sentinel)
         {
-            FThornMonitorLinkNode* Node = Entity->MonitorLinks.Sentinel->Next;
-            while (Node != Entity->MonitorLinks.Sentinel)
-            {
-                ApplyCameraProps(Node->Entity, Entity->CameraRuntimeProps);
-                // Next is read after the child callback, not before.
-                Node = Node->Next;
-            }
+            ApplyCameraProps(Node->Entity, Entity->CameraRuntimeProps);
+            // Next is read after the child callback, not before.
+            Node = Node->Next;
         }
     }
 

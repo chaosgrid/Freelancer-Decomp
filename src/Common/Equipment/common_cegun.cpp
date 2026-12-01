@@ -288,7 +288,7 @@ bool CEGun::Activate(bool bOn)
     bool WasActive = IsActive();
     bool Result = CEquip::Activate(bOn);
     if (WasActive != Result && Owner != nullptr &&
-        (Owner->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+        IsObjectClass(Owner, CObject::ClassShip))
     {
         static_cast<CShip*>(Owner)->GunStatsDirty = 1;
     }
@@ -336,18 +336,17 @@ FireResult CEGun::CanFire(Vector const& Target) const
     double const Dot = (double)(Norm.z) * Dir.z + (double)(Norm.y) * Dir.y +
                        (double)(Norm.x) * Dir.x;
     double const ConeCos = X87Cos((double)(ConeAngle));
-    if (ConeCos < Dot)
+    if (!(ConeCos < Dot))
+        return FireMuzzleCone;
+
+    if (Owner != nullptr &&
+        IsObjectClass(Owner, CObject::ClassShip))
     {
-        if (Owner != nullptr &&
-            (Owner->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-        {
-            CShip* Ship = static_cast<CShip*>(Owner);
-            if (Ship->is_cruise_active())
-                return FireCruise;
-        }
-        return FireOk;
+        CShip* Ship = static_cast<CShip*>(Owner);
+        if (Ship->is_cruise_active())
+            return FireCruise;
     }
-    return FireMuzzleCone;
+    return FireOk;
 }
 
 void CEGun::ConsumeFireResources()
@@ -415,18 +414,18 @@ void CEGun::ComputeLaunchInfo_OneBarrel(ProjLaunchInfo& Out, int Barrel,
     }
 
     // A lock seeker that has finished locking (NaN does not) hands over its target.
-    if (Munition->Seeker == Archetype::Munition::SeekerLock)
+    if (Munition->Seeker != Archetype::Munition::SeekerLock)
+        return;
+
+    double const Remaining = (double)(Munition->TimeToLock) - LockElapsed;
+    if (!(Remaining <= 0.0))
+        return;
+
+    CSimple* const Locked = DecodeLockWatchable(LockWatcher.target());
+    if (Locked != nullptr)
     {
-        double const Remaining = (double)(Munition->TimeToLock) - LockElapsed;
-        if (Remaining <= 0.0)
-        {
-            CSimple* const Locked = DecodeLockWatchable(LockWatcher.target());
-            if (Locked != nullptr)
-            {
-                Out.LockTarget = Locked;
-                Out.LockSubId = LockSubId;
-            }
-        }
+        Out.LockTarget = Locked;
+        Out.LockSubId = LockSubId;
     }
 }
 
@@ -439,22 +438,22 @@ bool CEGun::SetTarget(CSimple* Target, unsigned short SubId)
     LockElapsed = 0.0f;
     LockWatcher.set(EncodeLockWatchable(Target));
     LockSubId = SubId;
-    if ((Yaw.EngineIndex != kInvalidEngineInstance ||
+    if (!((Yaw.EngineIndex != kInvalidEngineInstance ||
          Pitch.EngineIndex != kInvalidEngineInstance) &&
-        DecodeLockWatchable(LockWatcher.target()) != nullptr && kTargetPointHold < TargetPointAge)
-    {
-        float YawRad = 0.0f;
-        float PitchRad = 0.0f;
-        ComputeAimAngles(*this, YawRad, PitchRad, true, TargetPoint);
-        if (Yaw.EngineIndex != kInvalidEngineInstance &&
-            (double)(kSeeTargetAngle) * 0.1f < fabs((double)(YawRad) - Yaw.Current))
-            AnimDB::Add(&Yaw);
-        Yaw.Desired = YawRad;
-        if (Pitch.EngineIndex != kInvalidEngineInstance &&
-            (double)(kSeeTargetAngle) * 0.1f < fabs((double)(PitchRad) - Pitch.Current))
-            AnimDB::Add(&Pitch);
-        Pitch.Desired = PitchRad;
-    }
+        DecodeLockWatchable(LockWatcher.target()) != nullptr && kTargetPointHold < TargetPointAge))
+        return true;
+
+    float YawRad = 0.0f;
+    float PitchRad = 0.0f;
+    ComputeAimAngles(*this, YawRad, PitchRad, true, TargetPoint);
+    if (Yaw.EngineIndex != kInvalidEngineInstance &&
+        (double)(kSeeTargetAngle) * 0.1f < fabs((double)(YawRad) - Yaw.Current))
+        AnimDB::Add(&Yaw);
+    Yaw.Desired = YawRad;
+    if (Pitch.EngineIndex != kInvalidEngineInstance &&
+        (double)(kSeeTargetAngle) * 0.1f < fabs((double)(PitchRad) - Pitch.Current))
+        AnimDB::Add(&Pitch);
+    Pitch.Desired = PitchRad;
     return true;
 }
 
@@ -847,7 +846,7 @@ bool CEGun::GetTargetObjectPos(Vector& Out) const
     if (Target == nullptr)
         return false;
     if (LockSubId != SUBOBJ_ID_NONE &&
-        ((unsigned)(Target->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        IsObjectClass(Target, CObject::ClassEqObj))
     {
         CEqObj const* EqTarget = static_cast<CEqObj const*>(Target);
         if (EqTarget->get_sub_obj_center_of_mass(LockSubId, Out))
@@ -900,7 +899,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& Out) const
     Vector TgtPos;
     Vector TgtVel;
     if (LockSubId != SUBOBJ_ID_NONE &&
-        ((unsigned)(Target->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        IsObjectClass(Target, CObject::ClassEqObj))
     {
         CEqObj const* EqTarget = static_cast<CEqObj const*>(Target);
         if (!EqTarget->get_sub_obj_center_of_mass(LockSubId, TgtPos))

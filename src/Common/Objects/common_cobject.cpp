@@ -92,13 +92,13 @@ namespace
         std::list<CObject*>::iterator It = List->begin();
         for (; It != List->end(); ++It)
         {
-            if (*It == Object)
-            {
-                if (G_bFindActive && G_FindList == List && G_FindNextIt == It)
-                    ++G_FindNextIt;
-                List->erase(It);
-                return;
-            }
+            if (*It != Object)
+                continue;
+
+            if (G_bFindActive && G_FindList == List && G_FindNextIt == It)
+                ++G_FindNextIt;
+            List->erase(It);
+            return;
         }
     }
 }
@@ -748,7 +748,7 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* Obj)
     if (Obj == nullptr)
         return nullptr;
     CEqObj* const EqObj = static_cast<CEqObj*>(const_cast<CObject*>(Obj->cobject()));
-    if (EqObj == nullptr || (EqObj->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (EqObj == nullptr || !IsObjectClass(EqObj, CObject::ClassEqObj))
         return nullptr;
     IBehaviorManager* const Manager = EqObj->get_behavior_interface();
     if (Manager != nullptr)

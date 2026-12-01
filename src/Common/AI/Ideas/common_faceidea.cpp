@@ -38,14 +38,14 @@ FaceIdea::FaceIdea()
     , Vector58{}
     , bUseUpHint(0)
     , Opaque65{}
-    , FacingTolerance(BitsToFloat(0x3dc90fdbu))
+    , FacingTolerance(BitCast<float>(0x3dc90fdbu))
     // Retail calls FUN_062e5ba0(this->Object, 1.0f) here while Object is still
     // null, so the result is 0.0f. SetThrottleScale() stores raw/derived the other
     // way round (raw in +0x90, derived in +0x94); that asymmetry is retail's.
     , Field90(Behavior_GetProjectedAxisThrottleXY(Object, 1.0f))   // FUN_062e5ba0
     , TurnThrottle(1.0f)
-    , AngleWeight98(BitsToFloat(0x3f1c28f6u))
-    , AngleWeight9c(BitsToFloat(0x3e490fdbu))
+    , AngleWeight98(BitCast<float>(0x3f1c28f6u))
+    , AngleWeight9c(BitCast<float>(0x3e490fdbu))
     , TargetKind(kFaceTargetNone)
     , OpaqueA4{}
     , RemainingAngle(3.14159274f)        // 0x40490fdb
@@ -53,7 +53,7 @@ FaceIdea::FaceIdea()
     , bUpValid(0)     // not written by retail's ctor; port-only safety init
     , PadAe{}
     , UpB0{}
-    , ThresholdBc(BitsToFloat(0x3f7ae148u))
+    , ThresholdBc(BitCast<float>(0x3f7ae148u))
 {
 }
 
@@ -74,7 +74,7 @@ bool FaceIdea::SetContext(IObjRW* InObject, SystemManager* InHandle, IBehaviorMa
     // FUN_062e5b50: a third push (0) is not read by the callee; the result is dropped.
     (void)Behavior_GetAngularSpeedZ(Obj, 1.0f);
 
-    AngleWeight9c = BitsToFloat(0x3e490fdbu);   // pi/16
+    AngleWeight9c = BitCast<float>(0x3e490fdbu);   // pi/16
     bUpValid = 0;
     return true;
 }
@@ -222,7 +222,7 @@ int FaceIdea::Update(float /*DeltaTime*/)
         RefreshCachedIfacePosition(Sys);
 
         Vector TargetPos{};
-        GetIfacePositionOrZero(&TargetPos, ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target())));
+        GetIfacePositionOrZero(&TargetPos, WatchedObject(Watcher));
         Vector const RelDir = Sub(TargetPos, CachedIfacePosition(Sys));
 
         Matrix const* const Reference = IfaceOrientation(Sys);
@@ -428,7 +428,7 @@ int FaceIdea::Update(float /*DeltaTime*/)
     // faster than 1.0 (DAT_06399410, double), TurnAngle = lead angle and
     // ReferenceAngle = 0.35f; otherwise 0.0f and this->0x98.
     IObjInspect const* const BoundObject = Object;
-    IObjRW* const LeadNode = ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+    IObjRW* const LeadNode = WatchedObject(Watcher);
 
     Vector LimitedSteer{ 0.0f, 0.0f, 0.0f };
     if (LeadNode != nullptr && GetIfaceVectorMagnitude(LeadNode) > 1.0)

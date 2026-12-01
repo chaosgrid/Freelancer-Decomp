@@ -249,48 +249,45 @@ namespace
                     LoadParser_->Destroy(1);
                 LoadParser_ = nullptr;
             }
-            if (Result >= 0)
+            if (Result < 0)
+                return Result;
+
+            // Exactly one monitor and camera, with no existing SET_CAMERA event, produces a
+            // zero-time default event.
+            int MonitorCount = 0;
+            int CameraCount = 0;
+            int MonitorIndex = 0;
+            int CameraIndex = 0;
+            for (unsigned long Index = 0; Index < Scene_.EntityCount(); ++Index)
             {
-                // Exactly one monitor and camera, with no existing SET_CAMERA event, produces a
-                // zero-time default event.
-                int MonitorCount = 0;
-                int CameraCount = 0;
-                int MonitorIndex = 0;
-                int CameraIndex = 0;
-                for (unsigned long Index = 0; Index < Scene_.EntityCount(); ++Index)
+                const int Handle = static_cast<int>(reinterpret_cast<std::intptr_t>(
+                    GetEntityHandle(static_cast<int>(Index))));
+                const FThornEntity* Entity = Scene_.EntityAt(Handle);
+                if (Entity->Snap.Type == kThornEntityMonitor)
                 {
-                    const int Handle = static_cast<int>(reinterpret_cast<std::intptr_t>(
-                        GetEntityHandle(static_cast<int>(Index))));
-                    const FThornEntity* Entity = Scene_.EntityAt(Handle);
-                    if (Entity->Snap.Type == kThornEntityMonitor)
-                    {
-                        ++MonitorCount;
-                        MonitorIndex = static_cast<int>(Index);
-                    }
-                    else if (Entity->Snap.Type == kThornEntityCamera)
-                    {
-                        ++CameraCount;
-                        CameraIndex = static_cast<int>(Index);
-                    }
+                    ++MonitorCount;
+                    MonitorIndex = static_cast<int>(Index);
                 }
-                if (MonitorCount == 1 && CameraCount == 1)
+                else if (Entity->Snap.Type == kThornEntityCamera)
                 {
-                    if (!Scene_.HasEventType(kThornTypeSetCamera))
-                    {
-                        int Desc[11] = {};
-                        Desc[0] = kThornTypeSetCamera;
-                        Desc[5] = -1;
-                        Desc[7] = MonitorIndex;
-                        Desc[8] = CameraIndex;
-                        // Retail constructs this heap event and never frees it.
-                        FThornEvent* Temporary = new(std::nothrow) FThornEvent(kThornTypeSetCamera, Desc);
-                        const void* TemporaryDesc = Temporary != nullptr
-                            ? &Temporary->SetCameraDesc : nullptr;
-                        int EventId;
-                        AddEvent(TemporaryDesc, &EventId);
-                    }
+                    ++CameraCount;
+                    CameraIndex = static_cast<int>(Index);
                 }
             }
+            if (MonitorCount != 1 || CameraCount != 1 || Scene_.HasEventType(kThornTypeSetCamera))
+                return Result;
+
+            int Desc[11] = {};
+            Desc[0] = kThornTypeSetCamera;
+            Desc[5] = -1;
+            Desc[7] = MonitorIndex;
+            Desc[8] = CameraIndex;
+            // Retail constructs this heap event and never frees it.
+            FThornEvent* Temporary = new(std::nothrow) FThornEvent(kThornTypeSetCamera, Desc);
+            const void* TemporaryDesc = Temporary != nullptr
+                ? &Temporary->SetCameraDesc : nullptr;
+            int EventId;
+            AddEvent(TemporaryDesc, &EventId);
             return Result;
         }
 

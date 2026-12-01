@@ -7,6 +7,7 @@
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "Physics/common_physys_internal.h"
+#include "text_or_empty.h"
 
 using namespace CmnPhySys;
 
@@ -268,7 +269,7 @@ void __cdecl PhySys::BuildIVP_Real(CObject* Object, CreateParms const& Parms)
     // No body, no children.
     if (Object->BodyPtr == nullptr)
     {
-        char const* const PartName = (Name.Text != nullptr) ? Name.Text : "";
+        char const* const PartName = TextOrEmpty(Name.Text);
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: BuildIVP_Real(): failed to create ivp_real for part (%s) in file (%s).",
               kPhySysSource, 0x27a, PartName, Object->Archetype->DaArchetype.Value);
         return;

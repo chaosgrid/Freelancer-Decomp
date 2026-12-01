@@ -127,14 +127,14 @@ namespace
             unsigned int Candidate = Source;
             for (unsigned int Rank = 0; Rank < 3; ++Rank)
             {
-                if (Top[Rank] == 0 || GStringCacheTally[Candidate].Bytes > GStringCacheTally[Top[Rank]].Bytes)
-                {
-                    unsigned int const Displaced = Top[Rank];
-                    Top[Rank] = Candidate;
-                    Candidate = Displaced;
-                    if (Candidate == 0)
-                        break;
-                }
+                if (Top[Rank] != 0 && GStringCacheTally[Candidate].Bytes <= GStringCacheTally[Top[Rank]].Bytes)
+                    continue;
+
+                unsigned int const Displaced = Top[Rank];
+                Top[Rank] = Candidate;
+                Candidate = Displaced;
+                if (Candidate == 0)
+                    break;
             }
         }
 

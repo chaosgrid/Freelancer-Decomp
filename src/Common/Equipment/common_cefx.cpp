@@ -115,19 +115,19 @@ CEInternalFX::CEInternalFX(CEqObj* OwnerObj, unsigned short EquipId,
     // archetype, the owner's archetype or DALib::g_Anim.
     Archetype::InternalFXEquip const* const FxArch = ArchObj;
     char const* const AnimName = FxArch->UseAnimation.Value;
-    if (AnimName[0] != '\0')
-    {
-        Anim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(OwnerObj->Archetype->get_script_index()),
-                                             OwnerObj->EngineInstanceId,
-                                             AnimName, nullptr, nullptr);
-        if (Anim.Index != -1)
-        {
-            DALib::g_Anim->EvalPlayback(Anim.Index, 2, -2.0f, 1.0f, nullptr,
-                                      AsOpaqueDword(0x3f800000),
-                                      AsOpaqueDword(0x3f800000), nullptr);
-            AnimDB::Add(Anim.Index);
-        }
-    }
+    if (AnimName[0] == '\0')
+        return;
+
+    Anim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(OwnerObj->Archetype->get_script_index()),
+                                         OwnerObj->EngineInstanceId,
+                                         AnimName, nullptr, nullptr);
+    if (Anim.Index == -1)
+        return;
+
+    DALib::g_Anim->EvalPlayback(Anim.Index, 2, -2.0f, 1.0f, nullptr,
+                              AsOpaqueDword(0x3f800000),
+                              AsOpaqueDword(0x3f800000), nullptr);
+    AnimDB::Add(Anim.Index);
 }
 
 CEInternalFX::CEInternalFX(CEInternalFX const& Other)

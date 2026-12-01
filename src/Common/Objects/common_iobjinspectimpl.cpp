@@ -75,7 +75,7 @@ namespace
 {
     CSimple* InspectSimple(CObject const* Object)
     {
-        if (Object != nullptr && ((unsigned)Object->ObjectClass & CObject::ClassSimple) == CObject::ClassSimple) {
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple)) {
             return static_cast<CSimple*>(const_cast<CObject*>(Object));
         }
         return nullptr;
@@ -83,7 +83,7 @@ namespace
 
     CShip* InspectShip(CObject const* Object)
     {
-        if (Object != nullptr && (Object->ObjectClass & CObject::ClassShip) == CObject::ClassShip) {
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip)) {
             return static_cast<CShip*>(const_cast<CObject*>(Object));
         }
         return nullptr;
@@ -91,7 +91,7 @@ namespace
 
     CEqObj* InspectEqObj(CObject const* Object)
     {
-        if (Object != nullptr && (Object->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj) {
+        if (Object != nullptr && IsObjectClass(Object, CObject::ClassEqObj)) {
             return static_cast<CEqObj*>(const_cast<CObject*>(Object));
         }
         return nullptr;
@@ -106,12 +106,11 @@ int IObjInspectImpl::get_toughness() const
 {
     // FUN_062bf160
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr) {
-        unsigned Rank = 0;
-        Reputation::Vibe::GetRank(Eq->VibeId, Rank);
-        return static_cast<int>(Rank);
-    }
-    return 0;
+    if (Eq == nullptr)
+        return 0;
+    unsigned Rank = 0;
+    Reputation::Vibe::GetRank(Eq->VibeId, Rank);
+    return static_cast<int>(Rank);
 }
 
 Vector const& IObjInspectImpl::get_position() const
@@ -161,7 +160,7 @@ unsigned int const IObjInspectImpl::get_id() const
 int IObjInspectImpl::get_good_id(unsigned& OutId) const
 {
     // FUN_062bf230. The loot's contents archetype (+0xec, no null test), not the crate's.
-    if (Object != nullptr && (Object->ObjectClass & CObject::ClassLoot) == CObject::ClassLoot)
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassLoot))
     {
         OutId = Arch2Good(static_cast<CLoot const*>(Object)->ContentsArch->Nickname.Id);
         return 0;
@@ -540,44 +539,41 @@ int IObjInspectImpl::get_target(IObjRW*& OutTarget) const
         OutTarget = G->get_target();
         return 0;
     }
-    if (Object->ObjectClass == CObject::ClassShip) {
-        CShip const* Sh = static_cast<CShip const*>(Object);
-        OutTarget = Sh->get_target();
-        return 0;
-    }
-    return -3;
+    if (Object->ObjectClass != CObject::ClassShip)
+        return -3;
+    CShip const* Sh = static_cast<CShip const*>(Object);
+    OutTarget = Sh->get_target();
+    return 0;
 }
 
 int IObjInspectImpl::get_rank(uint& OutRank) const
 {
     // FUN_062bfc50. OutRank is written only on success.
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr) {
-        int VibeId = static_cast<int>(Eq->VibeId);
-        unsigned Rank;
-        if (Reputation::Vibe::GetRank(VibeId, Rank) == 0) {
-            OutRank = Rank;
-            return 0;
-        }
-        return -2;
+    if (Eq == nullptr)
+        return -3;
+    int VibeId = static_cast<int>(Eq->VibeId);
+    unsigned Rank;
+    if (Reputation::Vibe::GetRank(VibeId, Rank) == 0) {
+        OutRank = Rank;
+        return 0;
     }
-    return -3;
+    return -2;
 }
 
 int IObjInspectImpl::get_affiliation(uint& OutAffil) const
 {
     // FUN_062bfcb0, as get_rank.
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr) {
-        int VibeId = static_cast<int>(Eq->VibeId);
-        unsigned Affiliation;
-        if (Reputation::Vibe::GetAffiliation(VibeId, Affiliation, false) == 0) {
-            OutAffil = Affiliation;
-            return 0;
-        }
-        return -2;
+    if (Eq == nullptr)
+        return -3;
+    int VibeId = static_cast<int>(Eq->VibeId);
+    unsigned Affiliation;
+    if (Reputation::Vibe::GetAffiliation(VibeId, Affiliation, false) == 0) {
+        OutAffil = Affiliation;
+        return 0;
     }
-    return -3;
+    return -2;
 }
 
 int IObjInspectImpl::get_type(uint& OutType) const
@@ -595,7 +591,7 @@ int IObjInspectImpl::get_type(uint& OutType) const
 int IObjInspectImpl::get_base(uint& OutBase) const
 {
     // FUN_062bfd50. Solars only (+0x160).
-    if (Object != nullptr && (Object->ObjectClass & CObject::ClassSolar) == CObject::ClassSolar) {
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassSolar)) {
         OutBase = static_cast<CEqObj const*>(Object)->DockingBaseId;
         return 0;
     }
@@ -605,30 +601,28 @@ int IObjInspectImpl::get_base(uint& OutBase) const
 int IObjInspectImpl::get_dock_target(uint& OutDock) const
 {
     // FUN_062bfd80. Solars only, as get_base (+0x164).
-    if (Object != nullptr && (Object->ObjectClass & CObject::ClassSolar) == CObject::ClassSolar) {
-        CEqObj* Eq = static_cast<CEqObj*>(const_cast<CObject*>(Object));
-        OutDock = Eq->DockingPointBaseId;
-        return 0;
-    }
-    return -3;
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassSolar))
+        return -3;
+    CEqObj* Eq = static_cast<CEqObj*>(const_cast<CObject*>(Object));
+    OutDock = Eq->DockingPointBaseId;
+    return 0;
 }
 
 int IObjInspectImpl::get_zone_props(unsigned long& OutProps) const
 {
     // FUN_062bfdb0
     CSimple* S = InspectSimple(Object);
-    if (S != nullptr)
+    if (S == nullptr)
+        return -3;
+
+    if (S->CurrentZone != nullptr)
     {
-        if (S->CurrentZone != nullptr)
-        {
-            // Zone slot +0x1c (062a6690).
-            OutProps = S->CurrentZone->GetProperties();
-            return 0;
-        }
-        OutProps = 0;
-        return -2;
+        // Zone slot +0x1c (062a6690).
+        OutProps = S->CurrentZone->GetProperties();
+        return 0;
     }
-    return -3;
+    OutProps = 0;
+    return -2;
 }
 
 float IObjInspectImpl::get_scanner_interference() const
@@ -655,14 +649,13 @@ int IObjInspectImpl::get_reputation(float& OutRep, uint const& GroupId) const
 {
     // FUN_062bfbc0. Any Vibe error becomes -4.
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr) {
-        int VibeId = static_cast<int>(Eq->VibeId);
-        int Result = Reputation::Vibe::GetGroupFeelingsTowards(VibeId, GroupId, OutRep);
-        if (Result != 0)
-            return -4;
-        return 0;
-    }
-    return -3;
+    if (Eq == nullptr)
+        return -3;
+    int VibeId = static_cast<int>(Eq->VibeId);
+    int Result = Reputation::Vibe::GetGroupFeelingsTowards(VibeId, GroupId, OutRep);
+    if (Result != 0)
+        return -4;
+    return 0;
 }
 
 int IObjInspectImpl::get_attitude_towards(float& OutAtt, IObjInspect const* Other) const
@@ -672,16 +665,15 @@ int IObjInspectImpl::get_attitude_towards(float& OutAtt, IObjInspect const* Othe
         return -4;
     }
     CObject const* OtherObj = Other->cobject();
-    if (OtherObj == nullptr || (OtherObj->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj) {
+    if (OtherObj == nullptr || !IsObjectClass(OtherObj, CObject::ClassEqObj)) {
         return -3;
     }
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr) {
-        CEqObj const* OtherEq = static_cast<CEqObj const*>(OtherObj);
-        OutAtt = Eq->attitude_towards(OtherEq);
-        return 0;
-    }
-    return -3;
+    if (Eq == nullptr)
+        return -3;
+    CEqObj const* OtherEq = static_cast<CEqObj const*>(OtherObj);
+    OutAtt = Eq->attitude_towards(OtherEq);
+    return 0;
 }
 
 int IObjInspectImpl::get_attitude_towards_symmetrical(float& OutAtt, IObjInspect const* Other,
@@ -692,16 +684,15 @@ int IObjInspectImpl::get_attitude_towards_symmetrical(float& OutAtt, IObjInspect
         return -4;
     }
     CObject const* OtherObj = Other->cobject();
-    if (OtherObj == nullptr || (OtherObj->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj) {
+    if (OtherObj == nullptr || !IsObjectClass(OtherObj, CObject::ClassEqObj)) {
         return -3;
     }
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr) {
-        CEqObj const* OtherEq = static_cast<CEqObj const*>(OtherObj);
-        Eq->attitude_towards_symmetrical(OutAtt, OtherEq, OutReverse);
-        return 0;
-    }
-    return -3;
+    if (Eq == nullptr)
+        return -3;
+    CEqObj const* OtherEq = static_cast<CEqObj const*>(OtherObj);
+    Eq->attitude_towards_symmetrical(OutAtt, OtherEq, OutReverse);
+    return 0;
 }
 
 bool IObjInspectImpl::is_player() const
@@ -725,17 +716,16 @@ int IObjInspectImpl::find_equipment(CEquip const*& OutEquip, unsigned short cons
 {
     // FUN_062bfed0. OutEquip is written even for a destroyed equip.
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr)
+    if (Eq == nullptr)
+        return -3;
+
+    CEquip* Found = Eq->EquipManager.FindByID(EquipId);
+    OutEquip = Found;
+    if (Found != nullptr && !Found->IsDestroyed())
     {
-        CEquip* Found = Eq->EquipManager.FindByID(EquipId);
-        OutEquip = Found;
-        if (Found != nullptr && !Found->IsDestroyed())
-        {
-            return 0;
-        }
-        return -2;
+        return 0;
     }
-    return -3;
+    return -2;
 }
 
 int IObjInspectImpl::find_equipment(unsigned short* const Buf, uint MaxCount,
@@ -752,13 +742,13 @@ int IObjInspectImpl::find_equipment(unsigned short* const Buf, uint MaxCount,
     for (CEquip* EqItem = Eq->EquipManager.Traverse(Walk); EqItem != nullptr;
          EqItem = Eq->EquipManager.Traverse(Walk))
     {
-        if (Index < MaxCount)
-        {
-            Buf[Index] = EqItem->Id;
-            ++Index;
-            if (MaxCount == Index)
-                return 0;
-        }
+        if (Index >= MaxCount)
+            continue;
+
+        Buf[Index] = EqItem->Id;
+        ++Index;
+        if (MaxCount == Index)
+            return 0;
     }
     if (Index < MaxCount)
     {
@@ -773,19 +763,18 @@ int IObjInspectImpl::get_equipment_status(EquipStatus& OutStatus,
 {
     // FUN_062bffe0
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr)
+    if (Eq == nullptr)
+        return -3;
+
+    CEquip* Found = Eq->EquipManager.FindByID(Id);
+    if (Found != nullptr && !Found->IsDestroyed())
     {
-        CEquip* Found = Eq->EquipManager.FindByID(Id);
-        if (Found != nullptr && !Found->IsDestroyed())
-        {
-            // The virtual GetStatus (0629ae80) sets three flag bits in place; OutStatus is not
-            // zeroed first.
-            Found->GetStatus(OutStatus);
-            return 0;
-        }
-        return -2;
+        // The virtual GetStatus (0629ae80) sets three flag bits in place; OutStatus is not
+        // zeroed first.
+        Found->GetStatus(OutStatus);
+        return 0;
     }
-    return -3;
+    return -2;
 }
 
 int IObjInspectImpl::get_equipment_val(EquipmentVal& OutVal, unsigned short const& Id,
@@ -796,7 +785,7 @@ int IObjInspectImpl::get_equipment_val(EquipmentVal& OutVal, unsigned short cons
     unsigned char* const Out = reinterpret_cast<unsigned char*>(&OutVal);
     int const Kind = static_cast<int>(Type);
 
-    if (Object == nullptr || (Object->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
         return -3;
     CEquip* const Found = static_cast<CEqObj*>(Object)->EquipManager.FindByID(Id);
     if (Found == nullptr || Found->IsDestroyed())
@@ -936,18 +925,17 @@ int IObjInspectImpl::can_point_at(bool& OutCanPoint, unsigned short const& Equip
 {
     // FUN_062c0170
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr)
-    {
-        CEquip* Found = Eq->EquipManager.FindByID(EquipId);
-        if (Found == nullptr || Found->IsDestroyed())
-            return -2;
-        if (Found->GetType() != EquipTypeGun)
-            return -3;
-        CEGun* Gun = static_cast<CEGun*>(Found);
-        OutCanPoint = Gun->CanPointAt(Point, Angle);
-        return 0;
-    }
-    return -3;
+    if (Eq == nullptr)
+        return -3;
+
+    CEquip* Found = Eq->EquipManager.FindByID(EquipId);
+    if (Found == nullptr || Found->IsDestroyed())
+        return -2;
+    if (Found->GetType() != EquipTypeGun)
+        return -3;
+    CEGun* Gun = static_cast<CEGun*>(Found);
+    OutCanPoint = Gun->CanPointAt(Point, Angle);
+    return 0;
 }
 
 int IObjInspectImpl::is_pointing_at(bool& OutIsPointing, unsigned short const& EquipId,
@@ -955,36 +943,34 @@ int IObjInspectImpl::is_pointing_at(bool& OutIsPointing, unsigned short const& E
 {
     // FUN_062c00e0
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr)
-    {
-        CEquip* Found = Eq->EquipManager.FindByID(EquipId);
-        if (Found == nullptr || Found->IsDestroyed())
-            return -2;
-        if (Found->GetType() != EquipTypeGun)
-            return -3;
-        CEGun* Gun = static_cast<CEGun*>(Found);
-        OutIsPointing = Gun->CanSeeTargetObject(Angle);
-        return 0;
-    }
-    return -3;
+    if (Eq == nullptr)
+        return -3;
+
+    CEquip* Found = Eq->EquipManager.FindByID(EquipId);
+    if (Found == nullptr || Found->IsDestroyed())
+        return -2;
+    if (Found->GetType() != EquipTypeGun)
+        return -3;
+    CEGun* Gun = static_cast<CEGun*>(Found);
+    OutIsPointing = Gun->CanSeeTargetObject(Angle);
+    return 0;
 }
 
 int IObjInspectImpl::get_tgt_lead_fire_pos(unsigned short const& EquipId, Vector& OutPos) const
 {
     // FUN_062c0050
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr)
-    {
-        CEquip* Found = Eq->EquipManager.FindByID(EquipId);
-        if (Found == nullptr || Found->IsDestroyed())
-            return -2;
-        if (Found->GetType() != EquipTypeGun)
-            return -3;
-        CEGun* Gun = static_cast<CEGun*>(Found);
-        bool bComputed = Gun->ComputeTgtLeadPosition(OutPos);
-        return bComputed ? 0 : -1;
-    }
-    return -3;
+    if (Eq == nullptr)
+        return -3;
+
+    CEquip* Found = Eq->EquipManager.FindByID(EquipId);
+    if (Found == nullptr || Found->IsDestroyed())
+        return -2;
+    if (Found->GetType() != EquipTypeGun)
+        return -3;
+    CEGun* Gun = static_cast<CEGun*>(Found);
+    bool bComputed = Gun->ComputeTgtLeadPosition(OutPos);
+    return bComputed ? 0 : -1;
 }
 
 int IObjInspectImpl::get_subtarget(unsigned short& OutSub) const
@@ -1035,7 +1021,7 @@ Vector IObjInspectImpl::get_center_of_mass() const
 int IObjInspectImpl::get_sub_obj_center_of_mass(unsigned short SubId, Vector& OutCenter) const
 {
     // FUN_062c0380. Forwards to the CEqObj virtual (vtable +0xe0).
-    if (Object != nullptr && (Object->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassEqObj))
     {
         return static_cast<CEqObj*>(Object)->get_sub_obj_center_of_mass(SubId, OutCenter)
                ? 0 : -2;
@@ -1099,7 +1085,7 @@ bool IObjInspectImpl::has_dock_hardpoints() const
 {
     // FUN_062c0870. No null test on the archetype. Dock types 1 (berth), 6 (ring/pad) and
     // 7 (jump) count.
-    if (Object == nullptr || (Object->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
         return false;
 
     std::vector<Archetype::EqObj::DockingSphere> const& Spheres =
@@ -1120,7 +1106,7 @@ int IObjInspectImpl::get_dock_hardpoints(int Index, TERMINAL_TYPE* Type, Transfo
                                           float* Distance) const
 {
     // FUN_062c08c0
-    if (Object == nullptr || (Object->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
         return -5;
 
     std::vector<Archetype::EqObj::DockingSphere> const& Spheres =
@@ -1311,14 +1297,13 @@ int IObjInspectImpl::get_behavior_id() const
     // FUN_062c1150. The manager's CurrentBehaviorIndex (+0xc0) when there is one, else the
     // CEqObj's own BehaviorIndex (+0x1a0).
     CEqObj* Eq = InspectEqObj(Object);
-    if (Eq != nullptr) {
-        IBehaviorManager* Mgr = Eq->get_behavior_interface();
-        if (Mgr != nullptr) {
-            return Mgr->CurrentBehaviorIndex;
-        }
-        return Eq->BehaviorIndex;
+    if (Eq == nullptr)
+        return -1;
+    IBehaviorManager* Mgr = Eq->get_behavior_interface();
+    if (Mgr != nullptr) {
+        return Mgr->CurrentBehaviorIndex;
     }
-    return -1;
+    return Eq->BehaviorIndex;
 }
 
 int IObjInspectImpl::get_formation_followers(IObjRW** const OutFollowers, uint MaxCount) const
@@ -1334,7 +1319,7 @@ int IObjInspectImpl::get_formation_followers(IObjRW** const OutFollowers, uint M
 int IObjInspectImpl::get_atmosphere_range(float& OutRange) const
 {
     // FUN_062c11b0 (CSolar +0x1ac)
-    if (Object != nullptr && (Object->ObjectClass & CObject::ClassSolar) == CObject::ClassSolar) {
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassSolar)) {
         OutRange = static_cast<CSolar const*>(Object)->AtmosphereRange;
         return 0;
     }
@@ -1416,7 +1401,7 @@ int IObjInspectImpl::get_lane_direction(Transform const& Xform, bool* OutDir) co
     // FUN_062c0e30. Lane rings only. The ring centre is the physical-radius centre (slot
     // +0x2c), or the position when that fails. Float differences, column 2 of the ring's
     // transform; NaN writes false. No null test on OutDir.
-    if (Object == nullptr || (Object->ObjectClass & CObject::ClassSolar) != CObject::ClassSolar)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassSolar))
         return -4;
     if (!static_cast<CSolar const*>(Object)->is_lane_ring())
         return -4;
@@ -1440,7 +1425,7 @@ int IObjInspectImpl::get_ring_side(Transform const& Xform, bool* OutSide) const
 {
     // FUN_062c0f20. As get_lane_direction, but the differences stay unrounded and the sign
     // test is "greater than". No null test on OutSide.
-    if (Object == nullptr || (Object->ObjectClass & CObject::ClassSolar) != CObject::ClassSolar)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassSolar))
         return -4;
     if (!static_cast<CSolar const*>(Object)->is_lane_ring())
         return -4;
@@ -1462,7 +1447,7 @@ int IObjInspectImpl::traverse_rings(uint& OutRing, bool bForward) const
 {
     // FUN_062c0fe0. Lane rings only. The top two bits of the ring id are masked off before the
     // zero test.
-    if (Object == nullptr || (Object->ObjectClass & CObject::ClassSolar) != CObject::ClassSolar)
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassSolar))
         return -4;
 
     CSolar const* Solar = static_cast<CSolar const*>(Object);

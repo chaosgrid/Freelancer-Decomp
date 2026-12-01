@@ -431,9 +431,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float Dt)
 
             // Retail does not null-test the CEqObj before reading its EquipManager (+0xE4).
             CObject const* const OwnerCObj = OwnShip()->cobject();
-            CEqObj* OwnerEq = nullptr;
-            if (OwnerCObj != nullptr && ((unsigned)OwnerCObj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
-                OwnerEq = (CEqObj*)OwnerCObj;
+            CEqObj* const OwnerEq = ObjectCast<CEqObj>(const_cast<CObject*>(OwnerCObj), CObject::ClassEqObj);
             CELauncher* const Launcher = CELauncher::cast(OwnerEq->EquipManager.FindByID(Slot.HardpointId));
             if (Launcher == nullptr)
                 continue;
@@ -449,7 +447,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float Dt)
             // A ship-class candidate whose behavior manager was created with content creation
             // type 2 is skipped unless bSelfMayEngage.
             CObject const* const ElemCObj = Elem->Iface->cobject();
-            if (ElemCObj != nullptr && ((unsigned)ElemCObj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+            if (ElemCObj != nullptr && IsObjectClass(ElemCObj, CObject::ClassShip))
             {
                 IBehaviorManager* const ElemMgr = ((CEqObj*)ElemCObj)->get_behavior_interface();
                 if (ElemMgr != nullptr && ElemMgr->ContentCbCreationType == pub::AI::ContentCallback::CreationMission && !bSelfMayEngage)
@@ -564,16 +562,16 @@ void SystemManagerGunGroupManager::UpdateTimers(float Dt)
         }
 
         // A record older than 10 s (DAT_063a07a8) is evicted.
-        if (Age > 10.0f)
-        {
-            Slot.InUse = 0;
-            Slot.TargetId = 0;
-            Slot.HardpointId = SUBOBJ_ID_NONE;
-            Slot.NeedsRefresh = 1;
-            Slot.Age = 0.0f;
-            Slot.RefreshTimer = 0.0f;
-            Slot.bBlocked = 0;
-        }
+        if (!(Age > 10.0f))
+            continue;
+
+        Slot.InUse = 0;
+        Slot.TargetId = 0;
+        Slot.HardpointId = SUBOBJ_ID_NONE;
+        Slot.NeedsRefresh = 1;
+        Slot.Age = 0.0f;
+        Slot.RefreshTimer = 0.0f;
+        Slot.bBlocked = 0;
     }
 
     // How long the target has been in cruise.

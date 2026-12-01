@@ -563,15 +563,7 @@ namespace AlchemyImpl
     {
         if (Out == nullptr)
             return;
-        Out->E[0][0] = 1.0f;
-        Out->E[0][1] = 0.0f;
-        Out->E[0][2] = 0.0f;
-        Out->E[1][0] = 0.0f;
-        Out->E[1][1] = 1.0f;
-        Out->E[1][2] = 0.0f;
-        Out->E[2][0] = 0.0f;
-        Out->E[2][1] = 0.0f;
-        Out->E[2][2] = 1.0f;
+        MatrixSetIdentity(*Out);
     }
 
     // The lerp every retail field Apply inlines (e.g. radial 0x062366c8): one rounding
@@ -1369,13 +1361,13 @@ namespace AlchemyImpl
 
         *Out = Default;
         void* Section = Owned.Parser->OpenSection(SectionName, 3);
-        if (Section != nullptr)
-        {
-            const int Got = Owned.Parser->GetString(Section, Key, G_AlchemyIniBuffer, 0x400);
-            if (Got != 0)
-                *Out = ParseAlchemyIniValue(G_AlchemyIniBuffer, Default);
-            Owned.Parser->CloseSection(Section);
-        }
+        if (Section == nullptr)
+            return *Out;
+
+        const int Got = Owned.Parser->GetString(Section, Key, G_AlchemyIniBuffer, 0x400);
+        if (Got != 0)
+            *Out = ParseAlchemyIniValue(G_AlchemyIniBuffer, Default);
+        Owned.Parser->CloseSection(Section);
         // Capture the value before Owned releases the parser, as 06203dfe does.
         return *Out;
     }
@@ -1569,14 +1561,13 @@ namespace AlchemyImpl
                 return -6;
             Target->AddKey(Time, Value);
         }
-        if (Target->SetLoopType(LoopType) != GR_OK && LoopType != 0)
-        {
-            FDUMP(kFdumpWarning, kFdumpWarningFmt,
-                  "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-                  0x150, "Failed to set non-zero loop type for animated single on load.\n");
-            return -1;
-        }
-        return Result;
+        if (Target->SetLoopType(LoopType) == GR_OK || LoopType == 0)
+            return Result;
+
+        FDUMP(kFdumpWarning, kFdumpWarningFmt,
+              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
+              0x150, "Failed to set non-zero loop type for animated single on load.\n");
+        return -1;
     }
 
     // FUN_06227c70: the temporary child exists before its time is read.

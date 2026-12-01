@@ -46,7 +46,7 @@ void InitThrustManager(ThrustManager* Self, SystemManager* Owner)
 
     // A player ship gets no auto-avoidance.
     IObjRW* const Target =
-        ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+        WatchedObject(Owner->Watcher);
     if (Target != nullptr && Target->is_player())
         Self->bAutoAvoidance = 0;
 }
@@ -117,7 +117,7 @@ bool ThrustManager::CheckSteeringGate()
 
 IObjRW* ThrustManager::OwnerShip() const
 {
-    return ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    return WatchedObject(Owner->Watcher);
 }
 
 // FUN_062e91d0, RET 4.

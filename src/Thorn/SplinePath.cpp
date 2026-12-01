@@ -1397,14 +1397,13 @@ namespace
         {
             const unsigned long PositionCount = bInnerAllocated_
                 ? static_cast<unsigned long>(LastLive_) : 0ul;
-            if (bOrientation_)
-            {
-                const unsigned long OrientationCount = bInnerAllocated_
-                    ? static_cast<unsigned long>(LastLive_) : 0ul;
-                return PositionCount * G_PersistOrientVec3Bytes
-                    + OrientationCount * G_PersistQuatBytes + G_PersistPrefixBytes;
-            }
-            return PositionCount * G_PersistVec3Bytes + G_PersistPrefixBytes;
+            if (!bOrientation_)
+                return PositionCount * G_PersistVec3Bytes + G_PersistPrefixBytes;
+
+            const unsigned long OrientationCount = bInnerAllocated_
+                ? static_cast<unsigned long>(LastLive_) : 0ul;
+            return PositionCount * G_PersistOrientVec3Bytes
+                + OrientationCount * G_PersistQuatBytes + G_PersistPrefixBytes;
         }
 
         GENRESULT LoadPersist(const char* Text)

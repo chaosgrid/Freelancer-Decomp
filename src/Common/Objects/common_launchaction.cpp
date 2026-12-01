@@ -52,7 +52,7 @@ namespace
     // through the possibly-null result with no test.
     CEqObj* EqObjOrNull(CObject* Obj)
     {
-        return (Obj != nullptr && (Obj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj) ? static_cast<CEqObj*>(Obj) : nullptr;
+        return ObjectCast<CEqObj>(Obj, CObject::ClassEqObj);
     }
 }
 
@@ -91,7 +91,7 @@ LaunchAction::~LaunchAction()
     // FUN_062afec0. An AI-directive launch registered `this` as a directive callback (Start);
     // it is unregistered here so the BehaviorManager keeps no dangling pointer. The watcher
     // member destructor runs after this body.
-    IObjRW* Dock = ObjRwFromWatchable(WatchedTarget(DockObjWatcher));
+    IObjRW* Dock = WatchedObject(DockObjWatcher);
 
     if (Dock == nullptr)
         return;
@@ -113,7 +113,7 @@ void LaunchAction::OnDirectiveComplete(int CompletedBehavior, int DirectiveResul
     (void)CompletedBehavior;
     (void)DirectiveResult;
 
-    IObjRW* Dock = ObjRwFromWatchable(WatchedTarget(DockObjWatcher));
+    IObjRW* Dock = WatchedObject(DockObjWatcher);
 
     if (Dock == nullptr)
     {
@@ -136,37 +136,38 @@ void LaunchAction::Start()
 {
     // FUN_062aff80. Retail quirk kept: Dock is dereferenced with no null test (a null DockObj
     // crashes).
-    IObjRW* Dock = ObjRwFromWatchable(WatchedTarget(DockObjWatcher));
+    IObjRW* Dock = WatchedObject(DockObjWatcher);
 
     CObject* Docked = (CObject*)Dock->cobject();   // slot 84 (+0x150)
 
     if ((LaunchFlags & OBJ_DOCKING_RING) == 0)
     {
-        // An AI directive launch: the ship flies itself out.
-        if ((LaunchFlags & (OBJ_STATION | OBJ_CAPITAL)) != 0)
-        {
-            pub::AI::DirectiveLaunchOp Op;
-            Op.LaunchObjectId = BaseObj->Id; // CSimple::Id, +0xb0
-            Op.DockPortIndex = DockPortIndex;
-            Op.TerminalType = TERM_BERTH;
+        // From a station or capital ship, an AI directive launch: the ship flies itself
+        // out. From anything else, nothing happens.
+        if ((LaunchFlags & (OBJ_STATION | OBJ_CAPITAL)) == 0)
+            return;
 
-            IBehaviorManager* BM = GetBehaviorManager(Dock);
-            if (BM != nullptr)
-            {
-                BM->set_directive_callback(this);
+        pub::AI::DirectiveLaunchOp Op;
+        Op.LaunchObjectId = BaseObj->Id; // CSimple::Id, +0xb0
+        Op.DockPortIndex = DockPortIndex;
+        Op.TerminalType = TERM_BERTH;
 
-                EqObjOrNull(Docked)->set_control_exclusion(6);
+        IBehaviorManager* BM = GetBehaviorManager(Dock);
+        if (BM == nullptr)
+            return;
 
-                // IDirectiveInfo {1, Op+0x08, 8}; the middle dword is BaseOp::Priority, zeroed
-                // by the DirectiveLaunchOp ctor.
-                IDirectiveInfo Dir;
-                Dir.Kind = 1;
-                Dir.Priority = static_cast<pub::AI::DirectivePriority>(Op.Priority);
-                Dir.BehaviorId = 8;
+        BM->set_directive_callback(this);
 
-                BM->set_current_directive(Dir, &Op);
-            }
-        }
+        EqObjOrNull(Docked)->set_control_exclusion(6);
+
+        // IDirectiveInfo {1, Op+0x08, 8}; the middle dword is BaseOp::Priority, zeroed
+        // by the DirectiveLaunchOp ctor.
+        IDirectiveInfo Dir;
+        Dir.Kind = 1;
+        Dir.Priority = static_cast<pub::AI::DirectivePriority>(Op.Priority);
+        Dir.BehaviorId = 8;
+
+        BM->set_current_directive(Dir, &Op);
         return;
     }
 
@@ -209,7 +210,7 @@ void LaunchAction::Start()
 // read.
 bool LaunchAction::update(float /*Dt*/)
 {
-    IObjRW* Dock = ObjRwFromWatchable(WatchedTarget(DockObjWatcher));
+    IObjRW* Dock = WatchedObject(DockObjWatcher);
 
     if (Dock == nullptr)
     {
@@ -339,7 +340,7 @@ void LaunchAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vecto
         CoastElapsed += Dt;
     }
 
-    IObjRW* Watched = ObjRwFromWatchable(WatchedTarget(DockObjWatcher));
+    IObjRW* Watched = WatchedObject(DockObjWatcher);
     if (Watched == nullptr)
     {
         return;
@@ -400,9 +401,9 @@ JumpInAction::JumpInAction(IObjRW* JumpObj, Vector const& Pos, Matrix const& Ori
     JumpObjWatcher.set(JumpObj);
 
     // No null test on the watched object (a null JumpObj faults, as in retail).
-    IObjRW* const Watched = ObjRwFromWatchable(WatchedTarget(JumpObjWatcher));
+    IObjRW* const Watched = WatchedObject(JumpObjWatcher);
     CObject* Target = (CObject*)Watched->cobject();                     // slot 84 (+0x150)
-    if (Target == nullptr || (Target->ObjectClass & CObject::ClassShip) != CObject::ClassShip)
+    if (Target == nullptr || !IsObjectClass(Target, CObject::ClassShip))
     {
         Target = nullptr;
     }
@@ -437,7 +438,7 @@ JumpInAction::JumpInAction(IObjRW* JumpObj, Vector const& Pos, Matrix const& Ori
 JumpInAction::~JumpInAction()
 {
     // FUN_062b2f30. Undoes the ctor's enable_collisions_r(false) on the re-resolved target.
-    IObjRW* const Watched = ObjRwFromWatchable(WatchedTarget(JumpObjWatcher));
+    IObjRW* const Watched = WatchedObject(JumpObjWatcher);
     if (Watched != nullptr)
     {
         CObject* Target = (CObject*)Watched->cobject();   // slot 84 (+0x150)
@@ -469,7 +470,7 @@ bool JumpInAction::update(float /*Dt*/)
 void JumpInAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
 {
     (void)CoreList;
-    IObjRW* Watched = ObjRwFromWatchable(WatchedTarget(JumpObjWatcher));
+    IObjRW* Watched = WatchedObject(JumpObjWatcher);
 
     if (Watched == nullptr)
     {

@@ -836,16 +836,16 @@ unsigned int INI_Reader::get_num_parameters() const
 
     char const* Cursor = ValueParams;
     unsigned int Count = 0;
-    if (*Cursor != '\0')
+    if (*Cursor == '\0')
+        return Count;
+
+    for (;;)
     {
-        for (;;)
-        {
-            Count += 1;
-            Cursor = strchr(Cursor, ',');
-            if (Cursor == nullptr)
-                break;
-            Cursor += 1;
-        }
+        Count += 1;
+        Cursor = strchr(Cursor, ',');
+        if (Cursor == nullptr)
+            break;
+        Cursor += 1;
     }
     return Count;
 }

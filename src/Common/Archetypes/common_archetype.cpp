@@ -585,22 +585,22 @@ namespace Archetype
             *AnimIndex = (int)(ptrdiff_t)Anim->OpenScript(Filesys);
         }
 
-        if (EngineIndex != nullptr)
+        if (EngineIndex == nullptr)
+            return true;
+
+        // The file system's own path, named with its CRC.
+        char PathBuf[0x100];
+        Filesys->GetFileSysPath(PathBuf, 0x100);
+        FEngineArchetypeName Name;
+        Name.Text = PathBuf;
+        Name.Crc = DACOM_CRC::GetCRC32(PathBuf);
+        *EngineIndex = DALib::g_Engine->FindArchetype(&Name);
+        if (*EngineIndex == -1)
         {
-            // The file system's own path, named with its CRC.
-            char PathBuf[0x100];
-            Filesys->GetFileSysPath(PathBuf, 0x100);
-            FEngineArchetypeName Name;
+            // Retail takes the CRC again.
             Name.Text = PathBuf;
             Name.Crc = DACOM_CRC::GetCRC32(PathBuf);
-            *EngineIndex = DALib::g_Engine->FindArchetype(&Name);
-            if (*EngineIndex == -1)
-            {
-                // Retail takes the CRC again.
-                Name.Text = PathBuf;
-                Name.Crc = DACOM_CRC::GetCRC32(PathBuf);
-                *EngineIndex = DALib::g_Engine->CreateArchetypeHandle(&Name, Filesys);
-            }
+            *EngineIndex = DALib::g_Engine->CreateArchetypeHandle(&Name, Filesys);
         }
         return true;
     }

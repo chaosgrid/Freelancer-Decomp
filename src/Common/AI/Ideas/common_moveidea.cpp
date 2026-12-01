@@ -113,7 +113,7 @@ int MoveIdea::Update(float DeltaTime)
     // Retail's result slot only ever holds 0 (the store at 062d5676 is dead).
     int const Result = 0;
 
-    float BestDistSq = BitsToFloat(0x7effffffu);
+    float BestDistSq = BitCast<float>(0x7effffffu);
 
     // FAiTarget::RefreshPos, inlined by retail. Neither Handle nor the +0x84 owner
     // interface is tested.
@@ -464,9 +464,9 @@ void MoveIdea::SetWatchObject(void const* Object2)
 
     // Both mirrors re-read the watcher (not Object2), untested. The id goes through
     // a fresh Context->+0xc, the position through the captured one.
-    IObjRW* const Outer = ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+    IObjRW* const Outer = WatchedObject(Watcher);
     Context->Pathfind->AvoidExcludeId = static_cast<int>(Outer->get_id());
-    IObjRW* const OuterAgain = ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+    IObjRW* const OuterAgain = WatchedObject(Watcher);
     Vector const& Pos = OuterAgain->get_position();
     Vector* const PosDest = &Pathfind->CachedTargetPosition;
     PosDest->x = Pos.x;

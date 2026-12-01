@@ -10,20 +10,10 @@
 #include "common_goods.h"   // BaseWatcher
 #include "common_iface.h"   // IObjInspect, IObjRW, ObjRwFromWatchable
 #include "common_aisteer.h" // GetInterceptClearanceOfIface
-
-#include <cstring>
+#include "bit_cast.h"       // BitCast: float constants given by their bit pattern
 
 namespace CmnIdea
 {
-    // Reinterpret a raw IEEE-754 bit pattern as float, for constants that do not
-    // round-trip cleanly through a decimal literal (e.g. 0x3dc90fdb).
-    inline float BitsToFloat(unsigned int Bits)
-    {
-        float Result;
-        std::memcpy(&Result, &Bits, sizeof(Result));
-        return Result;
-    }
-
     // MoveIdea::SetPosition/SetWatchObject/Commit and SplineMoveIdea::SetContext/Commit
     // reach `*(BaseIdea::Context + 0xc)` (the IBehaviorManager's PathfindManager) and
     // write AvoidExcludeId and CachedTargetPosition in it. Retail dereferences both
@@ -45,6 +35,6 @@ namespace CmnIdea
     // Watchable sub-object to the whole IObjRW.
     inline IObjRW* WatchedObjectOf(BaseWatcher const& Watcher)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+        return WatchedObject(Watcher);
     }
 }

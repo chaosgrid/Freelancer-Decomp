@@ -335,14 +335,14 @@ void CShip::set_target(IObjRW* NewTarget)
     if (OldTarget != nullptr)
     {
         CObject* const OldObj = const_cast<CObject*>(OldTarget->cobject()); // slot +0x150
-        if (OldObj != nullptr && (OldObj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+        if (OldObj != nullptr && IsObjectClass(OldObj, CObject::ClassShip))
             static_cast<CShip*>(OldObj)->notify_set_target(this, false);
     }
 
     if (NewTarget != nullptr)
     {
         CObject* const NewObj = const_cast<CObject*>(NewTarget->cobject());
-        if (NewObj != nullptr && (NewObj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+        if (NewObj != nullptr && IsObjectClass(NewObj, CObject::ClassShip))
             static_cast<CShip*>(NewObj)->notify_set_target(this, true);
     }
 
@@ -623,7 +623,7 @@ bool CShip::is_enemy(IObjInspect* OtherInspect)
     CObject const* const Delegate = OtherInspect->cobject();
     if (Delegate == nullptr)
         return false;
-    if ((Delegate->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Delegate, CObject::ClassEqObj))
         return false;
 
     // Directional: the other's attitude towards this ship.
@@ -1468,11 +1468,10 @@ void CShip::VerifyTarget()
     // sub_obj_id_to_inst is vtable +0xf8. Retail fetches cobject() twice.
     long SubInst = -1;
     CObject const* const Obj = TargetObj->cobject();
-    if (Obj != nullptr && (Obj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
+    if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))
     {
         CObject const* const EqObj = Target.get()->cobject();
-        CEqObj const* const Eq = (EqObj != nullptr && (EqObj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
-            ? static_cast<CEqObj const*>(EqObj) : nullptr;
+        CEqObj const* const Eq = ObjectCast<CEqObj>(EqObj, CObject::ClassEqObj);
         SubInst = Eq->sub_obj_id_to_inst(SubTargetIndex);
     }
 
@@ -1713,8 +1712,7 @@ int CShip::update(float Dt, unsigned Flags)
                     // a non-solar entry faults as in retail.
                     IObjRW* const Candidate = (IObjRW*)Found.Items[i];
                     CObject const* const Obj = Candidate->cobject();
-                    CSolar* const Solar = (Obj != nullptr && (Obj->ObjectClass & CObject::ClassSolar) == CObject::ClassSolar)
-                        ? (CSolar*)Obj : nullptr;
+                    CSolar* const Solar = ObjectCast<CSolar>(const_cast<CObject*>(Obj), CObject::ClassSolar);
                     if (Solar->get_atmosphere_immersion(WorldPosition) > 0.0f)
                     {
                         AtmosphereSolar = Solar;
@@ -1726,17 +1724,17 @@ int CShip::update(float Dt, unsigned Flags)
     }
 
     // A target that is no longer targetable (IObjInspect slot 0x34) is dropped.
-    if (Target.get() != nullptr && !Target.get()->is_targetable())
+    if (Target.get() == nullptr || Target.get()->is_targetable())
+        return 0;
+
+    if (Target.get() != nullptr)
     {
-        if (Target.get() != nullptr)
-        {
-            CObject* const TargetObj = const_cast<CObject*>(Target.get()->cobject());
-            if (TargetObj != nullptr && (TargetObj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-                static_cast<CShip*>(TargetObj)->notify_set_target(this, false);
-            Target.set(nullptr);
-        }
-        SubTargetIndex = SUBOBJ_ID_NONE;
+        CObject* const TargetObj = const_cast<CObject*>(Target.get()->cobject());
+        if (TargetObj != nullptr && IsObjectClass(TargetObj, CObject::ClassShip))
+            static_cast<CShip*>(TargetObj)->notify_set_target(this, false);
+        Target.set(nullptr);
     }
+    SubTargetIndex = SUBOBJ_ID_NONE;
 
     return 0;
 }
@@ -2012,17 +2010,17 @@ void CShip::set_follow_leader(IObjRW* Leader)
 FORMATION_RTYPE CShip::remove_follow_follower(IObjRW* Follower)
 {
     // FUN_062b4e20. The slot is cleared, never erased.
-    if (Follower != nullptr)
+    if (Follower == nullptr)
+        return FORMATION_RTYPE_NOT_FOUND;
+
+    for (std::vector<FObjRWWatcher>::iterator It = FollowFollowers.begin();
+         It != FollowFollowers.end(); ++It)
     {
-        for (std::vector<FObjRWWatcher>::iterator It = FollowFollowers.begin();
-             It != FollowFollowers.end(); ++It)
+        IObjRW* const Existing = It->get();
+        if (Existing != nullptr && Existing->get_id() == Follower->get_id())
         {
-            IObjRW* const Existing = It->get();
-            if (Existing != nullptr && Existing->get_id() == Follower->get_id())
-            {
-                It->set(nullptr);
-                return FORMATION_RTYPE_OK;
-            }
+            It->set(nullptr);
+            return FORMATION_RTYPE_OK;
         }
     }
     return FORMATION_RTYPE_NOT_FOUND;
@@ -2031,18 +2029,18 @@ FORMATION_RTYPE CShip::remove_follow_follower(IObjRW* Follower)
 FORMATION_RTYPE CShip::remove_formation_follower(IObjRW* Follower)
 {
     // FUN_062b49b0, with recalculate_formation_speed inlined.
-    if (Follower != nullptr)
+    if (Follower == nullptr)
+        return FORMATION_RTYPE_NOT_FOUND;
+
+    for (std::vector<FObjRWWatcher>::iterator It = FormationFollowers.begin();
+         It != FormationFollowers.end(); ++It)
     {
-        for (std::vector<FObjRWWatcher>::iterator It = FormationFollowers.begin();
-             It != FormationFollowers.end(); ++It)
+        IObjRW* const Existing = It->get();
+        if (Existing != nullptr && Existing->get_id() == Follower->get_id())
         {
-            IObjRW* const Existing = It->get();
-            if (Existing != nullptr && Existing->get_id() == Follower->get_id())
-            {
-                It->set(nullptr);
-                recalculate_formation_speed();
-                return FORMATION_RTYPE_OK;
-            }
+            It->set(nullptr);
+            recalculate_formation_speed();
+            return FORMATION_RTYPE_OK;
         }
     }
     return FORMATION_RTYPE_NOT_FOUND;
@@ -2086,7 +2084,7 @@ namespace
     bool IsHostileEqObj(IObjRW* Object, int MyVibe)
     {
         CObject const* const Obj = Object->cobject();
-        if (Obj == nullptr || (Obj->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassEqObj))
             return false;
         int const TheirVibe = static_cast<CEqObj const*>(Obj)->VibeId;
         int const OwnVibe = MyVibe;
@@ -2261,8 +2259,7 @@ IObjRW* CShip::next_target(bool bReverse)
             continue;
         // TypeBits (+0xe0) is read with no null test: a non-CSimple object faults, as in retail.
         CObject const* const Obj = Candidate->cobject();
-        CSimple const* const Simple = (Obj != nullptr && (Obj->ObjectClass & CObject::ClassSimple) == CObject::ClassSimple)
-            ? static_cast<CSimple const*>(Obj) : nullptr;
+        CSimple const* const Simple = ObjectCast<CSimple>(Obj, CObject::ClassSimple);
         if (Simple->TypeBits == 0 || Simple->TypeBits == OBJ_ASTEROID)
             continue;
         return ScanEntryOwner(Scanner->Scans.Entries[Index]);
@@ -2334,10 +2331,9 @@ long CShip::get_renderable_subtarget() const
     if (TargetObj == nullptr || SubTargetIndex == SUBOBJ_ID_NONE)
         return -1;
     CObject const* const Obj = TargetObj->cobject();
-    if (Obj == nullptr || (Obj->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassEqObj))
         return -1;
     CObject const* const EqObj = Target.get()->cobject();
-    CEqObj const* const Eq = (EqObj != nullptr && (EqObj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
-        ? static_cast<CEqObj const*>(EqObj) : nullptr;
+    CEqObj const* const Eq = ObjectCast<CEqObj>(EqObj, CObject::ClassEqObj);
     return Eq->sub_obj_id_to_inst(SubTargetIndex);
 }

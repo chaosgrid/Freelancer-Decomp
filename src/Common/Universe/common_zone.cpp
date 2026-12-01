@@ -159,13 +159,13 @@ namespace
             return;
         }
 
-        if (Disc == 0.0)
-        {
-            double const T = -B / ((double)(A) + A);
-            float const TF = (float)T;
-            if (T >= 0.0 && TF <= TBest && HalfH >= fabs(((double)LE.y - LS.y) * TF + LS.y))
-                TBest = TF;
-        }
+        if (Disc != 0.0)
+            return;
+
+        double const T = -B / ((double)(A) + A);
+        float const TF = (float)T;
+        if (T >= 0.0 && TF <= TBest && HalfH >= fabs(((double)LE.y - LS.y) * TF + LS.y))
+            TBest = TF;
     }
 
     // A cap plane of the cylinder / ring at local height where Num = +-HalfH - LS.y. The > 0
@@ -1136,15 +1136,15 @@ float ZONE::GetEdgeFraction() const
 // LAB_0633ad10: +0x58 is computed once and cached.
 bool ZONE::HasPhysicalEffect() const
 {
-    if (PhysicalEffect < 0)
+    if (PhysicalEffect >= 0)
+        return PhysicalEffect != 0;
+
+    if (DragModifier < 1.0f || Interference > 0.0f || Damage > 0.0f)
+        PhysicalEffect = 1;
+    else
     {
-        if (DragModifier < 1.0f || Interference > 0.0f || Damage > 0.0f)
-            PhysicalEffect = 1;
-        else
-        {
-            PhysicalEffect = 0;
-            return false;
-        }
+        PhysicalEffect = 0;
+        return false;
     }
     return PhysicalEffect != 0;
 }

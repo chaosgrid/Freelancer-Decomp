@@ -212,7 +212,7 @@ namespace
     {
         if (Owner == nullptr)
             return false;
-        if ((Owner->ObjectClass & CObject::ClassSolar) != CObject::ClassSolar)
+        if (!IsObjectClass(Owner, CObject::ClassSolar))
             return false;
         return !static_cast<CSolar const*>(Owner)->bDynamic;
     }

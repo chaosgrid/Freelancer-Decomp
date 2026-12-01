@@ -152,7 +152,7 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short Hardpoi
         // Retail does not test the CEqObj before using its EquipManager (+0xe4): the
         // own ship is always one here.
         CObject* Obj = (CObject*)OwnShip()->cobject();
-        if (Obj == nullptr || (Obj->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassEqObj))
             Obj = nullptr;
         CEqObj* const EqObj = static_cast<CEqObj*>(Obj);
         CELauncher* const Launcher = CELauncher::cast(EqObj->EquipManager.FindByID(HardpointId));
@@ -222,17 +222,17 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* Target, unsigned 
     // No match: claim the first free slot, if any, and answer false.
     if (MatchIndex == -1)
     {
-        if (FreeIndex != -1)
-        {
-            FLauncherFireCacheSlot& NewSlot = Slots[FreeIndex];
-            NewSlot.NeedsRefresh = 1;
-            NewSlot.Age = 0.0f;
-            NewSlot.RefreshTimer = 0.0f;
-            NewSlot.bBlocked = 0;
-            NewSlot.InUse = 1;
-            NewSlot.TargetId = TargetId;
-            NewSlot.HardpointId = HardpointId;
-        }
+        if (FreeIndex == -1)
+            return false;
+
+        FLauncherFireCacheSlot& NewSlot = Slots[FreeIndex];
+        NewSlot.NeedsRefresh = 1;
+        NewSlot.Age = 0.0f;
+        NewSlot.RefreshTimer = 0.0f;
+        NewSlot.bBlocked = 0;
+        NewSlot.InUse = 1;
+        NewSlot.TargetId = TargetId;
+        NewSlot.HardpointId = HardpointId;
         return false;
     }
 
@@ -247,7 +247,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* Target, unsigned 
 
     // No null test before the EquipManager access: the own ship is a CEqObj.
     CObject* Own = (CObject*)OwnShip()->cobject();
-    if (Own == nullptr || ((unsigned)Own->ObjectClass & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Own == nullptr || !IsObjectClass(Own, CObject::ClassEqObj))
         Own = nullptr;
     CELauncher* const Launcher = CELauncher::cast(static_cast<CEqObj*>(Own)->EquipManager.FindByID(HardpointId));
     if (Launcher == nullptr)
@@ -339,7 +339,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* OutPos, IObjR
             // or a false answer falls back to the target's position.
             CObject const* const Obj = OwnShip()->cobject();
             bool bGot = false;
-            if (Obj != nullptr && ((unsigned)Obj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassShip))
                 bGot = static_cast<CShip const*>(Obj)->get_tgt_lead_fire_pos(LeadPos);
             if (!bGot)
                 LeadPos = Target->get_position();
@@ -512,7 +512,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     Vector TargetPos;
     CObject const* const Obj = OwnShip()->cobject();
     bool bGot = false;
-    if (Obj != nullptr && ((unsigned)Obj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+    if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassShip))
         bGot = static_cast<CShip const*>(Obj)->get_tgt_lead_fire_pos(TargetPos);
     if (!bGot)
         TargetPos = PositionSource->get_position();
@@ -843,7 +843,7 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
         if (Leader != nullptr)
         {
             CObject const* const Obj = Leader->cobject();
-            if (Obj != nullptr && ((unsigned)Obj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
+            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))
             {
                 // The leader's SystemManager becomes the config source and the owner's
                 // +0x14 latch is set.
@@ -914,15 +914,15 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
         } while (Index < GunCount);
     }
 
-    if (MineDropperCount > 0)
+    if (MineDropperCount <= 0)
+        return true;
+
+    int Index = 0;
+    do
     {
-        int Index = 0;
-        do
-        {
-            RandomizeSlotTiming(&MineDroppers[Index]);
-            ++Index;
-        } while (Index < MineDropperCount);
-    }
+        RandomizeSlotTiming(&MineDroppers[Index]);
+        ++Index;
+    } while (Index < MineDropperCount);
 
     return true;
 }

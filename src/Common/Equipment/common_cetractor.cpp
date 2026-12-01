@@ -68,17 +68,17 @@ CETractor::CETractor(CShip* OwnerObj, unsigned short EquipId, Archetype::Tractor
     HpXform.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     HpXform.Translation = Vector{0.0f, 0.0f, 0.0f};
 
-    if (OwnerObj != nullptr && ((unsigned)OwnerObj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+    if (OwnerObj == nullptr || !IsObjectClass(OwnerObj, CObject::ClassShip))
+        return;
+
+    Archetype::Ship const* ShipArch = static_cast<Archetype::Ship const*>(OwnerObj->Archetype);
+    long DiscardHandle = 0;
+    HardpointInfo Info;
+    if (FindHardpoint_PS(OwnerObj->EngineInstanceId, ShipArch->HpTractorSource.Value,
+                         DiscardHandle, Info))
     {
-        Archetype::Ship const* ShipArch = static_cast<Archetype::Ship const*>(OwnerObj->Archetype);
-        long DiscardHandle = 0;
-        HardpointInfo Info;
-        if (FindHardpoint_PS(OwnerObj->EngineInstanceId, ShipArch->HpTractorSource.Value,
-                             DiscardHandle, Info))
-        {
-            HpXform.Rotation = Info.Orient;
-            HpXform.Translation = Info.Position;
-        }
+        HpXform.Rotation = Info.Orient;
+        HpXform.Translation = Info.Position;
     }
 }
 
@@ -212,9 +212,7 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* Target) const
 
     // Retail calls the accessors below on ShipOwner and reads the contents archetype with no
     // null test.
-    CShip* ShipOwner = nullptr;
-    if (Owner != nullptr && ((unsigned)Owner->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-        ShipOwner = static_cast<CShip*>(Owner);
+    CShip* const ShipOwner = ObjectCast<CShip>(Owner, CObject::ClassShip);
 
     Archetype::Equipment const* ContentsArch = Target->contents_arch();   // [Target+0xec]
     // Only a positive volume is tested; full only when the unrounded remainder is strictly below.

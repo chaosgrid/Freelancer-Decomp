@@ -349,9 +349,5 @@ bool CmnBehavior::OwnerIsPlayer(SystemManager* Sys)
 // .text:062cb7bd and 062cb7e2 to reduce a cobject() result to "a ship, else null".
 CShip const* CmnBehavior::ShipOrNull(CObject const* Object)
 {
-    if (Object == nullptr)
-        return nullptr;
-    return ((Object->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-               ? static_cast<CShip const*>(Object)
-               : nullptr;
+    return ObjectCast<CShip>(Object, CObject::ClassShip);
 }

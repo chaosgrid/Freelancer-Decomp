@@ -51,14 +51,13 @@ namespace AlchemyImpl
         // operator delete.
         if (RefCount_ != 0)
             --RefCount_;
-        if (RefCount_ == 0)
-        {
-            RefCount_ = 1;
-            this->~FFxEffectLibrary();
-            ::operator delete(this);
-            return 0;
-        }
-        return RefCount_;
+        if (RefCount_ != 0)
+            return RefCount_;
+
+        RefCount_ = 1;
+        this->~FFxEffectLibrary();
+        ::operator delete(this);
+        return 0;
     }
 
     GENRESULT DACOM_API FFxEffectLibrary::BindAlchemy(IAlchemy* Alchemy, IFxNodeLibrary* NodeLibrary)

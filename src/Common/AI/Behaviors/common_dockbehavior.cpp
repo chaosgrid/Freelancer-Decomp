@@ -126,7 +126,7 @@ bool DockBehavior::IsClearanceState() const
 // Slots 24/26, LAB_062c2fe0.
 IObjRW* DockBehavior::GetWatchedRawBlock() const
 {
-    return ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
+    return WatchedObject(Watcher324);
 }
 
 // Slot 7, LAB_062c3b70.
@@ -153,7 +153,7 @@ int DockBehavior::Update()
     // positive (unordered included) fires the owner's IObjAffect slot_6c(1, 0) once.
     if (Owner->is_player() && static_cast<signed char>(StateFlags32c & 0xff) < 0)
     {
-        IObjRW* const Target = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
+        IObjRW* const Target = WatchedObject(Watcher324);
         float Health = 1.0f;
         Target->get_status(Health);
         if (Health > 0.0f)
@@ -169,7 +169,7 @@ int DockBehavior::Update()
 
     // Target speed squared, on the x87 stack, against 0.3f (DAT_0639f484).
     {
-        IObjRW* const Target = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
+        IObjRW* const Target = WatchedObject(Watcher324);
         Vector const Velocity = Target->get_velocity();
         double const SpeedSq = (static_cast<double>(Velocity.x) * Velocity.x +
                                 static_cast<double>(Velocity.y) * Velocity.y) +
@@ -189,10 +189,10 @@ int DockBehavior::Update()
     FProximityWatcher* const ProxWatcher = &ProxWatcher450;
     ProxWatcherRecomputeZoneFlags(
         ProxWatcher, SysMgr,
-        ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()))->get_position());
+        WatchedObject(Watcher324)->get_position());
     ProxWatcherNotifyZoneChange(
         ProxWatcher, SysMgr, BehaviorMgr,
-        ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()))->get_position());
+        WatchedObject(Watcher324)->get_position());
 
     return UpdateApproachTail();   // FUN_062c4900
 }
@@ -235,30 +235,29 @@ bool DockBehavior::OnResult(int Param1, int Param2, int Param3)
         return false;
     }
 
-    if (Param1 == kRequestEventTradelane)
+    if (Param1 != kRequestEventTradelane)
+        return false;
+
+    if (Param2 == 4)
     {
-        if (Param2 == 4)
-        {
-            if (Param3 == -1)
-            {
-                EnterState(kDockStateFailed);
-                bRequestPending = 0;
-                return false;
-            }
-            DockPointRadius = 16.0f;
-            EnterState(6);
-            return false;
-        }
-        if (Param2 == 1)
+        if (Param3 == -1)
         {
             EnterState(kDockStateFailed);
             bRequestPending = 0;
             return false;
         }
+        DockPointRadius = 16.0f;
+        EnterState(6);
         return false;
     }
-
+    if (Param2 == 1)
+    {
+        EnterState(kDockStateFailed);
+        bRequestPending = 0;
+        return false;
+    }
     return false;
+
 }
 
 // Slot 1, LAB_062c31c0.
@@ -453,9 +452,7 @@ void DockBehavior::Disengage()
         if (AbortFlag398 != 0 && bTradeLaneExited == 0)
         {
             CObject const* const Obj = OwnerContext->cobject(); // +0x150
-            CShip* Ship = nullptr;
-            if (Obj != nullptr && (Obj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-                Ship = const_cast<CShip*>(static_cast<CShip const*>(Obj));
+            CShip* const Ship = ObjectCast<CShip>(const_cast<CObject*>(Obj), CObject::ClassShip);
             if (Ship != nullptr)
                 Ship->request_exit_tradelane();
         }
@@ -577,7 +574,7 @@ void DockBehavior::SubmitGotoDirective(Vector const& ReferencePoint)
     pub::AI::DirectiveGotoOp Op;
     Op.ArrivalRange = 1000.0f;                       // .data:DAT_063ebdb4
     Op.bFlyThrough = 1;
-    IObjRW const* const ProxObj = HeaderBlockFromWatched(ProxWatcher450.Watcher.target());
+    IObjRW const* const ProxObj = WatchedObject(ProxWatcher450.Watcher);
     if (ProxObj != nullptr)
         Op.TetherObjectId = ProxObj->get_id();
     else
@@ -671,7 +668,7 @@ void DockBehavior::EnterState(int NewState)
         Op.ArrivalRange = 1000.0f;   // .data:DAT_063ebdb4
         Op.bFlyThrough = 1;
 
-        IObjRW* ProxObj = HeaderBlockFromWatched(ProxWatcher450.Watcher.target());
+        IObjRW* ProxObj = WatchedObject(ProxWatcher450.Watcher);
         if (ProxObj != nullptr)
         {
             Op.TetherObjectId = ProxObj->get_id();
@@ -695,7 +692,7 @@ void DockBehavior::EnterState(int NewState)
             Op.GotoKind = kGotoKindObject;
             // The watched object is not null-tested, as retail.
             Op.TargetId = static_cast<int32_t>(
-                ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()))->get_id());
+                WatchedObject(Watcher324)->get_id());
         }
 
         // All on [this+0x2f0] with no null test.
@@ -722,7 +719,7 @@ void DockBehavior::EnterState(int NewState)
             Delta.z = static_cast<float>(static_cast<double>(Sys->SelfTarget.CachedPos.z) - DestPoint3cc.z);
 
             // The watched object is not null-tested; FUN_062e6010 gives its size.
-            IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
+            IObjRW* const Watched = WatchedObject(Watcher324);
             Matrix const& Rot0 = Watched->get_transform().Rotation;
             float const Col0x = Rot0.E[0][0];
             float const Col0y = Rot0.E[1][0];
@@ -1027,7 +1024,7 @@ int DockBehavior::UpdateApproachTail()
     {
         // Aborts on not-greater or unordered. The watched object is not null-tested.
         float Health = 1.0f;
-        ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()))->get_status(Health);
+        WatchedObject(Watcher324)->get_status(Health);
         if (!(Health > 0.0f))
             bAborted = true;
     }
@@ -1122,7 +1119,7 @@ int DockBehavior::UpdateApproachTail()
         bRequestPending = 1;
 
         // The docking object is not null-tested.
-        int const EngineQuery = static_cast<int>(HeaderBlockFromWatched(Watcher324.target())->get_id());
+        int const EngineQuery = static_cast<int>(WatchedObject(Watcher324)->get_id());
 
         // IObjAffect slot 23 (+0x5c) with this+0x2c, our own RequestCB base, last; the shape
         // is fixed by Server.dll's Ship body .text:06d02670. Result unused; no null test on
@@ -1212,7 +1209,7 @@ int DockBehavior::UpdateApproachTail()
             (void)ObjAffectOf(OwnerContext)->set_target(nullptr, SUBOBJ_ID_NONE, -1);
 
             // IObjAffect slot 25; a non-zero result enters state 0xd.
-            IObjRW* EngineObj = HeaderBlockFromWatched(Watcher324.target());
+            IObjRW* EngineObj = WatchedObject(Watcher324);
             if (ObjAffectOf(OwnerContext)->go_tradelane(EngineObj, LaneNextRing, false, 0.0f) != 0)
             {
                 EnterState(kDockStateFailed);
@@ -1252,14 +1249,13 @@ int DockBehavior::UpdateApproachTail()
             Threshold = 10.0f;
         }
         // Strictly less; unordered stays.
-        if (Threshold < StateTimer340)
-        {
-            Disengage();
-            RecomputeApproach();
-            UpdateResult = kBehaviorUpdateRunning;
-            return UpdateResult;
-        }
-        break;
+        if (!(Threshold < StateTimer340))
+            break;
+
+        Disengage();
+        RecomputeApproach();
+        UpdateResult = kBehaviorUpdateRunning;
+        return UpdateResult;
     }
     case kDockStateDone:
     case kDockStateFailed:
@@ -1315,7 +1311,7 @@ bool DockBehavior::CheckCanProceed()
         return true;
     }
 
-    IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
+    IObjRW* const Watched = WatchedObject(Watcher324);
     float const Range = static_cast<float>(1000.0 * 1.05);           // float times double
     return IsWithinInterceptRangeOfIface(&Sys->SelfTarget, Watched, Range);
 }
@@ -1360,7 +1356,7 @@ void DockBehavior::AdvancePreamble()
             AngularCap = Envelope.AngularSpeed;
     }
 
-    if (HeaderBlockFromWatched(ProxWatcher450.Watcher.target()) != nullptr)
+    if (WatchedObject(ProxWatcher450.Watcher) != nullptr)
     {
         if (!(ProxWatcherComputeSpeedCap(&ProxWatcher450,
                                          OwnerContext, SysMgr, ThrustEquipEngine, 1.0f) >
@@ -1502,7 +1498,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
     IObjRW* const Dock = static_cast<IObjRW*>(
         ObjDb->FindVerifiedObject(&DockOp.DockObjectId));
     Watcher324.set(Dock != nullptr ? static_cast<Watchable const*>(Dock) : nullptr);
-    IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
+    IObjRW* const Watched = WatchedObject(Watcher324);
     if (Watched == nullptr)
     {
         StateFlags = static_cast<unsigned char>((StateFlags & ~kBehaviorFlagDirectiveAccepted) | kBehaviorFlagDisengageRequested);
@@ -1515,7 +1511,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
         Watcher324.set(Docking);
 
     StateFlags32c = GetObjectTypeOrZero(   // FUN_062e6200
-        ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target())));
+        WatchedObject(Watcher324));
     LaneNextRing = ObjDb->FindVerifiedObject(reinterpret_cast<unsigned const*>(&DockOp.NextRingId));   // stored raw
     ApproachClearedFlag334 = DockOp.bHasDockPortIndex;
     DockPointRadius = -1.0f;
@@ -1538,7 +1534,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
     ProxWatcher450.Watcher.set(Prox != nullptr ? static_cast<Watchable const*>(Prox) : nullptr);
     ProxWatcher450.ZoneFlags = 0;
     ProxWatcher450.SavedFlags18 = 0;
-    IObjRW* const ProxObj = ObjRwFromWatchable(const_cast<Watchable*>(ProxWatcher450.Watcher.target()));
+    IObjRW* const ProxObj = WatchedObject(ProxWatcher450.Watcher);
     if (ProxObj != nullptr)
     {
         // Op+0x28 as a float against double 0.0 (DAT_0639c430); not greater (or unordered)
@@ -1552,7 +1548,7 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
         {
             // Own cruise speed rounded to float, divided by the prox object's engine speed.
             SystemManager* const Sys = SysMgr;
-            IObjRW* const Self = ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
+            IObjRW* const Self = WatchedObject(Sys->Watcher);
             float const OwnSpeed = Behavior_GetSpeed(
                 Self, 1.0f, IObject::ThrustEquipCruise);
             double const ProxSpeed = Behavior_GetSpeed(
@@ -1572,10 +1568,10 @@ bool DockBehavior::OnApplyDirective(void* DirectiveOp)
 void DockBehavior::OnObjectLeftSystem(void* Arg)
 {
     unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
-    IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher324.target()));
+    IObjRW* const Watched = WatchedObject(Watcher324);
     if (Watched != nullptr && Watched->get_id() == LeftId)
         Watcher324.set(nullptr);
-    IObjRW* const Prox = ObjRwFromWatchable(const_cast<Watchable*>(ProxWatcher450.Watcher.target()));
+    IObjRW* const Prox = WatchedObject(ProxWatcher450.Watcher);
     if (Prox != nullptr && Prox->get_id() == LeftId)
         ProxWatcher450.Watcher.set(nullptr);
 }

@@ -37,13 +37,13 @@ DodgeIdea::DodgeIdea()
     , Picker()
     , IntervalTime(5.0f)
     , IntervalTimeVariancePercent(0.0f)
-    , ConeAngle(BitsToFloat(0x3f860a92u))  // not pi/3, see the header
+    , ConeAngle(BitCast<float>(0x3f860a92u))  // not pi/3, see the header
     , ConeAngleVariancePercent(0.0f)
     , WaggleAxisConeAngle(0.0f)
     , RollAngle(0.0f)
     , DodgeDistance(150.0f)
     , DodgeDistanceScale(0.0f)
-    , DodgeDistanceVariance(BitsToFloat(0x3e4ccccdu))  // 0.2f
+    , DodgeDistanceVariance(BitCast<float>(0x3e4ccccdu))  // 0.2f
     , PreferredForward{}                          // not written by retail's ctor
     , bHasPreferredForward(0)
     , Pad65{}
@@ -59,7 +59,7 @@ DodgeIdea::DodgeIdea()
     , VectorB8{}
     , FieldC4(30.0f)
     , SlideThrottle(1.0f)
-    , VectorCc{ BitsToFloat(0x3dcccccdu), 0.0f, 1.0f } // 0.1f, 0, 1.0f
+    , VectorCc{ BitCast<float>(0x3dcccccdu), 0.0f, 1.0f } // 0.1f, 0, 1.0f
     , bRollFlipDirection(0)
     , FlagD9(0)
     , bDamageAfterburner(0)
@@ -246,7 +246,7 @@ int DodgeIdea::Update(float DeltaTime)
                     Matrix const& Current = *IfaceOrientation(Sys);
                     Vector Forward{ -Current.E[0][2], -Current.E[1][2], -Current.E[2][2] };
                     IObjRW* const Watched =
-                        ObjRwFromWatchable(const_cast<void*>(static_cast<void const*>(Picker.Watcher.target())));
+                        WatchedObject(Picker.Watcher);
                     if (Watched != nullptr)
                     {
                         Vector Direction;
@@ -314,7 +314,7 @@ int DodgeIdea::Update(float DeltaTime)
     // With a watched object and a non-player ship, the clearance blend may replace
     // the throttle.
     float ThrottleCommand = Throttle;
-    IObjRW* const Target = ObjRwFromWatchable(const_cast<void*>(static_cast<void const*>(Picker.Watcher.target())));
+    IObjRW* const Target = WatchedObject(Picker.Watcher);
     if (Target != nullptr && !Sys->SelfTarget.Iface->is_player())
     {
         float const Clearance = static_cast<float>(GetInterceptClearanceOfIface(NavRecord, Target));
@@ -371,7 +371,7 @@ int DodgeIdea::Update(float DeltaTime)
         ComputeBankedSteeringFrame(NavRecord, Up, WorkingFrame, AxisThrottle, 1);
 
         IObjRW* const TurnObject =
-            ObjRwFromWatchable(const_cast<void*>(static_cast<void const*>(Sys->Watcher.target())));
+            WatchedObject(Sys->Watcher);
         Vector Limited;
         LimitAxisThrottleForTurn(Limited, ObjInspectOf(TurnObject), AxisThrottle, &WorkingFrame,
                                  0.0f, 0.3926991f /* 0x3ec90fdb */, true);
@@ -432,7 +432,7 @@ int DodgeIdea::Update(float DeltaTime)
         ComputeBankedSteeringFrame(NavRecord, Up, Frame, AxisThrottle, 1);
 
         IObjRW* const TurnObject =
-            ObjRwFromWatchable(const_cast<void*>(static_cast<void const*>(Sys->Watcher.target())));
+            WatchedObject(Sys->Watcher);
         Vector Limited;
         LimitAxisThrottleForTurn(Limited, ObjInspectOf(TurnObject), AxisThrottle, &Frame,
                                  0.0f, 0.3926991f /* 0x3ec90fdb */, true);

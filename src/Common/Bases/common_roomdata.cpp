@@ -8,6 +8,7 @@
 
 #include "common_goods.h"
 #include "Archetypes/common_goods_internal.h" // kPathChars, MallocCopy
+#include "bit_cast.h"
 #include "msvcrt_compat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/msvcrt_atof.h"      // MsvcrtAtof
 #include "thorn_iface.h"
@@ -156,13 +157,6 @@ namespace
         Camera.Fov = 35.0f;
         Camera.NearPlane = 0.25f;
         Camera.FarPlane = 1000000.0f;
-    }
-
-    float FloatFromBits(unsigned Bits)
-    {
-        float Value = 0.0f;
-        memcpy(&Value, &Bits, sizeof(Value));
-        return Value;
     }
 }
 
@@ -522,18 +516,18 @@ void RoomData::setup_Camera()
 
     if (CallDacomStricmp(CameraName, "debug_detailtest") == 0)
     {
-        Camera.Frame.Pos.x = FloatFromBits(0xbf804189u);
-        Camera.Frame.Pos.y = FloatFromBits(0x3fb58106u);
-        Camera.Frame.Pos.z = FloatFromBits(0x4033a5e3u);
-        Camera.Frame.Orient.E[0][0] = FloatFromBits(0x3f7c28f6u);
-        Camera.Frame.Orient.E[0][1] = FloatFromBits(0xbcfc5048u);
-        Camera.Frame.Orient.E[0][2] = FloatFromBits(0x3e2dab9fu);
-        Camera.Frame.Orient.E[1][0] = FloatFromBits(0xbaaa64c3u);
-        Camera.Frame.Orient.E[1][1] = FloatFromBits(0x3f7b8bacu);
-        Camera.Frame.Orient.E[1][2] = FloatFromBits(0x3e3dbf48u);
-        Camera.Frame.Orient.E[2][0] = FloatFromBits(0xbe3089a0u);
-        Camera.Frame.Orient.E[2][1] = FloatFromBits(0xbe3b2fecu);
-        Camera.Frame.Orient.E[2][2] = FloatFromBits(0x3f77c84bu);
+        Camera.Frame.Pos.x = BitCast<float>(0xbf804189u);
+        Camera.Frame.Pos.y = BitCast<float>(0x3fb58106u);
+        Camera.Frame.Pos.z = BitCast<float>(0x4033a5e3u);
+        Camera.Frame.Orient.E[0][0] = BitCast<float>(0x3f7c28f6u);
+        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbcfc5048u);
+        Camera.Frame.Orient.E[0][2] = BitCast<float>(0x3e2dab9fu);
+        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbaaa64c3u);
+        Camera.Frame.Orient.E[1][1] = BitCast<float>(0x3f7b8bacu);
+        Camera.Frame.Orient.E[1][2] = BitCast<float>(0x3e3dbf48u);
+        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbe3089a0u);
+        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbe3b2fecu);
+        Camera.Frame.Orient.E[2][2] = BitCast<float>(0x3f77c84bu);
         Camera.Fov = 35.0f;
         Camera.NearPlane = 0.25f;
         Camera.FarPlane = 1000000.0f;
@@ -563,18 +557,18 @@ void RoomData::setup_Camera()
     if (CallDacomStricmp(CameraName, "debug_anim") == 0)
     {
         // FUN_06275ee0 builds the 3x3 from three COLUMN vectors.
-        Camera.Frame.Pos.x = FloatFromBits(0xc0343958u);
-        Camera.Frame.Pos.y = FloatFromBits(0x3f9851ecu);
-        Camera.Frame.Pos.z = FloatFromBits(0x409ff7cfu);
-        Camera.Frame.Orient.E[0][0] = FloatFromBits(0x3d252157u);
-        Camera.Frame.Orient.E[1][0] = FloatFromBits(0xbdd2dcb1u);
-        Camera.Frame.Orient.E[2][0] = FloatFromBits(0xbf7e6e44u);
-        Camera.Frame.Orient.E[0][1] = FloatFromBits(0xbe333db0u);
-        Camera.Frame.Orient.E[1][1] = FloatFromBits(0x3f7a8390u);
-        Camera.Frame.Orient.E[2][1] = FloatFromBits(0xbdde2ac3u);
-        Camera.Frame.Orient.E[0][2] = FloatFromBits(0x3f7bd662u);
-        Camera.Frame.Orient.E[1][2] = FloatFromBits(0x3e369ec3u);
-        Camera.Frame.Orient.E[2][2] = FloatFromBits(0x3caf8bdfu);
+        Camera.Frame.Pos.x = BitCast<float>(0xc0343958u);
+        Camera.Frame.Pos.y = BitCast<float>(0x3f9851ecu);
+        Camera.Frame.Pos.z = BitCast<float>(0x409ff7cfu);
+        Camera.Frame.Orient.E[0][0] = BitCast<float>(0x3d252157u);
+        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbdd2dcb1u);
+        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbf7e6e44u);
+        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbe333db0u);
+        Camera.Frame.Orient.E[1][1] = BitCast<float>(0x3f7a8390u);
+        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbdde2ac3u);
+        Camera.Frame.Orient.E[0][2] = BitCast<float>(0x3f7bd662u);
+        Camera.Frame.Orient.E[1][2] = BitCast<float>(0x3e369ec3u);
+        Camera.Frame.Orient.E[2][2] = BitCast<float>(0x3caf8bdfu);
         Camera.Fov = 35.0f;
         Camera.NearPlane = 0.25f;
         Camera.FarPlane = 1000000.0f;

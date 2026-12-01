@@ -1125,13 +1125,13 @@ namespace
         double const Y = V.y;
         double const Z = V.z;
         double const Len = sqrt((X * X + Y * Y) + Z * Z);
-        if (Len != 0.0)
-        {
-            double const Inv = 1.0 / Len;
-            V.x = (float)(Inv * V.x);
-            V.y = (float)(Inv * V.y);
-            V.z = (float)(Inv * V.z);
-        }
+        if (Len == 0.0)
+            return;
+
+        double const Inv = 1.0 / Len;
+        V.x = (float)(Inv * V.x);
+        V.y = (float)(Inv * V.y);
+        V.z = (float)(Inv * V.z);
     }
 }
 

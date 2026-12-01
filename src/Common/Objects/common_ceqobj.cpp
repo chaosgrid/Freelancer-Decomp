@@ -733,18 +733,17 @@ bool CEqObj::get_sub_obj_center_of_mass(unsigned short SubObjId, Vector& Out) co
         Out = Local;
         return true;
     }
-    if (SubObjectID::IsArchGroupID(SubObjId))
-    {
-        CArchGroup* Group = const_cast<CArchGroupManager&>(ArchGroups).FindByID(SubObjId);
-        if (Group == nullptr)
-            return false;
-        Vector Local{ 0.0f, 0.0f, 0.0f };
-        if (!Group->GetCenterOfMass(Local))
-            return false;
-        Out = Local;
-        return true;
-    }
-    return false;
+    if (!SubObjectID::IsArchGroupID(SubObjId))
+        return false;
+
+    CArchGroup* Group = const_cast<CArchGroupManager&>(ArchGroups).FindByID(SubObjId);
+    if (Group == nullptr)
+        return false;
+    Vector Local{ 0.0f, 0.0f, 0.0f };
+    if (!Group->GetCenterOfMass(Local))
+        return false;
+    Out = Local;
+    return true;
 }
 
 bool CEqObj::get_sub_obj_max_hit_pts(unsigned short SubObjId, float& Out) const
@@ -759,15 +758,14 @@ bool CEqObj::get_sub_obj_max_hit_pts(unsigned short SubObjId, float& Out) const
         Out = Eq->GetMaxHitPoints();
         return true;
     }
-    if (SubObjectID::IsArchGroupID(SubObjId))
-    {
-        CArchGroup* Group = const_cast<CArchGroupManager&>(ArchGroups).FindByID(SubObjId);
-        if (Group == nullptr)
-            return false;
-        Out = (float)Group->GetMaxHitPoints();
-        return true;
-    }
-    return false;
+    if (!SubObjectID::IsArchGroupID(SubObjId))
+        return false;
+
+    CArchGroup* Group = const_cast<CArchGroupManager&>(ArchGroups).FindByID(SubObjId);
+    if (Group == nullptr)
+        return false;
+    Out = (float)Group->GetMaxHitPoints();
+    return true;
 }
 
 bool CEqObj::get_sub_obj_relative_health(unsigned short SubObjId, float& Out) const
@@ -1239,15 +1237,15 @@ bool CEqObj::set_sub_obj_hit_pts(unsigned short SubObjId, float HitPts)
 unsigned short CEqObj::inst_to_subobj_id(long Instance) const
 {
     // FUN_062ab940. Falls back to 1 (the root) when no equip or group claims the instance.
-    if (Instance != EngineInstanceId)
-    {
-        unsigned short SubObjId = EquipManager.InstToSubObjID(Instance);
-        if (SubObjId != 0)
-            return SubObjId;
-        SubObjId = ArchGroups.InstToSubObjID(Instance);
-        if (SubObjId != 0)
-            return SubObjId;
-    }
+    if (Instance == EngineInstanceId)
+        return 1;
+
+    unsigned short SubObjId = EquipManager.InstToSubObjID(Instance);
+    if (SubObjId != 0)
+        return SubObjId;
+    SubObjId = ArchGroups.InstToSubObjID(Instance);
+    if (SubObjId != 0)
+        return SubObjId;
     return 1;
 }
 

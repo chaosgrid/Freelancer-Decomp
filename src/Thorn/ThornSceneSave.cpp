@@ -24,6 +24,7 @@
 #include <windows.h>
 
 #include "ThornSceneInternal.h"
+#include "bit_cast.h"
 
 namespace
 {
@@ -630,18 +631,18 @@ namespace
             SaveLightAngle(Buf, &Props->Theta);
             SaveBufAppendStringValue(Buf, "%s", Suffix);
         }
-        if ((Mask & kThornLightBitAtten) != 0)
-        {
-            // Copied before the prefix append.
-            float Atten[3];
-            const float* Source = Props->Atten;
-            Atten[0] = Source[0];
-            Atten[1] = Source[1];
-            Atten[2] = Source[2];
-            SaveLightKey(Buf, Prefix, "atten");
-            SaveBufAppendVector(Buf, "{ %.10f, %.10f, %.10f }, ", Atten);
-            SaveBufAppendStringValue(Buf, "%s", Suffix);
-        }
+        if ((Mask & kThornLightBitAtten) == 0)
+            return;
+
+        // Copied before the prefix append.
+        float Atten[3];
+        const float* Source = Props->Atten;
+        Atten[0] = Source[0];
+        Atten[1] = Source[1];
+        Atten[2] = Source[2];
+        SaveLightKey(Buf, Prefix, "atten");
+        SaveBufAppendVector(Buf, "{ %.10f, %.10f, %.10f }, ", Atten);
+        SaveBufAppendStringValue(Buf, "%s", Suffix);
     }
 
     int SaveParamCurve(FThornSaveBuf* Buf, IParamCurve* Curve)
@@ -893,8 +894,8 @@ GENRESULT FThornScene::SaveToFileSystem(IFileSystem* FileSystem, IThornComContex
             SaveBufAppendNamedFloat(&Buf, "\t\t\t%s = %.6f,\r\n", "pan", &Entity->Audio[1]);
             SaveBufAppendNamedFloat(&Buf, "\t\t\t%s = %.6f,\r\n", "dmin", &Entity->Audio[2]);
             SaveBufAppendNamedFloat(&Buf, "\t\t\t%s = %.6f,\r\n", "dmax", &Entity->Audio[3]);
-            SaveBufAppendVariadic(&Buf, "\t\t\t%s = %u,\r\n", "ain", BitsAsUInt(&Entity->Audio[4]));
-            SaveBufAppendVariadic(&Buf, "\t\t\t%s = %u,\r\n", "aout", BitsAsUInt(&Entity->Audio[5]));
+            SaveBufAppendVariadic(&Buf, "\t\t\t%s = %u,\r\n", "ain", BitCast<unsigned int>(Entity->Audio[4]));
+            SaveBufAppendVariadic(&Buf, "\t\t\t%s = %u,\r\n", "aout", BitCast<unsigned int>(Entity->Audio[5]));
             SaveBufAppendNamedFloat(&Buf, "\t\t\t%s = %.6f,\r\n", "atout", &Entity->Audio[6]);
             SaveBufAppendNamedFloat(&Buf, "\t\t\t%s = %.6f,\r\n", "rmix", &Entity->Audio[7]);
             SaveBufAppendLiteral(&Buf, "\t\t}");

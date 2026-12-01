@@ -379,7 +379,7 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
     {
         bNearlyAstern = IsPointOutsideHeadingCone(ObjInspectOf(Watched)->get_position(),
                                                   ObjInspectOf(Object),
-                                                  BitsToFloat(0xbf7ff972u));
+                                                  BitCast<float>(0xbf7ff972u));
 
         Vector const Sync{ bNearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
         Handle->Thrust.SetNudgeDirection(Sync);   // Handle+0x18 untested
@@ -405,7 +405,7 @@ int BreakAwayIdea::EvaluateBreakAwayClearance()
         // (0xbf3504f3).
         bool const bAstern = IsPointOutsideHeadingCone(ObjInspectOf(Watched)->get_position(),
                                                        ObjInspectOf(Object),
-                                                       BitsToFloat(0xbf34fdf4u));
+                                                       BitCast<float>(0xbf34fdf4u));
         if (!bAstern || bNearlyAstern)
         {
             bReversing = 0;

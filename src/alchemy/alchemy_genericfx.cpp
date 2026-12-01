@@ -585,14 +585,13 @@ namespace AlchemyImpl
         if (RefCount_ != 0)
             --RefCount_;
         const unsigned long Next = RefCount_;
-        if (Next == 0)
-        {
-            RefCount_ = 1;
-            this->~FGenericFxObjectBase();
-            ::operator delete(this);
-            return 0;
-        }
-        return Next;
+        if (Next != 0)
+            return Next;
+
+        RefCount_ = 1;
+        this->~FGenericFxObjectBase();
+        ::operator delete(this);
+        return 0;
     }
 
     // FUN_06240180: TickLifetime through the object's own vtable (+0x44).

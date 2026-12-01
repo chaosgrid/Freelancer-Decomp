@@ -186,26 +186,26 @@ int __cdecl DataConfig::startup(char const* IniPath, Archetype::ICliObjFactory* 
                 if (bAbort)
                     break;
 
-                if (Reader.is_header("Data") && Reader.read_value())
+                if (!Reader.is_header("Data") || !Reader.read_value())
+                    continue;
+
+                do
                 {
-                    do
+                    // And before each value.
+                    if (bAbort)
+                        break;
+
+                    // A non-zero callback answer aborts: the value is not dispatched, but
+                    // the reader still advances once more before the loops leave.
+                    if (Progress != nullptr &&
+                        CallProgressCb(Progress, Reader.get_value_string()) != 0)
                     {
-                        // And before each value.
-                        if (bAbort)
-                            break;
+                        bAbort = true;
+                        continue;
+                    }
 
-                        // A non-zero callback answer aborts: the value is not dispatched, but
-                        // the reader still advances once more before the loops leave.
-                        if (Progress != nullptr &&
-                            CallProgressCb(Progress, Reader.get_value_string()) != 0)
-                        {
-                            bAbort = true;
-                            continue;
-                        }
-
-                        DispatchDataValue(Reader, Factory);
-                    } while (Reader.read_value());
-                }
+                    DispatchDataValue(Reader, Factory);
+                } while (Reader.read_value());
             } while (Reader.read_header());
         }
 

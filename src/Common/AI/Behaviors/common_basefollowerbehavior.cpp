@@ -136,8 +136,7 @@ int BaseFollowerBehavior::OnUpdate()
 
     if (OwnerIsPlayer(Sys))
     {
-        IObjRW* Node = ObjRwFromWatchable(
-            const_cast<Watchable*>(LeadWatcher.target()));
+        IObjRW* Node = WatchedObject(LeadWatcher);
         if (Node == nullptr)
         {
             UpdateResult = kBehaviorUpdateAborted;
@@ -222,8 +221,7 @@ int BaseFollowerBehavior::OnUpdate()
         }
     }
 
-    IObjRW* const Watched = ObjRwFromWatchable(
-        const_cast<Watchable*>(LeadWatcher.target()));
+    IObjRW* const Watched = WatchedObject(LeadWatcher);
     if (Watched == nullptr)
     {
         UpdateResult = kBehaviorUpdateFinished;
@@ -465,18 +463,18 @@ void BaseFollowerBehavior::UpdateTickPayload(float Delta)
 bool BaseFollowerBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys)
 {
     bool const bBound = BindContext(Owner, Manager, Sys);           // FUN_062d2090
-    if (bBound)
-    {
-        LeadWatcher.set(nullptr);
-        // Each Idea gets (this->Owner, this->Sys, Manager); the results are discarded.
-        (void)Face.SetContext(OwnerContext, SysMgr, Manager);
-        (void)MatchThrottle.SetContext(OwnerContext, SysMgr, Manager);
-        MatchThrottle.SetMatchNudge(true);                              // FUN_062d6720
-        MatchThrottle.SetAllowAfterburner(true);                              // FUN_062d6730
-        (void)Move.SetContext(OwnerContext, SysMgr, Manager);
-        (void)BreakAway.SetContext(OwnerContext, SysMgr, Manager);
-        (void)Afterburner.SetContext(OwnerContext, SysMgr, Manager);
-    }
+    if (!bBound)
+        return bBound;
+
+    LeadWatcher.set(nullptr);
+    // Each Idea gets (this->Owner, this->Sys, Manager); the results are discarded.
+    (void)Face.SetContext(OwnerContext, SysMgr, Manager);
+    (void)MatchThrottle.SetContext(OwnerContext, SysMgr, Manager);
+    MatchThrottle.SetMatchNudge(true);                              // FUN_062d6720
+    MatchThrottle.SetAllowAfterburner(true);                              // FUN_062d6730
+    (void)Move.SetContext(OwnerContext, SysMgr, Manager);
+    (void)BreakAway.SetContext(OwnerContext, SysMgr, Manager);
+    (void)Afterburner.SetContext(OwnerContext, SysMgr, Manager);
     return bBound;
 }
 
@@ -510,7 +508,7 @@ void BaseFollowerBehavior::OnDisengage()
         {
             CObject const* const Object = Owner->cobject();
             if (Object != nullptr &&
-                (Object->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
+                IsObjectClass(Object, CObject::ClassShip))
                 static_cast<CShip*>(const_cast<CObject*>(Object))->request_exit_tradelane();
         }
     }
@@ -550,7 +548,7 @@ void BaseFollowerBehavior::slide_strafe_burst(StrafeDir Dir)
 void BaseFollowerBehavior::OnObjectLeftSystem(void* Arg)
 {
     unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
-    IObjRW* const Lead = ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target()));
+    IObjRW* const Lead = WatchedObject(LeadWatcher);
     if (Lead == nullptr)
         return;
     if (Lead->get_id() == LeftId)
@@ -581,9 +579,7 @@ void BaseFollowerBehavior::OnEvent(void* Arg)
             // not a ship (a fault, 062cbf3b); the port calls it only for a ship, as
             // OnDisengage does (062cb627).
             CObject const* const Object = OwnerContext->cobject();
-            CShip* Ship = nullptr;
-            if (Object != nullptr && (Object->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-                Ship = (CShip*)Object;
+            CShip* const Ship = ObjectCast<CShip>(const_cast<CObject*>(Object), CObject::ClassShip);
             if (Ship != nullptr)
                 Ship->request_exit_tradelane();
         }

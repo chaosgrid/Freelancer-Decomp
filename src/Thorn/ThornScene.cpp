@@ -329,7 +329,7 @@ FThornScene::FThornScene()
       DurationMs_(0), ClockMs_(0), ClockAfterDt_(0), PlaybackState_(0), bLoop_(0),
       LoopCarryMs_(0), SceneUpAxis_(1), SceneFrontAxis_(2)
 {
-    IdentityOrient(&SceneForwardCsys_.Rotation);
+    MatrixSetIdentity(SceneForwardCsys_.Rotation);
     SceneForwardCsys_.Translation.x = 0.0f;
     SceneForwardCsys_.Translation.y = 0.0f;
     SceneForwardCsys_.Translation.z = 0.0f;
@@ -636,21 +636,21 @@ GENRESULT FThornScene::GetEntityPos(int Index, Vector* OutVec3)
     FThornEntity* Entity = EntityAt(Index);
     CopyPoseWordsForward(OutVec3, &Entity->LoadPos);
     const FThornCsys* Parent = Entity->ParentCsys;
-    if (Parent != nullptr)
-    {
-        I3DMathEngine* Math = AcquireSceneCsysMathEngine();
-        Transform ParentInput;
-        Vector PositionInput;
-        Vector World;
-        std::memcpy(&ParentInput.Rotation, &Parent->Rotation, sizeof(ParentInput.Rotation));
-        std::memcpy(&ParentInput.Translation, &Parent->Translation, sizeof(ParentInput.Translation));
-        std::memcpy(&PositionInput, OutVec3, sizeof(PositionInput));
-        Math->TransformXform(World, ParentInput, PositionInput);
-        // All three result words are loaded before any is stored.
-        unsigned int ResultWords[3];
-        std::memcpy(ResultWords, &World, sizeof(ResultWords));
-        std::memcpy(OutVec3, ResultWords, sizeof(ResultWords));
-    }
+    if (Parent == nullptr)
+        return GR_OK;
+
+    I3DMathEngine* Math = AcquireSceneCsysMathEngine();
+    Transform ParentInput;
+    Vector PositionInput;
+    Vector World;
+    std::memcpy(&ParentInput.Rotation, &Parent->Rotation, sizeof(ParentInput.Rotation));
+    std::memcpy(&ParentInput.Translation, &Parent->Translation, sizeof(ParentInput.Translation));
+    std::memcpy(&PositionInput, OutVec3, sizeof(PositionInput));
+    Math->TransformXform(World, ParentInput, PositionInput);
+    // All three result words are loaded before any is stored.
+    unsigned int ResultWords[3];
+    std::memcpy(ResultWords, &World, sizeof(ResultWords));
+    std::memcpy(OutVec3, ResultWords, sizeof(ResultWords));
     return GR_OK;
 }
 
@@ -663,19 +663,19 @@ GENRESULT FThornScene::GetEntityOrient(int Index, Matrix* OutMat9)
     FThornEntity* Entity = EntityAt(Index);
     CopyPoseWordsForward(OutMat9, &Entity->LoadOrient);
     const FThornCsys* Parent = Entity->ParentCsys;
-    if (Parent != nullptr)
-    {
-        I3DMathEngine* Math = AcquireSceneCsysMathEngine();
-        Matrix ParentOrientation;
-        Matrix OrientationInput;
-        Matrix World;
-        std::memcpy(&ParentOrientation, &Parent->Rotation, sizeof(ParentOrientation));
-        std::memcpy(&OrientationInput, OutMat9, sizeof(OrientationInput));
-        Math->MulMatrix(World, ParentOrientation, OrientationInput);
-        float WorldWords[9];
-        std::memcpy(WorldWords, &World, sizeof(WorldWords));
-        CopyPoseWordsForward(&OutMat9->E[0][0], WorldWords, 9);
-    }
+    if (Parent == nullptr)
+        return GR_OK;
+
+    I3DMathEngine* Math = AcquireSceneCsysMathEngine();
+    Matrix ParentOrientation;
+    Matrix OrientationInput;
+    Matrix World;
+    std::memcpy(&ParentOrientation, &Parent->Rotation, sizeof(ParentOrientation));
+    std::memcpy(&OrientationInput, OutMat9, sizeof(OrientationInput));
+    Math->MulMatrix(World, ParentOrientation, OrientationInput);
+    float WorldWords[9];
+    std::memcpy(WorldWords, &World, sizeof(WorldWords));
+    CopyPoseWordsForward(&OutMat9->E[0][0], WorldWords, 9);
     return GR_OK;
 }
 
@@ -1465,19 +1465,19 @@ GENRESULT FThornScene::Tick(int DtMs)
     if (ClockMs_ != 0)
         FrameUpdateEntities(ClockMs_);
 
-    if (static_cast<unsigned int>(NewTime) > static_cast<unsigned int>(DurationMs_))
+    if (static_cast<unsigned int>(NewTime) <= static_cast<unsigned int>(DurationMs_))
+        return GR_OK;
+
+    if (bLoop_ != 0)
     {
-        if (bLoop_ != 0)
-        {
-            StopPlayback();
-            const int Carry = ClockMs_;
-            LoopCarryMs_ = Carry;
-            StartPlayback(Carry);
-            return GR_OK;
-        }
-        StopAll();
-        PlaybackState_ = kThornPlaybackDone;
+        StopPlayback();
+        const int Carry = ClockMs_;
+        LoopCarryMs_ = Carry;
+        StartPlayback(Carry);
+        return GR_OK;
     }
+    StopAll();
+    PlaybackState_ = kThornPlaybackDone;
     return GR_OK;
 }
 

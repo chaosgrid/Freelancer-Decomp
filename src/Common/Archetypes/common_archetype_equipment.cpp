@@ -1326,15 +1326,14 @@ namespace Archetype
         if (ReadLootAppearance(Reader, LootAppearance))
             return true;
 
-        if (Reader.is_value("pod_appearance"))
-        {
-            Equipment* Found = LookupLootAppearance(Reader.get_value_string());
-            if (Found != nullptr && Found->get_class_type() == AClassCargoPod)
-                PodAppearance = static_cast<CargoPod*>(Found);
-            return true;
-        }
+        if (!Reader.is_value("pod_appearance"))
+            return false;
 
-        return false;
+        Equipment* Found = LookupLootAppearance(Reader.get_value_string());
+        if (Found != nullptr && Found->get_class_type() == AClassCargoPod)
+            PodAppearance = static_cast<CargoPod*>(Found);
+        return true;
+
     }
 
     void Commodity::redefine(Root const& Other)

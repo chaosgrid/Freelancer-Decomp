@@ -8,7 +8,6 @@
 
 #include "common_cequip.h"
 #include "common_cobject.h"   // CEqObj
-#include "common_goods.h"     // BaseWatcher (WatchedTarget)
 #include "DALib.h"            // DALib::g_Engine, FEngineJointBlock
 #include "Core/common_dacom_stricmp.h"
 
@@ -17,8 +16,6 @@ namespace CmnCequip
     const char kCAttachedEquipSource[] = "E:\\FL\\Scratch\\Source\\Common\\CAttachedEquip.cpp";
     const unsigned kAttachedEquipMask = 0x1fe0u;
     const long kInvalidEngineInstance = -1;
-
-    void* WatchedTarget(BaseWatcher const& Watcher);
 
     // IEngine+0xc4 for an instance id (retail never tests the result for null where it reads it).
     inline FEngineJointBlock const* InstanceRelative(long Instance)

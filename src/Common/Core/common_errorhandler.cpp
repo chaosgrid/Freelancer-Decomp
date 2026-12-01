@@ -352,38 +352,38 @@ namespace ErrorHandler
             return;
         do
         {
-            if (Reader.is_header("Error") && Reader.read_value())
+            if (!Reader.is_header("Error") || !Reader.read_value())
+                continue;
+
+            do
             {
-                do
+                if (!Reader.is_value("log"))
+                    continue;
+
+                // get_value_string(0) returns a shared static buffer (DAT_06401350)
+                // that the get_value_float calls below overwrite, so retail copies
+                // the name into a local 128-byte buffer first.
+                char Name[0x80];
+                Name[0] = '\0';
+                char const* NameSource = Reader.get_value_string(0);
+                if (NameSource != nullptr)
                 {
-                    if (Reader.is_value("log"))
-                    {
-                        // get_value_string(0) returns a shared static buffer (DAT_06401350)
-                        // that the get_value_float calls below overwrite, so retail copies
-                        // the name into a local 128-byte buffer first.
-                        char Name[0x80];
-                        Name[0] = '\0';
-                        char const* NameSource = Reader.get_value_string(0);
-                        if (NameSource != nullptr)
-                        {
-                            size_t NameLen = strlen(NameSource);
-                            if (NameLen >= 0x80)
-                                NameLen = 0x7f;
-                            memcpy(Name, NameSource, NameLen);
-                            Name[NameLen] = '\0';
-                        }
-                        // Retail builds the node inline with the same steps new_log takes
-                        // (FUN_0630b6e0 is the $Window append), so the port calls new_log.
-                        int LogId = -1;
-                        int SeverityLimit = 100;
-                        if (!Reader.is_value_empty(1))
-                            LogId = (int)(long long)Reader.get_value_float(1);
-                        if (!Reader.is_value_empty(2))
-                            SeverityLimit = (int)(long long)Reader.get_value_float(2);
-                        new_log(Name, LogId, SeverityLimit, false, false);
-                    }
-                } while (Reader.read_value());
-            }
+                    size_t NameLen = strlen(NameSource);
+                    if (NameLen >= 0x80)
+                        NameLen = 0x7f;
+                    memcpy(Name, NameSource, NameLen);
+                    Name[NameLen] = '\0';
+                }
+                // Retail builds the node inline with the same steps new_log takes
+                // (FUN_0630b6e0 is the $Window append), so the port calls new_log.
+                int LogId = -1;
+                int SeverityLimit = 100;
+                if (!Reader.is_value_empty(1))
+                    LogId = (int)(long long)Reader.get_value_float(1);
+                if (!Reader.is_value_empty(2))
+                    SeverityLimit = (int)(long long)Reader.get_value_float(2);
+                new_log(Name, LogId, SeverityLimit, false, false);
+            } while (Reader.read_value());
         } while (Reader.read_header());
     }
 

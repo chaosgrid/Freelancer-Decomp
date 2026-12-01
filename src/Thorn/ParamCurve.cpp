@@ -555,14 +555,14 @@ namespace
         // derived knots, ID payload storage, then evaluation list.
         ~FParamCurve()
         {
-            if (Spec_->Eval == EvalHermite)
-            {
-                Spec_ = SpecFor("SmoothPCurve", false);
-                KnotsOwner_.reset();
-                Knots_ = nullptr;
-                KnotCount_ = 0;
-                KnotCapacity_ = 0;
-            }
+            if (Spec_->Eval != EvalHermite)
+                return;
+
+            Spec_ = SpecFor("SmoothPCurve", false);
+            KnotsOwner_.reset();
+            Knots_ = nullptr;
+            KnotCount_ = 0;
+            KnotCapacity_ = 0;
         }
 
         // Retail has one identical QueryInterface clone per curve vtable (LAB_06f33650,

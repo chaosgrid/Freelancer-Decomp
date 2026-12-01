@@ -506,13 +506,13 @@ void __cdecl ParseRdlxTag(RdlxParseContext& Ctx, wchar_t const* TagName, unsigne
             wchar_t const* Value = nullptr; int ValueLen = 0;
             Attributes->getLocalName(i, &Name, &NameLen);
             Attributes->getValue(i, &Value, &ValueLen);
-            if (wcsncmp(Name, L"loc", NameLen) == 0)
-            {
-                wchar_t C = Value[0];
-                if (C == L'C' || C == L'c') Mode = TextJustifyCenter;
-                else if (C == L'R' || C == L'r') Mode = TextJustifyRight;
-                else Mode = TextJustifyLeft;
-            }
+            if (wcsncmp(Name, L"loc", NameLen) != 0)
+                continue;
+
+            wchar_t C = Value[0];
+            if (C == L'C' || C == L'c') Mode = TextJustifyCenter;
+            else if (C == L'R' || C == L'r') Mode = TextJustifyRight;
+            else Mode = TextJustifyLeft;
         }
         JustifyNode Temp(Mode);
         RdlxAppendNode(*Rdl, Temp);

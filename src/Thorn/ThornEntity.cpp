@@ -278,7 +278,7 @@ FThornEntity::FThornEntity()
     std::memset(&Snap, 0, sizeof(FThornEntity) - offsetof(FThornEntity, Snap));
     bMotionPathDescriptorOwner = false;
     bMotionPathConstructionComplete = false;
-    IdentityOrient(&Snap.Orient);
+    MatrixSetIdentity(Snap.Orient);
     Snap.Fovh = 60.0f;
     Snap.NearPlane = 0.1f;
     Snap.FarPlane = 100000.0f;
@@ -369,13 +369,13 @@ FThornEntity::FThornEntity(int Type, const FThornEntitySnap* Desc, FThornScene* 
     // The MOTION_PATH constructor FUN_06f426f0 follows its ApplyDesc with
     // FUN_06f427d0; the update slot (LAB_06f38bd0) only re-applies the
     // descriptor, so this binding belongs to construction alone.
-    if (Type == kThornEntityMotionPath)
-    {
-        BindMotionPathFromDescObject();
-        InnerSetPos(&LoadPos);
-        InnerSetOrient(&LoadOrient);
-        bMotionPathConstructionComplete = true;
-    }
+    if (Type != kThornEntityMotionPath)
+        return;
+
+    BindMotionPathFromDescObject();
+    InnerSetPos(&LoadPos);
+    InnerSetOrient(&LoadOrient);
+    bMotionPathConstructionComplete = true;
 }
 
 FThornEntity::~FThornEntity() noexcept(false)
@@ -645,15 +645,15 @@ void FThornEntity::InnerSetPos(const Vector* Pos)
         GeoControl->SetPosition(&World);
     }
     // Only CAMERA/MONITOR entities fan out (FUN_06f41490).
-    if ((DescriptorOwnerType == kThornEntityCamera || DescriptorOwnerType == kThornEntityMonitor) &&
-        Snap.Type != kThornEntityMonitor)
+    if (!((DescriptorOwnerType == kThornEntityCamera || DescriptorOwnerType == kThornEntityMonitor) &&
+        Snap.Type != kThornEntityMonitor))
+        return;
+
+    FThornMonitorLinkNode* Node = MonitorLinks.Sentinel->Next;
+    while (Node != MonitorLinks.Sentinel)
     {
-        FThornMonitorLinkNode* Node = MonitorLinks.Sentinel->Next;
-        while (Node != MonitorLinks.Sentinel)
-        {
-            Node->Entity->InnerSetPos(Pos);
-            Node = Node->Next; // Read after the child callback.
-        }
+        Node->Entity->InnerSetPos(Pos);
+        Node = Node->Next; // Read after the child callback.
     }
 }
 
@@ -684,15 +684,15 @@ void FThornEntity::InnerSetOrient(const Matrix* Orient)
         GeoControl->SetOrientation(&World);
     }
     // Only CAMERA/MONITOR entities fan out (FUN_06f414d0).
-    if ((DescriptorOwnerType == kThornEntityCamera || DescriptorOwnerType == kThornEntityMonitor) &&
-        Snap.Type != kThornEntityMonitor)
+    if (!((DescriptorOwnerType == kThornEntityCamera || DescriptorOwnerType == kThornEntityMonitor) &&
+        Snap.Type != kThornEntityMonitor))
+        return;
+
+    FThornMonitorLinkNode* Node = MonitorLinks.Sentinel->Next;
+    while (Node != MonitorLinks.Sentinel)
     {
-        FThornMonitorLinkNode* Node = MonitorLinks.Sentinel->Next;
-        while (Node != MonitorLinks.Sentinel)
-        {
-            Node->Entity->InnerSetOrient(Orient);
-            Node = Node->Next; // Read after the child callback.
-        }
+        Node->Entity->InnerSetOrient(Orient);
+        Node = Node->Next; // Read after the child callback.
     }
 }
 

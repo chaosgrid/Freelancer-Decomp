@@ -358,15 +358,16 @@ namespace
 
         OutCenter = PhySys::GetCenterOfMass(Object);
 
-        // With children or the flag byte, the farthest child sphere wins when strictly larger;
-        // the whole Object slot dword is passed as the callee's UseHull argument.
-        if (bIncludeChildren || (uint8_t)ObjectSlot != 0)
-        {
-            float const ChildRadius = PhySys_GetChildrenRadius(OutCenter, Object, Object->EngineInstanceId,
-                                                               bIncludeChildren, ObjectSlot);
-            if (ChildRadius > Radius)
-                return ChildRadius;
-        }
+        // Without children and without the flag byte, the body radius stands. Otherwise the
+        // farthest child sphere wins when strictly larger; the whole Object slot dword is passed
+        // as the callee's UseHull argument.
+        if (!bIncludeChildren && (uint8_t)ObjectSlot == 0)
+            return Radius;
+
+        float const ChildRadius = PhySys_GetChildrenRadius(OutCenter, Object, Object->EngineInstanceId,
+                                                           bIncludeChildren, ObjectSlot);
+        if (ChildRadius > Radius)
+            return ChildRadius;
         return Radius;
     }
 

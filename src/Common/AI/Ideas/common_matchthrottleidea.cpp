@@ -33,7 +33,7 @@ namespace
 
     IObjRW* MatchWatched(BaseWatcher const& Watcher)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+        return WatchedObject(Watcher);
     }
 
     // The shared tail of FUN_062d65f0 / FUN_062d6670: the watcher is re-read with no

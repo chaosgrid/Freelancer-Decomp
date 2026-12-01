@@ -98,7 +98,7 @@ void ProxWatcherInit(FProximityWatcher* Watcher, SystemManager* SysMgr, void* Ta
     W->set(TargetObj != nullptr ? static_cast<Watchable const*>(TargetObj) : nullptr);
     Watcher->ZoneFlags = 0;
     Watcher->SavedFlags18 = 0;
-    IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(W->target()));
+    IObjRW* const Watched = WatchedObject(*W);
     if (Watched == nullptr)
         return;
     float* const Ratio = &Watcher->CruiseSpeedRatio;
@@ -111,7 +111,7 @@ void ProxWatcherInit(FProximityWatcher* Watcher, SystemManager* SysMgr, void* Ta
     {
         // Own cruise speed (stored to float) over the watched object's engine speed; the
         // quotient is stored to float.
-        IObjRW* const Self = ObjRwFromWatchable(const_cast<Watchable*>(SysMgr->Watcher.target()));
+        IObjRW* const Self = WatchedObject(SysMgr->Watcher);
         float const OwnSpeed = Behavior_GetSpeed(
             Self, 1.0f, IObject::ThrustEquipCruise);
         double const WatchedSpeed = Behavior_GetSpeed(
@@ -126,7 +126,7 @@ void ProxWatcherInit(FProximityWatcher* Watcher, SystemManager* SysMgr, void* Ta
 // FUN_062c2af0.
 void ProxWatcherRecomputeZoneFlags(FProximityWatcher* Watcher, SystemManager* SysMgr, Vector const& RefPoint)
 {
-    IObjRW* const Obj = ObjRwFromWatchable(const_cast<Watchable*>(Watcher->Watcher.target()));
+    IObjRW* const Obj = WatchedObject(Watcher->Watcher);
     if (Obj == nullptr)
         return;
 
@@ -154,11 +154,11 @@ void ProxWatcherRecomputeZoneFlags(FProximityWatcher* Watcher, SystemManager* Sy
         *ZoneFlags = kProxZoneOverlap;
 
     // Retail re-reads the watcher before each of the next two calls and re-guards neither.
-    IObjRW* const ClearanceObj = ObjRwFromWatchable(const_cast<Watchable*>(Watcher->Watcher.target()));
+    IObjRW* const ClearanceObj = WatchedObject(Watcher->Watcher);
     // Rounded to float (stored into the RefPoint argument's home slot).
     float const InterceptClearance = static_cast<float>(GetInterceptClearanceOfIface(SteerElem, ClearanceObj)); // FUN_062e4bb0
 
-    IObjRW* const CruiseObj = ObjRwFromWatchable(const_cast<Watchable*>(Watcher->Watcher.target()));
+    IObjRW* const CruiseObj = WatchedObject(Watcher->Watcher);
     bool bCruiseActive = false;
     CruiseObj->is_cruise_active(bCruiseActive);
 
@@ -196,7 +196,7 @@ void ProxWatcherRecomputeZoneFlags(FProximityWatcher* Watcher, SystemManager* Sy
 double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerContext, SystemManager* SysMgr,
                                   int Selector, float SelectorValue)
 {
-    IObjRW* const Obj = ObjRwFromWatchable(const_cast<Watchable*>(Watcher->Watcher.target()));
+    IObjRW* const Obj = WatchedObject(Watcher->Watcher);
     if (Obj == nullptr)
         return 0.0f;
 
@@ -215,7 +215,7 @@ double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerConte
         // Retail has two identical arms (one re-reads the watcher, one passes a null
         // receiver); collapsed, since Behavior_GetSpeed returns 0.0f on null.
         ZoneSpeed = Behavior_GetSpeed(
-            ObjRwFromWatchable(const_cast<Watchable*>(Watcher->Watcher.target())), 1.0f, ThrustType);
+            WatchedObject(Watcher->Watcher), 1.0f, ThrustType);
     }
     else if ((ZoneFlags & kProxZoneFar) == 0)
     {
@@ -235,7 +235,7 @@ double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerConte
         // Retail really multiplies by Blend twice (a square), unrounded until the caller's
         // store.
         float const FullSpeed = Behavior_GetSpeed(
-            ObjRwFromWatchable(const_cast<Watchable*>(Watcher->Watcher.target())), 1.0f, ThrustType);
+            WatchedObject(Watcher->Watcher), 1.0f, ThrustType);
         ZoneSpeed = (static_cast<double>(FullSpeed) * Blend) * Blend;
 
         // DAT_0639e884 = 10.0f; unordered keeps the value.
@@ -251,7 +251,7 @@ double ProxWatcherComputeSpeedCap(FProximityWatcher* Watcher, IObjRW* OwnerConte
 void ProxWatcherNotifyZoneChange(FProximityWatcher* Watcher, SystemManager* SysMgr, IBehaviorManager* BehaviorMgr,
                                  Vector const& RefPoint)
 {
-    IObjRW* const Obj = ObjRwFromWatchable(const_cast<Watchable*>(Watcher->Watcher.target()));
+    IObjRW* const Obj = WatchedObject(Watcher->Watcher);
     if (Obj == nullptr)
         return;
 
@@ -307,7 +307,7 @@ namespace
     // all seven sites that need the owner, hence a function rather than a hoisted local.
     IObjRW* OwnerObjOf(SystemManager* Sys)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
+        return WatchedObject(Sys->Watcher);
     }
 
     // Once-per-tick physical-bounds cache (latch +0x157a), inlined twice (062ec05c,
@@ -350,9 +350,7 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
     // non-virtually even when the mask misses (this == 0, a fault at 062b4ac0; 062ec04d); the
     // port counts no followers for a non-ship owner.
     CObject const* const Obj = OwnerObjOf(Sys)->cobject();
-    CShip* const Ship = (Obj != nullptr && (Obj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-        ? static_cast<CShip*>(const_cast<CObject*>(Obj))
-        : nullptr;
+    CShip* const Ship = ObjectCast<CShip>(const_cast<CObject*>(Obj), CObject::ClassShip);
 
     // The receiver's embedded 32-entry scratch array (+0x1c..+0x9c).
     IObjRW** const Followers = FollowerScratch;
@@ -548,14 +546,14 @@ bool FFormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEn
 bool GotoBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys)
 {
     bool const bBound = BindContext(Owner, Manager, Sys);
-    if (bBound)
-    {
-        Flag367 = 1;
-        Move.SetContext(OwnerContext, SysMgr, Manager);
-        Move.SetField58(Flag367);                             // FUN_062d5a10 (raw byte)
-        Face.SetContext(OwnerContext, SysMgr, Manager);
-        SplineMove.SetContext(OwnerContext, SysMgr, Manager);
-    }
+    if (!bBound)
+        return bBound;
+
+    Flag367 = 1;
+    Move.SetContext(OwnerContext, SysMgr, Manager);
+    Move.SetField58(Flag367);                             // FUN_062d5a10 (raw byte)
+    Face.SetContext(OwnerContext, SysMgr, Manager);
+    SplineMove.SetContext(OwnerContext, SysMgr, Manager);
     return bBound;
 }
 
@@ -649,10 +647,10 @@ EvaluateResult GotoBehavior::evaluate(unsigned int Context)
 void GotoBehavior::OnObjectLeftSystem(void* Arg)
 {
     unsigned int const LeftId = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Arg));
-    IObjRW* const Dest = ObjRwFromWatchable(const_cast<Watchable*>(Watcher310.target()));
+    IObjRW* const Dest = WatchedObject(Watcher310);
     if (Dest != nullptr && Dest->get_id() == LeftId)
         Watcher310.set(nullptr);
-    IObjRW* const Prox = ObjRwFromWatchable(const_cast<Watchable*>(Watcher370.target()));
+    IObjRW* const Prox = WatchedObject(Watcher370);
     if (Prox != nullptr && Prox->get_id() == LeftId)
         Watcher370.set(nullptr);
 }
@@ -660,7 +658,7 @@ void GotoBehavior::OnObjectLeftSystem(void* Arg)
 // Slot 24, LAB_062c6db0.
 IObjRW const* GotoBehavior::get_target()
 {
-    return ObjRwFromWatchable(const_cast<Watchable*>(Watcher310.target()));
+    return WatchedObject(Watcher310);
 }
 
 // ============================================================================
@@ -675,7 +673,7 @@ namespace
     // The IObjRW behind a BaseWatcher; a raw value of 8 also counts as "nothing watched".
     IObjRW* GotoWatchedObject(BaseWatcher const& Watcher)
     {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
+        return WatchedObject(Watcher);
     }
 
     // The negated third column of a frame's rotation, each component stored to float.
@@ -1097,7 +1095,7 @@ bool GotoBehavior::OnApplyDirective(void* DirectiveOp)
             ObjDb->FindVerifiedObject(reinterpret_cast<unsigned const*>(&GotoOp.TargetId)));
         Watcher310.set(Dest != nullptr ? static_cast<Watchable const*>(Dest) : nullptr);
         Move.SetRange3c(ArrivalRange);
-        IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(Watcher310.target()));
+        IObjRW* const Watched = WatchedObject(Watcher310);
         Move.SetWatchObject(Watched);
         Face.SetWatchObject(Watched);
         break;

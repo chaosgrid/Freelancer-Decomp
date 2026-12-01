@@ -9,6 +9,7 @@
 #include "common_text.h"  // FmtStr -- complete type for put_FmtStr / get_FmtStr
 #include "common_goods.h" // EquipDescList, GoodDescList, GoodDesc
 #include "common_ini.h"   // StringAlloc -- get_EquipDescList's hardpoint names
+#include "bit_cast.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -214,9 +215,7 @@ float MarshalBuffer::get_float()
 {
     unsigned long Bits = (unsigned long)(std::uintptr_t)this;
     get_void(&Bits, 4);
-    float V;
-    memcpy(&V, &Bits, sizeof(V));
-    return V;
+    return BitCast<float>(Bits);
 }
 
 void MarshalBuffer::put_bool(bool Value)
@@ -232,14 +231,13 @@ bool MarshalBuffer::get_bool()
 {
     // FUN_06312970. An empty buffer compares the high byte of the pushed `this` with 1 -- a
     // retail quirk, reproduced on purpose.
-    if (Remaining >= 1)
-    {
-        unsigned char V = *Cursor;
-        Cursor++;
-        Remaining--;
-        return V == 1;
-    }
-    return (unsigned char)((std::uintptr_t)this >> 24) == 1;
+    if (Remaining < 1)
+        return (unsigned char)((std::uintptr_t)this >> 24) == 1;
+
+    unsigned char V = *Cursor;
+    Cursor++;
+    Remaining--;
+    return V == 1;
 }
 
 // --- Strings ---
@@ -400,14 +398,13 @@ unsigned int MarshalBuffer::get_FL_ID()
 {
     // FUN_06313560. Fewer than 4 bytes left returns the pushed `this` -- a retail quirk,
     // reproduced on purpose.
-    if (Remaining >= 4)
-    {
-        unsigned int Id = *reinterpret_cast<unsigned int*>(Cursor);
-        Cursor += 4;
-        Remaining -= 4;
-        return Id;
-    }
-    return (unsigned int)(std::uintptr_t)this;
+    if (Remaining < 4)
+        return (unsigned int)(std::uintptr_t)this;
+
+    unsigned int Id = *reinterpret_cast<unsigned int*>(Cursor);
+    Cursor += 4;
+    Remaining -= 4;
+    return Id;
 }
 
 // --- Complex type marshalling ---

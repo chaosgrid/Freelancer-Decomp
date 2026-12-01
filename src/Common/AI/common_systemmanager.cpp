@@ -99,7 +99,7 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int TargetId)
     for (int Index = 0; Index < 2; ++Index)
     {
         BaseWatcher* const W = Watchers[Index];
-        IObjRW* const Watched = ObjRwFromWatchable(const_cast<Watchable*>(W->target()));
+        IObjRW* const Watched = WatchedObject(*W);
         if (Watched == nullptr)
             continue;
         if (static_cast<int>(Watched->get_id()) != TargetId)

@@ -967,17 +967,17 @@ namespace AlchemyImpl
     {
         FChild* Typed = static_cast<FChild*>(Child);
         FChild*& Slot = Keys_.At(Index).Value;
-        if (Slot != Typed)
+        if (!(Slot != Typed))
+            return GR_OK;
+
+        if (Slot != nullptr)
         {
-            if (Slot != nullptr)
-            {
-                Slot->Release();
-                Slot = nullptr;
-            }
-            Slot = Typed;
-            if (Typed != nullptr)
-                Typed->AddRef();
+            Slot->Release();
+            Slot = nullptr;
         }
+        Slot = Typed;
+        if (Typed != nullptr)
+            Typed->AddRef();
         return GR_OK;
     }
 
@@ -1351,17 +1351,17 @@ namespace AlchemyImpl
     GENRESULT DACOM_API FRampColorRamp::SetKeyValue(int Index, IRampColor* Child)
     {
         IRampColor*& Slot = Keys_.At(Index).Value;
-        if (Slot != Child)
+        if (Slot == Child)
+            return GR_OK;
+
+        if (Slot != nullptr)
         {
-            if (Slot != nullptr)
-            {
-                Slot->Release();
-                Slot = nullptr;
-            }
-            Slot = Child;
-            if (Child != nullptr)
-                Child->AddRef();
+            Slot->Release();
+            Slot = nullptr;
         }
+        Slot = Child;
+        if (Child != nullptr)
+            Child->AddRef();
         return GR_OK;
     }
 
@@ -2033,14 +2033,13 @@ namespace AlchemyImpl
     {
         if (RefCount_ != 0)
             --RefCount_;
-        if (RefCount_ == 0)
-        {
-            RefCount_ = 1;
-            this->~FFxAnimatedTransform();
-            ::operator delete(this);
-            return 0;
-        }
-        return RefCount_;
+        if (RefCount_ != 0)
+            return RefCount_;
+
+        RefCount_ = 1;
+        this->~FFxAnimatedTransform();
+        ::operator delete(this);
+        return 0;
     }
 
     // +0xC FUN_062436a0.
@@ -2259,20 +2258,20 @@ namespace AlchemyImpl
             std::memcpy(Out, &Composed, sizeof(Composed));
         }
 
+        if ((ChannelFlags_ & kChannelTranslateMask) == kChannelTranslateMask)
+            return;
+
         // Translation children are evaluated in the order 2, 1, 0.
-        if ((ChannelFlags_ & kChannelTranslateMask) != kChannelTranslateMask)
-        {
-            FAnimatedSingleRamp* const Child2 = Children_[2];
-            FAnimatedSingleRamp* const Child1 = Children_[1];
-            FAnimatedSingleRamp* const Child0 = Children_[0];
-            float Translate2;
-            float Translate1;
-            StoreAlchemyFpuFloat(Translate2, ForwardAppearanceSingleEval(Child2, TimeAf, TimeBf));
-            StoreAlchemyFpuFloat(Translate1, ForwardAppearanceSingleEval(Child1, TimeAf, TimeBf));
-            StoreAlchemyFpuFloat(Out->Translation.x, ForwardAppearanceSingleEval(Child0, TimeAf, TimeBf));
-            std::memcpy(&Out->Translation.y, &Translate1, sizeof(Translate1));
-            std::memcpy(&Out->Translation.z, &Translate2, sizeof(Translate2));
-        }
+        FAnimatedSingleRamp* const Child2 = Children_[2];
+        FAnimatedSingleRamp* const Child1 = Children_[1];
+        FAnimatedSingleRamp* const Child0 = Children_[0];
+        float Translate2;
+        float Translate1;
+        StoreAlchemyFpuFloat(Translate2, ForwardAppearanceSingleEval(Child2, TimeAf, TimeBf));
+        StoreAlchemyFpuFloat(Translate1, ForwardAppearanceSingleEval(Child1, TimeAf, TimeBf));
+        StoreAlchemyFpuFloat(Out->Translation.x, ForwardAppearanceSingleEval(Child0, TimeAf, TimeBf));
+        std::memcpy(&Out->Translation.y, &Translate1, sizeof(Translate1));
+        std::memcpy(&Out->Translation.z, &Translate2, sizeof(Translate2));
     }
 #pragma float_control(pop)
 

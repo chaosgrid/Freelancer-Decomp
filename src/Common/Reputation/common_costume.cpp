@@ -806,14 +806,14 @@ CostumeDescriptions const* __cdecl GetCostumeDescriptions()
 bool __cdecl CostumeGenderAdjust(int* gender, int adjustment)
 {
     // FUN_062febc0
-    if (adjustment != 0) {
-        if (*gender == 0) {
-            *gender = adjustment;
-            return true;
-        }
-        if (*gender != adjustment) {
-            return false;
-        }
+    if (adjustment == 0)
+        return true;
+    if (*gender == 0) {
+        *gender = adjustment;
+        return true;
+    }
+    if (*gender != adjustment) {
+        return false;
     }
     return true;
 }

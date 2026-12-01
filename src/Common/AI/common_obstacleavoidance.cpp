@@ -150,14 +150,14 @@ void ObstacleAvoidance::Update(float Dt)
     for (int Index = 0; Index < 25; ++Index)
     {
         Slot& Entry = Slots[Index];
-        if (Entry.Timer > 0.0f)
+        if (!(Entry.Timer > 0.0f))
+            continue;
+
+        double const Left = (double)(Entry.Timer) - Dt;
+        Entry.Timer = (float)(Left);
+        if (Left < 0.0)
         {
-            double const Left = (double)(Entry.Timer) - Dt;
-            Entry.Timer = (float)(Left);
-            if (Left < 0.0)
-            {
-                Entry.Timer = 0.0f;
-            }
+            Entry.Timer = 0.0f;
         }
     }
 
@@ -284,7 +284,7 @@ void ObstacleAvoidance::Update(float Dt)
         {
             continue;
         }
-        if (((unsigned)HitObject->ObjectClass & CObject::ClassSimple) != CObject::ClassSimple)
+        if (!IsObjectClass(HitObject, CObject::ClassSimple))
         {
             continue;
         }
@@ -786,7 +786,7 @@ bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& OutList, unsigned 
 
     // Retail re-derives the ProviderBase chain here with no null test (a null owner faults on
     // the vtable read in retail, as here).
-    IObjRW* const ProviderBase2 = ObjRwFromWatchable(const_cast<Watchable*>(Owner->Watcher.target()));
+    IObjRW* const ProviderBase2 = WatchedObject(Owner->Watcher);
 
     int const Result = ProviderBase2->get_scanlist(OutList, FilterMask, bKeepCache != 0);
     return Result == 0;
@@ -982,7 +982,7 @@ int PathfindManager::ClassifyObstaclePhase()
             unsigned TypeMask;
             if (Pass == 0)
             {
-                Candidate = ObjRwFromWatchable(const_cast<Watchable*>(CandidateList->Entries[Index].target()));
+                Candidate = WatchedObject(CandidateList->Entries[Index]);
                 TypeMask = kObstacleSolarTypeMask;
             }
             else
@@ -1188,9 +1188,7 @@ int PathfindManager::ClassifyObstaclePhase()
     else
     {
         CObject const* const Cobj = BestCandidate->cobject();
-        CObject* const Exclude = (Cobj != nullptr && ((unsigned)Cobj->ObjectClass & CObject::ClassSimple) == CObject::ClassSimple)
-            ? const_cast<CObject*>(Cobj)
-            : nullptr;
+        CObject* const Exclude = ObjectCast<CSimple>(const_cast<CObject*>(Cobj), CObject::ClassSimple);
         PhySys::RayHit Hit[1];
         if (PhySys::FindRayIntersect(Exclude, ShipXform->Translation, WorkingTarget, Hit, 1) == 0)
             return 4;

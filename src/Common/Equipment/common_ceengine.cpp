@@ -175,9 +175,7 @@ namespace
     // without a null test.
     CShip* OwnerShipOrNull(CEqObj* Owner)
     {
-        if (Owner != nullptr && (Owner->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-            return static_cast<CShip*>(Owner);
-        return nullptr;
+        return ObjectCast<CShip>(Owner, CObject::ClassShip);
     }
 }
 
@@ -344,16 +342,15 @@ float CEEngine::GetThrust(float Throttle) const
 // FUN_06296220. The fallback is the constant 0.0 (a pre-staged stack slot), not the throttle.
 float CEEngine::GetPowerDraw(float Throttle) const
 {
-    if (IsFunctioning())
-    {
-        Archetype::Equipment* EquipmentArch = Arch;
-        Archetype::Engine* EngineArch = static_cast<Archetype::Engine*>(EquipmentArch);
-        float AbsThrottle = Throttle;
-        if (AbsThrottle < 0.0f)
-            AbsThrottle = -AbsThrottle;
-        return AbsThrottle * EngineArch->PowerDrawFactor;
-    }
-    return 0.0f;
+    if (!IsFunctioning())
+        return 0.0f;
+
+    Archetype::Equipment* EquipmentArch = Arch;
+    Archetype::Engine* EngineArch = static_cast<Archetype::Engine*>(EquipmentArch);
+    float AbsThrottle = Throttle;
+    if (AbsThrottle < 0.0f)
+        AbsThrottle = -AbsThrottle;
+    return AbsThrottle * EngineArch->PowerDrawFactor;
 }
 
 // FUN_062963f0; no null test of the ship.

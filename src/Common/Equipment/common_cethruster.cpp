@@ -82,13 +82,7 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<
     if (!IsFunctioning())
         return;
 
-    CShip* Ship = nullptr;
-    if (Owner != nullptr)
-    {
-        CObject* Candidate = Owner;
-        if ((Candidate->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-            Ship = static_cast<CShip*>(Owner);
-    }
+    CShip* const Ship = ObjectCast<CShip>(Owner, CObject::ClassShip);
 
     Archetype::Thruster const* ThrustArch = ThrusterArch();
     double const Cost = (double)ThrustArch->PowerUsage * (double)EventSim->delta_time;

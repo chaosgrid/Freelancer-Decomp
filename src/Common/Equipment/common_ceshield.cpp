@@ -259,20 +259,20 @@ bool CEShield::CanActivate() const
 bool CEShield::Activate_Internal(bool bOn)
 {
     // FUN_0629cad0
-    if (bOnline != (unsigned char)(bOn))
+    if (bOnline == (unsigned char)(bOn))
+        return bOnline != 0;
+
+    if (Attachment != nullptr)
     {
-        if (Attachment != nullptr)
-        {
-            Attachment->EnableCollisions(bOn);
-            if (IntruderChecker != nullptr)
-                PhySys::SetCollisionStatePhantom(IntruderChecker->Phantom, !bOn);
-            bOnline = bOn ? 1 : 0;
-            Notify(INotify::ShieldOfflineStateChanged, &bOnline);
-            return bOnline != 0;
-        }
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCEShieldSource, 0x195,
-              "Tried to change change activation state on non-connected shield.");
+        Attachment->EnableCollisions(bOn);
+        if (IntruderChecker != nullptr)
+            PhySys::SetCollisionStatePhantom(IntruderChecker->Phantom, !bOn);
+        bOnline = bOn ? 1 : 0;
+        Notify(INotify::ShieldOfflineStateChanged, &bOnline);
+        return bOnline != 0;
     }
+    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCEShieldSource, 0x195,
+          "Tried to change change activation state on non-connected shield.");
     return bOnline != 0;
 }
 

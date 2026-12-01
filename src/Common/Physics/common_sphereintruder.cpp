@@ -66,15 +66,7 @@ void SphereIntruderChecker::check_sphere(unsigned SystemId, Vector const& Center
     Parms.bResolveCompoundMindists = 0;
     Parms.Name[0] = '\0';
     Parms.Position = Center;
-    Parms.Orientation.E[0][0] = 1.0f;
-    Parms.Orientation.E[0][1] = 0.0f;
-    Parms.Orientation.E[0][2] = 0.0f;
-    Parms.Orientation.E[1][0] = 0.0f;
-    Parms.Orientation.E[1][1] = 1.0f;
-    Parms.Orientation.E[1][2] = 0.0f;
-    Parms.Orientation.E[2][0] = 0.0f;
-    Parms.Orientation.E[2][1] = 0.0f;
-    Parms.Orientation.E[2][2] = 1.0f;
+    MatrixSetIdentity(Parms.Orientation);
     Parms.Listener = this;
 
     void* Handle = nullptr;  // CreatePhantom writes it on every path

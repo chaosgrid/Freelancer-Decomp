@@ -12,6 +12,7 @@
 #include "Thorn.h"
 #include "readfile.h"
 #include "ThornScene.h"
+#include "text_or_empty.h"
 
 #include <cstdio>
 #include <cstring>
@@ -237,7 +238,7 @@ namespace
         if (FDUMP != nullptr)
         {
             FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", kLuaParserCpp, Line,
-                  Message != nullptr ? Message : "");
+                  TextOrEmpty(Message));
         }
     }
 
@@ -431,15 +432,15 @@ namespace
         Descriptor->MotionPath.MotionPath = Persist.Object;
         if (bExplicitType)
         {
-            if (Persist.Object != nullptr)
+            if (Persist.Object == nullptr)
+                return;
+
+            const lua_Object Data = GetFieldOrNil(PathTable, "path_data");
+            if (lua_isnil(Data) == 0)
             {
-                const lua_Object Data = GetFieldOrNil(PathTable, "path_data");
-                if (lua_isnil(Data) == 0)
-                {
-                    const char* Text = lua_getstring(Data);
-                    // This descriptor is unpublished; Persist retains its interface through GC.
-                    Descriptor->MotionPath.MotionPath->Load(Text);
-                }
+                const char* Text = lua_getstring(Data);
+                // This descriptor is unpublished; Persist retains its interface through GC.
+                Descriptor->MotionPath.MotionPath->Load(Text);
             }
             return;
         }
@@ -753,26 +754,26 @@ namespace
             return;
         }
         const lua_Object Orientation = GetFieldOrNil(Spatial, "orient");
-        if (lua_isnil(Orientation) == 0)
+        if (lua_isnil(Orientation) != 0)
+            return;
+
+        Descriptor->Mask |= kThornSpatialBitOrient;
+        Matrix Orient;
+        // The complete modern object supplies retained columns for absent rows.
+        std::memcpy(&Orient, &Descriptor->Orient, sizeof(Orient));
+        const double RowIndices[3] = {1.0, 2.0, 3.0};
+        for (int Column = 0; Column < 3; ++Column)
         {
-            Descriptor->Mask |= kThornSpatialBitOrient;
-            Matrix Orient;
-            // The complete modern object supplies retained columns for absent rows.
-            std::memcpy(&Orient, &Descriptor->Orient, sizeof(Orient));
-            const double RowIndices[3] = {1.0, 2.0, 3.0};
-            for (int Column = 0; Column < 3; ++Column)
-            {
-                const lua_Object Row = GetIndexOrNil(Orientation, RowIndices[Column]);
-                if (lua_isnil(Row) == 0)
-                {
-                    float Coordinates[3];
-                    ReadSpatialEventVector(Row, Coordinates, 3);
-                    for (int Index = 0; Index < 3; ++Index)
-                        std::memcpy(&Orient.E[Index][Column], &Coordinates[Index], sizeof(float));
-                }
-            }
-            std::memcpy(&Descriptor->Orient, &Orient, sizeof(Orient));
+            const lua_Object Row = GetIndexOrNil(Orientation, RowIndices[Column]);
+            if (lua_isnil(Row) != 0)
+                continue;
+
+            float Coordinates[3];
+            ReadSpatialEventVector(Row, Coordinates, 3);
+            for (int Index = 0; Index < 3; ++Index)
+                std::memcpy(&Orient.E[Index][Column], &Coordinates[Index], sizeof(float));
         }
+        std::memcpy(&Descriptor->Orient, &Orient, sizeof(Orient));
     }
 
     // The case continues with target_part/target_type even when spatialprops
@@ -943,13 +944,13 @@ namespace
         }
         // Only an ordered cutoff < 0 takes this branch; greater, equal and unordered skip it.
         const int CutoffMask = *Mask;
-        if ((CutoffMask & kThornLightBitCutoff) != 0 && Props->Cutoff < 0.0f)
-        {
-            Props->Type = 1;
-            Props->Cutoff = 0.0f;
-            Props->Theta = 0.0f;
-            *Mask = CutoffMask | kThornLightBitType;
-        }
+        if (!((CutoffMask & kThornLightBitCutoff) != 0 && Props->Cutoff < 0.0f))
+            return;
+
+        Props->Type = 1;
+        Props->Cutoff = 0.0f;
+        Props->Theta = 0.0f;
+        *Mask = CutoffMask | kThornLightBitType;
     }
 
     // FUN_06f28880 full117 instructions: keep mask local through callbacks,
@@ -1066,16 +1067,16 @@ namespace
         for (int Index = 0; Index < 8; ++Index)
         {
             const lua_Object Value = GetFieldOrNil(Audio, Keys[Index]);
-            if (lua_isnil(Value) == 0)
+            if (lua_isnil(Value) != 0)
+                continue;
+
+            if (Index == 4 || Index == 5)
             {
-                if (Index == 4 || Index == 5)
-                {
-                    const int Bits = LuaNumberToRetailInt(Value);
-                    std::memcpy(&Descriptor->Audio[Index], &Bits, sizeof(Bits));
-                }
-                else
-                    StoreLuaNumberFloat(Value, &Descriptor->Audio[Index]);
+                const int Bits = LuaNumberToRetailInt(Value);
+                std::memcpy(&Descriptor->Audio[Index], &Bits, sizeof(Bits));
             }
+            else
+                StoreLuaNumberFloat(Value, &Descriptor->Audio[Index]);
         }
         // 291d9..29269 repeats attenuation/pan after all eight callbacks.
         for (int Index = 0; Index < 2; ++Index)
@@ -1226,17 +1227,17 @@ namespace
                     0x42700000u, 0x3dcccccdu, 0x47c35000u, 0x3faaaaabu};
                 std::memcpy(&Descriptor->Fovh, Defaults, sizeof(Defaults));
                 const lua_Object Camera = GetFieldOrNil(Table, "cameraprops");
-                if (lua_istable(Camera) != 0)
+                if (lua_istable(Camera) == 0)
+                    break;
+
+                const char* const Keys[4] = {"fovh", "hvaspect", "nearplane", "farplane"};
+                float* const Outputs[4] = {&Descriptor->Fovh, &Descriptor->Aspect,
+                                           &Descriptor->NearPlane, &Descriptor->FarPlane};
+                for (int Index = 0; Index < 4; ++Index)
                 {
-                    const char* const Keys[4] = {"fovh", "hvaspect", "nearplane", "farplane"};
-                    float* const Outputs[4] = {&Descriptor->Fovh, &Descriptor->Aspect,
-                                               &Descriptor->NearPlane, &Descriptor->FarPlane};
-                    for (int Index = 0; Index < 4; ++Index)
-                    {
-                        const lua_Object Value = GetFieldOrNil(Camera, Keys[Index]);
-                        if (lua_isnil(Value) == 0)
-                            StoreLuaNumberFloat(Value, Outputs[Index]);
-                    }
+                    const lua_Object Value = GetFieldOrNil(Camera, Keys[Index]);
+                    if (lua_isnil(Value) == 0)
+                        StoreLuaNumberFloat(Value, Outputs[Index]);
                 }
                 break;
             }
@@ -1245,13 +1246,13 @@ namespace
                 Descriptor = new FThornEntitySnap{};
                 ThornInitLightEntityDefaults(&Descriptor->Light);
                 const lua_Object Light = GetFieldOrNil(Table, "lightprops");
-                if (lua_istable(Light) != 0)
-                {
-                    int LoadedMask;
-                    LoadLightProps(Light, &Descriptor->Light, &LoadedMask);
-                    if ((LoadedMask & kThornLightBitType) == 0)
-                        ThornConvertCompactLight(&Descriptor->Light);
-                }
+                if (lua_istable(Light) == 0)
+                    break;
+
+                int LoadedMask;
+                LoadLightProps(Light, &Descriptor->Light, &LoadedMask);
+                if ((LoadedMask & kThornLightBitType) == 0)
+                    ThornConvertCompactLight(&Descriptor->Light);
                 break;
             }
             case kThornEntitySound:
@@ -1317,26 +1318,26 @@ namespace
     lua_Object ParseEventCommon(lua_Object Table, FThornEventDesc& Common)
     {
         const lua_Object Props = GetIndexOrNil(Table, 4.0);
-        if (lua_istable(Props) != 0)
-        {
-            const lua_Object Duration = GetFieldOrNil(Props, "duration");
-            if (lua_isnil(Duration) != 0)
-                Common.Flags |= kThornFlagUseScriptDuration;
-            else
-                Common.DurationMs = LuaMillisecondsToRetailInt(Duration);
-            const lua_Object Flags = GetFieldOrNil(Props, "flags");
-            if (lua_isnil(Flags) == 0)
-                Common.Flags = LuaNumberToRetailInt(Flags);
-            const lua_Object EventFlags = GetFieldOrNil(Props, "event_flags");
-            if (lua_isnil(EventFlags) == 0)
-                Common.EventFlags = LuaNumberToRetailInt(EventFlags);
-            const lua_Object Curve = GetFieldOrNil(Props, "param_curve");
-            if (lua_isnil(Curve) == 0 && lua_istable(Curve) != 0)
-                CreateCurveFromLua(&Common.ParamCurve, Curve);
-            const lua_Object Period = GetFieldOrNil(Props, "pcurve_period");
-            if (lua_isnil(Period) == 0)
-                Common.ParamCurvePeriod = LuaNumberToRetailInt(Period);
-        }
+        if (lua_istable(Props) == 0)
+            return Props;
+
+        const lua_Object Duration = GetFieldOrNil(Props, "duration");
+        if (lua_isnil(Duration) != 0)
+            Common.Flags |= kThornFlagUseScriptDuration;
+        else
+            Common.DurationMs = LuaMillisecondsToRetailInt(Duration);
+        const lua_Object Flags = GetFieldOrNil(Props, "flags");
+        if (lua_isnil(Flags) == 0)
+            Common.Flags = LuaNumberToRetailInt(Flags);
+        const lua_Object EventFlags = GetFieldOrNil(Props, "event_flags");
+        if (lua_isnil(EventFlags) == 0)
+            Common.EventFlags = LuaNumberToRetailInt(EventFlags);
+        const lua_Object Curve = GetFieldOrNil(Props, "param_curve");
+        if (lua_isnil(Curve) == 0 && lua_istable(Curve) != 0)
+            CreateCurveFromLua(&Common.ParamCurve, Curve);
+        const lua_Object Period = GetFieldOrNil(Props, "pcurve_period");
+        if (lua_isnil(Period) == 0)
+            Common.ParamCurvePeriod = LuaNumberToRetailInt(Period);
         return Props;
     }
 

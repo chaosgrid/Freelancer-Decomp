@@ -185,30 +185,29 @@ bool FmtStr::Val::operator==(const Val& Other) const
         }
         return true;
     }
-    if (TypeTag == FmtStr::TagFmtStr)
+    if (TypeTag != FmtStr::TagFmtStr)
+        return Value == Other.Value;
+
+    // MadLibId first, then both child lists. Neither subtree is null-tested.
+    FmtStr const* ThisSub = Subtree;
+    FmtStr const* OtherSub = Other.Subtree;
+    if (ThisSub->MadLibId != OtherSub->MadLibId)
     {
-        // MadLibId first, then both child lists. Neither subtree is null-tested.
-        FmtStr const* ThisSub = Subtree;
-        FmtStr const* OtherSub = Other.Subtree;
-        if (ThisSub->MadLibId != OtherSub->MadLibId)
+        return false;
+    }
+    Val* A = ThisSub->Head;
+    Val* B = OtherSub->Head;
+    while (A != nullptr && B != nullptr)
+    {
+        if (!(*A == *B))
         {
             return false;
         }
-        Val* A = ThisSub->Head;
-        Val* B = OtherSub->Head;
-        while (A != nullptr && B != nullptr)
-        {
-            if (!(*A == *B))
-            {
-                return false;
-            }
-            A = A->Next;
-            B = B->Next;
-        }
-        return (A == nullptr && B == nullptr);
+        A = A->Next;
+        B = B->Next;
     }
+    return (A == nullptr && B == nullptr);
     // Default: compare the values themselves
-    return Value == Other.Value;
 }
 
 void* FmtStr::Val::operator new(size_t Size)

@@ -332,9 +332,7 @@ void FFormationLeaderState::SyncFormationLeader()
                 // The CEqObj cast (null when the class mask misses) feeds
                 // get_behavior_interface with no null test -- it reads [this+0x194].
                 CObject const* const LeaderObj = FormationLeader->cobject(); // +0x150
-                CEqObj* LeaderEq = nullptr;
-                if (LeaderObj != nullptr && (LeaderObj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
-                    LeaderEq = (CEqObj*)LeaderObj;
+                CEqObj* const LeaderEq = ObjectCast<CEqObj>(const_cast<CObject*>(LeaderObj), CObject::ClassEqObj);
 
                 IBehaviorManager* const LeaderMgr = LeaderEq->get_behavior_interface();
                 if (LeaderMgr == nullptr)

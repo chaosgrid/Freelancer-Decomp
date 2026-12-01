@@ -25,16 +25,11 @@
 #include <windows.h>
 
 #include "ThornSceneInternal.h"
+#include "bit_cast.h"
 
 namespace
 {
     unsigned int G_NextEventId = 0; // DAT_06f61e24: module lifetime, wrapping counter.
-
-    void StoreIntBits(float* Slot, int Value)
-    {
-        if (Slot != nullptr)
-            std::memcpy(Slot, &Value, sizeof(Value));
-    }
 
     // FUN_06f2ecc0: Z/Y/X differences; every input is read before the first store.
     void Cross3(Vector* Result, const Vector* A, const Vector* B)
@@ -352,17 +347,17 @@ namespace
         }
         if (bCol1)
         {
-            if (!bCol2)
-            {
-                Vector ColX;
-                Vector ColY;
-                Vector ColZ;
-                ReadColumn(Out9, 1, &ColY);
-                ReadColumn(Out9, 0, &ColX);
-                Cross3(&ColZ, &ColX, &ColY);
-                Normalize3(&ColZ);
-                WriteColumn(Out9, 2, &ColZ);
-            }
+            if (bCol2)
+                return;
+
+            Vector ColX;
+            Vector ColY;
+            Vector ColZ;
+            ReadColumn(Out9, 1, &ColY);
+            ReadColumn(Out9, 0, &ColX);
+            Cross3(&ColZ, &ColX, &ColY);
+            Normalize3(&ColZ);
+            WriteColumn(Out9, 2, &ColZ);
             return;
         }
         Vector ColX;
@@ -769,18 +764,18 @@ namespace
             // dword copy is uninitialized stack. Deviation: the tail is defined
             // here. Nothing reads it: the tick's SCENE sink copies only Color[0..2].
             PackEntityLightProps(Out, Entity);
-            if (Entity->LightControl != nullptr)
-            {
-                FThornLightProps Live;
-                CopyLightProps(&Live, Out);
-                Entity->LightControl->GetColor(Live.Color);
-                Entity->SceneAmbient[0] = Live.Color[0];
-                Entity->SceneAmbient[1] = Live.Color[1];
-                Entity->SceneAmbient[2] = Live.Color[2];
-                Out->Color[0] = Live.Color[0];
-                Out->Color[1] = Live.Color[1];
-                Out->Color[2] = Live.Color[2];
-            }
+            if (Entity->LightControl == nullptr)
+                return;
+
+            FThornLightProps Live;
+            CopyLightProps(&Live, Out);
+            Entity->LightControl->GetColor(Live.Color);
+            Entity->SceneAmbient[0] = Live.Color[0];
+            Entity->SceneAmbient[1] = Live.Color[1];
+            Entity->SceneAmbient[2] = Live.Color[2];
+            Out->Color[0] = Live.Color[0];
+            Out->Color[1] = Live.Color[1];
+            Out->Color[2] = Live.Color[2];
             return;
         }
         // Other entity types: retail copies nothing. Deviation: the output is
@@ -889,19 +884,19 @@ namespace
                        static_cast<unsigned>(Event->LookAtUpAxis), Event->SceneFrontAxis,
                        Event->SceneUpAxis);
         const FThornCsys* Parent = Event->ParentCsys;
-        if (Parent != nullptr)
-        {
-            I3DMathEngine* Math = AcquireSceneEventMathEngine();
-            Vector WorldPosition;
-            SceneMathTransform(Math, &WorldPosition, Parent, &StablePosition);
-            std::memcpy(Pos, &WorldPosition, sizeof(WorldPosition));
-            // Retail rereads the parent and the math engine after the point transform.
-            Parent = Event->ParentCsys;
-            Math = AcquireSceneEventMathEngine();
-            Matrix WorldOrientation;
-            SceneMathMulMatrix(Math, &WorldOrientation, &Parent->Rotation, Orient);
-            std::memcpy(Orient, &WorldOrientation, sizeof(WorldOrientation));
-        }
+        if (Parent == nullptr)
+            return;
+
+        I3DMathEngine* Math = AcquireSceneEventMathEngine();
+        Vector WorldPosition;
+        SceneMathTransform(Math, &WorldPosition, Parent, &StablePosition);
+        std::memcpy(Pos, &WorldPosition, sizeof(WorldPosition));
+        // Retail rereads the parent and the math engine after the point transform.
+        Parent = Event->ParentCsys;
+        Math = AcquireSceneEventMathEngine();
+        Matrix WorldOrientation;
+        SceneMathMulMatrix(Math, &WorldOrientation, &Parent->Rotation, Orient);
+        std::memcpy(Orient, &WorldOrientation, sizeof(WorldOrientation));
     }
 
     unsigned char HrToAl(GENRESULT Hr)
@@ -1420,9 +1415,9 @@ FThornEvent::FThornEvent(int DescriptorStorageType)
     LookAtUpAxis = 1;
     LookAtFrontAxis = 5;
     std::memset(&TargetPos, 0, sizeof(TargetPos));
-    IdentityOrient(&TargetOrient);
+    MatrixSetIdentity(TargetOrient);
     std::memset(&CapturePos, 0, sizeof(CapturePos));
-    IdentityOrient(&CaptureOrient);
+    MatrixSetIdentity(CaptureOrient);
     IdentityQuat4(TargetQuat);
     IdentityQuat4(CaptureQuat);
     std::memset(CamTarget, 0, sizeof(CamTarget));
@@ -2264,15 +2259,14 @@ float FThornEvent::EvaluateControlBackedCurve(float Scale, int TimeMs)
     const int Duration = Desc.DurationMs;
     IParamCurve* Curve = ParamCurve;
     const float Ratio = static_cast<float>(ExtendedElapsed / static_cast<double>(Duration));
-    if (Curve != nullptr)
-    {
-        const int Period = PcurvePeriod;
-        // StartPercent is read only after the callback.
-        if (Period > 0)
-            return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period) * Scale + StartPercent;
-        return Curve->Evaluate(Ratio) * Scale + StartPercent;
-    }
-    return ExtendedElapsed / static_cast<double>(Duration) * Scale + StartPercent;
+    if (Curve == nullptr)
+        return ExtendedElapsed / static_cast<double>(Duration) * Scale + StartPercent;
+
+    const int Period = PcurvePeriod;
+    // StartPercent is read only after the callback.
+    if (Period > 0)
+        return Curve->WrapEvaluate(static_cast<int>(ElapsedBits), Period) * Scale + StartPercent;
+    return Curve->Evaluate(Ratio) * Scale + StartPercent;
 }
 
 namespace
@@ -2772,7 +2766,7 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
         return 1;
 
     Transform Child;
-    IdentityOrient(&Child.Rotation);
+    MatrixSetIdentity(Child.Rotation);
     Child.Translation.z = 0.0f;
     Child.Translation.y = 0.0f;
     Child.Translation.x = 0.0f;
@@ -2799,7 +2793,7 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
     }
 
     Transform PrimaryXform;
-    IdentityOrient(&PrimaryXform.Rotation);
+    MatrixSetIdentity(PrimaryXform.Rotation);
     PrimaryXform.Translation.z = 0.0f;
     PrimaryXform.Translation.y = 0.0f;
     PrimaryXform.Translation.x = 0.0f;
@@ -3268,29 +3262,28 @@ unsigned char FThornEvent::Start(FThornScene* Scene, int TimeMs)
         return HrToAl(Primary->PsysControl->Start());
     }
 
-    if (Type == kThornTypeReverbPropAnim)
-    {
-        // LAB_06f491e0: type 9 GET slot 4; NULL control -> 0, 0, 1.0, 1.0.
-        if (Primary != nullptr && Primary->Snap.Type == kThornEntityScene)
-        {
-            if (Primary->ReverbControl != nullptr)
-            {
-                Primary->ReverbControl->GetReverb(&ReverbCapture[0], &ReverbCapture[1],
-                                                  &ReverbCapture[2], &ReverbCapture[3]);
-            }
-            else
-            {
-                StoreIntBits(&ReverbCapture[0], 0);
-                ReverbCapture[1] = 0.0f;
-                ReverbCapture[2] = 1.0f;
-                ReverbCapture[3] = 1.0f;
-            }
-        }
-        ApplyEndTime(this);
-        return 1;
-    }
+    if (Type != kThornTypeReverbPropAnim)
+        return 0;
 
-    return 0;
+    // LAB_06f491e0: type 9 GET slot 4; NULL control -> 0, 0, 1.0, 1.0.
+    if (Primary != nullptr && Primary->Snap.Type == kThornEntityScene)
+    {
+        if (Primary->ReverbControl != nullptr)
+        {
+            Primary->ReverbControl->GetReverb(&ReverbCapture[0], &ReverbCapture[1],
+                                              &ReverbCapture[2], &ReverbCapture[3]);
+        }
+        else
+        {
+            ReverbCapture[0] = BitCast<float>(0);
+            ReverbCapture[1] = 0.0f;
+            ReverbCapture[2] = 1.0f;
+            ReverbCapture[3] = 1.0f;
+        }
+    }
+    ApplyEndTime(this);
+    return 1;
+
 }
 
 void FThornEvent::DispatchSubtitleControl(FThornScene* Scene, bool bShow)
@@ -3683,7 +3676,7 @@ unsigned char FThornEvent::TickAttachEntity(int TimeMs, FThornScene* Scene)
         return RetailStillRunningPredicate(TimeMs, EndTimeMs);
 
     Transform Child;
-    IdentityOrient(&Child.Rotation);
+    MatrixSetIdentity(Child.Rotation);
     Child.Translation.z = 0.0f;
     Child.Translation.y = 0.0f;
     Child.Translation.x = 0.0f;
@@ -3803,7 +3796,7 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
         Secondary->MotionPath->GetPositionAt(Percent, &PathVector) == GR_OK)
     {
         Transform PathXform;
-        IdentityOrient(&PathXform.Rotation);
+        MatrixSetIdentity(PathXform.Rotation);
         PathXform.Translation.x = 0.0f;
         PathXform.Translation.y = 0.0f;
         PathXform.Translation.z = 0.0f;
@@ -3826,7 +3819,7 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
             if (Secondary->MotionPath->GetTangentAt(Percent, &PathVector) == GR_OK)
             {
                 Transform PathXform;
-                IdentityOrient(&PathXform.Rotation);
+                MatrixSetIdentity(PathXform.Rotation);
                 PathXform.Translation.x = 0.0f;
                 PathXform.Translation.y = 0.0f;
                 PathXform.Translation.z = 0.0f;
@@ -3900,7 +3893,7 @@ unsigned char FThornEvent::TickFloorHeightAnim(int TimeMs, FThornScene* Scene)
                         if (HardpointControl != nullptr)
                         {
                             Transform Hardpoint;
-                            IdentityOrient(&Hardpoint.Rotation);
+                            MatrixSetIdentity(Hardpoint.Rotation);
                             std::memset(&Hardpoint.Translation, 0, 3 * sizeof(float));
                             HardpointControl->GetHardpointXform(TargetType, TargetPart, &Hardpoint);
                             // One parent read serves both math calls.
@@ -4023,7 +4016,7 @@ unsigned char FThornEvent::StillRunning(int TimeMs, FThornScene* Scene)
                 Out[2] = ReverbCapture[2] + (To[2] - ReverbCapture[2]) * U;
             if ((ReverbMask & kThornReverbBitDamping) != 0)
                 Out[3] = ReverbCapture[3] + (To[3] - ReverbCapture[3]) * U;
-            Primary->ReverbControl->SetReverb(BitsAsUInt(&Out[0]), Out[1], Out[2], Out[3]);
+            Primary->ReverbControl->SetReverb(BitCast<unsigned int>(Out[0]), Out[1], Out[2], Out[3]);
         }
 
     }

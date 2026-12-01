@@ -38,15 +38,15 @@ bool InstantTradeLaneBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Para
 {
     bool const bInstalled = BindContext(Param1, Param2, Param3);
 
-    if (bInstalled)
-    {
-        Flag55 = 0;
-        bLaneRequestActive = 0;
-        bInTradeLane = 0;
-        EntranceRing = nullptr;
-        ExitRing = nullptr;
-        LaneSpeed = 0;
-    }
+    if (!bInstalled)
+        return bInstalled;
+
+    Flag55 = 0;
+    bLaneRequestActive = 0;
+    bInTradeLane = 0;
+    EntranceRing = nullptr;
+    ExitRing = nullptr;
+    LaneSpeed = 0;
 
     return bInstalled;
 }
@@ -80,9 +80,7 @@ void InstantTradeLaneBehavior::RequestExitTradeLane()
 
         CObject const* const Obj = OwnerContext->cobject();
 
-        CShip* Ship = nullptr;
-        if (Obj != nullptr && (Obj->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-            Ship = (CShip*)Obj;
+        CShip* const Ship = ObjectCast<CShip>(const_cast<CObject*>(Obj), CObject::ClassShip);
 
         // Retail calls CShip::request_exit_tradelane on both paths, i.e. with a null `this`
         // whenever cobject() is null or fails the class test (a fault, 062cef87); the port
