@@ -51,7 +51,7 @@ HRESULT __stdcall CGunAllocator::QueryInterface(REFIID Iid, void** Object)
 // 0x1002f720
 ULONG __stdcall CGunAllocator::AddRef()
 {
-    return static_cast<ULONG>(InterlockedIncrement(&RefCount));
+    return (ULONG)InterlockedIncrement(&RefCount);
 }
 
 // 0x1002f740: operator delete of the block, no destructor.
@@ -60,7 +60,7 @@ ULONG __stdcall CGunAllocator::Release()
     const long Count = InterlockedDecrement(&RefCount);
     if (Count == 0)
         GunFree(this);
-    return static_cast<ULONG>(Count);
+    return (ULONG)Count;
 }
 
 // 0x1002f780

@@ -498,7 +498,7 @@ long __cdecl BuildAndRunWmAsfGraph(HWND Hwnd, int Fullscreen, const char* Path)
 	long Left = 0;
 	long Top = 0;
 	long Style = 0;
-	OAFilterState State = (OAFilterState)0;
+	OAFilterState State = 0;
 	long NextHr = 0;
 	long StateHr = 0;
 	long RenderHr = 0;

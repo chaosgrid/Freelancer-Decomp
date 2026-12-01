@@ -1041,7 +1041,7 @@ FIkListNode* FDeformInstance::AllocAimEvent(const unsigned char* Desc, void* Pla
 
     FIkPlayHeader PlayHeader;
     PlayHeader.StartTime = 0.0f;
-    PlayHeader.LoopFlags = (Aim->Flags >> 1) & 0x80u;
+    PlayHeader.LoopFlags = (Aim->Flags >> 1) & 0x80;
     PlayHeader.Rate = 1.0f;
     PlayHeader.BlendDuration = PlayExtra;
     PlayHeader.Scale = 1.0f;

@@ -14,15 +14,15 @@
 static int CompareDescending(unsigned int* Left, unsigned int* Right, unsigned int Count)
 {
     unsigned int Index = Count;
-    while (Index != 0u)
+    while (Index != 0)
     {
-        unsigned int LeftLimb = Left[Index - 1u];
-        unsigned int RightLimb = Right[Index - 1u];
-        Index = Index - 1u;
+        unsigned int LeftLimb = Left[Index - 1];
+        unsigned int RightLimb = Right[Index - 1];
+        Index = Index - 1;
         if (LeftLimb != RightLimb)
         {
             unsigned int Borrow = (unsigned int)(LeftLimb < RightLimb);
-            return (int)((0u - Borrow) | 1u);
+            return (int)((0 - Borrow) | 1u);
         }
     }
     return 0;
@@ -31,7 +31,7 @@ static int CompareDescending(unsigned int* Left, unsigned int* Right, unsigned i
 static void CopyDwords(unsigned int* Dest, unsigned int* Source, unsigned int Count)
 {
     unsigned int Index;
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
         Dest[Index] = Source[Index];
     }
@@ -40,9 +40,9 @@ static void CopyDwords(unsigned int* Dest, unsigned int* Source, unsigned int Co
 static void ZeroDwords(unsigned int* Dest, unsigned int Count)
 {
     unsigned int Index;
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
-        Dest[Index] = 0u;
+        Dest[Index] = 0;
     }
 }
 
@@ -50,16 +50,16 @@ static void ZeroDwords(unsigned int* Dest, unsigned int Count)
 static unsigned int SignificantLimbs(unsigned int* Limbs, unsigned int Count)
 {
     unsigned int Index = Count;
-    while (Index != 0u)
+    while (Index != 0)
     {
-        unsigned int Limb = Limbs[Index - 1u];
-        Index = Index - 1u;
-        if (Limb != 0u)
+        unsigned int Limb = Limbs[Index - 1];
+        Index = Index - 1;
+        if (Limb != 0)
         {
-            return Index + 1u;
+            return Index + 1;
         }
     }
-    return 0u;
+    return 0;
 }
 
 // SAR / NOT / AND 1 (at 06ac46ff). Reference is the right operand plus 0x1C4.
@@ -82,7 +82,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
     unsigned int LimbCount = Modulus[0x40];
     unsigned int Second = Dispatch[0];
     unsigned int Shift = Modulus[0x46];
-    unsigned int Limit = LimbCount + (Second * 2u);
+    unsigned int Limit = LimbCount + (Second * 2);
     unsigned int Span = Second + LimbCount;
     FMovieModScratch* Work;
     unsigned int* Input;
@@ -104,7 +104,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
     }
     if (Count == Limit)
     {
-        if (CompareDescending(Source + (Second * 2u), Modulus, LimbCount) >= 0)
+        if (CompareDescending(Source + (Second * 2), Modulus, LimbCount) >= 0)
         {
             GMovieGraphCode = 0x1f;
             return 0;
@@ -133,13 +133,13 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
     CopyDwords(Input, Source, Count);
     ZeroDwords(Input + Count, Limit - Count);
 
-    if (Mode == 0u)
+    if (Mode == 0)
     {
         unsigned int Difference;
         long Borrow;
-        if (Shift == 0u)
+        if (Shift == 0)
         {
-            Accumulator = 0u;
+            Accumulator = 0;
             Active = Input;
         }
         else
@@ -153,8 +153,8 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x4a8), (unsigned int*)(Context + 0x65c), Product, (unsigned int*)Dispatch);
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x66c), (unsigned int*)(Context + 0x820), ProductHigh, (unsigned int*)Dispatch);
         CopyDwords(TempA, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2u), Product + Second, (int)Second, (int)(TempA + Second));
-        (Input + Span)[-1] = (Input + Span)[-1] & (0xffffffffu >> (Shift & 0x1fu));
+        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempA + Second));
+        (Input + Span)[-1] = (Input + Span)[-1] & (0xffffffff >> (Shift & 0x1f));
         Borrow = SubtractLimbs(Input, TempA, (int)Input, (int)Span);
         if (Borrow != 0)
         {
@@ -163,14 +163,14 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
         }
         else
         {
-            Difference = 0u;
+            Difference = 0;
             if (CompareDescending(Input + Second, Modulus, LimbCount) >= 0)
             {
                 Difference = (unsigned int)SubtractLimbs(Input + Second, Modulus, (int)(Input + Second), (int)LimbCount);
             }
         }
         Accumulator = Accumulator | Difference;
-        if (Shift != 0u)
+        if (Shift != 0)
         {
             Accumulator = Accumulator | ShiftLimbs(Input, Shift, Shifted, (int)Span);
         }
@@ -178,11 +178,11 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
         Aligned = AlignOddSlot(PairBase, Context + 0x830 + 0x1c4);
         Movie_EvaluateWindow(Active + LimbCount, Second, Aligned, (unsigned char*)PairTail, Dispatch);
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x830), (unsigned int*)(Context + 0x9e4), Product, (unsigned int*)Dispatch);
-        CopyDwords(TempA, Product, Second * 2u);
-        Difference = (unsigned int)Movie_AddLimbsCarry(TempA, Active + LimbCount - Second, (int)TempA, (int)(Second * 2u));
-        if (((Active + LimbCount)[-1] & 0x80000000u) != 0u)
+        CopyDwords(TempA, Product, Second * 2);
+        Difference = (unsigned int)Movie_AddLimbsCarry(TempA, Active + LimbCount - Second, (int)TempA, (int)(Second * 2));
+        if (((Active + LimbCount)[-1] & 0x80000000) != 0)
         {
-            Difference = Difference + (unsigned int)AddLimbs(TempA, (int)(Second * 2u), (unsigned int*)(Context + 0x9f4), (int)Second, (int)TempA);
+            Difference = Difference + (unsigned int)AddLimbs(TempA, (int)(Second * 2), (unsigned int*)(Context + 0x9f4), (int)Second, (int)TempA);
         }
         Accumulator = Accumulator | Difference;
 
@@ -191,7 +191,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x120), (unsigned int*)(Context + 0x2d4), Product, (unsigned int*)Dispatch);
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x2e4), (unsigned int*)(Context + 0x498), ProductHigh, (unsigned int*)Dispatch);
         CopyDwords(TempB, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2u), Product + Second, (int)Second, (int)(TempB + Second));
+        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempB + Second));
         Accumulator = Accumulator | (unsigned int)SubtractLimbs(Input, TempB, (int)Input, (int)Span);
         if (CompareLimbs((int)Input, SignificantLimbs(Input, Span), (int)Modulus, (int)LimbCount) < 0)
         {
@@ -213,10 +213,10 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0xa74), (unsigned int*)(Context + 0xc28), Product, (unsigned int*)Dispatch);
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0xc38), (unsigned int*)(Context + 0xdec), ProductHigh, (unsigned int*)Dispatch);
         CopyDwords(TempA, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2u), Product + Second, (int)Second, (int)(TempA + Second));
+        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempA + Second));
         Mid = Input + Second;
         FirstBorrow = SubtractLimbs(Mid, TempA, (int)Mid, (int)Span);
-        if (Second <= 0x18u)
+        if (Second <= 0x18)
         {
             Movie_MultiplyLowLimbs(Mid, (unsigned int*)(Context + 0xdfc), TempB, Second);
         }
@@ -224,7 +224,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
         {
             Movie_EvaluateWindow(Mid, Second, PairBase, (unsigned char*)PairTail, Dispatch);
             Movie_MultiplyWindows((unsigned int*)PairBase, (unsigned int*)PairTail, (unsigned int*)(Context + 0xe7c), (unsigned int*)(Context + 0x1030), Product, (unsigned int*)Dispatch);
-            CopyDwords(TempB, Product, Second * 2u);
+            CopyDwords(TempB, Product, Second * 2);
         }
         Aligned = AlignOddSlot(PairBase, Context + 0x120 + 0x1c4);
         Movie_EvaluateWindow(TempB, Second, Aligned, (unsigned char*)PairTail, Dispatch);
@@ -238,20 +238,20 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
         }
         Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x2e4), (unsigned int*)(Context + 0x498), ProductHigh, (unsigned int*)Dispatch);
         CopyDwords(TempA, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2u), Product + Second, (int)Second, (int)(TempA + Second));
-        SecondBorrow = SubtractLimbs(Input + (Second * 2u), TempA + Second, (int)Dest, (int)LimbCount);
+        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempA + Second));
+        SecondBorrow = SubtractLimbs(Input + (Second * 2), TempA + Second, (int)Dest, (int)LimbCount);
         Accumulator = (unsigned int)FirstBorrow + (unsigned int)SecondBorrow;
-        if (Accumulator != 0u)
+        if (Accumulator != 0)
         {
             Accumulator = Accumulator - (unsigned int)Movie_AddLimbsCarry(Dest, Modulus, (int)Dest, (int)LimbCount);
-            if (Accumulator != 0u)
+            if (Accumulator != 0)
             {
                 Accumulator = Accumulator - (unsigned int)Movie_AddLimbsCarry(Dest, Modulus, (int)Dest, (int)LimbCount);
             }
         }
     }
 
-    if (Accumulator != 0u)
+    if (Accumulator != 0)
     {
         GMovieGraphCode = 0x20;
     }
@@ -259,7 +259,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsig
     {
         Movie_FreeBlock(Work);
     }
-    if (Accumulator != 0u)
+    if (Accumulator != 0)
     {
         return 0;
     }
@@ -297,7 +297,7 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
     int* Field = (int*)FieldHolder;
     unsigned int Half = 1u << ((Window - 1) & 0x1f);
     unsigned int LimbCount = FieldObject[0];
-    unsigned int KindFlag = 0u;
+    unsigned int KindFlag = 0;
     unsigned int BitLength = (unsigned int)LimbBitLength((int)Exponent, ExponentCount);
     unsigned int* BufD = (unsigned int*)(Frame + 0xd584);
     unsigned int* BufDa = (unsigned int*)(Frame + 0xda84);
@@ -310,64 +310,64 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
     unsigned char* Cursor;
     unsigned int Index;
 
-    *(unsigned int*)(Frame + 0x11184) = 0u;
-    if (FieldObject[2] == 2u || FieldObject[2] == 3u)
+    *(unsigned int*)(Frame + 0x11184) = 0;
+    if (FieldObject[2] == 2 || FieldObject[2] == 3)
     {
-        KindFlag = 1u;
+        KindFlag = 1;
     }
     State[1] = KindFlag;
-    State[2] = 0u;
+    State[2] = 0;
     State[3] = Half;
     *(void**)(State + 4) = FieldHolder;
-    State[0] = 1u;
-    if ((unsigned int)Window < 3u || (unsigned int)Window > 7u)
+    State[0] = 1;
+    if ((unsigned int)Window < 3 || (unsigned int)Window > 7)
     {
-        State[0] = 0u;
+        State[0] = 0;
     }
 
     if ((int)Half >= 0)
     {
-        unsigned int Filled = Half + 1u;
-        Index = 0u;
-        while (Filled != 0u)
+        unsigned int Filled = Half + 1;
+        Index = 0;
+        while (Filled != 0)
         {
-            if (State[0] != 0u && StoreFieldUnit(WindowSlot(Frame, (int)Index), Field) != 0)
+            if (State[0] != 0 && StoreFieldUnit(WindowSlot(Frame, (int)Index), Field) != 0)
             {
-                State[0] = 1u;
+                State[0] = 1;
             }
             else
             {
-                State[0] = 0u;
+                State[0] = 0;
             }
-            *WindowFlag(Frame, (int)Index) = 0u;
-            Index = Index + 1u;
-            Filled = Filled - 1u;
+            *WindowFlag(Frame, (int)Index) = 0;
+            Index = Index + 1;
+            Filled = Filled - 1;
         }
     }
 
-    if ((Window - 3) != 0 && State[0] != 0u)
+    if ((Window - 3) != 0 && State[0] != 0)
     {
         int Shift = Window - 3;
         int Step = 0;
         int Limit = Window - 3;
-        while (State[0] != 0u && Step != Limit)
+        while (State[0] != 0 && Step != Limit)
         {
             unsigned int Power = 1u << Shift;
             unsigned int SpanCount = Power - (unsigned int)(Step & 1);
             if ((int)SpanCount >= 1)
             {
                 int PairIndex = PairCount;
-                unsigned int Triple = Power * 3u;
-                unsigned int K = 1u;
+                unsigned int Triple = Power * 3;
+                unsigned int K = 1;
                 PairCount = PairCount + (int)SpanCount;
                 while (K <= SpanCount)
                 {
                     Pairs[PairIndex].First = (int)Triple;
                     Pairs[PairIndex].Second = (int)K;
-                    *WindowFlag(Frame, (int)Triple) = *WindowFlag(Frame, (int)Triple) + 1u;
-                    *WindowFlag(Frame, (int)K) = *WindowFlag(Frame, (int)K) + 1u;
+                    *WindowFlag(Frame, (int)Triple) = *WindowFlag(Frame, (int)Triple) + 1;
+                    *WindowFlag(Frame, (int)K) = *WindowFlag(Frame, (int)K) + 1;
                     PairIndex = PairIndex + 1;
-                    K = K + 1u;
+                    K = K + 1;
                 }
             }
             Step = Step + 1;
@@ -377,23 +377,23 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
 
     WindowBase = -Window;
     Accum = 0;
-    BitIndex = 0u;
+    BitIndex = 0;
     Cursor = (unsigned char*)Base;
-    while ((BitIndex < BitLength || Accum != 0) && State[0] != 0u)
+    while ((BitIndex < BitLength || Accum != 0) && State[0] != 0)
     {
         unsigned int Threshold;
         unsigned int SquareAt;
         if (BitIndex < BitLength)
         {
             unsigned int Word = ExponentLimbs[BitIndex >> 5];
-            unsigned int Bit = (Word >> (BitIndex & 0x1fu)) & 1u;
-            unsigned int Place = (BitIndex - (unsigned int)WindowBase) & 0x1fu;
+            unsigned int Bit = (Word >> (BitIndex & 0x1f)) & 1;
+            unsigned int Place = (BitIndex - (unsigned int)WindowBase) & 0x1f;
             Accum = Accum + (int)(Bit << Place);
         }
         Threshold = (unsigned int)Window + (unsigned int)WindowBase;
         if (BitIndex >= Threshold)
         {
-            unsigned int Mask = (Half << 2) - 1u;
+            unsigned int Mask = (Half << 2) - 1;
             int Digit = (int)(((unsigned int)Accum + Half) & Mask) - (int)Half;
             unsigned int Bound;
             if (Digit > (int)Half)
@@ -403,18 +403,18 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
             Accum = Accum - Digit;
             if (Digit != 0)
             {
-                unsigned int Sign = 1u;
+                unsigned int Sign = 1;
                 unsigned int Magnitude = (unsigned int)Digit;
                 if (Digit < 0)
                 {
-                    Sign = 0xffffffffu;
+                    Sign = 0xffffffff;
                     Magnitude = (unsigned int)(-Digit);
                 }
                 Movie_QueueOrCommitFieldLimbs(BufD, Magnitude, State, Sign);
             }
             if (Accum < 0)
             {
-                State[0] = 0u;
+                State[0] = 0;
             }
             else
             {
@@ -422,7 +422,7 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
                 Aligned = Aligned << (Window & 0x1f);
                 if (Accum != Aligned)
                 {
-                    State[0] = 0u;
+                    State[0] = 0;
                 }
             }
             Bound = (unsigned int)Window * (unsigned int)Span;
@@ -430,55 +430,55 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
             {
                 WindowBase = (int)Threshold;
                 Accum = Accum >> (Window & 0x1f);
-                if (State[0] != 0u && SeedFieldWork((unsigned int*)Cursor, BufD, Field, BufDf) != 0)
+                if (State[0] != 0 && SeedFieldWork((unsigned int*)Cursor, BufD, Field, BufDf) != 0)
                 {
-                    State[0] = 1u;
+                    State[0] = 1;
                 }
                 else
                 {
-                    State[0] = 0u;
+                    State[0] = 0;
                 }
-                Cursor = Cursor + (LimbCount * 8u);
+                Cursor = Cursor + (LimbCount * 8);
             }
         }
         SquareAt = (unsigned int)Window + (unsigned int)WindowBase;
         while (BitIndex >= SquareAt)
         {
-            if (((~(unsigned int)Accum) & 1u) == 0u)
+            if (((~(unsigned int)Accum) & 1) == 0)
             {
                 break;
             }
-            if (State[0] == 0u)
+            if (State[0] == 0)
             {
                 break;
             }
-            if (BitIndex >= (BitLength - 1u) && Accum <= (int)Half)
+            if (BitIndex >= (BitLength - 1) && Accum <= (int)Half)
             {
                 break;
             }
             Accum = Accum / 2;
             if (MultiplyFieldLimbs(BufD, BufD, Field, BufDf) == 0)
             {
-                State[0] = 0u;
+                State[0] = 0;
             }
             else
             {
-                State[0] = 1u;
+                State[0] = 1;
             }
             WindowBase = WindowBase + 1;
-            SquareAt = SquareAt + 1u;
+            SquareAt = SquareAt + 1;
         }
         if ((unsigned int)BitIndex < (unsigned int)WindowBase || BitIndex > ((unsigned int)Window + (unsigned int)WindowBase))
         {
-            State[0] = 0u;
+            State[0] = 0;
         }
-        BitIndex = BitIndex + 1u;
+        BitIndex = BitIndex + 1;
     }
 
-    if (State[0] != 0u)
+    if (State[0] != 0)
     {
-        unsigned int Changed = 1u;
-        while (State[0] != 0u && Changed != 0u)
+        unsigned int Changed = 1;
+        while (State[0] != 0 && Changed != 0)
         {
             int Written = 0;
             int Write = 0;
@@ -493,16 +493,16 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
                     int Second = Pairs[Read].Second;
                     int Sum = First + Second;
                     int Diff = First - Second;
-                    if (*WindowFlag(Frame, Sum) == 0u && *WindowFlag(Frame, Diff) == 0u)
+                    if (*WindowFlag(Frame, Sum) == 0 && *WindowFlag(Frame, Diff) == 0)
                     {
                         Movie_RecordWindowSumDiff(WindowSlot(Frame, Sum), WindowSlot(Frame, Diff), First, Second, (int*)State);
-                        if (State[0] == 0u || StoreFieldUnit(WindowSlot(Frame, Sum), Field) == 0 || StoreFieldUnit(WindowSlot(Frame, Diff), Field) == 0)
+                        if (State[0] == 0 || StoreFieldUnit(WindowSlot(Frame, Sum), Field) == 0 || StoreFieldUnit(WindowSlot(Frame, Diff), Field) == 0)
                         {
-                            State[0] = 0u;
+                            State[0] = 0;
                         }
                         else
                         {
-                            State[0] = 1u;
+                            State[0] = 1;
                         }
                     }
                     else
@@ -518,9 +518,9 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
             }
             Changed = (Written != Previous) ? 1u : 0u;
             PairCount = Written;
-            if (Changed == 0u && State[2] != 0u)
+            if (Changed == 0 && State[2] != 0)
             {
-                Changed = 1u;
+                Changed = 1;
                 Movie_AdvanceFieldRecordStates((int*)State);
             }
         }
@@ -529,67 +529,67 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
     if ((int)Half >= 1)
     {
         unsigned int Left = Half;
-        Index = 1u;
-        while (Left != 0u)
+        Index = 1;
+        while (Left != 0)
         {
-            if (*WindowFlag(Frame, (int)Index) != 0u && State[0] != 0u)
+            if (*WindowFlag(Frame, (int)Index) != 0 && State[0] != 0)
             {
-                State[0] = 0u;
+                State[0] = 0;
             }
-            Index = Index + 1u;
-            Left = Left - 1u;
+            Index = Index + 1;
+            Left = Left - 1;
         }
     }
-    if (State[0] != 0u && Movie_LoadFieldOne(BufDa, Field, BufDf) != 0)
+    if (State[0] != 0 && Movie_LoadFieldOne(BufDa, Field, BufDf) != 0)
     {
-        State[0] = 1u;
+        State[0] = 1;
     }
     else
     {
-        State[0] = 0u;
+        State[0] = 0;
     }
 
-    if (State[0] != 0u)
+    if (State[0] != 0)
     {
         int PowerShift = Window - 3;
-        unsigned int PowerStep = 0u;
+        unsigned int PowerStep = 0;
         unsigned int PowerLimit = (unsigned int)(Window - 3);
-        while (State[0] != 0u && PowerStep <= PowerLimit)
+        while (State[0] != 0 && PowerStep <= PowerLimit)
         {
             unsigned int Power = 1u << (PowerShift & 0x1f);
-            unsigned int* Slot = WindowSlot(Frame, (int)(Power * 3u));
+            unsigned int* Slot = WindowSlot(Frame, (int)(Power * 3));
             if (MultiplyFieldLimbs(BufDa, BufDa, Field, BufDf) == 0 || Movie_SeedAndMultiplyLimbs(BufDa, Slot, BufDa, (unsigned int*)Field, BufDf) == 0 || StoreFieldUnit(Slot, Field) == 0)
             {
-                State[0] = 0u;
+                State[0] = 0;
             }
             else
             {
-                State[0] = 1u;
+                State[0] = 1;
             }
-            PowerStep = PowerStep + 1u;
+            PowerStep = PowerStep + 1;
             PowerShift = PowerShift - 1;
         }
     }
-    if (State[0] != 0u)
+    if (State[0] != 0)
     {
         if (SeedFieldWork(WindowSlot(Frame, 4), BufD, Field, BufDf) != 0 && MultiplyFieldLimbs(BufD, BufD, Field, BufDf) != 0 && Movie_SeedAndMultiplyLimbs(BufD, WindowSlot(Frame, 2), BufD, (unsigned int*)Field, BufDf) != 0 && Movie_MultiplyPairedLimbs(BufD, BufDa, BufD, (unsigned int*)Field, BufDf) != 0 && Movie_SeedAndMultiplyLimbs(BufDa, WindowSlot(Frame, 1), BufDa, (unsigned int*)Field, BufDf) != 0)
         {
-            State[0] = 1u;
+            State[0] = 1;
         }
         else
         {
-            State[0] = 0u;
+            State[0] = 0;
         }
     }
-    if (State[0] != 0u)
+    if (State[0] != 0)
     {
         if (MultiplyFieldLimbs(BufD, BufD, Field, BufDf) != 0 && Movie_MultiplyPairedLimbs(BufD, BufDa, BufDa, (unsigned int*)Field, BufDf) != 0 && Movie_ScalePairByTail(BufDa, (unsigned int*)Dest, Field, BufDf) != 0)
         {
-            State[0] = 1u;
+            State[0] = 1;
         }
         else
         {
-            State[0] = 0u;
+            State[0] = 0;
         }
     }
 
@@ -599,19 +599,19 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
     int Slot = 1;
     while (Slot <= (int)Half)
     {
-        if (State[0] == 0u)
+        if (State[0] == 0)
         {
             return 0;
         }
-        if (*WindowFlag(Frame, Slot) != 0u)
+        if (*WindowFlag(Frame, Slot) != 0)
         {
-            State[0] = 0u;
+            State[0] = 0;
         }
         if (Slot > 4)
         {
             if (Movie_FieldElementIsUnit((int)WindowSlot(Frame, Slot), Field) == 0)
             {
-                State[0] = 0u;
+                State[0] = 0;
             }
         }
         Slot = Slot + 1;

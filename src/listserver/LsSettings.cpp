@@ -202,7 +202,7 @@ void LogSettings(const ServerSettings& settings)
         const unsigned long number = *FieldOf(const_cast<ServerSettings*>(&settings), desc);
         const int written = _snprintf_s(line + used, sizeof(line) - used, _TRUNCATE, "%s%s %lu", used != 0 ? ", " : "", desc.key, number);
         if (written > 0)
-            used += static_cast<size_t>(written);
+            used += (size_t)written;
     }
     LogLine("settings: %s", line);
 }

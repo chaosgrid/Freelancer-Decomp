@@ -360,7 +360,7 @@ GENRESULT DACOM_API FMaterialLibrary::LoadFromFileSystem(IFileSystem* FileSystem
 
 GENRESULT DACOM_API FMaterialLibrary::UnsupportedOperation(void* /*Arg1*/, void* /*Arg2*/)
 {
-    return (GENRESULT)0xFFFFFFF9u;
+    return (GENRESULT)0xFFFFFFF9;
 }
 
 GENRESULT DACOM_API FMaterialLibrary::DeleteGroup(int GroupId)

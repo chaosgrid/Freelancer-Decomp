@@ -152,7 +152,7 @@ void __cdecl Movie_ReleaseComAndRestoreWndProc()
 
     if (g_originalWndProc != nullptr)
     {
-        SetWindowLongA(g_hwndParent, GWL_WNDPROC, static_cast<LONG>(reinterpret_cast<LONG_PTR>(g_originalWndProc)));
+        SetWindowLongA(g_hwndParent, GWL_WNDPROC, (LONG)reinterpret_cast<LONG_PTR>(g_originalWndProc));
         g_originalWndProc = nullptr;
     }
 
@@ -213,7 +213,7 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 {
     if (g_stateFlag == 0)
     {
-        return BuildAndRunWmAsfGraph(hwnd, static_cast<int>(fullscreen), path);
+        return BuildAndRunWmAsfGraph(hwnd, (int)fullscreen, path);
     }
 
     const char* PathForPlay = path;
@@ -346,7 +346,7 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 
     Object->Open(hwnd, reinterpret_cast<LONG*>(&ClientRect), PathForPlay);
     g_playerObject = Object;
-    Object->Play(static_cast<int>(fullscreen));
+    Object->Play((int)fullscreen);
     return 0;
 }
 

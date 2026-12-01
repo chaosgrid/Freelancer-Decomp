@@ -19,16 +19,16 @@
 
 namespace
 {
-    static const unsigned long kFourCcDxt1 = 0x31545844u;
-    static const unsigned long kFourCcDxt2 = 0x32545844u;
-    static const unsigned long kFourCcDxt3 = 0x33545844u;
-    static const unsigned long kFourCcDxt4 = 0x34545844u;
-    static const unsigned long kFourCcDxt5 = 0x35545844u;
-    static const unsigned long kFourCcDaop = 0x504F4144u;
-    static const unsigned long kFourCcDaot = 0x544F4144u;
-    static const unsigned long kFourCcDaa1 = 0x31414144u;
-    static const unsigned long kFourCcDaa4 = 0x34414144u;
-    static const unsigned long kFourCcDaa8 = 0x38414144u;
+    static const unsigned long kFourCcDxt1 = 0x31545844;
+    static const unsigned long kFourCcDxt2 = 0x32545844;
+    static const unsigned long kFourCcDxt3 = 0x33545844;
+    static const unsigned long kFourCcDxt4 = 0x34545844;
+    static const unsigned long kFourCcDxt5 = 0x35545844;
+    static const unsigned long kFourCcDaop = 0x504F4144;
+    static const unsigned long kFourCcDaot = 0x544F4144;
+    static const unsigned long kFourCcDaa1 = 0x31414144;
+    static const unsigned long kFourCcDaa4 = 0x34414144;
+    static const unsigned long kFourCcDaa8 = 0x38414144;
     static const unsigned long kDdsdPitch = 0x8; // DDSD_PITCH in the DDS header flags
 
     // DAT_06ed57c4 stride 0x34. FUN_06ebea90 pairs (value, mask=-1 if set).
@@ -106,7 +106,7 @@ namespace
             if (Fields[Index] >= 0)
             {
                 Entry.Value[Index] = (unsigned long)Fields[Index];
-                Entry.Mask[Index] = 0xFFFFFFFFu;
+                Entry.Mask[Index] = 0xFFFFFFFF;
             }
         }
         Entry.FourCc = FourCc;
@@ -454,7 +454,7 @@ namespace
         // FILD qword of the zero-extended count, FDIV float, FSUB double. The count is a frame
         // vector's size, below 2^31, so its conversion is exact in every precision mode.
         const double Epsilon = 1e-6;
-        return static_cast<double>(static_cast<long long>(Count)) / Rate - Epsilon;
+        return static_cast<double>((long long)Count) / Rate - Epsilon;
     }
 
     void InitializePlayback(FTexturePlayback* Entry, FTextureEntry* Source)
@@ -493,7 +493,7 @@ namespace
     {
         // MSVCRT ftol: the low dword of a truncating signed-qword conversion (indefinite for
         // NaN and overflow). The long long cast calls __ftol2, which gives the same bits.
-        return static_cast<unsigned int>(static_cast<long long>(Value));
+        return (unsigned int)static_cast<long long>(Value);
     }
 
     void SetPlaybackElapsed(FTexturePlayback* Entry, float Seconds)
@@ -725,7 +725,7 @@ int FTextureLibrary::ReleaseEntryReference(FTextureEntry* Entry, bool bCleanup)
         for (size_t Index = 0; Index < Entry->Children.size(); ++Index)
             ReleaseEntryReference(Entry->Children[Index], bCleanup);
     }
-    Entry->RefCount = (int)((unsigned int)Entry->RefCount - 1u);
+    Entry->RefCount = (int)((unsigned int)Entry->RefCount - 1);
     const int Remaining = Entry->RefCount;
     if (Remaining > 0 || !bCleanup)
         return Remaining;
@@ -873,7 +873,7 @@ GENRESULT FTextureLibrary::LoadLegacyTextureRecord(IFileSystem* RootFileSystem,
     DefaultFrame.Uv[2] = 1.0f;
     DefaultFrame.Uv[3] = 1.0f;
     std::vector<FTextureFrame> Frames(FrameCount, DefaultFrame);
-    unsigned long FrameBytes = FrameCount * 20u;
+    unsigned long FrameBytes = FrameCount * 20;
     FFileSystemDesc RectDesc = MakeTextureDescriptor("Frame rects");
     const int RectHandle = TextureFileSystem->OpenByDesc(&RectDesc);
     if (RectHandle == -1)
@@ -1460,7 +1460,7 @@ GENRESULT DACOM_API FTextureLibrary::LoadTextureGroup(IFileSystem* FileSystem, i
             Group.SetName(nullptr);
             Group.Members = Members;
             *OutGroupId = NextId;
-            NextId = (int)((unsigned int)NextId + 1u);
+            NextId = (int)((unsigned int)NextId + 1);
         }
         else
             *OutGroupId = -1;
@@ -1491,7 +1491,7 @@ FTextureEntry* FTextureLibrary::FindEntryByCrc(unsigned long Crc)
 void FTextureLibrary::AddRefEntryRecursive(FTextureEntry* Entry)
 {
     // FUN_06ebe560 retains the record first, then all children of multi-frame records.
-    Entry->RefCount = (int)((unsigned int)Entry->RefCount + 1u);
+    Entry->RefCount = (int)((unsigned int)Entry->RefCount + 1);
     if (Entry->Frames.data() == nullptr || Entry->Frames.size() <= 1)
         return;
     for (size_t Index = 0; Index < Entry->Children.size(); ++Index)
@@ -1690,7 +1690,7 @@ GENRESULT DACOM_API FTextureLibrary::GetGroupName(int Id, char* Buf, unsigned lo
     if (Group->Name != nullptr)
     {
         std::strncpy(Buf, Group->Name.get(), Size);
-        Buf[Size - 1u] = '\0';
+        Buf[Size - 1] = '\0';
     }
     else
         *Buf = '\0';
@@ -1723,7 +1723,7 @@ GENRESULT DACOM_API FTextureLibrary::CreatePlaybackGroup(void* SourceRecord, int
         return GR_OK;
 
     const int Id = NextPlaybackId;
-    NextPlaybackId = (int)((unsigned int)NextPlaybackId + 1u);
+    NextPlaybackId = (int)((unsigned int)NextPlaybackId + 1);
     FTexturePlayback& Playback = PlaybackRecords.try_emplace(Id).first->second;
     InitializePlayback(&Playback, Source);
     ++Playback.RefCount;
@@ -1783,7 +1783,7 @@ GENRESULT DACOM_API FTextureLibrary::CopyName(void* Node, char* Buf, unsigned lo
         return GR_GENERIC;
     const char* Source = Entry->GetName();
     const unsigned long Length = (unsigned long)std::strlen(Source);
-    const unsigned long Capacity = Size - 1u;
+    const unsigned long Capacity = Size - 1;
     const unsigned long Count = Length < Capacity ? Length : Capacity;
     std::memcpy(Buf, Source, Count);
     Buf[Count] = '\0';
@@ -1964,7 +1964,7 @@ GENRESULT DACOM_API FTextureLibrary::AdvanceTime(int Id, float DeltaSeconds)
 GENRESULT DACOM_API FTextureLibrary::PeekNextGroupId(unsigned long* Out)
 {
     // LAB_06ec2240 reads tree size +0x4c, not allocation counter +0x50.
-    *Out = (unsigned long)GroupRecords.size() + 1u;
+    *Out = (unsigned long)GroupRecords.size() + 1;
     return GR_OK;
 }
 
@@ -2061,7 +2061,7 @@ GENRESULT DACOM_API FTextureLibrary::AllocateNewTextureId(int* OutId)
     Group.SetName(nullptr);
     Group.Members.clear();
     *OutId = NextId;
-    NextId = (int)((unsigned int)NextId + 1u);
+    NextId = (int)((unsigned int)NextId + 1);
     return GR_OK;
 }
 
@@ -2096,7 +2096,7 @@ GENRESULT DACOM_API FTextureLibrary::SetSubTexture(void* Record, int Index, int 
         }
     }
     const unsigned int ChildIndex = (unsigned int)Index;
-    const unsigned int RequiredCount = ChildIndex + 1u;
+    const unsigned int RequiredCount = ChildIndex + 1;
     if (Child != nullptr)
     {
         if (ChildIndex < Parent->Children.size())
@@ -2144,7 +2144,7 @@ GENRESULT DACOM_API FTextureLibrary::ResolveTextureRecord(int Id, void** Out)
 
 GENRESULT DACOM_API FTextureLibrary::EnumGroup(int Index, int* OutId)
 {
-    if ((unsigned int)Index >= (unsigned int)GroupRecords.size() + 1u)
+    if ((unsigned int)Index >= (unsigned int)GroupRecords.size() + 1)
         return GR_GENERIC;
     if (Index == 0)
     {

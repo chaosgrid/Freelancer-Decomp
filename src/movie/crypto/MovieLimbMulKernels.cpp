@@ -35,10 +35,10 @@ static void Product32(unsigned int Left, unsigned int Right, unsigned int* Lo, u
 static unsigned int AbsoluteWord(unsigned int Left, unsigned int Right, unsigned int* Sign)
 {
     unsigned int Difference;
-    unsigned int Borrow = SubBorrow(Left, Right, 0u, &Difference);
-    unsigned int Mask = 0u - Borrow;
+    unsigned int Borrow = SubBorrow(Left, Right, 0, &Difference);
+    unsigned int Mask = 0 - Borrow;
     unsigned int Adjusted;
-    AddCarry(Difference, Mask, 0u, &Adjusted);
+    AddCarry(Difference, Mask, 0, &Adjusted);
     *Sign = Mask;
     return Adjusted ^ Mask;
 }
@@ -62,27 +62,27 @@ void __stdcall MultiplyOneLimbPairs(unsigned int* Left, unsigned int* Right, uns
     unsigned int Hi;
     if (Left == Right)
     {
-        if (Count == 0u)
+        if (Count == 0)
         {
             return;
         }
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
             Product32(Left[Index], Left[Index], &Lo, &Hi);
-            Product[Index * 2u] = Lo;
-            Product[Index * 2u + 1u] = Hi;
+            Product[Index * 2] = Lo;
+            Product[Index * 2 + 1u] = Hi;
         }
         return;
     }
-    if (Count == 0u)
+    if (Count == 0)
     {
         return;
     }
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
         Product32(Left[Index], Right[Index], &Lo, &Hi);
-        Product[Index * 2u] = Lo;
-        Product[Index * 2u + 1u] = Hi;
+        Product[Index * 2] = Lo;
+        Product[Index * 2 + 1u] = Hi;
     }
 }
 
@@ -106,15 +106,15 @@ static void SquareTwoLimbs(unsigned int A0, unsigned int A1, unsigned int* Produ
     unsigned int Out3;
     Product32(A0, A0, &Lo00, &Hi00);
     Product32(A1, A0, &Lo01, &Hi01);
-    Carry = AddCarry(Hi00, Lo01, 0u, &Mid);
-    AddCarry(Hi01, 0u, Carry, &CrossHi);
-    Carry = AddCarry(Lo01, Mid, 0u, &Out1);
-    AddCarry(Hi01, 0u, Carry, &HiCross);
+    Carry = AddCarry(Hi00, Lo01, 0, &Mid);
+    AddCarry(Hi01, 0, Carry, &CrossHi);
+    Carry = AddCarry(Lo01, Mid, 0, &Out1);
+    AddCarry(Hi01, 0, Carry, &HiCross);
     Product32(A1, A1, &Lo11, &Hi11);
-    Carry = AddCarry(Lo11, HiCross, 0u, &Sum);
-    AddCarry(Hi11, 0u, Carry, &High);
-    Carry = AddCarry(Sum, CrossHi, 0u, &Out2);
-    AddCarry(High, 0u, Carry, &Out3);
+    Carry = AddCarry(Lo11, HiCross, 0, &Sum);
+    AddCarry(Hi11, 0, Carry, &High);
+    Carry = AddCarry(Sum, CrossHi, 0, &Out2);
+    AddCarry(High, 0, Carry, &Out3);
     Product[0] = Lo00;
     Product[1] = Out1;
     Product[2] = Out2;
@@ -143,16 +143,16 @@ static void MultiplyTwoLimbs(unsigned int A0, unsigned int A1, unsigned int B0, 
     unsigned int Out3;
     Product32(B0, A0, &Lo00, &Hi00);
     Product32(B1, A0, &LoB1A0, &HiB1A0);
-    Carry = AddCarry(LoB1A0, Hi00, 0u, &Mixed);
-    AddCarry(HiB1A0, 0u, Carry, &CrossHi);
+    Carry = AddCarry(LoB1A0, Hi00, 0, &Mixed);
+    AddCarry(HiB1A0, 0, Carry, &CrossHi);
     Product32(B0, A1, &LoB0A1, &HiB0A1);
-    Carry = AddCarry(LoB0A1, Mixed, 0u, &Out1);
-    AddCarry(HiB0A1, 0u, Carry, &MidHi);
+    Carry = AddCarry(LoB0A1, Mixed, 0, &Out1);
+    AddCarry(HiB0A1, 0, Carry, &MidHi);
     Product32(B1, A1, &Lo11, &Hi11);
-    Carry = AddCarry(Lo11, CrossHi, 0u, &Sum);
-    AddCarry(Hi11, 0u, Carry, &High);
-    Carry = AddCarry(Sum, MidHi, 0u, &Out2);
-    AddCarry(High, 0u, Carry, &Out3);
+    Carry = AddCarry(Lo11, CrossHi, 0, &Sum);
+    AddCarry(Hi11, 0, Carry, &High);
+    Carry = AddCarry(Sum, MidHi, 0, &Out2);
+    AddCarry(High, 0, Carry, &Out3);
     Product[0] = Lo00;
     Product[1] = Out1;
     Product[2] = Out2;
@@ -165,23 +165,23 @@ void __stdcall MultiplyTwoLimbPairs(unsigned int* Left, unsigned int* Right, uns
     unsigned int Index;
     if (Left == Right)
     {
-        if (Count == 0u)
+        if (Count == 0)
         {
             return;
         }
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
-            SquareTwoLimbs(Left[Index * 2u], Left[Index * 2u + 1u], Product + Index * 4u);
+            SquareTwoLimbs(Left[Index * 2], Left[Index * 2 + 1u], Product + Index * 4);
         }
         return;
     }
-    if (Count == 0u)
+    if (Count == 0)
     {
         return;
     }
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
-        MultiplyTwoLimbs(Left[Index * 2u], Left[Index * 2u + 1u], Right[Index * 2u], Right[Index * 2u + 1u], Product + Index * 4u);
+        MultiplyTwoLimbs(Left[Index * 2], Left[Index * 2 + 1u], Right[Index * 2], Right[Index * 2 + 1u], Product + Index * 4);
     }
 }
 
@@ -208,36 +208,36 @@ static void SquareThreeLimbs(unsigned int* Value, unsigned int* Product)
     A0 = Value[0];
     A1 = Value[1];
     Product32(A0, A1, &Lo, &Hi);
-    Carry = AddCarry(Limb1, Lo, 0u, &Limb1);
+    Carry = AddCarry(Limb1, Lo, 0, &Limb1);
     Carry = AddCarry(Limb2, Hi, Carry, &Limb2);
-    Carry = AddCarry(Limb3, 0u, Carry, &Limb3);
-    Carry = AddCarry(Limb1, Lo, 0u, &Limb1);
+    Carry = AddCarry(Limb3, 0, Carry, &Limb3);
+    Carry = AddCarry(Limb1, Lo, 0, &Limb1);
     Carry = AddCarry(Limb2, Hi, Carry, &Limb2);
-    Carry = AddCarry(Limb3, 0u, Carry, &Limb3);
+    Carry = AddCarry(Limb3, 0, Carry, &Limb3);
     A2 = Value[2];
     A0 = Value[0];
     Product32(A2, A0, &Lo, &Hi);
-    Carry = AddCarry(Limb2, Lo, 0u, &Limb2);
+    Carry = AddCarry(Limb2, Lo, 0, &Limb2);
     Carry = AddCarry(Limb3, Hi, Carry, &Limb3);
     Product[1] = Limb1;
     Limb1 = Carry;
-    Carry = AddCarry(Limb2, Lo, 0u, &Limb2);
+    Carry = AddCarry(Limb2, Lo, 0, &Limb2);
     Carry = AddCarry(Limb3, Hi, Carry, &Limb3);
-    Carry = AddCarry(Limb1, 0u, Carry, &Limb1);
+    Carry = AddCarry(Limb1, 0, Carry, &Limb1);
     A2 = Value[2];
     A1 = Value[1];
     Product32(A1, A2, &Lo, &Hi);
-    Carry = AddCarry(Limb3, Lo, 0u, &Limb3);
+    Carry = AddCarry(Limb3, Lo, 0, &Limb3);
     Carry = AddCarry(Limb1, Hi, Carry, &Limb1);
     Product[2] = Limb2;
     Limb2 = Carry;
-    Carry = AddCarry(Limb3, Lo, 0u, &Limb3);
+    Carry = AddCarry(Limb3, Lo, 0, &Limb3);
     Carry = AddCarry(Limb1, Hi, Carry, &Limb1);
-    Carry = AddCarry(Limb2, 0u, Carry, &Limb2);
+    Carry = AddCarry(Limb2, 0, Carry, &Limb2);
     A2 = Value[2];
     Product32(A2, A2, &Lo, &Hi);
     Product[3] = Limb3;
-    Carry = AddCarry(Limb1, Lo, 0u, &Limb1);
+    Carry = AddCarry(Limb1, Lo, 0, &Limb1);
     Carry = AddCarry(Limb2, Hi, Carry, &Limb2);
     Product[4] = Limb1;
     Product[5] = Limb2;
@@ -286,25 +286,25 @@ static void MultiplyThreeLimbs(unsigned int* Left, unsigned int* Right, unsigned
     A1 = Left[1];
     B1 = Right[1];
     Product32(A1, B1, &Lo, &Hi);
-    Carry = AddCarry(Acc, Lo, 0u, &Acc);
+    Carry = AddCarry(Acc, Lo, 0, &Acc);
     SavedHi = Hi;
     A2 = Left[2];
     B2 = Right[2];
-    Carry = AddCarry(SavedHi, 0u, Carry, &SavedHi);
+    Carry = AddCarry(SavedHi, 0, Carry, &SavedHi);
     Product[3] = Acc;
     Product32(A2, B2, &Lo, &Hi);
-    Carry = AddCarry(SavedHi, Lo, 0u, &SavedHi);
+    Carry = AddCarry(SavedHi, Lo, 0, &SavedHi);
     R1 = Product[0];
-    Carry = AddCarry(Hi, 0u, Carry, &Hi);
-    Carry = AddCarry(R1, Acc, 0u, &R1);
+    Carry = AddCarry(Hi, 0, Carry, &Hi);
+    Carry = AddCarry(R1, Acc, 0, &R1);
     Carry = AddCarry(Acc, SavedHi, Carry, &Acc);
     Product[4] = SavedHi;
     Carry = AddCarry(SavedHi, Hi, Carry, &SavedHi);
     Product[5] = Hi;
     Product[1] = R1;
     R1 = Product[0];
-    Carry = AddCarry(Hi, 0u, Carry, &Hi);
-    Carry = AddCarry(Acc, R1, 0u, &Acc);
+    Carry = AddCarry(Hi, 0, Carry, &Hi);
+    Carry = AddCarry(Acc, R1, 0, &Acc);
     R1 = Product[3];
     Product[2] = Acc;
     Carry = AddCarry(SavedHi, R1, Carry, &SavedHi);
@@ -313,7 +313,7 @@ static void MultiplyThreeLimbs(unsigned int* Left, unsigned int* Right, unsigned
     Product[3] = SavedHi;
     Carry = AddCarry(Hi, R1, Carry, &Hi);
     A1 = Left[1];
-    Carry = AddCarry(R5, 0u, Carry, &R5);
+    Carry = AddCarry(R5, 0, Carry, &R5);
     A0 = Left[0];
     Product[4] = Hi;
     Product[5] = R5;
@@ -350,30 +350,30 @@ static void MultiplyThreeLimbs(unsigned int* Left, unsigned int* Right, unsigned
     P20Lo ^= Sign20;
     P20Hi ^= Sign20;
     R3 = Product[3];
-    Borrow = SubBorrow(P20Lo, Sign20, 0u, &P20Lo);
+    Borrow = SubBorrow(P20Lo, Sign20, 0, &P20Lo);
     Borrow = SubBorrow(P20Hi, Sign20, Borrow, &P20Hi);
     R4 = Product[4];
-    Extension = 0u - Borrow;
-    Borrow = SubBorrow(R2, P20Lo, 0u, &R2);
+    Extension = 0 - Borrow;
+    Borrow = SubBorrow(R2, P20Lo, 0, &R2);
     Borrow = SubBorrow(R3, P20Hi, Borrow, &R3);
     R5 = Product[5];
     Borrow = SubBorrow(R4, Extension, Borrow, &R4);
     R1 = Product[1];
     Borrow = SubBorrow(R5, Extension, Borrow, &R5);
 
-    Carry = AddCarry(R1, Sign01, 0u, &R1);
+    Carry = AddCarry(R1, Sign01, 0, &R1);
     Carry = AddCarry(R2, Sign01, Carry, &R2);
     Carry = AddCarry(R3, Sign12, Carry, &R3);
     Carry = AddCarry(R4, Sign12, Carry, &R4);
-    AddCarry(R5, 0u, Carry, &R5);
+    AddCarry(R5, 0, Carry, &R5);
 
-    Borrow = SubBorrow(R1, P01Lo, 0u, &R1);
+    Borrow = SubBorrow(R1, P01Lo, 0, &R1);
     Borrow = SubBorrow(R2, P01Hi, Borrow, &R2);
     Product[1] = R1;
     Borrow = SubBorrow(R3, P12Lo, Borrow, &R3);
     Product[2] = R2;
     Borrow = SubBorrow(R4, P12Hi, Borrow, &R4);
-    SubBorrow(R5, 0u, Borrow, &R5);
+    SubBorrow(R5, 0, Borrow, &R5);
     Product[3] = R3;
     Product[4] = R4;
     Product[5] = R5;
@@ -383,21 +383,21 @@ static void MultiplyThreeLimbs(unsigned int* Left, unsigned int* Right, unsigned
 void __stdcall MultiplyThreeLimbPairs(unsigned int* Left, unsigned int* Right, unsigned int* Product, unsigned int Count)
 {
     unsigned int Index;
-    if (Count == 0u)
+    if (Count == 0)
     {
         return;
     }
     if (Left == Right)
     {
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
-            SquareThreeLimbs(Left + Index * 3u, Product + Index * 6u);
+            SquareThreeLimbs(Left + Index * 3, Product + Index * 6);
         }
         return;
     }
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
-        MultiplyThreeLimbs(Left + Index * 3u, Right + Index * 3u, Product + Index * 6u);
+        MultiplyThreeLimbs(Left + Index * 3, Right + Index * 3, Product + Index * 6);
     }
 }
 
@@ -432,40 +432,40 @@ static void SquareFourLimbs(unsigned int* Value, unsigned int* Product)
     Product32(A0, A0, &Lo, &Hi);
     Product[0] = Lo;
     Acc1 = Hi;
-    Acc0 = 0u;
+    Acc0 = 0;
     A0 = Value[0];
     A1 = Value[1];
     Product32(A0, A1, &Lo, &Hi);
-    Carry = AddCarry(Acc1, Lo, 0u, &Acc1);
+    Carry = AddCarry(Acc1, Lo, 0, &Acc1);
     Carry = AddCarry(Acc0, Hi, Carry, &Acc0);
-    Carry = AddCarry(Acc1, Lo, 0u, &Acc1);
+    Carry = AddCarry(Acc1, Lo, 0, &Acc1);
     Carry = AddCarry(Acc0, Hi, Carry, &Acc0);
     Product[1] = Acc1;
     Acc2 = Carry;
     A1 = Value[1];
     Product32(A1, A1, &Lo, &Hi);
-    Carry = AddCarry(Acc0, Lo, 0u, &Acc0);
+    Carry = AddCarry(Acc0, Lo, 0, &Acc0);
     A2 = Value[2];
     Carry = AddCarry(Acc2, Hi, Carry, &Acc2);
-    Acc3 = 0u;
+    Acc3 = 0;
     Product32(A2, A2, &Lo, &Hi);
-    Carry = AddCarry(Acc0, Lo, 0u, &Acc0);
+    Carry = AddCarry(Acc0, Lo, 0, &Acc0);
     A2 = Value[2];
     Carry = AddCarry(Acc2, Hi, Carry, &Acc2);
     A3 = Value[3];
     Acc3 = Carry;
     SavedA3 = A3;
     Product32(A2, A3, &Lo, &Hi);
-    Carry = AddCarry(Acc2, Lo, 0u, &Acc2);
+    Carry = AddCarry(Acc2, Lo, 0, &Acc2);
     Carry = AddCarry(Acc3, Hi, Carry, &Acc3);
-    Carry = AddCarry(Acc2, Lo, 0u, &Acc2);
+    Carry = AddCarry(Acc2, Lo, 0, &Acc2);
     Carry = AddCarry(Acc3, Hi, Carry, &Acc3);
     Acc1 = Carry;
     Product32(SavedA3, SavedA3, &Lo, &Hi);
-    Carry = AddCarry(Lo, Acc3, 0u, &Lo);
+    Carry = AddCarry(Lo, Acc3, 0, &Lo);
     Acc3 = Product[0];
     Carry = AddCarry(Hi, Acc1, Carry, &Hi);
-    Carry = AddCarry(Acc3, Acc0, 0u, &Acc3);
+    Carry = AddCarry(Acc3, Acc0, 0, &Acc3);
     Product[2] = Acc3;
     Acc3 = Product[1];
     Carry = AddCarry(Acc3, Acc2, Carry, &Acc3);
@@ -473,37 +473,37 @@ static void SquareFourLimbs(unsigned int* Value, unsigned int* Product)
     Product[3] = Acc3;
     Carry = AddCarry(Acc2, Hi, Carry, &Acc2);
     Product[4] = Acc0;
-    Carry = AddCarry(Lo, 0u, Carry, &Lo);
+    Carry = AddCarry(Lo, 0, Carry, &Lo);
     Product[5] = Acc2;
-    Carry = AddCarry(Hi, 0u, Carry, &Hi);
+    Carry = AddCarry(Hi, 0, Carry, &Hi);
     R6 = Lo;
     R7 = Hi;
     A0 = Value[0];
     A2 = Value[2];
     A1 = Value[1];
     A3 = Value[3];
-    Borrow = SubBorrow(A0, A2, 0u, &DiffLo);
+    Borrow = SubBorrow(A0, A2, 0, &DiffLo);
     Borrow = SubBorrow(A1, A3, Borrow, &DiffHi);
     Product[7] = R7;
-    Sign = 0u - Borrow;
+    Sign = 0 - Borrow;
     Product[6] = R6;
     DiffLo ^= Sign;
     DiffHi ^= Sign;
-    Borrow = SubBorrow(DiffLo, Sign, 0u, &DiffLo);
+    Borrow = SubBorrow(DiffLo, Sign, 0, &DiffLo);
     Borrow = SubBorrow(DiffHi, Sign, Borrow, &DiffHi);
     Product32(DiffLo, DiffLo, &Sq0, &Sq1);
     Product32(DiffLo, DiffHi, &CrossLo, &CrossHi);
-    Carry = AddCarry(Sq1, CrossLo, 0u, &Sq1);
-    Sq2 = 0u;
+    Carry = AddCarry(Sq1, CrossLo, 0, &Sq1);
+    Sq2 = 0;
     Carry = AddCarry(Sq2, CrossHi, Carry, &Sq2);
-    Carry = AddCarry(Sq1, CrossLo, 0u, &Sq1);
+    Carry = AddCarry(Sq1, CrossLo, 0, &Sq1);
     Carry = AddCarry(Sq2, CrossHi, Carry, &Sq2);
     Sq3 = Carry;
     Product32(DiffHi, DiffHi, &Lo, &Hi);
-    Carry = AddCarry(Sq2, Lo, 0u, &Sq2);
+    Carry = AddCarry(Sq2, Lo, 0, &Sq2);
     Carry = AddCarry(Sq3, Hi, Carry, &Sq3);
     A0 = Product[2];
-    Borrow = SubBorrow(A0, Sq0, 0u, &A0);
+    Borrow = SubBorrow(A0, Sq0, 0, &A0);
     A1 = Product[3];
     Product[2] = A0;
     Borrow = SubBorrow(A1, Sq1, Borrow, &A1);
@@ -515,8 +515,8 @@ static void SquareFourLimbs(unsigned int* Value, unsigned int* Product)
     Borrow = SubBorrow(A3, Sq3, Borrow, &A3);
     R6 = Product[6];
     R7 = Product[7];
-    Borrow = SubBorrow(R6, 0u, Borrow, &R6);
-    Borrow = SubBorrow(R7, 0u, Borrow, &R7);
+    Borrow = SubBorrow(R6, 0, Borrow, &R6);
+    Borrow = SubBorrow(R7, 0, Borrow, &R7);
     Product[5] = A3;
     Product[6] = R6;
     Product[7] = R7;
@@ -549,23 +549,23 @@ static void ProductOfHalves(unsigned int DiffA0, unsigned int DiffA1, unsigned i
     Product32(DiffB0, DiffA0, &Lo, &Hi);
     P0 = Lo;
     Product32(DiffB1, DiffA1, &Lo2, &Hi2);
-    Carry = AddCarry(Lo2, Hi, 0u, &Sum);
-    Carry = AddCarry(Hi2, 0u, Carry, &Hi);
-    Carry = AddCarry(P0, Sum, 0u, &P1);
+    Carry = AddCarry(Lo2, Hi, 0, &Sum);
+    Carry = AddCarry(Hi2, 0, Carry, &Hi);
+    Carry = AddCarry(P0, Sum, 0, &P1);
     Carry = AddCarry(Sum, Hi, Carry, &P2);
-    AddCarry(Hi, 0u, Carry, &P3);
+    AddCarry(Hi, 0, Carry, &P3);
     AbsA = AbsoluteWord(DiffA1, DiffA0, &SignA);
     AbsB = AbsoluteWord(DiffB1, DiffB0, &SignB);
     Sign = SignA ^ SignB;
     Product32(AbsA, AbsB, &CrossLo, &CrossHi);
     CrossLo ^= Sign;
     CrossHi ^= Sign;
-    Borrow = SubBorrow(P1, CrossLo, 0u, &P1);
+    Borrow = SubBorrow(P1, CrossLo, 0, &P1);
     Borrow = SubBorrow(P2, CrossHi, Borrow, &Adjusted);
-    Borrow = SubBorrow(P3, 0u, Borrow, &P3);
-    Carry = AddCarry(P1, Sign, 0u, &P1);
+    Borrow = SubBorrow(P3, 0, Borrow, &P3);
+    Carry = AddCarry(P1, Sign, 0, &P1);
     Carry = AddCarry(Sign, Adjusted, Carry, &P2);
-    AddCarry(P3, 0u, Carry, &P3);
+    AddCarry(P3, 0, Carry, &P3);
     *Piece0 = P0;
     *Piece1 = P1;
     *Piece2 = P2;
@@ -589,9 +589,9 @@ static void ApplyHalfProduct(unsigned int* Product, unsigned int DiffA0, unsigne
     ProductOfHalves(DiffA0, DiffA1, DiffB0, DiffB1, &Piece0, &Piece1, &Piece2, &Piece3);
     Limb2 = Product[2];
     Limb3 = Product[3];
-    if (bSubtract != 0u)
+    if (bSubtract != 0)
     {
-        Carry = SubBorrow(Limb2, Piece0, 0u, &Limb2);
+        Carry = SubBorrow(Limb2, Piece0, 0, &Limb2);
         Carry = SubBorrow(Limb3, Piece1, Carry, &Limb3);
         Limb4 = Product[4];
         Product[2] = Limb2;
@@ -602,14 +602,14 @@ static void ApplyHalfProduct(unsigned int* Product, unsigned int DiffA0, unsigne
         Limb6 = Product[6];
         Limb7 = Product[7];
         Product[4] = Limb4;
-        Carry = SubBorrow(Limb6, 0u, Carry, &Limb6);
-        Carry = SubBorrow(Limb7, 0u, Carry, &Limb7);
+        Carry = SubBorrow(Limb6, 0, Carry, &Limb6);
+        Carry = SubBorrow(Limb7, 0, Carry, &Limb7);
         Product[5] = Limb5;
         Product[6] = Limb6;
         Product[7] = Limb7;
         return;
     }
-    Carry = AddCarry(Limb2, Piece0, 0u, &Limb2);
+    Carry = AddCarry(Limb2, Piece0, 0, &Limb2);
     Carry = AddCarry(Limb3, Piece1, Carry, &Limb3);
     Limb4 = Product[4];
     Product[2] = Limb2;
@@ -620,8 +620,8 @@ static void ApplyHalfProduct(unsigned int* Product, unsigned int DiffA0, unsigne
     Limb7 = Product[7];
     Product[4] = Limb4;
     Carry = AddCarry(Limb5, Piece3, Carry, &Limb5);
-    Carry = AddCarry(Limb6, 0u, Carry, &Limb6);
-    Carry = AddCarry(Limb7, 0u, Carry, &Limb7);
+    Carry = AddCarry(Limb6, 0, Carry, &Limb6);
+    Carry = AddCarry(Limb7, 0, Carry, &Limb7);
     Product[5] = Limb5;
     Product[6] = Limb6;
     Product[7] = Limb7;
@@ -655,13 +655,13 @@ static void PlaceTwoByTwo(unsigned int* Left, unsigned int* Right, unsigned int*
     A1 = Left[1];
     B1 = Right[1];
     Product32(A1, B1, &CrossLo, &CrossHi);
-    Carry = AddCarry(CrossLo, Hi, 0u, &Sum);
+    Carry = AddCarry(CrossLo, Hi, 0, &Sum);
     Product[0] = Lo;
-    Carry = AddCarry(CrossHi, 0u, Carry, &CrossHi);
-    Carry = AddCarry(Lo, Sum, 0u, &Mid);
+    Carry = AddCarry(CrossHi, 0, Carry, &CrossHi);
+    Carry = AddCarry(Lo, Sum, 0, &Mid);
     Carry = AddCarry(Sum, CrossHi, Carry, &Sum);
     Product[1] = Mid;
-    Carry = AddCarry(CrossHi, 0u, Carry, &Limb3);
+    Carry = AddCarry(CrossHi, 0, Carry, &Limb3);
     Product[2] = Sum;
     B1 = Right[1];
     B0 = Right[0];
@@ -675,14 +675,14 @@ static void PlaceTwoByTwo(unsigned int* Left, unsigned int* Right, unsigned int*
     CrossLo ^= Sign;
     CrossHi ^= Sign;
     Mid = Product[1];
-    Borrow = SubBorrow(Mid, CrossLo, 0u, &Mid);
+    Borrow = SubBorrow(Mid, CrossLo, 0, &Mid);
     Sum = Product[2];
     Borrow = SubBorrow(Sum, CrossHi, Borrow, &Sum);
     Limb3 = Product[3];
-    Borrow = SubBorrow(Limb3, 0u, Borrow, &Limb3);
-    Carry = AddCarry(Mid, Sign, 0u, &Mid);
+    Borrow = SubBorrow(Limb3, 0, Borrow, &Limb3);
+    Carry = AddCarry(Mid, Sign, 0, &Mid);
     Carry = AddCarry(Sign, Sum, Carry, &Sum);
-    Carry = AddCarry(Limb3, 0u, Carry, &Limb3);
+    Carry = AddCarry(Limb3, 0, Carry, &Limb3);
     Product[1] = Mid;
     Product[2] = Sum;
     Product[3] = Limb3;
@@ -729,13 +729,13 @@ static void MultiplyFourLimbs(unsigned int* Left, unsigned int* Right, unsigned 
     A3 = Left[3];
     B3 = Right[3];
     Product32(A3, B3, &CrossLo, &CrossHi);
-    Carry = AddCarry(CrossLo, Hi, 0u, &Sum);
+    Carry = AddCarry(CrossLo, Hi, 0, &Sum);
     Product[4] = Lo;
-    Carry = AddCarry(CrossHi, 0u, Carry, &CrossHi);
-    Carry = AddCarry(Lo, Sum, 0u, &Mid);
+    Carry = AddCarry(CrossHi, 0, Carry, &CrossHi);
+    Carry = AddCarry(Lo, Sum, 0, &Mid);
     Carry = AddCarry(Sum, CrossHi, Carry, &Sum);
     Product[5] = Mid;
-    Carry = AddCarry(CrossHi, 0u, Carry, &Limb3);
+    Carry = AddCarry(CrossHi, 0, Carry, &Limb3);
     Product[6] = Sum;
     B3 = Right[3];
     B2 = Right[2];
@@ -749,34 +749,34 @@ static void MultiplyFourLimbs(unsigned int* Left, unsigned int* Right, unsigned 
     CrossLo ^= Sign;
     CrossHi ^= Sign;
     Mid = Product[5];
-    Borrow = SubBorrow(Mid, CrossLo, 0u, &Mid);
+    Borrow = SubBorrow(Mid, CrossLo, 0, &Mid);
     Sum = Product[6];
     Borrow = SubBorrow(Sum, CrossHi, Borrow, &Sum);
     Limb3 = Product[7];
-    Borrow = SubBorrow(Limb3, 0u, Borrow, &Limb3);
-    Carry = AddCarry(Mid, Sign, 0u, &Mid);
+    Borrow = SubBorrow(Limb3, 0, Borrow, &Limb3);
+    Carry = AddCarry(Mid, Sign, 0, &Mid);
     Carry = AddCarry(Sign, Sum, Carry, &Sum);
     R4 = Product[4];
-    Carry = AddCarry(Limb3, 0u, Carry, &Limb3);
+    Carry = AddCarry(Limb3, 0, Carry, &Limb3);
 
     Fold0 = Product[2];
-    Carry = AddCarry(R4, Fold0, 0u, &R4);
+    Carry = AddCarry(R4, Fold0, 0, &R4);
     Fold0 = Product[3];
     Carry = AddCarry(Mid, Fold0, Carry, &Mid);
     Fold0 = Product[0];
-    Carry = AddCarry(Sum, 0u, Carry, &Sum);
+    Carry = AddCarry(Sum, 0, Carry, &Sum);
     Fold1 = Product[1];
-    Carry = AddCarry(Limb3, 0u, Carry, &Limb3);
-    Carry = AddCarry(Fold0, R4, 0u, &Fold0);
+    Carry = AddCarry(Limb3, 0, Carry, &Limb3);
+    Carry = AddCarry(Fold0, R4, 0, &Fold0);
     Carry = AddCarry(Fold1, Mid, Carry, &Fold1);
     Product[2] = Fold0;
     Carry = AddCarry(R4, Sum, Carry, &R4);
     Product[3] = Fold1;
     Carry = AddCarry(Mid, Limb3, Carry, &Mid);
-    Carry = AddCarry(Sum, 0u, Carry, &Sum);
+    Carry = AddCarry(Sum, 0, Carry, &Sum);
     Product[4] = R4;
     Product[5] = Mid;
-    Carry = AddCarry(Limb3, 0u, Carry, &Limb3);
+    Carry = AddCarry(Limb3, 0, Carry, &Limb3);
     Product[6] = Sum;
 
     A1 = Left[1];
@@ -789,57 +789,57 @@ static void MultiplyFourLimbs(unsigned int* Left, unsigned int* Right, unsigned 
     B1 = Right[1];
     B2 = Right[2];
     B3 = Right[3];
-    if (bHighLess != 0u)
+    if (bHighLess != 0)
     {
-        Borrow = SubBorrow(A0, A2, 0u, &DiffA0);
+        Borrow = SubBorrow(A0, A2, 0, &DiffA0);
         SubBorrow(A1, A3, Borrow, &DiffA1);
-        if (HalfLess(B0, B1, B2, B3) == 0u)
+        if (HalfLess(B0, B1, B2, B3) == 0)
         {
-            Borrow = SubBorrow(B0, B2, 0u, &DiffB0);
+            Borrow = SubBorrow(B0, B2, 0, &DiffB0);
             SubBorrow(B1, B3, Borrow, &DiffB1);
-            ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 1u);
+            ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 1);
         }
         else
         {
-            Borrow = SubBorrow(B2, B0, 0u, &DiffB0);
+            Borrow = SubBorrow(B2, B0, 0, &DiffB0);
             SubBorrow(B3, B1, Borrow, &DiffB1);
-            ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 0u);
+            ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 0);
         }
         return;
     }
-    Borrow = SubBorrow(A2, A0, 0u, &DiffA0);
+    Borrow = SubBorrow(A2, A0, 0, &DiffA0);
     SubBorrow(A3, A1, Borrow, &DiffA1);
-    if (HalfLess(B2, B3, B0, B1) != 0u)
+    if (HalfLess(B2, B3, B0, B1) != 0)
     {
-        Borrow = SubBorrow(B0, B2, 0u, &DiffB0);
+        Borrow = SubBorrow(B0, B2, 0, &DiffB0);
         SubBorrow(B1, B3, Borrow, &DiffB1);
-        ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 0u);
+        ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 0);
         return;
     }
-    Borrow = SubBorrow(B2, B0, 0u, &DiffB0);
+    Borrow = SubBorrow(B2, B0, 0, &DiffB0);
     SubBorrow(B3, B1, Borrow, &DiffB1);
-    ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 1u);
+    ApplyHalfProduct(Product, DiffA0, DiffA1, DiffB0, DiffB1, 1);
 }
 
 // 0x06acd960. ADD EAX,EAX / JZ skips Count 0 and Count 0x80000000.
 void __stdcall MultiplyFourLimbPairs(unsigned int* Left, unsigned int* Right, unsigned int* Product, unsigned int Count)
 {
     unsigned int Index;
-    if ((Count << 1) == 0u)
+    if ((Count << 1) == 0)
     {
         return;
     }
     if (Left == Right)
     {
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
-            SquareFourLimbs(Left + Index * 4u, Product + Index * 8u);
+            SquareFourLimbs(Left + Index * 4, Product + Index * 8);
         }
         return;
     }
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
-        MultiplyFourLimbs(Left + Index * 4u, Right + Index * 4u, Product + Index * 8u);
+        MultiplyFourLimbs(Left + Index * 4, Right + Index * 4, Product + Index * 8);
     }
 }
 
@@ -852,11 +852,11 @@ static void MultiplyByLimb(unsigned int* Dest, unsigned int* Source, unsigned in
     unsigned int Hi;
     unsigned int Carry;
     unsigned int Overflow;
-    Carry = 0u;
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    Carry = 0;
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
         Product32(Source[Index], Factor, &Lo, &Hi);
-        Overflow = AddCarry(Lo, Carry, 0u, &Dest[Index]);
+        Overflow = AddCarry(Lo, Carry, 0, &Dest[Index]);
         Carry = Hi + Overflow;
     }
     Dest[Count] = Carry;
@@ -872,13 +872,13 @@ static void AddMultiplyByLimb(unsigned int* Dest, unsigned int* Source, unsigned
     unsigned int Sum;
     unsigned int Carry;
     unsigned int Overflow;
-    Carry = 0u;
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    Carry = 0;
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
         Product32(Source[Index], Factor, &Lo, &Hi);
-        Overflow = AddCarry(Lo, Dest[Index], 0u, &Sum);
-        Overflow = AddCarry(Hi, 0u, Overflow, &Hi);
-        Overflow = AddCarry(Sum, Carry, 0u, &Dest[Index]);
+        Overflow = AddCarry(Lo, Dest[Index], 0, &Sum);
+        Overflow = AddCarry(Hi, 0, Overflow, &Hi);
+        Overflow = AddCarry(Sum, Carry, 0, &Dest[Index]);
         Carry = Hi + Overflow;
     }
     Dest[Count] = Carry;
@@ -889,7 +889,7 @@ static void MultiplyEqualLimbs(unsigned int* Left, unsigned int* Right, unsigned
 {
     unsigned int Row;
     MultiplyByLimb(Product, Left, Width, Right[0]);
-    for (Row = 1u; Row < Width; Row = Row + 1u)
+    for (Row = 1; Row < Width; Row = Row + 1)
     {
         AddMultiplyByLimb(Product + Row, Left, Width, Right[Row]);
     }
@@ -913,31 +913,31 @@ static void SquareEqualLimbs(unsigned int* Value, unsigned int* Product, unsigne
     unsigned int Lo;
     unsigned int Hi;
     unsigned int Carry;
-    Max = Width * 2u;
-    for (Index = 0u; Index < Max; Index = Index + 1u)
+    Max = Width * 2;
+    for (Index = 0; Index < Max; Index = Index + 1)
     {
-        Product[Index] = 0u;
+        Product[Index] = 0;
     }
-    MultiplyByLimb(Product + 1u, Value + 1u, Width - 1u, Value[0]);
-    Steps = Width - 2u;
-    for (Step = 0u; Step < Steps; Step = Step + 1u)
+    MultiplyByLimb(Product + 1, Value + 1, Width - 1, Value[0]);
+    Steps = Width - 2;
+    for (Step = 0; Step < Steps; Step = Step + 1)
     {
-        Here = 3u + Step * 2u;
-        From = 2u + Step;
+        Here = 3u + Step * 2;
+        From = 2 + Step;
         Run = Steps - Step;
-        AddMultiplyByLimb(Product + Here, Value + From, Run, Value[From - 1u]);
+        AddMultiplyByLimb(Product + Here, Value + From, Run, Value[From - 1]);
     }
-    Carry = 0u;
-    for (Index = 0u; Index < Max; Index = Index + 1u)
+    Carry = 0;
+    for (Index = 0; Index < Max; Index = Index + 1)
     {
         Carry = AddCarry(Product[Index], Product[Index], Carry, &Product[Index]);
     }
-    Carry = 0u;
-    for (Index = 0u; Index < Width; Index = Index + 1u)
+    Carry = 0;
+    for (Index = 0; Index < Width; Index = Index + 1)
     {
         Product32(Value[Index], Value[Index], &Lo, &Hi);
-        Carry = AddCarry(Product[Index * 2u], Lo, Carry, &Product[Index * 2u]);
-        Carry = AddCarry(Product[Index * 2u + 1u], Hi, Carry, &Product[Index * 2u + 1u]);
+        Carry = AddCarry(Product[Index * 2], Lo, Carry, &Product[Index * 2]);
+        Carry = AddCarry(Product[Index * 2 + 1u], Hi, Carry, &Product[Index * 2 + 1u]);
     }
 }
 
@@ -950,39 +950,39 @@ static void WalkLimbPairs(unsigned int* Left, unsigned int* Right, unsigned int*
     unsigned int Pairs;
     unsigned int Index;
     ByteCount = Count * StrideBytes;
-    if (ByteCount == 0u)
+    if (ByteCount == 0)
     {
         return;
     }
     Pairs = ByteCount / StrideBytes;
     if (Left == Right)
     {
-        for (Index = 0u; Index < Pairs; Index = Index + 1u)
+        for (Index = 0; Index < Pairs; Index = Index + 1)
         {
-            SquareEqualLimbs(Left + Index * Width, Product + Index * (Width * 2u), Width);
+            SquareEqualLimbs(Left + Index * Width, Product + Index * (Width * 2), Width);
         }
         return;
     }
-    for (Index = 0u; Index < Pairs; Index = Index + 1u)
+    for (Index = 0; Index < Pairs; Index = Index + 1)
     {
-        MultiplyEqualLimbs(Left + Index * Width, Right + Index * Width, Product + Index * (Width * 2u), Width);
+        MultiplyEqualLimbs(Left + Index * Width, Right + Index * Width, Product + Index * (Width * 2), Width);
     }
 }
 
 // 0x06acde50. IMUL EAX,EAX,0x30.
 void __stdcall MultiplySixLimbPairs(unsigned int* Left, unsigned int* Right, unsigned int* Product, unsigned int Count)
 {
-    WalkLimbPairs(Left, Right, Product, Count, 6u, 0x30u);
+    WalkLimbPairs(Left, Right, Product, Count, 6, 0x30);
 }
 
 // 0x06ace120. IMUL EAX,EAX,0x40.
 void __stdcall MultiplyEightLimbPairs(unsigned int* Left, unsigned int* Right, unsigned int* Product, unsigned int Count)
 {
-    WalkLimbPairs(Left, Right, Product, Count, 8u, 0x40u);
+    WalkLimbPairs(Left, Right, Product, Count, 8, 0x40);
 }
 
 // 0x06ace440. IMUL EAX,EAX,0x60.
 void __stdcall MultiplyTwelveLimbPairs(unsigned int* Left, unsigned int* Right, unsigned int* Product, unsigned int Count)
 {
-    WalkLimbPairs(Left, Right, Product, Count, 12u, 0x60u);
+    WalkLimbPairs(Left, Right, Product, Count, 12, 0x60);
 }

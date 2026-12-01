@@ -352,8 +352,8 @@ void DACOM_API FBoneRuntime::set_position(long /*Inst*/, Vector const& Pos)
 {
     Vector* const Dest = &LocalTransform.Translation;
     *Dest = Pos;
-    if ((this->Flags & 1u) != 0)
-        this->Flags = (unsigned char)(this->Flags | kBoneFlagPoseChanged);
+    if ((Flags & 1) != 0)
+        Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
 }
 
 // LAB_065f16e0, slot 4.
@@ -368,7 +368,7 @@ void DACOM_API FBoneRuntime::set_orientation(long /*Inst*/, Matrix const& Orient
 {
     const unsigned char Flags = this->Flags;
     LocalTransform.Rotation = Orient;
-    if ((Flags & 1u) != 0)
+    if ((Flags & 1) != 0)
         this->Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
 }
 
@@ -389,7 +389,7 @@ void DACOM_API FBoneRuntime::set_transform(long /*Inst*/, Transform const& Xform
 {
     const unsigned char Flags = this->Flags;
     LocalTransform = Xform;
-    if ((Flags & 1u) != 0)
+    if ((Flags & 1) != 0)
         this->Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
 }
 
@@ -430,7 +430,7 @@ bool DACOM_API FBoneRuntime::joint_changed(long /*Inst*/)
         return false;
     Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
     this->Flags = Flags;
-    return ((~Flags) & 1u) != 0;
+    return ((~Flags) & 1) != 0;
 }
 
 // FUN_065f17d0 (thiscall).
@@ -1117,7 +1117,7 @@ GENRESULT DACOM_API FDeformable::GetMeshStats(void* Instance, unsigned int* Out)
     if (DeformInstance->PartCount <= 0)
         return GR_GENERIC;
     Out[0] = (unsigned int)DeformInstance->PartCount;
-    Out[1] = 0xFFFFFFFFu;
+    Out[1] = 0xFFFFFFFF;
     Out[2] = 0;
     Out[3] = 0;
     Out[4] = 0;

@@ -19,7 +19,7 @@ static IMEFocus* GIMEFocusSingleton = NULL;
 class FSymbolFont : public CImeUiFont_Base
 {
 public:
-    FSymbolFont() : Symbol{0}, Color(0xffffffffu) {}
+    FSymbolFont() : Symbol{0}, Color(0xffffffff) {}
     void SetHeight(int) override {}
     void SetColor(unsigned InColor) override { Color = InColor; }
     void SetPosition(int, int) override {}
@@ -94,7 +94,7 @@ static unsigned ParseAppearanceNumber(const wchar_t* Text)
     else
     {
         while (*Text >= L'0' && *Text <= L'9')
-            Value = Value * 10u + static_cast<unsigned>(*Text++ - L'0');
+            Value = Value * 10 + (unsigned)(*Text++ - L'0');
     }
     return Value;
 }
@@ -128,7 +128,7 @@ static void StaticDrawFan(void* Layout, unsigned Count)
 static void StaticSendChar(unsigned Character)
 {
     if (GIMEFocusSingleton != nullptr)
-        GIMEFocusSingleton->OnChar(Character & 0xffffu);
+        GIMEFocusSingleton->OnChar(Character & 0xffff);
 }
 
 static void StaticSendKey(unsigned Key)
@@ -194,7 +194,7 @@ static bool CheckAnyIME()
 IMEFocus::IMEFocus(HWND Window)
 {
     // Retail IMEFocus::IMEFocus @ 067112c0 — field order through +0x17.
-    m_ListAllocator = static_cast<BYTE>(reinterpret_cast<UINT_PTR>(Window));
+    m_ListAllocator = (BYTE)reinterpret_cast<UINT_PTR>(Window);
 
     FIMEBoxNode* Dummy = new FIMEBoxNode();
     Dummy->Next = Dummy;
@@ -360,7 +360,7 @@ bool IMEFocus::OnMouseMove(HWND Window, UINT Message, LPARAM MessageData)
 bool IMEFocus::OnChar(UINT Character)
 {
     if (m_pActiveInputBox)
-        return m_pActiveInputBox->HandleWideChar(static_cast<wchar_t>(Character));
+        return m_pActiveInputBox->HandleWideChar((wchar_t)Character);
     return false;
 }
 
@@ -410,9 +410,9 @@ const _IMEUI_APPEARANCE* IMEFocus::GetDefaultAppearance()
     GDefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(Module, 1));
     GDefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(Module, 2));
     GDefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(Module, 3));
-    GDefaultAppearance.SymbolHeight = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 4)));
-    GDefaultAppearance.SymbolPosition = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 5)));
-    GDefaultAppearance.SymbolAlpha = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 6)));
+    GDefaultAppearance.SymbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(Module, 4));
+    GDefaultAppearance.SymbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(Module, 5));
+    GDefaultAppearance.SymbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(Module, 6));
     GDefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(Module, 7));
     GDefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(Module, 8));
     GDefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(Module, 9));
@@ -421,7 +421,7 @@ const _IMEUI_APPEARANCE* IMEFocus::GetDefaultAppearance()
     GDefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(Module, 12));
     GDefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(Module, 13));
     GDefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(Module, 14));
-    GDefaultAppearance.CompositionAlpha = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 15)));
+    GDefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(Module, 15));
     GDefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(Module, 16));
     return &GDefaultAppearance;
 }
@@ -551,7 +551,7 @@ void IMEFocus::RevertLevel3Drawing(bool bRevert)
 
 void IMEFocus::SetSupportLevel(int Level)
 {
-    ImeUi_SetSupportLevel(static_cast<DWORD>(Level));
+    ImeUi_SetSupportLevel((DWORD)Level);
 }
 
 bool IMEFocus::WndProc(HWND Window, UINT Message, WPARAM MessageParam, LPARAM MessageData, int* HandledResult)
@@ -566,7 +566,7 @@ bool IMEFocus::WndProc(HWND Window, UINT Message, WPARAM MessageParam, LPARAM Me
         switch (Message)
         {
         case WM_SIZE:
-            OnSize(Window, static_cast<UINT>(MessageParam), MessageData);
+            OnSize(Window, (UINT)MessageParam, MessageData);
             break;
         case WM_ACTIVATE:
             ImeUi_SetActive(LOWORD(MessageParam) == 0);

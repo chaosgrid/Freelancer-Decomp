@@ -63,8 +63,8 @@ HRESULT __stdcall CCryptContext::Acquire(bool bCreate)
     if (!CryptAcquireContextA(&NewProvider, ContainerName, ProviderName, PROV_RSA_FULL, 0))
     {
         const DWORD Error = GetLastError();
-        if (!bCreate || Error != static_cast<DWORD>(NTE_BAD_KEYSET))
-            return static_cast<HRESULT>(Error);
+        if (!bCreate || Error != (DWORD)NTE_BAD_KEYSET)
+            return (HRESULT)Error;
         if (!CryptAcquireContextA(&NewProvider, ContainerName, ProviderName, PROV_RSA_FULL, CRYPT_NEWKEYSET))
             return HRESULT_FROM_WIN32(GetLastError());
     }

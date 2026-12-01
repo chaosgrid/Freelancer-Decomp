@@ -120,7 +120,7 @@ static FPixelFormatDesc* PixelFormatGetDesc(int Id)
 
 static GENRESULT MaterialFsResult(bool bOk)
 {
-    return (GENRESULT)(((unsigned long)(bOk ? 1 : 0) - 1u) & 0x80004005u);
+    return (GENRESULT)(((unsigned long)(bOk ? 1 : 0) - 1) & 0x80004005);
 }
 
 static void FillMaterialWriteDesc(FFileSystemDesc* Desc, const char* Key)
@@ -283,9 +283,9 @@ static GENRESULT MaterialFsWriteBlock(IFileSystem* Fs, const char* Key, unsigned
 static unsigned long MaterialAddressModeBits(unsigned long Flags, int Which)
 {
     if (Which == 0)
-        return Flags & 3u;
+        return Flags & 3;
     if (Which == 1)
-        return (Flags >> 2) & 3u;
+        return (Flags >> 2) & 3;
     return 0;
 }
 
@@ -742,7 +742,7 @@ GENRESULT DACOM_API FEyeMaterialImpl::SaveProperties(IFileSystem* FileSystem)
                     // replaced.
                     unsigned long Raw = 0;
                     MaterialFsReadDword(Fs, Entry->Key, &Raw);
-                    Raw ^= ((Cell.Value[0] << 4) ^ Raw) & 0xF0u;
+                    Raw ^= ((Cell.Value[0] << 4) ^ Raw) & 0xF0;
                     WriteResult = MaterialFsWriteDword(Fs, Entry->Key, &Raw);
                     break;
                 }
@@ -755,9 +755,9 @@ GENRESULT DACOM_API FEyeMaterialImpl::SaveProperties(IFileSystem* FileSystem)
                     const int Which = MaterialAddressModeWhich(Entry->Flags);
                     const unsigned long Mode = Cell.Value[0];
                     if (Which == 0)
-                        Raw ^= (Raw ^ Mode) & 3u;
+                        Raw ^= (Raw ^ Mode) & 3;
                     if (Which == 0 || Which == 1)
-                        Raw ^= ((Mode << 2) ^ Raw) & 0xCu;
+                        Raw ^= ((Mode << 2) ^ Raw) & 0xC;
                     WriteResult = MaterialFsWriteDword(Fs, Entry->Key, &Raw);
                     break;
                 }
@@ -875,7 +875,7 @@ GENRESULT DACOM_API FEyeMaterialImpl::Submit(FMaterialSubmitContext* Context, un
     while (TexCount > 0)
     {
         // x86 masks the shift count to five bits.
-        switch ((Fvf >> (Shift & 31u)) & 3u)
+        switch ((Fvf >> (Shift & 31)) & 3)
         {
         case D3DFVF_TEXTUREFORMAT2:
             TexBytes += 8;
@@ -1260,8 +1260,8 @@ GENRESULT DACOM_API FEyeMaterialInner::QueryInterface(const char* Iid, void** Ou
             const unsigned long Offset = G_EyeMaterialInterfaces[Index].Offset;
             unsigned char* const Base = (unsigned char*)(Owner);
             IDAComponent* Face;
-            if ((Offset & 0x80000000u) != 0)
-                Face = *reinterpret_cast<IDAComponent**>((Base + (Offset & 0x7FFFFFFFu)));
+            if ((Offset & 0x80000000) != 0)
+                Face = *reinterpret_cast<IDAComponent**>((Base + (Offset & 0x7FFFFFFF)));
             else
                 Face = reinterpret_cast<IDAComponent*>((Base + Offset));
             Face->AddRef();

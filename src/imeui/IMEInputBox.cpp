@@ -79,7 +79,7 @@ bool IMEInputBox::CalcCaretPos(POINT* Position)
     if (!m_pFont || !m_pBuffer || m_pBuffer[0] == 0) return false;
     m_pFont->UpdateFont();
     return ImeUi_GetTextExtent(m_pFont->m_hDC, reinterpret_cast<wchar_t*>(m_pBuffer),
-                             static_cast<int>(m_dwCaretPos), reinterpret_cast<SIZE*>(Position));
+                             (int)m_dwCaretPos, reinterpret_cast<SIZE*>(Position));
 }
 
 void IMEInputBox::UpdateAppearance()

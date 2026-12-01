@@ -27,7 +27,7 @@ namespace
     const DWORD SESSION_NO_DPNSVR = 0x0040;     // DPNSESSION_NODPNSVR
     const DWORD SESSION_NO_ENUMS = 0x0100;      // DPNSESSION_NOENUMS (DirectPlay 9)
     const DWORD SESSION_FAST_SIGNED = 0x0200;   // DPNSESSION_FAST_SIGNED (DirectPlay 9)
-    const HRESULT INVALID_DEVICE_ADDRESS = static_cast<HRESULT>(0x80158320);   // DPNERR_INVALIDDEVICEADDRESS
+    const HRESULT INVALID_DEVICE_ADDRESS = (HRESULT)0x80158320;   // DPNERR_INVALIDDEVICEADDRESS
     const DWORD UNSIGNED_CONNECT_RETRIES = 2;
     const DWORD CLOSE_IMMEDIATE = 0x0001;       // DPNCLOSE_IMMEDIATE (DirectPlay 9)
     const DWORD SEND_GUARANTEED = 0x0008;       // DPNSEND_GUARANTEED
@@ -84,7 +84,7 @@ namespace
         if (!IsIPv4(text) || sscanf_s(text, "%u.%u.%u.%u", &parts[0], &parts[1], &parts[2], &parts[3]) != 4)
             return false;
         for (int index = 0; index < 4; ++index)
-            address[index] = static_cast<unsigned char>(parts[index]);
+            address[index] = (unsigned char)parts[index];
         return true;
     }
 
@@ -104,7 +104,7 @@ namespace
                                  (character >= L'A' && character <= L'F') || character == L'.' || character == L':' || character == L'%';
             if (!allowed)
                 return false;
-            *text += static_cast<char>(character);
+            *text += (char)character;
         }
         return !text->empty();
     }
@@ -429,7 +429,7 @@ bool CTransport::Start(const ServerSettings& settings, std::string* error)
     m_Accepting = true;
     LeaveCriticalSection(&m_Lock);
     result = deviceAddresses.size() == devices.size()
-                 ? m_Server->Host(&desc, deviceAddresses.data(), static_cast<DWORD>(deviceAddresses.size()), nullptr, nullptr, nullptr, 0)
+                 ? m_Server->Host(&desc, deviceAddresses.data(), (DWORD)deviceAddresses.size(), nullptr, nullptr, nullptr, 0)
                  : E_OUTOFMEMORY;
     for (IDirectPlay8Address* deviceAddress : deviceAddresses)
         deviceAddress->Release();
@@ -480,10 +480,10 @@ void CTransport::Send(DPNID player, const std::string& text)
     // The client reads the size of a message as 16 bits.
     if (text.size() + 1 > 0xffff)
     {
-        LogLine("internal: a message of %u bytes was not sent", static_cast<unsigned>(text.size() + 1));
+        LogLine("internal: a message of %u bytes was not sent", (unsigned)(text.size() + 1));
         return;
     }
-    DPN_BUFFER_DESC buffer = {static_cast<DWORD>(text.size() + 1), reinterpret_cast<BYTE*>(const_cast<char*>(text.c_str()))};
+    DPN_BUFFER_DESC buffer = {(DWORD)(text.size() + 1), reinterpret_cast<BYTE*>(const_cast<char*>(text.c_str()))};
     DPNHANDLE handle = 0;
     m_Server->SendTo(player, &buffer, 1, 0, nullptr, &handle, SEND_GUARANTEED);
 }

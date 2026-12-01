@@ -409,7 +409,7 @@ unsigned char FMeshArchetype::Skin(FLodHolder* Holder, FDeformVbDesc* Vb, unsign
                 const float LenSq = (float)(
                     ((double)Out[4] * Out[4] + (double)Out[5] * Out[5]) +
                     (double)Out[3] * Out[3]);
-                const int Bits = (int)(0x5F3759DFu - (unsigned int)(BitCast<int>(LenSq) >> 1));
+                const int Bits = (int)(0x5F3759DF - (unsigned int)(BitCast<int>(LenSq) >> 1));
                 const float Estimate = BitCast<float>(Bits);
                 const double Y0 = (double)Estimate;
                 const double InvLen =
@@ -558,7 +558,7 @@ int FFaceGroup::Draw(FMaterialSubmitContext* Context, int StartIndex)
     IMaterial* Material = this->Material;
     Material->Bind(Context);
     Material->Submit(Context, Kind, IndexMin, (unsigned long)NumVerts,
-                     (unsigned long)StartIndex, IndexCount, 0x100ul);
+                     (unsigned long)StartIndex, IndexCount, 0x100);
     Material->Teardown(Context);
     return NumVerts;
 }

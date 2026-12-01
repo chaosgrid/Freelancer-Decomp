@@ -461,7 +461,7 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* Message)
 HRESULT __stdcall CGunConnection::EncryptString(FGunBlob** Blob, const wchar_t* Text)
 {
     FGunBlob* NewBlob = nullptr;
-    const int Size = static_cast<int>(wcslen(Text)) * 4 + 0xc;
+    const int Size = (int)wcslen(Text) * 4 + 0xc;
     BYTE* const Buffer = static_cast<BYTE*>(_alloca((Size + 3) & ~3));
     HRESULT Result;
     if (Buffer == nullptr)
@@ -473,7 +473,7 @@ HRESULT __stdcall CGunConnection::EncryptString(FGunBlob** Blob, const wchar_t* 
         // The length lives in the Text argument's slot (0x10001b4b): when the conversion fails
         // without a last error, which counts as success, the slot still holds the text pointer
         // and Encrypt is given that value as the length.
-        int Length = static_cast<int>(reinterpret_cast<uintptr_t>(Text));
+        int Length = (int)reinterpret_cast<uintptr_t>(Text);
         Result = GunWideToUtf8(Text, reinterpret_cast<char*>(Buffer), Size, &Length);
         if (Result >= 0)
         {
@@ -483,8 +483,8 @@ HRESULT __stdcall CGunConnection::EncryptString(FGunBlob** Blob, const wchar_t* 
             }
             else
             {
-                DWORD Written = static_cast<DWORD>(Length);
-                Result = SessionKey->Encrypt(Buffer, Written, static_cast<DWORD>(Size), &Written);
+                DWORD Written = (DWORD)Length;
+                Result = SessionKey->Encrypt(Buffer, Written, (DWORD)Size, &Written);
                 if (Result >= 0)
                 {
                     Result = GunCreateBlob(&NewBlob, Written, Buffer);
@@ -512,7 +512,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const FGunTransportEvent* Eve
     {
     case GunTransport_Connected:
     {
-        HRESULT Result = Request.Init(static_cast<unsigned long>(reinterpret_cast<uintptr_t>(this)), GunProtocolVersion);
+        HRESULT Result = Request.Init((unsigned long)reinterpret_cast<uintptr_t>(this), GunProtocolVersion);
         if (Result < 0)
             return Result;
         Result = SendGunMessage(&Request);
@@ -583,7 +583,7 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* Message)
     {
         Result = Message->HR;
         const unsigned long Cx = Message->Cx;
-        const DWORD ServerRandom = static_cast<DWORD>(Message->Random);
+        const DWORD ServerRandom = (DWORD)Message->Random;
         const FGunBlob* const ServerKey = Message->RsaKey;
         if (Result < 0)
         {
@@ -628,7 +628,7 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* Message)
         Result = EncryptString(&CdKey, KeyName);
         if (Result < 0)
             goto Failed;
-        Result = Reply.Init(Cx, static_cast<int>(Locale), CdKey, AppGuidText, WrappedKey);
+        Result = Reply.Init(Cx, (int)Locale, CdKey, AppGuidText, WrappedKey);
         if (Result < 0)
             goto Failed;
         Result = SendGunMessage(&Reply);

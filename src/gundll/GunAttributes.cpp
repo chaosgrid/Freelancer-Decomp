@@ -31,7 +31,7 @@ HRESULT FGunAttribute::Set(const char* NameIn, const wchar_t* ValueIn)
     if (NameIn == nullptr || ValueIn == nullptr)
         return E_POINTER;
     const unsigned long NameSize = lstrlenA(NameIn) + 1;
-    const unsigned long ValueSize = static_cast<unsigned long>(wcslen(ValueIn)) + 1;
+    const unsigned long ValueSize = (unsigned long)wcslen(ValueIn) + 1;
     if (NameSize > 0x80 || ValueSize > 0x80)
         return GUN_E_STRINGTOOLONG;
     strncpy(Name, NameIn, NameSize);
@@ -43,7 +43,7 @@ HRESULT FGunAttribute::Set(const char* NameIn, const wchar_t* ValueIn)
 // 0x1001b200
 HRESULT FGunAttribute::SetValue(const wchar_t* ValueIn)
 {
-    const unsigned long ValueSize = static_cast<unsigned long>(wcslen(ValueIn)) + 1;
+    const unsigned long ValueSize = (unsigned long)wcslen(ValueIn) + 1;
     if (ValueSize > 0x80)
         return GUN_E_STRINGTOOLONG;
     wcsncpy(Value, ValueIn, ValueSize);
@@ -69,10 +69,10 @@ unsigned long __stdcall GunHashName(const char* Name)
         return 0;
     for (int Index = 0; Name[Index] != '\0' && Index < 0x10; ++Index)
     {
-        int Character = static_cast<signed char>(Name[Index]);
+        int Character = (signed char)Name[Index];
         if (Character >= 'A' && Character <= 'Z')
             Character += 'a' - 'A';
-        Hash = Hash * 0x11 + static_cast<unsigned long>(Character);
+        Hash = Hash * 0x11 + (unsigned long)Character;
     }
     return Hash;
 }

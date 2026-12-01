@@ -27,8 +27,8 @@ int CallDacomStricmp(const char* Left, const char* Right);
 namespace
 {
 
-    const unsigned long kGenericRead = 0x80000000u;
-    const unsigned long kGenericWrite = 0x40000000u;
+    const unsigned long kGenericRead = 0x80000000;
+    const unsigned long kGenericWrite = 0x40000000;
     const unsigned long kOpenExisting = 3;
 
     class FDosFileSystem;
@@ -270,8 +270,8 @@ namespace
         return MatchUtfStarQuestion(PreparedName, PreparedPattern);
     }
 
-    const unsigned long kUtfMagic = 0x20465455u; // "UTF "
-    const unsigned long kUtfVersion = 0x101u;
+    const unsigned long kUtfMagic = 0x20465455; // "UTF "
+    const unsigned long kUtfVersion = 0x101;
     const unsigned long kUtfHeaderSize = 0x38;
     const unsigned long kUtfNode12 = 0x0C;
     const unsigned long kUtfNode2C = 0x2C;
@@ -458,7 +458,7 @@ namespace
         bool InitializeArchiveView(HANDLE File, const void* MapView, unsigned long MapSize)
         {
             if (!bNode2C &&
-                ::GetFileTime(File, &ArchiveTimes[0], &ArchiveTimes[1], &ArchiveTimes[2]) == 0)
+                GetFileTime(File, &ArchiveTimes[0], &ArchiveTimes[1], &ArchiveTimes[2]) == 0)
                 return false;
             const unsigned char* Header = static_cast<const unsigned char*>(MapView);
             if (Header == nullptr || MapSize <= 0x38)
@@ -493,7 +493,7 @@ namespace
         // list (released handles included).
         bool IsValidHandle(unsigned long Value) const
         {
-            if (Value == 0xFFFFFFFFu)
+            if (Value == 0xFFFFFFFF)
                 return false;
             std::list<FUtfHandle>::const_iterator It = Handles.begin();
             while (It != Handles.end())
@@ -508,7 +508,7 @@ namespace
         // Slot 8: LAB_06b71790: -1 -> 0, anything else is taken as a handle address as is.
         static FUtfHandle* HandleFromValue(unsigned long Value)
         {
-            if (Value == 0xFFFFFFFFu)
+            if (Value == 0xFFFFFFFF)
                 return nullptr;
             return reinterpret_cast<FUtfHandle*>(Value);
         }
@@ -516,7 +516,7 @@ namespace
         FUtfHandle* Open(const char* Path, unsigned long BaseValue, unsigned long Extra)
         {
             const unsigned char* Node = nullptr;
-            if (Extra != 0xFFFFFFFFu)
+            if (Extra != 0xFFFFFFFF)
             {
                 const FUtfFindSlot* Slot = SlotFromId(Extra);
                 if (Slot == nullptr || Slot->Next == nullptr)
@@ -551,7 +551,7 @@ namespace
             const unsigned char* Node = nullptr;
             if (BaseValue == 0)
                 Node = RootHandle->Node;
-            else if (BaseValue != 0xFFFFFFFFu)
+            else if (BaseValue != 0xFFFFFFFF)
                 Node = (reinterpret_cast<const FUtfHandle*>(BaseValue))->Node;
 
             const char* LastSeparator = nullptr;
@@ -660,7 +660,7 @@ namespace
             const bool bAll = Mask[0] == '*' &&
                               (Mask[1] == '\0' ||
                                ReadUtfDword(reinterpret_cast<const unsigned char*>(Mask), 0) ==
-                                   0x002A2E2Au);
+                                   0x002A2E2A);
             if (!bAll && MatchUtfWildcard(RecordName(Slot->Next), Mask) == 0)
             {
                 for (;;)
@@ -699,7 +699,7 @@ namespace
                 Out->ftLastAccessTime = ArchiveTimes[1];
                 Out->ftLastWriteTime = ArchiveTimes[2];
                 Out->nFileSizeHigh = 0;
-                Out->nFileSizeLow = bDirectory ? 0u : ReadUtfDword(Record, 0x08);
+                Out->nFileSizeLow = bDirectory ? 0 : ReadUtfDword(Record, 0x08);
                 Out->dwReserved0 = 0;
                 Out->dwReserved1 = 0;
             }
@@ -746,7 +746,7 @@ namespace
                     *Write = ArchiveTimes[2];
                 return true;
             }
-            if (HandleValue == 0xFFFFFFFFu)
+            if (HandleValue == 0xFFFFFFFF)
                 return false;
             const unsigned char* Node = (reinterpret_cast<const FUtfHandle*>(HandleValue))->Node;
             if (Node == nullptr)
@@ -773,7 +773,7 @@ namespace
         {
             if (bNode2C)
                 return Strings + ReadUtfDword(Record, 0x04);
-            return Strings + (ReadUtfDword(Record, 0) & 0x7FFFFFFFu) + 4;
+            return Strings + (ReadUtfDword(Record, 0) & 0x7FFFFFFF) + 4;
         }
 
         // The start record of slots 6 and 9: handle 0 and -1 mean the root record, a handle
@@ -781,7 +781,7 @@ namespace
         const unsigned char* ResolveBase(unsigned long BaseValue) const
         {
             const unsigned char* Node = nullptr;
-            if (BaseValue != 0 && BaseValue != 0xFFFFFFFFu)
+            if (BaseValue != 0 && BaseValue != 0xFFFFFFFF)
                 Node = (reinterpret_cast<const FUtfHandle*>(BaseValue))->Node;
             if (Node == nullptr)
                 Node = RootHandle->Node;
@@ -1139,7 +1139,7 @@ namespace
             if (HighPtr != nullptr)
                 High = *HighPtr;
             else if ((long)(OffLow) < 0)
-                High = 0xFFFFFFFFu;
+                High = 0xFFFFFFFF;
             unsigned long long Target = ((unsigned long long)(High) << 32) | OffLow;
             if (Origin == FILE_CURRENT)
             {
@@ -1167,7 +1167,7 @@ namespace
                 return -1;
             }
             Open->Pos = NewLow;
-            if (NewLow == 0xFFFFFFFFu)
+            if (NewLow == 0xFFFFFFFF)
             {
                 LastError = 0xFFFFFFFF;
                 return -1;
@@ -1191,7 +1191,7 @@ namespace
             else
                 Result = GetFileSize((HANDLE)(NestedHandle(Handle)),
                                      HighOut);
-            if (Result == 0xFFFFFFFFu)
+            if (Result == 0xFFFFFFFF)
                 CopyNestedLastError();
             return Result;
         }
@@ -1610,7 +1610,7 @@ namespace
             unsigned long Key = Handle;
             if (Key == 0)
                 Key = (unsigned long)(FileHandle);
-            if (Key == 0 || Key == 0xFFFFFFFFu)
+            if (Key == 0 || Key == 0xFFFFFFFF)
                 return nullptr;
             std::map<unsigned long, FDosOpenFile*>::iterator It = OpenFiles.find(Key);
             if (It == OpenFiles.end())
@@ -2209,7 +2209,7 @@ namespace
             char Dest[0x105] = {};
             ResolvePath(Dest, Desc->Path,
                    0x104);
-            const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFFu;
+            const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFF;
             FUtfHandle* Found =
                 ActiveW->Open(Dest, (unsigned long)(RootHandle()), Extra);
             if (Found == nullptr)
@@ -2283,7 +2283,7 @@ namespace
             }
 
             FUtfHandle* Opened =
-                ActiveW->Open(Dest, (unsigned long)(RootHandle()), 0xFFFFFFFFu);
+                ActiveW->Open(Dest, (unsigned long)(RootHandle()), 0xFFFFFFFF);
             if (Opened == nullptr)
             {
                 LastError = ERROR_BAD_PATHNAME;
@@ -2318,7 +2318,7 @@ namespace
             if (UtfHandle == nullptr)
             {
                 LastError = ERROR_ACCESS_DENIED;
-                return 0xFFFFFFFFu;
+                return 0xFFFFFFFF;
             }
             return UtfHandle->Size();
         }
@@ -2401,7 +2401,7 @@ namespace
 
         int DACOM_API CloseFile(unsigned long Handle) override
         {
-            if (Handle == 0xFFFFFFFFu)
+            if (Handle == 0xFFFFFFFF)
             {
                 LastError = ERROR_ACCESS_DENIED;
                 return 0;
@@ -2588,7 +2588,7 @@ namespace
             FUtfHandle* Opened = nullptr;
             if (OpenNodeHandle != nullptr)
             {
-                const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFFu;
+                const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFF;
                 Opened = ActiveW->Open(Desc->Path, (unsigned long)(OpenNodeHandle),
                                        Extra);
             }
@@ -2601,7 +2601,7 @@ namespace
                     LastError = ERROR_BAD_PATHNAME;
                     return -1;
                 }
-                const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFFu;
+                const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFF;
                 Opened = ActiveW->Open(Dest, (unsigned long)(RootHandle()), Extra);
             }
             if (Opened == nullptr)
@@ -2951,7 +2951,7 @@ namespace
                 else
                 {
                     // Retail's round-up (+0xFFFF, 4 KB mask): unsigned, wraps, no clamp.
-                    const unsigned long NewSize = (End + 0xFFFFu) & 0xFFFFF000u;
+                    const unsigned long NewSize = (End + 0xFFFF) & 0xFFFFF000;
                     void* NewView = VirtualAlloc(nullptr, NewSize, MEM_COMMIT, PAGE_READWRITE);
                     if (NewView == nullptr)
                         ToWrite = 0;
@@ -2986,7 +2986,7 @@ namespace
             {
                 if ((MemFlags & kMemFileFixedSize) != 0)
                     return 0;
-                const unsigned long NewSize = (MappedPos + 0xFFFFu) & 0xFFFFF000u;
+                const unsigned long NewSize = (MappedPos + 0xFFFF) & 0xFFFFF000;
                 void* NewView = VirtualAlloc(nullptr, NewSize, MEM_COMMIT, PAGE_READWRITE);
                 if (NewView != nullptr)
                 {

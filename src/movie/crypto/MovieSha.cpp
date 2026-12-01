@@ -9,20 +9,20 @@
 #include <stddef.h>
 #include <windows.h>
 
-static_assert(sizeof(FSha1Context) == 0x74u, "SHA-1 context is 0x74 bytes");
-static_assert(offsetof(FSha1Context, State) == 0x18u, "SHA-1 state");
-static_assert(offsetof(FSha1Context, ByteCountHigh) == 0x2cu, "SHA-1 count high");
-static_assert(offsetof(FSha1Context, ByteCountLow) == 0x30u, "SHA-1 count low");
-static_assert(offsetof(FSha1Context, Block) == 0x34u, "SHA-1 partial block");
+static_assert(sizeof(FSha1Context) == 0x74, "SHA-1 context is 0x74 bytes");
+static_assert(offsetof(FSha1Context, State) == 0x18, "SHA-1 state");
+static_assert(offsetof(FSha1Context, ByteCountHigh) == 0x2c, "SHA-1 count high");
+static_assert(offsetof(FSha1Context, ByteCountLow) == 0x30, "SHA-1 count low");
+static_assert(offsetof(FSha1Context, Block) == 0x34, "SHA-1 partial block");
 
 static unsigned int RotateLeft(unsigned int Value, unsigned int Bits)
 {
-    return (Value << Bits) | (Value >> (32u - Bits));
+    return (Value << Bits) | (Value >> (32 - Bits));
 }
 
 static unsigned int RotateRight(unsigned int Value, unsigned int Bits)
 {
-    return (Value >> Bits) | (Value << (32u - Bits));
+    return (Value >> Bits) | (Value << (32 - Bits));
 }
 
 // 32 trips, two words each (06acb3b0 / 06acbf05):
@@ -30,12 +30,12 @@ static unsigned int RotateRight(unsigned int Value, unsigned int Bits)
 static void ExpandSchedule(unsigned int* Schedule)
 {
     unsigned int Round;
-    for (Round = 16u; Round < 80u; Round = Round + 2u)
+    for (Round = 16; Round < 80; Round = Round + 2)
     {
-        unsigned int First = Schedule[Round - 16u] ^ Schedule[Round - 14u] ^ Schedule[Round - 8u] ^ Schedule[Round - 3u];
-        unsigned int Second = Schedule[Round - 15u] ^ Schedule[Round - 13u] ^ Schedule[Round - 7u] ^ Schedule[Round - 2u];
-        Schedule[Round] = RotateLeft(First, 1u);
-        Schedule[Round + 1u] = RotateLeft(Second, 1u);
+        unsigned int First = Schedule[Round - 16] ^ Schedule[Round - 14] ^ Schedule[Round - 8] ^ Schedule[Round - 3];
+        unsigned int Second = Schedule[Round - 15] ^ Schedule[Round - 13] ^ Schedule[Round - 7] ^ Schedule[Round - 2];
+        Schedule[Round] = RotateLeft(First, 1);
+        Schedule[Round + 1] = RotateLeft(Second, 1);
     }
 }
 
@@ -51,43 +51,43 @@ static void CompressSchedule(unsigned int* State, const unsigned int* Schedule)
     unsigned int E = State[4];
     unsigned int Round;
 
-    for (Round = 0u; Round < 20u; Round = Round + 1u)
+    for (Round = 0; Round < 20; Round = Round + 1)
     {
         unsigned int Choice = (B & (C ^ D)) ^ D;
-        unsigned int Sum = RotateLeft(A, 5u) + Choice + E + Schedule[Round] + 0x5A827999u;
+        unsigned int Sum = RotateLeft(A, 5) + Choice + E + Schedule[Round] + 0x5A827999;
         E = D;
         D = C;
-        C = RotateRight(B, 2u);
+        C = RotateRight(B, 2);
         B = A;
         A = Sum;
     }
-    for (Round = 20u; Round < 40u; Round = Round + 1u)
+    for (Round = 20; Round < 40; Round = Round + 1)
     {
         unsigned int Parity = B ^ C ^ D;
-        unsigned int Sum = RotateLeft(A, 5u) + Parity + E + Schedule[Round] + 0x6ED9EBA1u;
+        unsigned int Sum = RotateLeft(A, 5) + Parity + E + Schedule[Round] + 0x6ED9EBA1;
         E = D;
         D = C;
-        C = RotateRight(B, 2u);
+        C = RotateRight(B, 2);
         B = A;
         A = Sum;
     }
-    for (Round = 40u; Round < 60u; Round = Round + 1u)
+    for (Round = 40; Round < 60; Round = Round + 1)
     {
         unsigned int Majority = (B & C) | ((B | C) & D);
-        unsigned int Sum = RotateLeft(A, 5u) + Majority + E + Schedule[Round] + 0x8F1BBCDCu;
+        unsigned int Sum = RotateLeft(A, 5) + Majority + E + Schedule[Round] + 0x8F1BBCDC;
         E = D;
         D = C;
-        C = RotateRight(B, 2u);
+        C = RotateRight(B, 2);
         B = A;
         A = Sum;
     }
-    for (Round = 60u; Round < 80u; Round = Round + 1u)
+    for (Round = 60; Round < 80; Round = Round + 1)
     {
         unsigned int Parity = B ^ C ^ D;
-        unsigned int Sum = RotateLeft(A, 5u) + Parity + E + Schedule[Round] + 0xCA62C1D6u;
+        unsigned int Sum = RotateLeft(A, 5) + Parity + E + Schedule[Round] + 0xCA62C1D6;
         E = D;
         D = C;
-        C = RotateRight(B, 2u);
+        C = RotateRight(B, 2);
         B = A;
         A = Sum;
     }
@@ -104,12 +104,12 @@ void __stdcall Sha1CompressSwapped(unsigned int* State, const unsigned int* Bloc
 {
     unsigned int Schedule[80];
     unsigned int Round;
-    for (Round = 0u; Round < 16u; Round = Round + 1u)
+    for (Round = 0; Round < 16; Round = Round + 1)
     {
         unsigned int Value = Block[Round];
-        unsigned int High = Value & 0xff00ff00u;
-        unsigned int Low = Value & 0x00ff00ffu;
-        Schedule[Round] = RotateLeft(High, 8u) ^ RotateRight(Low, 8u);
+        unsigned int High = Value & 0xff00ff00;
+        unsigned int Low = Value & 0x00ff00ff;
+        Schedule[Round] = RotateLeft(High, 8) ^ RotateRight(Low, 8);
     }
     ExpandSchedule(Schedule);
     CompressSchedule(State, Schedule);
@@ -120,7 +120,7 @@ void __stdcall Sha1CompressUnswapped(unsigned int* State, const unsigned int* Bl
 {
     unsigned int Schedule[80];
     unsigned int Round;
-    for (Round = 0u; Round < 16u; Round = Round + 1u)
+    for (Round = 0; Round < 16; Round = Round + 1)
     {
         Schedule[Round] = Block[Round];
     }
@@ -131,7 +131,7 @@ void __stdcall Sha1CompressUnswapped(unsigned int* State, const unsigned int* Bl
 static void CopyBytes(unsigned char* Dest, const unsigned char* Source, unsigned int Count)
 {
     unsigned int Index;
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
         Dest[Index] = Source[Index];
     }
@@ -140,22 +140,22 @@ static void CopyBytes(unsigned char* Dest, const unsigned char* Source, unsigned
 // x86 MOV dword, including when the address is not 4-aligned.
 static void StoreWord(unsigned char* Dest, unsigned int Value)
 {
-    Dest[0] = static_cast<unsigned char>(Value & 0xffu);
-    Dest[1] = static_cast<unsigned char>((Value >> 8) & 0xffu);
-    Dest[2] = static_cast<unsigned char>((Value >> 16) & 0xffu);
-    Dest[3] = static_cast<unsigned char>((Value >> 24) & 0xffu);
+    Dest[0] = (unsigned char)(Value & 0xff);
+    Dest[1] = (unsigned char)((Value >> 8) & 0xff);
+    Dest[2] = (unsigned char)((Value >> 16) & 0xff);
+    Dest[3] = (unsigned char)((Value >> 24) & 0xff);
 }
 
 // 0x06ac9250. RET 4.
 void __stdcall Sha1Init(FSha1Context* Context)
 {
-    Context->ByteCountHigh = 0u;
-    Context->ByteCountLow = 0u;
-    Context->State[0] = 0x67452301u;
-    Context->State[1] = 0xefcdab89u;
-    Context->State[2] = 0x98badcfeu;
-    Context->State[3] = 0x10325476u;
-    Context->State[4] = 0xc3d2e1f0u;
+    Context->ByteCountHigh = 0;
+    Context->ByteCountLow = 0;
+    Context->State[0] = 0x67452301;
+    Context->State[1] = 0xefcdab89;
+    Context->State[2] = 0x98badcfe;
+    Context->State[3] = 0x10325476;
+    Context->State[4] = 0xc3d2e1f0;
 }
 
 // 0x06ac9290. RET 0xC. The 195-byte body matches 0x06ac9360 except the two
@@ -163,40 +163,40 @@ void __stdcall Sha1Init(FSha1Context* Context)
 void __stdcall Sha1UpdateSwapped(FSha1Context* Context, const unsigned char* Data, unsigned int Length)
 {
     unsigned int NewLow = Context->ByteCountLow + Length;
-    unsigned int Offset = Context->ByteCountLow & 0x3fu;
+    unsigned int Offset = Context->ByteCountLow & 0x3f;
     Context->ByteCountLow = NewLow;
     if (NewLow < Length)
     {
-        Context->ByteCountHigh = Context->ByteCountHigh + 1u;
+        Context->ByteCountHigh = Context->ByteCountHigh + 1;
     }
 
-    if (Offset != 0u)
+    if (Offset != 0)
     {
         unsigned int Filled = Offset + Length;
-        if (Filled >= 0x40u)
+        if (Filled >= 0x40)
         {
-            unsigned int Need = 0x40u - Offset;
+            unsigned int Need = 0x40 - Offset;
             CopyBytes(Context->Block + Offset, Data, Need);
-            Length = Filled - 0x40u;
+            Length = Filled - 0x40;
             Data = Data + Need;
             Sha1CompressSwapped(Context->State, reinterpret_cast<const unsigned int*>(Context->Block));
-            Offset = 0u;
+            Offset = 0;
         }
     }
 
-    if (Length >= 0x40u)
+    if (Length >= 0x40)
     {
         unsigned int Blocks = Length >> 6;
         do
         {
             Sha1CompressSwapped(Context->State, reinterpret_cast<const unsigned int*>(Data));
-            Data = Data + 0x40u;
-            Length = Length - 0x40u;
-            Blocks = Blocks - 1u;
-        } while (Blocks != 0u);
+            Data = Data + 0x40;
+            Length = Length - 0x40;
+            Blocks = Blocks - 1;
+        } while (Blocks != 0);
     }
 
-    if (Length != 0u)
+    if (Length != 0)
     {
         CopyBytes(Context->Block + Offset, Data, Length);
     }
@@ -207,40 +207,40 @@ void __stdcall Sha1UpdateSwapped(FSha1Context* Context, const unsigned char* Dat
 void __stdcall Sha1UpdateUnswapped(FSha1Context* Context, const unsigned char* Data, unsigned int Length)
 {
     unsigned int NewLow = Context->ByteCountLow + Length;
-    unsigned int Offset = Context->ByteCountLow & 0x3fu;
+    unsigned int Offset = Context->ByteCountLow & 0x3f;
     Context->ByteCountLow = NewLow;
     if (NewLow < Length)
     {
-        Context->ByteCountHigh = Context->ByteCountHigh + 1u;
+        Context->ByteCountHigh = Context->ByteCountHigh + 1;
     }
 
-    if (Offset != 0u)
+    if (Offset != 0)
     {
         unsigned int Filled = Offset + Length;
-        if (Filled >= 0x40u)
+        if (Filled >= 0x40)
         {
-            unsigned int Need = 0x40u - Offset;
+            unsigned int Need = 0x40 - Offset;
             CopyBytes(Context->Block + Offset, Data, Need);
-            Length = Filled - 0x40u;
+            Length = Filled - 0x40;
             Data = Data + Need;
             Sha1CompressUnswapped(Context->State, reinterpret_cast<const unsigned int*>(Context->Block));
-            Offset = 0u;
+            Offset = 0;
         }
     }
 
-    if (Length >= 0x40u)
+    if (Length >= 0x40)
     {
         unsigned int Blocks = Length >> 6;
         do
         {
             Sha1CompressUnswapped(Context->State, reinterpret_cast<const unsigned int*>(Data));
-            Data = Data + 0x40u;
-            Length = Length - 0x40u;
-            Blocks = Blocks - 1u;
-        } while (Blocks != 0u);
+            Data = Data + 0x40;
+            Length = Length - 0x40;
+            Blocks = Blocks - 1;
+        } while (Blocks != 0);
     }
 
-    if (Length != 0u)
+    if (Length != 0)
     {
         CopyBytes(Context->Block + Offset, Data, Length);
     }
@@ -250,30 +250,30 @@ void __stdcall Sha1UpdateUnswapped(FSha1Context* Context, const unsigned char* D
 void __stdcall Sha1Final(FSha1Context* Context, unsigned int* Digest)
 {
     unsigned int Low = Context->ByteCountLow;
-    unsigned int Index = Low & 0x3fu;
-    unsigned int PadLength = 0x40u - Index;
+    unsigned int Index = Low & 0x3f;
+    unsigned int PadLength = 0x40 - Index;
     unsigned int ZeroCount;
     unsigned int Zero;
     unsigned char Pad[0x48];
     unsigned int BitHigh;
     unsigned int BitLow;
 
-    if (PadLength <= 8u)
+    if (PadLength <= 8)
     {
-        PadLength = PadLength + 0x40u;
+        PadLength = PadLength + 0x40;
     }
 
-    ZeroCount = PadLength - 6u;
-    for (Zero = 0u; Zero < ZeroCount; Zero = Zero + 1u)
+    ZeroCount = PadLength - 6;
+    for (Zero = 0; Zero < ZeroCount; Zero = Zero + 1)
     {
         Pad[Zero] = 0;
     }
-    Pad[0] = 0x80u;
+    Pad[0] = 0x80;
 
     BitHigh = (Context->ByteCountHigh << 3) | (Low >> 29);
-    BitLow = Low * 8u;
-    StoreWord(Pad + (PadLength - 8u), BitHigh);
-    StoreWord(Pad + (PadLength - 4u), BitLow);
+    BitLow = Low * 8;
+    StoreWord(Pad + (PadLength - 8), BitHigh);
+    StoreWord(Pad + (PadLength - 4), BitLow);
 
     Sha1UpdateSwapped(Context, Pad, PadLength);
 

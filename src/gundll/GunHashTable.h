@@ -113,15 +113,15 @@ TGunHashTable<TValue, TKey>::TGunHashTable(FHash HashIn, FCompare CompareIn, FTo
     unsigned char Bit = 15;
     for (;;)
     {
-        Mask = static_cast<unsigned short>(1u << (Bit & 0x1f));
+        Mask = (unsigned short)(1u << (Bit & 0x1f));
         if ((Mask & Size) != 0)
             break;
         --Bit;
     }
     if (Mask != Size)
-        Mask = static_cast<unsigned short>(1u << ((Bit + 1) & 0x1f));
+        Mask = (unsigned short)(1u << ((Bit + 1) & 0x1f));
     BucketCount = Mask;
-    Mask = static_cast<unsigned short>(BucketCount - 1);
+    Mask = (unsigned short)(BucketCount - 1);
     if (BucketCount < 2)
         Buckets = &InlineBucket;
     else

@@ -46,7 +46,7 @@ void* GunAllocBlock(unsigned long Size)
 // 0x10001d50
 void* GunAlloc(size_t Size)
 {
-    return GunAllocBlock(static_cast<unsigned long>(Size));
+    return GunAllocBlock((unsigned long)Size);
 }
 
 // 0x10001d60

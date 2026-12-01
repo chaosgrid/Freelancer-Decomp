@@ -377,7 +377,7 @@ static void SendComposition()
         char Bytes[512];
         int Count = WideCharToMultiByte(ImeUi_GetCodePage(), 0, GComposition, -1, Bytes, sizeof(Bytes), NULL, NULL);
         for (int Index = 0; Index < Count; ++Index)
-            SendMessageA(GWindow, WM_CHAR, static_cast<unsigned char>(Bytes[Index]), 0);
+            SendMessageA(GWindow, WM_CHAR, (unsigned char)Bytes[Index], 0);
     }
 }
 
@@ -385,7 +385,7 @@ void ImeUi_CheckLanguage()
 {
     static HKL PreviousLayout = NULL;
     GKeyboardLayout = GetKeyboardLayout(0);
-    GLanguage = static_cast<DWORD>(reinterpret_cast<UINT_PTR>(GKeyboardLayout));
+    GLanguage = (DWORD)reinterpret_cast<UINT_PTR>(GKeyboardLayout);
     if (PreviousLayout == GKeyboardLayout) return;
     PreviousLayout = GKeyboardLayout;
     DWORD Language = PRIMARYLANGID(LOWORD(GLanguage));
@@ -420,7 +420,7 @@ void ImeUi_CheckLanguage()
     GetLocaleInfoA(LOWORD(GLanguage), LOCALE_IDEFAULTANSICODEPAGE, CodePage, sizeof(CodePage));
     GCodePage = ParseUnsigned(CodePage);
     for (int Index = 0; Index < 256; ++Index)
-        GLeadBytes[Index] = static_cast<BYTE>(IsDBCSLeadByteEx(GCodePage, static_cast<BYTE>(Index)));
+        GLeadBytes[Index] = (BYTE)IsDBCSLeadByteEx(GCodePage, (BYTE)Index);
 }
 
 void ImeUi_UpdateCandidateList(HWND Window)
@@ -430,8 +430,8 @@ void ImeUi_UpdateCandidateList(HWND Window)
     CANDIDATELIST* List;
     GbShowReading = false;
     if (!AllocateCandidates(Context, 0, &List)) return;
-    GCandidateSelection = static_cast<int>(List->dwSelection);
-    GCandidateCount = static_cast<int>(List->dwCount);
+    GCandidateSelection = (int)List->dwSelection;
+    GCandidateCount = (int)List->dwCount;
     DWORD Start = 0;
     if (LOWORD(GLanguage) == kLangIdChineseSimplified && GetImeId(0))
     {
@@ -440,7 +440,7 @@ void ImeUi_UpdateCandidateList(HWND Window)
         for (; Index < List->dwCount; ++Index)
         {
             const wchar_t* Text = reinterpret_cast<const wchar_t*>(reinterpret_cast<BYTE*>(List) + List->dwOffset[Index]);
-            DWORD Length = static_cast<DWORD>(wcslen(Text)) + 1;
+            DWORD Length = (DWORD)wcslen(Text) + 1;
             if (Accumulated + Length > 18)
             {
                 if (Index > List->dwSelection) break;
@@ -449,7 +449,7 @@ void ImeUi_UpdateCandidateList(HWND Window)
             }
             else Accumulated += Length;
         }
-        GCandidatePageSize = static_cast<int>(Index - Start);
+        GCandidatePageSize = (int)(Index - Start);
     }
     else
     {
@@ -462,10 +462,10 @@ void ImeUi_UpdateCandidateList(HWND Window)
         GCandidateSelection -= Start;
     memset(GCandidates, 0, sizeof(GCandidates));
     DWORD DisplayIndex = 0;
-    for (DWORD Index = Start; Index < List->dwCount && DisplayIndex < static_cast<DWORD>(GCandidatePageSize); ++Index)
+    for (DWORD Index = Start; Index < List->dwCount && DisplayIndex < (DWORD)GCandidatePageSize; ++Index)
     {
         const wchar_t* Text = reinterpret_cast<const wchar_t*>(reinterpret_cast<BYTE*>(List) + List->dwOffset[Index]);
-        FormatCandidate(GCandidates[DisplayIndex], static_cast<int>(DisplayIndex) + 1, Text);
+        FormatCandidate(GCandidates[DisplayIndex], (int)DisplayIndex + 1, Text);
         ++DisplayIndex;
     }
     free(List);
@@ -661,7 +661,7 @@ void ImeUi_Render(bool bDrawComposition, bool bShowToolbar)
         GLastCaretTick = Tick;
     }
     GCompositionFont->SetColor(GCompositionColor);
-    int Length = static_cast<int>(wcslen(GComposition));
+    int Length = (int)wcslen(GComposition);
     int X = GPosition.x;
     int Y = GPosition.y;
     int SpaceWidth = 0;
@@ -743,7 +743,7 @@ void ImeUi_Render(bool bDrawComposition, bool bShowToolbar)
     int MaxHeight = 0;
     GCompositionFont->GetTextExtent(L"0", &DigitWidth, &MaxHeight);
     GCompositionFont->GetTextExtent(L" ", &SpaceWidth, &MaxHeight);
-    int Padding = static_cast<unsigned>(SpaceWidth + 1) >> 1;
+    int Padding = (unsigned)(SpaceWidth + 1) >> 1;
     int Widths[10];
     int TotalWidth = 0;
     if (GbShowReading && GbHorizontalReading)
@@ -763,7 +763,7 @@ void ImeUi_Render(bool bDrawComposition, bool bShowToolbar)
     }
     int Count = GbShowReading && GCandidateCount < GCandidatePageSize ? GCandidateCount : GCandidatePageSize;
     int OuterHeight = (GbVerticalCandidates && (!GbShowReading || !GbHorizontalReading) ? Count * MaxHeight : MaxHeight) + 2;
-    if (static_cast<unsigned>(AnchorY + FontHeight + OuterHeight) > static_cast<unsigned>(GScreenHeight)) AnchorY -= OuterHeight;
+    if ((unsigned)(AnchorY + FontHeight + OuterHeight) > (unsigned)GScreenHeight) AnchorY -= OuterHeight;
     else AnchorY += FontHeight;
     if (AnchorY < 0) AnchorY = 0;
     int OuterWidth;
@@ -792,7 +792,7 @@ void ImeUi_Render(bool bDrawComposition, bool bShowToolbar)
         }
         else
         {
-            int Divider = InnerX + (static_cast<unsigned>(SpaceWidth) >> 1) + Padding + DigitWidth - 1;
+            int Divider = InnerX + ((unsigned)SpaceWidth >> 1) + Padding + DigitWidth - 1;
             GDrawRect(InnerX, InnerY, Divider, Bottom, GAppearance.CandidateTextColor);
             GDrawRect(Divider + 1, InnerY, Right, Bottom, GAppearance.CandidateTextColor);
         }
@@ -846,7 +846,7 @@ void ImeUi_Render(bool bDrawComposition, bool bShowToolbar)
         if (GCandidates[CandidateIndex][0])
         {
             if (!GbShowReading && !GbVerticalCandidates)
-                GCompositionFont->SetPosition(InnerX + (static_cast<unsigned>(SpaceWidth) >> 1), InnerY);
+                GCompositionFont->SetPosition(InnerX + ((unsigned)SpaceWidth >> 1), InnerY);
             else GCompositionFont->SetPosition(InnerX + Padding, InnerY + MaxHeight * CandidateIndex);
             GCompositionFont->Draw(GCandidates[CandidateIndex]);
         }
@@ -903,9 +903,9 @@ int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARA
                     }
                 }
             }
-            if (MessageParam == VK_MENU) ModifierState[0] = static_cast<DWORD>(MessageData);
-            else if (MessageParam == VK_CONTROL) ModifierState[1] = static_cast<DWORD>(MessageData);
-            else if (MessageParam == VK_SHIFT) ModifierState[2] = static_cast<DWORD>(MessageData);
+            if (MessageParam == VK_MENU) ModifierState[0] = (DWORD)MessageData;
+            else if (MessageParam == VK_CONTROL) ModifierState[1] = (DWORD)MessageData;
+            else if (MessageParam == VK_SHIFT) ModifierState[2] = (DWORD)MessageData;
             return 0;
         }
     case WM_IME_SETCONTEXT:
@@ -928,7 +928,7 @@ int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARA
             {
                 DWORD Size = GetComposition(Context, GCS_RESULTSTR, Text, 256);
                 Text[(Size & ~1u) / 2] = 0;
-                int Length = static_cast<int>(wcslen(Text));
+                int Length = (int)wcslen(Text);
                 RemoveComposition(GWindow, false, Length);
                 wcscpy(GComposition, Text);
                 SendComposition();
@@ -938,7 +938,7 @@ int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARA
             {
                 DWORD Size = GetComposition(Context, GCS_COMPSTR, Text, 256);
                 Text[(Size & ~1u) / 2] = 0;
-                int Length = static_cast<int>(wcslen(Text));
+                int Length = (int)wcslen(Text);
                 RemoveComposition(GWindow, false, Length);
                 wcscpy(GComposition, Text);
                 LONG AttributeSize = GetComposition(Context, GCS_COMPATTR, GCompositionAttributes, 256);
@@ -967,7 +967,7 @@ int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARA
                 if (GSupportLevel == 3)
                 {
                     SendComposition();
-                    SendKey(VK_LEFT, static_cast<unsigned>(wcslen(GComposition + GClientCaret)));
+                    SendKey(VK_LEFT, (unsigned)wcslen(GComposition + GClientCaret));
                 }
             }
             ImmReleaseContext(Window, Context);
@@ -1053,7 +1053,7 @@ static int ParseUnsigned(const char* Text)
         while (*Text >= '0' && *Text <= '9')
             Result = Result * 10 + *Text++ - '0';
     }
-    return static_cast<int>(Result);
+    return (int)Result;
 }
 
 static DWORD GetImeId(unsigned Index)
@@ -1061,7 +1061,7 @@ static DWORD GetImeId(unsigned Index)
     if (Index > 1) return 0;
     if (GImeIdLayout == GKeyboardLayout) return GImeId[Index];
     GImeIdLayout = GKeyboardLayout;
-    DWORD Layout = static_cast<DWORD>(reinterpret_cast<UINT_PTR>(GKeyboardLayout));
+    DWORD Layout = (DWORD)reinterpret_cast<UINT_PTR>(GKeyboardLayout);
     WORD Language = LOWORD(Layout);
     if (Layout == 0xe0080404 || Layout == 0xe0090404 || Layout == 0xe00e0804)
     {
@@ -1150,14 +1150,14 @@ static void SendKey(unsigned Key, unsigned Count)
 
 static void MoveCompositionCaretToEnd()
 {
-    SendKey(VK_RIGHT, static_cast<unsigned>(wcslen(GComposition) - GCompositionCursor));
+    SendKey(VK_RIGHT, (unsigned)(wcslen(GComposition) - GCompositionCursor));
 }
 
 // FUN_06714360(HWND, bool, int); the HWND parameter is real.
 static void RemoveComposition(HWND Window, bool bAll, int NewLength)
 {
     if (GSupportLevel != 3) return;
-    int Length = static_cast<int>(wcslen(GComposition));
+    int Length = (int)wcslen(GComposition);
     MoveCompositionCaretToEnd();
     if (bAll || GbInsertMode) NewLength = 0;
     if (NewLength < Length)
@@ -1196,7 +1196,7 @@ static void ResetComposition()
 
 static void FormatCandidate(wchar_t* Destination, int Number, const wchar_t* Source)
 {
-    *Destination++ = static_cast<wchar_t>(Number % 10 + L'0');
+    *Destination++ = (wchar_t)(Number % 10 + L'0');
     if (GbVerticalCandidates) *Destination++ = L' ';
     while (*Source) *Destination++ = *Source++;
     if (!GbVerticalCandidates) *Destination++ = L' ';
@@ -1231,7 +1231,7 @@ static DWORD AllocateCandidates(HIMC Context, DWORD Index, CANDIDATELIST** Outpu
     wchar_t* Next = reinterpret_cast<wchar_t*>(reinterpret_cast<BYTE*>(Converted) + List->dwOffset[0]);
     for (DWORD CandidateIndex = 0; CandidateIndex < List->dwCount; ++CandidateIndex)
     {
-        Converted->dwOffset[CandidateIndex] = static_cast<DWORD>(reinterpret_cast<BYTE*>(Next) - reinterpret_cast<BYTE*>(Converted));
+        Converted->dwOffset[CandidateIndex] = (DWORD)(reinterpret_cast<BYTE*>(Next) - reinterpret_cast<BYTE*>(Converted));
         const char* Text = reinterpret_cast<const char*>(List) + List->dwOffset[CandidateIndex];
         Next += MultiByteToWideChar(GCodePage, 0, Text, -1, Next, 256);
     }
@@ -1244,7 +1244,7 @@ static LONG GetComposition(HIMC Context, DWORD Kind, void* Output, DWORD Capacit
     if (GbUnicodeIme) return ImmGetCompositionStringW(Context, Kind, Output, Capacity);
     char Bytes[512];
     LONG Result = ImmGetCompositionStringA(Context, Kind, Bytes, sizeof(Bytes));
-    if (Kind == GCS_CURSORPOS) return static_cast<DWORD>(Result) >> 1;
+    if (Kind == GCS_CURSORPOS) return (DWORD)Result >> 1;
     if (Kind == GCS_COMPATTR)
     {
         char Text[512];
@@ -1252,12 +1252,12 @@ static LONG GetComposition(HIMC Context, DWORD Kind, void* Output, DWORD Capacit
         if (!TextResult) TextResult = ImmGetCompositionStringA(Context, GCS_RESULTSTR, Text, sizeof(Text));
         if (!TextResult) return Result;
         BYTE* Next = static_cast<BYTE*>(Output);
-        for (unsigned Index = 0; Index < static_cast<unsigned>(Result); ++Index)
+        for (unsigned Index = 0; Index < (unsigned)Result; ++Index)
         {
-            *Next++ = static_cast<BYTE>(Bytes[Index]);
-            if (GLeadBytes[static_cast<BYTE>(Text[Index])]) ++Index;
+            *Next++ = (BYTE)Bytes[Index];
+            if (GLeadBytes[(BYTE)Text[Index]]) ++Index;
         }
-        return static_cast<LONG>(Next - static_cast<BYTE*>(Output));
+        return (LONG)(Next - static_cast<BYTE*>(Output));
     }
     if ((Kind == GCS_COMPSTR || Kind == GCS_RESULTSTR) && Result)
     {
@@ -1269,7 +1269,7 @@ static LONG GetComposition(HIMC Context, DWORD Kind, void* Output, DWORD Capacit
 }
 static void UpdateReadingOrientation(DWORD Id)
 {
-    DWORD Layout = static_cast<DWORD>(reinterpret_cast<UINT_PTR>(GKeyboardLayout));
+    DWORD Layout = (DWORD)reinterpret_cast<UINT_PTR>(GKeyboardLayout);
     if (Layout == 0xe00e0804 || Layout == 0xe0090404 || !Id)
     {
         GbHorizontalReading = true;
@@ -1290,7 +1290,7 @@ static void UpdateReadingOrientation(DWORD Id)
     DWORD Type;
     if (RegQueryValueExA(Key, "keyboard mapping", NULL, &Type, reinterpret_cast<BYTE*>(&Mapping), &Size) == ERROR_SUCCESS)
     {
-        BYTE Value = static_cast<BYTE>(Mapping);
+        BYTE Value = (BYTE)Mapping;
         if ((Version <= 0x05000000 && (Value == 0x22 || Value == 0x23)) || ((Version == 0x05010000 || Version == 0x05020000) && Value >= 0x22 && Value <= 0x24))
             GbHorizontalReading = true;
     }
@@ -1303,7 +1303,7 @@ static void AssembleReading()
     GReading[0] = 0;
     for (int Index = 0; Index < GCandidateCount; ++Index)
     {
-        if (GCandidateSelection == Index) GReadingSelection = static_cast<int>(wcslen(GReading));
+        if (GCandidateSelection == Index) GReadingSelection = (int)wcslen(GReading);
         wcscat(GReading, GCandidates[Index]);
     }
 }

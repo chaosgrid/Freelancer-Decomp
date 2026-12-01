@@ -44,10 +44,10 @@ HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long Size, unsigned char** NewD
 {
     if (NewData != nullptr)
         *NewData = nullptr;
-    unsigned short Wanted = static_cast<unsigned short>(Size);
+    unsigned short Wanted = (unsigned short)Size;
     if (Wanted < GunBufferMinimum)
         Wanted = GunBufferMinimum;
-    const unsigned long Total = static_cast<unsigned long>(Wanted) + GunBufferHeaderSize;
+    const unsigned long Total = (unsigned long)Wanted + GunBufferHeaderSize;
     if (Total >= 0x10000)
         return E_INVALIDARG;
     unsigned long* const Block = static_cast<unsigned long*>(Allocator->Alloc(Total));
@@ -69,8 +69,8 @@ HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long Size, unsigned char** NewDa
     if (NewData != nullptr)
         *NewData = nullptr;
     const unsigned short Used = GetUsed();
-    const unsigned short Wanted = static_cast<unsigned short>(Size);
-    const unsigned long Total = static_cast<unsigned long>(Wanted) + GunBufferHeaderSize;
+    const unsigned short Wanted = (unsigned short)Size;
+    const unsigned long Total = (unsigned long)Wanted + GunBufferHeaderSize;
     if (Total >= 0x10000)
         return E_INVALIDARG;
     unsigned long* const Block = static_cast<unsigned long*>(Allocator->Realloc(Data - GunBufferHeaderSize, Total));
@@ -112,7 +112,7 @@ HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** Written, const void* Byt
 {
     HRESULT Result = S_OK;
     unsigned char* Position = nullptr;
-    const unsigned short Count = static_cast<unsigned short>(Length);
+    const unsigned short Count = (unsigned short)Length;
     if (Count == 0)
     {
         Result = E_FAIL;
@@ -125,7 +125,7 @@ HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** Written, const void* Byt
             if (AllocResult < 0)
                 return AllocResult;
         }
-        if (Count > static_cast<unsigned short>(GetFree()))
+        if (Count > (unsigned short)GetFree())
         {
             Result = E_FAIL;
         }
@@ -154,14 +154,14 @@ unsigned short CGunEndpointBuffer::GetUsed()
 {
     if (Data == nullptr)
         return 0;
-    return static_cast<unsigned short>(reinterpret_cast<uintptr_t>(WritePosition) - reinterpret_cast<uintptr_t>(GetBuffer()));
+    return (unsigned short)(reinterpret_cast<uintptr_t>(WritePosition) - reinterpret_cast<uintptr_t>(GetBuffer()));
 }
 
 // 0x10033ce0
 unsigned long CGunEndpointBuffer::GetFree()
 {
     const unsigned long Used = GetUsed();
-    return static_cast<unsigned long>(GetCapacity()) - Used;
+    return (unsigned long)GetCapacity() - Used;
 }
 
 // 0x10033d00
@@ -207,11 +207,11 @@ HRESULT CGunClientEndpoint::SendBuffer()
 // 0x10034060
 HRESULT CGunClientEndpoint::GrowFor(unsigned long Length, unsigned char** NewData)
 {
-    const unsigned long Wanted = static_cast<unsigned long>(GetUsed()) + static_cast<unsigned short>(Length);
-    const long Larger = static_cast<long>(GetCapacity()) * 3 / 2;
-    if (static_cast<long>(Wanted) > Larger)
-        return GrowBuffer(static_cast<unsigned long>(GetUsed()) + static_cast<unsigned short>(Length), NewData);
-    return GrowBuffer(static_cast<unsigned long>(static_cast<long>(GetCapacity()) * 3 / 2), NewData);
+    const unsigned long Wanted = (unsigned long)GetUsed() + (unsigned short)Length;
+    const long Larger = (long)GetCapacity() * 3 / 2;
+    if ((long)Wanted > Larger)
+        return GrowBuffer((unsigned long)GetUsed() + (unsigned short)Length, NewData);
+    return GrowBuffer((unsigned long)((long)GetCapacity() * 3 / 2), NewData);
 }
 
 // 0x10033e30: the original appends a record built from pieces; no path of the library calls it
@@ -320,7 +320,7 @@ unsigned long __stdcall CGunClientEndpoint::GetField_0x14()
 // 0x10033f60: the flush only when bytes wait (16-bit test).
 HRESULT __stdcall CGunClientEndpoint::Flush()
 {
-    if (static_cast<unsigned short>(GetUsed()) == 0)
+    if ((unsigned short)GetUsed() == 0)
         return S_OK;
     return SendBuffer();
 }

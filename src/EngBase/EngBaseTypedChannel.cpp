@@ -550,7 +550,7 @@ unsigned long FTypedChannel::Tick(float Dt)
         FChannelKeyBatch Batch;
         Batch.Count = KeyCount;
         // Retail copies (count & 0x1FFFFFFF) * 2 dwords.
-        std::memcpy(Batch.Keys, Keys, (KeyCount & 0x1FFFFFFFu) * 2 * sizeof(float));
+        std::memcpy(Batch.Keys, Keys, (KeyCount & 0x1FFFFFFF) * 2 * sizeof(float));
         Sink->OnKeys((unsigned long)((size_t)this),
                         (void*)((size_t)(SinkContext)),
                         &Batch);

@@ -82,7 +82,7 @@ HRESULT __stdcall GunXmlEscape(const wchar_t* Text, wchar_t** Escaped)
         if (Entity != nullptr)
         {
             wcscpy(&Out[Written], Entity);
-            Written += static_cast<unsigned long>(wcslen(Entity));
+            Written += (unsigned long)wcslen(Entity);
         }
         else
         {
@@ -118,7 +118,7 @@ HRESULT __stdcall GunXmlEscapeTree(CXmlDocument* Document, const wchar_t* Text, 
         if (Escaped != nullptr)
             *Escaped = const_cast<wchar_t*>(Text);
         if (LengthOut != nullptr)
-            *LengthOut = static_cast<unsigned long>(wcslen(Text));
+            *LengthOut = (unsigned long)wcslen(Text);
         return S_OK;
     }
     if (Escaped != nullptr)
@@ -133,7 +133,7 @@ HRESULT __stdcall GunXmlEscapeTree(CXmlDocument* Document, const wchar_t* Text, 
         const wchar_t* const Entity = EntityOf(Text[Index]);
         if (Entity != nullptr)
         {
-            const unsigned long EntityLength = static_cast<unsigned long>(wcslen(Entity));
+            const unsigned long EntityLength = (unsigned long)wcslen(Entity);
             if (Escaped != nullptr)
                 wcsncpy(&Out[Written], Entity, EntityLength);
             Written += EntityLength;

@@ -17,7 +17,7 @@ static unsigned int AddLimbRun(unsigned int* Dest, const unsigned int* Left, con
                                unsigned int Count, unsigned int CarryIn)
 {
     unsigned int Carry = CarryIn;
-    for (unsigned int Index = 0u; Index < Count; ++Index)
+    for (unsigned int Index = 0; Index < Count; ++Index)
     {
         const unsigned long long Sum = (unsigned long long)Left[Index] + Right[Index] + Carry;
         Dest[Index] = (unsigned int)Sum;
@@ -30,8 +30,8 @@ static unsigned int AddLimbRun(unsigned int* Dest, const unsigned int* Left, con
 static unsigned int SubtractLimbRun(unsigned int* Dest, const unsigned int* Left, const unsigned int* Right,
                                     unsigned int Count)
 {
-    unsigned int Borrow = 0u;
-    for (unsigned int Index = 0u; Index < Count; ++Index)
+    unsigned int Borrow = 0;
+    for (unsigned int Index = 0; Index < Count; ++Index)
     {
         const unsigned long long Need = (unsigned long long)Right[Index] + Borrow;
         const unsigned int Minuend = Left[Index];
@@ -45,10 +45,10 @@ static unsigned int SubtractLimbRun(unsigned int* Dest, const unsigned int* Left
 static unsigned int CopyLimbRunWithCarry(unsigned int* Dest, const unsigned int* Source, unsigned int Count,
                                          unsigned int Carry)
 {
-    for (unsigned int Index = 0u; Index < Count; ++Index)
+    for (unsigned int Index = 0; Index < Count; ++Index)
     {
         const unsigned int Value = Source[Index] + Carry;
-        Carry = (Carry != 0u && Value == 0u) ? 1u : 0u;
+        Carry = (Carry != 0 && Value == 0) ? 1u : 0u;
         Dest[Index] = Value;
     }
     return Carry;
@@ -58,19 +58,19 @@ static unsigned int CopyLimbRunWithCarry(unsigned int* Dest, const unsigned int*
 // left after the last one is dropped.
 static void RippleCarry(unsigned int* Limbs, unsigned int Carry, unsigned int Reach)
 {
-    for (unsigned int Index = 0u; Carry != 0u && Index < Reach; ++Index)
+    for (unsigned int Index = 0; Carry != 0 && Index < Reach; ++Index)
     {
-        Limbs[Index] = Limbs[Index] + 1u;
-        Carry = (Limbs[Index] == 0u) ? 1u : 0u;
+        Limbs[Index] = Limbs[Index] + 1;
+        Carry = (Limbs[Index] == 0) ? 1u : 0u;
     }
 }
 
 static void RippleBorrow(unsigned int* Limbs, unsigned int Borrow, unsigned int Reach)
 {
-    for (unsigned int Index = 0u; Borrow != 0u && Index < Reach; ++Index)
+    for (unsigned int Index = 0; Borrow != 0 && Index < Reach; ++Index)
     {
-        Borrow = (Limbs[Index] == 0u) ? 1u : 0u;
-        Limbs[Index] = Limbs[Index] - 1u;
+        Borrow = (Limbs[Index] == 0) ? 1u : 0u;
+        Limbs[Index] = Limbs[Index] - 1;
     }
 }
 
@@ -108,29 +108,29 @@ static unsigned int const GPowersOfThree[16] =
 static void CopyOrZeroBytes(unsigned int* Dest, unsigned int* Source, unsigned int ByteCount, int FillZero)
 {
     unsigned int Words = ByteCount >> 2;
-    unsigned int Tail = ByteCount & 3u;
+    unsigned int Tail = ByteCount & 3;
     unsigned int Index;
     unsigned char* DestBytes = (unsigned char*)(Dest + Words);
     unsigned int TailIndex;
     if (FillZero == 0)
     {
         unsigned char* SourceBytes = (unsigned char*)(Source + Words);
-        for (Index = 0u; Index < Words; Index = Index + 1u)
+        for (Index = 0; Index < Words; Index = Index + 1)
         {
             Dest[Index] = Source[Index];
         }
-        for (TailIndex = 0u; TailIndex < Tail; TailIndex = TailIndex + 1u)
+        for (TailIndex = 0; TailIndex < Tail; TailIndex = TailIndex + 1)
         {
             DestBytes[TailIndex] = SourceBytes[TailIndex];
         }
     }
     else
     {
-        for (Index = 0u; Index < Words; Index = Index + 1u)
+        for (Index = 0; Index < Words; Index = Index + 1)
         {
-            Dest[Index] = 0u;
+            Dest[Index] = 0;
         }
-        for (TailIndex = 0u; TailIndex < Tail; TailIndex = TailIndex + 1u)
+        for (TailIndex = 0; TailIndex < Tail; TailIndex = TailIndex + 1)
         {
             DestBytes[TailIndex] = 0;
         }
@@ -143,18 +143,18 @@ static void CopyOrZeroBytes(unsigned int* Dest, unsigned int* Source, unsigned i
 // when Dest is null and the limb calls are skipped.
 int __stdcall Movie_ExponentiateLimb(unsigned int* Base, unsigned int Exponent, unsigned int* Dest, unsigned int* Context)
 {
-    unsigned int MultiplyCount = 0u;
-    unsigned int SquareCount = 0u;
+    unsigned int MultiplyCount = 0;
+    unsigned int SquareCount = 0;
     unsigned int ByteCount;
     unsigned int* Source;
-    if (Exponent <= 1u)
+    if (Exponent <= 1)
     {
         if (Dest == 0)
         {
             return 0;
         }
         Source = Context + 0x451;
-        if (Exponent != 0u)
+        if (Exponent != 0)
         {
             Source = Base;
         }
@@ -165,10 +165,10 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* Base, unsigned int Exponent, 
 
     unsigned long BitIndex = 0;
     _BitScanReverse(&BitIndex, Exponent);
-    unsigned int Shift = BitIndex + 1u - 2u;
+    unsigned int Shift = BitIndex + 1 - 2u;
     unsigned int Top = Exponent >> Shift;
-    unsigned int TopIsThree = (Top == 3u) ? 1u : 0u;
-    unsigned int* Work = (unsigned int*)Movie_AllocateBlock(0x2e94u);
+    unsigned int TopIsThree = (Top == 3) ? 1u : 0u;
+    unsigned int* Work = (unsigned int*)Movie_AllocateBlock(0x2e94);
     if (Work == 0)
     {
         if (Dest != 0)
@@ -193,44 +193,44 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* Base, unsigned int Exponent, 
         Movie_EvaluateWindow(Base, LimbCount, Low, (unsigned char*)LowTail, Dispatch);
         Movie_MultiplyTermsModulo(Low, LowTail, Low, LowTail, Dest, Context, Scratch);
     }
-    SquareCount = 1u;
-    if (TopIsThree != 0u)
+    SquareCount = 1;
+    if (TopIsThree != 0)
     {
         if (Dest != 0)
         {
             Movie_MultiplyFactorModulo(Dest, Low, LowTail, Dest, Context, Scratch);
         }
-        MultiplyCount = 1u;
+        MultiplyCount = 1;
     }
-    if (Shift != 0u)
+    if (Shift != 0)
     {
-        unsigned int Window = 0u;
+        unsigned int Window = 0;
         if (Dest != 0)
         {
             Movie_EvaluateWindow(Dest, LimbCount, Second, (unsigned char*)SecondTail, Dispatch);
         }
-        while (Shift != 0u)
+        while (Shift != 0)
         {
-            Shift = Shift - 1u;
-            unsigned int Bit = (Exponent >> Shift) & 1u;
-            Window = Bit + Window * 2u;
+            Shift = Shift - 1;
+            unsigned int Bit = (Exponent >> Shift) & 1;
+            Window = Bit + Window * 2;
             // Above 3 the switch is skipped and the shift is tested again.
-            if (Window > 3u)
+            if (Window > 3)
             {
             }
-            else if (Window <= 1u)
+            else if (Window <= 1)
             {
                 if (Dest != 0)
                 {
                     Movie_MultiplyModulo(Dest, Dest, Dest, Context, Scratch);
                 }
-                SquareCount = SquareCount + 1u;
+                SquareCount = SquareCount + 1;
             }
-            else if (Window == 2u)
+            else if (Window == 2)
             {
-                MultiplyCount = MultiplyCount + 1u;
-                SquareCount = SquareCount + 1u;
-                Window = 0u;
+                MultiplyCount = MultiplyCount + 1;
+                SquareCount = SquareCount + 1;
+                Window = 0;
                 if (Dest != 0)
                 {
                     Movie_MultiplyFactorModulo(Dest, Low, LowTail, Dest, Context, Scratch);
@@ -239,33 +239,33 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* Base, unsigned int Exponent, 
             }
             else
             {
-                if (TopIsThree == 0u)
+                if (TopIsThree == 0)
                 {
                     if (Dest != 0)
                     {
                         Movie_MultiplyTermsModulo(Second, SecondTail, Low, LowTail, Temp, Context, Scratch);
                         Movie_EvaluateWindow(Temp, LimbCount, Second, (unsigned char*)SecondTail, Dispatch);
                     }
-                    TopIsThree = 1u;
-                    MultiplyCount = MultiplyCount + 1u;
+                    TopIsThree = 1;
+                    MultiplyCount = MultiplyCount + 1;
                 }
                 if (Dest != 0)
                 {
                     Movie_MultiplyModulo(Dest, Dest, Dest, Context, Scratch);
                     Movie_MultiplyFactorModulo(Dest, Second, SecondTail, Dest, Context, Scratch);
                 }
-                MultiplyCount = MultiplyCount + 1u;
-                SquareCount = SquareCount + 1u;
-                Window = 0u;
+                MultiplyCount = MultiplyCount + 1;
+                SquareCount = SquareCount + 1;
+                Window = 0;
             }
         }
-        if (Window != 0u)
+        if (Window != 0)
         {
             if (Dest != 0)
             {
                 Movie_MultiplyFactorModulo(Dest, Low, LowTail, Dest, Context, Scratch);
             }
-            MultiplyCount = MultiplyCount + 1u;
+            MultiplyCount = MultiplyCount + 1;
         }
     }
     Movie_FreeBlock(Work);
@@ -287,27 +287,27 @@ void __stdcall Movie_MultiplyWindows(unsigned int* Left, unsigned int* LeftTail,
     unsigned int Width = Dispatch[0];
     unsigned int Selector = Dispatch[2];
     GWidthProducts[Selector](Left, Right, Product, GPowersOfThree[Halvings]);
-    if (Halvings == 0u)
+    if (Halvings == 0)
     {
         return;
     }
     unsigned int Shift = Halvings;
     unsigned int* Factor = Dispatch + 2;
-    unsigned int const* Power = GPowersOfThree + (Halvings - 1u);
-    while (Shift != 0u)
+    unsigned int const* Power = GPowersOfThree + (Halvings - 1);
+    while (Shift != 0)
     {
         unsigned int Scale = *Power;
         unsigned int Half = Scale >> 1;
         Movie_FoldPartialProducts(
             Product,
-            Width >> (Shift & 31u),
+            Width >> (Shift & 31),
             Scale,
             (*Factor) << 1,
             (unsigned char*)LeftTail + Half,
             (unsigned char*)RightTail + Half);
         Power = Power - 1;
         Factor = Factor + 1;
-        Shift = Shift - 1u;
+        Shift = Shift - 1;
     }
 }
 
@@ -319,52 +319,52 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* Left, unsigned char* Left
     unsigned int Selector = Dispatch[2];
     unsigned int Halvings = Dispatch[1];
     FWidthProduct ProductFn = GWidthProducts[Selector];
-    if (Halvings == 0u)
+    if (Halvings == 0)
     {
         ProductFn(Left, Right, Product, 1u);
         return;
     }
 
-    unsigned int Slot = Dispatch[Halvings + 1u];
+    unsigned int Slot = Dispatch[Halvings + 1];
     unsigned int Width = Dispatch[0];
-    unsigned int Mask = (LeftMark[0] == RightMark[0]) ? 0u : 0xffffffffu;
-    ProductFn(Left + Slot, Right + Slot, Product + (Slot * 2u), GPowersOfThree[Halvings - 1u] << 1);
-    if (Halvings != 1u)
+    unsigned int Mask = (LeftMark[0] == RightMark[0]) ? 0 : 0xffffffff;
+    ProductFn(Left + Slot, Right + Slot, Product + (Slot * 2), GPowersOfThree[Halvings - 1] << 1);
+    if (Halvings != 1)
     {
         unsigned int Shift = Halvings;
-        unsigned int LeftTrips = Halvings - 1u;
-        unsigned int const* Power = GPowersOfThree + (Halvings - 2u);
+        unsigned int LeftTrips = Halvings - 1;
+        unsigned int const* Power = GPowersOfThree + (Halvings - 2);
         unsigned int* Factor = Dispatch + 2;
-        while (LeftTrips != 0u)
+        while (LeftTrips != 0)
         {
             unsigned int Current = Power[0];
             unsigned int Next = Power[1];
             unsigned int Sum = (Next >> 1) + Current;
             Movie_FoldPartialProducts(
-                Product + (Slot * 2u),
-                Width >> (Shift & 31u),
-                Current * 2u,
+                Product + (Slot * 2),
+                Width >> (Shift & 31),
+                Current * 2,
                 (*Factor) << 1,
                 LeftMark + Sum,
                 RightMark + Sum);
             Power = Power - 1;
             Factor = Factor + 1;
-            Shift = Shift - 1u;
-            LeftTrips = LeftTrips - 1u;
+            Shift = Shift - 1;
+            LeftTrips = LeftTrips - 1;
         }
     }
 
     unsigned int Half = Width >> 1;
-    unsigned int CarryOut = 0u;
-    unsigned int Adjust = 2u - Mask;
+    unsigned int CarryOut = 0;
+    unsigned int Adjust = 2 - Mask;
     unsigned int Index;
-    if (Half != 0u)
+    if (Half != 0)
     {
-        for (Index = 0u; Index < Half; Index = Index + 1u)
+        for (Index = 0; Index < Half; Index = Index + 1)
         {
             unsigned int FromMiddle = Middle[Index];
-            unsigned int FromSlot16 = Product[(Slot * 4u) + Index];
-            unsigned int FromSlot8 = Product[(Slot * 2u) + Index];
+            unsigned int FromSlot16 = Product[(Slot * 4) + Index];
+            unsigned int FromSlot8 = Product[(Slot * 2) + Index];
             unsigned int FromHalf = Product[Half + Index];
             // Four ADD / ADC 0 pairs: the low dword is the sum, the high one
             // counts the carries and is the next limb's Adjust.
@@ -376,8 +376,8 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* Left, unsigned char* Left
             unsigned int Sum = FromSlot8 + Mixed;
             Product[Index] = FromMiddle;
             Product[Half + Index] = FromMiddle;
-            Product[(Half * 2u) + Index] = Sum;
-            if (Mixed != 0u)
+            Product[(Half * 2) + Index] = Sum;
+            if (Mixed != 0)
             {
                 CarryOut = (Sum < Mixed) ? 1u : 0u;
             }
@@ -385,15 +385,15 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* Left, unsigned char* Left
     }
 
     unsigned int* AtHalf = Product + Half;
-    unsigned int* AtTwice = Product + (Half * 2u);
-    unsigned int* AtTriple = Product + (Half * 3u);
-    unsigned int* AtPair = Product + (Half + Slot * 2u);
-    if (Half != 0u)
+    unsigned int* AtTwice = Product + (Half * 2);
+    unsigned int* AtTriple = Product + (Half * 3);
+    unsigned int* AtPair = Product + (Half + Slot * 2);
+    if (Half != 0)
     {
         if (AtPair == AtTriple)
         {
             unsigned int Limb = AtTriple[0];
-            unsigned int Limit = 0xffffffffu - CarryOut;
+            unsigned int Limit = 0xffffffff - CarryOut;
             if (Limb > Limit)
             {
                 AddLimbs(AtPair, (int)Half, &CarryOut, 1, (int)AtTriple);
@@ -408,14 +408,14 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* Left, unsigned char* Left
             AddLimbs(AtPair, (int)Half, &CarryOut, 1, (int)AtTriple);
         }
     }
-    AddLimbs(AtHalf, (int)(Half * 3u), AtTwice, (int)(Half * 2u), (int)AtHalf);
-    if (Mask == 0u)
+    AddLimbs(AtHalf, (int)(Half * 3), AtTwice, (int)(Half * 2), (int)AtHalf);
+    if (Mask == 0)
     {
-        Movie_SubtractLimbsWide(AtHalf, (int)(Half * 3u), Product + (Slot * 4u), (int)(Half * 2u), (int)AtHalf);
+        Movie_SubtractLimbsWide(AtHalf, (int)(Half * 3), Product + (Slot * 4), (int)(Half * 2), (int)AtHalf);
     }
     else
     {
-        AddLimbs(AtHalf, (int)(Half * 3u), Product + (Slot * 4u), (int)(Half * 2u), (int)AtHalf);
+        AddLimbs(AtHalf, (int)(Half * 3), Product + (Slot * 4), (int)(Half * 2), (int)AtHalf);
     }
 }
 
@@ -426,7 +426,7 @@ void __stdcall Movie_EvaluateWindow(unsigned int* Source, unsigned int Count, un
 {
     unsigned int Depth = Dispatch[1];
     unsigned int Width = Dispatch[0];
-    unsigned int WordIndex = Dispatch[Depth + 2u];
+    unsigned int WordIndex = Dispatch[Depth + 2];
     if (Count > Width)
     {
         GMovieGraphCode = 0x37;
@@ -438,24 +438,24 @@ void __stdcall Movie_EvaluateWindow(unsigned int* Source, unsigned int Count, un
     unsigned int Gap = Width - Count;
     unsigned int GapBytes = Gap << 2;
     CopyOrZeroBytes(Dest + Count, 0, GapBytes, 1);
-    if (Depth == 0u)
+    if (Depth == 0)
     {
         return;
     }
 
-    unsigned int Level = 0u;
-    unsigned int* Factor = Dispatch + Depth + 1u;
+    unsigned int Level = 0;
+    unsigned int* Factor = Dispatch + Depth + 1;
     while (Level != Depth)
     {
         unsigned int Power = GPowersOfThree[Level];
         unsigned int Scale = *Factor;
         Movie_SubtractHalves(
             Dest + WordIndex,
-            Width >> ((Level + 1u) & 31u),
+            Width >> ((Level + 1) & 31u),
             Power,
             Scale,
             DestTail + (Power >> 1));
-        Level = Level + 1u;
+        Level = Level + 1;
         Factor = Factor - 1;
     }
 }
@@ -475,32 +475,32 @@ void __stdcall Movie_FoldPartialProducts(unsigned int* Products, unsigned int Ha
                                          unsigned int SlotWords, unsigned char* SignLeft,
                                          unsigned char* SignRight)
 {
-    const bool bUnrolled = (SlotWords - Half == Half) && (Half == 4u || Half == 3u);
-    if (!bUnrolled && (Half & 1u) != 0u)
+    const bool bUnrolled = (SlotWords - Half == Half) && (Half == 4 || Half == 3);
+    if (!bUnrolled && (Half & 1) != 0)
         return;
     const unsigned int Reach = bUnrolled ? Half : (Half >> 1);
 
-    for (unsigned int Group = 0u; Group < Groups; ++Group)
+    for (unsigned int Group = 0; Group < Groups; ++Group)
     {
-        unsigned int* Block = Products + 3u * SlotWords * Group;
+        unsigned int* Block = Products + 3 * SlotWords * Group;
         unsigned int* Second = Block + Half;
-        unsigned int* Third = Block + 2u * Half;
-        unsigned int* Top = Block + 3u * Half;
+        unsigned int* Third = Block + 2 * Half;
+        unsigned int* Top = Block + 3 * Half;
         const unsigned int* Square1 = Block + SlotWords;
-        const unsigned int* Cross = Block + 2u * SlotWords;
+        const unsigned int* Cross = Block + 2 * SlotWords;
 
         // Y = P0.high + P1 into the upper half.
-        const unsigned int CarryY = AddLimbRun(Third, Second, Square1, Half, 0u);
+        const unsigned int CarryY = AddLimbRun(Third, Second, Square1, Half, 0);
         CopyLimbRunWithCarry(Top, Square1 + Half, Half, CarryY);
         // Second quarter: P0.low + Y.low; third: Y.low + Y.high.
-        const unsigned int CarryMid = AddLimbRun(Second, Block, Third, Half, 0u);
+        const unsigned int CarryMid = AddLimbRun(Second, Block, Third, Half, 0);
         const unsigned int CarryHigh = AddLimbRun(Third, Third, Top, Half, CarryMid);
         RippleCarry(Top, CarryHigh, Reach);
 
         if (SignLeft[Group] == SignRight[Group])
-            RippleBorrow(Top, SubtractLimbRun(Second, Second, Cross, 2u * Half), Reach);
+            RippleBorrow(Top, SubtractLimbRun(Second, Second, Cross, 2 * Half), Reach);
         else
-            RippleCarry(Top, AddLimbRun(Second, Second, Cross, 2u * Half, 0u), Reach);
+            RippleCarry(Top, AddLimbRun(Second, Second, Cross, 2 * Half, 0), Reach);
     }
 }
 
@@ -513,31 +513,31 @@ void __stdcall Movie_SubtractHalves(unsigned int* Top, unsigned int Half, unsign
                                     unsigned int Stride, unsigned char* Signs)
 {
     unsigned int* Block = Top;
-    for (unsigned int Remaining = Blocks; Remaining != 0u; --Remaining)
+    for (unsigned int Remaining = Blocks; Remaining != 0; --Remaining)
     {
-        Block = Block - 3u * Stride;
+        Block = Block - 3 * Stride;
         const unsigned int* Low = Block;
         const unsigned int* High = Block + Half;
 
         bool bLowBelowHigh = false;
-        for (unsigned int Index = Half; Index != 0u; --Index)
+        for (unsigned int Index = Half; Index != 0; --Index)
         {
-            if (Low[Index - 1u] != High[Index - 1u])
+            if (Low[Index - 1] != High[Index - 1])
             {
-                bLowBelowHigh = Low[Index - 1u] < High[Index - 1u];
+                bLowBelowHigh = Low[Index - 1] < High[Index - 1];
                 break;
             }
         }
-        Signs[Remaining - 1u] = bLowBelowHigh ? 0xffu : 0x00u;
+        Signs[Remaining - 1] = bLowBelowHigh ? 0xffu : 0x00u;
         if (bLowBelowHigh)
-            SubtractLimbRun(Block + 2u * Stride, High, Low, Half);
+            SubtractLimbRun(Block + 2 * Stride, High, Low, Half);
         else
-            SubtractLimbRun(Block + 2u * Stride, Low, High, Half);
+            SubtractLimbRun(Block + 2 * Stride, Low, High, Half);
 
         if (Stride != Half)
         {
-            for (unsigned int Index = Half; Index != 0u; --Index)
-                Block[Stride + Index - 1u] = High[Index - 1u];
+            for (unsigned int Index = Half; Index != 0; --Index)
+                Block[Stride + Index - 1] = High[Index - 1];
         }
     }
 }

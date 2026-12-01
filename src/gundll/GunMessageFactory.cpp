@@ -80,13 +80,13 @@ HRESULT __stdcall GunParseMessage(const char* Data, unsigned long Size, CGunMess
     CGunMessage* Created = nullptr;
     if (Size == 0 || Data == nullptr || Data[Size - 1] != 0)
         return E_INVALIDARG;
-    HRESULT Result = GunUtf8ToWide(Data, static_cast<int>(Size), &Wide);
+    HRESULT Result = GunUtf8ToWide(Data, (int)Size, &Wide);
     if (Result >= 0)
     {
         const size_t Converted = wcslen(Wide) + 1;
         if (Converted < Size)
             memset(Wide + Converted, 0, (Size - Converted) * sizeof(wchar_t));
-        Result = GunXmlParse(Wide, static_cast<int>(Size), true, &Document, nullptr, nullptr);
+        Result = GunXmlParse(Wide, (int)Size, true, &Document, nullptr, nullptr);
         if (Result >= 0)
         {
             Wide = nullptr;

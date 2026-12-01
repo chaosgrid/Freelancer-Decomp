@@ -944,7 +944,7 @@ void InitializeTexturePropertyRecords(FShadingPropertyRecord* Records)
                                 kMaterialParamTextureName, nullptr,
                                 kMaterialParamTextureName, nullptr);
     SetSinglePassPropertyRecord(Records[kNebulaTextureWrap], 0, "Dt_flags", "Texture Wrap Mode",
-                                kMaterialParamWrapMode, (const void*)4UL,
+                                kMaterialParamWrapMode, (const void*)4,
                                 kMaterialParamWrapMode, nullptr,
                                 kMaterialParamWrapMode, nullptr);
     SetSinglePassPropertyRecord(Records[kNebulaTextureAddressU], kMaterialParamFlagAddressU, "Dt_flags", "Texture U Address Mode",
@@ -1506,13 +1506,13 @@ namespace
         Desc.Creation = CREATE_ALWAYS;
         const int Handle = FileSystem->OpenByDesc(&Desc);
         if (Handle == -1)
-            return (GENRESULT)0x80004005UL;
+            return (GENRESULT)0x80004005;
         unsigned long BytesWritten;
         const int WriteResult = FileSystem->Write(
             (unsigned long)Handle, Buffer, Size, &BytesWritten, nullptr);
         const bool bSuccess = WriteResult != 0 && BytesWritten == Size;
         FileSystem->CloseFile(Handle);
-        return bSuccess ? GR_OK : (GENRESULT)0x80004005UL;
+        return bSuccess ? GR_OK : (GENRESULT)0x80004005;
     }
 }
 

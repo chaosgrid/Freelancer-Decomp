@@ -86,7 +86,7 @@ namespace
     // Every caller turns the bit count into bytes the same way: (bits + 7) >> 3.
     unsigned long FormatBytes(const unsigned long* Format)
     {
-        return (FormatBits(*Format) + 7u) >> 3;
+        return (FormatBits(*Format) + 7) >> 3;
     }
 
     // FUN_06f81a70 thiscall RET 4: *this = *param (one dword). Used to pass a PixelFormat by value.
@@ -271,7 +271,7 @@ namespace
             {
                 const char* Iid;
                 unsigned long ByteOffset;
-                enum : unsigned long { kIndirect = 0x80000000u }; // ByteOffset bit: follow the pointer at the offset
+                enum : unsigned long { kIndirect = 0x80000000 }; // ByteOffset bit: follow the pointer at the offset
             };
             static const FQiEntry Table[] = {
                 {Iids::BigImage2, 0}, // 06f830e4 / 06f830e8
@@ -455,13 +455,13 @@ namespace
         // FUN_06f82690: converted G, R, B order; packs 0xFFRRGGBB. Retail returns this in EAX.
         GENRESULT DACOM_API SetColor(const float* Rgb) override
         {
-            unsigned long Packed = (unsigned long)(FtolLow((double)(Rgb[1]) * 255.0)) & 0xFFu;
+            unsigned long Packed = (unsigned long)(FtolLow((double)(Rgb[1]) * 255.0)) & 0xFF;
             unsigned long Red = (unsigned long)(FtolLow((double)(Rgb[0]) * 255.0));
-            Red = Red | 0xFFFFFF00u;
+            Red = Red | 0xFFFFFF00;
             Red = Red << 8;
             Packed = Packed | Red;
             Packed = Packed << 8;
-            const unsigned long Blue = (unsigned long)(FtolLow((double)(Rgb[2]) * 255.0)) & 0xFFu;
+            const unsigned long Blue = (unsigned long)(FtolLow((double)(Rgb[2]) * 255.0)) & 0xFF;
             Packed = Packed | Blue;
             PackedRgb_ = Packed;
             return (GENRESULT)((intptr_t)(static_cast<IBigImage2*>(this)));

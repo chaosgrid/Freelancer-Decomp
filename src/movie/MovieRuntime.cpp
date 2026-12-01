@@ -116,7 +116,7 @@ static int GMovieMbCodePage = 1;
 static int GMovieLocaleUseOs = 0;
 static LONG GMovieLocaleRefs = 0;
 static int GMovieLocaleOwned = 0;
-static DWORD GMovieTlsIndex = 0xFFFFFFFFu;
+static DWORD GMovieTlsIndex = 0xFFFFFFFF;
 
 static int* MovieErrnoSlot();
 
@@ -265,7 +265,7 @@ static int MovieLcMapString(unsigned int Locale, unsigned int Flags, const char*
     {
         return 0;
     }
-    unsigned int WideBytes = ((unsigned int)WideCount * 2u + 3u) & ~3u;
+    unsigned int WideBytes = ((unsigned int)WideCount * 2 + 3u) & ~3u;
     wchar_t* Wide = nullptr;
     __try
     {
@@ -288,7 +288,7 @@ static int MovieLcMapString(unsigned int Locale, unsigned int Flags, const char*
     {
         return 0;
     }
-    if ((Flags & 0x400u) != 0)
+    if ((Flags & 0x400) != 0)
     {
         if (DestCount == 0)
         {
@@ -304,7 +304,7 @@ static int MovieLcMapString(unsigned int Locale, unsigned int Flags, const char*
         }
         return Mapped;
     }
-    unsigned int OutBytes = ((unsigned int)Mapped * 2u + 3u) & ~3u;
+    unsigned int OutBytes = ((unsigned int)Mapped * 2 + 3u) & ~3u;
     wchar_t* OutWide = nullptr;
     __try
     {
@@ -344,14 +344,14 @@ static unsigned int MovieCrtToUpperOs(unsigned int Byte)
     {
         if ((int)Byte >= 0x61 && (int)Byte <= 0x7A)
         {
-            return Byte - 0x20u;
+            return Byte - 0x20;
         }
         return Byte;
     }
-    if (Byte < 0x100u)
+    if (Byte < 0x100)
     {
-        unsigned int Low = (unsigned int)MovieCtypeWord(Byte) & 0xFFu;
-        if ((Low & 2u) == 0)
+        unsigned int Low = (unsigned int)MovieCtypeWord(Byte) & 0xFF;
+        if ((Low & 2) == 0)
         {
             return Byte;
         }
@@ -364,7 +364,7 @@ static unsigned int MovieCrtToUpperOs(unsigned int Byte)
     Bytes[2] = 0;
     Bytes[3] = 0;
     int Count = 1;
-    if ((High & 0x80u) != 0)
+    if ((High & 0x80) != 0)
     {
         Bytes[0] = (char)Lead;
         Bytes[1] = (char)Byte;
@@ -379,7 +379,7 @@ static unsigned int MovieCrtToUpperOs(unsigned int Byte)
     Out[1] = 0;
     Out[2] = 0;
     Out[3] = 0;
-    int Mapped = MovieLcMapString(GMovieLocaleUseOs, 0x200u, Bytes, Count, Out, 3, 0, 1);
+    int Mapped = MovieLcMapString(GMovieLocaleUseOs, 0x200, Bytes, Count, Out, 3, 0, 1);
     if (Mapped == 0)
     {
         return Byte;
@@ -398,7 +398,7 @@ static unsigned int MovieCrtToUpper(unsigned int Byte)
     {
         if ((int)Byte >= 0x61 && (int)Byte <= 0x7A)
         {
-            return Byte - 0x20u;
+            return Byte - 0x20;
         }
         return Byte;
     }
@@ -436,7 +436,7 @@ static int MovieCrtStrtol(const char* Text, char** End, int Base)
     }
     if (Byte == (unsigned int)'-')
     {
-        Flags = Flags | 2u;
+        Flags = Flags | 2;
         Byte = (unsigned char)*Cursor;
         Cursor = Cursor + 1;
     }
@@ -473,7 +473,7 @@ static int MovieCrtStrtol(const char* Text, char** End, int Base)
         Byte = (unsigned char)Cursor[1];
         Cursor = Cursor + 2;
     }
-    unsigned int Limit = 0xFFFFFFFFu / (unsigned int)Base;
+    unsigned int Limit = 0xFFFFFFFF / (unsigned int)Base;
     unsigned int Value = 0;
     const char* Start = Text;
     for (;;)
@@ -495,20 +495,20 @@ static int MovieCrtStrtol(const char* Text, char** End, int Base)
         {
             break;
         }
-        Flags = Flags | 8u;
-        if (Value < Limit || (Value == Limit && Digit <= (0xFFFFFFFFu % (unsigned int)Base)))
+        Flags = Flags | 8;
+        if (Value < Limit || (Value == Limit && Digit <= (0xFFFFFFFF % (unsigned int)Base)))
         {
             Value = Value * (unsigned int)Base + Digit;
         }
         else
         {
-            Flags = Flags | 4u;
+            Flags = Flags | 4;
         }
         Byte = (unsigned char)*Cursor;
         Cursor = Cursor + 1;
     }
     Cursor = Cursor - 1;
-    if ((Flags & 8u) == 0)
+    if ((Flags & 8) == 0)
     {
         if (End != nullptr)
         {
@@ -516,23 +516,23 @@ static int MovieCrtStrtol(const char* Text, char** End, int Base)
         }
         Value = 0;
     }
-    else if ((Flags & 4u) != 0 || ((Flags & 1u) == 0 && (((Flags & 2u) != 0 && Value > 0x80000000u) || ((Flags & 2u) == 0 && Value > 0x7FFFFFFFu))))
+    else if ((Flags & 4) != 0 || ((Flags & 1) == 0 && (((Flags & 2) != 0 && Value > 0x80000000) || ((Flags & 2) == 0 && Value > 0x7FFFFFFF))))
     {
         *MovieErrnoSlot() = 0x22;
-        if ((Flags & 1u) != 0)
+        if ((Flags & 1) != 0)
         {
-            Value = 0xFFFFFFFFu;
+            Value = 0xFFFFFFFF;
         }
         else
         {
-            Value = 0x7FFFFFFFu + ((Flags & 2u) != 0 ? 1u : 0u);
+            Value = 0x7FFFFFFFu + ((Flags & 2) != 0 ? 1u : 0u);
         }
     }
     if (End != nullptr)
     {
         *End = (char*)Cursor;
     }
-    if ((Flags & 2u) != 0)
+    if ((Flags & 2) != 0)
     {
         return -(int)Value;
     }
@@ -560,7 +560,7 @@ static int MovieSbhCommit(FMovieSbhGroup* Group);
 
 static uint32_t MovieSbhMask(int Index)
 {
-    return 0x80000000u >> (Index & 0x1F);
+    return 0x80000000 >> (Index & 0x1F);
 }
 
 static void MovieSbhClearBit(FMovieSbhGroup* Group, uint8_t* Header, int Region, int Bit)
@@ -657,7 +657,7 @@ static FMovieSbhGroup* MovieSbhGrow()
         HeapFree(GMovieCrtHeap, 0, Group->Header);
         return nullptr;
     }
-    Group->CommitMap = 0xFFFFFFFFu;
+    Group->CommitMap = 0xFFFFFFFF;
     Group->BitmapLo = 0;
     Group->BitmapHi = 0;
     GMovieSbhCount = GMovieSbhCount + 1;
@@ -732,18 +732,18 @@ static int MovieSbhCommit(FMovieSbhGroup* Group)
 static void* MovieSbhAlloc(unsigned int Size)
 {
     FMovieSbhGroup* End = GMovieSbhGroups + GMovieSbhCount;
-    uint32_t Rounded = (Size + 0x17u) & 0xFFFFFFF0u;
+    uint32_t Rounded = (Size + 0x17) & 0xFFFFFFF0;
     int Index = (int)(Rounded >> 4) - 1;
     uint32_t MaskLo;
     uint32_t MaskHi;
     if (Index < 0x20)
     {
-        MaskLo = 0xFFFFFFFFu >> (Index & 0x1F);
-        MaskHi = 0xFFFFFFFFu;
+        MaskLo = 0xFFFFFFFF >> (Index & 0x1F);
+        MaskHi = 0xFFFFFFFF;
     }
     else
     {
-        MaskHi = 0xFFFFFFFFu >> ((Index - 0x20) & 0x1F);
+        MaskHi = 0xFFFFFFFF >> ((Index - 0x20) & 0x1F);
         MaskLo = 0;
     }
 
@@ -877,7 +877,7 @@ static FMovieSbhGroup* MovieSbhFind(void* Block)
     while (Group < End)
     {
         uint32_t Delta = (uint32_t)((uint8_t*)Block - Group->Region);
-        if (Delta < 0x100000u)
+        if (Delta < 0x100000)
         {
             return Group;
         }
@@ -895,7 +895,7 @@ static void MovieSbhFree(FMovieSbhGroup* Group, void* Block)
     int32_t* Desc = (int32_t*)(Header + Region * 0x204 + 0x144);
     uint32_t HeaderWord = (uint32_t)*Front;
     uint32_t Size = HeaderWord - 1;
-    if ((Size & 1u) != 0)
+    if ((Size & 1) != 0)
     {
         return;
     }
@@ -903,7 +903,7 @@ static void MovieSbhFree(FMovieSbhGroup* Group, void* Block)
     uint32_t PrevWord = *(uint32_t*)((uint8_t*)Block - 8);
     int32_t* Chunk = Front;
     int NextIndex = 0;
-    if ((NextWord & 1u) == 0)
+    if ((NextWord & 1) == 0)
     {
         int ClassIndex = ((int)NextWord >> 4) - 1;
         if (ClassIndex > 0x3F)
@@ -929,7 +929,7 @@ static void MovieSbhFree(FMovieSbhGroup* Group, void* Block)
         NextIndex = 0x3F;
     }
     int PrevIndex = NextIndex;
-    if ((PrevWord & 1u) == 0)
+    if ((PrevWord & 1) == 0)
     {
         Chunk = (int32_t*)((uint8_t*)Front - PrevWord);
         PrevIndex = ((int)PrevWord >> 4) - 1;
@@ -953,7 +953,7 @@ static void MovieSbhFree(FMovieSbhGroup* Group, void* Block)
             *(int32_t*)(Chunk[1] + 8) = Chunk[2];
         }
     }
-    if (((PrevWord & 1u) != 0) || (PrevIndex != NextIndex))
+    if (((PrevWord & 1) != 0) || (PrevIndex != NextIndex))
     {
         int32_t* Head = Desc + NextIndex * 2;
         Chunk[1] = Head[1];
@@ -980,9 +980,9 @@ static void MovieSbhFree(FMovieSbhGroup* Group, void* Block)
         *(GMovieSbhDecommit->Header + 0x43) = (uint8_t)(HiCount - 1);
         if (*(GMovieSbhDecommit->Header + 0x43) == 0)
         {
-            GMovieSbhDecommit->BitmapHi = GMovieSbhDecommit->BitmapHi & 0xFFFFFFFEu;
+            GMovieSbhDecommit->BitmapHi = GMovieSbhDecommit->BitmapHi & 0xFFFFFFFE;
         }
-        if (GMovieSbhDecommit->CommitMap == 0xFFFFFFFFu)
+        if (GMovieSbhDecommit->CommitMap == 0xFFFFFFFF)
         {
             VirtualFree(GMovieSbhDecommit->Region, 0, 0x8000);
             HeapFree(GMovieCrtHeap, 0, GMovieSbhDecommit->Header);
@@ -1140,7 +1140,7 @@ static int GMovieOldSbhImageReady = 0;
 
 static uint8_t* MovieOldSbhSentinelValue()
 {
-    return (uint8_t*)(uintptr_t)0xFFFFFFFFu;
+    return (uint8_t*)(uintptr_t)0xFFFFFFFF;
 }
 
 // Image: next/prev of 06addc50 point at themselves, and the region dword is -1.
@@ -1190,9 +1190,9 @@ static void MovieOldSbhTrim(int Limit)
             int PageOff = 0x3FF000;
             for (;;)
             {
-                if (Pair[0] == 0xF0u && VirtualFree(Desc->Region + PageOff, 0x1000, 0x4000) != 0)
+                if (Pair[0] == 0xF0 && VirtualFree(Desc->Region + PageOff, 0x1000, 0x4000) != 0)
                 {
-                    Pair[0] = 0xFFFFFFFFu;
+                    Pair[0] = 0xFFFFFFFF;
                     GMovieOldSbhFullPages = GMovieOldSbhFullPages - 1;
                     if (Desc->CommitCursor == nullptr || Desc->CommitCursor > Pair)
                     {
@@ -1214,11 +1214,11 @@ static void MovieOldSbhTrim(int Limit)
             }
             FMovieOldSbhDesc* Current = Desc;
             Desc = Desc->Prev;
-            if (Freed != 0 && Current->PageInfo[0] == 0xFFFFFFFFu)
+            if (Freed != 0 && Current->PageInfo[0] == 0xFFFFFFFF)
             {
                 uint32_t* Scan = (uint32_t*)((uint8_t*)Current + 0x20);
                 int Count = 1;
-                while (Count < 0x400 && *Scan == 0xFFFFFFFFu)
+                while (Count < 0x400 && *Scan == 0xFFFFFFFF)
                 {
                     Count = Count + 1;
                     Scan = Scan + 2;
@@ -1365,7 +1365,7 @@ static void MovieOldSbhFree(FMovieOldSbhDesc* Desc, uint8_t* Page, uint8_t* Head
     Pair[0] = Pair[0] + *Header;
     *Header = 0;
     Pair[1] = 0xF1;
-    if (Pair[0] == 0xF0u)
+    if (Pair[0] == 0xF0)
     {
         GMovieOldSbhFullPages = GMovieOldSbhFullPages + 1;
         if (GMovieOldSbhFullPages == 0x20)
@@ -1378,7 +1378,7 @@ static void MovieOldSbhFree(FMovieOldSbhDesc* Desc, uint8_t* Page, uint8_t* Head
 // 06ad51eb. User pointer from the class byte: (header + 8) << 4 - page * 15.
 static uint8_t* MovieOldSbhUser(uint8_t* Page, uint8_t* Header)
 {
-    uintptr_t Encoded = ((uintptr_t)(Header + 8) << 4) - ((uintptr_t)Page * 15u);
+    uintptr_t Encoded = ((uintptr_t)(Header + 8) << 4) - ((uintptr_t)Page * 15);
     return (uint8_t*)Encoded;
 }
 
@@ -1581,7 +1581,7 @@ static uint8_t* MovieOldSbhAlloc(unsigned int Class)
         uint8_t* Page = Created->Region;
         Page[8] = (uint8_t)Class;
         *(uint8_t**)Page = Page + Class + 8;
-        *(uint32_t*)(Page + 4) = 0xF0u - Class;
+        *(uint32_t*)(Page + 4) = 0xF0 - Class;
         GMovieOldSbhRover = Created;
         uint32_t* FirstPair = (uint32_t*)((uint8_t*)Created + 0x18);
         FirstPair[0] = FirstPair[0] - (unsigned int)(uint8_t)Class;
@@ -1593,13 +1593,13 @@ static uint8_t* MovieOldSbhAlloc(unsigned int Class)
     int ByteOff = (int)((uint8_t*)Cursor - (uint8_t*)Desc) - 0x18;
     uint8_t* Page = Desc->Region + ((ByteOff >> 3) << 12);
     uint32_t* Scan = Cursor;
-    if (*Scan == 0xFFFFFFFFu)
+    if (*Scan == 0xFFFFFFFF)
     {
         while (Count < 0x10)
         {
             Scan = Scan + 2;
             Count = Count + 1;
-            if (*Scan != 0xFFFFFFFFu)
+            if (*Scan != 0xFFFFFFFF)
             {
                 break;
             }
@@ -1620,9 +1620,9 @@ static uint8_t* MovieOldSbhAlloc(unsigned int Class)
         {
             Header[0xF4] = (uint8_t)(Header[0xF4] | 0xFF);
             *(uint8_t**)(Header - 4) = Header + 4;
-            *(uint32_t*)Header = 0xF0u;
-            Info[0] = 0xF0u;
-            Info[1] = 0xF1u;
+            *(uint32_t*)Header = 0xF0;
+            Info[0] = 0xF0;
+            Info[1] = 0xF1;
             Header = Header + 0x1000;
             Info = Info + 2;
             Left = Left - 1;
@@ -1633,7 +1633,7 @@ static uint8_t* MovieOldSbhAlloc(unsigned int Class)
     uint32_t* NextFree = Info;
     while ((uint8_t*)NextFree < (uint8_t*)Limit)
     {
-        if (*NextFree == 0xFFFFFFFFu)
+        if (*NextFree == 0xFFFFFFFF)
         {
             break;
         }
@@ -1733,8 +1733,8 @@ static unsigned int MovieRoundHeapSize(unsigned int Size)
     {
         Size = 1;
     }
-    Size = Size + 0x0Fu;
-    Size = (Size & 0xFFFFFF00u) | (Size & 0xF0u);
+    Size = Size + 0x0F;
+    Size = (Size & 0xFFFFFF00) | (Size & 0xF0);
     return Size;
 }
 
@@ -1766,9 +1766,9 @@ static void* MovieHeapAlloc(unsigned int Size)
         unsigned int Rounded = 0x10;
         if (Size != 0)
         {
-            Rounded = (Size + 0x0Fu) & 0xFFFFFFF0u;
+            Rounded = (Size + 0x0F) & 0xFFFFFFF0;
         }
-        if (Rounded <= 0x1E0u)
+        if (Rounded <= 0x1E0)
         {
             MovieLock(9);
             void* Block = nullptr;
@@ -1797,18 +1797,18 @@ static void* MovieCrtCalloc(unsigned int Count, unsigned int Size)
 {
     unsigned int Product = Count * Size;
     unsigned int Ask = Product;
-    if (Product <= 0xFFFFFFE0u)
+    if (Product <= 0xFFFFFFE0)
     {
         if (Ask == 0)
         {
             Ask = 1;
         }
-        Ask = (Ask + 0x0Fu) & 0xFFFFFFF0u;
+        Ask = (Ask + 0x0F) & 0xFFFFFFF0;
     }
     for (;;)
     {
         void* Block = nullptr;
-        if (Ask <= 0xFFFFFFE0u)
+        if (Ask <= 0xFFFFFFE0)
         {
             if (GMovieHeapKind == 3 && Product <= GMovieSbhThreshold)
             {
@@ -1826,7 +1826,7 @@ static void* MovieCrtCalloc(unsigned int Count, unsigned int Size)
                     memset(Block, 0, Product);
                 }
             }
-            else if (GMovieHeapKind == 2 && Ask <= 0x1E0u)
+            else if (GMovieHeapKind == 2 && Ask <= 0x1E0)
             {
                 MovieLock(9);
                 __try
@@ -1861,7 +1861,7 @@ static void* MovieCrtCalloc(unsigned int Count, unsigned int Size)
 // 06ad0965 __nh_malloc. Does not throw.
 static void* MovieNhMalloc(unsigned int Size, int NhFlag)
 {
-    if (Size > 0xFFFFFFE0u)
+    if (Size > 0xFFFFFFE0)
     {
         return nullptr;
     }
@@ -2014,7 +2014,7 @@ static void MovieRuntimeError(unsigned int Code)
         WriteFile(Err, Text, (DWORD)strlen(Text), &Written, nullptr);
         return;
     }
-    if (Code == 0xFCu)
+    if (Code == 0xFC)
     {
         return;
     }
@@ -2023,7 +2023,7 @@ static void MovieRuntimeError(unsigned int Code)
     {
         strcpy(Name, "<program name unknown>");
     }
-    if (strlen(Name) + 1u > 0x3Cu)
+    if (strlen(Name) + 1 > 0x3Cu)
     {
         char* Tail = Name + strlen(Name) - 0x3B;
         strncpy(Tail, "...", 3);
@@ -2157,16 +2157,16 @@ static_assert(offsetof(FMovieXcptAct, Signal) == 4, "FUN_06ad79e5 compares [reco
 
 // DAT_06adfc80. Ten records, then the separate counts at 06adfcf8 / 06adfcfc / 06adfd04.
 static FMovieXcptAct GMovieXcptAct[0x0A] = {
-    {0xC0000005u, 0x0Bu, 0},
-    {0xC000001Du, 0x04u, 0},
-    {0xC0000096u, 0x04u, 0},
-    {0xC000008Du, 0x08u, 0},
-    {0xC000008Eu, 0x08u, 0},
-    {0xC000008Fu, 0x08u, 0},
-    {0xC0000090u, 0x08u, 0},
-    {0xC0000091u, 0x08u, 0},
-    {0xC0000092u, 0x08u, 0},
-    {0xC0000093u, 0x08u, 0},
+    {0xC0000005, 0x0Bu, 0},
+    {0xC000001D, 0x04u, 0},
+    {0xC0000096, 0x04u, 0},
+    {0xC000008D, 0x08u, 0},
+    {0xC000008E, 0x08u, 0},
+    {0xC000008F, 0x08u, 0},
+    {0xC0000090, 0x08u, 0},
+    {0xC0000091, 0x08u, 0},
+    {0xC0000092, 0x08u, 0},
+    {0xC0000093, 0x08u, 0},
 };
 static int GMovieFpeFirst = 3;
 static int GMovieFpeSpan = 7;
@@ -2222,7 +2222,7 @@ static FMovieThreadData* MovieGetPtd()
         else
         {
             MovieInitPtd(Ptd);
-            Ptd->ThreadHandle = Ptd->ThreadHandle | 0xFFFFFFFFu;
+            Ptd->ThreadHandle = Ptd->ThreadHandle | 0xFFFFFFFF;
             Ptd->ThreadId = GetCurrentThreadId();
         }
     }
@@ -2236,7 +2236,7 @@ static int MovieInitThreadData()
     MovieInitStaticLocks();
     DWORD Index = TlsAlloc();
     GMovieTlsIndex = Index;
-    if (Index == 0xFFFFFFFFu)
+    if (Index == 0xFFFFFFFF)
     {
         return 0;
     }
@@ -2250,7 +2250,7 @@ static int MovieInitThreadData()
         return 0;
     }
     MovieInitPtd(Ptd);
-    Ptd->ThreadHandle = Ptd->ThreadHandle | 0xFFFFFFFFu;
+    Ptd->ThreadHandle = Ptd->ThreadHandle | 0xFFFFFFFF;
     Ptd->ThreadId = GetCurrentThreadId();
     return 1;
 }
@@ -2528,16 +2528,16 @@ static unsigned int MovieMsize(void* Block)
 static int MovieSbhResize(FMovieSbhGroup* Group, void* Block, unsigned int Size)
 {
     uint8_t* Header = Group->Header;
-    unsigned int Rounded = (Size + 0x17u) & 0xFFFFFFF0u;
+    unsigned int Rounded = (Size + 0x17) & 0xFFFFFFF0;
     int Region = (int)(((uint8_t*)Block - Group->Region) >> 15);
     int32_t* Desc = (int32_t*)(Header + Region * 0x204 + 0x144);
     int32_t* Front = (int32_t*)((uint8_t*)Block - 4);
-    uint32_t Have = (uint32_t)*Front - 1u;
+    uint32_t Have = (uint32_t)*Front - 1;
     uint32_t NextWord = *(uint32_t*)((uint8_t*)Front + Have);
     int32_t* NextBlock = (int32_t*)((uint8_t*)Front + Have);
     if ((int)Have < (int)Rounded)
     {
-        if ((NextWord & 1u) != 0 || (int)(NextWord + Have) < (int)Rounded)
+        if ((NextWord & 1) != 0 || (int)(NextWord + Have) < (int)Rounded)
         {
             return 0;
         }
@@ -2573,21 +2573,21 @@ static int MovieSbhResize(FMovieSbhGroup* Group, void* Block, unsigned int Size)
             *Piece = Remain;
             *(int32_t*)((uint8_t*)Piece + Remain - 4) = Remain;
         }
-        *(uint32_t*)((uint8_t*)Block - 4) = Rounded + 1u;
-        *(uint32_t*)((uint8_t*)Block + Rounded - 8) = Rounded + 1u;
+        *(uint32_t*)((uint8_t*)Block - 4) = Rounded + 1;
+        *(uint32_t*)((uint8_t*)Block + Rounded - 8) = Rounded + 1;
     }
     else if ((int)Rounded < (int)Have)
     {
         int Remain = (int)Have - (int)Rounded;
-        *(uint32_t*)((uint8_t*)Block - 4) = Rounded + 1u;
+        *(uint32_t*)((uint8_t*)Block - 4) = Rounded + 1;
         int32_t* Piece = (int32_t*)((uint8_t*)Block - 4 + Rounded);
         int NewIndex = (Remain >> 4) - 1;
-        *(uint32_t*)((uint8_t*)Piece - 4) = Rounded + 1u;
+        *(uint32_t*)((uint8_t*)Piece - 4) = Rounded + 1;
         if (NewIndex > 0x3F)
         {
             NewIndex = 0x3F;
         }
-        if ((NextWord & 1u) == 0)
+        if ((NextWord & 1) == 0)
         {
             int NextIndex = ((int)NextWord >> 4) - 1;
             if (NextIndex > 0x3F)
@@ -2680,7 +2680,7 @@ static unsigned int MovieHeapCopyLength(void* Block, unsigned int Size, int OldK
     unsigned int Have = 0;
     if (OldKind == 3)
     {
-        Have = *(uint32_t*)((uint8_t*)Block - 4) - 1u;
+        Have = *(uint32_t*)((uint8_t*)Block - 4) - 1;
     }
     else
     {
@@ -2711,7 +2711,7 @@ static void* MovieHeapRealloc(void* Block, unsigned int Size)
         Result = nullptr;
         if (GMovieHeapKind == 3)
         {
-            if (Size <= 0xFFFFFFE0u)
+            if (Size <= 0xFFFFFFE0)
             {
                 MovieLock(9);
                 FMovieSbhGroup* Group = nullptr;
@@ -2745,7 +2745,7 @@ static void* MovieHeapRealloc(void* Block, unsigned int Size)
                             {
                                 Rounded = 1;
                             }
-                            Rounded = (Rounded + 0x0Fu) & 0xFFFFFFF0u;
+                            Rounded = (Rounded + 0x0F) & 0xFFFFFFF0;
                             Result = HeapAlloc(GMovieCrtHeap, 0, Rounded);
                             if (Result != nullptr)
                             {
@@ -2767,7 +2767,7 @@ static void* MovieHeapRealloc(void* Block, unsigned int Size)
                     {
                         Rounded = 1;
                     }
-                    Rounded = (Rounded + 0x0Fu) & 0xFFFFFFF0u;
+                    Rounded = (Rounded + 0x0F) & 0xFFFFFFF0;
                     Size = Rounded;
                     Result = HeapReAlloc(GMovieCrtHeap, 0, Block, Rounded);
                 }
@@ -2776,7 +2776,7 @@ static void* MovieHeapRealloc(void* Block, unsigned int Size)
         else if (GMovieHeapKind == 2)
         {
             unsigned int Rounded = Size;
-            if (Size <= 0xFFFFFFE0u)
+            if (Size <= 0xFFFFFFE0)
             {
                 if (Size == 0)
                 {
@@ -2784,11 +2784,11 @@ static void* MovieHeapRealloc(void* Block, unsigned int Size)
                 }
                 else
                 {
-                    Rounded = (Size + 0x0Fu) & 0xFFFFFFF0u;
+                    Rounded = (Size + 0x0F) & 0xFFFFFFF0;
                 }
                 Size = Rounded;
             }
-            if (Rounded <= 0xFFFFFFE0u)
+            if (Rounded <= 0xFFFFFFE0)
             {
                 MovieLock(9);
                 FMovieOldSbhDesc* Desc = nullptr;
@@ -2803,7 +2803,7 @@ static void* MovieHeapRealloc(void* Block, unsigned int Size)
                     }
                     else
                     {
-                        if (Rounded < 0x1E0u)
+                        if (Rounded < 0x1E0)
                         {
                             unsigned int Class = Rounded >> 4;
                             if (MovieOldSbhResize(Desc, Page, Header, Class) == 0)
@@ -2849,13 +2849,13 @@ static void* MovieHeapRealloc(void* Block, unsigned int Size)
         }
         else
         {
-            if (Size <= 0xFFFFFFE0u)
+            if (Size <= 0xFFFFFFE0)
             {
                 if (Size == 0)
                 {
                     Size = 1;
                 }
-                Size = (Size + 0x0Fu) & 0xFFFFFFF0u;
+                Size = (Size + 0x0F) & 0xFFFFFFF0;
                 Result = HeapReAlloc(GMovieCrtHeap, 0, Block, Size);
             }
         }
@@ -2876,12 +2876,12 @@ static void (__cdecl* MovieOnexitRegister(void (__cdecl* Callback)()))()
     MovieLockOnexit();
     unsigned int Have = MovieMsize(GMovieOnexitBegin);
     unsigned int Used = (unsigned int)((unsigned char*)GMovieOnexitEnd - (unsigned char*)GMovieOnexitBegin);
-    unsigned int Need = Used + 4u;
+    unsigned int Need = Used + 4;
     void (__cdecl** Slot)() = GMovieOnexitEnd;
     void (__cdecl* Result)() = Callback;
     if (Have < Need)
     {
-        unsigned int NewBytes = MovieMsize(GMovieOnexitBegin) + 0x10u;
+        unsigned int NewBytes = MovieMsize(GMovieOnexitBegin) + 0x10;
         void (__cdecl** Grown)() = (void (__cdecl**)())MovieHeapRealloc(GMovieOnexitBegin, NewBytes);
         if (Grown == nullptr)
         {
@@ -2891,7 +2891,7 @@ static void (__cdecl* MovieOnexitRegister(void (__cdecl* Callback)()))()
         {
             int Delta = (int)((unsigned char*)GMovieOnexitEnd - (unsigned char*)GMovieOnexitBegin);
             GMovieOnexitBegin = Grown;
-            Slot = (void (__cdecl**)())((unsigned char*)Grown + (((unsigned int)Delta >> 2) * 4u));
+            Slot = (void (__cdecl**)())((unsigned char*)Grown + (((unsigned int)Delta >> 2) * 4));
             GMovieOnexitEnd = Slot;
         }
     }

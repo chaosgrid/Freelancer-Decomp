@@ -147,7 +147,7 @@ int DACOM_API FHardpointObject::CreateArchetype(ArchetypeIndex Archetype, IFileS
                 }
                 FHardpointData* Data = &Entry->second.back().Data;
                 const long Type = ParseHardpointJointType(Outer.cFileName);
-                Data->Type = static_cast<unsigned long>(Type);
+                Data->Type = (unsigned long)Type;
                 // Signed compares against 0 and 2.
                 if (Type < 0 || Type > 2)
                 {

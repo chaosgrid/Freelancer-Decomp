@@ -1013,6 +1013,6 @@ void RegisterRegExpComponent()
     if (Factory == nullptr)
         return;
     DACOM_Acquire()->RegisterComponent(Factory, "RegExp",
-                                       reinterpret_cast<void*>((uintptr_t)0x40000000u));
+                                       reinterpret_cast<void*>((uintptr_t)0x40000000));
     Factory->Release();
 }

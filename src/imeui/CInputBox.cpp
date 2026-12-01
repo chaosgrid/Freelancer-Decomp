@@ -124,14 +124,14 @@ bool CInputBox::MoveCaret(bool bRight, bool bHeadTail)
     DWORD Previous = m_dwCaretPos;
     if (bRight)
     {
-        if (bHeadTail) m_dwCaretPos = static_cast<DWORD>(wcslen(reinterpret_cast<wchar_t*>(m_pBuffer)));
+        if (bHeadTail) m_dwCaretPos = (DWORD)wcslen(reinterpret_cast<wchar_t*>(m_pBuffer));
         else if (m_dwCaretPos < m_dwBufferSize && m_pBuffer[m_dwCaretPos] != 0) ++m_dwCaretPos;
     }
     else if (bHeadTail) m_dwCaretPos = 0;
     else
     {
         --m_dwCaretPos;
-        if (static_cast<int>(m_dwCaretPos) < 0) m_dwCaretPos = 0;
+        if ((int)m_dwCaretPos < 0) m_dwCaretPos = 0;
     }
     bool bChanged = m_dwCaretPos != Previous;
     if (bChanged) RecalcCaretPos();
@@ -230,7 +230,7 @@ bool CInputBox::HandleMultiByteChar(char Character)
         }
         MultiByteToWideChar(CP_ACP, 0, &Character, 1, &WideCharacter, 1);
     }
-    return HandleWideChar(static_cast<unsigned short>(WideCharacter));
+    return HandleWideChar((unsigned short)WideCharacter);
 }
 
 void CInputBox::AddChar(unsigned short Character)
@@ -256,7 +256,7 @@ void CInputBox::AddChar(unsigned short Character)
 
 bool CInputBox::DeleteChar()
 {
-    if (static_cast<int>(m_dwCaretPos) < 0)
+    if ((int)m_dwCaretPos < 0)
     {
         m_dwCaretPos = 0;
         return false;
@@ -295,5 +295,5 @@ bool CInputBox::MoveCaretTail()
 
 int CInputBox::GetFreeInputBufferSize() const
 {
-    return static_cast<int>(m_dwBufferSize - m_dwCaretPos);
+    return (int)(m_dwBufferSize - m_dwCaretPos);
 }

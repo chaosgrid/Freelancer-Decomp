@@ -946,7 +946,7 @@ GENRESULT InnerQueryTable(void* Object, const char* Iid, void** Out,
         const long Offset = Table[Index].Offset;
         IDAComponent* Interface = nullptr;
         if (Offset < 0)
-            std::memcpy(&Interface, Base + ((unsigned long)Offset & 0x7FFFFFFFu),
+            std::memcpy(&Interface, Base + ((unsigned long)Offset & 0x7FFFFFFF),
                         sizeof(Interface));
         else
             Interface = reinterpret_cast<IDAComponent*>(Base + Offset);

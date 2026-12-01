@@ -81,14 +81,14 @@ namespace
         unsigned int RightChar;
         do
         {
-            LeftChar = static_cast<unsigned short>(*Left++);
-            RightChar = static_cast<unsigned short>(*Right++);
+            LeftChar = (unsigned short)(*Left++);
+            RightChar = (unsigned short)(*Right++);
             if (LeftChar >= L'A' && LeftChar <= L'Z')
                 LeftChar += L'a' - L'A';
             if (RightChar >= L'A' && RightChar <= L'Z')
                 RightChar += L'a' - L'A';
         } while (LeftChar != 0 && LeftChar == RightChar);
-        return static_cast<int>(LeftChar) - static_cast<int>(RightChar);
+        return (int)LeftChar - (int)RightChar;
     }
 
     // 0x1001bc00: a visitor of the old items when there is no new list: the item's id to Del.
@@ -96,7 +96,7 @@ namespace
     {
         (void)Node;
         FGunHostData* const Data = static_cast<FGunHostData*>(DataIn);
-        Data->Del[Data->DelCount] = static_cast<int>(Item->Id);
+        Data->Del[Data->DelCount] = (int)Item->Id;
         ++Data->DelCount;
         return true;
     }
@@ -156,7 +156,7 @@ namespace
         }
         if (New == nullptr)
         {
-            Data->Del[Data->DelCount] = static_cast<int>(Old->Id);
+            Data->Del[Data->DelCount] = (int)Old->Id;
             ++Data->DelCount;
             return true;
         }
@@ -229,7 +229,7 @@ HRESULT __stdcall GunHostDataAllocate(FGunHostData* Data, unsigned long DelCapac
 // cleared, and so is Del without ids.
 HRESULT __stdcall GunHostDataCompute(FGunHostData* Data, CGunItemList* Old, CGunItemList* New)
 {
-    HRESULT Result = GunHostDataAllocate(Data, Old != nullptr ? static_cast<unsigned long>(Old->Count) : 0);
+    HRESULT Result = GunHostDataAllocate(Data, Old != nullptr ? (unsigned long)Old->Count : 0);
     if (Result < 0)
         return Result;
     if (Old == nullptr)
@@ -299,7 +299,7 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* SessionName)
         {
             Result = Connection->SetAttribute(GunProp_GameV, GameVersion);
             if (Result >= 0)
-                Result = Connection->SetAttributeInt(GunProp_Locale, static_cast<int>(Locale));
+                Result = Connection->SetAttributeInt(GunProp_Locale, (int)Locale);
             if (Result >= 0)
                 Result = Session->SetAttribute(GunProp_GName, SessionName);
             if (Result >= 0)

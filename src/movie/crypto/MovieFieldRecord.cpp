@@ -12,7 +12,7 @@
 // Slot stride is 0x14f dwords (0x53c bytes). Work+0x53c0 is the scratch passed to the products.
 static unsigned int* Movie_ExponentSlot(unsigned int* Work, unsigned int Index)
 {
-    return Work + Index * 0x14fu;
+    return Work + Index * 0x14f;
 }
 
 // 0x06ac61a0. Walks Context[2] records of stride 0x410. The state dword is at
@@ -193,7 +193,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* Context)
                     {
                         Step = 1;
                     }
-                    Byte = Byte - 0x100u;
+                    Byte = Byte - 0x100;
                     Down = Down - 1;
                     Context[0] = Step;
                 }
@@ -237,11 +237,11 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* Context)
         unsigned int StateSlot = (unsigned int)(State - 1);
         int EnterSlot = 0;
         // Jump table 06ac698c: states 1..4. State 0 and states above 4 do nothing.
-        if (StateSlot > 3u)
+        if (StateSlot > 3)
         {
             Result = 0;
         }
-        else if (StateSlot == 0u)
+        else if (StateSlot == 0)
         {
             if (Result != 0 &&
                 Movie_MultiplyFieldLimbs(Selected, Selected, Local400, (unsigned int*)Field) != 0 &&
@@ -257,7 +257,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* Context)
                 Result = 0;
             }
         }
-        else if (StateSlot == 3u)
+        else if (StateSlot == 3)
         {
             if (Result != 0)
             {
@@ -331,7 +331,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* Context)
             {
                 Result = 0;
             }
-            Sign = (int)(0u - (unsigned int)Sign);
+            Sign = (int)(0 - (unsigned int)Sign);
             if (Result != 0)
             {
                 EnterSlot = 1;
@@ -345,7 +345,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* Context)
             {
                 unsigned int Scaled = (unsigned int)Slot;
                 Scaled = (Scaled << 7) + Scaled;
-                int* Counter = (int*)(Bytes + Scaled * 4u + 0x314u);
+                int* Counter = (int*)(Bytes + Scaled * 4 + 0x314u);
                 if (*Counter > 0)
                 {
                     *Counter = *Counter - 1;
@@ -384,19 +384,19 @@ long __stdcall Movie_CommitFieldSlot(unsigned int* Limbs, int Slot, unsigned int
     unsigned int Flag = Context[0];
     unsigned int* FieldHolder = (unsigned int*)Context[4];
     unsigned int SlotIndex = (unsigned int)Slot;
-    unsigned int* SlotLimbs = Context + SlotIndex * 0x81u + 0x45u;
-    if (Flag == 0u)
+    unsigned int* SlotLimbs = Context + SlotIndex * 0x81 + 0x45u;
+    if (Flag == 0)
     {
         return Slot;
     }
 
     unsigned int Depth = Context[0x4456];
-    Context[0x4456] = Depth + 1u;
+    Context[0x4456] = Depth + 1;
     unsigned int Step = Flag;
     // Depths other than 0 and 1 fail the step.
-    if (Depth != 0u && Depth != 1u)
+    if (Depth != 0 && Depth != 1)
     {
-        Step = 0u;
+        Step = 0;
     }
     else if (Movie_FieldElementIsUnit((int)Limbs, (int*)FieldHolder) == 0)
     {
@@ -406,38 +406,38 @@ long __stdcall Movie_CommitFieldSlot(unsigned int* Limbs, int Slot, unsigned int
             long Blended = Movie_CopyOrNegatePair(Limbs, SlotLimbs, (int*)FieldHolder, Sign);
             if (Blended != 0)
             {
-                Step = 1u;
+                Step = 1;
             }
             else
             {
-                Step = 0u;
+                Step = 0;
             }
         }
         else
         {
             int* Field = (int*)FieldHolder[0];
-            unsigned int* Saved = (unsigned int*)((unsigned char*)Context + Depth * 0x200u + 0x1115cu);
+            unsigned int* Saved = (unsigned int*)((unsigned char*)Context + Depth * 0x200 + 0x1115cu);
             if (Movie_CopyFieldGroups(SlotLimbs, Saved, 2, Field) != 0 &&
                 StoreFieldUnit(SlotLimbs, (int*)FieldHolder) != 0)
             {
-                Step = 1u;
+                Step = 1;
             }
             else
             {
-                Step = 0u;
+                Step = 0;
             }
             // Retail reaches 0x06ac7760 from both the success and the failure side.
             Movie_AssignWindowSlot(Saved, Limbs, Slot, (int*)Context, Sign);
         }
     }
 
-    unsigned int Result = 0u;
-    if (Context[0] != 0u && Step != 0u)
+    unsigned int Result = 0;
+    if (Context[0] != 0 && Step != 0)
     {
-        Result = 1u;
+        Result = 1;
     }
     Context[0] = Result;
-    Context[0x4456] = Context[0x4456] - 1u;
+    Context[0x4456] = Context[0x4456] - 1;
     return (long)Result;
 }
 
@@ -477,7 +477,7 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* Limbs, unsigned int S
     int* Field = (int*)FieldHolder[0];
     int LimbCount = Field[0];
     unsigned int* High = Limbs + LimbCount * 2;
-    if (Context[0] == 0u)
+    if (Context[0] == 0)
     {
         return 0;
     }
@@ -486,7 +486,7 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* Limbs, unsigned int S
     {
         return Zero;
     }
-    if (Slot == 0u)
+    if (Slot == 0)
     {
         return 0;
     }
@@ -497,20 +497,20 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* Limbs, unsigned int S
     }
 
     int Index = Movie_AllocateFieldRecord((int*)Context);
-    unsigned char* Record = (unsigned char*)Context + (unsigned int)Index * 0x410u;
-    *reinterpret_cast<unsigned int*>(Record + 0x881c) = 1u;
+    unsigned char* Record = (unsigned char*)Context + (unsigned int)Index * 0x410;
+    *reinterpret_cast<unsigned int*>(Record + 0x881c) = 1;
     *reinterpret_cast<unsigned int*>(Record + 0x8820) = Slot;
     *reinterpret_cast<unsigned int*>(Record + 0x8818) = Sign;
-    unsigned int* Counter = Context + Slot * 0x81u + 0xc5u;
-    *Counter = *Counter + 1u;
+    unsigned int* Counter = Context + Slot * 0x81 + 0xc5u;
+    *Counter = *Counter + 1;
     // A dead flag skips the copy. Both failure sides store 0.
-    if (Context[0] != 0u &&
+    if (Context[0] != 0 &&
         Movie_CopyFieldGroups(Limbs, (unsigned int*)(Record + 0x8418), 3, Field) != 0)
     {
-        Context[0] = 1u;
+        Context[0] = 1;
         return 1;
     }
-    Context[0] = 0u;
+    Context[0] = 0;
     return 0;
 }
 
@@ -717,20 +717,20 @@ long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* Left, unsigned int* Valu
 int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Exponent, unsigned int ExponentLimbs, unsigned int* Dest, unsigned int* Context)
 {
     unsigned int Significant = ExponentLimbs;
-    while (Significant != 0u)
+    while (Significant != 0)
     {
-        unsigned int Limb = Exponent[Significant - 1u];
-        Significant = Significant - 1u;
-        if (Limb != 0u)
+        unsigned int Limb = Exponent[Significant - 1];
+        Significant = Significant - 1;
+        if (Limb != 0)
         {
-            Significant = Significant + 1u;
+            Significant = Significant + 1;
             break;
         }
     }
-    if (Significant <= 1u)
+    if (Significant <= 1)
     {
-        unsigned int Limb = 0u;
-        if (Significant != 0u)
+        unsigned int Limb = 0;
+        if (Significant != 0)
         {
             Limb = Exponent[0];
         }
@@ -738,19 +738,19 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
     }
 
     unsigned int* Dispatch = (unsigned int*)Context[0x42];
-    unsigned int Top = Exponent[Significant - 1u];
+    unsigned int Top = Exponent[Significant - 1];
     unsigned long BitIndex = 0;
     _BitScanReverse(&BitIndex, Top);
-    unsigned int BitLength = BitIndex + 1u;
-    unsigned int Second = Exponent[Significant - 2u];
-    unsigned int TotalBits = (Significant + 0x07ffffffu) << 5;
+    unsigned int BitLength = BitIndex + 1;
+    unsigned int Second = Exponent[Significant - 2];
+    unsigned int TotalBits = (Significant + 0x07ffffff) << 5;
     TotalBits = TotalBits + BitLength;
-    unsigned int Packed = (Second >> 1) >> (BitLength - 1u);
-    Packed = Packed | (Top << (32u - BitLength));
+    unsigned int Packed = (Second >> 1) >> (BitLength - 1);
+    Packed = Packed | (Top << (32 - BitLength));
     int BestWidth = -1;
     int BestMultiplies = 0;
     int BestSquares = 0;
-    unsigned int* Work = (unsigned int*)Movie_AllocateBlock(0x1721cu);
+    unsigned int* Work = (unsigned int*)Movie_AllocateBlock(0x1721c);
     if (Work == 0)
     {
         if (Dest == 0)
@@ -758,15 +758,15 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
 
         unsigned int ByteCount = Context[0x40] << 2;
         unsigned int Words = ByteCount >> 2;
-        unsigned int Tail = ByteCount & 3u;
+        unsigned int Tail = ByteCount & 3;
         unsigned int Index;
-        for (Index = 0u; Index < Words; Index = Index + 1u)
+        for (Index = 0; Index < Words; Index = Index + 1)
         {
-            Dest[Index] = 0u;
+            Dest[Index] = 0;
         }
         unsigned char* TailBytes = (unsigned char*)(Dest + Words);
         unsigned int TailIndex;
-        for (TailIndex = 0u; TailIndex < Tail; TailIndex = TailIndex + 1u)
+        for (TailIndex = 0; TailIndex < Tail; TailIndex = TailIndex + 1)
         {
             TailBytes[TailIndex] = 0;
         }
@@ -784,44 +784,44 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
             UsedWidth = BestWidth;
         }
         unsigned int Span = 1u << (unsigned int)UsedWidth;
-        unsigned int Window = Packed >> (0x1eu - (unsigned int)UsedWidth);
+        unsigned int Window = Packed >> (0x1e - (unsigned int)UsedWidth);
         unsigned int Half = Span >> 1;
-        unsigned int BitCursor = TotalBits - (unsigned int)UsedWidth - 2u;
+        unsigned int BitCursor = TotalBits - (unsigned int)UsedWidth - 2;
         int SquareCount = 1;
-        int MultiplyCount = (int)(Half - 1u);
+        int MultiplyCount = (int)(Half - 1);
         int Extra = 0;
-        unsigned int Accum = 0u;
+        unsigned int Accum = 0;
         if (DoReal != 0)
         {
-            unsigned int* High = Movie_ExponentSlot(Work, Half - 1u);
+            unsigned int* High = Movie_ExponentSlot(Work, Half - 1);
             Movie_EvaluateWindow(Base, Context[0x40], Work, (unsigned char*)(Work + 0x145), Dispatch);
             Movie_MultiplyTermsModulo(Work, Work + 0x145, Work, Work + 0x145, Dest, Context, Work + 0x53c0);
             Movie_EvaluateWindow(Dest, Context[0x40], High + 1, (unsigned char*)(High + 0x145), Dispatch);
-            if (Half != 1u)
+            if (Half != 1)
             {
                 unsigned int* Cursor = Work;
-                unsigned int Left = Half - 1u;
-                while (Left != 0u)
+                unsigned int Left = Half - 1;
+                while (Left != 0)
                 {
                     unsigned int* Next = Cursor + 0x14f;
                     Movie_MultiplyTermsModulo(Cursor, Cursor + 0x145, High + 1, High + 0x145, Dest, Context, Work + 0x53c0);
                     Movie_EvaluateWindow(Dest, Context[0x40], Next, (unsigned char*)(Next + 0x145), Dispatch);
                     Cursor = Next;
-                    Left = Left - 1u;
+                    Left = Left - 1;
                 }
             }
         }
 
         // Unsigned compare. The switch is on Window & 3; 0, 1 and 3 share a case.
-        if (Window > Span * 3u - 2u)
+        if (Window > Span * 3 - 2u)
         {
             unsigned int Quarter = Window >> 2;
-            if ((Quarter & 1u) == 0u)
+            if ((Quarter & 1) == 0)
             {
                 if (DoReal != 0)
                 {
                     unsigned int* Slot = Movie_ExponentSlot(Work, Quarter - Half);
-                    unsigned int* High = Movie_ExponentSlot(Work, Half - 1u);
+                    unsigned int* High = Movie_ExponentSlot(Work, Half - 1);
                     Movie_MultiplyTermsModulo(High, High + 0x145, Slot, Slot + 0x145, Dest, Context, Work + 0x53c0);
                 }
                 SquareCount = 2;
@@ -836,13 +836,13 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
                 MultiplyCount = MultiplyCount + 1;
             }
             Extra = 1;
-            Accum = Window - Quarter * 4u;
+            Accum = Window - Quarter * 4;
         }
-        else if ((Window & 3u) == 2u)
+        else if ((Window & 3) == 2)
         {
             if (DoReal != 0)
             {
-                unsigned int* High = Movie_ExponentSlot(Work, Half - 1u);
+                unsigned int* High = Movie_ExponentSlot(Work, Half - 1);
                 unsigned int* Slot = Movie_ExponentSlot(Work, (Window >> 1) - Span);
                 Movie_MultiplyTermsModulo(High, High + 0x145, High, High + 0x145, Dest, Context, Work + 0x53c0);
                 Movie_MultiplyFactorModulo(Dest, Slot, Slot + 0x145, Dest, Context, Work + 0x53c0);
@@ -850,24 +850,24 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
             SquareCount = 2;
             MultiplyCount = MultiplyCount + 1;
             Extra = 0;
-            Accum = 1u;
+            Accum = 1;
         }
         else
         {
             Extra = 1;
-            Accum = Window - Span * 2u + 2u;
+            Accum = Window - Span * 2 + 2u;
         }
 
         for (;;)
         {
-            while (Accum < Half && BitCursor != 0u)
+            while (Accum < Half && BitCursor != 0)
             {
-                BitCursor = BitCursor - 1u;
+                BitCursor = BitCursor - 1;
                 Extra = Extra + 1;
-                unsigned int Bit = (Exponent[BitCursor >> 5] >> (BitCursor & 0x1fu)) & 1u;
-                Accum = Bit + Accum * 2u;
+                unsigned int Bit = (Exponent[BitCursor >> 5] >> (BitCursor & 0x1f)) & 1;
+                Accum = Bit + Accum * 2;
             }
-            if (Accum != 0u)
+            if (Accum != 0)
             {
                 unsigned long Zeros = 0;
                 _BitScanForward(&Zeros, Accum);
@@ -875,24 +875,24 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
                 {
                     unsigned int Steps = (unsigned int)Extra - Zeros;
                     SquareCount = (int)((unsigned int)SquareCount + Steps);
-                    while (Steps != 0u)
+                    while (Steps != 0)
                     {
                         if (DoReal != 0)
                         {
                             Movie_MultiplyModulo(Dest, Dest, Dest, Context, Work + 0x53c0);
                         }
-                        Extra = (int)((unsigned int)Extra - 1u);
-                        Steps = Steps - 1u;
+                        Extra = (int)((unsigned int)Extra - 1);
+                        Steps = Steps - 1;
                     }
                 }
                 if (DoReal != 0)
                 {
-                    unsigned int Index = Accum >> (Zeros + 1u);
+                    unsigned int Index = Accum >> (Zeros + 1);
                     unsigned int* Slot = Movie_ExponentSlot(Work, Index);
                     Movie_MultiplyFactorModulo(Dest, Slot, Slot + 0x145, Dest, Context, Work + 0x53c0);
                 }
                 MultiplyCount = MultiplyCount + 1;
-                Accum = 0u;
+                Accum = 0;
             }
             if (Extra != 0)
             {
@@ -906,7 +906,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
                     Extra = Extra - 1;
                 }
             }
-            if (BitCursor == 0u)
+            if (BitCursor == 0)
             {
                 break;
             }

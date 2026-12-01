@@ -144,7 +144,7 @@ HRESULT __stdcall GunWriteBlob(wchar_t* Buffer, int MaxChars, int* Length, const
     if (Blob != nullptr)
     {
         const unsigned long ByteCount = Blob->Length;
-        const int Size = static_cast<int>(ByteCount * 2 + 4);
+        const int Size = (int)(ByteCount * 2 + 4);
         char* const Text = static_cast<char*>(_alloca((Size + 3) & ~3));
         Result = GunEncodeText(Text, Size, Blob->Bytes, ByteCount);
         if (Result < 0)
@@ -170,7 +170,7 @@ HRESULT __stdcall GunReadBlob(CXmlDocument* Document, FXmlNode* Node, const char
         Result = Document->GetAttrAt(Child, 0, &Name, &Value);
         if (Result >= 0)
         {
-            const int Size = static_cast<int>(wcslen(Value));
+            const int Size = (int)wcslen(Value);
             unsigned char* const Bytes = static_cast<unsigned char*>(GunAlloc(Size));
             if (Bytes == nullptr)
             {
@@ -234,7 +234,7 @@ HRESULT __stdcall GunCreateRow(unsigned long Count, wchar_t* const* Columns, FGu
     for (unsigned long Index = 0; Index < Count; ++Index)
     {
         if (Columns[Index] != nullptr)
-            Characters += static_cast<unsigned long>(wcslen(Columns[Index])) + 1;
+            Characters += (unsigned long)wcslen(Columns[Index]) + 1;
     }
     const unsigned long Size = (Characters + Count * 2 + 6) * 2;
     unsigned long* const Block = static_cast<unsigned long*>(GunAlloc(Size));
@@ -741,7 +741,7 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* Document, FXmlNode* Node, C
         Item = new (std::nothrow) CGunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
         if (Item != nullptr)
         {
-            Item->Id = static_cast<unsigned long>(ItemId);
+            Item->Id = (unsigned long)ItemId;
             Item->Field_0x38 = 0;
         }
         unsigned long AttrCount = 0;

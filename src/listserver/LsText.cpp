@@ -112,9 +112,9 @@ std::string CleanText(const std::string& text)
     out.reserve(text.size());
     for (size_t index = 0; index < text.size(); ++index)
     {
-        const unsigned char byte = static_cast<unsigned char>(text[index]);
-        const unsigned char second = index + 1 < text.size() ? static_cast<unsigned char>(text[index + 1]) : 0;
-        const unsigned char third = index + 2 < text.size() ? static_cast<unsigned char>(text[index + 2]) : 0;
+        const unsigned char byte = (unsigned char)text[index];
+        const unsigned char second = index + 1 < text.size() ? (unsigned char)text[index + 1] : 0;
+        const unsigned char third = index + 2 < text.size() ? (unsigned char)text[index + 2] : 0;
         if (byte < 0x20 || byte == 0x7f)
         {
             out += ' ';
@@ -204,7 +204,7 @@ bool ParseInt(const std::string& text, long* value)
         number = -number;
     if (number < -2147483647LL - 1 || number > 2147483647LL)
         return false;
-    *value = static_cast<long>(number);
+    *value = (long)number;
     return true;
 }
 
@@ -263,10 +263,10 @@ void Encode64(const unsigned char* data, size_t length, std::string* out)
         size_t count = length - index;
         unsigned long bits = data[index];
         if (count >= 2)
-            bits |= static_cast<unsigned long>(data[index + 1]) << 8;
+            bits |= (unsigned long)data[index + 1] << 8;
         if (count >= 3)
         {
-            bits |= static_cast<unsigned long>(data[index + 2]) << 16;
+            bits |= (unsigned long)data[index + 2] << 16;
             count = 3;
         }
         for (size_t digit = 0; digit <= count; ++digit)
@@ -284,14 +284,14 @@ bool Decode64(const std::string& text, size_t maxBytes, std::vector<unsigned cha
         const int value = AlphabetIndex(character);
         if (value < 0)
             return false;
-        bits |= static_cast<unsigned long>(value) << count;
+        bits |= (unsigned long)value << count;
         count += 6;
         if (count < 8)
             continue;
 
         if (out->size() >= maxBytes)
             return false;
-        out->push_back(static_cast<unsigned char>(bits & 0xff));
+        out->push_back((unsigned char)(bits & 0xff));
         bits >>= 8;
         count -= 8;
     }

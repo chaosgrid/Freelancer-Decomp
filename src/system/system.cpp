@@ -188,7 +188,7 @@ GENRESULT DACOM_API FInnerUnknown::QueryInterface(const char* Iid, void** Out)
     {
         const char* Iid;
         unsigned long ByteOffset;
-        enum : unsigned long { kIndirect = 0x80000000u }; // ByteOffset bit: follow the pointer at the offset
+        enum : unsigned long { kIndirect = 0x80000000 }; // ByteOffset bit: follow the pointer at the offset
     };
     static const FQiEntry Table[] = {
         {Iids::SystemContainer, 0},            // 06f1205c / 06f12060
@@ -501,7 +501,7 @@ GENRESULT DACOM_API FSystemContainer::FindConnectionPoint(const char* Iid, void*
 // FUN_06f11710: default 1, RET 0xC, stop on GR_OK. Not OLE Enum (1 arg).
 GENRESULT DACOM_API FSystemContainer::EnumConnectionPoints(void* Arg0, void* Arg1)
 {
-    GENRESULT Result = (GENRESULT)(1);
+    GENRESULT Result = 1;
     IDAConnectionPointContainer* Cached = nullptr;
     FComponentNode* Node = Head;
     while (Node != nullptr)

@@ -71,8 +71,8 @@ int GunStrICmp(const char* Left, const char* Right)
     int RightChar;
     do
     {
-        LeftChar = static_cast<unsigned char>(*Left++);
-        RightChar = static_cast<unsigned char>(*Right++);
+        LeftChar = (unsigned char)(*Left++);
+        RightChar = (unsigned char)(*Right++);
         if (LeftChar >= 'A' && LeftChar <= 'Z')
             LeftChar += 'a' - 'A';
         if (RightChar >= 'A' && RightChar <= 'Z')
@@ -365,12 +365,12 @@ HRESULT __stdcall CXmlDocument::Serialize(wchar_t* Buffer, int MaxChars, int* Le
 // 0x1001d680
 int __stdcall CXmlDocument::MeasureNode(CXmlDocument* Document, FXmlNode* Node)
 {
-    int Size = static_cast<int>(strlen(Node->Name)) + GXmlTreeOpenLength;
+    int Size = (int)strlen(Node->Name) + GXmlTreeOpenLength;
     for (unsigned long Index = 0; Index < Node->AttrCount; ++Index)
     {
         unsigned long ValueLength;
         GunXmlEscapeTree(Document, Node->Values[Index], nullptr, &ValueLength);
-        Size += static_cast<int>(strlen(Node->Names[Index])) + GXmlTreeAttrLength + static_cast<int>(ValueLength);
+        Size += (int)strlen(Node->Names[Index]) + GXmlTreeAttrLength + (int)ValueLength;
     }
     if (Node->FirstChild == nullptr)
     {
@@ -380,7 +380,7 @@ int __stdcall CXmlDocument::MeasureNode(CXmlDocument* Document, FXmlNode* Node)
     {
         Size += GXmlTreeCloseLength;
         Size += MeasureNode(Document, Node->FirstChild);
-        Size += static_cast<int>(strlen(Node->Name)) + GXmlTreeEndLength;
+        Size += (int)strlen(Node->Name) + GXmlTreeEndLength;
     }
     if (Node->Next != nullptr)
         Size += MeasureNode(Document, Node->Next);
@@ -429,7 +429,7 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* Document, FXmlNode* Node
         Out += Written;
         Left -= Written;
         int ChildLength = 0;
-        Result = WriteNode(Document, Node->FirstChild, Out, MaxChars - static_cast<int>(Out - Buffer), &ChildLength);
+        Result = WriteNode(Document, Node->FirstChild, Out, MaxChars - (int)(Out - Buffer), &ChildLength);
         if (Result < 0)
             return Result;
         Left -= ChildLength;
@@ -442,12 +442,12 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* Document, FXmlNode* Node
     if (Node->Next != nullptr)
     {
         int SiblingLength = 0;
-        Result = WriteNode(Document, Node->Next, Out, MaxChars - static_cast<int>(Out - Buffer), &SiblingLength);
+        Result = WriteNode(Document, Node->Next, Out, MaxChars - (int)(Out - Buffer), &SiblingLength);
         if (Result < 0)
             return Result;
         Out += SiblingLength;
     }
-    *Length = static_cast<int>(Out - Buffer);
+    *Length = (int)(Out - Buffer);
     return Result;
 }
 
@@ -677,7 +677,7 @@ HRESULT __stdcall GunXmlDecodeEntities(wchar_t* Text, unsigned long Length, unsi
     const wchar_t* const First = wcschr(Text, L'&');
     if (First == nullptr)
         return S_OK;
-    unsigned long In = static_cast<unsigned long>(First - Text);
+    unsigned long In = (unsigned long)(First - Text);
     unsigned long Out = In;
     for (; In < Length; ++In)
     {
@@ -864,7 +864,7 @@ int CXmlLexer::ScanValue()
     const wchar_t Character = *Cursor;
     if (Character == L'"')
     {
-        TokenLength = static_cast<int>(Cursor - TokenStart);
+        TokenLength = (int)(Cursor - TokenStart);
         State = 6;
         Unget();
         return XmlToken_Value;
@@ -903,7 +903,7 @@ int CXmlLexer::ScanName()
     const int Class = GXmlCharClass[Character];
     if (Class == XmlClass_Letter || Class == XmlClass_Digit || Class == XmlClass_Underscore)
         return XmlToken_More;
-    TokenLength = static_cast<int>(Cursor - TokenStart);
+    TokenLength = (int)(Cursor - TokenStart);
     Unget();
     State = 4;
     return XmlToken_Name;
@@ -936,7 +936,7 @@ int CXmlLexer::ScanText()
 {
     if (*Cursor == L'<')
     {
-        TokenLength = static_cast<int>(Cursor - TokenStart);
+        TokenLength = (int)(Cursor - TokenStart);
         State = 7;
         return XmlToken_Text;
     }

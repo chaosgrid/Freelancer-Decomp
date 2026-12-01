@@ -39,7 +39,7 @@ namespace
             Fmt = kFdumpErrorFmt;
         else if (Flags == kFdumpNotice)
             Fmt = kFdumpNoticeFmt;
-        FDUMP(static_cast<int>(Flags), Fmt, kRetailSource, Line, Message);
+        FDUMP((int)Flags, Fmt, kRetailSource, Line, Message);
     }
 
     // FDUMP sites of the streamer object (06ef2e00 / 06ef3060) report SoundStreamer.cpp.
@@ -50,7 +50,7 @@ namespace
             Fmt = kFdumpErrorFmt;
         else if (Flags == kFdumpNotice)
             Fmt = kFdumpNoticeFmt;
-        FDUMP(static_cast<int>(Flags), Fmt, kStreamerSource, Line, Message);
+        FDUMP((int)Flags, Fmt, kStreamerSource, Line, Message);
     }
 
     // FUN_06ef2910. No forced terminator.
@@ -69,7 +69,7 @@ namespace
         char Inner[0x2000];
         FdumpStreamer(kFdumpError, Line,
                       FormatStreamerMessage(Inner, "%s(%d) : DSound error #%08X", kStreamerSource,
-                                            Line, static_cast<unsigned int>(Hr)));
+                                            Line, (unsigned int)Hr));
     }
 
     static const char kFraunhoferName[] = "Fraunhofer IIS MPEG Layer-3 Codec (advanced)";
@@ -212,8 +212,8 @@ namespace
         const size_t NameLen = strlen(Name);
         Stream->Path = static_cast<char*>(malloc(NameLen + 1));
         memcpy(Stream->Path, Name, NameLen + 1);
-        Stream->PathLen = static_cast<unsigned long>(NameLen);
-        Stream->PathCap = static_cast<unsigned long>(NameLen + 1);
+        Stream->PathLen = (unsigned long)NameLen;
+        Stream->PathCap = (unsigned long)(NameLen + 1);
         Stream->FileSystem = FileSystem;
         if (FileSystem != nullptr)
             FileSystem->AddRef();
@@ -226,7 +226,7 @@ namespace
     // FileSystem slot 0x70 on the path, no checks.
     unsigned long FileSystemAttributes(IDAComponent* FileSystem, const char* Path)
     {
-        return static_cast<unsigned long>(
+        return (unsigned long)(
             static_cast<IFileSystem*>(FileSystem)->GetPathAttributes(Path));
     }
 
@@ -235,7 +235,7 @@ namespace
     {
         if (*End == *Cap)
         {
-            const size_t Count = static_cast<size_t>(*End - *Begin);
+            const size_t Count = (size_t)(*End - *Begin);
             const size_t NewCap = Count == 0 ? 4 : Count * 2;
             FStreamingSound** Grown =
                 static_cast<FStreamingSound**>(realloc(*Begin, NewCap * sizeof(FStreamingSound*)));
@@ -281,10 +281,10 @@ namespace
 
     unsigned long PcmFrameBytes(FStreamingSound* Stream)
     {
-        const unsigned long Bits = static_cast<unsigned long>(Stream->PcmBits);
-        const unsigned long Channels = static_cast<unsigned long>(Stream->PcmChannels);
-        const long Product = static_cast<long>(Bits * Channels);
-        return static_cast<unsigned long>((Product + (Product >> 31 & 7)) >> 3);
+        const unsigned long Bits = (unsigned long)Stream->PcmBits;
+        const unsigned long Channels = (unsigned long)Stream->PcmChannels;
+        const long Product = (long)(Bits * Channels);
+        return (unsigned long)((Product + (Product >> 31 & 7)) >> 3);
     }
 
     unsigned char DecodeHeapExhausted(FStreamingSound* Stream)
@@ -300,7 +300,7 @@ namespace
     unsigned char* PeekMapped(FStreamingSound* Stream, unsigned long Offset, unsigned long Size)
     {
         // Unsigned range check; no view test.
-        if (Stream->MapHandle == 0xFFFFFFFFu)
+        if (Stream->MapHandle == 0xFFFFFFFF)
             return nullptr;
         if (Offset + Size > Stream->MappedSize)
             return nullptr;
@@ -315,11 +315,11 @@ namespace
         IFileSystem* Fs = static_cast<IFileSystem*>(Stream->FileSystem);
         // +0x3C CreateFileMappingA-like, +0x40 MapViewOfFile-like, +0x28 GetSize
         const unsigned long Map =
-            static_cast<unsigned long>(Fs->CreateMapping(Stream->FileHandle, 0, 2, 0, 0, 0));
+            (unsigned long)Fs->CreateMapping(Stream->FileHandle, 0, 2, 0, 0, 0);
         Stream->MapHandle = Map;
-        if (Map == 0xFFFFFFFFu)
+        if (Map == 0xFFFFFFFF)
             return 0;
-        const unsigned long View = static_cast<unsigned long>(Fs->MapFileView(Map, 4, 0, 0, 0));
+        const unsigned long View = (unsigned long)Fs->MapFileView(Map, 4, 0, 0, 0);
         Stream->MappedView = reinterpret_cast<unsigned char*>(View);
         Stream->MappedSize = Fs->GetSize(Stream->FileHandle, 0);
         Stream->ReadCursor = 0;
@@ -420,23 +420,23 @@ namespace
         long Delay = Stream->EncoderDelayBytes;
         if (Delay > 0)
         {
-            if (Delay < static_cast<long>(Count))
+            if (Delay < (long)Count)
             {
-                const unsigned long Skip = static_cast<unsigned long>(Delay);
+                const unsigned long Skip = (unsigned long)Delay;
                 memmove(Dest, Dest + Skip, Count - Skip);
                 Stream->EncoderDelayBytes = 0;
                 Count -= Skip;
             }
             else
             {
-                Stream->EncoderDelayBytes = Delay - static_cast<long>(Count);
+                Stream->EncoderDelayBytes = Delay - (long)Count;
                 Count = 0;
             }
         }
-        if (Stream->FactSamples != 0xFFFFFFFFu)
+        if (Stream->FactSamples != 0xFFFFFFFF)
         {
             const unsigned long Limit = PcmFrameBytes(Stream) * Stream->FactSamples;
-            if (static_cast<long>(Stream->EmittedPcm + Count) >= static_cast<long>(Limit))
+            if ((long)(Stream->EmittedPcm + Count) >= (long)Limit)
             {
                 Count = Limit - Stream->EmittedPcm;
                 Stream->AcmHeader.cbSrcLengthUsed = Stream->DataSize - Stream->DataCursor;
@@ -509,8 +509,8 @@ namespace
             return 0;
         // -1 passes through; both divisions are unguarded.
         unsigned long SrcWant = 0;
-        if (DestBytes == 0xFFFFFFFFu)
-            SrcWant = 0xFFFFFFFFu;
+        if (DestBytes == 0xFFFFFFFF)
+            SrcWant = 0xFFFFFFFF;
         else
         {
             SrcWant = Stream->AlignedSize * DestBytes / Stream->BytesPerSec;
@@ -522,7 +522,7 @@ namespace
         WAVEFORMATEX* Fmt = Stream->FmtBlob;
         if (Fmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 &&
             Stream->AcmHeader.pbSrc == Stream->DataPtr && Stream->EncoderDelayBytes == -1)
-            Stream->EncoderDelayBytes = static_cast<long>(PcmFrameBytes(Stream) * Stream->TrimSamples);
+            Stream->EncoderDelayBytes = (long)(PcmFrameBytes(Stream) * Stream->TrimSamples);
         Stream->AcmHeader.cbDstLength = DestBytes;
         Stream->AcmHeader.pbDst = static_cast<LPBYTE>(Dest);
         unsigned long Flags = 0x24;
@@ -796,18 +796,18 @@ namespace
         unsigned long Buffered = GetBufferedBytes(Stream);
         // The rate is rounded to float first. No zero-rate guard: buffered/0 is inf or NaN, and
         // both go on to Play.
-        const float RateF = static_cast<float>(static_cast<unsigned long long>(Stream->BytesPerSec));
+        const float RateF = (float)(unsigned long long)Stream->BytesPerSec;
         const double Seconds =
-            static_cast<double>(static_cast<unsigned long long>(Buffered)) / static_cast<double>(RateF);
-        if (Seconds < static_cast<double>(Thresh))
+            (double)(unsigned long long)Buffered / (double)RateF;
+        if (Seconds < (double)Thresh)
         {
             const unsigned long Block = Stream->PcmBlock; // +0xE4
             unsigned long Want = 0;
             if (Block != 0)
             {
                 // The product of two floats is exact in double.
-                const unsigned long Raw = static_cast<unsigned long>(
-                    static_cast<long long>(static_cast<double>(RateF) * static_cast<double>(Thresh)));
+                const unsigned long Raw = (unsigned long)(
+                    (long long)((double)RateF * (double)Thresh));
                 Want = ((Raw + Block - 1) / Block) * Block;
             }
             FillStreamEntry(Stream, Want);
@@ -817,9 +817,9 @@ namespace
                 WaitThresh = 0.25f;
             Buffered = GetBufferedBytes(Stream);
             // This division is by the signed rate. Equal or unordered plays.
-            const double Seconds2 = static_cast<double>(static_cast<unsigned long long>(Buffered)) /
-                                    static_cast<double>(static_cast<long>(Stream->BytesPerSec));
-            if (static_cast<double>(WaitThresh) > Seconds2)
+            const double Seconds2 = (double)(unsigned long long)Buffered /
+                                    (double)(long)Stream->BytesPerSec;
+            if ((double)WaitThresh > Seconds2)
                 return;
         }
         if (Stream->Buffer == nullptr)
@@ -857,7 +857,7 @@ namespace
                 Stream->State = kStreamEnded;
                 return 0;
             }
-            if (Stream->DrainEndCursor == 0xFFFFFFFFu && DecodeHeapExhausted(Stream) != 0)
+            if (Stream->DrainEndCursor == 0xFFFFFFFF && DecodeHeapExhausted(Stream) != 0)
                 Stream->DrainEndCursor = Stream->WriteCursor;
             DWORD Play = 0;
             const HRESULT Hr = Stream->Buffer->GetCurrentPosition(&Play, nullptr);
@@ -1252,12 +1252,12 @@ void FSoundStreamer::ReleaseStreamResources(FStreamingSound* Stream)
     if (Stream->FileSystem != nullptr)
     {
         IFileSystem* Fs = static_cast<IFileSystem*>(Stream->FileSystem);
-        if (Stream->MapHandle != 0xFFFFFFFFu)
+        if (Stream->MapHandle != 0xFFFFFFFF)
         {
             Fs->CloseFile(Stream->MapHandle); // +0x10
             Stream->MapHandle = 0xFFFFFFFF;
         }
-        if (Stream->FileHandle != 0xFFFFFFFFu)
+        if (Stream->FileHandle != 0xFFFFFFFF)
         {
             Fs->CloseFile(Stream->FileHandle); // +0x10
             Stream->FileHandle = 0xFFFFFFFF;
@@ -1302,9 +1302,9 @@ bool FSoundStreamer::OpenAcmStream(FStreamingSound* Stream)
     Stream->AcmHeader.cbStruct = 0x54;
     const unsigned long Avg = Stream->FmtBlob->nAvgBytesPerSec;
     // Low dword of the int64 truncation.
-    const double Scaled = static_cast<double>(static_cast<unsigned long long>(Avg)) *
-                          static_cast<double>(Stream->Threshold);
-    const unsigned long SrcGuess = static_cast<unsigned long>(static_cast<long long>(Scaled));
+    const double Scaled = (double)(unsigned long long)Avg *
+                          (double)Stream->Threshold;
+    const unsigned long SrcGuess = (unsigned long)(long long)Scaled;
     Stream->AcmHeader.cbSrcLength = SrcGuess;
     if (acmStreamSize(Stream->AcmStream, SrcGuess, &Stream->AcmHeader.cbDstLength,
                       ACM_STREAMSIZEF_SOURCE) != 0)
@@ -1355,7 +1355,7 @@ void FSoundStreamer::MovePendingActive()
             ++Scan;
             continue;
         }
-        memmove(Scan, Scan + 1, static_cast<size_t>(ActiveEnd - (Scan + 1)) * sizeof(*Scan));
+        memmove(Scan, Scan + 1, (size_t)(ActiveEnd - (Scan + 1)) * sizeof(*Scan));
         --ActiveEnd;
         PtrListPush(&PendingBegin, &PendingEnd, &PendingCap, Stream);
     }
@@ -1368,7 +1368,7 @@ void FSoundStreamer::MovePendingActive()
             ++Scan;
             continue;
         }
-        memmove(Scan, Scan + 1, static_cast<size_t>(PendingEnd - (Scan + 1)) * sizeof(*Scan));
+        memmove(Scan, Scan + 1, (size_t)(PendingEnd - (Scan + 1)) * sizeof(*Scan));
         --PendingEnd;
         PtrListPush(&ActiveBegin, &ActiveEnd, &ActiveCap, Stream);
     }
@@ -1378,7 +1378,7 @@ void FSoundStreamer::MovePendingActive()
 unsigned long FSoundStreamer::PumpStreams()
 {
     ThreadFlags |= kStreamerThreadStarted;
-    while (static_cast<char>(ThreadFlags) >= 0)
+    while ((char)ThreadFlags >= 0)
     {
         if (ActiveBegin != nullptr && ActiveBegin != ActiveEnd)
         {
@@ -1401,24 +1401,24 @@ unsigned long FSoundStreamer::PumpStreams()
                     continue;
                 const unsigned long Buffered = GetBufferedBytes(Stream);
                 // A zero rate gives inf/NaN, which fails both '<' tests below, as in retail.
-                const float Rate = static_cast<float>(static_cast<unsigned long long>(Stream->BytesPerSec));
+                const float Rate = (float)(unsigned long long)Stream->BytesPerSec;
                 const double Seconds =
-                    static_cast<double>(static_cast<unsigned long long>(Buffered)) / static_cast<double>(Rate);
-                if (Seconds < static_cast<double>(Threshold))
+                    (double)(unsigned long long)Buffered / (double)Rate;
+                if (Seconds < (double)Threshold)
                 {
                     unsigned long Want = 0;
                     const unsigned long Block = Stream->PcmBlock;
                     if (Block != 0)
                     {
-                        const unsigned long Raw = static_cast<unsigned long>(
-                            static_cast<long long>(static_cast<double>(Threshold) * static_cast<double>(Rate)));
+                        const unsigned long Raw = (unsigned long)(
+                            (long long)((double)Threshold * (double)Rate));
                         Want = ((Raw + Block - 1) / Block) * Block;
                     }
                     FillStreamBlock(Stream, Want);
                 }
-                else if (Seconds < static_cast<double>(BestBuffered))
+                else if (Seconds < (double)BestBuffered)
                 {
-                    BestBuffered = static_cast<float>(Seconds);
+                    BestBuffered = (float)Seconds;
                     Emptiest = Stream;
                 }
             }
@@ -1426,17 +1426,17 @@ unsigned long FSoundStreamer::PumpStreams()
             {
                 unsigned long Count = 0;
                 if (ActiveBegin != nullptr)
-                    Count = static_cast<unsigned long>(ActiveEnd - ActiveBegin);
+                    Count = (unsigned long)(ActiveEnd - ActiveBegin);
                 unsigned long Want = 0;
                 const unsigned long Block = Emptiest->PcmBlock;
                 if (Block != 0)
                 {
                     // 4.0f is DAT_06efc170; the rate is multiplied as a signed int.
-                    const double Raw = static_cast<double>(static_cast<int>(Count)) * 4.0 *
-                                       static_cast<double>(0.04f) *
-                                       static_cast<double>(static_cast<int>(Emptiest->BytesPerSec));
+                    const double Raw = (double)(int)Count * 4.0 *
+                                       (double)0.04f *
+                                       (double)(int)Emptiest->BytesPerSec;
                     const unsigned long Bytes =
-                        static_cast<unsigned long>(static_cast<long long>(Raw));
+                        (unsigned long)(long long)Raw;
                     Want = ((Bytes + Block - 1) / Block) * Block;
                 }
                 FillStreamBlock(Emptiest, Want);
@@ -1500,12 +1500,12 @@ bool FSoundStreamer::LoadWav(FStreamingSound* Stream, const char* Path, IDACompo
         else if (Id == 0x74636166)
             FactHdr = reinterpret_cast<const FRiffDwordChunk*>(Chunk);
         // Signed clamp to [0, mapped size].
-        long Next = static_cast<long>(Stream->ReadCursor + Size);
+        long Next = (long)(Stream->ReadCursor + Size);
         if (Next < 0)
             Next = 0;
-        if (Next > static_cast<long>(Stream->MappedSize))
-            Next = static_cast<long>(Stream->MappedSize);
-        Stream->ReadCursor = static_cast<unsigned long>(Next);
+        if (Next > (long)Stream->MappedSize)
+            Next = (long)Stream->MappedSize;
+        Stream->ReadCursor = (unsigned long)Next;
         if (FmtHdr != nullptr && FactHdr != nullptr && DataHdr != nullptr)
             break;
     }
@@ -1546,9 +1546,9 @@ bool FSoundStreamer::LoadWav(FStreamingSound* Stream, const char* Path, IDACompo
         // Low dword of the int64 truncation.
         CopyBytes(&Stream->PcmTag, Stream->FmtBlob, 0x12);
         Stream->BytesPerSec = Stream->PcmAvg;
-        const double Scaled = static_cast<double>(static_cast<unsigned long long>(Stream->PcmAvg)) *
-                              static_cast<double>(Stream->Threshold);
-        BufferBytes = static_cast<unsigned long>(static_cast<long long>(Scaled));
+        const double Scaled = (double)(unsigned long long)Stream->PcmAvg *
+                              (double)Stream->Threshold;
+        BufferBytes = (unsigned long)(long long)Scaled;
     }
     else
     {
@@ -1583,7 +1583,7 @@ bool FSoundStreamer::LoadWav(FStreamingSound* Stream, const char* Path, IDACompo
         const char* Name = TextOrEmpty(Stream->Path);
         Fdump(kFdumpError, 0x208,
               FormatStreamerMessage(Msg, "StreamingSound: '%s': createsoundbuffer failed, error=#%08X",
-                                    Name, static_cast<unsigned int>(CreateHr)));
+                                    Name, (unsigned int)CreateHr));
         return false;
     }
     // No buffer checks.
@@ -1633,14 +1633,14 @@ void* DACOM_API FSoundStreamer::CreateStream(const char* Path, IDAComponent* Fil
         // A missing path or a directory returns -1, not null.
         Name = Path;
         const unsigned long Attrs = FileSystemAttributes(FileSystem, Path);
-        if (Attrs == static_cast<unsigned long>(-1) || (Attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
-            return reinterpret_cast<void*>(static_cast<uintptr_t>(0xFFFFFFFFu));
+        if (Attrs == (unsigned long)(-1) || (Attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
+            return reinterpret_cast<void*>((uintptr_t)0xFFFFFFFF);
     }
 
     // operator new(0x110) + FUN_06ef1200; a null allocation is dereferenced unchecked.
     FStreamingSound* Stream = static_cast<FStreamingSound*>(calloc(1, sizeof(FStreamingSound)));
     ConstructStreamHandle(Stream, Name, FileSystem);
-    Stream->bLoop = static_cast<unsigned char>((Flags >> 1) & 1);
+    Stream->bLoop = (unsigned char)((Flags >> 1) & 1);
     if (!LoadWav(Stream, Name, FileSystem))
     {
         char ReadMsg[0x2000];
@@ -1670,7 +1670,7 @@ GENRESULT DACOM_API FSoundStreamer::DestroyStream(void* Handle)
 {
     FStreamingSound* Stream = static_cast<FStreamingSound*>(Handle);
     if (Stream == nullptr || WorkerThread == nullptr)
-        return static_cast<GENRESULT>(0);
+        return 0;
     // LAB_06ef3290: the handle is torn down and freed only where it is found (first match in
     // the active vector, then in the pending vector). A handle in neither vector is left alone
     // (retail leaks it).
@@ -1686,7 +1686,7 @@ GENRESULT DACOM_API FSoundStreamer::DestroyStream(void* Handle)
             ReleaseStreamResources(*Scan);
             free(*Scan);
         }
-        memmove(Scan, Scan + 1, static_cast<size_t>(ActiveEnd - (Scan + 1)) * sizeof(*Scan));
+        memmove(Scan, Scan + 1, (size_t)(ActiveEnd - (Scan + 1)) * sizeof(*Scan));
         --ActiveEnd;
     }
     Scan = PendingBegin;
@@ -1699,52 +1699,52 @@ GENRESULT DACOM_API FSoundStreamer::DestroyStream(void* Handle)
             ReleaseStreamResources(*Scan);
             free(*Scan);
         }
-        memmove(Scan, Scan + 1, static_cast<size_t>(PendingEnd - (Scan + 1)) * sizeof(*Scan));
+        memmove(Scan, Scan + 1, (size_t)(PendingEnd - (Scan + 1)) * sizeof(*Scan));
         --PendingEnd;
     }
     LeaveCriticalSection(&Lock);
-    return static_cast<GENRESULT>(1);
+    return 1;
 }
 
 GENRESULT DACOM_API FSoundStreamer::StopStream(void* Handle)
 {
     FStreamingSound* Stream = static_cast<FStreamingSound*>(Handle);
     if (Stream == nullptr || WorkerThread == nullptr)
-        return static_cast<GENRESULT>(0);
+        return 0;
     StopHandle(Stream);
-    return static_cast<GENRESULT>(1);
+    return 1;
 }
 
 GENRESULT DACOM_API FSoundStreamer::StartStream(void* Handle)
 {
     FStreamingSound* Stream = static_cast<FStreamingSound*>(Handle);
     if (Stream == nullptr || WorkerThread == nullptr)
-        return static_cast<GENRESULT>(0);
+        return 0;
     StartHandle(Stream);
     EnterCriticalSection(&Lock);
     PumpOneStream(Stream);
     LeaveCriticalSection(&Lock);
-    return static_cast<GENRESULT>(1);
+    return 1;
 }
 
 GENRESULT DACOM_API FSoundStreamer::SetVolume(void* Handle, long Volume)
 {
     FStreamingSound* Stream = static_cast<FStreamingSound*>(Handle);
     if (Stream == nullptr || WorkerThread == nullptr)
-        return static_cast<GENRESULT>(0);
+        return 0;
     Stream->Volume = Volume;
     if (Stream->Buffer != nullptr)
         Stream->Buffer->SetVolume(Volume);
-    return static_cast<GENRESULT>(1);
+    return 1;
 }
 
 GENRESULT DACOM_API FSoundStreamer::GetVolume(void* Handle, long* Out)
 {
     FStreamingSound* Stream = static_cast<FStreamingSound*>(Handle);
     if (Stream == nullptr || WorkerThread == nullptr)
-        return static_cast<GENRESULT>(0);
+        return 0;
     *Out = QueryBufferVolume(Stream);
-    return static_cast<GENRESULT>(1);
+    return 1;
 }
 
 unsigned long DACOM_API FSoundStreamer::QueryStatus(void* Handle)
@@ -1785,20 +1785,20 @@ GENRESULT DACOM_API FSoundStreamer::SetPan(void* Handle, long Pan)
 {
     FStreamingSound* Stream = static_cast<FStreamingSound*>(Handle);
     if (Stream == nullptr || WorkerThread == nullptr)
-        return static_cast<GENRESULT>(0);
+        return 0;
     Stream->Pan = Pan;
     if (Stream->Buffer != nullptr)
         Stream->Buffer->SetPan(Pan);
-    return static_cast<GENRESULT>(1);
+    return 1;
 }
 
 GENRESULT DACOM_API FSoundStreamer::GetPan(void* Handle, long* Out)
 {
     FStreamingSound* Stream = static_cast<FStreamingSound*>(Handle);
     if (Stream == nullptr || WorkerThread == nullptr)
-        return static_cast<GENRESULT>(0);
+        return 0;
     *Out = QueryBufferPan(Stream);
-    return static_cast<GENRESULT>(1);
+    return 1;
 }
 
 BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD Reason, LPVOID /*Reserved*/)

@@ -14,24 +14,24 @@
 #include <windows.h>
 #include <winternl.h>
 
-static_assert(sizeof(FRngState) == 0x120u, "rng state");
-static_assert(sizeof(OSVERSIONINFOA) == 0x94u, "version info");
-static_assert(offsetof(OSVERSIONINFOA, dwPlatformId) == 0x10u, "platform id");
-static_assert(sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION) == 0x30u && sizeof(SYSTEM_PERFORMANCE_INFORMATION) == 0x138u, "NtQuerySystemInformation buffer sizes");
-static_assert(sizeof(SYSTEM_EXCEPTION_INFORMATION) == 0x10u && sizeof(SYSTEM_LOOKASIDE_INFORMATION) == 0x20u, "NtQuerySystemInformation buffer sizes");
+static_assert(sizeof(FRngState) == 0x120, "rng state");
+static_assert(sizeof(OSVERSIONINFOA) == 0x94, "version info");
+static_assert(offsetof(OSVERSIONINFOA, dwPlatformId) == 0x10, "platform id");
+static_assert(sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION) == 0x30 && sizeof(SYSTEM_PERFORMANCE_INFORMATION) == 0x138, "NtQuerySystemInformation buffer sizes");
+static_assert(sizeof(SYSTEM_EXCEPTION_INFORMATION) == 0x10 && sizeof(SYSTEM_LOOKASIDE_INFORMATION) == 0x20, "NtQuerySystemInformation buffer sizes");
 
 // DAT_06add3c0, DAT_06add3c4, DAT_06add3c8, with their retail initial bytes.
-static unsigned int GPoolCapacity = 0x200u;
-static unsigned int GPoolIndex = 0x4000u;
-static unsigned int GPlatformNt = 1u;
+static unsigned int GPoolCapacity = 0x200;
+static unsigned int GPoolIndex = 0x4000;
+static unsigned int GPlatformNt = 1;
 
 // DAT_06ae0ad8, DAT_06ae0ae0 (0x50 bytes), DAT_06ae0b30 (RC4 box, indices at +0x100).
-static unsigned int GUserNameLength = 0u;
+static unsigned int GUserNameLength = 0;
 static unsigned char GRngSeed[0x50];
 static unsigned char GRc4Box[0x102];
 
 // DAT_06ae0c34, DAT_06ae0c38, DAT_06ae0d58 (0x10), DAT_06ae0d68 (0x101).
-static unsigned int GComputerNameLength = 0u;
+static unsigned int GComputerNameLength = 0;
 static FRngState GRngState;
 static unsigned char GComputerName[0x10];
 static unsigned char GUserName[0x101];
@@ -50,8 +50,8 @@ static FGetCursorPos GGetCursorPos = 0;
 static FGetMessageTime GGetMessageTime = 0;
 
 // DAT_06ae0e80, DAT_06ae0e84.
-static unsigned int GRngReady = 0u;
-static unsigned int GPlatformReady = 0u;
+static unsigned int GRngReady = 0;
+static unsigned int GPlatformReady = 0;
 
 // 16-byte request at 0x06acca22. Magic 0x10 lives in the first dword.
 struct FRngRequest
@@ -62,7 +62,7 @@ struct FRngRequest
     unsigned int Length;
 };
 
-static_assert(sizeof(FRngRequest) == 0x10u, "rng request");
+static_assert(sizeof(FRngRequest) == 0x10, "rng request");
 
 // OBJECT_ATTRIBUTES is 0x18 bytes in the 0x06acd11d frame. UNICODE_STRING is 8.
 struct FKernelUnicodeString
@@ -82,22 +82,22 @@ struct FKernelObjectAttributes
     void* SecurityQualityOfService;
 };
 
-static_assert(sizeof(FKernelUnicodeString) == 8u, "UNICODE_STRING");
-static_assert(sizeof(FKernelObjectAttributes) == 0x18u, "OBJECT_ATTRIBUTES");
+static_assert(sizeof(FKernelUnicodeString) == 8, "UNICODE_STRING");
+static_assert(sizeof(FKernelObjectAttributes) == 0x18, "OBJECT_ATTRIBUTES");
 
 // REP MOVSD then REP MOVSB. x86 stores the dwords at whatever alignment the pointer has.
 static void CopyBytes(unsigned char* Dest, const unsigned char* Source, unsigned int Count)
 {
     unsigned int Words = Count >> 2;
-    unsigned int Tail = Count & 3u;
+    unsigned int Tail = Count & 3;
     unsigned int Index;
-    for (Index = 0u; Index < Words; Index = Index + 1u)
+    for (Index = 0; Index < Words; Index = Index + 1)
     {
         reinterpret_cast<unsigned int*>(Dest)[Index] = reinterpret_cast<const unsigned int*>(Source)[Index];
     }
-    Dest = Dest + (Words * 4u);
-    Source = Source + (Words * 4u);
-    for (Index = 0u; Index < Tail; Index = Index + 1u)
+    Dest = Dest + (Words * 4);
+    Source = Source + (Words * 4);
+    for (Index = 0; Index < Tail; Index = Index + 1)
     {
         Dest[Index] = Source[Index];
     }
@@ -107,14 +107,14 @@ static void CopyBytes(unsigned char* Dest, const unsigned char* Source, unsigned
 static void ZeroBytes(unsigned char* Dest, unsigned int Count)
 {
     unsigned int Words = Count >> 2;
-    unsigned int Tail = Count & 3u;
+    unsigned int Tail = Count & 3;
     unsigned int Index;
-    for (Index = 0u; Index < Words; Index = Index + 1u)
+    for (Index = 0; Index < Words; Index = Index + 1)
     {
-        reinterpret_cast<unsigned int*>(Dest)[Index] = 0u;
+        reinterpret_cast<unsigned int*>(Dest)[Index] = 0;
     }
-    Dest = Dest + (Words * 4u);
-    for (Index = 0u; Index < Tail; Index = Index + 1u)
+    Dest = Dest + (Words * 4);
+    for (Index = 0; Index < Tail; Index = Index + 1)
     {
         Dest[Index] = 0;
     }
@@ -123,16 +123,16 @@ static void ZeroBytes(unsigned char* Dest, unsigned int Count)
 static void ZeroDwords(unsigned int* Dest, unsigned int Count)
 {
     unsigned int Index;
-    for (Index = 0u; Index < Count; Index = Index + 1u)
+    for (Index = 0; Index < Count; Index = Index + 1)
     {
-        Dest[Index] = 0u;
+        Dest[Index] = 0;
     }
 }
 
 // (address & 3) + Payload. JA skips the advance. Equal still advances.
 static bool Commit(unsigned char*& Cursor, unsigned int& Remaining, unsigned int Payload)
 {
-    unsigned int Stride = (reinterpret_cast<unsigned int>(Cursor) & 3u) + Payload;
+    unsigned int Stride = (reinterpret_cast<unsigned int>(Cursor) & 3) + Payload;
     if (Stride > Remaining)
     {
         return false;
@@ -145,7 +145,7 @@ static bool Commit(unsigned char*& Cursor, unsigned int& Remaining, unsigned int
 // Same stride. The cursor register is replaced by the stride and is not written back.
 static void AccountTail(unsigned char* Cursor, unsigned int& Remaining, unsigned int Payload)
 {
-    unsigned int Stride = (reinterpret_cast<unsigned int>(Cursor) & 3u) + Payload;
+    unsigned int Stride = (reinterpret_cast<unsigned int>(Cursor) & 3) + Payload;
     if (Stride <= Remaining)
     {
         Remaining = Remaining - Stride;
@@ -155,14 +155,14 @@ static void AccountTail(unsigned char* Cursor, unsigned int& Remaining, unsigned
 static bool AppendDword(unsigned char*& Cursor, unsigned int& Remaining, unsigned int Value)
 {
     *reinterpret_cast<unsigned int*>(Cursor) = Value;
-    return Commit(Cursor, Remaining, 4u);
+    return Commit(Cursor, Remaining, 4);
 }
 
 // Fixed-size NtQuerySystemInformation. Status < 0 leaves the cursor where it is.
 // A stride that does not fit aborts the gather.
 static bool AppendSystemInfo(unsigned char*& Cursor, unsigned int& Remaining, unsigned int Class, unsigned int Want)
 {
-    unsigned int Returned = 0u;
+    unsigned int Returned = 0;
     long Status;
     if (Remaining < Want)
     {
@@ -183,28 +183,28 @@ static unsigned int __stdcall QueryRngPlatform()
     unsigned int* Words;
     unsigned int Index;
     HMODULE Module;
-    if (GPlatformReady != 0u)
+    if (GPlatformReady != 0)
     {
         return GPlatformNt;
     }
     Words = reinterpret_cast<unsigned int*>(&Version);
-    for (Index = 0u; Index < 0x25u; Index = Index + 1u)
+    for (Index = 0; Index < 0x25; Index = Index + 1)
     {
-        Words[Index] = 0u;
+        Words[Index] = 0;
     }
-    Version.dwOSVersionInfoSize = 0x94u;
+    Version.dwOSVersionInfoSize = 0x94;
 #pragma warning(suppress: 4996)
     if (GetVersionExA(&Version) != 0)
     {
-        if (Version.dwPlatformId == 2u)
+        if (Version.dwPlatformId == 2)
         {
-            GPlatformNt = 1u;
+            GPlatformNt = 1;
         }
         else
         {
-            GPlatformNt = 0u;
+            GPlatformNt = 0;
         }
-        if (GPlatformNt != 0u)
+        if (GPlatformNt != 0)
         {
             Module = GetModuleHandleW(L"ntdll.dll");
             if (Module != 0)
@@ -212,7 +212,7 @@ static unsigned int __stdcall QueryRngPlatform()
                 GNtQuerySystemInformation = reinterpret_cast<FNtQuerySystemInformation>(GetProcAddress(Module, "NtQuerySystemInformation"));
                 if (GNtQuerySystemInformation != 0)
                 {
-                    GPoolCapacity = 0x4000u;
+                    GPoolCapacity = 0x4000;
                 }
                 GNtOpenFile = reinterpret_cast<FNtOpenFile>(GetProcAddress(Module, "NtOpenFile"));
                 GRtlInitUnicodeString = reinterpret_cast<FRtlInitUnicodeString>(GetProcAddress(Module, "RtlInitUnicodeString"));
@@ -228,7 +228,7 @@ static unsigned int __stdcall QueryRngPlatform()
             }
         }
     }
-    GPlatformReady = 1u;
+    GPlatformReady = 1;
     return GPlatformNt;
 }
 
@@ -242,15 +242,15 @@ static int __stdcall ReadKsecRandom(void* Input, unsigned int InputLength, void*
     void* Handle;
     long Status;
     int Control;
-    if (QueryRngPlatform() == 0u || GNtOpenFile == 0 || GRtlInitUnicodeString == 0)
+    if (QueryRngPlatform() == 0 || GNtOpenFile == 0 || GRtlInitUnicodeString == 0)
     {
         return 0;
     }
     GRtlInitUnicodeString(&Name, L"\\Device\\KsecDD");
-    Attributes.Length = 0x18u;
+    Attributes.Length = 0x18;
     Attributes.RootDirectory = 0;
     Attributes.ObjectName = &Name;
-    Attributes.Attributes = 0x40u;
+    Attributes.Attributes = 0x40;
     Attributes.SecurityDescriptor = 0;
     Attributes.SecurityQualityOfService = 0;
     Status = GNtOpenFile(&Handle, 0x100001u, &Attributes, IoStatus, 7u, 0x10u);
@@ -258,7 +258,7 @@ static int __stdcall ReadKsecRandom(void* Input, unsigned int InputLength, void*
     {
         return 0;
     }
-    Control = DeviceIoControl(Handle, 0x390008u, Input, InputLength, Output, *OutputLength, reinterpret_cast<LPDWORD>(OutputLength), 0);
+    Control = DeviceIoControl(Handle, 0x390008, Input, InputLength, Output, *OutputLength, reinterpret_cast<LPDWORD>(OutputLength), 0);
     CloseHandle(Handle);
     return Control;
 }
@@ -267,25 +267,25 @@ static int __stdcall ReadKsecRandom(void* Input, unsigned int InputLength, void*
 // remaining count as it was at the exit.
 static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* Seed, unsigned int SeedLength)
 {
-    unsigned int Remaining = 0xE00u;
+    unsigned int Remaining = 0xE00;
     unsigned int Bound;
     unsigned char* Cursor;
     unsigned int NameSize;
     unsigned int UserSize;
     unsigned int Returned;
     long Status;
-    if (SeedLength > 0xE00u)
+    if (SeedLength > 0xE00)
     {
         return Remaining;
     }
     CopyBytes(Entropy, Seed, SeedLength);
-    Bound = (reinterpret_cast<unsigned int>(Entropy) & 3u) + SeedLength;
-    if (Bound > 0xE00u)
+    Bound = (reinterpret_cast<unsigned int>(Entropy) & 3) + SeedLength;
+    if (Bound > 0xE00)
     {
         return Remaining;
     }
     Cursor = Entropy + Bound;
-    Remaining = 0xE00u - Bound;
+    Remaining = 0xE00 - Bound;
     if (!AppendDword(Cursor, Remaining, GetCurrentProcessId()))
     {
         return Remaining;
@@ -298,35 +298,35 @@ static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* 
     {
         return Remaining;
     }
-    if (Remaining < 0x10u)
+    if (Remaining < 0x10)
     {
         return Remaining;
     }
     GetLocalTime(reinterpret_cast<LPSYSTEMTIME>(Cursor));
-    if (!Commit(Cursor, Remaining, 0x10u))
+    if (!Commit(Cursor, Remaining, 0x10))
     {
         return Remaining;
     }
-    if (Remaining < 8u)
+    if (Remaining < 8)
     {
         return Remaining;
     }
     QueryPerformanceCounter(reinterpret_cast<LARGE_INTEGER*>(Cursor));
-    if (!Commit(Cursor, Remaining, 8u))
+    if (!Commit(Cursor, Remaining, 8))
     {
         return Remaining;
     }
-    if (Remaining < 0x20u)
+    if (Remaining < 0x20)
     {
         return Remaining;
     }
-    *reinterpret_cast<unsigned int*>(Cursor) = 0x20u;
+    *reinterpret_cast<unsigned int*>(Cursor) = 0x20;
     GlobalMemoryStatus(reinterpret_cast<LPMEMORYSTATUS>(Cursor));
-    if (!Commit(Cursor, Remaining, 0x20u))
+    if (!Commit(Cursor, Remaining, 0x20))
     {
         return Remaining;
     }
-    if (Remaining < 0x10u)
+    if (Remaining < 0x10)
     {
         return Remaining;
     }
@@ -335,19 +335,19 @@ static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* 
         reinterpret_cast<LPDWORD>(Cursor + 4),
         reinterpret_cast<LPDWORD>(Cursor + 8),
         reinterpret_cast<LPDWORD>(Cursor + 12));
-    if (!Commit(Cursor, Remaining, 0x10u))
+    if (!Commit(Cursor, Remaining, 0x10))
     {
         return Remaining;
     }
-    if (GComputerNameLength == 0u)
+    if (GComputerNameLength == 0)
     {
-        NameSize = 0x10u;
+        NameSize = 0x10;
         if (GetComputerNameA(reinterpret_cast<LPSTR>(GComputerName), reinterpret_cast<LPDWORD>(&NameSize)) != 0)
         {
             GComputerNameLength = NameSize;
         }
     }
-    if (GComputerNameLength != 0u)
+    if (GComputerNameLength != 0)
     {
         if (Remaining < GComputerNameLength)
         {
@@ -359,15 +359,15 @@ static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* 
             return Remaining;
         }
     }
-    if (GUserNameLength == 0u)
+    if (GUserNameLength == 0)
     {
-        UserSize = 0x101u;
+        UserSize = 0x101;
         if (GetUserNameA(reinterpret_cast<LPSTR>(GUserName), reinterpret_cast<LPDWORD>(&UserSize)) != 0)
         {
-            GUserNameLength = UserSize - 1u;
+            GUserNameLength = UserSize - 1;
         }
     }
-    if (GUserNameLength != 0u)
+    if (GUserNameLength != 0)
     {
         if (Remaining < GUserNameLength)
         {
@@ -379,27 +379,27 @@ static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* 
             return Remaining;
         }
     }
-    if (QueryRngPlatform() == 0u)
+    if (QueryRngPlatform() == 0)
     {
-        if (Remaining < 8u)
+        if (Remaining < 8)
         {
             return Remaining;
         }
         GGetCursorPos(Cursor);
-        if (!Commit(Cursor, Remaining, 8u))
+        if (!Commit(Cursor, Remaining, 8))
         {
             return Remaining;
         }
-        if (Remaining < 4u)
+        if (Remaining < 4)
         {
             return Remaining;
         }
-        *reinterpret_cast<unsigned int*>(Cursor) = static_cast<unsigned int>(GGetMessageTime());
-        AccountTail(Cursor, Remaining, 4u);
+        *reinterpret_cast<unsigned int*>(Cursor) = (unsigned int)GGetMessageTime();
+        AccountTail(Cursor, Remaining, 4);
         return Remaining;
     }
-    Returned = 0x40u;
-    if (Remaining < 0x40u)
+    Returned = 0x40;
+    if (Remaining < 0x40)
     {
         return Remaining;
     }
@@ -410,7 +410,7 @@ static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* 
             return Remaining;
         }
     }
-    if (GNtQuerySystemInformation == 0 || Remaining < 0x30u)
+    if (GNtQuerySystemInformation == 0 || Remaining < 0x30)
     {
         return Remaining;
     }
@@ -466,14 +466,14 @@ static int __stdcall GatherRngBytes(const unsigned char* Seed, unsigned int Seed
         return 1;
     }
     Remaining = CollectEntropy(Scratch, Seed, SeedLength);
-    Rc4Init(Box, 0x50u, GRngSeed);
-    Mixed = MixShaBlocks(Scratch, 0xE00u - Remaining, GRngSeed);
-    CopyBytes(Folded, GRngSeed, 0x50u);
-    Rc4Crypt(Box, 0x50u, Folded);
-    RngWriteSeed(Folded, 0x50u);
-    Rc4Init(Box, 0x50u, GRngSeed);
+    Rc4Init(Box, 0x50, GRngSeed);
+    Mixed = MixShaBlocks(Scratch, 0xE00 - Remaining, GRngSeed);
+    CopyBytes(Folded, GRngSeed, 0x50);
+    Rc4Crypt(Box, 0x50, Folded);
+    RngWriteSeed(Folded, 0x50);
+    Rc4Init(Box, 0x50, GRngSeed);
     Rc4Crypt(Box, *OutputLength, Output);
-    ZeroBytes(Box, 0x102u);
+    ZeroBytes(Box, 0x102);
     return Mixed;
 }
 
@@ -485,33 +485,33 @@ static int __stdcall GatherRngBytes(const unsigned char* Seed, unsigned int Seed
 static unsigned int __stdcall ReadRngChunk(unsigned char* Data, unsigned int* Count)
 {
     unsigned char* Pool = 0;
-    unsigned int PoolSize = 0u;
-    unsigned int Chunk = 0x100u;
+    unsigned int PoolSize = 0;
+    unsigned int Chunk = 0x100;
     unsigned char Temp[0x100];
     unsigned int Available;
     if (RngStir(&GRngState, Data, *Count) == 0)
     {
-        return 0u;
+        return 0;
     }
     if (GPoolIndex >= GPoolCapacity)
     {
         if (RngQueryBuffer(&GRngState, &Pool, &PoolSize) == 0)
         {
-            return 0u;
+            return 0;
         }
         if (GatherRngBytes(Pool, PoolSize, Temp, &Chunk) == 0)
         {
-            return 0u;
+            return 0;
         }
         Rc4Init(GRc4Box, Chunk, Temp);
-        GPoolIndex = 0u;
+        GPoolIndex = 0;
         ZeroBytes(Temp, Chunk);
     }
     Available = GPoolCapacity - GPoolIndex;
     if (Available > GPoolCapacity)
     {
-        *Count = 0u;
-        return 1u;
+        *Count = 0;
+        return 1;
     }
     if (*Count > Available)
     {
@@ -525,14 +525,14 @@ static unsigned int __stdcall ReadRngChunk(unsigned char* Data, unsigned int* Co
 // 0x06accb95. RET 0xC. The first argument is unread.
 static int __stdcall ReadRngStream(unsigned int, unsigned char* Output, unsigned int Length)
 {
-    unsigned int Done = 0u;
-    if (Length == 0u)
+    unsigned int Done = 0;
+    if (Length == 0)
         return 1;
 
     do
     {
         unsigned int Chunk = Length - Done;
-        if (ReadRngChunk(Output + Done, &Chunk) == 0u)
+        if (ReadRngChunk(Output + Done, &Chunk) == 0)
         {
             return 0;
         }
@@ -547,9 +547,9 @@ static int __stdcall ReadRngStream(unsigned int, unsigned char* Output, unsigned
 static int __stdcall CopyRngPrefix(void* Dest, unsigned int Count)
 {
     unsigned char* Pool = 0;
-    unsigned int Available = 0u;
+    unsigned int Available = 0;
     unsigned int Amount;
-    if (Dest == 0 || Count == 0u)
+    if (Dest == 0 || Count == 0)
     {
         return 1;
     }
@@ -572,13 +572,13 @@ static int __stdcall CopyRngPrefix(void* Dest, unsigned int Count)
 // and the length dword is non-zero.
 static int __stdcall StirRngSeed(unsigned int* DataSlot, unsigned int* LengthSlot)
 {
-    if (GRngReady == 0u)
+    if (GRngReady == 0)
     {
-        RngInitState(&GRngState, 7u, 1u, 0u);
-        RngReadSeed(GRngSeed, 0x50u);
-        GRngReady = 1u;
+        RngInitState(&GRngState, 7, 1, 0);
+        RngReadSeed(GRngSeed, 0x50);
+        GRngReady = 1;
     }
-    if (DataSlot != 0 && LengthSlot != 0 && *LengthSlot != 0u)
+    if (DataSlot != 0 && LengthSlot != 0 && *LengthSlot != 0)
     {
         RngStir(&GRngState, reinterpret_cast<void*>(*DataSlot), *LengthSlot);
     }
@@ -594,23 +594,23 @@ static int __stdcall FillRngBuffer(FRngRequest* Request, unsigned char* Output, 
     unsigned int* DataSlot = 0;
     unsigned int* LengthSlot = 0;
     int Result;
-    if (Request->Magic != 0x10u)
+    if (Request->Magic != 0x10)
     {
         return 0;
     }
-    if (Request->Data != 0u && Request->Length != 0u)
+    if (Request->Data != 0 && Request->Length != 0)
     {
         DataSlot = &Request->Data;
         LengthSlot = &Request->Length;
     }
     StirRngSeed(DataSlot, LengthSlot);
-    if ((Request->Flags & 1u) == 0u)
+    if ((Request->Flags & 1) == 0)
     {
-        Result = ReadRngStream(0u, Output, Length);
+        Result = ReadRngStream(0, Output, Length);
     }
     else
     {
-        Result = GatherRngBytes(0, 0u, Output, &Length);
+        Result = GatherRngBytes(0, 0, Output, &Length);
     }
     if (DataSlot != 0 && LengthSlot != 0)
     {
@@ -623,11 +623,11 @@ static int __stdcall FillRngBuffer(FRngRequest* Request, unsigned char* Output, 
 void __stdcall GenerateRngBytes(unsigned int* Seed, unsigned int* SeedLength, unsigned char* Output, unsigned int Length)
 {
     FRngRequest Request;
-    Request.Magic = 0u;
-    Request.Flags = 0u;
-    Request.Data = 0u;
-    Request.Length = 0u;
-    Request.Magic = 0x10u;
+    Request.Magic = 0;
+    Request.Flags = 0;
+    Request.Data = 0;
+    Request.Length = 0;
+    Request.Magic = 0x10;
     if (Seed == 0 || SeedLength == 0)
     {
         FillRngBuffer(&Request, Output, Length);
@@ -644,7 +644,7 @@ void __stdcall GenerateRngBytes(unsigned int* Seed, unsigned int* SeedLength, un
 // Square becomes P*P - (Q<<2). The loop walks exponent bits from (bit length - 2) down to 0.
 void __stdcall LadderLucasModulo(unsigned int* First, unsigned int* Second, unsigned int* Third, unsigned int Count, unsigned int* Fourth, unsigned int* Fifth, unsigned int* Context)
 {
-    int BitLength = LimbBitLength(reinterpret_cast<int>(Third), static_cast<int>(Count));
+    int BitLength = LimbBitLength(reinterpret_cast<int>(Third), (int)Count);
     unsigned int LimbCount = Context[0x40];
     unsigned char* Work = reinterpret_cast<unsigned char*>(Movie_AllocateBlock(0x251c));
     unsigned int ByteCount;
@@ -654,7 +654,7 @@ void __stdcall LadderLucasModulo(unsigned int* First, unsigned int* Second, unsi
     int BitIndex;
     if (Work == 0)
     {
-        ByteCount = LimbCount * 4u;
+        ByteCount = LimbCount * 4;
         ZeroBytes(reinterpret_cast<unsigned char*>(Fourth), ByteCount);
         ZeroBytes(reinterpret_cast<unsigned char*>(Fifth), ByteCount);
         return;
@@ -666,7 +666,7 @@ void __stdcall LadderLucasModulo(unsigned int* First, unsigned int* Second, unsi
         Movie_FreeBlock(Work);
         return;
     }
-    ByteCount = LimbCount * 4u;
+    ByteCount = LimbCount * 4;
     CopyBytes(reinterpret_cast<unsigned char*>(Fifth), reinterpret_cast<unsigned char*>(First), ByteCount);
     CopyBytes(reinterpret_cast<unsigned char*>(Fourth), reinterpret_cast<unsigned char*>(Context + 0x451), ByteCount);
     Square = reinterpret_cast<unsigned int*>(Work);
@@ -683,7 +683,7 @@ void __stdcall LadderLucasModulo(unsigned int* First, unsigned int* Second, unsi
             unsigned int Index;
             unsigned int BitWord;
             BitIndex = BitIndex - 1;
-            Index = static_cast<unsigned int>(BitIndex);
+            Index = (unsigned int)BitIndex;
             Movie_MultiplyModulo(Fourth, Fourth, Shifted, Context, Product);
             Movie_MultiplyModulo(Shifted, Square, Shifted, Context, Product);
             Movie_MultiplyModulo(Fourth, Fifth, Fourth, Context, Product);
@@ -691,7 +691,7 @@ void __stdcall LadderLucasModulo(unsigned int* First, unsigned int* Second, unsi
             Movie_AddModulo(Fifth, Shifted, Fifth, Context);
             Movie_ShiftModulo(Fifth, -1, Fifth, Context);
             BitWord = Third[Index >> 5];
-            if (((BitWord >> (Index & 0x1fu)) & 1u) == 0u)
+            if (((BitWord >> (Index & 0x1f)) & 1) == 0)
                 continue;
 
             Movie_MultiplyModulo(Square, Fourth, Shifted, Context, Product);

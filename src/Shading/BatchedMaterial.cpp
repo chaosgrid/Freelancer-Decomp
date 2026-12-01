@@ -208,7 +208,7 @@ GENRESULT FBatchedMaterial::InitializeFromDescriptor(FMaterialAggregateDesc* Des
     // FUN_06eb3e80; the factory (06eb4530) calls it after publishing the controller.
     InnerController = nullptr;
     Inner = nullptr;
-    BatchBin = 0xFFFFFFFFu;
+    BatchBin = 0xFFFFFFFF;
     return GR_OK;
 }
 

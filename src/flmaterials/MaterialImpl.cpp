@@ -207,7 +207,7 @@ namespace
     const double GFlmWireColorScale = 255.0;
     unsigned char FlmWireColorByte(float Component)
     {
-        return static_cast<unsigned char>(static_cast<long long>(Component * GFlmWireColorScale));
+        return (unsigned char)(long long)(Component * GFlmWireColorScale);
     }
 
 
@@ -364,8 +364,8 @@ namespace
 
     const void* FlmColorizeParamsBase(bool bCloak)
     {
-        const unsigned long kF0 = 0x00000000ul; // 0.0f
-        const unsigned long kF1 = 0x3f800000ul; // 1.0f
+        const unsigned long kF0 = 0x00000000; // 0.0f
+        const unsigned long kF1 = 0x3f800000; // 1.0f
         // Address-mode entries carry their U / V flag in Path.
         // Entries 9 and 10 are built by
         // FUN_066f3de0.
@@ -433,7 +433,7 @@ namespace
     const void* FlmGenericParamsBase()
     {
         const unsigned long kZero = 0;
-        const unsigned long kOne = 0x3f800000ul;
+        const unsigned long kOne = 0x3f800000;
         static const FFlmMaterialParamDesc kParams[10] = {
             {0, "Ac", "Ambient Color", "",
              kMaterialParamVector3, {kOne, kOne, kOne, 0}, kMaterialParamVector3, {kZero, kZero, kZero, 0},
@@ -479,7 +479,7 @@ namespace
     const void* FlmNomadParamsBase()
     {
         const unsigned long kZero = 0;
-        const unsigned long kOne = 0x3f800000ul;
+        const unsigned long kOne = 0x3f800000;
         static const FFlmMaterialParamDesc kParams[9] = {
             {0, "Dc", "Diffuse Color", "",
              kMaterialParamVector3, {kOne, kOne, kOne, 0}, kMaterialParamVector3, {kZero, kZero, kZero, 0},
@@ -859,7 +859,7 @@ namespace
     {
         const unsigned long Handle = FsOpenForWrite(FileSystem, Path);
         if (Handle == (unsigned long)(-1))
-            return 0x80004005ul;
+            return 0x80004005;
         const bool bOk = FsWrite(FileSystem, Handle, Value, 4);
         FsClose(FileSystem, Handle);
         return bOk ? 0ul : 0x80004005ul;
@@ -2828,7 +2828,7 @@ GENRESULT __thiscall FWireMaterial::InitializeFromDescriptor(void* /*Arg*/)
     WireColorG_ = 1.0f;
     WireColorB_ = 1.0f;
     WireColorA_ = 1.0f;
-    WireColorArgb_ = 0xFFFFFFFFu;
+    WireColorArgb_ = 0xFFFFFFFF;
     return GR_OK;
 }
 
@@ -2839,8 +2839,8 @@ GENRESULT __thiscall FWire2Material::InitializeFromDescriptor(void* /*Arg*/)
     WireColorG_ = 1.0f;
     WireColorB_ = 1.0f;
     WireColorA_ = 1.0f;
-    WireColorArgb_ = 0xFFFFFFFFu;
-    WireColorRgb555_ = 0xFFFFFFFFu;
+    WireColorArgb_ = 0xFFFFFFFF;
+    WireColorRgb555_ = 0xFFFFFFFF;
     return GR_OK;
 }
 

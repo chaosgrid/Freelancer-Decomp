@@ -25,7 +25,7 @@ namespace
 
     char ToLower(char character)
     {
-        return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a') : character;
+        return character >= 'A' && character <= 'Z' ? (char)(character - 'A' + 'a') : character;
     }
 
     // The reading position in the message.
@@ -138,14 +138,14 @@ int FindChild(const XMLMessage& document, int parent, const char* name)
     for (size_t index = 0; index < document.elements.size(); ++index)
     {
         if (document.elements[index].parent == parent && NameEquals(document.elements[index].name, name))
-            return static_cast<int>(index);
+            return (int)index;
     }
     return -1;
 }
 
 const std::string* FindAttribute(const XMLMessage& document, int element, const char* name)
 {
-    if (element < 0 || static_cast<size_t>(element) >= document.elements.size())
+    if (element < 0 || (size_t)element >= document.elements.size())
         return nullptr;
     for (const XMLAttribute& attribute : document.elements[element].attributes)
     {
@@ -272,7 +272,7 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
         if (empty)
             rootDone = depth == 0;
         else
-            open[depth++] = static_cast<int>(document->elements.size() - 1);
+            open[depth++] = (int)(document->elements.size() - 1);
     }
     cursor.SkipSpace();
     if (!cursor.AtEnd())

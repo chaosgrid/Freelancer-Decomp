@@ -56,7 +56,7 @@ int main(int argCount, char** args)
     if (!LoadSettings(argCount, args, &settings))
         return 2;
     SetConsoleQuickEditOff();
-    if (!OpenLog(settings.logFile, static_cast<unsigned long long>(settings.maxLogMegabytes) * 1024 * 1024))
+    if (!OpenLog(settings.logFile, (unsigned long long)settings.maxLogMegabytes * 1024 * 1024))
         LogLine("the log file %s cannot be opened; logging to the console only", settings.logFile);
     LogLine("list server starting");
     LogSettings(settings);

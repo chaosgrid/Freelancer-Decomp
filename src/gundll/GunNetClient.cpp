@@ -44,11 +44,11 @@ namespace
     const wchar_t GunDottedFormat[] = L"%d.%d.%d.%d";
 
     // DirectPlay results the transport tells apart (0x1002fd55, 0x1002ff20, 0x1002ff71).
-    constexpr HRESULT GunDpnHostRejected = static_cast<HRESULT>(0x80158260);
-    constexpr HRESULT GunDpnConnectionLost = static_cast<HRESULT>(0x80158270);
-    constexpr HRESULT GunDpnHostTerminated = static_cast<HRESULT>(0x80158480);
-    constexpr HRESULT GunDpnSendResult1 = static_cast<HRESULT>(0x80158630);
-    constexpr HRESULT GunDpnUserCancel = static_cast<HRESULT>(0x80158650);
+    constexpr HRESULT GunDpnHostRejected = (HRESULT)0x80158260;
+    constexpr HRESULT GunDpnConnectionLost = (HRESULT)0x80158270;
+    constexpr HRESULT GunDpnHostTerminated = (HRESULT)0x80158480;
+    constexpr HRESULT GunDpnSendResult1 = (HRESULT)0x80158630;
+    constexpr HRESULT GunDpnUserCancel = (HRESULT)0x80158650;
 
     // The event-log entry of a failed CoCreateInstance (0x1002fa69): source "GunService"
     // (.data 0x1005153c), event id 0xC0000008.
@@ -62,7 +62,7 @@ namespace
     // when it does not (see the callers).
     bool IsProgress(unsigned long Offset, unsigned long Next)
     {
-        return static_cast<unsigned short>(Next) > static_cast<unsigned short>(Offset);
+        return (unsigned short)Next > (unsigned short)Offset;
     }
 }
 
@@ -107,7 +107,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* NewAllocator, CGunNetCallbacks* NewC
     DirectPlay = nullptr;
     Callbacks = NewCallbacks;
     Queue = NewQueue;
-    Endpoints.Allocator = static_cast<unsigned char>(reinterpret_cast<uintptr_t>(NewAllocator));
+    Endpoints.Allocator = (unsigned char)reinterpret_cast<uintptr_t>(NewAllocator);
     FGunEndpointNode* const Sentinel = static_cast<FGunEndpointNode*>(GunAlloc(sizeof(FGunEndpointNode)));
     Sentinel->Next = Sentinel;
     Sentinel->Prev = Sentinel;
@@ -197,19 +197,19 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* Endpoint, const 
                                             unsigned long HeaderWord)
 {
     unsigned char* Data = Buffer->pBufferData;
-    unsigned long Size = static_cast<unsigned short>(Buffer->dwBufferSize);
+    unsigned long Size = (unsigned short)Buffer->dwBufferSize;
     DWORD* HandleOut = nullptr;
     CGunEndpoint* const Interface = Endpoint != nullptr ? static_cast<CGunEndpoint*>(Endpoint) : nullptr;
     Callbacks->OnBeforeSend(Interface, &HandleOut, &Data, &Size, Capacity, this);
     DPN_BUFFER_DESC Send;
-    Send.dwBufferSize = static_cast<unsigned short>(Size);
+    Send.dwBufferSize = (unsigned short)Size;
     Send.pBufferData = Data;
     if (Data != Buffer->pBufferData)
         Allocator->Free(Buffer->pBufferData);
     unsigned char* const Header = Data - GunBufferHeaderSize;
     reinterpret_cast<unsigned long*>(Header)[1] = HeaderWord;
     Header[8] = static_cast<CGunEndpoint*>(Endpoint)->GetCompletionFlag();
-    DPNHANDLE Handle = static_cast<DPNHANDLE>(reinterpret_cast<uintptr_t>(Endpoint));
+    DPNHANDLE Handle = (DPNHANDLE)reinterpret_cast<uintptr_t>(Endpoint);
     HRESULT Result = DirectPlay->Send(&Send, 1, Timeout, Header, &Handle, Flags);
     if (Result == DPNSUCCESS_PENDING)
         Result = S_OK;
@@ -254,18 +254,18 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* Item, unsign
     {
         const DPNMSG_RECEIVE* const Receive = reinterpret_cast<const DPNMSG_RECEIVE*>(Item->Body);
         unsigned char* Data = Receive->pReceiveData;
-        unsigned long Size = static_cast<unsigned short>(Receive->dwReceiveDataSize);
+        unsigned long Size = (unsigned short)Receive->dwReceiveDataSize;
         const bool bKeep = Callbacks->OnReceiveFilter(&Data, &Size, Context);
         if (Data != Receive->pReceiveData)
             DirectPlay->ReturnBuffer(Receive->hBufferHandle, 0);
         if (bKeep)
         {
             unsigned long Offset = 0;
-            if (static_cast<unsigned short>(Size) > 0)
+            if ((unsigned short)Size > 0)
             {
                 do
                 {
-                    const unsigned char* const Record = Data + static_cast<unsigned short>(Offset);
+                    const unsigned char* const Record = Data + (unsigned short)Offset;
                     unsigned long Taken;
                     if (*reinterpret_cast<const unsigned short*>(Record) <= 999)
                         Taken = GunHandleTransportRecord(Record, this, &RecordContext, Receive->dpnidSender);
@@ -280,7 +280,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* Item, unsign
                     if (!IsProgress(Offset, Offset + Taken))
                         break;
                     Offset += Taken;
-                } while (static_cast<unsigned short>(Offset) < static_cast<unsigned short>(Size));
+                } while ((unsigned short)Offset < (unsigned short)Size);
             }
         }
         if (Data != Receive->pReceiveData)
@@ -552,7 +552,7 @@ HRESULT CGunDP8Client::DoConnect(FGunConnectRequest* Request)
             wsprintfW(HostText, GunDottedFormat, Request->HostPort.Address[0], Request->HostPort.Address[1],
                       Request->HostPort.Address[2], Request->HostPort.Address[3]);
         Result = HostAddress->AddComponent(GunComponentHostName, HostText,
-                                           static_cast<DWORD>(wcslen(HostText)) * 2 + 2, DPNA_DATATYPE_STRING);
+                                           (DWORD)wcslen(HostText) * 2 + 2, DPNA_DATATYPE_STRING);
         if (Result >= 0)
         {
             Port = Request->HostPort.Port;
@@ -659,7 +659,7 @@ void CGunDP8Client::OnClockRecord(const FGunClockRecord* Record)
     {
         ClockStart = GunClockNow();
         bClockPending = 1;
-        NoOp(static_cast<unsigned long>(-1));
+        NoOp((unsigned long)(-1));
     }
     else if (Record->Field_0x02 == 2)
     {
@@ -747,9 +747,9 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* Context, DWORD MessageId, voi
         Pieces[0].Field = reinterpret_cast<void**>(const_cast<DPN_APPLICATION_DESC**>(&Response->pApplicationDescription));
         Pieces[0].Size = sizeof(DPN_APPLICATION_DESC);
         Pieces[1].Field = reinterpret_cast<void**>(&Desc->pwszSessionName);
-        Pieces[1].Size = static_cast<unsigned short>(NameSize);
+        Pieces[1].Size = (unsigned short)NameSize;
         Pieces[2].Field = reinterpret_cast<void**>(&Desc->pwszPassword);
-        Pieces[2].Size = static_cast<unsigned short>(PasswordSize);
+        Pieces[2].Size = (unsigned short)PasswordSize;
         Pieces[3].Field = &Response->pvResponseData;
         Pieces[3].Size = Response->dwResponseDataSize;
         void* const Copy = GunCopyDpnMessage(Message, sizeof(DPNMSG_ENUM_HOSTS_RESPONSE), Pieces, 4, Client->Allocator);

@@ -18,12 +18,12 @@
 #pragma comment(lib, "vfw32.lib")
 
 static_assert(sizeof(WNDCLASSEXA) == 0x30, "RegisterClassExA cbSize");
-static_assert((WS_CHILD | WS_VISIBLE) == 0x50000000u, "CreateWindowEx style");
+static_assert((WS_CHILD | WS_VISIBLE) == 0x50000000, "CreateWindowEx style");
 static_assert(SWP_NOZORDER == 4, "SetWindowPos flags");
 static_assert(WM_CREATE == 1 && WM_SIZE == 5 && WM_PAINT == 0x0F && WM_ERASEBKGND == 0x14, "window messages");
 static_assert(GWL_USERDATA == -21, "SetWindowLong index");
 static_assert((CS_OWNDC | CS_PARENTDC) == 0xA0, "WNDCLASSEXA style at 0x06ac1060");
-static_assert((WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | MCIWNDF_NOOPEN | MCIWNDF_NOTIFYMODE | MCIWNDF_NOMENU | MCIWNDF_NOPLAYBAR) == 0x5200810Au, "MCIWndCreateA style at 0x06ac1190");
+static_assert((WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | MCIWNDF_NOOPEN | MCIWNDF_NOTIFYMODE | MCIWNDF_NOMENU | MCIWNDF_NOPLAYBAR) == 0x5200810A, "MCIWndCreateA style at 0x06ac1190");
 static_assert(MCIWNDM_OPENA == 0x499 && MCI_PLAY == 0x806 && MCI_STOP == 0x808 && MCI_CLOSE == 0x804, "MCI window messages");
 
 uint8_t g_movieAtexitGuard;
@@ -40,7 +40,7 @@ static void Approach2BaseAbort()
 FApproach2Base* FApproach2Base::ScalarDelete(uint8_t Flags)
 {
     new (this) FApproach2Base;
-    if ((Flags & 1u) != 0)
+    if ((Flags & 1) != 0)
     {
         MovieOperatorDelete(this);
     }
@@ -66,7 +66,7 @@ void FApproach2Player::Nop28() {}
 static uint8_t* Approach2StringGrowOnAllocFailure(uint32_t Size, uint32_t* Capacity)
 {
     *Capacity = Size;
-    uint32_t AllocBytes = Size + 2u;
+    uint32_t AllocBytes = Size + 2;
     if ((int32_t)AllocBytes < 0)
     {
         AllocBytes = 0;
@@ -136,7 +136,7 @@ FApproach2Player::FApproach2Player()
 FApproach2Base* FApproach2Player::ScalarDelete(uint8_t Flags)
 {
     Destroy();
-    if ((Flags & 1u) != 0)
+    if ((Flags & 1) != 0)
     {
         MovieOperatorDelete(this);
     }
@@ -158,7 +158,7 @@ void FApproach2Player::Destroy()
     if (Text != nullptr)
     {
         uint8_t Ref = (uint8_t)Text[-1];
-        if (Ref != 0 && Ref != 0xFFu)
+        if (Ref != 0 && Ref != 0xFF)
         {
             Text[-1] = (char)(Ref - 1u);
             Path.Ptr = nullptr;
@@ -248,7 +248,7 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
         Scan += 1;
         Length += 1;
     }
-    if (Length > 0xFFFFFFFDu)
+    if (Length > 0xFFFFFFFD)
     {
         MovieThrowStringTooLong();
     }
@@ -260,7 +260,7 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
     if (Existing != nullptr)
     {
         Ref = (uint8_t)Existing[-1];
-        if (Ref != 0 && Ref != 0xFFu)
+        if (Ref != 0 && Ref != 0xFF)
         {
             bShared = true;
         }
@@ -290,7 +290,7 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
     }
     else
     {
-        if (Text->Capacity > 0x1Fu || Text->Capacity < Length)
+        if (Text->Capacity > 0x1F || Text->Capacity < Length)
         {
             Text->Release(1);
             Text->Grow(Length);
@@ -399,7 +399,7 @@ void  FApproach2String::Release(char FreeBuffers)
     if (FreeBuffers != 0 && Ptr != nullptr)
     {
         uint8_t Ref = (uint8_t)Ptr[-1];
-        if (Ref == 0 || Ref == 0xFFu)
+        if (Ref == 0 || Ref == 0xFF)
         {
             MovieOperatorDelete(Ptr - 1);
         }
@@ -416,12 +416,12 @@ void  FApproach2String::Release(char FreeBuffers)
 // 0x06ac1550. VC6 basic_string grow.
 void FApproach2String::Grow(uint32_t Size)
 {
-    uint32_t Capacity = Size | 0x1Fu;
-    if (Capacity > 0xFFFFFFFDu)
+    uint32_t Capacity = Size | 0x1F;
+    if (Capacity > 0xFFFFFFFD)
     {
         Capacity = Size;
     }
-    uint32_t AllocBytes = Capacity + 2u;
+    uint32_t AllocBytes = Capacity + 2;
     if ((int32_t)AllocBytes < 0)
     {
         AllocBytes = 0;
@@ -458,7 +458,7 @@ void FApproach2String::GrowInstall(uint8_t* Block, uint32_t Capacity)
     if (OldPtr != nullptr)
     {
         uint8_t Ref = (uint8_t)OldPtr[-1];
-        if (Ref == 0 || Ref == 0xFFu)
+        if (Ref == 0 || Ref == 0xFF)
         {
             MovieOperatorDelete(OldPtr - 1);
         }
@@ -486,7 +486,7 @@ void FApproach2String::GrowInstall(uint8_t* Block, uint32_t Capacity)
 void __cdecl Approach2RegisterEmptyAtexit()
 {
     uint8_t Guard = g_movieAtexitGuard;
-    if ((Guard & 1u) == 0)
+    if ((Guard & 1) == 0)
     {
         g_movieAtexitGuard = (uint8_t)(Guard | 1u);
     }
@@ -498,7 +498,7 @@ void __cdecl Approach2RegisterEmptyAtexit()
 void __cdecl Approach2RepeatEmptyAtexit()
 {
     uint8_t Guard = g_movieAtexitGuard;
-    if ((Guard & 1u) == 0)
+    if ((Guard & 1) == 0)
     {
         g_movieAtexitGuard = (uint8_t)(Guard | 1u);
     }

@@ -28,37 +28,37 @@ void ImeUi_RenderToolbar(const _IMEUI_APPEARANCE& Appearance, const RECT& Boundi
                         const DWORD& Language, const wchar_t* const& Symbol)
 {
     const bool bActive = State != 0;
-    const float Diameter = static_cast<float>(Appearance.SymbolHeight);
-    const double Radius = static_cast<double>(Diameter) * 0.5;
+    const float Diameter = (float)Appearance.SymbolHeight;
+    const double Radius = (double)Diameter * 0.5;
     FIMEToolbarVertex Vertices[16] = {};
     // Retail loads the screen dimensions as unsigned (zero-extended qword FILD).
-    const double Width = static_cast<unsigned>(ScreenWidth);
-    const double Height = static_cast<unsigned>(ScreenHeight);
+    const double Width = (unsigned)ScreenWidth;
+    const double Height = (unsigned)ScreenHeight;
     switch (Appearance.SymbolPosition)
     {
     case kImeSymbolBesideInput:
         // Right side on greater/equal; less or unordered takes the left.
-        if (Width >= static_cast<double>(Diameter) + Bounding.right + 4.0)
-            Vertices[0].X = static_cast<float>((static_cast<double>(Bounding.right) - Radius) + Diameter + 4.0);
+        if (Width >= (double)Diameter + Bounding.right + 4.0)
+            Vertices[0].X = (float)(((double)Bounding.right - Radius) + Diameter + 4.0);
         else
-            Vertices[0].X = static_cast<float>(static_cast<double>(Diameter) * -0.5 + Bounding.left - 4.0);
-        Vertices[0].Y = static_cast<float>(static_cast<double>(Bounding.bottom) - (Appearance.SymbolHeight >> 1));
+            Vertices[0].X = (float)((double)Diameter * -0.5 + Bounding.left - 4.0);
+        Vertices[0].Y = (float)((double)Bounding.bottom - (Appearance.SymbolHeight >> 1));
         break;
     case kImeSymbolTopLeft:
-        Vertices[0].X = static_cast<float>(Radius + 4.0);
-        Vertices[0].Y = static_cast<float>(Radius + 4.0);
+        Vertices[0].X = (float)(Radius + 4.0);
+        Vertices[0].Y = (float)(Radius + 4.0);
         break;
     case kImeSymbolTopRight:
-        Vertices[0].X = static_cast<float>(Width - (Radius + 4.0));
-        Vertices[0].Y = static_cast<float>(Radius + 4.0);
+        Vertices[0].X = (float)(Width - (Radius + 4.0));
+        Vertices[0].Y = (float)(Radius + 4.0);
         break;
     case kImeSymbolBottomRight:
-        Vertices[0].X = static_cast<float>(Width - (Radius + 4.0));
-        Vertices[0].Y = static_cast<float>(Height - (Radius + 4.0));
+        Vertices[0].X = (float)(Width - (Radius + 4.0));
+        Vertices[0].Y = (float)(Height - (Radius + 4.0));
         break;
     case kImeSymbolBottomLeft:
-        Vertices[0].X = static_cast<float>(Radius + 4.0);
-        Vertices[0].Y = static_cast<float>(Height - (Radius + 4.0));
+        Vertices[0].X = (float)(Radius + 4.0);
+        Vertices[0].Y = (float)(Height - (Radius + 4.0));
         break;
     }
     Vertices[0].RHW = 1.0f;
@@ -66,10 +66,10 @@ void ImeUi_RenderToolbar(const _IMEUI_APPEARANCE& Appearance, const RECT& Boundi
     if (bActive)
     {
         // <= or unordered skips; greater advances exactly once, without catch-up.
-        if (static_cast<double>(GetTickCount()) - GToolbarLastTick > 250.0)
+        if ((double)GetTickCount() - GToolbarLastTick > 250.0)
         {
             ++GToolbarPhase;
-            GToolbarLastTick = static_cast<double>(GetTickCount());
+            GToolbarLastTick = (double)GetTickCount();
             if (GToolbarPhase > 13) GToolbarPhase = 0;
         }
     }
@@ -79,13 +79,13 @@ void ImeUi_RenderToolbar(const _IMEUI_APPEARANCE& Appearance, const RECT& Boundi
     unsigned Step = bActive ? GToolbarPhase : 0;
     for (unsigned Index = 1; Index < 16; ++Index, ++Step)
     {
-        const double Angle = static_cast<double>(Step) * AngleStep;
+        const double Angle = (double)Step * AngleStep;
         // Radius/angle stay double; FSTP dword rounds each final coordinate.
-        Vertices[Index].X = static_cast<float>(Radius * std::cos(Angle) + Vertices[0].X);
-        Vertices[Index].Y = static_cast<float>(Radius * std::sin(Angle) + Vertices[0].Y);
+        Vertices[Index].X = (float)(Radius * std::cos(Angle) + Vertices[0].X);
+        Vertices[Index].Y = (float)(Radius * std::sin(Angle) + Vertices[0].Y);
         Vertices[Index].RHW = 1.0f;
     }
-    const unsigned Alpha = static_cast<unsigned>(Appearance.SymbolAlpha) << 24;
+    const unsigned Alpha = (unsigned)Appearance.SymbolAlpha << 24;
     Vertices[0].Color = Alpha + 0xffffff;
     const unsigned Rainbow[15] = {
         0xff0000, 0xff3000, 0xff6000, 0xff9000, 0xffc000,
@@ -102,21 +102,21 @@ void ImeUi_RenderToolbar(const _IMEUI_APPEARANCE& Appearance, const RECT& Boundi
     GDrawFan(Vertices, 16);
 
     // Retail rereads SymbolHeight after the callback, and uses Language&3ff.
-    double FontHeight = static_cast<double>(Appearance.SymbolHeight) * 0.625f;
+    double FontHeight = (double)Appearance.SymbolHeight * 0.625f;
     if ((Language & 0x3ff) == LANG_KOREAN && bActive) FontHeight *= 0.800000011920928955078125f;
     CImeUiFont_Base* Font = Appearance.SymbolFont;
     if (!Font) return;
     FontHeight *= 1.33333337306976318359375f;
-    Font->SetHeight(static_cast<int>(FontHeight)); // retail ftol truncates.
-    Appearance.SymbolFont->SetColor((static_cast<unsigned>(Appearance.SymbolAlpha) << 24) | Appearance.SymbolBackgroundColor);
+    Font->SetHeight((int)FontHeight); // retail ftol truncates.
+    Appearance.SymbolFont->SetColor(((unsigned)Appearance.SymbolAlpha << 24) | Appearance.SymbolBackgroundColor);
     const wchar_t* Text = State == 1 ? Symbol : L"A";
     int TextWidth;
     int TextHeight;
     Appearance.SymbolFont->GetTextExtent(Text, &TextWidth, &TextHeight);
     // SHR on extents is unsigned; each center coordinate goes through ftol
     // before subtracting the half extent (not rounding the difference).
-    const int X = static_cast<int>(Vertices[0].X) - (static_cast<unsigned>(TextWidth) >> 1);
-    const int Y = static_cast<int>(Vertices[0].Y) - (static_cast<unsigned>(TextHeight) >> 1);
+    const int X = (int)Vertices[0].X - ((unsigned)TextWidth >> 1);
+    const int Y = (int)Vertices[0].Y - ((unsigned)TextHeight >> 1);
     Appearance.SymbolFont->SetPosition(X, Y);
     Appearance.SymbolFont->Draw(Text);
 }

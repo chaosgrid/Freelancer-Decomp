@@ -12,11 +12,11 @@
 #include <stddef.h>
 #include <windows.h>
 
-static_assert(offsetof(FRngState, Buffer) == 0x20u, "rng pool");
-static_assert(offsetof(FRngState, Mode) == 0x14u, "rng mode");
-static_assert(offsetof(FMd4Context, Buffer) == 0x18u, "md4 buffer");
-static_assert(offsetof(FMd4Context, Digest) == 0x58u, "md4 digest");
-static_assert(sizeof(FSha1Context) == 0x74u, "sha context scrubbed as 29 dwords");
+static_assert(offsetof(FRngState, Buffer) == 0x20, "rng pool");
+static_assert(offsetof(FRngState, Mode) == 0x14, "rng mode");
+static_assert(offsetof(FMd4Context, Buffer) == 0x18, "md4 buffer");
+static_assert(offsetof(FMd4Context, Digest) == 0x58, "md4 digest");
+static_assert(sizeof(FSha1Context) == 0x74, "sha context scrubbed as 29 dwords");
 
 // 0x06ada920 through 0x06ada95f. First byte 0x80, the other 63 bytes are 0.
 // Md4Final copies at most 0x40 of these.
@@ -24,22 +24,22 @@ static const unsigned char Md4Padding[64] = { 0x80 };
 
 static unsigned int RotateLeft(unsigned int Value, unsigned int Bits)
 {
-    return (Value << Bits) | (Value >> (32u - Bits));
+    return (Value << Bits) | (Value >> (32 - Bits));
 }
 
 // Forward copy, dwords then bytes (REP MOVSD / MOVSB), as in 0x06acedc0.
 static void CopyDwordsThenBytes(unsigned char* Dest, const unsigned char* Source, unsigned int Count)
 {
     unsigned int Words = Count >> 2;
-    unsigned int Tail = Count & 3u;
+    unsigned int Tail = Count & 3;
     unsigned int Index;
-    for (Index = 0u; Index < Words; Index = Index + 1u)
+    for (Index = 0; Index < Words; Index = Index + 1)
     {
-        *reinterpret_cast<unsigned int*>(Dest + Index * 4u) = *reinterpret_cast<const unsigned int*>(Source + Index * 4u);
+        *reinterpret_cast<unsigned int*>(Dest + Index * 4) = *reinterpret_cast<const unsigned int*>(Source + Index * 4);
     }
-    for (Index = 0u; Index < Tail; Index = Index + 1u)
+    for (Index = 0; Index < Tail; Index = Index + 1)
     {
-        Dest[Words * 4u + Index] = Source[Words * 4u + Index];
+        Dest[Words * 4 + Index] = Source[Words * 4 + Index];
     }
 }
 
@@ -89,17 +89,17 @@ void __stdcall Md4Transform(unsigned int* State, const unsigned int* Block)
     unsigned int D = State[3];
     unsigned int Step;
 
-    for (Step = 0u; Step < 16u; Step = Step + 1u)
+    for (Step = 0; Step < 16; Step = Step + 1)
     {
-        Md4Step(A, B, C, D, Md4F(B, C, D) + Block[Step], Round1Shift[Step & 3u]);
+        Md4Step(A, B, C, D, Md4F(B, C, D) + Block[Step], Round1Shift[Step & 3]);
     }
-    for (Step = 0u; Step < 16u; Step = Step + 1u)
+    for (Step = 0; Step < 16; Step = Step + 1)
     {
-        Md4Step(A, B, C, D, Md4G(B, C, D) + Block[Round2Index[Step]] + 0x5a827999u, Round2Shift[Step & 3u]);
+        Md4Step(A, B, C, D, Md4G(B, C, D) + Block[Round2Index[Step]] + 0x5a827999, Round2Shift[Step & 3]);
     }
-    for (Step = 0u; Step < 16u; Step = Step + 1u)
+    for (Step = 0; Step < 16; Step = Step + 1)
     {
-        Md4Step(A, B, C, D, Md4H(B, C, D) + Block[Round3Index[Step]] + 0x6ed9eba1u, Round3Shift[Step & 3u]);
+        Md4Step(A, B, C, D, Md4H(B, C, D) + Block[Round3Index[Step]] + 0x6ed9eba1, Round3Shift[Step & 3]);
     }
 
     State[0] = State[0] + A;
@@ -111,12 +111,12 @@ void __stdcall Md4Transform(unsigned int* State, const unsigned int* Block)
 // 0x06aced90.
 void __stdcall Md4Init(FMd4Context* Context)
 {
-    Context->BitCountLow = 0u;
-    Context->BitCountHigh = 0u;
-    Context->State[0] = 0x67452301u;
-    Context->State[1] = 0xefcdab89u;
-    Context->State[2] = 0x98badcfeu;
-    Context->State[3] = 0x10325476u;
+    Context->BitCountLow = 0;
+    Context->BitCountHigh = 0;
+    Context->State[0] = 0x67452301;
+    Context->State[1] = 0xefcdab89;
+    Context->State[2] = 0x98badcfe;
+    Context->State[3] = 0x10325476;
 }
 
 // 0x06acedc0. Index is (old bit count >> 3) & 0x3f. The high count increments
@@ -124,8 +124,8 @@ void __stdcall Md4Init(FMd4Context* Context)
 void __stdcall Md4Update(FMd4Context* Context, const unsigned char* Data, unsigned int Length)
 {
     unsigned int CountLow = Context->BitCountLow;
-    unsigned int Index = (CountLow >> 3) & 0x3fu;
-    unsigned int LengthBits = Length * 8u;
+    unsigned int Index = (CountLow >> 3) & 0x3f;
+    unsigned int LengthBits = Length * 8;
     unsigned int Sum = CountLow + LengthBits;
     const unsigned char* Cursor = Data;
     unsigned int Remaining = Length;
@@ -133,32 +133,32 @@ void __stdcall Md4Update(FMd4Context* Context, const unsigned char* Data, unsign
     Context->BitCountLow = Sum;
     if (Sum < LengthBits)
     {
-        Context->BitCountHigh = Context->BitCountHigh + 1u;
+        Context->BitCountHigh = Context->BitCountHigh + 1;
     }
     Context->BitCountHigh = Context->BitCountHigh + (Length >> 29);
 
-    if (Index != 0u)
+    if (Index != 0)
     {
         unsigned int Filled = Index + Length;
-        if (Filled >= 0x40u)
+        if (Filled >= 0x40)
         {
-            unsigned int Need = 0x40u - Index;
+            unsigned int Need = 0x40 - Index;
             CopyDwordsThenBytes(Context->Buffer + Index, Cursor, Need);
-            Remaining = Filled - 0x40u;
+            Remaining = Filled - 0x40;
             Cursor = Cursor + Need;
             Md4Transform(Context->State, reinterpret_cast<const unsigned int*>(Context->Buffer));
-            Index = 0u;
+            Index = 0;
         }
     }
 
-    while (Remaining >= 0x40u)
+    while (Remaining >= 0x40)
     {
         Md4Transform(Context->State, reinterpret_cast<const unsigned int*>(Cursor));
-        Cursor = Cursor + 0x40u;
-        Remaining = Remaining - 0x40u;
+        Cursor = Cursor + 0x40;
+        Remaining = Remaining - 0x40;
     }
 
-    if (Remaining != 0u)
+    if (Remaining != 0)
     {
         CopyDwordsThenBytes(Context->Buffer + Index, Cursor, Remaining);
     }
@@ -168,20 +168,20 @@ void __stdcall Md4Update(FMd4Context* Context, const unsigned char* Data, unsign
 // The 64-bit bit count is appended, then the four state words land at +0x58.
 void __stdcall Md4Final(FMd4Context* Context)
 {
-    unsigned int Index = (Context->BitCountLow >> 3) & 0x3fu;
-    unsigned int PadLength = 0x38u;
+    unsigned int Index = (Context->BitCountLow >> 3) & 0x3f;
+    unsigned int PadLength = 0x38;
     unsigned int* Tail = reinterpret_cast<unsigned int*>(Context->Digest);
 
-    if (Index >= 0x38u)
+    if (Index >= 0x38)
     {
-        PadLength = 0x78u;
+        PadLength = 0x78;
     }
     PadLength = PadLength - Index;
 
     Tail[0] = Context->BitCountLow;
     Tail[1] = Context->BitCountHigh;
     Md4Update(Context, Md4Padding, PadLength);
-    Md4Update(Context, Context->Digest, 8u);
+    Md4Update(Context, Context->Digest, 8);
     Tail[0] = Context->State[0];
     Tail[1] = Context->State[1];
     Tail[2] = Context->State[2];
@@ -195,11 +195,11 @@ int __stdcall RngInitState(FRngState* State, unsigned int Step, unsigned int Mod
     {
         return 0;
     }
-    State->Index = 0u;
+    State->Index = 0;
     State->Flags = Flags;
     State->Step = Step;
-    State->Magic = 0x1423u;
-    State->Size = 0x100u;
+    State->Magic = 0x1423;
+    State->Size = 0x100;
     State->Mode = Mode;
     return 1;
 }
@@ -207,7 +207,7 @@ int __stdcall RngInitState(FRngState* State, unsigned int Step, unsigned int Mod
 // 0x06ace834. Does not test Buffer or Size for null.
 int __stdcall RngQueryBuffer(FRngState* State, unsigned char** Buffer, unsigned int* Size)
 {
-    if (State == 0 || State->Magic != 0x1423u)
+    if (State == 0 || State->Magic != 0x1423)
     {
         return 0;
     }
@@ -230,19 +230,19 @@ int __stdcall RngStir(FRngState* State, const void* Data, unsigned int Length)
     FSha1Context Sha;
     unsigned int ShaDigest[5];
 
-    if (State == 0 || State->Magic != 0x1423u)
+    if (State == 0 || State->Magic != 0x1423)
     {
         return 0;
     }
 
     SavedIndex = State->Index;
     Size = State->Size;
-    if (State->Mode == 1u)
+    if (State->Mode == 1)
     {
-        DigestLength = 0x10u;
+        DigestLength = 0x10;
         Md4Init(&Md4);
         Md4Update(&Md4, static_cast<const unsigned char*>(Data), Length);
-        if ((State->Flags & 1u) != 0u)
+        if ((State->Flags & 1) != 0)
         {
             Md4Update(&Md4, State->Buffer, State->Size);
         }
@@ -251,10 +251,10 @@ int __stdcall RngStir(FRngState* State, const void* Data, unsigned int Length)
     }
     else
     {
-        DigestLength = 0x14u;
+        DigestLength = 0x14;
         Sha1Init(&Sha);
         Sha1UpdateUnswapped(&Sha, static_cast<const unsigned char*>(Data), Length);
-        if ((State->Flags & 1u) != 0u)
+        if ((State->Flags & 1) != 0)
         {
             Sha1UpdateUnswapped(&Sha, State->Buffer, State->Size);
         }
@@ -263,18 +263,18 @@ int __stdcall RngStir(FRngState* State, const void* Data, unsigned int Length)
     }
 
     Running = SavedIndex;
-    ByteIndex = 0u;
-    if (DigestLength != 0u)
+    ByteIndex = 0;
+    if (DigestLength != 0)
     {
         do
         {
             if (Running >= Size)
             {
-                Running = 0u;
+                Running = 0;
             }
-            State->Buffer[Running] = static_cast<unsigned char>(State->Buffer[Running] ^ DigestBytes[ByteIndex]);
-            Running = Running + 1u;
-            ByteIndex = ByteIndex + 1u;
+            State->Buffer[Running] = (unsigned char)(State->Buffer[Running] ^ DigestBytes[ByteIndex]);
+            Running = Running + 1;
+            ByteIndex = ByteIndex + 1;
         } while (ByteIndex < DigestLength);
     }
 
@@ -307,7 +307,7 @@ int __stdcall RngOpenKey(unsigned int Access, void** Key)
 int __stdcall RngReadSeed(unsigned char* Data, unsigned int Size)
 {
     HKEY Key = 0;
-    int Opened = RngOpenKey(1u, reinterpret_cast<void**>(&Key));
+    int Opened = RngOpenKey(1, reinterpret_cast<void**>(&Key));
     DWORD Type = 0;
     LSTATUS Status;
     if (Opened == 0)
@@ -327,7 +327,7 @@ int __stdcall RngReadSeed(unsigned char* Data, unsigned int Size)
 int __stdcall RngWriteSeed(const unsigned char* Data, unsigned int Size)
 {
     HKEY Key = 0;
-    int Opened = RngOpenKey(2u, reinterpret_cast<void**>(&Key));
+    int Opened = RngOpenKey(2, reinterpret_cast<void**>(&Key));
     LSTATUS Status;
     if (Opened == 0)
     {
@@ -347,55 +347,55 @@ void __stdcall Rc4Crypt(unsigned char* Box, unsigned int Length, unsigned char* 
 {
     unsigned int IndexI = Box[0x100];
     unsigned int IndexJ = Box[0x101];
-    while (Length != 0u)
+    while (Length != 0)
     {
         unsigned int Swap;
         unsigned int Other;
         unsigned int Mix;
-        IndexI = (IndexI + 1u) & 0xffu;
+        IndexI = (IndexI + 1) & 0xffu;
         Swap = Box[IndexI];
-        IndexJ = (IndexJ + Swap) & 0xffu;
+        IndexJ = (IndexJ + Swap) & 0xff;
         Other = Box[IndexJ];
-        Box[IndexI] = static_cast<unsigned char>(Other);
-        Box[IndexJ] = static_cast<unsigned char>(Swap);
-        Mix = (Swap + Other) & 0xffu;
-        *Data = static_cast<unsigned char>(*Data ^ Box[Mix]);
+        Box[IndexI] = (unsigned char)Other;
+        Box[IndexJ] = (unsigned char)Swap;
+        Mix = (Swap + Other) & 0xff;
+        *Data = (unsigned char)(*Data ^ Box[Mix]);
         Data = Data + 1;
-        Length = Length - 1u;
+        Length = Length - 1;
     }
-    Box[0x100] = static_cast<unsigned char>(IndexI);
-    Box[0x101] = static_cast<unsigned char>(IndexJ);
+    Box[0x100] = (unsigned char)IndexI;
+    Box[0x101] = (unsigned char)IndexJ;
 }
 
 // 0x06acea91. The 0x40 dwords are 0x03020100, then +0x04040404 each.
 void __stdcall Rc4Init(unsigned char* Box, unsigned int KeyLength, const unsigned char* Key)
 {
-    unsigned int Pattern = 0x03020100u;
+    unsigned int Pattern = 0x03020100;
     unsigned int Group;
     unsigned char* Cursor = Box;
-    unsigned int Accumulator = 0u;
-    unsigned int KeyIndex = 0u;
+    unsigned int Accumulator = 0;
+    unsigned int KeyIndex = 0;
     unsigned int Index;
 
-    for (Group = 0u; Group < 0x40u; Group = Group + 1u)
+    for (Group = 0; Group < 0x40; Group = Group + 1)
     {
         *reinterpret_cast<unsigned int*>(Cursor) = Pattern;
         Cursor = Cursor + 4;
-        Pattern = Pattern + 0x04040404u;
+        Pattern = Pattern + 0x04040404;
     }
     Box[0x100] = 0;
     Box[0x101] = 0;
 
-    for (Index = 0u; Index < 0x100u; Index = Index + 1u)
+    for (Index = 0; Index < 0x100; Index = Index + 1)
     {
         unsigned int Swap = Box[Index];
-        Accumulator = (Accumulator + Key[KeyIndex] + Swap) & 0xffu;
-        KeyIndex = KeyIndex + 1u;
+        Accumulator = (Accumulator + Key[KeyIndex] + Swap) & 0xff;
+        KeyIndex = KeyIndex + 1;
         Box[Index] = Box[Accumulator];
-        Box[Accumulator] = static_cast<unsigned char>(Swap);
+        Box[Accumulator] = (unsigned char)Swap;
         if (KeyIndex == KeyLength)
         {
-            KeyIndex = 0u;
+            KeyIndex = 0;
         }
     }
 }
@@ -428,7 +428,7 @@ int __stdcall MixShaBlocks(const unsigned char* Data, unsigned int Length, unsig
         return 0;
     }
     Quarter = Length >> 2;
-    if (Quarter == 0u)
+    if (Quarter == 0)
     {
         return 0;
     }
@@ -447,61 +447,61 @@ int __stdcall MixShaBlocks(const unsigned char* Data, unsigned int Length, unsig
     Fold3 = Folded + 15;
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, Block0, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block0, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice0, Quarter);
-    Sha1UpdateUnswapped(&Sha, Block1, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block1, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice1, Quarter);
     Sha1Final(&Sha, Fold0);
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, Block1, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block1, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice1, Quarter);
-    Sha1UpdateUnswapped(&Sha, Block0, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block0, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice0, Quarter);
     Sha1Final(&Sha, Fold1);
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, Block2, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block2, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice2, Quarter);
-    Sha1UpdateUnswapped(&Sha, Block3, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block3, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice3, Quarter);
     Sha1Final(&Sha, Fold2);
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, Block3, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block3, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice3, Quarter);
-    Sha1UpdateUnswapped(&Sha, Block2, 0x14u);
+    Sha1UpdateUnswapped(&Sha, Block2, 0x14);
     Sha1UpdateUnswapped(&Sha, Slice2, Quarter);
     Sha1Final(&Sha, Fold3);
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold0), 0x14u);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold2), 0x14u);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold0), 0x14);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold2), 0x14);
     Sha1Final(&Sha, reinterpret_cast<unsigned int*>(Block0));
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold1), 0x14u);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold3), 0x14u);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold1), 0x14);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold3), 0x14);
     Sha1Final(&Sha, reinterpret_cast<unsigned int*>(Block1));
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold2), 0x14u);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold0), 0x14u);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold2), 0x14);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold0), 0x14);
     Sha1Final(&Sha, reinterpret_cast<unsigned int*>(Block2));
 
     Sha1Init(&Sha);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold3), 0x14u);
-    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold1), 0x14u);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold3), 0x14);
+    Sha1UpdateUnswapped(&Sha, reinterpret_cast<const unsigned char*>(Fold1), 0x14);
     Sha1Final(&Sha, reinterpret_cast<unsigned int*>(Block3));
 
     ContextWords = reinterpret_cast<unsigned int*>(&Sha);
-    for (Word = 0u; Word < 0x1du; Word = Word + 1u)
+    for (Word = 0; Word < 0x1d; Word = Word + 1)
     {
-        ContextWords[Word] = 0u;
+        ContextWords[Word] = 0;
     }
-    for (Word = 0u; Word < 20u; Word = Word + 1u)
+    for (Word = 0; Word < 20; Word = Word + 1)
     {
-        Folded[Word] = 0u;
+        Folded[Word] = 0;
     }
     return 1;
 }

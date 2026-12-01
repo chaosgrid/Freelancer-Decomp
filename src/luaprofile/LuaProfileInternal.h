@@ -13,7 +13,7 @@
 static const unsigned long kLuaObjectSize = 0x28;
 static const unsigned long kAggDescSize = 0x14;
 static const unsigned long kFactorySize = 0xC;
-static const unsigned int kRegisterPriority = 0x40000000u;
+static const unsigned int kRegisterPriority = 0x40000000;
 
 static const char kComponentName[] = "ILua";
 static const unsigned int kIidComponentFactoryBytes = 23;

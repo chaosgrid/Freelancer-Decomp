@@ -29,8 +29,8 @@ bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity)
     }
     if (colons < 6)
         return false;
-    const unsigned int id = static_cast<unsigned int>(MsvcrtAtoi(gameOpts.c_str() + sixth + 1));
-    if (id == 0xffffffffu)
+    const unsigned int id = (unsigned int)MsvcrtAtoi(gameOpts.c_str() + sixth + 1);
+    if (id == 0xffffffff)
         return false;
     identity->signature = gameOpts.substr(fifth + 1, sixth - fifth - 1);
     identity->id = id;

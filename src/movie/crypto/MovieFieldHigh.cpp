@@ -32,7 +32,7 @@ int __stdcall LimbBitLength(int Limbs, int Count)
     {
         Limb = Words[Left - 1];
         Left = Left - 1;
-        if (Limb != 0u)
+        if (Limb != 0)
         {
             Left = Left + 1;
             break;
@@ -45,8 +45,8 @@ int __stdcall LimbBitLength(int Limbs, int Count)
     Limb = Words[Left - 1];
     unsigned long BitIndex = 0;
     _BitScanReverse(&BitIndex, Limb);
-    unsigned int Length = (unsigned int)Left + 0x07ffffffu;
-    Length = (Length << 5) + BitIndex + 1u;
+    unsigned int Length = (unsigned int)Left + 0x07ffffff;
+    Length = (Length << 5) + BitIndex + 1;
     return (int)Length;
 }
 
@@ -88,8 +88,8 @@ unsigned int __stdcall ShiftLimbs(unsigned int* Source, unsigned int BitCount, u
         while (Left != 0)
         {
             unsigned int Limb = *Cursor++;
-            unsigned int Low = (Limb << ((unsigned int)Shift & 31u)) | Carry;
-            Carry = Limb >> (Inverse & 31u);
+            unsigned int Low = (Limb << ((unsigned int)Shift & 31)) | Carry;
+            Carry = Limb >> (Inverse & 31);
             *Out++ = Low;
             Left = Left - 1;
         }
@@ -117,15 +117,15 @@ unsigned int __stdcall ShiftLimbs(unsigned int* Source, unsigned int BitCount, u
             return Spilled;
         }
         unsigned int Carry = 0;
-        unsigned int Amount = 0u - (unsigned int)Shift;
+        unsigned int Amount = 0 - (unsigned int)Shift;
         unsigned int* Cursor = Source + (Count - 1);
         unsigned int* Out = Dest + (Count - 1);
         int Left = Count;
-        unsigned int Cross = ((unsigned int)Shift + 0x20u) & 31u;
+        unsigned int Cross = ((unsigned int)Shift + 0x20) & 31u;
         while (Left != 0)
         {
             unsigned int Limb = *Cursor--;
-            unsigned int High = (Limb >> (Amount & 31u)) | Carry;
+            unsigned int High = (Limb >> (Amount & 31)) | Carry;
             Carry = Limb << Cross;
             *Out-- = High;
             Left = Left - 1;
@@ -156,7 +156,7 @@ void __stdcall ShiftLimbsByBits(unsigned int* Source, unsigned int BitCount, uns
     }
     else
     {
-        unsigned int Magnitude = 0u - (unsigned int)Shift;
+        unsigned int Magnitude = 0 - (unsigned int)Shift;
         Magnitude = Magnitude >> 5;
         WordShift = -(int)Magnitude;
     }
@@ -164,10 +164,10 @@ void __stdcall ShiftLimbsByBits(unsigned int* Source, unsigned int BitCount, uns
     ShiftLimbs(Source, BitShift, Dest, (int)Count);
     if (WordShift < 0)
     {
-        unsigned int Words = 0u - (unsigned int)WordShift;
+        unsigned int Words = 0 - (unsigned int)WordShift;
         unsigned int Index = 0;
         unsigned int* Read = Dest + Words;
-        if (Count == 0u)
+        if (Count == 0)
         {
             return;
         }
@@ -180,19 +180,19 @@ void __stdcall ShiftLimbsByBits(unsigned int* Source, unsigned int BitCount, uns
             }
             Dest[Index] = Limb;
             Read = Read + 1;
-            Index = Index + 1u;
+            Index = Index + 1;
         }
         return;
     }
     if (WordShift <= 0)
         return;
 
-    unsigned int Index = Count - 1u;
-    if (Index == 0xffffffffu)
+    unsigned int Index = Count - 1;
+    if (Index == 0xffffffff)
     {
         return;
     }
-    while (Index != 0xffffffffu)
+    while (Index != 0xffffffff)
     {
         unsigned int Limb = 0;
         if (Index >= (unsigned int)WordShift)
@@ -200,7 +200,7 @@ void __stdcall ShiftLimbsByBits(unsigned int* Source, unsigned int BitCount, uns
             Limb = Dest[Index - (unsigned int)WordShift];
         }
         Dest[Index] = Limb;
-        Index = Index - 1u;
+        Index = Index - 1;
     }
 }
 
@@ -216,28 +216,28 @@ long __stdcall CompareLimbs(int Left, unsigned int LeftCount, int Right, int Rig
     {
         do
         {
-            if (LeftLimbs[LeftLength - 1u] != 0u)
+            if (LeftLimbs[LeftLength - 1] != 0)
             {
                 return 1;
             }
-            LeftLength = LeftLength - 1u;
+            LeftLength = LeftLength - 1;
         } while (LeftLength > RightLength);
     }
     if (RightLength > LeftLength)
     {
         do
         {
-            if (RightLimbs[SavedRight - 1u] != 0u)
+            if (RightLimbs[SavedRight - 1] != 0)
             {
                 return -1;
             }
-            SavedRight = SavedRight - 1u;
+            SavedRight = SavedRight - 1;
         } while (SavedRight > LeftLength);
     }
-    while (LeftLength != 0u)
+    while (LeftLength != 0)
     {
-        unsigned int LeftLimb = LeftLimbs[LeftLength - 1u];
-        unsigned int RightLimb = RightLimbs[LeftLength - 1u];
+        unsigned int LeftLimb = LeftLimbs[LeftLength - 1];
+        unsigned int RightLimb = RightLimbs[LeftLength - 1];
         if (LeftLimb != RightLimb)
         {
             if (RightLimb < LeftLimb)
@@ -246,7 +246,7 @@ long __stdcall CompareLimbs(int Left, unsigned int LeftCount, int Right, int Rig
             }
             return -1;
         }
-        LeftLength = LeftLength - 1u;
+        LeftLength = LeftLength - 1;
     }
     return 0;
 }
@@ -294,7 +294,7 @@ long __stdcall AddLimbs(unsigned int* Left, int LeftCount, unsigned int* Right, 
         Carry = (unsigned int)(Total >> 32);
         Index = Index + 1;
         Remain = Remain - 1;
-        if (Carry == 0u && Remain != 0)
+        if (Carry == 0 && Remain != 0)
         {
             break;
         }
@@ -319,34 +319,34 @@ long __stdcall AddLimbs(unsigned int* Left, int LeftCount, unsigned int* Right, 
 void __stdcall StoreLeadingReciprocal(int Limbs, unsigned int Count, unsigned int* Reciprocal)
 {
     unsigned int* Words = (unsigned int*)Limbs;
-    unsigned int Top = Words[Count - 1u];
+    unsigned int Top = Words[Count - 1];
     unsigned long BitIndex = 0;
     _BitScanReverse(&BitIndex, Top);
-    unsigned int Shift = 0x20u - (BitIndex + 1u);
+    unsigned int Shift = 0x20u - (BitIndex + 1);
     unsigned int Mid = 0;
     unsigned int Low = 0;
-    if (Count >= 2u)
+    if (Count >= 2)
     {
-        Mid = Words[Count - 2u];
+        Mid = Words[Count - 2];
     }
-    if (Count >= 3u)
+    if (Count >= 3)
     {
-        Low = Words[Count - 3u];
+        Low = Words[Count - 3];
     }
-    unsigned int ShiftLess = (0x1fu - Shift) & 0x1fu;
-    unsigned int Norm = ((Mid >> 1) >> ShiftLess) | (Top << (Shift & 0x1fu));
-    unsigned int Wide = ((Low >> 1) >> ShiftLess) | (Mid << (Shift & 0x1fu));
+    unsigned int ShiftLess = (0x1f - Shift) & 0x1fu;
+    unsigned int Norm = ((Mid >> 1) >> ShiftLess) | (Top << (Shift & 0x1f));
+    unsigned int Wide = ((Low >> 1) >> ShiftLess) | (Mid << (Shift & 0x1f));
     unsigned int Quotient;
     unsigned int Side;
     Movie_DivideDoubleWord(~Wide, ~Norm, Norm, (int*)&Quotient, (int*)&Side);
     unsigned long long Product = (unsigned long long)Wide * (unsigned long long)Quotient;
     if ((unsigned int)(Product >> 32) > Side)
     {
-        Quotient = Quotient - 1u;
+        Quotient = Quotient - 1;
     }
-    unsigned int Index = Count - 1u;
-    unsigned int Masked = (0xffffffffu >> (Shift & 0x1fu)) - Top;
-    if (Index != 0xffffffffu)
+    unsigned int Index = Count - 1;
+    unsigned int Masked = (0xffffffff >> (Shift & 0x1f)) - Top;
+    if (Index != 0xffffffff)
     {
         unsigned int* Cursor = Words + Index;
         for (;;)
@@ -356,31 +356,31 @@ void __stdcall StoreLeadingReciprocal(int Limbs, unsigned int Count, unsigned in
                 break;
             }
             unsigned int Previous = 0;
-            if (Index != 0u)
+            if (Index != 0)
             {
                 Previous = Cursor[-1];
             }
-            unsigned int NegPrevious = 0xffffffffu - Previous;
+            unsigned int NegPrevious = 0xffffffff - Previous;
             unsigned int Current = Cursor[0];
             unsigned long long LimbProduct = (unsigned long long)Current * (unsigned long long)Quotient;
             unsigned int ProductLow = (unsigned int)LimbProduct;
             unsigned int ProductHigh = (unsigned int)(LimbProduct >> 32);
             if (ProductHigh > Masked || (ProductHigh == Masked && ProductLow > NegPrevious))
             {
-                Quotient = Quotient - 1u;
+                Quotient = Quotient - 1;
                 break;
             }
             unsigned int DiffLow = NegPrevious - ProductLow;
             unsigned int Borrow = (NegPrevious < ProductLow) ? 1u : 0u;
             unsigned int DiffHigh = Masked - ProductHigh - Borrow;
-            if (DiffHigh != 0u || DiffLow >= Quotient)
+            if (DiffHigh != 0 || DiffLow >= Quotient)
             {
                 break;
             }
             Masked = DiffLow;
             Cursor = Cursor - 1;
-            Index = Index - 1u;
-            if (Index == 0xffffffffu)
+            Index = Index - 1;
+            if (Index == 0xffffffff)
             {
                 break;
             }
@@ -394,20 +394,20 @@ void __stdcall StoreLeadingReciprocal(int Limbs, unsigned int Count, unsigned in
 void __stdcall FillWindowTable(unsigned int Width)
 {
     unsigned int Limit = Width;
-    if (Width == 0u)
+    if (Width == 0)
     {
-        Limit = 4u;
+        Limit = 4;
     }
-    else if (Width < 3u || Width > 0xCu)
+    else if (Width < 3 || Width > 0xC)
     {
         GMovieGraphCode = 0x2c;
     }
     unsigned int* Record = GWindowTable;
-    unsigned int Step = 1u;
+    unsigned int Step = 1;
     for (;;)
     {
         unsigned int Value = Step;
-        if ((int)(Step - 4u) >= 0)
+        if ((int)(Step - 4) >= 0)
         {
             Value = Record[-14] << 1;
         }
@@ -419,21 +419,21 @@ void __stdcall FillWindowTable(unsigned int Width)
             do
             {
                 Product = Product >> 1;
-                Halvings = Halvings + 1u;
+                Halvings = Halvings + 1;
             } while (Product > Limit);
         }
         Record[1] = Halvings;
-        unsigned int Factors = Halvings + 1u;
+        unsigned int Factors = Halvings + 1;
         unsigned int Power = 0;
-        while (Factors != 0u)
+        while (Factors != 0)
         {
-            Record[2u + Power] = GPowersOfThree[Power] * Product;
-            Power = Power + 1u;
-            Factors = Factors - 1u;
+            Record[2 + Power] = GPowersOfThree[Power] * Product;
+            Power = Power + 1;
+            Factors = Factors - 1;
         }
         Record = Record + 7;
-        Step = Step + 1u;
-        if (Step - 1u == 0xCu)
+        Step = Step + 1;
+        if (Step - 1 == 0xC)
         {
             break;
         }
@@ -443,7 +443,7 @@ void __stdcall FillWindowTable(unsigned int Width)
 // 0x06aca860. Walk the window table downward and keep the last slot whose width is >= LimbCount.
 unsigned int* __stdcall FindWindowSlot(unsigned int LimbCount)
 {
-    if (GWindowTable[0] == 0u)
+    if (GWindowTable[0] == 0)
     {
         FillWindowTable(0);
     }
@@ -474,15 +474,15 @@ struct FShiftXorSide
 // 0x06ac9d20. Shift-and-XOR the longer side into the shorter until one bit length is zero.
 long __stdcall ReduceLimbsShiftXor(unsigned int* Left, unsigned int LeftBits, unsigned int* Right, unsigned int RightBits, unsigned int* Coefficient, unsigned int* Remainder)
 {
-    unsigned int LeftWords = (LeftBits + 0x1fu) >> 5;
-    unsigned int RightWords = (RightBits + 0x1fu) >> 5;
+    unsigned int LeftWords = (LeftBits + 0x1f) >> 5;
+    unsigned int RightWords = (RightBits + 0x1f) >> 5;
     unsigned int Words = LeftWords;
     if (LeftWords <= RightWords)
     {
         Words = RightWords;
     }
     unsigned int KeepCoefficient = (Coefficient != 0) ? 1u : 0u;
-    if (Words == 0u || Words > 0x40u)
+    if (Words == 0 || Words > 0x40)
     {
         return 0;
     }
@@ -497,7 +497,7 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* Left, unsigned int LeftBits, un
         Sides[1].Coefficient[Index] = 0;
         Sides[1].Value[Index] = 0;
     }
-    Sides[0].Coefficient[0] = Sides[0].Coefficient[0] ^ 1u;
+    Sides[0].Coefficient[0] = Sides[0].Coefficient[0] ^ 1;
     for (Index = 0; Index < LeftWords; Index = Index + 1)
     {
         Sides[0].Value[Index] = Left[Index];
@@ -511,8 +511,8 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* Left, unsigned int LeftBits, un
     Side = 0;
     for (;;)
     {
-        unsigned int Other = Side ^ 1u;
-        if (Sides[Other].BitLength == 0u)
+        unsigned int Other = Side ^ 1;
+        if (Sides[Other].BitLength == 0)
         {
             break;
         }
@@ -525,7 +525,7 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* Left, unsigned int LeftBits, un
                 Sides[Side].Value[Index] = Sides[Side].Value[Index] ^ Temp[Index];
             }
             Sides[Side].BitLength = (unsigned int)LimbBitLength((int)Sides[Side].Value, (int)Words);
-            if (KeepCoefficient != 0u)
+            if (KeepCoefficient != 0)
             {
                 ShiftLimbsByBits(Sides[Other].Coefficient, Diff, Temp, Words);
                 for (Index = 0; Index < Words; Index = Index + 1)
@@ -534,7 +534,7 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* Left, unsigned int LeftBits, un
                 }
             }
         }
-        Side = 1u - Side;
+        Side = 1 - Side;
     }
     if (Remainder != 0)
     {
@@ -556,12 +556,12 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* Left, unsigned int LeftBits, un
 // 0x06ac9f60. Bit-serial shift-XOR multiply of Left by Right, reduced by Modulus.
 long __stdcall MultiplyLimbsShiftXor(int Left, int Right, unsigned int* Product, int Modulus, unsigned int ModulusBits)
 {
-    unsigned int Words = (ModulusBits + 0x1fu) >> 5;
-    int Length = LimbBitLength(Modulus, (int)((ModulusBits >> 5) + 1u));
+    unsigned int Words = (ModulusBits + 0x1f) >> 5;
+    int Length = LimbBitLength(Modulus, (int)((ModulusBits >> 5) + 1));
     long Fits = 0;
     unsigned int ProductLimbs[64];
     unsigned int Index;
-    if (Length == (int)(ModulusBits + 1u))
+    if (Length == (int)(ModulusBits + 1))
     {
         Fits = 1;
     }
@@ -569,20 +569,20 @@ long __stdcall MultiplyLimbsShiftXor(int Left, int Right, unsigned int* Product,
     {
         ProductLimbs[Index] = 0;
     }
-    if (Words != 0u)
+    if (Words != 0)
     {
-        unsigned int BitIndex = ModulusBits - 1u;
-        if (BitIndex != 0xffffffffu)
+        unsigned int BitIndex = ModulusBits - 1;
+        if (BitIndex != 0xffffffff)
         {
             unsigned int HighWord = BitIndex >> 5;
-            unsigned int HighBit = BitIndex & 0x1fu;
+            unsigned int HighBit = BitIndex & 0x1f;
             unsigned int* LeftLimbs = (unsigned int*)Left;
             unsigned int* RightLimbs = (unsigned int*)Right;
             unsigned int* ModulusLimbs = (unsigned int*)Modulus;
             do
             {
-                unsigned int LeftMask = 0u - (LeftLimbs[BitIndex >> 5] >> (BitIndex & 0x1fu) & 1u);
-                unsigned int HighMask = 0u - (ProductLimbs[HighWord] >> HighBit & 1u);
+                unsigned int LeftMask = 0u - (LeftLimbs[BitIndex >> 5] >> (BitIndex & 0x1f) & 1);
+                unsigned int HighMask = 0u - (ProductLimbs[HighWord] >> HighBit & 1);
                 unsigned int Carry = 0;
                 for (Index = 0; Index < Words; Index = Index + 1)
                 {
@@ -591,10 +591,10 @@ long __stdcall MultiplyLimbsShiftXor(int Left, int Right, unsigned int* Product,
                     Carry = Limb >> 31;
                     ProductLimbs[Index] = Mixed;
                 }
-                unsigned int TopMask = 0xffffffffu >> ((Words << 5) - ModulusBits);
-                ProductLimbs[Words - 1u] = ProductLimbs[Words - 1u] & TopMask;
-                BitIndex = BitIndex - 1u;
-            } while (BitIndex != 0xffffffffu);
+                unsigned int TopMask = 0xffffffff >> ((Words << 5) - ModulusBits);
+                ProductLimbs[Words - 1] = ProductLimbs[Words - 1] & TopMask;
+                BitIndex = BitIndex - 1;
+            } while (BitIndex != 0xffffffff);
         }
     }
     for (Index = 0; Index < Words; Index = Index + 1)
@@ -622,11 +622,11 @@ long __stdcall SeedFieldWork(unsigned int* Value, unsigned int* Work, int* Field
     {
         return 0;
     }
-    if (Movie_CopyFieldGroups(((FMovieField*)Field)->One, Work + (LimbCount * 2u), 1, (int*)Field) == 0)
+    if (Movie_CopyFieldGroups(((FMovieField*)Field)->One, Work + (LimbCount * 2), 1, (int*)Field) == 0)
     {
         return 0;
     }
-    if (Movie_ZeroFieldGroups(Work + (LimbCount * 3u), 2, (int*)Field) == 0)
+    if (Movie_ZeroFieldGroups(Work + (LimbCount * 3), 2, (int*)Field) == 0)
     {
         return 0;
     }
@@ -649,7 +649,7 @@ long __stdcall MultiplyByFieldFactors(unsigned int* Value, int* FieldHolder)
     {
         return 0;
     }
-    if (Field[2] == 1u)
+    if (Field[2] == 1)
     {
         if (Movie_AddFieldLimbs(TempLow, Record->Left, TempLow, (int*)Field) == 0)
         {
@@ -704,7 +704,7 @@ long __stdcall StoreFieldUnit(unsigned int* Dest, int* FieldHolder)
     unsigned int* Field = (unsigned int*)FieldHolder[0];
     unsigned int LimbCount = Field[0];
     unsigned int Index;
-    if (Field[2] == 1u)
+    if (Field[2] == 1)
     {
         unsigned int* Source = (unsigned int*)Field[4];
         for (Index = 0; Index < LimbCount; Index = Index + 1)
@@ -731,9 +731,9 @@ long __stdcall MultiplyFieldLimbs(unsigned int* Left, unsigned int* Right, int* 
     unsigned int* Field = (unsigned int*)FieldHolder[0];
     unsigned int LimbCount = Field[0];
     unsigned int* LeftOnce = Left + LimbCount;
-    unsigned int* LeftTwice = Left + (LimbCount * 2u);
+    unsigned int* LeftTwice = Left + (LimbCount * 2);
     unsigned int* RightOnce = Right + LimbCount;
-    unsigned int* RightTwice = Right + (LimbCount * 2u);
+    unsigned int* RightTwice = Right + (LimbCount * 2);
     if (Movie_FieldLimbsAreZero((int)LeftTwice, (int*)Field) != 0)
     {
         if (Movie_LoadFieldOne(Right, FieldHolder, Scratch) != 0)
@@ -745,8 +745,8 @@ long __stdcall MultiplyFieldLimbs(unsigned int* Left, unsigned int* Right, int* 
     if ((int)Field[2] >= 2)
     {
         unsigned int* ScratchOnce = Scratch + LimbCount;
-        unsigned int* ScratchTwice = Scratch + (LimbCount * 2u);
-        unsigned int* ScratchThrice = Scratch + (LimbCount * 3u);
+        unsigned int* ScratchTwice = Scratch + (LimbCount * 2);
+        unsigned int* ScratchThrice = Scratch + (LimbCount * 3);
         if (Movie_MultiplyFieldLimbs(Left, Left, Scratch, Field) == 0 ||
             Movie_MultiplyFieldLimbs(LeftTwice, LeftTwice, ScratchOnce, Field) == 0 ||
             Movie_MultiplyFieldLimbs(ScratchOnce, ScratchOnce, ScratchTwice, Field) == 0 ||
@@ -767,9 +767,9 @@ long __stdcall MultiplyFieldLimbs(unsigned int* Left, unsigned int* Right, int* 
     }
     {
         unsigned int* ScratchOnce = Scratch + LimbCount;
-        unsigned int* ScratchTwice = Scratch + (LimbCount * 2u);
-        unsigned int* ScratchThrice = Scratch + (LimbCount * 3u);
-        unsigned int* ScratchFour = Scratch + (LimbCount * 4u);
+        unsigned int* ScratchTwice = Scratch + (LimbCount * 2);
+        unsigned int* ScratchThrice = Scratch + (LimbCount * 3);
+        unsigned int* ScratchFour = Scratch + (LimbCount * 4);
         unsigned int* Factor = (unsigned int*)Field[4];
         if (Movie_MultiplyFieldLimbs(Left, Left, Scratch, Field) == 0 ||
             Movie_AddFieldLimbs(Scratch, Scratch, ScratchThrice, (int*)Field) == 0 ||
@@ -831,7 +831,7 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
     }
     else
     {
-        unsigned int RowBytes = LimbCount * (unsigned int)RowCount * 8u;
+        unsigned int RowBytes = LimbCount * (unsigned int)RowCount * 8;
         unsigned int* AllocatedRows = (unsigned int*)Movie_AllocateBlock(RowBytes);
         if (GMovieGraphCode == 0x2b)
         {
@@ -850,10 +850,10 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
             }
         }
     }
-    if ((unsigned int)RowCount >= 1u)
+    if ((unsigned int)RowCount >= 1)
     {
-        unsigned int ByteOne = LimbCount * 4u;
-        unsigned int BytePair = LimbCount * 8u;
+        unsigned int ByteOne = LimbCount * 4;
+        unsigned int BytePair = LimbCount * 8;
         unsigned int WorkAddress = (unsigned int)Work;
         unsigned char* TableCursor = (unsigned char*)Table + BytePair;
         unsigned char* RowCursor = (unsigned char*)Rows;
@@ -881,7 +881,7 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
             }
             if (Movie_FieldLimbsAreZero((int)(WorkAddress + BytePair), (int*)Field) == 0)
             {
-                Hits = Hits + 1u;
+                Hits = Hits + 1;
                 if (Ok != 0)
                 {
                     if (Movie_CopyFieldGroups(Work, (unsigned int*)TableCursor, 2, (int*)Field) != 0 &&
@@ -908,15 +908,15 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
             }
             RowCursor = RowCursor + ByteOne;
             TableCursor = TableCursor + BytePair;
-            Left = Left - 1u;
-        } while (Left != 0u);
+            Left = Left - 1;
+        } while (Left != 0);
         if (Hits > (unsigned int)RowCount)
         {
             Ok = 0;
         }
-        else if (Hits != 0u)
+        else if (Hits != 0)
         {
-            unsigned int* Second = (unsigned int*)((unsigned int)Rows + LimbCount * (unsigned int)RowCount * 4u);
+            unsigned int* Second = (unsigned int*)((unsigned int)Rows + LimbCount * (unsigned int)RowCount * 4);
             unsigned int* Base = Workspace->Base;
             long Flag = 0;
             unsigned int Back;
@@ -927,13 +927,13 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
                     Flag = 1;
                 }
             }
-            if (Hits != 1u)
+            if (Hits != 1)
             {
                 unsigned int* RowPtr = (unsigned int*)((unsigned char*)Rows + ByteOne);
                 unsigned int* SecondPtr = Second;
-                unsigned int Step = Hits - 1u;
+                unsigned int Step = Hits - 1;
                 unsigned int Delta = (unsigned int)Second - (unsigned int)Rows;
-                while (Step != 0u)
+                while (Step != 0)
                 {
                     if (Flag != 0)
                     {
@@ -949,12 +949,12 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
                     }
                     RowPtr = (unsigned int*)((unsigned char*)RowPtr + ByteOne);
                     SecondPtr = (unsigned int*)((unsigned char*)SecondPtr + ByteOne);
-                    Step = Step - 1u;
+                    Step = Step - 1;
                 }
             }
             if (Flag != 0)
             {
-                unsigned int* Tail = (unsigned int*)((unsigned char*)Second + (Hits - 1u) * ByteOne);
+                unsigned int* Tail = (unsigned int*)((unsigned char*)Second + (Hits - 1) * ByteOne);
                 if (Movie_FieldUnaryByKind(Tail, Base, Field) != 0)
                 {
                     Flag = 1;
@@ -964,13 +964,13 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
                     Flag = 0;
                 }
             }
-            Back = Hits - 1u;
-            if (Back != 0u)
+            Back = Hits - 1;
+            if (Back != 0)
             {
-                unsigned int* High = (unsigned int*)((unsigned char*)Second + (Back - 1u) * ByteOne);
+                unsigned int* High = (unsigned int*)((unsigned char*)Second + (Back - 1) * ByteOne);
                 unsigned int* Low = (unsigned int*)((unsigned char*)Rows + Back * ByteOne);
                 unsigned int Delta = (unsigned int)Second - (unsigned int)Rows;
-                while (Back != 0u)
+                while (Back != 0)
                 {
                     if (Flag != 0)
                     {
@@ -987,7 +987,7 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
                     }
                     High = (unsigned int*)((unsigned char*)High - ByteOne);
                     Low = (unsigned int*)((unsigned char*)Low - ByteOne);
-                    Back = Back - 1u;
+                    Back = Back - 1;
                 }
             }
             if (Flag != 0 && Movie_CopyFieldGroups(Base, Second, 1, (int*)Field) != 0)
@@ -998,13 +998,13 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
             {
                 Ok = 0;
             }
-            if (Hits != 0u)
+            if (Hits != 0)
             {
                 unsigned char* OutPair = (unsigned char*)Table + BytePair;
                 unsigned char* OutTriple = OutPair + ByteOne;
                 unsigned int* SecondCursor = Second;
                 unsigned int Remain = Hits;
-                while (Remain != 0u)
+                while (Remain != 0)
                 {
                     if (Ok != 0)
                     {
@@ -1023,7 +1023,7 @@ long __stdcall CollectSquaredRows(unsigned int* Value, int SquareSteps, int RowC
                     OutPair = OutPair + BytePair;
                     OutTriple = OutTriple + BytePair;
                     SecondCursor = (unsigned int*)((unsigned char*)SecondCursor + ByteOne);
-                    Remain = Remain - 1u;
+                    Remain = Remain - 1;
                 }
             }
         }
@@ -1044,28 +1044,28 @@ long __stdcall ReduceLimbsBelow(int Source, unsigned char* Dest, unsigned int Co
 {
     unsigned int* Reference = (unsigned int*)Source;
     unsigned int* Buffer = (unsigned int*)Dest;
-    unsigned int Top = Reference[Count - 1u];
+    unsigned int Top = Reference[Count - 1];
     unsigned int Index;
-    if (Count == 0u || Top == 0u)
+    if (Count == 0 || Top == 0)
     {
         GMovieGraphCode = 0x2e;
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
-            Buffer[Index] = 0u;
+            Buffer[Index] = 0;
         }
         return 0;
     }
     for (;;)
     {
         long Relation = 0;
-        Movie_FillByteBuffer(Dest, Count * 4u - 4u);
-        Buffer[Count - 1u] = Movie_DrawBoundedLimb(0u, Top);
+        Movie_FillByteBuffer(Dest, Count * 4 - 4u);
+        Buffer[Count - 1] = Movie_DrawBoundedLimb(0, Top);
         Index = Count;
-        while (Index != 0u)
+        while (Index != 0)
         {
-            unsigned int BufferLimb = Buffer[Index - 1u];
-            unsigned int ReferenceLimb = Reference[Index - 1u];
-            Index = Index - 1u;
+            unsigned int BufferLimb = Buffer[Index - 1];
+            unsigned int ReferenceLimb = Reference[Index - 1];
+            Index = Index - 1;
             if (BufferLimb == ReferenceLimb)
                 continue;
 
@@ -1091,8 +1091,8 @@ long __stdcall BinaryGcdLimbs(unsigned int* Left, unsigned int* Context, unsigne
 {
     unsigned int Count = Context[0x40];
     unsigned int Keep = (Coefficient != 0) ? 1u : 0u;
-    unsigned int Index = 1u;
-    unsigned int Other = 0u;
+    unsigned int Index = 1;
+    unsigned int Other = 0;
     int Sign = 1;
     unsigned int* Block = (unsigned int*)Movie_AllocateBlock(0x400);
     unsigned int Cursor;
@@ -1100,56 +1100,56 @@ long __stdcall BinaryGcdLimbs(unsigned int* Left, unsigned int* Context, unsigne
     {
         if (Result != 0)
         {
-            for (Cursor = 0u; Cursor < Count; Cursor = Cursor + 1u)
+            for (Cursor = 0; Cursor < Count; Cursor = Cursor + 1)
             {
-                Result[Cursor] = 1u;
+                Result[Cursor] = 1;
             }
         }
         if (Coefficient != 0)
         {
-            for (Cursor = 0u; Cursor < Count; Cursor = Cursor + 1u)
+            for (Cursor = 0; Cursor < Count; Cursor = Cursor + 1)
             {
-                Coefficient[Cursor] = 0u;
+                Coefficient[Cursor] = 0;
             }
         }
         return 0;
     }
-    for (Cursor = 0u; Cursor < Count; Cursor = Cursor + 1u)
+    for (Cursor = 0; Cursor < Count; Cursor = Cursor + 1)
     {
-        Block[0x40u + Cursor] = Left[Cursor];
+        Block[0x40 + Cursor] = Left[Cursor];
     }
     {
         unsigned int Length = Context[0x450];
         unsigned int* From = Context + 0x410;
-        for (Cursor = 0u; Cursor < Length; Cursor = Cursor + 1u)
+        for (Cursor = 0; Cursor < Length; Cursor = Cursor + 1)
         {
             Block[Cursor] = From[Cursor];
         }
-        for (Cursor = Length; Cursor < Count; Cursor = Cursor + 1u)
+        for (Cursor = Length; Cursor < Count; Cursor = Cursor + 1)
         {
-            Block[Cursor] = 0u;
+            Block[Cursor] = 0;
         }
     }
-    if (Keep != 0u)
+    if (Keep != 0)
     {
-        if (Context[0x44] == 0u)
+        if (Context[0x44] == 0)
         {
             unsigned int* From = Context + 0x451;
-            for (Cursor = 0u; Cursor < Count; Cursor = Cursor + 1u)
+            for (Cursor = 0; Cursor < Count; Cursor = Cursor + 1)
             {
-                Block[0xc0u + Cursor] = From[Cursor];
+                Block[0xc0 + Cursor] = From[Cursor];
             }
         }
         else
         {
             Movie_ReduceModulo(Context + 0x451, Count, Block + 0xc0, Context);
         }
-        for (Cursor = 0u; Cursor < Count; Cursor = Cursor + 1u)
+        for (Cursor = 0; Cursor < Count; Cursor = Cursor + 1)
         {
-            Block[0x80u + Cursor] = 0u;
+            Block[0x80 + Cursor] = 0;
         }
     }
-    if (Count == 0u || ((~Context[0] & 1u) != 0u) || ((~Context[0x410] & 1u) != 0u))
+    if (Count == 0 || ((~Context[0] & 1) != 0) || ((~Context[0x410] & 1) != 0))
     {
         GMovieGraphCode = 0x16;
         Sign = 0;
@@ -1158,52 +1158,52 @@ long __stdcall BinaryGcdLimbs(unsigned int* Left, unsigned int* Context, unsigne
     {
         for (;;)
         {
-            unsigned int* Window = Block + (Index * 0x40u);
+            unsigned int* Window = Block + (Index * 0x40);
             unsigned int LeftLimbs = Count;
-            while (LeftLimbs != 0u)
+            while (LeftLimbs != 0)
             {
-                unsigned int Limb = Window[LeftLimbs - 1u];
-                LeftLimbs = LeftLimbs - 1u;
-                if (Limb != 0u)
+                unsigned int Limb = Window[LeftLimbs - 1];
+                LeftLimbs = LeftLimbs - 1;
+                if (Limb != 0)
                 {
-                    LeftLimbs = LeftLimbs + 1u;
+                    LeftLimbs = LeftLimbs + 1;
                     break;
                 }
             }
-            if (LeftLimbs == 0u)
+            if (LeftLimbs == 0)
             {
                 break;
             }
-            if ((~Window[0] & 1u) != 0u)
+            if ((~Window[0] & 1) != 0)
             {
-                unsigned int Forced = Window[0] | 0x80000000u;
+                unsigned int Forced = Window[0] | 0x80000000;
                 unsigned long Bit = 0;
                 _BitScanForward(&Bit, Forced);
-                if ((Bit & 1u) != 0u)
+                if ((Bit & 1) != 0)
                 {
-                    unsigned int Probe = Block[Other * 0x40u] + 1u;
-                    if ((Probe & 4u) != 0u)
+                    unsigned int Probe = Block[Other * 0x40] + 1;
+                    if ((Probe & 4) != 0)
                     {
                         Sign = -Sign;
                     }
                 }
-                ShiftLimbs(Window, 0u - Bit, Window, (int)Count);
-                if (Keep != 0u)
+                ShiftLimbs(Window, 0 - Bit, Window, (int)Count);
+                if (Keep != 0)
                 {
-                    unsigned int* Coeff = Block + ((Index + 2u) * 0x40u);
+                    unsigned int* Coeff = Block + ((Index + 2) * 0x40u);
                     Movie_ShiftModulo(Coeff, -(int)Bit, Coeff, Context);
                 }
             }
             else
             {
-                unsigned int* OtherWindow = Block + (Other * 0x40u);
+                unsigned int* OtherWindow = Block + (Other * 0x40);
                 long Relation = 0;
                 unsigned int Probe = Count;
-                while (Probe != 0u)
+                while (Probe != 0)
                 {
-                    unsigned int CurrentLimb = Window[Probe - 1u];
-                    unsigned int OtherLimb = OtherWindow[Probe - 1u];
-                    Probe = Probe - 1u;
+                    unsigned int CurrentLimb = Window[Probe - 1];
+                    unsigned int OtherLimb = OtherWindow[Probe - 1];
+                    Probe = Probe - 1;
                     if (CurrentLimb == OtherLimb)
                         continue;
 
@@ -1220,44 +1220,44 @@ long __stdcall BinaryGcdLimbs(unsigned int* Left, unsigned int* Context, unsigne
                 if (Relation < 0)
                 {
                     unsigned int Mixed = Block[0x40] & Block[0];
-                    Other = 1u - Other;
-                    Index = 1u - Index;
-                    if ((Mixed & 2u) != 0u)
+                    Other = 1 - Other;
+                    Index = 1 - Index;
+                    if ((Mixed & 2) != 0)
                     {
                         Sign = -Sign;
                     }
                 }
                 {
-                    unsigned int* Minuend = Block + (Index * 0x40u);
-                    unsigned int* Subtrahend = Block + (Other * 0x40u);
+                    unsigned int* Minuend = Block + (Index * 0x40);
+                    unsigned int* Subtrahend = Block + (Other * 0x40);
                     SubtractLimbs(Minuend, Subtrahend, (int)Minuend, (int)Count);
                 }
-                if (Keep != 0u)
+                if (Keep != 0)
                 {
-                    unsigned int* LeftCoeff = Block + ((Index + 2u) * 0x40u);
-                    unsigned int* RightCoeff = Block + ((Other + 2u) * 0x40u);
+                    unsigned int* LeftCoeff = Block + ((Index + 2) * 0x40u);
+                    unsigned int* RightCoeff = Block + ((Other + 2) * 0x40u);
                     Movie_SubtractModulo(LeftCoeff, RightCoeff, LeftCoeff, Context);
                 }
             }
         }
         {
-            unsigned int One = 1u;
-            unsigned int* Survivor = Block + (Other * 0x40u);
+            unsigned int One = 1;
+            unsigned int* Survivor = Block + (Other * 0x40);
             if (CompareLimbs((int)Survivor, Count, (int)&One, 1) != 0)
             {
                 Sign = 0;
             }
             if (Result != 0)
             {
-                for (Cursor = 0u; Cursor < Count; Cursor = Cursor + 1u)
+                for (Cursor = 0; Cursor < Count; Cursor = Cursor + 1)
                 {
                     Result[Cursor] = Survivor[Cursor];
                 }
             }
-            if (Keep != 0u)
+            if (Keep != 0)
             {
-                unsigned int* Coeff = Block + ((Other + 2u) * 0x40u);
-                for (Cursor = 0u; Cursor < Count; Cursor = Cursor + 1u)
+                unsigned int* Coeff = Block + ((Other + 2) * 0x40u);
+                for (Cursor = 0; Cursor < Count; Cursor = Cursor + 1)
                 {
                     Coefficient[Cursor] = Coeff[Cursor];
                 }
@@ -1273,69 +1273,69 @@ long __stdcall BinaryGcdLimbs(unsigned int* Left, unsigned int* Context, unsigne
 unsigned int __stdcall SquareLimbByKind(unsigned int* Input, unsigned int* Output, unsigned int* Context)
 {
     unsigned int Count = Context[0x40];
-    unsigned int Ok = 1u;
-    unsigned int Flag = 0u;
+    unsigned int Ok = 1;
+    unsigned int Flag = 0;
     unsigned int* Block = (unsigned int*)Movie_AllocateBlock(0x291c);
     unsigned int Significant;
     unsigned int Kind;
     if (Block == 0)
     {
         unsigned int Index;
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
-            Output[Index] = 0u;
+            Output[Index] = 0;
         }
-        return 0u;
+        return 0;
     }
     Significant = Count;
-    while (Significant != 0u)
+    while (Significant != 0)
     {
-        unsigned int Limb = Input[Significant - 1u];
-        Significant = Significant - 1u;
-        if (Limb != 0u)
+        unsigned int Limb = Input[Significant - 1];
+        Significant = Significant - 1;
+        if (Limb != 0)
         {
-            Significant = Significant + 1u;
+            Significant = Significant + 1;
             break;
         }
     }
-    Kind = Context[0] & 7u;
-    if (Significant == 0u || Kind == 0u || Kind == 2u || Kind == 4u || Kind == 6u)
+    Kind = Context[0] & 7;
+    if (Significant == 0 || Kind == 0 || Kind == 2 || Kind == 4 || Kind == 6)
     {
         unsigned int Index;
-        if (Significant != 0u)
+        if (Significant != 0)
         {
-            unsigned int Two = 2u;
+            unsigned int Two = 2;
             if (CompareLimbs((int)Context, Count, (int)&Two, 1) != 0)
             {
-                Ok = 0u;
+                Ok = 0;
                 Movie_FreeBlock(Block);
                 return Ok;
             }
         }
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
             Output[Index] = Input[Index];
         }
     }
-    else if (Kind == 3u || Kind == 7u)
+    else if (Kind == 3 || Kind == 7)
     {
         unsigned int* Shifted = Block + 0x140;
-        ShiftLimbs(Context, 0xfffffffeu, Shifted, (int)Count);
-        if (Count != 0u)
+        ShiftLimbs(Context, 0xfffffffe, Shifted, (int)Count);
+        if (Count != 0)
         {
-            if (Shifted[0] <= 0xfffffffeu)
+            if (Shifted[0] <= 0xfffffffe)
             {
-                Shifted[0] = Shifted[0] + 1u;
+                Shifted[0] = Shifted[0] + 1;
             }
             else
             {
-                unsigned int One = 1u;
+                unsigned int One = 1;
                 AddLimbs(Shifted, (int)Count, &One, 1, (int)Shifted);
             }
         }
         Movie_ExponentiateByWindow(Input, Shifted, Count, Output, Context);
     }
-    else if (Kind == 5u)
+    else if (Kind == 5)
     {
         unsigned int* Shifted = Block + 0x140;
         unsigned int* Sum = Block + 0x40;
@@ -1352,11 +1352,11 @@ unsigned int __stdcall SquareLimbByKind(unsigned int* Input, unsigned int* Outpu
     {
         unsigned int Index;
         Movie_ShiftModulo(Input, -2, Block + 0x80, Context);
-        ShiftLimbs(Context, 0xffffffffu, Block + 0x140, (int)Count);
-        Block[0x140] = Block[0x140] | 1u;
+        ShiftLimbs(Context, 0xffffffff, Block + 0x140, (int)Count);
+        Block[0x140] = Block[0x140] | 1;
         for (;;)
         {
-            if (Flag != 0u)
+            if (Flag != 0)
             {
                 Movie_FreeBlock(Block);
                 return Ok;
@@ -1367,15 +1367,15 @@ unsigned int __stdcall SquareLimbByKind(unsigned int* Input, unsigned int* Outpu
             if (GMovieGraphCode != 0)
             {
                 Movie_FreeBlock(Block);
-                return 0u;
+                return 0;
             }
             if (CompareLimbs((int)(Block + 0x40), Count, (int)Input, (int)Count) == 0)
             {
-                for (Index = 0u; Index < Count; Index = Index + 1u)
+                for (Index = 0; Index < Count; Index = Index + 1)
                 {
-                    Output[Index] = Block[0x100u + Index];
+                    Output[Index] = Block[0x100 + Index];
                 }
-                Flag = 1u;
+                Flag = 1;
             }
             else
             {
@@ -1384,7 +1384,7 @@ unsigned int __stdcall SquareLimbByKind(unsigned int* Input, unsigned int* Outpu
                     CompareLimbs((int)(Block + 0xc0), Count, (int)Block, (int)Count) != 0)
                 {
                     Movie_FreeBlock(Block);
-                    return 0u;
+                    return 0;
                 }
             }
         }
@@ -1392,11 +1392,11 @@ unsigned int __stdcall SquareLimbByKind(unsigned int* Input, unsigned int* Outpu
     Movie_MultiplyModulo(Output, Output, Block + 0x40, Context, Block + 0x180);
     if (CompareLimbs((int)(Block + 0x40), Count, (int)Input, (int)Count) == 0)
     {
-        Ok = 1u;
+        Ok = 1;
     }
     else
     {
-        Ok = 0u;
+        Ok = 0;
     }
     Movie_FreeBlock(Block);
     return Ok;

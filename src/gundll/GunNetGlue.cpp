@@ -150,7 +150,7 @@ HRESULT __stdcall CNetSink::OnDisconnected(HRESULT Reason)
 // 0x1000cad0
 HRESULT __stdcall CNetSink::Slot_0x14(unsigned long Value)
 {
-    return PostTransportEvent(Queue, 4, this, static_cast<HRESULT>(Value));
+    return PostTransportEvent(Queue, 4, this, (HRESULT)Value);
 }
 
 // 0x100080d0. The client's Connect gets the host, {0, Port}, the application and the instance
@@ -189,7 +189,7 @@ HRESULT __stdcall CNetClientGlue::Create(const FGunComInit* ComInit, const char*
             HostPort.Address[1] = 0;
             HostPort.Address[2] = 0;
             HostPort.Address[3] = 0;
-            HostPort.Port = static_cast<unsigned short>(Port);
+            HostPort.Port = (unsigned short)Port;
             HostPort.Pad = 0;
             Result = Client->Connect(Host, HostPort, &Application, &Instance, nullptr, nullptr);
         }
@@ -326,7 +326,7 @@ unsigned long __stdcall CNetClientGlue::FCallbacks::OnReceive(const unsigned cha
     (void)RecordContext;
     (void)Context;
     (void)Time;
-    const unsigned short Count = static_cast<unsigned short>(Length);
+    const unsigned short Count = (unsigned short)Length;
     CNetSinkBase* const Sink = Glue()->Sink;
     if (Sink != nullptr)
         Sink->OnReceive(reinterpret_cast<const char*>(Data), Count);
@@ -501,7 +501,7 @@ unsigned long __stdcall CNetClientGlue::FReplySink::OnRecord(const unsigned char
     (void)Client;
     (void)Context;
     (void)Time;
-    const unsigned short Count = static_cast<unsigned short>(Length);
+    const unsigned short Count = (unsigned short)Length;
     CNetSinkBase* const Sink = Glue()->Sink;
     if (Sink != nullptr)
         Sink->OnReceive(reinterpret_cast<const char*>(Record), Count);

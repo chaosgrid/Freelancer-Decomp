@@ -17,7 +17,7 @@
 // The slow path's quotient slot keeps its previous value when 0x06ac5050 returns on status 9.
 unsigned int __stdcall Movie_DivideByLimb(unsigned int* Dividend, unsigned int DivisorLimb, unsigned int* Reciprocal, unsigned int Quotient, int DividendCount)
 {
-    unsigned int Remainder = 0u;
+    unsigned int Remainder = 0;
     int Count = DividendCount;
     unsigned int* QuotientLimbs = (unsigned int*)Quotient;
     if (DividendCount != 0)
@@ -27,13 +27,13 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* Dividend, unsigned int D
         {
             Remainder = Top;
             Count = DividendCount - 1;
-            if (Quotient != 0u)
+            if (Quotient != 0)
             {
-                QuotientLimbs[Count] = 0u;
+                QuotientLimbs[Count] = 0;
             }
         }
     }
-    if (Reciprocal == 0 && (unsigned int)Count < 2u)
+    if (Reciprocal == 0 && (unsigned int)Count < 2)
     {
         if (Count - 1 == -1)
             return Remainder;
@@ -44,7 +44,7 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* Dividend, unsigned int D
         {
             unsigned int Limb = Dividend[Index - 1];
             Movie_DivideDoubleWord(Limb, Remainder, DivisorLimb, &DigitSlot, (int*)&Remainder);
-            if (Quotient != 0u)
+            if (Quotient != 0)
             {
                 QuotientLimbs[Index - 1] = (unsigned int)DigitSlot;
             }
@@ -57,7 +57,7 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* Dividend, unsigned int D
     unsigned int* Inverse = Reciprocal;
     if (Inverse == 0)
     {
-        StoreLeadingReciprocal((int)&DivisorLimb, 1u, LocalReciprocal);
+        StoreLeadingReciprocal((int)&DivisorLimb, 1, LocalReciprocal);
         Inverse = LocalReciprocal;
     }
     if (Count - 1 == -1)
@@ -70,26 +70,26 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* Dividend, unsigned int D
     {
         unsigned int Limb = Dividend[Index];
         unsigned int Shift = Inverse[1];
-        unsigned int ShiftBits = Shift & 0x1fu;
-        unsigned int InverseShift = (0x1fu - Shift) & 0x1fu;
+        unsigned int ShiftBits = Shift & 0x1f;
+        unsigned int InverseShift = (0x1f - Shift) & 0x1fu;
         unsigned int High = ((Limb >> 1) >> InverseShift) | (Remainder << ShiftBits);
         unsigned int Low = Limb << ShiftBits;
         unsigned int InverseLimb = Inverse[0];
         unsigned long long Wide = (unsigned long long)InverseLimb * (unsigned long long)High;
         Wide = Wide + (unsigned long long)Low + ((unsigned long long)High << 32);
-        if ((Low & 0x80000000u) != 0u)
+        if ((Low & 0x80000000) != 0)
         {
             Wide = Wide + (unsigned long long)(InverseLimb >> 1);
         }
         unsigned int Estimate = (unsigned int)(Wide >> 32);
-        unsigned int Wrapped = 0xffffffffu - Estimate;
+        unsigned int Wrapped = 0xffffffff - Estimate;
         unsigned int RemainderGap = Remainder - DivisorLimb;
         unsigned long long Step = (unsigned long long)DivisorLimb * (unsigned long long)Wrapped;
         Step = Step + (unsigned long long)Limb + ((unsigned long long)RemainderGap << 32);
         unsigned int StepLow = (unsigned int)Step;
         unsigned int StepHigh = (unsigned int)(Step >> 32);
         Remainder = (StepHigh & DivisorLimb) + StepLow;
-        if (Quotient != 0u)
+        if (Quotient != 0)
         {
             QuotientLimbs[Index] = StepHigh - Wrapped;
         }
@@ -196,7 +196,7 @@ void __stdcall Movie_RecordWindowSumDiff(unsigned int* SumSlot, unsigned int* Di
     {
         if (Movie_FieldElementIsUnit((int)DiffSlot, FieldHolder) == 0)
         {
-            if ((unsigned int)State[2] > 0x12u)
+            if ((unsigned int)State[2] > 0x12)
             {
                 Movie_AdvanceFieldRecordStates(State);
             }
@@ -230,7 +230,7 @@ void __stdcall Movie_AssignWindowSlot(unsigned int* First, unsigned int* Second,
     else
     {
         int RecordIndex = Movie_AllocateFieldRecord(State);
-        unsigned char* Record = (unsigned char*)State + (unsigned int)RecordIndex * 0x410u;
+        unsigned char* Record = (unsigned char*)State + (unsigned int)RecordIndex * 0x410;
         unsigned int* Pair = (unsigned int*)(Record + 0x8418);
         int Stored = 0;
         Field = (int*)FieldHolder[0];
@@ -243,7 +243,7 @@ void __stdcall Movie_AssignWindowSlot(unsigned int* First, unsigned int* Second,
         *(int*)(Record + 0x881c) = 2;
         *(int*)(Record + 0x8820) = Slot;
         int CounterIndex = Slot * 0x81 + 0xC5;
-        State[CounterIndex] = (int)((unsigned int)State[CounterIndex] + 1u);
+        State[CounterIndex] = (int)((unsigned int)State[CounterIndex] + 1);
         SavedState = Stored;
     }
     if (State[0] != 0 && SavedState != 0)
@@ -512,7 +512,7 @@ long __stdcall Movie_FieldElementIsUnit(int Limbs, int* FieldHolder)
         {
             unsigned int Limb = Words[Index - 1];
             Index = Index - 1;
-            if (Limb != 0u)
+            if (Limb != 0)
             {
                 return 0;
             }
@@ -606,7 +606,7 @@ long __stdcall Movie_CommitFieldPair(unsigned int* Left, unsigned int* Right, un
     unsigned int* High = ((FMovieFieldRecord*)Record)->Right;
     if (Kind == 1)
     {
-        if (Movie_SetFieldFromSigned(0x1bu, High, Field) == 0)
+        if (Movie_SetFieldFromSigned(0x1b, High, Field) == 0)
         {
             return 0;
         }
@@ -674,13 +674,13 @@ unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int Minuend, unsigned int 
         return Minuend;
     }
     Gap = Subtrahend - Minuend;
-    Mixed = Gap | 1u;
+    Mixed = Gap | 1;
     BitIndex = 0;
     _BitScanReverse(&BitIndex, Mixed);
-    Shift = 0x20u - ((unsigned int)BitIndex + 1u);
+    Shift = 0x20u - ((unsigned int)BitIndex + 1);
     do
     {
-        Movie_FillByteBuffer((unsigned char*)&Mixed, 4u);
+        Movie_FillByteBuffer((unsigned char*)&Mixed, 4);
         Drawn = Mixed >> Shift;
     }
     while (Drawn > Gap);
@@ -692,15 +692,15 @@ unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int Minuend, unsigned int 
 // Otherwise 0x06ac8360 runs until Dest has a nonzero limb.
 void __stdcall Movie_FillRandomBelow(int Source, void* Dest, unsigned int Count)
 {
-    unsigned int One = 1u;
+    unsigned int One = 1;
     unsigned int* Words = (unsigned int*)Dest;
     unsigned int Index;
-    if (CompareLimbs(Source, Count, (int)&One, 1) <= 0 || ((unsigned int*)Source)[Count - 1u] == 0u)
+    if (CompareLimbs(Source, Count, (int)&One, 1) <= 0 || ((unsigned int*)Source)[Count - 1] == 0)
     {
         GMovieGraphCode = 0x30;
-        for (Index = 0u; Index < Count; Index = Index + 1u)
+        for (Index = 0; Index < Count; Index = Index + 1)
         {
-            Words[Index] = 0u;
+            Words[Index] = 0;
         }
         return;
     }
@@ -708,17 +708,17 @@ void __stdcall Movie_FillRandomBelow(int Source, void* Dest, unsigned int Count)
     {
         ReduceLimbsBelow(Source, (unsigned char*)Dest, Count);
         Index = Count;
-        while (Index != 0u)
+        while (Index != 0)
         {
-            unsigned int Limb = Words[Index - 1u];
-            Index = Index - 1u;
-            if (Limb != 0u)
+            unsigned int Limb = Words[Index - 1];
+            Index = Index - 1;
+            if (Limb != 0)
             {
                 return;
             }
         }
     }
-    while (Index == 0u);
+    while (Index == 0);
 }
 
 // 0x06ac8490
@@ -726,12 +726,12 @@ void __stdcall Movie_FillRandomBelow(int Source, void* Dest, unsigned int Count)
 unsigned int __stdcall Movie_AddScaledLimbs(int Source, unsigned int Scale, unsigned int* Buffer, int Count)
 {
     unsigned int* Limbs = (unsigned int*)Source;
-    unsigned int Carry = 0u;
+    unsigned int Carry = 0;
     int Left = Count;
     int Index = 0;
     if (Count == 0)
     {
-        return 0u;
+        return 0;
     }
     do
     {
@@ -765,7 +765,7 @@ long __stdcall Movie_AddLimbsCarry(unsigned int* Left, unsigned int* Right, int 
     {
         return 0;
     }
-    Steps = (int)(0u - (unsigned int)Count);
+    Steps = (int)(0 - (unsigned int)Count);
     Half = Steps >> 1;
     Cursor = Left;
     RightPast = Right + Count;
@@ -773,7 +773,7 @@ long __stdcall Movie_AddLimbsCarry(unsigned int* Left, unsigned int* Right, int 
     (void)Delta;
     Sum = Cursor[0];
     Other = Right[0];
-    Carry = 0u;
+    Carry = 0;
     if ((Steps & 1) != 0)
     {
         Cursor = Cursor + 1;
@@ -820,12 +820,12 @@ long __stdcall Movie_AddLimbsCarry(unsigned int* Left, unsigned int* Right, int 
 unsigned int __stdcall Movie_SubtractScaledLimbs(int Source, unsigned int Digit, unsigned int* Buffer, int Count)
 {
     unsigned int* Limbs = (unsigned int*)Source;
-    unsigned int Borrow = 0u;
+    unsigned int Borrow = 0;
     int Left = Count;
     int Index = 0;
     if (Count == 0)
     {
-        return 0u;
+        return 0;
     }
     do
     {
@@ -835,12 +835,12 @@ unsigned int __stdcall Movie_SubtractScaledLimbs(int Source, unsigned int Digit,
         unsigned int BufferLimb = Buffer[Index];
         unsigned int Diff = BufferLimb - ProductLow;
         unsigned int BorrowBit = (BufferLimb < ProductLow) ? 1u : 0u;
-        unsigned int High = 0u - ProductHigh - BorrowBit;
+        unsigned int High = 0 - ProductHigh - BorrowBit;
         unsigned int BorrowBit2 = (Diff < Borrow) ? 1u : 0u;
         Diff = Diff - Borrow;
         High = High - BorrowBit2;
         Buffer[Index] = Diff;
-        Borrow = 0u - High;
+        Borrow = 0 - High;
         Index = Index + 1;
         Left = Left - 1;
     }

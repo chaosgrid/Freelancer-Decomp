@@ -1358,7 +1358,7 @@ static bool IkDlsRound(FIkDlsFrame* Frame, FIkEvent* Event)
     Frame->Pinv.ColCount = Frame->JtJ.RowCount;
     Frame->JtJ.PseudoInverse(&Frame->Pinv);
 
-    const bool bPull = ((Event->AimFlags >> 7) & 1u) == 0;
+    const bool bPull = ((Event->AimFlags >> 7) & 1) == 0;
     Frame->Pull.Count = Frame->Dof;
     if (bPull)
         IkDlsFillRestPull(Event, Frame->JointIters, &Frame->Block.Rest9, Frame->Pull.Cell);
@@ -1461,8 +1461,8 @@ void FIkEvent::SolveDls()
 {
     FIkDlsFrame Frame;
     const unsigned long Flags = AimFlags;
-    Frame.bPos = ((Flags >> 5) & 1u) != 0;
-    Frame.bOri = ((Flags >> 6) & 1u) != 0;
+    Frame.bPos = ((Flags >> 5) & 1) != 0;
+    Frame.bOri = ((Flags >> 6) & 1) != 0;
     const int Count = JointCount;
     Frame.Dof = (Frame.bOri ? Count : Count - 1) * 3;
     Frame.PosDim = Frame.bPos ? 3 : 0;
@@ -1558,8 +1558,8 @@ void FIkEvent::SolveDlsAlt()
 {
     FIkDlsFrame Frame;
     const unsigned long Flags = AimFlags;
-    Frame.bPos = ((Flags >> 5) & 1u) != 0;
-    Frame.bOri = ((Flags >> 6) & 1u) != 0;
+    Frame.bPos = ((Flags >> 5) & 1) != 0;
+    Frame.bOri = ((Flags >> 6) & 1) != 0;
     Frame.Dof = JointCount * 3;
     Frame.PosDim = Frame.bPos ? 3 : 0;
     Frame.TaskDim = Frame.PosDim + (Frame.bOri ? 3 : 0);

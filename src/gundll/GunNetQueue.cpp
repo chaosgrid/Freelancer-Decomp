@@ -33,7 +33,7 @@ namespace
             }
             else
             {
-                Sleep(static_cast<DWORD>(-Spins));
+                Sleep((DWORD)(-Spins));
             }
         }
     }
@@ -123,9 +123,9 @@ HRESULT CGunQueue::Init(CGunAllocator* NewAllocator)
     if (NewEvent == nullptr)
     {
         const DWORD Error = GetLastError();
-        if (static_cast<long>(Error) > 0)
-            return static_cast<HRESULT>((Error & 0xffff) | 0x80070000);
-        return static_cast<HRESULT>(Error);
+        if ((long)Error > 0)
+            return (HRESULT)((Error & 0xffff) | 0x80070000);
+        return (HRESULT)Error;
     }
     NewAllocator->AddRef();
     Allocator = NewAllocator;
@@ -149,7 +149,7 @@ HRESULT __stdcall CGunQueue::QueryInterface(REFIID Iid, void** Object)
 // 0x1002f150
 ULONG __stdcall CGunQueue::AddRef()
 {
-    return static_cast<ULONG>(InterlockedIncrement(&RefCount));
+    return (ULONG)InterlockedIncrement(&RefCount);
 }
 
 // 0x1002f170: the destructor and operator delete at zero.
@@ -158,7 +158,7 @@ ULONG __stdcall CGunQueue::Release()
     const long Count = InterlockedDecrement(&RefCount);
     if (Count == 0)
         delete this;
-    return static_cast<ULONG>(Count);
+    return (ULONG)Count;
 }
 
 // 0x1002f210. The copy is made before the lock is taken. When no link can be taken the copy is
@@ -202,7 +202,7 @@ HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* Item)
             if (bSignal && Count == 1)
                 SetEvent(Event);
             InterlockedIncrement(&Items);
-            InterlockedExchangeAdd(&Bytes, static_cast<long>(Item->Size));
+            InterlockedExchangeAdd(&Bytes, (long)Item->Size);
         }
     }
     ReleaseSpinLock(&SpinLock);
@@ -237,7 +237,7 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* Handler)
     if (Handler->OnQueueItem(Item) < 0)
         Result = S_FALSE;
     InterlockedDecrement(&Items);
-    InterlockedExchangeAdd(&Bytes, -static_cast<long>(Item->Size));
+    InterlockedExchangeAdd(&Bytes, -(long)Item->Size);
     FreeItem(Item);
     return Result;
 }
@@ -275,8 +275,8 @@ HANDLE __stdcall CGunQueue::GetEvent()
 // 0x1002f510
 HRESULT __stdcall CGunQueue::GetStats(unsigned long* Stats)
 {
-    Stats[0] = static_cast<unsigned long>(Items);
-    Stats[1] = static_cast<unsigned long>(Bytes);
+    Stats[0] = (unsigned long)Items;
+    Stats[1] = (unsigned long)Bytes;
     return S_OK;
 }
 

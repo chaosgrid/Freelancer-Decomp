@@ -40,7 +40,7 @@ long __stdcall CGunConnection::RequestPage(unsigned long ViewId, unsigned long P
     CGunPageMsg Request;
     if (Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    HRESULT Result = Request.Init(Cx, static_cast<int>(ViewId), static_cast<int>(PageNo), static_cast<int>(Num),
+    HRESULT Result = Request.Init(Cx, (int)ViewId, (int)PageNo, (int)Num,
                                   TextOrEmpty(Str));
     if (Result >= 0)
         Result = SendGunMessage(&Request);

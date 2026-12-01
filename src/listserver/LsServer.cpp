@@ -19,8 +19,8 @@
 
 namespace
 {
-    const HRESULT HOSTDATA_INVALID = static_cast<HRESULT>(0x80070057);     // E_INVALIDARG
-    const HRESULT HOSTDATA_LIMIT = static_cast<HRESULT>(0x80070005);       // E_ACCESSDENIED
+    const HRESULT HOSTDATA_INVALID = (HRESULT)0x80070057;     // E_INVALIDARG
+    const HRESULT HOSTDATA_LIMIT = (HRESULT)0x80070005;       // E_ACCESSDENIED
     const size_t PAGE_HEAD_RESERVE = 160;   // bytes kept for the PageRes start and end tags
 
     std::string Format(const char* format, ...)
@@ -260,7 +260,7 @@ bool CListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fo
         const XMLElement& item = document.elements[index];
         if (item.parent != list || !NameEquals(item.name, "Item"))
             continue;
-        const std::string* const idText = FindAttribute(document, static_cast<int>(index), "ItemId");
+        const std::string* const idText = FindAttribute(document, (int)index, "ItemId");
         long id = 0;
         if (idText == nullptr || !ParseInt(*idText, &id))
         {
@@ -327,7 +327,7 @@ void CListServer::HandleHostData(ClientConnection& connection, const XMLMessage&
             const XMLElement& item = document.elements[index];
             if (item.parent != del || !NameEquals(item.name, "Item"))
                 continue;
-            const std::string* const numText = FindAttribute(document, static_cast<int>(index), "Num");
+            const std::string* const numText = FindAttribute(document, (int)index, "Num");
             long id = 0;
             if (numText == nullptr || !ParseInt(*numText, &id))
                 why = "a deleted item without Num";
@@ -455,7 +455,7 @@ void CListServer::HandleHostData(ClientConnection& connection, const XMLMessage&
     {
         hr = S_OK;
     }
-    m_Transport->Send(connection.player, Format("<HostDataRes Cx=\"0x%lx\" HR=\"0x%lx\" />", cx, static_cast<unsigned long>(hr)));
+    m_Transport->Send(connection.player, Format("<HostDataRes Cx=\"0x%lx\" HR=\"0x%lx\" />", cx, (unsigned long)hr));
 }
 
 // <Row A=serial A=GName A=GameDesc A=GameV A=GameOpts A=address />: the client reads columns 1 to
@@ -546,7 +546,7 @@ void CListServer::HandlePage(ClientConnection& connection, const XMLMessage& doc
         return;
     }
     m_Transport->Send(connection.player, Format("<PageRes Cx=\"0x%lx\" HR=\"0x0\" Cnt=\"%lu\" Vid=\"%ld\" VIdx=\"%lu\" VTotal=\"%lu\" >", cx,
-                                                count, vid, index, static_cast<unsigned long>(m_Entries.size() - m_Identities.GetWithheldCount())) +
+                                                count, vid, index, (unsigned long)(m_Entries.size() - m_Identities.GetWithheldCount())) +
                                              rows + "</PageRes>");
 }
 
@@ -612,6 +612,6 @@ void CListServer::LogTotals() const
             "unknown type, %lu malformed, %lu out of order; %lu entries (%lu not listed), %lu server identities (%lu held without an entry) "
             "and %lu connections at the end",
             m_Accepted, m_Registered, m_HostDataRefused, m_Pages, m_Unknown, m_Malformed, m_OutOfOrder,
-            static_cast<unsigned long>(m_Entries.size()), m_Identities.GetWithheldCount(), static_cast<unsigned long>(m_Identities.GetRecordCount()),
-            m_Identities.GetHoldCount(), static_cast<unsigned long>(m_Connections.size()));
+            (unsigned long)m_Entries.size(), m_Identities.GetWithheldCount(), (unsigned long)m_Identities.GetRecordCount(),
+            m_Identities.GetHoldCount(), (unsigned long)m_Connections.size());
 }

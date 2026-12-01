@@ -109,7 +109,7 @@ namespace
             Fmt = kFdumpErrorFmt;
         else if (Flags == kFdumpNotice)
             Fmt = kFdumpNoticeFmt;
-        FDUMP(static_cast<int>(Flags), Fmt, kRetailSource, Line, Message);
+        FDUMP((int)Flags, Fmt, kRetailSource, Line, Message);
     }
 
     void FdumpCouldntCreateArchetype(int Line, int ArchId)
@@ -163,23 +163,23 @@ namespace
         Pair[1] = Cursor[1];
         Pair[2] = '\0';
         Cursor += 2;
-        Data4[0] = static_cast<unsigned char>(strtoul(Pair, nullptr, 16));
+        Data4[0] = (unsigned char)strtoul(Pair, nullptr, 16);
         Pair[0] = Cursor[0];
         Pair[1] = Cursor[1];
         Pair[2] = '\0';
         Cursor += 3;
-        Data4[1] = static_cast<unsigned char>(strtoul(Pair, nullptr, 16));
+        Data4[1] = (unsigned char)strtoul(Pair, nullptr, 16);
         for (int Index = 2; Index < 8; ++Index)
         {
             Pair[0] = Cursor[0];
             Pair[1] = Cursor[1];
             Pair[2] = '\0';
             Cursor += 2;
-            Data4[Index] = static_cast<unsigned char>(strtoul(Pair, nullptr, 16));
+            Data4[Index] = (unsigned char)strtoul(Pair, nullptr, 16);
         }
         Out->Data1 = Data1;
-        Out->Data2 = static_cast<unsigned short>(Data2);
-        Out->Data3 = static_cast<unsigned short>(Data3);
+        Out->Data2 = (unsigned short)Data2;
+        Out->Data3 = (unsigned short)Data3;
         memcpy(Out->Data4, Data4, sizeof(Data4));
     }
 
@@ -211,7 +211,7 @@ namespace
             return 0;
         if (strchr(Text, 'x') != nullptr || strchr(Text, 'X') != nullptr)
             return strtoul(Text, nullptr, 16);
-        return static_cast<unsigned long>(MsvcrtAtoi(Text));
+        return (unsigned long)MsvcrtAtoi(Text);
     }
 
     // Inlined after every float GetString; the charset is at 06eea3c4.
@@ -220,7 +220,7 @@ namespace
         const size_t Span = strspn(Text, kFloatCharset);
         if (Span != 0)
             Text[Span] = '\0';
-        return static_cast<float>(atof(Text));
+        return (float)atof(Text);
     }
 
     // FUN_06ee74d0: smart-pointer assignment.
@@ -309,9 +309,9 @@ namespace
     // FUN_06ee5500: each component is rounded to float; Z and Y are computed first.
     void SubVec3(Vector* Out, const Vector* A, const Vector* B)
     {
-        const float Z = static_cast<float>(static_cast<double>(A->z) - static_cast<double>(B->z));
-        const float Y = static_cast<float>(static_cast<double>(A->y) - static_cast<double>(B->y));
-        const float X = static_cast<float>(static_cast<double>(A->x) - static_cast<double>(B->x));
+        const float Z = (float)((double)A->z - (double)B->z);
+        const float Y = (float)((double)A->y - (double)B->y);
+        const float X = (float)((double)A->x - (double)B->x);
         *Out = {X, Y, Z};
     }
 
@@ -355,7 +355,7 @@ namespace
             Node->StatusFlags |= kInstanceWantHardware;
         }
         Flags = Node->StatusFlags;
-        const unsigned char bNeed = static_cast<unsigned char>(((Flags >> 3) ^ Flags) & 1);
+        const unsigned char bNeed = (unsigned char)(((Flags >> 3) ^ Flags) & 1);
         if (bNeed == 0)
             return 0;
         Flags &= ~kInstanceHardware;
@@ -368,8 +368,8 @@ namespace
             Fdump(kFdumpNotice, 0xC2B,
                   FormatMessage2000(
                       Line, "Had to remove HW instance of arch %d with priority %d greater than %d.\n",
-                      Node->PlayKey->GetArchId(), static_cast<int>(HwUsed),
-                      static_cast<int>(Manager->FreeHwMixingBuffers)));
+                      Node->PlayKey->GetArchId(), (int)HwUsed,
+                      (int)Manager->FreeHwMixingBuffers));
             return bNeed;
         }
         // Retail tests the flags after clearing bit 0, so this notice never fires; kept as retail.
@@ -427,8 +427,8 @@ namespace
         const float Y = *reinterpret_cast<float*>(&Bits);
         const double YD = Y;
         const double XD = DistSq;
-        const double Half = ((YD * YD) * XD) * static_cast<double>(0.5f);
-        return static_cast<float>(((static_cast<double>(1.5f) - Half) * YD) * XD);
+        const double Half = ((YD * YD) * XD) * (double)0.5f;
+        return (float)((((double)1.5f - Half) * YD) * XD);
     }
 
     // Inlined in FUN_06ee64c0, only when DistSq > MinDistSq:
@@ -469,13 +469,13 @@ namespace
             Pitch = -100.0f;
         else if (Pitch > 100.0f)
             Pitch = 100.0f;
-        return pow(2.0, static_cast<double>(Pitch) * static_cast<double>(0.01f));
+        return pow(2.0, (double)Pitch * (double)0.01f);
     }
 
     // MSVCRT ftol: truncate toward zero into a 64-bit integer; the callers keep EAX.
     unsigned long Ftol32(double Value)
     {
-        return static_cast<unsigned long>(static_cast<long long>(Value));
+        return (unsigned long)(long long)Value;
     }
 
     // FUN_06ee16c0: DurationMs (+0x1C), scaled by pitch when flags (+0x20) bit 1 is set. A NaN
@@ -493,8 +493,8 @@ namespace
             return Duration;
         if (Pitch == 0.0f)
             return Duration;
-        const float DurationF = static_cast<float>(static_cast<unsigned long long>(Duration));
-        return Ftol32(static_cast<double>(DurationF) / PitchToMultiplier(Pitch));
+        const float DurationF = (float)(unsigned long long)Duration;
+        return Ftol32((double)DurationF / PitchToMultiplier(Pitch));
     }
 
     // FUN_06ee1040: CapsFlags, MinDistance and MinDistSq are left alone.
@@ -624,7 +624,7 @@ namespace
         for (;;)
         {
             EnterCriticalSection(&G_InstanceLock);
-            const unsigned long AllocBytes = G_InstanceCount * 4u + 4u;
+            const unsigned long AllocBytes = G_InstanceCount * 4 + 4u;
             Handles = static_cast<HANDLE*>(operator new(AllocBytes));
             memset(Handles, 0, AllocBytes);
             unsigned long Count = 0;
@@ -784,7 +784,7 @@ GENRESULT DACOM_API FSoundArchetype::GetFormat(void* Out)
     memcpy(Out, &nChannels, 8);
     unsigned long Packed = 0;
     memcpy(&Packed, &nSamplesPerSec, 4);
-    return static_cast<GENRESULT>(Packed);
+    return (GENRESULT)Packed;
 }
 
 GENRESULT DACOM_API FSoundArchetype::GetSamples(void* /*Out*/)
@@ -847,7 +847,7 @@ GENRESULT DACOM_API FSoundArchetype::GetLoopRange(unsigned long* Start, unsigned
     // LAB_06ee15d0: no null check; retail's EAX is left holding LoopEnd.
     *Start = LoopStart;
     *End = LoopEnd;
-    return static_cast<GENRESULT>(LoopEnd);
+    return (GENRESULT)LoopEnd;
 }
 
 GENRESULT FSoundArchetype::FillFromPcm(const unsigned short* Fmt8, unsigned long ByteCount,
@@ -876,12 +876,12 @@ GENRESULT FSoundArchetype::FillFromPcm(const unsigned short* Fmt8, unsigned long
     Wave.nChannels = nChannels;
     Wave.nSamplesPerSec = nSamplesPerSec;
     const unsigned short Bits =
-        static_cast<unsigned short>(static_cast<int>(nBlockAlign) * 8 / static_cast<int>(nChannels));
+        (unsigned short)((int)nBlockAlign * 8 / (int)nChannels);
     Wave.wBitsPerSample = Bits;
-    const unsigned short AvgAlign = static_cast<unsigned short>(
-        Ftol32(static_cast<double>(static_cast<int>(Bits) * static_cast<int>(nChannels)) * 0.125));
+    const unsigned short AvgAlign = (unsigned short)(
+        Ftol32((double)((int)Bits * (int)nChannels) * 0.125));
     Wave.nBlockAlign = AvgAlign;
-    Wave.nAvgBytesPerSec = static_cast<unsigned long>(AvgAlign) * nSamplesPerSec;
+    Wave.nAvgBytesPerSec = (unsigned long)AvgAlign * nSamplesPerSec;
     Wave.cbSize = 0;
 
     DSBUFFERDESC Desc = {};
@@ -1154,17 +1154,17 @@ GENRESULT DACOM_API FSoundManager::SetPcmFormat(unsigned short* Fmt)
 {
     SampleRate = Fmt[2];
     Channels = Fmt[0];
-    BitsPerSample = static_cast<unsigned long>(Fmt[3]) << 3;
+    BitsPerSample = (unsigned long)Fmt[3] << 3;
     return GR_OK;
 }
 
 GENRESULT DACOM_API FSoundManager::GetPcmFormat(unsigned short* Fmt)
 {
     // LAB_06ee1ff0. No null check, no zero-channel check.
-    Fmt[2] = static_cast<unsigned short>(SampleRate);
-    Fmt[0] = static_cast<unsigned short>(Channels);
-    Fmt[3] = static_cast<unsigned short>(BitsPerSample >> 3);
-    Fmt[1] = static_cast<unsigned short>(static_cast<unsigned long>(Fmt[3]) / Channels);
+    Fmt[2] = (unsigned short)SampleRate;
+    Fmt[0] = (unsigned short)Channels;
+    Fmt[3] = (unsigned short)(BitsPerSample >> 3);
+    Fmt[1] = (unsigned short)((unsigned long)Fmt[3] / Channels);
     return GR_OK;
 }
 
@@ -1223,25 +1223,25 @@ GENRESULT DACOM_API FSoundManager::SetEaxPreview(int Env, float Vol, float Decay
     if (DirectSound == nullptr)
         return GR_GENERIC;
 
-    EaxEnv = (static_cast<unsigned int>(Env) < 0x1Au) ? Env : 0;
+    EaxEnv = ((unsigned int)Env < 0x1A) ? Env : 0;
     // Each clamp compares the float against a double constant; NaN is stored unchanged.
     // Bounds DAT_06ee9238 0.0 / 9440 1.0, 9438 0.1 / 9430 100.0, 9238 0.0 / 9248 2.0.
-    if (static_cast<double>(Vol) < 0.0)
-        EaxVol = static_cast<float>(0.0);
-    else if (static_cast<double>(Vol) > 1.0)
-        EaxVol = static_cast<float>(1.0);
+    if ((double)Vol < 0.0)
+        EaxVol = (float)0.0;
+    else if ((double)Vol > 1.0)
+        EaxVol = (float)1.0;
     else
         EaxVol = Vol;
-    if (static_cast<double>(Decay) < 0.1)
-        EaxDecay = static_cast<float>(0.1);
-    else if (static_cast<double>(Decay) > 100.0)
-        EaxDecay = static_cast<float>(100.0);
+    if ((double)Decay < 0.1)
+        EaxDecay = (float)0.1;
+    else if ((double)Decay > 100.0)
+        EaxDecay = (float)100.0;
     else
         EaxDecay = Decay;
-    if (static_cast<double>(Damp) < 0.0)
-        EaxDamp = static_cast<float>(0.0);
-    else if (static_cast<double>(Damp) > 2.0)
-        EaxDamp = static_cast<float>(2.0);
+    if ((double)Damp < 0.0)
+        EaxDamp = (float)0.0;
+    else if ((double)Damp > 2.0)
+        EaxDamp = (float)2.0;
     else
         EaxDamp = Damp;
 
@@ -1301,7 +1301,7 @@ GENRESULT DACOM_API FSoundManager::SetEaxPreview(int Env, float Vol, float Decay
         float Damp;
     };
     FEaxBlob Blob;
-    Blob.Env = static_cast<unsigned long>(EaxEnv);
+    Blob.Env = (unsigned long)EaxEnv;
     Blob.Vol = EaxVol;
     Blob.Decay = EaxDecay;
     Blob.Damp = EaxDamp;
@@ -1315,12 +1315,12 @@ GENRESULT DACOM_API FSoundManager::GetEaxPreview(unsigned long* Env, unsigned lo
 {
     // LAB_06ee2350: raw dword copies of +0x58..+0x64. No null checks. Retail's EAX is left
     // holding the +0x64 dword.
-    *Env = static_cast<unsigned long>(EaxEnv);
+    *Env = (unsigned long)EaxEnv;
     *Vol = BitCast<unsigned long>(EaxVol);
     *Decay = BitCast<unsigned long>(EaxDecay);
     const unsigned long DampBits = BitCast<unsigned long>(EaxDamp);
     *Damp = DampBits;
-    return static_cast<GENRESULT>(DampBits);
+    return (GENRESULT)DampBits;
 }
 
 void FSoundManager::ApplyListener()
@@ -1340,7 +1340,7 @@ void FSoundManager::ApplyListener()
 GENRESULT DACOM_API FSoundManager::SetOrientation(Vector* InFront, Vector* InUp)
 {
     // LAB_06ee23d0: Front is stored negated; both Z components are scaled by CoordScale (+0xA4).
-    const float Scale = static_cast<float>(CoordScale);
+    const float Scale = (float)CoordScale;
     Front.x = -InFront->x;
     Front.y = -InFront->y;
     Front.z = -InFront->z * Scale;
@@ -1367,7 +1367,7 @@ GENRESULT DACOM_API FSoundManager::SetOrientationFromMatrix(const Matrix* Orient
 GENRESULT DACOM_API FSoundManager::SetListenerPosition(Vector* Pos)
 {
     // LAB_06ee24a0: the scaled Z is stored back.
-    const float Scale = static_cast<float>(CoordScale);
+    const float Scale = (float)CoordScale;
     Position.x = Pos->x;
     Position.y = Pos->y;
     Position.z = Pos->z * Scale;
@@ -1379,7 +1379,7 @@ GENRESULT DACOM_API FSoundManager::SetListenerPosition(Vector* Pos)
 GENRESULT DACOM_API FSoundManager::SetListenerVelocity(Vector* Vel)
 {
     // LAB_06ee2500: the scaled Z is stored back.
-    const float Scale = static_cast<float>(CoordScale);
+    const float Scale = (float)CoordScale;
     Velocity.x = Vel->x;
     Velocity.y = Vel->y;
     Velocity.z = Vel->z * Scale;
@@ -1426,7 +1426,7 @@ GENRESULT DACOM_API FSoundManager::GetOrientationSpace(Vector* Pos, Vector* Vel)
     Vel->y = Up.y;
     Vel->z = Up.z * Scale;
     // Retail's EAX is left holding the second out pointer.
-    return static_cast<GENRESULT>(reinterpret_cast<uintptr_t>(Vel));
+    return (GENRESULT)reinterpret_cast<uintptr_t>(Vel);
 }
 
 GENRESULT DACOM_API FSoundManager::GetOrientationMatrix(Matrix* Out9)
@@ -1462,7 +1462,7 @@ GENRESULT DACOM_API FSoundManager::GetOrientationMatrix(Matrix* Out9)
     Out9->E[2][1] = SpaceUp.z;
     Out9->E[2][2] = SpaceFront.z;
     // Retail returns Out9 in EAX.
-    return static_cast<GENRESULT>(reinterpret_cast<uintptr_t>(Out9));
+    return (GENRESULT)reinterpret_cast<uintptr_t>(Out9);
 }
 
 GENRESULT DACOM_API FSoundManager::GetListenerPosition(Vector* Out)
@@ -1471,7 +1471,7 @@ GENRESULT DACOM_API FSoundManager::GetListenerPosition(Vector* Out)
     Out->x = Position.x;
     Out->y = Position.y;
     Out->z = Position.z * static_cast<float>(CoordScale);
-    return static_cast<GENRESULT>(reinterpret_cast<uintptr_t>(Out));
+    return (GENRESULT)reinterpret_cast<uintptr_t>(Out);
 }
 
 GENRESULT DACOM_API FSoundManager::GetListenerVelocity(Vector* Out)
@@ -1479,8 +1479,8 @@ GENRESULT DACOM_API FSoundManager::GetListenerVelocity(Vector* Out)
     // LAB_06ee2810.
     Out->x = Velocity.x;
     Out->y = Velocity.y;
-    Out->z = Velocity.z * static_cast<float>(CoordScale);
-    return static_cast<GENRESULT>(reinterpret_cast<uintptr_t>(Out));
+    Out->z = Velocity.z * (float)CoordScale;
+    return (GENRESULT)reinterpret_cast<uintptr_t>(Out);
 }
 
 float DACOM_API FSoundManager::GetDistanceFactor()
@@ -1664,7 +1664,7 @@ int FSoundManager::InsertArchetype(FSoundArchetype* Archetype)
         ArchEntries = Grown;
         ArchCap = NewCap;
     }
-    const int Id = static_cast<int>(NextArchId);
+    const int Id = (int)NextArchId;
     ++NextArchId;
     ArchEntries[ArchCount].Id = Id;
     ArchEntries[ArchCount].Archetype = Archetype;
@@ -1779,7 +1779,7 @@ void FSoundManager::RefreshInstancePose(FSoundInstanceNode* Node)
     Node->PlayKey->GetPosition(&Node->Position);
     Node->PlayKey->GetMaxDistance(&Node->MaxDistance);
     Node->PlayKey->GetMinDistance(&Node->MinDistance);
-    Node->Position.z *= static_cast<float>(CoordScale);
+    Node->Position.z *= (float)CoordScale;
     Node->MaxDistSq = Node->MaxDistance * Node->MaxDistance;
     Node->MinDistSq = Node->MinDistance * Node->MinDistance;
     Vector Delta;
@@ -1788,7 +1788,7 @@ void FSoundManager::RefreshInstancePose(FSoundInstanceNode* Node)
     const double DirX = Node->Direction.x;
     const double DirY = Node->Direction.y;
     const double DirZ = Node->Direction.z;
-    Node->DistSq = static_cast<float>((DirX * DirX + DirY * DirY) + DirZ * DirZ);
+    Node->DistSq = (float)((DirX * DirX + DirY * DirY) + DirZ * DirZ);
 }
 
 unsigned char FSoundManager::MixerAllowCreate(ISoundSource* PlayKey)
@@ -1807,19 +1807,19 @@ unsigned char FSoundManager::MixerAllowCreate(ISoundSource* PlayKey)
         // The position local is not pre-initialised; GetPosition fills it.
         Vector SrcPos;
         PlayKey->GetPosition(&SrcPos);
-        SrcPos.z *= static_cast<float>(CoordScale);
+        SrcPos.z *= (float)CoordScale;
         float MaxDist = 3.402823466e+38f; // 0x7f7fffff
         PlayKey->GetMaxDistance(&MaxDist);
         // Each difference is rounded to float.
-        const float Dz = static_cast<float>(static_cast<double>(SrcPos.z) - Position.z);
-        const float Dy = static_cast<float>(static_cast<double>(SrcPos.y) - Position.y);
-        const float Dx = static_cast<float>(static_cast<double>(SrcPos.x) - Position.x);
+        const float Dz = (float)((double)SrcPos.z - Position.z);
+        const float Dy = (float)((double)SrcPos.y - Position.y);
+        const float Dx = (float)((double)SrcPos.x - Position.x);
         Vector Delta;
         StoreVec3(&Delta, Dx, Dy, Dz);
-        const double DistSq = (static_cast<double>(Delta.z) * Delta.z +
-                               static_cast<double>(Delta.y) * Delta.y) +
-                              static_cast<double>(Delta.x) * Delta.x;
-        const double MaxSq = static_cast<double>(MaxDist) * MaxDist;
+        const double DistSq = ((double)Delta.z * Delta.z +
+                               (double)Delta.y * Delta.y) +
+                              (double)Delta.x * Delta.x;
+        const double MaxSq = (double)MaxDist * MaxDist;
         if (!(MaxSq > DistSq))
             bAllow = 0;
     }
@@ -1945,8 +1945,8 @@ unsigned char FSoundManager::MixerApplyInstance(FSoundInstanceNode* Node)
                 // Zeroed vector, result ignored.
                 Vector ConeDir = {};
                 PlayKey->GetConeOrientation(&ConeDir);
-                ConeDir.z = static_cast<float>(static_cast<double>(CoordScale) *
-                                               static_cast<double>(ConeDir.z));
+                ConeDir.z = (float)((double)CoordScale *
+                                               (double)ConeDir.z);
                 Buffer3d->SetConeOrientation(ConeDir.x, ConeDir.y, ConeDir.z, Apply);
 
                 // Zeroed, result ignored; NaN passes both clamps.
@@ -1957,14 +1957,14 @@ unsigned char FSoundManager::MixerApplyInstance(FSoundInstanceNode* Node)
                     ScaledVol = -10000.0f;
                 else if (ScaledVol > 0.0f)
                     ScaledVol = 0.0f;
-                Buffer3d->SetConeOutsideVolume(static_cast<LONG>(ScaledVol), Apply);
+                Buffer3d->SetConeOutsideVolume((LONG)ScaledVol, Apply);
             }
 
             Vector Velocity = {};
             if (PlayKey->GetVelocity(&Velocity) >= 0)
             {
-                Velocity.z = static_cast<float>(static_cast<double>(CoordScale) *
-                                                static_cast<double>(Velocity.z));
+                Velocity.z = (float)((double)CoordScale *
+                                                (double)Velocity.z);
                 Buffer3d->SetVelocity(Velocity.x, Velocity.y, Velocity.z, Apply);
             }
 
@@ -1987,20 +1987,20 @@ unsigned char FSoundManager::MixerApplyInstance(FSoundInstanceNode* Node)
             {
                 // Listener right = Up x Front on the FPU; the normalised direction is stored
                 // back as floats. No clamp on the pan.
-                const double RightX = static_cast<double>(Up.y) * Front.z -
-                                      static_cast<double>(Up.z) * Front.y;
-                const double RightY = static_cast<double>(Front.x) * Up.z -
-                                      static_cast<double>(Front.z) * Up.x;
-                const double RightZ = static_cast<double>(Front.y) * Up.x -
-                                      static_cast<double>(Front.x) * Up.y;
-                const double InvDist = 1.0 / static_cast<double>(Dist);
-                Node->Direction.x = static_cast<float>(InvDist * Node->Direction.x);
-                Node->Direction.y = static_cast<float>(InvDist * Node->Direction.y);
-                Node->Direction.z = static_cast<float>(InvDist * Node->Direction.z);
-                const double Dot = (static_cast<double>(Node->Direction.z) * RightZ +
-                                    static_cast<double>(Node->Direction.y) * RightY) +
-                                   static_cast<double>(Node->Direction.x) * RightX;
-                const long WantPan = static_cast<long>(Ftol32(Dot * Max3dPan));
+                const double RightX = (double)Up.y * Front.z -
+                                      (double)Up.z * Front.y;
+                const double RightY = (double)Front.x * Up.z -
+                                      (double)Front.z * Up.x;
+                const double RightZ = (double)Front.y * Up.x -
+                                      (double)Front.x * Up.y;
+                const double InvDist = 1.0 / (double)Dist;
+                Node->Direction.x = (float)(InvDist * Node->Direction.x);
+                Node->Direction.y = (float)(InvDist * Node->Direction.y);
+                Node->Direction.z = (float)(InvDist * Node->Direction.z);
+                const double Dot = ((double)Node->Direction.z * RightZ +
+                                    (double)Node->Direction.y * RightY) +
+                                   (double)Node->Direction.x * RightX;
+                const long WantPan = (long)Ftol32(Dot * Max3dPan);
                 long CurrentPan = 0;
                 Node->Buffer->GetPan(&CurrentPan);
                 if (WantPan != CurrentPan)
@@ -2044,11 +2044,11 @@ unsigned char FSoundManager::MixerApplyInstance(FSoundInstanceNode* Node)
     if ((Node->StatusFlags & kInstanceFrequency) != 0)
     {
         // Unsigned clamp to [100, 100000].
-        const int Rate = static_cast<int>(Archetype->nSamplesPerSec);
+        const int Rate = (int)Archetype->nSamplesPerSec;
         float Pitch;
         if (PlayKey->GetPitch(&Pitch) >= 0)
         {
-            unsigned long Frequency = Ftol32(PitchToMultiplier(Pitch) * static_cast<double>(Rate));
+            unsigned long Frequency = Ftol32(PitchToMultiplier(Pitch) * (double)Rate);
             if (Frequency > 100000)
                 Frequency = 100000;
             else if (Frequency < 100)
@@ -2066,12 +2066,12 @@ unsigned char FSoundManager::MixerApplyInstance(FSoundInstanceNode* Node)
     Archetype->Release();
 
     // Computed on the FPU; NaN passes both clamps.
-    double Volume = ((static_cast<double>(ArchGain) + MasterGain) + ClientAtten) * 100.0;
+    double Volume = (((double)ArchGain + MasterGain) + ClientAtten) * 100.0;
     if (Volume > 0.0)
         Volume = 0.0;
     else if (Volume < -10000.0)
         Volume = -10000.0;
-    const long WantVolume = static_cast<long>(Ftol32(Volume));
+    const long WantVolume = (long)Ftol32(Volume);
     long CurrentVolume = 0;
     Node->Buffer->GetVolume(&CurrentVolume);
     if (WantVolume != CurrentVolume)
@@ -2157,20 +2157,20 @@ unsigned char FSoundManager::MixerSetStartOffset(FSoundInstanceNode* Node)
             Multiplier = PitchToMultiplier(Pitch);
         else
             Node->StatusFlags &= ~kInstanceFrequency;
-        Delta = Ftol32(static_cast<double>(static_cast<unsigned long long>(Delta)) * Multiplier);
+        Delta = Ftol32((double)(unsigned long long)Delta * Multiplier);
     }
     // 0.001f is DAT_06ee949c.
     unsigned long Samples =
-        Ftol32((static_cast<double>(static_cast<unsigned long long>(Delta)) *
-                static_cast<double>(0.001f)) *
-               static_cast<double>(static_cast<int>(Archetype->nSamplesPerSec)));
+        Ftol32(((double)(unsigned long long)Delta *
+                (double)0.001f) *
+               (double)(int)Archetype->nSamplesPerSec);
     // No zero-length loop guard in retail.
     if (PlayKey->IsLooping() != 0 && Samples > Archetype->LoopEnd)
         Samples = ((Samples - Archetype->LoopStart) % (Archetype->LoopEnd - Archetype->LoopStart)) +
                   Archetype->LoopStart;
-    const unsigned long ByteOffset = static_cast<unsigned long>(Archetype->nBlockAlign) * Samples;
+    const unsigned long ByteOffset = (unsigned long)Archetype->nBlockAlign * Samples;
     const unsigned long MaxBytes =
-        Archetype->NumFrames * static_cast<unsigned long>(Archetype->nBlockAlign);
+        Archetype->NumFrames * (unsigned long)Archetype->nBlockAlign;
     // Returns WITHOUT releasing the archetype the lookup AddRef'd: a retail reference leak,
     // reproduced on purpose.
     if (MaxBytes <= ByteOffset)
@@ -2180,7 +2180,7 @@ unsigned char FSoundManager::MixerSetStartOffset(FSoundInstanceNode* Node)
         char Line[0x2000];
         Fdump(kFdumpNotice, 0xEAC,
               FormatMessage2000(Line, "Setting start offset %d for non-looping instance of %d.\n", // 06eeacac
-                                static_cast<int>(ByteOffset), PlayKey->GetArchId()));
+                                (int)ByteOffset, PlayKey->GetArchId()));
     }
     Node->Buffer->SetCurrentPosition(ByteOffset);
     Archetype->Release();
@@ -2188,7 +2188,7 @@ unsigned char FSoundManager::MixerSetStartOffset(FSoundInstanceNode* Node)
         return 1;
     DWORD Status = 0;
     Node->Buffer->GetStatus(&Status);
-    return static_cast<unsigned char>((~static_cast<unsigned char>(Status)) & 1);
+    return (unsigned char)((~(unsigned char)Status) & 1);
 }
 
 FSoundInstanceNode* FSoundManager::CreateInstanceFromKey(ISoundSource* PlayKey)
@@ -2286,19 +2286,19 @@ FSoundInstanceNode* FSoundManager::CreateInstanceFromKey(ISoundSource* PlayKey)
     PlayKey->GetPosition(&Node->Position);
     PlayKey->GetMaxDistance(&Node->MaxDistance);
     PlayKey->GetMinDistance(&Node->MinDistance);
-    Node->Position.z = Node->Position.z * static_cast<float>(CoordScale);
+    Node->Position.z = Node->Position.z * (float)CoordScale;
     Node->MaxDistSq = Node->MaxDistance * Node->MaxDistance;
     Node->MinDistSq = Node->MinDistance * Node->MinDistance;
     // Each difference is rounded to float (Z, Y, X); DistSq stays on the FPU and is
     // rounded once.
-    const float DiffZ = static_cast<float>(static_cast<double>(Node->Position.z) - Position.z);
-    const float DiffY = static_cast<float>(static_cast<double>(Node->Position.y) - Position.y);
-    const float DiffX = static_cast<float>(static_cast<double>(Node->Position.x) - Position.x);
+    const float DiffZ = (float)((double)Node->Position.z - Position.z);
+    const float DiffY = (float)((double)Node->Position.y - Position.y);
+    const float DiffX = (float)((double)Node->Position.x - Position.x);
     StoreVec3(&Node->Direction, DiffX, DiffY, DiffZ);
     const double DirX = Node->Direction.x;
     const double DirY = Node->Direction.y;
     const double DirZ = Node->Direction.z;
-    Node->DistSq = static_cast<float>((DirX * DirX + DirY * DirY) + DirZ * DirZ);
+    Node->DistSq = (float)((DirX * DirX + DirY * DirY) + DirZ * DirZ);
 
     // MixerTick links it into the pending list (FUN_06ee7c00).
     return Node;
@@ -2316,7 +2316,7 @@ int DACOM_API FSoundManager::CreateArchetypePcm(void* Fmt, unsigned long ByteCou
                                Samples, DirectSound, ArchFlags) != GR_OK)
     {
         Archetype->Release();
-        FdumpCouldntCreateArchetype(0x59D, static_cast<int>(NextArchId));
+        FdumpCouldntCreateArchetype(0x59D, (int)NextArchId);
         return -1;
     }
     return InsertArchetype(Archetype);
@@ -2337,7 +2337,7 @@ int DACOM_API FSoundManager::CreateArchetypeFromSource(void* Source, unsigned lo
                                ArchFlags) != GR_OK)
     {
         Archetype->Release();
-        FdumpCouldntCreateArchetype(0x5B3, static_cast<int>(NextArchId));
+        FdumpCouldntCreateArchetype(0x5B3, (int)NextArchId);
         return -1;
     }
     return InsertArchetype(Archetype);
@@ -2352,7 +2352,7 @@ int DACOM_API FSoundManager::CreateArchetypeFromWav(IDAComponent* FileSystem,
     if (DirectSound == nullptr || Archetype->FillFromWav(FileSystem, DirectSound, ArchFlags) != GR_OK)
     {
         Archetype->Release();
-        FdumpCouldntCreateArchetype(0x5C5, static_cast<int>(NextArchId));
+        FdumpCouldntCreateArchetype(0x5C5, (int)NextArchId);
         return -1;
     }
     return InsertArchetype(Archetype);
@@ -2708,11 +2708,11 @@ GENRESULT FSoundManager::CreateDirectSound()
     unsigned long AvgBytes = SampleRate * BlockAlign;
     WAVEFORMATEX PrimaryFmt = {};
     PrimaryFmt.wFormatTag = 1;
-    PrimaryFmt.nChannels = static_cast<WORD>(Channels);
+    PrimaryFmt.nChannels = (WORD)Channels;
     PrimaryFmt.nSamplesPerSec = SampleRate;
     PrimaryFmt.nAvgBytesPerSec = AvgBytes;
-    PrimaryFmt.nBlockAlign = static_cast<WORD>(BlockAlign);
-    PrimaryFmt.wBitsPerSample = static_cast<WORD>(BitsPerSample);
+    PrimaryFmt.nBlockAlign = (WORD)BlockAlign;
+    PrimaryFmt.wBitsPerSample = (WORD)BitsPerSample;
     Primary->SetFormat(&PrimaryFmt);
 
     SetEaxPreview(EaxEnv, EaxVol, EaxDecay, EaxDamp);
@@ -2779,7 +2779,7 @@ GENRESULT DACOM_API FSoundManager::StartupDevice(HWND Hwnd, unsigned long InFlag
         }
     }
     ReleaseComPtr(&Local);
-    EaxEnv = static_cast<int>(Value);
+    EaxEnv = (int)Value;
 
     // reverbMasterVolume (default 0.0f) -> +0x5C.
     if (AcquireParserLocal(Dacom, Parser, &Local))
@@ -2843,7 +2843,7 @@ GENRESULT DACOM_API FSoundManager::StartupDevice(HWND Hwnd, unsigned long InFlag
         }
     }
     ReleaseComPtr(&Local);
-    *reinterpret_cast<int*>(&ReverbMix) = static_cast<int>(FloatValue);
+    *reinterpret_cast<int*>(&ReverbMix) = (int)FloatValue;
 
     // deviceID: the default (DAT_06eea024) is copied into +0x0D only once a parser was obtained;
     // without one +0x0D keeps the ctor's zeros. Neither strncpy forces a terminator.
@@ -3023,7 +3023,7 @@ GENRESULT DACOM_API FSoundManager::StartupDevice(HWND Hwnd, unsigned long InFlag
 
     // The 32-bit product is converted as unsigned.
     ReadProfileInt(Dacom, Cached, "SoundManager", "max3DPan", 0x64, &Value);
-    Max3dPan = static_cast<float>(static_cast<unsigned long long>(Value * 100));
+    Max3dPan = (float)(unsigned long long)(Value * 100);
 
     if (CreateDirectSound() < 0)
         return GR_GENERIC;
@@ -3115,7 +3115,7 @@ GENRESULT DACOM_API FSoundManager::ShutdownDevice()
     DestroyAllArchetypes();
     if ((CapsFlags & kSoundFlagEax) != 0)
         // Retail quirk (06EE4A0E): vol and damp are swapped when the saved EAX state is restored.
-        SetEaxPreview(static_cast<int>(SavedEaxEnv), *reinterpret_cast<float*>(&SavedEaxDamp),
+        SetEaxPreview((int)SavedEaxEnv, *reinterpret_cast<float*>(&SavedEaxDamp),
                       *reinterpret_cast<float*>(&SavedEaxDecay), *reinterpret_cast<float*>(&SavedEaxVol));
     if (Primary != nullptr)
     {
@@ -3337,7 +3337,7 @@ GENRESULT DACOM_API FSoundManager::MixerTick(ISoundListenerPose* ListenerPose)
         if (Hr < 0)
         {
             char Line[0x2000];
-            if (Hr == static_cast<HRESULT>(0x88780096))
+            if (Hr == (HRESULT)0x88780096)
                 Fdump(kFdumpError, 0xA17, "Sound buffer was lost!");
             if (LocFlags == DSBPLAY_LOCHARDWARE)
             {
@@ -3415,17 +3415,17 @@ GENRESULT DACOM_API FSoundManager::PlayInstanceBuffer(ISoundSource* PlayKey)
 GENRESULT DACOM_API FSoundManager::GetArchetypeFormat(void* Id, void* Out)
 {
     // LAB_06ee5530: a hit returns Release's result.
-    FSoundArchetype* Archetype = LookupArchetype(static_cast<int>(reinterpret_cast<intptr_t>(Id)));
+    FSoundArchetype* Archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(Id));
     if (Archetype == nullptr)
         return GR_OK;
     Archetype->GetFormat(Out);
-    return static_cast<GENRESULT>(Archetype->Release());
+    return (GENRESULT)Archetype->Release();
 }
 
 GENRESULT DACOM_API FSoundManager::GetArchetypeSamples(void* Id, void* Out)
 {
     // LAB_06ee5570: a miss returns 0 without an FDUMP.
-    FSoundArchetype* Archetype = LookupArchetype(static_cast<int>(reinterpret_cast<intptr_t>(Id)));
+    FSoundArchetype* Archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(Id));
     if (Archetype == nullptr)
         return GR_OK;
     const GENRESULT Result = Archetype->GetSamples(Out);
@@ -3435,7 +3435,7 @@ GENRESULT DACOM_API FSoundManager::GetArchetypeSamples(void* Id, void* Out)
 
 unsigned long DACOM_API FSoundManager::GetArchetypeFrames(void* Id)
 {
-    FSoundArchetype* Archetype = LookupArchetype(static_cast<int>(reinterpret_cast<intptr_t>(Id)));
+    FSoundArchetype* Archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(Id));
     if (Archetype == nullptr)
         return 0;
     const unsigned long Frames = Archetype->GetNumFrames();
@@ -3446,7 +3446,7 @@ unsigned long DACOM_API FSoundManager::GetArchetypeFrames(void* Id)
 float DACOM_API FSoundManager::GetArchetypeGain(void* Id)
 {
     // LAB_06ee55f0: arch+0x18 is read after Release in retail.
-    FSoundArchetype* Archetype = LookupArchetype(static_cast<int>(reinterpret_cast<intptr_t>(Id)));
+    FSoundArchetype* Archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(Id));
     if (Archetype == nullptr)
         return 0.0f;
     const float Value = Archetype->Gain;
@@ -3457,7 +3457,7 @@ float DACOM_API FSoundManager::GetArchetypeGain(void* Id)
 unsigned long DACOM_API FSoundManager::GetArchetypeChannels(void* Id)
 {
     // LAB_06ee5630.
-    FSoundArchetype* Archetype = LookupArchetype(static_cast<int>(reinterpret_cast<intptr_t>(Id)));
+    FSoundArchetype* Archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(Id));
     if (Archetype == nullptr)
         return 0;
     const unsigned long Count = Archetype->nChannels;
@@ -3475,7 +3475,7 @@ GENRESULT DACOM_API FSoundManager::SetArchetypeSamples(void* /*A*/, void* /*B*/,
 unsigned long DACOM_API FSoundManager::GetArchetypeReady(void* Id)
 {
     // LAB_06ee56a0.
-    FSoundArchetype* Archetype = LookupArchetype(static_cast<int>(reinterpret_cast<intptr_t>(Id)));
+    FSoundArchetype* Archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(Id));
     if (Archetype == nullptr)
         return 0;
     const unsigned long Ready = Archetype->IsReady();
@@ -3486,7 +3486,7 @@ unsigned long DACOM_API FSoundManager::GetArchetypeReady(void* Id)
 GENRESULT DACOM_API FSoundManager::GetInstanceStatus(int Index, void* Out)
 {
     // LAB_06ee3620: Out receives node+8, +0x24, +0x28. No Out-null check.
-    if (Index < 0 || static_cast<unsigned long>(Index) >= G_InstanceCount)
+    if (Index < 0 || (unsigned long)Index >= G_InstanceCount)
         return GR_GENERIC;
     FSoundInstanceNode* Node = G_InstanceSentinel.Next;
     int Remain = Index;

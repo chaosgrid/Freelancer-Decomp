@@ -49,15 +49,15 @@ namespace
         DWORD written = 0;
         if (GetConsoleMode(output, &mode))
         {
-            const int count = MultiByteToWideChar(CP_UTF8, 0, line.data(), static_cast<int>(line.size()), nullptr, 0);
+            const int count = MultiByteToWideChar(CP_UTF8, 0, line.data(), (int)line.size(), nullptr, 0);
             std::wstring wide(count > 0 ? count : 0, L'\0');
             if (count > 0)
-                MultiByteToWideChar(CP_UTF8, 0, line.data(), static_cast<int>(line.size()), &wide[0], count);
-            WriteConsoleW(output, wide.data(), static_cast<DWORD>(wide.size()), &written, nullptr);
+                MultiByteToWideChar(CP_UTF8, 0, line.data(), (int)line.size(), &wide[0], count);
+            WriteConsoleW(output, wide.data(), (DWORD)wide.size(), &written, nullptr);
         }
         else
         {
-            WriteFile(output, line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
+            WriteFile(output, line.data(), (DWORD)line.size(), &written, nullptr);
         }
     }
 
@@ -82,7 +82,7 @@ namespace
         if (g_LogFile == INVALID_HANDLE_VALUE)
             return;
         DWORD written = 0;
-        WriteFile(g_LogFile, line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
+        WriteFile(g_LogFile, line.data(), (DWORD)line.size(), &written, nullptr);
         g_LogBytes += written;
     }
 
@@ -125,7 +125,7 @@ namespace
         if (strlen(text) <= maxBytes)
             return;
         size_t length = maxBytes - 3;
-        while (length > 0 && (static_cast<unsigned char>(text[length]) & 0xc0) == 0x80)
+        while (length > 0 && ((unsigned char)text[length] & 0xc0) == 0x80)
             --length;
         strcpy_s(text + length, 4, "...");
     }
@@ -150,7 +150,7 @@ bool OpenLog(const char* path, unsigned long long maxBytes)
         {
             LARGE_INTEGER size = {};
             GetFileSizeEx(g_LogFile, &size);
-            g_LogBytes = static_cast<unsigned long long>(size.QuadPart);
+            g_LogBytes = (unsigned long long)size.QuadPart;
             for (const std::string& line : g_EarlyLines)
                 WriteFileLine(line);
         }

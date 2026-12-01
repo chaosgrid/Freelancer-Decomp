@@ -87,7 +87,7 @@ long CKeyExchange::GetRandom() const
     unsigned long value = 0;
     if (!CryptGenRandom(m_Provider, sizeof(value), reinterpret_cast<BYTE*>(&value)))
         value = GetTickCount() * 2654435761u;
-    return static_cast<long>(value);
+    return (long)value;
 }
 
 bool CKeyExchange::CheckKeyName(const std::vector<unsigned char>& wrappedKey, const std::vector<unsigned char>& cdKey, const char** why) const
@@ -112,14 +112,14 @@ bool CKeyExchange::CheckKeyName(const std::vector<unsigned char>& wrappedKey, co
         return false;
     }
     HCRYPTKEY session = 0;
-    if (!CryptImportKey(m_Provider, wrappedKey.data(), static_cast<DWORD>(wrappedKey.size()), m_KeyPair, 0, &session))
+    if (!CryptImportKey(m_Provider, wrappedKey.data(), (DWORD)wrappedKey.size(), m_KeyPair, 0, &session))
     {
         *why = "session key not unwrapped";
         return false;
     }
     unsigned char plain[MAX_CD_KEY_BYTES];
     memcpy(plain, cdKey.data(), cdKey.size());
-    DWORD length = static_cast<DWORD>(cdKey.size());
+    DWORD length = (DWORD)cdKey.size();
     const BOOL decrypted = CryptDecrypt(session, 0, TRUE, 0, plain, &length);
     CryptDestroyKey(session);
     if (!decrypted)

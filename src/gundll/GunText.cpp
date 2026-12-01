@@ -183,11 +183,11 @@ HRESULT GunParseDecimalW(const wchar_t* Text, int* Value)
         } while (Character != 0);
         if (bNegative)
         {
-            *Value = -static_cast<int>(Accumulated);
+            *Value = -(int)Accumulated;
             return S_OK;
         }
     }
-    *Value = static_cast<int>(Accumulated);
+    *Value = (int)Accumulated;
     return S_OK;
 }
 
@@ -211,7 +211,7 @@ HRESULT GunParseHexW(const wchar_t* Text, int* Value)
         Accumulated = Accumulated * 16 + Digit;
         Character = *Text;
     }
-    *Value = static_cast<int>(Accumulated);
+    *Value = (int)Accumulated;
     return S_OK;
 }
 
@@ -248,7 +248,7 @@ HRESULT GunDecodeText(const wchar_t* Text, unsigned char* Buffer, int Size, int*
             {
                 if (Written >= Size)
                     return GUN_E_BUFFERTOOSMALL;
-                *Out++ = static_cast<unsigned char>(Bits);
+                *Out++ = (unsigned char)Bits;
                 ++Written;
                 Bits >>= 8;
                 BitCount -= 8;
@@ -258,7 +258,7 @@ HRESULT GunDecodeText(const wchar_t* Text, unsigned char* Buffer, int Size, int*
         if (BitCount != 0 && Bits != 0)
             return GUN_E_UNCONVERTIBLE;
     }
-    *Length = static_cast<int>(Out - Buffer);
+    *Length = (int)(Out - Buffer);
     return S_OK;
 }
 
@@ -285,12 +285,12 @@ HRESULT GunEncodeText(char* Buffer, int Size, const unsigned char* Data, unsigne
             Bits = Data[Index];
         }
         const unsigned char Digits[4] = {
-            static_cast<unsigned char>(Bits & 0x3f),
-            static_cast<unsigned char>((Bits >> 6) & 0x3f),
-            static_cast<unsigned char>((Bits >> 12) & 0x3f),
-            static_cast<unsigned char>((Bits >> 18) & 0x3f),
+            (unsigned char)(Bits & 0x3f),
+            (unsigned char)((Bits >> 6) & 0x3f),
+            (unsigned char)((Bits >> 12) & 0x3f),
+            (unsigned char)((Bits >> 18) & 0x3f),
         };
-        if (static_cast<int>((Out - Buffer) + Count + 1) >= Size)
+        if ((int)((Out - Buffer) + Count + 1) >= Size)
             return GUN_E_BUFFERTOOSMALL;
         for (unsigned long Digit = 0; Digit < Count + 1; ++Digit)
         {

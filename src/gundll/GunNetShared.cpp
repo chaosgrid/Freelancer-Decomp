@@ -45,7 +45,7 @@ namespace
     // it does not (see the callers).
     bool IsProgress(unsigned long Offset, unsigned long Next)
     {
-        return static_cast<unsigned short>(Next) > static_cast<unsigned short>(Offset);
+        return (unsigned short)Next > (unsigned short)Offset;
     }
 }
 
@@ -62,7 +62,7 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* Record, CG
     {
         const FGunClockRecord* const Clock = reinterpret_cast<const FGunClockRecord*>(Record);
         GunOnClockRecord(Clock, Client, Context, Time);
-        return static_cast<unsigned short>(Clock->Length + Clock->Offset) + 8;
+        return (unsigned short)(Clock->Length + Clock->Offset) + 8;
     }
     default:
         return 0;
@@ -84,15 +84,15 @@ double GunClockNow()
 {
     LARGE_INTEGER Counter;
     QueryPerformanceCounter(&Counter);
-    double Now = static_cast<double>(Counter.QuadPart - GGunTransportClock.Base.QuadPart) /
-                     static_cast<double>(GGunTransportClock.Frequency.QuadPart) +
+    double Now = (double)(Counter.QuadPart - GGunTransportClock.Base.QuadPart) /
+                     (double)GGunTransportClock.Frequency.QuadPart +
                  GGunTransportClock.Offset;
     if (!(Now - GGunTransportClock.Last > 1.0))
         return Now;
 
     const DWORD Tick = timeGetTime();
     const double Drift = (Now - GGunTransportClock.Last) -
-                         static_cast<double>(static_cast<unsigned long long>(Tick - GGunTransportClock.LastTick)) * 0.001;
+                         (double)(unsigned long long)(Tick - GGunTransportClock.LastTick) * 0.001;
     if (Drift > 0.5 || Drift < -0.5)
     {
         GGunTransportClock.Offset = GGunTransportClock.Offset - Drift;
@@ -110,10 +110,10 @@ void __stdcall GunParseIPv4W(const wchar_t* Text, unsigned char* Out)
 {
     int Parts[4] = {0, 0, 0, 0};
     swscanf(Text, L"%d.%d.%d.%d", &Parts[0], &Parts[1], &Parts[2], &Parts[3]);
-    Out[0] = static_cast<unsigned char>(Parts[0]);
-    Out[1] = static_cast<unsigned char>(Parts[1]);
-    Out[2] = static_cast<unsigned char>(Parts[2]);
-    Out[3] = static_cast<unsigned char>(Parts[3]);
+    Out[0] = (unsigned char)Parts[0];
+    Out[1] = (unsigned char)Parts[1];
+    Out[2] = (unsigned char)Parts[2];
+    Out[3] = (unsigned char)Parts[3];
 }
 
 // 0x100333f0. The host name is read into 0x80 bytes; the port's read reuses the size and type
@@ -131,7 +131,7 @@ HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* Address, unsigned ch
     GunParseIPv4W(HostName, Out);
     Result = Address->GetComponentByName(L"port", &Port, &PortSize, &Type);
     if (Result >= 0)
-        *reinterpret_cast<unsigned short*>(Out + 4) = static_cast<unsigned short>(Port);
+        *reinterpret_cast<unsigned short*>(Out + 4) = (unsigned short)Port;
     return Result;
 }
 
@@ -173,7 +173,7 @@ void __stdcall GunPostTerminateSession(CGunEventQueue* Queue)
 {
     DPNMSG_TERMINATE_SESSION Message;
     Message.dwSize = sizeof(DPNMSG_TERMINATE_SESSION);
-    Message.hResultCode = static_cast<HRESULT>(0x80158650);
+    Message.hResultCode = (HRESULT)0x80158650;
     Message.pvTerminateData = nullptr;
     Message.dwTerminateDataSize = 0;
     Gun2::GUNQueueMessage Item;
@@ -252,10 +252,10 @@ void __stdcall GunStripTransportRecords(const unsigned char** Data, unsigned lon
                 break;
             }
             Offset = Next;
-            Low = static_cast<unsigned short>(Offset);
+            Low = (unsigned short)Offset;
         } while (Low < *Size);
     }
-    unsigned long Taken = static_cast<unsigned short>(Offset);
+    unsigned long Taken = (unsigned short)Offset;
     // The original subtracts the 16-bit offset from *Size even when the last record claimed more
     // than the data holds (0x10033804); the size then wraps and the glue's reader reads past the
     // data. The port takes the data as consumed then.
@@ -324,13 +324,13 @@ void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* Sink, unsigned long Ti
             Taken = GunHandleTransportRecord(Record, Client, Context, Time);
         else
             Taken = Sink->OnRecord(Record, Client, Context,
-                                   static_cast<unsigned short>(static_cast<unsigned short>(Size) - static_cast<unsigned short>(Offset)),
+                                   (unsigned short)((unsigned short)Size - (unsigned short)Offset),
                                    Time);
         // The original (0x100343c6) keeps going when the 16-bit offset does not move forward; the
         // loop then never ends. The port stops there.
         if (!IsProgress(Offset, Offset + Taken))
             break;
         Offset += Taken;
-        Low = static_cast<unsigned short>(Offset);
+        Low = (unsigned short)Offset;
     } while (Low < Size);
 }

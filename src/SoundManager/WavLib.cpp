@@ -26,7 +26,7 @@ namespace
         const char* Fmt = kFdumpWarningFmt;
         if (Flags == kFdumpError)
             Fmt = kFdumpErrorFmt;
-        FDUMP(static_cast<int>(Flags), Fmt, kWavLibSource, Line, Message);
+        FDUMP((int)Flags, Fmt, kWavLibSource, Line, Message);
     }
 
     // ---- WavLib (statically linked into SoundManager.dll, 06ee8660..06ee8d4d) ----
@@ -99,7 +99,7 @@ namespace
         {
             if (Handle != -1 && FileSystem != nullptr)
             {
-                FileSystem->CloseFile(static_cast<unsigned long>(Handle)); // +0x10
+                FileSystem->CloseFile((unsigned long)Handle); // +0x10
                 Handle = -1;
             }
         }
@@ -161,30 +161,30 @@ namespace
                         FdumpWavLib(kFdumpWarning, 0x129, "WavLib: possible incomplete ACM decode.\n");
                     // Signed division by 8.
                     const int FrameBytes =
-                        (static_cast<int>(Dst.wBitsPerSample) * static_cast<int>(Dst.nChannels)) / 8;
+                        ((int)Dst.wBitsPerSample * (int)Dst.nChannels) / 8;
                     const unsigned char* Pcm = Header.pbDst;
-                    const int Trim = static_cast<int>(TrimSamples);
+                    const int Trim = (int)TrimSamples;
                     if (Trim > 0)
                     {
-                        const unsigned long Skip = static_cast<unsigned long>(FrameBytes * Trim);
+                        const unsigned long Skip = (unsigned long)(FrameBytes * Trim);
                         if (Skip < Used)
                         {
                             Pcm += Skip; // the pointer advances; nothing is moved
                             Used -= Skip;
                         }
                     }
-                    const int Fact = static_cast<int>(FactSamples);
+                    const int Fact = (int)FactSamples;
                     if (Fact > 0)
                     {
-                        const unsigned long Cap = static_cast<unsigned long>(FrameBytes * Fact);
+                        const unsigned long Cap = (unsigned long)(FrameBytes * Fact);
                         if (Used > Cap)
                             Used = Cap;
                     }
                     unsigned short Fmt8[4];
                     Fmt8[0] = Dst.nChannels;
-                    Fmt8[1] = static_cast<unsigned short>(Dst.wBitsPerSample >> 3);
-                    Fmt8[2] = static_cast<unsigned short>(Dst.nSamplesPerSec);
-                    Fmt8[3] = static_cast<unsigned short>(Fmt8[1] * Fmt8[0]);
+                    Fmt8[1] = (unsigned short)(Dst.wBitsPerSample >> 3);
+                    Fmt8[2] = (unsigned short)Dst.nSamplesPerSec;
+                    Fmt8[3] = (unsigned short)(Fmt8[1] * Fmt8[0]);
                     bOk = Sink->Consume(Fmt8, Pcm, Used);
                 }
             }
@@ -222,8 +222,8 @@ unsigned char WavLibLoad(IFileSystem* FileSystem, FWavSink* Sink)
     Map.Handle = FileSystem->CreateMapping(0, 0, 2, 0, 0, 0);
     if (Map.Handle == -1)
         return 0;
-    Map.View = reinterpret_cast<const unsigned char*>(static_cast<uintptr_t>(static_cast<unsigned int>(
-        FileSystem->MapFileView(static_cast<unsigned long>(Map.Handle), 4, 0, 0, 0))));
+    Map.View = reinterpret_cast<const unsigned char*>((uintptr_t)(unsigned int)(
+        FileSystem->MapFileView((unsigned long)Map.Handle, 4, 0, 0, 0)));
     Map.Size = FileSystem->GetSize(0, 0);
     Map.Cursor = 0;
     if (Map.View == nullptr)
@@ -255,12 +255,12 @@ unsigned char WavLibLoad(IFileSystem* FileSystem, FWavSink* Sink)
         else if (Id == 0x61746164) // "data"
             DataChunk = Chunk;
         // No even-size padding; the signed sum is clamped to [0, mapped size].
-        long Next = static_cast<long>(Chunk->cb + Map.Cursor);
+        long Next = (long)(Chunk->cb + Map.Cursor);
         if (Next < 0)
             Next = 0;
-        if (Next > static_cast<long>(Map.Size))
-            Next = static_cast<long>(Map.Size);
-        Map.Cursor = static_cast<unsigned long>(Next);
+        if (Next > (long)Map.Size)
+            Next = (long)Map.Size;
+        Map.Cursor = (unsigned long)Next;
     }
     if (FmtChunk == nullptr || DataChunk == nullptr)
         return 0;
@@ -279,8 +279,8 @@ unsigned char WavLibLoad(IFileSystem* FileSystem, FWavSink* Sink)
         return WavLibAcmDecode(Format, Samples, DataChunk->cb, TrimSamples, FactSamples, Sink);
     unsigned short Fmt8[4];
     Fmt8[0] = Format->nChannels;
-    Fmt8[1] = static_cast<unsigned short>(Format->wBitsPerSample >> 3);
-    Fmt8[2] = static_cast<unsigned short>(Format->nSamplesPerSec);
-    Fmt8[3] = static_cast<unsigned short>(Fmt8[1] * Fmt8[0]);
+    Fmt8[1] = (unsigned short)(Format->wBitsPerSample >> 3);
+    Fmt8[2] = (unsigned short)Format->nSamplesPerSec;
+    Fmt8[3] = (unsigned short)(Fmt8[1] * Fmt8[0]);
     return Sink->Consume(Fmt8, Samples, DataChunk->cb);
 }
