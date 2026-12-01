@@ -513,10 +513,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*ClientId*/,
             {
                 FClientGameobj* const Ship = (Found->ManagerKind == EClientGameobjKind::Ship) ? Found : nullptr;
                 CObject* const Obj = Ship->GetObject();
-                CEqObj* const Eq =
-                    (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                        ? static_cast<CEqObj*>(Obj)
-                        : nullptr;
+                CEqObj* const Eq = ObjectCast<CEqObj>(Obj, CObject::ClassShip);
                 Eq->sync_cargo(GetPlayerEquipDescListRetail());
             }
         }

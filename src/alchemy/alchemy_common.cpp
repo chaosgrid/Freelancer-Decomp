@@ -7,6 +7,7 @@
 // Src\ALIL\ImpFxDrawContext.cpp.
 
 #include "alchemy_common.h"
+#include "bit_cast.h"
 #include "common_misc.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
@@ -1045,13 +1046,6 @@ namespace AlchemyImpl
         Context.LockedIndices = Index + 3;
     }
 
-    static float FloatFromBits(unsigned long Bits)
-    {
-        float Value;
-        std::memcpy(&Value, &Bits, sizeof(Value));
-        return Value;
-    }
-
     // FUN_0623f590. Scalar SSE intrinsics preserve each MULSS/ADDSS store
     // precision and CVTTSS2SI's indefinite result, without C++ conversion UB.
     static void ComputeSinCosSse(float AngleRadians, float* Out)
@@ -1062,7 +1056,7 @@ namespace AlchemyImpl
         float AbsAngle;
         std::memcpy(&AbsAngle, &AbsBits, sizeof(AbsAngle));
         __m128 CosValue = _mm_load_ss(&AbsAngle);
-        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(FloatFromBits(0x3F22F983u)));
+        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0x3F22F983u)));
         __m128 SinValue = CosValue;
         CosValue = _mm_add_ss(CosValue, _mm_set_ss(1.0f));
         const int CosQuadrant = _mm_cvtt_ss2si(CosValue);
@@ -1086,24 +1080,24 @@ namespace AlchemyImpl
         SinValue = _mm_mul_ss(SinValue, SinValue);
         std::memcpy(&Out[0], &CosSign, sizeof(CosSign));
         const __m128 CosSquare = CosValue;
-        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(FloatFromBits(0xBB996966u)));
+        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0xBB996966u)));
         const __m128 SinSquare = SinValue;
-        SinValue = _mm_mul_ss(SinValue, _mm_set_ss(FloatFromBits(0xBB996966u)));
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(FloatFromBits(0x3DA335E3u)));
+        SinValue = _mm_mul_ss(SinValue, _mm_set_ss(BitCast<float>(0xBB996966u)));
+        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
         std::memcpy(&Out[1], &SinSign, sizeof(SinSign));
-        SinValue = _mm_add_ss(SinValue, _mm_set_ss(FloatFromBits(0x3DA335E3u)));
+        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
         CosValue = _mm_mul_ss(CosValue, CosSquare);
         const __m128 CosSignValue = _mm_load_ss(&Out[0]);
         SinValue = _mm_mul_ss(SinValue, SinSquare);
         const __m128 SinSignValue = _mm_load_ss(&Out[1]);
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(FloatFromBits(0xBF255DE7u)));
-        SinValue = _mm_add_ss(SinValue, _mm_set_ss(FloatFromBits(0xBF255DE7u)));
+        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0xBF255DE7u)));
+        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0xBF255DE7u)));
         CosValue = _mm_mul_ss(CosValue, CosSquare);
         CosFactor = _mm_or_ps(CosFactor, CosSignValue);
         SinValue = _mm_mul_ss(SinValue, SinSquare);
         SinFactor = _mm_or_ps(SinFactor, SinSignValue);
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(FloatFromBits(0x3FC90FDBu)));
-        SinValue = _mm_add_ss(SinValue, _mm_set_ss(FloatFromBits(0x3FC90FDBu)));
+        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
+        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
         CosValue = _mm_mul_ss(CosValue, CosFactor);
         SinValue = _mm_mul_ss(SinValue, SinFactor);
         _mm_store_ss(&Out[0], CosValue);

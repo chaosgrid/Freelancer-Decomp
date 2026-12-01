@@ -421,7 +421,7 @@ void BaseFollowerBehavior::UpdateTickPayload(float Delta)
         // falls through into kFormationExitBreakAwayFromCenter
     case kFormationExitBreakAwayFromCenter:
     {
-        IObjRW* const Leader = ObjRwFromWatchable(const_cast<Watchable*>(LeadWatcher.target()));
+        IObjRW* const Leader = WatchedObject(LeadWatcher);
         // The cached-physical-bounds latch (+0x157a), set before the call.
         if (Sys->SelfTarget.bPosValid == 0)
         {

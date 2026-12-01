@@ -625,7 +625,7 @@ void HUD_Status::SetTarget(IObjRW* NewTarget)
     // groups (DAT_00674c0c) get the view watcher's object.
     HUDItem::SetTarget(NewTarget);
     SetViewObject(NewTarget);
-    G_WeaponGroups.SetShip(ObjRwFromWatchable(const_cast<Watchable*>(ViewObject.target())));
+    G_WeaponGroups.SetShip(WatchedObject(ViewObject));
 }
 
 void HUD_Status::ToggleExpanded()
@@ -732,7 +732,7 @@ void HUD_Status::OnScaleFinished()
         {
             for (int Index = 0; Index < 10; ++Index)
             {
-                WeaponNumberText[Index]->SetProperty(kWinPropHide, 0, 0);
+                WeaponNumberText[Index]->Show();
                 WeaponText[Index]->SetProperty(kWinPropHide, 0, 0);
                 AmmoText[Index]->SetProperty(kWinPropHide, 0, 0);
             }

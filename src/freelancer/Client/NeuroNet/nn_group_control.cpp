@@ -389,10 +389,7 @@ intptr_t NnGroupControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 // anyway), its object via IObjInspect slot 84 (+0x150), narrowed by 0x503.
                 FClientGameobj* const ShipGo = (Self->ManagerKind == EClientGameobjKind::Ship) ? Self : nullptr;
                 CObject* const Obj = const_cast<CObject*>(ShipGo->cobject());
-                CShip* const Ship =
-                    (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                        ? static_cast<CShip*>(Obj)
-                        : nullptr;
+                CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
                 Ship->set_target(static_cast<IObjRW*>(Trader));
                 G_Server->RequestTrade(GetPlayerConnectionId(), ShownFrom.Id & 0xffffu);
             }

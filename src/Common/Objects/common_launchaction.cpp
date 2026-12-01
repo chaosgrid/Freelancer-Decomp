@@ -478,8 +478,7 @@ void JumpInAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vecto
     }
 
     CObject* Target = (CObject*)Watched->cobject();   // slot 84 (+0x150)
-    CShip* TargetShip = (Target != nullptr && (Target->ObjectClass & CObject::ClassShip) == CObject::ClassShip)
-        ? static_cast<CShip*>(Target) : nullptr;
+    CShip* TargetShip = ObjectCast<CShip>(Target, CObject::ClassShip);
 
     // FST: the float is stored, the unrounded sum feeds the compare and the ease.
     double const Elapsed = (double)JumpElapsed + EventSim->delta_time;

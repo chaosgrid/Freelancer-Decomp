@@ -2375,7 +2375,8 @@ void EqObj::sweep_fuses(std::vector<Archetype::FGroupFuse> const& List, FReadHit
 // CollisionGroupType are passed in because each site writes one of them from
 // the event and zeroes the other with an immediate.
 static void EqObj_NotifyBehaviorOfDamage(IBehaviorManager* Behavior, FSubObjDamageEvent const& Ev,
-                                         unsigned int EquipType, unsigned int CollisionGroupType)
+                                         EEquipType EquipType,
+                                         Archetype::CollisionGroup::EGroupType CollisionGroupType)
 {
     if (Behavior == nullptr)
         return;
@@ -2405,8 +2406,8 @@ void EqObj::apply_root_entry(DamageList const& Damage, DamageEntry const& Entry)
     Ev.ObjId = 0;
     Ev.SystemId = 0;
     Ev.InflictorId = 0;
-    Ev.EquipType = 0;
-    Ev.CollisionGroupType = 0;
+    Ev.EquipType = EquipTypeNone;
+    Ev.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
     Ev.Cause = DamageCause::Unknown;
     Ev.Damage = 0.0f;
     Ev.RelativeDamage = 0.0f;
@@ -2421,7 +2422,8 @@ void EqObj::apply_root_entry(DamageList const& Damage, DamageEntry const& Entry)
     Ev.RelativeHealth = Entry.HitPts / Ce->Archetype->HitPts;
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDamaged, &Ev);
 
-    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, 0, 0);
+    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, EquipTypeNone,
+                                 Archetype::CollisionGroup::kGroupTypeNone);
 
     // The archetype's fuses, when the hull's hit points change.
     if (Ce->get_hit_pts() != Entry.HitPts)
@@ -2466,8 +2468,8 @@ void EqObj::apply_equip_entry(DamageList const& Damage, DamageEntry const& Entry
     Ev.ObjId = 0;
     Ev.SystemId = 0;
     Ev.InflictorId = 0;
-    Ev.EquipType = 0;
-    Ev.CollisionGroupType = 0;
+    Ev.EquipType = EquipTypeNone;
+    Ev.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
     Ev.Cause = DamageCause::Unknown;
     Ev.Damage = 0.0f;
     Ev.RelativeDamage = 0.0f;
@@ -2476,7 +2478,7 @@ void EqObj::apply_equip_entry(DamageList const& Damage, DamageEntry const& Entry
     Ev.InflictorId = Damage.InflictorId;
     Ev.ObjId = get_id();
     Ev.Cause = Damage.Cause;
-    Ev.EquipType = Equip->Type;
+    Ev.EquipType = static_cast<EEquipType>(Equip->Type);   // CEquip::Type is unsigned
     Ev.Damage = Equip->GetHitPoints() - Entry.HitPts;
     float const Max = Equip->GetMaxHitPoints();
     // A zero max gives 0 for both ratios.
@@ -2490,7 +2492,8 @@ void EqObj::apply_equip_entry(DamageList const& Damage, DamageEntry const& Entry
         Ev.RelativeHealth = 0.0f;
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDamaged, &Ev);
 
-    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, Ev.EquipType, 0);
+    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, Ev.EquipType,
+                                 Archetype::CollisionGroup::kGroupTypeNone);
 
     // A shield-battery list (cause 0x13) boosts the shield instead of setting
     // its hit points.
@@ -2543,8 +2546,8 @@ void EqObj::apply_group_entry(DamageList const& Damage, DamageEntry& Entry)
     Ev.ObjId = 0;
     Ev.SystemId = 0;
     Ev.InflictorId = 0;
-    Ev.EquipType = 0;
-    Ev.CollisionGroupType = 0;
+    Ev.EquipType = EquipTypeNone;
+    Ev.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
     Ev.Cause = DamageCause::Unknown;
     Ev.Damage = 0.0f;
     Ev.RelativeDamage = 0.0f;
@@ -2552,7 +2555,8 @@ void EqObj::apply_group_entry(DamageList const& Damage, DamageEntry& Entry)
     Ev.SystemId = OwnerSystem->SystemInfo->NicknameId;
     Ev.InflictorId = Damage.InflictorId;
     Ev.ObjId = get_id();
-    Ev.CollisionGroupType = Group->GetCollisionGroupType();
+    // The exported getter returns unsigned (?GetCollisionGroupType@CArchGroup@@QBEIXZ).
+    Ev.CollisionGroupType = static_cast<Archetype::CollisionGroup::EGroupType>(Group->GetCollisionGroupType());
     Ev.Cause = Damage.Cause;
     Ev.Damage = Group->GetHitPoints() - Entry.HitPts;
     // GetMaxHitPoints stays in ST0 unrounded for both zero tests and both
@@ -2568,7 +2572,7 @@ void EqObj::apply_group_entry(DamageList const& Damage, DamageEntry& Entry)
         Ev.RelativeHealth = 0.0f;
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDamaged, &Ev);
 
-    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, 0, Ev.CollisionGroupType);
+    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, EquipTypeNone, Ev.CollisionGroupType);
 
     // The group's fuses when its hit points change.
     if (Group->GetHitPoints() != Entry.HitPts)
@@ -2597,8 +2601,8 @@ void EqObj::apply_power_entry(DamageList const& Damage, DamageEntry const& Entry
     Ev.ObjId = 0;
     Ev.SystemId = 0;
     Ev.InflictorId = 0;
-    Ev.EquipType = 0;
-    Ev.CollisionGroupType = 0;
+    Ev.EquipType = EquipTypeNone;
+    Ev.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
     Ev.Cause = DamageCause::Unknown;
     Ev.Damage = 0.0f;
     Ev.RelativeDamage = 0.0f;
@@ -2613,7 +2617,8 @@ void EqObj::apply_power_entry(DamageList const& Damage, DamageEntry const& Entry
     Ev.RelativeHealth = Entry.HitPts / Ce->MaxPower;
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDamaged, &Ev);
 
-    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, Ev.EquipType, 0);
+    EqObj_NotifyBehaviorOfDamage(Ce->get_behavior_interface(), Ev, Ev.EquipType,
+                                 Archetype::CollisionGroup::kGroupTypeNone);
 
     Ce->Power = Entry.HitPts;
 }

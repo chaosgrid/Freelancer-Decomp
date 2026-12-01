@@ -1236,9 +1236,9 @@ bool CndHealthDec::Matches(pub::Controller::EMessage /*EventId*/, void const* Ev
     FSubObjDamageEvent const* Parms = static_cast<FSubObjDamageEvent const*>(EventParms);
     if (ObjectId != Parms->ObjId)
         return false;
-    if (Parms->EquipType != 0)
+    if (Parms->EquipType != EquipTypeNone)
         return false;
-    if (Parms->CollisionGroupType != 0)
+    if (Parms->CollisionGroupType != Archetype::CollisionGroup::kGroupTypeNone)
         return false;
     float const NewHealth = Parms->RelativeHealth;
     if (!(NewHealth < Health || NewHealth == Health))

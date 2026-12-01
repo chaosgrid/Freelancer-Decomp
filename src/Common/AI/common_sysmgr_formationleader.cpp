@@ -22,11 +22,6 @@ namespace
         Watchable const* const W = Watcher.target();
         return W != nullptr && W != reinterpret_cast<Watchable const*>(8);
     }
-
-    IObjRW* WatchedObject(BaseWatcher const& Watcher)
-    {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
-    }
 }
 
 // FUN_062ecaf0. +0xC5 is the gate byte (non-zero -> null); the follow-leader slot +0x14 wins

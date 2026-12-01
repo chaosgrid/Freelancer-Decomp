@@ -541,6 +541,7 @@ namespace Archetype
         // table's strings; the default 1 has no name there).
         enum EGroupType : unsigned
         {
+            kGroupTypeNone = 0,   // no group: a damage event that is not for a collision group
             kGroupTypeFin = 0x2,
             kGroupTypeTopFin = 0x4,
             kGroupTypePortFin = 0x8,

@@ -162,7 +162,7 @@ bool CPlayerGroup::AddMember(unsigned int PlayerId) {
     CObject const* const Cobj = ShipObj->cobject();
     if (Cobj == nullptr)
         return true;
-    if ((static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Cobj, CObject::ClassShip))
         return true;
     const_cast<CShip*>(static_cast<CShip const*>(Cobj))->GroupId = m_GroupID;
     SysDB::SysMapType::iterator System = SysDB::SysMap.find(Joiner.system_id);

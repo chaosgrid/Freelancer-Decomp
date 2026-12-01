@@ -29,12 +29,6 @@ namespace
     // .rdata:063997d0, 1/32768, the rand() scale every pick below uses.
     float const GRandScale = 3.0517578125e-05f;
 
-    // The family's `Ptr ? Ptr - 8 : 0` downcast.
-    IObjRW* WatchedObject(BaseWatcher const& Watcher)
-    {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
-    }
-
     // Watched and not the 8 sentinel.
     bool IsWatching(BaseWatcher const& Watcher)
     {

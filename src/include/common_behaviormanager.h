@@ -178,8 +178,8 @@ struct FBehaviorDamageEvent
     unsigned int SystemId;            // +0x00
     unsigned int InflictorId;         // +0x04 -- DamageList+0x14
     unsigned int ObjId;               // +0x08 -- the damaged object's get_id()
-    unsigned int EquipType;           // +0x0c
-    unsigned int CollisionGroupType;  // +0x10
+    EEquipType EquipType;             // +0x0c
+    Archetype::CollisionGroup::EGroupType CollisionGroupType;  // +0x10
     int Cause;                        // +0x14 -- DamageList+0x10
     float Damage;                     // +0x18 -- hit points before - after
     float RelativeDamage;             // +0x1c

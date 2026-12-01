@@ -38,11 +38,6 @@ namespace
         return Sys->PersonalityData.TrailParams;
     }
 
-    IObjRW* WatchedObject(BaseWatcher const& Watcher)
-    {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
-    }
-
     // The inlined get_type refresh on the FAiTarget (latch +0x1579); the flag is raised after
     // the call.
     unsigned RefreshNavFlags(FAiTarget* Nav)

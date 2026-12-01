@@ -161,9 +161,7 @@ namespace
                 return nullptr;
             }
             CObject* const Obj = const_cast<CObject*>(Go->cobject());
-            CSimple* const Simple = (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
-                                        ? static_cast<CSimple*>(Obj)
-                                        : nullptr;
+            CSimple* const Simple = ObjectCast<CSimple>(Obj, CObject::ClassSimple);
             if ((Simple->TypeBits & Mask) == 0u)
                 continue;
             Iter->Cursor = CursorScratch;

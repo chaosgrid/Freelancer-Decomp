@@ -22,7 +22,6 @@
 #include <cstdint>
 
 using CmnSysMgr::IsWatcherLive;
-using CmnSysMgr::WatchedObject;
 
 // ============================================================================
 // SystemManagerGunGroupManager -- FUN_062e9330.

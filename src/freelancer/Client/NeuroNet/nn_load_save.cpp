@@ -855,7 +855,7 @@ void NnLoadSave::SelectSave(int Index)
             InfoValues[Value]->SetProperty(kTextPropSetIds, 0x595, 0);
         if (DescripEdit != nullptr)
             DescripEdit->ClearText();
-        ButtonTexts[0]->SetProperty(kWinPropDisable, 0, 0);
+        ButtonTexts[0]->Enable();
         bButtonEnabled[0] = 1;
         ButtonTexts[1]->SetProperty(kWinPropDisable, 1, 0);
         bButtonEnabled[1] = 0;

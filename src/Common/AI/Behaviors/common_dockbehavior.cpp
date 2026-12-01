@@ -16,6 +16,7 @@
 #include "x86math.h"               // I3DMathEngine::TransposeTransform, Vector, Matrix
 #include "common_cobject.h"        // CObject, CShip::request_exit_tradelane -- Disengage
 #include "server_pub.h"         // DOCK_HOST_RESPONSE
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -24,13 +25,7 @@
 
 // Retail pushes float parameters to the MoveIdea/FaceIdea setters as raw dword
 // bit patterns (`PUSH 0x3eb2b8c3`), so the call sites below reinterpret rather
-// than convert -- the same convention common_idea.cpp uses.
-static float BitsToFloat(unsigned int Bits)
-{
-    float Result;
-    std::memcpy(&Result, &Bits, sizeof(Result));
-    return Result;
-}
+// than convert (BitCast) -- the same convention common_idea.cpp uses.
 
 // The "-8 header" idiom: a watcher's payload pointer sits 8 bytes into the object, and
 // retail reaches the object by subtracting 8, treating null either side as "no object".
@@ -816,7 +811,7 @@ void DockBehavior::EnterState(int NewState)
     case 6:
         if ((StateFlags32c & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
-            Face.SetAngleWeight8c(BitsToFloat(0x3ec90fdbu)); // FUN_062d93c0, pi/8
+            Face.SetAngleWeight8c(BitCast<float>(0x3ec90fdbu)); // FUN_062d93c0, pi/8
             Face.SetPosition(DestPoint3cc);           // FUN_062d7560
             Move.SetPosition(DestPoint3cc);           // FUN_062d5840
             Move.SetRange3c(10.0f);                   // bind_to_dc fold
@@ -878,7 +873,7 @@ void DockBehavior::EnterState(int NewState)
             Move.SetMode(kMoveModeEngine);                          // FUN_062d5980
             // FUN_062d5a70 writes MoveIdea+0x59, not the +0x58 SetField58() writes.
             Move.SetField59(0);
-            Move.SetAngle38(BitsToFloat(0x3eb2b8c3u)); // set_origin_h fold
+            Move.SetAngle38(BitCast<float>(0x3eb2b8c3u)); // set_origin_h fold
             Move.SetField44(kMoveStopFlyThrough);                       // FUN_062d88b0
             Face.SetPosition(SavedPosition3fc);       // FUN_062d7560
             return;

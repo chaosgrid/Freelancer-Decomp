@@ -7,6 +7,7 @@
 // Retail: freelancer.exe, Client\cmn\SoundArch.cpp and Client\cmn\Sound.cpp.
 
 #include "Common/Audio/sound_arch.h"
+#include "text_or_empty.h"
 
 #include "Core/perf_options.h"
 
@@ -2047,7 +2048,7 @@ namespace
     // taken again. Always true.
     bool FClientSoundArch::Redefine(FClientSoundArch* Src, bool bForce)
     {
-        char const* const ThisFile = File != nullptr ? File : "";
+        char const* const ThisFile = TextOrEmpty(File);
         char const* const SrcFile = Src->File != nullptr ? Src->File : "";
         if (!bForce && strcmp(ThisFile, SrcFile) == 0)
         {

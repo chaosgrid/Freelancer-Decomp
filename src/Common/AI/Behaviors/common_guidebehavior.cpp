@@ -200,7 +200,7 @@ void GuideBehavior::OnObjectLeftSystem(void* Arg)
 // Slot 24, LAB_062cf2f0.
 IObjRW const* GuideBehavior::get_target()
 {
-    return ObjRwFromWatchable(const_cast<Watchable*>(EscortWatcher.target()));
+    return WatchedObject(EscortWatcher);
 }
 
 // ===========================================================================

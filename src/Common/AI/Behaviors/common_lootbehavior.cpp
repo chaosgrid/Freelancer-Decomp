@@ -20,11 +20,6 @@
 
 namespace
 {
-    IObjRW* WatchedObject(BaseWatcher const& Watcher)
-    {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
-    }
-
     // `MOV EAX,[Sys+8]; ... LEA ECX,[EAX-8]` -- the owner ship, null arm included.
     IObjRW* OwnShip(SystemManager* Sys)
     {

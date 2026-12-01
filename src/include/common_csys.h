@@ -56,19 +56,7 @@ COMMON_API Csys __cdecl Csys_identity();
 COMMON_API Csys __cdecl Csys_init(Vector const& Pos, Matrix const& Orient);
 COMMON_API Csys __cdecl operator*(Csys const& Left, Csys const& Right);
 
-// Port helpers, not retail exports. MatrixSetIdentity is header-inline (every module that
-// needs an identity 3x3 compiles its own, as retail's inline Matrix code did);
-// CsysFromPosOrient is Common.dll-internal (common_roomdata.cpp only).
-inline void MatrixSetIdentity(Matrix& Out)
-{
-    unsigned Row = 0;
-    for (; Row < 3; ++Row)
-    {
-        unsigned Col = 0;
-        for (; Col < 3; ++Col)
-            Out.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
-    }
-}
+// Port helper, not a retail export; Common.dll-internal (common_roomdata.cpp only).
 void CsysFromPosOrient(Csys& Out, Vector const& Pos, Matrix const& Orient);
 
 // 0x063038b0. Orthonormal 3x3: column 2 = -normalize(Dir).

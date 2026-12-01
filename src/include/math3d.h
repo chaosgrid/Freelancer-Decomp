@@ -108,6 +108,21 @@ public:
     float E[3][3];
 };
 
+// Writes the identity. Port helper: the original writes the nine values in place wherever it
+// needs an identity (Csys::set_identity, Common .text:06261170), without a function.
+inline void MatrixSetIdentity(Matrix& out)
+{
+    out.E[0][0] = 1.0f;
+    out.E[0][1] = 0.0f;
+    out.E[0][2] = 0.0f;
+    out.E[1][0] = 0.0f;
+    out.E[1][1] = 1.0f;
+    out.E[1][2] = 0.0f;
+    out.E[2][0] = 0.0f;
+    out.E[2][1] = 0.0f;
+    out.E[2][2] = 1.0f;
+}
+
 class Transform
 {
 public:

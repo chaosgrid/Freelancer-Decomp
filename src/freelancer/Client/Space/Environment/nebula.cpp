@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\Space\Nebula.cpp.
 
 #include "Space/Environment/nebula.h"
+#include "bit_cast.h"
 #include "color_rgb.h"
 
 #include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / CliEffectCompanionClear (+0xe4)
@@ -72,13 +73,6 @@ namespace
     float G_NebulaDetailEase = 0.707f;   // DAT_006132e0
     float G_NebulaDetailMix = 0.35f;     // DAT_006132e4
     float G_NebulaDetailFog = 0.5f;      // DAT_006132e8
-
-    float BitsToFloat(unsigned Bits)
-    {
-        float V = 0.0f;
-        memcpy(&V, &Bits, sizeof(float));
-        return V;
-    }
 
     // The "color" keys of FUN_00504e60 and FUN_00550240: three values, each * 1/255 (float
     // 0x005c7f68) and stored as float, into Out[0..2].
@@ -859,9 +853,9 @@ namespace
             Clouds->PuffWeights[I] = 1.0f;
         Clouds->NearFadeStart = 50.0f;
         Clouds->NearFadeEnd = 100.0f;
-        Clouds->FullVisibility = BitsToFloat(0x3dcccccd);
-        Clouds->BudgetVisibility = BitsToFloat(0x3e99999a);
-        Clouds->AcceptVisibility = BitsToFloat(0x3e99999a);
+        Clouds->FullVisibility = BitCast<float>(0x3dcccccdu);
+        Clouds->BudgetVisibility = BitCast<float>(0x3e99999au);
+        Clouds->AcceptVisibility = BitCast<float>(0x3e99999au);
         Clouds->Unknown_0xf0 = 0;
 
         // How many puff_colora / puff_colorb keys were taken (at most two).

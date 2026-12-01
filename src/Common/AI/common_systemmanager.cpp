@@ -28,7 +28,6 @@
 #include <new>
 
 using CmnSysMgr::IsWatcherLive;
-using CmnSysMgr::WatchedObject;
 
 // ============================================================================
 // SystemManager

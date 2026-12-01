@@ -140,7 +140,7 @@ int FleeBehavior::OnEvaluateReadiness(float Unused)
     float ShieldMax = 0.0f;
     bool bShieldActive = false;
     {
-        IObjRW* const Object = ObjRwFromWatchable(const_cast<Watchable*>(Sys->Watcher.target()));
+        IObjRW* const Object = WatchedObject(Sys->Watcher);
         (void)Object->get_shield_status(ShieldCur, ShieldMax, bShieldActive);
     }
 

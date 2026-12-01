@@ -471,7 +471,7 @@ static void Formation_SendIdsToOwner(IObjRW const* Obj, std::vector<unsigned int
     CObject const* const Cobj = Obj->cobject();                    // +0x150
     if (Cobj == nullptr)
         return;
-    if ((static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Cobj, CObject::ClassShip))
         return;
     CShip const* const ShipCobj = static_cast<CShip const*>(Cobj);
     if (ShipCobj->bIsPlayer == 0)                                  // +0x2bd

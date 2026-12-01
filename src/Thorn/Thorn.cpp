@@ -9,6 +9,7 @@
 // Retail: Thorn.dll.
 
 #include "Thorn.h"
+#include "text_or_empty.h"
 #include "dacom_factory.h"   // FDacomComponentFactory
 #include "readfile.h"
 #include "ThornScene.h"
@@ -32,7 +33,7 @@ void ThornFdump(const char* Message)
     if (FDUMP != nullptr)
     {
         FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", "Thorn.cpp", 0,
-              Message != nullptr ? Message : "");
+              TextOrEmpty(Message));
     }
 }
 

@@ -133,8 +133,8 @@ void Solar::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
         Payload.Damage = Event.Damage;
         Payload.RelativeDamage = Event.RelativeDamage;
         Payload.RelativeHealth = Event.RelativeHealth;
-        Payload.EquipType = 0u;
-        Payload.CollisionGroupType = 0u;
+        Payload.EquipType = EquipTypeNone;
+        Payload.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
         FBehaviorManagerEvent DamageEvent;
         DamageEvent.Type = FBehaviorManagerEvent::kEventDamageTaken;
         DamageEvent.Data = &Payload;
@@ -174,8 +174,8 @@ void Solar::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Ou
         Payload.Damage = Event.Damage;
         Payload.RelativeDamage = Event.RelativeDamage;
         Payload.RelativeHealth = Event.RelativeHealth;
-        Payload.EquipType = 0u;
-        Payload.CollisionGroupType = 0u;
+        Payload.EquipType = EquipTypeNone;
+        Payload.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
         FBehaviorManagerEvent DamageEvent;
         DamageEvent.Type = FBehaviorManagerEvent::kEventDamageTaken;
         DamageEvent.Data = &Payload;
@@ -234,9 +234,7 @@ void Solar::ChooseSystemArrivalLocation(GameObject* Arriving, Vector& OutPos, Ma
           "E:\\FL\\Scratch\\Source\\Server\\Space\\Solar.cpp", 0xeb,
           "Invalid type in ChooseSystemArrivalLocation()");
     OutPos = {35000.0f, 0.0f, 35000.0f};
-    OutOrient.E[0][0] = 1.0f; OutOrient.E[0][1] = 0.0f; OutOrient.E[0][2] = 0.0f;
-    OutOrient.E[1][0] = 0.0f; OutOrient.E[1][1] = 1.0f; OutOrient.E[1][2] = 0.0f;
-    OutOrient.E[2][0] = 0.0f; OutOrient.E[2][1] = 0.0f; OutOrient.E[2][2] = 1.0f;
+    MatrixSetIdentity(OutOrient);
 }
 
 CSolar* Solar::csolar() const

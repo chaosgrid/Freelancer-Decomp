@@ -28,7 +28,6 @@
 
 using namespace CmnAiSteer;
 using CmnSysMgr::IsWatcherLive;
-using CmnSysMgr::WatchedObject;
 
 // FUN_062e6a20, thiscall, RET 8. Both compares need strictly-greater (unordered fails).
 bool SustainedThresholdTimer::Update(float DeltaTime, float Level)

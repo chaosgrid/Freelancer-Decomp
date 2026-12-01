@@ -10,6 +10,7 @@
 
 #include "SoundStreamerInternal.h"
 #include "readfile.h"
+#include "text_or_empty.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -1555,7 +1556,7 @@ bool FSoundStreamer::LoadWav(FStreamingSound* Stream, const char* Path, IDACompo
         if (!OpenAcmStream(Stream))
         {
             // "" is DAT_06efc14c.
-            const char* Name = Stream->Path != nullptr ? Stream->Path : "";
+            const char* Name = TextOrEmpty(Stream->Path);
             Fdump(kFdumpError, 0x1E7,
                   FormatStreamerMessage(Msg,
                                         "StreamingSound: Error initializing ACM for WAV file  '%s'\n",

@@ -409,7 +409,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     FormatTradeWidgetName("TitleFrame");
     TitleFrame = CreateStaticControl(G_TradeWidgetName, kTitleBoxMesh, &Zero, "hp_title_frame", &Zero,
                                      1, 1, 1, 0, 0, 0, 1, 0, 0, 0, &Zero);
-    TitleFrame->SetProperty(kWinPropHide, 1, 0);
+    TitleFrame->Hide();
 
     FormatTradeWidgetName("TitleArrow");
     TitleArrow = CreateStaticControl(G_TradeWidgetName, kTitleArrowMesh, &Zero, "hp_title_arrow",

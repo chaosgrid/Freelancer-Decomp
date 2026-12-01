@@ -5,6 +5,7 @@
 
 #include "x86math.h"
 #include "EngBase.h"
+#include "text_or_empty.h"
 #include "readfile.h"
 
 #include <cmath>
@@ -380,7 +381,7 @@ static unsigned char BindTrackTarget(FAnimBindOut* Out, FEngineInstance* Root, F
     Out->SinkContext = SinkContext;
     if (Track->ChildCrc != 0)
     {
-        const char* ChildName = Track->ChildName != nullptr ? Track->ChildName : "";
+        const char* ChildName = TextOrEmpty(Track->ChildName);
         FEngineInstance* Inst = AnimEngineFindInstanceByName(Root, ChildName);
         if (Inst == Invalid)
             return 0;

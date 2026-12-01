@@ -124,8 +124,7 @@ void LaneAction::stop(char bSkipStopTradelane)
         {
             // The CEqObj narrowing is used without a further test.
             CObject* const Obj = (CObject*)Rw->cobject();
-            CEqObj* const Eq = (Obj != nullptr && (Obj->ObjectClass & CObject::ClassEqObj) == CObject::ClassEqObj)
-                ? static_cast<CEqObj*>(Obj) : nullptr;
+            CEqObj* const Eq = ObjectCast<CEqObj>(Obj, CObject::ClassEqObj);
             Eq->set_control_exclusion(0);
             Eq->enable_collisions_r(true);
 

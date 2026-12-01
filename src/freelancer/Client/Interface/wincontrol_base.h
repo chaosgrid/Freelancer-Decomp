@@ -284,6 +284,15 @@ public:
     // slot 42 (+0xa8) FUN_005a13c0 -- property switch 1..11 (see wincontrol_base.cpp). A and B
     // are dwords that are an int, a flag or a pointer depending on Msg.
     virtual intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B);
+
+    // kWinPropHide / kWinPropDisable with A = 1 or 0 and B = 0, through slot 42 as above; the
+    // result is not used. A caller that passes a variable for A keeps SetProperty: WinControl's
+    // own case shows the control for any A other than 1, not only for 0.
+    void Hide() { SetProperty(kWinPropHide, 1, 0); }
+    void Show() { SetProperty(kWinPropHide, 0, 0); }
+    void Disable() { SetProperty(kWinPropDisable, 1, 0); }
+    void Enable() { SetProperty(kWinPropDisable, 0, 0); }
+
     // slot 43 (+0xac) FUN_005a1380
     virtual void AddAttachOffset(Vector const* Delta);
     // slot 44 (+0xb0) FUN_00585090

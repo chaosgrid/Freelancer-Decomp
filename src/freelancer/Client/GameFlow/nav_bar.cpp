@@ -407,7 +407,7 @@ void NavBar::Refresh()
             else if (Button.Type == kHotspotFrontDesk)
             {
                 Button.bDisabled = 1;
-                Button.Control->SetProperty(kWinPropDisable, 1, 0);
+                Button.Control->Disable();
             }
             else if (Button.Type == kHotspotRepair)
             {

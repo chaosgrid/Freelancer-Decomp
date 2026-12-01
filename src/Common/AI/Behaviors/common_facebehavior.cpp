@@ -583,5 +583,5 @@ IObjRW const* FaceBehavior::get_target()
 
 IObjRW* FaceBehavior::GetWatchedRawBlock() const
 {
-    return ObjRwFromWatchable(const_cast<Watchable*>(Watcher30.target()));
+    return WatchedObject(Watcher30);
 }

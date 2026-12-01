@@ -5,6 +5,7 @@
 // Retail: flmaterials.dll.
 
 #include "flmaterials.h"
+#include "text_or_empty.h"
 
 #include <cstdio>
 #include <cstring>
@@ -40,7 +41,7 @@ void FlmFdump(int Flags, const char* File, int Line, const char* Kind, const cha
     (void)Kind;
     if (FDUMP != nullptr)
         FDUMP(Flags, Format, File != nullptr ? File : "flmaterials.cpp", Line,
-              Message != nullptr ? Message : "");
+              TextOrEmpty(Message));
 }
 
 namespace

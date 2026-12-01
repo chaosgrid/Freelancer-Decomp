@@ -597,7 +597,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
             nullptr, "ui_filter_select", nullptr, &Position, nullptr, &SmallHalf, 0, 0, 0, 0, IDS_TIP_NEUTRAL,
             0, 0);
     }
-    AllFilter->SetProperty(kWinPropHide, 1, 0);
+    AllFilter->Hide();
     {
         Vector const Position = {0.207f, 0.246f, 0.0f};
         HostileFilter = CreateButtonControl(

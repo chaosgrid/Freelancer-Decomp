@@ -86,6 +86,7 @@ enum BayState
 
 enum EEquipType
 {
+    EquipTypeNone = 0,   // no equipment: a damage event that is not for an equipment item
     EquipTypeLight = 1,
     EquipTypeAttachedFX = 2,
     EquipTypeMineDropper = 0x20,

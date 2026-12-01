@@ -19,11 +19,4 @@ namespace CmnSysMgr
         Watchable const* const Target = Watcher.target();
         return Target != nullptr && reinterpret_cast<std::uintptr_t>(Target) != 8;
     }
-
-    // The object behind a watcher (W ? W - 8 : 0), or null. Callers
-    // that dereference it without a test do so exactly where retail does.
-    inline IObjRW* WatchedObject(BaseWatcher const& Watcher)
-    {
-        return ObjRwFromWatchable(const_cast<Watchable*>(Watcher.target()));
-    }
 }

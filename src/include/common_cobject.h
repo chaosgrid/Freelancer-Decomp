@@ -359,6 +359,29 @@ static_assert(offsetof(CObject, Archetype) == 0x88, "CObject+0x88 archetype");
 static_assert(offsetof(CObject, Advisors) == 0x8c, "CObject+0x8c advisor list");
 static_assert(offsetof(CObject, RefCount) == 0x98, "CObject+0x98 refcount");
 
+// The class test the original writes out wherever it narrows a CObject: true when the object's
+// ObjectClass has every bit of objectClass (ClassEqObj 0x103 matches ships and solars too).
+// Reads ObjectClass once per call; object must not be null.
+inline bool IsObjectClass(CObject const* object, CObject::Class objectClass)
+{
+    return (static_cast<unsigned>(object->ObjectClass) & static_cast<unsigned>(objectClass))
+        == static_cast<unsigned>(objectClass);
+}
+
+// object as a T* when it is not null and passes IsObjectClass, otherwise null. Every CObject class
+// has CObject at offset 0, so the cast adds no null test of its own.
+template <class T>
+inline T* ObjectCast(CObject* object, CObject::Class objectClass)
+{
+    return (object != nullptr && IsObjectClass(object, objectClass)) ? static_cast<T*>(object) : nullptr;
+}
+
+template <class T>
+inline T const* ObjectCast(CObject const* object, CObject::Class objectClass)
+{
+    return (object != nullptr && IsObjectClass(object, objectClass)) ? static_cast<T const*>(object) : nullptr;
+}
+
 // Listing operator_new(0x9c) Alloc(0x2001). CPhysAttachment::Connect gun mesh CObject.
 class COMMON_API CEquipmentObj : public CObject
 {

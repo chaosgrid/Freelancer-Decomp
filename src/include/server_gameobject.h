@@ -218,8 +218,9 @@ struct FSubObjDamageEvent
     unsigned int ObjId;                      // +0x00  get_id()
     unsigned int SystemId;                   // +0x04  FUN_06d06cd0(OwnerSystem)
     unsigned int InflictorId;                // +0x08  DamageList+0x14
-    unsigned int EquipType;                  // +0x0c  CEquip+0x14 (equip), 0x40000 (power), 0 otherwise
-    unsigned int CollisionGroupType;         // +0x10  CArchGroup::GetCollisionGroupType (group), 0 otherwise
+    EEquipType EquipType;                    // +0x0c  CEquip+0x14 (equip), EquipTypePower (power), EquipTypeNone otherwise
+    Archetype::CollisionGroup::EGroupType CollisionGroupType;
+                                             // +0x10  CArchGroup::GetCollisionGroupType (group), kGroupTypeNone otherwise
     DamageCause Cause;                       // +0x14  DamageList+0x10
     float Damage;                            // +0x18  hit points before - Entry.HitPts
     float RelativeDamage;                    // +0x1c  Damage / max hit points
