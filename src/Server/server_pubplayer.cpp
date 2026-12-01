@@ -61,7 +61,8 @@ namespace Player {
 
 // Player::MarkObj -- retail 0x74970. GameObject::mark_for_player (FUN_06cef3b0) records the
 // mark, then IClient::SendServerMarkObj (+0x12c, FLPACKET_SERVER_MARKOBJ). The client
-// interface (DAT_06d8fb14) is not null-tested.
+// interface (DAT_06d8fb14) is not null-tested. The plain lookup, as retail: an object destroyed
+// earlier in the same update is still found, so its unmark still reaches the client.
 SERVER_API int __cdecl MarkObj(unsigned int player_id, unsigned int obj_id, int mark_type) {
     if (!IsValidPlayer(player_id)) return -2;
     GameObject* obj = Server_LookupGameObject(obj_id);

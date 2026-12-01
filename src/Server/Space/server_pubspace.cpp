@@ -623,6 +623,7 @@ SERVER_API int __cdecl SendComm(unsigned int sender_id, unsigned int target_id,
 
 // SpaceObj::JettisonEquipment -- retail 0x19390. No id guard: a failed lookup returns -2.
 // IObjAffect slot 14 (jettison_cargo); 0 on success, -3 when it reports -2.
+// The plain lookup, as retail: an object destroyed earlier in the same update is still found.
 SERVER_API int __cdecl JettisonEquipment(const unsigned int& obj_id,
                                           const unsigned short& equip_id, const int& quantity) {
     GameObject* obj = Server_LookupGameObject(obj_id);
