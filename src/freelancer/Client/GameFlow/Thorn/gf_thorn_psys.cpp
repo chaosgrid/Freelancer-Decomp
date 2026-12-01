@@ -33,9 +33,7 @@ FThornPsys::FThornPsys(Csys const& ScriptFrame, FGfScript* InOwner, FThornEntity
 {
     Particles.Effect = nullptr;
     Particles.Vis = nullptr;
-    Local.Pos.x = 0.0f;
-    Local.Pos.y = 0.0f;
-    Local.Pos.z = 0.0f;
+    Local.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Local.Orient);
 }
 
@@ -56,52 +54,44 @@ void FThornPsys::BindVisEffect(char const* EffectName)
 // LAB_00453f00. No script-frame transform.
 GENRESULT DACOM_API FThornPsys::SetTransform(const Transform* Transform12)
 {
-    Local.Pos.x = Transform12->Translation.x;
-    Local.Pos.y = Transform12->Translation.y;
-    Local.Pos.z = Transform12->Translation.z;
-    memcpy(&Local.Orient, Transform12, sizeof(Local.Orient));
+    Local.Pos = Transform12->Translation;
+    Local.Orient = Transform12->Rotation;
     return GR_OK;
 }
 
 // LAB_00453f60.
 GENRESULT DACOM_API FThornPsys::GetTransform(Transform* OutTransform12)
 {
-    memcpy(OutTransform12, &Local.Orient, sizeof(Local.Orient));
-    OutTransform12->Translation.x = Local.Pos.x;
-    OutTransform12->Translation.y = Local.Pos.y;
-    OutTransform12->Translation.z = Local.Pos.z;
+    OutTransform12->Rotation = Local.Orient;
+    OutTransform12->Translation = Local.Pos;
     return GR_OK;
 }
 
 // LAB_00453ec0.
 GENRESULT DACOM_API FThornPsys::SetPosition(const Vector* Position)
 {
-    Local.Pos.x = Position->x;
-    Local.Pos.y = Position->y;
-    Local.Pos.z = Position->z;
+    Local.Pos = *Position;
     return GR_OK;
 }
 
 // LAB_00453ee0.
 GENRESULT DACOM_API FThornPsys::SetOrientation(const Matrix* Orient9)
 {
-    memcpy(&Local.Orient, Orient9, sizeof(Local.Orient));
+    Local.Orient = *Orient9;
     return GR_OK;
 }
 
 // LAB_00454770.
 GENRESULT DACOM_API FThornPsys::GetPosition(Vector* OutPosition)
 {
-    OutPosition->x = Local.Pos.x;
-    OutPosition->y = Local.Pos.y;
-    OutPosition->z = Local.Pos.z;
+    *OutPosition = Local.Pos;
     return GR_OK;
 }
 
 // LAB_00453f40.
 GENRESULT DACOM_API FThornPsys::GetOrientation(Matrix* OutOrient9)
 {
-    memcpy(OutOrient9, &Local.Orient, sizeof(Local.Orient));
+    *OutOrient9 = Local.Orient;
     return GR_OK;
 }
 
@@ -128,10 +118,8 @@ GENRESULT DACOM_API FThornPsys::Tick(int DeltaMs)
         return GR_OK;
 
     Transform Xform;
-    memcpy(&Xform, &Local.Orient, sizeof(float) * 9);
-    Xform.Translation.x = Local.Pos.x;
-    Xform.Translation.y = Local.Pos.y;
-    Xform.Translation.z = Local.Pos.z;
+    Xform.Rotation = Local.Orient;
+    Xform.Translation = Local.Pos;
     Particles.Effect->SetTransform(1, &Xform);
     // IFxEffect slots 7 / 8 take the float Dt through a pointer-sized argument.
     Particles.Effect->ComposeTransforms(BitCast<void*>(Dt));

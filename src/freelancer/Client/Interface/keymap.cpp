@@ -388,7 +388,7 @@ char const* EnsureUserKeyMapPath()
         GetUserDataPath(GUserKeyMapPath);
         // An unconditional strcat (no length check), as retail.
         size_t Len = strlen(GUserKeyMapPath);
-        memcpy(GUserKeyMapPath + Len, "/UserKeyMap.ini", 16);
+        memcpy(GUserKeyMapPath + Len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
     }
     return GUserKeyMapPath;
 }

@@ -49,12 +49,8 @@ bool ButtonMover::OnMoveStep(WinControl* /*Control*/, Vector const*)
 void ButtonMover::AddButton(WinControl* Control, Vector const* Start, Vector const* End)
 {
     FButtonMoveEntry Entry;
-    Entry.Start.x = Start->x;
-    Entry.Start.y = Start->y;
-    Entry.Start.z = Start->z;
-    Entry.End.x = End->x;
-    Entry.End.y = End->y;
-    Entry.End.z = End->z;
+    Entry.Start = *Start;
+    Entry.End = *End;
     Entry.Control = Control;
     Entries.push_back(Entry);
 }
@@ -125,9 +121,7 @@ void ButtonMover::Finish()
     {
         FButtonMoveEntry const& Entry = Entries[Index];
         Vector Position;
-        Position.x = Entry.End.x;
-        Position.y = Entry.End.y;
-        Position.z = Entry.End.z;
+        Position = Entry.End;
         if (!OnMoveStep(Entry.Control, &Position))
         {
             Entry.Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Position), 0);
@@ -217,9 +211,7 @@ void ButtonScaler::Update()
         Transform Xform;
         MatrixSetIdentity(Xform.Rotation);
         const Transform* const Current = DALib::g_Engine->GetInstanceTransform(Instance);
-        Xform.Translation.x = Current->Translation.x;
-        Xform.Translation.y = Current->Translation.y;
-        Xform.Translation.z = Current->Translation.z;
+        Xform.Translation = Current->Translation;
 
         if (G_ButtonScalerMath == nullptr)
         {

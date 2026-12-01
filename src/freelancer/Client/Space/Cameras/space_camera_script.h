@@ -50,7 +50,7 @@ struct FScriptCamSink : IGeoTransformControl
 struct FScriptCamTransform : FScriptCamSink
 {
     Vector          Position;     // +0x08  slot 0x0c writes it, slot 0x14 reads it
-    float          Orientation[9];  // +0x14  slot 0x10 writes it, slot 0x18 reads it
+    Matrix         Orientation;     // +0x14  slot 0x10 writes it, slot 0x18 reads it
 
     GENRESULT DACOM_API SetPosition(const Vector* Position3);
     GENRESULT DACOM_API SetOrientation(const Matrix* Orientation9);
@@ -65,9 +65,9 @@ struct FScriptCamObjectTransform : FScriptCamSink
 {
     //                              // +0x00  vtable 0x005dc1f8; same slot 0 as the camera's sink
     BaseWatcher    Watched;         // +0x08  BaseWatcher on the driven object
-    float          OrientationA[9]; // +0x10  identity
+    Matrix         OrientationA;    // +0x10  identity
     Vector          PositionA;    // +0x34  zero
-    float          OrientationB[9]; // +0x40  identity
+    Matrix         OrientationB;    // +0x40  identity
     Vector          PositionB;    // +0x64  zero
 
     FScriptCamObjectTransform();
@@ -111,7 +111,7 @@ struct FScriptCamera : FGameCamera
 
     // +0x214  the transform the script starts from: a 3x3 orientation followed by a position,
     // copied in as one run of twelve floats.
-    float                      Orientation[9];
+    Matrix                     Orientation;
     Vector                      Position;     // +0x238 .. +0x244
 
     // 0x0051e100. Runs the FGameCamera ctor, then allocates the two transform sinks. Either

@@ -650,7 +650,7 @@ void NnCommodityByBase::Update()
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix Orientation;
-    memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+    Orientation = Cam->World;
     if (G_CommodityByBaseMath == nullptr)
         G_CommodityByBaseMath = Acquire3DMathEngine(); // FUN_005b73e0
     Vector World;

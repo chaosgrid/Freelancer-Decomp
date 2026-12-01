@@ -184,9 +184,9 @@ void Win3DResetState();
 // latches DAT_00610844 from game option LIKE_PETAL (0x3e).
 void Win3DOnPresentFrame();
 
-// The modelview the emulator hands to the pipeline at glEnd (retail's .data 0x006648dc, twelve
-// floats). Exposed because the projection setter is what writes it and glEnd is what reads it.
-extern float GWin3DModelview[12];
+// The modelview the emulator hands to the pipeline at glEnd (retail's .data 0x006648dc).
+// Exposed because the projection setter is what writes it and glEnd is what reads it.
+extern Transform GWin3DModelview;
 
 // FUN_00422fe0. A GLU-style sphere helper from the same retail source file. Fills OutPoints
 // (Cols*Rows*3 floats) with a UV-sphere point grid: Rows rings from pole to pole (phi 0..pi) of

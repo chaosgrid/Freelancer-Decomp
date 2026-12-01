@@ -112,7 +112,7 @@ namespace
         int Open(char const* Path, unsigned long FindHandle)
         {
             FFileSystemDesc Desc;
-            memset(&Desc, 0, 0x34);
+            memset(&Desc, 0, offsetof(FFileSystemDesc, MemBuffer));
             Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
             Desc.ComponentName = "FileSystem";
             Desc.Path = Path;
@@ -346,7 +346,7 @@ bool Image::LoadTga(char const* Path)
 
     // A "FileSystem" rooted at TgaPath under DALib::g_Data.
     FFileSystemDesc Desc;
-    memset(&Desc, 0, 0x34);
+    memset(&Desc, 0, offsetof(FFileSystemDesc, MemBuffer));
     Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
     Desc.ComponentName = "FileSystem";
     Desc.Path = GetIntroConfigState()->TgaPath.Text;

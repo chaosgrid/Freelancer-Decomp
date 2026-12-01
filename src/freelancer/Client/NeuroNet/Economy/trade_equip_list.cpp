@@ -181,9 +181,7 @@ void CTradeEquipListLine::Init(WinControl* Parent, Vector const* Position)
         At.x = Base.x + 0.119f;
         At.y = Base.y + 0.021f;
         At.z = Position->z;
-        Zero.x = 0.0f;
-        Zero.y = 0.0f;
-        Zero.z = 0.0f;
+        Zero = {0.0f, 0.0f, 0.0f};
         FormatTradeWidgetName("InfoCard");
         InfoCard = Parent->CreateButtonControl(
             G_TradeWidgetName, kQuestionMesh, kQuestionMesh, nullptr, nullptr, &At, nullptr, &Zero,
@@ -198,9 +196,7 @@ void CTradeEquipListLine::Init(WinControl* Parent, Vector const* Position)
         InfoCard = nullptr;
     }
 
-    Zero.x = 0.0f;
-    Zero.y = 0.0f;
-    Zero.z = 0.0f;
+    Zero = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("InfoFrame");
     InfoFrame = Parent->CreateButtonControl(
         G_TradeWidgetName, kItemInfoMesh, kItemInfoMesh, nullptr, nullptr, &Base, nullptr, &Zero, 1,
@@ -213,9 +209,7 @@ void CTradeEquipListLine::Init(WinControl* Parent, Vector const* Position)
     At.x = Base.x - 0.175f;
     At.y = Base.y;
     At.z = Base.z;
-    Zero.x = 0.0f;
-    Zero.y = 0.0f;
-    Zero.z = 0.0f;
+    Zero = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("IconFrame");
     IconFrame = Parent->CreateButtonControl(
         G_TradeWidgetName, kItemViewMesh, kItemViewMesh, nullptr, nullptr, &At, nullptr, &Zero, 1,
@@ -229,12 +223,8 @@ void CTradeEquipListLine::Init(WinControl* Parent, Vector const* Position)
     IconAt.x = Base.x - 0.175f;
     IconAt.y = Base.y;
     IconAt.z = Base.z;
-    Zero.x = 0.0f;
-    Zero.y = 0.0f;
-    Zero.z = 0.0f;
-    At.x = 0.0f;
-    At.y = 0.0f;
-    At.z = 0.0f;
+    Zero = {0.0f, 0.0f, 0.0f};
+    At = {0.0f, 0.0f, 0.0f};
     FormatTradeWidgetName("IconMesh");
     IconMesh = Parent->CreateStaticControl(G_TradeWidgetName, kItemViewMesh, &IconAt, nullptr, &At, 0,
                                            0, 0, 1, 0, 1, 1, 100, 0, 0, &Zero);
@@ -264,9 +254,7 @@ void CTradeEquipListLine::Init(WinControl* Parent, Vector const* Position)
     FormatTradeWidgetName("CargoBar");
     HealthBar = static_cast<CargoBarControl*>(
         WinFactoryCreate(G_TradeWidgetName, "CargoBarControl", Parent, nullptr));
-    HealthBar->HalfExtents.x = 0.0264f;
-    HealthBar->HalfExtents.y = 0.0032f;
-    HealthBar->HalfExtents.z = 0.0f;
+    HealthBar->HalfExtents = {0.0264f, 0.0032f, 0.0f};
     HealthBar->bHorizontal = 1;
     HealthBar->Offset.x = Base.x - 0.176f;
     HealthBar->Offset.y = Base.y - 0.0272f;
@@ -406,14 +394,10 @@ CTradeEquipList::CTradeEquipList(WinControl* NewParent, char const* RowsHp,
     // when it has none).
     Transform Xform;
     Win3DIdentityRotation3x3(&Xform.Rotation);
-    Xform.Translation.x = 0.0f;
-    Xform.Translation.y = 0.0f;
-    Xform.Translation.z = 0.0f;
+    Xform.Translation = {0.0f, 0.0f, 0.0f};
     Parent->GetHardpointTransform(RowsHp, &Xform);
     Vector RowAt;
-    RowAt.x = Xform.Translation.x;
-    RowAt.y = Xform.Translation.y;
-    RowAt.z = Xform.Translation.z;
+    RowAt = Xform.Translation;
 
     CTradeEquipListLine* Line = new CTradeEquipListLine(this);
     Line->Init(Parent, &RowAt);

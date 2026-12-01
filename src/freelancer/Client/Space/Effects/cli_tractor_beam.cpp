@@ -69,9 +69,7 @@ float FCliTractorBeam::GetWorldPos(Vector* Out)
     // LAB_005133b0: the source position; the radius is the arch's max_length (+0x70).
     CETractor* const Tractor = BeamTractor(Self);
     Vector const Source = Tractor->GetSourcePos();
-    Out->x = Source.x;
-    Out->y = Source.y;
-    Out->z = Source.z;
+    *Out = Source;
     return Tractor->TractorArch()->MaxLength;
 }
 
@@ -101,9 +99,7 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
     Line.Texture = Self->LineShape->Texture;
     Line.JitterScale = kLineJitterScale;
     const Vector* const Eye = AsCamera(Cam)->GetPosition();
-    Line.EyePos.x = Eye->x;
-    Line.EyePos.y = Eye->y;
-    Line.EyePos.z = Eye->z;
+    Line.EyePos = *Eye;
     Line.SideScale = 1.0f;
 
     Win3DSetDepthWrite(0);
@@ -186,12 +182,8 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
 
         // The straight beam, source -> end.
         Line.bCurved = 0;
-        Line.Start.x = Source.x;
-        Line.Start.y = Source.y;
-        Line.Start.z = Source.z;
-        Line.End.x = EndPoint.x;
-        Line.End.y = EndPoint.y;
-        Line.End.z = EndPoint.z;
+        Line.Start = Source;
+        Line.End = EndPoint;
         Line.Width = kBeamWidth;
         Win3DDrawFuzzyLine(&Line);
 
@@ -202,9 +194,7 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
             float const Spread = static_cast<float>(static_cast<double>(Excess) / Radius *
                                                     kSparkSpreadScale);
             Vector LookDir;
-            LookDir.x = ToLoot[0];
-            LookDir.y = ToLoot[1];
-            LookDir.z = ToLoot[2];
+            LookDir = {ToLoot[0], ToLoot[1], ToLoot[2]};
             Matrix const Look = LookMatrixYup(LookDir);
             Matrix LookMatrix;
             for (int Row = 0; Row < 3; ++Row)
@@ -242,12 +232,8 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
                 Line.End.x = Local.x + Centre[0];
                 Line.End.y = Local.y + Centre[1];
                 Line.End.z = Local.z + Centre[2];
-                Line.Control.x = Centre[0];
-                Line.Control.y = Centre[1];
-                Line.Control.z = Centre[2];
-                Line.Start.x = EndPoint.x;
-                Line.Start.y = EndPoint.y;
-                Line.Start.z = EndPoint.z;
+                Line.Control = {Centre[0], Centre[1], Centre[2]};
+                Line.Start = EndPoint;
                 Line.Width = 1.0f;
                 Line.bCurved = 1;
                 Win3DDrawFuzzyLine(&Line);

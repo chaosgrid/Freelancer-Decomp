@@ -219,9 +219,7 @@ void SetPlayerBehaviorDirectionGated(float X, float Y, float Z)
         return;
 
     Vector Dir;
-    Dir.x = X;
-    Dir.y = Y;
-    Dir.z = Z;
+    Dir = {X, Y, Z};
     Manager->update_current_behavior_direction(Dir);
 }
 
@@ -311,9 +309,7 @@ void UpdateMouseFlightDirection()
             return;
 
         Vector Zero;
-        Zero.x = 0.0f;
-        Zero.y = 0.0f;
-        Zero.z = 0.0f;
+        Zero = {0.0f, 0.0f, 0.0f};
         Manager->update_current_behavior_direction(Zero);
         return;
     }

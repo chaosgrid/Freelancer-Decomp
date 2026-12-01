@@ -67,7 +67,7 @@ public:
     // Retail slot 19 (FUN_00556b70): copy three floats to +0x80.
     void SetPosition(Vector const* Pos3);
     // Retail slot 20 (FUN_00556b90): copy nine floats to +0x5c.
-    void SetOrientation(float const* Orient9);
+    void SetOrientation(Matrix const* Orient9);
     // Retail slot 21 (LAB_00556bb0): copy twelve floats -- orientation then position -- to +0x5c.
     void SetTransform(float const* Transform12);
 
@@ -93,7 +93,7 @@ public:
     Vector PlaneX;             // +0x40
     Vector PlaneY;             // +0x4c
     unsigned long RefCount;      // +0x58
-    float Orient[9];             // +0x5c  row-major; followed by Pos -- together a Transform
+    Matrix Orient;               // +0x5c  followed by Pos -- together a Transform
     Vector Pos;                // +0x80
     float View[12];              // +0x8c  GetViewTransform's output
 };
@@ -112,7 +112,7 @@ void RoomCameraDestroy(FRoomCamera* Camera);
 
 // FUN_00556cb0 / 556cc0 / 556cd0 -- slots 19 / 20 / 21.
 void RoomCameraSetPosition(FRoomCamera* Camera, Vector const* Pos3);
-void RoomCameraSetOrientation(FRoomCamera* Camera, float const* Orient9);
+void RoomCameraSetOrientation(FRoomCamera* Camera, Matrix const* Orient9);
 void RoomCameraSetTransform(FRoomCamera* Camera, float const* Transform12);
 
 // FUN_00556ce0 -- set the horizontal half-angle; the aspect comes from the live viewport.

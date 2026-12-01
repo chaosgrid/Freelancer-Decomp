@@ -313,7 +313,7 @@ void TypeSelect::Destroy()
             ClassCopy[Length] = '\0';
         }
         Child->Destroy();
-        if (memcmp(ClassCopy, "StaticControl", 14) == 0)
+        if (memcmp(ClassCopy, "StaticControl", sizeof("StaticControl")) == 0)
             delete Child;
         Child = Next;
     }

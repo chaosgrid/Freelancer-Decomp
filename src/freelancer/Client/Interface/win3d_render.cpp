@@ -53,20 +53,20 @@ void Win3DApplyCamera(ICamera* Camera)
     float const FovY = Camera->GetFovYDeg();
     Win3DSetPerspective(FovY, Aspect, ZNear, ZFar);
 
-    const float* const View12 = reinterpret_cast<const float*>(Camera->GetViewTransform());
-    memcpy(GWin3DModelview, View12, sizeof(float) * 12);
+    const Transform* const View12 = Camera->GetViewTransform();
+    GWin3DModelview = *View12;
 
     IRenderPipeline* const Pipe = DALib::g_Pipeline;
     int bViewspace = 1;                           // the out value is seeded with 1
     Pipe->GetPipelineState(Render::PipelineStateViewspaceLights, &bViewspace);
     if (bViewspace != 0)
     {
-        Pipe->SetModelview(reinterpret_cast<const Transform*>(GWin3DModelview));
+        Pipe->SetModelview(&GWin3DModelview);
         return;
     }
 
     float Identity[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
                           0.0f, 0.0f, 0.0f};
     Pipe->SetView(reinterpret_cast<const Transform*>(Identity));
-    Pipe->SetWorld(reinterpret_cast<const Transform*>(View12));
+    Pipe->SetWorld(View12);
 }

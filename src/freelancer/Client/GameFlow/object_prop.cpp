@@ -62,9 +62,7 @@ FPropData::FPropData()
     : Type(-1)
 {
     // FUN_00445e20.
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 
@@ -128,7 +126,7 @@ void FObjectProp::DrawOpaque(ICamera* /*Camera*/)
     // A type-5 prop first casts its shadow (FUN_0044b370).
     if (Type == PetalCategoryEquipmentCart)
     {
-        Owner->DrawShadow(static_cast<unsigned long>(GetEngineInstance()), 0,
+        Owner->DrawShadow(static_cast<unsigned long>(GetEngineInstance()), 0.0f,
                           0);
     }
     Owner->DrawObject(this); // FUN_0044af60

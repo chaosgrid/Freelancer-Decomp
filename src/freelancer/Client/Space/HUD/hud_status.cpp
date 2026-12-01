@@ -217,12 +217,8 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
                                          "Interface\\hud\\HUD_shipinfo_min.cmp", &MinimizedPos,
                                          nullptr, &Zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);
 
-    HalfExtents.x = 0.105f;
-    HalfExtents.y = 0.02f;
-    HalfExtents.z = 0.0f;
-    HitOffset.x = 0.4f;
-    HitOffset.y = -0.371f;
-    HitOffset.z = 0.0f;
+    HalfExtents = {0.105f, 0.02f, 0.0f};
+    HitOffset = {0.4f, -0.371f, 0.0f};
 
     // The open button sits at HomePosition.
     Vector const OpenHalf = {0.02f, 0.02f, 0.0f};
@@ -530,7 +526,7 @@ void HUD_Status::RefreshWeaponRows()
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix Orientation;
-    memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+    Orientation = Cam->World;
     if (G_HudStatusMath == nullptr)
     {
         G_HudStatusMath = Acquire3DMathEngine();
@@ -701,12 +697,8 @@ void HUD_Status::OnMoveFinished()
     // Closing, done -- collapsed, session flag 2 cleared, and the minimized hit box back.
     bExpanded = 0;
     SetGameSessionFlags(kSessionStatusPanelExpanded, false);
-    HalfExtents.x = 0.105f;
-    HalfExtents.y = 0.02f;
-    HalfExtents.z = 0.0f;
-    HitOffset.x = 0.4f;
-    HitOffset.y = -0.371f;
-    HitOffset.z = 0.0f;
+    HalfExtents = {0.105f, 0.02f, 0.0f};
+    HitOffset = {0.4f, -0.371f, 0.0f};
 }
 
 void HUD_Status::OnScaleFinished()
@@ -739,12 +731,8 @@ void HUD_Status::OnScaleFinished()
             WeaponListScroll->Show();
         }
         MinimizedFrame->Hide();
-        HalfExtents.x = 0.131f;
-        HalfExtents.y = 0.117f;
-        HalfExtents.z = 0.0f;
-        HitOffset.x = 0.376f;
-        HitOffset.y = -0.267f;
-        HitOffset.z = 0.0f;
+        HalfExtents = {0.131f, 0.117f, 0.0f};
+        HitOffset = {0.376f, -0.267f, 0.0f};
         return;
     }
 

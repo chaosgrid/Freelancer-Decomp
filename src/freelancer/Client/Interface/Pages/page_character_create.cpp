@@ -255,9 +255,7 @@ bool PageCharacterCreate::Create(Win3D* NewParent, void* /*Payload*/)
     SlideT = -1.0;
     LeaveDirection = 0;
     bLeaving = 0;
-    DataFrameHome.x = DataFrame->Position.x;
-    DataFrameHome.y = DataFrame->Position.y;
-    DataFrameHome.z = DataFrame->Position.z;
+    DataFrameHome = DataFrame->Position;
 
     // Hidden until the slide ends.
     HideWin3D(CharacterName);

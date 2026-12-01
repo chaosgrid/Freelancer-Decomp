@@ -36,9 +36,7 @@ WinObject::~WinObject()
 void WinObject::SetPosition(Vector const* NewPosition)
 {
     // FUN_004c91a0: tail-jumps into FUN_00420fd0 (SetInstancePosition only, no UpdateInstance).
-    Position.x = NewPosition->x;
-    Position.y = NewPosition->y;
-    Position.z = NewPosition->z;
+    Position = *NewPosition;
     MeshHolder.SetPosition(NewPosition);
 }
 

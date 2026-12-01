@@ -120,9 +120,7 @@ WireStaticControl::WireStaticControl()
 {
     // FUN_005a3210 after FUN_0059f860.
     SetIdentity9(&WireOrientation);
-    WireCenter.x = 0.0f;
-    WireCenter.y = 0.0f;
-    WireCenter.z = 0.0f;
+    WireCenter = {0.0f, 0.0f, 0.0f};
     Colour[0] = 0;
     Colour[1] = 0;
     Colour[2] = 0;
@@ -153,9 +151,7 @@ bool WireStaticControl::HitTest(Vector const* Ray)
 void WireStaticControl::SetPosition(Vector const* NewPosition)
 {
     // LAB_005a3950 (RET 4).
-    RequestedPosition.x = NewPosition->x;
-    RequestedPosition.y = NewPosition->y;
-    RequestedPosition.z = NewPosition->z;
+    RequestedPosition = *NewPosition;
     bAttached = 1;
 
     Vector Placed;
@@ -169,9 +165,7 @@ void WireStaticControl::SetPosition(Vector const* NewPosition)
     }
     else
     {
-        Placed.x = NewPosition->x;
-        Placed.y = NewPosition->y;
-        Placed.z = NewPosition->z;
+        Placed = *NewPosition;
     }
     WinControl::SetPosition(&Placed); // FUN_005a0880
 
@@ -183,9 +177,7 @@ void WireStaticControl::SetPosition(Vector const* NewPosition)
     }
     else
     {
-        WireCenter.x = Position.x;
-        WireCenter.y = Position.y;
-        WireCenter.z = Position.z;
+        WireCenter = Position;
     }
 }
 
@@ -198,8 +190,8 @@ void WireStaticControl::SetOrientation(Matrix const* NewOrientation)
     GetAttachOrientation(&Attach);
     Matrix Result;
     WireMathEngine()->MulMatrix(Result, *NewOrientation, Attach);
-    memcpy(&Orientation, &Result, sizeof(Orientation));
-    memcpy(&WireOrientation, &Result, sizeof(WireOrientation));
+    Orientation = Result;
+    WireOrientation = Result;
 }
 
 bool WireStaticControl::Create(Win3D* NewParent, void* /*Data*/)
@@ -299,9 +291,7 @@ void WireStaticControl::Draw()
 
     float const Center[3] = {Position.x + Offset.x, Position.y + Offset.y,
                              Position.z + Offset.z};
-    WireCenter.x = Center[0];
-    WireCenter.y = Center[1];
-    WireCenter.z = Center[2];
+    WireCenter = {Center[0], Center[1], Center[2]};
     Vector CornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector CornerB = {-CornerA.x, CornerA.y, CornerA.z};
     unsigned long const Argb = (static_cast<unsigned long>(Rgba[3]) << 24) |
@@ -413,15 +403,11 @@ void WireStaticControl::Init(Vector const* NewOffset, Vector const* NewHalfExten
 {
     // FUN_005a3360.
     EdgeMask = (NewEdgeMask != 0) ? NewEdgeMask : kWireEdgeAll;
-    Offset.x = NewOffset->x;
-    Offset.y = NewOffset->y;
-    Offset.z = NewOffset->z;
+    Offset = *NewOffset;
     WireCenter.x = Offset.x + Position.x;
     WireCenter.y = Offset.y + Position.y;
     WireCenter.z = Offset.z + Position.z;
-    HalfExtents.x = NewHalfExtents->x;
-    HalfExtents.y = NewHalfExtents->y;
-    HalfExtents.z = NewHalfExtents->z;
+    HalfExtents = *NewHalfExtents;
     WireState = static_cast<unsigned char>((WireState & ~kWireAlwaysWhite) | ((bAlwaysWhite << 3) & kWireAlwaysWhite));
     bNoZEnable = bNewNoZEnable;
     ToolTipIds = NewToolTipIds;
@@ -473,7 +459,7 @@ void WireButtonControl::Update()
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix CamOrientation;
-    memcpy(&CamOrientation, &Cam->World, sizeof(CamOrientation)); // DAT_0067dbfc
+    CamOrientation = Cam->World; // DAT_0067dbfc
     Vector World;
     Win3DTransformByMatrix(World, CamOrientation, Local); // FUN_00423b90
     double const Inv =
@@ -558,7 +544,7 @@ bool WireButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
         Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX),
                                static_cast<float>(CursorY));
         Matrix CamOrientation;
-        memcpy(&CamOrientation, &Cam->World, sizeof(CamOrientation));
+        CamOrientation = Cam->World;
         Vector World;
         WireMathEngine()->TransformMatrix(World, CamOrientation, Local);
         double const Inv =

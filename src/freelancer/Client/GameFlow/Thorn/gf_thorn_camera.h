@@ -29,7 +29,7 @@ struct FGfCameraSlot
 {
     FRoomCamera* Camera;     // +0x00  the room camera (RoomObject+0x500) this slot drives
     Vector Pos;            // +0x04
-    float Orient[9];         // +0x10
+    Matrix Orient;           // +0x10
     float HalfFovXDeg;       // +0x34  35.0
     float ZNear;             // +0x38  0.25
     float ZFar;              // +0x3c  1e6

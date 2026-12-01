@@ -146,7 +146,7 @@ void CargoBarControl::GetAttachOrientation(Matrix* OutOrientation)
     Matrix const* Source = &Identity;
     if (Parent != nullptr && Parent->AsWinControl() != nullptr)
         Source = &AttachOrientation;
-    memcpy(OutOrientation, Source, sizeof(Matrix));
+    *OutOrientation = *Source;
 }
 
 void CargoBarControl::GetAttachPosition(Vector* OutPosition)
@@ -154,14 +154,10 @@ void CargoBarControl::GetAttachPosition(Vector* OutPosition)
     // FUN_0055eaf0 (RET 4).
     if (Parent != nullptr && Parent->AsWinControl() != nullptr)
     {
-        OutPosition->x = AttachPosition.x;
-        OutPosition->y = AttachPosition.y;
-        OutPosition->z = AttachPosition.z;
+        *OutPosition = AttachPosition;
         return;
     }
-    OutPosition->x = 0.0f;
-    OutPosition->y = 0.0f;
-    OutPosition->z = 0.0f;
+    *OutPosition = {0.0f, 0.0f, 0.0f};
 }
 
 bool CargoBarControl::Create(Win3D* NewParent, void* Data)
@@ -184,9 +180,7 @@ bool CargoBarControl::Create(Win3D* NewParent, void* Data)
             float const Y = static_cast<float>(Ini->get_value_float(1));
             float const X = static_cast<float>(Ini->get_value_float(0));
             float const Z = static_cast<float>(Ini->get_value_float(2));
-            Offset.x = X;
-            Offset.y = Y;
-            Offset.z = Z;
+            Offset = {X, Y, Z};
             continue;
         }
         if (Ini->is_value("hardpoint"))
@@ -209,9 +203,7 @@ bool CargoBarControl::Create(Win3D* NewParent, void* Data)
             float const Y = static_cast<float>(Ini->get_value_float(1));
             float const X = static_cast<float>(Ini->get_value_float(0));
             float const Z = static_cast<float>(Ini->get_value_float(2));
-            HalfExtents.x = X;
-            HalfExtents.y = Y;
-            HalfExtents.z = Z;
+            HalfExtents = {X, Y, Z};
             continue;
         }
         if (Ini->is_value("horizontal"))
@@ -266,9 +258,7 @@ void CargoBarControl::Init(char const* MeshPath, Vector const* NewOffset, char c
 {
     // FUN_0055ee80 (RET 0x20).
     SetMesh(MeshPath, 0);
-    Offset.x = NewOffset->x;
-    Offset.y = NewOffset->y;
-    Offset.z = NewOffset->z;
+    Offset = *NewOffset;
     if (Hardpoint != nullptr)
     {
         SetIdentity9(&AttachOrientation);
@@ -282,9 +272,7 @@ void CargoBarControl::Init(char const* MeshPath, Vector const* NewOffset, char c
                 ParentControl->GetHardpointTransform(Hardpoint, &AttachXform);
         }
     }
-    HalfExtents.x = NewHalfExtents->x;
-    HalfExtents.y = NewHalfExtents->y;
-    HalfExtents.z = NewHalfExtents->z;
+    HalfExtents = *NewHalfExtents;
     bHorizontal = bNewHorizontal;
     ToolTip2Ids = NewToolTip2Ids;
     bToolTip = (NewToolTip2Ids != 0) ? 1 : 0;
@@ -301,7 +289,7 @@ void CargoBarControl::Draw()
     WinControl::Draw();
 
     Transform Matrix;
-    memcpy(&Matrix, &Orientation, 9 * sizeof(float));
+    Matrix.Rotation = Orientation;
     Matrix.Translation.x = Position.x + Offset.x;
     Matrix.Translation.y = Position.y + Offset.y;
     Matrix.Translation.z = Position.z + Offset.z;
@@ -415,7 +403,7 @@ void CargoBarControl::SetOrientation(Matrix const* NewOrientation)
     Matrix Product;
     G_CargoBarMath->MulMatrix(Product, *NewOrientation, Attach);
     Matrix Copy;
-    memcpy(&Copy, &Product, sizeof(Copy));
+    Copy = Product;
     WinControl::SetOrientation(&Copy);
 }
 
@@ -499,7 +487,7 @@ bool CargoBarControl::HitTest(Vector const* Ray)
     // LAB_0055fa80 (RET 4). Unlike WinControl's there is no instance transform, no hit offset
     // and no parent notification.
     Transform Xform;
-    memcpy(&Xform, &Orientation, 9 * sizeof(float));
+    Xform.Rotation = Orientation;
     Xform.Translation.x = Position.x + Offset.x;
     Xform.Translation.y = Position.y + Offset.y;
     Xform.Translation.z = Position.z + Offset.z;

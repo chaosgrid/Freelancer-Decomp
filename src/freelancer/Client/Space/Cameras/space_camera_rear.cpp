@@ -34,9 +34,7 @@ void FRearViewCamera::Construct()
     // FUN_0051ad30.
     FHudCamera::Construct();
 
-    ViewPosition.x = 0.0f;
-    ViewPosition.y = 5.0f;
-    ViewPosition.z = 20.0f;
+    ViewPosition = {0.0f, 5.0f, 20.0f};
 
     // Retail's face table 0x005dbe18 has the same one slot as HUDCamera's 0x005dc084
     // (FUN_0051d7f0); the port shares it.
@@ -60,7 +58,7 @@ void FRearViewCamera::Update(float DeltaSeconds)
         IObjRW* const Object = GameCameraGetTarget(Hud);
 
         Matrix Orientation;
-        memcpy(&Orientation, &Object->get_transform().Rotation.E[0][0], sizeof(Orientation));
+        Orientation = Object->get_transform().Rotation;
 
         // cos/sin kept double; per row, x' and z' both from the row's original x and z.
         // Column 1 is untouched.
@@ -92,10 +90,8 @@ void FRearViewCamera::Update(float DeltaSeconds)
         Position.y = Offset.y + ShipPos.y;
         Position.z = Offset.z + ShipPos.z;
 
-        memcpy(&Space->World, &Orientation, 9 * sizeof(float));
-        Space->WorldPos.x = Position.x;
-        Space->WorldPos.y = Position.y;
-        Space->WorldPos.z = Position.z;
+        Space->World = Orientation;
+        Space->WorldPos = Position;
         Space->bViewDirty = 1;
     }
 
@@ -139,9 +135,7 @@ bool FRearViewCamera::Load(const char* CockpitIniPath)
             const float Y = Reader.get_value_float(1);
             const float Z = Reader.get_value_float(2);
 
-            ViewPosition.x = X;
-            ViewPosition.y = Y;
-            ViewPosition.z = Z;
+            ViewPosition = {X, Y, Z};
         }
     }
 

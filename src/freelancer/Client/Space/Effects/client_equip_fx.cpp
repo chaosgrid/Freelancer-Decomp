@@ -8,6 +8,7 @@
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp, CliThruster.cpp, FlashLight.cpp.
 
 #include "Space/Effects/client_equip_fx.h"
+#include "bit_cast.h"
 
 #include "Space/Effects/cli_launcher.h"
 #include "Space/Effects/cli_tractor_beam.h" // CliTractorBeamCreate / FCliTractorBeam::Init (FUN_0052fa10)
@@ -375,11 +376,9 @@ namespace
             float const LengthSq = static_cast<float>(
                 static_cast<double>(Dir.z) * Dir.z + static_cast<double>(Dir.y) * Dir.y +
                 static_cast<double>(Dir.x) * Dir.x);
-            int Bits = 0;
-            std::memcpy(&Bits, &LengthSq, sizeof(Bits));
+            int Bits = BitCast<int>(LengthSq);
             Bits = 0x5f3759df - (Bits >> 1);
-            float Guess = 0.0f;
-            std::memcpy(&Guess, &Bits, sizeof(Guess));
+            float Guess = BitCast<float>(Bits);
             double const InvLength =
                 (kFastInvSqrtThreeHalves - static_cast<double>(Guess) * Guess * LengthSq *
                                                kFastInvSqrtHalf) *
@@ -446,9 +445,7 @@ namespace
         FCliEquipLight* const Self = this;
         Transform World;
         Self->GetWorldTransform(&World);
-        Out->x = World.Translation.x;
-        Out->y = World.Translation.y;
-        Out->z = World.Translation.z;
+        *Out = World.Translation;
         Archetype::FCliEQLight const* const View =
             static_cast<Archetype::FCliEQLight const*>(Self->Companion);
         if (View->BulbSize < View->GlowSize)
@@ -632,10 +629,8 @@ namespace
 
         // The hardpoint as the local frame, on the parent connector's part.
         Transform Local;
-        std::memcpy(&Local.Rotation, &Hardpoint.Orient, sizeof(Local.Rotation));
-        Local.Translation.x = Hardpoint.Position.x;
-        Local.Translation.y = Hardpoint.Position.y;
-        Local.Translation.z = Hardpoint.Position.z;
+        Local.Rotation = Hardpoint.Orient;
+        Local.Translation = Hardpoint.Position;
         long const Part = External->GetParentConnector(false);
         Light->Attach(Host, static_cast<int>(Part), &Local);
 
@@ -936,9 +931,9 @@ namespace
     void CliShieldPlayAt(Archetype::ISound* Sound, float const* Pos)
     {
         unsigned Key[6] = {0u, 2u, 0u, 0u, 0u, 0u};
-        std::memcpy(&Key[2], &Pos[0], sizeof(float));
-        std::memcpy(&Key[3], &Pos[1], sizeof(float));
-        std::memcpy(&Key[4], &Pos[2], sizeof(float));
+        Key[2] = BitCast<unsigned>(Pos[0]);
+        Key[3] = BitCast<unsigned>(Pos[1]);
+        Key[4] = BitCast<unsigned>(Pos[2]);
         PlayClientSoundArch(Sound, Key, nullptr, 0);
     }
 
@@ -1302,9 +1297,7 @@ namespace
         // One hardpoint frame shared by the whole loop, starting at identity.
         Transform HpXform;
         MatrixSetIdentity(HpXform.Rotation);
-        HpXform.Translation.x = 0.0f;
-        HpXform.Translation.y = 0.0f;
-        HpXform.Translation.z = 0.0f;
+        HpXform.Translation = {0.0f, 0.0f, 0.0f};
 
         int Count = 0;
         for (std::vector<ExhaustNozzleInfo>::const_iterator Cur = Nozzles.begin(); Cur != Nozzles.end();
@@ -1328,9 +1321,7 @@ namespace
                 reinterpret_cast<Transform const&>(Wrapper->Host->get_orientation());
             Matrix const& HostRotation = HostFrame.Rotation;
             Vector HostPos;
-            HostPos.x = HostFrame.Translation.x;
-            HostPos.y = HostFrame.Translation.y;
-            HostPos.z = HostFrame.Translation.z;
+            HostPos = HostFrame.Translation;
             Vector Rotated;
             ShipTransposeRotate(Rotated, HostRotation, HostPos); // FUN_00447be0
             Transform Inverse;
@@ -1420,9 +1411,7 @@ namespace
         PoseXform.Rotation.E[0][0] = 1.0f;
         PoseXform.Rotation.E[1][1] = 1.0f;
         PoseXform.Rotation.E[2][2] = 1.0f;
-        PoseXform.Translation.x = NozzleAvg.x;
-        PoseXform.Translation.y = NozzleAvg.y;
-        PoseXform.Translation.z = NozzleAvg.z;
+        PoseXform.Translation = NozzleAvg;
 
         // The companion (a null equipment gives a null companion that is read anyway): cone
         // angles +0x54 / +0x58 as unsigned ints to float, cone outside volume +0x5c raw.
@@ -1540,9 +1529,7 @@ namespace
         // read with no class test.
         Transform HpXform;
         MatrixSetIdentity(HpXform.Rotation);
-        HpXform.Translation.x = 0.0f;
-        HpXform.Translation.y = 0.0f;
-        HpXform.Translation.z = 0.0f;
+        HpXform.Translation = {0.0f, 0.0f, 0.0f};
         std::vector<ExhaustNozzleInfo> const& Nozzles =
             static_cast<CEEngine*>(Wrapper->Equip)->NozzleInfos();
         for (std::vector<ExhaustNozzleInfo>::const_iterator Cur = Nozzles.begin(); Cur != Nozzles.end();
@@ -1704,18 +1691,14 @@ namespace
             Transform Xform;
             if (FindHardpoint_PS(Root, "HpRightLane", HpHandle, HpInfo))
             {
-                std::memcpy(&Xform.Rotation, &HpInfo.Orient, sizeof(Xform.Rotation));
-                Xform.Translation.x = HpInfo.Position.x;
-                Xform.Translation.y = HpInfo.Position.y;
-                Xform.Translation.z = HpInfo.Position.z;
+                Xform.Rotation = HpInfo.Orient;
+                Xform.Translation = HpInfo.Position;
                 CliCreateEffectOneShot(LaneFx, Host, static_cast<int>(Root), &Xform, nullptr);
             }
             if (FindHardpoint_PS(Root, "HpLeftLane", HpHandle, HpInfo))
             {
-                std::memcpy(&Xform.Rotation, &HpInfo.Orient, sizeof(Xform.Rotation));
-                Xform.Translation.x = HpInfo.Position.x;
-                Xform.Translation.y = HpInfo.Position.y;
-                Xform.Translation.z = HpInfo.Position.z;
+                Xform.Rotation = HpInfo.Orient;
+                Xform.Translation = HpInfo.Position;
                 CliCreateEffectOneShot(LaneFx, Host, static_cast<int>(Root), &Xform, nullptr);
             }
         }
@@ -1730,10 +1713,8 @@ namespace
             return;
 
         Transform Xform;
-        std::memcpy(&Xform.Rotation, &HpInfo.Orient, sizeof(Xform.Rotation));
-        Xform.Translation.x = HpInfo.Position.x;
-        Xform.Translation.y = HpInfo.Position.y;
-        Xform.Translation.z = HpInfo.Position.z;
+        Xform.Rotation = HpInfo.Orient;
+        Xform.Translation = HpInfo.Position;
         CliCreateEffectOneShot(ShieldFx, Host, static_cast<int>(Root), &Xform, nullptr);
     }
 
@@ -2005,9 +1986,9 @@ namespace
             // flag bits are stack garbage in retail, zero here); no test of the archetype.
             Vector const Source = static_cast<CETractor*>(Equip)->GetSourcePos();
             unsigned Key[6] = {0u, 2u, 0u, 0u, 0u, 0u};
-            std::memcpy(&Key[2], &Source.x, sizeof(float));
-            std::memcpy(&Key[3], &Source.y, sizeof(float));
-            std::memcpy(&Key[4], &Source.z, sizeof(float));
+            Key[2] = BitCast<unsigned>(Source.x);
+            Key[3] = BitCast<unsigned>(Source.y);
+            Key[4] = BitCast<unsigned>(Source.z);
             PlayClientSoundArch(CompleteSound, Key, nullptr, 0);
             CliEffectListRemove(&Host->EffectList, &BeamCompanion);
             CliEffectListRemove(&Host->EffectList, &OperatingCompanion);
@@ -2083,10 +2064,8 @@ namespace
             return Wrapper;
         }
         Transform Xform;
-        std::memcpy(&Xform.Rotation, &HpInfo.Orient, sizeof(Xform.Rotation));
-        Xform.Translation.x = HpInfo.Position.x;
-        Xform.Translation.y = HpInfo.Position.y;
-        Xform.Translation.z = HpInfo.Position.z;
+        Xform.Rotation = HpInfo.Orient;
+        Xform.Translation = HpInfo.Position;
         // Particles tested again (retail).
         if (Particles->IsEmpty())
             return Wrapper;
@@ -2166,10 +2145,8 @@ namespace
         HardpointInfo Hardpoint;
         External->GetHardPointInfo(Hardpoint);
         Transform Local;
-        std::memcpy(&Local.Rotation, &Hardpoint.Orient, sizeof(Local.Rotation));
-        Local.Translation.x = Hardpoint.Position.x;
-        Local.Translation.y = Hardpoint.Position.y;
-        Local.Translation.z = Hardpoint.Position.z;
+        Local.Rotation = Hardpoint.Orient;
+        Local.Translation = Hardpoint.Position;
 
         // The companion read again, and a second IsEmpty on the same "particles".
         Archetype::ICliObj* const Comp2 = (Equip != nullptr) ? Equip->Arch->Companion : nullptr;
@@ -2558,9 +2535,7 @@ namespace
                 break;
             Transform Xform;
             MatrixSetIdentity(Xform.Rotation);
-            Xform.Translation.x = 0.0f;
-            Xform.Translation.y = 0.0f;
-            Xform.Translation.z = 0.0f;
+            Xform.Translation = {0.0f, 0.0f, 0.0f};
             std::vector<ExhaustNozzleInfo> const& Nozzles =
                 static_cast<CEEngine*>(Wrapper->Equip)->NozzleInfos();
             for (std::vector<ExhaustNozzleInfo>::const_iterator Cur = Nozzles.begin();
@@ -2629,9 +2604,7 @@ namespace
         Pose.Rotation.E[0][0] = 1.0f;
         Pose.Rotation.E[1][1] = 1.0f;
         Pose.Rotation.E[2][2] = 1.0f;
-        Pose.Translation.x = Avg.x;
-        Pose.Translation.y = Avg.y;
-        Pose.Translation.z = Avg.z;
+        Pose.Translation = Avg;
         // The host's index is read per emitter.
         for (int Index = 0; Index < 9; ++Index)
         {

@@ -349,8 +349,7 @@ bool FUiPageDesc::LoadFromFile(char const* FullPath)
 
         if (bOk)
         {
-            unsigned MagicBits = kUiPageLoadMagicBits;
-            memcpy(&Data.Aspect, &MagicBits, sizeof(float));
+            Data.Aspect = 1.3333f;
             unsigned Count = static_cast<unsigned>(EntryList.size());
             FUiWidgetEntry** Array =
                 static_cast<FUiWidgetEntry**>(TrackedNew(Count * 4 + 4));

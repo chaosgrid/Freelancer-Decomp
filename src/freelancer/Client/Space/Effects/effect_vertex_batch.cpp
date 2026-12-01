@@ -90,11 +90,12 @@ namespace
     void GrowIndexBuffer(FEffectVertexBatch* Batch, unsigned ExtraWords)
     {
         unsigned short* NewBuf = static_cast<unsigned short*>(operator new(
-            static_cast<size_t>(Batch->IndexCapacity + ExtraWords) * 2u, std::nothrow));
+            static_cast<size_t>(Batch->IndexCapacity + ExtraWords) * sizeof(unsigned short), std::nothrow));
         if (NewBuf == nullptr)
             return;
         if (Batch->Indices != nullptr)
-            std::memcpy(NewBuf, Batch->Indices, static_cast<size_t>(Batch->IndexCapacity) * 2u);
+            std::memcpy(NewBuf, Batch->Indices,
+                        static_cast<size_t>(Batch->IndexCapacity) * sizeof(unsigned short));
         BatchFree(Batch->Indices);
         Batch->Indices = NewBuf;
         Batch->IndexCapacity = Batch->IndexCapacity + ExtraWords;

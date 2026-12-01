@@ -77,7 +77,7 @@ void NavMapScaleMeshRotation(FMeshHolder* Holder, float Factor)
     // Inlined in retail. No test of the instance handle.
     IEngine* const Engine = DALib::g_Engine;
     Transform Xform;
-    memcpy(&Xform, Engine->GetInstanceTransform(Holder->EngineInstance), sizeof(Xform));
+    Xform = *Engine->GetInstanceTransform(Holder->EngineInstance);
     if (G_NavMapMath == nullptr)
         G_NavMapMath = Acquire3DMathEngine();
     G_NavMapMath->Scale(Xform.Rotation, Xform.Rotation, Factor);
@@ -160,9 +160,7 @@ NeuroNetNavMap::NeuroNetNavMap()
     ShipMarkerSize = 5000.0f;
     WaypointMarkerSize = 4500.0f;
 
-    MapLabelOrigin.x = 0.0f;
-    MapLabelOrigin.y = 0.0f;
-    MapLabelOrigin.z = 0.0f;
+    MapLabelOrigin = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(MapRotation);
 
     // Retail re-stores the holders' instance slot (already -1).
@@ -193,26 +191,16 @@ NeuroNetNavMap::NeuroNetNavMap()
         BestPathItems[Index] = nullptr;
     }
 
-    MeshPosition.x = 0.0f;
-    MeshPosition.y = 0.0f;
-    MeshPosition.z = -0.71f;
-    ZoomedMeshPosition.x = 0.0f;
-    ZoomedMeshPosition.y = 0.0f;
-    ZoomedMeshPosition.z = -0.55f;
+    MeshPosition = {0.0f, 0.0f, -0.71f};
+    ZoomedMeshPosition = {0.0f, 0.0f, -0.55f};
     CachedWaypointHash = 0;
 
-    ScreenRectSize.x = 1.0f;
-    ScreenRectSize.y = 1.0f;
-    ScreenRectSize.z = 0.0f;
-    ScreenRectMin.x = 0.0f;
-    ScreenRectMin.y = 0.0f;
-    ScreenRectMin.z = 0.0f;
+    ScreenRectSize = {1.0f, 1.0f, 0.0f};
+    ScreenRectMin = {0.0f, 0.0f, 0.0f};
     MapOrigin[0] = -0.234f;
     MapOrigin[1] = -0.234f;
     MapOrigin[2] = 0.0f;
-    MapSize.x = 0.468f;
-    MapSize.y = 0.468f;
-    MapSize.z = 0.0f;
+    MapSize = {0.468f, 0.468f, 0.0f};
 
     MapExtentX = 112000.0f;
     MapExtentZ = 112000.0f;
@@ -238,9 +226,7 @@ NeuroNetNavMap::NeuroNetNavMap()
 
     G_bNavMapNoBestPath = 0;
 
-    TradeLaneCachePan.x = 0.0f;
-    TradeLaneCachePan.y = 0.0f;
-    TradeLaneCachePan.z = 0.0f;
+    TradeLaneCachePan = {0.0f, 0.0f, 0.0f};
     NoBestPathTimer = 0.0f;
     GroupPollTimer = 0.0f;
     TradeLaneFrame = 0;
@@ -406,19 +392,18 @@ bool NeuroNetNavMap::HitTest(Vector const* Ray)
 
     Transform Xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
     if (MeshHolder.HasInstance())
-        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
-               sizeof(Xform));
+        Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
 
     // The side panels' boxes.
     Vector const HalfExtents = {0.19f, 0.28f, 0.0f};
     Transform Box;
-    memcpy(&Box, &Xform, sizeof(Box));
+    Box = Xform;
     Box.Translation.x = Xform.Translation.x + 0.54f;
     if (Win3DRayHitsAabbHalfExtents(&HalfExtents, &Box, Ray))
         return true;
 
     // DAT_005d3dc0.
-    memcpy(&Box, &Xform, sizeof(Box));
+    Box = Xform;
     Box.Translation.x = Xform.Translation.x - 0.536f;
     return Win3DRayHitsAabbHalfExtents(&HalfExtents, &Box, Ray);
 }
@@ -456,9 +441,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
 
     // The map's own pick box. Without it WinControl::HitTest never hits the map area, Win3DPick
     // never returns the map and the click falls through to the space pick.
-    HalfExtents.x = 0.35f;
-    HalfExtents.y = 0.33f;
-    HalfExtents.z = 0.0f;
+    HalfExtents = {0.35f, 0.33f, 0.0f};
 
     // The frame buttons: 0.018 half extents on the top edge (y 0.295).
     Vector const SmallHalf = {0.018f, 0.018f, 0.0f};
@@ -1018,29 +1001,30 @@ void NeuroNetNavMap::LoadMapResources()
     PrettyMapMesh.LoadFromPath("Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_prettymap.3db", 0, true);
 
     IEngine* const Engine = DALib::g_Engine;
-    float Transform[12];
+    ::Transform Transform;
 
     // The first zoomed map at MeshPosition, its rotation scaled by 1.5.
     Engine->SetInstancePosition(ZoomedMapMesh.EngineInstance, &MeshPosition);
-    memcpy(Transform, Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance),
-           sizeof(Transform));
-    for (int Index = 0; Index < 9; ++Index)
-        Transform[Index] = Transform[Index] * 1.5f; // DAT_005ca220
-    Engine->SetInstanceMatrix(ZoomedMapMesh.EngineInstance, (const ::Transform*)Transform);
+    Transform = *Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance);
+    for (int row = 0; row < 3; ++row)
+        for (int column = 0; column < 3; ++column)
+            Transform.Rotation.E[row][column] = Transform.Rotation.E[row][column] * 1.5f; // DAT_005ca220
+    Engine->SetInstanceMatrix(ZoomedMapMesh.EngineInstance, &Transform);
     Engine->UpdateInstance(ZoomedMapMesh.EngineInstance, 0, nullptr);
 
     // The second one only positioned.
     Engine->SetInstancePosition(ZoomedMapMesh2.EngineInstance, &MeshPosition);
     Engine->UpdateInstance(ZoomedMapMesh2.EngineInstance, 0, nullptr);
 
-    // The pretty map, [0] * 1.175 and [4] * 1.5 (double constants
+    // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 (double constants
     // DAT_005d3c50 / DAT_005d3c48).
     Engine->SetInstancePosition(PrettyMapMesh.EngineInstance, &MeshPosition);
-    memcpy(Transform, Engine->GetInstanceTransform(PrettyMapMesh.EngineInstance),
-           sizeof(Transform));
-    Transform[0] = static_cast<float>(static_cast<double>(Transform[0]) * 1.175);
-    Transform[4] = static_cast<float>(static_cast<double>(Transform[4]) * 1.5);
-    Engine->SetInstanceMatrix(PrettyMapMesh.EngineInstance, (const ::Transform*)Transform);
+    Transform = *Engine->GetInstanceTransform(PrettyMapMesh.EngineInstance);
+    Transform.Rotation.E[0][0] =
+        static_cast<float>(static_cast<double>(Transform.Rotation.E[0][0]) * 1.175);
+    Transform.Rotation.E[1][1] =
+        static_cast<float>(static_cast<double>(Transform.Rotation.E[1][1]) * 1.5);
+    Engine->SetInstanceMatrix(PrettyMapMesh.EngineInstance, &Transform);
     Engine->UpdateInstance(PrettyMapMesh.EngineInstance, 0, nullptr);
 
     // The shapes (the inline ShapeDB.h:0xf2 find, "cmn\shapedb.h").
@@ -1064,9 +1048,7 @@ void NeuroNetNavMap::InitialShow()
     bInitialShowDone = 1;
 
     LoadMapResources();
-    PanOffset.x = 0.0f;
-    PanOffset.y = 0.0f;
-    PanOffset.z = 0.0f;
+    PanOffset = {0.0f, 0.0f, 0.0f};
 
     if (ViewMode != kNavMapViewUniverse)
     {
@@ -1220,9 +1202,7 @@ FNavMapItem* NeuroNetNavMap::AddItem(int Kind, int Type, float X, float Y, float
     // FUN_00491f90.
     FNavMapItem* const Item = new FNavMapItem();
 
-    Item->Position.x = X;
-    Item->Position.y = Y;
-    Item->Position.z = Z;
+    Item->Position = {X, Y, Z};
     Item->Type = Type;
     Item->Size = Arg6;
     Item->Kind = Kind;
@@ -1290,9 +1270,7 @@ void NavMapRequestFocus(unsigned Id, unsigned char bZone)
                 float const Y = Pos.y;
                 float const Z = Pos.z;
                 unsigned const SystemId = System->GetId();
-                G_NavMapRequestedPos.x = X;
-                G_NavMapRequestedPos.y = Y;
-                G_NavMapRequestedPos.z = Z;
+                G_NavMapRequestedPos = {X, Y, Z};
                 G_bNavMapRequestedPos = 1;
                 G_NavMapRequestedSystem = SystemId;
                 return;
@@ -1333,9 +1311,7 @@ void NavMapRequestFocus(unsigned Id, unsigned char bZone)
             float const Y = Object.Pos.y;
             float const Z = Object.Pos.z;
             unsigned const SystemId = System->GetId();
-            G_NavMapRequestedPos.x = X;
-            G_NavMapRequestedPos.y = Y;
-            G_NavMapRequestedPos.z = Z;
+            G_NavMapRequestedPos = {X, Y, Z};
             G_bNavMapRequestedPos = 1;
             G_NavMapRequestedSystem = SystemId;
             return;

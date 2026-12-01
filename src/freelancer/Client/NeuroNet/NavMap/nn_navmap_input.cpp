@@ -234,9 +234,7 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         FNavMapItem* const Item = ItemAt(&ClickMapPos, 0);
         if (Item != nullptr && Item->Kind != kNavMapItemWaypoint && Item->Kind != kNavMapItemBestPath)
         {
-            ClickMapPos.x = Item->Position.x;
-            ClickMapPos.y = Item->Position.y;
-            ClickMapPos.z = Item->Position.z;
+            ClickMapPos = Item->Position;
         }
         double const InvScale = 1.0 / static_cast<double>(SystemScale);
         Vector Pos;
@@ -262,9 +260,7 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         unsigned TargetId = 0;
         if (Item != nullptr && Item->Kind != kNavMapItemWaypoint && Item->Kind != kNavMapItemBestPath)
         {
-            ClickMapPos.x = Item->Position.x;
-            ClickMapPos.y = Item->Position.y;
-            ClickMapPos.z = Item->Position.z;
+            ClickMapPos = Item->Position;
             TargetId = Item->Id;
         }
         float const SavedScale = SystemScale;
@@ -509,9 +505,7 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // TransitionDelta z as -PanOffset z and then overwrites it.
         HideObjectTools();
         double const Distance = static_cast<double>(MapExtentX) / static_cast<double>(ZoomScale);
-        TransitionStart.x = PanOffset.x;
-        TransitionStart.y = PanOffset.y;
-        TransitionStart.z = PanOffset.z;
+        TransitionStart = PanOffset;
         ZoomDistance = static_cast<float>(Distance);
         TransitionDelta.x = -PanOffset.x;
         TransitionDelta.y = -PanOffset.y;
@@ -870,12 +864,8 @@ void NeuroNetNavMap::ShowObjectTools()
 
     // LAB_0049eda3: remember the click, show the option bridge at the ray point
     // plus its attach position (RayPos moved in place).
-    ClickMapPos.x = MapPos.x;
-    ClickMapPos.y = MapPos.y;
-    ClickMapPos.z = MapPos.z;
-    ClickRayPos.x = RayPos.x;
-    ClickRayPos.y = RayPos.y;
-    ClickRayPos.z = RayPos.z;
+    ClickMapPos = MapPos;
+    ClickRayPos = RayPos;
     ClickV = V;
     ClickU = U;
     bObjectToolsShown = 1;
@@ -1175,9 +1165,7 @@ void NeuroNetNavMap::BuildBaseList()
 
             FNavMapBaseEntry Entry;
             Entry.SystemId = System->GetId();
-            Entry.Pos.x = Object.Pos.x;
-            Entry.Pos.y = Object.Pos.y;
-            Entry.Pos.z = Object.Pos.z;
+            Entry.Pos = Object.Pos;
             Entry.BaseIndex = BaseIndex;
             Entry.SystemIndex = SystemIndex;
             ++BaseIndex;

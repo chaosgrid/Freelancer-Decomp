@@ -96,9 +96,7 @@ void HudVec3ScaleByInverse(Vector* Out, Vector const* In, float Length)
     float const Z = static_cast<float>(InvExact * In->z);
     float const Y = static_cast<float>(static_cast<double>(Inv) * In->y);
     float const X = static_cast<float>(static_cast<double>(Inv) * In->x);
-    Out->x = X;
-    Out->y = Y;
-    Out->z = Z;
+    *Out = {X, Y, Z};
 }
 
 void HudMatrixRotationY(Matrix* M, float Angle)

@@ -736,9 +736,7 @@ bool UiFastTable::Relayout()
     for (int Index = 0; Index < ColCount; ++Index)
     {
         Vector Local;
-        Local.x = ColEdges[static_cast<unsigned>(Index)];
-        Local.y = 0.0f;
-        Local.z = 0.0f;
+        Local = {ColEdges[static_cast<unsigned>(Index)], 0.0f, 0.0f};
         Vector World;
         UiFastTableMath()->TransformXform(World, Xform, Local);
         // w = (M12 x + M14 z) + M13 y + M15, rounded to float.
@@ -769,9 +767,7 @@ bool UiFastTable::Relayout()
     for (int Index = 0; Index < RowCount; ++Index)
     {
         Vector Local;
-        Local.x = 0.0f;
-        Local.y = RowEdges[static_cast<unsigned>(Index)];
-        Local.z = 0.0f;
+        Local = {0.0f, RowEdges[static_cast<unsigned>(Index)], 0.0f};
         Vector World;
         UiFastTableMath()->TransformXform(World, Xform, Local);
         // w = (M12 x + M13 y) + M14 z + M15, rounded to float (a different order from x's).

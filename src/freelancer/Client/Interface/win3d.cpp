@@ -372,9 +372,7 @@ bool Win3D::HitTest(Vector const* /*Ray*/)
 void Win3D::SetPosition(Vector const* NewPosition)
 {
     // LAB_004b5020.
-    Position.x = NewPosition->x;
-    Position.y = NewPosition->y;
-    Position.z = NewPosition->z;
+    Position = *NewPosition;
 }
 
 bool Win3D::IsPositionInViewport(unsigned /*A*/)
@@ -386,7 +384,7 @@ bool Win3D::IsPositionInViewport(unsigned /*A*/)
 void Win3D::SetOrientation(Matrix const* NewOrientation)
 {
     // FUN_004b5040.
-    memmove(&Orientation, NewOrientation, sizeof(Orientation));
+    Orientation = *NewOrientation;
 }
 
 void Win3D::SetTransform(Transform const* NewXform)
@@ -674,9 +672,7 @@ Vector* Win3DGetMouseRay(Vector* Out)
         WidescreenHudCursorRay(Out);
         return Out;
     }
-    Out->x = G_MouseRay[0];
-    Out->y = G_MouseRay[1];
-    Out->z = G_MouseRay[2];
+    *Out = {G_MouseRay[0], G_MouseRay[1], G_MouseRay[2]};
     return Out;
 }
 
@@ -1143,12 +1139,7 @@ void Win3DStartupManager(int Width, int Height)
     ViewRect[3] = Height - 1;
     WinCamera->SetViewport(ViewRect);
     WinCamera->SetNearFar(0.1f, 1000.0f);
-    {
-        unsigned int const kHalfFovBits = 0x41d9ba5eu;
-        float HalfFovX;
-        memcpy(&HalfFovX, &kHalfFovBits, sizeof(HalfFovX));
-        WinCamera->SetHalfFovX(HalfFovX);
-    }
+    WinCamera->SetHalfFovX(27.216f);
     // mouse.ini shapes and cursors.
     MouseInitCursors();
     Win3DImmedBatchCreateAll();
@@ -1390,7 +1381,7 @@ namespace
             Vector Local;
             Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX), static_cast<float>(CursorY));
             Matrix Orientation;
-            memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+            Orientation = Cam->World;
             Vector World;
             TransformByMatrix(World, Orientation, Local);
             NormalizeInPlace(World);

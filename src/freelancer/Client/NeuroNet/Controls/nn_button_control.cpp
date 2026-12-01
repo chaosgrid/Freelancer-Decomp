@@ -122,7 +122,7 @@ namespace
                                      Cam->YScale * Cam->ZNear);
         Local.z = -Cam->ZNear;
         Matrix CamOrientation;
-        memcpy(&CamOrientation, &Cam->World, sizeof(CamOrientation)); // DAT_0067dbfc
+        CamOrientation = Cam->World; // DAT_0067dbfc
         Vector World;
         Win3DTransformByMatrix(World, CamOrientation, Local); // FUN_00423b90
         double const Inv =
@@ -147,7 +147,7 @@ namespace
         Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX),
                                static_cast<float>(CursorY));
         Matrix CamOrientation;
-        memcpy(&CamOrientation, &Cam->World, sizeof(CamOrientation));
+        CamOrientation = Cam->World;
         Vector World;
         ButtonMathEngine()->TransformMatrix(World, CamOrientation, Local);
         double const Inv =
@@ -195,9 +195,7 @@ namespace
         if (HasInstance(Button))
         {
             const Vector* const Placed = Button->MeshHolder.GetPosition(); // FUN_00420fb0
-            Where.x = Placed->x;
-            Where.y = Placed->y;
-            Where.z = Placed->z;
+            Where = *Placed;
         }
         else
         {
@@ -302,9 +300,7 @@ NnButtonControl::~NnButtonControl()
 void NnButtonControl::SetPosition(Vector const* NewPosition)
 {
     // FUN_0055b4a0 (RET 4).
-    RequestedPosition.x = NewPosition->x;
-    RequestedPosition.y = NewPosition->y;
-    RequestedPosition.z = NewPosition->z;
+    RequestedPosition = *NewPosition;
     bAttached = 1;
 
     Vector Placed;
@@ -318,9 +314,7 @@ void NnButtonControl::SetPosition(Vector const* NewPosition)
     }
     else
     {
-        Placed.x = NewPosition->x;
-        Placed.y = NewPosition->y;
-        Placed.z = NewPosition->z;
+        Placed = *NewPosition;
     }
     WinControl::SetPosition(&Placed); // FUN_005a0880
 
@@ -336,9 +330,7 @@ void NnButtonControl::SetPosition(Vector const* NewPosition)
     }
     else
     {
-        Instance.x = Position.x;
-        Instance.y = Position.y;
-        Instance.z = Position.z;
+        Instance = Position;
     }
     DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Instance);
     DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
@@ -355,7 +347,7 @@ void NnButtonControl::SetOrientation(Matrix const* NewOrientation)
     Matrix Result;
     ButtonMathEngine()->MulMatrix(Result, *NewOrientation,
                                   Attach);
-    memcpy(&Orientation, &Result, sizeof(Orientation));
+    Orientation = Result;
     if (!HasInstance(this))
         return;
     DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Orientation);
@@ -410,9 +402,7 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
                 float const Y = Ini->get_value_float(1);
                 float const X = Ini->get_value_float(0);
                 float const Z = Ini->get_value_float(2);
-                Offset.x = X;
-                Offset.y = Y;
-                Offset.z = Z;
+                Offset = {X, Y, Z};
                 if (!HasInstance(this))
                     continue;
 
@@ -430,9 +420,7 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
                 // The attach transform is reset, then filled from the NEW parent's
                 // hardpoint of that name. The name itself is not kept (+0x1d0 is untouched).
                 MatrixSetIdentity(AttachOrientation);
-                AttachPosition.x = 0.0f;
-                AttachPosition.y = 0.0f;
-                AttachPosition.z = 0.0f;
+                AttachPosition = {0.0f, 0.0f, 0.0f};
                 if (NewParent == nullptr)
                     continue;
                 WinControl* const ParentControl = NewParent->AsWinControl();
@@ -446,9 +434,7 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
                 float const Y = Ini->get_value_float(1);
                 float const X = Ini->get_value_float(0);
                 float const Z = Ini->get_value_float(2);
-                HalfExtents.x = X;
-                HalfExtents.y = Y;
-                HalfExtents.z = Z;
+                HalfExtents = {X, Y, Z};
                 continue;
             }
             if (Ini->is_value("no_mesh_render"))
@@ -603,9 +589,7 @@ void NnButtonControl::Draw()
         // RotateMatrix({0, angle, 0}) onto the instance (Engine vt+0x94, vt+0x6c).
         // Retail tests no instance here.
         Vector Angles;
-        Angles.x = 0.0f;
-        Angles.y = SpinAngle;
-        Angles.z = 0.0f;
+        Angles = {0.0f, SpinAngle, 0.0f};
         Matrix Spun = RotateMatrix(Angles);
         DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Spun);
         DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
@@ -802,8 +786,7 @@ void NnButtonControl::ShowToolTip()
     if (HasInstance(this))
     {
         Transform Xform;
-        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
-               sizeof(Xform));
+        Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
         Info.WorldPos[0] = Xform.Translation.x;
         Info.WorldPos[1] = Xform.Translation.y;
         Info.WorldPos[2] = Xform.Translation.z;
@@ -905,9 +888,7 @@ void NnButtonControl::Init(char const* NewMeshPath, char const* NewMesh2,
             RefreshAttachment(); // slot 35
     }
 
-    Offset.x = NewOffset->x;
-    Offset.y = NewOffset->y;
-    Offset.z = NewOffset->z;
+    Offset = *NewOffset;
     if (HasInstance(this))
     {
         Vector Placed;
@@ -924,9 +905,7 @@ void NnButtonControl::Init(char const* NewMeshPath, char const* NewMesh2,
         // parent's hardpoint of that name (slot 36; its answer is not used).
         strcpy(HardpointName, Hardpoint);
         MatrixSetIdentity(AttachOrientation);
-        AttachPosition.x = 0.0f;
-        AttachPosition.y = 0.0f;
-        AttachPosition.z = 0.0f;
+        AttachPosition = {0.0f, 0.0f, 0.0f};
         if (Parent != nullptr)
         {
             WinControl* const ParentControl = Parent->AsWinControl();
@@ -935,9 +914,7 @@ void NnButtonControl::Init(char const* NewMeshPath, char const* NewMesh2,
         }
     }
 
-    HalfExtents.x = NewHalfExtents->x;
-    HalfExtents.y = NewHalfExtents->y;
-    HalfExtents.z = NewHalfExtents->z;
+    HalfExtents = *NewHalfExtents;
     ButtonBits2 = static_cast<unsigned char>((ButtonBits2 & ~kButtonNoMeshRender) | (bNoMeshRender & kButtonNoMeshRender));
     ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonAction) | ((bActionButton << 3) & kButtonAction));
     ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonNoColorChange) | ((bNoColorChange << 5) & kButtonNoColorChange));
@@ -992,8 +969,7 @@ namespace
         Info.Ids = Ids;
         Info.IdsAlt = Ids;
         Transform Xform;
-        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance),
-               sizeof(Xform));
+        Xform = *DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance);
         Info.WorldPos[0] = Xform.Translation.x;
         Info.WorldPos[1] = Xform.Translation.y;
         Info.WorldPos[2] = Xform.Translation.z;
@@ -1036,8 +1012,7 @@ void NnToggleButtonControl::PlaceToggleMesh()
         if (HasInstance(this))
         {
             Transform Xform;
-            memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
-                   sizeof(Xform));
+            Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
             DALib::g_Engine->SetInstanceOrientation(ToggleMesh.EngineInstance, &Xform.Rotation);
             DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
         }
@@ -1110,8 +1085,7 @@ void NnToggleButtonControl::SetPosition(Vector const* NewPosition)
     if (!HasInstance(this))
         return;
     Transform Xform;
-    memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
-           sizeof(Xform));
+    Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
     DALib::g_Engine->SetInstanceMatrix(ToggleMesh.EngineInstance, &Xform);
     DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
 }
@@ -1124,9 +1098,9 @@ void NnToggleButtonControl::SetOrientation(Matrix const* NewOrientation)
     bAttached = 1; // +0x328
     Matrix Attach;
     GetAttachOrientation(&Attach);
-    float Result[9];
-    CockpitMulMatrix(Result, &NewOrientation->E[0][0], &Attach.E[0][0]); // FUN_0051a140
-    memcpy(&Orientation, Result, sizeof(Orientation));
+    Matrix Result;
+    CockpitMulMatrix(&Result, NewOrientation, &Attach); // FUN_0051a140
+    Orientation = Result;
     if (HasInstance(this))
     {
         DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Orientation);
@@ -1137,8 +1111,7 @@ void NnToggleButtonControl::SetOrientation(Matrix const* NewOrientation)
     if (!HasInstance(this))
         return;
     Transform Xform;
-    memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
-           sizeof(Xform));
+    Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
     DALib::g_Engine->SetInstanceOrientation(ToggleMesh.EngineInstance, &Xform.Rotation);
     DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
 }
@@ -1246,7 +1219,7 @@ void NnToggleButtonControl::Draw()
     if (GlowArgb != 0 && Instance != InvalidInstanceIndex)
     {
         Matrix Saved;
-        memcpy(&Saved, DALib::g_Engine->GetInstanceOrientation(Instance), sizeof(Saved)); // vt+0x98
+        Saved = *DALib::g_Engine->GetInstanceOrientation(Instance); // vt+0x98
         float const C = static_cast<float>(cos(kToggleGlowAngle));
         float const S = static_cast<float>(sin(kToggleGlowAngle));
         Matrix Turned;
@@ -1300,9 +1273,7 @@ intptr_t NnToggleButtonControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // The offset from A; with a MAIN instance bound the +0x378 instance moves to
         // +0x60 (+ +0xa8 under +0x2f4 bit 0). Then ButtonControl's 6 as well.
         float const* const NewOffset = reinterpret_cast<float const*>(A);
-        Offset.x = NewOffset[0];
-        Offset.y = NewOffset[1];
-        Offset.z = NewOffset[2];
+        Offset = {NewOffset[0], NewOffset[1], NewOffset[2]};
         if (HasInstance(this))
         {
             Vector Placed;
@@ -1314,9 +1285,7 @@ intptr_t NnToggleButtonControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             }
             else
             {
-                Placed.x = Position.x;
-                Placed.y = Position.y;
-                Placed.z = Position.z;
+                Placed = Position;
             }
             DALib::g_Engine->SetInstancePosition(ToggleMesh.EngineInstance, &Placed);
             DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);

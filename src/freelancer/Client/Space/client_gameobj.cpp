@@ -11,6 +11,7 @@
 // Retail: freelancer.exe, Client\space\Gameobj.cpp.
 
 #include "Space/client_gameobj.h"
+#include "bit_cast.h"
 
 #include "Space/client_gameobj_internal.h"
 
@@ -182,13 +183,9 @@ namespace
     {
         Transform Basis;
         Basis.Rotation = Obj->Orientation;
-        Basis.Translation.x = 0.0f;
-        Basis.Translation.y = 0.0f;
-        Basis.Translation.z = 0.0f;
+        Basis.Translation = {0.0f, 0.0f, 0.0f};
         Vector Target;
-        Target.x = Direction.x;
-        Target.y = Direction.y;
-        Target.z = Direction.z;
+        Target = Direction;
         Matrix const Facing = GetDirectionMatrix(Basis, Target);
         int Row = 0;
         for (Row = 0; Row < 3; ++Row)
@@ -380,10 +377,10 @@ void FClientGameobj::PreSubmitDraw()
     // LAB_00401e90: empty.
 }
 
-unsigned FClientGameobj::GetNebula(unsigned* OutB)
+unsigned FClientGameobj::GetNebula(float* OutB)
 {
     // LAB_00524e50
-    memcpy(OutB, &NebulaFogFactor, sizeof(float));
+    *OutB = NebulaFogFactor;
     return static_cast<unsigned>(reinterpret_cast<uintptr_t>(CurrentNebula));
 }
 
@@ -510,7 +507,7 @@ void FClientGameobj::ReportCollisionToServer(FClientCollisionRecord const* A, vo
     Info.ObjectId = Other->get_id();
     Info.SubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(D));
     Info.Pad_0x0e = 0;
-    std::memcpy(&Info.DamageBits, &Damage, sizeof(float));
+    Info.DamageBits = BitCast<unsigned>(Damage);
     // IServer slot 55 (+0xdc), no null test.
     LocalServer()->SPObjCollision(Info, GetPlayerConnectionId());
 }
@@ -578,9 +575,7 @@ void FClientGameobj::PlayHitSound(unsigned SourceId, Archetype::ISound* SoundArc
         Voice = CreateClientSoundSource3D();
         Transform Pose;
         Pose.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        Pose.Translation.x = 0.0f;
-        Pose.Translation.y = 0.0f;
-        Pose.Translation.z = 0.0f;
+        Pose.Translation = {0.0f, 0.0f, 0.0f};
         int const Attach = static_cast<int>(get_index());
         Voice->SetPose(Attach, &Pose);
 

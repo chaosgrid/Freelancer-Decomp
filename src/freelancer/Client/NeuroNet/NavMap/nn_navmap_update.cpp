@@ -218,9 +218,7 @@ Vector* NavMapBasePosition(Vector* Out, unsigned BaseId, unsigned SystemId)
                 continue;
             if (Object.DockWith != BaseId)
                 continue;
-            Out->x = Object.Pos.x;
-            Out->y = Object.Pos.y;
-            Out->z = Object.Pos.z;
+            *Out = Object.Pos;
             return Out;
         }
 
@@ -229,15 +227,11 @@ Vector* NavMapBasePosition(Vector* Out, unsigned BaseId, unsigned SystemId)
         int IdsInfo;
         if (FindMissionCreatedSolar(BaseId, &Pos, &IdsInfo))
         {
-            Out->x = Pos.x;
-            Out->y = Pos.y;
-            Out->z = Pos.z;
+            *Out = Pos;
             return Out;
         }
     }
-    Out->x = 0.0f;
-    Out->y = 0.0f;
-    Out->z = 0.0f;
+    *Out = {0.0f, 0.0f, 0.0f};
     return Out;
 }
 
@@ -247,9 +241,7 @@ Vector* NeuroNetNavMap::CachedBasePosition(Vector* Out, unsigned BaseId,
     // FUN_00491e10.
     if (CachedObjectId == BaseId)
     {
-        Out->x = CachedObjectPosition.x;
-        Out->y = CachedObjectPosition.y;
-        Out->z = CachedObjectPosition.z;
+        *Out = CachedObjectPosition;
         return Out;
     }
 
@@ -271,13 +263,9 @@ Vector* NeuroNetNavMap::CachedBasePosition(Vector* Out, unsigned BaseId,
                 continue;
             if (Object.DockWith != BaseId)
                 continue;
-            CachedObjectPosition.x = Object.Pos.x;
-            CachedObjectPosition.y = Object.Pos.y;
-            CachedObjectPosition.z = Object.Pos.z;
+            CachedObjectPosition = Object.Pos;
             CachedObjectId = BaseId;
-            Out->x = Object.Pos.x;
-            Out->y = Object.Pos.y;
-            Out->z = Object.Pos.z;
+            *Out = Object.Pos;
             return Out;
         }
 
@@ -286,15 +274,11 @@ Vector* NeuroNetNavMap::CachedBasePosition(Vector* Out, unsigned BaseId,
         int IdsInfo;
         if (FindMissionCreatedSolar(BaseId, &Pos, &IdsInfo))
         {
-            Out->x = Pos.x;
-            Out->y = Pos.y;
-            Out->z = Pos.z;
+            *Out = Pos;
             return Out;
         }
     }
-    Out->x = 0.0f;
-    Out->y = 0.0f;
-    Out->z = 0.0f;
+    *Out = {0.0f, 0.0f, 0.0f};
     return Out;
 }
 
@@ -305,9 +289,7 @@ void NeuroNetNavMap::PlayerMapPosition(Vector* OutPos, float* OutHeading)
     {
         // The universe view -- the player's system's map position, not
         // scaled by SystemScale.
-        OutPos->x = 0.0f;
-        OutPos->y = 0.0f;
-        OutPos->z = 0.0f;
+        *OutPos = {0.0f, 0.0f, 0.0f};
         *OutHeading = 0.0f;
         for (Universe::ISystem* System = Universe::GetFirstSystem(); System != nullptr;
              System = Universe::GetNextSystem())
@@ -315,9 +297,7 @@ void NeuroNetNavMap::PlayerMapPosition(Vector* OutPos, float* OutHeading)
             if (System->GetId() != GetPlayerStarSystemIdRetail())
                 continue;
             Vector const* const Pos = System->GetPos();
-            OutPos->x = Pos->x;
-            OutPos->y = Pos->y;
-            OutPos->z = Pos->z;
+            *OutPos = *Pos;
             OutPos->z = static_cast<float>(static_cast<double>(OutPos->y) *
                                                static_cast<double>(kNavMapUniverseScale) -
                                            static_cast<double>(kNavMapUniverseOffset));
@@ -334,9 +314,7 @@ void NeuroNetNavMap::PlayerMapPosition(Vector* OutPos, float* OutHeading)
 
     // The system view -- the player's last position.
     float const* const LastPos = GetPlayerLastPositionRetail();
-    OutPos->x = LastPos[0];
-    OutPos->y = LastPos[1];
-    OutPos->z = LastPos[2];
+    *OutPos = {LastPos[0], LastPos[1], LastPos[2]};
     *OutHeading = 0.0f;
 
     if (IsPlayerDockedRetail())
@@ -350,9 +328,7 @@ void NeuroNetNavMap::PlayerMapPosition(Vector* OutPos, float* OutHeading)
                 Universe::get_system(GetPlayerStarSystemIdRetail());
             Vector Pos;
             Vector const* const Result = CachedBasePosition(&Pos, Base->NicknameId, System);
-            OutPos->x = Result->x;
-            OutPos->y = Result->y;
-            OutPos->z = Result->z;
+            *OutPos = *Result;
         }
     }
     else
@@ -569,9 +545,7 @@ void NavMapSetGroupPositions(void const* Data, unsigned int Size)
                 (fabs(static_cast<double>(Pos.z)) < kNearOrigin))
                 continue;
 
-            Member.Pos.x = Pos.x;
-            Member.Pos.y = Pos.y;
-            Member.Pos.z = Pos.z;
+            Member.Pos = Pos;
             Member.BaseId = Record->BaseId;
             Member.SystemId = Record->SystemId;
             Member.RepId = Record->RepId;
@@ -585,9 +559,7 @@ void NavMapSetGroupPositions(void const* Data, unsigned int Size)
             (fabs(static_cast<double>(Record->Pos.z)) < kNearOrigin))
             continue;
 
-        Member.Pos.x = Record->Pos.x;
-        Member.Pos.y = Record->Pos.y;
-        Member.Pos.z = Record->Pos.z;
+        Member.Pos = Record->Pos;
         Member.BaseId = 0;
         Member.SystemId = Record->SystemId;
         Member.RepId = Record->RepId;
@@ -639,9 +611,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* System, float const
 
     // A 0.1 sphere at Pos into a 0x800-slot result.
     Geometry::Sphere Query;
-    Query.Center.x = Pos[0];
-    Query.Center.y = Pos[1];
-    Query.Center.z = Pos[2];
+    Query.Center = {Pos[0], Pos[1], Pos[2]};
     Query.Radius = 0.1f;
     FSpatialQueryResult Result; // 0x2008 bytes on the stack, as retail's __chkstk frame
     Result.Capacity = 0x800;
@@ -653,9 +623,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* System, float const
     float BestRadius = 1.0e20f; // 0x60ad78ec
     // Retail hands the caller's float[3] straight in as the Vector.
     Vector Point;
-    Point.x = Pos[0];
-    Point.y = Pos[1];
-    Point.z = Pos[2];
+    Point = {Pos[0], Pos[1], Pos[2]};
     for (unsigned Index = 0; Index < Result.Count; ++Index)
     {
         Universe::IZone const* const Zone =
@@ -790,7 +758,7 @@ bool NeuroNetNavMap::CursorRayPoint(Vector* OutPoint)
                                  static_cast<double>(Cam->ZNear));
     Local.z = -Cam->ZNear;
     Matrix Orientation;
-    memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+    Orientation = Cam->World;
     Vector Turned;
     Win3DTransformByMatrix(Turned, Orientation, Local);
 
@@ -868,9 +836,7 @@ bool NeuroNetNavMap::ResolveBestPathWaypoint(int Index, Vector* OutPos, unsigned
     unsigned const Hash = BestPathWaypointHash(Index); // FUN_004c5530
     if (Hash == CachedWaypointHash)
     {
-        OutPos->x = CachedWaypointPos.x;
-        OutPos->y = CachedWaypointPos.y;
-        OutPos->z = CachedWaypointPos.z;
+        *OutPos = CachedWaypointPos;
         *OutSystem = CachedWaypointSystem;
         return true;
     }
@@ -893,12 +859,8 @@ bool NeuroNetNavMap::ResolveBestPathWaypoint(int Index, Vector* OutPos, unsigned
             // 'N' -- a nav marker: {system, ?, position}.
             FmtStr::NavMarker const* const Marker = Token->Marker;
             *OutSystem = Marker->SystemId;
-            OutPos->x = Marker->Position.x;
-            OutPos->y = Marker->Position.y;
-            OutPos->z = Marker->Position.z;
-            CachedWaypointPos.x = Marker->Position.x;
-            CachedWaypointPos.y = Marker->Position.y;
-            CachedWaypointPos.z = Marker->Position.z;
+            *OutPos = Marker->Position;
+            CachedWaypointPos = Marker->Position;
             CachedWaypointSystem = *OutSystem;
             CachedWaypointHash = Hash;
             return true;
@@ -931,13 +893,9 @@ bool NeuroNetNavMap::ResolveBestPathWaypoint(int Index, Vector* OutPos, unsigned
                     continue;
                 if (Object.DockWith != BaseId)
                     continue;
-                OutPos->x = Object.Pos.x;
-                OutPos->y = Object.Pos.y;
-                OutPos->z = Object.Pos.z;
+                *OutPos = Object.Pos;
                 *OutSystem = System->GetId();
-                CachedWaypointPos.x = OutPos->x;
-                CachedWaypointPos.y = OutPos->y;
-                CachedWaypointPos.z = OutPos->z;
+                CachedWaypointPos = *OutPos;
                 CachedWaypointSystem = *OutSystem;
                 CachedWaypointHash = Hash;
                 return true;
@@ -997,9 +955,7 @@ bool NeuroNetNavMap::RefreshWaypointItems()
             (Item->Position.z == Pos.z) && Item->Variant == Number)
             continue;
 
-        Item->Position.x = Pos.x;
-        Item->Position.y = Pos.y;
-        Item->Position.z = Pos.z;
+        Item->Position = Pos;
         Item->Variant = Number;
         bMoved = 1;
     }
@@ -1048,9 +1004,7 @@ bool NeuroNetNavMap::RefreshWaypointItems()
         {
             Vector Resolved;
             bResolved = ResolveBestPathWaypoint(Index, &Resolved, &SystemId);
-            Pos.x = Resolved.x;
-            Pos.y = Resolved.y;
-            Pos.z = Resolved.z;
+            Pos = Resolved;
         }
         if (!bResolved)
         {
@@ -1072,9 +1026,7 @@ bool NeuroNetNavMap::RefreshWaypointItems()
             (Item->Position.z == Scaled[2]))
             continue;
 
-        Item->Position.x = Scaled[0];
-        Item->Position.y = Scaled[1];
-        Item->Position.z = Scaled[2];
+        Item->Position = {Scaled[0], Scaled[1], Scaled[2]};
         bMoved = 1;
         bPathChanged = 1;
     }
@@ -1276,8 +1228,7 @@ void NeuroNetNavMap::PlaceItems()
                                static_cast<double>(kNavMapDegToRad);
         float const RadiansF = static_cast<float>(Radians);
         Transform Xform;
-        memcpy(&Xform, Engine->GetInstanceTransform(Item->Mesh.EngineInstance),
-               sizeof(Xform));
+        Xform = *Engine->GetInstanceTransform(Item->Mesh.EngineInstance);
         double const Cos = cos(Radians);
         double const Sin = sin(static_cast<double>(RadiansF));
         Xform.Rotation.E[0][2] = 0.0f;
@@ -1705,9 +1656,7 @@ void NeuroNetNavMap::Update()
             if (!(Pos.x == PlayerItem->Position.x) || !(Pos.y == PlayerItem->Position.y) ||
                 !(Pos.z == PlayerItem->Position.z) || !(PlayerItem->Heading == Heading))
             {
-                PlayerItem->Position.x = Pos.x;
-                PlayerItem->Position.y = Pos.y;
-                PlayerItem->Position.z = Pos.z;
+                PlayerItem->Position = Pos;
                 PlayerItem->Heading = Heading;
                 bRebuild = 1;
             }

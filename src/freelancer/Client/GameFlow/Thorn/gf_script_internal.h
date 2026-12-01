@@ -10,9 +10,7 @@ namespace
 {
     void SetIdentityCsys(Csys& Out)
     {
-        Out.Pos.x = 0.0f;
-        Out.Pos.y = 0.0f;
-        Out.Pos.z = 0.0f;
+        Out.Pos = {0.0f, 0.0f, 0.0f};
         int Row = 0;
         for (Row = 0; Row < 3; ++Row)
         {

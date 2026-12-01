@@ -54,10 +54,8 @@ namespace
     void StoreWorldView(FTurretCamera* Cam, const Transform* View)
     {
         FSpaceCamera* const Space = SpaceCameraOf(Cam);
-        memcpy(&Space->World, &View->Rotation, 9 * sizeof(float));
-        Space->WorldPos.x = View->Translation.x;
-        Space->WorldPos.y = View->Translation.y;
-        Space->WorldPos.z = View->Translation.z;
+        Space->World = View->Rotation;
+        Space->WorldPos = View->Translation;
     }
 }
 
@@ -197,7 +195,7 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
 
     // The ship's rotation turned by -yaw (columns 0 and 2; cos rounded to float, sin kept double).
     Matrix M;
-    memcpy(&M, ShipRot, sizeof(M));
+    M = *ShipRot;
     {
         const double Angle = -static_cast<double>(this->Yaw);
         const float CosA = static_cast<float>(cos(Angle));
@@ -245,7 +243,7 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
     IObjRW* const Again = GameCameraGetTarget(Hud);
     Vector const& ShipPos = Again->get_position();
 
-    memcpy(&OutView->Rotation, &M, 9 * sizeof(float));
+    OutView->Rotation = M;
     OutView->Translation.x = Offset.x + ShipPos.x;
     OutView->Translation.y = Offset.y + ShipPos.y;
     OutView->Translation.z = Offset.z + ShipPos.z;
@@ -354,9 +352,7 @@ bool FTurretCamera::Load(const char* CockpitIniPath)
                 const float X = Reader.get_value_float(0);
                 const float Y = Reader.get_value_float(1);
                 const float Z = Reader.get_value_float(2);
-                Tether.x = X;
-                Tether.y = Y;
-                Tether.z = Z;
+                Tether = {X, Y, Z};
             }
             else if (Reader.is_value("yaw_rotate_speed"))
             {

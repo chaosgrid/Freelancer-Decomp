@@ -547,9 +547,7 @@ void NavBar::LayoutTabs(bool bAnimate)
                 ++Offset;
                 Button.Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&End), 0);
             }
-            Button.Position.x = End.x;
-            Button.Position.y = End.y;
-            Button.Position.z = End.z;
+            Button.Position = End;
         }
         if (Button.Type == kHotspotFrontDesk)
             DeskTab = &Button;
@@ -1914,9 +1912,7 @@ void NavBar::MakeScaledBackground(float Scale, char const* Mesh, Vector const* P
     Transform Xform;
     MatrixSetIdentity(Xform.Rotation);
     const Transform* const CurrentTransform = DALib::g_Engine->GetInstanceTransform(Instance);
-    Xform.Translation.x = CurrentTransform->Translation.x;
-    Xform.Translation.y = CurrentTransform->Translation.y;
-    Xform.Translation.z = CurrentTransform->Translation.z;
+    Xform.Translation = CurrentTransform->Translation;
     if (G_NavBarMath == nullptr)
         G_NavBarMath = Acquire3DMathEngine();
     G_NavBarMath->Scale(Xform.Rotation, Xform.Rotation, Scale);

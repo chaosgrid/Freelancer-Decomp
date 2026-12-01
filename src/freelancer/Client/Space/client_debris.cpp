@@ -68,9 +68,7 @@ FDebrisArch::FDebrisArch()
     Explosion.clear();
     Trail.clear();
     LinearDrag = 0.0f;
-    AngularDrag.x = 0.0f;
-    AngularDrag.y = 0.0f;
-    AngularDrag.z = 0.0f;
+    AngularDrag = {0.0f, 0.0f, 0.0f};
 }
 
 bool ReadDebrisArch(INI_Reader* Reader, bool bQuiet)
@@ -129,9 +127,7 @@ bool ReadDebrisArch(INI_Reader* Reader, bool bQuiet)
             float const Z = Reader->get_value_float(2);
             float const Y = Reader->get_value_float(1);
             float const X = Reader->get_value_float(0);
-            Arch.AngularDrag.x = X;
-            Arch.AngularDrag.y = Y;
-            Arch.AngularDrag.z = Z;
+            Arch.AngularDrag = {X, Y, Z};
         }
     }
 
@@ -338,18 +334,14 @@ void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
         Matrix const Look = LookMatrix(Velocity);
         Transform World;
         World.Rotation = Look;
-        World.Translation.x = Where.x;
-        World.Translation.y = Where.y;
-        World.Translation.z = Where.z;
+        World.Translation = Where;
 
         // The inverse of the object's frame: rotation transposed (FUN_00447b60), translation
         // -(M^T * P) (FUN_00447be0); FUN_00447bb0 packs the two.
         Transform const& ObjectFrame = reinterpret_cast<Transform const&>(get_orientation());
         Matrix const& Rotation = ObjectFrame.Rotation;
         Vector ObjectPos;
-        ObjectPos.x = ObjectFrame.Translation.x;
-        ObjectPos.y = ObjectFrame.Translation.y;
-        ObjectPos.z = ObjectFrame.Translation.z;
+        ObjectPos = ObjectFrame.Translation;
         Vector Rotated;
         ShipTransposeRotate(Rotated, Rotation, ObjectPos);
         Transform Inverse;
@@ -387,9 +379,7 @@ void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
         }
         else
         {
-            Inertia.x = 0.0f;
-            Inertia.y = 0.0f;
-            Inertia.z = 0.0f;
+            Inertia = {0.0f, 0.0f, 0.0f};
         }
         Vector Angular;
         Angular.x = Arch->AngularDrag.x / Inertia.x;
@@ -443,9 +433,7 @@ FClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::Root* Arch,
     Parms.bPhysicalUnmoveable = 0;
     Parms.bEnableCollisions = 1;
     Parms.bHasInertia = 0;
-    Parms.Inertia.x = 0.0f;
-    Parms.Inertia.y = 0.0f;
-    Parms.Inertia.z = 0.0f;
+    Parms.Inertia = {0.0f, 0.0f, 0.0f};
     Parms.Name[0] = '\0';
     Parms.SystemId = StarSysGetActiveSystemId();
     PhySys::BuildIVP_Real(Simple, Parms);

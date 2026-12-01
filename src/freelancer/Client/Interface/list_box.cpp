@@ -192,11 +192,9 @@ void ListBox::Draw()
                 int Overflow = 0;
                 if (TextExtent[0] > BoxWidth)
                     Overflow = TextExtent[0] - BoxWidth;
-                // Paint takes the overflow as a float in its third dword.
+                // Paint takes the overflow as its right trim.
                 float const OverflowF = static_cast<float>(Overflow);
-                void* OverflowArg = nullptr;
-                memcpy(&OverflowArg, &OverflowF, sizeof(OverflowF));
-                Row->Paint(Origin, nullptr, OverflowArg);
+                Row->Paint(Origin, 0.0f, OverflowF);
             }
         }
 

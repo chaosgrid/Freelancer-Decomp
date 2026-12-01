@@ -168,12 +168,8 @@ void FogApplyColorAndRange(float const* Rgb3, float FogStart, float FogEnd)
     Packed = (Packed << 8) | static_cast<unsigned>(B);
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGCOLOR, static_cast<int>(Packed));
 
-    int FogStartBits = 0;
-    int FogEndBits = 0;
-    memcpy(&FogStartBits, &FogStart, sizeof(float));
-    memcpy(&FogEndBits, &FogEnd, sizeof(float));
-    DALib::g_Pipeline->SetRenderState(D3DRS_FOGSTART, FogStartBits);
-    DALib::g_Pipeline->SetRenderState(D3DRS_FOGEND, FogEndBits);
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGSTART, BitCast<int>(FogStart));
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGEND, BitCast<int>(FogEnd));
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 1);
 }
 
@@ -353,9 +349,7 @@ namespace
                                    Vector const& MinCorner, Vector const& MaxCorner,
                                    float const* Weights, int WeightCount)
     {
-        Puff->Position.x = Sample.x;
-        Puff->Position.y = Sample.y;
-        Puff->Position.z = Sample.z;
+        Puff->Position = Sample;
 
         // Constants: double 0x005e0bd8, double(0.8f) 0x005e0bd0.
         int const RSize = rand();
@@ -524,9 +518,7 @@ namespace
         float CullDistSq = static_cast<float>(static_cast<double>(Radius) * Radius *
                                               static_cast<double>(kCloudsCullSlack));
         Vector AheadLocal;
-        AheadLocal.x = 0.0f;
-        AheadLocal.y = 0.0f;
-        AheadLocal.z = -Ahead;
+        AheadLocal = {0.0f, 0.0f, -Ahead};
 
         // Cloud centre +0xf4 = the camera transform applied to that vector.
         Transform const* const CamXf = reinterpret_cast<Transform const*>(Cam->GetOrientation());
@@ -2588,9 +2580,7 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
     ICamera* const Cam = Camera;
     const Vector* const CamPosPtr = Cam->GetPosition();
     Vector CamPos;
-    CamPos.x = CamPosPtr->x;
-    CamPos.y = CamPosPtr->y;
-    CamPos.z = CamPosPtr->z;
+    CamPos = *CamPosPtr;
     // The camera's cut flag, byte +0xbc of the camera object (FSpaceCamera::bCut, raised by
     // FUN_0054bd50 when the view jumps); retail reads it raw.
     unsigned char const CameraCut = Camera->bCut;
@@ -2742,11 +2732,9 @@ namespace
     // FUN_005074e0 also inlines the same sequence twice.
     double NebulaInvSqrt(float X)
     {
-        int XBits = 0;
-        memcpy(&XBits, &X, sizeof(XBits));
+        int XBits = BitCast<int>(X);
         int const YBits = 0x5f3759df - (XBits >> 1);
-        float Y = 0.0f;
-        memcpy(&Y, &YBits, sizeof(Y));
+        float Y = BitCast<float>(YBits);
         return (1.5f - static_cast<double>(Y) * Y * X * 0.5f) * Y;
     }
 
@@ -2770,9 +2758,7 @@ namespace
         Edge->y = static_cast<float>(Edge->y * Inv);
         Edge->z = static_cast<float>(Edge->z * Inv);
         Vector Dir;
-        Dir.x = Edge->x;
-        Dir.y = Edge->y;
-        Dir.z = Edge->z;
+        Dir = *Edge;
         float const Reach = Zone->GetRadiusAlong(Dir) * 1.15f;
         double const Scale = Reach / Vec3Length(Edge);
         Edge->x = static_cast<float>(Edge->x * Scale);
@@ -2805,23 +2791,15 @@ void FNebulaEffect::DrawFillSheets(float CamX, float CamY, float CamZ)
     float ExtA;
     if (Size.x > Size.z)
     {
-        AxisA.x = Col0.x;
-        AxisA.y = Col0.y;
-        AxisA.z = Col0.z;
+        AxisA = Col0;
         ExtA = Size.x;
-        AxisB.x = Col2.x;
-        AxisB.y = Col2.y;
-        AxisB.z = Col2.z;
+        AxisB = Col2;
     }
     else
     {
-        AxisA.x = Col2.x;
-        AxisA.y = Col2.y;
-        AxisA.z = Col2.z;
+        AxisA = Col2;
         ExtA = Size.z;
-        AxisB.x = Col0.x;
-        AxisB.y = Col0.y;
-        AxisB.z = Col0.z;
+        AxisB = Col0;
     }
 
     Vector Look;
@@ -2981,9 +2959,7 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
     // Zone sphere in view space; a ClassifySphere result below 3 draws nothing.
     {
         Vector ZoneWorld;
-        ZoneWorld.x = ZonePos.x;
-        ZoneWorld.y = ZonePos.y;
-        ZoneWorld.z = ZonePos.z;
+        ZoneWorld = ZonePos;
         Vector ZoneView = {};
         AcquireNebulaMath()->InverseTransform(ZoneView, View, ZoneWorld);
         float const Center[3] = { ZoneView.x, ZoneView.y, ZoneView.z };
@@ -3119,9 +3095,7 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
 
         // A point on or behind the eye plane is skipped.
         Vector PWorld;
-        PWorld.x = P[0];
-        PWorld.y = P[1];
-        PWorld.z = P[2];
+        PWorld = {P[0], P[1], P[2]};
         Vector PView = {};
         AcquireNebulaMath()->InverseTransform(PView, View, PWorld);
         float const Depth = -PView.z;

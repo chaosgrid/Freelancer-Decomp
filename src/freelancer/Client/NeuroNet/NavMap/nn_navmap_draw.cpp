@@ -277,16 +277,12 @@ namespace
     void BindMapModelview(NeuroNetNavMap const* Map, float Depth)
     {
         Transform Offset;
-        memcpy(&Offset.Rotation, &Map->MapRotation, sizeof(Offset.Rotation));
-        Offset.Translation.x = 0.0f;
-        Offset.Translation.y = 0.0f;
-        Offset.Translation.z = Depth;
+        Offset.Rotation = Map->MapRotation;
+        Offset.Translation = {0.0f, 0.0f, Depth};
         Transform Model;
-        memcpy(&Model.Rotation, &Map->MapRotation, sizeof(Model.Rotation));
+        Model.Rotation = Map->MapRotation;
         Vector Zero;
-        Zero.x = 0.0f;
-        Zero.y = 0.0f;
-        Zero.z = 0.0f;
+        Zero = {0.0f, 0.0f, 0.0f};
         I3DMathEngine* const Math = NavMapMath();
         Math->TransformXform(Model.Translation, Offset, Zero);
         Win3DBindModelview(nullptr, &Model); // FUN_00422690
@@ -327,7 +323,7 @@ namespace
     // HalfZ * (Zoom - 1) stays unrounded.
     struct FNavMapFrame
     {
-        float Origin[3];
+        Vector Origin;
         float Size[3];
     };
 
@@ -350,9 +346,9 @@ namespace
         float const Pan1 = static_cast<float>(static_cast<double>(Map->PanOffset.y) * Zoom);
         float const Pan2 = static_cast<float>(static_cast<double>(Map->PanOffset.z) * Zoom);
         FNavMapFrame Frame;
-        Frame.Origin[0] = static_cast<float>(Pan0 + static_cast<double>(Base0));
-        Frame.Origin[1] = static_cast<float>(static_cast<double>(Pan1) + static_cast<double>(Base1));
-        Frame.Origin[2] = static_cast<float>(static_cast<double>(Pan2) + Base2);
+        Frame.Origin.x = static_cast<float>(Pan0 + static_cast<double>(Base0));
+        Frame.Origin.y = static_cast<float>(static_cast<double>(Pan1) + static_cast<double>(Base1));
+        Frame.Origin.z = static_cast<float>(static_cast<double>(Pan2) + Base2);
         Frame.Size[0] = static_cast<float>(static_cast<double>(Map->MapSize.x) * Zoom);
         Frame.Size[1] = static_cast<float>(static_cast<double>(Map->MapSize.y) * Zoom);
         Frame.Size[2] = static_cast<float>(static_cast<double>(Map->MapSize.z) * Zoom);
@@ -362,21 +358,21 @@ namespace
     // A point in map units to the map frame, in place (the builders' projection loops, e.g.
     // FUN_00498bd0): x from (EX + x) / 2EX, y from 1 - (EZ + z) / 2EZ,
     // z the frame's depth. 2EX / 2EZ are rounded to float here (they are not in FUN_004a1ce0).
-    void ProjectToFrame(NeuroNetNavMap const* Map, FNavMapFrame const& Frame, float* Point)
+    void ProjectToFrame(NeuroNetNavMap const* Map, FNavMapFrame const& Frame, Vector& Point)
     {
         float const ExtentX = Map->MapExtentX;
         float const ExtentZ = Map->MapExtentZ;
         float const TwoX = static_cast<float>(static_cast<double>(ExtentX) + static_cast<double>(ExtentX));
         float const TwoZ = static_cast<float>(static_cast<double>(ExtentZ) + static_cast<double>(ExtentZ));
-        double const X = (static_cast<double>(ExtentX) + static_cast<double>(Point[0])) /
-                         static_cast<double>(TwoX) * static_cast<double>(Frame.Size[0]);
-        double const Y = (kNavMapOne - (static_cast<double>(ExtentZ) + static_cast<double>(Point[2])) /
-                                           static_cast<double>(TwoZ)) *
-                         static_cast<double>(Frame.Size[1]);
-        Point[0] = static_cast<float>(static_cast<double>(Frame.Origin[0]) + X);
-        Point[1] = static_cast<float>(static_cast<double>(Frame.Origin[1]) + Y);
-        Point[2] = static_cast<float>(static_cast<double>(Frame.Size[2]) +
-                                      static_cast<double>(Frame.Origin[2]));
+        double const X = (static_cast<double>(ExtentX) + static_cast<double>(Point.x)) /
+                        static_cast<double>(TwoX) * static_cast<double>(Frame.Size[0]);
+        double const Y = (kNavMapOne - (static_cast<double>(ExtentZ) + static_cast<double>(Point.z)) /
+                                          static_cast<double>(TwoZ)) *
+                        static_cast<double>(Frame.Size[1]);
+        Point.x = static_cast<float>(static_cast<double>(Frame.Origin.x) + X);
+        Point.y = static_cast<float>(static_cast<double>(Frame.Origin.y) + Y);
+        Point.z = static_cast<float>(static_cast<double>(Frame.Size[2]) +
+                                      static_cast<double>(Frame.Origin.z));
     }
 
     // The zone's own visit byte (IZone slot 0x80) or'ed with the visit map's flags
@@ -543,13 +539,13 @@ namespace
     // The jitter FUN_0049b600 gives a terrain point unless the zone is a 0x30000 one
     // : from v = ftol(x), x += ((v & 0xff) - 0x80) << 5 and
     // y += ((v >> 3) & 0x1fe0) - 0x1000 (arithmetic shift).
-    void JitterTerrainPoint(float* Point)
+    void JitterTerrainPoint(Vector& Point)
     {
-        int const Whole = static_cast<int>(Point[0]); // ftol
-        int const JitterX = ((Whole & 0xff) - 0x80) << 5;
-        Point[0] = static_cast<float>(static_cast<double>(JitterX) + static_cast<double>(Point[0]));
+        int const Whole = static_cast<int>(Point.x); // ftol
+       int const JitterX = ((Whole & 0xff) - 0x80) << 5;
+        Point.x = static_cast<float>(static_cast<double>(JitterX) + static_cast<double>(Point.x));
         int const JitterY = ((Whole >> 3) & 0x1fe0) - 0x1000;
-        Point[1] = static_cast<float>(static_cast<double>(JitterY) + static_cast<double>(Point[1]));
+        Point.y = static_cast<float>(static_cast<double>(JitterY) + static_cast<double>(Point.y));
     }
 
     // A zone's transform as FUN_0049b600 / FUN_0049c740 use it: IZone slot 0x0c with the
@@ -557,7 +553,7 @@ namespace
     Transform ZoneMapTransform(Universe::IZone const* Zone, float SystemScale)
     {
         Transform Xform;
-        memcpy(&Xform, &Zone->GetTransform(), sizeof(Xform));
+        Xform = Zone->GetTransform();
         Xform.Translation.x = static_cast<float>(static_cast<double>(Xform.Translation.x) *
                                                  static_cast<double>(SystemScale));
         Xform.Translation.z = static_cast<float>(static_cast<double>(Xform.Translation.z) *
@@ -579,7 +575,7 @@ namespace
     // The ellipse point of the zone outlines (FUN_0049b600, FUN_0049c740): the direction (sin, 0, cos) of Angle through IZone slot 0x40,
     // times SystemScale, about the zone's scaled position.
     void ZoneEllipsePoint(Universe::IZone const* Zone, float Angle, float SystemScale,
-                          Transform const& Xform, float* OutPoint)
+                          Transform const& Xform, Vector& OutPoint)
     {
         Vector Dir;
         Dir.x = static_cast<float>(sin(static_cast<double>(Angle)));
@@ -588,26 +584,22 @@ namespace
         double const Radius = static_cast<double>(Zone->GetRadiusAlong(Dir)) * static_cast<double>(SystemScale);
         float const Mid = static_cast<float>(static_cast<double>(Dir.y) * Radius);
         float const Far = static_cast<float>(static_cast<double>(Dir.z) * Radius);
-        OutPoint[0] = static_cast<float>(static_cast<double>(Dir.x) * Radius +
-                                         static_cast<double>(Xform.Translation.x));
-        OutPoint[1] = static_cast<float>(static_cast<double>(Mid) +
-                                         static_cast<double>(Xform.Translation.y));
-        OutPoint[2] = static_cast<float>(static_cast<double>(Far) +
-                                         static_cast<double>(Xform.Translation.z));
+        OutPoint.x = static_cast<float>(static_cast<double>(Dir.x) * Radius +
+                                        static_cast<double>(Xform.Translation.x));
+        OutPoint.y = static_cast<float>(static_cast<double>(Mid) +
+                                        static_cast<double>(Xform.Translation.y));
+        OutPoint.z = static_cast<float>(static_cast<double>(Far) +
+                                        static_cast<double>(Xform.Translation.z));
     }
 
     // TransformXform of a local point through Xform into OutPoint.
-    void TransformPoint(Transform const& Xform, float X, float Y, float Z, float* OutPoint)
+    void TransformPoint(Transform const& Xform, float X, float Y, float Z, Vector& OutPoint)
     {
         Vector Local;
-        Local.x = X;
-        Local.y = Y;
-        Local.z = Z;
+        Local = {X, Y, Z};
         Vector World;
         NavMapMath()->TransformXform(World, Xform, Local); // slot 10 (+0x28)
-        OutPoint[0] = World.x;
-        OutPoint[1] = World.y;
-        OutPoint[2] = World.z;
+        OutPoint = World;
     }
 }
 
@@ -813,8 +805,7 @@ void NeuroNetNavMap::Draw()
                     // No number -- drawn at 0.4 of its size, the
                     // transform put back after.
                     Transform Saved;
-                    memcpy(&Saved, Engine->GetInstanceTransform(Item->Mesh.EngineInstance),
-                           sizeof(Saved));
+                    Saved = *Engine->GetInstanceTransform(Item->Mesh.EngineInstance);
                     Transform Scaled = Saved;
                     NavMapMath()->Scale(Scaled.Rotation, Scaled.Rotation,
                                         kNavMapPlainMarkerScale); // slot 4
@@ -830,7 +821,7 @@ void NeuroNetNavMap::Draw()
                 // at the marker's position -- one digit, or two either side.
                 DrawHolder(&Item->Mesh, &Camera, 0x308);
                 Vector Pos;
-                memcpy(&Pos, Engine->GetInstancePosition(Item->Mesh.EngineInstance), sizeof(Pos));
+                Pos = *Engine->GetInstancePosition(Item->Mesh.EngineInstance);
                 if (Number < 10)
                 {
                     FClientMeshHolder* const Digit = &DigitMeshes[Number];
@@ -869,12 +860,10 @@ void NeuroNetNavMap::Draw()
         // flat at depth -0.71 (identity rotation), its transform put back after.
         IEngine* const Engine = DALib::g_Engine;
         Transform Saved;
-        memcpy(&Saved, Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance), sizeof(Saved));
+        Saved = *Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance);
         Transform Flat;
         MatrixSetIdentity(Flat.Rotation);
-        Flat.Translation.x = 0.0f;
-        Flat.Translation.y = 0.0f;
-        Flat.Translation.z = kNavMapFlatDepth;
+        Flat.Translation = {0.0f, 0.0f, kNavMapFlatDepth};
         Engine->SetInstanceMatrix(ZoomedMapMesh.EngineInstance, &Flat);
         Engine->UpdateInstance(ZoomedMapMesh.EngineInstance, 0, nullptr);
         DrawHolder(&ZoomedMapMesh, &Camera, 0x300);
@@ -889,8 +878,7 @@ void NeuroNetNavMap::Draw()
                 LegendMesh.LoadFromPath(kNavMapLegendMesh, 0, false); // FUN_0059ec80
                 Engine->SetInstancePosition(LegendMesh.EngineInstance, &MeshPosition);
                 Transform Legend;
-                memcpy(&Legend, Engine->GetInstanceTransform(LegendMesh.EngineInstance),
-                       sizeof(Legend));
+                Legend = *Engine->GetInstanceTransform(LegendMesh.EngineInstance);
                 Legend.Rotation.E[0][0] = static_cast<float>(
                     static_cast<double>(Legend.Rotation.E[0][0]) * kNavMapLegendScaleX);
                 Legend.Rotation.E[1][1] = static_cast<float>(
@@ -976,7 +964,7 @@ void NeuroNetNavMap::Draw()
                                     static_cast<double>(WinCamera->ZNear));
         Near.z = -WinCamera->ZNear;
         Matrix CameraRotation;
-        memcpy(&CameraRotation, &WinCamera->World, sizeof(CameraRotation)); // DAT_0067dbfc
+        CameraRotation = WinCamera->World; // DAT_0067dbfc
         Vector Rotated;
         NavMapMath()->TransformMatrix(Rotated, CameraRotation, Near); // slot 11 (+0x2c)
         double const Length = sqrt(static_cast<double>(Rotated.x) * static_cast<double>(Rotated.x) +
@@ -1085,9 +1073,9 @@ void NeuroNetNavMap::DrawJumpLinks()
         // Both ends' instance positions (FUN_00420fb0), From copied
         // before To is read.
         Vector From;
-        memcpy(&From, Link->From->Mesh.GetPosition(), sizeof(From));
+        From = *Link->From->Mesh.GetPosition();
         Vector To;
-        memcpy(&To, Link->To->Mesh.GetPosition(), sizeof(To));
+        To = *Link->To->Mesh.GetPosition();
         if (Link->Kind == kNavMapLinkPlain)
         {
             // A plain link, blue {00,40,80,ff} fading to {00,10,20,00}.
@@ -1154,9 +1142,9 @@ void NeuroNetNavMap::DrawRouteLines()
                 continue;
         }
         Vector FromPos;
-        memcpy(&FromPos, From->Mesh.GetPosition(), sizeof(FromPos));
+        FromPos = *From->Mesh.GetPosition();
         Vector ToPos;
-        memcpy(&ToPos, To->Mesh.GetPosition(), sizeof(ToPos));
+        ToPos = *To->Mesh.GetPosition();
         memcpy(Edge, &G_NnPaletteViolet, sizeof(Edge));
         Edge[3] = 0;
         NavMapDrawTexturedBand(&FromPos.x, &ToPos.x,
@@ -1190,9 +1178,9 @@ void NeuroNetNavMap::DrawRouteLines()
                 continue;
         }
         Vector FromPos;
-        memcpy(&FromPos, From->Mesh.GetPosition(), sizeof(FromPos));
+        FromPos = *From->Mesh.GetPosition();
         Vector ToPos;
-        memcpy(&ToPos, To->Mesh.GetPosition(), sizeof(ToPos));
+        ToPos = *To->Mesh.GetPosition();
         memcpy(Edge, &G_NnPaletteViolet, sizeof(Edge));
         Edge[3] = 0;
         NavMapDrawTexturedBand(&FromPos.x, &ToPos.x,
@@ -1447,16 +1435,14 @@ void NeuroNetNavMap::DrawItemLabel(IFont* Font, FNavMapItem* Item)
     else
     {
         Vector Point;
-        Point.x = X;
-        Point.y = LiftedY;
-        Point.z = Depth;
+        Point = {X, LiftedY, Depth};
         float PointX = 0.0f;
         float PointY = 0.0f;
         TextWinProjectPoint(&Point, &PointX, &PointY);
         Origin.X = PointX;
         Origin.Y = PointY;
     }
-    Origin.DrawChildren(Item->Label, nullptr, nullptr); // FUN_004143c0
+    Origin.DrawChildren(Item->Label, 0.0f, 0.0f); // FUN_004143c0
 }
 
 bool NeuroNetNavMap::PlaceLabel(float* X, float* Y, float W, float H, FNavMapItem* Item)
@@ -1681,9 +1667,7 @@ void NeuroNetNavMap::DrawGroupMarkers()
         Marker.Rotation.E[2][1] = 0.0f;
         Marker.Rotation.E[2][2] = 1.0f;
         NavMapMath()->Scale(Marker.Rotation, Marker.Rotation, MarkerScale); // slot 4 (+0x10)
-        Marker.Translation.x = PointX;
-        Marker.Translation.y = PointY;
-        Marker.Translation.z = kNavMapZoneDepth;
+        Marker.Translation = {PointX, PointY, kNavMapZoneDepth};
         Engine->SetInstanceMatrix(GroupMarkerMesh.EngineInstance, &Marker); // +0x9c
         Engine->UpdateInstance(GroupMarkerMesh.EngineInstance, 0, nullptr); // +0x6c
         DrawHolder(&GroupMarkerMesh, &Camera, 0x308);
@@ -1866,7 +1850,7 @@ bool NeuroNetNavMap::BuildZoneShading()
         Transform const Xform = ZoneMapTransform(Zone, SystemScale);
         unsigned const Shape = Zone->GetShape();
 
-        float Points[38][3];
+        Vector Points[38];
         int PointCount = 0;
         if (Shape == 1)
         {
@@ -1879,7 +1863,7 @@ bool NeuroNetNavMap::BuildZoneShading()
                 TransformPoint(Xform, LocalX, 0.0f, LocalZ, Points[Index]);
                 Angle = static_cast<float>(static_cast<double>(Angle) + static_cast<double>(kNavMapStep16));
             }
-            memcpy(Points[16], &Xform.Translation, sizeof(Points[16]));
+            Points[16] = Xform.Translation;
             PointCount = 17;
         }
         else if (Shape == 2)
@@ -1891,7 +1875,7 @@ bool NeuroNetNavMap::BuildZoneShading()
                 ZoneEllipsePoint(Zone, Angle, SystemScale, Xform, Points[Index]);
                 Angle = static_cast<float>(static_cast<double>(Angle) + static_cast<double>(kNavMapStep16));
             }
-            memcpy(Points[16], &Xform.Translation, sizeof(Points[16]));
+            Points[16] = Xform.Translation;
             PointCount = 17;
         }
         else if (Shape == 3)
@@ -1960,8 +1944,8 @@ bool NeuroNetNavMap::BuildZoneShading()
                                static_cast<float>(static_cast<double>(Radius) * CosA), Points[21 + Index]);
                 Angle = static_cast<float>(static_cast<double>(Angle) + static_cast<double>(kNavMapStep16));
             }
-            memcpy(Points[20], &Top.Translation, sizeof(Points[20]));
-            memcpy(Points[37], &Bottom.Translation, sizeof(Points[37]));
+            Points[20] = Top.Translation;
+            Points[37] = Bottom.Translation;
             PointCount = 38;
         }
         else
@@ -1982,9 +1966,9 @@ bool NeuroNetNavMap::BuildZoneShading()
             return true;
         for (int Index = 0; Index < PointCount; ++Index)
         {
-            Vertex->X = Points[Index][0];
-            Vertex->Y = Points[Index][1];
-            Vertex->Z = Points[Index][2];
+            Vertex->X = Points[Index].x;
+            Vertex->Y = Points[Index].y;
+            Vertex->Z = Points[Index].z;
             Vertex->Diffuse = Argb;
             ++Vertex;
         }
@@ -2257,7 +2241,7 @@ bool NeuroNetNavMap::BuildTerrainPatches()
         Vector const Size = ZoneMapSize(Zone, SystemScale);
         Transform const Xform = ZoneMapTransform(Zone, SystemScale);
         unsigned const ZoneShape = Zone->GetShape();
-        float Points[33][3];
+        Vector Points[33];
         if (ZoneShape == Universe::ZoneShapeSphere)
         {
             // 32 points round the sphere's equator.
@@ -2289,7 +2273,7 @@ bool NeuroNetNavMap::BuildTerrainPatches()
             continue;
         }
         // The centre, jittered the same way.
-        memcpy(Points[32], &Xform.Translation, sizeof(Points[32]));
+        Points[32] = Xform.Translation;
         if (!bNoJitter)
             JitterTerrainPoint(Points[32]);
 
@@ -2306,19 +2290,19 @@ bool NeuroNetNavMap::BuildTerrainPatches()
                                              static_cast<double>(kNavMapTerrainUvScale));
         for (int Index = 0; Index < 32; ++Index)
         {
-            Vertex->X = Points[Index][0];
-            Vertex->Y = Points[Index][1];
-            Vertex->Z = Points[Index][2];
+            Vertex->X = Points[Index].x;
+            Vertex->Y = Points[Index].y;
+            Vertex->Z = Points[Index].z;
             Vertex->Diffuse = Argb;
-            Vertex->U = static_cast<float>((static_cast<double>(Points[Index][0]) -
-                                            static_cast<double>(Points[32][0])) * UvScale + kNavMapHalfD);
-            Vertex->V = static_cast<float>((static_cast<double>(Points[Index][1]) -
-                                            static_cast<double>(Points[32][1])) * UvScale + kNavMapHalfD);
+            Vertex->U = static_cast<float>((static_cast<double>(Points[Index].x) -
+                                            static_cast<double>(Points[32].x)) * UvScale + kNavMapHalfD);
+            Vertex->V = static_cast<float>((static_cast<double>(Points[Index].y) -
+                                            static_cast<double>(Points[32].y)) * UvScale + kNavMapHalfD);
             ++Vertex;
         }
-        Vertex->X = Points[32][0];
-        Vertex->Y = Points[32][1];
-        Vertex->Z = Points[32][2];
+        Vertex->X = Points[32].x;
+        Vertex->Y = Points[32].y;
+        Vertex->Z = Points[32].z;
         Vertex->Diffuse = Argb;
         Vertex->U = 0.5f;
         Vertex->V = 0.5f;
@@ -2406,9 +2390,7 @@ bool NeuroNetNavMap::BuildTradeLanes()
         return false;
 
     // The view it is built for, everything emptied.
-    TradeLaneCachePan.x = PanOffset.x;
-    TradeLaneCachePan.y = PanOffset.y;
-    TradeLaneCachePan.z = PanOffset.z;
+    TradeLaneCachePan = PanOffset;
     TradeLaneCacheZoom = ZoomScale;
     TradeLaneCacheSystem = CurrentSystem->GetId();
     TradeLaneCacheSegments = SegmentCount;
@@ -2433,10 +2415,10 @@ bool NeuroNetNavMap::BuildTradeLanes()
         FNavMapSegment const& Lane = LaneSegments[static_cast<size_t>(Segment)];
         Vector From;
         Vector To;
-        memcpy(&From, &Lane.Start, sizeof(From));
-        memcpy(&To, &Lane.End, sizeof(To));
-        ProjectToFrame(this, Frame, &From.x);
-        ProjectToFrame(this, Frame, &To.x);
+        From = Lane.Start;
+        To = Lane.End;
+        ProjectToFrame(this, Frame, From);
+        ProjectToFrame(this, Frame, To);
 
         // Six triangles' indices (two quads either side of the line).
         int const Base = TradeLaneVertexCount;
@@ -2502,7 +2484,7 @@ void NeuroNetNavMap::DrawZoneOutlines()
     // TransformXform, unlike BindMapModelview), the line state, one triangle list.
     Vector const Depth = {0.0f, 0.0f, kNavMapZoneDepth};
     Transform Model;
-    memcpy(&Model.Rotation, &MapRotation, sizeof(Model.Rotation));
+    Model.Rotation = MapRotation;
     Model.Translation = Depth;
     Win3DBindModelview(nullptr, &Model); // FUN_00422690(0, &Model)
     BeginOutlineBatch();
@@ -2536,7 +2518,7 @@ void NeuroNetNavMap::DrawZoneOutlines()
     Vector Origin;
     Win3DVec3Add(&Origin, &Shifted, &PanZoom); // FUN_00423b30
     FNavMapFrame Frame;
-    memcpy(Frame.Origin, &Origin, sizeof(Frame.Origin));
+    Frame.Origin = Origin;
     Frame.Size[0] = static_cast<float>(static_cast<double>(MapSize.x) * static_cast<double>(ZoomScale));
     Frame.Size[1] = static_cast<float>(static_cast<double>(MapSize.y) * static_cast<double>(ZoomScale));
     Frame.Size[2] = static_cast<float>(static_cast<double>(MapSize.z) * static_cast<double>(ZoomScale));
@@ -2558,7 +2540,7 @@ void NeuroNetNavMap::DrawZoneOutlines()
         // table 0x0049b5f0).
         Vector Size = ZoneMapSize(Zone, SystemScale);
         Transform const Xform = ZoneMapTransform(Zone, SystemScale);
-        float Points[16][3];
+        Vector Points[16];
         int PointCount = 0;
         switch (Zone->GetShape())
         {
@@ -2590,12 +2572,12 @@ void NeuroNetNavMap::DrawZoneOutlines()
                 Dir.x = static_cast<float>(sin(static_cast<double>(Angle)));
                 Dir.z = static_cast<float>(cos(static_cast<double>(Angle)));
                 double const Radius = Zone->GetRadiusAlong(Dir) * static_cast<double>(SystemScale);
-                Points[Index][0] = static_cast<float>(static_cast<double>(Dir.x) * Radius +
-                                                      static_cast<double>(Xform.Translation.x));
-                Points[Index][1] = static_cast<float>(static_cast<double>(Dir.y) * Radius +
-                                                      static_cast<double>(Xform.Translation.y));
-                Points[Index][2] = static_cast<float>(static_cast<double>(Dir.z) * Radius +
-                                                      static_cast<double>(Xform.Translation.z));
+                Points[Index].x = static_cast<float>(static_cast<double>(Dir.x) * Radius +
+                                                     static_cast<double>(Xform.Translation.x));
+                Points[Index].y = static_cast<float>(static_cast<double>(Dir.y) * Radius +
+                                                     static_cast<double>(Xform.Translation.y));
+                Points[Index].z = static_cast<float>(static_cast<double>(Dir.z) * Radius +
+                                                     static_cast<double>(Xform.Translation.z));
                 Angle = static_cast<float>(static_cast<double>(Angle) + static_cast<double>(kNavMapStep16));
             }
             break;
@@ -2642,15 +2624,15 @@ void NeuroNetNavMap::DrawZoneOutlines()
             for (int Index = 0; Index < PointCount - 1; ++Index)
             {
                 Vector From;
-                memcpy(&From, Points[Index], sizeof(From));
+                From = Points[Index];
                 Vector To;
-                memcpy(&To, Points[Index + 1], sizeof(To));
+                To = Points[Index + 1];
                 NavMapDrawBand(&From.x, &To.x, Centre, Edge, kNavMapOutlineWidth); // FUN_00498470
             }
             Vector Last;
-            memcpy(&Last, Points[PointCount - 1], sizeof(Last));
+            Last = Points[PointCount - 1];
             Vector First;
-            memcpy(&First, Points[0], sizeof(First));
+            First = Points[0];
             NavMapDrawBand(&Last.x, &First.x, Centre, Edge, kNavMapOutlineWidth);
             BatchPoints += PointCount;
         }

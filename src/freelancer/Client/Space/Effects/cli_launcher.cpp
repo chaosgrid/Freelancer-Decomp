@@ -101,7 +101,7 @@ namespace
 
     void CopyOwnerOrientation(Matrix* Out, CObject* OwnerObj)
     {
-        std::memcpy(Out, &OwnerObj->Orientation, sizeof(Matrix));
+        *Out = OwnerObj->Orientation;
     }
 
     float OwnerVelocityLength(CObject* OwnerObj)
@@ -445,7 +445,7 @@ void CliExplosionAttachLocalXform(FGameLight* ExplosionFx, int EngineIndex, Tran
     // FUN_005377c0 (on the game light). No null test inside: all eight retail call sites test
     // the light first.
     ExplosionFx->EngineIndex = EngineIndex;
-    std::memcpy(&ExplosionFx->LocalXform, LocalXform, sizeof(Transform));
+    ExplosionFx->LocalXform = *LocalXform;
 
     const float* const InstRaw = (const float*)
         DALib::g_Engine->GetInstanceTransform(EngineIndex);
@@ -499,9 +499,7 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
             G_BeamActivateMath->MulMatrix(Combined, OwnerT, LookM);
             LocalXform.Rotation = Combined;
         }
-        LocalXform.Translation.x = 0.0f;
-        LocalXform.Translation.y = 0.0f;
-        LocalXform.Translation.z = 0.0f;
+        LocalXform.Translation = {0.0f, 0.0f, 0.0f};
 
         // The companion's +0x58 const_effect; empty -> slot 92 only.
         ID_String const* const ConstEffect = Archetype::CliProjConstEffect(Companion);
@@ -980,9 +978,7 @@ void FCliLauncherFx::PlayMuzzleFx()
 
         // A white point light at the barrel with the flash radius.
         Vector Pos3;
-        Pos3.x = BarrelWs.x;
-        Pos3.y = BarrelWs.y;
-        Pos3.z = BarrelWs.z;
+        Pos3 = BarrelWs;
         unsigned char const Rgba[4] = {0xff, 0xff, 0xff, 0xff};
         FGameLight* const Light = GameLightCreatePoint(&Pos3, Rgba, Companion->FlashRadius);
         if (Light == nullptr)
@@ -1031,9 +1027,7 @@ void FCliLauncherFx::PlayMuzzleFx()
     // The barrel's frame as the local transform, on the barrel's part.
     Transform BarrelXform;
     MatrixCopyFromCommon(&BarrelXform.Rotation, Barrel->Orient);
-    BarrelXform.Translation.x = Barrel->Position.x;
-    BarrelXform.Translation.y = Barrel->Position.y;
-    BarrelXform.Translation.z = Barrel->Position.z;
+    BarrelXform.Translation = Barrel->Position;
     Effect->Attach(Host, Barrel->EngineIndex, &BarrelXform);
 
     if (Effect->FParticleEffect::Start(EffectArch) == 0)
@@ -1249,16 +1243,13 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
                         if (Target != nullptr)
                         {
                             Transform TargetXform;
-                            std::memcpy(&TargetXform, &Target->get_transform(),
-                                        sizeof(TargetXform));
+                            TargetXform = Target->get_transform();
                             if (G_FireLeadMath == nullptr)
                                 G_FireLeadMath = Acquire3DMathEngine();
                             Vector World;
                             G_FireLeadMath->TransformXform(
                                 World, TargetXform, *TargetPos);
-                            Aim.x = World.x;
-                            Aim.y = World.y;
-                            Aim.z = World.z;
+                            Aim = World;
                         }
                         bLeadAimed = true;
                         Launcher->FireDirect(&Aim);

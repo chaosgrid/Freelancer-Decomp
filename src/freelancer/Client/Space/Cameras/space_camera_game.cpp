@@ -240,9 +240,7 @@ void FGameCamera::GetVelocity(Vector* OutVelocity)
 {
     // 0x0051b700. Replaces the base's zero-vector stub LAB_0040f5d0, so a camera bound to a
     // moving ship reports a velocity while a free camera reports standing still.
-    OutVelocity->x = Velocity[0];
-    OutVelocity->y = Velocity[1];
-    OutVelocity->z = Velocity[2];
+    *OutVelocity = {Velocity[0], Velocity[1], Velocity[2]};
 }
 
 bool FHudCamera::IsFinished()

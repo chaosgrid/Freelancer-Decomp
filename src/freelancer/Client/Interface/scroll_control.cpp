@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, class ScrollControl.
 
 #include "Interface/scroll_control.h"
+#include "bit_cast.h"
 
 #include "Core/game_options.h"      // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"           // GetClientElapsedTime (FUN_0042d660)
@@ -99,9 +100,7 @@ namespace
         float const Y = Reader->get_value_float(1);
         float const X = Reader->get_value_float(0);
         float const Z = Reader->get_value_float(2);
-        Out->x = X;
-        Out->y = Y;
-        Out->z = Z;
+        *Out = {X, Y, Z};
     }
 
     // A flag key: get_value_float(0) != 0.0.
@@ -114,11 +113,9 @@ namespace
     // leaves the result unrounded on the x87 stack, the port returns double.
     double FastInvSqrt(float X)
     {
-        int Bits = 0;
-        memcpy(&Bits, &X, sizeof(Bits));
+        int Bits = BitCast<int>(X);
         Bits = 0x5f3759df - (Bits >> 1);
-        float Y = 0.0f;
-        memcpy(&Y, &Bits, sizeof(Y));
+        float Y = BitCast<float>(Bits);
         return (1.5 - static_cast<double>(Y) * Y * X * 0.5) * Y;
     }
 
@@ -127,11 +124,9 @@ namespace
     float FastLengthExtended(double Len2)
     {
         float const Len2Float = static_cast<float>(Len2);
-        int Bits = 0;
-        memcpy(&Bits, &Len2Float, sizeof(Bits));
+        int Bits = BitCast<int>(Len2Float);
         Bits = 0x5f3759df - (Bits >> 1);
-        float Y = 0.0f;
-        memcpy(&Y, &Bits, sizeof(Y));
+        float Y = BitCast<float>(Bits);
         return static_cast<float>((1.5 - static_cast<double>(Y) * Y * Len2 * 0.5) * Y * Len2);
     }
 
@@ -854,7 +849,7 @@ void ScrollControl::SetPosition(Vector const* NewPosition)
 void ScrollControl::SetOrientation(Matrix const* NewOrientation)
 {
     // FUN_00582ac0: straight into Win3D's orientation (not WinControl's SetOrientation).
-    memcpy(&Orientation, NewOrientation, sizeof(Orientation));
+    Orientation = *NewOrientation;
     UpdateLayout();
 }
 
@@ -1080,7 +1075,7 @@ bool ScrollControl::MouseEvent(FWin3DMouseEvent const* Event)
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix CamOrientation;
-    memcpy(&CamOrientation, &Cam->World, sizeof(CamOrientation));
+    CamOrientation = Cam->World;
     Vector World;
     ScrollControlMath()->TransformMatrix(World, CamOrientation, Local);
     double const Inv = 1.0 / sqrt((static_cast<double>(World.x) * World.x +
@@ -1173,9 +1168,7 @@ intptr_t ScrollControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         // WinControl::Offset (+0xa8) from the vector at A, then the layout.
         float const* const NewOffset = reinterpret_cast<float const*>(A);
-        Offset.x = NewOffset[0];
-        Offset.y = NewOffset[1];
-        Offset.z = NewOffset[2];
+        Offset = {NewOffset[0], NewOffset[1], NewOffset[2]};
         UpdateLayout();
         return 0;
     }

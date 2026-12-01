@@ -26,7 +26,7 @@ namespace
     // The shift on the Win3D camera now, and the camera state it replaced.
     float G_HudShift = 0.0f;
     float G_BaseScreenCenterX = 0.0f;
-    float G_BaseView[9] = {};
+    Matrix G_BaseView = {};
     Vector G_BaseViewPos = {};
 
     // Children that stay centred inside a shifted window: HUD_Status's special-mode captions
@@ -92,8 +92,8 @@ namespace
 
     void RestoreCamera(FSpaceCamera* Cam)
     {
-        memcpy(&Cam->View, G_BaseView, sizeof(G_BaseView));
-        memcpy(&Cam->ViewPos, &G_BaseViewPos, sizeof(G_BaseViewPos));
+        Cam->View = G_BaseView;
+        Cam->ViewPos = G_BaseViewPos;
         Cam->ScreenCenterX = G_BaseScreenCenterX;
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
@@ -114,8 +114,8 @@ namespace
         // row 2. A point at depth d = -z moves s*d sideways, which XScale (pixels per unit at
         // depth 1) turns into ShiftPx on screen at every depth.
         Cam->GetViewTransform();
-        memcpy(G_BaseView, &Cam->View, sizeof(G_BaseView));
-        memcpy(&G_BaseViewPos, &Cam->ViewPos, sizeof(G_BaseViewPos));
+        G_BaseView = Cam->View;
+        G_BaseViewPos = Cam->ViewPos;
         G_BaseScreenCenterX = Cam->ScreenCenterX;
 
         double const S = static_cast<double>(ShiftPx) / static_cast<double>(Cam->XScale);
@@ -175,7 +175,7 @@ bool WidescreenHudShearModelview(Transform const* In, Transform* Out)
         return false;
     FSpaceCamera const* const Cam = Win3DGetCamera();
     double const S = static_cast<double>(G_HudShift) / static_cast<double>(Cam->XScale);
-    memcpy(Out, In, sizeof(Transform));
+    *Out = *In;
     for (int Column = 0; Column < 3; ++Column)
     {
         Out->Rotation.E[0][Column] = static_cast<float>(static_cast<double>(In->Rotation.E[0][Column]) -
@@ -197,7 +197,7 @@ void WidescreenHudCursorRay(Vector* OutRay)
     Vector Local;
     Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX), static_cast<float>(CursorY));
     Matrix Orientation;
-    memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+    Orientation = Cam->World;
     Vector World;
     Win3DTransformByMatrix(World, Orientation, Local);
     double const Length = sqrt(static_cast<double>(World.x) * World.x +

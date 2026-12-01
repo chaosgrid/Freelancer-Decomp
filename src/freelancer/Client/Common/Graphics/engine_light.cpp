@@ -238,9 +238,9 @@ void FEngineLight::SetLight(FD3dLight8 const* Source)
         StoreType(this, static_cast<int>(Source->Type), true);
     }
 
-    memcpy(D3d.Diffuse, Source->Diffuse, sizeof(float) * 4);
-    memcpy(D3d.Specular, Source->Specular, sizeof(float) * 4);
-    memcpy(D3d.Ambient, Source->Ambient, sizeof(float) * 4);
+    memcpy(D3d.Diffuse, Source->Diffuse, sizeof(D3d.Diffuse));
+    memcpy(D3d.Specular, Source->Specular, sizeof(D3d.Specular));
+    memcpy(D3d.Ambient, Source->Ambient, sizeof(D3d.Ambient));
     // Position / Direction are skipped — FUN_00410ef0 and FUN_00410f60 own them.
     D3d.Range = Source->Range;
     D3d.Falloff = Source->Falloff;
@@ -280,9 +280,7 @@ void FEngineLight::SetLight(FD3dLight8 const* Source)
 void FEngineLight::SetPosition(Vector const* Pos3)
 {
     // FUN_00410ef0 (thiscall, RET 4). No null tests.
-    Position.x = Pos3->x;
-    Position.y = Pos3->y;
-    Position.z = Pos3->z;
+    Position = *Pos3;
 
     // A directional light has no position; everything else gets it with Z negated.
     if (Type != kLightDirectional)
@@ -353,9 +351,7 @@ FEngineLight* EngineLightCreate(Csys const* Frame12, FD3dLight8 const* Source,
     Vector Rotated;
     Math->TransformMatrix(Rotated, Frame12->Orient, *Direction);
     Vector Dir;
-    Dir.x = Rotated.x;
-    Dir.y = Rotated.y;
-    Dir.z = Rotated.z;
+    Dir = Rotated;
     const Matrix Look = LookMatrixYup(Dir);
     Light->SetOrientation(&Look.E[0][0]);
 
@@ -661,9 +657,7 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
         Pos.z = static_cast<float>(ValueNum(Value, 2));
         Pos.y = static_cast<float>(ValueNum(Value, 1));
         Pos.x = static_cast<float>(ValueNum(Value, 0));
-        Position.x = Pos.x;
-        Position.y = Pos.y;
-        Position.z = Pos.z;
+        Position = Pos;
         if (Type != kLightDirectional)
         {
             D3d.Position.x = Position.x;

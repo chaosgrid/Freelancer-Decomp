@@ -67,8 +67,9 @@ public:
     virtual void SetColor(unsigned const* Argb) = 0;
     // +0x20 the shadow flag (FUN_00414850 / FUN_004154e0)
     virtual void SetShadow(unsigned char Value) = 0;
-    // +0x24 RET 0xc (LAB_00412e50 / LAB_004137a0)
-    virtual void Paint(void* Origin, void* DrawCtx, void* DrawArg) = 0;
+    // +0x24 RET 0xc (LAB_00412e50 / LAB_004137a0); DrawCtx / DrawArg are the left / right trim
+    // of the string box.
+    virtual void Paint(void* Origin, float DrawCtx, float DrawArg) = 0;
 
 protected:
     FontStringElement() = default;
@@ -114,9 +115,9 @@ public:
     void SetColor(unsigned const* Argb) override;
     // +0x20 FUN_00414850 — bShadow_ (+0x28) = Value.
     void SetShadow(unsigned char Value) override;
-    // +0x24 LAB_00412e50 (RET 0xc) — the atlas pages as screen quads. Retail's second and third
-    // arguments are floats (left / right trim of the string box); the void* slots carry their bits.
-    void Paint(void* Origin, void* DrawCtx, void* DrawArg) override;
+    // +0x24 LAB_00412e50 (RET 0xc) — the atlas pages as screen quads. The second and third
+    // arguments are the left / right trim of the string box.
+    void Paint(void* Origin, float DrawCtx, float DrawArg) override;
 
     wchar_t* Text_;     // +0x04
     unsigned Capacity_; // +0x08
@@ -172,7 +173,7 @@ public:
     // +0x20 FUN_004154e0 — bShadow_ = Value (the ctor calls it with 1).
     void SetShadow(unsigned char Value) override;
     // +0x24 LAB_004137a0 (RET 0xc) — per-glyph quads into the screen-quad batcher.
-    void Paint(void* Origin, void* DrawCtx, void* DrawArg) override;
+    void Paint(void* Origin, float DrawCtx, float DrawArg) override;
     // +0x28 LAB_00414f00 (RET 0xc) — _snprintf("%%.%df%c") then slot 12 with (double)Value.
     virtual void FormatFloat(float Value, int Decimals, char Suffix);
     // +0x2c LAB_00414f50 (RET 8) — slot 12 with "%d%c" (DAT_005c8d28).
@@ -321,10 +322,10 @@ struct FFontStringDrawOrigin
     unsigned HAlign; // +0x10 horizontal mode (FUN_004142f0): 1 centre, 2 right, else left
     unsigned VAlign; // +0x14 vertical mode: 1 centre, 2 bottom, else top
 
-    void DrawChildren(FFontString* Self, void* DrawCtx, void* DrawArg);
+    void DrawChildren(FFontString* Self, float DrawCtx, float DrawArg);
 
     // Defined in font_string.cpp.
-    void DrawChildAligned(FontStringElement* Child, void* DrawCtx, void* DrawArg) const;
+    void DrawChildAligned(FontStringElement* Child, float DrawCtx, float DrawArg) const;
 };
 
 NumberStringChild* FontStringEnsureNumberChild(FFontString* Self, unsigned Index);

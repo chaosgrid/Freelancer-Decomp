@@ -99,7 +99,7 @@ void FLImeInputBox::DrawString(int X, int Y, unsigned Color, const wchar_t* Text
     Origin.Height = 0.0f;
     Origin.HAlign = 0;
     Origin.VAlign = 0;
-    TextString->Paint(&Origin, nullptr, nullptr);
+    TextString->Paint(&Origin, 0.0f, 0.0f);
 
     unsigned Discard = 0;
     ClientImeSwapFontMaterialKey(&Discard, PreviousKey);

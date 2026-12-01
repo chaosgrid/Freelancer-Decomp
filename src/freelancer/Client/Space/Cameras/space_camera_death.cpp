@@ -63,31 +63,31 @@ namespace
     // cosine is rounded to a float temporary; the sine stays double on the x87 stack.
     //
     // Rows 0 and 2 -- a rotation about Y: row0 = sin*B + A*cos, row2 = cos*B - A*sin.
-    void RotateRowsAboutY(float* M, float Cosine, double Sine)
+    void RotateRowsAboutY(Matrix& M, float Cosine, double Sine)
     {
         for (int I = 0; I < 3; ++I)
         {
-            const float A = M[I];
-            const float B = M[I + 6];
-            M[I] = static_cast<float>(Sine * static_cast<double>(B) +
-                                      static_cast<double>(A) * static_cast<double>(Cosine));
-            M[I + 6] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(B) -
-                                          static_cast<double>(A) * Sine);
+            const float A = M.E[0][I];
+            const float B = M.E[2][I];
+            M.E[0][I] = static_cast<float>(Sine * static_cast<double>(B) +
+                                           static_cast<double>(A) * static_cast<double>(Cosine));
+            M.E[2][I] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(B) -
+                                           static_cast<double>(A) * Sine);
         }
     }
 
     // Rows 0 and 1 -- a rotation about Z, signs mirrored from the loop above:
     // row0 = cos*A - sin*B, row1 = cos*B + A*sin.
-    void RotateRowsAboutZ(float* M, float Cosine, double Sine)
+    void RotateRowsAboutZ(Matrix& M, float Cosine, double Sine)
     {
         for (int I = 0; I < 3; ++I)
         {
-            const float A = M[I];
-            const float B = M[I + 3];
-            M[I] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(A) -
-                                      Sine * static_cast<double>(B));
-            M[I + 3] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(B) +
-                                          static_cast<double>(A) * Sine);
+            const float A = M.E[0][I];
+            const float B = M.E[1][I];
+            M.E[0][I] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(A) -
+                                           Sine * static_cast<double>(B));
+            M.E[1][I] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(B) +
+                                           static_cast<double>(A) * Sine);
         }
     }
 
@@ -125,12 +125,8 @@ void FDeathCamera::Attach(IObjRW* Object)
             reinterpret_cast<const unsigned char*>(this->Watched.target()));
     if (Watched == nullptr || (Watched - kWatchableOffset) == nullptr)
     {
-        BasePosition.x = 0.0f;
-        BasePosition.y = 0.0f;
-        BasePosition.z = 0.0f;
-        DriftDirection.x = kDeathFallbackDirectionX;
-        DriftDirection.y = 0.0f;
-        DriftDirection.z = 0.0f;
+        BasePosition = {0.0f, 0.0f, 0.0f};
+        DriftDirection = {kDeathFallbackDirectionX, 0.0f, 0.0f};
         return;
     }
 
@@ -154,14 +150,10 @@ void FDeathCamera::Attach(IObjRW* Object)
 
     IObjInspect* const Inspect = Watchee;
     const Vector& World = Inspect->get_position();
-    BasePosition.x = World.x;
-    BasePosition.y = World.y;
-    BasePosition.z = World.z;
+    BasePosition = World;
 
     const Vector Velocity = Inspect->get_velocity();
-    DriftDirection.x = Velocity.x;
-    DriftDirection.y = Velocity.y;
-    DriftDirection.z = Velocity.z;
+    DriftDirection = Velocity;
 
     // The drift is CLAMPED, not normalised: a slow wreck drifts slowly, a fast one is capped.
     // The length stays double; only strictly above the cap is clamped (equal/unordered are not).
@@ -226,7 +218,7 @@ void FDeathCamera::Update(float DeltaSeconds)
 
     FSpaceCamera* const Base = this;
 
-    memcpy(&Base->World, ShakeOrientation, 9 * sizeof(float));
+    Base->World = ShakeOrientation;
 
     // The drift decays; the UNROUNDED result is compared with zero.
     const double Speed = static_cast<double>(DriftSpeed) -
@@ -249,8 +241,6 @@ void FDeathCamera::Update(float DeltaSeconds)
     DriftPosition.z = static_cast<float>(static_cast<double>(StepZ) +
                                                static_cast<double>(DriftPosition.z));
 
-    Base->WorldPos.x = DriftPosition.x;
-    Base->WorldPos.y = DriftPosition.y;
-    Base->WorldPos.z = DriftPosition.z;
+    Base->WorldPos = DriftPosition;
     Base->bViewDirty = 1;
 }

@@ -220,10 +220,10 @@ namespace
     }
 }
 
-float GWin3DModelview[12] = {1.0f, 0.0f, 0.0f,
-                             0.0f, 1.0f, 0.0f,
-                             0.0f, 0.0f, 1.0f,
-                             0.0f, 0.0f, 0.0f};
+Transform GWin3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
+                                     0.0f, 1.0f, 0.0f,
+                                     0.0f, 0.0f, 1.0f),
+                              {0.0f, 0.0f, 0.0f}};
 
 void Win3DResetState()
 {
@@ -235,10 +235,8 @@ void Win3DResetState()
     G_VertexCount = 0;
     G_bBufferLocked = 0;
     G_IndexCount = 0;
-    GWin3DModelview[0] = 1.0f; GWin3DModelview[4] = 1.0f; GWin3DModelview[8] = 1.0f;
-    GWin3DModelview[7] = 0.0f; GWin3DModelview[6] = 0.0f; GWin3DModelview[5] = 0.0f;
-    GWin3DModelview[3] = 0.0f; GWin3DModelview[2] = 0.0f; GWin3DModelview[1] = 0.0f;
-    GWin3DModelview[11] = 0.0f; GWin3DModelview[10] = 0.0f; GWin3DModelview[9] = 0.0f;
+    MatrixSetIdentity(GWin3DModelview.Rotation);
+    GWin3DModelview.Translation = {0.0f, 0.0f, 0.0f};
     G_AlphaBlendEnable = 0;
     G_bDepthTest = 1;
     G_DepthWrite = 1;
@@ -620,10 +618,8 @@ void Win3DSetProjection(float Left, float Right, float Bottom, float Top, float 
                         float FarPlane)
 {
     // FUN_004221f0. The modelview reset comes FIRST, before any cache test.
-    GWin3DModelview[0] = 1.0f; GWin3DModelview[1] = 0.0f; GWin3DModelview[2] = 0.0f;
-    GWin3DModelview[3] = 0.0f; GWin3DModelview[4] = 1.0f; GWin3DModelview[5] = 0.0f;
-    GWin3DModelview[6] = 0.0f; GWin3DModelview[7] = 0.0f; GWin3DModelview[8] = 1.0f;
-    GWin3DModelview[9] = 0.0f; GWin3DModelview[10] = 0.0f; GWin3DModelview[11] = 0.0f;
+    MatrixSetIdentity(GWin3DModelview.Rotation);
+    GWin3DModelview.Translation = {0.0f, 0.0f, 0.0f};
 
     IRenderPipeline* const Pipe = GetPipeline();
     // The out-parameter is seeded with 1, so a pipeline that does not answer takes the
@@ -633,12 +629,12 @@ void Win3DSetProjection(float Left, float Right, float Bottom, float Top, float 
 
     if (PipelineState != 0)
     {
-        Pipe->SetModelview(reinterpret_cast<const Transform*>(GWin3DModelview));
+        Pipe->SetModelview(&GWin3DModelview);
     }
     else
     {
-        Pipe->SetWorld(reinterpret_cast<const Transform*>(GWin3DModelview));
-        Pipe->SetView(reinterpret_cast<const Transform*>(GWin3DModelview));
+        Pipe->SetWorld(&GWin3DModelview);
+        Pipe->SetView(&GWin3DModelview);
     }
 
     if (G_bProjectionCacheEnabled != 0)
@@ -785,7 +781,7 @@ void Win3DEnd()
         Pipe->GetRenderState(kRsLighting, &SavedLighting);
         Pipe->SetRenderState(kRsLighting, G_bLighting);
 
-        Pipe->SetModelview(reinterpret_cast<const Transform*>(GWin3DModelview));
+        Pipe->SetModelview(&GWin3DModelview);
 
         const unsigned VertexCount = static_cast<unsigned>(G_VertexCount);
 
@@ -1148,9 +1144,7 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
         Vector Next;
         if (Index == Count)
         {
-            Next.x = Line->End.x;
-            Next.y = Line->End.y;
-            Next.z = Line->End.z;
+            Next = Line->End;
         }
         else
         {
@@ -1192,9 +1186,7 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
 
         FuzzyEmitQuad(Frame[0], &Mid, &Along, &SideQuad);
 
-        Cur.x = Next.x;
-        Cur.y = Next.y;
-        Cur.z = Next.z;
+        Cur = Next;
     }
 }
 
@@ -1359,8 +1351,6 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
 
         FuzzyEmitQuad(Frame[0], &Mid, &Along, &SideQuad);
 
-        Cur.x = Next.x;
-        Cur.y = Next.y;
-        Cur.z = Next.z;
+        Cur = Next;
     }
 }

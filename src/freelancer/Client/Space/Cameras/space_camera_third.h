@@ -49,7 +49,7 @@ struct FThirdPersonCamera : FHudCamera
     // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, -4.0f) and identity. The
     // solver adds the position to the look offset; the orientation is never read back.
     Vector HardpointPos;              // +0x100
-    float HardpointOrient[9];           // +0x10c
+    Matrix HardpointOrient;             // +0x10c
 
     Vector TranslationCache;          // +0x130  the placement FUN_00518f20 produced; it is
                                         //         also what the output transform's translation
@@ -67,13 +67,13 @@ struct FThirdPersonCamera : FHudCamera
     float ExtraOffsetX;                 // +0x14c
     float ExtraOffsetY;                 // +0x150
     float ExtraOffsetZ;                 // +0x154
-    float ResetOrient[9];               // +0x158  the camera orientation as of the last solve;
+    Matrix ResetOrient;                 // +0x158  the camera orientation as of the last solve;
                                         //         seeded from the target on a reset
 
-    float TargetOrientB[9];             // +0x17c  second copy of the target's orientation
+    Matrix TargetOrientB;               // +0x17c  second copy of the target's orientation
     Vector LevelAxis;                 // +0x1a0  reset to (0, 0, -1)
     float PrevAngularRate;              // +0x1ac  the last frame's turn rate (rad/s)
-    float TargetOrientA[9];             // +0x1b0  first copy of the target's orientation
+    Matrix TargetOrientA;               // +0x1b0  first copy of the target's orientation
 
     float AngularAcceleration;          // +0x1d4  ICliObj +0x70
     float AngularSlerpMultiplier;       // +0x1d8  ICliObj +0x74
@@ -106,7 +106,7 @@ struct FThirdPersonCamera : FHudCamera
     // FUN_00518f20: the chase-camera solver. Out12 = {3x3, position}; false (Out12
     // untouched) when the watcher does not hold a client ship. bReset seeds the speed tracker, the
     // level axis and the orientation history from the ship.
-    bool Solve(float* Out12, float DeltaSeconds, bool bReset);
+    bool Solve(Transform* Out12, float DeltaSeconds, bool bReset);
 };
 
 // The turret camera sits at controller + 0x3c8 and this one at + 0x1b0, so the class is
@@ -146,4 +146,4 @@ const char* ThirdPersonCameraGetName();
 
 // FUN_0051a140: Out9 = A9 * B9 through DAT_00675220's I3DMathEngine::MulMatrix into a local,
 // copied out; returns Out9. Called by the solver below and from 0x0055c5c9.
-float* CockpitMulMatrix(float* Out9, const float* A9, const float* B9);
+Matrix* CockpitMulMatrix(Matrix* Out9, const Matrix* A9, const Matrix* B9);

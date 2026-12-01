@@ -19,9 +19,7 @@ FThornMarker::FThornMarker(Csys const& ScriptFrame, FGfScript* InOwner,
                            FThornEntitySnap const* Desc)
     : FThornComponent(ScriptFrame, InOwner, Desc)
 {
-    World.Pos.x = 0.0f;
-    World.Pos.y = 0.0f;
-    World.Pos.z = 0.0f;
+    World.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(World.Orient);
 }
 
@@ -37,11 +35,9 @@ GENRESULT DACOM_API FThornMarker::SetTransform(const Transform* Transform12)
 GENRESULT DACOM_API FThornMarker::GetTransform(Transform* OutTransform12)
 {
     Vector const LocalPos = Frame.trans_to_frame(World.Pos);
-    OutTransform12->Translation.x = LocalPos.x;
-    OutTransform12->Translation.y = LocalPos.y;
-    OutTransform12->Translation.z = LocalPos.z;
+    OutTransform12->Translation = LocalPos;
     Matrix const LocalOrient = Frame.trans_to_frame(World.Orient);
-    memcpy(OutTransform12, &LocalOrient, sizeof(float) * 9);
+    OutTransform12->Rotation = LocalOrient;
     return GR_OK;
 }
 
@@ -63,9 +59,7 @@ GENRESULT DACOM_API FThornMarker::SetOrientation(const Matrix* Orient9)
 GENRESULT DACOM_API FThornMarker::GetPosition(Vector* OutPosition)
 {
     Vector const Local = Frame.trans_to_frame(World.Pos);
-    OutPosition->x = Local.x;
-    OutPosition->y = Local.y;
-    OutPosition->z = Local.z;
+    *OutPosition = Local;
     return GR_OK;
 }
 
@@ -73,7 +67,7 @@ GENRESULT DACOM_API FThornMarker::GetPosition(Vector* OutPosition)
 GENRESULT DACOM_API FThornMarker::GetOrientation(Matrix* OutOrient9)
 {
     Matrix const Local = Frame.trans_to_frame(World.Orient);
-    memcpy(OutOrient9, &Local, sizeof(float) * 9);
+    *OutOrient9 = Local;
     return GR_OK;
 }
 

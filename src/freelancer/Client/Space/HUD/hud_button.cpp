@@ -111,28 +111,27 @@ bool WinButton::HitTest(Vector const* Ray)
 void WinButton::SetPosition(Vector const* NewPosition)
 {
     // LAB_004c9320.
-    Position.x = NewPosition->x;
-    Position.y = NewPosition->y;
-    Position.z = NewPosition->z;
-    RestPose.Translation.x = NewPosition->x;
-    RestPose.Translation.y = NewPosition->y;
-    RestPose.Translation.z = NewPosition->z;
-    memcpy(&Orientation, &RestPose, 12 * sizeof(float));
+    Position = *NewPosition;
+    RestPose.Translation = *NewPosition;
+    Orientation = RestPose.Rotation;
+    Position = RestPose.Translation;
     HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
 }
 
 void WinButton::SetOrientation(Matrix const* NewOrientation)
 {
     // LAB_004c92e0: the orientation, then the live orientation and position into the rest pose.
-    memcpy(&Orientation, NewOrientation, 9 * sizeof(float));
-    memcpy(&RestPose, &Orientation, 12 * sizeof(float));
+    Orientation = *NewOrientation;
+    RestPose.Rotation = Orientation;
+    RestPose.Translation = Position;
     HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
 }
 
 void WinButton::SetTransform(Transform const& NewTransform)
 {
     // FUN_004c92b0.
-    memcpy(&Orientation, &NewTransform, 12 * sizeof(float));
+    Orientation = NewTransform.Rotation;
+    Position = NewTransform.Translation;
     HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
 }
 
@@ -180,9 +179,7 @@ void WinButton::Update()
     // The rest orientation times RotateMatrix((0, angle, 0)), with the rest translation, into
     // the live transform and the instance.
     Vector Angles;
-    Angles.x = 0.0f;
-    Angles.y = SpinAngle;
-    Angles.z = 0.0f;
+    Angles = {0.0f, SpinAngle, 0.0f};
     Matrix const Spin = RotateMatrix(Angles);
     // DAT_0067dd10 (G_Win3DObjectMath, shared with FUN_0059efa0), FUN_005b73e0 when null.
     if (G_Win3DObjectMath == nullptr)
@@ -191,7 +188,8 @@ void WinButton::Update()
     G_Win3DObjectMath->MulMatrix(Live.Rotation, RestPose.Rotation,
                                  Spin);
     Live.Translation = RestPose.Translation;
-    memcpy(&Orientation, &Live, 12 * sizeof(float));
+    Orientation = Live.Rotation;
+    Position = Live.Translation;
     HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
 
     // The Win3D child walk (FUN_005a17b0 inlined).
@@ -255,9 +253,7 @@ HUD_Button::HUD_Button(INI_Reader& Reader)
     Action.Length = 0;
     Action.Data[0] = '\0';
     HUDItem::Name = "Button";   // HUDItem's TString, not Win3D's +0x18 name
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = -5.0f;
+    Position = {0.0f, 0.0f, -5.0f};
     CommandId = 0;
 
     while (Reader.read_value())
@@ -290,12 +286,8 @@ HUD_Button::HUD_Button(INI_Reader& Reader)
             float const Y = Reader.get_value_float(1);
             float const X = Reader.get_value_float(0);
             float const Z = Reader.get_value_float(2);
-            Position.x = X;
-            Position.y = Y;
-            Position.z = Z;
-            RestPose.Translation.x = X;
-            RestPose.Translation.y = Y;
-            RestPose.Translation.z = Z;
+            Position = {X, Y, Z};
+            RestPose.Translation = {X, Y, Z};
             SetTransform(RestPose);
         }
         else if (Reader.is_value("tool_tip_id"))

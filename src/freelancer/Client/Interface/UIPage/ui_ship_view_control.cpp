@@ -23,9 +23,7 @@ UiShipViewControl::UiShipViewControl()
 {
     // Inlined into FUN_0059ccf0. Retail leaves +0x570..+0x578 as heap bytes until Create; the
     // port starts them at 0.
-    HalfExtent.x = 0.0f;
-    HalfExtent.y = 0.0f;
-    HalfExtent.z = 0.0f;
+    HalfExtent = {0.0f, 0.0f, 0.0f};
 }
 
 UiShipViewControl::~UiShipViewControl()
@@ -49,17 +47,11 @@ bool UiShipViewControl::Create(Win3D* NewParent, void* Payload)
     }
 
     Vector Vector;
-    Vector.x = 0.0f;
-    Vector.y = 0.0f;
-    Vector.z = 30.0f;
+    Vector = {0.0f, 0.0f, 30.0f};
     SetRotSpeed(&Vector);
-    Vector.x = 0.0f;
-    Vector.y = 270.0f;
-    Vector.z = 0.0f;
+    Vector = {0.0f, 270.0f, 0.0f};
     SetObjectYpr(&Vector);
-    Vector.x = 0.0f;
-    Vector.y = 0.0f;
-    Vector.z = 0.0f;
+    Vector = {0.0f, 0.0f, 0.0f};
     SetAttachPosition(&Vector);
     SetShowRect(false);
     SetShowWireframe(true);
@@ -81,9 +73,7 @@ void UiShipViewControl::SetTransform(Transform const* NewXform)
 
     Vector Turned;
     Vector Source;
-    Source.x = HalfExtent.x;
-    Source.y = HalfExtent.y;
-    Source.z = HalfExtent.z;
+    Source = HalfExtent;
     UiWidgetMathEngine()->TransformMatrix(Turned, NewXform->Rotation, Source);
 
     Vector Corner;

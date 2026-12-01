@@ -40,9 +40,7 @@ bool BlockingDialog::Create(Win3D* NewParent, void* Data)
     DrawSubLayer = 6;
     bCursorDrawFlag = NnModalPauseGame();
     Win3DSetKeyFocus(this);
-    HalfExtents.x = 2.0f;
-    HalfExtents.y = 2.0f;
-    HalfExtents.z = 0.0f;
+    HalfExtents = {2.0f, 2.0f, 0.0f};
 
     return Win3D::Create(NewParent, Data); // FUN_004b5060
 }

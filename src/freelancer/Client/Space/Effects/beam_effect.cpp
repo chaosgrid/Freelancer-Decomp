@@ -60,9 +60,7 @@ namespace
 
     void SetVec(Vector* Out, float X, float Y, float Z)
     {
-        Out->x = X;
-        Out->y = Y;
-        Out->z = Z;
+        *Out = {X, Y, Z};
     }
 
     // The builders' inline colour: Scale * colour * 255.0 in double, truncated, and only the
@@ -155,9 +153,7 @@ float FBeamEffect::GetWorldPos(Vector* Out)
 {
     Transform World;
     GetWorldTransform(&World);
-    Out->x = World.Translation.x;
-    Out->y = World.Translation.y;
-    Out->z = World.Translation.z;
+    *Out = World.Translation;
     return CullRadius;
 }
 
@@ -365,9 +361,7 @@ int FBeamEffect::BuildSingleSegment(Transform const* WorldXform, float T, float 
     float const StartRNeg = static_cast<float>(-(static_cast<double>(Delta0) * T + NearR));
 
     Vector WorldT;
-    WorldT.x = WorldXform->Translation.x;
-    WorldT.y = WorldXform->Translation.y;
-    WorldT.z = WorldXform->Translation.z;
+    WorldT = WorldXform->Translation;
 
     // Local axis samples: cross arms in local XY, beam extent along local Z.
     Vector VX;
@@ -589,9 +583,7 @@ int FBeamEffect::BuildMultiSegment(Transform const* WorldXform, float T, float I
     Vector TipY;                                          // +0x78
     SetVec(&TipY, 0.0f, TipR, 0.0f);
     Vector WorldT;                                        // +0x48
-    WorldT.x = WorldXform->Translation.x;
-    WorldT.y = WorldXform->Translation.y;
-    WorldT.z = WorldXform->Translation.z;
+    WorldT = WorldXform->Translation;
     Vector MidLocal;                                      // +0x54
     SetVec(&MidLocal, 0.0f, 0.0f, MidR * T);
     Vector StartLocal;                                    // +0x14c

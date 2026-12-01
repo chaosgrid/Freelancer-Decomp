@@ -178,9 +178,7 @@ Action_JumpOut::Action_JumpOut(FClientShipGameobj* InShip, float InDuration, uns
     Object->enable_collisions_r(false);
     static_cast<IObjAffect*>(Ship)->set_throttle(1.0f);
     Vector ZeroAxis;
-    ZeroAxis.x = 0.0f;
-    ZeroAxis.y = 0.0f;
-    ZeroAxis.z = 0.0f;
+    ZeroAxis = {0.0f, 0.0f, 0.0f};
     static_cast<IObjAffect*>(Ship)->set_axis_throttle(ZeroAxis);
 
     // get_orientation is ICF-folded with get_transform: the pointer is the whole Transform.
@@ -189,11 +187,11 @@ Action_JumpOut::Action_JumpOut(FClientShipGameobj* InShip, float InDuration, uns
     Transform EndXform;
     Transform const& ShipXform =
         reinterpret_cast<Transform const&>(Ship->get_orientation());
-    std::memcpy(&StartXform, &ShipXform, sizeof(Transform));
-    std::memcpy(&EndXform, &ShipXform, sizeof(Transform));
+    StartXform = ShipXform;
+    EndXform = ShipXform;
     FJumpShipEffect* const Effect = Ship->JumpEffect;
     if (Effect != nullptr)
-        std::memcpy(&EndXform, &Effect->GateHardpointFrame, sizeof(Transform));
+        EndXform = Effect->GateHardpointFrame;
 
     // Retail converts the start frame a second time into a local nothing reads.
     ShipMath()->MatrixToQuaternion(StartRotation,

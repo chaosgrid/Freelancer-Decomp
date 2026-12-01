@@ -519,9 +519,7 @@ void FAsteroidBillboardBlock::EnsureRocks()
     for (Index = 0; Index < RockCount; ++Index)
     {
         FAsteroidBillboardRock* const Rock = &Rocks[Index];
-        Rock->Pos.x = 0.0f;
-        Rock->Pos.y = 0.0f;
-        Rock->Pos.z = 0.0f;
+        Rock->Pos = {0.0f, 0.0f, 0.0f};
         // One unrounded chain, rounded to float once.
         Rock->HalfSize = static_cast<float>(
             (static_cast<double>(rand()) * Range * 3.0517578125e-05 + SizeMin) * 0.5);
@@ -1647,9 +1645,7 @@ void FCliAsteroid::Update(FSpaceCamera* Cam, float Dt)
 
     const Vector* const Pos3 = AsCamera(Cam)->GetPosition();
     Vector CamPos;
-    CamPos.x = Pos3->x;
-    CamPos.y = Pos3->y;
-    CamPos.z = Pos3->z;
+    CamPos = *Pos3;
 
     if (GetGameOption(kGameOptAsteroids) == 0)
         return;
@@ -1949,9 +1945,7 @@ void FCliAsteroid::LightAround(FSpaceCamera* Cam, float Scale)
     Point.x = AxisX + CamPos[0];
     Point.y = AxisY + CamPos[1];
     Point.z = AxisZ + CamPos[2];
-    unsigned FogBits = 0;
-    memcpy(&FogBits, &FogFactor, sizeof(FogBits));
-    SpaceApplyObjectLighting(&Point, 250.0f, Cam, FogNebula, FogBits, 1);
+    SpaceApplyObjectLighting(&Point, 250.0f, Cam, FogNebula, FogFactor, 1);
 
     unsigned char Ambient[3];
     EngineLightGetAmbientRgbBytes(Ambient);
@@ -2148,15 +2142,11 @@ void FCliAsteroid::MergeCubeMesh(int Lod, char const* FieldIniRel)
                         Vector OutPos;
                         CliAsteroidMathEngine()->TransformMatrix(
                             OutPos, Entry.Orient, Vert->Position);
-                        Vert->Position.x = OutPos.x;
-                        Vert->Position.y = OutPos.y;
-                        Vert->Position.z = OutPos.z;
+                        Vert->Position = OutPos;
                         Vector OutNrm;
                         CliAsteroidMathEngine()->TransformMatrix(
                             OutNrm, Entry.Orient, Vert->Normal);
-                        Vert->Normal.x = OutNrm.x;
-                        Vert->Normal.y = OutNrm.y;
-                        Vert->Normal.z = OutNrm.z;
+                        Vert->Normal = OutNrm;
                         Vert->Position.x = Entry.Extent.x + Vert->Position.x;
                         Vert->Position.y = Vert->Position.y + Entry.Extent.y;
                         Vert->Position.z = Vert->Position.z + Entry.Extent.z;
@@ -2257,9 +2247,7 @@ namespace
     Vector AsteroidVec(float X, float Y, float Z)
     {
         Vector V;
-        V.x = X;
-        V.y = Y;
-        V.z = Z;
+        V = {X, Y, Z};
         return V;
     }
 
@@ -2398,13 +2386,13 @@ void FCliAsteroid::DrawNearField(FSpaceCamera* Cam)
     CmnAsteroid::CAsteroidField* const Cmn = CmnField;
 
     Transform ViewXform;
-    memcpy(&ViewXform, Camera->GetViewTransform(), sizeof(ViewXform));
+    ViewXform = *Camera->GetViewTransform();
 
     // DAT_006753b0 bits 0 and 1 guard two function-local statics whose atexit destructors
     // (LAB_00524720 / LAB_00524710) are empty: the cached eye position DAT_00675380 and
     // orientation DAT_0067538c.
     static Vector s_CachedPos;
-    static float s_CachedOrient[9];
+    static Matrix s_CachedOrient;
 
     // The two angles in radians (DAT_005c77f4), stored as floats; sine and cosine of pi/2
     // (DAT_005dc88c) minus each.
@@ -2424,7 +2412,7 @@ void FCliAsteroid::DrawNearField(FSpaceCamera* Cam)
 
     // Retail calls GetHalfFovXDeg once more and discards the result.
     Matrix Orient9;
-    memcpy(&Orient9, Camera->GetOrientation(), sizeof(Orient9));
+    Orient9 = *Camera->GetOrientation();
     const float* const Pos3 = (const float*)Camera->GetPosition();
     Vector const CamPos = AsteroidVec(Pos3[0], Pos3[1], Pos3[2]);
     Camera->GetHalfFovXDeg();
@@ -2437,9 +2425,9 @@ void FCliAsteroid::DrawNearField(FSpaceCamera* Cam)
     Vector Eye;
     if (G_AsteroidUseOrientCache != 0)
     {
-        Col0 = AsteroidVec(s_CachedOrient[0], s_CachedOrient[3], s_CachedOrient[6]);
-        Col1 = AsteroidVec(s_CachedOrient[1], s_CachedOrient[4], s_CachedOrient[7]);
-        Col2 = AsteroidVec(s_CachedOrient[2], s_CachedOrient[5], s_CachedOrient[8]);
+        Col0 = AsteroidVec(s_CachedOrient.E[0][0], s_CachedOrient.E[1][0], s_CachedOrient.E[2][0]);
+        Col1 = AsteroidVec(s_CachedOrient.E[0][1], s_CachedOrient.E[1][1], s_CachedOrient.E[2][1]);
+        Col2 = AsteroidVec(s_CachedOrient.E[0][2], s_CachedOrient.E[1][2], s_CachedOrient.E[2][2]);
         Eye = AsteroidVec(s_CachedPos.x, s_CachedPos.y, s_CachedPos.z);
     }
     else
@@ -2447,10 +2435,8 @@ void FCliAsteroid::DrawNearField(FSpaceCamera* Cam)
         Col0 = AsteroidVec(Orient9.E[0][0], Orient9.E[1][0], Orient9.E[2][0]);
         Col1 = AsteroidVec(Orient9.E[0][1], Orient9.E[1][1], Orient9.E[2][1]);
         Col2 = AsteroidVec(Orient9.E[0][2], Orient9.E[1][2], Orient9.E[2][2]);
-        memcpy(s_CachedOrient, &Orient9, sizeof(s_CachedOrient));
-        s_CachedPos.x = CamPos.x;
-        s_CachedPos.y = CamPos.y;
-        s_CachedPos.z = CamPos.z;
+        s_CachedOrient = Orient9;
+        s_CachedPos = CamPos;
         Eye = CamPos;
     }
 
@@ -2661,10 +2647,8 @@ void FCliAsteroid::DrawNearField(FSpaceCamera* Cam)
                 }
 
                 Transform CubeXform;
-                memcpy(&CubeXform.Rotation, &Orient, sizeof(CubeXform.Rotation));
-                CubeXform.Translation.x = CubePos.x;
-                CubeXform.Translation.y = CubePos.y;
-                CubeXform.Translation.z = CubePos.z;
+                CubeXform.Rotation = Orient;
+                CubeXform.Translation = CubePos;
                 AsteroidBindCubeTransform(CubeXform, ViewXform);
 
                 // Past the fade start (ordered less) the alpha fades over half a cube; at or
@@ -2719,10 +2703,8 @@ void FCliAsteroid::DrawNearField(FSpaceCamera* Cam)
                 if (bFirst != 0 && !UploadMesh(&Desc, 0x580))
                     return;
                 Transform CubeXform;
-                memcpy(&CubeXform.Rotation, &Orient, sizeof(CubeXform.Rotation));
-                CubeXform.Translation.x = PlayerPos.x;
-                CubeXform.Translation.y = PlayerPos.y;
-                CubeXform.Translation.z = PlayerPos.z;
+                CubeXform.Rotation = Orient;
+                CubeXform.Translation = PlayerPos;
                 AsteroidBindCubeTransform(CubeXform, ViewXform);
                 Material[3] = MaxAlpha;
                 DrawCube(Material, &bBlendState, &Desc);
@@ -2744,9 +2726,7 @@ void FCliAsteroid::Tick(FSpaceCamera* Cam)
     unsigned char bAmbientDone = 0;
     const Vector* const Pos3 = AsCamera(Cam)->GetPosition();
     Vector CamPos;
-    CamPos.x = Pos3->x;
-    CamPos.y = Pos3->y;
-    CamPos.z = Pos3->z;
+    CamPos = *Pos3;
 
     // Each gate is read only when the one before passed; ASTEROID_EXT is a signed compare.
     if (bHasBillboards != 0 && GetGameOption(kGameOptAsteroidExt) > 1 &&
@@ -2929,9 +2909,7 @@ void FAsteroidBand::BuildExclusionRings()
         Local.x = static_cast<float>(cos(Angle) * RadiusX);
         Local.y = 0.0f;
         Local.z = static_cast<float>(sin(Angle) * RadiusZ);
-        Part->Pos.x = Local.x;
-        Part->Pos.y = Local.y;
-        Part->Pos.z = Local.z;
+        Part->Pos = Local;
         // Retail tests DAT_00679860 inside the loop and acquires it when still null.
         if (G_CloudsMath == nullptr)
             G_CloudsMath = Acquire3DMathEngine();
@@ -3053,9 +3031,7 @@ void FAsteroidBand::BuildExclusionRings()
         else
         {
             Vector const* const A = &this->Particles[Mid].Pos;
-            Piece->Center.x = A->x;
-            Piece->Center.y = A->y;
-            Piece->Center.z = A->z;
+            Piece->Center = *A;
         }
 
         if (First >= Count)

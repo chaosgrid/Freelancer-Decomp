@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #include "Common/Fonts/font_string.h"
+#include "bit_cast.h"
 #include "msvcrt_numeric_format.h"
 
 #include "Common/Fonts/font_atlas.h"
@@ -481,15 +482,12 @@ void FontStringChild::SetShadow(unsigned char Value)
     bShadow_ = Value;
 }
 
-void FontStringChild::Paint(void* Origin, void* DrawCtx, void* DrawArg)
+void FontStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
 {
-    // LAB_00412e50 (RET 0xc; no Ghidra function there). Retail's second and third arguments are
-    // floats, the left and right trim of the string box (list_box.cpp passes its overflow as the
-    // third); the port's void* slots carry their bits.
-    float TrimLeft = 0.0f;
-    float TrimRight = 0.0f;
-    std::memcpy(&TrimLeft, &DrawCtx, sizeof(float));
-    std::memcpy(&TrimRight, &DrawArg, sizeof(float));
+    // LAB_00412e50 (RET 0xc; no Ghidra function there). The second and third arguments are the
+    // left and right trim of the string box (list_box.cpp passes its overflow as the third).
+    float const TrimLeft = DrawCtx;
+    float const TrimRight = DrawArg;
     FFontStringDrawOrigin const* const Org = static_cast<FFontStringDrawOrigin const*>(Origin);
 
     // FUN_005792b0(8) "TEXT".
@@ -1037,8 +1035,8 @@ int FFontString::ChildCount()
 
 // FUN_004142f0 (thiscall ECX = the draw origin, RET 0xc): the child's size, the box alignment,
 // then the child's vt+0x24 with a local origin.
-void FFontStringDrawOrigin::DrawChildAligned(FontStringElement* Child, void* DrawCtx,
-                                             void* DrawArg) const
+void FFontStringDrawOrigin::DrawChildAligned(FontStringElement* Child, float DrawCtx,
+                                             float DrawArg) const
 {
     int Size[2] = {0, 0};
     Child->GetSize(Size);
@@ -1079,17 +1077,17 @@ void FFontStringDrawOrigin::DrawChildAligned(FontStringElement* Child, void* Dra
     {
         Local.Y = Y;
     }
-    // The local origin is {x, y} followed on the stack by the {w, h} pair; the child paints
-    // read only x and y.
-    std::memcpy(&Local.Scale, &Size[0], sizeof(float));
-    std::memcpy(&Local.Height, &Size[1], sizeof(float));
+    // The local origin is {x, y} followed on the stack by the integer {w, h} pair, whose bits go
+    // unconverted into the float Scale / Height fields; the child paints read only x and y.
+    BitCopy(Local.Scale, Size[0]);
+    BitCopy(Local.Height, Size[1]);
     Local.HAlign = 0;
     Local.VAlign = 0;
 
     Child->Paint(&Local, DrawCtx, DrawArg);
 }
 
-void FFontStringDrawOrigin::DrawChildren(FFontString* Self, void* DrawCtx, void* DrawArg)
+void FFontStringDrawOrigin::DrawChildren(FFontString* Self, float DrawCtx, float DrawArg)
 {
     // FUN_004143c0 — thiscall ECX = Origin, args (Font::String*, DrawCtx, DrawArg), RET 0xc.
     if (Self == nullptr)
@@ -1629,7 +1627,7 @@ void NumberStringChild::Printf(char const* Format, ...)
     LayoutGen_ = 0;
 }
 
-void NumberStringChild::Paint(void* Origin, void* DrawCtx, void* DrawArg)
+void NumberStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
 {
     // LAB_004137a0 (RET 0xc) -- only the origin is read; the two trailing arguments are not.
     (void)DrawCtx;

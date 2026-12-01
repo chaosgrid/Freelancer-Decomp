@@ -316,7 +316,7 @@ namespace
                                      Cam->YScale * Cam->ZNear);
         Local.z = -Cam->ZNear;
         Matrix Orientation;
-        memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+        Orientation = Cam->World;
         Vector World;
         if (bThroughEngine)
         {
@@ -610,9 +610,7 @@ bool HUD_ContactList::Create(Win3D* NewParent, void* Data)
                                 0.0f};
         NameTexts[Index] = CreateTextControl(ControlName, "HudSmall", &NamePos, nullptr, kLabelScale,
                                              kRowStep, 0.9f, 0, 0, 0, 1);
-        NameTexts[Index]->HomeOffset.x = NamePos.x;
-        NameTexts[Index]->HomeOffset.y = NamePos.y;
-        NameTexts[Index]->HomeOffset.z = NamePos.z;
+        NameTexts[Index]->HomeOffset = NamePos;
         NameTexts[Index]->SetProperty(kTextPropClickable, 1, 0);
         NameTexts[Index]->SetMaxLines(1); // FUN_0058b770
     }
@@ -2206,9 +2204,7 @@ void HUD_ContactList::Draw()
             {
                 NameText->SetFont(PlayerNameFont);        // FUN_0058a740
             }
-            NameText->Offset.x = NameText->HomeOffset.x;
-            NameText->Offset.y = NameText->HomeOffset.y;
-            NameText->Offset.z = NameText->HomeOffset.z;
+            NameText->Offset = NameText->HomeOffset;
             NameText->Offset.y =
                 static_cast<float>(static_cast<double>(NameText->Offset.y) - kGroupNameDrop);
         }
@@ -2218,9 +2214,7 @@ void HUD_ContactList::Draw()
             {
                 NameText->SetFont(HudSmallFont);
             }
-            NameText->Offset.x = NameText->HomeOffset.x;
-            NameText->Offset.y = NameText->HomeOffset.y;
-            NameText->Offset.z = NameText->HomeOffset.z;
+            NameText->Offset = NameText->HomeOffset;
         }
         NameText->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&NameText->Offset), 0);
         if (RowLabels[Row] == nullptr)

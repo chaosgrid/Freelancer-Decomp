@@ -649,8 +649,8 @@ void SetDockingCameraTransform(const Transform* Csys)
     // FUN_0054bb90 (cdecl). The docking camera's Csys and view-dirty byte are written BEFORE
     // the guard, so they land even when no controller exists.
     FSpaceCamera* const Docking = &G_SpaceApp.Docking;
-    memcpy(&Docking->World, &Csys->Rotation, 9 * sizeof(float));
-    memcpy(&Docking->WorldPos, &Csys->Translation, 3 * sizeof(float));
+    Docking->World = Csys->Rotation;
+    Docking->WorldPos = Csys->Translation;
     Docking->bViewDirty = 1;
 
     // DAT_00678ba0, the "controller exists" byte.
@@ -789,7 +789,7 @@ void DACOM_API FSpaceCamera::Unproject(Vector* OutDir, float ScreenX, float Scre
     Local.y = (ScreenY - this->ScreenCenterY) * (this->ZNear / this->YScale);
     Local.z = -this->ZNear;
     Matrix Rotation;
-    memcpy(&Rotation, &this->World, sizeof(Rotation));
+    Rotation = this->World;
     if (G_CameraMathEngine == nullptr)
         G_CameraMathEngine = Acquire3DMathEngine();
     Vector Dir;

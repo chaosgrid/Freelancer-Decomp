@@ -7,6 +7,7 @@
 // Retail: freelancer.exe, Client\cmn\SoundArch.cpp and Client\cmn\Sound.cpp.
 
 #include "Common/Audio/sound_arch.h"
+#include "bit_cast.h"
 #include "text_or_empty.h"
 
 #include "Core/perf_options.h"
@@ -802,14 +803,10 @@ namespace
             Vector const Local = {Spatial[0], Spatial[1], Spatial[2]};
             Vector World;
             Math->TransformXform(World, *InstXform, Local);
-            Out->x = World.x;
-            Out->y = World.y;
-            Out->z = World.z;
+            *Out = World;
             return GR_OK;
         }
-        Out->x = Spatial[0];
-        Out->y = Spatial[1];
-        Out->z = Spatial[2];
+        *Out = {Spatial[0], Spatial[1], Spatial[2]};
         return GR_OK;
     }
 
@@ -897,14 +894,10 @@ namespace
             Vector const Local = {Spatial[3], Spatial[4], Spatial[5]};
             Vector World;
             Math->TransformMatrix(World, *Orient, Local);
-            Out->x = World.x;
-            Out->y = World.y;
-            Out->z = World.z;
+            *Out = World;
             return GR_OK;
         }
-        Out->x = Spatial[3];
-        Out->y = Spatial[4];
-        Out->z = Spatial[5];
+        *Out = {Spatial[3], Spatial[4], Spatial[5]};
         return GR_OK;
     }
 
@@ -929,20 +922,14 @@ namespace
             CObject* const User = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Instance));
             if (User == nullptr)
             {
-                Out->x = 0.f;
-                Out->y = 0.f;
-                Out->z = 0.f;
+                *Out = {0.0f, 0.0f, 0.0f};
                 return GR_OK;
             }
             Vector const Velocity = User->get_velocity();
-            Out->x = Velocity.x;
-            Out->y = Velocity.y;
-            Out->z = Velocity.z;
+            *Out = Velocity;
             return GR_OK;
         }
-        Out->x = Spatial[6];
-        Out->y = Spatial[7];
-        Out->z = Spatial[8];
+        *Out = {Spatial[6], Spatial[7], Spatial[8]};
         return GR_OK;
     }
 
@@ -1308,11 +1295,9 @@ namespace
         float MinRange;
         if (GetMinDistance(&MinRange) != GR_OK)
             MinRange = 1.f;
-        unsigned Bits;
-        memcpy(&Bits, &DistSq, sizeof(Bits));
+        unsigned Bits = BitCast<unsigned>(DistSq);
         Bits = 0x5f3759dfu - ((Bits >> 1) | (Bits & 0x80000000u));
-        float Guess;
-        memcpy(&Guess, &Bits, sizeof(Guess));
+        float Guess = BitCast<float>(Bits);
         float const Half = 0.5f;
         float const ThreeHalves = 1.5f;
         double const Ten = 10.0;
@@ -2282,7 +2267,7 @@ namespace
         PlayKey[2] = 0;
         PlayKey[3] = 0;
         PlayKey[4] = 0;
-        memcpy(&PlayKey[5], &SilenceFloat, sizeof(float)); // key +0x14
+        PlayKey[5] = BitCast<unsigned>(SilenceFloat); // key +0x14
 
         ISoundSource* Handle = nullptr;
         Archetype::ISound* const Arch = LookupClientSoundArch(&Id);
@@ -2343,9 +2328,7 @@ namespace
         // LAB_0052f3e0 -- slot 12.
         GENRESULT DACOM_API GetPosition(Vector* Out) override
         {
-            Out->x = ThrusterPosition.x;
-            Out->y = ThrusterPosition.y;
-            Out->z = ThrusterPosition.z;
+            *Out = ThrusterPosition;
             return GR_OK;
         }
         // LAB_0052f430 -- slot 15.
@@ -2374,9 +2357,7 @@ namespace
         GENRESULT DACOM_API GetVelocity(Vector* Out) override
         {
             Vector const Velocity = Ship->get_velocity();
-            Out->x = Velocity.x;
-            Out->y = Velocity.y;
-            Out->z = Velocity.z;
+            *Out = Velocity;
             return GR_OK;
         }
         // FUN_0052f080 -- slot 41, body FUN_0052f0a0.
@@ -2399,9 +2380,7 @@ namespace
             : FSoundSource(1, OldFlags), Ship(InShip), Field_0x40(0), bExterior(1),
               InteriorArch(nullptr), ExteriorArch(nullptr)
         {
-            ThrusterPosition.x = 0.0f;
-            ThrusterPosition.y = 0.0f;
-            ThrusterPosition.z = 0.0f;
+            ThrusterPosition = {0.0f, 0.0f, 0.0f};
         }
 
         FClientEquippedObj* Ship;        // retail +0x30  the ship gameobj (ctor argument)
@@ -2833,7 +2812,7 @@ unsigned char PlayClientSoundArch(Archetype::ISound* Arch, unsigned* PlayKey, IS
         Bits = static_cast<unsigned char>((((*KeyFlags >> 2) ^ Bits) & 2u) ^ Bits);
         Bits = static_cast<unsigned char>(((*KeyFlags ^ Bits) & 1u) ^ Bits);
         Source->Flags = Bits;
-        memcpy(&Source->AttenuationDb, &PlayKey[5], sizeof(float));
+        BitCopy(Source->AttenuationDb, PlayKey[5]);
         Source->SetPosition(&PlayKey[2]);
     }
     Source->Pitch = SoundArch->GetRandomPitch();
@@ -3121,9 +3100,7 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
     {
         ICamera* const Cam = Camera;
         const Vector* const Pos = Cam->GetPosition();
-        G_MixerListener.x = Pos->x;
-        G_MixerListener.y = Pos->y;
-        G_MixerListener.z = Pos->z;
+        G_MixerListener = *Pos;
         if (Sound != nullptr)
         {
             Sound->SetOrientationFromMatrix(Cam->GetOrientation());

@@ -85,14 +85,12 @@ namespace
 
     void ToFMatrix(Matrix& Out, Matrix const& In)
     {
-        memcpy(&Out, &In, sizeof(Out));
+        Out = In;
     }
 
     void ToFVector(Vector& Out, Vector const& In)
     {
-        Out.x = In.x;
-        Out.y = In.y;
-        Out.z = In.z;
+        Out = In;
     }
 
     // FUN_00447ec0 (cdecl Out, Format, ...) -- vsprintf into a 0x100-byte local, then
@@ -145,9 +143,7 @@ FObjectShipDesc::FObjectShipDesc()
     : Ship(nullptr), LaunchScript(nullptr), bShadow(0), FloorHeight(0.0f), Equipment(nullptr)
 {
     // FUN_00446bf0.
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 
@@ -485,10 +481,7 @@ void FObjectShip::DrawOpaque(ICamera* Camera)
     if (bShadow != 0)
     {
         float const Height = GetFloorHeight();
-        unsigned long HeightBits = 0;
-        memcpy(&HeightBits, &Height, sizeof(HeightBits));
-        Owner->DrawShadow(static_cast<unsigned long>(Instance),
-                          HeightBits, 0);
+        Owner->DrawShadow(static_cast<unsigned long>(Instance), Height, 0);
     }
     Owner->DrawObject(this);
 }
@@ -600,9 +593,7 @@ void FObjectShip::StartEngineSound()
             FEngineSoundKey LoopKey;
             LoopKey.Offset = 0;
             LoopKey.Flags = 3;
-            LoopKey.Pos.x = LoopAt->x;
-            LoopKey.Pos.y = LoopAt->y;
-            LoopKey.Pos.z = LoopAt->z;
+            LoopKey.Pos = *LoopAt;
             LoopKey.AttenuationDb = 0;
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineCharacterLoopSound(Companion)),
                                 reinterpret_cast<unsigned*>(&LoopKey),
@@ -614,9 +605,7 @@ void FObjectShip::StartEngineSound()
             FEngineSoundKey RumbleKey;
             RumbleKey.Offset = 0;
             RumbleKey.Flags = 3;
-            RumbleKey.Pos.x = RumbleAt->x;
-            RumbleKey.Pos.y = RumbleAt->y;
-            RumbleKey.Pos.z = RumbleAt->z;
+            RumbleKey.Pos = *RumbleAt;
             RumbleKey.AttenuationDb = 0;
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineRumbleSound(Companion)),
                                 reinterpret_cast<unsigned*>(&RumbleKey),
@@ -776,9 +765,7 @@ FDealerShipDesc::FDealerShipDesc()
     : Ship(nullptr), bShadow(0), Height(0.0f), Loadout(nullptr)
 {
     // FUN_00443770.
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 
@@ -853,10 +840,7 @@ void FDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
     if (bShadow != 0)
     {
         float const Height = GetFloorHeight();
-        unsigned long HeightBits = 0;
-        memcpy(&HeightBits, &Height, sizeof(HeightBits));
-        Owner->DrawShadow(static_cast<unsigned long>(Instance),
-                          HeightBits, 0);
+        Owner->DrawShadow(static_cast<unsigned long>(Instance), Height, 0);
     }
     Owner->DrawObject(this);
 }
@@ -949,9 +933,7 @@ void GfShipPlaceOnMount(InstanceIndex Instance, Csys const* Frame)
     HardpointInfo Mount;
     if ((DALib::g_Hardpoint->GetHardpoint(ArchHandle, &Key, &Mount) & 0xffu) == 0)
     {
-        Mount.Position.x = 0.0f;
-        Mount.Position.y = 0.0f;
-        Mount.Position.z = 0.0f;
+        Mount.Position = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(Mount.Orient);
     }
     DALib::g_Engine->ReleaseHandle(ArchHandle);
@@ -982,9 +964,7 @@ Csys GfShipMountOffset(HardpointSummary const* Summary, char const* HpName, Inst
     int const Index = Summary->find_name(HpName);
     if (Index == -1)
     {
-        Out.Pos.x = 0.0f;
-        Out.Pos.y = 0.0f;
-        Out.Pos.z = 0.0f;
+        Out.Pos = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(Out.Orient);
         return Out;
     }
@@ -1014,9 +994,7 @@ Csys GfShipMountOffset(HardpointSummary const* Summary, char const* HpName, Inst
     Transform Result;
     ObjectShipMath()->MulTransform(Result, LocalInverse, RelativeCopy);
 
-    Out.Pos.x = Result.Translation.x;
-    Out.Pos.y = Result.Translation.y;
-    Out.Pos.z = Result.Translation.z;
-    memcpy(&Out.Orient, &Result.Rotation, sizeof(Out.Orient));
+    Out.Pos = Result.Translation;
+    Out.Orient = Result.Rotation;
     return Out;
 }

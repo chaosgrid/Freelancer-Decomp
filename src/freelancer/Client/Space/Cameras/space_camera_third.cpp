@@ -66,15 +66,6 @@ namespace
         return G_FirstPersonMathEngine;
     }
 
-    Matrix const& AsMatrix(const float* M9)
-    {
-        return *reinterpret_cast<Matrix const*>(M9);
-    }
-
-    Matrix& AsMatrix(float* M9)
-    {
-        return *reinterpret_cast<Matrix*>(M9);
-    }
 
     Vector const& AsVector(const Vector* V3)
     {
@@ -127,57 +118,56 @@ namespace
         return Sum + static_cast<double>(A->x) * B->x;
     }
 
-    // Column C of a row-major 3x3 (elements C, C + 3, C + 6).
-    void GetColumn(Vector* Out, const float* M9, int Column)
+    // Column C of a row-major 3x3.
+    void GetColumn(Vector* Out, const Matrix& M9, int Column)
     {
-        Out->x = M9[Column];
-        Out->y = M9[Column + 3];
-        Out->z = M9[Column + 6];
+        Out->x = M9.E[0][Column];
+        Out->y = M9.E[1][Column];
+        Out->z = M9.E[2][Column];
     }
 
     // FUN_0051a100 / FUN_0051a120 / FUN_00411f70: write column 0 / 1 / 2.
-    void SetColumn(float* M9, int Column, const Vector* V)
+    void SetColumn(Matrix& M9, int Column, const Vector* V)
     {
-        M9[Column] = V->x;
-        M9[Column + 3] = V->y;
-        M9[Column + 6] = V->z;
+        M9.E[0][Column] = V->x;
+        M9.E[1][Column] = V->y;
+        M9.E[2][Column] = V->z;
     }
 
     // The two rotation loops FUN_00518f20 runs over a 3x3 in place: cos rounded to float, sin
     // kept double. Pitch works columns 1 and 2, yaw columns 0 and 2.
-    void RotatePitchRows(float* M9, double Angle)
+    void RotatePitchRows(Matrix& M9, double Angle)
     {
         const float CosA = static_cast<float>(cos(Angle));
         const double SinA = sin(Angle);
         for (int Row = 0; Row < 3; ++Row)
         {
-            const double B = M9[Row * 3 + 1];
-            const double C = M9[Row * 3 + 2];
-            M9[Row * 3 + 1] = static_cast<float>(SinA * C + B * CosA);
-            M9[Row * 3 + 2] = static_cast<float>(static_cast<double>(CosA) * C - B * SinA);
+            const double B = M9.E[Row][1];
+            const double C = M9.E[Row][2];
+            M9.E[Row][1] = static_cast<float>(SinA * C + B * CosA);
+            M9.E[Row][2] = static_cast<float>(static_cast<double>(CosA) * C - B * SinA);
         }
     }
 
-    void RotateYawRows(float* M9, double Angle)
+    void RotateYawRows(Matrix& M9, double Angle)
     {
         const float CosA = static_cast<float>(cos(Angle));
         const double SinA = sin(Angle);
         for (int Row = 0; Row < 3; ++Row)
         {
-            const double A = M9[Row * 3 + 0];
-            const double C = M9[Row * 3 + 2];
-            M9[Row * 3 + 0] = static_cast<float>(static_cast<double>(CosA) * A - SinA * C);
-            M9[Row * 3 + 2] = static_cast<float>(static_cast<double>(CosA) * C + A * SinA);
+            const double A = M9.E[Row][0];
+            const double C = M9.E[Row][2];
+            M9.E[Row][0] = static_cast<float>(static_cast<double>(CosA) * A - SinA * C);
+            M9.E[Row][2] = static_cast<float>(static_cast<double>(CosA) * C + A * SinA);
         }
     }
 
-    void MakeIdentityView(float* View12)
+    void MakeIdentityView(Transform* View12)
     {
-        for (int Index = 0; Index < 12; ++Index)
-            View12[Index] = 0.0f;
-        View12[0] = 1.0f;
-        View12[4] = 1.0f;
-        View12[8] = 1.0f;
+        MatrixSetIdentity(View12->Rotation);
+        View12->Translation.x = 0.0f;
+        View12->Translation.y = 0.0f;
+        View12->Translation.z = 0.0f;
     }
 
     // Retail re-reads +0xc0 each time it needs the object.
@@ -192,12 +182,12 @@ namespace
     }
 }
 
-float* CockpitMulMatrix(float* Out9, const float* A9, const float* B9)
+Matrix* CockpitMulMatrix(Matrix* Out9, const Matrix* A9, const Matrix* B9)
 {
     // FUN_0051a140.
-    float Product[9];
-    CockpitMathEngine()->MulMatrix(AsMatrix(Product), AsMatrix(A9), AsMatrix(B9));
-    memcpy(Out9, Product, sizeof(Product));
+    Matrix Product;
+    CockpitMathEngine()->MulMatrix(Product, *A9, *B9);
+    *Out9 = Product;
     return Out9;
 }
 
@@ -242,15 +232,15 @@ void FThirdPersonCamera::Construct()
     HardpointPos.y = 0.0f;
     HardpointPos.z = 0.0f;
 
-    HardpointOrient[7] = 0.0f;   // +0x128
-    HardpointOrient[6] = 0.0f;   // +0x124
-    HardpointOrient[5] = 0.0f;   // +0x120
-    HardpointOrient[3] = 0.0f;   // +0x118
-    HardpointOrient[2] = 0.0f;   // +0x114
-    HardpointOrient[1] = 0.0f;   // +0x110
-    HardpointOrient[8] = 1.0f;   // +0x12c
-    HardpointOrient[4] = 1.0f;   // +0x11c
-    HardpointOrient[0] = 1.0f;   // +0x10c
+    HardpointOrient.E[2][1] = 0.0f;   // +0x128
+    HardpointOrient.E[2][0] = 0.0f;   // +0x124
+    HardpointOrient.E[1][2] = 0.0f;   // +0x120
+    HardpointOrient.E[1][0] = 0.0f;   // +0x118
+    HardpointOrient.E[0][2] = 0.0f;   // +0x114
+    HardpointOrient.E[0][1] = 0.0f;   // +0x110
+    HardpointOrient.E[2][2] = 1.0f;   // +0x12c
+    HardpointOrient.E[1][1] = 1.0f;   // +0x11c
+    HardpointOrient.E[0][0] = 1.0f;   // +0x10c
 
     // The look offset {0, 7, 60}.
     LookOffsetX = 0.0f;
@@ -275,15 +265,15 @@ void FThirdPersonCamera::Construct()
     AccelerationLimit = 40.0f;        // 0x42200000
 
     // The orientation history, identity.
-    ResetOrient[8] = 1.0f;   // +0x178
-    ResetOrient[4] = 1.0f;   // +0x168
-    ResetOrient[0] = 1.0f;   // +0x158
-    ResetOrient[7] = 0.0f;   // +0x174
-    ResetOrient[6] = 0.0f;   // +0x170
-    ResetOrient[5] = 0.0f;   // +0x16c
-    ResetOrient[3] = 0.0f;   // +0x164
-    ResetOrient[2] = 0.0f;   // +0x160
-    ResetOrient[1] = 0.0f;   // +0x15c
+    ResetOrient.E[2][2] = 1.0f;   // +0x178
+    ResetOrient.E[1][1] = 1.0f;   // +0x168
+    ResetOrient.E[0][0] = 1.0f;   // +0x158
+    ResetOrient.E[2][1] = 0.0f;   // +0x174
+    ResetOrient.E[2][0] = 0.0f;   // +0x170
+    ResetOrient.E[1][2] = 0.0f;   // +0x16c
+    ResetOrient.E[1][0] = 0.0f;   // +0x164
+    ResetOrient.E[0][2] = 0.0f;   // +0x160
+    ResetOrient.E[0][1] = 0.0f;   // +0x15c
 
     // The turn angles (radians) and the look-ahead slerp.
     VerticalTurnUpAngle = 0.1f;          // 0x3dcccccd
@@ -355,12 +345,11 @@ void FThirdPersonCamera::Attach(IObjRW* Object)
 
         // Two copies of the object's orientation; the up axis is the first one's column 1.
         IObjRW* const Target = WatchedObject(this);
-        memcpy(TargetOrientA, &Target->get_transform().Rotation.E[0][0], 9 * sizeof(float));
-        memcpy(TargetOrientB, &WatchedObject(this)->get_transform().Rotation.E[0][0],
-               9 * sizeof(float));
-        UpAxis.x = TargetOrientA[1];
-        UpAxis.y = TargetOrientA[4];
-        UpAxis.z = TargetOrientA[7];
+        TargetOrientA = Target->get_transform().Rotation;
+        TargetOrientB = WatchedObject(this)->get_transform().Rotation;
+        UpAxis.x = TargetOrientA.E[0][1];
+        UpAxis.y = TargetOrientA.E[1][1];
+        UpAxis.z = TargetOrientA.E[2][1];
 
         // Slot 0x10's transform (twelve dwords) to the world transform, view dirty first.
         FSpaceCamera* const Space = SpaceCameraOf(this);
@@ -380,22 +369,22 @@ void FThirdPersonCamera::Attach(IObjRW* Object)
             HardpointPos.x = Info.Position.x;
             HardpointPos.y = Info.Position.y;
             HardpointPos.z = Info.Position.z;
-            memcpy(HardpointOrient, &Info.Orient, 9 * sizeof(float));
+            HardpointOrient = Info.Orient;
         }
         else
         {
             HardpointPos.x = 0.0f;
             HardpointPos.y = 0.0f;
             HardpointPos.z = -4.0f;   // 0xc0800000
-            HardpointOrient[8] = 1.0f;
-            HardpointOrient[4] = 1.0f;
-            HardpointOrient[0] = 1.0f;
-            HardpointOrient[7] = 0.0f;
-            HardpointOrient[6] = 0.0f;
-            HardpointOrient[5] = 0.0f;
-            HardpointOrient[3] = 0.0f;
-            HardpointOrient[2] = 0.0f;
-            HardpointOrient[1] = 0.0f;
+            HardpointOrient.E[2][2] = 1.0f;
+            HardpointOrient.E[1][1] = 1.0f;
+            HardpointOrient.E[0][0] = 1.0f;
+            HardpointOrient.E[2][1] = 0.0f;
+            HardpointOrient.E[2][0] = 0.0f;
+            HardpointOrient.E[1][2] = 0.0f;
+            HardpointOrient.E[1][0] = 0.0f;
+            HardpointOrient.E[0][2] = 0.0f;
+            HardpointOrient.E[0][1] = 0.0f;
         }
     }
 
@@ -412,17 +401,17 @@ void FThirdPersonCamera::Attach(IObjRW* Object)
 
     // A reset solve (dt 0) from an identity view, whatever it answers; its translation is also
     // cached in +0x130.
-    float View[12];
-    MakeIdentityView(View);
-    Solve(View, 0.0f, true);
+    Transform View;
+    MakeIdentityView(&View);
+    Solve(&View, 0.0f, true);
     FSpaceCamera* const Space = SpaceCameraOf(this);
-    memcpy(&Space->World, View, 9 * sizeof(float));
-    Space->WorldPos.x = View[9];
-    Space->WorldPos.y = View[10];
-    Space->WorldPos.z = View[11];
-    TranslationCache.x = View[9];
-    TranslationCache.y = View[10];
-    TranslationCache.z = View[11];
+    Space->World = View.Rotation;
+    Space->WorldPos.x = View.Translation.x;
+    Space->WorldPos.y = View.Translation.y;
+    Space->WorldPos.z = View.Translation.z;
+    TranslationCache.x = View.Translation.x;
+    TranslationCache.y = View.Translation.y;
+    TranslationCache.z = View.Translation.z;
     Space->bViewDirty = 1;
     bInitialised = 1;
 }
@@ -430,19 +419,19 @@ void FThirdPersonCamera::Attach(IObjRW* Object)
 void FThirdPersonCamera::Update(float DeltaSeconds)
 {
     // LAB_00518e40 (slot 0x6c). The identity view is built on every call.
-    float View[12];
-    MakeIdentityView(View);
+    Transform View;
+    MakeIdentityView(&View);
 
     // Skipped for the frame right after an attach.
     if (bInitialised == 0)
     {
-        if (Solve(View, DeltaSeconds, false))
+        if (Solve(&View, DeltaSeconds, false))
         {
             FSpaceCamera* const Space = SpaceCameraOf(this);
-            memcpy(&Space->World, View, 9 * sizeof(float));
-            Space->WorldPos.x = View[9];
-            Space->WorldPos.y = View[10];
-            Space->WorldPos.z = View[11];
+            Space->World = View.Rotation;
+            Space->WorldPos.x = View.Translation.x;
+            Space->WorldPos.y = View.Translation.y;
+            Space->WorldPos.z = View.Translation.z;
             Space->bViewDirty = 1;
         }
         else
@@ -457,16 +446,15 @@ void FThirdPersonCamera::Update(float DeltaSeconds)
     bInitialised = 0;
 }
 
-bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
+bool FThirdPersonCamera::Solve(Transform* Out12, float DeltaSeconds, bool bReset)
 {
     // FUN_00518f20.
     if (WatchedShip(this) == nullptr)
         return false;
 
     // The rotation pointer is kept and read again further down; M is a working copy.
-    const float* const ShipRot = &WatchedObject(this)->get_transform().Rotation.E[0][0];
-    float M[9];
-    memcpy(M, ShipRot, sizeof(M));
+    const Matrix* const ShipRot = &WatchedObject(this)->get_transform().Rotation;
+    Matrix M = *ShipRot;
 
     const Vector ShipPosRef = WatchedObject(this)->get_position();
     Vector Pos = {ShipPosRef.x, ShipPosRef.y, ShipPosRef.z};
@@ -510,8 +498,7 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         LevelAxis.x = 0.0f;
         LevelAxis.y = 0.0f;
         LevelAxis.z = -1.0f;
-        memcpy(ResetOrient, &WatchedObject(this)->get_transform().Rotation.E[0][0],
-               9 * sizeof(float));
+        ResetOrient = WatchedObject(this)->get_transform().Rotation;
         Vector ResetUp;
         GetColumn(&ResetUp, ResetOrient, 1);
         UpAxis.x = ResetUp.x;
@@ -521,9 +508,9 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         {
             Manager->set_camera_mode(IBehaviorManager::CameraModeLevel);
             Vector Up;
-            Up.x = ResetOrient[1];
-            Up.y = ResetOrient[4];
-            Up.z = ResetOrient[7];
+            Up.x = ResetOrient.E[0][1];
+            Up.y = ResetOrient.E[1][1];
+            Up.z = ResetOrient.E[2][1];
             Manager->submit_camera_up(Up);
         }
     }
@@ -593,34 +580,34 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         {
             // The player is steering: tell the manager the reset orientation's up (column 1).
             Vector Up;
-            Up.x = ResetOrient[1];
-            Up.y = ResetOrient[4];
-            Up.z = ResetOrient[7];
+            Up.x = ResetOrient.E[0][1];
+            Up.y = ResetOrient.E[1][1];
+            Up.z = ResetOrient.E[2][1];
             Manager->submit_camera_up(Up);
 
             // q(M levelled to +0x204).
-            float Levelled[9];
-            CameraOrientFromForwardAndUp(reinterpret_cast<Matrix*>(Levelled), reinterpret_cast<Matrix const*>(M), &UpAxis);
+            Matrix Levelled;
+            CameraOrientFromForwardAndUp(&Levelled, &M, &UpAxis);
             Quaternion QFromUpAxis;
-            CockpitMathEngine()->MatrixToQuaternion(QFromUpAxis, AsMatrix(Levelled));
+            CockpitMathEngine()->MatrixToQuaternion(QFromUpAxis, Levelled);
 
             // q(M levelled to the reset up).
             Vector HistoryUp;
             GetColumn(&HistoryUp, ResetOrient, 1);
-            CameraOrientFromForwardAndUp(reinterpret_cast<Matrix*>(Levelled), reinterpret_cast<Matrix const*>(M), &HistoryUp);
+            CameraOrientFromForwardAndUp(&Levelled, &M, &HistoryUp);
             Quaternion QFromHistory;
-            CockpitMathEngine()->MatrixToQuaternion(QFromHistory, AsMatrix(Levelled));
+            CockpitMathEngine()->MatrixToQuaternion(QFromHistory, Levelled);
 
             const float T = static_cast<float>(static_cast<double>(DeltaSeconds) * TurnRateScale);
             CockpitMathEngine()->QuatSlerp(QSlerp, QFromUpAxis, QFromHistory, T);
 
             // Back to a matrix; up = its column 1; M = it.
             QSlerpCopy = QSlerp;
-            float Slerped[9];
-            CockpitMathEngine()->QuaternionToMatrix(AsMatrix(Slerped), QSlerpCopy);
+            Matrix Slerped;
+            CockpitMathEngine()->QuaternionToMatrix(Slerped, QSlerpCopy);
             Vector SlerpedUp;
             GetColumn(&SlerpedUp, Slerped, 1);
-            memcpy(M, Slerped, sizeof(M));
+            M = Slerped;
             UpAxis.x = SlerpedUp.x;
             UpAxis.y = SlerpedUp.y;
             UpAxis.z = SlerpedUp.z;
@@ -660,16 +647,16 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
 
             // M levelled to that up; how far it is from +0x204, and how far the levelled up is
             // from the ship's own (both rounded).
-            float Levelled[9];
-            CameraOrientFromForwardAndUp(reinterpret_cast<Matrix*>(Levelled), reinterpret_cast<Matrix const*>(M), &LevelUp);
+            Matrix Levelled;
+            CameraOrientFromForwardAndUp(&Levelled, &M, &LevelUp);
             float Dot = static_cast<float>(
                 (static_cast<double>(LevelUp.z) * UpAxis.z +
                  static_cast<double>(LevelUp.y) * UpAxis.y) +
                 static_cast<double>(LevelUp.x) * UpAxis.x);
             const float UpAgree = static_cast<float>(
-                (static_cast<double>(Levelled[7]) * ShipRot[7] +
-                 static_cast<double>(Levelled[4]) * ShipRot[4]) +
-                static_cast<double>(Levelled[1]) * ShipRot[1]);
+                (static_cast<double>(Levelled.E[2][1]) * ShipRot->E[2][1] +
+                 static_cast<double>(Levelled.E[1][1]) * ShipRot->E[1][1]) +
+                static_cast<double>(Levelled.E[0][1]) * ShipRot->E[0][1]);
 
             if (Dot > kLevelTurnMinDot)
             {
@@ -677,23 +664,23 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
                 // levelled to +0x204 towards Levelled at (max(dot, 0) + 1) * +0x200 * dt * 0.5f.
                 if (fabs(static_cast<double>(Dot)) < kLevelTurnMaxDot)
                 {
-                    float FromUpAxis[9];
-                    CameraOrientFromForwardAndUp(reinterpret_cast<Matrix*>(FromUpAxis), reinterpret_cast<Matrix const*>(M), &UpAxis);
+                    Matrix FromUpAxis;
+                    CameraOrientFromForwardAndUp(&FromUpAxis, &M, &UpAxis);
                     Quaternion QTowards;
-                    CockpitMathEngine()->MatrixToQuaternion(QTowards, AsMatrix(Levelled));
+                    CockpitMathEngine()->MatrixToQuaternion(QTowards, Levelled);
                     Quaternion QFrom;
-                    CockpitMathEngine()->MatrixToQuaternion(QFrom, AsMatrix(FromUpAxis));
+                    CockpitMathEngine()->MatrixToQuaternion(QFrom, FromUpAxis);
                     if (Dot < 0.0f)
                         Dot = 0.0f;
                     const float T = static_cast<float>(
                         (static_cast<double>(Dot) + 1.0f) * TurnRateScale * DeltaSeconds * 0.5f);
                     CockpitMathEngine()->QuatSlerp(QSlerp, QFrom, QTowards, T);
                     QSlerpCopy = QSlerp;
-                    float Turned[9];
-                    CockpitMathEngine()->QuaternionToMatrix(AsMatrix(Turned), QSlerpCopy);
+                    Matrix Turned;
+                    CockpitMathEngine()->QuaternionToMatrix(Turned, QSlerpCopy);
                     Vector TurnedUp;
                     GetColumn(&TurnedUp, Turned, 1);
-                    memcpy(Levelled, Turned, sizeof(Levelled));
+                    Levelled = Turned;
                     LevelUp.x = TurnedUp.x;
                     LevelUp.y = TurnedUp.y;
                     LevelUp.z = TurnedUp.z;
@@ -703,10 +690,10 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
                 UpAxis.y = LevelUp.y;
                 UpAxis.z = LevelUp.z;
                 Vector Up;
-                Up.x = Levelled[1];
-                Up.y = Levelled[4];
-                Up.z = Levelled[7];
-                memcpy(M, Levelled, sizeof(M));
+                Up.x = Levelled.E[0][1];
+                Up.y = Levelled.E[1][1];
+                Up.z = Levelled.E[2][1];
+                M = Levelled;
                 Manager->submit_camera_up(Up);
             }
             else if (static_cast<double>(UpAgree) > kLevelUpAgreeDot)
@@ -721,9 +708,9 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
 
     if (bReset)
     {
-        memcpy(ResetOrient, M, sizeof(M));
+        ResetOrient = M;
         Vector Offset;
-        CockpitMathEngine()->TransformMatrix(Offset, AsMatrix(M), AsVector(&CameraOffset));
+        CockpitMathEngine()->TransformMatrix(Offset, M, AsVector(&CameraOffset));
         Pos.x = static_cast<float>(static_cast<double>(Offset.x) + Pos.x);
         Pos.y = static_cast<float>(static_cast<double>(Offset.y) + Pos.y);
         Pos.z = static_cast<float>(static_cast<double>(Offset.z) + Pos.z);
@@ -732,7 +719,7 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
     {
         // q(M) before the turn.
         Quaternion QBeforeTurn;
-        CockpitMathEngine()->MatrixToQuaternion(QBeforeTurn, AsMatrix(M));
+        CockpitMathEngine()->MatrixToQuaternion(QBeforeTurn, M);
 
         // The object's axis throttle (answer ignored), into M's frame. Retail's out buffer is
         // the stack slot that still holds OffsetPlusLookAhead, so a getter that writes nothing
@@ -743,7 +730,7 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         Throttle.z = OffsetPlusLookAhead.z;
         WatchedObject(this)->get_axis_throttle(Throttle);
         Vector Local;
-        CockpitMathEngine()->TransposeTransform(Local, AsMatrix(M),
+        CockpitMathEngine()->TransposeTransform(Local, M,
                                                 Throttle);
         Vector LocalThrottle;
         LocalThrottle.x = Local.x;
@@ -751,12 +738,8 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         LocalThrottle.z = Local.z;
 
         // ThrottleTurn = identity, turned by the throttle.
-        float ThrottleTurn[9];
-        for (int Index = 0; Index < 9; ++Index)
-            ThrottleTurn[Index] = 0.0f;
-        ThrottleTurn[0] = 1.0f;
-        ThrottleTurn[4] = 1.0f;
-        ThrottleTurn[8] = 1.0f;
+        Matrix ThrottleTurn;
+        MatrixSetIdentity(ThrottleTurn);
         if (LocalThrottle.x > 0.0f)
         {
             RotatePitchRows(ThrottleTurn,
@@ -774,13 +757,13 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
                           Scale * -(static_cast<double>(LocalThrottle.y) * HorizontalTurnAngle));
         }
 
-        float Product[9];
-        CockpitMulMatrix(Product, M, ThrottleTurn);
-        memcpy(M, Product, sizeof(M));
+        Matrix Product;
+        CockpitMulMatrix(&Product, &M, &ThrottleTurn);
+        M = Product;
 
         // The level axis through the ship's live rotation, against M's column 1.
         Vector LevelWorld;
-        CockpitMathEngine()->TransformMatrix(LevelWorld, AsMatrix(ShipRot), AsVector(&LevelAxis));
+        CockpitMathEngine()->TransformMatrix(LevelWorld, *ShipRot, AsVector(&LevelAxis));
         Vector CamUp;
         GetColumn(&CamUp, M, 1);
         Vector LevelDir;
@@ -791,7 +774,7 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
 
         // Unless the two are (anti)parallel, the target frame is {normalise(LevelDir x CamUp),
         // normalise(that x LevelDir), -LevelDir} by columns; otherwise M itself.
-        float TargetFrame[9];
+        Matrix TargetFrame;
         if (fabs(AxisDot) < kLevelAxisMaxDot)
         {
             Vector Right;
@@ -807,13 +790,13 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         }
         else
         {
-            memcpy(TargetFrame, M, sizeof(TargetFrame));
+            TargetFrame = M;
         }
 
         Quaternion QTarget;
-        CockpitMathEngine()->MatrixToQuaternion(QTarget, AsMatrix(TargetFrame));
+        CockpitMathEngine()->MatrixToQuaternion(QTarget, TargetFrame);
         Quaternion QTurned;
-        CockpitMathEngine()->MatrixToQuaternion(QTurned, AsMatrix(M));
+        CockpitMathEngine()->MatrixToQuaternion(QTurned, M);
 
         // The angle between their column 2s: the cosine clamped to [0, 1] (the low test on the
         // unrounded value, the high on the rounded one).
@@ -852,14 +835,14 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
 
         CockpitMathEngine()->QuatSlerp(QSlerp, QTarget, QTurned, Fraction);
         QSlerpCopy = QSlerp;
-        float Slerped[9];
-        CockpitMathEngine()->QuaternionToMatrix(AsMatrix(Slerped), QSlerpCopy);
-        memcpy(M, Slerped, sizeof(M));
+        Matrix Slerped;
+        CockpitMathEngine()->QuaternionToMatrix(Slerped, QSlerpCopy);
+        M = Slerped;
 
         // The offset through M onto the position -- via the Win3D engine cache DAT_006679d8,
         // not the cockpit one.
         Vector Offset;
-        Win3DTransformByMatrix(Offset, AsMatrix(M), AsVector(&CameraOffset));
+        Win3DTransformByMatrix(Offset, M, AsVector(&CameraOffset));
         Pos.x = static_cast<float>(static_cast<double>(Offset.x) + Pos.x);
         Pos.y = static_cast<float>(static_cast<double>(Pos.y) + Offset.y);
         Pos.z = static_cast<float>(static_cast<double>(Pos.z) + Offset.z);
@@ -868,31 +851,31 @@ bool FThirdPersonCamera::Solve(float* Out12, float DeltaSeconds, bool bReset)
         Vector NewBack;
         GetColumn(&NewBack, M, 2);
         Vector BackLocal;
-        CockpitMathEngine()->TransposeTransform(BackLocal, AsMatrix(ShipRot), AsVector(&NewBack));
+        CockpitMathEngine()->TransposeTransform(BackLocal, *ShipRot, AsVector(&NewBack));
         LevelAxis.x = -BackLocal.x;
         LevelAxis.y = -BackLocal.y;
         LevelAxis.z = -BackLocal.z;
 
         // The history = M, then M = slerp(q(M), q(before), +0x1e8).
-        memcpy(ResetOrient, M, sizeof(M));
+        ResetOrient = M;
         Quaternion QAfterTurn;
-        CockpitMathEngine()->MatrixToQuaternion(QAfterTurn, AsMatrix(M));
+        CockpitMathEngine()->MatrixToQuaternion(QAfterTurn, M);
         const float LookAheadSlerp = TurnLookAheadSlerpAmount;
         CockpitMathEngine()->QuatSlerp(QSlerp, QAfterTurn, QBeforeTurn, LookAheadSlerp);
         QSlerpCopy = QSlerp;
-        CockpitMathEngine()->QuaternionToMatrix(AsMatrix(Slerped), QSlerpCopy);
-        memcpy(M, Slerped, sizeof(M));
+        CockpitMathEngine()->QuaternionToMatrix(Slerped, QSlerpCopy);
+        M = Slerped;
     }
 
     TranslationCache.x = Pos.x;
     TranslationCache.y = Pos.y;
     TranslationCache.z = Pos.z;
     PrevSpeed = Speed;
-    FHudCamera::ApplyShake(reinterpret_cast<Matrix*>(M));
-    memcpy(Out12, M, 9 * sizeof(float));
-    Out12[9] = TranslationCache.x;
-    Out12[10] = TranslationCache.y;
-    Out12[11] = TranslationCache.z;
+    FHudCamera::ApplyShake(&M);
+    Out12->Rotation = M;
+    Out12->Translation.x = TranslationCache.x;
+    Out12->Translation.y = TranslationCache.y;
+    Out12->Translation.z = TranslationCache.z;
     return true;
 }
 

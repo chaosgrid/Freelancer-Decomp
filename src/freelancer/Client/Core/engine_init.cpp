@@ -148,7 +148,7 @@ namespace
     bool SetRenderModeWithFallback(HWND Hwnd, const DisplaySettings* Mode)
     {
         DisplaySettings Local;
-        memcpy(&Local, Mode, 0x28);
+        memcpy(&Local, Mode, offsetof(DisplaySettings, options));
         bool bOk = RenderMgrCreateBuffers(Hwnd, &Local, &g_display);
         if (bOk)
             return true;
@@ -201,7 +201,7 @@ namespace
         int Format;
         if (Mode->width != 0 && Mode->height != 0)
         {
-            memcpy(&Local, Mode, 0x28);
+            memcpy(&Local, Mode, offsetof(DisplaySettings, options));
             Width = static_cast<unsigned>(Local.width);
             Height = static_cast<unsigned>(Local.height);
             Format = Local.color_bpp;
@@ -487,7 +487,7 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
         return false;
 
     DisplaySettings Local;
-    memcpy(&Local, Mode, 0x28);
+    memcpy(&Local, Mode, offsetof(DisplaySettings, options));
     G_bRenderPostCreate = false; // DAT_00610864
 
     if (Local.fullscreen == 0)
@@ -603,7 +603,7 @@ void ShutdownRenderMgr(bool bRestoreWindowedMode)
         if (g_display.width != 0 && g_display.height != 0 && g_display.fullscreen != 0)
         {
             DisplaySettings Windowed;
-            memcpy(&Windowed, &g_display, 0x28);
+            memcpy(&Windowed, &g_display, offsetof(DisplaySettings, options));
             Windowed.fullscreen = 0;
             SetRenderModeWithFallback(Hwnd, &Windowed);
         }

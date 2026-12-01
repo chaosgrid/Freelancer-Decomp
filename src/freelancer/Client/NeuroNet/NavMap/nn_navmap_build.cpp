@@ -92,9 +92,7 @@ void NeuroNetNavMap::BuildSystemItems()
             Ring.PrevRing.Length = 0;
             Ring.PrevRing.Data[0] = '\0';
             Ring.Nickname = Object.Nickname.Data;
-            Ring.Pos.x = Object.Pos.x;
-            Ring.Pos.y = Object.Pos.y;
-            Ring.Pos.z = Object.Pos.z;
+            Ring.Pos = Object.Pos;
             Ring.ArchetypeId = Object.ArchetypeId;
             Ring.NextRing = Object.NextRing.Data;
             Ring.PrevRing = Object.PrevRing.Data; // FUN_00417c50(data, 0x20, prev_ring)
@@ -225,15 +223,11 @@ void NeuroNetNavMap::BuildLaneSegments()
             Segment.Start.x = static_cast<float>(static_cast<double>(Pos.x) * StartScale);
             Segment.Start.y = static_cast<float>(static_cast<double>(Pos.y) * StartScale);
             Segment.Start.z = static_cast<float>(static_cast<double>(Pos.z) * StartScale);
-            Segment.End.x = EndX;
-            Segment.End.y = EndY;
-            Segment.End.z = EndZ;
+            Segment.End = {EndX, EndY, EndZ};
             LaneSegments.push_back(Segment); // FUN_004a3680(last, 1, &Segment)
 
             Next->Nickname.Data[0] = '\0';
-            Pos.x = Next->Pos.x;
-            Pos.y = Next->Pos.y;
-            Pos.z = Next->Pos.z;
+            Pos = Next->Pos;
             if (Next->NextRing.Data[0] == '\0')
                 break;
             Name = Next->NextRing.Data; // strlen, clamped to 0x1f, copied, NUL

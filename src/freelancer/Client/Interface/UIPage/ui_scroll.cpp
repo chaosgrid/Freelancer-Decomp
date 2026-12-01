@@ -146,9 +146,7 @@ UiScroll::UiScroll()
     InverseLayout_.Rotation.E[0][0] = 1.0f;
     InverseLayout_.Rotation.E[1][1] = 1.0f;
     InverseLayout_.Rotation.E[2][2] = 1.0f;
-    ScrollOffset_.x = 0.0f;
-    ScrollOffset_.y = 0.0f;
-    ScrollOffset_.z = 0.0f;
+    ScrollOffset_ = {0.0f, 0.0f, 0.0f};
     DefaultPage_ = Page_;
 
     if (!G_bScrollShapesLoaded)
@@ -194,7 +192,7 @@ void UiScroll::SetPosition(Vector const* NewPosition)
     float Scratch = 0.0f;
     UiScrollMath()->GeneralInverse(Inverse, Scratch,
                                    Placement);
-    memcpy(&InverseLayout_, &Inverse, sizeof(InverseLayout_));
+    InverseLayout_ = Inverse;
 }
 
 bool UiScroll::Create(Win3D* NewParent, void* Payload)
@@ -440,9 +438,7 @@ void UiScroll::SetScrollOffset(Vector const* Offset)
     float const OldX = ScrollOffset_.x;
     float const OldY = ScrollOffset_.y;
     float const OldZ = ScrollOffset_.z;
-    ScrollOffset_.x = Offset->x;
-    ScrollOffset_.y = Offset->y;
-    ScrollOffset_.z = Offset->z;
+    ScrollOffset_ = *Offset;
     float const DeltaZ = static_cast<float>(static_cast<double>(Position.z) - OldZ);
     Vector Moved;
     Moved.x = static_cast<float>(static_cast<double>(Position.x) - OldX + ScrollOffset_.x);
@@ -963,12 +959,8 @@ intptr_t UiScroll::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // rounded to float), then the inverse.
         float const* const NewOffset = reinterpret_cast<float const*>(A);
         Vector Old;
-        Old.x = ScrollOffset_.x;
-        Old.y = ScrollOffset_.y;
-        Old.z = ScrollOffset_.z;
-        ScrollOffset_.x = NewOffset[0];
-        ScrollOffset_.y = NewOffset[1];
-        ScrollOffset_.z = NewOffset[2];
+        Old = ScrollOffset_;
+        ScrollOffset_ = {NewOffset[0], NewOffset[1], NewOffset[2]};
         Vector Base;
         Base.x = static_cast<float>(static_cast<double>(Position.x) - Old.x);
         Base.y = static_cast<float>(static_cast<double>(Position.y) - Old.y);
@@ -982,7 +974,7 @@ intptr_t UiScroll::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         float Scratch = 0.0f;
         UiScrollMath()->GeneralInverse(Inverse, Scratch,
                                        Placement);
-        memcpy(&InverseLayout_, &Inverse, sizeof(InverseLayout_));
+        InverseLayout_ = Inverse;
         return 1;
     }
     case kScrollPropSetRange:

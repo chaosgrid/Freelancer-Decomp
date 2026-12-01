@@ -232,9 +232,7 @@ FHudDamageIndicatorPart::FHudDamageIndicatorPart(char const* Path, float Degrees
     Xform.Rotation.E[2][0] = 0.0f;
     Xform.Rotation.E[2][1] = 0.0f;
     Xform.Rotation.E[2][2] = 1.0f;
-    Xform.Translation.x = 0.0f;
-    Xform.Translation.y = 0.0f;
-    Xform.Translation.z = -1.0f;
+    Xform.Translation = {0.0f, 0.0f, -1.0f};
     // The instance is used as it is, -1 included, as in retail.
     DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &Xform);   // +0x9c
     DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);  // +0x6c
@@ -419,7 +417,7 @@ void HUD_DamageIndicator::FlashAlongRay(Vector const* Origin, Vector const* Dire
     FlashTowards(&Point);
 }
 
-void HUD_DamageIndicator::FlashTowardsPoint(Vector const* Point, int /*Unused*/)
+void HUD_DamageIndicator::FlashTowardsPoint(Vector const* Point, float /*Unused*/)
 {
     // FUN_004d6f00.
     FlashTowards(Point);
@@ -441,13 +439,9 @@ void HUD_DamageIndicator::FlashTowards(Vector const* Point)
     // The ship's rotation at its physical centre, pushed back by (0, 0, -Radius).
     Transform Frame;
     Frame.Rotation = ShipXform.Rotation;
-    Frame.Translation.x = Center.x;
-    Frame.Translation.y = Center.y;
-    Frame.Translation.z = Center.z;
+    Frame.Translation = Center;
     Vector Back;
-    Back.x = 0.0f;
-    Back.y = 0.0f;
-    Back.z = -Radius;
+    Back = {0.0f, 0.0f, -Radius};
     Vector Rotated;
     DamageIndicatorMath()->Rotate(Rotated, Frame, Back);
     // FUN_004d7270 (Vector::operator+=).

@@ -56,9 +56,7 @@ UiWinDeform::~UiWinDeform()
 void UiWinDeform::SetPosition(Vector const* NewPosition)
 {
     // LAB_0059bb40 (RET 4).
-    Position.x = NewPosition->x;
-    Position.y = NewPosition->y;
-    Position.z = NewPosition->z;
+    Position = *NewPosition;
 
     if (Body.Deformable == nullptr)
         return;
@@ -69,7 +67,7 @@ void UiWinDeform::SetTransform(Transform const* NewXform)
 {
     // LAB_0059b8f0 (RET 4).
     Transform Local;
-    memcpy(&Local, NewXform, sizeof(Local));
+    Local = *NewXform;
 
     // The widget's centre offset, turned by the incoming rotation.
     Vector HalfExtent;

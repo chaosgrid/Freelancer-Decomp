@@ -85,9 +85,7 @@ unsigned char FParticleTunnel::TickDraw(float Dt, FSpaceCamera* Cam)
     const Vector* const CamPos = AsCamera(Cam)->GetPosition();
     Transform Local;
     Local.Rotation = World.Rotation;
-    Local.Translation.x = CamPos->x;
-    Local.Translation.y = CamPos->y;
-    Local.Translation.z = CamPos->z;
+    Local.Translation = *CamPos;
     LocalXform = Local;
 // FUN_004f8a20 — vtable[+0x18]: run-time countdown / ale-finished test (dead on either), then
 // FUN_004f8360 and, with an IFxEffect, SetLod(+0x80), transform, update and tick by Dt.
@@ -325,11 +323,11 @@ void FParticleEffect::SetIntensity(float Intensity)
     if (Fx == nullptr)
         return;
     float Value;
-    std::memcpy(&Value, &Intensity, sizeof(Value));
+    Value = Intensity;
     if (Value < 0.0f)
-        std::memcpy(&Value, &GEffectFloatZero, sizeof(Value));
+        Value = GEffectFloatZero;
     else if (Value > 1.0f)
-        std::memcpy(&Value, &GEffectFloatOne, sizeof(Value));
+        Value = GEffectFloatOne;
     ForwardAlchemyEffectFloat(Fx, &IFxEffect::SetOuterTime, Value);
 }
 
@@ -355,7 +353,7 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
         FNebulaEffect* const Field = GetSpaceFieldController();
         if (Field != nullptr)
         {
-            unsigned DrawStateB = 0;
+            float DrawStateB = 0.0f;
             unsigned const DrawStateA = Watched->GetNebula(&DrawStateB);
             if (DrawStateA == 0)
             {
@@ -534,11 +532,11 @@ void FParticleEffect::SetLod(float Lod)
         return;
     }
     float Value;
-    std::memcpy(&Value, &Lod, sizeof(Value));
+    Value = Lod;
     if (Value < 0.0f)
-        std::memcpy(&Value, &GEffectFloatZero, sizeof(Value));
+        Value = GEffectFloatZero;
     else if (Value > 1.0f)
-        std::memcpy(&Value, &GEffectFloatOne, sizeof(Value));
+        Value = GEffectFloatOne;
     ForwardAlchemyEffectFloat(Fx, &IFxEffect::SetLodInput, Value);
 }
 
@@ -559,16 +557,16 @@ float FParticleEffectCruise::GetWorldPos(Vector* Out)
 void FParticleEffectCruise::SetIntensity(float Scale)
 {
     // FUN_004f92f0: the scale is stored unclamped; the effect gets SetIntensity's clamp.
-    std::memcpy(&CruiseScale, &Scale, sizeof(Scale));
+    CruiseScale = Scale;
     IFxEffect* const Fx = FxEffect;
     if (Fx == nullptr)
         return;
     float Value;
-    std::memcpy(&Value, &Scale, sizeof(Value));
+    Value = Scale;
     if (Value < 0.0f)
-        std::memcpy(&Value, &GEffectFloatZero, sizeof(Value));
+        Value = GEffectFloatZero;
     else if (Value > 1.0f)
-        std::memcpy(&Value, &GEffectFloatOne, sizeof(Value));
+        Value = GEffectFloatOne;
     ForwardAlchemyEffectFloat(Fx, &IFxEffect::SetOuterTime, Value);
 }
 
@@ -695,9 +693,7 @@ unsigned char FCameraParticles::Start(FEffectArch* Arch)
 float FCameraParticles::GetWorldPos(Vector* Out)
 {
     // LAB_004f8df0.
-    Out->x = 0.0f;
-    Out->y = 0.0f;
-    Out->z = 0.0f;
+    *Out = {0.0f, 0.0f, 0.0f};
     return 100.0f;
 }
 
@@ -895,7 +891,7 @@ unsigned char FCliEffectFactory::CreateEffectOneShotOn(FEffectArch* EffectArch, 
     if (CompanionOut != nullptr)
     {
         // FUN_00502d90.
-        std::memset(CompanionOut, 0, 0x10);
+        std::memset(CompanionOut, 0, sizeof(*CompanionOut));
         CompanionOut->EffectArch = EffectArch;
         CompanionOut->Sound = Sound;
         CompanionOut->Effect = Particle;
@@ -952,7 +948,7 @@ unsigned char FCliEffectFactory::CreateEffectWorldOneShotOn(FEffectArch* EffectA
         Light = CreateLight();
 
     if (Particle != nullptr)
-        std::memcpy(&Particle->LocalXform, LocalXform, sizeof(Transform));
+        Particle->LocalXform = *LocalXform;
 
     // A plain (non-3D) Source from DAT_00674c5c's factory ignores the position.
     if (Sound != nullptr)
@@ -970,7 +966,7 @@ unsigned char FCliEffectFactory::CreateEffectWorldOneShotOn(FEffectArch* EffectA
         }
         else
         {
-            std::memcpy(&Light->LocalXform, LocalXform, sizeof(Transform));
+            Light->LocalXform = *LocalXform;
         }
         Light->SetFreeMotionOffset(Pos3);
     }
@@ -979,9 +975,7 @@ unsigned char FCliEffectFactory::CreateEffectWorldOneShotOn(FEffectArch* EffectA
     if (Particle != nullptr)
     {
         Vector* const Velocity = &Particle->FrozenVelocity;
-        Velocity->x = Pos3[0];
-        Velocity->y = Pos3[1];
-        Velocity->z = Pos3[2];
+        *Velocity = {Pos3[0], Pos3[1], Pos3[2]};
     }
 
     // The factory's class decides (CameraParticles for DAT_00674c5c).
@@ -1045,7 +1039,7 @@ unsigned char FCliEffectFactory::CreateEffectWorldOneShotOn(FEffectArch* EffectA
 
     if (CompanionOut != nullptr)
     {
-        std::memset(CompanionOut, 0, 0x10);
+        std::memset(CompanionOut, 0, sizeof(*CompanionOut));
         CompanionOut->EffectArch = EffectArch;
         CompanionOut->Sound = Sound;
         CompanionOut->Effect = Particle;

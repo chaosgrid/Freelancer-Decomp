@@ -217,9 +217,7 @@ FCharacterDesc::FCharacterDesc()
     , bScriptSpatial(0)
 {
     // FUN_00443a90.
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 
@@ -249,9 +247,7 @@ void FCharacterHotspot::UpdateScreenRect(ICamera* Camera)
     // FUN_00555f60.
     const Vector* const Where = DALib::g_Engine->GetInstancePosition(Character->GetEngineInstance());
     Vector Center;
-    Center.x = Where->x;
-    Center.y = Where->y;
-    Center.z = Where->z;
+    Center = *Where;
 
     float ScreenX = 0.0f;
     float ScreenY = 0.0f;
@@ -606,16 +602,16 @@ void FCharacterObject::Update(double DeltaSeconds)
 
     // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
     Vector Pos;
-    memcpy(&Pos, DALib::g_Engine->GetInstancePosition(GetEngineInstance()), sizeof(Pos));
+    Pos = *DALib::g_Engine->GetInstancePosition(GetEngineInstance());
     Matrix Orient;
-    memcpy(&Orient, DALib::g_Engine->GetInstanceOrientation(GetEngineInstance()), sizeof(Orient));
+    Orient = *DALib::g_Engine->GetInstanceOrientation(GetEngineInstance());
     if (bHasLastPose == 0 || memcmp(&LastPos, &Pos, sizeof(Pos)) != 0 ||
         memcmp(&LastOrient, &Orient, sizeof(Orient)) != 0)
     {
         bPoseDirty = 1;
     }
-    memcpy(&LastPos, &Pos, sizeof(Pos));
-    memcpy(&LastOrient, &Orient, sizeof(Orient));
+    LastPos = Pos;
+    LastOrient = Orient;
     bHasLastPose = 1;
 
     // IAnimation2 slot 27 and IEngine slot 27.
@@ -625,9 +621,7 @@ void FCharacterObject::Update(double DeltaSeconds)
         DALib::g_Anim->MixerWalk(static_cast<unsigned long>(
                                    static_cast<uintptr_t>(GetEngineInstance())),
                                Time);
-        void* TimeArg = nullptr;
-        memcpy(&TimeArg, &Time, sizeof(Time));
-        DALib::g_Engine->UpdateInstance(GetEngineInstance(), 0, TimeArg);
+        DALib::g_Engine->UpdateInstance(GetEngineInstance(), 0, AsOpaqueDword(Time));
     }
 
     // Over a 3D window: the arrow cursor, and no name.
@@ -657,7 +651,7 @@ void FCharacterObject::Update(double DeltaSeconds)
     Cam->ScreenToNearPlane(Local, static_cast<float>(Hotspot->ScreenRect.Left),
                            static_cast<float>(Hotspot->ScreenRect.Top + -0x1e));
     Matrix CamOrientation;
-    memcpy(&CamOrientation, &Cam->World, sizeof(CamOrientation));
+    CamOrientation = Cam->World;
     Vector World;
     Win3DTransformByMatrix(World, CamOrientation, Local);
 
@@ -774,10 +768,7 @@ void FCharacterObject::DrawOpaque(ICamera* Camera)
 
     // FUN_0044b370.
     float const Height = GetFloorHeight();
-    unsigned long HeightBits = 0;
-    memcpy(&HeightBits, &Height, sizeof(HeightBits));
-    Owner->DrawShadow(static_cast<unsigned long>(Instance),
-                      HeightBits, 1);
+    Owner->DrawShadow(static_cast<unsigned long>(Instance), Height, 1);
     Owner->LightObject(this); // FUN_0044ae80
     // The out int is an uninitialised stack slot in retail.
     int DrawnLod = 0;
@@ -849,9 +840,7 @@ FGfScriptSequence* FCharacterObject::CreateOwnScript(char const* ScriptName, uns
     }
     Csys const ScriptFrame = ThornScriptGetCsys(Engine, nullptr);
     Csys Frame;
-    Frame.Pos.x = 0.0f;
-    Frame.Pos.y = 0.0f;
-    Frame.Pos.z = 0.0f;
+    Frame.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Frame.Orient);
 
     // On a placement, the placement's frame taken back through the
@@ -1247,9 +1236,7 @@ void StartCharacterBehaviorScript(FCharacterObject* Character, FRoomRuntime* Roo
 
     // Each of the behaviour's scripts with a file, at the identity.
     Csys Frame;
-    Frame.Pos.x = 0.0f;
-    Frame.Pos.y = 0.0f;
-    Frame.Pos.z = 0.0f;
+    Frame.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Frame.Orient);
     int Index = 0;
     for (Index = 0; Index < Behavior->StringArray2Count; ++Index)

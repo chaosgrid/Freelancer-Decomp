@@ -12,10 +12,6 @@
 #include <list>
 #include <set>
 
-// Written to FUiPageData::Aspect on a successful load (1.33333f). CreatePage copies it into
-// UIPage::Page+0x18.
-static unsigned const kUiPageLoadMagicBits = 0x3faaa993u;
-
 // One widget line -- retail operator new(0x20).
 struct FUiWidgetEntry
 {
@@ -94,7 +90,8 @@ struct FUiPayloadScrollCycle
 // What GetPageData returns (&desc+0x0c) and UIPage::MasterWin keeps at +0x84.
 struct FUiPageData
 {
-    float Aspect;                   // +0x00 kUiPageLoadMagicBits after a successful load, else 0
+    // +0x00 1.3333f after a successful load, else 0; CreatePage copies it into UIPage::Page+0x18.
+    float Aspect;
     FUiWidgetEntry** Entries;       // +0x04 null-terminated copy of the list, or null
 };
 

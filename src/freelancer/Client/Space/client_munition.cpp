@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\space\Munition.cpp and Loot.cpp.
 
 #include "Space/client_gameobj.h"
+#include "bit_cast.h"
 
 #include "Space/client_gameobj_internal.h"
 
@@ -177,9 +178,7 @@ void FClientProjectileGameobj::GetConstEffectTransform(Transform* Out)
 {
     // LAB_005428a0
     Out->Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    Out->Translation.x = 0.0f;
-    Out->Translation.y = 0.0f;
-    Out->Translation.z = 0.0f;
+    Out->Translation = {0.0f, 0.0f, 0.0f};
 }
 
 // ===========================================================================
@@ -272,9 +271,7 @@ void FClientBeamGameobj::OnCollision(FClientCollisionRecord const* A, void const
     bool const bOtherIsPlayer = static_cast<IObjRW*>(Other) == GetPlayerObjRW();
     // The CBeam's velocity (+0xf8) zeroed -- no null test.
     CBeam* const BeamObj = static_cast<CBeam*>(NarrowObject(this, CObject::ClassBeam));
-    BeamObj->Velocity.x = 0.0f;
-    BeamObj->Velocity.y = 0.0f;
-    BeamObj->Velocity.z = 0.0f;
+    BeamObj->Velocity = {0.0f, 0.0f, 0.0f};
     if (BeamAlloc != nullptr)
     {
         BeamAlloc->SetHitFlags(true, bOtherIsPlayer); // FUN_004fc8f0
@@ -315,9 +312,9 @@ void FClientBeamGameobj::ReportCollisionToServer(FClientCollisionRecord const* A
     // The low word of D, the sub-object that was hit. Retail never writes +0x0e.
     Info.SubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(D));
     Info.Pad_0x0e = 0;
-    std::memcpy(&Info.HitPosX, &HitPos->x, sizeof(float));
-    std::memcpy(&Info.HitPosY, &HitPos->y, sizeof(float));
-    std::memcpy(&Info.HitPosZ, &HitPos->z, sizeof(float));
+    Info.HitPosX = BitCast<unsigned>(HitPos->x);
+    Info.HitPosY = BitCast<unsigned>(HitPos->y);
+    Info.HitPosZ = BitCast<unsigned>(HitPos->z);
     // IServer slot 53, no null test.
     LocalServer()->SPMunitionCollision(Info, GetPlayerConnectionId());
 }
@@ -398,9 +395,7 @@ Vector FClientMineGameobj::get_velocity() const
     if ((Flags & 4u) != 0)
     {
         Vector Zero;
-        Zero.x = 0.0f;
-        Zero.y = 0.0f;
-        Zero.z = 0.0f;
+        Zero = {0.0f, 0.0f, 0.0f};
         return Zero;
     }
     return IObjInspectImpl::get_velocity();
@@ -561,9 +556,9 @@ void FClientGuidedGameobj::ReportCollisionToServer(FClientCollisionRecord const*
     Info.ObjectId = Other->get_id();
     Info.SubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(D));
     Info.Pad_0x0e = 0; // retail never writes +0x0e
-    std::memcpy(&Info.HitPosX, &HitPos->x, sizeof(float));
-    std::memcpy(&Info.HitPosY, &HitPos->y, sizeof(float));
-    std::memcpy(&Info.HitPosZ, &HitPos->z, sizeof(float));
+    Info.HitPosX = BitCast<unsigned>(HitPos->x);
+    Info.HitPosY = BitCast<unsigned>(HitPos->y);
+    Info.HitPosZ = BitCast<unsigned>(HitPos->z);
     LocalServer()->SPMunitionCollision(Info, GetPlayerConnectionId());
 }
 
@@ -599,9 +594,7 @@ void FClientGuidedGameobj::GetConstEffectTransform(Transform* Out)
     // LAB_0053f030
     Transform Local;
     Local.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    Local.Translation.x = 0.0f;
-    Local.Translation.y = 0.0f;
-    Local.Translation.z = 0.0f;
+    Local.Translation = {0.0f, 0.0f, 0.0f};
 
     // The CliMunition companion's HP_trail_parent (+0x60); no null test on the narrowed
     // object.

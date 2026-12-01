@@ -87,13 +87,9 @@ static I3DMathEngine* G_SunRayMath = nullptr;
 static bool StarSysNebulaSegmentHits(Vector const* From3, Vector const* To3)
 {
     Vector Start{};
-    Start.x = From3->x;
-    Start.y = From3->y;
-    Start.z = From3->z;
+    Start = *From3;
     Vector End{};
-    End.x = To3->x;
-    End.y = To3->y;
-    End.z = To3->z;
+    End = *To3;
     Vector Hit{};
 
     std::list<FNebulaEffect*>& Nebulae = StarSysNebulaList();
@@ -353,13 +349,9 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
             if (HitCtx->bHit)
                 return;
             Vector Start{};
-            Start.x = HitCtx->From[0];
-            Start.y = HitCtx->From[1];
-            Start.z = HitCtx->From[2];
+            Start = {HitCtx->From[0], HitCtx->From[1], HitCtx->From[2]};
             Vector End{};
-            End.x = HitCtx->To[0];
-            End.y = HitCtx->To[1];
-            End.z = HitCtx->To[2];
+            End = {HitCtx->To[0], HitCtx->To[1], HitCtx->To[2]};
             Vector Hit{};
             if (Field->Zone->Intersect(Start, End, Hit))
                 HitCtx->bHit = true;
@@ -587,9 +579,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // Distance stored as float.
         const Vector* const CamPosPtr = Camera->GetPosition();
         Vector CamPos{};
-        CamPos.x = CamPosPtr->x;
-        CamPos.y = CamPosPtr->y;
-        CamPos.z = CamPosPtr->z;
+        CamPos = *CamPosPtr;
         float const* const SunPtr = OwnerGetWorldPos(Sphere->Owner);
         double const Dx = static_cast<double>(SunPtr[0]) - CamPos.x;
         double const Dy = static_cast<double>(SunPtr[1]) - CamPos.y;
@@ -1753,9 +1743,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // DAT_00675198 = 0.
         float const* const OwnerPos = OwnerGetWorldPos(this->Owner);
         Vector LocalPos;
-        LocalPos.x = OwnerPos[0];
-        LocalPos.y = OwnerPos[1];
-        LocalPos.z = OwnerPos[2];
+        LocalPos = {OwnerPos[0], OwnerPos[1], OwnerPos[2]};
         float const Radius = this->Radius;
         G_SunRayQueryCount = 0;
 
@@ -1767,9 +1755,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
             G_SunRayMath = Acquire3DMathEngine();
         Vector ViewPos;
         G_SunRayMath->TransformXform(ViewPos, *View, LocalPos);
-        this->WorldPos.x = ViewPos.x;
-        this->WorldPos.y = ViewPos.y;
-        this->WorldPos.z = ViewPos.z;
+        this->WorldPos = ViewPos;
 
         // 1.0 is the double DAT_005c89b8.
         this->CoronaOcclusion =
@@ -1999,7 +1985,7 @@ void Win3DBindModelview(ICamera* ObjectOrNull, Transform const* Xform)
     }
 
     // Into DAT_006648dc.
-    memcpy(GWin3DModelview, Src, sizeof(float) * 12);
+    GWin3DModelview = *Src;
 
     // GetPipelineState(7), out preset 1.
     IRenderPipeline* const Pipe = DALib::g_Pipeline;
@@ -2007,7 +1993,7 @@ void Win3DBindModelview(ICamera* ObjectOrNull, Transform const* Xform)
     Pipe->GetPipelineState(kPipelineStateViewspace, &Viewspace);
     if (Viewspace != 0)
     {
-        Pipe->SetModelview(reinterpret_cast<const Transform*>(GWin3DModelview));
+        Pipe->SetModelview(&GWin3DModelview);
         return;
     }
 
@@ -2023,9 +2009,7 @@ void Win3DBindModelview(ICamera* ObjectOrNull, Transform const* Xform)
         // Identity rotation, zero translation.
         Transform Ident;
         Win3DIdentityRotation3x3(&Ident.Rotation);
-        Ident.Translation.x = 0.0f;
-        Ident.Translation.y = 0.0f;
-        Ident.Translation.z = 0.0f;
+        Ident.Translation = {0.0f, 0.0f, 0.0f};
         Pipe->SetView(&Ident);
     }
     // SetWorld with the caller's Xform, not the product.

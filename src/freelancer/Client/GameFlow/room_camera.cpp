@@ -96,11 +96,7 @@ FRoomCamera::FRoomCamera(ViewRect const& Viewport)
 {
     // FUN_00556280's head: FUN_004215b0 on +0x5c, FUN_004b5150 on +0x8c.
     int Index = 0;
-    for (Index = 0; Index < 9; ++Index)
-        Orient[Index] = 0.0f;
-    Orient[0] = 1.0f;
-    Orient[4] = 1.0f;
-    Orient[8] = 1.0f;
+    MatrixSetIdentity(Orient);
     Pos.x = 0.0f;
     Pos.y = 0.0f;
     Pos.z = 0.0f;
@@ -231,7 +227,7 @@ const Vector* DACOM_API FRoomCamera::GetPosition()
 
 const Matrix* DACOM_API FRoomCamera::GetOrientation()
 {
-    return reinterpret_cast<const Matrix*>(Orient);
+    return &Orient;
 }
 
 int const* DACOM_API FRoomCamera::GetViewport()
@@ -385,18 +381,17 @@ const Transform* DACOM_API FRoomCamera::GetViewTransform()
     // LAB_00556aa0.
     I3DMathEngine* Math = LightsCameraMath();
     Vector Rotated;
-    Math->TransposeTransform(Rotated, *reinterpret_cast<Matrix const*>(Orient),
-                             Pos);
+    Math->TransposeTransform(Rotated, Orient, Pos);
 
-    View[0] = Orient[0];
-    View[1] = Orient[3];
-    View[2] = Orient[6];
-    View[3] = Orient[1];
-    View[4] = Orient[4];
-    View[5] = Orient[7];
-    View[6] = Orient[2];
-    View[7] = Orient[5];
-    View[8] = Orient[8];
+    View[0] = Orient.E[0][0];
+    View[1] = Orient.E[1][0];
+    View[2] = Orient.E[2][0];
+    View[3] = Orient.E[0][1];
+    View[4] = Orient.E[1][1];
+    View[5] = Orient.E[2][1];
+    View[6] = Orient.E[0][2];
+    View[7] = Orient.E[1][2];
+    View[8] = Orient.E[2][2];
     View[9] = -Rotated.x;
     View[10] = -Rotated.y;
     View[11] = -Rotated.z;
@@ -441,16 +436,17 @@ void FRoomCamera::SetPosition(Vector const* Pos3)
     Pos.z = Pos3->z;
 }
 
-void FRoomCamera::SetOrientation(float const* Orient9)
+void FRoomCamera::SetOrientation(Matrix const* Orient9)
 {
     // FUN_00556b90.
-    memcpy(Orient, Orient9, sizeof(float) * 9);
+    Orient = *Orient9;
 }
 
 void FRoomCamera::SetTransform(float const* Transform12)
 {
     // LAB_00556bb0: 0xc dwords into +0x5c -- the orientation and then the position.
-    memcpy(Orient, Transform12, sizeof(float) * 12);
+    memcpy(&Orient, Transform12, sizeof(Orient));
+    memcpy(&Pos, Transform12 + 9, sizeof(Pos));
 }
 
 FRoomCamera* RoomCameraConstruct(float const* PosOrient12, Rect const& Viewport,
@@ -506,7 +502,7 @@ FRoomCamera* RoomCameraConstruct(float const* PosOrient12, Rect const& Viewport,
     Cam->ZFar = ZFar;
 
     Cam->SetPosition(reinterpret_cast<Vector const*>(PosOrient12));
-    Cam->SetOrientation(PosOrient12 + 3);
+    Cam->SetOrientation(reinterpret_cast<Matrix const*>(PosOrient12 + 3));
     return Cam;
 }
 
@@ -538,7 +534,7 @@ void RoomCameraSetPosition(FRoomCamera* Camera, Vector const* Pos3)
     Camera->SetPosition(Pos3);
 }
 
-void RoomCameraSetOrientation(FRoomCamera* Camera, float const* Orient9)
+void RoomCameraSetOrientation(FRoomCamera* Camera, Matrix const* Orient9)
 {
     // FUN_00556cc0.
     Camera->SetOrientation(Orient9);

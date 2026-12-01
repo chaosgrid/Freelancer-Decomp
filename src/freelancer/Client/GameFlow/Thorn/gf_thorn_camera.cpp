@@ -28,15 +28,8 @@ namespace
     void ResetSlot(FGfCameraSlot& Slot)
     {
         Slot.Camera = nullptr;
-        Slot.Pos.x = 0.0f;
-        Slot.Pos.y = 0.0f;
-        Slot.Pos.z = 0.0f;
-        int Index = 0;
-        for (Index = 0; Index < 9; ++Index)
-            Slot.Orient[Index] = 0.0f;
-        Slot.Orient[0] = 1.0f;
-        Slot.Orient[4] = 1.0f;
-        Slot.Orient[8] = 1.0f;
+        Slot.Pos = {0.0f, 0.0f, 0.0f};
+        MatrixSetIdentity(Slot.Orient);
         Slot.HalfFovXDeg = 35.0f;
         Slot.ZNear = 0.25f;
         Slot.ZFar = 1000000.0f;
@@ -130,7 +123,7 @@ void FGfCameraPool::Free(int Slot)
     // FUN_00556cb0 / cc0 / ce0 / e00 / f10.
     FGfCameraSlot& Next = Slots[Best];
     RoomCameraSetPosition(Next.Camera, &Next.Pos);
-    RoomCameraSetOrientation(Next.Camera, Next.Orient);
+    RoomCameraSetOrientation(Next.Camera, &Next.Orient);
     RoomCameraSetHalfFovX(Next.Camera, Next.HalfFovXDeg);
     RoomCameraSetZNear(Next.Camera, Next.ZNear);
     RoomCameraSetZFar(Next.Camera, Next.ZFar);
@@ -156,9 +149,7 @@ namespace
     {
         Vector const World = Frame.trans_from_frame(*reinterpret_cast<Vector const*>(Local3));
         FGfCameraSlot& Target = PoolSlotAt(Slot);
-        Target.Pos.x = World.x;
-        Target.Pos.y = World.y;
-        Target.Pos.z = World.z;
+        Target.Pos = World;
         if (Slot == G_GfCameraPool.ActiveIndex)
             RoomCameraSetPosition(Target.Camera, &Target.Pos);
     }
@@ -168,24 +159,22 @@ namespace
     {
         Matrix const World = Frame.trans_from_frame(*reinterpret_cast<Matrix const*>(Local9));
         FGfCameraSlot& Target = PoolSlotAt(Slot);
-        memcpy(Target.Orient, &World, sizeof(Target.Orient));
+        Target.Orient = World;
         if (Slot == G_GfCameraPool.ActiveIndex)
-            RoomCameraSetOrientation(Target.Camera, Target.Orient);
+            RoomCameraSetOrientation(Target.Camera, &Target.Orient);
     }
 
     void LoadPoolPosition(Csys const& Frame, int Slot, Vector* Out3)
     {
         FGfCameraSlot const& Source = PoolSlotAt(Slot);
         Vector const Local = Frame.trans_to_frame(Source.Pos);
-        Out3->x = Local.x;
-        Out3->y = Local.y;
-        Out3->z = Local.z;
+        *Out3 = Local;
     }
 
     void LoadPoolOrientation(Csys const& Frame, int Slot, float* Out9)
     {
         FGfCameraSlot const& Source = PoolSlotAt(Slot);
-        Matrix const Local = Frame.trans_to_frame(*reinterpret_cast<Matrix const*>(Source.Orient));
+        Matrix const Local = Frame.trans_to_frame(Source.Orient);
         memcpy(Out9, &Local, sizeof(float) * 9);
     }
 
@@ -263,8 +252,8 @@ GENRESULT DACOM_API FThornCamera::SetFov(const float* Fov)
 {
     FGfCameraSlot& Slot = PoolSlotAt(PoolSlot);
     float Value;
-    std::memcpy(&Value, Fov, sizeof(Value));
-    std::memcpy(&Slot.HalfFovXDeg, &Value, sizeof(Value));
+    Value = *Fov;
+    Slot.HalfFovXDeg = Value;
     if (PoolSlot == G_GfCameraPool.ActiveIndex)
         RoomCameraSetHalfFovXValue(Slot.Camera, &Value);
     return GR_OK;
@@ -275,8 +264,8 @@ GENRESULT DACOM_API FThornCamera::SetNear(const float* Near)
 {
     FGfCameraSlot& Slot = PoolSlotAt(PoolSlot);
     float Value;
-    std::memcpy(&Value, Near, sizeof(Value));
-    std::memcpy(&Slot.ZNear, &Value, sizeof(Value));
+    Value = *Near;
+    Slot.ZNear = Value;
     if (PoolSlot == G_GfCameraPool.ActiveIndex)
         RoomCameraSetZNearValue(Slot.Camera, &Value);
     return GR_OK;
@@ -287,8 +276,8 @@ GENRESULT DACOM_API FThornCamera::SetFar(const float* Far)
 {
     FGfCameraSlot& Slot = PoolSlotAt(PoolSlot);
     float Value;
-    std::memcpy(&Value, Far, sizeof(Value));
-    std::memcpy(&Slot.ZFar, &Value, sizeof(Value));
+    Value = *Far;
+    Slot.ZFar = Value;
     if (PoolSlot == G_GfCameraPool.ActiveIndex)
         RoomCameraSetZFarValue(Slot.Camera, &Value);
     return GR_OK;

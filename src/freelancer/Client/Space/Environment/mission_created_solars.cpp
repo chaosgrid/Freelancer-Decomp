@@ -65,9 +65,7 @@ void LoadMissionCreatedSolars()
 
             FMissionCreatedSolar Record;
             Record.BaseId = BaseId;
-            Record.Pos.x = Pos.x;
-            Record.Pos.y = Pos.y;
-            Record.Pos.z = Pos.z;
+            Record.Pos = Pos;
             Record.IdsInfo = IdsInfo;
             G_MissionCreatedSolars.push_back(Record);
             bHasBase = false;
@@ -88,9 +86,7 @@ bool FindMissionCreatedSolar(unsigned BaseId, Vector* OutPos, int* OutIdsInfo)
         FMissionCreatedSolar const& Record = G_MissionCreatedSolars[Index];
         if (Record.BaseId != BaseId)
             continue;
-        OutPos->x = Record.Pos.x;
-        OutPos->y = Record.Pos.y;
-        OutPos->z = Record.Pos.z;
+        *OutPos = Record.Pos;
         *OutIdsInfo = Record.IdsInfo;
         return true;
     }

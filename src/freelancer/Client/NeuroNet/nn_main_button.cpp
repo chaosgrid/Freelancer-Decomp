@@ -124,9 +124,7 @@ namespace
             Bar->CreateButtonControl(Name, MeshPath, nullptr, "ui_select_item", nullptr, &Position,
                                      nullptr, &HalfExtents, 0, 0, 0, 0, 0, 0, 0);
         *OutButton = Button;
-        Button->HomeOffset.x = Position.x;
-        Button->HomeOffset.y = Position.y;
-        Button->HomeOffset.z = Position.z;
+        Button->HomeOffset = Position;
         Button->Flags = static_cast<unsigned char>(Button->Flags & ~(kWin3DActive | kWin3DVisible));
 
         WinControl* const Root =
@@ -148,9 +146,7 @@ namespace
 NN_MainButton::NN_MainButton()
 {
     // FUN_0045b700.
-    ClosingStart.x = 0.0f;
-    ClosingStart.y = 0.0f;
-    ClosingStart.z = 0.0f;
+    ClosingStart = {0.0f, 0.0f, 0.0f};
     OpenButton = nullptr;
     ClosingButton = nullptr;
     OpenPanelId = 0;
@@ -601,9 +597,7 @@ void NN_MainButton::SetPanelOrigin(int PanelId, Vector const* Origin)
 {
     // FUN_0045c7a0 (RET 8).
     Vector* const Out = &PanelOrigin[NnPanelSlot(PanelId)];
-    Out->x = Origin->x;
-    Out->y = Origin->y;
-    Out->z = Origin->z;
+    *Out = *Origin;
 }
 
 WinControl* NN_MainButton::GetPanelButton(int PanelId) const
@@ -663,9 +657,7 @@ void NN_MainButton::OpenPanel(WinControl* Button, int PanelId)
     }
     else
     {
-        Target.x = OpenTarget[Slot].x;
-        Target.y = OpenTarget[Slot].y;
-        Target.z = OpenTarget[Slot].z;
+        Target = OpenTarget[Slot];
     }
     ButtonMover::AddButton(Button, &Button->HomeOffset, &Target);
     OpenButton = Button;
@@ -716,9 +708,7 @@ void NN_MainButton::ClosePanel()
     else
     {
         int const Slot = NnPanelSlot(OpenPanelId);
-        ClosingStart.x = OpenTarget[Slot].x;
-        ClosingStart.y = OpenTarget[Slot].y;
-        ClosingStart.z = OpenTarget[Slot].z;
+        ClosingStart = OpenTarget[Slot];
     }
 
     Win3D* const Window = Win3DFindByName(Name);
@@ -771,9 +761,7 @@ void NN_MainButton::MakeScaledBackground(float Scale)
     Transform Xform;
     MatrixSetIdentity(Xform.Rotation);
     const Transform* const Current = DALib::g_Engine->GetInstanceTransform(Instance);
-    Xform.Translation.x = Current->Translation.x;
-    Xform.Translation.y = Current->Translation.y;
-    Xform.Translation.z = Current->Translation.z;
+    Xform.Translation = Current->Translation;
     if (G_NnMainButtonMath == nullptr)
     {
         G_NnMainButtonMath = Acquire3DMathEngine();
@@ -821,9 +809,7 @@ void NN_MainButton::SetGroupButtonMesh(int Mode)
     // after. The root reuses whatever the button left in it.
     Transform Saved;
     MatrixSetIdentity(Saved.Rotation);
-    Saved.Translation.x = 0.0f;
-    Saved.Translation.y = 0.0f;
-    Saved.Translation.z = 0.0f;
+    Saved.Translation = {0.0f, 0.0f, 0.0f};
 
     WinControl* const Controls[2] = {GroupButton, GroupRoot};
     for (int Index = 0; Index < 2; ++Index)
@@ -831,8 +817,7 @@ void NN_MainButton::SetGroupButtonMesh(int Mode)
         WinControl* const Control = Controls[Index];
         if (Control->MeshHolder.EngineInstance != InvalidInstanceIndex)
         {
-            memcpy(&Saved, DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance),
-                   sizeof(Saved));
+            Saved = *DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance);
         }
         strcpy(Control->MeshPath, Path);
         Control->MeshHolder.ReleaseWithAnim();

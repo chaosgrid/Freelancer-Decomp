@@ -254,9 +254,7 @@ namespace
         ThornLightMath()->TransformMatrix(Rotated, Self.Orient,
                                           Self.Direction);
         Vector Look;
-        Look.x = Rotated.x;
-        Look.y = Rotated.y;
-        Look.z = Rotated.z;
+        Look = Rotated;
         Matrix const LookOrient = LookMatrixYup(Look);
         FEngineLight* const Light = EngineLightOf(Self.Wrapper);
         if (Light != nullptr)
@@ -280,10 +278,8 @@ FThornLight::FThornLight(Csys const& ScriptFrame, FGfScript* InOwner, FThornEnti
     Wrapper = GfLightWrapperCreate(reinterpret_cast<Csys const*>(&Desc->Pos),
                                    ThornLightPropsD3d(Props), ThornLightPropsTarget(Props),
                                    Desc->LtGrp);
-    memcpy(&Orient, &Desc->Orient, sizeof(Orient));
-    Direction.x = Desc->Light.Direction.x;
-    Direction.y = Desc->Light.Direction.y;
-    Direction.z = Desc->Light.Direction.z;
+    Orient = Desc->Orient;
+    Direction = Desc->Light.Direction;
     RegistryIndex = GfLightRegistryAdd(Wrapper, Desc->Light.On != 0);
 }
 
@@ -293,7 +289,7 @@ GENRESULT DACOM_API FThornLight::SetTransform(const Transform* Transform12)
     FEngineLight* const Light = EngineLightOf(Wrapper);
     if (Light != nullptr)
         Light->SetPosition(&Transform12->Translation);
-    memcpy(&Orient, Transform12, sizeof(Orient));
+    Orient = Transform12->Rotation;
     PushLightOrientation(*this);
     return GR_OK;
 }
@@ -304,11 +300,9 @@ GENRESULT DACOM_API FThornLight::GetTransform(Transform* OutTransform12)
     FEngineLight* const Light = EngineLightOf(Wrapper);
     if (Light != nullptr)
     {
-        OutTransform12->Translation.x = Light->Position.x;
-        OutTransform12->Translation.y = Light->Position.y;
-        OutTransform12->Translation.z = Light->Position.z;
+        OutTransform12->Translation = Light->Position;
     }
-    memcpy(OutTransform12, &Orient, sizeof(Orient));
+    OutTransform12->Rotation = Orient;
     return GR_OK;
 }
 
@@ -324,7 +318,7 @@ GENRESULT DACOM_API FThornLight::SetPosition(const Vector* Position)
 // LAB_00453150.
 GENRESULT DACOM_API FThornLight::SetOrientation(const Matrix* Orient9)
 {
-    memcpy(&Orient, Orient9, sizeof(Orient));
+    Orient = *Orient9;
     PushLightOrientation(*this);
     return GR_OK;
 }
@@ -335,9 +329,7 @@ GENRESULT DACOM_API FThornLight::GetPosition(Vector* OutPosition)
     FEngineLight* const Light = EngineLightOf(Wrapper);
     if (Light != nullptr)
     {
-        OutPosition->x = Light->Position.x;
-        OutPosition->y = Light->Position.y;
-        OutPosition->z = Light->Position.z;
+        *OutPosition = Light->Position;
     }
     return GR_OK;
 }
@@ -345,7 +337,7 @@ GENRESULT DACOM_API FThornLight::GetPosition(Vector* OutPosition)
 // LAB_004532b0.
 GENRESULT DACOM_API FThornLight::GetOrientation(Matrix* OutOrient9)
 {
-    memcpy(OutOrient9, &Orient, sizeof(Orient));
+    *OutOrient9 = Orient;
     return GR_OK;
 }
 
@@ -369,9 +361,7 @@ GENRESULT DACOM_API FThornLight::SetLight(void const* D3dLight8)
 // LAB_00453330.
 GENRESULT DACOM_API FThornLight::SetDirection(Vector* Dir)
 {
-    Direction.x = Dir->x;
-    Direction.y = Dir->y;
-    Direction.z = Dir->z;
+    Direction = *Dir;
     PushLightOrientation(*this);
     return GR_OK;
 }
@@ -390,16 +380,14 @@ GENRESULT DACOM_API FThornLight::GetLight(void* OutD3dLight8)
 {
     FEngineLight* const Light = EngineLightOf(Wrapper);
     if (Light != nullptr)
-        memcpy(OutD3dLight8, &Light->D3d, sizeof(FD3dLight8));
+        *static_cast<FD3dLight8*>(OutD3dLight8) = Light->D3d;
     return GR_OK;
 }
 
 // LAB_00453420.
 GENRESULT DACOM_API FThornLight::GetDirection(Vector* OutDir)
 {
-    OutDir->x = Direction.x;
-    OutDir->y = Direction.y;
-    OutDir->z = Direction.z;
+    *OutDir = Direction;
     return GR_OK;
 }
 

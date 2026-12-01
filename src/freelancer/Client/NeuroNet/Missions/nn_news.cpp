@@ -185,9 +185,7 @@ bool NnNews::Create(Win3D* NewParent, void* Data)
     HitOffset.x = 0.0f;    // +0xc0
     HitOffset.y = 0.033f;
     HitOffset.z = -1.0f;
-    BasePosition.x = 0.0f;
-    BasePosition.y = -0.1f;
-    BasePosition.z = -1.498f;
+    BasePosition = {0.0f, -0.1f, -1.498f};
     float const X = BasePosition.x;
     float const Y = BasePosition.y;
     float const Z = BasePosition.z;

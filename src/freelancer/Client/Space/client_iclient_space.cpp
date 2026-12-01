@@ -11,6 +11,7 @@
 // Retail: freelancer.exe, Client\space\IClientS.cpp (.text 0x0053aaa0..0x0053e4a0).
 
 #include "freelancer_client.h"
+#include "bit_cast.h"
 
 #include "Core/player_state.h"   // player equip / collision / health setters (0x004c4xxx)
 #include "Space/Effects/cli_launcher.h"        // FCliLauncherFx::FireDirect (the dropper tails, slots 49..51)
@@ -810,9 +811,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
             IClientSMath()->QuaternionToMatrix(Parms.Orient,
                                                Desc->Orientation);
             Parms.Velocity = Desc->Velocity;
-            Parms.AngularVelocity.x = 0.0f;
-            Parms.AngularVelocity.y = 0.0f;
-            Parms.AngularVelocity.z = 0.0f;
+            Parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
             Parms.Pad58 = 0;
             Parms.OwnerId = Info.OwnerId;
             Parms.NameId = static_cast<int>(Desc->NameOverride);
@@ -823,9 +822,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
             Parms.bTemporary = (Desc->bTemporary != 0);
             Loot->init(Parms);
             Vector NoSpin;
-            NoSpin.x = 0.0f;
-            NoSpin.y = 0.0f;
-            NoSpin.z = 0.0f;
+            NoSpin = {0.0f, 0.0f, 0.0f};
             PhySys::RCBegin(Loot, Desc->Position, Desc->Velocity, Desc->Orientation, NoSpin);
         }
 
@@ -1292,9 +1289,9 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
     Transform[6] = 0.0f;
     Transform[7] = 0.0f;
     Transform[8] = 1.0f;
-    memcpy(&Transform[9], &Info.posXBits, sizeof(float));
-    memcpy(&Transform[10], &Info.posYBits, sizeof(float));
-    memcpy(&Transform[11], &Info.posZBits, sizeof(float));
+    BitCopy(Transform[9], Info.posXBits);
+    BitCopy(Transform[10], Info.posYBits);
+    BitCopy(Transform[11], Info.posZBits);
     SetupSpaceScriptCamera(Object, Transform, Info.name);
 }
 
@@ -1463,7 +1460,7 @@ void IClientImpl::SendServerLoadHint(const unsigned int& /*ClientId*/, BaseHint*
     if (Hint->Kind == LOAD_HINT_KIND_COSTUME)
     {
         Costume Copy;
-        memcpy(&Copy, &static_cast<CostumeHint*>(Hint)->Cost, sizeof(Copy));
+        Copy = static_cast<CostumeHint*>(Hint)->Cost;
         HudCommPreloadCostume(&Copy);
     }
 }
@@ -1597,7 +1594,7 @@ void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const Pa
     Matrix Orientation;
     IClientSMath()->QuaternionToMatrix(Orientation, Info.orient);
     float Csys[12];
-    memcpy(Csys, &Orientation, 9 * sizeof(float));
+    memcpy(Csys, &Orientation, sizeof(Orientation));
     Csys[9] = Info.position.x;
     Csys[10] = Info.position.y;
     Csys[11] = Info.position.z;

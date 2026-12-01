@@ -547,8 +547,6 @@ bool MiscUtilSphereInView(ICamera* Camera, Vector const* Center, float Radius)
     Vector InView;
     G_MiscUtilMath->TransformXform(InView, *reinterpret_cast<Transform const*>(View), *Center);
     Vector Local;
-    Local.x = InView.x;
-    Local.y = InView.y;
-    Local.z = InView.z;
+    Local = InView;
     return Camera->ClassifySphere(&Local, Radius) >= kSphereStraddling;
 }

@@ -245,8 +245,6 @@ bool WinControlHalfExtentsFromMesh(Vector* HalfExtents, FClientMeshHolder* Holde
     FClientMeshAabb Box;
     if (!Holder->QueryAabb(&Box))
         return false;
-    HalfExtents->x = Box.Values[0];
-    HalfExtents->y = Box.Values[2];
-    HalfExtents->z = 0.0f;
+    *HalfExtents = {Box.Values[0], Box.Values[2], 0.0f};
     return true;
 }

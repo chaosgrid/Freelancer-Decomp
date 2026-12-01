@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
 
 #include "Space/Environment/asteroid_billboard.h"
+#include "bit_cast.h"
 
 #include "Common/Graphics/engine_light.h"
 #include "Core/game_options.h"
@@ -142,11 +143,9 @@ namespace
     // common_misc.h's FastInvSqrt, which rounds its result to float.
     double BillboardInvSqrt(float LenSq)
     {
-        int Bits = 0;
-        memcpy(&Bits, &LenSq, sizeof(Bits));
+        int Bits = BitCast<int>(LenSq);
         int const Guess = 0x5f3759df - (Bits >> 1);
-        float Y = 0.0f;
-        memcpy(&Y, &Guess, sizeof(Y));
+        float Y = BitCast<float>(Guess);
         double const Step = 1.5 - static_cast<double>(Y) * Y * LenSq * 0.5;
         return Step * Y;
     }

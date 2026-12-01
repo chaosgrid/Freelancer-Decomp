@@ -35,7 +35,7 @@ private:
     float Width_;                           // +0xac — payload +0x00
     float Height_;                          // +0xb0 — payload +0x04
     float Depth_;                           // +0xb4 — payload +0x0c (5th float)
-    float PageBlock_[12];                   // +0xb8 — SetTransform argument copy (ctor: identity)
+    Transform PageBlock_;                   // +0xb8 — SetTransform argument copy (ctor: identity)
     float Origin_[3];                       // +0xe8 — Block * (0, 0, 0)
     float Corner_[3];                       // +0xf4 — Block * (Width, -Height, 0)
 };

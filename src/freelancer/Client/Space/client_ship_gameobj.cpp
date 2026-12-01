@@ -98,9 +98,7 @@ FClientShipGameobj::FClientShipGameobj()
     PilotMeshArch = nullptr;
     PilotMeshHolder.Construct();                                         // FUN_00420d40
     PilotTransform.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    PilotTransform.Translation.x = 0.0f;
-    PilotTransform.Translation.y = 0.0f;
-    PilotTransform.Translation.z = 0.0f;
+    PilotTransform.Translation = {0.0f, 0.0f, 0.0f};
     FireFailedSoundArch = nullptr;
     FireFailedSound = nullptr;
     FireFailedCooldown = 0;
@@ -348,9 +346,7 @@ namespace
         char const* const HpName = ShipArch->HpBaySurface.Value;
         if (HpName[0] == '\0' || !FindHardpoint_PS(Go->get_index(), HpName, HpHandle, Hp))
         {
-            Hp.Position.x = 0.0f;
-            Hp.Position.y = 0.0f;
-            Hp.Position.z = 0.0f;
+            Hp.Position = {0.0f, 0.0f, 0.0f};
             MatrixSetIdentity(Hp.Orient);
         }
 
@@ -370,9 +366,7 @@ namespace
         Pose.Rotation.E[2][0] = Hp.Orient.E[2][0];
         Pose.Rotation.E[2][1] = Hp.Orient.E[2][1];
         Pose.Rotation.E[2][2] = Hp.Orient.E[2][2];
-        Pose.Translation.x = Hp.Position.x;
-        Pose.Translation.y = Hp.Position.y;
-        Pose.Translation.z = Hp.Position.z;
+        Pose.Translation = Hp.Position;
         long const EngineIndex = Go->get_index();
 
         CreateEffectOnGameobj(Go, &Arch, EngineIndex, &Pose);
@@ -395,9 +389,7 @@ void FClientShipGameobj::PlayCargoJettisonSound()
     char const* const HpName = ShipArch->HpBaySurface.Value;
     if (HpName[0] == '\0' || !FindHardpoint_PS(get_index(), HpName, HpHandle, Hp))
     {
-        Hp.Position.x = 0.0f;
-        Hp.Position.y = 0.0f;
-        Hp.Position.z = 0.0f;
+        Hp.Position = {0.0f, 0.0f, 0.0f};
         Hp.Orient = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
 
@@ -415,9 +407,7 @@ void FClientShipGameobj::PlayCargoJettisonSound()
     Pose.Rotation.E[2][0] = Hp.Orient.E[2][0];
     Pose.Rotation.E[2][1] = Hp.Orient.E[2][1];
     Pose.Rotation.E[2][2] = Hp.Orient.E[2][2];
-    Pose.Translation.x = Hp.Position.x;
-    Pose.Translation.y = Hp.Position.y;
-    Pose.Translation.z = Hp.Position.z;
+    Pose.Translation = Hp.Position;
     long const EngineIndex = get_index();
 
     CreateEffectOnGameobj(this, &Arch, EngineIndex, &Pose);
@@ -921,9 +911,7 @@ void FClientShipGameobj::update(float Dt)
             for (int Col = 0; Col < 3; ++Col)
                 Local.Rotation.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
         }
-        Local.Translation.x = 0.0f;
-        Local.Translation.y = 0.0f;
-        Local.Translation.z = 0.0f;
+        Local.Translation = {0.0f, 0.0f, 0.0f};
         int const Index = static_cast<int>(get_index());
         if (!BurnEffect.IsEmpty())
             CliCreateEffectOneShot(FindEffectArch(&BurnEffect.Id), this, Index, &Local,
@@ -1731,9 +1719,7 @@ void FClientShipGameobj::RequestLand(FClientGameobj* DockGo, unsigned const* Bas
         Actions.add(new Action_Land(this, Dock));
 
         Vector Zero;
-        Zero.x = 0.0f;
-        Zero.y = 0.0f;
-        Zero.z = 0.0f;
+        Zero = {0.0f, 0.0f, 0.0f};
         static_cast<IObjAffect*>(this)->set_axis_throttle(Zero);
 
         // The camera only follows the watched player ship.
@@ -1747,9 +1733,7 @@ void FClientShipGameobj::RequestLand(FClientGameobj* DockGo, unsigned const* Bas
         {
             Transform Csys;
             Csys.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-            Csys.Translation.x = 0.0f;
-            Csys.Translation.y = 0.0f;
-            Csys.Translation.z = 0.0f;
+            Csys.Translation = {0.0f, 0.0f, 0.0f};
             char HardpointName[0x40];
             sprintf(HardpointName, "%s%c", "HPDockCam", 'A');
             if (DockGo->get_hardpoint(HardpointName, &Csys.Translation, &Csys.Rotation) == 0)
@@ -2016,9 +2000,7 @@ void FClientShipGameobj::LaunchFromDock(FClientGameobj* DockGo, int LaunchIndex)
     // pair, so a failed first lookup leaves whatever it wrote for the second.
     Transform Csys;
     Csys.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    Csys.Translation.x = 0.0f;
-    Csys.Translation.y = 0.0f;
-    Csys.Translation.z = 0.0f;
+    Csys.Translation = {0.0f, 0.0f, 0.0f};
 
     char HardpointName[0x40];
     int const Suffix = LaunchIndex + 'A';

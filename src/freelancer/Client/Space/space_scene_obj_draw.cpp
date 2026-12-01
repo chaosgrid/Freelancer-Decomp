@@ -7,6 +7,7 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp (scene draw) and Gameobj.cpp (object draw).
 
 #include "Space/space_scene_obj_draw.h"
+#include "bit_cast.h"
 
 #include "alchemy.h"
 #include "Space/Effects/beam_effect.h"
@@ -339,11 +340,9 @@ namespace
             // floats.
             const double SumSq = Dx * Dx + Dy * Dy + Dz * Dz;
             const float SumSqF = static_cast<float>(SumSq);
-            int SumBits = 0;
-            memcpy(&SumBits, &SumSqF, sizeof(float));
+            int SumBits = BitCast<int>(SumSqF);
             const int EstimateBits = 0x5f3759df - (SumBits >> 1);
-            float Estimate = 0.0f;
-            memcpy(&Estimate, &EstimateBits, sizeof(float));
+            float Estimate = BitCast<float>(EstimateBits);
             const double Newton =
                 (1.5f - static_cast<double>(Estimate) * Estimate * SumSq * 0.5f) * Estimate;
             const float Dist = static_cast<float>(Newton * SumSq);
@@ -833,7 +832,7 @@ namespace
     // FUN_005554d0: NebulaBits is the containing nebula (Gameobj +0x38), FogFactorBits the float
     // lerp factor (Gameobj +0x3c); Camera is handed on to FUN_004104e0.
     void StarSysApplyObjectLighting(float const* Pos3, float Radius, ICamera* Camera,
-                                    unsigned NebulaBits, unsigned FogFactorBits,
+                                    unsigned NebulaBits, float FogFactorBits,
                                     unsigned char Flag)
     {
         Win3DDisable(kWin3DFog); // FUN_00421ed0(0xb60)
@@ -868,8 +867,7 @@ namespace
                 // Per channel: (src - work) * T + work + 0.5, truncated. No clamp: the low byte
                 // of the truncated int is kept. The product of a 9-bit int and a float is exact
                 // in double, as in the x87 register.
-                float T = 0.0f;
-                memcpy(&T, &FogFactorBits, sizeof(float));
+                float const T = FogFactorBits;
                 for (int C = 0; C < 3; ++C)
                 {
                     int const Work = static_cast<int>(G_AmbientWorkRgb[C]);
@@ -953,11 +951,9 @@ namespace
             Flag = 0;
 
         Vector const& Pos = Self->get_position();
-        unsigned FogBits = 0;
-        memcpy(&FogBits, &Self->NebulaFogFactor, sizeof(FogBits));
         StarSysApplyObjectLighting(&Pos.x, Radius, Camera,
                                    static_cast<unsigned>(reinterpret_cast<uintptr_t>(Self->CurrentNebula)),
-                                   FogBits, Flag);
+                                   Self->NebulaFogFactor, Flag);
     }
 
 
@@ -1058,7 +1054,7 @@ namespace
                 return;
 
             // vt+0x18c (the nebula) must be 0.
-            unsigned FogFactorBits = 0;
+            float FogFactorBits = 0.0f;
             if (Go->GetNebula(&FogFactorBits) != 0)
                 return;
 
@@ -1088,10 +1084,8 @@ namespace
         unsigned Bucket = 0;
         if (G_FieldController != nullptr)
         {
-            unsigned EncloseBits = 0;
-            const unsigned NebulaBits = Go->GetNebula(&EncloseBits);
             float Enclose = 0.0f;
-            memcpy(&Enclose, &EncloseBits, sizeof(float));
+            const unsigned NebulaBits = Go->GetNebula(&Enclose);
 
             float E;
             if (reinterpret_cast<void*>(static_cast<uintptr_t>(NebulaBits)) != G_FieldController)
@@ -1762,11 +1756,9 @@ namespace
                                           static_cast<double>(Dz) * Dz) +
                                          static_cast<double>(Dx) * Dx;
                     float const SumSqF = static_cast<float>(SumSq);
-                    int Bits = 0;
-                    memcpy(&Bits, &SumSqF, sizeof(float));
+                    int Bits = BitCast<int>(SumSqF);
                     Bits = 0x5f3759df - (Bits >> 1);
-                    float Estimate = 0.0f;
-                    memcpy(&Estimate, &Bits, sizeof(float));
+                    float Estimate = BitCast<float>(Bits);
                     float const Length = static_cast<float>(
                         (1.5 - static_cast<double>(Estimate) * Estimate * SumSq * 0.5) *
                         Estimate * SumSq);
@@ -1890,11 +1882,9 @@ namespace
                 double const SumSq = static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy +
                                      static_cast<double>(Dx) * Dx;
                 float const SumSqF = static_cast<float>(SumSq);
-                int Bits = 0;
-                memcpy(&Bits, &SumSqF, sizeof(float));
+                int Bits = BitCast<int>(SumSqF);
                 Bits = 0x5f3759df - (Bits >> 1);
-                float Estimate = 0.0f;
-                memcpy(&Estimate, &Bits, sizeof(float));
+                float Estimate = BitCast<float>(Bits);
                 float const Length = static_cast<float>(
                     (1.5 - static_cast<double>(Estimate) * Estimate * SumSq * 0.5) * Estimate *
                     SumSq);
@@ -2003,7 +1993,7 @@ double SpaceEffectPerfOneMinus()
 }
 
 void SpaceApplyObjectLighting(Vector const* Pos3, float Radius, ICamera* Camera, unsigned NebulaBits,
-                              unsigned FogFactorBits, unsigned char Flag)
+                              float FogFactorBits, unsigned char Flag)
 {
     // FUN_005554d0 -- the body is StarSysApplyObjectLighting above.
     StarSysApplyObjectLighting(&Pos3->x, Radius, Camera, NebulaBits, FogFactorBits, Flag);
@@ -2201,9 +2191,7 @@ unsigned* FClientEquippedObj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera,
         float const Opacity = static_cast<float>(1.0 - static_cast<double>(Fade));
         bCloakOverrideActive = 1;
         long const Inst = get_index();
-        void* OpacityBits = nullptr;
-        memcpy(&OpacityBits, &Opacity, sizeof(float));
-        SetAppearanceInstanceValue(static_cast<intptr_t>(Inst), OpacityBits);
+        SetAppearanceInstanceValue(static_cast<intptr_t>(Inst), AsOpaqueDword(Opacity));
 
         // A non-nomad archetype -> FUN_00533930(3, &Extra), the result ignored.
         CEqObj* const Again = EquippedObjEqObj(this);
@@ -2353,9 +2341,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
             Geometry::Sphere Query;
             Query.Radius = kObjDbFillRange;
             const float* const CamPos = (const float*)Camera->GetPosition();
-            Query.Center.x = CamPos[0];
-            Query.Center.y = CamPos[1];
-            Query.Center.z = CamPos[2];
+            Query.Center = {CamPos[0], CamPos[1], CamPos[2]};
             FSpatialQueryResult Result; // on the stack in retail too
             Result.Capacity = 0x800;
             Result.Count = 0;

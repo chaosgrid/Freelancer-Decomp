@@ -136,12 +136,12 @@ void RequestBestPathRetail(Vector const& From, Vector const& To, unsigned Tag, u
     unsigned const ClientCookie = static_cast<unsigned>(GetPlayerRepVibeRetail()); // DAT_0061226c
     unsigned const Field04 = 2;
     unsigned const FromSystemId = GetPlayerStarSystemIdRetail(); // DAT_00673354
-    memcpy(Request + 0x00, &ClientCookie, 4);
-    memcpy(Request + 0x04, &Field04, 4);
-    memcpy(Request + 0x0c, &From, 0xc);
-    memcpy(Request + 0x1c, &FromSystemId, 4);
-    memcpy(Request + 0x20, &To, 0xc);
-    memcpy(Request + 0x30, &ToSystemId, 4);
+    memcpy(Request + 0x00, &ClientCookie, sizeof(ClientCookie));
+    memcpy(Request + 0x04, &Field04, sizeof(Field04));
+    memcpy(Request + 0x0c, &From, sizeof(From));
+    memcpy(Request + 0x1c, &FromSystemId, sizeof(FromSystemId));
+    memcpy(Request + 0x20, &To, sizeof(To));
+    memcpy(Request + 0x30, &ToSystemId, sizeof(ToSystemId));
     G_Server->RequestBestPath(GetPlayerConnectionId(), Request, 0x34);
 }
 

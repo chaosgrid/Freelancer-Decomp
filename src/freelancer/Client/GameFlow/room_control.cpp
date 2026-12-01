@@ -5,6 +5,7 @@
 // Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
 #include "GameFlow/room_control.h"
+#include "bit_cast.h"
 
 #include "alchemy.h"
 #include "GameFlow/anim_script_set.h"
@@ -342,9 +343,7 @@ static FCharacterObject* CreatePlacedCharacter(std::vector<FRoomCharPlacement>& 
     {
         // FUN_00435a5c (a tail jump): no placement, the identity frame.
         Csys Frame;
-        Frame.Pos.x = 0.0f;
-        Frame.Pos.y = 0.0f;
-        Frame.Pos.z = 0.0f;
+        Frame.Pos = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(Frame.Orient);
         return CreateCharacterObject(Props, nullptr, -1, Room, 1, Frame);
     }
@@ -674,7 +673,7 @@ namespace
     {
         RoomCameraMath()->MatrixToQuaternion(Runtime->CameraToQuat,
                                              Info->Frame.Orient);
-        memcpy(&Runtime->CameraToPos, &Info->Frame.Pos, sizeof(Runtime->CameraToPos));
+        Runtime->CameraToPos = Info->Frame.Pos;
         Runtime->CameraToHalfFovX = Info->Fov;
         Runtime->CameraToZNear = Info->NearPlane;
         Runtime->CameraToZFar = Info->FarPlane;
@@ -683,7 +682,7 @@ namespace
         const float* const Orient = reinterpret_cast<const float*>(Camera->GetOrientation());
         RoomCameraMath()->MatrixToQuaternion(Runtime->CameraFromQuat,
                                              *reinterpret_cast<Matrix const*>(Orient));
-        memcpy(&Runtime->CameraFromPos, Camera->GetPosition(), sizeof(Runtime->CameraFromPos));
+        Runtime->CameraFromPos = *Camera->GetPosition();
         Runtime->CameraFromHalfFovX = Camera->GetHalfFovXDeg();
         Runtime->CameraFromZNear = Camera->GetZNear();
         return Camera->GetZFar();
@@ -730,7 +729,7 @@ namespace
         RoomCameraMath()->MatrixToQuaternion(FromQuat,
                                              *Camera->GetOrientation());
         Vector FromPos;
-        memcpy(&FromPos, Camera->GetPosition(), sizeof(FromPos));
+        FromPos = *Camera->GetPosition();
         float const FromHalfFovX = Camera->GetHalfFovXDeg();
         float const FromZNear = Camera->GetZNear();
         float const FromZFar = Camera->GetZFar();
@@ -1374,9 +1373,7 @@ void FRoomRuntime::StartScenes()
         if (Sequence != nullptr)
         {
             Csys Frame;
-            Frame.Pos.x = 0.0f;
-            Frame.Pos.y = 0.0f;
-            Frame.Pos.z = 0.0f;
+            Frame.Pos = {0.0f, 0.0f, 0.0f};
             MatrixSetIdentity(Frame.Orient);
             Sequence->AddScript(StartScript, 0, &Frame, nullptr);
             Sequence->Mirror.Add(Characters[Slot], nullptr);
@@ -2127,9 +2124,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
         if (Data->bGlareLightWorldSpaceDir)
         {
             // +0x10d: the world-space direction (+0x11c) as it is.
-            Direction.x = Data->GlareLightDirection.x;
-            Direction.y = Data->GlareLightDirection.y;
-            Direction.z = Data->GlareLightDirection.z;
+            Direction = Data->GlareLightDirection;
         }
         else
         {
@@ -2227,7 +2222,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
         Appearance->Release();
 }
 
-void FRoomRuntime::DrawShadow(unsigned long A, unsigned long B, unsigned char bFlag)
+void FRoomRuntime::DrawShadow(unsigned long A, float B, unsigned char bFlag)
 {
     // FUN_0044b370. The shadow light is RoomData +0xe4.
     if (GetGameOption(kGameOptShadows) == 0)
@@ -2241,7 +2236,7 @@ void FRoomRuntime::DrawShadow(unsigned long A, unsigned long B, unsigned char bF
                                       reinterpret_cast<void**>(&Appearance)) >= 0)
     {
         // Appearance slot 12 with bFlag, else slot 11.
-        unsigned long Pair[2] = {A, B};
+        unsigned long Pair[2] = {A, BitCast<unsigned long>(B)};
         if (bFlag != 0)
             Appearance->DrawFixedShadows(Camera, Pair, reinterpret_cast<void*>(1),
                                reinterpret_cast<void*>(static_cast<intptr_t>(-1)));

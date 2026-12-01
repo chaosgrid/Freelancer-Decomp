@@ -121,10 +121,8 @@ void FDockingCamera::Update(float DeltaSeconds)
         // turns, never moves.
         const Vector* const HoldPosition = AsCamera(Base)->GetPosition();
 
-        memcpy(&Base->World, &Look.E[0][0], 9 * sizeof(float));
-        Base->WorldPos.x = HoldPosition->x;
-        Base->WorldPos.y = HoldPosition->y;
-        Base->WorldPos.z = HoldPosition->z;
+        Base->World = Look;
+        Base->WorldPos = *HoldPosition;
         Base->bViewDirty = 1;
     }
 

@@ -1530,9 +1530,7 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
                                                   static_cast<double>(ViewRadius) *
                                                   static_cast<double>(1.1f));
         Win3DIdentityRotation3x3(&Xform.Rotation);
-        Xform.Translation.x = 0.0f;
-        Xform.Translation.y = 0.0f;
-        Xform.Translation.z = 0.0f;
+        Xform.Translation = {0.0f, 0.0f, 0.0f};
 
         // The HUDItem target (+0x28) when it is a ship, else null -- which retail does not test:
         // GetDirectionMatrix is handed null + 8 (EngineObject::get_transform inlined).
@@ -1542,7 +1540,7 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
             Ship = nullptr;
         }
         Matrix const Facing = GetDirectionMatrix(Ship->get_transform(), Viewed->get_position());
-        memcpy(&Xform.Rotation, &Facing, sizeof(Matrix));
+        Xform.Rotation = Facing;
 
         // Slot 4 (+0x10), ICF-folded with get_transform -- see SetViewObject.
         Transform const* const ViewXform = &Viewed->get_transform();
@@ -1572,9 +1570,7 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         // m1' = m1 cos + sin m2 and m2' = cos m2 - m1 sin.
         Transform const* const ObjectXform = &Viewed->get_transform();
         Xform.Rotation = ObjectXform->Rotation;
-        Xform.Translation.x = 0.0f;
-        Xform.Translation.y = 0.0f;
-        Xform.Translation.z = 0.0f;
+        Xform.Translation = {0.0f, 0.0f, 0.0f};
         double const Angle = static_cast<double>(-1.57079637f);
         double const Cos = cos(Angle);
         double const Sin = sin(Angle);
@@ -1602,8 +1598,8 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
     }
 
     ViewCamera.bViewDirty = 1;
-    memcpy(&ViewCamera.World, &Xform.Rotation, sizeof(ViewCamera.World));
-    memcpy(&ViewCamera.WorldPos, &Xform.Translation, sizeof(ViewCamera.WorldPos));
+    ViewCamera.World = Xform.Rotation;
+    ViewCamera.WorldPos = Xform.Translation;
     Win3DSetViewport(AsCamera(&ViewCamera),
                      "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Target_Base.cpp", 0x16b);
     Win3DApplyCameraPerspective(AsCamera(&ViewCamera));
@@ -1855,7 +1851,7 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
                                 (static_cast<double>(UiCamera->ZNear) / UiCamera->YScale));
     Near.z = -UiCamera->ZNear;
     Matrix Orientation;
-    memcpy(&Orientation, &UiCamera->World, sizeof(Orientation));
+    Orientation = UiCamera->World;
     Vector Direction;
     HudTargetMath()->TransformMatrix(Direction, Orientation, Near);
     if (!HitTest(&Direction))

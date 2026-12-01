@@ -277,15 +277,9 @@ ShipViewControl::ShipViewControl()
     Mode = 2;
     Reset();
 
-    ViewOffset.x = 0.0f;
-    ViewOffset.y = 0.0f;
-    ViewOffset.z = 0.0f;
-    ViewSize.x = 0.0f;
-    ViewSize.y = 0.0f;
-    ViewSize.z = 0.0f;
-    AttachPos.x = 0.0f;
-    AttachPos.y = 0.0f;
-    AttachPos.z = 0.0f;
+    ViewOffset = {0.0f, 0.0f, 0.0f};
+    ViewSize = {0.0f, 0.0f, 0.0f};
+    AttachPos = {0.0f, 0.0f, 0.0f};
     SetIdentity9(&ObjectOrientation);
 
     memcpy(WireColor, G_HudChromeColorRgba, sizeof(WireColor));
@@ -294,9 +288,7 @@ ShipViewControl::ShipViewControl()
     Color4c4[1] = 0xb8;
     Color4c4[2] = 0x20;
     Color4c4[3] = 0xff;
-    RotSpeed.x = 0.0f;
-    RotSpeed.y = 0.0f;
-    RotSpeed.z = 0.0f;
+    RotSpeed = {0.0f, 0.0f, 0.0f};
     RotAccum.x = 0.0f;
     RotAccum.y = 0.0f;
     Ambient[0] = 0;
@@ -369,12 +361,8 @@ void ShipViewControl::Reset()
     Instance = -1;
     SelInstance = -1;
     Field4f0 = -1;
-    DragLast.x = 0.0f;
-    DragLast.y = 0.0f;
-    DragLast.z = 0.0f;
-    DragYpr.x = 0.0f;
-    DragYpr.y = 0.0f;
-    DragYpr.z = 0.0f;
+    DragLast = {0.0f, 0.0f, 0.0f};
+    DragYpr = {0.0f, 0.0f, 0.0f};
 }
 
 bool ShipViewControl::Create(Win3D* NewParent, void* Data)
@@ -394,27 +382,21 @@ bool ShipViewControl::Create(Win3D* NewParent, void* Data)
             float const Y = Ini->get_value_float(1);
             float const X = Ini->get_value_float(0);
             float const Z = Ini->get_value_float(2);
-            RotSpeed.x = X;
-            RotSpeed.y = Y;
-            RotSpeed.z = Z;
+            RotSpeed = {X, Y, Z};
         }
         if (Ini->is_value("offset"))
         {
             float const Y = Ini->get_value_float(1);
             float const X = Ini->get_value_float(0);
             float const Z = Ini->get_value_float(2);
-            ViewOffset.x = X;
-            ViewOffset.y = Y;
-            ViewOffset.z = Z;
+            ViewOffset = {X, Y, Z};
         }
         if (Ini->is_value("object_ypr"))
         {
             float const Y = Ini->get_value_float(1);
             float const X = Ini->get_value_float(0);
             float const Z = Ini->get_value_float(2);
-            ObjectYpr.x = X;
-            ObjectYpr.y = Y;
-            ObjectYpr.z = Z;
+            ObjectYpr = {X, Y, Z};
             BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
         }
         if (Ini->is_value("viewSize"))
@@ -422,9 +404,7 @@ bool ShipViewControl::Create(Win3D* NewParent, void* Data)
             float const Y = Ini->get_value_float(1);
             float const X = Ini->get_value_float(0);
             float const Z = Ini->get_value_float(2);
-            ViewSize.x = X;
-            ViewSize.y = Y;
-            ViewSize.z = Z;
+            ViewSize = {X, Y, Z};
         }
         else if (Ini->is_value("hardpoint"))
         {
@@ -440,9 +420,7 @@ bool ShipViewControl::Create(Win3D* NewParent, void* Data)
                 {
                     ParentControl->GetHardpointTransform(Ini->get_value_string(),
                                                          &AttachXform);
-                    AttachPos.x = AttachPosition.x;
-                    AttachPos.y = AttachPosition.y;
-                    AttachPos.z = AttachPosition.z;
+                    AttachPos = AttachPosition;
                 }
             }
         }
@@ -489,19 +467,11 @@ void ShipViewControl::Init(Vector const* NewRotSpeed, Vector const* NewOffset, V
                            unsigned const* NewWireColor)
 {
     // FUN_005842a0 (RET 0x24).
-    RotSpeed.x = NewRotSpeed->x;
-    RotSpeed.y = NewRotSpeed->y;
-    RotSpeed.z = NewRotSpeed->z;
-    ViewOffset.x = NewOffset->x;
-    ViewOffset.y = NewOffset->y;
-    ViewOffset.z = NewOffset->z;
-    ObjectYpr.x = NewYpr->x;
-    ObjectYpr.y = NewYpr->y;
-    ObjectYpr.z = NewYpr->z;
+    RotSpeed = *NewRotSpeed;
+    ViewOffset = *NewOffset;
+    ObjectYpr = *NewYpr;
     BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
-    ViewSize.x = NewViewSize->x;
-    ViewSize.y = NewViewSize->y;
-    ViewSize.z = NewViewSize->z;
+    ViewSize = *NewViewSize;
     if (Hardpoint != nullptr)
     {
         SetIdentity9(&AttachOrientation);
@@ -514,9 +484,7 @@ void ShipViewControl::Init(Vector const* NewRotSpeed, Vector const* NewOffset, V
             if (ParentControl != nullptr)
             {
                 ParentControl->GetHardpointTransform(Hardpoint, &AttachXform);
-                AttachPos.x = AttachPosition.x;
-                AttachPos.y = AttachPosition.y;
-                AttachPos.z = AttachPosition.z;
+                AttachPos = AttachPosition;
             }
         }
     }
@@ -632,9 +600,7 @@ void ShipViewControl::Update()
 
             // With no equipment shown, re-centre the hull on its longest axis.
             Vector Axis;
-            Axis.x = 0.0f;
-            Axis.y = 0.0f;
-            Axis.z = 0.0f;
+            Axis = {0.0f, 0.0f, 0.0f};
             if (ShipHolder.EngineInstance == -1 || Visuals != nullptr)
             {
                 ComputeScreenRect(&Position.x, true);
@@ -758,9 +724,7 @@ void ShipViewControl::DragRotate(bool bStart)
     Angles.z = 0.0f;
     if (bStart)
     {
-        DragLast.x = Angles.x;
-        DragLast.y = Angles.y;
-        DragLast.z = Angles.z;
+        DragLast = Angles;
         return;
     }
 
@@ -773,9 +737,7 @@ void ShipViewControl::DragRotate(bool bStart)
     DragYpr.x = Delta0 + DragYpr.x;
     DragYpr.y = Delta1 + DragYpr.y;
     DragYpr.z = Delta2 + DragYpr.z;
-    DragLast.x = Angles.x;
-    DragLast.y = Angles.y;
-    DragLast.z = Angles.z;
+    DragLast = Angles;
 
     // Yaw and pitch wrapped into [-360, 360] (DAT_005e4d20 / DAT_005e4d18 doubles, DAT_005ca23c
     // step).
@@ -812,18 +774,14 @@ void ShipViewControl::DragRotate(bool bStart)
         DragYpr.y = Value;
     }
 
-    ObjectYpr.x = DragYpr.x;
-    ObjectYpr.y = DragYpr.y;
-    ObjectYpr.z = DragYpr.z;
+    ObjectYpr = DragYpr;
     BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
 }
 
 void ShipViewControl::SetDragYpr(Vector const* Ypr)
 {
     // FUN_00585070 (RET 4).
-    DragYpr.x = Ypr->x;
-    DragYpr.y = Ypr->y;
-    DragYpr.z = Ypr->z;
+    DragYpr = *Ypr;
 }
 
 void ShipViewControl::LoadEquipment(EquipDescList const* List)
@@ -893,7 +851,7 @@ void ShipViewControl::SetInstance(long NewInstance, bool bFixedDistance)
 
     // The instance's sphere centre into world space and back into its own transform's frame.
     Transform Xform;
-    memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(Handle), sizeof(Xform));
+    Xform = *DALib::g_Engine->GetInstanceTransform(Handle);
     float Radius = 0.0f;
     Vector Centre;
     DALib::g_Engine->GetInstanceExtent(Handle, 0, &Radius, &Centre);
@@ -975,7 +933,7 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
     {
         // The instance transform turned -pi/2 about its x axis, the focus through the untouched
         // engine transform.
-        memcpy(&Eye, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Eye));
+        Eye = *DALib::g_Engine->GetInstanceTransform(Instance);
         double const Cos = cos(-1.5707963705062866); // DAT_005d8ec0, a float's pi/2 as double
         double const Sin = sin(-1.5707963705062866);
         for (int Row = 0; Row < 3; ++Row)
@@ -986,9 +944,7 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
             Eye.Rotation.E[Row][2] = static_cast<float>(Cos * M2 - M1 * Sin);
         }
         Vector CenterVec;
-        CenterVec.x = Center.x;
-        CenterVec.y = Center.y;
-        CenterVec.z = Center.z;
+        CenterVec = Center;
         GetShipViewMath()->TransformXform(
             Focus,
             *DALib::g_Engine->GetInstanceTransform(Instance),
@@ -996,11 +952,9 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
     }
     else if (PlaceMode == 0)
     {
-        memcpy(&Eye, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Eye));
+        Eye = *DALib::g_Engine->GetInstanceTransform(Instance);
         Vector CenterVec;
-        CenterVec.x = Center.x;
-        CenterVec.y = Center.y;
-        CenterVec.z = Center.z;
+        CenterVec = Center;
         GetShipViewMath()->TransformXform(Focus, Eye, CenterVec);
     }
     else
@@ -1016,7 +970,8 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
     Eye.Translation.y = Focus.y + BackY;
     Eye.Translation.z = Focus.z + BackZ;
     Camera.bViewDirty = 1;                         // +0x3bc
-    memcpy(&Camera.World, &Eye, sizeof(Eye));       // +0x38c: World[9] and WorldPos[3]
+    Camera.World = Eye.Rotation;                    // +0x38c
+    Camera.WorldPos = Eye.Translation;              // +0x3b0
 }
 
 bool ShipViewControl::LoadMesh(char const* Path, char const* MaterialPath, bool bFixedDistance,
@@ -1038,7 +993,7 @@ bool ShipViewControl::LoadMesh(char const* Path, char const* MaterialPath, bool 
     Vector ExtentCentre;
     DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &ExtentCentre);
     Transform Framed;
-    memcpy(&Framed, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Framed));
+    Framed = *DALib::g_Engine->GetInstanceTransform(Instance);
     Vector Delta;
     Delta.x = ExtentCentre.x - Framed.Translation.x;
     Delta.y = ExtentCentre.y - Framed.Translation.y;
@@ -1404,34 +1359,26 @@ bool ShipViewControl::HasHpTypeGroup(int Group) const
 void ShipViewControl::SetViewSize(float const* NewViewSize)
 {
     // FUN_005868c0 (RET 4).
-    ViewSize.x = NewViewSize[0];
-    ViewSize.y = NewViewSize[1];
-    ViewSize.z = NewViewSize[2];
+    ViewSize = {NewViewSize[0], NewViewSize[1], NewViewSize[2]};
 }
 
 void ShipViewControl::SetRotSpeed(Vector const* NewRotSpeed)
 {
     // FUN_005868e0 (RET 4).
-    RotSpeed.x = NewRotSpeed->x;
-    RotSpeed.y = NewRotSpeed->y;
-    RotSpeed.z = NewRotSpeed->z;
+    RotSpeed = *NewRotSpeed;
 }
 
 void ShipViewControl::SetObjectYpr(Vector const* NewYpr)
 {
     // FUN_00586900 (RET 4).
-    ObjectYpr.x = NewYpr->x;
-    ObjectYpr.y = NewYpr->y;
-    ObjectYpr.z = NewYpr->z;
+    ObjectYpr = *NewYpr;
     BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
 }
 
 void ShipViewControl::SetAttachPosition(Vector const* NewPosition)
 {
     // FUN_00586a10 (RET 4).
-    AttachPos.x = NewPosition->x;
-    AttachPos.y = NewPosition->y;
-    AttachPos.z = NewPosition->z;
+    AttachPos = *NewPosition;
 }
 
 void ShipViewControl::SetShowRect(bool bShow)

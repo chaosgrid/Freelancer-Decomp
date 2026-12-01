@@ -72,24 +72,16 @@ void UiWidgetProjectExtent(Matrix const* Mat, float Z, float Width, float Height
     Vector WidthPoint;
     Vector Origin;
 
-    Source.x = Width;
-    Source.y = 0.0f;
-    Source.z = Z;
+    Source = {Width, 0.0f, Z};
     UiWidgetMathEngine()->TransformMatrix(WidthPoint, M, Source);
-    Source.x = 0.0f;
-    Source.y = 0.0f;
-    Source.z = Z;
+    Source = {0.0f, 0.0f, Z};
     UiWidgetMathEngine()->TransformMatrix(Origin, M, Source);
     *OutWidth = fabsf(WidthPoint.x - Origin.x);
 
     Vector HeightPoint;
-    Source.x = 0.0f;
-    Source.y = Height;
-    Source.z = Z;
+    Source = {0.0f, Height, Z};
     UiWidgetMathEngine()->TransformMatrix(HeightPoint, M, Source);
-    Source.x = 0.0f;
-    Source.y = 0.0f;
-    Source.z = Z;
+    Source = {0.0f, 0.0f, Z};
     UiWidgetMathEngine()->TransformMatrix(Origin, M, Source);
     *OutHeight = fabsf(HeightPoint.y - Origin.y);
 }
@@ -183,9 +175,7 @@ namespace UIPage
             // Local = identity rotation, translation (Left, Top, 0).
             Transform Local;
             MatrixSetIdentity(Local.Rotation);
-            Local.Translation.x = Entry->Left;
-            Local.Translation.y = Entry->Top;
-            Local.Translation.z = 0.0f;
+            Local.Translation = {Entry->Left, Entry->Top, 0.0f};
 
             if (G_UiPageMathEngine == nullptr)
                 G_UiPageMathEngine = Acquire3DMathEngine();

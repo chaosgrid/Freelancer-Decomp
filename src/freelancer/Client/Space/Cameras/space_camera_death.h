@@ -38,7 +38,7 @@ struct FDeathCamera : FGameCamera
     // MaxDriftSpeed. With no object at all this becomes (-1, 0, 0).
     Vector DriftDirection;
 
-    float ShakeOrientation[9];       // +0x110  the matrix the shake rotates and the update copies
+    Matrix ShakeOrientation;         // +0x110  the matrix the shake rotates and the update copies
     Vector DriftPosition;          // +0x134  the drift accumulator, copied into the world pos
     float DriftSpeed;                // +0x140  controller writes 1.0f
     float ShakeTimer;                // +0x144  counts down; zero means finished

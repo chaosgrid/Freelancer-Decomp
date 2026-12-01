@@ -363,8 +363,9 @@ struct FRoomRuntime : public FRoomObject, public EventHandler
     void DrawObject(FRoomObject* Object);
 
     // FUN_0044b370 (thiscall on the room) -- the SHADOWS option and "shadow_glare" with
-    // the room's shadow light on: appearance slot 12 (bFlag) or 11 with the camera and {A, B}.
-    void DrawShadow(unsigned long A, unsigned long B, unsigned char bFlag);
+    // the room's shadow light on: appearance slot 12 (bFlag) or 11 with the camera and {A, B},
+    // B (the floor height) as its bits.
+    void DrawShadow(unsigned long A, float B, unsigned char bFlag);
 
     // FUN_0044ae80 (thiscall on the room) -- fog enable, scene ambient and the lights for Object.
     // CharacterObject's draw calls it directly.

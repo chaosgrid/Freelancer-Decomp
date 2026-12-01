@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, class Thorn_Scene.
 
 #include "GameFlow/Thorn/gf_thorn_scene.h"
+#include "bit_cast.h"
 
 #include "DALib.h"
 #include "common_newchar.h"
@@ -103,14 +104,13 @@ void GfFogGetColor(int* Rgb3)
 
 void GfFogSetRangeValue(const float* Start, const float* End, const float* Density)
 {
-    // LAB_00454570 loads all three DWORDs before publishing any global.
-    unsigned int RangeWords[3];
-    std::memcpy(&RangeWords[0], Start, sizeof(RangeWords[0]));
-    std::memcpy(&RangeWords[1], End, sizeof(RangeWords[1]));
-    std::memcpy(&RangeWords[2], Density, sizeof(RangeWords[2]));
-    std::memcpy(&G_GfFog.Start, &RangeWords[0], sizeof(RangeWords[0]));
-    std::memcpy(&G_GfFog.End, &RangeWords[1], sizeof(RangeWords[1]));
-    std::memcpy(&G_GfFog.Density, &RangeWords[2], sizeof(RangeWords[2]));
+    // LAB_00454570 reads all three values before publishing any global.
+    float const newStart = *Start;
+    float const newEnd = *End;
+    float const newDensity = *Density;
+    G_GfFog.Start = newStart;
+    G_GfFog.End = newEnd;
+    G_GfFog.Density = newDensity;
 }
 
 void GfFogGetRange(float* Start, float* End, float* Density)
@@ -156,15 +156,11 @@ void GfFogApply()
         return;
     }
     IRenderPipeline* Pipe = DALib::g_Pipeline;
-    int Bits = 0;
     Pipe->SetRenderState(D3DRS_FOGENABLE, 1);
     Pipe->SetRenderState(D3DRS_FOGCOLOR, static_cast<int>(G_GfFog.Color));
-    memcpy(&Bits, &G_GfFog.Start, sizeof(Bits));
-    Pipe->SetRenderState(D3DRS_FOGSTART, Bits);
-    memcpy(&Bits, &G_GfFog.End, sizeof(Bits));
-    Pipe->SetRenderState(D3DRS_FOGEND, Bits);
-    memcpy(&Bits, &G_GfFog.Density, sizeof(Bits));
-    Pipe->SetRenderState(D3DRS_FOGDENSITY, Bits);
+    Pipe->SetRenderState(D3DRS_FOGSTART, BitCast<int>(G_GfFog.Start));
+    Pipe->SetRenderState(D3DRS_FOGEND, BitCast<int>(G_GfFog.End));
+    Pipe->SetRenderState(D3DRS_FOGDENSITY, BitCast<int>(G_GfFog.Density));
     Pipe->SetRenderState(D3DRS_FOGTABLEMODE, static_cast<int>(G_GfFog.TableMode));
     Pipe->SetRenderState(D3DRS_FOGVERTEXMODE, static_cast<int>(G_GfFog.VertexMode));
 }

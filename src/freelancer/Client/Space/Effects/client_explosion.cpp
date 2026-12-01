@@ -142,9 +142,7 @@ Action_Explode* Action_Explode::Create(Archetype::Explosion* Arch, FClientGameob
                     HUD_DamageIndicator* const Indicator = GetHudDamageIndicator();
                     if (Indicator != nullptr)
                     {
-                        int RadiusBits = 0;
-                        std::memcpy(&RadiusBits, &Arch->Radius, sizeof(RadiusBits));
-                        Indicator->FlashTowardsPoint(&Action->Pos, RadiusBits);
+                        Indicator->FlashTowardsPoint(&Action->Pos, Arch->Radius);
                     }
                 }
             }
@@ -207,9 +205,7 @@ bool Action_Explode::update(float Dt)
         Transform const& GameobjXform = Gameobj->get_transform();
         Transform World;
         World.Rotation = GameobjXform.Rotation;
-        World.Translation.x = Pos.x;
-        World.Translation.y = Pos.y;
-        World.Translation.z = Pos.z;
+        World.Translation = Pos;
         Vector const Velocity = Gameobj->get_velocity();
         if (Effect.Fx.IsEmpty())                                          // node +0x08
             continue;
@@ -320,9 +316,7 @@ void Action_Explode::Shatter()
             Parms.bPhysicalUnmoveable = 0;
             Parms.bEnableCollisions = 1;
             Parms.bHasInertia = 0;
-            Parms.Inertia.x = 0.0f;
-            Parms.Inertia.y = 0.0f;
-            Parms.Inertia.z = 0.0f;
+            Parms.Inertia = {0.0f, 0.0f, 0.0f};
             Parms.Name[0] = '\0';
             Vector MassCenter;
             Parms.Mass = Piece->get_physical_radius_r(MassCenter) * kPieceMassPerRadius;
@@ -449,9 +443,7 @@ void Action_Explode::CollectChildPieces(long Instance, int MaxPieces,
             Parms.AngularDamping = PhySys::DEFAULT_ANGULAR_DAMPING;
             Parms.Mass = 1.0f;
             Parms.bHasInertia = 0;
-            Parms.Inertia.x = 0.0f;
-            Parms.Inertia.y = 0.0f;
-            Parms.Inertia.z = 0.0f;
+            Parms.Inertia = {0.0f, 0.0f, 0.0f};
             Parms.Name[0] = '\0';
             Vector Center;
             Parms.Mass = Owner->get_physical_radius_r(Center) * kPieceMassPerRadius;

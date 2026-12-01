@@ -502,8 +502,8 @@ void SetPlayerVisitFlagsRetail(unsigned Id, unsigned char Flags, bool bNotifySer
     // IServer vt+0x11c.
     unsigned char Record[9];
     int const Count = 1;
-    memcpy(Record, &Count, 4);
-    memcpy(Record + 4, &Id, 4);
+    memcpy(Record, &Count, sizeof(Count));
+    memcpy(Record + 4, &Id, sizeof(Id));
     Record[8] = Flags;
     G_Server->SetVisitedState(GetPlayerConnectionId(), Record, 9);
 }
@@ -550,9 +550,7 @@ float const* GetPlayerLastPositionRetail()
 void SetPlayerLastPositionRetail(float const* Position)
 {
     // FUN_004c4a30.
-    G_PlayerLastPosition.x = Position[0];
-    G_PlayerLastPosition.y = Position[1];
-    G_PlayerLastPosition.z = Position[2];
+    G_PlayerLastPosition = {Position[0], Position[1], Position[2]};
 }
 
 float const* GetPlayerLastOrientationRetail()

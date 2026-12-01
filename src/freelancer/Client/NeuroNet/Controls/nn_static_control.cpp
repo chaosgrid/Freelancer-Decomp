@@ -124,8 +124,7 @@ namespace
                            float NewAngle)
     {
         Transform Xform;
-        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(Self->MeshHolder.EngineInstance),
-               sizeof(Xform));
+        Xform = *DALib::g_Engine->GetInstanceTransform(Self->MeshHolder.EngineInstance);
         double const Back = -static_cast<double>(OldAngle);
         RotateColumns(&Xform.Rotation, ColA, ColB, static_cast<float>(cos(Back)), sin(Back));
         double const Forward = static_cast<double>(NewAngle);
@@ -159,9 +158,7 @@ NnStaticControl::NnStaticControl()
 {
     // FUN_00587e40 after FUN_0059f860.
     Camera.Construct();
-    StartYpr.x = 0.0f;
-    StartYpr.y = 0.0f;
-    StartYpr.z = 0.0f;
+    StartYpr = {0.0f, 0.0f, 0.0f};
     Pad34d[0] = 0;
     Pad34d[1] = 0;
     Pad34d[2] = 0;
@@ -177,9 +174,7 @@ NnStaticControl::~NnStaticControl()
 void NnStaticControl::SetPosition(Vector const* NewPosition)
 {
     // LAB_005896b0 (RET 4).
-    RequestedPosition.x = NewPosition->x;
-    RequestedPosition.y = NewPosition->y;
-    RequestedPosition.z = NewPosition->z;
+    RequestedPosition = *NewPosition;
 
     Vector Placed;
     if ((PositionFlags & kWinPositionAddOffset) != 0)
@@ -192,13 +187,9 @@ void NnStaticControl::SetPosition(Vector const* NewPosition)
     }
     else
     {
-        Placed.x = NewPosition->x;
-        Placed.y = NewPosition->y;
-        Placed.z = NewPosition->z;
+        Placed = *NewPosition;
     }
-    Position.x = Placed.x;
-    Position.y = Placed.y;
-    Position.z = Placed.z;
+    Position = Placed;
 
     if (HasInstance(this))
     {
@@ -211,9 +202,7 @@ void NnStaticControl::SetPosition(Vector const* NewPosition)
         }
         else
         {
-            Instance.x = Position.x;
-            Instance.y = Position.y;
-            Instance.z = Position.z;
+            Instance = Position;
         }
         DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Instance);
         DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
@@ -231,12 +220,12 @@ void NnStaticControl::SetOrientation(Matrix const* NewOrientation)
     Matrix Result;
     StaticMathEngine()->MulMatrix(Result, *NewOrientation,
                                   Attach);
-    memcpy(&Orientation, &Result, sizeof(Orientation));
+    Orientation = Result;
     if (!HasInstance(this))
         return;
 
     Matrix Turned;
-    memcpy(&Turned, &Result, sizeof(Turned));
+    Turned = Result;
     double const Pitch = static_cast<double>(CurPitch);
     RotateColumns(&Turned, 1, 2, static_cast<float>(cos(Pitch)), sin(Pitch));
     double const Yaw = static_cast<double>(CurYaw);
@@ -269,9 +258,7 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
                 float const Y = static_cast<float>(Ini->get_value_float(1));
                 float const X = static_cast<float>(Ini->get_value_float(0));
                 float const Z = static_cast<float>(Ini->get_value_float(2));
-                HalfExtents.x = X;
-                HalfExtents.y = Y;
-                HalfExtents.z = Z;
+                HalfExtents = {X, Y, Z};
                 continue;
             }
             if (Ini->is_value("offset"))
@@ -279,9 +266,7 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
                 float const Y = static_cast<float>(Ini->get_value_float(1));
                 float const X = static_cast<float>(Ini->get_value_float(0));
                 float const Z = static_cast<float>(Ini->get_value_float(2));
-                Offset.x = X;
-                Offset.y = Y;
-                Offset.z = Z;
+                Offset = {X, Y, Z};
                 if (HasInstance(this))
                     PlaceInstanceAtOffset(this);
                 continue;
@@ -292,9 +277,7 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
                 // +0x328.
                 strcpy(HardpointName, Ini->get_value_string());
                 MatrixSetIdentity(AttachOrientation);
-                AttachPosition.x = 0.0f;
-                AttachPosition.y = 0.0f;
-                AttachPosition.z = 0.0f;
+                AttachPosition = {0.0f, 0.0f, 0.0f};
                 if (NewParent == nullptr)
                     continue;
                 WinControl* const ParentControl = NewParent->AsWinControl();
@@ -362,9 +345,7 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
             float const Pitch = static_cast<float>(Ini->get_value_float(1));
             float const Yaw = static_cast<float>(Ini->get_value_float(0));
             float const Roll = static_cast<float>(Ini->get_value_float(2));
-            StartYpr.x = Yaw;
-            StartYpr.y = Pitch;
-            StartYpr.z = Roll;
+            StartYpr = {Yaw, Pitch, Roll};
             CurYaw = StartYpr.x;
             CurPitch = StartYpr.y;
             CurRoll = StartYpr.z;
@@ -477,9 +458,7 @@ void NnStaticControl::Draw()
         // flipped in y; off-screen or clipped boxes draw nothing.
         Win3DGetViewport(0xba2, SavedViewport); // FUN_00422390
         float const* const At = (const float*)MeshHolder.GetPosition(); // FUN_00420fb0
-        Placed.x = At[0];
-        Placed.y = At[1];
-        Placed.z = At[2];
+        Placed = {At[0], At[1], At[2]};
         ICamera* const WinCamera = AsCamera(Win3DGetCamera());
         float X = 0.0f;
         float Y = 0.0f;
@@ -622,8 +601,7 @@ void NnStaticControl::ShowToolTip()
     if (HasInstance(this))
     {
         Transform Xform;
-        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
-               sizeof(Xform));
+        Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
         Info.WorldPos[0] = Xform.Translation.x;
         Info.WorldPos[1] = Xform.Translation.y;
         Info.WorldPos[2] = Xform.Translation.z;
@@ -682,9 +660,7 @@ intptr_t NnStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // A new engine instance handed in.
         MeshHolder.ReleaseWithAnim();
         MeshHolder.EngineInstance = A;
-        StartYpr.x = 0.0f;
-        StartYpr.y = 0.0f;
-        StartYpr.z = 0.0f;
+        StartYpr = {0.0f, 0.0f, 0.0f};
         CurRoll = 0.0f;
         CurPitch = 0.0f;
         CurYaw = 0.0f;
@@ -734,12 +710,8 @@ void NnStaticControl::Init(char const* NewMeshPath, Vector const* NewOffset, cha
     // FUN_00588540 (RET 0x3c).
     if (NewMeshPath != nullptr)
         SetMesh(NewMeshPath, 0); // slot 38
-    HalfExtents.x = NewHalfExtents->x;
-    HalfExtents.y = NewHalfExtents->y;
-    HalfExtents.z = NewHalfExtents->z;
-    Offset.x = NewOffset->x;
-    Offset.y = NewOffset->y;
-    Offset.z = NewOffset->z;
+    HalfExtents = *NewHalfExtents;
+    Offset = *NewOffset;
     if (HasInstance(this))
         PlaceInstanceAtOffset(this);
 
@@ -748,9 +720,7 @@ void NnStaticControl::Init(char const* NewMeshPath, Vector const* NewOffset, cha
         // Filled from this control's parent's hardpoint; the answer is +0x328.
         strcpy(HardpointName, Hardpoint);
         MatrixSetIdentity(AttachOrientation);
-        AttachPosition.x = 0.0f;
-        AttachPosition.y = 0.0f;
-        AttachPosition.z = 0.0f;
+        AttachPosition = {0.0f, 0.0f, 0.0f};
         if (Parent != nullptr)
         {
             WinControl* const ParentControl = Parent->AsWinControl();
@@ -770,9 +740,7 @@ void NnStaticControl::Init(char const* NewMeshPath, Vector const* NewOffset, cha
     bRenderToWindow = bNewRenderToWindow;
     bNoClearRender = bNewNoClearRender;
     bEnableRotation = bNewEnableRotation;
-    StartYpr.x = NewStartYpr->x;
-    StartYpr.y = NewStartYpr->y;
-    StartYpr.z = NewStartYpr->z;
+    StartYpr = *NewStartYpr;
     CurYaw = StartYpr.x;
     CurPitch = StartYpr.y;
     CurRoll = StartYpr.z;

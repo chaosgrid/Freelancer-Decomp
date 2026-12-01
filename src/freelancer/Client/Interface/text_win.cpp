@@ -113,7 +113,7 @@ void TextWin::Draw()
     Origin.Height = ScreenHeight;
     Origin.HAlign = HAlign;
     Origin.VAlign = 0;
-    Origin.DrawChildren(&Text, nullptr, nullptr);
+    Origin.DrawChildren(&Text, 0.0f, 0.0f);
 }
 
 void TextWin::SetText(wchar_t const* NewText)

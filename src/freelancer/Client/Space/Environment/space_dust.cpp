@@ -159,9 +159,7 @@ void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
 
     Transform Offset;
     Win3DIdentityRotation3x3(&Offset.Rotation); // FUN_004215b0
-    Offset.Translation.x = 0.0f;
-    Offset.Translation.y = 0.0f;
-    Offset.Translation.z = static_cast<float>(kSpaceDustOffsetZ);
+    Offset.Translation = {0.0f, 0.0f, static_cast<float>(kSpaceDustOffsetZ)};
     Transform const* const CamXform =
         reinterpret_cast<Transform const*>(Camera->GetOrientation());
     Transform DustXform;

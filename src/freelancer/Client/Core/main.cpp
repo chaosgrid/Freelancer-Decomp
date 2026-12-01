@@ -204,7 +204,7 @@ namespace
                                                      0, 0));
         if (Block != nullptr)
         {
-            memset(Block, 0, 0x714 * 4);
+            memset(Block, 0, sizeof(*Block));
             HANDLE const EventAlive = CreateEventA(&Security, FALSE, FALSE, nullptr);
             if (EventAlive != nullptr)
             {
@@ -252,7 +252,7 @@ namespace
                             }
 
                             Block->BehaviorFlags = 0x100;
-                            memcpy(Block->DotDataDlls, L"common.dll", 22);
+                            memcpy(Block->DotDataDlls, L"common.dll", sizeof(L"common.dll"));
 
                             char ModulePath[0x104];
                             GetModuleFileNameA(nullptr, ModulePath, 0x104);

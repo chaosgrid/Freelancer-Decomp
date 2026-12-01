@@ -41,7 +41,7 @@ namespace
 
     void CopyDword(void* Dst, void const* Src)
     {
-        memcpy(Dst, Src, 4);
+        memcpy(Dst, Src, sizeof(float));
     }
 }
 
@@ -77,9 +77,7 @@ FThornSound::FThornSound(Csys const& ScriptFrame, FGfScript* InOwner, FThornEnti
     Pad85[0] = 0;
     Pad85[1] = 0;
     Pad85[2] = 0;
-    Local.Pos.x = 0.0f;
-    Local.Pos.y = 0.0f;
-    Local.Pos.z = 0.0f;
+    Local.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Local.Orient);
 }
 
@@ -217,10 +215,8 @@ void FThornSound::ResolveVoice(void* VoiceId, FCharacterObject* Actor)
 // LAB_00457400.
 GENRESULT DACOM_API FThornSound::SetTransform(const Transform* Transform12)
 {
-    Local.Pos.x = Transform12->Translation.x;
-    Local.Pos.y = Transform12->Translation.y;
-    Local.Pos.z = Transform12->Translation.z;
-    memcpy(&Local.Orient, Transform12, sizeof(Local.Orient));
+    Local.Pos = Transform12->Translation;
+    Local.Orient = Transform12->Rotation;
     RefreshSound();
     return GR_OK;
 }
@@ -228,10 +224,8 @@ GENRESULT DACOM_API FThornSound::SetTransform(const Transform* Transform12)
 // LAB_00457490.
 GENRESULT DACOM_API FThornSound::GetTransform(Transform* OutTransform12)
 {
-    OutTransform12->Translation.x = Local.Pos.x;
-    OutTransform12->Translation.y = Local.Pos.y;
-    OutTransform12->Translation.z = Local.Pos.z;
-    memcpy(OutTransform12, &Local.Orient, sizeof(Local.Orient));
+    OutTransform12->Translation = Local.Pos;
+    OutTransform12->Rotation = Local.Orient;
     return GR_OK;
 }
 
@@ -375,9 +369,7 @@ GENRESULT DACOM_API FThornSound::GetAudioProps(float* Props8, int Mask)
 // LAB_004573b0.
 GENRESULT DACOM_API FThornSound::SetPosition(const Vector* Position)
 {
-    Local.Pos.x = Position->x;
-    Local.Pos.y = Position->y;
-    Local.Pos.z = Position->z;
+    Local.Pos = *Position;
     RefreshSound();
     return GR_OK;
 }
@@ -385,23 +377,21 @@ GENRESULT DACOM_API FThornSound::SetPosition(const Vector* Position)
 // LAB_004573e0. No RefreshSound here.
 GENRESULT DACOM_API FThornSound::SetOrientation(const Matrix* Orient9)
 {
-    memcpy(&Local.Orient, Orient9, sizeof(Local.Orient));
+    Local.Orient = *Orient9;
     return GR_OK;
 }
 
 // LAB_00457440.
 GENRESULT DACOM_API FThornSound::GetPosition(Vector* OutPosition)
 {
-    OutPosition->x = Local.Pos.x;
-    OutPosition->y = Local.Pos.y;
-    OutPosition->z = Local.Pos.z;
+    *OutPosition = Local.Pos;
     return GR_OK;
 }
 
 // LAB_00457470.
 GENRESULT DACOM_API FThornSound::GetOrientation(Matrix* OutOrient9)
 {
-    memcpy(OutOrient9, &Local.Orient, sizeof(Local.Orient));
+    *OutOrient9 = Local.Orient;
     return GR_OK;
 }
 

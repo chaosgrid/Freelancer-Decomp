@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\Space\tradelane.cpp (0x005135b0..0x00516ae3).
 
 #include "Space/Effects/tradelane_fx.h"
+#include "bit_cast.h"
 
 #include "Space/Effects/cli_launcher.h"
 #include "Space/Effects/client_equip_fx.h"
@@ -316,11 +317,9 @@ namespace
         double const Sqr = static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y +
                            static_cast<double>(V->z) * V->z;
         float const SqrFloat = static_cast<float>(Sqr);
-        int Bits = 0;
-        std::memcpy(&Bits, &SqrFloat, sizeof(Bits));
+        int Bits = BitCast<int>(SqrFloat);
         int const Guess = 0x5f3759df - (Bits >> 1);
-        float Y = 0.0f;
-        std::memcpy(&Y, &Guess, sizeof(Y));
+        float Y = BitCast<float>(Guess);
         double const YD = Y;
         return (1.5 - YD * YD * Sqr * 0.5) * YD * Sqr;
     }
@@ -526,7 +525,7 @@ namespace
         {
             Transform const& RingXform = TlWatchedGameobj(Ring)->get_transform();
             Transform Xform;
-            std::memcpy(&Xform.Rotation, &RingXform.Rotation, sizeof(Xform.Rotation));
+            Xform.Rotation = RingXform.Rotation;
             if ((TlShipFlags184(Ship) & kTradeLaneFlagSideKey) == 0)
             {
                 Xform.Rotation.E[0][2] = -Xform.Rotation.E[0][2];
@@ -534,9 +533,7 @@ namespace
                 Xform.Rotation.E[2][2] = -Xform.Rotation.E[2][2];
             }
             Vector const& Pos = Ship->get_position();
-            Xform.Translation.x = Pos.x;
-            Xform.Translation.y = Pos.y;
-            Xform.Translation.z = Pos.z;
+            Xform.Translation = Pos;
             TlCreateEffectFromId(&G_CliEffectFactoryTunnel, TlCompanionId(Companion, kTlPlayerTravel),
                                  Ship, -1, &Xform, TlShipTunnelCompanion(Ship));
             return;
@@ -766,9 +763,7 @@ namespace
             {
                 Vector const Velocity = Ship->get_velocity();
                 Vector V;
-                V.x = Velocity.x;
-                V.y = Velocity.y;
-                V.z = Velocity.z;
+                V = Velocity;
                 Speed = TlVecLength(&V);
             }
             // Only a speed strictly above 1 divides.
@@ -1017,13 +1012,9 @@ void TradeLaneRingLaneHardpoint(Vector* Out, FClientGameobj* RingGameobj, unsign
         long HpHandle = 0;
         HardpointInfo HpInfo = {};
         FindHardpoint_PS(RingGameobj->get_index(), "HpRightLane", HpHandle, HpInfo);
-        G_TlHpRight.x = HpInfo.Position.x;
-        G_TlHpRight.y = HpInfo.Position.y;
-        G_TlHpRight.z = HpInfo.Position.z;
+        G_TlHpRight = HpInfo.Position;
         FindHardpoint_PS(RingGameobj->get_index(), "HpLeftLane", HpHandle, HpInfo);
-        G_TlHpLeft.x = HpInfo.Position.x;
-        G_TlHpLeft.y = HpInfo.Position.y;
-        G_TlHpLeft.z = HpInfo.Position.z;
+        G_TlHpLeft = HpInfo.Position;
     }
     if (Side != 0)
         *Out = G_TlHpRight;

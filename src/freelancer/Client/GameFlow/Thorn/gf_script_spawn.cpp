@@ -380,9 +380,9 @@ FThornComponent* FGfScript::SpawnCameraReference(FThornEntitySnap const* Snap)
     float Fov;
     float Near;
     float Far;
-    memcpy(&Fov, &Snap->Fovh, sizeof(Fov));
-    memcpy(&Near, &Snap->NearPlane, sizeof(Near));
-    memcpy(&Far, &Snap->FarPlane, sizeof(Far));
+    Fov = Snap->Fovh;
+    Near = Snap->NearPlane;
+    Far = Snap->FarPlane;
     SetGeoPose(Camera, &Info->Frame.Pos, &Info->Frame.Orient);
     Camera->SetFov(&Fov);
     Camera->SetNear(&Near);
@@ -601,10 +601,8 @@ void FGfScript::ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* 
     Data.Template = PropSnap->TemplateName;
     Data.Name = PropSnap->Name;
     Data.Type = OldCategory;
-    Data.Pos.x = PropSnap->Pos.x;
-    Data.Pos.y = PropSnap->Pos.y;
-    Data.Pos.z = PropSnap->Pos.z;
-    memcpy(&Data.Orient, &PropSnap->Orient, sizeof(Data.Orient));
+    Data.Pos = PropSnap->Pos;
+    Data.Orient = PropSnap->Orient;
     char const* const Loadout = ThornGetUserString(Engine, Index, "loadout");
     Data.Loadout = TextOrEmpty(Loadout);
 
@@ -682,10 +680,8 @@ FCharacterObject* FGfScript::ResolveCharacter(FThornEntitySnap const* Snap, char
         CharacterProperties Props;
         GetCostumeDescriptions()->get_costume(Snap->TemplateName, Props.Cost);
         Csys CharacterFrame;
-        CharacterFrame.Pos.x = Snap->Pos.x;
-        CharacterFrame.Pos.y = Snap->Pos.y;
-        CharacterFrame.Pos.z = Snap->Pos.z;
-        memcpy(&CharacterFrame.Orient, &Snap->Orient, sizeof(CharacterFrame.Orient));
+        CharacterFrame.Pos = Snap->Pos;
+        CharacterFrame.Orient = Snap->Orient;
         Character = CreateCharacterObject(Props, nullptr, -1, Room, 1, CharacterFrame);
         Sequence->AddCharacter(Character, Actor);
     }

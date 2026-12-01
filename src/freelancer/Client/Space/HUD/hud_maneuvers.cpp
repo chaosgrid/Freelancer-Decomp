@@ -128,14 +128,12 @@ namespace
     void ControlBoxTransform(WinControl* Control, Transform* OutXform)
     {
         MatrixSetIdentity(OutXform->Rotation);
-        OutXform->Translation.x = 0.0f;
-        OutXform->Translation.y = 0.0f;
-        OutXform->Translation.z = 0.0f;
+        OutXform->Translation = {0.0f, 0.0f, 0.0f};
         if (Control->MeshHolder.HasInstance())
         {
             const Transform* const Source =
                 DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance);
-            memcpy(OutXform, Source, 12 * sizeof(float));
+            *OutXform = *Source;
         }
         else
         {
@@ -272,9 +270,7 @@ bool HUD_Maneuvers::Create(Win3D* NewParent, void* Data)
                                 &Pos, nullptr, &ButtonHalf, 0, 1, 0, 0, Maneuver.ToolTipIds, 0,
                                 Maneuver.CommandId);
         Buttons[i] = Button;
-        Button->HomeOffset.x = Pos.x;
-        Button->HomeOffset.y = Pos.y;
-        Button->HomeOffset.z = Pos.z;
+        Button->HomeOffset = Pos;
         Button->Hide();
     }
 
@@ -862,9 +858,7 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
             Op.Mode = kFaceKindPoint;
             Op.TargetId = 0;
             Op.bKillEngine = 1;
-            Op.FacePoint.x = Point.x;
-            Op.FacePoint.y = Point.y;
-            Op.FacePoint.z = Point.z;
+            Op.FacePoint = Point;
         }
         bResult = Behavior->set_current_directive(Info, &Op);
         break;
@@ -913,9 +907,7 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
             Op.ArrivalRange = 500.0f;                                  // 0x43fa0000
             Vector Point;
             PointAlongShipZ(Ship, -100000.0f, &Point);
-            Op.Destination.x = Point.x;
-            Op.Destination.y = Point.y;
-            Op.Destination.z = Point.z;
+            Op.Destination = Point;
         }
         bResult = Behavior->set_current_directive(Info, &Op);
         if (Target == nullptr)

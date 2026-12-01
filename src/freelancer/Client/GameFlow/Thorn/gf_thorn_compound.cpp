@@ -129,9 +129,7 @@ FThornCompound::FThornCompound(Csys const& ScriptFrame, Csys const& InOffset, FG
       Category(-1),
       Offset(InOffset)
 {
-    Local.Pos.x = 0.0f;
-    Local.Pos.y = 0.0f;
-    Local.Pos.z = 0.0f;
+    Local.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Local.Orient);
     int Slot = 0;
     for (; Slot < kMotionSlots; ++Slot)

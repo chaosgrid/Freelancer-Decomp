@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\Space\HUD_Core.cpp.
 
 #include "Space/HUD/hud_core.h"
+#include "bit_cast.h"
 
 #include "Core/player_state.h"
 #include "Space/client_gameobj.h"
@@ -211,12 +212,8 @@ bool HUD_Core::Create(Win3D* NewParent, void* Data)
     ThrustText = CreateTextControl("ThrustText", "Normal", &ThrustPos, nullptr, 0.056f, 0.03f, 1.0f,
                                    0, 1, 0, 1);
 
-    HalfExtents.x = 0.1f;
-    HalfExtents.y = 0.02f;
-    HalfExtents.z = 0.0f;
-    HitOffset.x = 0.005f;
-    HitOffset.y = 0.0f;
-    HitOffset.z = 0.0f;
+    HalfExtents = {0.1f, 0.02f, 0.0f};
+    HitOffset = {0.005f, 0.0f, 0.0f};
 
     RegisterEvent(USER_MINIMIZE_HUD);
 
@@ -319,10 +316,10 @@ void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
         Record.Y1 = Y1;
         Record.DepthA = 1.0f;
         Record.DepthB = 1.0f;
-        std::memcpy(&Record.U0, &G_ScreenQuadDefaultFrame[1], sizeof(float));
-        std::memcpy(&Record.V0, &G_ScreenQuadDefaultFrame[2], sizeof(float));
-        std::memcpy(&Record.U1, &G_ScreenQuadDefaultFrame[3], sizeof(float));
-        std::memcpy(&Record.V1, &G_ScreenQuadDefaultFrame[4], sizeof(float));
+        BitCopy(Record.U0, G_ScreenQuadDefaultFrame[1]);
+        BitCopy(Record.V0, G_ScreenQuadDefaultFrame[2]);
+        BitCopy(Record.U1, G_ScreenQuadDefaultFrame[3]);
+        BitCopy(Record.V1, G_ScreenQuadDefaultFrame[4]);
         Record.ColorBits = Color;
         ScreenQuadAppendRecord(Record);
         // Only a strictly greater (ordered) next left edge ends the row.

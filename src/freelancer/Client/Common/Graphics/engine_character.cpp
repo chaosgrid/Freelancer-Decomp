@@ -360,7 +360,7 @@ Transform* FEngineCharacterBody::GetRootTransform(Transform* Out) const
     if (Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(Deformable, &Bone);
     const Transform* const Source = DALib::g_Engine->GetInstanceTransform(Bone);
-    memcpy(Out, Source, sizeof(Transform));
+    *Out = *Source;
     return Out;
 }
 
@@ -380,9 +380,7 @@ void FEngineCharacterBody::Advance(float Dt)
     int Root = -1;
     if (Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(Deformable, &Root);
-    void* TimeArg = nullptr;
-    memcpy(&TimeArg, &Scaled, sizeof(Scaled));
-    DALib::g_Engine->UpdateInstance(Root, 0, TimeArg);
+    DALib::g_Engine->UpdateInstance(Root, 0, AsOpaqueDword(Scaled));
 
     // No playback left -> every slot emptied (no id test here, unlike StopAnimations).
     int Running = 0;

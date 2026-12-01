@@ -237,7 +237,7 @@ void ClientIMEFocus::DrawTextW(const wchar_t* Text, unsigned Color, void* Layout
     Origin.X = static_cast<float>(static_cast<double>(OriginXBits));
     Origin.Y = static_cast<float>(static_cast<double>(OriginYBits));
     Origin.Scale = 0.0f;
-    ConfirmText->Paint(&Origin, nullptr, nullptr);
+    ConfirmText->Paint(&Origin, 0.0f, 0.0f);
 
     unsigned Discard = 0;
     SwapFontAtlasMaterialKey(&Discard, PrevMat);

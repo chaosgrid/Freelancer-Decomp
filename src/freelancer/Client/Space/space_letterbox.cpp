@@ -233,9 +233,7 @@ void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds)
     const double TanXWide = TanX * WidescreenHorPlusScale(Bounds.Width);
     Cam->TanHalfFovX = static_cast<float>(TanXWide);
     Cam->HalfFovXDeg = static_cast<float>(atan2(TanX, 1.0) * kRadToDeg);
-    Cam->PlaneX.x = 1.0f;
-    Cam->PlaneX.y = 0.0f;
-    Cam->PlaneX.z = static_cast<float>(TanXWide);
+    Cam->PlaneX = {1.0f, 0.0f, static_cast<float>(TanXWide)};
     RoomVec3Normalize(&Cam->PlaneX);
 
     Cam->XScale = Cam->HalfWidth / Cam->TanHalfFovX;
@@ -248,9 +246,7 @@ void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds)
     const double TanY = static_cast<double>(Cam->TanHalfFovX) / Aspect;
     Cam->TanHalfFovY = static_cast<float>(TanY);
     Cam->HalfFovYDeg = static_cast<float>(atan2(TanY, 1.0) * kRadToDeg);
-    Cam->PlaneY.x = 0.0f;
-    Cam->PlaneY.y = 1.0f;
-    Cam->PlaneY.z = static_cast<float>(TanY);
+    Cam->PlaneY = {0.0f, 1.0f, static_cast<float>(TanY)};
     RoomVec3Normalize(&Cam->PlaneY);
 
     Cam->YScale = -(Cam->HalfHeight / Cam->TanHalfFovY);

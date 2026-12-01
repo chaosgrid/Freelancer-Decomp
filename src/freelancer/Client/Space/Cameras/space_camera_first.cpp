@@ -117,19 +117,13 @@ void FFirstPersonCamera::Construct()
 
     // Three transforms, each a zero position and an identity matrix (retail stores them in a
     // different order, same result).
-    CockpitHpPosition.x = 0.0f;
-    CockpitHpPosition.y = 0.0f;
-    CockpitHpPosition.z = 0.0f;
+    CockpitHpPosition = {0.0f, 0.0f, 0.0f};
     SetIdentity(&CockpitHpOrientation.E[0][0]);
 
-    HeadPosition.x = 0.0f;
-    HeadPosition.y = 0.0f;
-    HeadPosition.z = 0.0f;
+    HeadPosition = {0.0f, 0.0f, 0.0f};
     SetIdentity(&HeadOrientation.E[0][0]);
 
-    EyePosition.x = 0.0f;
-    EyePosition.y = 0.0f;
-    EyePosition.z = 0.0f;
+    EyePosition = {0.0f, 0.0f, 0.0f};
     SetIdentity(EyeOrientation);
 
     // Clears BOTH HUDCamera bytes +0xfc and +0xfd -- the only evidence +0xfd is a field rather
@@ -176,7 +170,8 @@ void FFirstPersonCamera::Attach(IObjRW* Object)
         // the whole transform: twelve dwords into the world rotation + position.
         Transform const& ObjectXform = Inspect->get_transform();
         Space->bViewDirty = 1;
-        memcpy(&Space->World, &ObjectXform, 12 * sizeof(float));
+        Space->World = ObjectXform.Rotation;
+        Space->WorldPos = ObjectXform.Translation;
 
         long Handle = 0;
         HardpointInfo Info;
@@ -185,7 +180,7 @@ void FFirstPersonCamera::Attach(IObjRW* Object)
             CockpitHpPosition.x = Info.Position.x;                           // +0x100
             CockpitHpPosition.y = Info.Position.y;
             CockpitHpPosition.z = Info.Position.z;
-            memcpy(&CockpitHpOrientation, &Info.Orient, 9 * sizeof(float));   // +0x10c
+            CockpitHpOrientation = Info.Orient; // +0x10c
         }
         else
         {
@@ -226,14 +221,10 @@ void FFirstPersonCamera::Attach(IObjRW* Object)
         Position.z = Offset.z + Position.z;
 
         // +0x160 keeps the eye point; world = {head orientation, eye point}.
-        EyePosition.x = Position.x;
-        EyePosition.y = Position.y;
-        EyePosition.z = Position.z;
+        EyePosition = Position;
         Space->bViewDirty = 1;
-        memcpy(&Space->World, &Head, 9 * sizeof(float));
-        Space->WorldPos.x = Position.x;
-        Space->WorldPos.y = Position.y;
-        Space->WorldPos.z = Position.z;
+        Space->World = Head;
+        Space->WorldPos = Position;
     }
 
     bJustAttached = 1;
@@ -316,7 +307,7 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         const float Lag = G_CockpitHeadLag;
 
         // The mesh's orientation back from the engine.
-        memcpy(&MeshRot, Mesh.GetOrientation(), sizeof(MeshRot));
+        MeshRot = *Mesh.GetOrientation();
 
         // The rigid eye: mesh position + mesh rotation x the camera part's position (+0x130).
         Vector HeadOffset;
@@ -335,9 +326,7 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         LocalSpin = Object->get_angular_velocity();
         Vector Spin;
         FirstPersonMathEngine()->TransposeTransform(Spin, ShipRot, LocalSpin);
-        LocalSpin.x = Spin.x;
-        LocalSpin.y = Spin.y;
-        LocalSpin.z = Spin.z;
+        LocalSpin = Spin;
 
         // Roll from the ship-space spin about Y, clamped.
         double Roll = static_cast<double>(LocalSpin.y) * G_CockpitRollPerSpin;
@@ -355,9 +344,7 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         // The head pivot (0, pivot, 0) through the camera part's orientation (+0x13c), taken off
         // the part's position (+0x130).
         Vector Pivot;
-        Pivot.x = 0.0f;
-        Pivot.y = G_CockpitHeadPivot;
-        Pivot.z = 0.0f;
+        Pivot = {0.0f, G_CockpitHeadPivot, 0.0f};
         Vector PivotOffset;
         FirstPersonMathEngine()->TransformMatrix(PivotOffset, HeadOrientation,
                                                  Pivot);
@@ -395,9 +382,7 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         if (FindPerfOption("cockpit")->Applied < 0.999)
         {
             // The eye back to the rigid point; mesh x part (+0x13c) x +0x16c.
-            EyePosition.x = Eye.x;
-            EyePosition.y = Eye.y;
-            EyePosition.z = Eye.z;
+            EyePosition = Eye;
             Matrix Head;
             FirstPersonMathEngine()->MulMatrix(Head, MeshRot, HeadOrientation);
             const Matrix HeadCopy = Head;
@@ -417,10 +402,8 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
 
         Hud->ApplyShake(&Final);
 
-        memcpy(&Space->World, &Final, 9 * sizeof(float));
-        Space->WorldPos.x = EyePosition.x;
-        Space->WorldPos.y = EyePosition.y;
-        Space->WorldPos.z = EyePosition.z;
+        Space->World = Final;
+        Space->WorldPos = EyePosition;
         Space->bViewDirty = 1;
     }
 
@@ -485,7 +468,7 @@ void FFirstPersonCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
             unsigned char Flag = 1;
             if (SpaceEffectPerfOneMinus() < 0.999)
                 Flag = 0;
-            unsigned DrawStateB = 0;
+            float DrawStateB = 0.0f;
             const unsigned DrawStateA = Ship->GetNebula(&DrawStateB);
             SpaceApplyObjectLighting(&Center, Radius, Space, DrawStateA, DrawStateB, Flag);
         }
@@ -596,12 +579,9 @@ void FFirstPersonCamera::Load(const char* CockpitIniPath)
     if (CameraPart != -1)
     {
         const InstanceIndex Part = CameraPart;
-        memcpy(&HeadOrientation, DALib::g_Engine->GetInstanceOrientation(Part),
-               9 * sizeof(float));
+        HeadOrientation = *DALib::g_Engine->GetInstanceOrientation(Part);
         const Vector* Position = DALib::g_Engine->GetInstancePosition(Part);
-        HeadPosition.x = Position->x;
-        HeadPosition.y = Position->y;
-        HeadPosition.z = Position->z;
+        HeadPosition = *Position;
     }
 
     // The closing 4:3 check, read through the vtable as the third-person loader does.

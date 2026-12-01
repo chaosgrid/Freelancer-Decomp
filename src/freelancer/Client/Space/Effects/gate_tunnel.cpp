@@ -271,22 +271,14 @@ FGateTunnel::FGateTunnel()
     Id.clear();
 
     Frame.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    Frame.Translation.x = 0.0f;
-    Frame.Translation.y = 0.0f;
-    Frame.Translation.z = 0.0f;
-    LightDirection.x = 0.0f;
-    LightDirection.y = 1.0f;
-    LightDirection.z = 0.0f;
+    Frame.Translation = {0.0f, 0.0f, 0.0f};
+    LightDirection = {0.0f, 1.0f, 0.0f};
 
     Id.Id = CreateID("default");
     MaxRadius = 50.0f;
     MinRadius = 50.0f;
-    MinRgb.x = 0.0f;
-    MinRgb.y = 0.0f;
-    MinRgb.z = 0.0f;
-    MaxRgb.x = 0.0f;
-    MaxRgb.y = 0.0f;
-    MaxRgb.z = 0.0f;
+    MinRgb = {0.0f, 0.0f, 0.0f};
+    MaxRgb = {0.0f, 0.0f, 0.0f};
     bWriteDepthBuffer = 1;
     NumSplineControlPoints = 11;
     ZRange = 0.0f;
@@ -553,9 +545,7 @@ void FGateTunnel::Update(float Dt)
             Local.x = static_cast<float>(PathX.Sample(Here));
             Vector Point;
             HudTransformPoint(World, &Point, &Local);
-            ShipPosition.x = Point.x;
-            ShipPosition.y = Point.y;
-            ShipPosition.z = Point.z;
+            ShipPosition = Point;
 
             Local.z = static_cast<float>(PathZ.Sample(Ahead));
             Local.y = static_cast<float>(PathY.Sample(Ahead));
@@ -1099,9 +1089,7 @@ void GateTunnelIniLoad(char const* Path)
                         static_cast<double>(Reader.get_value_int(1)) * kInv255);
                     float const Red = static_cast<float>(
                         static_cast<double>(Reader.get_value_int(0)) * kInv255);
-                    Tunnel->MinRgb.x = Red;
-                    Tunnel->MinRgb.y = Green;
-                    Tunnel->MinRgb.z = Blue;
+                    Tunnel->MinRgb = {Red, Green, Blue};
                 }
                 else if (Reader.is_value("max_rgb"))
                 {
@@ -1111,9 +1099,7 @@ void GateTunnelIniLoad(char const* Path)
                         static_cast<double>(Reader.get_value_int(1)) * kInv255);
                     float const Red = static_cast<float>(
                         static_cast<double>(Reader.get_value_int(0)) * kInv255);
-                    Tunnel->MaxRgb.x = Red;
-                    Tunnel->MaxRgb.y = Green;
-                    Tunnel->MaxRgb.z = Blue;
+                    Tunnel->MaxRgb = {Red, Green, Blue};
                 }
                 // Any other key is ignored.
             }
@@ -1146,9 +1132,7 @@ void GateTunnelIniLoad(char const* Path)
             // The next layer, with its defaults.
             FGateTunnelLayer* const Layer = &Tunnel->Layers[Tunnel->LayerCount];
             ++Tunnel->LayerCount;
-            Layer->Color.x = 0.5f;
-            Layer->Color.y = 0.5f;
-            Layer->Color.z = 0.5f;
+            Layer->Color = {0.5f, 0.5f, 0.5f};
             Layer->NearAlpha = 1.0f;
             Layer->RadiusFactor = 1.0f;
             Layer->FarAlpha = 0.0f;
@@ -1169,9 +1153,7 @@ void GateTunnelIniLoad(char const* Path)
                         static_cast<double>(Reader.get_value_int(1)) * kInv255);
                     float const Red = static_cast<float>(
                         static_cast<double>(Reader.get_value_int(0)) * kInv255);
-                    Layer->Color.x = Red;
-                    Layer->Color.y = Green;
-                    Layer->Color.z = Blue;
+                    Layer->Color = {Red, Green, Blue};
                 }
                 if (Reader.is_value("near_alpha"))
                     Layer->NearAlpha = Reader.get_value_float(0);

@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #include "Space/HUD/hud_targetable_objects.h"
+#include "bit_cast.h"
 
 #include "NeuroNet/Missions/best_path.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
 #include "Interface/cargo_bar_control.h" // ToolTipHoverInit
@@ -135,9 +136,7 @@ HudTargetableObjects::HudTargetableObjects(INI_Reader& /*Reader*/)
     HotScreenRadius = 0.0f;
     RayHit.Object = nullptr;
     RayHit.Instance = -1;
-    RayHit.Point.x = 0.0f;
-    RayHit.Point.y = 0.0f;
-    RayHit.Point.z = 0.0f;
+    RayHit.Point = {0.0f, 0.0f, 0.0f};
     RayHit.Distance = 0.0f;
 
     // The 19 holders (FUN_00420d40).
@@ -856,9 +855,7 @@ FCameraRayHit* CameraRayPickTo(FCameraRayHit* Out, ICamera* Camera, Vector const
     FCameraRayHit Result;
     Result.Object = nullptr;
     Result.Instance = -1;
-    Result.Point.x = 0.0f;
-    Result.Point.y = 0.0f;
-    Result.Point.z = 0.0f;
+    Result.Point = {0.0f, 0.0f, 0.0f};
     Result.Distance = 0.0f;
 
     Vector const* const From = Camera->GetPosition();
@@ -1060,7 +1057,7 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
     else
     {
         unsigned const ArgumentDword = bQuiet ? 1u : 0u;
-        std::memcpy(&HostileLimit, &ArgumentDword, sizeof(HostileLimit));
+        BitCopy(HostileLimit, ArgumentDword);
         FClientGameobj* const Near = FindPickableNearCursor();   // FUN_004ee100
         if (Near != nullptr)
         {
@@ -1731,9 +1728,7 @@ namespace
     Vector MakeVector(float X, float Y, float Z)
     {
         Vector Out;
-        Out.x = X;
-        Out.y = Y;
-        Out.z = Z;
+        Out = {X, Y, Z};
         return Out;
     }
 
@@ -2019,9 +2014,7 @@ void HudTargetableObjects::DrawContactMarkers()
         // projects into an uninitialised stack vector and does not test the result (a failed
         // Project writes nothing); the port starts it at zero.
         Vector LeadScreen;
-        LeadScreen.x = 0.0f;
-        LeadScreen.y = 0.0f;
-        LeadScreen.z = 0.0f;
+        LeadScreen = {0.0f, 0.0f, 0.0f};
         ICamera* const Camera = GetClientSoundListenerObject();   // FUN_0040f130
         Camera->ProjectVec(&LeadScreen, &Lead);
         LeadMarkers.emplace_back();
@@ -2365,9 +2358,7 @@ void HudTargetableObjects::DrawWaypointArrow(FHudContactRecord const* Record)
     Flat.y = Local.y;
     Flat.z = 0.0f;
     Vector Spin;
-    Spin.x = 0.0f;
-    Spin.y = 0.0f;
-    Spin.z = 180.0f;
+    Spin = {0.0f, 0.0f, 180.0f};
     Matrix const Rotation = RotateMatrix(Spin);
     Matrix const Look = LookMatrix(Flat);
     if (G_HudObjectsMath == nullptr)
@@ -2610,9 +2601,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     if (G_HudObjectsMath == nullptr)
         G_HudObjectsMath = Acquire3DMathEngine();   // FUN_005b73e0
     G_HudObjectsMath->Scale(Reticle.Rotation, Reticle.Rotation, Scale);
-    Reticle.Translation.x = P.x;
-    Reticle.Translation.y = P.y;
-    Reticle.Translation.z = P.z;
+    Reticle.Translation = P;
 
     // Violet for a waypoint or the best-path object, else the marker colour; the HUD_Comm
     // speaker amber over either.
@@ -3246,9 +3235,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     Flat.y = Local.y;
     Flat.z = 0.0f;
     Vector Spin;
-    Spin.x = 0.0f;
-    Spin.y = 0.0f;
-    Spin.z = 180.0f;
+    Spin = {0.0f, 0.0f, 180.0f};
     Matrix const Rotation = RotateMatrix(Spin);
     Matrix const Look = LookMatrix(Flat);
     if (G_HudObjectsMath == nullptr)
@@ -3290,9 +3277,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
             static_cast<double>(ArrowPos.y) /
             (static_cast<double>(Local.y) / static_cast<double>(Local.x)));
     }
-    ArrowXform.Translation.x = ArrowPos.x;
-    ArrowXform.Translation.y = ArrowPos.y;
-    ArrowXform.Translation.z = ArrowPos.z;
+    ArrowXform.Translation = ArrowPos;
 
     // The arrow's roll -- 0 for a waypoint, else FUN_0053eb10 of the orientation's third column
     // (rows 0 and 1). Every tile below except the waypoint pair turns by roll + pi - pi/4
@@ -3529,9 +3514,7 @@ void HudTargetableObjects::CollectLeadMarkers()
         // ordered, or above the last pixel) is skipped.
         IObjRW* const Object_ = Gameobj;
         Vector Screen;
-        Screen.x = 0.0f;
-        Screen.y = 0.0f;
-        Screen.z = 0.0f;
+        Screen = {0.0f, 0.0f, 0.0f};
         if ((Camera->ProjectVec(&Screen, &Object_->get_position()) & 0xff) == 0)
             continue;
         bool bClamped = false;
@@ -3569,9 +3552,7 @@ void HudTargetableObjects::CollectLeadMarkers()
         FHudLeadMarker& Marker = LeadMarkers.back();
         Marker.Target.set(Gameobj);
         Marker.LeadWorld = Lead;
-        Marker.LeadScreen.x = 0.0f;
-        Marker.LeadScreen.y = 0.0f;
-        Marker.LeadScreen.z = 0.0f;
+        Marker.LeadScreen = {0.0f, 0.0f, 0.0f};
         ICamera* const LeadCamera = GetClientSoundListenerObject();
         LeadCamera->ProjectVec(&Marker.LeadScreen, &Marker.LeadWorld);
     }

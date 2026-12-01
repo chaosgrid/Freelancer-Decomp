@@ -99,15 +99,11 @@ namespace
             Vector Position;
             if (V > 0.0)
             {
-                Position.x = 0.0f;
-                Position.y = 0.0f;
-                Position.z = 0.0f;
+                Position = {0.0f, 0.0f, 0.0f};
             }
             else
             {
-                Position.x = static_cast<float>(V);
-                Position.y = 0.0f;
-                Position.z = 0.0f;
+                Position = {static_cast<float>(V), 0.0f, 0.0f};
             }
             Images[Index]->SetPosition(&Position);
         }
@@ -170,7 +166,7 @@ void PageCharacterSelectSingle::Destroy()
         ClassCopy.Data[0] = '\0';
         ClassCopy = Child->ClassName;
         Child->Destroy();
-        if (memcmp(ClassCopy.Data, "StaticControl", 14) == 0)
+        if (memcmp(ClassCopy.Data, "StaticControl", sizeof("StaticControl")) == 0)
             delete Child;
         Child = Next;
     }

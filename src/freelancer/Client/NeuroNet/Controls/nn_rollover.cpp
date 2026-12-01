@@ -65,9 +65,7 @@ NnRolloverControl::NnRolloverControl()
     // Inlined into FUN_004b6630 (0x004b66cd). Retail leaves the anchor (+0x16c) unset until
     // Create; the port zeroes it.
     Entry.Reset();
-    Anchor.x = 0.0f;
-    Anchor.y = 0.0f;
-    Anchor.z = 0.0f;
+    Anchor = {0.0f, 0.0f, 0.0f};
     InitRolloverDefaults();
 }
 
@@ -368,9 +366,7 @@ void NnRolloverControl::ShowHoverAt(FToolTipHoverInfo const* Info, float Hold, f
         return;
     }
 
-    Anchor.x = AnchorX;
-    Anchor.y = 0.385f;
-    Anchor.z = -1.0f;
+    Anchor = {AnchorX, 0.385f, -1.0f};
     HoldSeconds = Hold;
     Flags = static_cast<unsigned char>(Flags | kWin3DVisible);
     Entry.Ids = Info->Ids;
@@ -462,7 +458,7 @@ void NnRolloverControl::Draw()
     Origin.Height = ExtentH;
     Origin.HAlign = 0;
     Origin.VAlign = 0;
-    Origin.DrawChildren(&Text, nullptr, nullptr);
+    Origin.DrawChildren(&Text, 0.0f, 0.0f);
 
     Win3DEnable(kWin3DDepthTest); // FUN_00421dd0(0xb71)
     Win3DSetDepthWrite(1);        // FUN_00422190(1)

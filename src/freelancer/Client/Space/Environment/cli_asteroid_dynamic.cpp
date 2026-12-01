@@ -519,12 +519,8 @@ FCliDynamicAsteroidGameobj* FCliDynamicAsteroid::Spawn()
         ObjectCast<CDynamicAsteroid>(Obj, CObject::ClassDynamicAsteroid);
     CDynamicAsteroid::CreateParms Parms;
     Parms.SystemId = 0;
-    Parms.Velocity.x = 0.0f;
-    Parms.Velocity.y = 0.0f;
-    Parms.Velocity.z = 0.0f;
-    Parms.AngularVelocity.x = 0.0f;
-    Parms.AngularVelocity.y = 0.0f;
-    Parms.AngularVelocity.z = 0.0f;
+    Parms.Velocity = {0.0f, 0.0f, 0.0f};
+    Parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
     Parms.SystemId = StarSysGetActiveSystemId();
     Dynamic->init(Parms);
     // Collisions off while it waits to be placed.
@@ -717,9 +713,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
         {
             Transform Frame;
             MatrixSetIdentity(Frame.Rotation);
-            Frame.Translation.x = 0.0f;
-            Frame.Translation.y = 0.0f;
-            Frame.Translation.z = 0.0f;
+            Frame.Translation = {0.0f, 0.0f, 0.0f};
             int const EngineIndex = static_cast<int>(Go->get_index());
             ID_String const* const EffectId = Archetype::CliDynamicAsteroidParticleEffect(CliComp);
             if (!EffectId->IsEmpty())
@@ -747,9 +741,7 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
     // The camera position into +0x28 (read by the loot roll).
     ICamera* const Camera = AsCamera(Cam);
     const Vector* const CamPos = Camera->GetPosition();
-    CameraPos.x = CamPos->x;
-    CameraPos.y = CamPos->y;
-    CameraPos.z = CamPos->z;
+    CameraPos = *CamPos;
     if (bAnyVisible == 0)
         return;
 
@@ -797,7 +789,7 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
     }
 
     Transform View;
-    std::memcpy(&View, Camera->GetViewTransform(), sizeof(View));
+    View = *Camera->GetViewTransform();
 
     for (int Index = 0; Index < SlotCount; ++Index)
     {
@@ -816,7 +808,7 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
 
         // Pipeline state 7 set -> the combined modelview; otherwise world and view apart.
         Transform World;
-        std::memcpy(&World, &SlotPtrs[Index]->get_transform(), sizeof(World));
+        World = SlotPtrs[Index]->get_transform();
         int bModelview = 1;
         Pipe->GetPipelineState(Render::PipelineStateViewspaceLights, &bModelview);
         if (bModelview != 0)

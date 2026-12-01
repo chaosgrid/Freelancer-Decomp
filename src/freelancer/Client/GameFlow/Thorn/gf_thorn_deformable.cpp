@@ -52,9 +52,7 @@ FThornDeformable::FMotionSlot::FMotionSlot() : Handle(-1), ScriptId(0), EventId(
 // LAB_00451f70.
 FThornDeformable::FAimSlot::FAimSlot() : Handle(nullptr), Key(nullptr), bActive(0), bStarted(0)
 {
-    Target.Pos.x = 0.0f;
-    Target.Pos.y = 0.0f;
-    Target.Pos.z = 0.0f;
+    Target.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Target.Orient);
 }
 
@@ -183,9 +181,7 @@ GENRESULT DACOM_API FThornDeformable::SetFloorHeight(float Height)
 {
     FloorHeight = Height;
     Vector Point;
-    Point.x = 0.0f;
-    Point.y = Height;
-    Point.z = 0.0f;
+    Point = {0.0f, Height, 0.0f};
     Vector const World = Frame.trans_from_frame(Point);
     Character->SetFloorHeight(World.y);
     return GR_OK;
@@ -224,9 +220,7 @@ GENRESULT DACOM_API FThornDeformable::GetHardpointXform(int TargetType, char con
                                                         Transform* Out)
 {
     Vector Pos;
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
     Matrix Orient;
     MatrixSetIdentity(Orient);
 

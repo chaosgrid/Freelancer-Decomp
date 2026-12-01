@@ -262,8 +262,8 @@ public:
     // space_scene_obj_draw.cpp; the draw drain calls this slot through the node LAB_0051f7a0.
     virtual unsigned* SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, unsigned CachedLod, Transform const* Xform,
                               void* Extra);
-    // 99 +0x18c LAB_00524e50: *OutB = NebulaFogFactor (as bits); return CurrentNebula.
-    virtual unsigned GetNebula(unsigned* OutB);
+    // 99 +0x18c LAB_00524e50: *OutB = NebulaFogFactor; return CurrentNebula.
+    virtual unsigned GetNebula(float* OutB);
     // 100 +0x190 LAB_00524e60: CurrentNebula = NebulaFogFactor = 0, NebulaUpdateTimer = 10.0f.
     virtual void ResetNebula();
     // 101 +0x194 FUN_00539c90: the collision pair -- Other->OnSurfaceCollisionHit(A, D, this, B),

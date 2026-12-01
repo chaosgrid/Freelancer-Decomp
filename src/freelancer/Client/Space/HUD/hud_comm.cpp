@@ -634,7 +634,7 @@ bool FCommVoice::PlayLine(FCommLine* Line)
     unsigned PlayKey[6] = {};
     PlayKey[1] = static_cast<unsigned>((bKeyBit2 << 2) & 4);
     float const KeyAttenuation = static_cast<float>(static_cast<double>(Attenuation) + DuckDb);
-    memcpy(&PlayKey[5], &KeyAttenuation, sizeof(float));
+    PlayKey[5] = BitCast<unsigned>(KeyAttenuation);
     if (PlayVoiceMsgArch(Line->Msg, PlayKey, &Line->Source) != 0)
     {
         SetClientSoundSourceType(Line->Source, kSoundSourceVoice);
@@ -701,12 +701,8 @@ FCommWindow::FCommWindow()
     Rect[2] = 1;
     Rect[3] = 1;
     memset(Unknown14, 0, sizeof(Unknown14)); // port-only: retail never writes +0x14..+0x23
-    WinPos.x = 0.3f;
-    WinPos.y = 0.3f;
-    WinPos.z = -1.0f;
-    BtnPos.x = 0.0f;
-    BtnPos.y = 0.0f;
-    BtnPos.z = -2.0f;
+    WinPos = {0.3f, 0.3f, -1.0f};
+    BtnPos = {0.0f, 0.0f, -2.0f};
     WinSizeX = 0.2f;
     WinSizeY = 0.2f;
     // FUN_0048e600 on +0x50 is the holder's own member initialisation.
@@ -714,9 +710,7 @@ FCommWindow::FCommWindow()
     {
         // FUN_004b5150: identity rotation, zero translation.
         Win3DIdentityRotation3x3(&CornerXform[Index].Rotation);
-        CornerXform[Index].Translation.x = 0.0f;
-        CornerXform[Index].Translation.y = 0.0f;
-        CornerXform[Index].Translation.z = 0.0f;
+        CornerXform[Index].Translation = {0.0f, 0.0f, 0.0f};
     }
 }
 
@@ -749,9 +743,7 @@ bool FCommWindow::ReadIni(INI_Reader& Reader)
         float const Y = Reader.get_value_float(1);
         float const X = Reader.get_value_float(0);
         float const Z = Reader.get_value_float(2);
-        BtnPos.x = X;
-        BtnPos.y = Y;
-        BtnPos.z = Z;
+        BtnPos = {X, Y, Z};
         return true;
     }
     if (Reader.is_value("win_pos"))
@@ -759,9 +751,7 @@ bool FCommWindow::ReadIni(INI_Reader& Reader)
         float const Y = Reader.get_value_float(1);
         float const X = Reader.get_value_float(0);
         float const Z = Reader.get_value_float(2);
-        WinPos.x = X;
-        WinPos.y = Y;
-        WinPos.z = Z;
+        WinPos = {X, Y, Z};
         return true;
     }
     if (Reader.is_value("win_size"))
@@ -832,31 +822,25 @@ void FCommWindow::Layout(ICamera* Cam)
     Matrix Rotation;
 
     // Corner 1: turned 180 about Y, upper right.
-    Angles.x = 0.0f;
-    Angles.y = 180.0f;
-    Angles.z = 0.0f;
+    Angles = {0.0f, 180.0f, 0.0f};
     Rotation = EulerMatrix(Angles);
-    memcpy(&CornerXform[1].Rotation, &Rotation, sizeof(Matrix));
+    CornerXform[1].Rotation = Rotation;
     CornerXform[1].Translation.x = static_cast<float>(static_cast<double>(Centre.x) + HalfW);
     CornerXform[1].Translation.y = static_cast<float>(static_cast<double>(Centre.y) + HalfH);
     CornerXform[1].Translation.z = Centre.z;
 
     // Corner 2: turned 180 about X, lower left.
-    Angles.x = 180.0f;
-    Angles.y = 0.0f;
-    Angles.z = 0.0f;
+    Angles = {180.0f, 0.0f, 0.0f};
     Rotation = EulerMatrix(Angles);
-    memcpy(&CornerXform[2].Rotation, &Rotation, sizeof(Matrix));
+    CornerXform[2].Rotation = Rotation;
     CornerXform[2].Translation.x = static_cast<float>(static_cast<double>(-HalfW) + Centre.x);
     CornerXform[2].Translation.y = static_cast<float>(static_cast<double>(-HalfH) + Centre.y);
     CornerXform[2].Translation.z = Centre.z;
 
     // Corner 3: turned 180 about X and Y, lower right.
-    Angles.x = 180.0f;
-    Angles.y = 180.0f;
-    Angles.z = 0.0f;
+    Angles = {180.0f, 180.0f, 0.0f};
     Rotation = EulerMatrix(Angles);
-    memcpy(&CornerXform[3].Rotation, &Rotation, sizeof(Matrix));
+    CornerXform[3].Rotation = Rotation;
     CornerXform[3].Translation.x = static_cast<float>(static_cast<double>(Centre.x) + HalfW);
     CornerXform[3].Translation.y = static_cast<float>(static_cast<double>(-HalfH) + Centre.y);
     CornerXform[3].Translation.z = Centre.z;
@@ -1014,9 +998,7 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
             int const Gender = GetCostumeDescriptions()->get_costume_gender(SpeakerCostume);
             Transform Pose;
             Win3DIdentityRotation3x3(&Pose.Rotation); // FUN_004215b0, then overwritten
-            Pose.Translation.x = 0.0f;
-            Pose.Translation.y = 0.0f;
-            Pose.Translation.z = 0.0f;
+            Pose.Translation = {0.0f, 0.0f, 0.0f};
             Pose.Rotation = SpeakerRotate;
             if (Gender == kGenderMale)
             {
@@ -1432,9 +1414,7 @@ void FCommChannel::DrawFrame()
     float const WinZ = Window.WinPos.z;
     Transform Model;
     Win3DIdentityRotation3x3(&Model.Rotation);
-    Model.Translation.x = 0.0f;
-    Model.Translation.y = 0.0f;
-    Model.Translation.z = 0.0f;
+    Model.Translation = {0.0f, 0.0f, 0.0f};
     Win3DBindModelview(nullptr, &Model); // FUN_00422690
 
     Win3DDisable(kWin3DDepthTest);
@@ -1614,18 +1594,14 @@ HUD_Receiver::HUD_Receiver(INI_Reader& Reader) : Light(nullptr), LowEndCommButto
             float const X = Reader.get_value_float(0);
             float const Y = Reader.get_value_float(1);
             float const Z = Reader.get_value_float(2);
-            MaleOffset.x = X;
-            MaleOffset.y = Y;
-            MaleOffset.z = Z;
+            MaleOffset = {X, Y, Z};
         }
         else if (Reader.is_value("female_speaker_offset"))
         {
             float const X = Reader.get_value_float(0);
             float const Y = Reader.get_value_float(1);
             float const Z = Reader.get_value_float(2);
-            FemaleOffset.x = X;
-            FemaleOffset.y = Y;
-            FemaleOffset.z = Z;
+            FemaleOffset = {X, Y, Z};
         }
         else if (Reader.is_value("speaker_rotate"))
         {
@@ -1634,7 +1610,7 @@ HUD_Receiver::HUD_Receiver(INI_Reader& Reader) : Light(nullptr), LowEndCommButto
             Angles.y = Reader.get_value_float(1);
             Angles.z = Reader.get_value_float(2);
             Matrix const Rotation = EulerMatrix(Angles);
-            memcpy(&SpeakerRotate, &Rotation, sizeof(Matrix));
+            SpeakerRotate = Rotation;
         }
         else if (Reader.is_value("video_fovx"))
         {
@@ -1669,9 +1645,7 @@ HUD_Receiver::HUD_Receiver(INI_Reader& Reader) : Light(nullptr), LowEndCommButto
     ChannelA.SpeakerRotate = SpeakerRotate;
     ChannelA.MaleOffset = MaleOffset;
     ChannelA.FemaleOffset = FemaleOffset;
-    ChannelA.Window.WinPos.x = -1.068f;
-    ChannelA.Window.WinPos.y = 0.65f;
-    ChannelA.Window.WinPos.z = -2.392f;
+    ChannelA.Window.WinPos = {-1.068f, 0.65f, -2.392f};
 
     SlotA.Channel = &ChannelA;
     SlotA.Inbox = &G_CommInboxPlayer;

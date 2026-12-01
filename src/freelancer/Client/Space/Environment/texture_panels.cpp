@@ -8,6 +8,7 @@
 // Retail: freelancer.exe, TexturePanels / PlanetaryRings::PlanetRing (0050a040..0050bfa0).
 
 #include "Space/Environment/texture_panels.h"
+#include "bit_cast.h"
 
 #include "DALib.h"
 #include "Space/Environment/asteroid_billboard.h" // FBillboardVertexCursor ({pointer, stride}, dtor FUN_00552b20)
@@ -286,13 +287,13 @@ namespace
         int const Grow = B->VertGrow * 3;
         unsigned const NewCap = B->IndexCap + static_cast<unsigned>(Grow);
         unsigned short* const Neu =
-            static_cast<unsigned short*>(operator new(NewCap * 2u));
+            static_cast<unsigned short*>(operator new(NewCap * sizeof(unsigned short)));
         if (Neu == nullptr)
             return;
 
         if (B->Indices != nullptr)
         {
-            memcpy(Neu, B->Indices, B->IndexCap * 2u);
+            memcpy(Neu, B->Indices, B->IndexCap * sizeof(unsigned short));
             operator delete(B->Indices);
         }
         B->Indices = Neu;
@@ -309,8 +310,8 @@ namespace
                 B->VertCount += 2;
                 PanelBatcherGrowVerts(B);
                 int const C = B->VertCount;
-                memcpy(&B->Verts[C - 2], &B->Verts[C - 5], sizeof(FPanelVert20));
-                memcpy(&B->Verts[C - 1], &B->Verts[C - 3], sizeof(FPanelVert20));
+                B->Verts[C - 2] = B->Verts[C - 5];
+                B->Verts[C - 1] = B->Verts[C - 3];
             }
             B->QuadCounter += 1;
         }
@@ -418,9 +419,7 @@ namespace
     void CameraReadPos(ICamera* Camera, Vector* Out3)
     {
         const Vector* const Pos = Camera->GetPosition();
-        Out3->x = Pos->x;
-        Out3->y = Pos->y;
-        Out3->z = Pos->z;
+        *Out3 = *Pos;
     }
 } // namespace
 
@@ -675,7 +674,7 @@ namespace
     void ZoneToTransform(Universe::IZone const& Zone, Transform& Out)
     {
         static_assert(sizeof(Transform) == sizeof(Transform), "Transform matches Transform");
-        memcpy(&Out, &Zone.GetTransform(), sizeof(Out));
+        Out = Zone.GetTransform();
     }
 } // namespace
 
@@ -749,9 +748,7 @@ void FTexturePanels::Update(ICamera* Camera, float Dt)
     // camera's WORLD position.
     {
         Vector CamV;
-        CamV.x = CamPos.x;
-        CamV.y = CamPos.y;
-        CamV.z = CamPos.z;
+        CamV = CamPos;
         Transform ZoneXf;
         ZoneToTransform(*Zone, ZoneXf);
         Vector Local;
@@ -895,7 +892,7 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
     {
         if (G_PanelBatcher.bCloseLoop != 0)
         {
-            memcpy(&G_PanelBatcher.Verts[Count], &G_PanelBatcher.Verts[0], sizeof(FPanelVert20));
+            G_PanelBatcher.Verts[Count] = G_PanelBatcher.Verts[0];
             Count += 1;
             G_PanelBatcher.VertCount = Count;
         }
@@ -1222,11 +1219,9 @@ namespace
     // NebulaInvSqrt, which lives in that file's anonymous namespace).
     double CloudsInvSqrt(float X)
     {
-        int XBits = 0;
-        memcpy(&XBits, &X, sizeof(XBits));
+        int XBits = BitCast<int>(X);
         int const YBits = 0x5f3759df - (XBits >> 1);
-        float Y = 0.0f;
-        memcpy(&Y, &YBits, sizeof(Y));
+        float Y = BitCast<float>(YBits);
         return (1.5f - static_cast<double>(Y) * Y * X * 0.5f) * Y;
     }
 
@@ -1336,9 +1331,7 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
     {
         Transform Ident;
         Win3DIdentityRotation3x3(&Ident.Rotation);
-        Ident.Translation.x = 0.0f;
-        Ident.Translation.y = 0.0f;
-        Ident.Translation.z = 0.0f;
+        Ident.Translation = {0.0f, 0.0f, 0.0f};
         Win3DBindModelview(nullptr, &Ident);
     }
 
@@ -1432,9 +1425,7 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
         {
             // The squared length is kept on the FPU and also stored as a float.
             Vector T;
-            T.x = 0.0f;
-            T.y = 0.0f;
-            T.z = -CentreAhead;
+            T = {0.0f, 0.0f, -CentreAhead};
             Vector D;
             Win3DVec3Sub(&D, &T, &VP);
             double const Dist2 = (static_cast<double>(D.z) * D.z + static_cast<double>(D.y) * D.y) +

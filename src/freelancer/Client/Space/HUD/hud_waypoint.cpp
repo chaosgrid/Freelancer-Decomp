@@ -343,7 +343,7 @@ void HUD_Waypoint::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
         return;
     if (!IsObjectClass(Object, CObject::ClassSimple))
         return;
-    memcpy(&Object->Orientation, &Rotation, sizeof(Rotation));
+    Object->Orientation = Rotation;
 }
 
 void HUD_Waypoint::SetWaypoint(Vector const* Pos, bool bNewUser, int NewIndex, int NewId)
@@ -547,9 +547,7 @@ void EqObjCreateParmsDefaults(CEqObj::CreateParms& Parms)
     Parms.Velocity.x = 0.0f;                                        // +0x40..+0x54
     Parms.Velocity.y = 0.0f;
     Parms.Velocity.z = 0.0f;
-    Parms.AngularVelocity.x = 0.0f;
-    Parms.AngularVelocity.y = 0.0f;
-    Parms.AngularVelocity.z = 0.0f;
+    Parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
     Parms.Pad58 = 0;                                                // +0x58
     Win3DIdentityRotation3x3(&Parms.Orient); // FUN_004215b0 on +0x1c
     Parms.DockingBaseId = 0;                                        // +0x5c

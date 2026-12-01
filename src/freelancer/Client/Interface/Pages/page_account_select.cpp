@@ -141,7 +141,7 @@ bool PageAccountSelect::Create(Win3D* NewParent, void* /*Payload*/)
     SelectServer->SetSkipUpload(true);
     HideWin3D(AccountId);
     HideWin3D(Explain);
-    memcpy(&BoxHome, &AccountBox->Position, sizeof(BoxHome));
+    BoxHome = AccountBox->Position;
     return true;
 }
 

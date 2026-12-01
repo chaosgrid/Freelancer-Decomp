@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, the screen-quad cluster (00402d30..004032a0).
 
 #include "Common/Graphics/screen_quad_state.h"
+#include "bit_cast.h"
 
 #include "common_csys.h"
 #include "DALib.h"
@@ -379,27 +380,19 @@ namespace
     // returns null).
     float BatchU0(FScreenQuadBatchContainer* C)
     {
-        float V = 0.0f;
-        memcpy(&V, &C->MatKey[1], sizeof(V));
-        return V;
+        return BitCast<float>(C->MatKey[1]);
     }
     float BatchV0(FScreenQuadBatchContainer* C)
     {
-        float V = 0.0f;
-        memcpy(&V, &C->MatKey[2], sizeof(V));
-        return V;
+        return BitCast<float>(C->MatKey[2]);
     }
     float BatchU1(FScreenQuadBatchContainer* C)
     {
-        float V = 0.0f;
-        memcpy(&V, &C->MatKey[3], sizeof(V));
-        return V;
+        return BitCast<float>(C->MatKey[3]);
     }
     float BatchV1(FScreenQuadBatchContainer* C)
     {
-        float V = 0.0f;
-        memcpy(&V, &C->MatKey[4], sizeof(V));
-        return V;
+        return BitCast<float>(C->MatKey[4]);
     }
     // The record append retail inlines (FUN_004038f0, FUN_004034a0, LAB_004137a0). The capacity
     // compare is signed.
@@ -1016,10 +1009,10 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
     // The UV quad's corners 0, 7, 6, 1 give (u0, v0, u1, v1), copied as dwords.
     unsigned long Frame[5];
     Frame[0] = static_cast<unsigned long>(reinterpret_cast<uintptr_t>(TextureHandle));
-    memcpy(&Frame[1], &UvQuad[0], sizeof(unsigned long));
-    memcpy(&Frame[2], &UvQuad[7], sizeof(unsigned long));
-    memcpy(&Frame[3], &UvQuad[6], sizeof(unsigned long));
-    memcpy(&Frame[4], &UvQuad[1], sizeof(unsigned long));
+    Frame[1] = BitCast<unsigned long>(UvQuad[0]);
+    Frame[2] = BitCast<unsigned long>(UvQuad[7]);
+    Frame[3] = BitCast<unsigned long>(UvQuad[6]);
+    Frame[4] = BitCast<unsigned long>(UvQuad[1]);
 
     FScreenQuadBatchNode* const Node =
         ContainerBeginBatch(EnsureBatchContainer(), Frame, 2, false);
@@ -1028,14 +1021,14 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
     float Y0 = DestXy[1];
     float X1 = DestXy[2];
     float Y1 = DestXy[3];
-    float U0 = 0.0f;
-    float V0 = 0.0f;
-    float U1 = 0.0f;
-    float V1 = 0.0f;
-    memcpy(&U0, &Frame[1], sizeof(float));
-    memcpy(&V0, &Frame[2], sizeof(float));
-    memcpy(&U1, &Frame[3], sizeof(float));
-    memcpy(&V1, &Frame[4], sizeof(float));
+    float U0;
+    float V0;
+    float U1;
+    float V1;
+    BitCopy(U0, Frame[1]);
+    BitCopy(V0, Frame[2]);
+    BitCopy(U1, Frame[3]);
+    BitCopy(V1, Frame[4]);
 
     // Clipped to the surface; the spans are stored as floats.
     float const SpanX = static_cast<float>(static_cast<double>(X1) - static_cast<double>(X0));

@@ -172,9 +172,7 @@ StartExplosionAction::StartExplosionAction()
 {
     Explosion.clear();
     Hardpoint.clear();
-    PosOffset.x = 0.0f;
-    PosOffset.y = 0.0f;
-    PosOffset.z = 0.0f;
+    PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
 FuseAction* StartExplosionAction::Clone() const
@@ -205,9 +203,7 @@ bool StartExplosionAction::Read(INI_Reader& Reader)
             float const X = Reader.get_value_float(0);
             float const Y = Reader.get_value_float(1);
             float const Z = Reader.get_value_float(2);
-            PosOffset.x = X;
-            PosOffset.y = Y;
-            PosOffset.z = Z;
+            PosOffset = {X, Y, Z};
         }
     }
     return true;
@@ -420,9 +416,7 @@ bool StartEffectAction::Read(INI_Reader& Reader)
             FStartEffectHardpoint Entry;
             Entry.Hardpoint.clear();
             Entry.Orientation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-            Entry.PosOffset.x = 0.0f;
-            Entry.PosOffset.y = 0.0f;
-            Entry.PosOffset.z = 0.0f;
+            Entry.PosOffset = {0.0f, 0.0f, 0.0f};
             Entry.Hardpoint.Value = StringAlloc(Reader.get_value_string(), false);
             Hardpoints.insert(Hardpoints.end(), 1, Entry);
         }
@@ -438,9 +432,7 @@ bool StartEffectAction::Read(INI_Reader& Reader)
                 float const Y = Reader.get_value_float(1);
                 float const Z = Reader.get_value_float(2);
                 FStartEffectHardpoint& Last = Hardpoints.back();
-                Last.PosOffset.x = X;
-                Last.PosOffset.y = Y;
-                Last.PosOffset.z = Z;
+                Last.PosOffset = {X, Y, Z};
             }
         }
         else if (Reader.is_value("ori_offset"))
@@ -505,9 +497,7 @@ void StartEffectAction::Trigger(unsigned SourceId, unsigned short SubObjId)
         Transform Local;
         Local.Rotation =
             Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        Local.Translation.x = 0.0f;
-        Local.Translation.y = 0.0f;
-        Local.Translation.z = 0.0f;
+        Local.Translation = {0.0f, 0.0f, 0.0f};
         bool bFound = false;
 
         // No hardpoints -> the host's root.
@@ -646,9 +636,7 @@ ClientImpulseAction::ClientImpulseAction()
     , Radius(0.0f)
 {
     Hardpoint.clear();
-    PosOffset.x = 0.0f;
-    PosOffset.y = 0.0f;
-    PosOffset.z = 0.0f;
+    PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
 FuseAction* ClientImpulseAction::Clone() const
@@ -684,9 +672,7 @@ bool ClientImpulseAction::Read(INI_Reader& Reader)
             float const Z = Reader.get_value_float(2);
             float const Y = Reader.get_value_float(1);
             float const X = Reader.get_value_float(0);
-            PosOffset.x = X;
-            PosOffset.y = Y;
-            PosOffset.z = Z;
+            PosOffset = {X, Y, Z};
         }
     }
     return true;
@@ -735,9 +721,7 @@ void ClientImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
                     float const Dy = Obj->WorldPosition.y - Pos.y;
                     float const Dx = Obj->WorldPosition.x - Pos.x;
                     Vector Impulse;
-                    Impulse.x = Dx;
-                    Impulse.y = Dy;
-                    Impulse.z = Dz;
+                    Impulse = {Dx, Dy, Dz};
                     float const Distance = static_cast<float>(
                         std::sqrt(static_cast<double>(Dx) * static_cast<double>(Dx) +
                                   static_cast<double>(Dy) * static_cast<double>(Dy) +
@@ -748,9 +732,7 @@ void ClientImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
                         // A distance below 1e-4 pushes straight up by the force.
                         if (static_cast<double>(Distance) < kImpulseMinimum)
                         {
-                            Impulse.x = 0.0f;
-                            Impulse.y = Force;
-                            Impulse.z = 0.0f;
+                            Impulse = {0.0f, Force, 0.0f};
                         }
                         else
                         {

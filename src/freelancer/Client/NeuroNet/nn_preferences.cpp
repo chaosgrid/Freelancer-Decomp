@@ -299,9 +299,7 @@ void NnPreferences::Update()
             if (bFlipHalf != 0)
                 Angle += 180.0;
             Vector Angles;
-            Angles.x = static_cast<float>(Angle);
-            Angles.y = 0.0f;
-            Angles.z = 0.0f;
+            Angles = {static_cast<float>(Angle), 0.0f, 0.0f};
             Matrix Rotation = RotateMatrix(Angles);
             DALib::g_Engine->SetInstanceOrientation(BigBox->MeshHolder.EngineInstance,
                                                   &Rotation);
@@ -2425,7 +2423,7 @@ bool NnPreferences::TryApplyVideoMode(int Width, int Height, unsigned char b32)
     // the width and the 32-bit flag and switches to the listed mode of that width; the port also
     // takes the height, since its list can hold two modes of one width.
     DisplaySettings Mode;
-    memcpy(&Mode, &g_display, 0x28);
+    memcpy(&Mode, &g_display, offsetof(DisplaySettings, options));
     CurWidth = Mode.width;
     CurHeight = Mode.height;
     bCur32 = static_cast<unsigned char>(Mode.color_bpp == 32);
@@ -2605,7 +2603,7 @@ void NnPreferences::ProbeModes(int)
 {
     // FUN_004b2440 (RET 4; the argument is not read).
     DisplaySettings Mode;
-    memcpy(&Mode, &g_display, 0x28);
+    memcpy(&Mode, &g_display, offsetof(DisplaySettings, options));
     Mode.width = 0;
     Mode.height = 0;
     unsigned long VideoMemory = 0;
@@ -3240,7 +3238,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
             "Interface\\NeuroNet\\Inventory\\repairblackbox.3db", "ui_shipview_select", nullptr,
             &TogglePosition, nullptr, &ToggleExtents, 0, 0, 0, 0, IDS_TIP_ENABLED, IDS_TIP_DISABLED);
         OptToggle[Index]->SetProperty(kButtonPropGlow, 1, 0);
-        memcpy(OptToggle[Index]->Colour, &G_NnPaletteGrey, 4);
+        memcpy(OptToggle[Index]->Colour, &G_NnPaletteGrey, sizeof(G_NnPaletteGrey));
 
         // {0.28, TY - 0.003f, 0}, 0.22 x 0.03, scale 0.9.
         sprintf(Name, "opt_toggleText %d", Index);
@@ -3287,7 +3285,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         Vector const SmallButtonExtents = {NnFloatBits(0x3db851ec), NnFloatBits(0x3c343958), 0.0f};
         SmallButton[Index] = CreateWireButtonControl(
             Name, "ui_select_item", &SmallButtonRow, &SmallButtonExtents, 0, 0, 0, 0, 0);
-        memcpy(SmallButton[Index]->Colour, &G_NnPaletteGrey, 4);
+        memcpy(SmallButton[Index]->Colour, &G_NnPaletteGrey, sizeof(G_NnPaletteGrey));
         SmallButton[Index]->WireState2 = static_cast<unsigned char>(SmallButton[Index]->WireState2 | kWire2FlushBatchers);
 
         // {0.32, TY - 0.003f, 0}, 0.18 x 0.03, scale 0.9.
@@ -3314,8 +3312,8 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         Vector const DefaultsPosition = {NnFloatBits(0xbc75c28f), NnFloatBits(0xbe970a3d), 0.0f};
         DefaultsButton = CreateWireButtonControl(
             "opt_set_defaults_btn", "ui_select_item", &DefaultsPosition, &WireExtents, 0, 0, 0, 0, 0);
-        memcpy(CancelButton->Colour, &G_NnPaletteGrey, 4);
-        memcpy(DefaultsButton->Colour, &G_NnPaletteGrey, 4);
+        memcpy(CancelButton->Colour, &G_NnPaletteGrey, sizeof(G_NnPaletteGrey));
+        memcpy(DefaultsButton->Colour, &G_NnPaletteGrey, sizeof(G_NnPaletteGrey));
 
         Vector const CancelTextPosition = {NnFloatBits(0x3e9a1cac), NnFloatBits(0xbe981062), 0.0f};
         CancelText = CreateTextControl("opt_cancel_txt", "ItemName", &CancelTextPosition, nullptr,

@@ -20,18 +20,8 @@ UiWinObject::UiWinObject()
 {
     // Inlined into FUN_0059c940: +0xb8 an identity transform. Retail leaves +0xac..+0xb4 and
     // +0xe8..+0xfc unwritten.
-    PageBlock_[0] = 1.0f;
-    PageBlock_[1] = 0.0f;
-    PageBlock_[2] = 0.0f;
-    PageBlock_[3] = 0.0f;
-    PageBlock_[4] = 1.0f;
-    PageBlock_[5] = 0.0f;
-    PageBlock_[6] = 0.0f;
-    PageBlock_[7] = 0.0f;
-    PageBlock_[8] = 1.0f;
-    PageBlock_[9] = 0.0f;
-    PageBlock_[10] = 0.0f;
-    PageBlock_[11] = 0.0f;
+    MatrixSetIdentity(PageBlock_.Rotation);
+    PageBlock_.Translation = {0.0f, 0.0f, 0.0f};
 
     for (int Index = 0; Index < 3; ++Index)
     {
@@ -58,7 +48,7 @@ void UiWinObject::SetTransform(Transform const* NewXform)
     Transform const& Block = *NewXform;
 
     // Keep the page placement at +0xb8.
-    memcpy(PageBlock_, NewXform, sizeof(PageBlock_));
+    PageBlock_ = *NewXform;
 
     Vector const Translation = Block.Translation;
 
@@ -82,9 +72,7 @@ void UiWinObject::SetTransform(Transform const* NewXform)
     Position.z = Depth_;
 
     Vector Zero;
-    Zero.x = 0.0f;
-    Zero.y = 0.0f;
-    Zero.z = 0.0f;
+    Zero = {0.0f, 0.0f, 0.0f};
     Vector OriginOut;
     UiWidgetMathEngine()->TransformXform(OriginOut, Block, Zero);
     Origin_[0] = OriginOut.x;
@@ -92,9 +80,7 @@ void UiWinObject::SetTransform(Transform const* NewXform)
     Origin_[2] = OriginOut.z;
 
     Vector CornerIn;
-    CornerIn.x = Width_;
-    CornerIn.y = -Height_;
-    CornerIn.z = 0.0f;
+    CornerIn = {Width_, -Height_, 0.0f};
     Vector CornerOut;
     UiWidgetMathEngine()->TransformXform(CornerOut, Block, CornerIn);
     Corner_[0] = CornerOut.x;
@@ -140,9 +126,7 @@ void UiWinObject::Draw()
     {
         Transform Model;
         MatrixSetIdentity(Model.Rotation);
-        Model.Translation.x = 0.0f;
-        Model.Translation.y = 0.0f;
-        Model.Translation.z = Origin_[2];
+        Model.Translation = {0.0f, 0.0f, Origin_[2]};
         // x87: (Corner.x - Origin.x) + Origin.x and Origin.y - (Origin.y - Corner.y), each
         // stored once as a float (0x0059abd9..0x0059ac0a).
         float const Right = static_cast<float>(

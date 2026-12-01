@@ -460,9 +460,7 @@ void ClientObjDb_UpdateAll(float Dt)
         ICamera* const Camera = GetClientSoundListenerObject();
         const Vector* const CameraPos = Camera->GetPosition();
         Geometry::Sphere Query;
-        Query.Center.x = CameraPos->x;
-        Query.Center.y = CameraPos->y;
-        Query.Center.z = CameraPos->z;
+        Query.Center = *CameraPos;
         Query.Radius = kSpatialUpdateRadius;
         // The result lives on the stack, as in retail's 0x201c-byte frame.
         FSpatialQueryResult Result;

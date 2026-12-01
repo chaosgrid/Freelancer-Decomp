@@ -146,7 +146,7 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
 
     // Through this file's own engine (DAT_00672448).
     Matrix Orientation;
-    memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+    Orientation = Cam->World;
     if (G_ToolTipMath == nullptr)
         G_ToolTipMath = Acquire3DMathEngine();
     Vector TopLeft;
@@ -159,7 +159,7 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
     BottomRightLocal.y = static_cast<float>(
         (static_cast<double>(Cam->Viewport[3]) - Cam->ScreenCenterY) / Cam->YScale * Cam->ZNear);
     BottomRightLocal.z = -Cam->ZNear;
-    memcpy(&Orientation, &Cam->World, sizeof(Orientation));
+    Orientation = Cam->World;
     Vector BottomRight;
     Win3DTransformByMatrix(BottomRight, Orientation, BottomRightLocal);
 
@@ -299,7 +299,7 @@ void NnToolTipControl::Draw()
     Origin.Height = Height;
     Origin.HAlign = 1;
     Origin.VAlign = 0;
-    Origin.DrawChildren(&Text, nullptr, nullptr);
+    Origin.DrawChildren(&Text, 0.0f, 0.0f);
 
     Win3DEnable(kWin3DDepthTest);
     Win3DSetDepthWrite(1);

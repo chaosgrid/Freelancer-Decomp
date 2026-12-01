@@ -790,7 +790,7 @@ namespace Archetype
                     {
                         if (!(static_cast<double>(BlendSource[I]) >= 0.0))
                             break;
-                        memcpy(&Node->Ranges[I], &BlendSource[I], sizeof(float));
+                        Node->Ranges[I] = BlendSource[I];
                         I += 1;
                     }
                     float* const Slot =
@@ -1785,8 +1785,7 @@ namespace Archetype
         return 1;
     }
 
-    // Factory caseD_3 (vptr 005c77b8): the floats are stored as these exact bit patterns
-    // (0.07, 0.04, 0.2, 0.5). Retail does not write +0x54.
+    // Factory caseD_3 (vptr 005c77b8). Retail does not write +0x54.
     FCliShip::FCliShip()
         : Pad54(0)
         , CameraOffsetX(0.0f)
@@ -1796,16 +1795,12 @@ namespace Archetype
         BayDoorsCloseSnd.clear();
         CockpitIni.clear();
         PilotMesh.clear();
-        unsigned const AccelBits = 0x3d8f5c29u;
-        unsigned const SlerpBits = 0x3d23d70au;
-        unsigned const TurnBits = 0x3e4ccccdu;
-        unsigned const LookBits = 0x3f000000u;
-        memcpy(&CamAngularAccel, &AccelBits, sizeof(float));
-        memcpy(&CamAngularSlerp, &SlerpBits, sizeof(float));
-        memcpy(&CamHorizontalTurnAngle, &TurnBits, sizeof(float));
-        memcpy(&CamVerticalTurnUpAngle, &TurnBits, sizeof(float));
-        memcpy(&CamVerticalTurnDownAngle, &TurnBits, sizeof(float));
-        memcpy(&CamTurnLookAhead, &LookBits, sizeof(float));
+        CamAngularAccel = 0.07f;
+        CamAngularSlerp = 0.04f;
+        CamHorizontalTurnAngle = 0.2f;
+        CamVerticalTurnUpAngle = 0.2f;
+        CamVerticalTurnDownAngle = 0.2f;
+        CamTurnLookAhead = 0.5f;
     }
 
     // LAB_00407560. The three turn angles go through
@@ -3578,7 +3573,7 @@ namespace Archetype
         FCliTradeLane* Src = static_cast<FCliTradeLane*>(Donor);
         int SavedRef = RefCount;
         AssignRootMembers(Src);
-        memcpy(&PlayerEnter, &Src->PlayerEnter, 0xc8 - 0x54);
+        memcpy(&PlayerEnter, &Src->PlayerEnter, sizeof(FCliTradeLane) - offsetof(FCliTradeLane, PlayerEnter));
         RefCount = SavedRef;
     }
 

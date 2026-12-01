@@ -63,12 +63,8 @@ WinControl::WinControl()
     AttachPosition.y = 0.0f;
     AttachPosition.x = 0.0f;
 
-    Offset.x = 0.0f;
-    Offset.y = 0.0f;
-    Offset.z = 0.0f;
-    HalfExtents.x = 0.0f;
-    HalfExtents.y = 0.0f;
-    HalfExtents.z = 0.0f;
+    Offset = {0.0f, 0.0f, 0.0f};
+    HalfExtents = {0.0f, 0.0f, 0.0f};
 
     bCaptured = 0;
     bNoZEnable = 0;
@@ -77,9 +73,7 @@ WinControl::WinControl()
     OwnerData = 0;
     PositionFlags = static_cast<unsigned char>(PositionFlags | kWinPositionAddOffset);
     bIdentityHitOrientation = 1;
-    HitOffset.x = 0.0f;
-    HitOffset.y = 0.0f;
-    HitOffset.z = 0.0f;
+    HitOffset = {0.0f, 0.0f, 0.0f};
     RequestedPosition.x = 0.0f;
     RequestedPosition.y = 0.0f;
     RequestedPosition.z = 10000.0f; // 0x461c4000
@@ -127,13 +121,10 @@ bool WinControl::HitTest(Vector const* Ray)
     // FUN_005a0340.
     Transform Xform;
     SetIdentity3x3(&Xform.Rotation);
-    Xform.Translation.x = 0.0f;
-    Xform.Translation.y = 0.0f;
-    Xform.Translation.z = 0.0f;
+    Xform.Translation = {0.0f, 0.0f, 0.0f};
     if (MeshHolder.HasInstance())
     {
-        const void* const Source = DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
-        memcpy(&Xform, Source, sizeof(Xform));
+        Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
     }
     else
     {
@@ -175,9 +166,7 @@ bool WinControl::HitTest(Vector const* Ray)
 void WinControl::SetPosition(Vector const* NewPosition)
 {
     // FUN_005a0880.
-    Position.x = NewPosition->x;
-    Position.y = NewPosition->y;
-    Position.z = NewPosition->z;
+    Position = *NewPosition;
     if (HasInstance(this))
     {
         Vector Placed;
@@ -189,9 +178,7 @@ void WinControl::SetPosition(Vector const* NewPosition)
         }
         else
         {
-            Placed.x = Position.x;
-            Placed.y = Position.y;
-            Placed.z = Position.z;
+            Placed = Position;
         }
         SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
     }
@@ -203,7 +190,7 @@ void WinControl::SetPosition(Vector const* NewPosition)
 void WinControl::SetOrientation(Matrix const* NewOrientation)
 {
     // FUN_005a0950.
-    memmove(&Orientation, NewOrientation, sizeof(Orientation));
+    Orientation = *NewOrientation;
     if (MeshHolder.HasInstance())
     {
         DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance,
@@ -337,9 +324,7 @@ void WinControl::LoadIni(char const* Path)
             float const Y = Ini.get_value_float(1);
             float const X = Ini.get_value_float(0);
             float const Z = Ini.get_value_float(2);
-            Offset.x = X;
-            Offset.y = Y;
-            Offset.z = Z;
+            Offset = {X, Y, Z};
             if (!MeshHolder.HasInstance())
                 continue;
 
@@ -357,9 +342,7 @@ void WinControl::LoadIni(char const* Path)
             float const Y = Ini.get_value_float(1);
             float const X = Ini.get_value_float(0);
             float const Z = Ini.get_value_float(2);
-            HalfExtents.x = X;
-            HalfExtents.y = Y;
-            HalfExtents.z = Z;
+            HalfExtents = {X, Y, Z};
             continue;
         }
         if (Ini.is_value("no_z_enable"))
@@ -409,9 +392,7 @@ void WinControl::SetOffset(float X, float Y, float Z)
     Delta.x = X - Offset.x;
     Delta.y = Y - Offset.y;
     Delta.z = Z - Offset.z;
-    Offset.x = X;
-    Offset.y = Y;
-    Offset.z = Z;
+    Offset = {X, Y, Z};
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
     {
         WinControl* const ChildControl = Child->AsWinControl();
@@ -492,14 +473,13 @@ bool WinControl::GetHardpointTransform(char const* Name, Transform* OutXform)
         FHardpointKey Key;
         Key.Name = Name;
         Key.Crc = DACOM_CRC::GetCRC32(Name);
-        unsigned char Blob[0x48];
-        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, Blob)) != 0)
+        FHardpointData hardpoint;
+        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint)) != 0)
         {
-            // Blob +0x04 position, +0x10 orientation.
             Transform Local;
-            memcpy(&Local.Rotation, Blob + 0x10, sizeof(Local.Rotation));
-            memcpy(&Local.Translation, Blob + 0x04, sizeof(Local.Translation));
-            memcpy(OutXform, &Local, sizeof(Local));
+            Local.Rotation = hardpoint.Orient;
+            Local.Translation = hardpoint.Position;
+            *OutXform = Local;
             OutXform->Translation.x = Offset.x + OutXform->Translation.x;
             OutXform->Translation.y = Offset.y + OutXform->Translation.y;
             OutXform->Translation.z = Offset.z + OutXform->Translation.z;
@@ -559,12 +539,12 @@ void WinControl::GetAttachOrientation(Matrix* OutOrientation)
     // FUN_005a1670.
     if (Parent != nullptr && bAttached != 0 && Parent->AsWinControl() != nullptr)
     {
-        memcpy(OutOrientation, &AttachOrientation, sizeof(AttachOrientation));
+        *OutOrientation = AttachOrientation;
         return;
     }
     Matrix Identity;
     SetIdentity3x3(&Identity);
-    memcpy(OutOrientation, &Identity, sizeof(Identity));
+    *OutOrientation = Identity;
 }
 
 void WinControl::GetAttachPosition(Vector* OutPosition)
@@ -572,14 +552,10 @@ void WinControl::GetAttachPosition(Vector* OutPosition)
     // FUN_005a1750.
     if (Parent != nullptr && bAttached != 0 && Parent->AsWinControl() != nullptr)
     {
-        OutPosition->x = AttachPosition.x;
-        OutPosition->y = AttachPosition.y;
-        OutPosition->z = AttachPosition.z;
+        *OutPosition = AttachPosition;
         return;
     }
-    OutPosition->x = 0.0f;
-    OutPosition->y = 0.0f;
-    OutPosition->z = 0.0f;
+    *OutPosition = {0.0f, 0.0f, 0.0f};
 }
 
 intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
@@ -608,9 +584,7 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     case kWinPropOffset:
     {
         float const* const NewOffset = reinterpret_cast<float const*>(A);
-        Offset.x = NewOffset[0];
-        Offset.y = NewOffset[1];
-        Offset.z = NewOffset[2];
+        Offset = {NewOffset[0], NewOffset[1], NewOffset[2]};
         if (!HasInstance(this))
             return 0;
 
@@ -623,9 +597,7 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         }
         else
         {
-            Placed.x = Position.x;
-            Placed.y = Position.y;
-            Placed.z = Position.z;
+            Placed = Position;
         }
         SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
         return 0;
@@ -642,7 +614,7 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (HasInstance(this))
         {
             Transform Xform;
-            memcpy(&Xform, reinterpret_cast<float const*>(A), 9 * sizeof(float));
+            Xform.Rotation = *reinterpret_cast<Matrix const*>(A);
             Xform.Translation.x = Position.x + Offset.x;
             Xform.Translation.y = Position.y + Offset.y;
             Xform.Translation.z = Position.z + Offset.z;

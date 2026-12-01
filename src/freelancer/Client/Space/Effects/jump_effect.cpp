@@ -45,9 +45,7 @@ namespace
     void SetIdentityTransform(Transform& Xform)
     {
         MatrixSetIdentity(Xform.Rotation);
-        Xform.Translation.x = 0.0f;
-        Xform.Translation.y = 0.0f;
-        Xform.Translation.z = 0.0f;
+        Xform.Translation = {0.0f, 0.0f, 0.0f};
     }
 
     // The inline CSolar fetch: the object when its class has all of 0x303, else null.
@@ -70,9 +68,7 @@ FJumpGateRingFx::FJumpGateRingFx()
     // LAB_00502de0.
     bCreated = 0;
     CreateTime = 0.0f;
-    Position.x = 0.0f;
-    Position.y = 0.0f;
-    Position.z = 0.0f;
+    Position = {0.0f, 0.0f, 0.0f};
 }
 
 FJumpGateEffect::FJumpGateEffect(FClientSolarGameobj* InSolar)
@@ -161,9 +157,7 @@ void FJumpGateEffect::Update(float Dt)
             for (int Col = 0; Col < 3; ++Col)
                 Local.Rotation.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
         }
-        Local.Translation.x = RingFx.Position.x;
-        Local.Translation.y = RingFx.Position.y;
-        Local.Translation.z = RingFx.Position.z;
+        Local.Translation = RingFx.Position;
         int const Index = static_cast<int>(Solar->get_index());
 
         // The solar is the list owner.
@@ -587,9 +581,7 @@ namespace
             for (int Col = 0; Col < 3; ++Col)
                 Xform.Rotation.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
         }
-        Xform.Translation.x = X;
-        Xform.Translation.y = Y;
-        Xform.Translation.z = Z;
+        Xform.Translation = {X, Y, Z};
         return Xform;
     }
 

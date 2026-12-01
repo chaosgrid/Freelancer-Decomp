@@ -522,17 +522,13 @@ bool HudTarget::Create(Win3D* NewParent, void* Data)
     ShipName = CreateTextControl("TargetShipName", "HudSmall", &ShipNamePos, nullptr, 0.205f,
                                  0.03f, 1.0f, 0, 1, 0, 1);
     ShipName->SetProperty(kTextPropTypewriter, 1, 0x14);
-    ShipName->HomeOffset.x = ShipNamePos.x;
-    ShipName->HomeOffset.y = ShipNamePos.y;
-    ShipName->HomeOffset.z = ShipNamePos.z;
+    ShipName->HomeOffset = ShipNamePos;
 
     Vector const SubNamePos = {-0.488f, -0.218f, 0.0f};
     SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &SubNamePos, nullptr, 0.205f,
                                       0.03f, 1.0f, 0, 1, 0, 1);
     SubtargetName->SetProperty(kTextPropTypewriter, 1, 0x14);
-    SubtargetName->HomeOffset.x = SubNamePos.x;
-    SubtargetName->HomeOffset.y = SubNamePos.y;
-    SubtargetName->HomeOffset.z = SubNamePos.z;
+    SubtargetName->HomeOffset = SubNamePos;
 
     Vector const SmallHalf = {0.014f, 0.014f, 0.0f}; // 0x3c656042
 
@@ -852,9 +848,7 @@ void HudTarget::UpdateLabels()
     {
         NnTextControl* const Label = Labels[Index];
         Label->SetFont(bPlayerShip ? PlayerNameFont : SmallFont);
-        Label->Offset.x = Label->HomeOffset.x;
-        Label->Offset.y = Label->HomeOffset.y;
-        Label->Offset.z = Label->HomeOffset.z;
+        Label->Offset = Label->HomeOffset;
         if (bPlayerShip)
         {
             Label->Offset.y = static_cast<float>(static_cast<double>(Label->Offset.y) - 0.004);
@@ -1406,12 +1400,8 @@ void HudTarget::OnMoveFinished()
     ContactListButton->SetProperty(kWinPropLit, Mode == kTargetPanelContactList ? 1 : 0, 0);
     TargetButton->SetProperty(kWinPropLit, Mode == kTargetPanelTarget ? 1 : 0, 0);
     FormationButton->SetProperty(kWinPropLit, Mode == kTargetPanelFormation ? 1 : 0, 0);
-    HalfExtents.x = 0.109f;
-    HalfExtents.y = 0.02f;
-    HalfExtents.z = 0.0f;
-    HitOffset.x = -0.402f;
-    HitOffset.y = -0.371f;
-    HitOffset.z = 0.0f;
+    HalfExtents = {0.109f, 0.02f, 0.0f};
+    HitOffset = {-0.402f, -0.371f, 0.0f};
     LabelRefreshTimer = kOne;
 }
 
@@ -2187,9 +2177,7 @@ void HudTarget::NextHardpointScreenPos(Vector* OutScreen)
         G_HudTargetHardpointMath = Acquire3DMathEngine();
     }
     Vector Local;
-    Local.x = Info.Position.x;
-    Local.y = Info.Position.y;
-    Local.z = Info.Position.z;
+    Local = Info.Position;
     Vector World;
     G_HudTargetHardpointMath->TransformXform(World, *Xform, Local);
 
@@ -2231,9 +2219,7 @@ void HudTarget::DrawScanSweep()
     while (SweepTime >= kSweepStep)
     {
         SweepTime = SweepTime - kSweepStep;
-        SweepFrom.x = SweepTo.x;
-        SweepFrom.y = SweepTo.y;
-        SweepFrom.z = SweepTo.z;
+        SweepFrom = SweepTo;
         NextHardpointScreenPos(&SweepTo);
     }
     float const T = SweepTime * kSweepRate;

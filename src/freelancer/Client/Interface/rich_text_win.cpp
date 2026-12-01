@@ -497,7 +497,7 @@ void BaseRichTextWin::SetDrawFrame(bool bDraw)
 
 void BaseRichTextWin::SetFrameColor(unsigned long const* Rgba)
 {
-    memcpy(FrameColor, Rgba, 4);
+    memcpy(FrameColor, Rgba, sizeof(FrameColor));
 }
 
 void BaseRichTextWin::SetNeverHit(bool bNever)
@@ -667,9 +667,7 @@ void BaseRichTextWin::SetAttachOffset(Vector const* NewOffset)
     // FUN_00579c40 (RET 4): move by the change of the offset. x and y stay double between the
     // subtraction and the addition; z is rounded to float in between.
     float const Old[3] = {AttachOffset.x, AttachOffset.y, AttachOffset.z};
-    AttachOffset.x = NewOffset->x;
-    AttachOffset.y = NewOffset->y;
-    AttachOffset.z = NewOffset->z;
+    AttachOffset = *NewOffset;
     Vector Moved;
     float const DeltaZ = Position.z - Old[2];
     Moved.x = static_cast<float>(static_cast<double>(Position.x) - Old[0] + AttachOffset.x);
@@ -729,9 +727,7 @@ void BaseRichTextWin::EnsureSurface()
     // The top-left corner (0, 0, 0) into world space, then through the projection; each row sums
     // z, y, x, then the constant, as retail.
     Vector Corner0;
-    Corner0.x = 0.0f;
-    Corner0.y = 0.0f;
-    Corner0.z = 0.0f;
+    Corner0 = {0.0f, 0.0f, 0.0f};
     Vector World0;
     RichTextMathEngine()->TransformXform(World0, Xform, Corner0);
     float Clip0[4];
@@ -751,9 +747,7 @@ void BaseRichTextWin::EnsureSurface()
 
     // The bottom-right corner (w, -h, 0). The w row sums y, x, z here; the other rows z, y, x.
     Vector Corner1;
-    Corner1.x = NormWidth;
-    Corner1.y = -NormHeight;
-    Corner1.z = 0.0f;
+    Corner1 = {NormWidth, -NormHeight, 0.0f};
     Vector World1;
     RichTextMathEngine()->TransformXform(World1, Xform, Corner1);
     float Clip1[4];

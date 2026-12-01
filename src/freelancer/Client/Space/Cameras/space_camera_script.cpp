@@ -72,23 +72,21 @@ namespace
 
     // A {Orientation[9], Position[3]} pair laid out back to back is exactly x86math's Transform
     // (0x30 bytes); retail hands the engine the address of the orientation.
-    Transform const& AsTransform(const float* Orientation9)
+    Transform const& AsTransform(const Matrix& Orientation9)
     {
-        return *reinterpret_cast<Transform const*>(Orientation9);
+        return *reinterpret_cast<Transform const*>(&Orientation9);
     }
 
-    void Transpose3x3(float* Dst, const float* Src)
+    void Transpose3x3(Matrix& Dst, const Matrix& Src)
     {
-        Dst[0] = Src[0]; Dst[1] = Src[3]; Dst[2] = Src[6];
-        Dst[3] = Src[1]; Dst[4] = Src[4]; Dst[5] = Src[7];
-        Dst[6] = Src[2]; Dst[7] = Src[5]; Dst[8] = Src[8];
+        Dst.E[0][0] = Src.E[0][0]; Dst.E[0][1] = Src.E[1][0]; Dst.E[0][2] = Src.E[2][0];
+        Dst.E[1][0] = Src.E[0][1]; Dst.E[1][1] = Src.E[1][1]; Dst.E[1][2] = Src.E[2][1];
+        Dst.E[2][0] = Src.E[0][2]; Dst.E[2][1] = Src.E[1][2]; Dst.E[2][2] = Src.E[2][2];
     }
 
-    void SetIdentity(float* Orientation9, Vector* Position3)
+    void SetIdentity(Matrix& Orientation9, Vector* Position3)
     {
-        Orientation9[0] = 1.0f; Orientation9[1] = 0.0f; Orientation9[2] = 0.0f;
-        Orientation9[3] = 0.0f; Orientation9[4] = 1.0f; Orientation9[5] = 0.0f;
-        Orientation9[6] = 0.0f; Orientation9[7] = 0.0f; Orientation9[8] = 1.0f;
+        MatrixSetIdentity(Orientation9);
         Position3->x = 0.0f; Position3->y = 0.0f; Position3->z = 0.0f;
     }
 
@@ -185,32 +183,28 @@ unsigned long DACOM_API FScriptCamSink::Release()
 GENRESULT DACOM_API FScriptCamTransform::SetPosition(const Vector* Position3)
 {
     // LAB_0051e080.
-    Position.x = Position3->x;
-    Position.y = Position3->y;
-    Position.z = Position3->z;
+    Position = *Position3;
     return GR_OK;
 }
 
 GENRESULT DACOM_API FScriptCamTransform::SetOrientation(const Matrix* Orientation9)
 {
     // LAB_0051e0a0.
-    memcpy(Orientation, Orientation9, 9 * sizeof(float));
+    Orientation = *Orientation9;
     return GR_OK;
 }
 
 GENRESULT DACOM_API FScriptCamTransform::GetPosition(Vector* OutPosition3)
 {
     // LAB_0051e0c0.
-    OutPosition3->x = Position.x;
-    OutPosition3->y = Position.y;
-    OutPosition3->z = Position.z;
+    *OutPosition3 = Position;
     return GR_OK;
 }
 
 GENRESULT DACOM_API FScriptCamTransform::GetOrientation(Matrix* OutOrientation9)
 {
     // LAB_0051e0e0.
-    memcpy(OutOrientation9, Orientation, 9 * sizeof(float));
+    *OutOrientation9 = Orientation;
     return GR_OK;
 }
 
@@ -244,9 +238,7 @@ GENRESULT DACOM_API FScriptCamObjectTransform::GetPosition(Vector* OutPosition3)
     {
         // Cached in the sink's SECOND position field.
         const Vector& World = Object->get_position();
-        PositionB.x = World.x;
-        PositionB.y = World.y;
-        PositionB.z = World.z;
+        PositionB = World;
     }
 
     // That position in the FIRST transform's frame. The cache is used even with no object, so
@@ -254,9 +246,7 @@ GENRESULT DACOM_API FScriptCamObjectTransform::GetPosition(Vector* OutPosition3)
     Vector Local;
     ScriptCameraMathEngine()->InverseTransform(Local, AsTransform(OrientationA),
                                                PositionB);
-    OutPosition3->x = Local.x;
-    OutPosition3->y = Local.y;
-    OutPosition3->z = Local.z;
+    *OutPosition3 = Local;
     return GR_OK;
 }
 
@@ -268,16 +258,15 @@ GENRESULT DACOM_API FScriptCamObjectTransform::GetOrientation(Matrix* OutOrienta
     {
         // get_transform (slot 3, folded with get_orientation); nine floats cached.
         const Transform& World = Object->get_transform();
-        memcpy(OrientationB, &World, 9 * sizeof(float));
+        OrientationB = World.Rotation;
     }
 
     // transpose(first orientation) x cached one.
-    float Transposed[9];
+    Matrix Transposed;
     Transpose3x3(Transposed, OrientationA);
     Matrix Product;
-    ScriptCameraMathEngine()->MulMatrix(Product, *reinterpret_cast<Matrix const*>(Transposed),
-                                        *reinterpret_cast<Matrix const*>(OrientationB));
-    memcpy(OutOrientation9, &Product, 9 * sizeof(float));
+    ScriptCameraMathEngine()->MulMatrix(Product, Transposed, OrientationB);
+    *OutOrientation9 = Product;
     return GR_OK;
 }
 
@@ -389,7 +378,7 @@ void FScriptCamera::Setup(const char* ScriptName, IObjRW* Object, const float* T
     // Nine floats of orientation then three of position; null leaves the transform untouched.
     if (Transform12 != nullptr)
     {
-        memcpy(Orientation, Transform12, 9 * sizeof(float));
+        Orientation = *reinterpret_cast<const Matrix*>(Transform12);
         memcpy(&Position, Transform12 + 9, 3 * sizeof(float));
     }
 }
@@ -438,8 +427,8 @@ bool FScriptCamera::Activate(int const* ViewRect4)
 
     // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
     // the script sees the frame `main_object` is placed relative to. Sink pointer not tested.
-    memcpy(ObjectTransform->OrientationA, Orientation, 9 * sizeof(float));
-    memcpy(&ObjectTransform->PositionA, &Position, 3 * sizeof(float));
+    ObjectTransform->OrientationA = Orientation;
+    ObjectTransform->PositionA = Position;
 
     // The stored name is a DATA-relative path.
     const char* const FullPath = GetFullFilename(this->Name);
@@ -518,21 +507,21 @@ void FScriptCamera::Update(float DeltaSeconds)
 
     // The camera sink (+0xfc, no null test) is read back through its slots, not off the fields.
     Vector LocalPosition;
-    float LocalOrientation[9];
+    Matrix LocalOrientation;
     CameraTransform->GetPosition(&LocalPosition);        // 0x14
-    CameraTransform->GetOrientation(reinterpret_cast<Matrix*>(LocalOrientation));  // 0x18
+    CameraTransform->GetOrientation(&LocalOrientation);  // 0x18
 
     // The script's transform is composed ONTO the stored starting one, so a script written
     // around the origin lands wherever the setup put the camera.
     Transform Local;
-    memcpy(&Local.Rotation, LocalOrientation, 9 * sizeof(float));
-    memcpy(&Local.Translation, &LocalPosition, 3 * sizeof(float));
+    Local.Rotation = LocalOrientation;
+    Local.Translation = LocalPosition;
     Transform World;
     ScriptCameraMathEngine()->MulTransform(World, AsTransform(Orientation), Local);
 
     FSpaceCamera* const Base = this;
-    memcpy(&Base->World, &World.Rotation, 9 * sizeof(float));
-    memcpy(&Base->WorldPos, &World.Translation, 3 * sizeof(float));
+    Base->World = World.Rotation;
+    Base->WorldPos = World.Translation;
     Base->bViewDirty = 1;
 }
 

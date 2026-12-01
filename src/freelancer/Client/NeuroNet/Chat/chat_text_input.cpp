@@ -295,12 +295,8 @@ bool ChatTextInputDisplay::Create(Win3D* NewParent, void* /*Data*/)
     // DAT_005c75e0 = 0.5f.
     float const HalfW = NormWidth * 0.5f;
     float const HalfH = NormHeight * 0.5f;
-    HalfExtents.x = HalfW;
-    HalfExtents.y = HalfH;
-    HalfExtents.z = 0.0f;
-    HitOffset.x = HalfW;
-    HitOffset.y = HalfH;
-    HitOffset.z = 0.0f;
+    HalfExtents = {HalfW, HalfH, 0.0f};
+    HitOffset = {HalfW, HalfH, 0.0f};
     DrawLayer = 7;
     DrawSubLayer = 7;
     return bResult;
@@ -355,7 +351,7 @@ void ChatTextInputDisplay::SetTarget(CHAT_ID const& Id)
     }
 
     unsigned long ColorWord = 0;
-    memcpy(&ColorWord, Color, 4);
+    memcpy(&ColorWord, Color, sizeof(ColorWord));
     SetFrameColor(&ColorWord);
     Target = Id;
 

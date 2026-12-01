@@ -105,8 +105,7 @@ void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
         // its rotation's [0][0] / [1][1] = ZoomScale * 5/43 (the rest of the rotation kept).
         float const Scale = static_cast<float>(Zoom * static_cast<double>(kNavMapZoomedMeshScale));
         Transform Xform;
-        memcpy(&Xform, Engine->GetInstanceTransform(ZoomedMapMesh2.EngineInstance),
-               sizeof(Xform));
+        Xform = *Engine->GetInstanceTransform(ZoomedMapMesh2.EngineInstance);
         Xform.Rotation.E[0][0] = Scale;
         Xform.Rotation.E[1][1] = Scale;
         Xform.Translation.x = static_cast<float>(static_cast<double>(ZoomedMeshPosition.x) + PanX);
@@ -126,8 +125,7 @@ void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
     // ZoomScale * 1.5.
     float const Scale = static_cast<float>(Zoom * static_cast<double>(kNavMapFlatMeshScale));
     Transform Xform;
-    memcpy(&Xform, Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance),
-           sizeof(Xform));
+    Xform = *Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance);
     Xform.Rotation.E[0][0] = Scale;
     Xform.Rotation.E[1][1] = Scale;
     Xform.Translation.x = static_cast<float>(static_cast<double>(MeshPosition.x) + PanX);
@@ -357,9 +355,7 @@ void NeuroNetNavMap::EnterSystemView()
 
     // No pan, the flat mesh at full alpha, the items and the grid placed,
     // then every grid label shown.
-    PanOffset.x = 0.0f;
-    PanOffset.y = 0.0f;
-    PanOffset.z = 0.0f;
+    PanOffset = {0.0f, 0.0f, 0.0f};
     SetMapMeshTransform(ViewMode, 1.0f); // FUN_004963d0
     PlaceItems();                        // FUN_00496600
     PlaceGridLabels();                   // FUN_0049fbf0
@@ -410,9 +406,7 @@ void NeuroNetNavMap::EnterUniverseView()
             continue;
         if (Item->System->GetId() != PlayerSystem)
             continue;
-        PlayerItem->Position.x = Item->Position.x;
-        PlayerItem->Position.y = Item->Position.y;
-        PlayerItem->Position.z = Item->Position.z;
+        PlayerItem->Position = Item->Position;
         break;
     }
 
@@ -435,9 +429,7 @@ void NeuroNetNavMap::EnterUniverseView()
 
     // No pan, the items placed, the grid hidden, the title "Universe"
     // (ids 0x505).
-    PanOffset.x = 0.0f;
-    PanOffset.y = 0.0f;
-    PanOffset.z = 0.0f;
+    PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems(); // FUN_00496600
     for (int Index = 0; Index < 8; ++Index)
         GridLetters[Index]->Hide();

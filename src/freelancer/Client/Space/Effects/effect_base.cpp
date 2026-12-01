@@ -196,9 +196,7 @@ void FEffectBase::BakeInstance()
     if (Object != nullptr)
     {
         Vector const V = Object->get_velocity();
-        Velocity->x = V.x;
-        Velocity->y = V.y;
-        Velocity->z = V.z;
+        *Velocity = V;
     }
     else
     {

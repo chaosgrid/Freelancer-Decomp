@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\supt\LightsCamera.cpp (neighbourhood).
 
 #include "Space/Effects/flash_light.h"
+#include "bit_cast.h"
 
 #include "Common/Graphics/engine_light.h"   // ScaleVec3 (FUN_00411d60)
 #include "Core/game_options.h"
@@ -72,11 +73,9 @@ namespace
         float const LenSq = static_cast<float>(
             (static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y) +
             static_cast<double>(V->z) * V->z);
-        int Bits = 0;
-        memcpy(&Bits, &LenSq, sizeof(Bits));
+        int Bits = BitCast<int>(LenSq);
         int const GuessBits = 0x5f3759df - (Bits >> 1);
-        float Guess = 0.0f;
-        memcpy(&Guess, &GuessBits, sizeof(Guess));
+        float Guess = BitCast<float>(GuessBits);
         double const Scale =
             (1.5 - static_cast<double>(Guess) * Guess * LenSq * 0.5) * static_cast<double>(Guess);
         V->x = static_cast<float>(Scale * V->x);
@@ -129,9 +128,7 @@ FFlashLight::FFlashLight(Archetype::ICliObj* Companion)
 {
     // FUN_00557700.
     MatrixSetIdentity(Orient);
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
 
     // The CliEQLight companion's colours, sizes and cone.
     Color = CompanionVector(Companion, 0x54);
@@ -169,9 +166,7 @@ FFlashLight::FFlashLight(Vector const* InColor, Vector const* InMinColor, float 
 {
     // FUN_00557630.
     MatrixSetIdentity(Orient);
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
+    Pos = {0.0f, 0.0f, 0.0f};
 
     Color = *InColor;
     MinColor = *InMinColor;
@@ -356,9 +351,7 @@ void FFlashLightSet::Add(Archetype::ICliObj* Companion, int HardpointIndex)
     Matrix Identity;
     MatrixSetIdentity(Identity);
     Light->Orient = Identity;
-    Light->Pos.x = 0.0f;
-    Light->Pos.y = 0.0f;
-    Light->Pos.z = 0.0f;
+    Light->Pos = {0.0f, 0.0f, 0.0f};
     Entry->Light = Light;
     Entry->HardpointIndex = HardpointIndex;
     Entries.push_back(Entry);

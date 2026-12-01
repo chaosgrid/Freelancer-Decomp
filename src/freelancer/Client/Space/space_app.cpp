@@ -562,9 +562,7 @@ void SpaceAppArmDeathCamera()
         // not tested), capacity 0x800.
         Geometry::Sphere Query;
         const Vector* const CameraPos = AsCamera(G_SpaceApp.ActiveCamera)->GetPosition();
-        Query.Center.x = CameraPos->x;
-        Query.Center.y = CameraPos->y;
-        Query.Center.z = CameraPos->z;
+        Query.Center = *CameraPos;
         Query.Radius = 50.0f;
         FSpatialQueryResult Result;
         Result.Capacity = 0x800;
@@ -603,10 +601,8 @@ void SpaceAppArmDeathCamera()
     DeathBase->bViewDirty = 1;
     memcpy(&DeathBase->World, Src, 9 * sizeof(float));
     memcpy(&DeathBase->WorldPos, Src + 9, 3 * sizeof(float));
-    memcpy(Death->ShakeOrientation, Src, 9 * sizeof(float));
-    Death->DriftPosition.x = Src[9];
-    Death->DriftPosition.y = Src[10];
-    Death->DriftPosition.z = Src[11];
+    Death->ShakeOrientation = *reinterpret_cast<const Matrix*>(Src);
+    Death->DriftPosition = {Src[9], Src[10], Src[11]};
     Death->ShakeTimer = Death->ShakeDuration;
     Death->DriftSpeed = 1.0f;
 
@@ -691,9 +687,7 @@ namespace
             Parms.bEnableCollisions = 1;
             Parms.Name[0] = '\0';
             Parms.bHasInertia = 0;
-            Parms.Inertia.x = 0.0f;
-            Parms.Inertia.y = 0.0f;
-            Parms.Inertia.z = 0.0f;
+            Parms.Inertia = {0.0f, 0.0f, 0.0f};
 
             Parms.Mass = Object->get_mass();
             Parms.bHasInertia = 1;
@@ -706,9 +700,7 @@ namespace
             }
             else
             {
-                Inertia.x = 0.0f;
-                Inertia.y = 0.0f;
-                Inertia.z = 0.0f;
+                Inertia = {0.0f, 0.0f, 0.0f};
             }
             Parms.Inertia = Inertia;
 
@@ -716,13 +708,9 @@ namespace
             // as retail) off the object as it is now.
             Parms.bEnableCollisions = PhySys::GetCollisionState(Object) ? 1 : 0;
             Vector AngularDamping;
-            AngularDamping.x = Parms.AngularDamping.x;
-            AngularDamping.y = Parms.AngularDamping.y;
-            AngularDamping.z = Parms.AngularDamping.z;
+            AngularDamping = Parms.AngularDamping;
             PhySys::GetDamping(Object, Parms.LinearDamping, AngularDamping);
-            Parms.AngularDamping.x = AngularDamping.x;
-            Parms.AngularDamping.y = AngularDamping.y;
-            Parms.AngularDamping.z = AngularDamping.z;
+            Parms.AngularDamping = AngularDamping;
             strcpy(Parms.Name, PhySys::GetCollisionGroup(Object));
 
             // Out of the physics, out of the old system with the player gameobj, the new system

@@ -182,8 +182,7 @@ namespace
         Pipe->SetRenderState(D3DRS_ZFUNC, 8);
         Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         Transform Transform;
-        memcpy(&Transform, DALib::g_Engine->GetInstanceTransform(Bar->MeshHolder.EngineInstance),
-               sizeof(Transform)); // IEngine +0xa0
+        Transform = *DALib::g_Engine->GetInstanceTransform(Bar->MeshHolder.EngineInstance); // IEngine +0xa0
         Win3DBindModelview(nullptr, &Transform); // FUN_00422690(0, &Transform)
         Win3DDisable(kWin3DTexture2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(kWin3DBlend);               // FUN_00421dd0(0xbe2)
@@ -338,15 +337,14 @@ bool NnTrade::GetHardpointTransform(char const* Name, Transform* OutXform)
         FHardpointKey Key;
         Key.Name = Name;
         Key.Crc = DACOM_CRC::GetCRC32(Name);
-        unsigned char Blob[0x48];
-        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, Blob)) != 0)
+        FHardpointData hardpoint;
+        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint)) != 0)
         {
-            // Blob +0x10 orientation, +0x04 position; this window's +0xa8 is added, then the z
-            // translation is overwritten with 0.
+            // This window's +0xa8 is added, then the z translation is overwritten with 0.
             Transform Local;
-            memcpy(&Local.Rotation, Blob + 0x10, sizeof(Local.Rotation));
-            memcpy(&Local.Translation, Blob + 0x04, sizeof(Local.Translation));
-            memcpy(OutXform, &Local, sizeof(Local));
+            Local.Rotation = hardpoint.Orient;
+            Local.Translation = hardpoint.Position;
+            *OutXform = Local;
             OutXform->Translation.x = Offset.x + OutXform->Translation.x;
             OutXform->Translation.y = Offset.y + OutXform->Translation.y;
             OutXform->Translation.z = 0.0f;
@@ -391,9 +389,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     PlayerShip = Ship;
     PlayerCargoUsed = GetPlayerEquipDescListRetail().get_cargo_space_occupied(); // FUN_004c4640
 
-    Offset.x = G_NnTradeOffsetX;
-    Offset.y = G_NnTradeOffsetY;
-    Offset.z = 0.0f;
+    Offset = {G_NnTradeOffsetX, G_NnTradeOffsetY, 0.0f};
     Vector const Zero = {0.0f, 0.0f, 0.0f};
     SetMesh(kBackgroundMesh, 0); // slot 38
     WinControlHalfExtentsFromMesh(&HalfExtents, &MeshHolder);
@@ -479,9 +475,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     // the centre list's hardpoint.
     Transform Centre;
     Win3DIdentityRotation3x3(&Centre.Rotation);
-    Centre.Translation.x = 0.0f;
-    Centre.Translation.y = 0.0f;
-    Centre.Translation.z = 0.0f;
+    Centre.Translation = {0.0f, 0.0f, 0.0f};
     GetHardpointTransform("hp_center_inventory_list", &Centre);
     Vector RowAt;
     RowAt.x = Centre.Translation.x + 0.015f;

@@ -198,8 +198,8 @@ bool NnLoadSave::Create(Win3D* NewParent, void* Data)
     for (int Index = 0; Index < 5; ++Index)
     {
         NnTextControl* const Text = ButtonTexts[Index];
-        memcpy(Text->BlinkColourOn, G_HudChromeColorRgba, 4);
-        memcpy(Text->BlinkColourOff, &G_NnPaletteAmber, 4);
+        memcpy(Text->BlinkColourOn, G_HudChromeColorRgba, sizeof(Text->BlinkColourOn));
+        memcpy(Text->BlinkColourOff, &G_NnPaletteAmber, sizeof(G_NnPaletteAmber));
     }
 
     // {-0.33, -0.2, -1.05}

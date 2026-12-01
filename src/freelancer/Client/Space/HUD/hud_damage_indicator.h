@@ -74,7 +74,7 @@ public:
     // FUN_004d6cd0 (thiscall, RET 8) -- FlashTowards(Origin + Direction * -1000).
     void FlashAlongRay(Vector const* Origin, Vector const* Direction);
     // FUN_004d6f00 (thiscall, RET 8) -- FlashTowards(Point); the second argument is not read.
-    void FlashTowardsPoint(Vector const* Point, int Unused);
+    void FlashTowardsPoint(Vector const* Point, float Unused);
     // FUN_004d6f10 (thiscall, RET 4) -- Point in the frame of the ship's physical centre pushed
     // back by its radius: a hit from straight ahead (|z| above |x| and |y|, z >= 0) adds 0.35 to
     // all four arrows first; then +0.7 on the quadrant's arrow as in FlashFromPosition.

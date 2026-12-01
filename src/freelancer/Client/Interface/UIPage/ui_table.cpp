@@ -103,9 +103,7 @@ UiTable::UiTable()
 {
     // FUN_00597cd0.
     Win3DIdentityRotation3x3(&InverseTransform.Rotation);
-    InverseTransform.Translation.x = 0.0f;
-    InverseTransform.Translation.y = 0.0f;
-    InverseTransform.Translation.z = 0.0f;
+    InverseTransform.Translation = {0.0f, 0.0f, 0.0f};
     for (int I = 0; I < 4; ++I)
     {
         FrameRgba[I] = kUiTableFrameRgba[I];
@@ -215,9 +213,7 @@ void UiTable::Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, un
             // Cell transform = this transform * (identity, (column edge, row edge, 0)).
             Transform Offset;
             Win3DIdentityRotation3x3(&Offset.Rotation);
-            Offset.Translation.x = ColumnEdges[Col];
-            Offset.Translation.y = RowEdges[Row];
-            Offset.Translation.z = 0.0f;
+            Offset.Translation = {ColumnEdges[Col], RowEdges[Row], 0.0f};
             Transform World;
             UiTableMath()->MulTransform(World, Placement,
                                         Offset);
@@ -284,9 +280,7 @@ void UiTable::SetTransform(Transform const* NewXform)
 void UiTable::SetPosition(Vector const* NewPosition)
 {
     // LAB_00598850.
-    Position.x = NewPosition->x;
-    Position.y = NewPosition->y;
-    Position.z = NewPosition->z;
+    Position = *NewPosition;
     float W = 0.0f;
     Transform Inverse;
     UiTableMath()->GeneralInverse(Inverse, W, Placement);

@@ -68,7 +68,7 @@ namespace
     // 8 bytes against "Dt_name" (0x005ca818), the terminator included.
     bool IsDtName(char const* ParameterName)
     {
-        return memcmp(ParameterName, "Dt_name", 8) == 0;
+        return memcmp(ParameterName, "Dt_name", sizeof("Dt_name")) == 0;
     }
 }
 

@@ -55,16 +55,10 @@ namespace
         return Self->Offset.z + Self->Position.z;
     }
 
-    // Property 0x23 carries the two trim values as float bits in its dword arguments, and the
-    // glyph paint (FFontStringDrawOrigin::DrawChildren) takes them in pointer slots.
+    // Property 0x23 carries the two trim values as float bits in its dword arguments.
     void TrimFromBits(float* Trim, uintptr_t Bits)
     {
         *reinterpret_cast<unsigned*>(Trim) = static_cast<unsigned>(Bits);
-    }
-
-    void* TrimToPointer(float const* Trim)
-    {
-        return reinterpret_cast<void*>(static_cast<uintptr_t>(*reinterpret_cast<unsigned const*>(Trim)));
     }
 }
 
@@ -173,9 +167,7 @@ void NnTextControl::Init(char const* StyleName, Vector const* InPosition, char c
             SetFont(Font);
     }
 
-    Offset.x = InPosition->x;
-    Offset.y = InPosition->y;
-    Offset.z = InPosition->z;
+    Offset = *InPosition;
 
     if (Hardpoint != nullptr)
     {
@@ -224,9 +216,7 @@ bool NnTextControl::Create(Win3D* NewParent, void* Data)
                 float const Y = static_cast<float>(Ini->get_value_float(1));
                 float const X = Ini->get_value_float(0);
                 float const Z = Ini->get_value_float(2);
-                Offset.x = X;
-                Offset.y = Y;
-                Offset.z = Z;
+                Offset = {X, Y, Z};
             }
             else if (Ini->is_value("hardpoint"))
             {
@@ -381,7 +371,7 @@ void NnTextControl::SetOrientation(Matrix const* NewOrientation)
     Matrix Product;
     G_TextControlMath->MulMatrix(Product, *NewOrientation,
                                  Attach);
-    memcpy(&Orientation, &Product, sizeof(Orientation)); // +0x3c
+    Orientation = Product; // +0x3c
 }
 
 void NnTextControl::UpdateInactive()
@@ -594,7 +584,7 @@ void NnTextControl::SetPosition(Vector const* NewPosition)
 {
     // LAB_0058ae70. Keep the requested anchor separately; the base WinControl position is
     // the rectangle's upper-left corner when bTopLeftAnchor is clear.
-    memcpy(&RequestedPosition, NewPosition, sizeof(RequestedPosition));
+    RequestedPosition = *NewPosition;
     bAttached = 1;
     Vector Attach;
     GetAttachPosition(&Attach);
@@ -730,7 +720,7 @@ void NnTextControl::Draw()
             // Through a copy of the camera orientation (DAT_0067dbfc, FUN_00423b90), then
             // normalised inline.
             Matrix CamOrientation;
-            memcpy(&CamOrientation, &Cam->World, sizeof(CamOrientation));
+            CamOrientation = Cam->World;
             Vector Dir;
             Win3DTransformByMatrix(Dir, CamOrientation, Near);
             double const Inv = 1.0 / sqrt(static_cast<double>(Dir.x) * Dir.x +
@@ -793,9 +783,7 @@ void NnTextControl::Draw()
         Origin.HAlign = static_cast<unsigned>(Justification);
         TextWinProjectPoint(&World, &Origin.X, &Origin.Y);
     }
-    Origin.DrawChildren(FontString,
-                        TrimToPointer(&TrimLeft),
-                        TrimToPointer(&TrimRight));
+    Origin.DrawChildren(FontString, TrimLeft, TrimRight);
     Win3DDisable(kWin3DDepthTest);
 }
 
@@ -807,9 +795,7 @@ intptr_t NnTextControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     case kWinPropOffset:
     {
         float const* const NewOffset = reinterpret_cast<float const*>(A);
-        Offset.x = NewOffset[0];
-        Offset.y = NewOffset[1];
-        Offset.z = NewOffset[2];
+        Offset = {NewOffset[0], NewOffset[1], NewOffset[2]};
         if (MeshHolder.EngineInstance == InvalidInstanceIndex)
             return 0;
         Vector Local;
