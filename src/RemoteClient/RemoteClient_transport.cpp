@@ -85,6 +85,9 @@ namespace
         bool m_LoginAccepted = false;
         // Set when this module disconnects the client.
         bool m_Refused = false;
+        // Set once the client count has been lowered and Server.dll has been told that this
+        // client is gone.
+        bool m_DisconnectReported = false;
     };
 
     // The client packet types no client sends (no sender in remoteserver.dll or freelancer.exe):
@@ -134,18 +137,23 @@ unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
 }
 
 // When Server.dll disconnects a client, Disconnect calls DestroyClient; DirectPlay then destroys
-// the player and OnDisconnect runs this again: the count drops a second time and Server.dll
-// receives DisConnect twice, as in retail (06b39a00, 06b393e0).
+// the player and OnDisconnect runs. Retail (06b39a00, 06b393e0) lowers the count and calls
+// DisConnect in both passes, and frees the slot in the first (06b39a48), so its second pass acts
+// on whichever client holds the id by then. Here each client is counted and reported once, and
+// the slot stays taken until the proxy is destroyed (docs/retail_bugs_fixed.md).
 void CClientImpl::DisconnectClient(unsigned int clientID)
 {
-    --m_NumClients;
-    CDPClientProxy* proxy = FindProxy(clientID);
+    CRemoteClientProxy* proxy = static_cast<CRemoteClientProxy*>(FindProxy(clientID));
     if (proxy != nullptr)
-        static_cast<CRemoteClientProxy*>(proxy)->Refuse();
+    {
+        if (proxy->m_DisconnectReported)
+            return;
+        proxy->m_DisconnectReported = true;
+    }
+    --m_NumClients;
+    if (proxy != nullptr && !proxy->m_Refused)
+        proxy->Refuse();
     RemoteClientGetServer()->DisConnect(clientID, static_cast<EFLConnection>(0));
-    // Retail (06b39a48) frees the slot here although the proxy lives on until DirectPlay
-    // destroys the player, so a client connecting in between gets the same id; the port
-    // leaves that to the proxy's destructor.
 }
 
 int CClientImpl::Update()
@@ -329,6 +337,8 @@ CRemoteClientProxy::~CRemoteClientProxy()
 
 void CRemoteClientProxy::OnDisconnect()
 {
+    if (m_DisconnectReported)
+        return;
     g_Client.DisconnectClient(m_ClientID);
 }
 
