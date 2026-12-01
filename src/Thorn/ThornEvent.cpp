@@ -386,18 +386,17 @@ namespace
         }
     }
 
-    // AUDIO tick: the wrapped 32-bit difference is zero-extended into a qword
-    // FILD, while From is added signed. Progress is on ST(0) at entry.
+    // AUDIO tick: the wrapped 32-bit difference times the progress, plus From (added signed).
+    // Progress is on ST(0) at entry.
 #pragma warning(push)
 #pragma warning(disable: 4716) // The x86 double result is left in ST(0).
     __declspec(noinline) double ComputeAudioLerpInteger(int From, int To)
     {
-        const unsigned int DifferenceBits = (unsigned int)To -
-                                            (unsigned int)From;
-        const unsigned long long Difference = DifferenceBits;
+        // The original takes this difference unsigned; here it is signed, so a downward animation interpolates.
+        const int Difference = (int)((unsigned int)To - (unsigned int)From);
         __asm
         {
-            fild qword ptr Difference
+            fild dword ptr Difference
             fmul st(0), st(1)
             fiadd dword ptr From
         }
