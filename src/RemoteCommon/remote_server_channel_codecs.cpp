@@ -20,33 +20,14 @@
 static const double RPC_SERVER_SCALE_127 = 127.0;
 static const double RPC_SERVER_INVERSE_127 = 1.0 / 127.0;
 
+// float * double 127.0, truncated to 64 bits (MSVCRT _ftol; here __ftol2), low byte.
 unsigned char RPCServerQuantize127(const float* value) {
-    unsigned short oldControl;
-    unsigned short truncateControl;
-    __int64 quantized;
-    __asm {
-        mov ecx, value
-        fld dword ptr [ecx]
-        fmul qword ptr RPC_SERVER_SCALE_127
-        fnstcw oldControl
-        mov ax, oldControl
-        or ax, 0c00h
-        mov truncateControl, ax
-        fldcw truncateControl
-        fistp qword ptr quantized
-        fldcw oldControl
-    }
-    return static_cast<unsigned char>(quantized);
+    return static_cast<unsigned char>(static_cast<__int64>(*value * RPC_SERVER_SCALE_127));
 }
 
 void RPCServerExpand127(unsigned char encoded, float* value) {
     const int quantized = static_cast<signed char>(encoded);
-    __asm {
-        mov ecx, value
-        fild dword ptr quantized
-        fmul qword ptr RPC_SERVER_INVERSE_127
-        fstp dword ptr [ecx]
-    }
+    *value = static_cast<float>(quantized * RPC_SERVER_INVERSE_127);
 }
 
 // --- create-object block: 0x04 CREATESHIP and 0x42 CREATESOLAR ---
@@ -61,84 +42,30 @@ static const double RPC_SERVER_INVERSE_255 = 1.0 / 255.0;
 // float * double 255.0, truncating _ftol, low byte (equipment health 06c08bb8, collision health
 // 06c08e01).
 static unsigned char RPCServerQuantize255(const float* value) {
-    unsigned short oldControl;
-    unsigned short truncateControl;
-    __int64 quantized;
-    __asm {
-        mov ecx, value
-        fld dword ptr [ecx]
-        fmul qword ptr RPC_SERVER_SCALE_255
-        fnstcw oldControl
-        mov ax, oldControl
-        or ax, 0c00h
-        mov truncateControl, ax
-        fldcw truncateControl
-        fistp qword ptr quantized
-        fldcw oldControl
-    }
-    return static_cast<unsigned char>(quantized);
+    return static_cast<unsigned char>(static_cast<__int64>(*value * RPC_SERVER_SCALE_255));
 }
 
 // The byte ZERO-extended, times double 1/255, stored as float (06c09446, 06c09724).
 static void RPCServerExpand255(unsigned char encoded, float* value) {
     const int widened = static_cast<int>(encoded);
-    __asm {
-        mov ecx, value
-        fild dword ptr widened
-        fmul qword ptr RPC_SERVER_INVERSE_255
-        fstp dword ptr [ecx]
-    }
+    *value = static_cast<float>(widened * RPC_SERVER_INVERSE_255);
 }
 
 // 06c089bc, the hull byte: the int hit points are rounded to a float before the divide by
-// GetArchMaxHitPts, then * 255.0, _ftol, low byte. A zero maximum divides to an infinity whose
-// _ftol result (0x8000000000000000) has a low byte of 0, as in retail.
+// GetArchMaxHitPts (widened to double, exact), then * 255.0, _ftol, low byte. A zero maximum
+// divides to an infinity whose _ftol result (0x8000000000000000) has a low byte of 0, as in retail.
 static unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID) {
-    float points;
-    __asm {
-        fild dword ptr hitPts
-        fstp dword ptr points
-    }
+    const float points = static_cast<float>(hitPts);
     const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
-    unsigned short oldControl;
-    unsigned short truncateControl;
-    __int64 quantized;
-    __asm {
-        fild dword ptr maxHitPts
-        fdivr dword ptr points
-        fmul qword ptr RPC_SERVER_SCALE_255
-        fnstcw oldControl
-        mov ax, oldControl
-        or ax, 0c00h
-        mov truncateControl, ax
-        fldcw truncateControl
-        fistp qword ptr quantized
-        fldcw oldControl
-    }
-    return static_cast<unsigned char>(quantized);
+    return static_cast<unsigned char>(
+        static_cast<__int64>(points / static_cast<double>(maxHitPts) * RPC_SERVER_SCALE_255));
 }
 
 // 06c0928a, the inverse: max * (zero-extended byte * 1/255), _ftol; the low dword is stored.
 static int RPCServerExpandHull(unsigned char encoded, unsigned int archetypeID) {
     const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
     const int widened = static_cast<int>(encoded);
-    unsigned short oldControl;
-    unsigned short truncateControl;
-    __int64 result;
-    __asm {
-        fild dword ptr maxHitPts
-        fild dword ptr widened
-        fmul qword ptr RPC_SERVER_INVERSE_255
-        fmulp st(1), st
-        fnstcw oldControl
-        mov ax, oldControl
-        or ax, 0c00h
-        mov truncateControl, ax
-        fldcw truncateControl
-        fistp qword ptr result
-        fldcw oldControl
-    }
-    return static_cast<int>(result);
+    return static_cast<int>(static_cast<__int64>(maxHitPts * (widened * RPC_SERVER_INVERSE_255)));
 }
 
 // The hardpoint dictionary. Names: RC .data:06b73708, RS .data:06c13700 (42 entries,
@@ -603,19 +530,11 @@ void RPCServerCreateObjectRead(const CRPCServerCreateObjectFields* fields,
     info->VoiceId = fields->m_VoiceID;
     info->HitPts = fields->m_HitPts;
     info->LoadoutId = fields->m_LoadoutID;
-    // The position moves through x87 (load z, y, x; store x, y, z).
-    const float* positionIn = &fields->m_Position.x;
-    float* positionOut = &info->Position.x;
-    __asm {
-        mov eax, positionIn
-        mov edx, positionOut
-        fld dword ptr [eax + 8]
-        fld dword ptr [eax + 4]
-        fld dword ptr [eax]
-        fstp dword ptr [edx]
-        fstp dword ptr [edx + 4]
-        fstp dword ptr [edx + 8]
-    }
+    // Retail moves the position through x87 (load z, y, x; store x, y, z); fields and info are
+    // different objects.
+    info->Position.x = fields->m_Position.x;
+    info->Position.y = fields->m_Position.y;
+    info->Position.z = fields->m_Position.z;
     // An identity quaternion is built in place, then overwritten with integer moves.
     info->Orientation.w = 1.0f;
     info->Orientation.z = 0.0f;
@@ -846,8 +765,7 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
         unsigned char fate = 0;
         if (!stream.Get(&fate, 1u)) return m_MarshalError;
         if (!stream.Reserve(4u, PACKET_DECODE_OVERRUN)) return m_MarshalError;
-        RPCServerX87CopyFloat(&entry.HitPts,
-            reinterpret_cast<const float*>(m_MarshalPtr));
+        entry.HitPts = *reinterpret_cast<const float*>(m_MarshalPtr);
         stream.CommitReadPointer(4u);
         entry.Fate = static_cast<DamageEntry::SubObjFate>(static_cast<unsigned int>(fate));
         m_Damage.Entries.push_back(entry);
@@ -919,24 +837,16 @@ void CServerLaunchPacket::Dump(std::ostream& out) const {
     out << "   Z: " << m_Position.z << "\n";
 }
 
-// RC 06b5fed0 / RS 06bf4aa0. The double crosses the x87 stack after its 8-byte reservation;
-// signaling NaNs are quieted as in retail. The destination is cached before the store and the
-// pointer committed after it.
+// RC 06b5fed0 / RS 06bf4aa0. Retail moves the double through the x87 stack after its 8-byte
+// reservation. The destination is cached before the store and the pointer committed after it.
 unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     CRPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&m_RepInstance, 4u)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Reserve(8u, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
-    const double* source = &m_Time;
     const unsigned int cached = m_MarshalPtr;
-    double* destination = reinterpret_cast<double*>(cached);
-    __asm {
-        mov eax, source
-        mov edx, destination
-        fld qword ptr [eax]
-        fstp qword ptr [edx]
-    }
+    *reinterpret_cast<double*>(cached) = m_Time;
     m_MarshalPtr = cached + 8u;
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -1227,7 +1137,7 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
         }
         record->archID = desc->ArchId;
         record->count = desc->Count;
-        RPCServerX87CopyFloat(&record->health, &desc->Health);
+        record->health = desc->Health;
         record->id = desc->Id;
         record->equipped = desc->bEquipped;
         if (!desc->is_internal()) {
@@ -3027,34 +2937,16 @@ static const float RPC_SERVER_SEND_COMM_TENTH = 0.1f;
 static const double RPC_SERVER_SEND_COMM_SCALE_255 = 255.0;
 static const double RPC_SERVER_SEND_COMM_EXPAND = 2.0 / 51.0;
 
+// Both products stay in the x87 register (at a 24-bit precision control the first is rounded
+// by the FMUL itself, as in retail).
 static unsigned char RPCServerSendCommQuantize(const float* value) {
-    unsigned short oldControl;
-    unsigned short truncateControl;
-    __int64 quantized;
-    __asm {
-        mov ecx, value
-        fld dword ptr [ecx]
-        fmul dword ptr RPC_SERVER_SEND_COMM_TENTH
-        fmul qword ptr RPC_SERVER_SEND_COMM_SCALE_255
-        fnstcw oldControl
-        mov ax, oldControl
-        or ax, 0c00h
-        mov truncateControl, ax
-        fldcw truncateControl
-        fistp qword ptr quantized
-        fldcw oldControl
-    }
-    return static_cast<unsigned char>(quantized);
+    return static_cast<unsigned char>(static_cast<__int64>(
+        static_cast<double>(*value) * RPC_SERVER_SEND_COMM_TENTH * RPC_SERVER_SEND_COMM_SCALE_255));
 }
 
 static void RPCServerSendCommExpand(unsigned char encoded, float* value) {
     const int widened = static_cast<int>(encoded);
-    __asm {
-        mov ecx, value
-        fild dword ptr widened
-        fmul qword ptr RPC_SERVER_SEND_COMM_EXPAND
-        fstp dword ptr [ecx]
-    }
+    *value = static_cast<float>(widened * RPC_SERVER_SEND_COMM_EXPAND);
 }
 
 // RC 06b4cd10 / RS 06be7910.

@@ -334,12 +334,7 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS), &packet) != 0)
         return;
     CRequestHullStatusPacket* typedPacket = static_cast<CRequestHullStatusPacket*>(packet);
-    float* destination = &typedPacket->m_Value;
-    __asm {
-        fld hullStatus
-        mov eax, destination
-        fstp dword ptr [eax]
-    }
+    typedPacket->m_Value = hullStatus;
     this->PushToServer(packet->AsRaw());
 }
 
@@ -439,25 +434,11 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM), &packet) != 0)
         return;
     CRequestAddItemPacket* typedPacket = static_cast<CRequestAddItemPacket*>(packet);
-    unsigned int* archDestination = &typedPacket->m_ArchID;
-    int* countDestination = &typedPacket->m_Count;
-    float* healthDestination = &typedPacket->m_Health;
-    unsigned char mountedByte;
-    // 06bd75bd: the float load precedes both integer stores; the float store follows them.
-    __asm {
-        fld health
-        mov eax, archID
-        mov edx, archDestination
-        mov dword ptr [edx], eax
-        mov eax, count
-        mov edx, countDestination
-        mov dword ptr [edx], eax
-        mov al, byte ptr mounted
-        mov mountedByte, al
-        mov edx, healthDestination
-        fstp dword ptr [edx]
-    }
-    typedPacket->m_Mounted = mountedByte;
+    // 06bd75bd: retail loads the float before both integer stores and stores it after them.
+    typedPacket->m_ArchID = archID;
+    typedPacket->m_Count = count;
+    typedPacket->m_Health = health;
+    typedPacket->m_Mounted = mounted;
     typedPacket->CopyHardpoint(hardpoint, static_cast<unsigned int>(strlen(hardpoint) + 1u));
     this->PushToServer(packet->AsRaw());
 }
@@ -477,25 +458,11 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM), &packet) != 0)
         return;
     CRequestModifyItemPacket* typedPacket = static_cast<CRequestModifyItemPacket*>(packet);
-    unsigned int* equipDestination = &typedPacket->m_EquipID;
-    int* countDestination = &typedPacket->m_Count;
-    float* healthDestination = &typedPacket->m_Health;
-    unsigned char mountedByte;
-    // 06bd768d: as in ReqAddItem, the integer stores sit between the float load and store.
-    __asm {
-        fld health
-        movzx eax, equipID
-        mov edx, equipDestination
-        mov dword ptr [edx], eax
-        mov eax, count
-        mov edx, countDestination
-        mov dword ptr [edx], eax
-        mov al, byte ptr mounted
-        mov mountedByte, al
-        mov edx, healthDestination
-        fstp dword ptr [edx]
-    }
-    typedPacket->m_Mounted = mountedByte;
+    // 06bd768d: as in ReqAddItem; the unsigned short id is zero-extended.
+    typedPacket->m_EquipID = equipID;
+    typedPacket->m_Count = count;
+    typedPacket->m_Health = health;
+    typedPacket->m_Mounted = mounted;
     typedPacket->CopyHardpoint(hardpoint, static_cast<unsigned int>(strlen(hardpoint) + 1u));
     this->PushToServer(packet->AsRaw());
 }
@@ -689,14 +656,8 @@ void IServerImpl::Hail(unsigned int objectID, unsigned int targetID, unsigned in
 void IServerImpl::SPObjUpdate(const SSPObjUpdateInfo& info, unsigned int sessionID) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), &packet) == 0) {
-        const double* timeSource = &info.Timestamp;
-        float narrowedTime;
         // 06bd7fc6: the timestamp is narrowed before any packet payload store.
-        __asm {
-            mov eax, timeSource
-            fld qword ptr [eax]
-            fstp dword ptr narrowedTime
-        }
+        const float narrowedTime = static_cast<float>(info.Timestamp);
         CUpdateObjectPacket* typedPacket = static_cast<CUpdateObjectPacket*>(packet);
         typedPacket->m_State = info.State;
         typedPacket->m_ObjectID = info.ObjectId;
@@ -1025,14 +986,7 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
     typedPacket->m_Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
     typedPacket->m_EquipArchID = equip.get_arch_id();
     typedPacket->m_EquipCount = equip.get_count();
-    const float* healthSource = &equip.Health;
-    float* healthDestination = &typedPacket->m_EquipHealth;
-    __asm {
-        mov eax, healthSource
-        mov edx, healthDestination
-        fld dword ptr [eax]
-        fstp dword ptr [edx]
-    }
+    typedPacket->m_EquipHealth = equip.Health;
     typedPacket->m_EquipID = equip.get_id();
     this->PushToServer(packet->AsRaw());
 }
@@ -1074,12 +1028,7 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE), &packet) != 0)
         return;
     CRequestDifficultyScalePacket* typedPacket = static_cast<CRequestDifficultyScalePacket*>(packet);
-    float* destination = &typedPacket->m_Value;
-    __asm {
-        fld scale
-        mov eax, destination
-        fstp dword ptr [eax]
-    }
+    typedPacket->m_Value = scale;
     this->PushToServer(packet->AsRaw());
 }
 

@@ -309,14 +309,7 @@ void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsi
     typedPacket->m_Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
     typedPacket->m_EquipArchID = item.ArchId;
     typedPacket->m_EquipCount = item.Count;
-    const float* sourceHealth = &item.Health;
-    float* destinationHealth = &typedPacket->m_EquipHealth;
-    __asm {
-        mov eax, sourceHealth
-        mov edx, destinationHealth
-        fld dword ptr [eax]
-        fstp dword ptr [edx]
-    }
+    typedPacket->m_EquipHealth = item.Health;
     typedPacket->m_TargetPlayer = shipID;
     typedPacket->m_EquipID = item.Id;
     PushToClient(clientID, packet->AsRaw());

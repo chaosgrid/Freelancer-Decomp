@@ -33,26 +33,10 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             info.Orientation = wire->m_Orientation;
             info.Position = wire->m_Position;
             info.State = wire->m_State;
-            const float* timeSource = &wire->m_UpdateTime;
-            const float* throttleSource = &wire->m_Throttle;
-            double* timeDestination = &info.Timestamp;
-            unsigned int* throttleDestination = &info.ThrottleBits;
-            float storedTime;
-            float storedThrottle;
-            // Preserve both FST float intermediates and the native x87 order.
-            __asm {
-                mov eax, timeSource
-                fld dword ptr [eax]
-                fst dword ptr storedTime
-                mov eax, throttleSource
-                fld dword ptr [eax]
-                fst dword ptr storedThrottle
-                fxch st(1)
-                mov eax, timeDestination
-                fstp qword ptr [eax]
-                mov eax, throttleDestination
-                fstp dword ptr [eax]
-            }
+            // Retail moves both floats through the x87 stack; the time is widened to double
+            // (exact), the throttle stored as float bits.
+            info.Timestamp = wire->m_UpdateTime;
+            *reinterpret_cast<float*>(&info.ThrottleBits) = wire->m_Throttle;
             server->SPObjUpdate(info, clientID);
             break;
         }

@@ -358,30 +358,11 @@ namespace
             if (Source3dId != -1)
             {
                 float* const Position = Spatial;
-                float ZStep;
-                float X;
-                float Y;
-                float Z;
                 // Only the Z product is rounded to float before adding the old position.
-                __asm
-                {
-                    mov eax, Position
-                    fld DeltaSeconds
-                    fmul dword ptr [eax + 24]
-                    fld DeltaSeconds
-                    fmul dword ptr [eax + 28]
-                    fld DeltaSeconds
-                    fmul dword ptr [eax + 32]
-                    fstp ZStep
-                    fxch st(1)
-                    fadd dword ptr [eax]
-                    fstp X
-                    fadd dword ptr [eax + 4]
-                    fstp Y
-                    fld ZStep
-                    fadd dword ptr [eax + 8]
-                    fstp Z
-                }
+                const float ZStep = DeltaSeconds * Position[8];
+                const float X = DeltaSeconds * Position[6] + Position[0];
+                const float Y = DeltaSeconds * Position[7] + Position[1];
+                const float Z = ZStep + Position[2];
                 Spatial[0] = X;
                 Spatial[1] = Y;
                 Spatial[2] = Z;
@@ -1303,14 +1284,8 @@ namespace
         {
             int const ArchDb = Arch->GetAttenuation();
             float SourceDb = AttenuationDb;
-            float CombinedDb;
             // Retail rounds this sum to float, but keeps the following category sum in x87.
-            __asm
-            {
-                fild ArchDb
-                fadd SourceDb
-                fstp CombinedDb
-            }
+            const float CombinedDb = static_cast<float>(static_cast<double>(ArchDb) + SourceDb);
             float Base = 0.f;
             float ModeDb = 0.f;
             bool bDuck = false;
@@ -1344,22 +1319,13 @@ namespace
                 bDuck = true;
                 break;
             }
-            unsigned char bSilent;
-            __asm
-            {
-                fld Base
-                cmp bDuck, 0
-                je AddMode
-                fadd G_DuckCurrentDb
-            AddMode:
-                fadd ModeDb
-                fadd CombinedDb
-                fcomp kSilenceDb
-                fnstsw ax
-                test ah, 41h
-                setnp bSilent
-            }
-            if (bSilent != 0)
+            // The sum stays in the x87 register; "<=" is false for NaN.
+            bool bSilent;
+            if (bDuck)
+                bSilent = Base + G_DuckCurrentDb + ModeDb + CombinedDb <= kSilenceDb;
+            else
+                bSilent = Base + ModeDb + CombinedDb <= kSilenceDb;
+            if (bSilent)
             {
                 MixerScale = kMixerNoScore;
                 return;
@@ -1374,46 +1340,16 @@ namespace
 
         Vector Pos;
         GetPosition(&Pos);
-        float DistSq;
         // No intermediate float stores: retail adds Z squared, Y squared, then X squared.
-        __asm
-        {
-            mov eax, Listener
-            lea ecx, Pos
-            fld dword ptr [eax]
-            fsub dword ptr [ecx]
-            fld dword ptr [eax + 4]
-            fsub dword ptr [ecx + 4]
-            fld dword ptr [eax + 8]
-            fsub dword ptr [ecx + 8]
-            fld st(0)
-            fmul st(0), st(1)
-            fld st(2)
-            fmul st(0), st(3)
-            faddp st(1), st(0)
-            fld st(3)
-            fmul st(0), st(4)
-            faddp st(1), st(0)
-            fstp DistSq
-            fstp st(0)
-            fstp st(0)
-            fstp st(0)
-        }
+        const float DistSq = (Listener->z - Pos.z) * (Listener->z - Pos.z) +
+                             (Listener->y - Pos.y) * (Listener->y - Pos.y) +
+                             (Listener->x - Pos.x) * (Listener->x - Pos.x);
 
         float MaxRange;
         if (GetMaxDistance(&MaxRange) == GR_OK)
         {
-            unsigned char bOutside;
-            __asm
-            {
-                fld MaxRange
-                fmul MaxRange
-                fcomp DistSq
-                fnstsw ax
-                test ah, 5
-                setnp bOutside
-            }
-            if (bOutside != 0)
+            // The square stays in the x87 register.
+            if (MaxRange * MaxRange < DistSq)
             {
                 MixerScale = kMixerNoScore;
                 return;

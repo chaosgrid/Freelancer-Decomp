@@ -287,14 +287,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 gCreateShipInfo.GroupNameId = static_cast<unsigned int>(typed->m_GroupNameID);
                 gCreateShipInfo.ReputationRank = static_cast<unsigned int>(typed->m_ReputationRank);
                 std::memcpy(&gCreateShipInfo.Throttle, &typed->m_Throttle, 4u);
-                // x by integer move, y and z through the x87 stack (retail loads z then y and
+                // Retail moves x by integer move, y and z through the x87 stack (loads z then y,
                 // stores y then z).
                 std::memcpy(&gCreateShipInfo.AngularVelocity.x, &typed->m_AngularVelocity.x, 4u);
-                RPCServerX87CopyFloat(&gCreateShipInfo.AngularVelocity.y, &typed->m_AngularVelocity.y);
-                RPCServerX87CopyFloat(&gCreateShipInfo.AngularVelocity.z, &typed->m_AngularVelocity.z);
+                gCreateShipInfo.AngularVelocity.y = typed->m_AngularVelocity.y;
+                gCreateShipInfo.AngularVelocity.z = typed->m_AngularVelocity.z;
                 std::memcpy(&gCreateShipInfo.Velocity.x, &typed->m_Velocity.x, 4u);
-                RPCServerX87CopyFloat(&gCreateShipInfo.Velocity.y, &typed->m_Velocity.y);
-                RPCServerX87CopyFloat(&gCreateShipInfo.Velocity.z, &typed->m_Velocity.z);
+                gCreateShipInfo.Velocity.y = typed->m_Velocity.y;
+                gCreateShipInfo.Velocity.z = typed->m_Velocity.z;
                 gCreateShipInfo.bMarkedBy = typed->m_MarkedBy;
                 if (!SinglePlayer()) {
                     // The vibe is the PACKET's +0x2c.
@@ -670,7 +670,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     static_cast<const CServerAdjustAttitudePacket*>(packet);
                 PayloadServerAdjustAttitude local;
                 local.vibeHandle = typed->m_VibeHandle;
-                RPCServerX87CopyFloat(&local.attitude, &typed->m_Attitude);
+                local.attitude = typed->m_Attitude;
                 client->SendServerAdjustAttitude(1u, local);
                 break;
             }
@@ -1126,10 +1126,10 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 std::memcpy(&info.position.x, &typed->m_Position.x, 4u);
                 std::memcpy(&info.position.y, &typed->m_Position.y, 4u);
                 std::memcpy(&info.position.z, &typed->m_Position.z, 4u);
-                RPCServerX87CopyFloat(&info.orient.w, &typed->m_Orientation.w);
-                RPCServerX87CopyFloat(&info.orient.x, &typed->m_Orientation.x);
-                RPCServerX87CopyFloat(&info.orient.y, &typed->m_Orientation.y);
-                RPCServerX87CopyFloat(&info.orient.z, &typed->m_Orientation.z);
+                info.orient.w = typed->m_Orientation.w;
+                info.orient.x = typed->m_Orientation.x;
+                info.orient.y = typed->m_Orientation.y;
+                info.orient.z = typed->m_Orientation.z;
                 std::memcpy(&info.fov, &typed->m_Fov, 4u);
                 std::memcpy(&info.aspect, &typed->m_Aspect, 4u);
                 unsigned int one = 1u;
@@ -1185,7 +1185,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 Costume local;
                 std::memcpy(&local, &typed->m_Body, sizeof(Costume));
                 float duration;
-                RPCServerX87CopyFloat(&duration, &typed->m_Duration);
+                duration = typed->m_Duration;
                 client->SendServerSendComm(1u, typed->m_SenderID, typed->m_ReceiverID, typed->m_VoiceID,
                     local, typed->m_CaptionIDs, typed->m_TextIDs,
                     static_cast<int>(typed->m_TextCount), typed->m_PermutationIDs, duration, false);
@@ -1230,9 +1230,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 const CServerFormationUpdatePacket* typed =
                     static_cast<CServerFormationUpdatePacket*>(packet);
                 Vector local;
-                RPCServerX87CopyFloat(&local.x, &typed->m_Offset.x);
-                RPCServerX87CopyFloat(&local.y, &typed->m_Offset.y);
-                RPCServerX87CopyFloat(&local.z, &typed->m_Offset.z);
+                local.x = typed->m_Offset.x;
+                local.y = typed->m_Offset.y;
+                local.z = typed->m_Offset.z;
                 client->SendServerFormationUpdate(1u, typed->m_LeaderID, local);
                 break;
             }

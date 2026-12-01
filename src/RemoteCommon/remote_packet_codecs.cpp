@@ -9,6 +9,7 @@
 #include "common_text.h" // Canonical FmtStr::Val size calculation.
 
 #include <cfloat>
+#include <cmath>
 #include <cwchar>
 #include <cstdio>
 #include <ostream>
@@ -1320,117 +1321,37 @@ const double FIRE_SMALL_INVERSE = 64.0 / 127.0;    // PE 06c0e348: 080402814020e
 const double FIRE_MEDIUM_INVERSE = 8192.0 / 32767.0; // PE 06c0e340: 800040002000d03f
 const double UPDATE_INVERSE_SCALE = 1.0 / 127.0;   // PE 06c0df48: 080402814020803f
 
-// UPDATEOBJECT performs FLD/FMUL before committing the position or W pointer, and only then calls
-// _ftol; the ordering matters around an unmasked FP exception. The commit stores the destination
-// cached before the preceding payload write plus its width; it never rereads m_MarshalPtr.
+// UPDATEOBJECT multiplies before it commits the position or W pointer, and only then truncates
+// (_ftol). The commit stores the destination cached before the preceding payload write plus its
+// width; it never rereads m_MarshalPtr. The product is a double local: float * 127.0 has at most
+// 31 significant bits, so the double holds the x87 value exactly.
 unsigned char RPCUpdateQuantize(const float& value, unsigned int* pointerToCommit,
     unsigned int committedPointer) {
-    const float* source = &value;
-    unsigned short oldControl;
-    unsigned short truncateControl;
-    __int64 quantized;
-    __asm {
-        mov ecx, source
-        fld dword ptr [ecx]
-        fmul qword ptr FIRE_SMALL_SCALE
-        mov ecx, pointerToCommit
-        test ecx, ecx
-        jz UpdateConversion
-        mov eax, committedPointer
-        mov dword ptr [ecx], eax
-    UpdateConversion:
-        fnstcw oldControl
-        mov ax, oldControl
-        or ax, 0c00h
-        mov truncateControl, ax
-        fldcw truncateControl
-        fistp qword ptr quantized
-        fldcw oldControl
-    }
-    return static_cast<unsigned char>(quantized);
+    const double scaled = value * FIRE_SMALL_SCALE;
+    if (pointerToCommit != nullptr) *pointerToCommit = committedPointer;
+    return static_cast<unsigned char>(static_cast<__int64>(scaled));
 }
 
 void RPCUpdateExpand(signed char encoded, float& value) {
     const int quantized = encoded;
-    float* destination = &value;
-    __asm {
-        mov ecx, destination
-        fild dword ptr quantized
-        fmul qword ptr UPDATE_INVERSE_SCALE
-        fstp dword ptr [ecx]
-    }
+    value = static_cast<float>(quantized * UPDATE_INVERSE_SCALE);
 }
 
 // Retail's x87 test sends equal, greater and unordered (NaN) on to the next tier; only
 // strictly-less selects a tier. Z has only the small comparison in retail.
 unsigned char RPCFirePickTier(const float& value, bool hasMediumTier) {
-    const float* source = &value;
-    unsigned char tier;
-    if (hasMediumTier) {
-        __asm {
-            mov ecx, source
-            xor edx, edx
-            fld dword ptr [ecx]
-            fabs
-            fcom qword ptr FIRE_SMALL_LIMIT
-            fnstsw ax
-            test ah, 5
-            jp FireTryMedium
-            fstp st(0)
-            mov dl, 1
-            jmp FireTierDone
-        FireTryMedium:
-            fcomp qword ptr FIRE_MEDIUM_LIMIT
-            fnstsw ax
-            test ah, 5
-            jp FireTierDone
-            mov dl, 2
-        FireTierDone:
-            mov tier, dl
-        }
-    } else {
-        __asm {
-            mov ecx, source
-            xor edx, edx
-            fld dword ptr [ecx]
-            fabs
-            fcomp qword ptr FIRE_SMALL_LIMIT
-            fnstsw ax
-            test ah, 5
-            jp FireSmallDone
-            mov dl, 1
-        FireSmallDone:
-            mov tier, dl
-        }
-    }
-    return tier;
+    const float magnitude = std::fabs(value);
+    if (magnitude < FIRE_SMALL_LIMIT) return 1;
+    if (hasMediumTier && magnitude < FIRE_MEDIUM_LIMIT) return 2;
+    return 0;
 }
 
-// Native FMUL float followed by FMUL double, then _ftol's truncating signed
-// integer conversion. Tier selection bounds the finite result to +/-32767.
+// FMUL float followed by FMUL double, then _ftol's truncating signed integer conversion. Tier
+// selection bounds the finite result to +/-32767.
 unsigned int RPCFireQuantize(const float& value, bool medium) {
-    const float* source = &value;
-    const float* preScale = medium ? &FIRE_MEDIUM_PRE_SCALE : &FIRE_SMALL_PRE_SCALE;
-    const double* scale = medium ? &FIRE_MEDIUM_SCALE : &FIRE_SMALL_SCALE;
-    unsigned short oldControl;
-    unsigned short truncateControl;
-    __int64 quantized;
-    __asm {
-        mov ecx, source
-        mov eax, preScale
-        mov edx, scale
-        fld dword ptr [ecx]
-        fmul dword ptr [eax]
-        fmul qword ptr [edx]
-        fnstcw oldControl
-        mov ax, oldControl
-        or ax, 0c00h
-        mov truncateControl, ax
-        fldcw truncateControl
-        fistp qword ptr quantized
-        fldcw oldControl
-    }
-    return static_cast<unsigned int>(quantized);
+    const float preScale = medium ? FIRE_MEDIUM_PRE_SCALE : FIRE_SMALL_PRE_SCALE;
+    const double scale = medium ? FIRE_MEDIUM_SCALE : FIRE_SMALL_SCALE;
+    return static_cast<unsigned int>(static_cast<__int64>(static_cast<double>(value) * preScale * scale));
 }
 
 bool RPCFirePutComponent(CRPCWireStream& stream, const float& value,
@@ -1472,14 +1393,7 @@ bool RPCFireGetComponent(CRPCWireStream& stream, float& value,
         return stream.Get(&value, 4u);
     }
     if (commitBefore) stream.CommitReadPointer(width);
-    float* destination = &value;
-    __asm {
-        mov eax, scale
-        mov ecx, destination
-        fild dword ptr quantized
-        fmul qword ptr [eax]
-        fstp dword ptr [ecx]
-    }
+    value = static_cast<float>(quantized * *scale);
     if (!commitBefore) stream.CommitReadPointer(width);
     return true;
 }

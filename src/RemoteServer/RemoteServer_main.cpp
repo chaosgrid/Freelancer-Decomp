@@ -285,26 +285,9 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 info.objectID = wire->m_ObjectID;
                 info.orientation = wire->m_Orientation;
                 info.position = wire->m_Position;
-                const float* timeSource = &wire->m_UpdateTime;
-                const float* throttleSource = &wire->m_Throttle;
-                float timeRounded;
-                float throttleRounded;
-                float* timeDestination = &info.timestamp;
-                float* throttleDestination = &info.throttle;
-                // 06bd3b9a: retail keeps both intermediate float stores.
-                __asm {
-                    mov eax, timeSource
-                    fld dword ptr [eax]
-                    fst dword ptr timeRounded
-                    mov eax, throttleSource
-                    fld dword ptr [eax]
-                    fst dword ptr throttleRounded
-                    fxch st(1)
-                    mov eax, timeDestination
-                    fstp dword ptr [eax]
-                    mov eax, throttleDestination
-                    fstp dword ptr [eax]
-                }
+                // 06bd3b9a: retail moves both floats through the x87 stack.
+                info.timestamp = wire->m_UpdateTime;
+                info.throttle = wire->m_Throttle;
                 info.state = wire->m_State;
                 client->SendCommonUpdateObject(1, info);
                 break;

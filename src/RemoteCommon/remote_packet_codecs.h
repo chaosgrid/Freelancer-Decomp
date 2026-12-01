@@ -139,20 +139,13 @@ public:
         m_Packet.m_MarshalPtr += width;
     }
 
-    // SETHULLSTATUS uses FLD/FSTP on encode (06b62d62/65,06bf8f42/45),
-    // whereas its decoder uses integer MOV. Keep x87 signaling-NaN quieting and
-    // exception behavior as well as ordinary float32 bytes.
+    // Retail encoders move the float through FLD/FSTP (SETHULLSTATUS 06b62d62/65,
+    // 06bf8f42/45), whereas its decoder uses integer MOV (docs/deviations.md, "Float copies
+    // through the x87 stack are plain assignments").
     bool PutFloat(const float& value) {
         if (!Advance(4u, PACKET_ENCODE_OVERFLOW)) return false;
-        const float* source = &value;
         const unsigned int cached = m_Packet.m_MarshalPtr;
-        float* destination = reinterpret_cast<float*>(cached);
-        __asm {
-            mov eax, source
-            mov edx, destination
-            fld dword ptr [eax]
-            fstp dword ptr [edx]
-        }
+        *reinterpret_cast<float*>(cached) = value;
         m_Packet.m_MarshalPtr = cached + 4u;
         return true;
     }

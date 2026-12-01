@@ -126,7 +126,7 @@ static void RPCServerCharacterRecordFromInfo(CRPCServerCharacterRecord* record,
         }
         e->archID = it->ArchId;
         e->count = it->Count;
-        RPCServerX87CopyFloat(&e->health, &it->Health);           // FLD/FSTP
+        e->health = it->Health;
         e->id = it->Id;
         e->equipped = it->bEquipped;                             // raw byte
         // EquipDesc +0x18 (bMission) copied as a raw byte.
@@ -507,7 +507,7 @@ void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, con
     CServerSetAddItemPacket* typed = static_cast<CServerSetAddItemPacket*>(packet);
     typed->m_ArchID = item.ArchId;
     typed->m_ID = item.Id;
-    RPCServerX87CopyFloat(&typed->m_Health, &item.Health);
+    typed->m_Health = item.Health;
     typed->m_Count = item.Count;
     typed->m_Equipped = item.bEquipped;
     std::memcpy(&typed->m_Mission, &item.bMission, 1u); // raw byte, not a bool test
@@ -729,7 +729,7 @@ void CClientImpl::SendServerAdjustAttitude(unsigned int clientID, const PayloadS
         return;
     CServerAdjustAttitudePacket* typed = static_cast<CServerAdjustAttitudePacket*>(packet);
     typed->m_VibeHandle = info.vibeHandle;
-    RPCServerX87CopyFloat(&typed->m_Attitude, &info.attitude);
+    typed->m_Attitude = info.attitude;
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -966,7 +966,7 @@ void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID
 void CClientImpl::SendServerSetHullStatus(unsigned int clientID, float hullStatus) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS), &packet) == 0) {
-        RPCServerX87CopyFloat(&static_cast<CSetHullStatusPacket*>(packet)->m_Value, &hullStatus);
+        static_cast<CSetHullStatusPacket*>(packet)->m_Value = hullStatus;
         PushToClient(clientID, packet->AsRaw());
     }
 }
@@ -1098,7 +1098,7 @@ void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsi
         typed->m_EquipID = item.Id;
         typed->m_ArchID = item.ArchId;
         typed->m_Count = static_cast<unsigned short>(item.Count);
-        RPCServerX87CopyFloat(&typed->m_Status, &item.Health);
+        typed->m_Status = item.Health;
         typed->m_Mission = *reinterpret_cast<const unsigned char*>(&item.bMission);
         PushToClient(clientID, packet->AsRaw());
     }
@@ -1180,7 +1180,7 @@ void CClientImpl::SendServerSetMusic(unsigned int clientID, unsigned int spaceMu
         typed->m_BattleMusic = battleMusic;
         typed->m_OverrideMusic = overrideMusic;
         typed->m_NoLoop = static_cast<unsigned char>(flag);
-        RPCServerX87CopyFloat(&typed->m_Fade, &fade);
+        typed->m_Fade = fade;
         PushToClient(clientID, packet->AsRaw());
     }
 }
@@ -1328,7 +1328,7 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
             typed->m_TextIDs[index] = textIDs[index];
         }
         typed->m_PermutationIDs = permutationIDs;
-        RPCServerX87CopyFloat(&typed->m_Duration, &duration);
+        typed->m_Duration = duration;
         typed->m_ReceiverIsOwnShip = static_cast<unsigned char>(receiverIsOwnShip);
         PushToClient(clientID, packet->AsRaw());
     }

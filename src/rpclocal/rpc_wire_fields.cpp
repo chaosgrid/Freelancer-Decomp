@@ -985,15 +985,8 @@ unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolde
     if (!stream.Reserve(8, CRPCMarshalStream::ENCODE_OVERFLOW)) {
         return stream.GetError();
     }
-    // Retail's FLD/FSTP double copy, kept so a signalling NaN is quieted as in retail.
-    const void* doubleSource = &m_Wire.serverTimeLo;
-    void* doubleDest = MarshalBuffer();
-    __asm {
-        mov eax, doubleSource
-        fld qword ptr [eax]
-        mov eax, doubleDest
-        fstp qword ptr [eax]
-    }
+    // Retail copies the double (the two dwords from serverTimeLo on) with FLD/FSTP.
+    *reinterpret_cast<double*>(MarshalBuffer()) = *reinterpret_cast<const double*>(&m_Wire.serverTimeLo);
     m_MarshalPtr += 8u;
     *outLength = stream.Length();
     RPCRecordEncodedPacket(m_PacketID, stream.Length());
