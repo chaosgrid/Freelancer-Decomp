@@ -199,12 +199,12 @@ unsigned int RPCWireEncodeCollisionGroups(CRPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups) {
     const unsigned short count = static_cast<unsigned short>(groups.size());
     if (!stream.Put(&count, 2u)) return PACKET_ENCODE_OVERFLOW;
-    if (count != 0) {
-        for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin();
-            it != groups.end(); ++it) {
-            if (!stream.Put(&it->Id, 2u)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.PutFloat(it->Health)) return PACKET_ENCODE_OVERFLOW;
-        }
+    if (count == 0)
+        return 0;
+    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin();
+        it != groups.end(); ++it) {
+        if (!stream.Put(&it->Id, 2u)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutFloat(it->Health)) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
 }
@@ -959,13 +959,14 @@ static unsigned int RPCDecodeWideString(CDAPacket& packet, wchar_t** value) {
     packet.m_MarshalCursor += byteCount;
     if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_DECODE_OVERRUN;
     *value = nullptr;
-    if (length != 0) {
-        *value = static_cast<wchar_t*>(::operator new(byteCount + 2u, std::nothrow));
-        // Native has no OOM branch. A zero-length value leaves the input pointer untouched.
-        std::memcpy(*value, source, byteCount);
-        (*value)[length] = L'\0';
-        packet.SetMarshalBuffer(source + byteCount);
-    }
+    // A zero-length value leaves the input pointer untouched.
+    if (length == 0)
+        return 0;
+    *value = static_cast<wchar_t*>(::operator new(byteCount + 2u, std::nothrow));
+    // Native has no OOM branch.
+    std::memcpy(*value, source, byteCount);
+    (*value)[length] = L'\0';
+    packet.SetMarshalBuffer(source + byteCount);
     return 0;
 }
 

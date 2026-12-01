@@ -389,13 +389,13 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     case DPN_MSGID_INDICATED_CONNECT_ABORTED:
     {
         const DPNMSG_INDICATED_CONNECT_ABORTED* const msg = static_cast<DPNMSG_INDICATED_CONNECT_ABORTED*>(msgData);
-        if (msg->pvPlayerContext != nullptr)
-        {
-            CDPMessage* const message = new CDPMessage();
-            message->m_Type = MSG_CONNECT_ABORTED;
-            message->m_Owner = msg->pvPlayerContext;
-            self->m_IncomingMsgs.Add(message);
-        }
+        if (msg->pvPlayerContext == nullptr)
+            break;
+
+        CDPMessage* const message = new CDPMessage();
+        message->m_Type = MSG_CONNECT_ABORTED;
+        message->m_Owner = msg->pvPlayerContext;
+        self->m_IncomingMsgs.Add(message);
         break;
     }
     case DPN_MSGID_SEND_COMPLETE:
@@ -410,18 +410,18 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     case DPN_MSGID_RECEIVE:
     {
         const DPNMSG_RECEIVE* const msg = static_cast<DPNMSG_RECEIVE*>(msgData);
-        if (msg->pvPlayerContext != nullptr)
-        {
-            CDPMessage* const message = new CDPMessage();
-            message->m_SenderID = msg->dpnidSender;
-            message->m_Size = msg->dwReceiveDataSize;
-            message->m_Data = msg->pReceiveData;
-            message->m_ReceiveBufferHandle = msg->hBufferHandle;
-            message->m_Owner = msg->pvPlayerContext;
-            self->m_IncomingMsgs.Add(message);
-            result = DPNSUCCESS_PENDING;
-            self->s_LastMsgReceivedTime = timeGetTime();
-        }
+        if (msg->pvPlayerContext == nullptr)
+            break;
+
+        CDPMessage* const message = new CDPMessage();
+        message->m_SenderID = msg->dpnidSender;
+        message->m_Size = msg->dwReceiveDataSize;
+        message->m_Data = msg->pReceiveData;
+        message->m_ReceiveBufferHandle = msg->hBufferHandle;
+        message->m_Owner = msg->pvPlayerContext;
+        self->m_IncomingMsgs.Add(message);
+        result = DPNSUCCESS_PENDING;
+        self->s_LastMsgReceivedTime = timeGetTime();
         break;
     }
     default:

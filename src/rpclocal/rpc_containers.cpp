@@ -19,6 +19,7 @@
 // (the slot holds the ADDRESS of the ushort).
 #include "common_misc.h"
 #include "rpc_packet_classes.h"
+#include "bit_cast.h"
 
 #include <cstddef>
 #include <cstring>
@@ -986,7 +987,7 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     // travels -- see the note on the struct.
     wire->Field_0x24c = 0;
     // src+0x244 is the float HullStatus; the sender moves its four bytes as a dword.
-    std::memcpy(&wire->hullStatusBits, &source->HullStatus, sizeof(wire->hullStatusBits));
+    wire->hullStatusBits = BitCast<unsigned int>(source->HullStatus);
     wire->numKills = static_cast<unsigned int>(source->NumKills);             // <- src+0x238
     wire->numMissionFailures = static_cast<unsigned int>(source->NumMissionFailures);   // <- src+0x240
     wire->numMissionSuccesses = static_cast<unsigned int>(source->NumMissionSuccesses);  // <- src+0x23c

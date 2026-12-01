@@ -14,6 +14,7 @@
 #include "common_goods.h"
 #include "common_misc.h" // SinglePlayer
 #include "rpc_packet_classes.h"
+#include "bit_cast.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -638,14 +639,7 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
 // ===========================================================================
 
 // payload+0x50 is declared as raw bits (the delivery path moves it as a stack dword); the
-// codec needs a float, so the bytes are copied rather than type-punned.
-static void RPCSendCommMoveFloatBits(void* dest, const void* source) {
-    unsigned char* out = static_cast<unsigned char*>(dest);
-    const unsigned char* in = static_cast<const unsigned char*>(source);
-    for (unsigned int i = 0; i < 4u; ++i) {
-        out[i] = in[i];
-    }
-}
+// codec needs a float, so the bits are copied (BitCast) rather than type-punned.
 
 // Retail quirk: the inline array is eight entries wide but both ids loops are bounded by
 // the count alone, re-read from payload+0x3c every pass and compared signed. A count above
@@ -684,8 +678,7 @@ unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
     }
     // The dword's low half only.
     stream.PutWord((unsigned short)(m_Wire.permutationIDs & 0xffffu));
-    float scaled = 0.0f;
-    RPCSendCommMoveFloatBits(&scaled, &m_Wire.durationBits);
+    const float scaled = BitCast<float>(m_Wire.durationBits);
     stream.PutQuantizedTwoStage(scaled, CRPCMarshalStream::TENTH_SCALE,
                                 CRPCMarshalStream::PERCENT_SCALE);
 
@@ -767,7 +760,7 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     if (!stream.GetQuantizedUnsigned(scaled, CRPCMarshalStream::TENTH_INV_SCALE)) {
         return stream.GetError();
     }
-    RPCSendCommMoveFloatBits(&m_Wire.durationBits, &scaled);
+    m_Wire.durationBits = BitCast<unsigned int>(scaled);
 
     if (stream.Failed()) {
         return stream.GetError();
@@ -775,23 +768,6 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     *outLength = stream.Length();
     RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
-}
-
-// ===========================================================================
-// The orientation fields below are declared as raw dwords (the payload marshallers copy
-// argument dwords into them) while the codec does FLD / FMUL / ftol on them; these two
-// convert. rpc_containers.cpp has its own static pair.
-// ===========================================================================
-static float RPCCreateBitsToFloat(unsigned int bits) {
-    float value = 0.0f;
-    memcpy(&value, &bits, sizeof(value));
-    return value;
-}
-
-static unsigned int RPCCreateFloatToBits(float value) {
-    unsigned int bits = 0;
-    memcpy(&bits, &value, sizeof(bits));
-    return bits;
 }
 
 // ===========================================================================
@@ -816,6 +792,9 @@ static unsigned int RPCCreateFloatToBits(float value) {
 //     PutBytes(payload+0x1c, 12)                FUN_06d8f510
 //     four quantized bytes, scale 127.0 out and 1/127 back, sign-extended on decode
 //
+// The orientation fields are declared as raw dwords (the payload marshallers copy argument
+// dwords into them) while the codec does FLD / FMUL / ftol on them, hence the BitCasts.
+//
 // The encoder computes its four ftol results into stack slots (two of them its own spent
 // argument slots) long before writing them; reading those stores as consecutive locals
 // would permute the quadruple.
@@ -833,13 +812,13 @@ unsigned int CServerCreateGuidedPacket::Encode(unsigned char** bufferHolder,
     stream.PutWord(m_Wire.targetSubObjID);
     stream.PutDword(m_Wire.objID);
     stream.PutBytes(&m_Wire.posXBits, 12);
-    stream.PutQuantized(RPCCreateBitsToFloat(m_Wire.orientXBits),
+    stream.PutQuantized(BitCast<float>(m_Wire.orientXBits),
                         CRPCMarshalStream::ORIENTATION_SCALE);        // > 06da8709
-    stream.PutQuantized(RPCCreateBitsToFloat(m_Wire.orientYBits),
+    stream.PutQuantized(BitCast<float>(m_Wire.orientYBits),
                         CRPCMarshalStream::ORIENTATION_SCALE);        // > 06da8738
-    stream.PutQuantized(RPCCreateBitsToFloat(m_Wire.orientZBits),
+    stream.PutQuantized(BitCast<float>(m_Wire.orientZBits),
                         CRPCMarshalStream::ORIENTATION_SCALE);        // > 06da8767
-    stream.PutQuantized(RPCCreateBitsToFloat(m_Wire.orientWBits),
+    stream.PutQuantized(BitCast<float>(m_Wire.orientWBits),
                         CRPCMarshalStream::ORIENTATION_SCALE);        // > 06da8792
 
     if (stream.Failed()) {
@@ -880,19 +859,19 @@ unsigned int CServerCreateGuidedPacket::Decode(const unsigned char* buffer,
     if (!stream.GetQuantizedSigned(quantized, CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
         return stream.GetError();
     }
-    m_Wire.orientXBits = RPCCreateFloatToBits(quantized);
+    m_Wire.orientXBits = BitCast<unsigned int>(quantized);
     if (!stream.GetQuantizedSigned(quantized, CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
         return stream.GetError();
     }
-    m_Wire.orientYBits = RPCCreateFloatToBits(quantized);
+    m_Wire.orientYBits = BitCast<unsigned int>(quantized);
     if (!stream.GetQuantizedSigned(quantized, CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
         return stream.GetError();
     }
-    m_Wire.orientZBits = RPCCreateFloatToBits(quantized);
+    m_Wire.orientZBits = BitCast<unsigned int>(quantized);
     if (!stream.GetQuantizedSigned(quantized, CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
         return stream.GetError();
     }
-    m_Wire.orientWBits = RPCCreateFloatToBits(quantized);
+    m_Wire.orientWBits = BitCast<unsigned int>(quantized);
 
     if (stream.Failed()) {
         return stream.GetError();

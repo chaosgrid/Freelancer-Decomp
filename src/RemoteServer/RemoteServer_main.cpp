@@ -49,24 +49,24 @@ namespace
     IClient* LoadClientModule(const char* modulePath)
     {
         g_ClientModule = LoadLibraryA(modulePath);
-        if (g_ClientModule != nullptr) {
-            GetClientInterfaceFn clientGetter = reinterpret_cast<GetClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetClientInterface"));
-            g_LoadedClient = clientGetter();
-            GetChatClientInterfaceFn chatGetter = reinterpret_cast<GetChatClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetChatClientInterface"));
-            g_LoadedChatClient = chatGetter();
-        }
+        if (g_ClientModule == nullptr)
+            return g_LoadedClient;
+        GetClientInterfaceFn clientGetter = reinterpret_cast<GetClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetClientInterface"));
+        g_LoadedClient = clientGetter();
+        GetChatClientInterfaceFn chatGetter = reinterpret_cast<GetChatClientInterfaceFn>(GetProcAddress(g_ClientModule, "GetChatClientInterface"));
+        g_LoadedChatClient = chatGetter();
         return g_LoadedClient;
     }
 
     // FUN_06bd1050: release the matching module reference and clear both facades.
     void UnloadClientModule()
     {
-        if (g_ClientModule != nullptr) {
-            FreeLibrary(g_ClientModule);
-            g_ClientModule = nullptr;
-            g_LoadedClient = nullptr;
-            g_LoadedChatClient = nullptr;
-        }
+        if (g_ClientModule == nullptr)
+            return;
+        FreeLibrary(g_ClientModule);
+        g_ClientModule = nullptr;
+        g_LoadedClient = nullptr;
+        g_LoadedChatClient = nullptr;
     }
 }
 
@@ -194,11 +194,11 @@ void CRemoteServerConnection::OnDisconnect()
 // LAB_06bd98e0 reports only failed DirectPlay connections to freelancer.exe.
 void CRemoteServerConnection::OnConnect(long result)
 {
-    if (result != 0) {
-        typedef void (__cdecl* HandleConnectErrorFn)(long);
-        HandleConnectErrorFn handler = reinterpret_cast<HandleConnectErrorFn>(GetProcAddress(GetModuleHandleA(nullptr), "HandleConnectError"));
-        handler(result);
-    }
+    if (result == 0)
+        return;
+    typedef void (__cdecl* HandleConnectErrorFn)(long);
+    HandleConnectErrorFn handler = reinterpret_cast<HandleConnectErrorFn>(GetProcAddress(GetModuleHandleA(nullptr), "HandleConnectError"));
+    handler(result);
 }
 
 // LAB_06bd9b30: the remote server's own slot always answers false.

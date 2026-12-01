@@ -11,6 +11,7 @@
 #include "rpc_iclient.h"        // the real 126-slot IClient / IChatClient
 #include "rpc_iserver.h"        // IServerImpl, g_Server, Get*Interface -- the exported ABI
 #include "common_misc.h"       // GiveServerRunPermission / WaitForClientRunPermission
+#include "bit_cast.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdio>
@@ -60,16 +61,7 @@ static HMODULE g_SelfModule = nullptr;
 // or the length first (CHATMSG), the caller carries that test.
 
 // The argument arrays carry raw dwords, as retail's stack frame does, so a float argument
-// travels as its bit pattern.
-static unsigned int RPCFloatBits(float value) {
-    unsigned int bits = 0;
-    const unsigned char* src = reinterpret_cast<const unsigned char*>(&value);
-    unsigned char* dst = reinterpret_cast<unsigned char*>(&bits);
-    for (unsigned int i = 0; i < 4u; ++i) {
-        dst[i] = src[i];
-    }
-    return bits;
-}
+// travels as its bit pattern (BitCast).
 
 // ---------------------------------------------------------------------------
 // ch1 0x01 FLPACKET_COMMON_UPDATEOBJECT -- sender IServerImpl::SPObjUpdate 0x06d8dc30.
@@ -498,7 +490,7 @@ void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID) {
 }
 void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
     // retail 0x06d8cf10: ch3 op 0x3b, one dword -- a float, read back with FLD
-    const unsigned int args[2] = { RPCFloatBits(hullStatus), sessionID };
+    const unsigned int args[2] = { BitCast<unsigned int>(hullStatus), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS), args, 2u);
 }
 void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID) {
@@ -522,7 +514,7 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     // retail 0x06d8d230: ch3 op 0x18
     const unsigned int args[6] = {
         archID, reinterpret_cast<unsigned int>(hardpoint), (unsigned int)count,
-        RPCFloatBits(health), static_cast<unsigned int>(mounted), sessionID
+        BitCast<unsigned int>(health), static_cast<unsigned int>(mounted), sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM), args, 6u);
 }
@@ -536,7 +528,7 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     // retail 0x06d8d300: ch3 op 0x1a
     const unsigned int args[6] = {
         (unsigned int)equipID, reinterpret_cast<unsigned int>(hardpoint), (unsigned int)count,
-        RPCFloatBits(health), static_cast<unsigned int>(mounted), sessionID
+        BitCast<unsigned int>(health), static_cast<unsigned int>(mounted), sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM), args, 6u);
 }
@@ -886,7 +878,7 @@ void IServerImpl::StopTradeRequest(unsigned int sessionID) {
 // === Slots 87-92: tail ===
 void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
     // retail 0x06d8dbf0: ch3 op 0x46, one dword -- a float, read back with FLD
-    const unsigned int args[2] = { RPCFloatBits(scale), sessionID };
+    const unsigned int args[2] = { BitCast<unsigned int>(scale), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE), args, 2u);
 }
 // Retail 0x06d8cda0: always zero, never forwarded to Server.dll.

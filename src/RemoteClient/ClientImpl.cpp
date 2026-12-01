@@ -200,18 +200,18 @@ void CClientImpl::SendCommonRequestPlayerStats(unsigned int clientID, const unsi
 void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
                                         unsigned int buttons) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), &packet) == 0)
-    {
-        CPopUpDialogPacket* typedPacket = static_cast<CPopUpDialogPacket*>(packet);
-        typedPacket->m_TitleSize = RPCGetFlattenedFmtStrSize(title);
-        typedPacket->m_TitleData = static_cast<unsigned char*>(::operator new(typedPacket->m_TitleSize, std::nothrow));
-        title.flatten(typedPacket->m_TitleData, typedPacket->m_TitleSize);
-        typedPacket->m_TextSize = RPCGetFlattenedFmtStrSize(text);
-        typedPacket->m_TextData = static_cast<unsigned char*>(::operator new(typedPacket->m_TextSize, std::nothrow));
-        text.flatten(typedPacket->m_TextData, typedPacket->m_TextSize);
-        typedPacket->m_Buttons = buttons;
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), &packet) != 0)
+        return;
+
+    CPopUpDialogPacket* typedPacket = static_cast<CPopUpDialogPacket*>(packet);
+    typedPacket->m_TitleSize = RPCGetFlattenedFmtStrSize(title);
+    typedPacket->m_TitleData = static_cast<unsigned char*>(::operator new(typedPacket->m_TitleSize, std::nothrow));
+    title.flatten(typedPacket->m_TitleData, typedPacket->m_TitleSize);
+    typedPacket->m_TextSize = RPCGetFlattenedFmtStrSize(text);
+    typedPacket->m_TextData = static_cast<unsigned char*>(::operator new(typedPacket->m_TextSize, std::nothrow));
+    text.flatten(typedPacket->m_TextData, typedPacket->m_TextSize);
+    typedPacket->m_Buttons = buttons;
+    PushToClient(clientID, packet->AsRaw());
 }
 
 void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) {

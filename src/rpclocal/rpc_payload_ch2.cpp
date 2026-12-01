@@ -17,6 +17,7 @@
 #include "common_misc.h"
 // FMineExplosion (IClient::SendServerExplodeAsteroidMine).
 #include "server_sysdb.h"
+#include "bit_cast.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -41,12 +42,9 @@
 // ---------------------------------------------------------------------------
 
 // Float fields are moved as bit patterns: retail copies them with dword MOVs, not FLD/FSTP.
-static unsigned int RPCFloatBits(const float& value) {
-    unsigned int bits = 0;
-    std::memcpy(&bits, &value, sizeof(bits));
-    return bits;
-}
-
+// Reading a float field: BitCast<unsigned int>. Writing one goes through this memcpy: the
+// assignment `out = BitCast<float>(bits)` compiles to FLD/FSTP in some deliver functions,
+// which would quiet a signalling NaN.
 static void RPCSetFloatBits(float& out, unsigned int bits) {
     std::memcpy(&out, &bits, sizeof(bits));
 }
@@ -354,19 +352,19 @@ static bool MarshalCreateMine(CServerCreateMinePacket& packet, const unsigned in
     wire.ownerID = info->OwnerId;                                  // arg +0x08
     wire.subObjID = info->SubObjId;                                 // arg +0x0c, a word
     wire.Pad_0x0e = 0;
-    wire.orientWBits = RPCFloatBits(info->Orientation.w);           // arg +0x1c
-    wire.orientXBits = RPCFloatBits(info->Orientation.x);           // arg +0x20
-    wire.orientYBits = RPCFloatBits(info->Orientation.y);           // arg +0x24
-    wire.orientZBits = RPCFloatBits(info->Orientation.z);           // arg +0x28
-    wire.posXBits = RPCFloatBits(info->Position.x);              // arg +0x10
-    wire.posYBits = RPCFloatBits(info->Position.y);              // arg +0x14
-    wire.posZBits = RPCFloatBits(info->Position.z);              // arg +0x18
-    wire.velXBits = RPCFloatBits(info->Velocity.x);              // arg +0x2c
-    wire.velYBits = RPCFloatBits(info->Velocity.y);              // arg +0x30
-    wire.velZBits = RPCFloatBits(info->Velocity.z);              // arg +0x34
-    wire.angVelXBits = RPCFloatBits(info->AngularVelocity.x);            // arg +0x38
-    wire.angVelYBits = RPCFloatBits(info->AngularVelocity.y);            // arg +0x3c
-    wire.angVelZBits = RPCFloatBits(info->AngularVelocity.z);            // arg +0x40
+    wire.orientWBits = BitCast<unsigned int>(info->Orientation.w);           // arg +0x1c
+    wire.orientXBits = BitCast<unsigned int>(info->Orientation.x);           // arg +0x20
+    wire.orientYBits = BitCast<unsigned int>(info->Orientation.y);           // arg +0x24
+    wire.orientZBits = BitCast<unsigned int>(info->Orientation.z);           // arg +0x28
+    wire.posXBits = BitCast<unsigned int>(info->Position.x);              // arg +0x10
+    wire.posYBits = BitCast<unsigned int>(info->Position.y);              // arg +0x14
+    wire.posZBits = BitCast<unsigned int>(info->Position.z);              // arg +0x18
+    wire.velXBits = BitCast<unsigned int>(info->Velocity.x);              // arg +0x2c
+    wire.velYBits = BitCast<unsigned int>(info->Velocity.y);              // arg +0x30
+    wire.velZBits = BitCast<unsigned int>(info->Velocity.z);              // arg +0x34
+    wire.angVelXBits = BitCast<unsigned int>(info->AngularVelocity.x);            // arg +0x38
+    wire.angVelYBits = BitCast<unsigned int>(info->AngularVelocity.y);            // arg +0x3c
+    wire.angVelZBits = BitCast<unsigned int>(info->AngularVelocity.z);            // arg +0x40
     wire.ownerPlayer = info->OwnerPlayer;                               // arg +0x44
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
@@ -492,9 +490,9 @@ static bool MarshalFourDwordsByRef(CServerExplodeAsteroidMinePacket& packet,
     const FMineExplosion* info = reinterpret_cast<const FMineExplosion*>(args[1]);
     PayloadServerExplodeAsteroidMine* wire = &packet.m_Wire;
     wire->mineID = info->MineId;
-    wire->offsetXBits = RPCFloatBits(info->Offset.x);
-    wire->offsetYBits = RPCFloatBits(info->Offset.y);
-    wire->offsetZBits = RPCFloatBits(info->Offset.z);
+    wire->offsetXBits = BitCast<unsigned int>(info->Offset.x);
+    wire->offsetYBits = BitCast<unsigned int>(info->Offset.y);
+    wire->offsetZBits = BitCast<unsigned int>(info->Offset.z);
     return true;
 }
 
@@ -1463,22 +1461,22 @@ static bool MarshalCreateLoot(CServerCreateLootPacket& packet, const unsigned in
         RPCLootWireRecord out;
         out.lootID = in.LootId;                                        // record +0x00
         out.contentsNickname = in.ContentsNickname;                              // record +0x04
-        out.contentsHitPtsBits = RPCFloatBits(in.ContentsHitPts);               // record +0x08
+        out.contentsHitPtsBits = BitCast<unsigned int>(in.ContentsHitPts);               // record +0x08
         out.units = (unsigned short)(in.Units & 0xffffu);             // record +0x0c, a word
         out.Pad_0x0e = 0;
         out.containerNickname = in.ContainerNickname;                             // record +0x10
-        out.hitPtsBits = RPCFloatBits(in.HitPts);                       // record +0x14
+        out.hitPtsBits = BitCast<unsigned int>(in.HitPts);                       // record +0x14
         out.nameOverride = in.NameOverride;                                  // record +0x18
-        out.posXBits = RPCFloatBits(in.Position.x);                   // record +0x1c
-        out.posYBits = RPCFloatBits(in.Position.y);                   // record +0x20
-        out.posZBits = RPCFloatBits(in.Position.z);                   // record +0x24
-        out.velXBits = RPCFloatBits(in.Velocity.x);                   // record +0x38
-        out.velYBits = RPCFloatBits(in.Velocity.y);                   // record +0x3c
-        out.velZBits = RPCFloatBits(in.Velocity.z);                   // record +0x40
-        out.orientWBits = RPCFloatBits(in.Orientation.w);                // record +0x28
-        out.orientYBits = RPCFloatBits(in.Orientation.y);   // record +0x30 -- the transposed pair, see the header
-        out.orientXBits = RPCFloatBits(in.Orientation.x);   // record +0x2c
-        out.orientZBits = RPCFloatBits(in.Orientation.z);                // record +0x34
+        out.posXBits = BitCast<unsigned int>(in.Position.x);                   // record +0x1c
+        out.posYBits = BitCast<unsigned int>(in.Position.y);                   // record +0x20
+        out.posZBits = BitCast<unsigned int>(in.Position.z);                   // record +0x24
+        out.velXBits = BitCast<unsigned int>(in.Velocity.x);                   // record +0x38
+        out.velYBits = BitCast<unsigned int>(in.Velocity.y);                   // record +0x3c
+        out.velZBits = BitCast<unsigned int>(in.Velocity.z);                   // record +0x40
+        out.orientWBits = BitCast<unsigned int>(in.Orientation.w);                // record +0x28
+        out.orientYBits = BitCast<unsigned int>(in.Orientation.y);   // record +0x30 -- the transposed pair, see the header
+        out.orientXBits = BitCast<unsigned int>(in.Orientation.x);   // record +0x2c
+        out.orientZBits = BitCast<unsigned int>(in.Orientation.z);                // record +0x34
         out.markedBy = in.bMarkedBy;                                     // record +0x46
         out.temporary = in.bTemporary;                                    // record +0x45
         out.Pad_0x46[0] = 0;
@@ -1578,19 +1576,19 @@ static bool MarshalCreateCounter(CServerCreateCounterPacket& packet,
     wire.ownerID = source->OwnerId;                                // arg +0x08
     wire.subObjID = source->SubObjId;                               // arg +0x0c, a word
     wire.Pad_0x12 = 0;
-    wire.orientWBits = RPCFloatBits(source->Orientation.w);         // arg +0x1c
-    wire.orientXBits = RPCFloatBits(source->Orientation.x);         // arg +0x20
-    wire.orientYBits = RPCFloatBits(source->Orientation.y);         // arg +0x24
-    wire.orientZBits = RPCFloatBits(source->Orientation.z);         // arg +0x28
-    wire.posXBits = RPCFloatBits(source->Position.x);            // arg +0x10
-    wire.posYBits = RPCFloatBits(source->Position.y);            // arg +0x14
-    wire.posZBits = RPCFloatBits(source->Position.z);            // arg +0x18
-    wire.velXBits = RPCFloatBits(source->Velocity.x);            // arg +0x2c
-    wire.velYBits = RPCFloatBits(source->Velocity.y);            // arg +0x30
-    wire.velZBits = RPCFloatBits(source->Velocity.z);            // arg +0x34
-    wire.angVelXBits = RPCFloatBits(source->AngularVelocity.x);          // arg +0x38
-    wire.angVelYBits = RPCFloatBits(source->AngularVelocity.y);          // arg +0x3c
-    wire.angVelZBits = RPCFloatBits(source->AngularVelocity.z);          // arg +0x40
+    wire.orientWBits = BitCast<unsigned int>(source->Orientation.w);         // arg +0x1c
+    wire.orientXBits = BitCast<unsigned int>(source->Orientation.x);         // arg +0x20
+    wire.orientYBits = BitCast<unsigned int>(source->Orientation.y);         // arg +0x24
+    wire.orientZBits = BitCast<unsigned int>(source->Orientation.z);         // arg +0x28
+    wire.posXBits = BitCast<unsigned int>(source->Position.x);            // arg +0x10
+    wire.posYBits = BitCast<unsigned int>(source->Position.y);            // arg +0x14
+    wire.posZBits = BitCast<unsigned int>(source->Position.z);            // arg +0x18
+    wire.velXBits = BitCast<unsigned int>(source->Velocity.x);            // arg +0x2c
+    wire.velYBits = BitCast<unsigned int>(source->Velocity.y);            // arg +0x30
+    wire.velZBits = BitCast<unsigned int>(source->Velocity.z);            // arg +0x34
+    wire.angVelXBits = BitCast<unsigned int>(source->AngularVelocity.x);          // arg +0x38
+    wire.angVelYBits = BitCast<unsigned int>(source->AngularVelocity.y);          // arg +0x3c
+    wire.angVelZBits = BitCast<unsigned int>(source->AngularVelocity.z);          // arg +0x40
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 

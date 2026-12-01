@@ -7,6 +7,7 @@
 #include "rpc_containers.h"
 #include "rpc_payloads.h"
 #include "rpc_packet_classes.h"
+#include "bit_cast.h"
 
 #include <new>
 #include <cstring>
@@ -201,7 +202,7 @@ unsigned int CClientObjectCollisionPacket::Encode(unsigned char** bufferHolder,
     stream.PutDword(m_Wire.targetObjectID);
     stream.PutWord(m_Wire.targetSubObjID);
     // FLD/FSTP in retail.
-    stream.PutFloat(*reinterpret_cast<const float*>(&m_Wire.damageBits));
+    stream.PutFloat(BitCast<float>(m_Wire.damageBits));
     if (stream.Failed()) {
         return stream.GetError();
     }

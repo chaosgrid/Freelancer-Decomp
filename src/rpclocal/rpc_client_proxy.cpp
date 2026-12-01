@@ -14,6 +14,7 @@
 #include "rpc_iclient_args.h"
 #include "server_types.h"
 #include "common_reputation.h"  // Costume, by value in SendServerSendComm
+#include "bit_cast.h"
 
 #include <cstdint>
 #include <cstring>
@@ -34,7 +35,7 @@
 // rpc_payload_ch2.cpp, whose Marshal side reads the sender's arguments as the retail stack
 // image -- one dword per argument slot, a by-reference or pointer argument as its address, a
 // by-value Costume as its thirteen dwords. Each slot converts its typed arguments into that
-// image (RPCArgAddress / RPCArgPointer / RPCArgFloatBits).
+// image (RPCArgAddress / RPCArgPointer, BitCast for a float).
 
 // ---------------------------------------------------------------------------
 // IClient's special members are declared out of line (retail rpclocal exports
@@ -65,12 +66,6 @@ static unsigned int RPCArgAddress(const T& value) {
 
 static unsigned int RPCArgPointer(const void* value) {
     return static_cast<unsigned int>(reinterpret_cast<uintptr_t>(value));
-}
-
-static unsigned int RPCArgFloatBits(const float& value) {
-    unsigned int bits = 0;
-    std::memcpy(&bits, &value, sizeof(bits));
-    return bits;
 }
 
 // A Costume by value occupies thirteen argument dwords (0x06d88fc0 pops 0x5c bytes).
@@ -377,7 +372,7 @@ public:
     // +0x058  0x06d88420  ch2 op 0x49  FLPACKET_SERVER_SETHULLSTATUS
     // The codec copies the argument slot's bits.
     void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override {
-        const unsigned int args[2] = { clientID, RPCArgFloatBits(hullStatus) };
+        const unsigned int args[2] = { clientID, BitCast<unsigned int>(hullStatus) };
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS), args, 2);
     }
 
@@ -686,7 +681,7 @@ public:
         args[18] = RPCArgPointer(textIDs);
         args[19] = static_cast<unsigned int>(textCount);
         args[20] = permutationIDs;
-        args[21] = RPCArgFloatBits(duration);
+        args[21] = BitCast<unsigned int>(duration);
         // The sender keeps one byte of this slot (06d890db); a bool argument is 0 or 1.
         args[22] = receiverIsOwnShip ? 1u : 0u;
         args[23] = (unsigned int)(uintptr_t)_ReturnAddress();
@@ -1046,7 +1041,7 @@ public:
                             unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                             float fade) override {
         const unsigned int args[7] = { clientID, spaceMusic, dangerMusic, battleMusic, overrideMusic,
-                                       flag ? 1u : 0u, RPCArgFloatBits(fade) };
+                                       flag ? 1u : 0u, BitCast<unsigned int>(fade) };
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC), args, 7);
     }
 

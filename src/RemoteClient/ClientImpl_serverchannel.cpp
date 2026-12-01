@@ -69,13 +69,13 @@ static RPCServerCostumeBlock* RPCServerCostumeBlockFromCostume(const Costume& so
     block->leftHand = source.PartIds[2];
     block->rightHand = source.PartIds[3];
     block->count = static_cast<int>(source.AccessoryCount);
-    if (static_cast<unsigned int>(block->count) != 0) {
-        block->ids = static_cast<unsigned int*>(
-            ::operator new(static_cast<unsigned int>(block->count) << 2, std::nothrow));
-        const unsigned int* sourceIDs = &source.AccessoryIds[0];
-        for (unsigned int index = 0; index < static_cast<unsigned int>(block->count); ++index) {
-            block->ids[index] = sourceIDs[index];
-        }
+    if (static_cast<unsigned int>(block->count) == 0)
+        return block;
+    block->ids = static_cast<unsigned int*>(
+        ::operator new(static_cast<unsigned int>(block->count) << 2, std::nothrow));
+    const unsigned int* sourceIDs = &source.AccessoryIds[0];
+    for (unsigned int index = 0; index < static_cast<unsigned int>(block->count); ++index) {
+        block->ids[index] = sourceIDs[index];
     }
     return block;
 }
@@ -524,14 +524,14 @@ void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, con
 void CClientImpl::SendServerSetMissionObjectiveState(const unsigned int& clientID,
                                                      const ServerMissionObjectiveStateInfo& info) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE), &packet) == 0) {
-        CServerSetMissionObjectiveStatePacket* typed =
-            static_cast<CServerSetMissionObjectiveStatePacket*>(packet);
-        typed->m_MissionID = info.missionID;
-        typed->m_ObjectiveIndex = info.objectiveIndex;
-        typed->m_State = static_cast<unsigned short>(info.state);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE), &packet) != 0)
+        return;
+    CServerSetMissionObjectiveStatePacket* typed =
+        static_cast<CServerSetMissionObjectiveStatePacket*>(packet);
+    typed->m_MissionID = info.missionID;
+    typed->m_ObjectiveIndex = info.objectiveIndex;
+    typed->m_State = static_cast<unsigned short>(info.state);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b36500, IClient +0xf8: REQUESTSPACESCRIPT 0x32. +0x20 = [info], +0x28..+0x30 =
@@ -562,16 +562,16 @@ void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const Serv
 void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID,
                                                     const ServerReplaceMissionObjectiveInfo& info) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE), &packet) == 0) {
-        CServerReplaceMissionObjectivePacket* typed =
-            static_cast<CServerReplaceMissionObjectivePacket*>(packet);
-        typed->m_MissionID = info.missionID;
-        typed->m_ObjectiveIndex = info.objectiveIndex;
-        typed->m_TextSize = RPCGetFlattenedFmtStrSize(info.text);
-        typed->m_TextData = static_cast<unsigned char*>(::operator new(typed->m_TextSize, std::nothrow));
-        info.text.flatten(typed->m_TextData, typed->m_TextSize);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE), &packet) != 0)
+        return;
+    CServerReplaceMissionObjectivePacket* typed =
+        static_cast<CServerReplaceMissionObjectivePacket*>(packet);
+    typed->m_MissionID = info.missionID;
+    typed->m_ObjectiveIndex = info.objectiveIndex;
+    typed->m_TextSize = RPCGetFlattenedFmtStrSize(info.text);
+    typed->m_TextData = static_cast<unsigned char*>(::operator new(typed->m_TextSize, std::nothrow));
+    info.text.flatten(typed->m_TextData, typed->m_TextSize);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b36ae0, IClient +0x120: SETMISSIONOBJECTIVES 0x35. +0x20 = [info], +0x24 = byte
@@ -581,33 +581,33 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
 void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
                                                  const ServerSetMissionObjectivesInfo& info) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES), &packet) == 0) {
-        CServerSetMissionObjectivesPacket* typed =
-            static_cast<CServerSetMissionObjectivesPacket*>(packet);
-        typed->m_MissionID = info.missionID;
-        typed->m_MissionType = info.missionType;
-        typed->m_TextA.m_Size = RPCGetFlattenedFmtStrSize(info.textA);
-        typed->m_TextA.m_Data = static_cast<unsigned char*>(::operator new(typed->m_TextA.m_Size, std::nothrow));
-        info.textA.flatten(typed->m_TextA.m_Data, typed->m_TextA.m_Size);
-        typed->m_TextB.m_Size = RPCGetFlattenedFmtStrSize(info.textB);
-        typed->m_TextB.m_Data = static_cast<unsigned char*>(::operator new(typed->m_TextB.m_Size, std::nothrow));
-        info.textB.flatten(typed->m_TextB.m_Data, typed->m_TextB.m_Size);
-        for (unsigned int index = 0; index < info.count; ++index) {
-            RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
-                ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));
-            if (record != nullptr) {
-                record->size = 0;
-                record->data = nullptr;
-            }
-            const ServerMissionObjectiveEntry& entry = info.entries[index];
-            record->state = static_cast<unsigned char>(entry.state);
-            record->size = RPCGetFlattenedFmtStrSize(entry.text);
-            record->data = static_cast<unsigned char*>(::operator new(record->size, std::nothrow));
-            entry.text.flatten(record->data, record->size);
-            typed->PushObjective(record);
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES), &packet) != 0)
+        return;
+    CServerSetMissionObjectivesPacket* typed =
+        static_cast<CServerSetMissionObjectivesPacket*>(packet);
+    typed->m_MissionID = info.missionID;
+    typed->m_MissionType = info.missionType;
+    typed->m_TextA.m_Size = RPCGetFlattenedFmtStrSize(info.textA);
+    typed->m_TextA.m_Data = static_cast<unsigned char*>(::operator new(typed->m_TextA.m_Size, std::nothrow));
+    info.textA.flatten(typed->m_TextA.m_Data, typed->m_TextA.m_Size);
+    typed->m_TextB.m_Size = RPCGetFlattenedFmtStrSize(info.textB);
+    typed->m_TextB.m_Data = static_cast<unsigned char*>(::operator new(typed->m_TextB.m_Size, std::nothrow));
+    info.textB.flatten(typed->m_TextB.m_Data, typed->m_TextB.m_Size);
+    for (unsigned int index = 0; index < info.count; ++index) {
+        RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
+            ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));
+        if (record != nullptr) {
+            record->size = 0;
+            record->data = nullptr;
         }
-        PushToClient(clientID, packet->AsRaw());
+        const ServerMissionObjectiveEntry& entry = info.entries[index];
+        record->state = static_cast<unsigned char>(entry.state);
+        record->size = RPCGetFlattenedFmtStrSize(entry.text);
+        record->data = static_cast<unsigned char*>(::operator new(record->size, std::nothrow));
+        entry.text.flatten(record->data, record->size);
+        typed->PushObjective(record);
     }
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b340c0, IClient +0x6c: SETREMOVEITEM. +0x28 = removeResult, +0x20 =
@@ -806,11 +806,11 @@ void CClientImpl::SendServerSetNumKills(const unsigned int& clientID, int numKil
 // RC 06b36d50, IClient +0x13c: SETMISSIONSUCCESSES. Client id by reference.
 void CClientImpl::SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES), &packet) == 0) {
-        static_cast<CServerSetMissionSuccessesPacket*>(packet)->m_Value =
-            static_cast<unsigned int>(numSuccesses);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES), &packet) != 0)
+        return;
+    static_cast<CServerSetMissionSuccessesPacket*>(packet)->m_Value =
+        static_cast<unsigned int>(numSuccesses);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b35ef0, IClient +0x1b4: SCANNOTIFY. +0x20 = scannerID, +0x24 = goodID.
@@ -887,32 +887,32 @@ void CClientImpl::SendServerCreateMine(unsigned int clientID, const FServerCreat
 // packet (06b3f6c0) and freed after the send; m_Attitude = [info+4] as an integer.
 void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION), &packet) == 0) {
-        CServerSetReputationPacket* typed = static_cast<CServerSetReputationPacket*>(packet);
-        typed->m_Target = static_cast<unsigned int>(info.vibeHandle);
-        typed->m_Affiliation = info.affiliation;
-        typed->m_NameA.m_Size = RPCGetFlattenedFmtStrSize(info.nameA);
-        typed->m_NameA.m_Data = static_cast<unsigned char*>(::operator new(typed->m_NameA.m_Size, std::nothrow));
-        info.nameA.flatten(typed->m_NameA.m_Data, typed->m_NameA.m_Size);
-        typed->m_NameB.m_Size = RPCGetFlattenedFmtStrSize(info.nameB);
-        typed->m_NameB.m_Data = static_cast<unsigned char*>(::operator new(typed->m_NameB.m_Size, std::nothrow));
-        info.nameB.flatten(typed->m_NameB.m_Data, typed->m_NameB.m_Size);
-        typed->SetDisplayName(info.displayName,
-            static_cast<unsigned int>(std::wcslen(info.displayName)));
-        std::list< ::Reputation::Relation*> local;
-        for (unsigned short index = 0; index < info.relationCount; ++index) {
-            ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
-                ::operator new(sizeof(::Reputation::Relation), std::nothrow));
-            copy->GroupId = info.relations[index].GroupId;
-            std::memcpy(&copy->Feeling, &info.relations[index].Feeling, 4u);
-            local.push_back(copy);
-        }
-        RPCServerRelationListAppendCopy(typed->m_Relations, local);
-        std::memcpy(&typed->m_Attitude, &info.attitude, 4u);
-        PushToClient(clientID, packet->AsRaw());
-        for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
-            if (*it != nullptr) ::operator delete(*it);
-        }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION), &packet) != 0)
+        return;
+    CServerSetReputationPacket* typed = static_cast<CServerSetReputationPacket*>(packet);
+    typed->m_Target = static_cast<unsigned int>(info.vibeHandle);
+    typed->m_Affiliation = info.affiliation;
+    typed->m_NameA.m_Size = RPCGetFlattenedFmtStrSize(info.nameA);
+    typed->m_NameA.m_Data = static_cast<unsigned char*>(::operator new(typed->m_NameA.m_Size, std::nothrow));
+    info.nameA.flatten(typed->m_NameA.m_Data, typed->m_NameA.m_Size);
+    typed->m_NameB.m_Size = RPCGetFlattenedFmtStrSize(info.nameB);
+    typed->m_NameB.m_Data = static_cast<unsigned char*>(::operator new(typed->m_NameB.m_Size, std::nothrow));
+    info.nameB.flatten(typed->m_NameB.m_Data, typed->m_NameB.m_Size);
+    typed->SetDisplayName(info.displayName,
+        static_cast<unsigned int>(std::wcslen(info.displayName)));
+    std::list< ::Reputation::Relation*> local;
+    for (unsigned short index = 0; index < info.relationCount; ++index) {
+        ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
+            ::operator new(sizeof(::Reputation::Relation), std::nothrow));
+        copy->GroupId = info.relations[index].GroupId;
+        std::memcpy(&copy->Feeling, &info.relations[index].Feeling, 4u);
+        local.push_back(copy);
+    }
+    RPCServerRelationListAppendCopy(typed->m_Relations, local);
+    std::memcpy(&typed->m_Attitude, &info.attitude, 4u);
+    PushToClient(clientID, packet->AsRaw());
+    for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
+        if (*it != nullptr) ::operator delete(*it);
     }
 }
 
@@ -921,22 +921,22 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
 // [info+0x10]) and deep-copied (06b43da0).
 void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS), &packet) == 0) {
-        CServerSetGroupFeelingsPacket* typed = static_cast<CServerSetGroupFeelingsPacket*>(packet);
-        typed->SetName(info.name, static_cast<unsigned int>(std::strlen(info.name)) + 1u);
-        std::list< ::Reputation::Relation*> local;
-        for (unsigned short index = 0; index < info.relationCount; ++index) {
-            ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
-                ::operator new(sizeof(::Reputation::Relation), std::nothrow));
-            copy->GroupId = info.relations[index].GroupId;
-            std::memcpy(&copy->Feeling, &info.relations[index].Feeling, 4u);
-            local.push_back(copy);
-        }
-        RPCServerRelationListAppendCopy(typed->m_Relations, local);
-        PushToClient(clientID, packet->AsRaw());
-        for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
-            if (*it != nullptr) ::operator delete(*it);
-        }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS), &packet) != 0)
+        return;
+    CServerSetGroupFeelingsPacket* typed = static_cast<CServerSetGroupFeelingsPacket*>(packet);
+    typed->SetName(info.name, static_cast<unsigned int>(std::strlen(info.name)) + 1u);
+    std::list< ::Reputation::Relation*> local;
+    for (unsigned short index = 0; index < info.relationCount; ++index) {
+        ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
+            ::operator new(sizeof(::Reputation::Relation), std::nothrow));
+        copy->GroupId = info.relations[index].GroupId;
+        std::memcpy(&copy->Feeling, &info.relations[index].Feeling, 4u);
+        local.push_back(copy);
+    }
+    RPCServerRelationListAppendCopy(typed->m_Relations, local);
+    PushToClient(clientID, packet->AsRaw());
+    for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
+        if (*it != nullptr) ::operator delete(*it);
     }
 }
 
@@ -945,16 +945,16 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
 void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                                     const EquipDescVector& cargo, unsigned char flag) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE), &packet) == 0) {
-        CServerRemoteObjectCargoUpdatePacket* typed =
-            static_cast<CServerRemoteObjectCargoUpdatePacket*>(packet);
-        typed->m_Flag = flag;
-        typed->m_ObjectID = objectID;
-        CRPCServerEquipHandle handle;
-        RPCServerEquipHandleFromVector(&cargo, &handle, false);
-        typed->AssignEquipment(handle);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE), &packet) != 0)
+        return;
+    CServerRemoteObjectCargoUpdatePacket* typed =
+        static_cast<CServerRemoteObjectCargoUpdatePacket*>(packet);
+    typed->m_Flag = flag;
+    typed->m_ObjectID = objectID;
+    CRPCServerEquipHandle handle;
+    RPCServerEquipHandleFromVector(&cargo, &handle, false);
+    typed->AssignEquipment(handle);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // ===== end SERVER 0x20..0x3f =====
@@ -974,24 +974,24 @@ void CClientImpl::SendServerSetHullStatus(unsigned int clientID, float hullStatu
 // RC 06b34540, 0x5a GFMISSIONVENDORWHYEMPTY, by value: the low byte of reason.
 void CClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY), &packet) == 0) {
-        static_cast<CServerGFMissionVendorWhyEmptyPacket*>(packet)->m_Value =
-            static_cast<unsigned char>(reason);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY), &packet) != 0)
+        return;
+    static_cast<CServerGFMissionVendorWhyEmptyPacket*>(packet)->m_Value =
+        static_cast<unsigned char>(reason);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b362c0, 0x4a SETGUIDEDTARGET, by value: guidedID, targetID, low word of the third.
 void CClientImpl::SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                             unsigned short targetSubObjID) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET), &packet) == 0) {
-        CServerSetGuidedTargetPacket* typed = static_cast<CServerSetGuidedTargetPacket*>(packet);
-        typed->m_GuidedID = guidedID;
-        typed->m_TargetID = targetID;
-        typed->m_TargetSubObjID = targetSubObjID;
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET), &packet) != 0)
+        return;
+    CServerSetGuidedTargetPacket* typed = static_cast<CServerSetGuidedTargetPacket*>(packet);
+    typed->m_GuidedID = guidedID;
+    typed->m_TargetID = targetID;
+    typed->m_TargetSubObjID = targetSubObjID;
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b34710, 0x51 USE_ITEM, by value.
@@ -1053,38 +1053,38 @@ void CClientImpl::SendServerMarkObj(const unsigned int& clientID, unsigned int o
 void CClientImpl::SendServerCfgInterfaceNotification(const unsigned int& clientID,
                                                      const PayloadServerCfgInterfaceNotification& info) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION), &packet) == 0) {
-        CServerCfgInterfaceNotificationPacket* typed =
-            static_cast<CServerCfgInterfaceNotificationPacket*>(packet);
-        typed->m_NotifType = info.notifType;
-        typed->m_Param = info.param;
-        typed->m_Enable = info.enable;
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION), &packet) != 0)
+        return;
+    CServerCfgInterfaceNotificationPacket* typed =
+        static_cast<CServerCfgInterfaceNotificationPacket*>(packet);
+    typed->m_NotifType = info.notifType;
+    typed->m_Param = info.param;
+    typed->m_Enable = info.enable;
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b36d90, 0x40 SETMISSIONFAILURES, BY REF.
 void CClientImpl::SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES), &packet) == 0) {
-        static_cast<CServerSetMissionFailuresPacket*>(packet)->m_Value =
-            static_cast<unsigned int>(numFailures);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES), &packet) != 0)
+        return;
+    static_cast<CServerSetMissionFailuresPacket*>(packet)->m_Value =
+        static_cast<unsigned int>(numFailures);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b364a0, 0x44 REQUEST_RETURNED, BY REF: shipID and the low bytes of the last three.
 void CClientImpl::SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
                                             int response, int extra) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REQUEST_RETURNED), &packet) == 0) {
-        CServerRequestReturnedPacket* typed = static_cast<CServerRequestReturnedPacket*>(packet);
-        typed->m_ObjectID = shipID;
-        typed->m_RequestType = static_cast<unsigned char>(requestType);
-        typed->m_Response = static_cast<unsigned char>(response);
-        typed->m_DockPort = static_cast<unsigned char>(extra);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REQUEST_RETURNED), &packet) != 0)
+        return;
+    CServerRequestReturnedPacket* typed = static_cast<CServerRequestReturnedPacket*>(packet);
+    typed->m_ObjectID = shipID;
+    typed->m_RequestType = static_cast<unsigned char>(requestType);
+    typed->m_Response = static_cast<unsigned char>(response);
+    typed->m_DockPort = static_cast<unsigned char>(extra);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b37bb0, 0x55 OBJECTCARGOUPDATE, BY REF: objectID, then EquipDesc word +0x02, dword +0x04,
@@ -1092,16 +1092,16 @@ void CClientImpl::SendServerRequestReturned(const unsigned int& clientID, unsign
 void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                               const EquipDesc& item) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE), &packet) == 0) {
-        CServerObjectCargoUpdatePacket* typed = static_cast<CServerObjectCargoUpdatePacket*>(packet);
-        typed->m_ObjectID = objectID;
-        typed->m_EquipID = item.Id;
-        typed->m_ArchID = item.ArchId;
-        typed->m_Count = static_cast<unsigned short>(item.Count);
-        typed->m_Status = item.Health;
-        typed->m_Mission = *reinterpret_cast<const unsigned char*>(&item.bMission);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE), &packet) != 0)
+        return;
+    CServerObjectCargoUpdatePacket* typed = static_cast<CServerObjectCargoUpdatePacket*>(packet);
+    typed->m_ObjectID = objectID;
+    typed->m_EquipID = item.Id;
+    typed->m_ArchID = item.ArchId;
+    typed->m_Count = static_cast<unsigned short>(item.Count);
+    typed->m_Status = item.Health;
+    typed->m_Mission = *reinterpret_cast<const unsigned char*>(&item.bMission);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b37c30, 0x41 BURNFUSE, BY REF: every field an integer move (the two floats included).
@@ -1173,16 +1173,16 @@ void CClientImpl::SendServerSetMusic(unsigned int clientID, unsigned int spaceMu
                                      unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                                      float fade) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC), &packet) == 0) {
-        CServerSetMusicPacket* typed = static_cast<CServerSetMusicPacket*>(packet);
-        typed->m_SpaceMusic = spaceMusic;
-        typed->m_DangerMusic = dangerMusic;
-        typed->m_BattleMusic = battleMusic;
-        typed->m_OverrideMusic = overrideMusic;
-        typed->m_NoLoop = static_cast<unsigned char>(flag);
-        typed->m_Fade = fade;
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC), &packet) != 0)
+        return;
+    CServerSetMusicPacket* typed = static_cast<CServerSetMusicPacket*>(packet);
+    typed->m_SpaceMusic = spaceMusic;
+    typed->m_DangerMusic = dangerMusic;
+    typed->m_BattleMusic = battleMusic;
+    typed->m_OverrideMusic = overrideMusic;
+    typed->m_NoLoop = static_cast<unsigned char>(flag);
+    typed->m_Fade = fade;
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b381a0, 0x58 CANCEL_MUSIC, by value: header only.
@@ -1206,15 +1206,15 @@ void CClientImpl::SendServerPlaySoundEffect(unsigned int clientID, unsigned int 
 // setter 06b42f40, +0x28 = BaseHint::Kind, CleanUp (vtable +0xc) before the send.
 void CClientImpl::SendServerLoadHint(const unsigned int& clientID, BaseHint* hint) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LOADHINT), &packet) == 0) {
-        CServerLoadHintPacket* typed = static_cast<CServerLoadHintPacket*>(packet);
-        unsigned char* serialized = nullptr;
-        const unsigned int serializedSize = hint->Serialize(&serialized);
-        typed->SetData(serialized, serializedSize);
-        typed->m_Kind = hint->Kind;
-        hint->CleanUp(serialized);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LOADHINT), &packet) != 0)
+        return;
+    CServerLoadHintPacket* typed = static_cast<CServerLoadHintPacket*>(packet);
+    unsigned char* serialized = nullptr;
+    const unsigned int serializedSize = hint->Serialize(&serialized);
+    typed->SetData(serialized, serializedSize);
+    typed->m_Kind = hint->Kind;
+    hint->CleanUp(serialized);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b35f40, 0x4e SETDIRECTIVE, BY REF: copied field by field (padding bytes not copied).
@@ -1230,13 +1230,13 @@ void CClientImpl::SendServerSetDirective(const unsigned int& clientID, const Pay
 void CClientImpl::SendServerPlayerListAdd(unsigned int clientID, const wchar_t* name, unsigned int playerID,
                                           bool alreadyPresent) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST), &packet) == 0) {
-        CServerPlayerListPacket* typed = static_cast<CServerPlayerListPacket*>(packet);
-        typed->m_Kind = PLAYER_LIST_KIND_ENTRY;
-        typed->m_AlreadyPresent = static_cast<unsigned char>(alreadyPresent);
-        typed->SetEntry(name, playerID);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST), &packet) != 0)
+        return;
+    CServerPlayerListPacket* typed = static_cast<CServerPlayerListPacket*>(packet);
+    typed->m_Kind = PLAYER_LIST_KIND_ENTRY;
+    typed->m_AlreadyPresent = static_cast<unsigned char>(alreadyPresent);
+    typed->SetEntry(name, playerID);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b38020, 0x52 PLAYERLIST m_Kind 2, by value.
@@ -1285,53 +1285,53 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
                                      const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                      float duration, bool receiverIsOwnShip) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDCOMM), &packet) == 0) {
-        CServerSendCommPacket* typed = static_cast<CServerSendCommPacket*>(packet);
-        typed->m_SenderID = senderID;
-        typed->m_ReceiverID = receiverID;
-        typed->m_VoiceID = voiceID;
-        // The retail frame image as raw dwords: the costume local, the return-address slot,
-        // then the 23 argument dwords (the costume a second time among them). The pointer,
-        // float and bool arguments enter as their stack-slot bits; the bool's slot holds 0/1
-        // here where retail's upper three bytes are whatever its caller pushed (frame[36] is
-        // read only at a count of 33).
-        static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords");
-        unsigned int frame[37];
-        std::memcpy(&frame[0], &commCostume, sizeof(Costume));
-        frame[13] = 0u;
-        frame[14] = clientID;
-        frame[15] = senderID;
-        frame[16] = receiverID;
-        frame[17] = voiceID;
-        std::memcpy(&frame[18], &commCostume, sizeof(Costume));
-        frame[31] = captionIDs;
-        frame[32] = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(textIDs));
-        frame[33] = static_cast<unsigned int>(textCount);
-        frame[34] = permutationIDs;
-        std::memcpy(&frame[35], &duration, sizeof(float));
-        frame[36] = static_cast<unsigned int>(receiverIsOwnShip);
-        typed->m_Body.PartIds[0] = commCostume.PartIds[0];
-        typed->m_Body.PartIds[1] = commCostume.PartIds[1];
-        typed->m_Body.PartIds[2] = commCostume.PartIds[2];
-        typed->m_Body.PartIds[3] = commCostume.PartIds[3];
-        typed->m_Body.AccessoryCount = commCostume.AccessoryCount;
-        unsigned int* ids = &typed->m_Body.AccessoryIds[0];
-        for (int index = 0; index < static_cast<int>(typed->m_Body.AccessoryCount); ++index) {
-            ids[index] = frame[4 + index];
-        }
-        typed->m_CaptionIDs = captionIDs;
-        if (typed->m_TextIDs != nullptr) ::operator delete(typed->m_TextIDs);
-        typed->m_TextIDs = static_cast<unsigned int*>(
-            ::operator new(static_cast<unsigned int>(textCount) * 4u, std::nothrow));
-        typed->m_TextCount = static_cast<signed char>(textCount);
-        for (int index = 0; index < textCount; ++index) {
-            typed->m_TextIDs[index] = textIDs[index];
-        }
-        typed->m_PermutationIDs = permutationIDs;
-        typed->m_Duration = duration;
-        typed->m_ReceiverIsOwnShip = static_cast<unsigned char>(receiverIsOwnShip);
-        PushToClient(clientID, packet->AsRaw());
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDCOMM), &packet) != 0)
+        return;
+    CServerSendCommPacket* typed = static_cast<CServerSendCommPacket*>(packet);
+    typed->m_SenderID = senderID;
+    typed->m_ReceiverID = receiverID;
+    typed->m_VoiceID = voiceID;
+    // The retail frame image as raw dwords: the costume local, the return-address slot,
+    // then the 23 argument dwords (the costume a second time among them). The pointer,
+    // float and bool arguments enter as their stack-slot bits; the bool's slot holds 0/1
+    // here where retail's upper three bytes are whatever its caller pushed (frame[36] is
+    // read only at a count of 33).
+    static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords");
+    unsigned int frame[37];
+    std::memcpy(&frame[0], &commCostume, sizeof(Costume));
+    frame[13] = 0u;
+    frame[14] = clientID;
+    frame[15] = senderID;
+    frame[16] = receiverID;
+    frame[17] = voiceID;
+    std::memcpy(&frame[18], &commCostume, sizeof(Costume));
+    frame[31] = captionIDs;
+    frame[32] = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(textIDs));
+    frame[33] = static_cast<unsigned int>(textCount);
+    frame[34] = permutationIDs;
+    std::memcpy(&frame[35], &duration, sizeof(float));
+    frame[36] = static_cast<unsigned int>(receiverIsOwnShip);
+    typed->m_Body.PartIds[0] = commCostume.PartIds[0];
+    typed->m_Body.PartIds[1] = commCostume.PartIds[1];
+    typed->m_Body.PartIds[2] = commCostume.PartIds[2];
+    typed->m_Body.PartIds[3] = commCostume.PartIds[3];
+    typed->m_Body.AccessoryCount = commCostume.AccessoryCount;
+    unsigned int* ids = &typed->m_Body.AccessoryIds[0];
+    for (int index = 0; index < static_cast<int>(typed->m_Body.AccessoryCount); ++index) {
+        ids[index] = frame[4 + index];
     }
+    typed->m_CaptionIDs = captionIDs;
+    if (typed->m_TextIDs != nullptr) ::operator delete(typed->m_TextIDs);
+    typed->m_TextIDs = static_cast<unsigned int*>(
+        ::operator new(static_cast<unsigned int>(textCount) * 4u, std::nothrow));
+    typed->m_TextCount = static_cast<signed char>(textCount);
+    for (int index = 0; index < textCount; ++index) {
+        typed->m_TextIDs[index] = textIDs[index];
+    }
+    typed->m_PermutationIDs = permutationIDs;
+    typed->m_Duration = duration;
+    typed->m_ReceiverIsOwnShip = static_cast<unsigned char>(receiverIsOwnShip);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // The eight MISCOBJUPDATE senders (0x54), all by value, through the setters RC 06b45830..06b45a60.
@@ -1368,12 +1368,12 @@ void CClientImpl::SendServerMiscObjUpdateMotd(unsigned int clientID, const std::
 void CClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int clientID, unsigned int objectID,
                                                      unsigned int affiliation) {
     CDAPacket* packet = nullptr;
-    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), &packet) == 0) {
-        CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
-        typed->SetObjectID(objectID);
-        typed->SetAffiliation(affiliation);
-        PushToClient(clientID, packet->AsRaw());
-    }
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), &packet) != 0)
+        return;
+    CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
+    typed->SetObjectID(objectID);
+    typed->SetAffiliation(affiliation);
+    PushToClient(clientID, packet->AsRaw());
 }
 
 // RC 06b37da0: +0x24 (0x04) = playerID, the low word of rank into +0x2c (0x40).

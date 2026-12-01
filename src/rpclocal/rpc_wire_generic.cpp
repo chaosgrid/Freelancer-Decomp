@@ -773,43 +773,43 @@ bool RPCPutEquipList(CRPCMarshalStream& stream, CRPCEquipWireHandle* const* slot
     if (!stream.PutWord(count)) {                                      // 06da2261..06da2295
         return false;
     }
-    if (count != 0) {
-        // The handle is dereferenced and tested a second time.
-        const RPCEquipWireListHeader* walk = (*slot)->GetList();
-        if (walk != nullptr && walk->head != nullptr) {
-            const RPCEquipWireNode* node = walk->head->next;
-            while (node != walk->head) {
-                // The node's value is not null-tested in retail.
-                const RPCEquipWireRecord* item = node->value;
-                if (!stream.PutDword((unsigned int)item->count)) {      // 06da2304
-                    return false;
-                }
-                if (!stream.PutFloat(item->status)) {                   // 06da232c FLD/FSTP
-                    return false;
-                }
-                if (!stream.PutDword(item->archID)) {                   // 06da235c
-                    return false;
-                }
-                if (!stream.PutWord(item->id)) {                        // 06da2388
-                    return false;
-                }
-                if (!stream.PutByte(item->equipped)) {                 // 06da23b6
-                    return false;
-                }
-                if (!stream.PutByte(item->mission)) {                // 06da23e0
-                    return false;
-                }
-                if (!stream.PutWord(item->hardpointSize)) {             // 06da240b
-                    return false;
-                }
-                // Bytes, not characters: no doubling.
-                if (!stream.PutBytes(item->hardpoint, item->hardpointSize)) {
-                    return false;
-                }
-                node = node->next;
-            }                                                           // 06da2466/06da246d
+    if (count == 0)
+        return true;
+    // The handle is dereferenced and tested a second time.
+    const RPCEquipWireListHeader* walk = (*slot)->GetList();
+    if (walk == nullptr || walk->head == nullptr)
+        return true;
+    const RPCEquipWireNode* node = walk->head->next;
+    while (node != walk->head) {
+        // The node's value is not null-tested in retail.
+        const RPCEquipWireRecord* item = node->value;
+        if (!stream.PutDword((unsigned int)item->count)) {      // 06da2304
+            return false;
         }
-    }
+        if (!stream.PutFloat(item->status)) {                   // 06da232c FLD/FSTP
+            return false;
+        }
+        if (!stream.PutDword(item->archID)) {                   // 06da235c
+            return false;
+        }
+        if (!stream.PutWord(item->id)) {                        // 06da2388
+            return false;
+        }
+        if (!stream.PutByte(item->equipped)) {                 // 06da23b6
+            return false;
+        }
+        if (!stream.PutByte(item->mission)) {                // 06da23e0
+            return false;
+        }
+        if (!stream.PutWord(item->hardpointSize)) {             // 06da240b
+            return false;
+        }
+        // Bytes, not characters: no doubling.
+        if (!stream.PutBytes(item->hardpoint, item->hardpointSize)) {
+            return false;
+        }
+        node = node->next;
+    }                                                           // 06da2466/06da246d
     return true;
 }
 
@@ -819,71 +819,71 @@ bool RPCGetEquipList(CRPCMarshalStream& stream, CRPCEquipWireHandle** slot) {
         return false;
     }
     // An empty list is a complete packet; no handle is allocated for it.
-    if (count != 0) {
-        if (*slot == nullptr) {                                         // 06da24c8
-            CRPCEquipWireHandle* handle =
-                static_cast<CRPCEquipWireHandle*>(::operator new(sizeof(CRPCEquipWireHandle),
-                                                                 std::nothrow));
-            if (handle != nullptr) {
-                handle->m_List = nullptr;
-            }
-            *slot = handle;
+    if (count == 0)
+        return true;
+    if (*slot == nullptr) {                                         // 06da24c8
+        CRPCEquipWireHandle* handle =
+            static_cast<CRPCEquipWireHandle*>(::operator new(sizeof(CRPCEquipWireHandle),
+                                                             std::nothrow));
+        if (handle != nullptr) {
+            handle->m_List = nullptr;
         }
-        // Retail tests the count a second time before the loop.
-        for (unsigned short index = 0; index < count; ++index) {        // 06da26bf..06da26cb
-            RPCEquipWireRecord* item =
-                static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
-                                                                 std::nothrow));
-            if (item == nullptr) {
-                // Silently dropped; not an error in retail.
-                continue;
-            }
-            // All eight fields zeroed, in retail's order.
-            item->archID = 0;
-            item->count = 0;
-            item->status = 0.0f;
-            item->id = 0;
-            item->equipped = 0;
-            item->mission = 0;
-            item->hardpointSize = 0;
-            item->Pad_0x12[0] = 0;
-            item->Pad_0x12[1] = 0;
-            item->hardpoint = nullptr;
+        *slot = handle;
+    }
+    // Retail tests the count a second time before the loop.
+    for (unsigned short index = 0; index < count; ++index) {        // 06da26bf..06da26cb
+        RPCEquipWireRecord* item =
+            static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
+                                                             std::nothrow));
+        if (item == nullptr) {
+            // Silently dropped; not an error in retail.
+            continue;
+        }
+        // All eight fields zeroed, in retail's order.
+        item->archID = 0;
+        item->count = 0;
+        item->status = 0.0f;
+        item->id = 0;
+        item->equipped = 0;
+        item->mission = 0;
+        item->hardpointSize = 0;
+        item->Pad_0x12[0] = 0;
+        item->Pad_0x12[1] = 0;
+        item->hardpoint = nullptr;
 
-            unsigned int scratch = 0;
-            if (!stream.GetDword(scratch)) {                            // 06da2551
-                return false;
-            }
-            item->count = (int)scratch;                                 // record+0x04
-            // A raw dword copy on this side.
-            if (!stream.GetFloat(item->status)) {
-                return false;
-            }
-            if (!stream.GetDword(item->archID)) {                       // 06da25a3
-                return false;
-            }
-            if (!stream.GetWord(item->id)) {                            // 06da25d9
-                return false;
-            }
-            if (!stream.GetByte(item->equipped)) {                     // 06da2600
-                return false;
-            }
-            if (!stream.GetByte(item->mission)) {                    // 06da2620
-                return false;
-            }
-            if (!stream.GetWord(item->hardpointSize)) {                 // 06da2647
-                return false;
-            }
-            // Allocated before the run's bounds check, untested; a zero size still
-            // allocates.
-            item->hardpoint =
-                static_cast<char*>(::operator new(item->hardpointSize, std::nothrow));
-            if (!stream.GetBytes(item->hardpoint, item->hardpointSize)) {
-                return false;
-            }
-            // 06da26b1 FUN_06d91580 -- the list takes ownership of the record.
-            (*slot)->PushBack(item);
+        unsigned int scratch = 0;
+        if (!stream.GetDword(scratch)) {                            // 06da2551
+            return false;
         }
+        item->count = (int)scratch;                                 // record+0x04
+        // A raw dword copy on this side.
+        if (!stream.GetFloat(item->status)) {
+            return false;
+        }
+        if (!stream.GetDword(item->archID)) {                       // 06da25a3
+            return false;
+        }
+        if (!stream.GetWord(item->id)) {                            // 06da25d9
+            return false;
+        }
+        if (!stream.GetByte(item->equipped)) {                     // 06da2600
+            return false;
+        }
+        if (!stream.GetByte(item->mission)) {                    // 06da2620
+            return false;
+        }
+        if (!stream.GetWord(item->hardpointSize)) {                 // 06da2647
+            return false;
+        }
+        // Allocated before the run's bounds check, untested; a zero size still
+        // allocates.
+        item->hardpoint =
+            static_cast<char*>(::operator new(item->hardpointSize, std::nothrow));
+        if (!stream.GetBytes(item->hardpoint, item->hardpointSize)) {
+            return false;
+        }
+        // 06da26b1 FUN_06d91580 -- the list takes ownership of the record.
+        (*slot)->PushBack(item);
     }
     return true;
 }

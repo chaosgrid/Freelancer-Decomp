@@ -7,6 +7,7 @@
 #include "../RemoteCommon/remote_packet_codecs.h"
 #include "../RemoteCommon/remote_server_channel_codecs.h"
 #include "common_misc.h" // SinglePlayer
+#include "text_or_empty.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -86,7 +87,7 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name, Packet
 
     PacketTypeInfo* info = new PacketTypeInfo();
     info->factory = factory;
-    info->name = name ? name : "";
+    info->name = TextOrEmpty(name);
 
     m_Types[packetID] = info;
     return 0;

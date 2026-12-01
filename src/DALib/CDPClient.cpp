@@ -13,6 +13,7 @@
 
 #include "dalib_net.h"
 #include "CDPNetCodec.h"
+#include "text_or_empty.h"
 
 // .data:065ca120, seeded with timeGetTime() at DLL load by the static initializer LAB_065c19c0.
 unsigned long CDPClient::s_LastMsgReceivedTime = timeGetTime();
@@ -123,8 +124,7 @@ bool CDPClient::AddConnectAttempt(const wchar_t* host, wchar_t* password)
 {
     if (m_Connected)
         return false;
-    m_PendingConnectAttempts.emplace_back(host != nullptr ? host : L"",
-                                         password != nullptr ? password : L"");
+    m_PendingConnectAttempts.emplace_back(TextOrEmpty(host), TextOrEmpty(password));
     return true;
 }
 

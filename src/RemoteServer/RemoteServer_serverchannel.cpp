@@ -54,12 +54,12 @@ static void RPCServerCostumeBlockCopy(RPCServerCostumeBlock** out,
     block->rightHand = source->rightHand;
     block->leftHand = source->leftHand;
     block->count = source->count;
-    if (static_cast<unsigned int>(block->count) != 0) {
-        block->ids = static_cast<unsigned int*>(
-            ::operator new(static_cast<unsigned int>(block->count) << 2, std::nothrow));
-        for (unsigned int index = 0; index < static_cast<unsigned int>(block->count); ++index) {
-            block->ids[index] = source->ids[index];
-        }
+    if (static_cast<unsigned int>(block->count) == 0)
+        return;
+    block->ids = static_cast<unsigned int*>(
+        ::operator new(static_cast<unsigned int>(block->count) << 2, std::nothrow));
+    for (unsigned int index = 0; index < static_cast<unsigned int>(block->count); ++index) {
+        block->ids[index] = source->ids[index];
     }
 }
 
