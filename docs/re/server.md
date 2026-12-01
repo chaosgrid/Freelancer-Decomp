@@ -9,7 +9,7 @@ Single player runs the server in the same process. The network game plays the sa
 
 This page describes the five modules that make this work and how they are connected. The packet protocol is in [rpclocal.md](rpclocal.md). The page is meant for anyone who works on the single-player campaign, the network mode or the dedicated server.
 
-Slots, argument layouts and addresses in the original are in the `src/include/` headers and in the comments at the functions. The deliberate differences from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Slots, argument layouts and addresses in the original are in the `src/include/` headers and in the comments at the functions. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 | Module | Sources | Role |
 |--------|---------|------|

@@ -4,7 +4,7 @@ This page describes how the graphics stack of the Freelancer client is organised
 
 Materials, textures and their factories are described in [shading.md](shading.md). Effects and particles are in [alchemy.md](alchemy.md).
 
-Facts about single functions, and their addresses in the original, are in the comments at each function in `src/RP9`, `src/RendComp`, `src/Shading`, `src/flmaterials` and `src/ximage`. The slot headers are in `src/include/render/`. The deliberate differences from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Facts about single functions, and their addresses in the original, are in the comments at each function in `src/RP9`, `src/RendComp`, `src/Shading`, `src/flmaterials` and `src/ximage`. The slot headers are in `src/include/render/`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 The pipeline built from `src/` is the Direct3D 9 port of the `rp8.dll` of the original (`RP9.dll`, described in [rp9.md](rp9.md)). The tree has no Direct3D 8 project.
 
@@ -129,6 +129,6 @@ The creation descriptor is `FBigImageDesc` (0x2C bytes). It is not the common 0x
 
 ## Known limits
 
-- The deliberate differences from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 - The repository has no pixel comparison with the original.
 - `jflp.dll` and `HudShift.dll` must not be added to `bin/DACOM.INI`. They patch fixed addresses (including inside RendComp) and crash an exe that is not the original.

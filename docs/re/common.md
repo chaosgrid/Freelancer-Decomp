@@ -221,4 +221,4 @@ Common has no transport. The transport is in `rpclocal`, `RemoteClient` and `Ser
 ## Known gaps
 
 - Physics: IVP is ported in `src/IVP`. No part of it is marked as unported in the sources (see [common_physys.md](common_physys.md)).
-- The deliberate differences from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

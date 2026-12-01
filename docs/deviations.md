@@ -1,13 +1,13 @@
 # Deviations from retail
 
-This file lists the places where the port knowingly does something other than the retail game. Comments in `src/` refer to the entries by their heading. Read it together with [substitutions.md](substitutions.md), which explains the term "substitution".
+This file lists the places where the port behaves differently from the retail game: a result, value, output, order or timing that a run can observe, a defined result where retail's behaviour is undefined, memory that one of them frees and the other does not, or a feature that only one of them has. Comments in `src/` refer to the entries by their heading. Read it together with [substitutions.md](substitutions.md), which explains the term "substitution".
 
 The entries come in five groups, in this order:
 
 1. Features that exist only in the port.
 2. Changes needed to run on current Windows.
 3. Safety fixes. Retail reads memory it never wrote, reads or writes past the end of a buffer, uses memory it freed, or returns a value without meaning, so its behaviour is undefined. The port behaves in a defined way.
-4. Places where the port gives the same behaviour from different source code.
+4. Small differences in results: floating-point results that can differ in the last bits, the handling of a signalling NaN, an order that follows heap addresses, another regular-expression library, and memory freed at shutdown.
 5. Parts of the original that the port leaves out.
 
 Every entry is permanent.
@@ -17,9 +17,9 @@ Not recorded here:
 - Bugs of retail that the port reproduces on purpose. They are in [retail_bugs_kept.md](retail_bugs_kept.md).
 - Quirks of the retail packet format that the port keeps so that it stays compatible with retail servers and clients. They are in [re/packet_format_quirks.md](re/packet_format_quirks.md).
 - Differences that follow from the rule "no retail ABI": modern `std::` containers instead of VC6 nodes, different struct sizes, and export names and ordinals that differ from retail's where a type is declared differently. A module built for the retail program files therefore does not work with the port; see [dll_inventory.md](dll_inventory.md), "Plugins and mods built for the original".
-- Small differences of source form without a behaviour of their own (the group "Same behaviour, different source" records the larger ones): port-only helper functions that hold code retail writes inline, an argument the callee never reads that is dropped, a result that retail leaves unrounded on the x87 stack and the port returns as `double` inside a module, and a container or ownership the port keeps in another shape.
+- Differences of source form or of compiled code without a difference in behaviour (see [refactoring.md](refactoring.md), "Closeness to the original"): helper functions, one shared definition or cache in place of several copies, a container of another shape with the same lookups and order, a calling convention inside a module, an argument the callee never reads, a result that retail leaves on the x87 stack and the port returns as `double`.
 
-An entry says what retail does (with the address in the retail program file), what the port does (with the file in `src/`), and why. Its `Status:` line gives the group.
+An entry says what retail does (with the address in the retail program file), what the port does (with the file in `src/`), what a run can observe, and why. Its `Status:` line gives the group.
 
 Defects of retail that the port corrects are listed in [retail_bugs_fixed.md](retail_bugs_fixed.md). Most of those fixes change nothing with the stock game data. The few that do are named on that page. Examples: a fleeing trader far from its lane ring now runs towards the ring, a stale list highlight is cleared, and the nav map shows every member of a group of three or more. Fixes that change how the stock game looks or plays are optional there: they are off unless a define is set.
 
@@ -164,8 +164,6 @@ Status: permanent safety fix. Retail accepts an index equal to the element count
 The port (`src/Common/Archetypes/common_archetype_weapons.cpp:357`) returns `HpTypeNone` for this index, as for any other out-of-range one. With an empty vector, the default table `DAT_063ecc38` is used (24 dwords, `0 <= Index <= 0x17`). Those bounds match.
 
 The same applies to `ShieldGenerator::get_hp_type_by_index` (`src/Common/Archetypes/common_archetype_equipment.cpp:1464`; the non-empty-vector branch stops at `Count`).
-
-The names of the `HpAttachmentType` enumerators are not from retail, because an enum leaves no symbols in the binary. Only the values are from retail. The names come from the `hp_gun_type` strings of the archetype loader.
 
 ### All modules: indeterminate stack bytes are written as zeros
 
@@ -478,15 +476,6 @@ Known places in freelancer.exe (files under `src/freelancer/Client/`):
 - `FormatShapeName` (`Common/mouse.cpp`, `FUN_00420620`): the `vsprintf` into the 0x18-byte stack buffer.
 - `NnLoadSave::SetProperty` (`NeuroNet/nn_load_save.cpp`): the delete confirmation text; retail's `swprintf` has no count.
 
-### Client: the video mode text is not formatted into itself
-
-Status: permanent safety fix. Retail passes a buffer to `swprintf` as the output and as an argument of the same call, which the C library does not define.
-Module: freelancer.exe (`src/freelancer/Client/NeuroNet/nn_preferences.cpp`, `NnPreferences::SetSliderOption` and `NnPreferences::RefreshRows`).
-
-**Retail.** The text of the selected video mode is built in two steps: "width x height" first, then the colour depth is appended with `swprintf(Text, L"%ls x 32", Text)` or the `x 16` form (`0x004b1851`, `0x004b1113`). Output and argument are the same buffer.
-**Port.** The first text is copied to a second buffer, and the second call formats from the copy.
-**Why.** The result is the same text. The port does not depend on how the C library treats overlapping buffers.
-
 ### All modules: a missing element is not read through a list head, past an end or as another type
 
 Status: permanent safety fix. Where nothing matches, retail reads memory that holds no element: the value slot of a list or map head, the element past the end of an array, memory past the end of an object, or an object as a class it is not. The port treats the case as "nothing found".
@@ -522,7 +511,7 @@ Known places in Server.dll (files under `src/Server/`):
 - `EqObj::light_fuse` (`Space/server_eqobj.cpp`): retail reads the value slot of the node that `find` returns, which on a miss is the head, and tests it for null. The port reads it only for a real node.
 - `IServerImpl::Login` (`server_iserverimpl.cpp`, `06d450b0`): outside single player retail reads the client id of the session's slot at `Players + session * 0x418 - 0xd0` without a range test (`06d450ce`) and drops the login when it is not 0. The port looks the slot up with a checked accessor and treats a missing slot as one without a client. DirectPlay hands out no session id beyond the array.
 
-Known places in EngBase.dll: `ApplyJointToLocal` (`src/EngBase/EngBaseEngine.cpp`, `FUN_06625560`). Retail calls through its seven-entry joint table (`0662aa84`) for any joint type other than -1 (`06625593`); the port returns 0 for a type outside the seven. Two further differences of this function have no effect: retail takes the destination matrix as a stack argument, which its only caller (`FUN_0661f250`, `0661f264`) sets to `+0x2c` of the instance, where the port takes it; and retail returns its result in AL only, which the caller tests as a byte.
+Known places in EngBase.dll: `ApplyJointToLocal` (`src/EngBase/EngBaseEngine.cpp`, `FUN_06625560`). Retail calls through its seven-entry joint table (`0662aa84`) for any joint type other than -1 (`06625593`); the port returns 0 for a type outside the seven.
 
 Known places in freelancer.exe: `LookupClientLocationRoom` (`src/freelancer/Client/GameFlow/location_controller.cpp`). A location that is not in the map returns null; retail's inlined lookup does not test for a miss. `ClientFuse::Find` (`src/freelancer/Client/Space/Effects/client_fuse.h`): on a miss retail reads the value slot of the tree head, which is never initialised; the port returns null, which every caller tests.
 
@@ -658,89 +647,11 @@ Code: gundll.dll (`src/gundll/GunNetClient.cpp`, the clock record handler; `src/
 **Port.** The reader is freed after the glue's call. The earlier session key is destroyed after the new key is derived and before it is exported; a failure before that point keeps the earlier key, as retail does. Results, state and the sent texts are retail's; the only further call is one `CryptDestroyKey`.
 **Why a player cannot see it.** A list server sends no clock records. The key leak grows by less than a kilobyte per reconnect.
 
-## Same behaviour, different source
-
-### `Acquire3DMathEngine`: one shared cache instead of per-translation-unit statics
-
-Status: permanent. Source simplification: the engine keeps no state, so the shared cache gives the same results as the per-file caches.
-Module: Common.dll.
-
-The retail function (`0x06391cf0..0x06391d28`) does not cache. Every call builds an AGGDESC and calls `DACOM_Acquire` and `CreateInstance`. In retail the cache lives at the call sites, as 25 file-level statics in separate translation units.
-
-In the port none of the 114 call sites cached. The cache is one `static` variable inside `Acquire3DMathEngine` (`src/Common/Physics/common_csys.cpp:729`). The observable difference: retail may hold up to 25 references to the engine, and the port holds one.
-
-### Server, Content, alchemy: one math engine per module instead of one per source file
-
-Status: permanent. Source simplification: the engine keeps no state, so one instance per module gives the same results as one per source file.
-Code: `Server_MathEngine` (`src/Server/server_createinfo.cpp`), `ContentMathEngine` (`src/Content/Core/Content.cpp`), `Shared3DMath` (`src/alchemy/alchemy_common.cpp`).
-
-**Retail.** Every source file that needs `I3DMathEngine` keeps its own file-static pointer and inlines the lazy fetch at each use: `if (ptr == 0) ptr = <create "3DMathEngine">`. Server.dll has twelve such pointers (for example DAT_06d8d7f8 for Observer.cpp, DAT_06d8d868 for SpaceObj, DAT_06d8da08 for StarSys.cpp), Content.dll fourteen, alchemy.dll seventeen. Each fetch is a separate `ICOManager::CreateInstance`, so a module holds up to that many engine instances. None is released.
-**Port.** One accessor per module with one lazily created instance. These are gone: the per-file pointers, their inlined fetches, and the three copies of the matrix-to-quaternion helper in Server (`Observer_`, `SpaceObj_`, `Server_MatrixToQuat`). The alchemy function `FFxEmitterBase::SubmitParticle` has no engine-slot reference parameter any more. It only used the parameter for the fetch.
-**Why.** The previous code had about 70 copies of the same four lines. The engine is used as a stateless calculator, so which instance answers makes no observable difference. Only the number of instances differs: one per module instead of one per retail source file.
-
-### SoundManager: archetype map — linear array
-
-Status: permanent. Same behaviour, different representation: an array sorted by id instead of a red-black tree.
-Module: SoundManager.dll.
-
-Retail keeps the sound archetype map in a red-black tree (`+0xF8`). The port uses an array sorted by id: insertion adds ascending ids and removal shifts the rest. The traversal order and the result of any lookup therefore match the tree. For example, `FSoundManager::DestroyAllArchetypes` (`src/SoundManager/SoundManager.cpp:1719`, = `FUN_06ee4800`) destroys the archetypes in ascending id order. Only the representation differs.
-
-### PerfOptions: the option registry as an array, option records without a vtable
-
-Status: permanent. Same behaviour, different representation. The behaviour of the options matches retail: order, values and apply bodies.
-Module: freelancer.exe / Client (`FUN_005b38d0` / `FUN_005b3ec0` / `FUN_005b40f0`). Comments in `perf_options.h` refer to this entry.
-
-- **Registry.** In retail it is a `std::list` filled by static initializers (`FUN_005b3520`, 36 registrars in the `_initterm` XC slots `0x0060f000..0x006101bc`). The port uses a static array `G_Options` (`src/freelancer/Client/Core/perf_options.cpp:299`) in the same order. The apply walk (`FUN_005b40f0`) and the save walk (`FUN_005b3ec0`) therefore match. `GetPerfOptionSlot` indexes `G_Slots` without a bounds check, like `FUN_005b3510` @ `0x005b3514`.
-- **Option record without a vtable.** The retail object is 0x1c bytes: vtable, name, IDS name, IDS description, value, "applied", callback. Slot 0 ("value read") of all 36 options is `0053e4a0`, which is `RET 4`, so the port has no such function. Slot 1 is the option's apply function, or the adapter `004c7160` to the callback at `+0x18`. In the port it is the `Apply` field of a `G_Options` row (`perf_options.h`, `FPerfOption`).
-- **Registry teardown.** `FUN_005b4050` @ `0x005b22c3` is not ported. It only frees the heap memory of the options and nodes, and the end of WinMain does not read the registry (comment in `main.cpp:555`).
-
-### Shading, ximage, system, SoundManager, luaprofile, Thorn: one source definition of the component-factory base
-
-Status: permanent. Same behaviour, different representation: one source definition instead of one copy per module.
-Code: `FDacomComponentFactory` (`src/include/dacom_factory.h`).
-
-**Retail.** Every DACOM module carries its own QueryInterface, AddRef and Release for its 0xC-byte factory {vtable, RefCount, Name}:
-
-- shading.dll: LAB_06eb1050 / 06ecb930 / FUN_06eb1090 (shared by its 21 factory vtables).
-- ximage.dll: LAB_06f82370 / LAB_06f823b0 / FUN_06f823c0.
-- system.dll: LAB_06f11830 / FUN_06f11870.
-- soundmanager.dll: LAB_06ee8290.
-- luaprofile.dll: LAB_068018e0.
-- thorn.dll: its factory slots.
-
-The bodies agree:
-
-- QueryInterface sets `*Out = 0`, compares 0x17 bytes with "1.11_IComponentFactory" (no null tests), then sets `*Out = this` and calls AddRef.
-- Release saturates at 0, resets the count to 1 and frees the block with operator delete.
-
-**Port.** One inline definition in `src/include/dacom_factory.h`. The factory classes of each module derive from it (Shading's `FComponentFactory` is an alias of it). The earlier ports had written the IID test four ways (strncmp over sizeof, strcmp, a byte loop, a 23-byte loop). All of them are the same exact match.
-
-The IID compare helpers of the modules are likewise one pair of inline functions, `Iids::Equal` and `Iids::EqualNoNullTest`, in `src/include/dacom_iids.h`. They replace the helpers of Deformable2, EngBase, flmaterials, RendComp, RP9 and Shading (null-tolerant) and of SoundManager, SoundStreamer and alchemy (without the null test). Retail inlines that compare at each call site.
-
-**Why.** Six copies of the same three functions. The header is compiled into each DLL, so every binary still has its own copy of the code and the same vtable layout. Only the source is shared.
-
-Some modules differ from the base and do not use it:
-
-- flmaterials: null-tolerant IID compare.
-- EngBase: null tests in QueryInterface, and Release frees with `free`.
-- Deformable2: null tests.
-- RendComp: 0x10-byte factory with a create callback.
-- alchemy: the factory holds a component spec.
-- ReadFile: Name before RefCount, and its QueryInterface adds a reference on another face.
-- RP9: null test of Out, and Release clears its global.
-- SoundStreamer: `memcmp` over 0x17 bytes, which reads all 23 bytes of Iid.
-
-### Content.dll: end-of-list check for objectives instead of stepping through the ring node (CONTENT-OBJECTIVE-END-ITERATOR)
-
-Status: permanent. Same behaviour, different representation: an end-of-list check in place of stepping through the ring node.
-Code: `src/Content/RandomMissions/RandomMissionMachine.cpp` (`FRmRuntimeMachine::UpdatePlayerObjectives`, `First != List.end()` around line 1305).
-
-**Retail** (`LAB_06f8b330`). `06f8b35e` reads the first node. When there is no ship, `06f8b376 MOV EAX,[EAX]` moves to the next node without checking for an empty list. The comparison with the end is only at `06f8b37c`. For an empty ring list the sentinel node points to itself, the position stays at the end, and the objectives update continues.
-**Port.** `First != List.end()` is added before `++First`. On a non-empty list the first node is skipped as in retail. On an empty list `end()` is kept and the rest of the function runs. Modern STL forbids `++end()`, and a direct translation gave a Debug assert when a captured person was delivered after docking. There is no early exit from the mission update.
+## Small differences in results
 
 ### Common.dll physics step: x87 intermediates held in a `double`, angles can differ in the last bits
 
-Status: permanent. Same behaviour, different representation. The result of a trigonometric call inside the physics step can differ from retail's in the last bits.
+Status: permanent. Small difference in results. The result of a trigonometric call inside the physics step can differ from retail's in the last bits.
 Code: `src/include/x87_trig.h` (`X87Sin`, `X87Cos`, `X87Tan`, `X87Atan` and the `...F` variants), `src/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`).
 
 **Retail.** `FUN_06360a40` sets the x87 precision control to a 64-bit significand for the whole simulation step. Retail inlines `FSIN`, `FCOS`, `FPTAN` and `FPATAN` at each call site. An intermediate value that feeds the instruction stays in an x87 register at 64 bits.
@@ -749,7 +660,7 @@ Code: `src/include/x87_trig.h` (`X87Sin`, `X87Cos`, `X87Tan`, `X87Atan` and the 
 
 ### alchemy.dll: sine and cosine of the particle angle on CPUs without SSE come from the CRT
 
-Status: permanent. Same behaviour, different source. On a CPU without SSE a billboard corner can differ from retail's in the last bits.
+Status: permanent. Small difference in results. On a CPU without SSE a billboard corner can differ from retail's in the last bits.
 Code: `src/alchemy/alchemy_common.cpp` (`ComputeSinCosFpu`).
 
 **Retail.** `FUN_0623f6b0` computes the cosine and sine of a particle's angle with `FCOS` and `FSIN` and stores them as floats. It is used only when the CPU has no SSE; otherwise `FUN_0623f590` (the SSE polynomial, reproduced as `ComputeSinCosSse`) is used.
@@ -758,25 +669,16 @@ Code: `src/alchemy/alchemy_common.cpp` (`ComputeSinCosFpu`).
 
 ### Thorn camera property animation: fields interpolated with the progress rounded to float
 
-Status: permanent. Same behaviour, different representation. An interpolated camera field can differ from retail's in the last bits when the x87 precision control is wider than 24 bits.
+Status: permanent. Small difference in results. An interpolated camera field can differ from retail's in the last bits when the x87 precision control is wider than 24 bits.
 Code: `src/Thorn/ThornEvent.cpp` (`InterpolateCameraProps`, called from `FThornEvent::TickCameraPropAnim`).
 
 **Retail.** The CAMERA PROP ANIM tick keeps the event's progress, an 80-bit x87 value, in a register and computes each selected field (field of view, aspect, near and far clip distance) as `(target - captured) * progress + captured`. Only the field is stored as float.
 **Port.** The progress is rounded to float first, and each field is computed from that float in C++. Under the client's 24-bit precision control the progress has at most 24 significant bits, and the fields are identical to retail's. Under a 53- or 64-bit precision control a field differs by at most 1.2e-4 for values below 2048, and by up to 2.4e-4 with a directed rounding mode; relative to a field that lies near zero by cancellation, up to 6.6e-3. The fields set the field of view and the clip distances of the Thorn camera (the aspect is stored only) and the cameras linked to it.
 **Why.** The 80-bit progress has no C++ type, and the interpolation in C++ takes it as float.
 
-### flmaterials.dll: the wire colour bytes are converted with a C++ cast
-
-Status: permanent. Same behaviour, different source.
-Code: `src/flmaterials/MaterialImpl.cpp` (`FlmWireColorByte`).
-
-**Retail.** `066fb320..066fb32c` multiplies a colour component of the wire materials by the double 255.0 under the caller's rounding mode and calls `_ftol`, which truncates the product to 64 bits. The low byte is the colour channel; there is no clamp.
-**Port.** The product is cast to `long long`, which the compiler implements with the CRT's `__ftol2` (see [crt_compat.md](crt_compat.md)), and the low byte is kept. The byte is the same as retail's for every float in every precision and rounding mode.
-**Why.** The cast is the C++ form of the `_ftol` call.
-
 ### Thorn, Shading, IVP, network codecs, sound: floating-point code in C++ that differs only on inputs or x87 modes the game does not produce
 
-Status: permanent. Same behaviour, different source. A result can differ from retail's only for the inputs and x87 modes listed below, none of which the game produces.
+Status: permanent. Small difference in results. A result can differ from retail's only for the inputs and x87 modes listed below, none of which the game produces.
 Code: `src/Thorn/SplineMath.h`, `ParamCurve.cpp`, `SplinePath.cpp`, `ThornEvent.cpp`, `ThornLua.cpp`, `ThornSceneHelpers.cpp`, `lua32/src/lobject.c`, `lua32/src/lvm.c`, `lua32/src/lib/lmathlib.c` (`math_sqrt`); `src/Shading/TextureLibrary.cpp` (`PlaybackDuration`, `AdvancePlayback`); `src/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`); `src/RemoteCommon/remote_packet_codecs.cpp` (`RPCUpdateQuantize`); `src/freelancer/Client/Common/Audio/sound_arch.cpp` (`FSpatialSource::Update`).
 
 **Retail.** These functions use x87 instructions directly.
@@ -791,7 +693,7 @@ Code: `src/Thorn/SplineMath.h`, `ParamCurve.cpp`, `SplinePath.cpp`, `ThornEvent.
 
 ### Float copies through the x87 stack are plain assignments
 
-Status: permanent. Same behaviour, different source. A copied float can differ from retail's only when it holds a signalling NaN.
+Status: permanent. Small difference in results. A copied float can differ from retail's only when it holds a signalling NaN.
 Code: `src/Thorn/ParamCurve.cpp` (`ConstructHermiteRecord`, `FParamCurve::ReplaceKey`), `src/Thorn/ThornEvent.cpp` (`ReadColumn`, `ApplyPsysSparam`), `src/Thorn/ThornLua.cpp` (`ReadVec3Complete`), `src/Thorn/ThornSceneHelpers.cpp` (`Transpose9`), `src/Shading/TextureLibrary.cpp` (the frame rectangles in `FTextureLibrary::LoadLegacyTextureRecord`), `src/Shading/Material.cpp` (`ReadSinglePassWord`), `src/RemoteCommon/remote_packet_codecs.h` (`CRPCWireStream::PutFloat`, used by every encoder that writes a float field), `src/RemoteCommon/remote_server_channel_codecs.cpp` (`RPCServerCreateObjectRead`, `CDAPDamageSpaceObj::Decode`, `RPCServerEquipHandleFromVector`, and the double of `CServerCharSelectVerifiedPacket::Encode`), `src/RemoteClient/ClientImpl.cpp` (`CClientImpl::SendCommonPlayerTradeAddTradeEquip`), `src/RemoteClient/ClientImpl_serverchannel.cpp` (`RPCServerCharacterRecordFromInfo`, `CClientImpl::SendServerSetAddItem`, `SendServerAdjustAttitude`, `SendServerSetHullStatus`, `SendServerObjectCargoUpdate`, `SendServerSetMusic`, `SendServerSendComm`), `src/RemoteClient/RemoteClient_dispatch.cpp` (`DispatchClientPacket`, the UPDATEOBJECT throttle), `src/RemoteServer/IServerImpl.cpp` (`ReqHullStatus`, `ReqAddItem`, `ReqModifyItem`, `AddTradeEquip`, `ReqDifficultyScale`), `src/RemoteServer/RemoteServer_main.cpp` (`RPCHandleIncomingPacket`, UPDATEOBJECT), `src/RemoteServer/RemoteServer_serverchannel.cpp` (`RPCHandleServerPacket`), `src/rpclocal/rpc_wire_fields.cpp` (the double of `CServerCharSelectVerifiedPacket::Encode`), `src/freelancer/Client/GameFlow/room_camera.cpp` (`RoomCameraSetZNearValue`).
 
 **Retail.** These functions move a float (in two places a double) by loading it onto the x87 stack (`FLD`) and storing it (`FSTP`). A signalling NaN is stored as a quiet NaN, and the load raises the invalid-operation flag, which traps when x87 exceptions are unmasked (the client's `+X` switch, FLServer's exception option).
@@ -800,7 +702,7 @@ Code: `src/Thorn/ParamCurve.cpp` (`ConstructHermiteRecord`, `FParamCurve::Replac
 
 ### Star lens flare: bead and spine vectors grow in other steps than retail's, the bead draw order follows heap addresses
 
-Status: permanent. Same behaviour, different source. The draw order of the beads can differ from retail's for the same star.
+Status: permanent. Small difference in results. The draw order of the beads can differ from retail's for the same star.
 Code: `src/freelancer/Client/Space/Environment/star_sphere.cpp` (`FlarePushBead`, `SpinesPushElem`, `FStarFxChild40::LensFlareLoadFromIni`).
 
 **Retail.** The bead pointer vector (`FUN_00537260`) and the spine record vector (`FUN_005126f0`) grow like the VC6 vector: the new capacity is the size plus the larger of the size and one (1, 2, 4, ...). Each bead is a separate heap block. After loading, the bead pointer list is sorted by pointer value (`FUN_00512b00`), so the beads are drawn in the order of their heap addresses.
@@ -809,28 +711,16 @@ Code: `src/freelancer/Client/Space/Environment/star_sphere.cpp` (`FlarePushBead`
 
 ### Client: the sound archetypes' memory is freed at shutdown
 
-Status: permanent. Same behaviour; the port frees memory that retail leaves to the end of the process.
+Status: permanent. The port frees memory that retail leaves to the end of the process.
 Module: freelancer.exe (`src/freelancer/Client/Common/Audio/sound_arch.cpp`, `ShutdownClientSoundArch`, retail `FUN_0042b4d0`).
 
 **Retail.** At shutdown every sound archetype is released until its count is 0, and the set is emptied. The archetype objects and the file data they hold stay allocated until the process ends.
 **Port.** After the same releases, the port frees each archetype's file data and the archetype object, then empties the set.
 **Why.** The memory is the port's own allocation and nothing uses it after this point. Freeing it changes nothing that a player can notice and keeps the memory checker's report of the debug builds free of these blocks.
 
-### Cameras: mixed calling convention in the camera table
-
-Status: permanent. Same behaviour, different representation: the two calling conventions are declared per slot.
-
-The retail camera vtable mixes two calling conventions.
-
-- Slots `0x00..0x44` take `this` as an explicit stack argument. They start with `MOV EAX,[ESP+4]`, and the call `push edi; call [ecx+0x18]` at `0x0051b431` confirms it.
-- Slot `0x48` (`LAB_0040f5d0`, `RET 4`) is `__thiscall`. It does not read `this`, and its only stack argument is the output vector.
-- Slot `0x4c` (`FUN_0040f5f0`, `RET 8`) is `__thiscall`. The call is `mov ecx,this; push value; push key` at `0x0051b3fe`.
-
-The port declares the slots up to `0x44` as `DACOM_API` (stdcall). It declares `GetVelocity(float* Out3)` and `SetProperty(Key, Value)` as ordinary virtual (thiscall) methods in `src/freelancer/Client/Space/Cameras/space_camera.h` (lines 11-13 and 44-62). The implementations are `FSpaceCamera::GetVelocity` (`space_camera.cpp:1058`) and the 0x48/0x4c overrides in GameCamera. Binary compatibility with retail is not a goal here. The goal is to match what each slot does.
-
 ### Server.dll: chat commands on std::wregex instead of GRETA
 
-Status: permanent. A library substitution that gives the same matches as retail's GRETA for its single use.
+Status: permanent. Another regular-expression library for the eight chat command patterns, set up to give GRETA's matches, and a fixed value for a test that retail reads from an unwritten variable (safety fix).
 Code: `src/Server/server_chat.cpp` (`ChatCommand_Make` :354 = `FUN_06d18ac0`, `FChatCommand::match` :359 = `FUN_06d18be0`, `Server_SubmitChat` :556..).
 
 **Retail.** `IServerImpl::SubmitChat` (`0x06d191b0`) builds a table of eight commands (`{rpattern*, callback}`, `new rpattern(wstring, 0x8000, 0)`) on a statically linked GRETA (`FUN_06d1be80`, `FUN_06d1f300`, matchers `LAB_06d2b200`…`LAB_06d2b610`, character classes via `iswctype`).

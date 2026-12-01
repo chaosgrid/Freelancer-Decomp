@@ -4,7 +4,7 @@
 
 This page is meant for anyone who works on rooms, intros, `IScriptEngine` or the `.thn` format. The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
-The sources are in `src/Thorn/`. The public interfaces are `src/include/thorn_iface.h` and `thorn_controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences from the original are in [deviations.md](../deviations.md) (the shared component-factory base). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+The sources are in `src/Thorn/`. The public interfaces are `src/include/thorn_iface.h` and `thorn_controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|

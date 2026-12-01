@@ -56,7 +56,7 @@ in place of the community list server ([docs/listserver.md](docs/listserver.md))
 
 The game is meant to behave like the original. Where it does not, that is written down:
 
-- [docs/deviations.md](docs/deviations.md): what is different on purpose, such as widescreen
+- [docs/deviations.md](docs/deviations.md): where the game behaves differently on purpose, such as widescreen
   support and what is needed to run on current Windows.
 - [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md): bugs of the original that are fixed.
   Fixes that change how the game looks or plays are optional and off by default.

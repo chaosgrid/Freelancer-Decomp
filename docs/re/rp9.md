@@ -14,7 +14,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 - On this page "RP8" means `rp8.dll` of the original.
 - Comments with `rp8.dll` addresses refer to the D3D8 module of the original. They do not claim that the D3D9 calls are the same as in the original.
 - Places where D3D9 cannot reproduce `rp8.dll` exactly are marked `// RP9-GAP:` (list below).
-- [deviations.md](../deviations.md) does not cover this module.
+- [deviations.md](../deviations.md) lists the safety fixes in this module (`Mgsdb.cpp`, the generic vertex conversions in `RP9.cpp`). Differences that come from D3D9 are the `RP9-GAP` places below.
 
 ## Build and dependencies
 

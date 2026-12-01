@@ -3,8 +3,8 @@
 This page lists defects and oddities of the original game that the port reproduces on purpose.
 Everything described here is the behaviour of the original game, and the default build of the
 port does the same. Defects that the port corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md).
-Places where the port defines what the original leaves undefined, or differs from it for another
-reason, are in [deviations.md](deviations.md). Quirks of the packet format are in
+Places where the port defines what the original leaves undefined, or behaves differently from it for
+another reason, are in [deviations.md](deviations.md). Quirks of the packet format are in
 [re/packet_format_quirks.md](re/packet_format_quirks.md). Defects that nothing in the game can
 reach, and code that behaves correctly although it looks wrong, are not listed.
 

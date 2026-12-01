@@ -18,6 +18,23 @@ results, the same errors and the same object lifetimes.
   before and after the change. They must be identical, or differ only in ways that are
   explained, for example the same operations in a different order.
 
+### Closeness to the original
+
+The aim is the original's behaviour in readable code. The compiled code does not have to match
+the original's, or the previous build's, instruction for instruction.
+
+- A change is acceptable when the same operations run on the same values with the same effects:
+  other registers, another stack layout, another order of basic blocks, a helper that is inlined
+  or called, stores of independent values in another order.
+- Where two forms behave the same, the more readable one is used, also where the original's code
+  has another shape: a test of a pointer that cannot be null, a helper the compiler inlines or
+  does not inline, a value copied through a temporary.
+- These stay exact: the bytes written to packets and files; floating-point results that feed an
+  integer conversion, a comparison, the physics state, a packet or a file; the order of calls and
+  writes that other code can observe; when objects are created and destroyed.
+- The comparison of compiled functions finds unintended changes. A difference is read and
+  explained. A difference alone is no reason to undo a change.
+
 ## Names
 
 - Give a function, member or parameter a real name only when you know what it does. Read the
@@ -137,5 +154,6 @@ not yet listed:
   now, and what a player can notice.
 - A fix that changes how the unmodified game looks or plays is optional: it sits behind a switch
   in `src/include/optional_fixes.h` and is off by default.
-- Where the code deliberately does something other than the original for another reason, it is
-  listed in [deviations.md](deviations.md).
+- Where the code behaves differently from the original for another reason, the difference is
+  listed in [deviations.md](deviations.md); a difference only in source form or compiled code is
+  not listed.

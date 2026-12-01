@@ -15,7 +15,7 @@ The repository contains no game data. To build and run it you need your own copy
 | Know which settings exist and where each ini file is read | [ini/README.md](ini/README.md): every ini file, section and key the code reads |
 | See how the modules fit together | [dll_inventory.md](dll_inventory.md): every DLL, what it does and where its source is |
 | Call from one module into another | [cross_dll_protocol.md](cross_dll_protocol.md) |
-| Know where the code differs from the original on purpose | [deviations.md](deviations.md) |
+| Know where the game behaves differently from the original on purpose | [deviations.md](deviations.md) |
 | Switch on features the original contains but never switches on | [developer_switches.md](developer_switches.md): the `[Developer]` section of `freelancer.ini` |
 | Know which bugs of the original are fixed | [retail_bugs_fixed.md](retail_bugs_fixed.md): one row per fix, and a second table of optional fixes that are off by default |
 | Know which bugs and oddities of the original the code keeps on purpose | [retail_bugs_kept.md](retail_bugs_kept.md): each with the reason it is kept |

@@ -35,4 +35,4 @@ These names in the original and in Ipion correspond: `IVP_ListManager` is IVP_Fr
 
 - There is no home-made solver beside IVP. Only IVP moves objects.
 - The `Heap::Malloc` pools of the original are replaced by `new`. Containers are modern STL. `CEquipManager` stores its lists by pointer.
-- The deliberate differences from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

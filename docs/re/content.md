@@ -174,4 +174,4 @@ Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers at the 
 
 - One class of the original is one class in the port. There are no shared base classes that the original lacks, and the VC6 STL layouts are not reproduced. Headers of the base classes `StateMachine`, `BaseOp` and `Personality` come only from `src/include/common*.h` and `src/include/server_*.h`. The public interface of the module is `src/include/content.h`.
 - Data parsing goes through `INI_Reader` and `pub::GetDataPath`, as in the original. The module contains no private `fopen` parsers and no port-only logs.
-- The deliberate differences from the original are in [deviations.md](../deviations.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md).

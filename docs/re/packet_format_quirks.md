@@ -125,7 +125,7 @@ Retail does not write six padding bytes (wire+0x09..0x0b, +0x91..0x93); the port
 ### 3.11 `0x4f SENDCOMM`
 
 - `payload+0x54` is written (`06d890db`) and not read (`06d83083` pushes 0).
-- `payload+0x50` is quantized in two steps — `FMUL float 0.1f` and `FMUL double 255.0` (`06dad26d`, `06dad278`), `PutQuantizedTwoStage` (`rpc_wire_ch2.cpp:689`), the decoder multiplies by `1/25.5` (`06dad614`) and zero-extends the byte. Do not fold into a single constant. The reason for the two steps is not known. The explanation by x87 53-bit precision and the statement in `src/Directory.Build.props` (24-bit precision after `CreateDevice`) contradict each other.
+- `payload+0x50` is quantized in two steps — `FMUL float 0.1f` and `FMUL double 255.0` (`06dad26d`, `06dad278`), `PutQuantizedTwoStage` (`rpc_wire_ch2.cpp:682`), the decoder multiplies by `1/25.5` (`06dad614`) and zero-extends the byte. Do not fold into a single constant. The reason for the two steps is not known. The explanation by x87 53-bit precision and the statement in `src/Directory.Build.props` (24-bit precision after `CreateDevice`) contradict each other.
 
 ### 3.12 `0x54 MISCOBJUPDATE`
 
@@ -133,13 +133,13 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 
 ## 4. Channel 3 (`FLPACKET_CLIENT_*`, client to server)
 
-- **`0x01 LOGIN`**: delivered from `.data:0x06dbba38` (a static in `rpc_payload_ch3.cpp`); a real MSVCRT `_wcslwr` over the packet (`06dafc1d`, `rpc_wire_ch3.cpp:88`).
+- **`0x01 LOGIN`**: delivered from `.data:0x06dbba38` (a static in `rpc_payload_ch3.cpp`); a real MSVCRT `_wcslwr` over the packet (`06dafc1d`, `rpc_wire_ch3.cpp:89`).
 - **`0x05 REQUESTCHARINFO`** does not transmit the `bool` (the receiver pushes the literal 0).
 - **`0x0a GFREQUESTSHIPINFO`** is registered, but retail has no sender.
 - **`0x22 DBGCREATESHIP`**: ch3 `0x22` writes `0x3f800000` at `packet+0x4c` (`06da0e46`); `src/rpclocal/rpc_packet_registry.cpp`, per-type classes.
 - **`0x27 TRADERESPONSE`** does not round-trip: the common encoder `LAB_06da9110` sends the address of `Buffer`, the decoder allocates `Size` bytes and overwrites the pointer with the second dword (`06d9a6d3..06d9a702`).
 - **`0x31 REQUEST_EVENT` / `0x32 REQUEST_CANCEL`** narrow `int` and `unsigned long` to a byte.
-- **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `rpc_payload_ch3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`) — the port leaves `m_MarshalPtr` untouched (`rpc_transport.cpp`, `GetWideString`; `rpc_wire_ch3.cpp:517`); `wcscpy` into the name without a clamp under the retail null test (`06daf621`, `rpc_wire_ch3.cpp:520-526`).
+- **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `rpc_payload_ch3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`) — the port leaves `m_MarshalPtr` untouched (`rpc_transport.cpp`, `GetWideString`; `rpc_wire_ch3.cpp:518`); `wcscpy` into the name without a clamp under the retail null test (`06daf621`, `rpc_wire_ch3.cpp:521-527`).
 
 ## How source comments refer to this page
 

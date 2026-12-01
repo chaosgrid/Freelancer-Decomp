@@ -16,7 +16,7 @@ The options window of the original is `NN_Preferences : WinControl` (one vtable 
 
 ## Related data outside the options screen
 
-- The graphics preset (`default_graphics`) is chosen on the first run by the hardware probe `ProbeMachineGraphicsLevel` (`perf_options.cpp`). The estimate is the minimum of CPU and GPU, taken through `QueryDeviceAbility` and `Timing::GetMachineSpeed`. The registry of options is described in [deviations.md](../deviations.md) (PerfOptions).
+- The graphics preset (`default_graphics`) is chosen on the first run by the hardware probe `ProbeMachineGraphicsLevel` (`perf_options.cpp`). The estimate is the minimum of CPU and GPU, taken through `QueryDeviceAbility` and `Timing::GetMachineSpeed`. The registry of options is described in `src/freelancer/Client/Core/perf_options.h`.
 - First-run seeding (`NnPreferences::SeedGraphicsDefaults`, `FUN_004a9380` in the original) does three things in one call:
   1. `ParseOptLine` (`FUN_004afd80`) gives each option that has an `optlist.ini` row the value `Default * 0.01`, whatever the kind of the row. The options are applied.
   2. The probe sets `default_graphics` and `general_graphics`.

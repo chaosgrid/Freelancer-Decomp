@@ -12,7 +12,7 @@ Where things are:
 - Containers: `rpc_containers.{h,cpp}`.
 - Slots: the headers and the comments in the code.
 
-The quirks of the wire format of the original that the port keeps are in [packet_format_quirks.md](packet_format_quirks.md). The deliberate differences from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+The quirks of the wire format of the original that the port keeps are in [packet_format_quirks.md](packet_format_quirks.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 ## What it does
 
