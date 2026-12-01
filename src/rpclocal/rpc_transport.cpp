@@ -186,7 +186,7 @@ bool CRPCMarshalStream::PutWideString(const wchar_t* text) {
     }
     const unsigned short count = (unsigned short)(length & 0xffffu);
     unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &count, 2u);
+    memcpy(ptr, &count, sizeof(count));
     // Retail writes the advanced pointer back only on the success path: both failure exits
     // leave it in place even though the length word is already written.
     unsigned char* local = ptr + 2u;
@@ -208,7 +208,7 @@ bool CRPCMarshalStream::GetWideString(wchar_t*& outText) {
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
     unsigned short count = 0;
-    memcpy(&count, ptr, 2u);
+    memcpy(&count, ptr, sizeof(count));
     unsigned char* after = ptr + 2u;
     const unsigned int bytes = (unsigned int)count * 2u;
     if (!AdvanceStrict(bytes, DECODE_OVERRUN)) {
@@ -234,7 +234,7 @@ bool CRPCMarshalStream::PutDwordUncounted(unsigned int value) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, 4u);
+    memcpy(ptr, &value, sizeof(value));
     m_Packet.m_MarshalPtr += 4u;
     return true;
 }
@@ -244,7 +244,7 @@ bool CRPCMarshalStream::GetDwordUncounted(unsigned int& outValue) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, 4u);
+    memcpy(&outValue, ptr, sizeof(outValue));
     m_Packet.m_MarshalPtr += 4u;
     return true;
 }
@@ -254,7 +254,7 @@ bool CRPCMarshalStream::PutDword(unsigned int value) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, 4u);
+    memcpy(ptr, &value, sizeof(value));
     m_Packet.m_MarshalPtr += 4u;
     return true;
 }
@@ -264,7 +264,7 @@ bool CRPCMarshalStream::PutWord(unsigned short value) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, 2u);
+    memcpy(ptr, &value, sizeof(value));
     m_Packet.m_MarshalPtr += 2u;
     return true;
 }
@@ -273,7 +273,7 @@ bool CRPCMarshalStream::PutWord(unsigned short value) {
 // LAB_06da13d0 and the out-of-line FUN_06da1380.
 void CRPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, 2u);
+    memcpy(ptr, &value, sizeof(value));
     m_Packet.m_MarshalPtr += 2u;
     // Set, not advanced -- the same only because the cursor is 0 at every site.
     m_Packet.m_MarshalCursor = 2u;
@@ -297,7 +297,7 @@ bool CRPCMarshalStream::PutFloat(float value) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, 4u);
+    memcpy(ptr, &value, sizeof(value));
     m_Packet.m_MarshalPtr += 4u;
     return true;
 }
@@ -351,7 +351,7 @@ bool CRPCMarshalStream::GetDword(unsigned int& outValue) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, 4u);
+    memcpy(&outValue, ptr, sizeof(outValue));
     m_Packet.m_MarshalPtr += 4u;
     return true;
 }
@@ -361,7 +361,7 @@ bool CRPCMarshalStream::GetWord(unsigned short& outValue) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, 2u);
+    memcpy(&outValue, ptr, sizeof(outValue));
     m_Packet.m_MarshalPtr += 2u;
     return true;
 }
@@ -381,7 +381,7 @@ bool CRPCMarshalStream::GetFloat(float& outValue) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, 4u);
+    memcpy(&outValue, ptr, sizeof(outValue));
     m_Packet.m_MarshalPtr += 4u;
     return true;
 }

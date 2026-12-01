@@ -115,9 +115,7 @@ static const char* RPCServerHardpointCodeToName(unsigned int code) {
 CRPCServerCreateObjectFields::CRPCServerCreateObjectFields()
     : m_ObjID(0), m_ArchetypeID(0), m_DockingBaseID(0), m_VibeGroupID(0), m_VoiceID(0), m_HitPts(0),
       m_LoadoutID(0) {
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
     m_Orientation.w = 1.0f;
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
@@ -473,8 +471,8 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     for (int index = 0; index < info->CostumeAccessoryCount; ++index) {
         fields->m_Costume.m_IDs[index] = accessories[index];
     }
-    std::memcpy(&fields->m_Position, &info->Position, 12u);
-    std::memcpy(&fields->m_Orientation, &info->Orientation, 16u);
+    std::memcpy(&fields->m_Position, &info->Position, sizeof(fields->m_Position));
+    std::memcpy(&fields->m_Orientation, &info->Orientation, sizeof(fields->m_Orientation));
     // The record builder RC 06b38210 inlined with all = true.
     RPCServerEquipHandleFromVector(&info->Equipment, &fields->m_Equipment, true);
     fields->m_CollisionGroups = info->CollisionGroups;
@@ -540,7 +538,7 @@ void RPCServerCreateObjectRead(const CRPCServerCreateObjectFields* fields,
     info->Orientation.z = 0.0f;
     info->Orientation.y = 0.0f;
     info->Orientation.x = 0.0f;
-    std::memcpy(&info->Orientation, &fields->m_Orientation, 16u);
+    std::memcpy(&info->Orientation, &fields->m_Orientation, sizeof(info->Orientation));
     // Per record (used untested) a default EquipDesc is appended and filled through Common's
     // setters in this order.
     const std::list<RPCServerEquipRecord*>* records = fields->m_Equipment.m_Records;
@@ -795,9 +793,7 @@ unsigned int CServerDestroyObjectPacket::Decode(const unsigned char* buffer,
 
 // RC 06b4b2e0 / RS 06be5e00.
 CServerLaunchPacket::CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH) {
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
     m_Orientation.w = 1.0f;
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
@@ -924,12 +920,8 @@ CServerCreateShipPacket::CServerCreateShipPacket()
       m_GroupNameID(0), m_ReputationRank(0), m_GroupID(0), m_NameASize(0), m_NameA(nullptr),
       m_NameBSize(0), m_NameB(nullptr), m_DisplayNameLength(0), m_DisplayName(nullptr),
       m_Affiliation(0), m_Attitude(0.0f), m_MarkedBy(0) {
-    m_Velocity.x = 0.0f;
-    m_Velocity.y = 0.0f;
-    m_Velocity.z = 0.0f;
-    m_AngularVelocity.x = 0.0f;
-    m_AngularVelocity.y = 0.0f;
-    m_AngularVelocity.z = 0.0f;
+    m_Velocity = {0.0f, 0.0f, 0.0f};
+    m_AngularVelocity = {0.0f, 0.0f, 0.0f};
 }
 
 // RS 06bf0c10.
@@ -1092,7 +1084,7 @@ void CRPCServerEquipHandle::AppendCopy(const CRPCServerEquipHandle& source) {
         record->hardpoint = nullptr;
         record->hardpointSize = from->hardpointSize;
         record->archID = from->archID;
-        std::memcpy(&record->health, &from->health, 4u);
+        std::memcpy(&record->health, &from->health, sizeof(record->health));
         record->count = from->count;
         record->id = from->id;
         record->equipped = from->equipped;
@@ -1128,7 +1120,7 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
         if (record != nullptr) {
             record->archID = 0;
             record->count = 0;
-            std::memset(&record->health, 0, 4u);
+            record->health = 0.0f;
             record->id = 0;
             record->equipped = 0;
             record->mission = 0;
@@ -1294,7 +1286,7 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(CRPCWireStream& stream)
         if (record == nullptr) continue;
         record->archID = 0;
         record->count = 0;
-        std::memset(&record->health, 0, 4u);
+        record->health = 0.0f;
         record->id = 0;
         record->equipped = 0;
         record->mission = 0;
@@ -1383,15 +1375,9 @@ CServerCreateCounterPacket::CServerCreateCounterPacket() : CDAPacket(FLPACKET_SE
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
     m_Orientation.z = 0.0f;
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
-    m_Velocity.x = 0.0f;
-    m_Velocity.y = 0.0f;
-    m_Velocity.z = 0.0f;
-    m_AngularVelocity.x = 0.0f;
-    m_AngularVelocity.y = 0.0f;
-    m_AngularVelocity.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
+    m_Velocity = {0.0f, 0.0f, 0.0f};
+    m_AngularVelocity = {0.0f, 0.0f, 0.0f};
 }
 
 // RC 06b5dcc0 / RS 06bf1c40. The quaternion and the three vectors are integer copies
@@ -1433,9 +1419,7 @@ static_assert(sizeof(CServerCreateGuidedPacket) == 0x58, "CREATEGUIDED is operat
 
 // RC 06b4a460 / RS 06be4f60: only m_Position and m_Orientation are written.
 CServerCreateGuidedPacket::CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERVER_CREATEGUIDED) {
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
     m_Orientation.w = 1.0f;
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
@@ -1503,9 +1487,7 @@ static_assert(sizeof(CServerSystemSwitchInPacket) == 0x44, "SYSTEM_SWITCH_IN is 
 
 // RC 06b4a790 / RS 06be5290.
 CServerSystemSwitchInPacket::CServerSystemSwitchInPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_IN) {
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
     m_Orientation.w = 1.0f;
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
@@ -1989,11 +1971,11 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
         RPCServerLootRecord fresh;
         fresh.lootID = 0;
         fresh.contentsNickname = 0;
-        std::memset(&fresh.contentsHitPts, 0, 4u);
+        fresh.contentsHitPts = 0.0f;
         fresh.units = 0;
         fresh.Pad0e = 0;
         fresh.containerNickname = 0;
-        std::memset(&fresh.hitPts, 0, 4u);
+        fresh.hitPts = 0.0f;
         fresh.nameOverride = 0;
         std::memset(&fresh.position, 0, sizeof(fresh.position));
         std::memset(&fresh.velocity, 0, sizeof(fresh.velocity));
@@ -2040,7 +2022,7 @@ void RPCServerRelationListAppendCopy(std::list< ::Reputation::Relation*>& dest,
         if (from == nullptr) continue;
         ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
-        std::memcpy(&copy->Feeling, &from->Feeling, 4u);
+        std::memcpy(&copy->Feeling, &from->Feeling, sizeof(copy->Feeling));
         copy->GroupId = from->GroupId;
         dest.push_back(copy);
     }
@@ -2104,10 +2086,10 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         }
         unsigned int firstA;
         unsigned int firstB;
-        std::memcpy(&firstA, m_NameA.m_Data, 4u);
+        std::memcpy(&firstA, m_NameA.m_Data, sizeof(firstA));
         bool names = firstA != 0;
         if (!names) {
-            std::memcpy(&firstB, m_NameB.m_Data, 4u);
+            std::memcpy(&firstB, m_NameB.m_Data, sizeof(firstB));
             names = firstB != 0;
         }
         if (names) {
@@ -2323,15 +2305,9 @@ CServerCreateMinePacket::CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_C
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
     m_Orientation.z = 0.0f;
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
-    m_Velocity.x = 0.0f;
-    m_Velocity.y = 0.0f;
-    m_Velocity.z = 0.0f;
-    m_AngularVelocity.x = 0.0f;
-    m_AngularVelocity.y = 0.0f;
-    m_AngularVelocity.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
+    m_Velocity = {0.0f, 0.0f, 0.0f};
+    m_AngularVelocity = {0.0f, 0.0f, 0.0f};
     m_OwnerPlayer = 0;
 }
 
@@ -2563,9 +2539,7 @@ unsigned int CServerSetGuidedTargetPacket::Decode(const unsigned char* buffer,
 // --- 0x4b SET_CAMERA ---
 // RC ctor 06b4b6c0 / RS 06be61e0: +0x20..+0x28 = 0, +0x2c = 1.0f, +0x30..+0x38 = 0.
 CServerSetCameraPacket::CServerSetCameraPacket() : CDAPacket(FLPACKET_SERVER_SET_CAMERA) {
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
     m_Orientation.w = 1.0f;
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
@@ -2622,9 +2596,7 @@ unsigned int CServerUseItemPacket::Decode(const unsigned char* buffer,
 // RC ctor 06b4d010 / RS 06be7c30: all four dwords zero.
 CServerFormationUpdatePacket::CServerFormationUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_FORMATION_UPDATE), m_LeaderID(0) {
-    m_Offset.x = 0.0f;
-    m_Offset.y = 0.0f;
-    m_Offset.z = 0.0f;
+    m_Offset = {0.0f, 0.0f, 0.0f};
 }
 
 // RC 06b63d60 / RS 06bfa330: m_Offset through the integer copier 06b3a160.
@@ -2775,14 +2747,10 @@ CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERV
     m_Directive.proxFarDist = 0.0f;
     m_Directive.followTargetID = 0;
     m_Directive.followDistance = 0.0f;
-    m_Directive.followOffset.x = 0.0f;
-    m_Directive.followOffset.y = 0.0f;
-    m_Directive.followOffset.z = 0.0f;
+    m_Directive.followOffset = {0.0f, 0.0f, 0.0f};
     m_Directive.followEngageRange = 0.0f;
     m_Directive.gotoMode = 3;
-    m_Directive.gotoDestination.x = 0.0f;
-    m_Directive.gotoDestination.y = 0.0f;
-    m_Directive.gotoDestination.z = 0.0f;
+    m_Directive.gotoDestination = {0.0f, 0.0f, 0.0f};
     m_Directive.gotoTargetID = 0;
     m_Directive.splineP1 = RPCDirectiveBlock{0u, 0u, 0u};
     m_Directive.splineP2 = RPCDirectiveBlock{0u, 0u, 0u};
@@ -3591,7 +3559,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             // residue is always overwritten by the Health read or the decode fails, so 0 here is
             // exact.
             CollisionGroupDesc value;
-            std::memcpy(&value, &groupCount, 4u);
+            std::memcpy(&value, &groupCount, sizeof(groupCount));
             value.Health = 0.0f;
             record->m_CollisionGroups.push_back(value);
             CollisionGroupDesc& linked = record->m_CollisionGroups.back();

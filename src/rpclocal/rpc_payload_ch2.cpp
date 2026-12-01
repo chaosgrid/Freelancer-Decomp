@@ -607,8 +607,8 @@ static bool MarshalBurnFuse(CServerBurnFusePacket& packet, const unsigned int* a
     wire->objectID = info->objectID;
     wire->fuseID = info->fuseID;
     wire->subObjID = info->subObjID;
-    std::memcpy(&wire->atTBits, &info->atT, sizeof(unsigned int));
-    std::memcpy(&wire->lifetimeBits, &info->lifetime, sizeof(unsigned int));
+    wire->atTBits = BitCast<unsigned int>(info->atT);
+    wire->lifetimeBits = BitCast<unsigned int>(info->lifetime);
     wire->lit = info->lit;
     return true;
 }
@@ -2442,10 +2442,10 @@ static bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned in
     RPCCreateObjectHeaderWrite(&wire->header, *source);
     wire->usingTradelane = source->bUsingTradelane;              // src+0xdc
     // src+0xb8..+0xcc, the two Vectors: plain MOV pairs, no FLD/FSTP, so bit copies.
-    std::memcpy(&wire->velXBits, &source->Velocity.x, sizeof(wire->velXBits));
+    wire->velXBits = BitCast<unsigned int>(source->Velocity.x);
     std::memcpy(&wire->velY, &source->Velocity.y, sizeof(wire->velY));
     std::memcpy(&wire->velZ, &source->Velocity.z, sizeof(wire->velZ));
-    std::memcpy(&wire->angVelXBits, &source->AngularVelocity.x, sizeof(wire->angVelXBits));
+    wire->angVelXBits = BitCast<unsigned int>(source->AngularVelocity.x);
     std::memcpy(&wire->angVelY, &source->AngularVelocity.y, sizeof(wire->angVelY));
     std::memcpy(&wire->angVelZ, &source->AngularVelocity.z, sizeof(wire->angVelZ));
     std::memcpy(&wire->throttle, &source->Throttle, sizeof(wire->throttle));   // src+0xd0

@@ -12,6 +12,7 @@
 #include "server_types.h"
 #include "server_pub.h"
 #include "common_goods.h"
+#include "bit_cast.h"
 
 static SLoginInfo g_StaticLoginInfo = {};
 static SCreateCharacterInfo g_StaticCreateCharacterInfo = {};
@@ -272,9 +273,9 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
                 info.AttackerId = wire->m_AttackerID;
                 info.ObjectId = wire->m_ObjectID;
                 info.SubObjId = wire->m_SubObjID;
-                std::memcpy(&info.HitPosX, &wire->m_HitPosition.x, 4u);
-                std::memcpy(&info.HitPosY, &wire->m_HitPosition.y, 4u);
-                std::memcpy(&info.HitPosZ, &wire->m_HitPosition.z, 4u);
+                info.HitPosX = BitCast<unsigned int>(wire->m_HitPosition.x);
+                info.HitPosY = BitCast<unsigned int>(wire->m_HitPosition.y);
+                info.HitPosZ = BitCast<unsigned int>(wire->m_HitPosition.z);
                 server->SPMunitionCollision(info, clientID);
             }
             break;
@@ -337,7 +338,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
                 info.Pad_0x06 = 0;
                 info.ObjectId = wire->m_ObjectID;
                 info.SubObjId = wire->m_SubObjID;
-                std::memcpy(&info.DamageBits, &wire->m_Damage, 4u);
+                info.DamageBits = BitCast<unsigned int>(wire->m_Damage);
                 server->SPObjCollision(info, clientID);
             }
             break;
@@ -519,9 +520,9 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         {
             const CMineAsteroidPacket* wire = static_cast<const CMineAsteroidPacket*>(packet);
             Vector position;
-            std::memcpy(&position.x, &wire->m_Position.x, 4u);
-            std::memcpy(&position.y, &wire->m_Position.y, 4u);
-            std::memcpy(&position.z, &wire->m_Position.z, 4u);
+            std::memcpy(&position.x, &wire->m_Position.x, sizeof(position.x));
+            std::memcpy(&position.y, &wire->m_Position.y, sizeof(position.y));
+            std::memcpy(&position.z, &wire->m_Position.z, sizeof(position.z));
             server->MineAsteroid(wire->m_SystemID, position, wire->m_LootID, wire->m_SecondaryLoot,
                                  wire->m_Quantity, clientID);
             break;

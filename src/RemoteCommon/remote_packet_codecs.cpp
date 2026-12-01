@@ -7,6 +7,7 @@
 #include "common_misc.h" // SinglePlayer selects retail's two FIREWEAPON formats.
 #include "common_net.h" // PLAYER_TRADE counts its trailer by IsMPServer direction.
 #include "common_text.h" // Canonical FmtStr::Val size calculation.
+#include "bit_cast.h"
 
 #include <cfloat>
 #include <cmath>
@@ -239,9 +240,9 @@ bool RPCWirePutVector(CRPCWireStream& stream, const Vector& value) {
     if (!stream.Reserve(12u, PACKET_ENCODE_OVERFLOW)) return false;
     // Integer copy (06b3a160), no x87.
     unsigned int bits[3];
-    std::memcpy(&bits[0], &value.x, 4u);
-    std::memcpy(&bits[1], &value.y, 4u);
-    std::memcpy(&bits[2], &value.z, 4u);
+    bits[0] = BitCast<unsigned int>(value.x);
+    bits[1] = BitCast<unsigned int>(value.y);
+    bits[2] = BitCast<unsigned int>(value.z);
     stream.PutReserved(bits, 12u);
     return true;
 }
@@ -249,9 +250,9 @@ bool RPCWirePutVector(CRPCWireStream& stream, const Vector& value) {
 bool RPCWireGetVector(CDAPacket& packet, CRPCWireStream& stream, Vector& value) {
     if (!stream.Reserve(12u, PACKET_DECODE_OVERRUN)) return false;
     // RC06b3a160 / RS06bda4c0: integer moves, no x87.
-    std::memcpy(&value.x, packet.MarshalBuffer(), 4u);
-    std::memcpy(&value.y, packet.MarshalBuffer() + 4u, 4u);
-    std::memcpy(&value.z, packet.MarshalBuffer() + 8u, 4u);
+    std::memcpy(&value.x, packet.MarshalBuffer(), sizeof(value.x));
+    std::memcpy(&value.y, packet.MarshalBuffer() + 4u, sizeof(value.y));
+    std::memcpy(&value.z, packet.MarshalBuffer() + 8u, sizeof(value.z));
     stream.CommitReadPointer(12u);
     return true;
 }
@@ -304,10 +305,10 @@ unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Reserve(16u, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
     // W/X/Y/Z as integer DWORDs (06b39ec0).
     unsigned int quaternionBits[4];
-    std::memcpy(&quaternionBits[0], &m_Orientation.w, 4u);
-    std::memcpy(&quaternionBits[1], &m_Orientation.x, 4u);
-    std::memcpy(&quaternionBits[2], &m_Orientation.y, 4u);
-    std::memcpy(&quaternionBits[3], &m_Orientation.z, 4u);
+    quaternionBits[0] = BitCast<unsigned int>(m_Orientation.w);
+    quaternionBits[1] = BitCast<unsigned int>(m_Orientation.x);
+    quaternionBits[2] = BitCast<unsigned int>(m_Orientation.y);
+    quaternionBits[3] = BitCast<unsigned int>(m_Orientation.z);
     stream.PutReserved(quaternionBits, 16u);
     if (!stream.Put(&Field_0x3c, 4u)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&m_WideCount, 4u)) return PACKET_ENCODE_OVERFLOW;
@@ -349,10 +350,10 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
     if (!RPCWireGetVector(*this, stream, Field_0x14)) return m_MarshalError;
     if (!RPCWireGetVector(*this, stream, Field_0x20)) return m_MarshalError;
     if (!stream.Reserve(16u, PACKET_DECODE_OVERRUN)) return m_MarshalError;
-    std::memcpy(&m_Orientation.w, MarshalBuffer(), 4u);
-    std::memcpy(&m_Orientation.x, MarshalBuffer() + 4u, 4u);
-    std::memcpy(&m_Orientation.y, MarshalBuffer() + 8u, 4u);
-    std::memcpy(&m_Orientation.z, MarshalBuffer() + 12u, 4u);
+    std::memcpy(&m_Orientation.w, MarshalBuffer(), sizeof(m_Orientation.w));
+    std::memcpy(&m_Orientation.x, MarshalBuffer() + 4u, sizeof(m_Orientation.x));
+    std::memcpy(&m_Orientation.y, MarshalBuffer() + 8u, sizeof(m_Orientation.y));
+    std::memcpy(&m_Orientation.z, MarshalBuffer() + 12u, sizeof(m_Orientation.z));
     stream.CommitReadPointer(16u);
     if (!RPCWireGetThenStore(stream, Field_0x3c)) return m_MarshalError;
     if (!RPCWireGetThenStore(stream, m_WideCount)) return m_MarshalError;
@@ -938,7 +939,7 @@ static unsigned int RPCEncodeWideString(CDAPacket& packet, const wchar_t* value)
     packet.m_MarshalCursor += 2u;
     if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_ENCODE_OVERFLOW;
     const unsigned short length = static_cast<unsigned short>(std::wcslen(value));
-    std::memcpy(destination, &length, 2u);
+    std::memcpy(destination, &length, sizeof(length));
     const unsigned int byteCount = static_cast<unsigned int>(length) * 2u;
     packet.m_MarshalCursor += byteCount;
     destination += 2u;
@@ -953,7 +954,7 @@ static unsigned int RPCDecodeWideString(CDAPacket& packet, wchar_t** value) {
     packet.m_MarshalCursor += 2u;
     if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_DECODE_OVERRUN;
     unsigned short length;
-    std::memcpy(&length, source, 2u);
+    std::memcpy(&length, source, sizeof(length));
     source += 2u;
     const unsigned int byteCount = static_cast<unsigned int>(length) * 2u;
     packet.m_MarshalCursor += byteCount;
@@ -1014,9 +1015,7 @@ void CCreateNewCharacterPacket::Dump(std::ostream& out) const {
 }
 
 CUpdateObjectPacket::CUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT) {
-    m_Position.x = 0.0f;
-    m_Position.y = 0.0f;
-    m_Position.z = 0.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
     m_Orientation.w = 1.0f;
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
@@ -1410,11 +1409,11 @@ unsigned int CUpdateObjectPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Reserve(12u, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
     // Integer copy of the position; the pointer commit is delayed past the next FMUL.
     unsigned int positionBits[3];
-    std::memcpy(&positionBits[0], &m_Position.x, 4u);
-    std::memcpy(&positionBits[1], &m_Position.y, 4u);
-    std::memcpy(&positionBits[2], &m_Position.z, 4u);
+    positionBits[0] = BitCast<unsigned int>(m_Position.x);
+    positionBits[1] = BitCast<unsigned int>(m_Position.y);
+    positionBits[2] = BitCast<unsigned int>(m_Position.z);
     const unsigned int positionDestination = m_MarshalPtr;
-    std::memcpy(reinterpret_cast<void*>(positionDestination), positionBits, 12u);
+    std::memcpy(reinterpret_cast<void*>(positionDestination), positionBits, sizeof(positionBits));
     // All four conversions precede the first quaternion-byte capacity check.
     const unsigned char x = RPCUpdateQuantize(m_Orientation.x, &m_MarshalPtr,
         positionDestination + 12u);
@@ -1428,7 +1427,7 @@ unsigned int CUpdateObjectPacket::Encode(unsigned char** bufferHolder,
     // pointer commit, then _ftol.
     if (!stream.Reserve(1u, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
     const unsigned int wDestination = m_MarshalPtr;
-    std::memcpy(reinterpret_cast<void*>(wDestination), &w, 1u);
+    std::memcpy(reinterpret_cast<void*>(wDestination), &w, sizeof(w));
     const unsigned char throttleByte = RPCUpdateQuantize(m_Throttle, &m_MarshalPtr, wDestination + 1u);
     if (!stream.Put(&throttleByte, 1u)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutFloat(m_UpdateTime)) return PACKET_ENCODE_OVERFLOW;
@@ -1526,9 +1525,7 @@ void CClientLoginPacket::Dump(std::ostream& out) const {
 }
 
 CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), m_ObjectID(0) {
-    m_TargetPos.x = FLT_MAX;
-    m_TargetPos.y = FLT_MAX;
-    m_TargetPos.z = FLT_MAX;
+    m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
 }
 
 unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,

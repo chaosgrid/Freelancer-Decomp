@@ -144,9 +144,7 @@ class CCommonFireWeaponPacket : public CDAPacket {
 public:
     CCommonFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON) {
         m_Wire.objectID = 0;                      // +0x20
-        m_Wire.targetPos.x = FLT_MAX;             // +0x24
-        m_Wire.targetPos.y = FLT_MAX;             // +0x28
-        m_Wire.targetPos.z = FLT_MAX;             // +0x2c
+        m_Wire.targetPos = {FLT_MAX, FLT_MAX, FLT_MAX}; // +0x24
         m_Wire.hardpoints.AllocPad = 0; // +0x30; byte copied from an uninitialised stack slot
         m_Wire.hardpoints.Begin = nullptr;        // +0x34
         m_Wire.hardpoints.End = nullptr;          // +0x38
@@ -178,9 +176,7 @@ static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.Cap) == 0x3cu,
 class CCommonUpdateObjectPacket : public CDAPacket {
 public:
     CCommonUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT) {
-        m_Wire.position.x = 0.0f;                 // +0x28
-        m_Wire.position.y = 0.0f;                 // +0x2c
-        m_Wire.position.z = 0.0f;                 // +0x30
+        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x28
         m_Wire.orientation.w = 1.0f;              // +0x34
         m_Wire.orientation.x = 0.0f;              // +0x38
         m_Wire.orientation.y = 0.0f;              // +0x3c
@@ -910,9 +906,7 @@ static_assert(offsetof(CDAPCharacterInfo, m_Wire.records) == 0x24u, "SERVER_CHAR
 class CServerLaunchPacket : public CDAPacket {
 public:
     CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH) {
-        m_Wire.position.x = 0.0f;                 // +0x2c
-        m_Wire.position.y = 0.0f;                 // +0x30
-        m_Wire.position.z = 0.0f;                 // +0x34
+        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x2c
         m_Wire.orientation.w = 1.0f;              // +0x38
         m_Wire.orientation.x = 0.0f;              // +0x3c
         m_Wire.orientation.y = 0.0f;              // +0x40
@@ -1107,9 +1101,7 @@ static_assert(offsetof(CServerSystemSwitchOutPacket, m_Wire) == 0x20u, "SERVER_S
 class CServerSystemSwitchInPacket : public CDAPacket {
 public:
     CServerSystemSwitchInPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_IN) {
-        m_Wire.position.x = 0.0f;                 // +0x28
-        m_Wire.position.y = 0.0f;                 // +0x2c
-        m_Wire.position.z = 0.0f;                 // +0x30
+        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x28
         m_Wire.orientation.w = 1.0f;              // +0x34
         m_Wire.orientation.x = 0.0f;              // +0x38
         m_Wire.orientation.y = 0.0f;              // +0x3c
@@ -1820,14 +1812,10 @@ public:
         m_Wire.proxFarDist = 0.0f;                // +0x44
         m_Wire.followTargetID = 0;                // +0x48
         m_Wire.followDistance = 0.0f;             // +0x4c
-        m_Wire.followOffset.x = 0.0f;             // +0x50
-        m_Wire.followOffset.y = 0.0f;             // +0x54
-        m_Wire.followOffset.z = 0.0f;             // +0x58
+        m_Wire.followOffset = {0.0f, 0.0f, 0.0f}; // +0x50
         m_Wire.followEngageRange = 0.0f;          // +0x5c
         m_Wire.gotoMode = 3;                      // +0x60
-        m_Wire.gotoDestination.x = 0.0f;          // +0x64
-        m_Wire.gotoDestination.y = 0.0f;          // +0x68
-        m_Wire.gotoDestination.z = 0.0f;          // +0x6c
+        m_Wire.gotoDestination = {0.0f, 0.0f, 0.0f}; // +0x64
         m_Wire.gotoTargetID = 0;                  // +0x70
         m_Wire.splineP1.xBits = 0;           // +0x74
         m_Wire.splineP1.yBits = 0;           // +0x78
@@ -2161,9 +2149,7 @@ static_assert(offsetof(CServerSetStoryCuePacket, m_Wire) == 0x20u, "SERVER_SET_S
 class CServerSetCameraPacket : public CDAPacket {
 public:
     CServerSetCameraPacket() : CDAPacket(FLPACKET_SERVER_SET_CAMERA) {
-        m_Wire.position.x = 0.0f;                 // +0x20
-        m_Wire.position.y = 0.0f;                 // +0x24
-        m_Wire.position.z = 0.0f;                 // +0x28
+        m_Wire.position = {0.0f, 0.0f, 0.0f};     // +0x20
         m_Wire.orient.w = 1.0f;                   // +0x2c
         m_Wire.orient.x = 0.0f;                   // +0x30
         m_Wire.orient.y = 0.0f;                   // +0x34
@@ -2595,9 +2581,7 @@ class CServerFormationUpdatePacket : public CDAPacket {
 public:
     CServerFormationUpdatePacket() : CDAPacket(FLPACKET_SERVER_FORMATION_UPDATE) {
         m_Wire.leaderID = 0;                      // +0x20
-        m_Wire.offset.x = 0.0f;                   // +0x24
-        m_Wire.offset.y = 0.0f;                   // +0x28
-        m_Wire.offset.z = 0.0f;                   // +0x2c
+        m_Wire.offset = {0.0f, 0.0f, 0.0f};       // +0x24
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db14f0
@@ -3612,12 +3596,8 @@ static_assert(offsetof(CClientTradeResponsePacket, m_Wire.buffer) == 0x24u, "CLI
 class CClientDebugCreateShipPacket : public CDAPacket {
 public:
     CClientDebugCreateShipPacket() : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP) {
-        m_Wire.Field_0x14.x = 0.0f;               // +0x34
-        m_Wire.Field_0x14.y = 0.0f;               // +0x38
-        m_Wire.Field_0x14.z = 0.0f;               // +0x3c
-        m_Wire.Field_0x20.x = 0.0f;               // +0x40
-        m_Wire.Field_0x20.y = 0.0f;               // +0x44
-        m_Wire.Field_0x20.z = 0.0f;               // +0x48
+        m_Wire.Field_0x14 = {0.0f, 0.0f, 0.0f};   // +0x34
+        m_Wire.Field_0x20 = {0.0f, 0.0f, 0.0f};   // +0x40
         m_Wire.orientation.w = 1.0f;              // +0x4c
         m_Wire.orientation.x = 0.0f;              // +0x50
         m_Wire.orientation.y = 0.0f;              // +0x54

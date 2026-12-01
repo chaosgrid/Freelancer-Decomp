@@ -16,6 +16,7 @@
 #include "server_sysdb.h"        // FMineExplosion (SendServerExplodeAsteroidMine)
 #include "common_reputation.h"   // Reputation::Vibe (SendServerCreateShip)
 #include "common_text.h"         // FmtStr (SendServerCreateShip)
+#include "bit_cast.h"
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
@@ -101,7 +102,7 @@ static void RPCServerCharacterRecordFromInfo(CRPCServerCharacterRecord* record,
     record->m_Rank = source->Rank;                           // <- +0x270
     record->m_BaseID = source->BaseId;                         // <- +0x264
     record->m_LocationID = source->LocationId;                     // <- +0x268
-    std::memcpy(&record->m_HullStatusBits, &source->HullStatus, 4u);   // integer move
+    record->m_HullStatusBits = BitCast<unsigned int>(source->HullStatus);   // integer move
     record->m_NumKills = static_cast<unsigned int>(source->NumKills);             // <- +0x238
     record->m_NumMissionFailures = static_cast<unsigned int>(source->NumMissionFailures);   // <- +0x240
     record->m_NumMissionSuccesses = static_cast<unsigned int>(source->NumMissionSuccesses);  // <- +0x23c
@@ -130,7 +131,7 @@ static void RPCServerCharacterRecordFromInfo(CRPCServerCharacterRecord* record,
         e->id = it->Id;
         e->equipped = it->bEquipped;                             // raw byte
         // EquipDesc +0x18 (bMission) copied as a raw byte.
-        std::memcpy(&e->mission, &it->bMission, 1u);
+        e->mission = it->bMission;
         // Bare new(strlen + 1); the size is stored truncated to a word.
         const unsigned int length = static_cast<unsigned int>(std::strlen(it->Hardpoint)) + 1u;
         e->hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
@@ -437,9 +438,9 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
     typed->m_OwnerPlayer = info.OwnerPlayer;
     typed->m_GroupNameID = static_cast<unsigned short>(info.GroupNameId & 0xffffu);
     typed->m_ReputationRank = static_cast<unsigned char>(info.ReputationRank & 0xffu);
-    std::memcpy(&typed->m_Throttle, &info.Throttle, 4u);
-    std::memcpy(&typed->m_Velocity, &info.Velocity, 12u);
-    std::memcpy(&typed->m_AngularVelocity, &info.AngularVelocity, 12u);
+    std::memcpy(&typed->m_Throttle, &info.Throttle, sizeof(typed->m_Throttle));
+    std::memcpy(&typed->m_Velocity, &info.Velocity, sizeof(typed->m_Velocity));
+    std::memcpy(&typed->m_AngularVelocity, &info.AngularVelocity, sizeof(typed->m_AngularVelocity));
     typed->m_MarkedBy = info.bMarkedBy;
     typed->m_GroupID = static_cast<unsigned short>(info.GroupId & 0xffffu);
     if (!SinglePlayer()) {
@@ -510,7 +511,7 @@ void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, con
     typed->m_Health = item.Health;
     typed->m_Count = item.Count;
     typed->m_Equipped = item.bEquipped;
-    std::memcpy(&typed->m_Mission, &item.bMission, 1u); // raw byte, not a bool test
+    typed->m_Mission = item.bMission; // raw byte, not a bool test
     typed->m_AddResult = static_cast<unsigned int>(addResult);
     if (!item.is_internal()) {
         typed->SetHardpoint(item.Hardpoint,
@@ -652,9 +653,9 @@ void CClientImpl::SendServerExplodeAsteroidMine(unsigned int clientID, const FMi
     CServerExplodeAsteroidMinePacket* typed =
         static_cast<CServerExplodeAsteroidMinePacket*>(packet);
     typed->m_MineID = info.MineId;
-    std::memcpy(&typed->m_Position.x, &info.Offset.x, 4u);
-    std::memcpy(&typed->m_Position.y, &info.Offset.y, 4u);
-    std::memcpy(&typed->m_Position.z, &info.Offset.z, 4u);
+    std::memcpy(&typed->m_Position.x, &info.Offset.x, sizeof(typed->m_Position.x));
+    std::memcpy(&typed->m_Position.y, &info.Offset.y, sizeof(typed->m_Position.y));
+    std::memcpy(&typed->m_Position.z, &info.Offset.z, sizeof(typed->m_Position.z));
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -694,7 +695,7 @@ void CClientImpl::SendServerRepairObject(unsigned int clientID, const ServerRepa
     CServerRepairObjectPacket* typed = static_cast<CServerRepairObjectPacket*>(packet);
     typed->m_EquipID = info.equipID;
     typed->m_ObjectID = info.objectID;
-    std::memcpy(&typed->m_Points, &info.points, 4u);
+    typed->m_Points = static_cast<int>(info.points);
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -747,13 +748,13 @@ void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const FSe
     typed->m_TargetID = info.TargetId;
     typed->m_TargetSubObjID = info.TargetSubObjId;
     typed->m_ObjID = info.ObjId;
-    std::memcpy(&typed->m_Position.x, &info.Position.x, 4u);
-    std::memcpy(&typed->m_Position.y, &info.Position.y, 4u);
-    std::memcpy(&typed->m_Position.z, &info.Position.z, 4u);
-    std::memcpy(&typed->m_Orientation.w, &info.Orientation.w, 4u);
-    std::memcpy(&typed->m_Orientation.x, &info.Orientation.x, 4u);
-    std::memcpy(&typed->m_Orientation.y, &info.Orientation.y, 4u);
-    std::memcpy(&typed->m_Orientation.z, &info.Orientation.z, 4u);
+    std::memcpy(&typed->m_Position.x, &info.Position.x, sizeof(typed->m_Position.x));
+    std::memcpy(&typed->m_Position.y, &info.Position.y, sizeof(typed->m_Position.y));
+    std::memcpy(&typed->m_Position.z, &info.Position.z, sizeof(typed->m_Position.z));
+    std::memcpy(&typed->m_Orientation.w, &info.Orientation.w, sizeof(typed->m_Orientation.w));
+    std::memcpy(&typed->m_Orientation.x, &info.Orientation.x, sizeof(typed->m_Orientation.x));
+    std::memcpy(&typed->m_Orientation.y, &info.Orientation.y, sizeof(typed->m_Orientation.y));
+    std::memcpy(&typed->m_Orientation.z, &info.Orientation.z, sizeof(typed->m_Orientation.z));
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -769,19 +770,19 @@ void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const FS
     typed->m_OwnerPlayer = info.OwnerPlayer;
     typed->m_OwnerID = info.OwnerId;
     typed->m_SubObjID = info.SubObjId;
-    std::memcpy(&typed->m_Position.x, &info.Position.x, 4u);
-    std::memcpy(&typed->m_Position.y, &info.Position.y, 4u);
-    std::memcpy(&typed->m_Position.z, &info.Position.z, 4u);
-    std::memcpy(&typed->m_Orientation.w, &info.Orientation.w, 4u);
-    std::memcpy(&typed->m_Orientation.x, &info.Orientation.x, 4u);
-    std::memcpy(&typed->m_Orientation.y, &info.Orientation.y, 4u);
-    std::memcpy(&typed->m_Orientation.z, &info.Orientation.z, 4u);
-    std::memcpy(&typed->m_Velocity.x, &info.Velocity.x, 4u);
-    std::memcpy(&typed->m_Velocity.y, &info.Velocity.y, 4u);
-    std::memcpy(&typed->m_Velocity.z, &info.Velocity.z, 4u);
-    std::memcpy(&typed->m_AngularVelocity.x, &info.AngularVelocity.x, 4u);
-    std::memcpy(&typed->m_AngularVelocity.y, &info.AngularVelocity.y, 4u);
-    std::memcpy(&typed->m_AngularVelocity.z, &info.AngularVelocity.z, 4u);
+    std::memcpy(&typed->m_Position.x, &info.Position.x, sizeof(typed->m_Position.x));
+    std::memcpy(&typed->m_Position.y, &info.Position.y, sizeof(typed->m_Position.y));
+    std::memcpy(&typed->m_Position.z, &info.Position.z, sizeof(typed->m_Position.z));
+    std::memcpy(&typed->m_Orientation.w, &info.Orientation.w, sizeof(typed->m_Orientation.w));
+    std::memcpy(&typed->m_Orientation.x, &info.Orientation.x, sizeof(typed->m_Orientation.x));
+    std::memcpy(&typed->m_Orientation.y, &info.Orientation.y, sizeof(typed->m_Orientation.y));
+    std::memcpy(&typed->m_Orientation.z, &info.Orientation.z, sizeof(typed->m_Orientation.z));
+    std::memcpy(&typed->m_Velocity.x, &info.Velocity.x, sizeof(typed->m_Velocity.x));
+    std::memcpy(&typed->m_Velocity.y, &info.Velocity.y, sizeof(typed->m_Velocity.y));
+    std::memcpy(&typed->m_Velocity.z, &info.Velocity.z, sizeof(typed->m_Velocity.z));
+    std::memcpy(&typed->m_AngularVelocity.x, &info.AngularVelocity.x, sizeof(typed->m_AngularVelocity.x));
+    std::memcpy(&typed->m_AngularVelocity.y, &info.AngularVelocity.y, sizeof(typed->m_AngularVelocity.y));
+    std::memcpy(&typed->m_AngularVelocity.z, &info.AngularVelocity.z, sizeof(typed->m_AngularVelocity.z));
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -843,17 +844,17 @@ void CClientImpl::SendServerCreateLoot(unsigned int clientID, const FServerCreat
     for (unsigned int left = request->Count; left != 0; --left, ++desc) {
         record.lootID = desc->LootId;
         record.contentsNickname = desc->ContentsNickname;
-        std::memcpy(&record.contentsHitPts, &desc->ContentsHitPts, 4u);
+        std::memcpy(&record.contentsHitPts, &desc->ContentsHitPts, sizeof(record.contentsHitPts));
         record.units = static_cast<unsigned short>(desc->Units);
         record.containerNickname = desc->ContainerNickname;
-        std::memcpy(&record.hitPts, &desc->HitPts, 4u);
+        std::memcpy(&record.hitPts, &desc->HitPts, sizeof(record.hitPts));
         record.nameOverride = desc->NameOverride;
         std::memcpy(&record.position, &desc->Position, sizeof(record.position));
         std::memcpy(&record.velocity, &desc->Velocity, sizeof(record.velocity));
-        std::memcpy(&record.orientation.w, &desc->Orientation.w, 4u);
-        std::memcpy(&record.orientation.x, &desc->Orientation.y, 4u);
-        std::memcpy(&record.orientation.y, &desc->Orientation.x, 4u);
-        std::memcpy(&record.orientation.z, &desc->Orientation.z, 4u);
+        std::memcpy(&record.orientation.w, &desc->Orientation.w, sizeof(record.orientation.w));
+        std::memcpy(&record.orientation.x, &desc->Orientation.y, sizeof(record.orientation.x));
+        std::memcpy(&record.orientation.y, &desc->Orientation.x, sizeof(record.orientation.y));
+        std::memcpy(&record.orientation.z, &desc->Orientation.z, sizeof(record.orientation.z));
         record.markedBy = desc->bMarkedBy;
         record.temporary = desc->bTemporary;
         typed->AddLoot(record);
@@ -905,11 +906,11 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
         ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
         copy->GroupId = info.relations[index].GroupId;
-        std::memcpy(&copy->Feeling, &info.relations[index].Feeling, 4u);
+        std::memcpy(&copy->Feeling, &info.relations[index].Feeling, sizeof(copy->Feeling));
         local.push_back(copy);
     }
     RPCServerRelationListAppendCopy(typed->m_Relations, local);
-    std::memcpy(&typed->m_Attitude, &info.attitude, 4u);
+    std::memcpy(&typed->m_Attitude, &info.attitude, sizeof(typed->m_Attitude));
     PushToClient(clientID, packet->AsRaw());
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
         if (*it != nullptr) ::operator delete(*it);
@@ -930,7 +931,7 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
         ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
             ::operator new(sizeof(::Reputation::Relation), std::nothrow));
         copy->GroupId = info.relations[index].GroupId;
-        std::memcpy(&copy->Feeling, &info.relations[index].Feeling, 4u);
+        std::memcpy(&copy->Feeling, &info.relations[index].Feeling, sizeof(copy->Feeling));
         local.push_back(copy);
     }
     RPCServerRelationListAppendCopy(typed->m_Relations, local);
@@ -1114,8 +1115,8 @@ void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerB
     typed->m_ObjectID = info.objectID;
     typed->m_FuseID = info.fuseID;
     typed->m_SubObjID = info.subObjID;
-    std::memcpy(&typed->m_AtT, &info.atT, 4u);
-    std::memcpy(&typed->m_Lifetime, &info.lifetime, 4u);
+    std::memcpy(&typed->m_AtT, &info.atT, sizeof(typed->m_AtT));
+    std::memcpy(&typed->m_Lifetime, &info.lifetime, sizeof(typed->m_Lifetime));
     typed->m_Lit = info.lit;
     PushToClient(clientID, packet->AsRaw());
 }
@@ -1126,15 +1127,15 @@ void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const Payloa
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA), &packet) != 0)
         return;
     CServerSetCameraPacket* typed = static_cast<CServerSetCameraPacket*>(packet);
-    std::memcpy(&typed->m_Position.x, &info.position.x, 4u);
-    std::memcpy(&typed->m_Position.y, &info.position.y, 4u);
-    std::memcpy(&typed->m_Position.z, &info.position.z, 4u);
-    std::memcpy(&typed->m_Orientation.w, &info.orient.w, 4u);
-    std::memcpy(&typed->m_Orientation.x, &info.orient.x, 4u);
-    std::memcpy(&typed->m_Orientation.y, &info.orient.y, 4u);
-    std::memcpy(&typed->m_Orientation.z, &info.orient.z, 4u);
-    std::memcpy(&typed->m_Fov, &info.fov, 4u);
-    std::memcpy(&typed->m_Aspect, &info.aspect, 4u);
+    std::memcpy(&typed->m_Position.x, &info.position.x, sizeof(typed->m_Position.x));
+    std::memcpy(&typed->m_Position.y, &info.position.y, sizeof(typed->m_Position.y));
+    std::memcpy(&typed->m_Position.z, &info.position.z, sizeof(typed->m_Position.z));
+    std::memcpy(&typed->m_Orientation.w, &info.orient.w, sizeof(typed->m_Orientation.w));
+    std::memcpy(&typed->m_Orientation.x, &info.orient.x, sizeof(typed->m_Orientation.x));
+    std::memcpy(&typed->m_Orientation.y, &info.orient.y, sizeof(typed->m_Orientation.y));
+    std::memcpy(&typed->m_Orientation.z, &info.orient.z, sizeof(typed->m_Orientation.z));
+    std::memcpy(&typed->m_Fov, &info.fov, sizeof(typed->m_Fov));
+    std::memcpy(&typed->m_Aspect, &info.aspect, sizeof(typed->m_Aspect));
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -1162,9 +1163,9 @@ void CClientImpl::SendServerFormationUpdate(unsigned int clientID, unsigned int 
         return;
     CServerFormationUpdatePacket* typed = static_cast<CServerFormationUpdatePacket*>(packet);
     typed->m_LeaderID = leaderID;
-    std::memcpy(&typed->m_Offset.x, &offset.x, 4u);
-    std::memcpy(&typed->m_Offset.y, &offset.y, 4u);
-    std::memcpy(&typed->m_Offset.z, &offset.z, 4u);
+    std::memcpy(&typed->m_Offset.x, &offset.x, sizeof(typed->m_Offset.x));
+    std::memcpy(&typed->m_Offset.y, &offset.y, sizeof(typed->m_Offset.y));
+    std::memcpy(&typed->m_Offset.z, &offset.z, sizeof(typed->m_Offset.z));
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -1309,7 +1310,7 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     frame[32] = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(textIDs));
     frame[33] = static_cast<unsigned int>(textCount);
     frame[34] = permutationIDs;
-    std::memcpy(&frame[35], &duration, sizeof(float));
+    frame[35] = BitCast<unsigned int>(duration);
     frame[36] = static_cast<unsigned int>(receiverIsOwnShip);
     typed->m_Body.PartIds[0] = commCostume.PartIds[0];
     typed->m_Body.PartIds[1] = commCostume.PartIds[1];

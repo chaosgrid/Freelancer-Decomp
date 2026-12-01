@@ -846,9 +846,7 @@ __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
     }
 
     dest.VoiceId = wire->m_VoiceID;
-    dest.Position.x = wire->m_PosX;
-    dest.Position.y = wire->m_PosY;
-    dest.Position.z = wire->m_PosZ;
+    dest.Position = {wire->m_PosX, wire->m_PosY, wire->m_PosZ};
     dest.Orientation.w = wire->m_OrientW;
     dest.Orientation.x = wire->m_OrientX;
     dest.Orientation.y = wire->m_OrientY;

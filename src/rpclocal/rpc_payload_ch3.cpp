@@ -622,10 +622,7 @@ static bool MarshalMineAsteroid(CClientMineAsteroidPacket& packet,
 static bool DeliverMineAsteroid(const CClientMineAsteroidPacket& packet, IServer* server,
                                 unsigned int sessionID) {
     const PayloadClientMineAsteroid& wire = packet.m_Wire;
-    Vector position;
-    position.x = wire.positionX;
-    position.y = wire.positionY;
-    position.z = wire.positionZ;
+    const Vector position = {wire.positionX, wire.positionY, wire.positionZ};
     server->MineAsteroid(wire.systemID, position, wire.lootID, wire.secondaryLoot,
                          wire.quantity, sessionID);
     return true;

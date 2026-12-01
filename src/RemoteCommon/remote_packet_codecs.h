@@ -89,7 +89,7 @@ public:
         const unsigned short header = static_cast<unsigned short>(
             (m_Packet.m_PacketID & 0xfffu) | (((m_Packet.m_PacketID >> 16) & 0xffu) << 8));
         const unsigned int destination = m_Packet.m_MarshalPtr;
-        std::memcpy(reinterpret_cast<void*>(destination), &header, 2u);
+        std::memcpy(reinterpret_cast<void*>(destination), &header, sizeof(header));
         m_Packet.m_MarshalCursor = 2u;
         m_Packet.m_MarshalPtr = destination + 2u;
         m_Packet.m_MarshalError = 0;

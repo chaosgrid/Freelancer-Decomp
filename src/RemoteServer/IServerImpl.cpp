@@ -362,7 +362,7 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
         if (record != nullptr) {
             record->archID = 0;
             record->count = 0;
-            std::memset(&record->health, 0, 4u);
+            record->health = 0.0f;
             record->id = 0;
             record->equipped = 0;
             record->mission = 0;
@@ -371,7 +371,7 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
         }
         record->archID = desc.ArchId;
         record->count = desc.Count;
-        std::memcpy(&record->health, &desc.Health, 4u);
+        std::memcpy(&record->health, &desc.Health, sizeof(record->health));
         record->id = desc.Id;
         record->equipped = desc.bEquipped;
         if (!desc.is_internal()) {
@@ -403,7 +403,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
         if (record != nullptr) {
             record->archID = 0;
             record->count = 0;
-            std::memset(&record->health, 0, 4u);
+            record->health = 0.0f;
             record->id = 0;
             record->equipped = 0;
             record->mission = 0;
@@ -412,7 +412,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
         }
         record->archID = desc.ArchId;
         record->count = desc.Count;
-        std::memcpy(&record->health, &desc.Health, 4u);
+        std::memcpy(&record->health, &desc.Health, sizeof(record->health));
         record->id = desc.Id;
         record->equipped = desc.bEquipped;
         if (!desc.is_internal()) {
@@ -527,7 +527,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
         return;
     CRequestBaseInfoPacket* typedPacket = static_cast<CRequestBaseInfoPacket*>(packet);
     typedPacket->m_ID = baseID;
-    memcpy(&typedPacket->m_Full, &full, 1u);
+    typedPacket->m_Full = full;
     this->PushToServer(packet->AsRaw());
 }
 
@@ -537,7 +537,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
         return;
     CRequestLocationInfoPacket* typedPacket = static_cast<CRequestLocationInfoPacket*>(packet);
     typedPacket->m_ID = locationID;
-    memcpy(&typedPacket->m_Full, &full, 1u);
+    typedPacket->m_Full = full;
     this->PushToServer(packet->AsRaw());
 }
 
@@ -678,9 +678,9 @@ void IServerImpl::SPMunitionCollision(const SSPMunitionCollisionInfo& info, unsi
     typedPacket->m_AttackerID = info.AttackerId;
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_SubObjID = info.SubObjId;
-    std::memcpy(&typedPacket->m_HitPosition.x, &info.HitPosX, 4u);
-    std::memcpy(&typedPacket->m_HitPosition.y, &info.HitPosY, 4u);
-    std::memcpy(&typedPacket->m_HitPosition.z, &info.HitPosZ, 4u);
+    std::memcpy(&typedPacket->m_HitPosition.x, &info.HitPosX, sizeof(typedPacket->m_HitPosition.x));
+    std::memcpy(&typedPacket->m_HitPosition.y, &info.HitPosY, sizeof(typedPacket->m_HitPosition.y));
+    std::memcpy(&typedPacket->m_HitPosition.z, &info.HitPosZ, sizeof(typedPacket->m_HitPosition.z));
     this->PushToServer(packet->AsRaw());
 }
 
@@ -704,7 +704,7 @@ void IServerImpl::SPObjCollision(const SSPObjCollisionInfo& info, unsigned int s
     typedPacket->m_TargetSubObjID = info.TargetSubObjId;
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_SubObjID = info.SubObjId;
-    std::memcpy(&typedPacket->m_Damage, &info.DamageBits, 4u);
+    std::memcpy(&typedPacket->m_Damage, &info.DamageBits, sizeof(typedPacket->m_Damage));
     this->PushToServer(packet->AsRaw());
 }
 
@@ -781,9 +781,9 @@ void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, un
         return;
     CMineAsteroidPacket* typedPacket = static_cast<CMineAsteroidPacket*>(packet);
     typedPacket->m_SystemID = systemID;
-    std::memcpy(&typedPacket->m_Position.x, &position.x, 4u);
-    std::memcpy(&typedPacket->m_Position.y, &position.y, 4u);
-    std::memcpy(&typedPacket->m_Position.z, &position.z, 4u);
+    std::memcpy(&typedPacket->m_Position.x, &position.x, sizeof(typedPacket->m_Position.x));
+    std::memcpy(&typedPacket->m_Position.y, &position.y, sizeof(typedPacket->m_Position.y));
+    std::memcpy(&typedPacket->m_Position.z, &position.z, sizeof(typedPacket->m_Position.z));
     typedPacket->m_LootID = lootID;
     typedPacket->m_SecondaryLoot = secondaryLoot;
     typedPacket->m_Quantity = quantity;
