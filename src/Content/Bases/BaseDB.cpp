@@ -26,7 +26,6 @@
 #include "common_id.h"
 #include "common_ini.h"
 #include "server_pub.h"
-#include "bit_cast.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -513,12 +512,8 @@ namespace
     // precision (double here); only a sum equal to 0 returns end(). The pick is
     // float(rand() * 2^-15 (DAT_06fb4448) * float(sum)); the first element whose running sum
     // is >= the pick is taken, end() when none is.
-    // OutSlot, when given, receives what the inlined copy leaves in its stack slot (the sum,
-    // then the pick): FUN_06ea8370 reuses that slot as the ship id of
-    // pub::Player::GetShipID without clearing it.
     template <typename TChoice>
-    typename std::vector<TChoice>::const_iterator PickWeighted(std::vector<TChoice> const& Choices,
-                                                               float* OutSlot = nullptr)
+    typename std::vector<TChoice>::const_iterator PickWeighted(std::vector<TChoice> const& Choices)
     {
         double Sum = 0.0;
         for (typename std::vector<TChoice>::const_iterator It = Choices.begin();
@@ -527,15 +522,11 @@ namespace
             Sum += It->Weight;
         }
         float const SumF = (float)Sum;
-        if (OutSlot != nullptr)
-            *OutSlot = SumF;
         if (Sum == 0.0)
             return Choices.end();
 
         float const Pick = (float)((double)rand() *
                                               (double)(1.0f / 32768.0f) * SumF);
-        if (OutSlot != nullptr)
-            *OutSlot = Pick;
         double Running = 0.0;
         for (typename std::vector<TChoice>::const_iterator It = Choices.begin();
              It != Choices.end(); ++It)
@@ -1433,8 +1424,7 @@ void FBaseNpc::ChooseOffer(FBarOffer* Out, FContentPlayerState* Player) const
 
     // The weights are all positive and the pick is below their sum, so an element is always
     // found; retail would read *end() otherwise.
-    float PickSlot = 0.0f;
-    std::vector<FBarOfferChoice>::const_iterator Chosen = PickWeighted(Choices, &PickSlot);
+    std::vector<FBarOfferChoice>::const_iterator Chosen = PickWeighted(Choices);
     if (Chosen == Choices.end())
         return;
 
@@ -1444,8 +1434,8 @@ void FBaseNpc::ChooseOffer(FBarOffer* Out, FContentPlayerState* Player) const
     {
         std::vector<FBaseNpcMission>::const_iterator Mission = PickRandom(Missions);
         unsigned int PlayerId = Player->PlayerId;
-        // The ship id lives in the pick's slot; a failed query leaves its bits.
-        unsigned int ShipId = BitCast<unsigned int>(PickSlot);
+        // The original leaves this unset when the query fails; here it starts at 0 (no offer).
+        unsigned int ShipId = 0;
         pub::Player::GetShipID(PlayerId, ShipId);
         if (Mission == Missions.end() || ShipId == 0)
             break;

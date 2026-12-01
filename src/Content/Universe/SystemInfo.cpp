@@ -1423,8 +1423,6 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
     // (DAT_06fbbf04); every other draw is erased.
     std::vector<FTradeLaneRingCandidates> Candidates = TheLane->RingCandidates;
     FTradeLaneRingCandidates* Selected = nullptr;
-    // Retail uses one stack slot for this distance and GetSolarRep's out-param below, so a
-    // failed GetSolarRep leaves the selected ring's distance bits there.
     float DistanceSq = 0.0f;
     while (!Candidates.empty() && Selected == nullptr)
     {
@@ -1456,10 +1454,10 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
     std::vector<int> Indices;
     Indices.reserve(Zone->Population.Encounters.size());
 
-    // The ring's owner (results ignored). Rep shares the DistanceSq slot (see above); a
-    // failed GetSolarRep keeps those bits. GetAffiliation stores -1 on failure.
+    // The ring's owner (return codes ignored; GetAffiliation stores -1 on failure). The
+    // original leaves Rep unset when GetSolarRep fails; here it starts at -1.
     FTradeLaneRing const Ring = TheLane->Rings[Selected->RingIndex];
-    int Rep = BitCast<int>(DistanceSq);
+    int Rep = -1;
     unsigned int Affiliation = 0;
     pub::SpaceObj::GetSolarRep(Ring.ObjectId, Rep);
     pub::Reputation::GetAffiliation(Rep, Affiliation);

@@ -371,8 +371,7 @@ namespace
         Ship->GetPosition(&Position);
         System->FindPlayersNear(&Position, &GSpaceSupportLootRadius, &Players);
 
-        // Their worth summed in a float (rounded per player), kept in the reused Items
-        // argument slot.
+        // Their worth summed in a float (rounded per player).
         float Worth = 0.0f;
         for (std::vector<FContentPlayerState*>::iterator It = Players.begin();
              It != Players.end(); ++It)
@@ -382,19 +381,16 @@ namespace
         {
             int const WorthValue = (int)Worth;
 
-            // The two out-params live in reused argument slots and keep their value when the
-            // pub:: call does not write it: GoodId starts as ShipId, the commodity flag as the
-            // low byte of the float sum.
-            unsigned int GoodId = ShipId;
-            unsigned int const WorthBits = BitCast<unsigned int>(Worth);
-            bool bCommodity = (WorthBits & 0xff) != 0;
-
             for (std::vector<EquipDesc>::iterator Item = Items->begin(); Item != Items->end();
                  ++Item)
             {
                 // The loot properties of the item's good, else the default commodity /
                 // equipment record (not null-tested).
+                // The original keeps the previous item's values when a query fails; here each
+                // item starts at good 0, not a commodity.
                 unsigned int const ArchId = Item->ArchId;
+                unsigned int GoodId = 0;
+                bool bCommodity = false;
                 pub::TranslateArchToGood(ArchId, GoodId);
                 pub::IsCommodity(GoodId, bCommodity);
                 FLootProps* Props = FindLootProps(&GoodId);                 // FUN_06f05060
