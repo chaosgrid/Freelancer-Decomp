@@ -296,7 +296,7 @@ void RPCEquipHandleFromVector(CRPCEquipWireHandle* handle,
         // stored before the allocation it sizes.
         if (!item->is_internal()) {
             record->hardpointSize =
-                (unsigned short)(RPCContainerStringLength(item->Hardpoint) + 1u);
+                (unsigned short)(RPCContainerStringLength(item->Hardpoint) + 1);
             record->hardpoint = RPCContainerCopyString(item->Hardpoint, record->hardpointSize);
         }
         handle->PushBack(record);
@@ -436,7 +436,7 @@ void RPCEquipHandleFromList(CRPCEquipWireHandle* handle, const EquipDescList& so
         // BEFORE the allocation it sizes.
         if (!it->is_internal()) {
             record->hardpointSize =
-                (unsigned short)(RPCContainerStringLength(it->Hardpoint) + 1u);
+                (unsigned short)(RPCContainerStringLength(it->Hardpoint) + 1);
             record->hardpoint = RPCContainerCopyString(it->Hardpoint, record->hardpointSize);
         }
         handle->PushBack(record);
@@ -625,8 +625,8 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // ushort id and the struct's two padding bytes.
 static void RPCCollisionGroupDescDecode(CollisionGroupDesc& desc, unsigned int idWord,
                                         unsigned int healthBits) {
-    desc.Id = static_cast<unsigned short>(idWord & 0xffffu);
-    desc.Pad02 = static_cast<unsigned short>(idWord >> 16);
+    desc.Id = (unsigned short)(idWord & 0xffff);
+    desc.Pad02 = (unsigned short)(idWord >> 16);
     std::memcpy(&desc.Health, &healthBits, sizeof(healthBits));
 }
 
@@ -672,7 +672,7 @@ static void RPCEquipHandleFromEquipDescVector(CRPCEquipWireHandle* handle,
         // The size is stored before the allocation it sizes.
         if (!item->is_internal()) {
             record->hardpointSize =
-                static_cast<unsigned short>(RPCContainerStringLength(item->Hardpoint) + 1u);
+                (unsigned short)(RPCContainerStringLength(item->Hardpoint) + 1);
             record->hardpoint = RPCContainerCopyString(item->Hardpoint, record->hardpointSize);
         }
         handle->PushBack(record);
@@ -684,8 +684,8 @@ static void RPCEquipHandleFromEquipDescVector(CRPCEquipWireHandle* handle,
 // ~EquipDescVector (Common 0x06269110) releases it with ::operator delete.
 static void RPCEquipDescVectorPushBack(EquipDescVector& vector, const EquipDesc& item) {
     if (vector.End == vector.Cap) {
-        const unsigned int count = static_cast<unsigned int>(vector.End - vector.Begin);
-        const unsigned int newCap = (count == 0u) ? 1u : count * 2u;
+        const unsigned int count = (unsigned int)(vector.End - vector.Begin);
+        const unsigned int newCap = (count == 0) ? 1u : count * 2;
         // VC6 allocator<EquipDesc>::allocate: a bare operator new, no test.
         EquipDesc* block = static_cast<EquipDesc*>(
             ::operator new(sizeof(EquipDesc) * newCap, std::nothrow));
@@ -797,7 +797,7 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
     const int count = source.CostumeAccessoryCount;
     wire->m_IDCount = count;
     unsigned int* block = static_cast<unsigned int*>(
-        ::operator new(static_cast<unsigned int>(count) << 2, std::nothrow));
+        ::operator new((unsigned int)count << 2, std::nothrow));
     wire->m_IDs = block;
     const unsigned int* accessory = &source.CostumeAccessory[0];
     for (int i = 0; i < count; ++i) {
@@ -812,7 +812,7 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
     wire->m_OrientX = source.Orientation.x;
     wire->m_OrientY = source.Orientation.y;
     wire->m_OrientZ = source.Orientation.z;
-    wire->m_HitPts = static_cast<unsigned int>(source.HitPts);
+    wire->m_HitPts = (unsigned int)source.HitPts;
     wire->m_LoadoutID = source.LoadoutId;
 
     RPCEquipHandleFromEquipDescVector(&wire->m_Equipment, source.Equipment);
@@ -840,7 +840,7 @@ __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
     dest.CostumeAccessoryCount = count;
     if (count > 0) {
         unsigned int* accessory = &dest.CostumeAccessory[0];
-        for (unsigned int i = 0; i < static_cast<unsigned int>(wire->m_IDCount); ++i) {
+        for (unsigned int i = 0; i < (unsigned int)wire->m_IDCount; ++i) {
             accessory[i] = wire->m_IDs[i];
         }
     }
@@ -851,7 +851,7 @@ __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
     dest.Orientation.x = wire->m_OrientX;
     dest.Orientation.y = wire->m_OrientY;
     dest.Orientation.z = wire->m_OrientZ;
-    dest.HitPts = static_cast<int>(wire->m_HitPts);
+    dest.HitPts = (int)wire->m_HitPts;
     dest.LoadoutId = wire->m_LoadoutID;
 
     RPCEquipDescVectorAppendFromHandle(dest.Equipment, &wire->m_Equipment);
@@ -890,7 +890,7 @@ static void RPCIDBlockToWire(CRPCCostumeWire** out, const Costume& source) {
     block->m_Head = source.PartIds[0];            // <- src+0x274
     block->m_LeftHand = source.PartIds[2];
     block->m_RightHand = source.PartIds[3];
-    block->m_Count = static_cast<int>(source.AccessoryCount);   // <- src+0x2a4
+    block->m_Count = (int)source.AccessoryCount;   // <- src+0x2a4
     // The count is UNSIGNED and the copy is not bounded by the eight-slot array -- it walks
     // on from src+0x284.
     if ((unsigned int)block->m_Count == 0)
@@ -911,7 +911,7 @@ static void RPCIDBlockFromWire(Costume& dest, const CRPCCostumeWire* block) {
     dest.PartIds[2] = 0;
     dest.PartIds[3] = 0;
     dest.AccessoryCount = 0;
-    for (unsigned int i = 0; i < 8u; ++i) {
+    for (unsigned int i = 0; i < 8; ++i) {
         dest.AccessoryIds[i] = 0;
     }
     if (block == nullptr) {
@@ -922,7 +922,7 @@ static void RPCIDBlockFromWire(Costume& dest, const CRPCCostumeWire* block) {
     dest.PartIds[0] = block->m_Head;
     dest.PartIds[3] = block->m_RightHand;
     dest.PartIds[2] = block->m_LeftHand;
-    dest.AccessoryCount = static_cast<unsigned int>(block->m_Count);
+    dest.AccessoryCount = (unsigned int)block->m_Count;
     // Unsigned count, no bound against the eight slots, and the wire array is not tested --
     // the sender's loop mirrored.
     unsigned int* destIDs = &dest.AccessoryIds[0];
@@ -974,7 +974,7 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     wire->timestampLow = source->TimestampLow;
     wire->timestampHigh = source->TimestampHigh;
     wire->shipArchetype = source->ShipArchetype;
-    wire->money = static_cast<unsigned int>(source->Money);
+    wire->money = (unsigned int)source->Money;
     // The permuted nine; the sender/receiver pairs are listed on the struct in rpc_containers.h.
     wire->systemID = source->SystemId;            // <- src+0x260
     wire->voiceID = source->VoiceId;             // <- src+0x26c
@@ -986,9 +986,9 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     wire->Field_0x24c = 0;
     // src+0x244 is the float HullStatus; the sender moves its four bytes as a dword.
     wire->hullStatusBits = BitCast<unsigned int>(source->HullStatus);
-    wire->numKills = static_cast<unsigned int>(source->NumKills);             // <- src+0x238
-    wire->numMissionFailures = static_cast<unsigned int>(source->NumMissionFailures);   // <- src+0x240
-    wire->numMissionSuccesses = static_cast<unsigned int>(source->NumMissionSuccesses);  // <- src+0x23c
+    wire->numKills = (unsigned int)source->NumKills;             // <- src+0x238
+    wire->numMissionFailures = (unsigned int)source->NumMissionFailures;   // <- src+0x240
+    wire->numMissionSuccesses = (unsigned int)source->NumMissionSuccesses;  // <- src+0x23c
     // Hop one only zeroes it; the packet-bound hop FUN_06d955c0 writes the real value, folded
     // in below once the equipment list exists.
     wire->equipmentCount = 0;
@@ -1015,8 +1015,8 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
         // back (06d848fd). Every other user of the record leaves +0x0f at zero.
         record->mission = (unsigned char)(it->bMission ? 1 : 0);
         const unsigned int length = RPCContainerStringLength(it->Hardpoint);
-        record->hardpoint = RPCContainerCopyString(it->Hardpoint, length + 1u);
-        record->hardpointSize = (unsigned short)(length + 1u);
+        record->hardpoint = RPCContainerCopyString(it->Hardpoint, length + 1);
+        record->hardpointSize = (unsigned short)(length + 1);
         wire->equipment.PushBack(record);
     }
 
@@ -1025,7 +1025,7 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     // emits and the decoder loops on, so it must not be left zero.
     {
         const RPCEquipWireListHeader* header = wire->equipment.GetList();
-        wire->equipmentCount = (header != nullptr) ? (unsigned char)(header->size & 0xffu) : 0;
+        wire->equipmentCount = (header != nullptr) ? (unsigned char)(header->size & 0xff) : 0;
     }
 
     // 06d89dd2: list assignment of src+0x254 onto rec+0x268, each value moved as two raw
@@ -1047,16 +1047,16 @@ void RPCCharacterInfoRecordFromWire(CCharacterSet::CharacterInfo* dest,
     dest->TimestampLow = wire->timestampLow;
     dest->TimestampHigh = wire->timestampHigh;
     dest->ShipArchetype = wire->shipArchetype;
-    dest->Money = static_cast<int>(wire->money);
+    dest->Money = (int)wire->money;
     dest->VoiceId = wire->voiceID;               // -> dst+0x26c
     dest->Rank = wire->rank;                  // -> dst+0x270
     dest->BaseId = wire->baseID;                // -> dst+0x264
     dest->LocationId = wire->locationID;            // -> dst+0x268
     dest->SystemId = wire->systemID;              // -> dst+0x260
     std::memcpy(&dest->HullStatus, &wire->hullStatusBits, sizeof(dest->HullStatus));  // -> dst+0x244
-    dest->NumKills = static_cast<int>(wire->numKills);              // -> dst+0x238
-    dest->NumMissionFailures = static_cast<int>(wire->numMissionFailures);    // -> dst+0x240
-    dest->NumMissionSuccesses = static_cast<int>(wire->numMissionSuccesses);   // -> dst+0x23c
+    dest->NumKills = (int)wire->numKills;              // -> dst+0x238
+    dest->NumMissionFailures = (int)wire->numMissionFailures;    // -> dst+0x240
+    dest->NumMissionSuccesses = (int)wire->numMissionSuccesses;   // -> dst+0x23c
 
     RPCIDBlockFromWire(dest->ComCostume, wire->comCostume);   // -> dst+0x274
     RPCIDBlockFromWire(dest->BaseCostume, wire->baseCostume);  // -> dst+0x2a8
@@ -1277,7 +1277,7 @@ void CRPCCharacterInfoWireList::Copy(const CRPCCharacterInfoWireList* source) {
         // +0x260 is DERIVED from the copy, not copied (same postscript as FUN_06d955c0).
         {
             const RPCEquipWireListHeader* header = to->equipment.GetList();
-            to->equipmentCount = (header != nullptr) ? (unsigned char)(header->size & 0xffu) : 0;
+            to->equipmentCount = (header != nullptr) ? (unsigned char)(header->size & 0xff) : 0;
         }
 
         // List assignment inlined (06d94880), each value moved as two raw dwords.

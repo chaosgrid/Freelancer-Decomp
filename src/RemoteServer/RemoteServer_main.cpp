@@ -90,7 +90,7 @@ struct CRemoteServerImpl final : IServerImpl
     // Written where retail writes them (+0x28 at 06bd98c6 and 06bd9c70, +0x2c at 06bd9b49);
     // nothing in this module reads either.
     bool m_Connected = false;
-    EFLConnection m_ActiveConnection = static_cast<EFLConnection>(0);
+    EFLConnection m_ActiveConnection = (EFLConnection)0;
 };
 
 extern "C" __declspec(dllexport) CRemoteServerImpl g_Server;
@@ -210,7 +210,7 @@ bool CRemoteServerImpl::SwapConnections(EFLConnection connA, EFLConnection connB
 // LAB_06bd9b40 uses a signed comparison against connection slot 2.
 void CRemoteServerImpl::SetActiveConnection(EFLConnection connection)
 {
-    if (static_cast<int>(connection) < 2) {
+    if ((int)connection < 2) {
         m_ActiveConnection = connection;
     }
 }
@@ -238,13 +238,13 @@ void CRemoteServerImpl::Connect(const char* serverName, unsigned short* password
         wchar_t address[1024];
         while (comma != nullptr) {
             *comma = '\0';
-            unsigned short port = static_cast<unsigned short>(MsvcrtAtoi(comma + 1));
-            _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, static_cast<unsigned int>(port));
+            unsigned short port = (unsigned short)MsvcrtAtoi(comma + 1);
+            _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, (unsigned int)port);
             m_Connection->AddConnectAttempt(address, reinterpret_cast<wchar_t*>(password));
             comma = std::strrchr(ports, ',');
         }
-        unsigned short port = static_cast<unsigned short>(MsvcrtAtoi(ports));
-        _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, static_cast<unsigned int>(port));
+        unsigned short port = (unsigned short)MsvcrtAtoi(ports);
+        _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, (unsigned int)port);
         m_Connection->AddConnectAttempt(address, reinterpret_cast<wchar_t*>(password));
     }
     m_Connection->ProcessConnectAttempt();
@@ -316,7 +316,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
             {
                 const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
-                g_GameChatClient->SendCommonChatMsg(CHAT_ID(1u), CHAT_ID(wire->m_SenderID), wire->m_DataSize,
+                g_GameChatClient->SendCommonChatMsg(CHAT_ID(1), CHAT_ID(wire->m_SenderID), wire->m_DataSize,
                     wire->m_Data);
                 break;
             }
@@ -376,7 +376,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                         break;
                     case PLAYER_TRADE_SET_TRADE_MONEY:
                         client->SendCommonPlayerTradeSetTradeMoney(1, wire->m_TargetPlayer,
-                            static_cast<unsigned long>(wire->m_Money));
+                            (unsigned long)wire->m_Money);
                         break;
                     case PLAYER_TRADE_ADD_TRADE_EQUIP:
                     {

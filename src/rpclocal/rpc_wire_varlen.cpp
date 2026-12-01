@@ -54,7 +54,7 @@ unsigned int CRPCCharacterIDPacket::Encode(unsigned char** bufferHolder, unsigne
     while (name[length] != '\0') {
         ++length;
     }
-    const unsigned short wireLength = (unsigned short)(length & 0xffffu);
+    const unsigned short wireLength = (unsigned short)(length & 0xffff);
 
     stream.PutWord(wireLength);
     if (stream.Failed()) {
@@ -125,7 +125,7 @@ unsigned int CRPCCollisionGroupPacket::Encode(unsigned char** bufferHolder,
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
 
     // FUN_06d8f530 begins here.
-    const unsigned short count = (unsigned short)(list->m_Size & 0xffffu);
+    const unsigned short count = (unsigned short)(list->m_Size & 0xffff);
     stream.PutWord(count);                                             // / 06d8f55b
     if (stream.Failed()) {
         return stream.GetError();
@@ -135,7 +135,7 @@ unsigned int CRPCCollisionGroupPacket::Encode(unsigned char** bufferHolder,
     if (count != 0) {
         const RPCCollisionGroupNode* node = list->m_Head->next;
         while (node != list->m_Head) {
-            stream.PutWord((unsigned short)(node->id & 0xffffu));
+            stream.PutWord((unsigned short)(node->id & 0xffff));
             if (stream.Failed()) {
                 return stream.GetError();
             }
@@ -171,7 +171,7 @@ unsigned int CRPCCollisionGroupPacket::Decode(const unsigned char* buffer, unsig
         return stream.GetError();
     }
     // FUN_06d8f5e0 begins here: erase(begin, end).
-    RPCCollisionGroupListAssign(list, nullptr, 0u);
+    RPCCollisionGroupListAssign(list, nullptr, 0);
     unsigned short count = 0;
     if (!stream.GetWord(count)) {                                      // 06d8f606 / 06d8f629
         return stream.GetError();

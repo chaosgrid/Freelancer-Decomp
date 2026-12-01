@@ -284,7 +284,7 @@ void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsign
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_ACCEPT_TRADE;
     typedPacket->m_TargetPlayer = shipID;
-    typedPacket->m_Accepted = static_cast<unsigned char>(accepted);
+    typedPacket->m_Accepted = (unsigned char)accepted;
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -295,7 +295,7 @@ void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsi
 
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_SET_TRADE_MONEY;
-    typedPacket->m_Money = static_cast<int>(money);
+    typedPacket->m_Money = (int)money;
     typedPacket->m_TargetPlayer = shipID;
     PushToClient(clientID, packet->AsRaw());
 }
@@ -375,6 +375,6 @@ void CClientImpl::SendCommonChatMsg(CHAT_ID targetID, CHAT_ID senderID, unsigned
     typedPacket->m_TargetID = targetID.Id;
     typedPacket->m_SenderID = senderID.Id;
     // The client id is the CHAT_ID's low word (.text:06d8c4ed).
-    PushToClient(static_cast<unsigned short>(targetID.Id), packet->AsRaw());
+    PushToClient((unsigned short)targetID.Id, packet->AsRaw());
 }
 

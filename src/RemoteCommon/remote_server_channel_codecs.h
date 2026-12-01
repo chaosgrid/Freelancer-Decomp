@@ -709,7 +709,7 @@ public:
 
 // The accessory slots of a Costume; every receiver copies a costume into one of these.
 constexpr unsigned int RPC_COSTUME_ACCESSORY_SLOTS =
-    sizeof(::Costume::AccessoryIds) / sizeof(::Costume::AccessoryIds[0]);
+    sizeof(Costume::AccessoryIds) / sizeof(Costume::AccessoryIds[0]);
 // The text ids the game's comm record holds (freelancer.exe ClientSendComm, 0053c044).
 constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 
@@ -915,8 +915,8 @@ class CServerSetRemoveItemPacket : public CDwordTriplePacket<FLPACKET_SERVER_SET
 public:
     CServerSetRemoveItemPacket() {
         Field_0x00 = 0;
-        Field_0x04 = 0xffffffffu;
-        Field_0x08 = 0xffffffffu;
+        Field_0x04 = 0xffffffff;
+        Field_0x08 = 0xffffffff;
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCWirePacketFactory<CServerSetRemoveItemPacket>(outPacket);

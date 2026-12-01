@@ -66,7 +66,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         {
             const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
             RemoteClientGetChatServer()->SubmitChat(
-                CHAT_ID(static_cast<unsigned short>(clientID)), wire->m_DataSize,
+                CHAT_ID((unsigned short)clientID), wire->m_DataSize,
                 wire->m_Data, CHAT_ID(wire->m_TargetID), -1);
             break;
         }
@@ -110,7 +110,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
         {
             const CSetWeaponGroupPacket* wire = static_cast<const CSetWeaponGroupPacket*>(packet);
-            server->SetWeaponGroup(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->SetWeaponGroup(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
@@ -125,7 +125,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
                 server->TerminateTrade(clientID, wire->m_Reason);
                 break;
             case PLAYER_TRADE_SET_TRADE_MONEY:
-                server->SetTradeMoney(clientID, static_cast<unsigned long>(wire->m_Money));
+                server->SetTradeMoney(clientID, (unsigned long)wire->m_Money);
                 break;
             case PLAYER_TRADE_ADD_TRADE_EQUIP:
             {
@@ -168,7 +168,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
         {
             const CSetVisitedStatePacket* wire = static_cast<const CSetVisitedStatePacket*>(packet);
-            server->SetVisitedState(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->SetVisitedState(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
@@ -193,31 +193,31 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
         {
             const CRequestBestPathPacket* wire = static_cast<const CRequestBestPathPacket*>(packet);
-            server->RequestBestPath(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->RequestBestPath(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
         {
             const CRequestGroupPositionsPacket* wire = static_cast<const CRequestGroupPositionsPacket*>(packet);
-            server->RequestGroupPositions(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->RequestGroupPositions(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
         {
             const CRequestPlayerStatsPacket* wire = static_cast<const CRequestPlayerStatsPacket*>(packet);
-            server->RequestPlayerStats(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->RequestPlayerStats(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
         {
             const CSetMissionLogPacket* wire = static_cast<const CSetMissionLogPacket*>(packet);
-            server->SetMissionLog(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->SetMissionLog(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
         {
             const CRequestRankLevelPacket* wire = static_cast<const CRequestRankLevelPacket*>(packet);
-            server->RequestRankLevel(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->RequestRankLevel(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
@@ -229,7 +229,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
         {
             const CSetInterfaceStatePacket* wire = static_cast<const CSetInterfaceStatePacket*>(packet);
-            server->SetInterfaceState(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
+            server->SetInterfaceState(clientID, wire->m_Data, (int)wire->m_DataSize);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
@@ -488,13 +488,13 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM):
         {
             const CRequestRemoveItemPacket* wire = static_cast<const CRequestRemoveItemPacket*>(packet);
-            server->ReqRemoveItem(static_cast<unsigned short>(wire->m_EquipID), wire->m_Count, clientID);
+            server->ReqRemoveItem((unsigned short)wire->m_EquipID, wire->m_Count, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM):
         {
             const CRequestModifyItemPacket* wire = static_cast<const CRequestModifyItemPacket*>(packet);
-            server->ReqModifyItem(static_cast<unsigned short>(wire->m_EquipID), wire->m_Hardpoint, wire->m_Count,
+            server->ReqModifyItem((unsigned short)wire->m_EquipID, wire->m_Hardpoint, wire->m_Count,
                                   wire->m_Health, wire->m_Mounted, clientID);
             break;
         }
@@ -551,7 +551,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE):
         {
             const CTradeResponsePacket* wire = static_cast<const CTradeResponsePacket*>(packet);
-            server->TradeResponse(wire->m_Data, static_cast<int>(wire->m_DataSize), clientID);
+            server->TradeResponse(wire->m_Data, (int)wire->m_DataSize, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN):
@@ -588,17 +588,17 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT):
         {
             const CRequestEventPacket* wire = static_cast<const CRequestEventPacket*>(packet);
-            const int signExtendedFlag = static_cast<signed char>(wire->m_Flag);
-            server->RequestEvent(static_cast<int>(wire->m_EventType), wire->m_ShipID, wire->m_TargetID, wire->m_SecondID,
-                                 static_cast<unsigned long>(signExtendedFlag), clientID);
+            const int signExtendedFlag = (signed char)wire->m_Flag;
+            server->RequestEvent((int)wire->m_EventType, wire->m_ShipID, wire->m_TargetID, wire->m_SecondID,
+                                 (unsigned long)signExtendedFlag, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL):
         {
             const CRequestCancelPacket* wire = static_cast<const CRequestCancelPacket*>(packet);
-            const int signExtendedArg3 = static_cast<signed char>(wire->Field_0x0c);
-            server->RequestCancel(static_cast<int>(wire->m_EventType), wire->m_ShipID, wire->m_TargetID,
-                                  static_cast<unsigned long>(signExtendedArg3), clientID);
+            const int signExtendedArg3 = (signed char)wire->Field_0x0c;
+            server->RequestCancel((int)wire->m_EventType, wire->m_ShipID, wire->m_TargetID,
+                                  (unsigned long)signExtendedArg3, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED):
@@ -617,7 +617,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         {
             const CCommCompletePacket* wire = static_cast<const CCommCompletePacket*>(packet);
             server->CommComplete(wire->Field_0x00, wire->Field_0x04, wire->Field_0x08,
-                                 static_cast<CommResult>(wire->Field_0x0c));
+                                 (CommResult)wire->Field_0x0c);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO):
@@ -708,7 +708,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         {
             const CRequestInvincibilityPacket* wire = static_cast<const CRequestInvincibilityPacket*>(packet);
             server->SPRequestInvincibility(wire->m_ShipID, wire->m_Invincible,
-                                           static_cast<InvincibilityReason>(wire->m_Reason), clientID);
+                                           (InvincibilityReason)wire->m_Reason, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB):

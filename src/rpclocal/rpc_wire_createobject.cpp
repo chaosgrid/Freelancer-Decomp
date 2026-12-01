@@ -110,7 +110,7 @@ unsigned int RPCHardpointNameToCode(const char* name) {
     if (it == g_RPCHardpointMap.end()) {
         return 0;
     }
-    return static_cast<unsigned int>(it->second);
+    return (unsigned int)it->second;
 }
 
 // FUN_06da2a80. The upper bound is an UNSIGNED compare against the BUILT count, so the valid
@@ -165,7 +165,7 @@ static void RPCEncodeCreateObjectEquip(CRPCMarshalStream& stream,
         flags |= EQUIP_RECORD_NO_HARDPOINT;
     } else {
         hardpointCode =
-            static_cast<unsigned char>(RPCHardpointNameToCode(record->hardpoint) & 0xffu);
+            (unsigned char)(RPCHardpointNameToCode(record->hardpoint) & 0xff);
         if (hardpointCode == 0) {
             flags |= EQUIP_RECORD_HARDPOINT_TEXT;
         }
@@ -175,17 +175,17 @@ static void RPCEncodeCreateObjectEquip(CRPCMarshalStream& stream,
     }
     // float vs double 1.0 (.rdata:06db3c58): the bit is set only on equality, so an
     // undamaged item ships no status byte.
-    if (static_cast<double>(record->status) == 1.0) {
+    if ((double)record->status == 1.0) {
         flags |= EQUIP_RECORD_FULL_HEALTH;
     }
 
     stream.PutByte(flags);
     if ((flags & EQUIP_RECORD_UNIT_COUNT) == 0) {
         if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
-            stream.PutDword(static_cast<unsigned int>(record->count));
+            stream.PutDword((unsigned int)record->count);
         } else {
-            stream.PutByte(static_cast<unsigned char>(
-                static_cast<unsigned int>(record->count) & 0xffu));
+            stream.PutByte((unsigned char)(
+                (unsigned int)record->count & 0xff));
         }
     }
     if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0) {
@@ -196,7 +196,7 @@ static void RPCEncodeCreateObjectEquip(CRPCMarshalStream& stream,
     if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
         stream.PutWord(record->id);
     } else {
-        stream.PutByte(static_cast<unsigned char>(record->id & 0xffu));
+        stream.PutByte((unsigned char)(record->id & 0xff));
     }
     if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
         return;
@@ -205,7 +205,7 @@ static void RPCEncodeCreateObjectEquip(CRPCMarshalStream& stream,
         // Retail sends the LOW BYTE of hardpointSize as the length but the whole WORD's worth
         // of bytes, so a name of 256 bytes or more would ship a truncated length with a
         // full-length body. Retail's own names top out at fifteen characters; reproduced.
-        stream.PutByte(static_cast<unsigned char>(record->hardpointSize & 0xffu));
+        stream.PutByte((unsigned char)(record->hardpointSize & 0xff));
         stream.PutBytes(record->hardpoint, record->hardpointSize);
     } else {
         stream.PutByte(hardpointCode);
@@ -220,8 +220,8 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
         return false;
     }
     // Both bits land as a plain 0/1, not as the mask.
-    record->mission = static_cast<unsigned char>((flags >> 1) & 0x01u);
-    record->equipped = static_cast<unsigned char>(flags & 0x01u);
+    record->mission = (unsigned char)((flags >> 1) & 0x01);
+    record->equipped = (unsigned char)(flags & 0x01);
 
     unsigned int scratch = 0;
     if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0) {
@@ -230,13 +230,13 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
         if (!stream.GetDword(scratch)) {
             return false;
         }
-        record->count = static_cast<int>(scratch);
+        record->count = (int)scratch;
     } else {
         unsigned char narrow = 0;
         if (!stream.GetByte(narrow)) {
             return false;
         }
-        record->count = static_cast<int>(narrow);                        // zero-extended
+        record->count = (int)narrow;                        // zero-extended
     }
 
     if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0) {
@@ -262,7 +262,7 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
         if (!stream.GetByte(narrow)) {
             return false;
         }
-        record->id = static_cast<unsigned short>(narrow);                // zero-extended
+        record->id = (unsigned short)narrow;                // zero-extended
     }
 
     if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
@@ -276,7 +276,7 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
         if (!stream.GetByte(raw)) {
             return false;
         }
-        record->hardpointSize = static_cast<unsigned short>(raw);
+        record->hardpointSize = (unsigned short)raw;
         if (record->hardpointSize == 0) {
             return true;
         }
@@ -290,7 +290,7 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
     }
     // An out-of-range code simply leaves the record hardpointless, which is how retail
     // survives a dictionary mismatch between the two ends of the wire.
-    const char* name = RPCHardpointCodeToName(static_cast<unsigned int>(raw));
+    const char* name = RPCHardpointCodeToName((unsigned int)raw);
     if (name == nullptr) {
         return true;
     }
@@ -300,10 +300,10 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
         ++length;
     }
     ++length;
-    record->hardpointSize = static_cast<unsigned short>(length & 0xffffu);
+    record->hardpointSize = (unsigned short)(length & 0xffff);
     // Untested allocation of the stored WORD.
     record->hardpoint = static_cast<char*>(
-        ::operator new(static_cast<unsigned int>(record->hardpointSize), std::nothrow));
+        ::operator new((unsigned int)record->hardpointSize, std::nothrow));
     unsigned int index = 0;
     do {
         record->hardpoint[index] = name[index];
@@ -319,18 +319,18 @@ unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
     // The archetype id goes out narrowed to 16 bits and comes back through SmallIDToLargeID.
     stream.PutWord(Archetype::LargeIDToSmallID(wire->m_ArchetypeNickname));
     stream.PutDword(wire->m_DockingBaseID);
-    stream.PutDword(static_cast<unsigned int>(wire->m_VibeGroupID));
+    stream.PutDword((unsigned int)wire->m_VibeGroupID);
     // The swap is retail's: packet+0x34 (Wire+0x14) goes out BEFORE packet+0x30.
     stream.PutDword(wire->m_CostumeBody);
     stream.PutDword(wire->m_CostumeHead);
     // The count goes as a BYTE off the int field.
-    stream.PutByte(static_cast<unsigned char>(
-        static_cast<unsigned int>(wire->m_IDCount) & 0xffu));
+    stream.PutByte((unsigned char)(
+        (unsigned int)wire->m_IDCount & 0xff));
     // m_IDCount DWORDS, checked and copied as m_IDCount*4 bytes.
-    stream.PutBytes(wire->m_IDs, static_cast<unsigned int>(wire->m_IDCount) * 4u);
+    stream.PutBytes(wire->m_IDs, (unsigned int)wire->m_IDCount * 4);
     stream.PutDword(wire->m_VoiceID);
     // One 12-byte check, then a plain three-dword copy (FUN_06d8f510), not a quantizer.
-    stream.PutBytes(&wire->m_PosX, 12u);
+    stream.PutBytes(&wire->m_PosX, 12);
     // Four ftol(f * 127.0) bytes. Memory order is w,x,y,z but the wire order is x,y,z,w --
     // m_OrientW goes LAST.
     stream.PutQuantized(wire->m_OrientX, CRPCMarshalStream::ORIENTATION_SCALE);
@@ -341,15 +341,15 @@ unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
         // 06da3a9c, the hull fraction: m_HitPts read as a SIGNED int and rounded to float
         // before the divide by GetArchMaxHitPts(m_ArchetypeNickname), then * 255.0, ftol, one
         // byte.
-        const float hullPoints = static_cast<float>(static_cast<int>(wire->m_HitPts));
+        const float hullPoints = (float)(int)wire->m_HitPts;
         const int maxHitPts = Archetype::GetArchMaxHitPts(wire->m_ArchetypeNickname);
         unsigned char percent = 0;
         if (maxHitPts != 0) {
-            const double scaled = (static_cast<double>(hullPoints) /
-                                   static_cast<double>(maxHitPts)) *
+            const double scaled = ((double)hullPoints /
+                                   (double)maxHitPts) *
                                   CRPCMarshalStream::PERCENT_SCALE;
-            percent = static_cast<unsigned char>(
-                static_cast<unsigned long>(static_cast<long>(scaled)) & 0xffu);
+            percent = (unsigned char)(
+                (unsigned long)(long)scaled & 0xff);
         }
         // maxHitPts == 0 cannot be reached through Common.dll (GetArchMaxHitPts defaults
         // to 1 on a miss). If it ever were, retail's FDIVR would produce an infinity and
@@ -364,10 +364,10 @@ unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
     // COUNT and no records, which is not the same code path as a present-but-empty list.
     const RPCEquipWireListHeader* equip = wire->m_Equipment.GetList();
     if (equip == nullptr) {
-        stream.PutWord(static_cast<unsigned short>(0));
+        stream.PutWord(0);
     } else {
         // The LOW WORD of the list's size.
-        stream.PutWord(static_cast<unsigned short>(equip->size & 0xffffu));
+        stream.PutWord((unsigned short)(equip->size & 0xffff));
         // The dummy is used untested, and so is each node's record (unlike CHARACTERINFO's
         // encoder, which tests it). RPCCreateObjectHeaderWrite builds every list, so every
         // dummy exists here.
@@ -378,11 +378,11 @@ unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
     }
     // The LOW BYTE of the list's size (packet+0x7c): the collision-group count is ONE BYTE
     // here, unlike CHARACTERINFO's dword.
-    stream.PutByte(static_cast<unsigned char>(wire->collisionGroups.size() & 0xffu));
+    stream.PutByte((unsigned char)(wire->collisionGroups.size() & 0xff));
     for (std::list<CollisionGroupDesc>::const_iterator group = wire->collisionGroups.begin();
          group != wire->collisionGroups.end() && !stream.Failed(); ++group) {
         // One byte of the Id, where CHARACTERINFO sends a word.
-        stream.PutByte(static_cast<unsigned char>(group->Id & 0xffu));
+        stream.PutByte((unsigned char)(group->Id & 0xff));
         // Health, a FLOAT in [0,1], quantized * 255 (CHARACTERINFO sends it raw).
         stream.PutQuantized(group->Health, CRPCMarshalStream::PERCENT_SCALE);
     }
@@ -390,13 +390,13 @@ unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
         return stream.GetError();
     }
     // The DamageList's size (packet+0x88) as a whole dword.
-    stream.PutDword(static_cast<unsigned int>(wire->damage.Entries.size()));
+    stream.PutDword((unsigned int)wire->damage.Entries.size());
     for (std::list<DamageEntry>::const_iterator entry = wire->damage.Entries.begin();
          entry != wire->damage.Entries.end() && !stream.Failed(); ++entry) {
         // SubObjId (value+0x00), Fate (value+0x08), HitPts (value+0x04) -- the middle field
         // goes out LAST.
         stream.PutWord(entry->SubObjId);
-        stream.PutDword(static_cast<unsigned int>(entry->Fate));
+        stream.PutDword((unsigned int)entry->Fate);
         stream.PutFloat(entry->HitPts);
     }
     return stream.GetError();
@@ -419,7 +419,7 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
     if (!stream.GetDword(scratch)) {
         return stream.GetError();
     }
-    wire->m_VibeGroupID = static_cast<int>(scratch);
+    wire->m_VibeGroupID = (int)scratch;
     if (!stream.GetDword(wire->m_CostumeBody)) {
         return stream.GetError();
     }
@@ -435,12 +435,12 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
     if (!stream.GetByte(narrow)) {
         return stream.GetError();
     }
-    wire->m_IDCount = static_cast<int>(narrow);                            // zero-extended
+    wire->m_IDCount = (int)narrow;                            // zero-extended
     if (wire->m_IDCount != 0) {
         // Untested allocation, stored at once.
         wire->m_IDs = static_cast<unsigned int*>(
-            ::operator new(static_cast<unsigned int>(wire->m_IDCount) * 4u, std::nothrow));
-        if (!stream.GetBytes(wire->m_IDs, static_cast<unsigned int>(wire->m_IDCount) * 4u)) {
+            ::operator new((unsigned int)wire->m_IDCount * 4, std::nothrow));
+        if (!stream.GetBytes(wire->m_IDs, (unsigned int)wire->m_IDCount * 4)) {
             return stream.GetError();
         }
     }
@@ -448,30 +448,30 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
         return stream.GetError();
     }
     // One 12-byte check, then the plain three-dword copy (FUN_06d8f510), mirrored.
-    if (!stream.GetBytes(&wire->m_PosX, 12u)) {
+    if (!stream.GetBytes(&wire->m_PosX, 12)) {
         return stream.GetError();
     }
     {
         // Retail reads all FOUR bytes first and only then converts, so a short stream leaves
         // none of the four fields written.
         unsigned char raw[4] = { 0, 0, 0, 0 };
-        for (unsigned int index = 0; index < 4u; ++index) {
+        for (unsigned int index = 0; index < 4; ++index) {
             if (!stream.GetByte(raw[index])) {
                 return stream.GetError();
             }
         }
         // Sign-extended, then * (1/127).
         wire->m_OrientX = static_cast<float>(
-            static_cast<double>(static_cast<signed char>(raw[0])) *
+            static_cast<double>((signed char)raw[0]) *
             CRPCMarshalStream::ORIENTATION_INV_SCALE);
         wire->m_OrientY = static_cast<float>(
-            static_cast<double>(static_cast<signed char>(raw[1])) *
+            static_cast<double>((signed char)raw[1]) *
             CRPCMarshalStream::ORIENTATION_INV_SCALE);
         wire->m_OrientZ = static_cast<float>(
-            static_cast<double>(static_cast<signed char>(raw[2])) *
+            static_cast<double>((signed char)raw[2]) *
             CRPCMarshalStream::ORIENTATION_INV_SCALE);
         wire->m_OrientW = static_cast<float>(
-            static_cast<double>(static_cast<signed char>(raw[3])) *
+            static_cast<double>((signed char)raw[3]) *
             CRPCMarshalStream::ORIENTATION_INV_SCALE);
     }
     {
@@ -485,9 +485,9 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
         }
         const double maxHitPts =
             static_cast<double>(Archetype::GetArchMaxHitPts(wire->m_ArchetypeNickname));
-        const double fraction = static_cast<double>(static_cast<unsigned int>(percent)) *
+        const double fraction = static_cast<double>((unsigned int)percent) *
                                 CRPCMarshalStream::PERCENT_INV_SCALE;
-        wire->m_HitPts = static_cast<unsigned int>(
+        wire->m_HitPts = (unsigned int)(
             static_cast<long>(maxHitPts * fraction));
     }
     if (SinglePlayer()) {
@@ -500,7 +500,7 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
     if (!stream.GetWord(count)) {
         return stream.GetError();
     }
-    for (unsigned int index = 0; index < static_cast<unsigned int>(count); ++index) {
+    for (unsigned int index = 0; index < (unsigned int)count; ++index) {
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
         if (record == nullptr) {
@@ -521,7 +521,7 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
     if (!stream.GetByte(groupCount)) {
         return stream.GetError();
     }
-    for (unsigned int index = 0; index < static_cast<unsigned int>(groupCount); ++index) {
+    for (unsigned int index = 0; index < (unsigned int)groupCount; ++index) {
         // The node is spliced in FIRST, its value copied from an unwritten stack pair
         // (residue in retail, 0 here); the reads then fill it in place.
         CollisionGroupDesc blank = {};
@@ -532,7 +532,7 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
             return stream.GetError();
         }
         // Only the Id WORD is written (a zero-extended byte).
-        group.Id = static_cast<unsigned short>(groupID);
+        group.Id = (unsigned short)groupID;
         float health = 0.0f;
         if (!stream.GetQuantizedUnsigned(health,
                                          CRPCMarshalStream::PERCENT_INV_SCALE)) {
@@ -566,7 +566,7 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
         if (!stream.GetDword(fate)) {
             return stream.GetError();
         }
-        entry.Fate = static_cast<DamageEntry::SubObjFate>(fate);
+        entry.Fate = (DamageEntry::SubObjFate)fate;
         // Four raw bytes into value+0x04, the float HitPts.
         if (!stream.GetFloat(entry.HitPts)) {
             return stream.GetError();
@@ -726,7 +726,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
 
     if ((flags & CREATE_SHIP_FLAG_OWNER_PLAYER) != 0) {
         // Only the LOW BYTE of the dword travels; the decoder zero-extends it back.
-        if (!stream.PutByte((unsigned char)(m_Wire.ownerPlayer & 0xffu))) {
+        if (!stream.PutByte((unsigned char)(m_Wire.ownerPlayer & 0xff))) {
             return stream.GetError();
         }
         // groupID rides on this branch ONLY; the decoder leaves the packet's zero in place
@@ -738,10 +738,10 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
             // Retail writes the LOW BYTE of the dword length but copies `length * 2` bytes off
             // the full dword: its own desynchronisation for a name of 128 characters or more;
             // reproduced.
-            if (!stream.PutByte((unsigned char)(m_Wire.displayNameLength & 0xffu))) {
+            if (!stream.PutByte((unsigned char)(m_Wire.displayNameLength & 0xff))) {
                 return stream.GetError();
             }
-            if (!stream.PutBytes(m_Wire.displayName, m_Wire.displayNameLength * 2u)) {
+            if (!stream.PutBytes(m_Wire.displayName, m_Wire.displayNameLength * 2)) {
                 return stream.GetError();
             }
         }
@@ -792,7 +792,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     }
 
     // The same three dwords, read back in place.
-    if (!stream.GetBytes(&m_Wire.velXBits, 12u)) {
+    if (!stream.GetBytes(&m_Wire.velXBits, 12)) {
         return stream.GetError();
     }
     // SIGNED * 1/127 (DAT_06db3fe0), which is what makes the byte cover [-1,+1].
@@ -829,8 +829,8 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
             const unsigned int length = (unsigned int)(int)(signed char)lengthByte;
             m_Wire.displayNameLength = length;
             m_Wire.displayName = static_cast<wchar_t*>(
-                ::operator new((length * 2u) + 2u, std::nothrow));
-            if (!stream.GetBytes(m_Wire.displayName, length * 2u)) {
+                ::operator new((length * 2) + 2u, std::nothrow));
+            if (!stream.GetBytes(m_Wire.displayName, length * 2)) {
                 return stream.GetError();
             }
             m_Wire.displayName[length] = L'\0';

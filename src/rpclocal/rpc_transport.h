@@ -300,7 +300,7 @@ public:
     void Push(CDAPacket* packet);     // retail deque::push_back
     CDAPacket* Pop();                 // retail front() + pop_front()
     void DestroyAll();                  // one arm of FUN_06d857c0
-    unsigned int Num() const { return static_cast<unsigned int>(m_Packets.size()); }
+    unsigned int Num() const { return (unsigned int)m_Packets.size(); }
     unsigned char GetMode() const { return m_Mode; }
 
 private:

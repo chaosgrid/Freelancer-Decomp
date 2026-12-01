@@ -75,9 +75,9 @@ unsigned int CClientLoginPacket::Encode(unsigned char** bufferHolder,
     }
     // Both lengths kept as bytes.
     const unsigned char lenA =
-        (unsigned char)(RPCWideLength(m_Wire.accountName) & 0xffu);
+        (unsigned char)(RPCWideLength(m_Wire.accountName) & 0xff);
     const unsigned char lenB =
-        (unsigned char)(RPCWideLength(m_Wire.password) & 0xffu);
+        (unsigned char)(RPCWideLength(m_Wire.password) & 0xff);
     if (!stream.PutByte(lenA)) {                                          // 06dafbe1
         return stream.GetError();
     }
@@ -87,12 +87,12 @@ unsigned int CClientLoginPacket::Encode(unsigned char** bufferHolder,
     if (lenA != 0) {                                                      // 06dafc17
         // MSVCRT _wcslwr (IAT .rdata:06db320c), on the packet itself.
         _wcslwr(m_Wire.accountName);
-        if (!stream.PutBytes(m_Wire.accountName, (unsigned int)lenA * 2u)) {   // 06dafc63
+        if (!stream.PutBytes(m_Wire.accountName, (unsigned int)lenA * 2)) {   // 06dafc63
             return stream.GetError();
         }
     }
     if (lenB != 0) {                                                      // 06dafc7b
-        if (!stream.PutBytes(m_Wire.password, (unsigned int)lenB * 2u)) {      // 06dafcc1
+        if (!stream.PutBytes(m_Wire.password, (unsigned int)lenB * 2)) {      // 06dafcc1
             return stream.GetError();
         }
     }
@@ -109,7 +109,7 @@ unsigned int CClientLoginPacket::Decode(const unsigned char* buffer, unsigned in
     }
     // 0x402 bytes from packet+0x20: both wide buffers and createFlag, which the read below
     // overwrites.
-    ::memset(m_Wire.accountName, 0, 0x402u);
+    ::memset(m_Wire.accountName, 0, 0x402);
     if (!stream.GetByte(m_Wire.createFlag)) {                               // 06dafdba
         return stream.GetError();
     }
@@ -122,13 +122,13 @@ unsigned int CClientLoginPacket::Decode(const unsigned char* buffer, unsigned in
         return stream.GetError();
     }
     if (lenA != 0) {                                                      // 06dafe13
-        if (!stream.GetBytes(m_Wire.accountName, (unsigned int)lenA * 2u)) {   // 06dafe49
+        if (!stream.GetBytes(m_Wire.accountName, (unsigned int)lenA * 2)) {   // 06dafe49
             return stream.GetError();
         }
         m_Wire.accountName[lenA] = L'\0';
     }
     if (lenB != 0) {                                                      // 06dafe6e
-        if (!stream.GetBytes(m_Wire.password, (unsigned int)lenB * 2u)) {      // 06dafeae
+        if (!stream.GetBytes(m_Wire.password, (unsigned int)lenB * 2)) {      // 06dafeae
             return stream.GetError();
         }
         m_Wire.password[lenB] = L'\0';
@@ -356,7 +356,7 @@ unsigned int CClientSaveGamePacket::Encode(unsigned char** bufferHolder,
     }
     if (m_Wire.descriptionCount != 0) {                                     // 06d9a88a
         if (!stream.PutBytes(m_Wire.description,
-                             m_Wire.descriptionCount * 2u)) {               // 06d9a8d3
+                             m_Wire.descriptionCount * 2)) {               // 06d9a8d3
             return stream.GetError();
         }
     }
@@ -376,9 +376,9 @@ unsigned int CClientSaveGamePacket::Decode(const unsigned char* buffer,
     }
     if (m_Wire.descriptionCount != 0) {                                     // 06d9a9c7
         m_Wire.description = static_cast<wchar_t*>(
-            ::operator new(m_Wire.descriptionCount * 2u, std::nothrow));    // bare
+            ::operator new(m_Wire.descriptionCount * 2, std::nothrow));    // bare
         if (!stream.GetBytes(m_Wire.description,
-                             m_Wire.descriptionCount * 2u)) {               // 06d9aa1f
+                             m_Wire.descriptionCount * 2)) {               // 06d9aa1f
             return stream.GetError();
         }
     }
@@ -598,7 +598,7 @@ unsigned int CClientDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     if (m_Wire.nameCharCount != 0 &&
-        !stream.PutBytes(m_Wire.nameChars, m_Wire.nameCharCount * 2u)) {
+        !stream.PutBytes(m_Wire.nameChars, m_Wire.nameCharCount * 2)) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
 
@@ -629,7 +629,7 @@ unsigned int CClientDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     if (m_Wire.dwordArrayCount != 0 &&
-        !stream.PutBytes(m_Wire.dwordArray, m_Wire.dwordArrayCount * 4u)) {
+        !stream.PutBytes(m_Wire.dwordArray, m_Wire.dwordArrayCount * 4)) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
 
@@ -674,7 +674,7 @@ unsigned int CClientDebugCreateShipPacket::Decode(const unsigned char* buffer,
         return CRPCMarshalStream::DECODE_OVERRUN;
     }
     if (m_Wire.nameCharCount != 0) {
-        const unsigned int nameBytes = m_Wire.nameCharCount * 2u;
+        const unsigned int nameBytes = m_Wire.nameCharCount * 2;
         m_Wire.nameChars = static_cast<wchar_t*>(
             ::operator new(nameBytes, std::nothrow));              // untested
         if (!stream.GetBytes(m_Wire.nameChars, nameBytes)) {
@@ -714,7 +714,7 @@ unsigned int CClientDebugCreateShipPacket::Decode(const unsigned char* buffer,
         return CRPCMarshalStream::DECODE_OVERRUN;
     }
     if (m_Wire.dwordArrayCount != 0) {
-        const unsigned int arrayBytes = m_Wire.dwordArrayCount * 4u;
+        const unsigned int arrayBytes = m_Wire.dwordArrayCount * 4;
         m_Wire.dwordArray = static_cast<unsigned int*>(
             ::operator new(arrayBytes, std::nothrow));               // untested
         if (!stream.GetBytes(m_Wire.dwordArray, arrayBytes)) {

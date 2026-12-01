@@ -457,7 +457,7 @@ unsigned int RPCEncodeWireDwordBlock12(CDAPacket& packet, unsigned char** buffer
         return stream.GetError();
     }
     // One bounds check guards the whole run.
-    stream.PutBytes(&wire->xBits, 12u);
+    stream.PutBytes(&wire->xBits, 12);
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06db15e4
     }
@@ -481,7 +481,7 @@ unsigned int RPCDecodeWireDwordBlock12(CDAPacket& packet, const unsigned char* b
         return stream.GetError();
     }
     wire->Field_0x00 = scratch;
-    if (!stream.GetBytes(&wire->xBits, 12u)) {                    // 06dad897 / 06dad8b6
+    if (!stream.GetBytes(&wire->xBits, 12)) {                    // 06dad897 / 06dad8b6
         return stream.GetError();
     }
     if (stream.Failed()) {
@@ -703,7 +703,7 @@ unsigned int CCommonSetWeaponGroupPacket::Decode(const unsigned char* buffer,
     }
     m_Wire.size = scratch;
     if (m_Wire.buffer == nullptr) {                                      // 06da5c30 / 06da5c38
-        m_Wire.buffer = ::operator new(m_Wire.size + 1u, std::nothrow);    // / 06da5c3e
+        m_Wire.buffer = ::operator new(m_Wire.size + 1, std::nothrow);    // / 06da5c3e
         m_Wire.ownsBuffer = 1;
     }
     if (!stream.GetBytes(m_Wire.buffer, m_Wire.size)) {                    // 06da5c4d / 06da5c87
@@ -768,7 +768,7 @@ bool RPCPutEquipList(CRPCMarshalStream& stream, CRPCEquipWireHandle* const* slot
     unsigned short count = 0;
     const RPCEquipWireListHeader* header = (*slot)->GetList();
     if (header != nullptr) {
-        count = (unsigned short)(header->size & 0xffffu);
+        count = (unsigned short)(header->size & 0xffff);
     }
     if (!stream.PutWord(count)) {                                      // 06da2261..06da2295
         return false;
@@ -958,7 +958,7 @@ unsigned int CClientTradeResponsePacket::Decode(const unsigned char* buffer,
         return stream.GetError();
     }
     // The second wire dword lands on top of the pointer.
-    m_Wire.buffer = reinterpret_cast<void*>(static_cast<size_t>(scratch));
+    m_Wire.buffer = reinterpret_cast<void*>((size_t)scratch);
 
     *outLength = stream.Length();
     RPCRecordDecodedPacket(m_PacketID, stream.Length());

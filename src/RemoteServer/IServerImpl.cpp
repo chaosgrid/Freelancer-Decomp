@@ -110,7 +110,7 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacke
     if (outPacket == nullptr) {
         return PACKET_ALLOCATE_NULL_OUT;
     }
-    const unsigned int packetID = ((channel & 0xffffu) << 16) | (opcode & 0xffffu);
+    const unsigned int packetID = ((channel & 0xffff) << 16) | (opcode & 0xffff);
     std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.find(packetID);
     if (it == m_Types.end()) {
         return PACKET_ALLOCATE_UNKNOWN_TYPE;
@@ -127,7 +127,7 @@ void IServerImpl::FireWeapon(unsigned int playerID, const XFireWeaponInfo& info)
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_TargetPos = info.TargetPos;
     typedPacket->m_Hardpoints = info.Hardpoints;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ActivateEquip(unsigned int playerID, const XActivateEquip& info) {
@@ -138,7 +138,7 @@ void IServerImpl::ActivateEquip(unsigned int playerID, const XActivateEquip& inf
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_EquipID = info.EquipId;
     typedPacket->m_Active = info.bActivate;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ActivateCruise(unsigned int playerID, const XActivateCruise& info) {
@@ -149,7 +149,7 @@ void IServerImpl::ActivateCruise(unsigned int playerID, const XActivateCruise& i
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_Active = info.bActivate;
     typedPacket->m_DisruptCruise = info.bDisruptCruise;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ActivateThrusters(unsigned int playerID, const XActivateThrusters& info) {
@@ -159,7 +159,7 @@ void IServerImpl::ActivateThrusters(unsigned int playerID, const XActivateThrust
     CActivateThrustersPacket* typedPacket = static_cast<CActivateThrustersPacket*>(packet);
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_Active = info.bActivate;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SetTarget(unsigned int playerID, const XSetTarget& info) {
@@ -171,7 +171,7 @@ void IServerImpl::SetTarget(unsigned int playerID, const XSetTarget& info) {
     typedPacket->m_TargetID = info.TargetObjectId;
     typedPacket->m_SubObjID = info.SubObjId;
     typedPacket->m_TargetSubObjID = info.TargetSubObjId;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::TractorObjects(unsigned int playerID, const XTractorObjects& info) {
@@ -182,7 +182,7 @@ void IServerImpl::TractorObjects(unsigned int playerID, const XTractorObjects& i
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_TractorEquipID = info.TractorEquipId;
     typedPacket->m_TargetIDs = info.TargetIds;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::GoTradelane(unsigned int playerID, const XGoTradelane& info) {
@@ -194,7 +194,7 @@ void IServerImpl::GoTradelane(unsigned int playerID, const XGoTradelane& info) {
     typedPacket->m_TradelaneRing1 = info.TradelaneRing1;
     typedPacket->m_TradelaneRing2 = info.TradelaneRing2;
     typedPacket->m_MidLane = info.bMidLane;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2) {
@@ -205,7 +205,7 @@ void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, uns
     typedPacket->m_ShipID = shipID;
     typedPacket->m_TradeLaneRing1 = tradelaneRing1;
     typedPacket->m_TradeLaneRing2 = tradelaneRing2;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::JettisonCargo(unsigned int playerID, const XJettisonCargo& info) {
@@ -216,7 +216,7 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const XJettisonCargo& inf
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_ItemID = info.ItemId;
     typedPacket->m_Count = info.Count;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 bool IServerImpl::Startup(const SStartupInfo& info) {
@@ -257,14 +257,14 @@ void IServerImpl::Login(const SLoginInfo& info, unsigned int sessionID) {
     CClientLoginPacket* typedPacket = static_cast<CClientLoginPacket*>(packet);
     std::wcscpy(typedPacket->m_AccountName, info.AccountName);
     std::wcscpy(typedPacket->m_Password, info.Password);
-    typedPacket->m_CreateFlag = static_cast<unsigned char>(info.CreateFlag);
-    this->PushToServer(packet->AsRaw());
+    typedPacket->m_CreateFlag = (unsigned char)info.CreateFlag;
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO), &packet) == 0) {
-        this->PushToServer(packet->AsRaw());
+        PushToServer(packet->AsRaw());
     }
 }
 
@@ -274,13 +274,13 @@ void IServerImpl::CharacterSelect(const CHARACTER_ID& charID, unsigned int sessi
         return;
     CSelectCharacterPacket* typedPacket = static_cast<CSelectCharacterPacket*>(packet);
     typedPacket->m_CharacterID = charID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::NewCharacterInfoReq(unsigned int sessionID) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO), &packet) == 0) {
-        this->PushToServer(packet->AsRaw());
+        PushToServer(packet->AsRaw());
     }
 }
 
@@ -301,7 +301,7 @@ void IServerImpl::CreateNewCharacter(const SCreateCharacterInfo& info, unsigned 
     typedPacket->m_BaseID = baseID;
     typedPacket->m_PackageID = packageID;
     typedPacket->m_PilotID = pilotID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::DestroyCharacter(const CHARACTER_ID& charID, unsigned int sessionID) {
@@ -310,13 +310,13 @@ void IServerImpl::DestroyCharacter(const CHARACTER_ID& charID, unsigned int sess
         return;
     CDestroyCharacterPacket* typedPacket = static_cast<CDestroyCharacterPacket*>(packet);
     typedPacket->m_CharacterID = charID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::CharacterSkipAutosave(unsigned int sessionID) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE), &packet) == 0) {
-        this->PushToServer(packet->AsRaw());
+        PushToServer(packet->AsRaw());
     }
 }
 
@@ -326,7 +326,7 @@ void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID) {
         return;
     CRequestShipArchPacket* typedPacket = static_cast<CRequestShipArchPacket*>(packet);
     typedPacket->m_Value = archID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
@@ -335,7 +335,7 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
         return;
     CRequestHullStatusPacket* typedPacket = static_cast<CRequestHullStatusPacket*>(packet);
     typedPacket->m_Value = hullStatus;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID) {
@@ -344,7 +344,7 @@ void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups
         return;
     CRequestCollisionGroupsPacket* typedPacket = static_cast<CRequestCollisionGroupsPacket*>(packet);
     typedPacket->m_Groups = groups;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID) {
@@ -375,8 +375,8 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
         record->id = desc.Id;
         record->equipped = desc.bEquipped;
         if (!desc.is_internal()) {
-            const unsigned int length = static_cast<unsigned int>(std::strlen(desc.Hardpoint)) + 1u;
-            record->hardpointSize = static_cast<unsigned short>(length);
+            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint) + 1;
+            record->hardpointSize = (unsigned short)length;
             record->hardpoint = static_cast<char*>(
                 ::operator new(record->hardpointSize, std::nothrow));
             std::strcpy(record->hardpoint, desc.Hardpoint);
@@ -385,7 +385,7 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
     }
     CRequestEquipmentPacket* typedPacket = static_cast<CRequestEquipmentPacket*>(packet);
     typedPacket->AssignEquipment(records);
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
@@ -416,8 +416,8 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
         record->id = desc.Id;
         record->equipped = desc.bEquipped;
         if (!desc.is_internal()) {
-            const unsigned int length = static_cast<unsigned int>(std::strlen(desc.Hardpoint)) + 1u;
-            record->hardpointSize = static_cast<unsigned short>(length);
+            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint) + 1;
+            record->hardpointSize = (unsigned short)length;
             record->hardpoint = static_cast<char*>(
                 ::operator new(record->hardpointSize, std::nothrow));
             std::strcpy(record->hardpoint, desc.Hardpoint);
@@ -426,7 +426,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
     }
     CRequestCargoPacket* typedPacket = static_cast<CRequestCargoPacket*>(packet);
     typedPacket->AssignEquipment(records);
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID) {
@@ -439,8 +439,8 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     typedPacket->m_Count = count;
     typedPacket->m_Health = health;
     typedPacket->m_Mounted = mounted;
-    typedPacket->CopyHardpoint(hardpoint, static_cast<unsigned int>(strlen(hardpoint) + 1u));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyHardpoint(hardpoint, (unsigned int)(strlen(hardpoint) + 1));
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID) {
@@ -450,7 +450,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
     CRequestRemoveItemPacket* typedPacket = static_cast<CRequestRemoveItemPacket*>(packet);
     typedPacket->m_EquipID = equipID;
     typedPacket->m_Count = count;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID) {
@@ -463,8 +463,8 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     typedPacket->m_Count = count;
     typedPacket->m_Health = health;
     typedPacket->m_Mounted = mounted;
-    typedPacket->CopyHardpoint(hardpoint, static_cast<unsigned int>(strlen(hardpoint) + 1u));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyHardpoint(hardpoint, (unsigned int)(strlen(hardpoint) + 1));
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID) {
@@ -473,7 +473,7 @@ void IServerImpl::ReqSetCash(int cash, unsigned int sessionID) {
         return;
     CRequestSetCashPacket* typedPacket = static_cast<CRequestSetCashPacket*>(packet);
     typedPacket->m_Value = cash;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
@@ -482,7 +482,7 @@ void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
         return;
     CRequestChangeCashPacket* typedPacket = static_cast<CRequestChangeCashPacket*>(packet);
     typedPacket->m_Value = delta;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
@@ -491,7 +491,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
         return;
     CEnterBasePacket* typedPacket = static_cast<CEnterBasePacket*>(packet);
     typedPacket->m_Value = baseID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
@@ -500,7 +500,7 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
         return;
     CExitBasePacket* typedPacket = static_cast<CExitBasePacket*>(packet);
     typedPacket->m_Value = baseID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID) {
@@ -509,7 +509,7 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
         return;
     CEnterLocationPacket* typedPacket = static_cast<CEnterLocationPacket*>(packet);
     typedPacket->m_Value = locationID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) {
@@ -518,7 +518,7 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) 
         return;
     CExitLocationPacket* typedPacket = static_cast<CExitLocationPacket*>(packet);
     typedPacket->m_Value = locationID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full) {
@@ -528,7 +528,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
     CRequestBaseInfoPacket* typedPacket = static_cast<CRequestBaseInfoPacket*>(packet);
     typedPacket->m_ID = baseID;
     typedPacket->m_Full = full;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full) {
@@ -538,7 +538,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
     CRequestLocationInfoPacket* typedPacket = static_cast<CRequestLocationInfoPacket*>(packet);
     typedPacket->m_ID = locationID;
     typedPacket->m_Full = full;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
@@ -547,7 +547,7 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
         return;
     CGFSelectObjectPacket* typedPacket = static_cast<CGFSelectObjectPacket*>(packet);
     typedPacket->m_Value = objectID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::GFGoodVaporized(const SGFGoodVaporizedInfo& info, unsigned int sessionID) {
@@ -558,7 +558,7 @@ void IServerImpl::GFGoodVaporized(const SGFGoodVaporizedInfo& info, unsigned int
     typedPacket->Field_0x00 = info.Field_0x00;
     typedPacket->Field_0x04 = info.Field_0x04;
     typedPacket->Field_0x08 = info.Field_0x08;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind, unsigned char accepted, unsigned int sessionID) {
@@ -569,7 +569,7 @@ void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
     typedPacket->m_OfferID = offerID;
     typedPacket->m_OfferKind = offerKind;
     typedPacket->m_Accepted = accepted;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID) {
@@ -577,8 +577,8 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE), &packet) != 0)
         return;
     CTradeResponsePacket* typedPacket = static_cast<CTradeResponsePacket*>(packet);
-    typedPacket->CopyData(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyData(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::GFGoodBuy(const SGFGoodBuyInfo& info, unsigned int sessionID) {
@@ -590,7 +590,7 @@ void IServerImpl::GFGoodBuy(const SGFGoodBuyInfo& info, unsigned int sessionID) 
     typedPacket->Field_0x04 = info.Null04;
     typedPacket->Field_0x08 = info.GoodId;
     typedPacket->Field_0x0c = info.Count;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::GFGoodSell(const SGFGoodSellInfo& info, unsigned int sessionID) {
@@ -601,7 +601,7 @@ void IServerImpl::GFGoodSell(const SGFGoodSellInfo& info, unsigned int sessionID
     typedPacket->Field_0x00 = info.BaseId;
     typedPacket->Field_0x04 = info.GoodId;
     typedPacket->Field_0x08 = info.Count;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SystemSwitchOutComplete(unsigned int shipObjectID, unsigned int sessionID) {
@@ -610,7 +610,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipObjectID, unsigned in
         return;
     CSystemSwitchOutCompletePacket* typedPacket = static_cast<CSystemSwitchOutCompletePacket*>(packet);
     typedPacket->m_Value = shipObjectID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
@@ -619,7 +619,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
         return;
     CRequestLaunchPacket* typedPacket = static_cast<CRequestLaunchPacket*>(packet);
     typedPacket->m_Value = shipID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID) {
@@ -629,7 +629,7 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID) 
     CLaunchCompletePacket* typedPacket = static_cast<CLaunchCompletePacket*>(packet);
     typedPacket->Field_0x00 = baseObjID;
     typedPacket->Field_0x04 = objectID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID) {
@@ -639,7 +639,7 @@ void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID) {
     CJumpInCompletePacket* typedPacket = static_cast<CJumpInCompletePacket*>(packet);
     typedPacket->Field_0x00 = systemID;
     typedPacket->Field_0x04 = objectID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::Hail(unsigned int objectID, unsigned int targetID, unsigned int systemID) {
@@ -650,7 +650,7 @@ void IServerImpl::Hail(unsigned int objectID, unsigned int targetID, unsigned in
     typedPacket->Field_0x00 = objectID;
     typedPacket->Field_0x04 = targetID;
     typedPacket->Field_0x08 = systemID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SPObjUpdate(const SSPObjUpdateInfo& info, unsigned int sessionID) {
@@ -658,7 +658,7 @@ void IServerImpl::SPObjUpdate(const SSPObjUpdateInfo& info, unsigned int session
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), &packet) != 0)
         return;
     // 06bd7fc6: the timestamp is narrowed before any packet payload store.
-    const float narrowedTime = static_cast<float>(info.Timestamp);
+    const float narrowedTime = (float)info.Timestamp;
     CUpdateObjectPacket* typedPacket = static_cast<CUpdateObjectPacket*>(packet);
     typedPacket->m_State = info.State;
     typedPacket->m_ObjectID = info.ObjectId;
@@ -666,7 +666,7 @@ void IServerImpl::SPObjUpdate(const SSPObjUpdateInfo& info, unsigned int session
     typedPacket->m_Orientation = info.Orientation;
     std::memcpy(&typedPacket->m_UpdateTime, &narrowedTime, sizeof(narrowedTime));
     std::memcpy(&typedPacket->m_Throttle, &info.ThrottleBits, sizeof(info.ThrottleBits));
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SPMunitionCollision(const SSPMunitionCollisionInfo& info, unsigned int sessionID) {
@@ -681,7 +681,7 @@ void IServerImpl::SPMunitionCollision(const SSPMunitionCollisionInfo& info, unsi
     std::memcpy(&typedPacket->m_HitPosition.x, &info.HitPosX, sizeof(typedPacket->m_HitPosition.x));
     std::memcpy(&typedPacket->m_HitPosition.y, &info.HitPosY, sizeof(typedPacket->m_HitPosition.y));
     std::memcpy(&typedPacket->m_HitPosition.z, &info.HitPosZ, sizeof(typedPacket->m_HitPosition.z));
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SPBadLandsObjCollision(const SSPBadLandsObjCollisionInfo& info, unsigned int sessionID) {
@@ -692,7 +692,7 @@ void IServerImpl::SPBadLandsObjCollision(const SSPBadLandsObjCollisionInfo& info
     typedPacket->m_BadLandsObjID = info.BadLandsObjId;
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_SubObjID = info.SubObjId;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SPObjCollision(const SSPObjCollisionInfo& info, unsigned int sessionID) {
@@ -705,7 +705,7 @@ void IServerImpl::SPObjCollision(const SSPObjCollisionInfo& info, unsigned int s
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_SubObjID = info.SubObjId;
     std::memcpy(&typedPacket->m_Damage, &info.DamageBits, sizeof(typedPacket->m_Damage));
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SPRequestUseItem(const SSPUseItem& info, unsigned int sessionID) {
@@ -716,7 +716,7 @@ void IServerImpl::SPRequestUseItem(const SSPUseItem& info, unsigned int sessionI
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_ItemID = info.ItemId;
     typedPacket->m_Count = info.Count;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible, InvincibilityReason reason, unsigned int sessionID) {
@@ -725,9 +725,9 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
         return;
     CRequestInvincibilityPacket* typedPacket = static_cast<CRequestInvincibilityPacket*>(packet);
     typedPacket->m_ShipID = shipID;
-    typedPacket->m_Reason = static_cast<unsigned char>(reason);
+    typedPacket->m_Reason = (unsigned char)reason;
     typedPacket->m_Invincible = invincible;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SaveGame(const CHARACTER_ID& charID, const wchar_t* description, unsigned int sessionID) {
@@ -736,9 +736,9 @@ void IServerImpl::SaveGame(const CHARACTER_ID& charID, const wchar_t* descriptio
         return;
     CSaveGamePacket* typedPacket = static_cast<CSaveGamePacket*>(packet);
     typedPacket->m_CharacterID = charID;
-    const unsigned int descriptionCount = static_cast<unsigned int>(std::wcslen(description)) + 1u;
+    const unsigned int descriptionCount = (unsigned int)std::wcslen(description) + 1;
     typedPacket->CopyDescription(description, descriptionCount);
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID) {
@@ -747,7 +747,7 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID) 
         return;
     CMissionSaveBPacket* typedPacket = static_cast<CMissionSaveBPacket*>(packet);
     typedPacket->m_Value = missionID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) {
@@ -755,12 +755,12 @@ void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned in
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT), &packet) != 0)
         return;
     CRequestEventPacket* typedPacket = static_cast<CRequestEventPacket*>(packet);
-    typedPacket->m_EventType = static_cast<unsigned char>(eventType);
+    typedPacket->m_EventType = (unsigned char)eventType;
     typedPacket->m_ShipID = objectID;
     typedPacket->m_TargetID = targetID;
     typedPacket->m_SecondID = secondID;
-    typedPacket->m_Flag = static_cast<unsigned char>(flag);
-    this->PushToServer(packet->AsRaw());
+    typedPacket->m_Flag = (unsigned char)flag;
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID) {
@@ -768,11 +768,11 @@ void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned i
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL), &packet) != 0)
         return;
     CRequestCancelPacket* typedPacket = static_cast<CRequestCancelPacket*>(packet);
-    typedPacket->m_EventType = static_cast<unsigned char>(eventType);
+    typedPacket->m_EventType = (unsigned char)eventType;
     typedPacket->m_ShipID = objectID;
     typedPacket->m_TargetID = targetID;
-    typedPacket->Field_0x0c = static_cast<unsigned char>(arg3);
-    this->PushToServer(packet->AsRaw());
+    typedPacket->Field_0x0c = (unsigned char)arg3;
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) {
@@ -787,7 +787,7 @@ void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, un
     typedPacket->m_LootID = lootID;
     typedPacket->m_SecondaryLoot = secondaryLoot;
     typedPacket->m_Quantity = quantity;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::CommComplete(unsigned int senderID, unsigned int receiverID, unsigned int msgID, CommResult result) {
@@ -798,14 +798,14 @@ void IServerImpl::CommComplete(unsigned int senderID, unsigned int receiverID, u
     typedPacket->Field_0x00 = senderID;
     typedPacket->Field_0x04 = receiverID;
     typedPacket->Field_0x08 = msgID;
-    typedPacket->Field_0x0c = static_cast<unsigned int>(result);
-    this->PushToServer(packet->AsRaw());
+    typedPacket->Field_0x0c = (unsigned int)result;
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestCreateShip(unsigned int sessionID) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP), &packet) == 0) {
-        this->PushToServer(packet->AsRaw());
+        PushToServer(packet->AsRaw());
     }
 }
 
@@ -816,7 +816,7 @@ void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int&
     CCargoScanPacket* typedPacket = static_cast<CCargoScanPacket*>(packet);
     typedPacket->Field_0x00 = scannerID;
     typedPacket->Field_0x04 = targetID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SetManeuver(unsigned int sessionID, const XSetManeuver& info) {
@@ -827,7 +827,7 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const XSetManeuver& info) 
     typedPacket->m_ShipFrom = info.ShipFrom;
     typedPacket->m_ObjectID = info.ObjectId;
     typedPacket->m_Flag = info.Flag;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID) {
@@ -836,7 +836,7 @@ void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID)
         return;
     CInterfaceItemUsedPacket* typedPacket = static_cast<CInterfaceItemUsedPacket*>(packet);
     typedPacket->m_Value = itemID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID) {
@@ -845,7 +845,7 @@ void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID) {
         return;
     CAbortMissionPacket* typedPacket = static_cast<CAbortMissionPacket*>(packet);
     typedPacket->m_Value = missionID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
@@ -854,7 +854,7 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
         return;
     CRTCDonePacket* typedPacket = static_cast<CRTCDonePacket*>(packet);
     typedPacket->m_Value = rtcID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size) {
@@ -862,8 +862,8 @@ void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, in
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP), &packet) != 0)
         return;
     CSetWeaponGroupPacket* typedPacket = static_cast<CSetWeaponGroupPacket*>(packet);
-    typedPacket->BorrowData(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->BorrowData(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, int size) {
@@ -871,8 +871,8 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), &packet) != 0)
         return;
     CSetVisitedStatePacket* typedPacket = static_cast<CSetVisitedStatePacket*>(packet);
-    typedPacket->CopyDataIfNull(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyDataIfNull(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int size) {
@@ -880,8 +880,8 @@ void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, i
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH), &packet) != 0)
         return;
     CRequestBestPathPacket* typedPacket = static_cast<CRequestBestPathPacket*>(packet);
-    typedPacket->CopyDataIfNull(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyDataIfNull(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data, int size) {
@@ -889,8 +889,8 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS), &packet) != 0)
         return;
     CRequestPlayerStatsPacket* typedPacket = static_cast<CRequestPlayerStatsPacket*>(packet);
-    typedPacket->CopyDataIfNull(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyDataIfNull(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons) {
@@ -899,7 +899,7 @@ void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons) {
         return;
     CPopUpDialogPacket* typedPacket = static_cast<CPopUpDialogPacket*>(packet);
     typedPacket->m_Buttons = buttons;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size) {
@@ -907,8 +907,8 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), &packet) != 0)
         return;
     CRequestGroupPositionsPacket* typedPacket = static_cast<CRequestGroupPositionsPacket*>(packet);
-    typedPacket->CopyDataIfNull(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyDataIfNull(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int size) {
@@ -916,8 +916,8 @@ void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), &packet) != 0)
         return;
     CSetMissionLogPacket* typedPacket = static_cast<CSetMissionLogPacket*>(packet);
-    typedPacket->CopyDataIfNull(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyDataIfNull(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data, int size) {
@@ -925,8 +925,8 @@ void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data,
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), &packet) != 0)
         return;
     CSetInterfaceStatePacket* typedPacket = static_cast<CSetInterfaceStatePacket*>(packet);
-    typedPacket->CopyDataIfNull(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyDataIfNull(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int size) {
@@ -934,8 +934,8 @@ void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, 
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), &packet) != 0)
         return;
     CRequestRankLevelPacket* typedPacket = static_cast<CRequestRankLevelPacket*>(packet);
-    typedPacket->CopyDataIfNull(data, static_cast<unsigned int>(size));
-    this->PushToServer(packet->AsRaw());
+    typedPacket->CopyDataIfNull(data, (unsigned int)size);
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessionID) {
@@ -945,7 +945,7 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessi
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_INITIATE_TRADE;
     typedPacket->m_TargetPlayer = targetSessionID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
@@ -955,7 +955,7 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_TERMINATE_TRADE;
     typedPacket->m_Reason = reason;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
@@ -964,8 +964,8 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
         return;
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_ACCEPT_TRADE;
-    typedPacket->m_Accepted = static_cast<unsigned char>(accepted);
-    this->PushToServer(packet->AsRaw());
+    typedPacket->m_Accepted = (unsigned char)accepted;
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
@@ -974,8 +974,8 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
         return;
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_SET_TRADE_MONEY;
-    typedPacket->m_Money = static_cast<int>(money);
-    this->PushToServer(packet->AsRaw());
+    typedPacket->m_Money = (int)money;
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
@@ -988,7 +988,7 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
     typedPacket->m_EquipCount = equip.get_count();
     typedPacket->m_EquipHealth = equip.Health;
     typedPacket->m_EquipID = equip.get_id();
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
@@ -1000,7 +1000,7 @@ void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
     typedPacket->m_EquipArchID = equip.get_arch_id();
     typedPacket->m_EquipCount = equip.get_count();
     typedPacket->m_EquipID = equip.get_id();
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessionID) {
@@ -1010,7 +1010,7 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessio
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_REQUEST_TRADE;
     typedPacket->m_TargetPlayer = targetSessionID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::StopTradeRequest(unsigned int sessionID) {
@@ -1020,7 +1020,7 @@ void IServerImpl::StopTradeRequest(unsigned int sessionID) {
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
     typedPacket->m_TargetPlayer = sessionID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
@@ -1029,7 +1029,7 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
         return;
     CRequestDifficultyScalePacket* typedPacket = static_cast<CRequestDifficultyScalePacket*>(packet);
     typedPacket->m_Value = scale;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 unsigned int IServerImpl::GetServerID() {
@@ -1050,7 +1050,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
         return;
     CDockPacket* typedPacket = static_cast<CDockPacket*>(packet);
     typedPacket->m_Value = baseID;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 
 void IServerImpl::PushToServer(CDAPacket* packet) {
@@ -1072,6 +1072,6 @@ void IServerImpl::SubmitChat(CHAT_ID senderID, unsigned long size, const void* m
         std::memcpy(typedPacket->m_Data, msgData, size);
     }
     typedPacket->m_TargetID = targetID.Id;
-    this->PushToServer(packet->AsRaw());
+    PushToServer(packet->AsRaw());
 }
 

@@ -81,7 +81,7 @@ static bool DeliverUpdateObject(const CCommonUpdateObjectPacket& packet, IClient
     info.Pad_0x29[0] = 0;
     info.Pad_0x29[1] = 0;
     info.Pad_0x29[2] = 0;
-    client->SendCommonUpdateObject(1u, info);
+    client->SendCommonUpdateObject(1, info);
     return true;
 }
 
@@ -106,12 +106,12 @@ static bool MarshalFireWeapon(CCommonFireWeaponPacket& packet, const unsigned in
 
     // Retail's `(last - first) >> 1` element count, then a word-by-word copy into a block
     // the packet keeps. std::vector::size() is the same arithmetic, data() its _First.
-    const unsigned int count = static_cast<unsigned int>(info->Hardpoints.size());
+    const unsigned int count = (unsigned int)info->Hardpoints.size();
     if (count != 0) {
         // The inlined vector operator=: an empty destination gets an untested allocation
         // and the elements copied in.
         unsigned short* block = static_cast<unsigned short*>(
-            RPCCopyIntoPacketBlock(info->Hardpoints.data(), count * 2u));
+            RPCCopyIntoPacketBlock(info->Hardpoints.data(), count * 2));
         wire.hardpoints.Begin = block;
         wire.hardpoints.End = block + count;
         wire.hardpoints.Cap = block + count;
@@ -133,7 +133,7 @@ static bool DeliverFireWeapon(const CCommonFireWeaponPacket& packet, IClient* cl
     if (count != 0) {
         info.Hardpoints.assign(wire.hardpoints.Begin, wire.hardpoints.Begin + count);
     }
-    client->SendCommonFireWeapon(1u, info);
+    client->SendCommonFireWeapon(1, info);
     return true;
 }
 
@@ -163,7 +163,7 @@ static bool DeliverSetTarget(const CCommonSetTargetPacket& packet, IClient* clie
     info.TargetObjectId = wire.targetObjectID;
     info.TargetSubObjId = wire.targetSubObjID;
     info.Pad_0x0e = 0;
-    client->SendCommonSetTarget(1u, info);
+    client->SendCommonSetTarget(1, info);
     return true;
 }
 
@@ -196,7 +196,7 @@ static bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
     const PayloadCommonChatMsg& wire = packet.m_Wire;
     // Retail pushes the payload's +0x04, +0x08 and +0x0c and a literal 1 -- payload+0x00
     // is written by the sender and then never read.
-    chatClient->SendCommonChatMsg(CHAT_ID(1u), CHAT_ID(wire.senderID), wire.size, wire.buffer);
+    chatClient->SendCommonChatMsg(CHAT_ID(1), CHAT_ID(wire.senderID), wire.size, wire.buffer);
     return true;
 }
 
@@ -223,7 +223,7 @@ static bool DeliverActivateEquip(const CCommonActivateEquipPacket& packet,
     info.EquipId = wire.equipID;
     info.bActivate = (wire.activate != 0);   // retail: `param_1[0x24] != 0`
     info.Pad_0x07 = 0;
-    client->SendCommonActivateEquip(1u, info);
+    client->SendCommonActivateEquip(1, info);
     return true;
 }
 
@@ -252,7 +252,7 @@ static bool DeliverActivateCruise(const CCommonActivateCruisePacket& packet,
     info.bDisruptCruise = (wire.disruptCruise != 0) ? 1u : 0u;   // retail: `param_1[0x25] != 0`
     info.Pad_0x06[0] = 0;
     info.Pad_0x06[1] = 0;
-    client->SendCommonActivateCruise(1u, info);
+    client->SendCommonActivateCruise(1, info);
     return true;
 }
 
@@ -285,7 +285,7 @@ static bool DeliverGoTradelane(const CCommonGoTradeLanePacket& packet, IClient* 
     info.Pad_0x0d[0] = 0;
     info.Pad_0x0d[1] = 0;
     info.Pad_0x0d[2] = 0;
-    client->SendCommonGoTradeLane(1u, info);
+    client->SendCommonGoTradeLane(1, info);
     return true;
 }
 
@@ -305,7 +305,7 @@ static bool MarshalStopTradelane(CCommonStopTradeLanePacket& packet,
 static bool DeliverStopTradelane(const CCommonStopTradeLanePacket& packet,
                                  IClient* client, IChatClient*) {
     const PayloadCommonStopTradelane& wire = packet.m_Wire;
-    client->SendCommonStopTradeLane(1u, wire.shipID, wire.tradelaneRing1, wire.tradelaneRing2);
+    client->SendCommonStopTradeLane(1, wire.shipID, wire.tradelaneRing1, wire.tradelaneRing2);
     return true;
 }
 
@@ -337,7 +337,7 @@ static bool MarshalSetWeaponGroup(CCommonSetWeaponGroupPacket& packet,
 static bool DeliverSetWeaponGroup(const CCommonSetWeaponGroupPacket& packet,
                                   IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonSetWeaponGroup(1u, static_cast<const unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonSetWeaponGroup(1, static_cast<const unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -351,7 +351,7 @@ static bool MarshalSetVisitedState(CCommonSetVisitedStatePacket& packet,
 static bool DeliverSetVisitedState(const CCommonSetVisitedStatePacket& packet,
                                    IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonSetVisitedState(1u, static_cast<unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonSetVisitedState(1, static_cast<unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -364,7 +364,7 @@ static bool MarshalRequestBestPath(CCommonRequestBestPathPacket& packet,
 static bool DeliverRequestBestPath(const CCommonRequestBestPathPacket& packet,
                                    IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonRequestBestPath(1u, static_cast<const unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonRequestBestPath(1, static_cast<const unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -376,7 +376,7 @@ static bool MarshalRequestGroupPositions(CCommonRequestGroupPositionsPacket& pac
 static bool DeliverRequestGroupPositions(const CCommonRequestGroupPositionsPacket& packet,
                                          IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonRequestGroupPositions(1u, static_cast<unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonRequestGroupPositions(1, static_cast<unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -389,7 +389,7 @@ static bool MarshalRequestPlayerStats(CCommonRequestPlayerStatsPacket& packet,
 static bool DeliverRequestPlayerStats(const CCommonRequestPlayerStatsPacket& packet,
                                       IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonRequestPlayerStats(1u, static_cast<const unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonRequestPlayerStats(1, static_cast<const unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -401,7 +401,7 @@ static bool MarshalSetMissionLog(CCommonSetMissionLogPacket& packet, const unsig
 static bool DeliverSetMissionLog(const CCommonSetMissionLogPacket& packet,
                                  IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonSetMissionLog(1u, static_cast<unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonSetMissionLog(1, static_cast<unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -413,7 +413,7 @@ static bool MarshalRequestRankLevel(CCommonRequestRankLevelPacket& packet,
 static bool DeliverRequestRankLevel(const CCommonRequestRankLevelPacket& packet,
                                     IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonRequestRankLevel(1u, static_cast<unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonRequestRankLevel(1, static_cast<unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -425,7 +425,7 @@ static bool MarshalSetInterfaceState(CCommonSetInterfaceStatePacket& packet,
 static bool DeliverSetInterfaceState(const CCommonSetInterfaceStatePacket& packet,
                                      IClient* client, IChatClient*) {
     const PayloadCommonBuffer& wire = packet.m_Wire;
-    client->SendCommonSetInterfaceState(1u, static_cast<unsigned char*>(wire.buffer), wire.size);
+    client->SendCommonSetInterfaceState(1, static_cast<unsigned char*>(wire.buffer), wire.size);
     return true;
 }
 
@@ -451,7 +451,7 @@ static bool MarshalPlayerTrade(CCommonPlayerTradePacket& packet,
     // does not write: +0x14 = 0xffffffff, +0x18 / +0x1c = 0. So sub-types
     // 1/2/4/0x20/0x40/0x80 ship equipArchID -1, not 0. The word at +0x20 is not seeded at all
     // (operator new residue in retail); zero here.
-    wire.equipArchID = 0xffffffffu;
+    wire.equipArchID = 0xffffffff;
     wire.equipCount = 0;
     wire.equipStatus = 0.0f;
     wire.equipID = 0;
@@ -478,7 +478,7 @@ static bool MarshalPlayerTrade(CCommonPlayerTradePacket& packet,
         break;
     case PLAYER_TRADE_ACCEPT_TRADE:   // 0x06d8b930
         wire.shipID = a1;
-        wire.accepted = (unsigned char)(a2 & 0xffu);
+        wire.accepted = (unsigned char)(a2 & 0xff);
         break;
     case PLAYER_TRADE_ADD_TRADE_EQUIP:   // 0x06d8ba20 -- EquipDesc, status included
     case PLAYER_TRADE_DEL_TRADE_EQUIP: { // 0x06d8baa0 -- EquipDesc, status NOT written
@@ -505,13 +505,13 @@ static bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* 
     const PayloadCommonPlayerTrade& wire = packet.m_Wire;
     switch (wire.subType) {
     case PLAYER_TRADE_INITIATE_TRADE:
-        client->SendCommonPlayerTradeInitiateTrade(1u, wire.shipID);
+        client->SendCommonPlayerTradeInitiateTrade(1, wire.shipID);
         return true;
     case PLAYER_TRADE_TERMINATE_TRADE:
-        client->SendCommonPlayerTradeTerminateTrade(1u, static_cast<int>(wire.reason));
+        client->SendCommonPlayerTradeTerminateTrade(1, (int)wire.reason);
         return true;
     case PLAYER_TRADE_SET_TRADE_MONEY:
-        client->SendCommonPlayerTradeSetTradeMoney(1u, wire.shipID, wire.money);
+        client->SendCommonPlayerTradeSetTradeMoney(1, wire.shipID, wire.money);
         return true;
     case PLAYER_TRADE_ADD_TRADE_EQUIP: {
         // caseD_8 0x06d837df: EquipDesc::EquipDesc(), then set_arch_id(+0x34),
@@ -521,7 +521,7 @@ static bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* 
         desc.set_count((int)wire.equipCount);
         desc.set_status(wire.equipStatus);
         desc.set_id(wire.equipID);
-        client->SendCommonPlayerTradeAddTradeEquip(1u, wire.shipID, desc);
+        client->SendCommonPlayerTradeAddTradeEquip(1, wire.shipID, desc);
         return true;
     }
     case PLAYER_TRADE_DEL_TRADE_EQUIP: {
@@ -531,18 +531,18 @@ static bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* 
         desc.set_arch_id(wire.equipArchID);
         desc.set_count((int)wire.equipCount);
         desc.set_id(wire.equipID);
-        client->SendCommonPlayerTradeDelTradeEquip(1u, wire.shipID, desc);
+        client->SendCommonPlayerTradeDelTradeEquip(1, wire.shipID, desc);
         return true;
     }
     case PLAYER_TRADE_REQUEST_TRADE:
-        client->SendCommonPlayerTradeRequestTrade(1u, wire.shipID);
+        client->SendCommonPlayerTradeRequestTrade(1, wire.shipID);
         return true;
     case PLAYER_TRADE_ACCEPT_TRADE:
         // The byte goes out zero-extended; the sender only ever stored a bool's 0/1.
-        client->SendCommonPlayerTradeAcceptTrade(1u, wire.shipID, wire.accepted != 0);
+        client->SendCommonPlayerTradeAcceptTrade(1, wire.shipID, wire.accepted != 0);
         return true;
     case PLAYER_TRADE_STOP_TRADE_REQUEST:
-        client->SendCommonPlayerTradeStopTradeRequest(1u, wire.shipID);
+        client->SendCommonPlayerTradeStopTradeRequest(1, wire.shipID);
         return true;
     default:
         // Retail's sub-switch has no default: anything else falls out and the packet dies.
@@ -573,7 +573,7 @@ static bool DeliverJettisonCargo(const CCommonJettisonCargoPacket& packet,
     info.ItemId = wire.itemID;
     info.Pad_0x06 = 0;
     info.Count = wire.count;
-    client->SendCommonJettisonCargo(1u, info);
+    client->SendCommonJettisonCargo(1, info);
     return true;
 }
 
@@ -602,7 +602,7 @@ static bool DeliverActivateThrusters(const CCommonActivateThrustersPacket& packe
     info.Pad_0x05[0] = 0;
     info.Pad_0x05[1] = 0;
     info.Pad_0x05[2] = 0;
-    client->SendCommonActivateThrusters(1u, info);
+    client->SendCommonActivateThrusters(1, info);
     return true;
 }
 
@@ -637,7 +637,7 @@ static bool DeliverPopUpDialog(const CCommonPopUpDialogPacket& packet, IClient* 
     FmtStr textB;
     RPCUnflattenFmtStr(textA, wire.bufferA, wire.sizeA);
     RPCUnflattenFmtStr(textB, wire.bufferB, wire.sizeB);
-    client->SendCommonPopUpDialog(1u, textA, textB, wire.buttons);
+    client->SendCommonPopUpDialog(1, textA, textB, wire.buttons);
     return true;
 }
 
@@ -660,11 +660,11 @@ static bool MarshalTractorObjects(CCommonTractorObjectsPacket& packet,
     wire.targetIDs.End = nullptr;
     wire.targetIDs.Cap = nullptr;
 
-    const unsigned int count = static_cast<unsigned int>(info->TargetIds.size());
+    const unsigned int count = (unsigned int)info->TargetIds.size();
     if (count != 0) {
         // The inlined vector operator=: an untested allocation.
         unsigned int* block = static_cast<unsigned int*>(
-            RPCCopyIntoPacketBlock(info->TargetIds.data(), count * 4u));
+            RPCCopyIntoPacketBlock(info->TargetIds.data(), count * 4));
         wire.targetIDs.Begin = block;
         wire.targetIDs.End = block + count;
         wire.targetIDs.Cap = block + count;
@@ -687,7 +687,7 @@ static bool DeliverTractorObjects(const CCommonTractorObjectsPacket& packet,
     if (count != 0) {
         info.TargetIds.assign(wire.targetIDs.Begin, wire.targetIDs.End);
     }
-    client->SendCommonTractorObjects(1u, info);
+    client->SendCommonTractorObjects(1, info);
     return true;
 }
 

@@ -85,7 +85,7 @@ unsigned int CServerCreateLootPacket::Encode(unsigned char** bufferHolder,
     stream.PutByte(m_Wire.kind);                           // payload+0x04
 
     // Only the low byte of the list's size travels; zero skips the loop.
-    const unsigned char count = (unsigned char)(m_Wire.items.size & 0xffu);
+    const unsigned char count = (unsigned char)(m_Wire.items.size & 0xff);
     stream.PutByte(count);
     if (count != 0) {
         // 06d929bd dereferences the dummy node with no null check. A non-zero count
@@ -147,7 +147,7 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
         for (unsigned int b = 0; b < (unsigned int)sizeof(RPCLootWireRecord); ++b) {
             raw[b] = 0;
         }
-        fresh.orientWBits = 0x3f800000u;
+        fresh.orientWBits = 0x3f800000;
 
         // FUN_06d931f0 == std::list::insert(end(), record): the element is linked first
         // and filled in place, so a short buffer leaves a partially decoded element.
@@ -239,11 +239,11 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
     CRPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));   // FUN_06da1380
 
-    const unsigned char flagAffiliation = (unsigned char)(m_Wire.maskAffiliation & 0xffu);
-    const unsigned char flagNames = (unsigned char)(m_Wire.maskNames & 0xffu);
-    const unsigned char flagDisplayName = (unsigned char)(m_Wire.maskDisplayName & 0xffu);
-    const unsigned char flagRelationsByte = (unsigned char)(m_Wire.maskRelationsByte & 0xffu);
-    const unsigned char flagRelationsWord = (unsigned char)(m_Wire.maskRelationsWord & 0xffu);
+    const unsigned char flagAffiliation = (unsigned char)(m_Wire.maskAffiliation & 0xff);
+    const unsigned char flagNames = (unsigned char)(m_Wire.maskNames & 0xff);
+    const unsigned char flagDisplayName = (unsigned char)(m_Wire.maskDisplayName & 0xff);
+    const unsigned char flagRelationsByte = (unsigned char)(m_Wire.maskRelationsByte & 0xff);
+    const unsigned char flagRelationsWord = (unsigned char)(m_Wire.maskRelationsWord & 0xff);
 
     unsigned char mask = 0;
     if (m_Wire.affiliation != kNoAffiliation) {                      // 06d91f14 CMP ...,-1
@@ -278,8 +278,8 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         stream.PutDword(m_Wire.affiliation);
     }
     if ((flagDisplayName & mask) != 0) {                                 // 06d92028
-        stream.PutByte((unsigned char)(m_Wire.displayNameLength & 0xffu));
-        stream.PutBytes(m_Wire.displayName, m_Wire.displayNameLength * 2u);
+        stream.PutByte((unsigned char)(m_Wire.displayNameLength & 0xff));
+        stream.PutBytes(m_Wire.displayName, m_Wire.displayNameLength * 2);
     }
     if ((flagNames & mask) != 0) {                                 // 06d920b4
         RPCPutSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer);
@@ -289,9 +289,9 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         stream.PutFloat(m_Wire.attitude);                        // FLD/FSTP
     } else if (relCount != 0) {                                // 06d92216
         if ((flagRelationsWord & mask) != 0) {                            // 06d92227
-            stream.PutWord((unsigned short)(relCount & 0xffffu));
+            stream.PutWord((unsigned short)(relCount & 0xffff));
         } else {
-            stream.PutByte((unsigned char)(relCount & 0xffu));
+            stream.PutByte((unsigned char)(relCount & 0xff));
         }
         // The dummy is dereferenced untested; a non-zero count means it was built.
         for (const RPCRelationNode* node = m_Wire.relations.m_Head->next;
@@ -316,11 +316,11 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
                                                            unsigned int* outLength) {
     CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
 
-    const unsigned char flagAffiliation = (unsigned char)(m_Wire.maskAffiliation & 0xffu);
-    const unsigned char flagNames = (unsigned char)(m_Wire.maskNames & 0xffu);
-    const unsigned char flagDisplayName = (unsigned char)(m_Wire.maskDisplayName & 0xffu);
-    const unsigned char flagRelationsByte = (unsigned char)(m_Wire.maskRelationsByte & 0xffu);
-    const unsigned char flagRelationsWord = (unsigned char)(m_Wire.maskRelationsWord & 0xffu);
+    const unsigned char flagAffiliation = (unsigned char)(m_Wire.maskAffiliation & 0xff);
+    const unsigned char flagNames = (unsigned char)(m_Wire.maskNames & 0xff);
+    const unsigned char flagDisplayName = (unsigned char)(m_Wire.maskDisplayName & 0xff);
+    const unsigned char flagRelationsByte = (unsigned char)(m_Wire.maskRelationsByte & 0xff);
+    const unsigned char flagRelationsWord = (unsigned char)(m_Wire.maskRelationsWord & 0xff);
 
     unsigned char mask = 0;
     if (!stream.GetByte(mask)) {                               // 06d923bd
@@ -355,9 +355,9 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
             const unsigned int chars = (unsigned int)signedValue;
             // Four bytes per character plus four, for a buffer used two bytes per
             // character. Bare new in retail.
-            void* block = ::operator new(chars * 4u + 4u, std::nothrow);
+            void* block = ::operator new(chars * 4 + 4u, std::nothrow);
             m_Wire.displayName = static_cast<wchar_t*>(block);
-            if (!stream.GetBytes(block, chars * 2u)) {
+            if (!stream.GetBytes(block, chars * 2)) {
                 return stream.GetError();
             }
             static_cast<unsigned short*>(block)[chars] = 0;
@@ -474,10 +474,10 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     if ((flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0) {               // 06d98eb2
         // Only the low word of the character count travels, and the same word doubled is
         // the byte run.
-        const unsigned short chars = (unsigned short)(m_Wire.m_Text.size() & 0xffffu);
+        const unsigned short chars = (unsigned short)(m_Wire.m_Text.size() & 0xffff);
         stream.PutWord(chars);
         // Retail's buffer pointer, or _Nullstr when never allocated: c_str().
-        stream.PutBytes(m_Wire.m_Text.c_str(), (unsigned int)chars * 2u);
+        stream.PutBytes(m_Wire.m_Text.c_str(), (unsigned int)chars * 2);
     }
     if ((flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0) {         // 06d98f45
         stream.PutDword(m_Wire.m_Affiliation);
@@ -541,8 +541,8 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
         }
         // Bare MSVCRT malloc of count*2 + 2. Retail quirk: a failed bounds check leaks the
         // scratch buffer; only the success path frees it.
-        const unsigned int bytes = (unsigned int)wireChars * 2u;
-        wchar_t* textScratch = static_cast<wchar_t*>(malloc(bytes + 2u));
+        const unsigned int bytes = (unsigned int)wireChars * 2;
+        wchar_t* textScratch = static_cast<wchar_t*>(malloc(bytes + 2));
         if (!stream.GetBytes(textScratch, bytes)) {                   // 06d992b3
             return stream.GetError();
         }
@@ -660,7 +660,7 @@ unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
         stream.PutDword(m_Wire.commCostume.body);
         // The low byte of the dword count travels; the loop bound is the whole dword,
         // signed.
-        stream.PutByte((unsigned char)((unsigned int)m_Wire.commCostume.count & 0xffu));
+        stream.PutByte((unsigned char)((unsigned int)m_Wire.commCostume.count & 0xff));
         const unsigned int* const idSlots = m_Wire.commCostume.ids;
         for (int index = 0; index < m_Wire.commCostume.count && !stream.Failed(); ++index) {
             stream.PutDword(idSlots[index]);
@@ -677,7 +677,7 @@ unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
         }
     }
     // The dword's low half only.
-    stream.PutWord((unsigned short)(m_Wire.permutationIDs & 0xffffu));
+    stream.PutWord((unsigned short)(m_Wire.permutationIDs & 0xffff));
     const float scaled = BitCast<float>(m_Wire.durationBits);
     stream.PutQuantizedTwoStage(scaled, CRPCMarshalStream::TENTH_SCALE,
                                 CRPCMarshalStream::PERCENT_SCALE);
@@ -1485,7 +1485,7 @@ unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
     }
     // Only the low word of the size is tested, so a list of exactly 0x10000 elements is
     // treated as empty. Kept. The dummy is dereferenced untested.
-    if ((unsigned short)(m_Wire.relations.m_Size & 0xffffu) != 0) {
+    if ((unsigned short)(m_Wire.relations.m_Size & 0xffff) != 0) {
         for (const RPCRelationNode* node = m_Wire.relations.m_Head->next;
              node != m_Wire.relations.m_Head && !stream.Failed(); node = node->next) {
             const RPCRelation* relation = node->value;
@@ -1748,10 +1748,10 @@ unsigned int CServerSetDirectivePacket::Encode(unsigned char** bufferHolder,
     CRPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     // The four runs add up to exactly 0x94.
-    stream.PutBytes(&m_Wire.directiveKind, 0x09u);                          // wire+0x00..0x08
-    stream.PutGap(0x03u);                                                 // wire+0x09..0x0b
-    stream.PutBytes(&m_Wire.delaySeconds, 0x85u);                           // wire+0x0c..0x90
-    stream.PutGap(0x03u);                                                 // wire+0x91..0x93
+    stream.PutBytes(&m_Wire.directiveKind, 0x09);                          // wire+0x00..0x08
+    stream.PutGap(0x03);                                                 // wire+0x09..0x0b
+    stream.PutBytes(&m_Wire.delaySeconds, 0x85);                           // wire+0x0c..0x90
+    stream.PutGap(0x03);                                                 // wire+0x91..0x93
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -1767,10 +1767,10 @@ unsigned int CServerSetDirectivePacket::Decode(const unsigned char* buffer,
     if (stream.Failed()) {
         return stream.GetError();
     }
-    stream.GetBytes(&m_Wire.directiveKind, 0x09u);                          // wire+0x00..0x08
-    stream.GetGap(0x03u);
-    stream.GetBytes(&m_Wire.delaySeconds, 0x85u);                           // wire+0x0c..0x90
-    stream.GetGap(0x03u);
+    stream.GetBytes(&m_Wire.directiveKind, 0x09);                          // wire+0x00..0x08
+    stream.GetGap(0x03);
+    stream.GetBytes(&m_Wire.delaySeconds, 0x85);                           // wire+0x0c..0x90
+    stream.GetGap(0x03);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -1808,13 +1808,13 @@ unsigned int CServerPlayerListPacket::Encode(unsigned char** bufferHolder,
         while (m_Wire.name[length] != 0) {
             ++length;
         }
-        count = (unsigned char)(((unsigned char)(length & 0xffu)) + 1u);
+        count = (unsigned char)(((unsigned char)(length & 0xff)) + 1u);
     }
     if (!stream.PutByte(count)) {                                         // 06d99a9f
         return stream.GetError();
     }
     if (count != 0) {
-        if (!stream.PutBytes(m_Wire.name, (unsigned int)count * 2u)) {       // 06d99add
+        if (!stream.PutBytes(m_Wire.name, (unsigned int)count * 2)) {       // 06d99add
             return stream.GetError();
         }
     }
@@ -1837,7 +1837,7 @@ unsigned int CServerPlayerListPacket::Decode(const unsigned char* buffer,
         return stream.GetError();
     }
     if (count != 0) {                                                     // 06d99c40
-        const unsigned int bytes = (unsigned int)count * 2u;
+        const unsigned int bytes = (unsigned int)count * 2;
         // Never tested.
         m_Wire.name = static_cast<wchar_t*>(::malloc(bytes));
         if (!stream.GetBytes(m_Wire.name, bytes)) {                         // 06d99c87
@@ -1982,15 +1982,15 @@ unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
     if (!stream.PutByte(damage.bDestroyed ? 1u : 0u)) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
-    if (!stream.PutDword(static_cast<unsigned int>(damage.Cause))) {
+    if (!stream.PutDword((unsigned int)damage.Cause)) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     if (!stream.PutDword(damage.InflictorId)) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     // Only the LOW WORD of the list's size.
-    const unsigned int count = static_cast<unsigned int>(damage.Entries.size());
-    if (!stream.PutWord((unsigned short)(count & 0xffffu))) {
+    const unsigned int count = (unsigned int)damage.Entries.size();
+    if (!stream.PutWord((unsigned short)(count & 0xffff))) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     // The list the packet ctor built, walked untested.
@@ -2000,7 +2000,7 @@ unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
             return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         // The low byte of the fate.
-        if (!stream.PutByte((unsigned char)(static_cast<unsigned int>(it->Fate) & 0xffu))) {
+        if (!stream.PutByte((unsigned char)((unsigned int)it->Fate & 0xff))) {
             return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         if (!stream.PutFloat(it->HitPts)) {
@@ -2031,7 +2031,7 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     if (!stream.GetDword(cause)) {
         return stream.GetError();
     }
-    damage.Cause = static_cast<DamageCause>(cause);
+    damage.Cause = (DamageCause)cause;
     if (!stream.GetDword(damage.InflictorId)) {
         return stream.GetError();
     }
@@ -2050,7 +2050,7 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
         if (!stream.GetByte(fate)) {
             return stream.GetError();
         }
-        entry.Fate = static_cast<DamageEntry::SubObjFate>(fate);
+        entry.Fate = (DamageEntry::SubObjFate)fate;
         if (!stream.GetFloat(entry.HitPts)) {
             return stream.GetError();
         }

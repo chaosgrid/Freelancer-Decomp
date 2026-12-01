@@ -59,7 +59,7 @@ unsigned int CCommonUpdateObjectPacket::Encode(unsigned char** bufferHolder,
 
     stream.PutByte(m_Wire.state);
     stream.PutDword(m_Wire.objectID);
-    stream.PutBytes(&m_Wire.position, 12u);                          // FUN_06d8f510
+    stream.PutBytes(&m_Wire.position, 12);                          // FUN_06d8f510
 
     stream.PutQuantized(m_Wire.orientation.x, CRPCMarshalStream::ORIENTATION_SCALE);
     stream.PutQuantized(m_Wire.orientation.y, CRPCMarshalStream::ORIENTATION_SCALE);
@@ -95,7 +95,7 @@ unsigned int CCommonUpdateObjectPacket::Decode(const unsigned char* buffer,
     m_Wire.state = small8;
     if (!stream.GetDword(scratch)) { return stream.GetError(); }
     m_Wire.objectID = scratch;
-    if (!stream.GetBytes(&m_Wire.position, 12u)) { return stream.GetError(); }
+    if (!stream.GetBytes(&m_Wire.position, 12)) { return stream.GetError(); }
 
     if (!stream.GetQuantizedSigned(m_Wire.orientation.x,
                                    CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
@@ -170,7 +170,7 @@ unsigned int CCommonTractorObjectsPacket::Encode(unsigned char** bufferHolder,
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     const unsigned int count = m_Wire.targetIDs.Count();
-    if (!stream.PutWord((unsigned short)(count & 0xffffu))) {
+    if (!stream.PutWord((unsigned short)(count & 0xffff))) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     // Walks First..Last, not the count just written.
@@ -377,7 +377,7 @@ static const double FIRE_WEAPON_MEDIUM_INV_SCALE = 8192.0 / 32767.0; // DAT_06db
 // The per-component width decision (06da50e8). hasMediumTier is false for z.
 static unsigned char RPCFireWeaponPickTier(float value, unsigned char smallBit,
                                            unsigned char mediumBit, bool hasMediumTier) {
-    const double abs = RPCFireWeaponAbs(static_cast<double>(value));
+    const double abs = RPCFireWeaponAbs((double)value);
     if (abs < FIRE_WEAPON_SMALL_LIMIT) {
         return smallBit;
     }
@@ -442,7 +442,7 @@ unsigned int CCommonFireWeaponPacket::Encode(unsigned char** bufferHolder,
         }
         // The count byte, unconditionally on this branch.
         const unsigned int spCount = m_Wire.hardpoints.Count();
-        if (!stream.PutByte((unsigned char)(spCount & 0xffu))) {
+        if (!stream.PutByte((unsigned char)(spCount & 0xff))) {
             return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         for (unsigned int i = 0; i < spCount; ++i) {
@@ -460,7 +460,7 @@ unsigned int CCommonFireWeaponPacket::Encode(unsigned char** bufferHolder,
         flags |= RPCFireWeaponPickTier(m_Wire.targetPos.z, FIRE_WEAPON_Z_SMALL,
                                        FIRE_WEAPON_Z_MEDIUM, false);
         // The full int is compared here, unlike the count-byte test below.
-        if (m_Wire.hardpoints.Begin != nullptr && m_Wire.hardpoints.Count() == 1u) {
+        if (m_Wire.hardpoints.Begin != nullptr && m_Wire.hardpoints.Count() == 1) {
             flags |= FIRE_WEAPON_ONE_HARDPOINT;
         }
         if (!stream.PutByte(flags)) {
@@ -483,8 +483,8 @@ unsigned int CCommonFireWeaponPacket::Encode(unsigned char** bufferHolder,
         // The count is recomputed, and the byte is SKIPPED when its low byte is 1 -- the
         // decoder recovers that case from bit 0x40 instead.
         const unsigned int mpCount = m_Wire.hardpoints.Count();
-        const unsigned char countByte = (unsigned char)(mpCount & 0xffu);
-        if (!(m_Wire.hardpoints.Begin != nullptr && countByte == 1u)) {
+        const unsigned char countByte = (unsigned char)(mpCount & 0xff);
+        if (!(m_Wire.hardpoints.Begin != nullptr && countByte == 1)) {
             if (!stream.PutByte(countByte)) {
                 return CRPCMarshalStream::ENCODE_OVERFLOW;
             }
@@ -618,7 +618,7 @@ unsigned int CCommonPlayerTradePacket::Encode(unsigned char** bufferHolder,
     CRPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     // The sub-type goes out as ONE byte.
-    if (!stream.PutByte((unsigned char)(m_Wire.subType & 0xffu))) {
+    if (!stream.PutByte((unsigned char)(m_Wire.subType & 0xff))) {
         return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     const bool accountTrailer = IsMPServer();
@@ -634,7 +634,7 @@ unsigned int CCommonPlayerTradePacket::Encode(unsigned char** bufferHolder,
         break;
     case PLAYER_TRADE_TERMINATE_TRADE:
         // The LOW BYTE of payload+0x04, and nothing more.
-        if (!stream.PutByte((unsigned char)(m_Wire.reason & 0xffu))) {
+        if (!stream.PutByte((unsigned char)(m_Wire.reason & 0xff))) {
             return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         needTrailer = false;
@@ -664,7 +664,7 @@ unsigned int CCommonPlayerTradePacket::Encode(unsigned char** bufferHolder,
     case PLAYER_TRADE_STOP_TRADE_REQUEST:
     case PLAYER_TRADE_REQUEST_TRADE:
         // These three reserve the trailer unconditionally, with no IsMPServer test.
-        stream.Reserve(4u, CRPCMarshalStream::ENCODE_OVERFLOW);
+        stream.Reserve(4, CRPCMarshalStream::ENCODE_OVERFLOW);
         if (stream.Failed()) {
             return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
@@ -681,7 +681,7 @@ unsigned int CCommonPlayerTradePacket::Encode(unsigned char** bufferHolder,
 
     if (needTrailer) {
         if (accountTrailer) {
-            stream.Reserve(4u, CRPCMarshalStream::ENCODE_OVERFLOW);
+            stream.Reserve(4, CRPCMarshalStream::ENCODE_OVERFLOW);
         }
         if (stream.Failed()) {
             return CRPCMarshalStream::ENCODE_OVERFLOW;
@@ -734,7 +734,7 @@ unsigned int CCommonPlayerTradePacket::Decode(const unsigned char* buffer,
         m_Wire.accepted = (unsigned char)(value != 0 ? 1 : 0);
         // The ONE place in this decoder that uses the encoder's error code. Reproduced.
         if (accountTrailer) {
-            stream.Reserve(4u, CRPCMarshalStream::ENCODE_OVERFLOW);
+            stream.Reserve(4, CRPCMarshalStream::ENCODE_OVERFLOW);
         }
         if (stream.Failed()) {
             return CRPCMarshalStream::ENCODE_OVERFLOW;
@@ -774,7 +774,7 @@ unsigned int CCommonPlayerTradePacket::Decode(const unsigned char* buffer,
     case PLAYER_TRADE_INITIATE_TRADE:
     case PLAYER_TRADE_REQUEST_TRADE:
     case PLAYER_TRADE_STOP_TRADE_REQUEST:
-        stream.Reserve(4u, CRPCMarshalStream::DECODE_OVERRUN);
+        stream.Reserve(4, CRPCMarshalStream::DECODE_OVERRUN);
         if (stream.Failed()) {
             return stream.GetError();
         }
@@ -790,7 +790,7 @@ unsigned int CCommonPlayerTradePacket::Decode(const unsigned char* buffer,
 
     if (needTrailer) {
         if (accountTrailer) {
-            stream.Reserve(4u, CRPCMarshalStream::DECODE_OVERRUN);
+            stream.Reserve(4, CRPCMarshalStream::DECODE_OVERRUN);
         }
         if (stream.Failed()) {
             return stream.GetError();

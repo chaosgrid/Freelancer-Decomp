@@ -99,7 +99,7 @@ template<unsigned int dwordCount>
 static bool MarshalClientStructHead(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
     const unsigned int* src = reinterpret_cast<const unsigned int*>(args[0]);
     for (unsigned int i = 0; i < dwordCount; ++i) {
-        RPCPayloadWrite(packet, i * 4u, src[i]);
+        RPCPayloadWrite(packet, i * 4, src[i]);
     }
     return true;
 }
@@ -132,7 +132,7 @@ static bool MarshalLogin(CClientLoginPacket& packet, const unsigned int* args,
     // Retail reads the single byte at +0xc0.
     wire.createFlag = *reinterpret_cast<const unsigned char*>(&info->CreateFlag);
     // Exactly 0x402 bytes; +0x402/+0x403 keep what the constructor left.
-    memcpy(&packet.m_Wire, &wire, 0x402u);
+    memcpy(&packet.m_Wire, &wire, 0x402);
     return true;
 }
 
@@ -341,7 +341,7 @@ static bool DeliverDestroyCharacter(const CClientDestroyCharacterPacket& packet,
 static bool MarshalInfoRequest(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
     PayloadClientInfoRequest wire;
     wire.id = args[0];
-    wire.full = (unsigned char)(args[2] & 0xffu);
+    wire.full = (unsigned char)(args[2] & 0xff);
     wire.Pad_0x05[0] = 0;
     wire.Pad_0x05[1] = 0;
     wire.Pad_0x05[2] = 0;
@@ -471,7 +471,7 @@ static bool MarshalMissionResponse(CClientMissionResponsePacket& packet,
     PayloadClientMissionResponse wire;
     wire.offerID = args[0];
     wire.offerKind = args[1];
-    wire.accepted = (unsigned char)(args[2] & 0xffu);
+    wire.accepted = (unsigned char)(args[2] & 0xff);
     wire.Pad_0x09[0] = 0;
     wire.Pad_0x09[1] = 0;
     wire.Pad_0x09[2] = 0;
@@ -493,13 +493,13 @@ static bool DeliverMissionResponse(const CClientMissionResponsePacket& packet,
 static bool MarshalReqAddItem(CClientRequestAddItemPacket& packet, const unsigned int* args,
                               unsigned int argCount) {
     const char* hardpoint = reinterpret_cast<const char*>(args[1]);
-    const unsigned int length = RPCStringLength(hardpoint) + 1u;
+    const unsigned int length = RPCStringLength(hardpoint) + 1;
     PayloadClientReqAddItem wire;
     wire.archID = args[0];
     wire.count = (int)args[2];
-    wire.hardpointSize = 0u;
+    wire.hardpointSize = 0;
     wire.health = *reinterpret_cast<const float*>(&args[3]);
-    wire.mounted = (unsigned char)(args[4] & 0xffu);
+    wire.mounted = (unsigned char)(args[4] & 0xff);
     wire.Pad_0x11[0] = 0;
     wire.Pad_0x11[1] = 0;
     wire.Pad_0x11[2] = 0;
@@ -523,13 +523,13 @@ static bool DeliverReqAddItem(const CClientRequestAddItemPacket& packet, IServer
 static bool MarshalReqModifyItem(CClientRequestModifyItemPacket& packet,
                                  const unsigned int* args, unsigned int argCount) {
     const char* hardpoint = reinterpret_cast<const char*>(args[1]);
-    const unsigned int length = RPCStringLength(hardpoint) + 1u;
+    const unsigned int length = RPCStringLength(hardpoint) + 1;
     PayloadClientReqModifyItem wire;
     wire.count = (int)args[2];
-    wire.hardpointSize = 0u;
-    wire.equipID = args[0] & 0xffffu;
+    wire.hardpointSize = 0;
+    wire.equipID = args[0] & 0xffff;
     wire.health = *reinterpret_cast<const float*>(&args[3]);
-    wire.mounted = (unsigned char)(args[4] & 0xffu);
+    wire.mounted = (unsigned char)(args[4] & 0xff);
     wire.Pad_0x11[0] = 0;
     wire.Pad_0x11[1] = 0;
     wire.Pad_0x11[2] = 0;
@@ -546,7 +546,7 @@ static bool DeliverReqModifyItem(const CClientRequestModifyItemPacket& packet,
                                  IServer* server, unsigned int sessionID) {
     const PayloadClientReqModifyItem& wire = packet.m_Wire;
     // Retail reads payload+0x08 as a word, not the dword the sender wrote.
-    server->ReqModifyItem((unsigned short)(wire.equipID & 0xffffu), wire.hardpoint, wire.count,
+    server->ReqModifyItem((unsigned short)(wire.equipID & 0xffff), wire.hardpoint, wire.count,
                           wire.health, wire.mounted, sessionID);
     return true;
 }
@@ -558,7 +558,7 @@ static bool DeliverReqModifyItem(const CClientRequestModifyItemPacket& packet,
 static bool MarshalReqRemoveItem(CClientRequestRemoveItemPacket& packet,
                                  const unsigned int* args, unsigned int argCount) {
     PayloadClientReqRemoveItem wire;
-    wire.equipID = args[0] & 0xffffu;
+    wire.equipID = args[0] & 0xffff;
     wire.count = args[1];
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
@@ -566,7 +566,7 @@ static bool MarshalReqRemoveItem(CClientRequestRemoveItemPacket& packet,
 static bool DeliverReqRemoveItem(const CClientRequestRemoveItemPacket& packet,
                                  IServer* server, unsigned int sessionID) {
     const PayloadClientReqRemoveItem& wire = packet.m_Wire;
-    server->ReqRemoveItem((unsigned short)(wire.equipID & 0xffffu), (int)wire.count, sessionID);
+    server->ReqRemoveItem((unsigned short)(wire.equipID & 0xffff), (int)wire.count, sessionID);
     return true;
 }
 
@@ -582,11 +582,11 @@ static bool MarshalSaveGame(CClientSaveGamePacket& packet, const unsigned int* a
     // wcslen with no pointer test, then FUN_06d9aab0(description, wcslen + 1) with its own
     // guard.
     const wchar_t* description = reinterpret_cast<const wchar_t*>(args[1]);
-    const unsigned int count = RPCWideLength(description) + 1u;
+    const unsigned int count = RPCWideLength(description) + 1;
     wchar_t* block = nullptr;
-    unsigned int storedCount = 0u;
+    unsigned int storedCount = 0;
     if (count != 0 && description != nullptr) {
-        block = static_cast<wchar_t*>(RPCCopyBlock(description, count * 2u));
+        block = static_cast<wchar_t*>(RPCCopyBlock(description, count * 2));
         storedCount = count;
     }
     packet.m_Wire.description = block;
@@ -713,14 +713,14 @@ static bool DeliverSetManeuver(const CClientSetManeuverPacket& packet, IServer* 
 static bool MarshalRequestEvent(CClientRequestEventPacket& packet,
                                 const unsigned int* args, unsigned int argCount) {
     PayloadClientRequestEvent wire;
-    wire.eventType = (unsigned char)(args[0] & 0xffu);
+    wire.eventType = (unsigned char)(args[0] & 0xff);
     wire.Pad_0x01[0] = 0;
     wire.Pad_0x01[1] = 0;
     wire.Pad_0x01[2] = 0;
     wire.shipID = args[1];
     wire.targetID = args[2];
     wire.secondID = args[3];
-    wire.flag = (unsigned char)(args[4] & 0xffu);
+    wire.flag = (unsigned char)(args[4] & 0xff);
     wire.Pad_0x11[0] = 0;
     wire.Pad_0x11[1] = 0;
     wire.Pad_0x11[2] = 0;
@@ -738,13 +738,13 @@ static bool DeliverRequestEvent(const CClientRequestEventPacket& packet,
 static bool MarshalRequestCancel(CClientRequestCancelPacket& packet,
                                  const unsigned int* args, unsigned int argCount) {
     PayloadClientRequestCancel wire;
-    wire.eventType = (unsigned char)(args[0] & 0xffu);
+    wire.eventType = (unsigned char)(args[0] & 0xff);
     wire.Pad_0x01[0] = 0;
     wire.Pad_0x01[1] = 0;
     wire.Pad_0x01[2] = 0;
     wire.shipID = args[1];
     wire.targetID = args[2];
-    wire.Field_0x0c = (unsigned char)(args[3] & 0xffu);
+    wire.Field_0x0c = (unsigned char)(args[3] & 0xff);
     wire.Pad_0x0d[0] = 0;
     wire.Pad_0x0d[1] = 0;
     wire.Pad_0x0d[2] = 0;
@@ -894,8 +894,8 @@ static bool MarshalSPRequestInvincibility(CClientRequestInvincibilityPacket& pac
                                           const unsigned int* args, unsigned int argCount) {
     PayloadClientInvincibility wire;
     wire.shipID = args[0];
-    wire.reason = (unsigned char)(args[2] & 0xffu);
-    wire.invincible = (unsigned char)(args[1] & 0xffu);
+    wire.reason = (unsigned char)(args[2] & 0xff);
+    wire.invincible = (unsigned char)(args[1] & 0xff);
     wire.Pad_0x06[0] = 0;
     wire.Pad_0x06[1] = 0;
     return RPCPayloadWrite(packet.m_Wire, wire);
@@ -1252,7 +1252,7 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
         }
         const PayloadCommonChatMsg& wire =
             static_cast<const CCommonChatMsgPacket*>(packet)->m_Wire;
-        const CHAT_ID sender(sessionID & 0xffffu);
+        const CHAT_ID sender(sessionID & 0xffff);
         const CHAT_ID target(wire.targetID);
         chatServer->SubmitChat(sender, wire.size, wire.buffer, target, -1);
         return true;
@@ -1433,7 +1433,7 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
         info.TractorEquipId = wire.tractorEquipID;
         info.Pad_0x06 = 0;
         const unsigned int count = wire.targetIDs.Count();
-        if (count != 0u) {
+        if (count != 0) {
             info.TargetIds.assign(wire.targetIDs.Begin, wire.targetIDs.End);
         }
         server->TractorObjects(sessionID, info);

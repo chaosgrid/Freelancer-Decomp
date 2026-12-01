@@ -87,15 +87,15 @@ class CRPCEquipListPacket;
 // ===========================================================================
 template <typename T>
 void RPCRetailVectorAppend(FRetailVector<T>& vector, T value) {
-    if ((unsigned int)(vector.Cap - vector.End) >= 1u) {
+    if ((unsigned int)(vector.Cap - vector.End) >= 1) {
         *vector.End = value;
         ++vector.End;
         return;
     }
     const unsigned int size =
-        (vector.Begin != nullptr) ? (unsigned int)(vector.End - vector.Begin) : 0u;
-    unsigned int growth = 1u;
-    if (vector.Begin != nullptr && size > 1u) {
+        (vector.Begin != nullptr) ? (unsigned int)(vector.End - vector.Begin) : 0;
+    unsigned int growth = 1;
+    if (vector.Begin != nullptr && size > 1) {
         growth = size;
     }
     int newCapacity = (int)(size + growth);

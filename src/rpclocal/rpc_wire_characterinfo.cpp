@@ -83,7 +83,7 @@ static void RPCEncodeIDBlock(CRPCMarshalStream& stream, const CRPCCostumeWire* b
     stream.PutDword(block->m_RightHand);
     stream.PutDword((unsigned int)block->m_Count);
     // m_Count DWORDS as m_Count*4 bytes from +0x14; no zero test.
-    stream.PutBytes(block->m_IDs, (unsigned int)block->m_Count * 4u);
+    stream.PutBytes(block->m_IDs, (unsigned int)block->m_Count * 4);
 }
 
 static bool RPCDecodeIDBlock(CRPCMarshalStream& stream, CRPCCostumeWire** out) {
@@ -155,7 +155,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));   // FUN_06da1380
 
     // The LOW BYTE of the list's m_Size.
-    const unsigned char count = (unsigned char)(m_Wire.records.m_Size & 0xffu);
+    const unsigned char count = (unsigned char)(m_Wire.records.m_Size & 0xff);
     stream.PutByte(count);
     // An empty count OR an empty ring skips straight to the tail.
     if (count != 0 && m_Wire.records.m_Head != nullptr) {
@@ -171,14 +171,14 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
             stream.PutByte(record->isRestart);
             stream.PutByte(record->isAutoSave);
             // The length is in CHARACTERS and the run is 2*that.
-            const unsigned short lenA = (unsigned short)(record->characterName.size() & 0xffffu);
+            const unsigned short lenA = (unsigned short)(record->characterName.size() & 0xffff);
             stream.PutWord(lenA);
             stream.PutBytes(lenA != 0 ? record->characterName.data() : nullptr,
-                            (unsigned int)lenA * 2u);
-            const unsigned short lenB = (unsigned short)(record->description.size() & 0xffffu);
+                            (unsigned int)lenA * 2);
+            const unsigned short lenB = (unsigned short)(record->description.size() & 0xffff);
             stream.PutWord(lenB);
             stream.PutBytes(lenB != 0 ? record->description.data() : nullptr,
-                            (unsigned int)lenB * 2u);
+                            (unsigned int)lenB * 2);
             stream.PutDword(record->descripStrID);
             stream.PutDword(record->timestampHigh);
             stream.PutDword(record->timestampLow);
@@ -224,7 +224,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
                  group = group->next) {
                 // Only the LOW HALF of the first dword travels, which fits CollisionGroupDesc
                 // as { ushort Id; ushort Pad; float Health; } (common_cobject.h).
-                stream.PutWord((unsigned short)(group->id & 0xffffu));
+                stream.PutWord((unsigned short)(group->id & 0xffff));
                 stream.PutDword(group->healthBits);                 // x87 in retail
             }
         }
@@ -283,7 +283,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         }
         record->characterName.append((size_t)length, L' ');
         if (!stream.GetBytes(length != 0 ? &record->characterName[0] : nullptr,
-                             (unsigned int)length * 2u)) {
+                             (unsigned int)length * 2)) {
             return stream.GetError();
         }
         if (!stream.GetWord(length)) {
@@ -291,7 +291,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         }
         record->description.append((size_t)length, L' ');
         if (!stream.GetBytes(length != 0 ? &record->description[0] : nullptr,
-                             (unsigned int)length * 2u)) {
+                             (unsigned int)length * 2)) {
             return stream.GetError();
         }
         if (!stream.GetDword(record->descripStrID)) { return stream.GetError(); }
@@ -352,12 +352,12 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             // word read overwrites only the low half of the first dword, so its high half
             // keeps the count's high half.
             RPCCollisionGroupNode* group =
-                RPCCollisionGroupListPushBack(&record->collisionGroups, scratch, 0u);
+                RPCCollisionGroupListPushBack(&record->collisionGroups, scratch, 0);
             unsigned short groupID = 0;
             if (!stream.GetWord(groupID)) {
                 return stream.GetError();
             }
-            group->id = (group->id & 0xffff0000u) | (unsigned int)groupID;
+            group->id = (group->id & 0xffff0000) | (unsigned int)groupID;
             if (!stream.GetDword(group->healthBits)) {
                 return stream.GetError();
             }

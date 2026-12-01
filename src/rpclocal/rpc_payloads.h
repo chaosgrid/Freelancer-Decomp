@@ -842,14 +842,14 @@ struct CPayloadServerMiscObjUpdate {
 // The sender variant, prepended to the argument dwords the way SendTradePacket prepends
 // PLAYER_TRADE's sub-type. One value per retail sender slot (113..120), in slot order,
 // named after the IClient::SendServerMiscObjUpdate* suffix.
-const unsigned int MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP = 0u;   // slot 113
-const unsigned int MISC_OBJ_UPDATE_VARIANT_MISSION     = 1u;   // slot 114
-const unsigned int MISC_OBJ_UPDATE_VARIANT_MOTD        = 2u;   // slot 115
-const unsigned int MISC_OBJ_UPDATE_VARIANT_AFFILIATION = 3u;   // slot 116
-const unsigned int MISC_OBJ_UPDATE_VARIANT_RANK        = 4u;   // slot 117
-const unsigned int MISC_OBJ_UPDATE_VARIANT_PLAYER_GROUP = 5u;   // slot 118
-const unsigned int MISC_OBJ_UPDATE_VARIANT_SYSTEM      = 6u;   // slot 119
-const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7u;   // slot 120
+const unsigned int MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP = 0;   // slot 113
+const unsigned int MISC_OBJ_UPDATE_VARIANT_MISSION     = 1;   // slot 114
+const unsigned int MISC_OBJ_UPDATE_VARIANT_MOTD        = 2;   // slot 115
+const unsigned int MISC_OBJ_UPDATE_VARIANT_AFFILIATION = 3;   // slot 116
+const unsigned int MISC_OBJ_UPDATE_VARIANT_RANK        = 4;   // slot 117
+const unsigned int MISC_OBJ_UPDATE_VARIANT_PLAYER_GROUP = 5;   // slot 118
+const unsigned int MISC_OBJ_UPDATE_VARIANT_SYSTEM      = 6;   // slot 119
+const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7;   // slot 120
 
 // ===========================================================================
 // ch2 0x05 FLPACKET_SERVER_DAMAGEOBJECT -- retail registry 0x40, payload 0x20 (the port

@@ -987,7 +987,7 @@ unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolde
     }
     // Retail copies the double (the two dwords from serverTimeLo on) with FLD/FSTP.
     *reinterpret_cast<double*>(MarshalBuffer()) = *reinterpret_cast<const double*>(&m_Wire.serverTimeLo);
-    m_MarshalPtr += 8u;
+    m_MarshalPtr += 8;
     *outLength = stream.Length();
     RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
@@ -1047,7 +1047,7 @@ unsigned int CClientDebugConsolePacket::Encode(unsigned char** bufferHolder,
     if (stream.Failed()) {
         return stream.GetError();
     }
-    stream.PutBytes(m_Wire.text, 128u);                             // / 06db1728
+    stream.PutBytes(m_Wire.text, 128);                             // / 06db1728
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -1069,7 +1069,7 @@ unsigned int CClientDebugConsolePacket::Decode(const unsigned char* buffer,
         return stream.GetError();
     }
     m_Wire.Field_0x00 = scratch;
-    if (!stream.GetBytes(m_Wire.text, 128u)) {                      // 06db1815 / 06db1846
+    if (!stream.GetBytes(m_Wire.text, 128)) {                      // 06db1815 / 06db1846
         return stream.GetError();
     }
     if (stream.Failed()) {

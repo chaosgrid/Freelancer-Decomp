@@ -96,7 +96,7 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name, Packet
 int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket) {
     if (!outPacket) return PACKET_ALLOCATE_NULL_OUT;
 
-    const unsigned int packetID = ((channel & 0xffffu) << 16) | (opcode & 0xffffu);
+    const unsigned int packetID = ((channel & 0xffff) << 16) | (opcode & 0xffff);
     std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.find(packetID);
     if (it == m_Types.end()) {
         return PACKET_ALLOCATE_UNKNOWN_TYPE;

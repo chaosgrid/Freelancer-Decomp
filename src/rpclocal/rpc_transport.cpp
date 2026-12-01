@@ -53,8 +53,8 @@ CDAPacket::~CDAPacket() {
 
 // FUN_06da1380: the 16-bit wire header, opcode's low 12 bits | channel byte << 8.
 unsigned short RPCPacketHeaderWord(unsigned int packetID) {
-    const unsigned int opcode = packetID & 0xfffu;
-    const unsigned int channelByte = (packetID >> 16) & 0xffu;
+    const unsigned int opcode = packetID & 0xfff;
+    const unsigned int channelByte = (packetID >> 16) & 0xff;
     return (unsigned short)(opcode | (channelByte << 8));
 }
 
@@ -175,7 +175,7 @@ bool CRPCMarshalStream::AdvanceStrict(unsigned int width, unsigned int errorCode
 
 // FUN_06da14f0.
 bool CRPCMarshalStream::PutWideString(const wchar_t* text) {
-    if (!AdvanceStrict(2u, ENCODE_OVERFLOW)) {
+    if (!AdvanceStrict(2, ENCODE_OVERFLOW)) {
         return false;
     }
     unsigned int length = 0;
@@ -184,13 +184,13 @@ bool CRPCMarshalStream::PutWideString(const wchar_t* text) {
             ++length;
         }
     }
-    const unsigned short count = (unsigned short)(length & 0xffffu);
+    const unsigned short count = (unsigned short)(length & 0xffff);
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &count, sizeof(count));
     // Retail writes the advanced pointer back only on the success path: both failure exits
     // leave it in place even though the length word is already written.
-    unsigned char* local = ptr + 2u;
-    const unsigned int bytes = (unsigned int)count * 2u;
+    unsigned char* local = ptr + 2;
+    const unsigned int bytes = (unsigned int)count * 2;
     if (!AdvanceStrict(bytes, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -203,14 +203,14 @@ bool CRPCMarshalStream::PutWideString(const wchar_t* text) {
 
 // FUN_06da1580.
 bool CRPCMarshalStream::GetWideString(wchar_t*& outText) {
-    if (!AdvanceStrict(2u, DECODE_OVERRUN)) {
+    if (!AdvanceStrict(2, DECODE_OVERRUN)) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
     unsigned short count = 0;
     memcpy(&count, ptr, sizeof(count));
-    unsigned char* after = ptr + 2u;
-    const unsigned int bytes = (unsigned int)count * 2u;
+    unsigned char* after = ptr + 2;
+    const unsigned int bytes = (unsigned int)count * 2;
     if (!AdvanceStrict(bytes, DECODE_OVERRUN)) {
         return false;
     }
@@ -221,7 +221,7 @@ bool CRPCMarshalStream::GetWideString(wchar_t*& outText) {
         return true;
     }
     wchar_t* block = static_cast<wchar_t*>(
-        ::operator new(bytes + 2u, std::nothrow));                     // bare new in retail
+        ::operator new(bytes + 2, std::nothrow));                     // bare new in retail
     memcpy(block, after, bytes);
     block[count] = 0;
     outText = block;
@@ -235,7 +235,7 @@ bool CRPCMarshalStream::PutDwordUncounted(unsigned int value) {
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 4u;
+    m_Packet.m_MarshalPtr += 4;
     return true;
 }
 
@@ -245,27 +245,27 @@ bool CRPCMarshalStream::GetDwordUncounted(unsigned int& outValue) {
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 4u;
+    m_Packet.m_MarshalPtr += 4;
     return true;
 }
 
 bool CRPCMarshalStream::PutDword(unsigned int value) {
-    if (!Advance(4u, ENCODE_OVERFLOW)) {
+    if (!Advance(4, ENCODE_OVERFLOW)) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 4u;
+    m_Packet.m_MarshalPtr += 4;
     return true;
 }
 
 bool CRPCMarshalStream::PutWord(unsigned short value) {
-    if (!Advance(2u, ENCODE_OVERFLOW)) {
+    if (!Advance(2, ENCODE_OVERFLOW)) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 2u;
+    m_Packet.m_MarshalPtr += 2;
     return true;
 }
 
@@ -274,31 +274,31 @@ bool CRPCMarshalStream::PutWord(unsigned short value) {
 void CRPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 2u;
+    m_Packet.m_MarshalPtr += 2;
     // Set, not advanced -- the same only because the cursor is 0 at every site.
-    m_Packet.m_MarshalCursor = 2u;
+    m_Packet.m_MarshalCursor = 2;
     // FUN_06da1380 itself never touches this field; its callers store its always-zero
     // return value here.
-    m_Packet.m_MarshalError = 0u;
+    m_Packet.m_MarshalError = 0;
 }
 
 bool CRPCMarshalStream::PutByte(unsigned char value) {
-    if (!Advance(1u, ENCODE_OVERFLOW)) {
+    if (!Advance(1, ENCODE_OVERFLOW)) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
     *ptr = value;
-    m_Packet.m_MarshalPtr += 1u;
+    m_Packet.m_MarshalPtr += 1;
     return true;
 }
 
 bool CRPCMarshalStream::PutFloat(float value) {
-    if (!Advance(4u, ENCODE_OVERFLOW)) {
+    if (!Advance(4, ENCODE_OVERFLOW)) {
         return false;
     }
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 4u;
+    m_Packet.m_MarshalPtr += 4;
     return true;
 }
 
@@ -328,61 +328,61 @@ bool CRPCMarshalStream::PutGap(unsigned int count) {
 
 // Float times scale, MSVCRT ftol, one byte. ftol truncates toward zero, as the cast does.
 bool CRPCMarshalStream::PutQuantized(float value, double scale) {
-    const long scaled = static_cast<long>(static_cast<double>(value) * scale);
-    return PutByte(static_cast<unsigned char>(static_cast<unsigned long>(scaled) & 0xffu));
+    const long scaled = (long)((double)value * scale);
+    return PutByte((unsigned char)((unsigned long)scaled & 0xff));
 }
 
 // The FIREWEAPON middle tier: the same truncating ftol, stored as a word.
 bool CRPCMarshalStream::PutQuantizedWord(float value, double scale) {
-    const long scaled = static_cast<long>(static_cast<double>(value) * scale);
-    return PutWord(static_cast<unsigned short>(static_cast<unsigned long>(scaled) & 0xffffu));
+    const long scaled = (long)((double)value * scale);
+    return PutWord((unsigned short)((unsigned long)scaled & 0xffff));
 }
 
 // The SENDCOMM tier: float times 0.1f, times 255.0, ftol, one byte. Two separate
 // multiplies on purpose -- see the note on the declaration.
 bool CRPCMarshalStream::PutQuantizedTwoStage(float value, double scale1, double scale2) {
-    const double stage1 = static_cast<double>(value) * scale1;
-    const long scaled = static_cast<long>(stage1 * scale2);
-    return PutByte(static_cast<unsigned char>(static_cast<unsigned long>(scaled) & 0xffu));
+    const double stage1 = (double)value * scale1;
+    const long scaled = (long)(stage1 * scale2);
+    return PutByte((unsigned char)((unsigned long)scaled & 0xff));
 }
 
 bool CRPCMarshalStream::GetDword(unsigned int& outValue) {
-    if (!Advance(4u, DECODE_OVERRUN)) {
+    if (!Advance(4, DECODE_OVERRUN)) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 4u;
+    m_Packet.m_MarshalPtr += 4;
     return true;
 }
 
 bool CRPCMarshalStream::GetWord(unsigned short& outValue) {
-    if (!Advance(2u, DECODE_OVERRUN)) {
+    if (!Advance(2, DECODE_OVERRUN)) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 2u;
+    m_Packet.m_MarshalPtr += 2;
     return true;
 }
 
 bool CRPCMarshalStream::GetByte(unsigned char& outValue) {
-    if (!Advance(1u, DECODE_OVERRUN)) {
+    if (!Advance(1, DECODE_OVERRUN)) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
     outValue = *ptr;
-    m_Packet.m_MarshalPtr += 1u;
+    m_Packet.m_MarshalPtr += 1;
     return true;
 }
 
 bool CRPCMarshalStream::GetFloat(float& outValue) {
-    if (!Advance(4u, DECODE_OVERRUN)) {
+    if (!Advance(4, DECODE_OVERRUN)) {
         return false;
     }
     const unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 4u;
+    m_Packet.m_MarshalPtr += 4;
     return true;
 }
 
@@ -415,8 +415,8 @@ bool CRPCMarshalStream::GetQuantizedSigned(float& outValue, double invScale) {
     if (!GetByte(raw)) {
         return false;
     }
-    const double signedValue = static_cast<double>(static_cast<signed char>(raw));
-    outValue = static_cast<float>(signedValue * invScale);
+    const double signedValue = (double)(signed char)raw;
+    outValue = (float)(signedValue * invScale);
     return true;
 }
 
@@ -426,8 +426,8 @@ bool CRPCMarshalStream::GetQuantizedWordSigned(float& outValue, double invScale)
     if (!GetWord(raw)) {
         return false;
     }
-    const double signedValue = static_cast<double>(static_cast<short>(raw));
-    outValue = static_cast<float>(signedValue * invScale);
+    const double signedValue = (double)(short)raw;
+    outValue = (float)(signedValue * invScale);
     return true;
 }
 
@@ -438,7 +438,7 @@ bool CRPCMarshalStream::GetQuantizedUnsigned(float& outValue, double invScale) {
     if (!GetByte(raw)) {
         return false;
     }
-    const double unsignedValue = static_cast<double>(static_cast<unsigned int>(raw));
+    const double unsignedValue = static_cast<double>((unsigned int)raw);
     outValue = static_cast<float>(unsignedValue * invScale);
     return true;
 }
@@ -504,7 +504,7 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode,
     if (outPacket == nullptr) {
         return PACKET_ALLOCATE_NULL_OUT;
     }
-    const unsigned int packetID = ((channel & 0xffffu) << 16) | (opcode & 0xffffu);
+    const unsigned int packetID = ((channel & 0xffff) << 16) | (opcode & 0xffff);
     std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.find(packetID);
     if (it == m_Types.end()) {
         return PACKET_ALLOCATE_UNKNOWN_TYPE;
@@ -572,13 +572,13 @@ void RPCRecordEncodedPacket(unsigned int packetID, unsigned int length) {
 void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length) {
     PacketWireStats* stats = RPCFindWireStats(packetID);
     // The decoder's own length excludes the two header bytes, so every term gets +2.
-    const unsigned int accounted = length + 2u;
+    const unsigned int accounted = length + 2;
     ++stats->inCount;
     stats->inTotalBytes += accounted;
     // Retail quirk: compares the unadjusted length against inMaxSize + 2, then stores length + 2,
     // so a new maximum has to beat the old one by more than four. Same in the CREATELOOT
     // decoder (06d9313b). Kept as written.
-    if (length > stats->inMaxSize + 2u) {
+    if (length > stats->inMaxSize + 2) {
         stats->inMaxSize = accounted;
     }
     stats->inAvgSize = stats->inTotalBytes / stats->inCount;
@@ -643,7 +643,7 @@ unsigned int CRPCConnection::Start(unsigned int inMode) {
         return START_ALREADY_ON;
     }
 
-    const unsigned char modeByte = static_cast<unsigned char>(inMode);
+    const unsigned char modeByte = (unsigned char)inMode;
 
     if ((inMode & MODE_SINGLE_BUFFERED) != 0) {
         // Two queues, at +0x00 and +0x08.

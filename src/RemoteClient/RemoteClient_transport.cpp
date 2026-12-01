@@ -127,13 +127,13 @@ double CClientImpl::GetLinkSaturation(unsigned int clientID)
 unsigned int CClientImpl::GetSendQBytes(unsigned int clientID)
 {
     CDPClientProxy* proxy = FindProxy(clientID);
-    return proxy != nullptr ? proxy->GetSendQBytes() : 0u;
+    return proxy != nullptr ? proxy->GetSendQBytes() : 0;
 }
 
 unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
 {
     CDPClientProxy* proxy = FindProxy(clientID);
-    return proxy != nullptr ? proxy->GetSendQSize() : 0u;
+    return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
 // When Server.dll disconnects a client, Disconnect calls DestroyClient; DirectPlay then destroys
@@ -153,7 +153,7 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
     --m_NumClients;
     if (proxy != nullptr && !proxy->m_Refused)
         proxy->Refuse();
-    RemoteClientGetServer()->DisConnect(clientID, static_cast<EFLConnection>(0));
+    RemoteClientGetServer()->DisConnect(clientID, (EFLConnection)0);
 }
 
 int CClientImpl::Update()
@@ -169,7 +169,7 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
     m_Host->BeginHosting(port);
     m_Host->SetSessionName(L"Freelancer Default Session Name");
     m_Host->SetPassword(L"");
-    m_Host->SetMaxPlayers(static_cast<int>(maxPlayers));
+    m_Host->SetMaxPlayers((int)maxPlayers);
     m_PacketFactory = RPCGetRemotePacketFactory();
 
     const char* failureMessage;
@@ -241,11 +241,11 @@ void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     const char* serverSignature)
 {
     char buffer[0x400];
-    sprintf(buffer, "%d:%d:%d:%d:%s:", static_cast<unsigned int>(allowPvp),
-        static_cast<unsigned int>(allowNewPlayers), serverVersion, serverID, serverSignature);
-    unsigned int prefixLength = static_cast<unsigned int>(strlen(buffer));
+    sprintf(buffer, "%d:%d:%d:%d:%s:", (unsigned int)allowPvp,
+        (unsigned int)allowNewPlayers, serverVersion, serverID, serverSignature);
+    unsigned int prefixLength = (unsigned int)strlen(buffer);
     wcscpy(reinterpret_cast<wchar_t*>(buffer + prefixLength), description);
-    unsigned int descriptionLength = static_cast<unsigned int>(wcslen(description));
+    unsigned int descriptionLength = (unsigned int)wcslen(description);
     g_Client.m_Host->SetEnumResponse(buffer, prefixLength + descriptionLength * 2 + 2);
 }
 
@@ -371,7 +371,7 @@ void CRemoteClientProxy::OnConnect(long result)
 
 void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 {
-    int remaining = static_cast<int>(size);
+    int remaining = (int)size;
     if (data == nullptr || remaining <= 0)
         return;
     if (m_Refused)
@@ -429,7 +429,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         HandleClientPacket(m_ClientID, packet);
         if (m_Refused)
             return;
-        remaining -= static_cast<int>(decodedSize);
+        remaining -= (int)decodedSize;
         // Retail quirk (06b3932d): unlike remoteserver's decoder loop, cursor is not advanced
         // past the decoded body.
     } while (remaining > 0);
