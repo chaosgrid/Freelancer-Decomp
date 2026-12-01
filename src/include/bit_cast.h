@@ -1,8 +1,14 @@
-// BitCast: reads the bits of a value as another type of the same size (a float's bits as an
-// integer, an integer's bits as a float), without converting the value.
+// BitCast and BitCopy: the bits of a value read or stored as another type of the same size (a
+// float's bits as an integer, an integer's bits as a float), without converting the value.
 //
-// Spelled like std::bit_cast, which the project's C++17 does not have. Inlined, the copy compiles
-// to the same moves as a memcpy written at the call site.
+// BitCast is spelled like std::bit_cast, which the project's C++17 does not have. With an integer
+// result the bits are exact. With a float result the value is returned as a float, and the
+// compiler may move it through the x87 unit, which changes the bits of a signalling NaN: use it
+// only for bits that are a float value (a constant, the result of bit arithmetic on a float).
+//
+// BitCopy stores the bits into an existing object and is exact for every bit pattern: use it
+// where a float object receives bits that may be anything (an integer or a pointer kept in a
+// float slot, a field read from a file or a packet).
 //
 // Port-only: the original's compiler moved the bits with plain integer moves; C++ needs a copy.
 
@@ -20,4 +26,13 @@ inline To BitCast(From const& value)
     To result;
     std::memcpy(&result, &value, sizeof(result));
     return result;
+}
+
+template <class To, class From>
+inline void BitCopy(To& to, From const& from)
+{
+    static_assert(sizeof(To) == sizeof(From), "BitCopy: both types must have the same size");
+    static_assert(std::is_trivially_copyable<To>::value, "BitCopy: To must be trivially copyable");
+    static_assert(std::is_trivially_copyable<From>::value, "BitCopy: From must be trivially copyable");
+    std::memcpy(&to, &from, sizeof(to));
 }
