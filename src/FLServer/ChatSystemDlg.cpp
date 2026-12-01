@@ -29,7 +29,7 @@ namespace
 	// .data:0042961c — the shared chat-id header's "system" id: word 1 and byte 2 set to 1 by
 	// the CRT initializer .text:00416040, byte 3 left at its .data zero. The target of every
 	// message this dialog submits; the sender is a zero id built on the stack.
-	const CHAT_ID GChatIdSystem(0x00010001u);
+	const CHAT_ID GChatIdSystem(0x00010001);
 
 	// Style id of the outgoing message's StyleNode (.text:004167e4).
 	const unsigned short ChatSystemStyleId = 0xd801;
@@ -41,14 +41,14 @@ namespace
 // .text:004161d0
 CChatSystemDlg::CChatSystemDlg(CWnd* Parent)
 	: CDialog(IDD, Parent)
-	, SystemId(0xffffffffu)
+	, SystemId(0xffffffff)
 {
 }
 
 // .text:00416290 — while SystemId is set, erases its map entry.
 CChatSystemDlg::~CChatSystemDlg()
 {
-	if (SystemId != 0xffffffffu)
+	if (SystemId != 0xffffffff)
 	{
 		GChatSystemDialogs.erase((int)SystemId);
 	}
@@ -151,7 +151,7 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* Header, LRESULT* Result)
 			unsigned int Size;
 			if (Writer.write_buffer(Rdl, GChatSystemBuffer, sizeof(GChatSystemBuffer), Size))
 			{
-				const CHAT_ID Sender(0u);
+				const CHAT_ID Sender(0);
 				Server.SubmitChat(Sender, Size, GChatSystemBuffer, GChatIdSystem, (int)SystemId);
 			}
 			// Retail releases the server lock before the list is destroyed.

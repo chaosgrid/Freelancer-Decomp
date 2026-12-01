@@ -110,7 +110,7 @@ FRandomMissionObject::FRandomMissionObject(unsigned int const* InControllerId,
     pub::Controller::SetHeartbeatInterval(ControllerId, 1.0f);
     FRandomMissionObject::SetPlayer(Data->PlayerId);
     ++GRmMissionObjectCount;
-    for (int Index = 0; Index < static_cast<int>(PlayerStates.size()); ++Index)
+    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
     {
         FMissionPlayer* Record = FMissionObject::GetOrCreatePlayer(PlayerStates[Index]->PlayerId);
         if (Record->GetForceResendObjectives())
@@ -159,7 +159,7 @@ void FRandomMissionObject::SetPlayer(unsigned int InPlayerId)
     }
     std::vector<unsigned int> Members;
     PlayerState->GetGroupMembers(&Members);
-    for (int Index = 0; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 0; Index < (int)Members.size(); ++Index)
     {
         FContentPlayerState* State = FindContentPlayerState(Members[Index]);
         PlayerStateMap.insert(
@@ -189,7 +189,7 @@ void FRandomMissionObject::HandleMissionMessage(pub::Controller::EMessage Messag
 {
     // SMControllerEvent (common_net.h, Common.dll's export) keeps the message id as a plain int
     // in its +0x08 field (named ControllerId there); the readers in OnStateEvent cast it back.
-    SMControllerEvent Event(static_cast<int>(MessageId), MessageParms);
+    SMControllerEvent Event((int)MessageId, MessageParms);
     process(&Event);
 }
 
@@ -197,14 +197,14 @@ void FRandomMissionObject::HandleMissionMessage(pub::Controller::EMessage Messag
 void FRandomMissionObject::OnMissionSucceed()
 {
     pub::Audio::Tryptich const Music = RmMissionMusic("music_victory");
-    for (int Index = 0; Index < static_cast<int>(PlayerStates.size()); ++Index)
+    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
     {
         FContentPlayerState* State = PlayerStates[Index];
         State->CountRandomMissionCompleted(MissionType);
         if (State->ShipObject != nullptr)
             pub::Audio::SetMusic(State->PlayerId, Music);
     }
-    unsigned int const Group = static_cast<unsigned int>(Data->OfferGroup);
+    unsigned int const Group = (unsigned int)Data->OfferGroup;
     float const Rate = GetFactionEventRate(Group, 1);
     ChangeGroupReputationAlways(Group, Rate);
     FMissionObject::OnMissionSucceed();
@@ -238,10 +238,10 @@ bool FRandomMissionObject::UpdatePlayerCountObjective(FMissionPlayer* Player, bo
     if (It != List.end())
     {
         FNNObjectiveType8* Existing = static_cast<FNNObjectiveType8*>(*It);
-        if (PlayerCount <= 0 || Existing->Value == static_cast<unsigned int>(PlayerCount - 1))
+        if (PlayerCount <= 0 || Existing->Value == (unsigned int)(PlayerCount - 1))
             return *bChanged;
 
-        Existing->Value = static_cast<unsigned int>(PlayerCount - 1);
+        Existing->Value = (unsigned int)(PlayerCount - 1);
         Existing->Objective.Type |= 0x50;
         Existing->BuildDescription();
         *bChanged = true;
@@ -251,7 +251,7 @@ bool FRandomMissionObject::UpdatePlayerCountObjective(FMissionPlayer* Player, bo
     Created->Objective.Type = 0x58;
     Created->bHidden = 0;
     Created->Ids = 0x331a;
-    Created->Value = static_cast<unsigned int>(PlayerCount - 1);
+    Created->Value = (unsigned int)(PlayerCount - 1);
     Created->BuildDescription();
     *bChanged = true;
     return *bChanged;
@@ -281,7 +281,7 @@ int FRandomMissionObject::GetPlayerCount()
 void FRandomMissionObject::FailMission(int Reason)
 {
     pub::Audio::Tryptich const Music = RmMissionMusic("music_failure");
-    for (int Index = 0; Index < static_cast<int>(PlayerStates.size()); ++Index)
+    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
     {
         FContentPlayerState* State = PlayerStates[Index];
         State->SetFlags(0);
@@ -292,7 +292,7 @@ void FRandomMissionObject::FailMission(int Reason)
         if (State->ShipObject != nullptr)
             pub::Audio::SetMusic(State->PlayerId, Music);
     }
-    unsigned int const Group = static_cast<unsigned int>(Data->OfferGroup);
+    unsigned int const Group = (unsigned int)Data->OfferGroup;
     float const Rate = GetFactionEventRate(Group, Reason == 1 ? 3 : 2);
     ChangeGroupReputation(Group, Rate, Reason != 1);
     ClearObjectives();
@@ -307,7 +307,7 @@ void FRandomMissionObject::FailMission(int Reason)
 // the port returns for a missing state.
 void FRandomMissionObject::RemoveMissionPlayer(unsigned int InPlayerId, int Reason)
 {
-    unsigned int const Group = static_cast<unsigned int>(Data->OfferGroup);
+    unsigned int const Group = (unsigned int)Data->OfferGroup;
     float const Rate = GetFactionEventRate(Group, Reason == 1 ? 3 : 2);
     ChangePlayerReputation(InPlayerId, Group, Rate, false, true);
     RemovePlayerById(InPlayerId);
@@ -341,7 +341,7 @@ void FRandomMissionObject::RemoveMissionPlayer(unsigned int InPlayerId, int Reas
 // FUN_06f4b6e0.
 void FRandomMissionObject::RefreshAllObjectives()
 {
-    for (int Index = 0; Index < static_cast<int>(PlayerStates.size()); ++Index)
+    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
         RefreshObjectives(PlayerStates[Index]->PlayerId);
 }
 
@@ -406,7 +406,7 @@ bool FRandomMissionObject::UpdateDockedObjective(FMissionPlayer* Player, bool* b
 // retail's.
 bool FRandomMissionObject::UpdatePathObjectives(FMissionPlayer* Player, bool* bChanged)
 {
-    unsigned int const TargetSystem = static_cast<unsigned int>(GetTargetSystemId());
+    unsigned int const TargetSystem = (unsigned int)GetTargetSystemId();
     if (TargetSystem == 0)
     {
         *bChanged = false;
@@ -446,9 +446,9 @@ bool FRandomMissionObject::UpdatePathObjectives(FMissionPlayer* Player, bool* bC
         float const DeltaX = Now.x - LegPoint.x;
         float const DeltaY = Now.y - LegPoint.y;
         float const DeltaZ = Now.z - LegPoint.z;
-        double const DistanceSq = static_cast<double>(DeltaY) * DeltaY +
-                                  static_cast<double>(DeltaZ) * DeltaZ +
-                                  static_cast<double>(DeltaX) * DeltaX;
+        double const DistanceSq = (double)DeltaY * DeltaY +
+                                  (double)DeltaZ * DeltaZ +
+                                  (double)DeltaX * DeltaX;
         if (!(DistanceSq <= GRmPathReachSq))
             return *bChanged;
         List->PopFront();
@@ -637,7 +637,7 @@ bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& Sta
     // read, and cast back to EMessage, only after the type test.
     SMControllerEvent const* Message = static_cast<SMControllerEvent const*>(Event);
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::SystemEnter)
+        (EMessage)Message->ControllerId == EMessage::SystemEnter)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
         if (ElapsedTime <= Data->FlagTime)
@@ -645,7 +645,7 @@ bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& Sta
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::SpaceEnter)
+        (EMessage)Message->ControllerId == EMessage::SpaceEnter)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
         if (PlayerStateMap.find(Parms[1]) != PlayerStateMap.end())
@@ -658,7 +658,7 @@ bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& Sta
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::Heartbeat)
+        (EMessage)Message->ControllerId == EMessage::Heartbeat)
     {
         bool bCount = false;
         if (pub::SinglePlayer() && PlayerState->ShipObject != nullptr)
@@ -674,23 +674,23 @@ bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& Sta
             else
             {
                 ElapsedTime = -1.0f;
-                for (int Index = 0; Index < static_cast<int>(PlayerStates.size()); ++Index)
+                for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
                     PlayerStates[Index]->SetFlags(PlayerStates[Index]->GetFlags() &
                                                  ~PLAYER_FLAG_MISSION_AREA);
             }
         }
-        FMissionObject::HandleMissionMessage(static_cast<EMessage>(Message->ControllerId),
+        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
                                              Message->DataPtr);
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::AbortMission)
+        (EMessage)Message->ControllerId == EMessage::AbortMission)
     {
         OnPlayerLeftGroup(static_cast<unsigned int const*>(Message->DataPtr));
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::ObjectDestroyed)
+        (EMessage)Message->ControllerId == EMessage::ObjectDestroyed)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
         if (PlayerStateMap.find(Parms[3]) == PlayerStateMap.end())
@@ -704,10 +704,10 @@ bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& Sta
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::FormationLeaderChanged)
+        (EMessage)Message->ControllerId == EMessage::FormationLeaderChanged)
         return true;
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::PlayerLoad)
+        (EMessage)Message->ControllerId == EMessage::PlayerLoad)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
         if (PlayerStateMap.find(Parms[0]) == PlayerStateMap.end())
@@ -716,34 +716,34 @@ bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& Sta
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::GroupMemberJoined)
+        (EMessage)Message->ControllerId == EMessage::GroupMemberJoined)
     {
         AddGroupMember(*static_cast<unsigned int const*>(Message->DataPtr));
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::PlayerLogout)
+        (EMessage)Message->ControllerId == EMessage::PlayerLogout)
     {
         unsigned int const Leaving = *static_cast<unsigned int const*>(Message->DataPtr);
         if (PlayerStateMap.find(Leaving) != PlayerStateMap.end())
             RemoveMissionPlayer(Leaving, 0xe);
-        FMissionObject::HandleMissionMessage(static_cast<EMessage>(Message->ControllerId),
+        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
                                              Message->DataPtr);
         return true;
     }
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Message->ControllerId) == EMessage::GroupMemberLeft)
+        (EMessage)Message->ControllerId == EMessage::GroupMemberLeft)
     {
         unsigned int const Leaving = *static_cast<unsigned int const*>(Message->DataPtr);
         if (PlayerStateMap.find(Leaving) != PlayerStateMap.end())
             RemoveMissionPlayer(Leaving, 1);
-        FMissionObject::HandleMissionMessage(static_cast<EMessage>(Message->ControllerId),
+        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
                                              Message->DataPtr);
         return true;
     }
     if (Event->get_event_type() == SMET_Controller)
     {
-        FMissionObject::HandleMissionMessage(static_cast<EMessage>(Message->ControllerId),
+        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
                                              Message->DataPtr);
         return true;
     }

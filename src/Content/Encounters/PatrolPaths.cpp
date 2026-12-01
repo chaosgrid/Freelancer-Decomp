@@ -29,20 +29,20 @@ namespace
     // x by the reloaded float.
     Vector DivideVector(Vector const& V, float Divisor)
     {
-        double const ExactReciprocal = 1.0 / static_cast<double>(Divisor);
-        float const Reciprocal = static_cast<float>(ExactReciprocal);
+        double const ExactReciprocal = 1.0 / (double)Divisor;
+        float const Reciprocal = (float)ExactReciprocal;
         Vector Result;
-        Result.z = static_cast<float>(ExactReciprocal * V.z);
-        Result.y = static_cast<float>(static_cast<double>(Reciprocal) * V.y);
-        Result.x = static_cast<float>(static_cast<double>(Reciprocal) * V.x);
+        Result.z = (float)(ExactReciprocal * V.z);
+        Result.y = (float)((double)Reciprocal * V.y);
+        Result.x = (float)((double)Reciprocal * V.x);
         return Result;
     }
 
     // Squared length summed x, z, y (retail x87 order in FUN_06f37110).
     double LengthSquaredXZY(Vector const& V)
     {
-        return static_cast<double>(V.x) * V.x + static_cast<double>(V.z) * V.z
-             + static_cast<double>(V.y) * V.y;
+        return (double)V.x * V.x + (double)V.z * V.z
+             + (double)V.y * V.y;
     }
 
     // Linear find of the entry with ObjectId (FUN_06f38120, also inlined).
@@ -80,7 +80,7 @@ FPatrolPath::FPatrolPath(FZonePathLabel* const* First, FZonePathLabel* const* La
     // The number of path indices over the whole label range.
     int IndexCount = 0;
     for (FZonePathLabel* It = *First; It != *Last; ++It)
-        IndexCount += static_cast<int>(It->Indices.size());
+        IndexCount += (int)It->Indices.size();
 
     // The labels in path-index order; each gets its zone's two ends. A label listing several
     // indices is taken once per index. Retail does not stop at a missing index: the scan
@@ -112,19 +112,19 @@ FPatrolPath::FPatrolPath(FZonePathLabel* const* First, FZonePathLabel* const* La
         FZonePathLabel* SecondStep = Steps[1];
         Vector StartClosest;
         Vector EndClosest;
-        float const StartDistance = static_cast<float>(DistanceSquaredToSegment(
-            &FirstStep->Start, &SecondStep->Start, &SecondStep->End, &StartClosest));
+        float const StartDistance = (float)DistanceSquaredToSegment(
+            &FirstStep->Start, &SecondStep->Start, &SecondStep->End, &StartClosest);
         double const EndDistance = DistanceSquaredToSegment(
             &FirstStep->End, &SecondStep->Start, &SecondStep->End, &EndClosest);
-        Vector const Near = (static_cast<double>(StartDistance) < EndDistance)
+        Vector const Near = ((double)StartDistance < EndDistance)
             ? FirstStep->Start : FirstStep->End;
 
         // Near equals Start when every squared component difference is at most 1 (greater
         // or unordered fails). The far end is the first point; Current is the near end, not
         // yet added.
-        double const DeltaX = static_cast<double>(Near.x) - FirstStep->Start.x;
-        double const DeltaY = static_cast<double>(Near.y) - FirstStep->Start.y;
-        double const DeltaZ = static_cast<double>(Near.z) - FirstStep->Start.z;
+        double const DeltaX = (double)Near.x - FirstStep->Start.x;
+        double const DeltaY = (double)Near.y - FirstStep->Start.y;
+        double const DeltaZ = (double)Near.z - FirstStep->Start.z;
         Vector Current;
         if (DeltaX * DeltaX <= 1.0 && DeltaY * DeltaY <= 1.0 && DeltaZ * DeltaZ <= 1.0)
         {
@@ -213,9 +213,9 @@ bool FPatrolPath::RegisterObject(unsigned int ObjectId, Vector const* Position)
         Offset.x = Points[Index].x - Position->x;
         Offset.y = Points[Index].y - Position->y;
         Offset.z = Points[Index].z - Position->z;
-        double const DistanceSquared = static_cast<double>(Offset.z) * Offset.z
-                                     + static_cast<double>(Offset.y) * Offset.y
-                                     + static_cast<double>(Offset.x) * Offset.x;
+        double const DistanceSquared = (double)Offset.z * Offset.z
+                                     + (double)Offset.y * Offset.y
+                                     + (double)Offset.x * Offset.x;
         if (!(DistanceSquared < 25000000.0))
             continue;
 
@@ -224,12 +224,12 @@ bool FPatrolPath::RegisterObject(unsigned int ObjectId, Vector const* Position)
         std::vector<FPatrolPathObject>::iterator Found = FindPathObject(&Objects, ObjectId);
         if (Found != Objects.end())
         {
-            Found->PointIndices.insert(Found->PointIndices.end(), 1, static_cast<int>(Index));
+            Found->PointIndices.insert(Found->PointIndices.end(), 1, (int)Index);
         }
         else
         {
             // FUN_06f38620 insert(end); retail's re-find afterwards is discarded.
-            Entry.PointIndices.insert(Entry.PointIndices.end(), 1, static_cast<int>(Index));
+            Entry.PointIndices.insert(Entry.PointIndices.end(), 1, (int)Index);
             Objects.insert(Objects.end(), Entry);
         }
         bRegistered = true;
@@ -246,7 +246,7 @@ void FPatrolPath::FindObjectsInRange(std::vector<FPatrolPathObject>* Out, int Fi
     if (First == -1)
         First = 0;
     if (Last == -1)
-        Last = static_cast<int>(Points.size()) - 1;
+        Last = (int)Points.size() - 1;
 
     for (std::vector<FPatrolPathObject>::iterator Object = Objects.begin();
          Object != Objects.end(); ++Object)
@@ -327,5 +327,5 @@ int FPatrolPath::GetZoneIds(std::vector<unsigned int>* Out)
     {
         Out->insert(Out->end(), 1, It->first);
     }
-    return static_cast<int>(Out->size());
+    return (int)Out->size();
 }

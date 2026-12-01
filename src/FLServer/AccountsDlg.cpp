@@ -63,7 +63,7 @@ void CAccountsDlg::OnMeasureItem(int IDCtl, LPMEASUREITEMSTRUCT MeasureInfo)
 		return;
 	}
 	CDC MeasureDC;
-	MeasureDC.Attach(::CreateCompatibleDC(nullptr));
+	MeasureDC.Attach(CreateCompatibleDC(nullptr));
 	CFont* OldFont = MeasureDC.SelectObject(&AccountList.RegularFont);
 	TEXTMETRICA Metrics;
 	MeasureDC.GetTextMetrics(&Metrics);

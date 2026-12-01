@@ -61,8 +61,8 @@ void SrvTractor::notify(Event Code, void* Param)
                 GameObject* const LootObj = Owner->OwnerSystem->find_object(Target->Id, OBJ_LOOT);
                 if (LootObj != nullptr && !LootObj->is_destroyed())
                 {
-                    Owner->OwnerSystem->tractor_loot(static_cast<::Loot*>(LootObj), Owner,
-                                                     static_cast<unsigned int>(Space), Equip->Id);
+                    Owner->OwnerSystem->tractor_loot(static_cast<Loot*>(LootObj), Owner,
+                                                     (unsigned int)Space, Equip->Id);
                 }
             }
         }
@@ -96,9 +96,9 @@ static IVP_BOOL __cdecl StarSystem_MpCollisionFilter(IVP_Real_Object* A, IVP_Rea
     if (ClientB != nullptr)
         GetRoot(ClientB);
 
-    if (ClientA != nullptr && (static_cast<unsigned int>(ClientA->ObjectClass) & 0x27u) != 0x27u)
+    if (ClientA != nullptr && ((unsigned int)ClientA->ObjectClass & 0x27) != 0x27)
         ClientA = nullptr;
-    if (ClientB != nullptr && (static_cast<unsigned int>(ClientB->ObjectClass) & 0x27u) != 0x27u)
+    if (ClientB != nullptr && ((unsigned int)ClientB->ObjectClass & 0x27) != 0x27)
         ClientB = nullptr;
 
     if (ClientA != nullptr || ClientB != nullptr)
@@ -216,11 +216,11 @@ void StarSystem::load()
 
     // The BSP spatial partition over the solars. The array is sized by count_type (which
     // filters) but filled for EVERY node of the list (which does not).
-    int const SolarCount = static_cast<int>(Solars.count_type(0xffffffffu));
+    int const SolarCount = (int)Solars.count_type(0xffffffff);
     Spatial = NewSpatial("BSP");
     if (Spatial != nullptr) {
         FSpatialEntry* const Entries = static_cast<FSpatialEntry*>(
-            ::operator new(static_cast<size_t>(SolarCount) * sizeof(FSpatialEntry)));
+            ::operator new((size_t)SolarCount * sizeof(FSpatialEntry)));
         FSpatialEntry* Out = Entries;
         FSystemListNode* Node = nullptr;
         for (;;) {
@@ -234,7 +234,7 @@ void StarSystem::load()
             ++Out;
         }
         // ISpatialPartition +0x14: AddArray(entries, count).
-        Spatial->AddArray(Entries, static_cast<unsigned>(SolarCount));
+        Spatial->AddArray(Entries, (unsigned)SolarCount);
         ::operator delete(Entries);
     }
 
@@ -242,7 +242,7 @@ void StarSystem::load()
 
     // "This system is now loaded"; retail re-reads the same id off SystemInfo.
     unsigned int EventData = SystemId;
-    Server_ControllerDispatch(0u, pub::Controller::EMessage::SystemLoaded, &EventData);
+    Server_ControllerDispatch(0, pub::Controller::EMessage::SystemLoaded, &EventData);
 }
 
 // FUN_06d07130. See server_sysdb.h.
@@ -256,7 +256,7 @@ void StarSystem::shutdown()
 
     // No null test on SystemInfo.
     unsigned int SystemId = SystemInfo->NicknameId;
-    Server_ControllerDispatch(0u, pub::Controller::EMessage::SystemUnloaded, &SystemId);
+    Server_ControllerDispatch(0, pub::Controller::EMessage::SystemUnloaded, &SystemId);
 
     unload();
 }
@@ -317,7 +317,7 @@ void StarSystem::add_player(unsigned int SessionId)
 
     // The id is tested against 0x3fffffff, not zero: an id with only the top two bits set
     // is rejected too.
-    if ((SessionId & 0x3fffffffu) == 0)
+    if ((SessionId & 0x3fffffff) == 0)
         return;
 
     // A push_back; no null test on the sentinel (the StarSystem ctor always allocates it).
@@ -359,7 +359,7 @@ void StarSystem::add_player(unsigned int SessionId)
 
         // The walk is skipped when count_type finds nothing.
         FSystemListNode* const SolarHead = Solars.Head;
-        if (Solars.count_type(0xffffffffu) != 0) {
+        if (Solars.count_type(0xffffffff) != 0) {
             for (FSystemListNode* SolarNode = SolarHead; SolarNode != nullptr;
                  SolarNode = SolarNode->Next) {
                 // node->Data dereferenced unguarded.
@@ -373,7 +373,7 @@ void StarSystem::add_player(unsigned int SessionId)
                     CSolarCreateInfo Info;
                     CSolarCreateInfo_Fill(&Info, Solar);                // FUN_06d07950
                     Info.bMarkedBy = Obj->is_marked_by(SessionId) ? 1u : 0u;
-                    ::g_pClientInterface->SendServerCreateSolar(SessionId, Info);
+                    g_pClientInterface->SendServerCreateSolar(SessionId, Info);
                 } else {
                     // Everything else, a static solar included: its damage list, sent
                     // only when non-empty.
@@ -381,11 +381,11 @@ void StarSystem::add_player(unsigned int SessionId)
                     Damage.set_destroyed(false);
                     // The same cause the observer writes.
                     Damage.set_cause(DamageCause::InitialSync);
-                    Damage.set_inflictor_id(0u);
-                    Damage.set_inflictor_owner_player(0u);
+                    Damage.set_inflictor_id(0);
+                    Damage.set_inflictor_owner_player(0);
                     Obj->get_damage_list(Damage, 1.0f);
                     if (!Damage.Entries.empty()) {
-                        ::g_pClientInterface->SendServerDamageObject(SessionId, Obj->get_id(), Damage);
+                        g_pClientInterface->SendServerDamageObject(SessionId, Obj->get_id(), Damage);
                     }
                 }
 
@@ -396,16 +396,16 @@ void StarSystem::add_player(unsigned int SessionId)
                 // SETREPUTATION for the solar's vibe. +0x0c is never written (stack residue
                 // in retail, zeroed here).
                 ServerSetReputationInfo Rep;
-                Rep.rank = 0u;
+                Rep.rank = 0;
                 Rep.relations = nullptr;
                 Rep.relationCount = 0;
                 Rep.displayName[0] = L'\0';
-                Rep.vibeHandle = static_cast<int>(Solar->VibeId);
+                Rep.vibeHandle = (int)Solar->VibeId;
                 ::Reputation::Vibe::AttitudeTowards(Rep.vibeHandle, PlayerRep,
                                                     Rep.attitude);
                 ::Reputation::Vibe::GetAffiliation(Rep.vibeHandle, Rep.affiliation,
                                                    false);
-                ::g_pClientInterface->SendServerSetReputation(SessionId, Rep);
+                g_pClientInterface->SendServerSetReputation(SessionId, Rep);
 
                 // Each functioning gun's target. No CEGun::cast: the traverser's mask
                 // already selects guns.
@@ -424,11 +424,11 @@ void StarSystem::add_player(unsigned int SessionId)
                     XSetTarget Msg;
                     Msg.ObjectId = Solar->Id;
                     Msg.SubObjId = Equip->Id;
-                    Msg.Pad_0x06 = 0u;
+                    Msg.Pad_0x06 = 0;
                     Msg.TargetObjectId = Target->Id;
                     Msg.TargetSubObjId = TargetSub;
-                    Msg.Pad_0x0e = 0u;
-                    ::g_pClientInterface->SendCommonSetTarget(SessionId, Msg);
+                    Msg.Pad_0x0e = 0;
+                    g_pClientInterface->SendCommonSetTarget(SessionId, Msg);
                 }
 
                 // One ACTIVATEOBJECT per active entry.
@@ -436,7 +436,7 @@ void StarSystem::add_player(unsigned int SessionId)
                 if (!Solar->get_activate_state(States))
                     continue;
                 for (unsigned int Index = 0;
-                     Index < static_cast<unsigned int>(States.size()); ++Index) {
+                     Index < (unsigned int)States.size(); ++Index) {
                     if (!States[Index])
                         continue;
                     PayloadServerActivateObject Activate;
@@ -446,7 +446,7 @@ void StarSystem::add_player(unsigned int SessionId)
                     Activate.Pad_0x05[1] = 0;
                     Activate.Pad_0x05[2] = 0;
                     Activate.activateParam = Index;
-                    ::g_pClientInterface->SendServerActivateObject(SessionId, Activate);
+                    g_pClientInterface->SendServerActivateObject(SessionId, Activate);
                 }
             }
         }
@@ -478,7 +478,7 @@ void StarSystem::add_player(unsigned int SessionId)
     // Loot, counted the same way; both branches return at once on a zero count.
     {
         FSystemListNode* const LootHead = Loot.Head;
-        unsigned int const LootCount = Loot.count_type(0xffffffffu);
+        unsigned int const LootCount = Loot.count_type(0xffffffff);
         if (LootCount == 0)
             return;
 
@@ -491,7 +491,7 @@ void StarSystem::add_player(unsigned int SessionId)
                 ::operator new(sizeof(FServerLootDesc) * LootCount));
             if (Descs == nullptr)
                 return;
-            unsigned int Filled = 0u;
+            unsigned int Filled = 0;
             for (FSystemListNode* LootNode = LootHead; LootNode != nullptr;
                  LootNode = LootNode->Next) {
                 if (Filled >= LootCount)
@@ -509,19 +509,19 @@ void StarSystem::add_player(unsigned int SessionId)
             }
 
             FServerCreateLootRequest Req;
-            Req.OwnerId = 0u;
-            Req.Kind = 5u;
+            Req.OwnerId = 0;
+            Req.Kind = 5;
             Req.bMarkedBy = 0;
             Req.bTemporary = 0;
             Req.Pad0a[0] = 0;
             Req.Pad0a[1] = 0;
             Req.Items = Descs;
-            Req.Count = static_cast<unsigned char>(Filled);
+            Req.Count = (unsigned char)Filled;
             Req.Pad11[0] = 0;
             Req.Pad11[1] = 0;
             Req.Pad11[2] = 0;
 
-            if (Filled > 0u) {
+            if (Filled > 0) {
                 View->create_loot_for_player(&Req, &LootObjs[0], &LootObjs[0] + LootObjs.size());
             }
             ::operator delete(Descs);
@@ -590,7 +590,7 @@ void StarSystem::player_switched_out(unsigned int SessionId, unsigned int DestSy
     // The raw slot.
     Players[SessionId].flush_pending_visits();
 
-    if (DestSystemId != 0u)
+    if (DestSystemId != 0)
     {
         unsigned int Payload[3];
         Payload[0] = SystemInfo->NicknameId;
@@ -628,7 +628,7 @@ bool StarSystem::remove_solar(GameObject* Obj)
     Solars.remove(Node);
 
     // Out of the BSP the load pass bulk-added it to.
-    ISpatialPartition* const Bucket = GetBucket(0xfdffu);
+    ISpatialPartition* const Bucket = GetBucket(0xfdff);
     if (Bucket != nullptr)
     {
         Bucket->Remove(static_cast<IObjRW*>(Obj));
@@ -643,29 +643,29 @@ bool StarSystem::remove_solar(GameObject* Obj)
 void StarSystem::create_loot(unsigned int SourceObjId, int Mode, FLootRecord const* Records, int Count)
 {
     FServerLootDesc* const Items =
-        static_cast<FServerLootDesc*>(operator new(static_cast<size_t>(Count) * sizeof(FServerLootDesc)));
+        static_cast<FServerLootDesc*>(operator new((size_t)Count * sizeof(FServerLootDesc)));
     for (int Index = 0; Index < Count; ++Index)
         Items[Index].init();
 
     // The CREATELOOT request every player view gets at the end.
     FServerCreateLootRequest Request = {};
     Request.OwnerId = SourceObjId;
-    Request.Kind = static_cast<unsigned int>(Mode);
+    Request.Kind = (unsigned int)Mode;
     Request.bMarkedBy = 0;
     Request.bTemporary = 0;
     Request.Items = Items;
-    Request.Count = static_cast<unsigned char>(Count);
+    Request.Count = (unsigned char)Count;
 
     std::vector<GameObject*> Spawned;
 
     // An unsigned test: nothing to spawn skips straight to the player walk (which still
     // runs).
-    if (static_cast<unsigned int>(Count) != 0u) {
-        Spawned.reserve(static_cast<size_t>(Count >= 0 ? Count : 0));
+    if ((unsigned int)Count != 0) {
+        Spawned.reserve((size_t)(Count >= 0 ? Count : 0));
 
         FLootRecord const* Record = Records;
         FServerLootDesc* Item = Items;
-        for (unsigned int Left = static_cast<unsigned int>(Count); Left != 0u; --Left) {
+        for (unsigned int Left = (unsigned int)Count; Left != 0; --Left) {
             ::Loot* const Obj = new ::Loot();
 
             // The result is not tested.
@@ -675,18 +675,18 @@ void StarSystem::create_loot(unsigned int SourceObjId, int Mode, FLootRecord con
 
             // FUN_06d08e20's defaults come from the member initialisers.
             CLoot::CreateParms Parms;
-            Parms.Pad58 = 0u;
+            Parms.Pad58 = 0;
             Parms.Id = Record->Id;
             Parms.ObjDb = this;
             Parms.HitPts = Record->HitPts;
             Parms.Pos = Record->Position;
-            Parms.OwnerPlayer = 0u;
+            Parms.OwnerPlayer = 0;
             Parms.Orient = Record->Orientation;
             Parms.Velocity = Record->Velocity;
             Parms.AngularVelocity = Record->AngularVelocity;
             Parms.OwnerId = SourceObjId;
-            Parms.Units = static_cast<unsigned int>(Record->Count);
-            Parms.NameId = static_cast<int>(Record->NameId);
+            Parms.Units = (unsigned int)Record->Count;
+            Parms.NameId = (int)Record->NameId;
             Parms.ContentsArch = Record->ContentsArch;
             Parms.bTemporary = Record->bMission != 0;
             Parms.ContentsHitPts = Record->ContentsHitPts;
@@ -694,7 +694,7 @@ void StarSystem::create_loot(unsigned int SourceObjId, int Mode, FLootRecord con
 
             LootObject->init(Parms);
 
-            if ((Record->MarkForPlayer & 0x3fffffffu) != 0u)
+            if ((Record->MarkForPlayer & 0x3fffffff) != 0)
                 Obj->mark_for_player(Record->MarkForPlayer, 1);
 
             Obj->enter_system(this, nullptr);
@@ -739,13 +739,13 @@ void StarSystem::create_loot(unsigned int SourceObjId, int Mode, FLootRecord con
 // are left alone.
 void FServerLootDesc::init()
 {
-    LootId = 0u;
-    ContentsNickname = 0u;
+    LootId = 0;
+    ContentsNickname = 0;
     ContentsHitPts = 0.0f;
-    Units = 0u;
-    ContainerNickname = 0u;
+    Units = 0;
+    ContainerNickname = 0;
     HitPts = 0.0f;
-    NameOverride = 0u;
+    NameOverride = 0;
     Field_0x44 = 1;
     bTemporary = 0;
     bMarkedBy = 0;
@@ -777,7 +777,7 @@ void StarSystem::create_mine(FServerLaunchRecord const& Rec)
     CMine::CreateParms Parms;
 
     Parms.Id = Maker->AllocateObjectID();
-    if ((Parms.Id & 0x3fffffffu) == 0u)
+    if ((Parms.Id & 0x3fffffff) == 0)
     {
         // The mine wrapper built above is neither entered nor freed (retail).
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
@@ -787,17 +787,17 @@ void StarSystem::create_mine(FServerLaunchRecord const& Rec)
     }
 
     Parms.ObjDb = this;
-    Parms.OwnerPlayer = 0u;
+    Parms.OwnerPlayer = 0;
     Parms.Pos = Rec.Position;
     Parms.Orient = Rec.Orientation;
     Parms.Velocity = Rec.Velocity;
 
     // random_inside_sphere(|Velocity|). x87: (x*x + y*y) + z*z at double precision, the
     // root passed as a float.
-    double LengthSq = static_cast<double>(Rec.Velocity.x) * static_cast<double>(Rec.Velocity.x) +
-                      static_cast<double>(Rec.Velocity.y) * static_cast<double>(Rec.Velocity.y);
-    LengthSq += static_cast<double>(Rec.Velocity.z) * static_cast<double>(Rec.Velocity.z);
-    float const Speed = static_cast<float>(std::sqrt(LengthSq));
+    double LengthSq = (double)Rec.Velocity.x * (double)Rec.Velocity.x +
+                      (double)Rec.Velocity.y * (double)Rec.Velocity.y;
+    LengthSq += (double)Rec.Velocity.z * (double)Rec.Velocity.z;
+    float const Speed = (float)std::sqrt(LengthSq);
     Parms.AngularVelocity = random_inside_sphere(Speed);
     Parms.OwnerId = Rec.OwnerId;
 
@@ -819,7 +819,7 @@ void StarSystem::create_mine(FServerLaunchRecord const& Rec)
     Server_MatrixToQuat(Info.Orientation, Parms.Orient);
     Info.Velocity = Parms.Velocity;
     Info.AngularVelocity = Parms.AngularVelocity;
-    Info.OwnerPlayer = 0u;
+    Info.OwnerPlayer = 0;
 
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Player = Head->Next; Player != Head; Player = Player->Next)
@@ -873,7 +873,7 @@ void StarSystem::create_counter_measure(FServerLaunchRecord const& Rec)
     CCounterMeasure::CreateParms Parms;
 
     Parms.Id = Maker->AllocateObjectID();
-    if ((Parms.Id & 0x3fffffffu) == 0u)
+    if ((Parms.Id & 0x3fffffff) == 0)
     {
         // The wrapper built above is neither entered nor freed.
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
@@ -883,16 +883,16 @@ void StarSystem::create_counter_measure(FServerLaunchRecord const& Rec)
     }
 
     Parms.ObjDb = this;
-    Parms.OwnerPlayer = 0u;
+    Parms.OwnerPlayer = 0;
     Parms.Pos = Rec.Position;
     Parms.Orient = Rec.Orientation;
     Parms.Velocity = Rec.Velocity;
 
     // As in create_mine (x87, double precision).
-    double LengthSq = static_cast<double>(Rec.Velocity.x) * static_cast<double>(Rec.Velocity.x) +
-                      static_cast<double>(Rec.Velocity.y) * static_cast<double>(Rec.Velocity.y);
-    LengthSq += static_cast<double>(Rec.Velocity.z) * static_cast<double>(Rec.Velocity.z);
-    float const Speed = static_cast<float>(std::sqrt(LengthSq));
+    double LengthSq = (double)Rec.Velocity.x * (double)Rec.Velocity.x +
+                      (double)Rec.Velocity.y * (double)Rec.Velocity.y;
+    LengthSq += (double)Rec.Velocity.z * (double)Rec.Velocity.z;
+    float const Speed = (float)std::sqrt(LengthSq);
     Parms.AngularVelocity = random_inside_sphere(Speed);
     Parms.OwnerId = Rec.OwnerId;
 
@@ -912,7 +912,7 @@ void StarSystem::create_counter_measure(FServerLaunchRecord const& Rec)
     Server_MatrixToQuat(Info.Orientation, Parms.Orient);
     Info.Velocity = Parms.Velocity;
     Info.AngularVelocity = Parms.AngularVelocity;
-    Info.OwnerPlayer = 0u;
+    Info.OwnerPlayer = 0;
 
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Player = Head->Next; Player != Head; Player = Player->Next)
@@ -933,7 +933,7 @@ void StarSystem::create_guided(FServerLaunchRecord const& Rec)
     }
 
     unsigned int const Id = Maker->AllocateObjectID();
-    if ((Id & 0x3fffffffu) == 0u)
+    if ((Id & 0x3fffffff) == 0)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x44d,
@@ -944,7 +944,7 @@ void StarSystem::create_guided(FServerLaunchRecord const& Rec)
     // The lock target.
     GameObject* const Target = find_object(Rec.TargetId);
 
-    ::Guided* const Obj = new ::Guided();                           // FUN_06cf3ce0
+    Guided* const Obj = new Guided();                           // FUN_06cf3ce0
 
     Archetype::Equipment* const Arch = const_cast<Archetype::Equipment*>(Rec.Arch);
     Arch->load();
@@ -956,7 +956,7 @@ void StarSystem::create_guided(FServerLaunchRecord const& Rec)
     CGuided::CreateParms Parms;
     Parms.Id = Id;
     Parms.ObjDb = this;
-    Parms.OwnerPlayer = 0u;
+    Parms.OwnerPlayer = 0;
     Parms.Pos = Rec.Position;
     Parms.Orient = Rec.Orientation;
     Parms.Velocity = Rec.Velocity;
@@ -982,7 +982,7 @@ void StarSystem::create_guided(FServerLaunchRecord const& Rec)
     Info.TargetSubObjId = Rec.TargetSubId;
     Info.Pad26 = 0;
     Info.ArchetypeNickname = Arch->get_id();
-    Info.OwnerPlayer = 0u;
+    Info.OwnerPlayer = 0;
     Info.OwnerId = Rec.OwnerId;
     Info.SubObjId = Rec.EquipId;
     Info.Pad36 = 0;
@@ -1021,7 +1021,7 @@ void StarSystem::create_guided(FServerLaunchRecord const& Rec)
 // its own rounds from the FIREWEAPON notify (FUN_06d0e2e0).
 void StarSystem::create_bullet(FServerBulletRecord const& Rec)
 {
-    ::Bullet* const Obj = new ::Bullet();
+    Bullet* const Obj = new Bullet();
 
     Archetype::Munition* const Arch = const_cast<Archetype::Munition*>(Rec.Arch);
     Arch->load();
@@ -1032,15 +1032,15 @@ void StarSystem::create_bullet(FServerBulletRecord const& Rec)
 
     // Every field is written here; retail inlines the ctor away.
     CProjectile::CreateParms Parms;
-    Parms.Id = 0u;
+    Parms.Id = 0;
     Parms.ObjDb = this;
-    Parms.OwnerPlayer = 0u;
+    Parms.OwnerPlayer = 0;
     Parms.HitPts = -1.0f;
     Parms.Pos = Rec.Position;
     Parms.Orient = Rec.Orientation;
     Parms.Velocity = Rec.Velocity;
     Parms.AngularVelocity = Vector{0.0f, 0.0f, 0.0f};
-    Parms.Pad58 = 0u;
+    Parms.Pad58 = 0;
     Parms.OwnerId = Rec.OwnerId;
     // Rec.EquipId is not read.
 
@@ -1134,41 +1134,41 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
 
     // FUN_06d0a770's values: VibeId -1, the accessory ids (+0x74..+0x93) not written.
     CSolar::CreateParms Parms;
-    Parms.Pad58 = 0u;
-    Parms.DockingBaseId = 0u;
-    Parms.VibeId = 0xffffffffu;
-    Parms.SpaceCostume.PartIds[0] = 0u;
-    Parms.SpaceCostume.PartIds[1] = 0u;
-    Parms.SpaceCostume.PartIds[2] = 0u;
-    Parms.SpaceCostume.PartIds[3] = 0u;
+    Parms.Pad58 = 0;
+    Parms.DockingBaseId = 0;
+    Parms.VibeId = 0xffffffff;
+    Parms.SpaceCostume.PartIds[0] = 0;
+    Parms.SpaceCostume.PartIds[1] = 0;
+    Parms.SpaceCostume.PartIds[2] = 0;
+    Parms.SpaceCostume.PartIds[3] = 0;
     Parms.SpaceCostume.AccessoryCount = 0;
-    Parms.VoiceId = 0u;
+    Parms.VoiceId = 0;
 
     Parms.NicknameSrc.clear();
-    Parms.VisitValue = 0u;
+    Parms.VisitValue = 0;
     reinterpret_cast<ID_String&>(Parms.ParentNicknameId).clear();
-    Parms.bDestructible = 0u;
-    Parms.bDynamic = 0u;
-    Parms.DestSystem = 0u;
+    Parms.bDestructible = 0;
+    Parms.bDynamic = 0;
+    Parms.DestSystem = 0;
     reinterpret_cast<ID_String&>(Parms.DestGateId).clear();
-    Parms.PrevRing = 0u;
-    Parms.NextRing = 0u;
-    Parms.TradelaneSpaceNameId = 0u;
+    Parms.PrevRing = 0;
+    Parms.NextRing = 0;
+    Parms.TradelaneSpaceNameId = 0;
     Parms.AtmosphereRange = 0.0f;
-    Parms.DockWithBaseId = 0u;
+    Parms.DockWithBaseId = 0;
 
-    Parms.HitPts = static_cast<float>(Req.HitPts);
+    Parms.HitPts = (float)Req.HitPts;
     Parms.Id = Req.ObjId;
     Parms.ObjDb = this;
     Parms.Pos = Req.Position;
-    Parms.OwnerPlayer = 0u;
+    Parms.OwnerPlayer = 0;
     Server_QuatToMatrix(Parms.Orient, Req.Orientation);            // DAT_06d8da08 vt +0x54
 
     // Req.DockingBaseId feeds both DockingBaseId and DockWithBaseId.
     Parms.VisitValue = Req.VisitValue;
     Parms.DockingBaseId = Req.DockingBaseId;
     Parms.DockWithBaseId = Req.DockingBaseId;
-    Parms.VibeId = static_cast<unsigned int>(Req.VibeGroupId);
+    Parms.VibeId = (unsigned int)Req.VibeGroupId;
     Parms.SpaceCostume.PartIds[0] = Req.CostumeHead;
     Parms.VoiceId = Req.VoiceId;
     Parms.SpaceCostume.PartIds[1] = Req.CostumeBody;
@@ -1181,18 +1181,18 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
 
     // VC6's vector operator= into the still-empty Equipment: the reallocating branch for a
     // non-empty source. Loadout::Get's result is not tested.
-    if (Req.LoadoutId != 0u)
+    if (Req.LoadoutId != 0)
     {
         Loadout::Map const* const Map = Loadout::Get(Req.LoadoutId);
-        int const Count = static_cast<int>(Map->Items.size());
+        int const Count = (int)Map->Items.size();
         if (Count > 0)
         {
             EquipDesc* const Block =
-                static_cast<EquipDesc*>(::operator new(static_cast<size_t>(Count) * sizeof(EquipDesc)));
+                static_cast<EquipDesc*>(::operator new((size_t)Count * sizeof(EquipDesc)));
             EquipDesc* Dest = Block;
             for (int Index = 0; Index < Count; ++Index)
             {
-                new (Dest) EquipDesc(Map->Items[static_cast<size_t>(Index)]);
+                new (Dest) EquipDesc(Map->Items[(size_t)Index]);
                 ++Dest;
             }
             Parms.Equipment.Begin = Block;
@@ -1205,11 +1205,11 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
     Parms.ArchGroupDescs = Req.CollisionGroups;
 
     Parms.NicknameSrc = Req.NicknameSrc;
-    Parms.bDestructible = 1u;
+    Parms.bDestructible = 1;
     Parms.bDynamic = Req.bDynamic;
     Cs->init(Parms);
 
-    if ((Req.MarkPlayerId & 0x3fffffffu) != 0u)
+    if ((Req.MarkPlayerId & 0x3fffffff) != 0)
         Wrapper->mark_for_player(Req.MarkPlayerId, 1);
 
     Wrapper->enter_system(this, nullptr);
@@ -1218,7 +1218,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
     Solars.append(Wrapper);
 
     // The spatial partition's single add, with the record load() bulk-adds.
-    ISpatialPartition* const Bucket = GetBucket(0xfdffu);
+    ISpatialPartition* const Bucket = GetBucket(0xfdff);
     if (Bucket != nullptr)
     {
         CObject* const BucketRaw = Wrapper->Object;
@@ -1254,7 +1254,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
     CShipCreateInfo Copy(static_cast<CShipCreateInfo const&>(Req));
 
     CShip* Cs = nullptr;
-    if (Copy.OwnerPlayer != 0u && SinglePlayer())
+    if (Copy.OwnerPlayer != 0 && SinglePlayer())
     {
         // Single player: the client's own ship already exists; find it by the request's id
         // (not the copy's).
@@ -1276,21 +1276,21 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
         // FUN_06d0a770's values (see create_solar), then the CShip tail. The CEqObj tail
         // +0xb8 .. +0xe4 is stack garbage in retail; CShip::init does not read it.
         CShip::CreateParms Parms;
-        Parms.Pad58 = 0u;
-        Parms.DockingBaseId = 0u;
-        Parms.VibeId = 0xffffffffu;
-        Parms.SpaceCostume.PartIds[0] = 0u;
-        Parms.SpaceCostume.PartIds[1] = 0u;
-        Parms.SpaceCostume.PartIds[2] = 0u;
-        Parms.SpaceCostume.PartIds[3] = 0u;
+        Parms.Pad58 = 0;
+        Parms.DockingBaseId = 0;
+        Parms.VibeId = 0xffffffff;
+        Parms.SpaceCostume.PartIds[0] = 0;
+        Parms.SpaceCostume.PartIds[1] = 0;
+        Parms.SpaceCostume.PartIds[2] = 0;
+        Parms.SpaceCostume.PartIds[3] = 0;
         Parms.SpaceCostume.AccessoryCount = 0;
-        Parms.VoiceId = 0u;
-        Parms.FieldE8 = 0u;
-        Parms.GroupNameId = 0u;
-        Parms.Rank = 0u;
-        Parms.bUsingTradelane = 0u;
+        Parms.VoiceId = 0;
+        Parms.FieldE8 = 0;
+        Parms.GroupNameId = 0;
+        Parms.Rank = 0;
+        Parms.bUsingTradelane = 0;
 
-        Parms.HitPts = static_cast<float>(Copy.HitPts);
+        Parms.HitPts = (float)Copy.HitPts;
         Parms.OwnerPlayer = Copy.OwnerPlayer;
         Parms.Id = Copy.ObjId;
         Parms.Pos = Copy.Position;
@@ -1298,7 +1298,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
         Server_QuatToMatrix(Parms.Orient, Copy.Orientation);
         Parms.Velocity = Copy.Velocity;
         Parms.AngularVelocity = Copy.AngularVelocity;
-        Parms.VibeId = static_cast<unsigned int>(Copy.VibeGroupId);
+        Parms.VibeId = (unsigned int)Copy.VibeGroupId;
         Parms.bUsingTradelane = Copy.bUsingTradelane;
         Parms.SpaceCostume.PartIds[0] = Copy.CostumeHead;
         Parms.VoiceId = Copy.VoiceId;
@@ -1312,18 +1312,18 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
             Parms.SpaceCostume.AccessoryIds[Index] = Copy.CostumeAccessory[Index];
 
         // As in create_solar; no test on Loadout::Get.
-        if (Copy.LoadoutId != 0u)
+        if (Copy.LoadoutId != 0)
         {
             Loadout::Map const* const Map = Loadout::Get(Copy.LoadoutId);
-            int const Count = static_cast<int>(Map->Items.size());
+            int const Count = (int)Map->Items.size();
             if (Count > 0)
             {
                 EquipDesc* const Block =
-                    static_cast<EquipDesc*>(::operator new(static_cast<size_t>(Count) * sizeof(EquipDesc)));
+                    static_cast<EquipDesc*>(::operator new((size_t)Count * sizeof(EquipDesc)));
                 EquipDesc* Dest = Block;
                 for (int Index = 0; Index < Count; ++Index)
                 {
-                    new (Dest) EquipDesc(Map->Items[static_cast<size_t>(Index)]);
+                    new (Dest) EquipDesc(Map->Items[(size_t)Index]);
                     ++Dest;
                 }
                 Parms.Equipment.Begin = Block;
@@ -1340,7 +1340,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
         Cs->init(Parms);
 
         // The owner's player group id into CShip::GroupId.
-        if (Copy.OwnerPlayer != 0u)
+        if (Copy.OwnerPlayer != 0)
         {
             CPlayerGroup* const Group =
                 Players[Copy.OwnerPlayer].group_ptr;
@@ -1356,7 +1356,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
     State.EquipIds = Req.EquipIds;
     State.Data = Req.EquipStateData;
 
-    if ((Req.MarkPlayerId & 0x3fffffffu) != 0u)
+    if ((Req.MarkPlayerId & 0x3fffffff) != 0)
         Wrapper->mark_for_player(Req.MarkPlayerId, 1);
 
     Wrapper->enter_system(this, nullptr);
@@ -1364,7 +1364,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
 
     Ships.append(Wrapper);
 
-    if (!SinglePlayer() || Copy.OwnerPlayer == 0u)
+    if (!SinglePlayer() || Copy.OwnerPlayer == 0)
         Cs->enable_collisions_r(true);
 
     // Every player of this system but the owner.
@@ -1446,7 +1446,7 @@ void StarSystem::explode(ExplosionDamageEvent const& Blast)
     // Reserve only for a non-zero count; a negative count clamps to 0.
     std::vector<CObject*> Roots;
     if (Count != 0)
-        Roots.reserve(Count < 0 ? 0u : static_cast<size_t>(Count));
+        Roots.reserve(Count < 0 ? 0 : (size_t)Count);
 
     // Parts of the skipped collision group are left out; the rest go in by root.
     for (int Index = 0; Index < Count; ++Index) {
@@ -1569,7 +1569,7 @@ void StarSystem::sp_obj_update(SSPObjUpdateInfo const& Info, unsigned int Sessio
     Rec.objectID = Info.ObjectId;
     Rec.orientation = Info.Orientation;
     Rec.position = Info.Position;
-    Rec.timestamp = static_cast<float>(Info.Timestamp);
+    Rec.timestamp = (float)Info.Timestamp;
     std::memcpy(&Rec.throttle, &Info.ThrottleBits, sizeof(Rec.throttle));
     Rec.state = Info.State;
 
@@ -1606,10 +1606,10 @@ unsigned int StarSystem::scan_objects(unsigned int* OutIds, unsigned int MaxCoun
     unsigned int Count = 0;
 
     // Ships first.
-    if ((TypeMask & OBJ_SHIP_MASK) != 0u)
+    if ((TypeMask & OBJ_SHIP_MASK) != 0)
         Count = Ships.collect_in_sphere(OutIds, MaxCount, Pos, Radius, TypeMask);
 
-    if ((TypeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0u)
+    if ((TypeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
         return Count;
 
     // A radius that is not strictly positive walks the solar list instead of the spatial
@@ -1620,7 +1620,7 @@ unsigned int StarSystem::scan_objects(unsigned int* OutIds, unsigned int MaxCoun
         return Count;
     }
 
-    ISpatialPartition* const Bucket = GetBucket(0xfdffu);
+    ISpatialPartition* const Bucket = GetBucket(0xfdff);
     if (Bucket == nullptr)
         return Count;
 
@@ -1635,8 +1635,8 @@ unsigned int StarSystem::scan_objects(unsigned int* OutIds, unsigned int MaxCoun
         unsigned int Count;
         IObjRW* Data[0x800];
     } Found;
-    Found.Capacity = 0x800u;
-    Found.Count = 0u;
+    Found.Capacity = 0x800;
+    Found.Count = 0;
     // ISpatialPartition +0x1c (sphere query); the stack result has the layout of
     // FSpatialQueryResult.
     Bucket->QuerySphere(&Sphere,
@@ -1651,7 +1651,7 @@ unsigned int StarSystem::scan_objects(unsigned int* OutIds, unsigned int MaxCoun
         unsigned int HitType;
         if (Hit->get_type(HitType) != 0)
             continue;
-        if ((HitType & TypeMask) == 0u)
+        if ((HitType & TypeMask) == 0)
             continue;
         OutIds[Count] = Hit->get_id();
         ++Count;
@@ -1716,7 +1716,7 @@ void StarSystem::send_changed_affiliations()
 // later duplicate of each item, as retail does.
 void StarSystem::update_near_ships(float Step)
 {
-    ISpatialPartition* const Bucket = GetBucket(0xfdffu);
+    ISpatialPartition* const Bucket = GetBucket(0xfdff);
     if (Bucket == nullptr)
         return;
 
@@ -1760,7 +1760,7 @@ void StarSystem::update_near_ships(float Step)
 
     if (Scan.Count > 1)
     {
-        int const Count = static_cast<int>(Scan.Count);
+        int const Count = (int)Scan.Count;
         int Kept = 0;
         for (int Index = 0; Index < Count; ++Index)
         {
@@ -1778,7 +1778,7 @@ void StarSystem::update_near_ships(float Step)
             Scan.Items[Kept] = Scan.Items[Index];
             ++Kept;
         }
-        Scan.Count = static_cast<unsigned int>(Kept);
+        Scan.Count = (unsigned int)Kept;
     }
 
     for (unsigned int Index = 0; Index < Scan.Count; ++Index)
@@ -1803,10 +1803,10 @@ void StarSystem::update_near_ships(float Step)
 unsigned int StarSystem::update(float Dt)
 {
     float Step = Dt;
-    if (!SinglePlayer() && static_cast<double>(Step) > 0.2)
+    if (!SinglePlayer() && (double)Step > 0.2)
         Step = 0.2f;
 
-    const double Target = static_cast<double>(Dt);
+    const double Target = (double)Dt;
     unsigned int Iterations = 0;
 
     if (Target > 0.0)
@@ -1815,7 +1815,7 @@ unsigned int StarSystem::update(float Dt)
         float CurStep = Step;
         do
         {
-            Accum = static_cast<double>(CurStep) + Accum;   // a double add
+            Accum = (double)CurStep + Accum;   // a double add
             ++Iterations;
 
             // Every FUN_06cf4f40 call gets the block at +0xe8 as the deferred list.
@@ -1966,8 +1966,8 @@ unsigned int StarSystem::update(float Dt)
                 process_collisions();
             }
 
-            if (Target - Accum < static_cast<double>(CurStep))
-                CurStep = static_cast<float>(Target - Accum);
+            if (Target - Accum < (double)CurStep)
+                CurStep = (float)(Target - Accum);
         } while (Accum < Target);
     }
 
@@ -1990,7 +1990,7 @@ unsigned int StarSystem::update(float Dt)
 // FUN_06d0c6d0: solars only.
 void StarSystem::add_docking_solar(GameObject* Obj)
 {
-    if ((Obj->get_type_bits() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0u)
+    if ((Obj->get_type_bits() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
         return;
     DockingSolars.append(Obj);
 }
@@ -2032,7 +2032,7 @@ GameObject* StarSystem::find_solar(unsigned int const* NicknameId) const
 // FUN_06d0c840: the lists in retail's order, first hit wins. Beams (+0x84) is not searched.
 GameObject* StarSystem::find_object(unsigned int Id)
 {
-    if ((Id & 0x3fffffffu) == 0)
+    if ((Id & 0x3fffffff) == 0)
         return nullptr;
     FSystemListNode* Node = Ships.find_by_id(Id);
     if (Node == nullptr)
@@ -2054,9 +2054,9 @@ GameObject* StarSystem::find_object(unsigned int Id)
 // one list.
 GameObject* StarSystem::find_object(unsigned int Id, unsigned int TypeMask)
 {
-    if ((Id & 0x3fffffffu) == 0)
+    if ((Id & 0x3fffffff) == 0)
         return nullptr;
-    if (TypeMask == 0xffffffffu)
+    if (TypeMask == 0xffffffff)
         return find_object(Id);
 
     ObjectList* List = nullptr;
@@ -2097,7 +2097,7 @@ void StarSystem::complete_dock(GameObject* ShipObj, GameObject* Dock)
         if (Node == nullptr)
             break;
         GameObject* const Obj = Node->Data;
-        if (Obj->csimple()->OwnerPlayer != 0u)
+        if (Obj->csimple()->OwnerPlayer != 0)
             continue;
         CObject* const Raw = (Obj != nullptr) ? Obj->Object : nullptr;
         CEqObj* const Other = ObjectCast<CEqObj>(Raw, CObject::ClassShip);
@@ -2134,10 +2134,10 @@ void StarSystem::complete_dock(GameObject* ShipObj, GameObject* Dock)
 
     DockingShip->DockedObjId = Dock->get_id();
 
-    if (ShipObj->csimple()->OwnerPlayer != 0u)
+    if (ShipObj->csimple()->OwnerPlayer != 0)
     {
         // A jump gate / jump hole protects the player's ship while it goes through.
-        if ((Dock->get_type_bits() & OBJ_JUMP_GATE) == 0u && (Dock->get_type_bits() & OBJ_JUMP_HOLE) == 0u)
+        if ((Dock->get_type_bits() & OBJ_JUMP_GATE) == 0 && (Dock->get_type_bits() & OBJ_JUMP_HOLE) == 0)
             return;
 
         FInvincibility Cmd;
@@ -2163,7 +2163,7 @@ void StarSystem::complete_dock(GameObject* ShipObj, GameObject* Dock)
 
     // A gate or hole gives the ship 12 seconds to go through.
     Cs->enable_collisions_r(false);
-    if ((Dock->get_type_bits() & OBJ_JUMP_GATE) != 0u || (Dock->get_type_bits() & OBJ_JUMP_HOLE) != 0u)
+    if ((Dock->get_type_bits() & OBJ_JUMP_GATE) != 0 || (Dock->get_type_bits() & OBJ_JUMP_HOLE) != 0)
         DockingShip->DockExitTimer = 12.0f;                // .rdata:06d67cc0
     else
         DockingShip->DockExitTimer = 0.0f;
@@ -2172,23 +2172,23 @@ void StarSystem::complete_dock(GameObject* ShipObj, GameObject* Dock)
 // FUN_06d0cc00. See server_sysdb.h.
 void StarSystem::arrive_ship(GameObject* Obj, GameObject* JumpObj, Vector const& Pos, Matrix const& Orient)
 {
-    unsigned int Bits = 0u;
+    unsigned int Bits = 0;
     if (JumpObj != nullptr)
         Bits = JumpObj->get_type_bits();
 
     // OwnerPlayer read unguarded.
-    if (Obj->csimple()->OwnerPlayer == 0u)
+    if (Obj->csimple()->OwnerPlayer == 0)
     {
         // Handed on without a null test.
         CObject* const Raw = (Obj != nullptr) ? Obj->Object : nullptr;
         CShip* const Cs = ObjectCast<CShip>(Raw, CObject::ClassShip);
 
-        if ((Bits & OBJ_JUMP_GATE) != 0u || (Bits & OBJ_JUMP_HOLE) != 0u)
+        if ((Bits & OBJ_JUMP_GATE) != 0 || (Bits & OBJ_JUMP_HOLE) != 0)
         {
             // Retail passes Obj itself as the jump object.
             Cs->jump_in(static_cast<IObjRW*>(Obj), Pos, Orient, 0.5f);
         }
-        else if ((Bits & OBJ_AIRLOCK_GATE) != 0u)
+        else if ((Bits & OBJ_AIRLOCK_GATE) != 0)
         {
             Cs->airlock_in(Pos, Orient);
         }
@@ -2240,7 +2240,7 @@ void StarSystem::collect_dockable_solars(std::list<GameObject*>& Out, unsigned i
 // FUN_06d0cee0. See server_sysdb.h.
 void StarSystem::launch(GameObject* ShipObj, GameObject* Dock, int DockPortIndex)
 {
-    if (ShipObj->csimple()->OwnerPlayer != 0u)
+    if (ShipObj->csimple()->OwnerPlayer != 0)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x9f2,
@@ -2402,7 +2402,7 @@ void StarSystem::munition_collision(SSPMunitionCollisionInfo const& Info)
 
     // GetEquipment's result is not tested in retail.
     FMunitionImpact Impact;
-    Impact.ShooterId = 0u;
+    Impact.ShooterId = 0;
     Impact.Munition = nullptr;
     Impact.SubObjId = SUBOBJ_ID_NONE;
     Archetype::Equipment* const MunitionArch = Archetype::GetEquipment(Info.ProjectileArchId);
@@ -2472,7 +2472,7 @@ void StarSystem::collision_damage(FCollisionDamage const& Rec, GameObject* Targe
     Hit.InflictorId = Rec.SourceId;
     Hit.SubObjId = Rec.TargetSubObjId;
     Hit.Damage = Rec.Damage;
-    Hit.Field_0x0c = static_cast<unsigned char>(reinterpret_cast<uintptr_t>(&Rec) & 0xffu);
+    Hit.Field_0x0c = (unsigned char)(reinterpret_cast<uintptr_t>(&Rec) & 0xff);
 
     // Collision; the owner player read through the narrowing without a null test.
     DamageList Damage;
@@ -2511,7 +2511,7 @@ bool StarSystem::activate_object(GameObject* Obj, bool bOn, unsigned int Index)
     // The pad bytes are never written.
     PayloadServerActivateObject Rec;
     Rec.objectID = Obj->get_id();
-    Rec.activate = static_cast<unsigned char>(bOn);
+    Rec.activate = (unsigned char)bOn;
     Rec.activateParam = Index;
 
     SystemPlayerNode* const Sentinel = PlayerListHead;
@@ -2519,7 +2519,7 @@ bool StarSystem::activate_object(GameObject* Obj, bool bOn, unsigned int Index)
     {
         if (Solar == nullptr && !Node->View.is_object_visible(Obj))
             continue;
-        ::g_pClientInterface->SendServerActivateObject(Node->View.PlayerId, Rec);
+        g_pClientInterface->SendServerActivateObject(Node->View.PlayerId, Rec);
     }
 
     return true;
@@ -2535,8 +2535,8 @@ void StarSystem::spawn_mined_loot(Vector const& Pos, unsigned int ContainerArchI
     Rec.HitPts = 0.0f;
     Rec.ContentsHitPts = 0.0f;
     Rec.Count = 0;
-    Rec.MarkForPlayer = 0u;
-    Rec.NameId = 0u;
+    Rec.MarkForPlayer = 0;
+    Rec.NameId = 0;
     Rec.bCanAiTractor = 1;
     Rec.bMission = 0;
 
@@ -2552,7 +2552,7 @@ void StarSystem::spawn_mined_loot(Vector const& Pos, unsigned int ContainerArchI
 
     // A zero or unknown container falls back to the contents' loot appearance.
     Archetype::Equipment* Container = nullptr;
-    if (ContainerArchId != 0u)
+    if (ContainerArchId != 0)
         Container = Archetype::GetEquipment(ContainerArchId);
     if (Container == nullptr)
     {
@@ -2573,7 +2573,7 @@ void StarSystem::spawn_mined_loot(Vector const& Pos, unsigned int ContainerArchI
 
     Rec.AngularVelocity = random_inside_sphere(3.0f);
 
-    create_loot(0u, 3, &Rec, 1);                                    // FUN_06d08a40
+    create_loot(0, 3, &Rec, 1);                                    // FUN_06d08a40
 }
 
 // StarSystem::send_comm -- FUN_06d0db30. With no sender (id & 0x3fffffff == 0) every valid
@@ -2587,7 +2587,7 @@ void StarSystem::send_comm(unsigned int SenderId, unsigned int ReceiverId, unsig
 {
     bool bNoSender = false;
     Vector SenderPos = {};
-    if ((SenderId & 0x3fffffffu) == 0) {
+    if ((SenderId & 0x3fffffff) == 0) {
         bNoSender = true;
     } else {
         GameObject* const Sender = find_object(SenderId);
@@ -2625,11 +2625,11 @@ void StarSystem::send_comm(unsigned int SenderId, unsigned int ReceiverId, unsig
         if (Ship == nullptr)
             continue;
         Vector const& Pos = Ship->get_position();
-        double const Dx = static_cast<double>(Pos.x) - static_cast<double>(SenderPos.x);
-        double const Dy = static_cast<double>(Pos.y) - static_cast<double>(SenderPos.y);
-        double const Dz = static_cast<double>(Pos.z) - static_cast<double>(SenderPos.z);
+        double const Dx = (double)Pos.x - (double)SenderPos.x;
+        double const Dy = (double)Pos.y - (double)SenderPos.y;
+        double const Dz = (double)Pos.z - (double)SenderPos.z;
         double const DistSq = (Dz * Dz + Dx * Dx) + Dy * Dy;
-        if (DistSq > static_cast<double>(1.0e8f))
+        if (DistSq > (double)1.0e8f)
             continue;
         Node->View.send_comm(SenderId, ReceiverId, VoiceId, Cost,
                              CaptionIds, TextIds, TextCount, PermutationIds, Duration);
@@ -2758,7 +2758,7 @@ IObjRW* __thiscall StarSystem::GetNext(void* IterState)
 void StarSystem::notify_go_tradelane(unsigned int ShipId, unsigned int EntranceId,
                                      unsigned int ExitId, bool bFastExit, float Speed)
 {
-    unsigned int SkipPlayer = 0u;
+    unsigned int SkipPlayer = 0;
     FSystemListNode* Node = nullptr;
     for (;;)
     {
@@ -2781,7 +2781,7 @@ void StarSystem::notify_go_tradelane(unsigned int ShipId, unsigned int EntranceI
             continue;
         }
 
-        if (Obj->csimple()->OwnerPlayer != 0u)
+        if (Obj->csimple()->OwnerPlayer != 0)
             continue;
         CObject* const Raw = Obj->Object;
         CEqObj* const Ship = ObjectCast<CEqObj>(Raw, CObject::ClassShip);
@@ -2791,11 +2791,11 @@ void StarSystem::notify_go_tradelane(unsigned int ShipId, unsigned int EntranceI
         // Byte +3 is never written.
         FBehaviorTradelaneEvent Payload;
         Payload.EntranceId = EntranceId;
-        Payload.bFastExit = static_cast<unsigned char>(bFastExit);
+        Payload.bFastExit = (unsigned char)bFastExit;
         Payload.Speed = Speed;
-        Payload.bExitRequested = 0u;
-        Payload.bEnteringLane = 1u;
-        Payload.Field_0x08 = 0u;
+        Payload.bExitRequested = 0;
+        Payload.bEnteringLane = 1;
+        Payload.Field_0x08 = 0;
         Payload.ExitId = ExitId;
         Payload.ShipId = ShipId;
         FBehaviorManagerEvent LaneEvent;
@@ -2827,7 +2827,7 @@ void StarSystem::notify_go_tradelane(unsigned int ShipId, unsigned int EntranceI
 void StarSystem::notify_stop_tradelane(unsigned int ShipId, unsigned int EntranceId,
                                        unsigned int ExitId)
 {
-    unsigned int SkipPlayer = 0u;
+    unsigned int SkipPlayer = 0;
     FSystemListNode* Node = nullptr;
     for (;;)
     {
@@ -2849,7 +2849,7 @@ void StarSystem::notify_stop_tradelane(unsigned int ShipId, unsigned int Entranc
                 static_cast<CShip*>(Raw)->use_tradelane(false);
         }
 
-        if (Obj->csimple()->OwnerPlayer != 0u)
+        if (Obj->csimple()->OwnerPlayer != 0)
             continue;
         if (Obj->is_destroyed())
             continue;
@@ -2861,12 +2861,12 @@ void StarSystem::notify_stop_tradelane(unsigned int ShipId, unsigned int Entranc
         // The "left the lane" form; byte +3 is never written.
         FBehaviorTradelaneEvent Payload;
         Payload.EntranceId = EntranceId;
-        Payload.bFastExit = 0u;
+        Payload.bFastExit = 0;
         Payload.Speed = 0.0f;
-        Payload.ExitId = 0u;
-        Payload.bEnteringLane = 0u;
-        Payload.bExitRequested = 0u;
-        Payload.Field_0x08 = 0u;
+        Payload.ExitId = 0;
+        Payload.bEnteringLane = 0;
+        Payload.bExitRequested = 0;
+        Payload.Field_0x08 = 0;
         Payload.ShipId = ShipId;
         FBehaviorManagerEvent LaneEvent;
         LaneEvent.Type = FBehaviorManagerEvent::kEventTradelane;
@@ -2900,7 +2900,7 @@ void StarSystem::notify_fire_weapon(unsigned int const& ObjId, std::vector<unsig
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Player = Head->Next; Player != Head; Player = Player->Next)
     {
-        if (Player->View.PlayerId == static_cast<unsigned int>(SourceClient))
+        if (Player->View.PlayerId == (unsigned int)SourceClient)
             continue;
         if (!Player->View.is_object_id_visible(ObjId))
             continue;
@@ -2922,7 +2922,7 @@ void StarSystem::notify_activate_equip(unsigned int const& ObjId, unsigned short
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Node = Head->Next; Node != Head; Node = Node->Next)
     {
-        if (Node->View.PlayerId == static_cast<unsigned int>(SourceClient))
+        if (Node->View.PlayerId == (unsigned int)SourceClient)
             continue;
         if (!Node->View.is_object_id_visible(ObjId))
             continue;
@@ -2941,7 +2941,7 @@ void StarSystem::notify_cruise(unsigned int const& ObjId, bool bEngage, bool bAr
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Node = Head->Next; Node != Head; Node = Node->Next)
     {
-        if (Node->View.PlayerId == static_cast<unsigned int>(SourceClient))
+        if (Node->View.PlayerId == (unsigned int)SourceClient)
             continue;
         if (!Node->View.is_object_id_visible(ObjId))
             continue;
@@ -2959,7 +2959,7 @@ void StarSystem::notify_thrusters(unsigned int const& ObjId, bool bActivate, int
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Node = Head->Next; Node != Head; Node = Node->Next)
     {
-        if (Node->View.PlayerId == static_cast<unsigned int>(SourceClient))
+        if (Node->View.PlayerId == (unsigned int)SourceClient)
             continue;
         if (!Node->View.is_object_id_visible(ObjId))
             continue;
@@ -2981,18 +2981,18 @@ void StarSystem::notify_set_target(unsigned int const& ObjId, unsigned short con
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Node = Head->Next; Node != Head; Node = Node->Next)
     {
-        if (Node->View.PlayerId == static_cast<unsigned int>(SourceClient))
+        if (Node->View.PlayerId == (unsigned int)SourceClient)
             continue;
         if (Obj == nullptr)
             continue;
-        unsigned int Type = 0u;
+        unsigned int Type = 0;
         Obj->get_type(Type);
-        if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0u && !Node->View.is_object_visible(Obj))
+        if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && !Node->View.is_object_visible(Obj))
             continue;
         XSetTarget Record = {};
         Record.ObjectId = ObjId;
         Record.SubObjId = SubObjId;
-        Record.TargetObjectId = (Target != nullptr) ? Target->get_id() : 0u;
+        Record.TargetObjectId = (Target != nullptr) ? Target->get_id() : 0;
         Record.TargetSubObjId = SubTarget;
         g_pClientInterface->SendCommonSetTarget(Node->View.PlayerId, Record);
     }
@@ -3028,14 +3028,14 @@ void StarSystem::send_tractor_objects(unsigned int const& SkipPlayerId, XTractor
         Msg.ObjectId = Info.ObjectId;
         Msg.TractorEquipId = Info.TractorEquipId;
 
-        int const Count = static_cast<int>(Info.TargetIds.size());
+        int const Count = (int)Info.TargetIds.size();
         for (int Index = 0; Index < Count; ++Index)
         {
             if (Node->View.is_object_id_visible(Info.TargetIds[Index]))
                 Msg.TargetIds.push_back(Info.TargetIds[Index]);
         }
 
-        ::g_pClientInterface->SendCommonTractorObjects(Node->View.PlayerId, Msg);
+        g_pClientInterface->SendCommonTractorObjects(Node->View.PlayerId, Msg);
     }
 }
 
@@ -3196,7 +3196,7 @@ void StarSystem::remove_cargo(GameObject* Obj, unsigned short EquipId, int Count
     // OwnerPlayer read unguarded; the player's copy loses the items without the notify.
     unsigned int const SessionId = Obj->csimple()->OwnerPlayer;
     unsigned int const ObjId = Obj->get_id();
-    if (SessionId != 0u && Players.is_valid_ship_owner(SessionId, ObjId))
+    if (SessionId != 0 && Players.is_valid_ship_owner(SessionId, ObjId))
         Players[SessionId].remove_equipment(EquipId, Count, /*bNotify*/false);
 
     for (SystemPlayerNode* Node = PlayerListHead->Next;
@@ -3237,11 +3237,11 @@ void StarSystem::tractor_loot(::Loot* LootObj, EqObj* Ship, unsigned int Space, 
         if (CommodityArch->get_decay_per_second() > 0.0f && Take == Units)
         {
             // x87: the difference stays at extended precision until the final float store.
-            double Remaining = static_cast<double>(Cl->ContentsHitPts) -
-                               static_cast<double>(LootObj->DecayAccum);
+            double Remaining = (double)Cl->ContentsHitPts -
+                               (double)LootObj->DecayAccum;
             if (!(Remaining > 0.0))
                 Remaining = 0.0;
-            Health = static_cast<float>(Remaining / static_cast<double>(Contents->HitPts));
+            Health = (float)(Remaining / (double)Contents->HitPts);
         }
     }
 
@@ -3259,14 +3259,14 @@ void StarSystem::tractor_loot(::Loot* LootObj, EqObj* Ship, unsigned int Space, 
 
     // The inlined constructor's defaults, then overwritten field by field.
     PayloadServerItemTractored Tractored;
-    Tractored.lootID = 0u;
-    Tractored.shipID = 0u;
+    Tractored.lootID = 0;
+    Tractored.shipID = 0;
     Tractored.tractorEquipID = SUBOBJ_ID_NONE;
     Tractored.unitsTaken = 0;
     Tractored.lootID = LootObj->get_id();
     Tractored.shipID = Ship->get_id();
     Tractored.tractorEquipID = TractorId;
-    Tractored.unitsTaken = static_cast<unsigned short>(Take);
+    Tractored.unitsTaken = (unsigned short)Take;
 
     // Every player that sees the ship.
     for (SystemPlayerNode* Node = PlayerListHead->Next;
@@ -3274,7 +3274,7 @@ void StarSystem::tractor_loot(::Loot* LootObj, EqObj* Ship, unsigned int Space, 
     {
         if (!Node->View.is_object_id_visible(Tractored.shipID))
             continue;
-        ::g_pClientInterface->SendServerItemTractored(Node->View.PlayerId, Tractored);
+        g_pClientInterface->SendServerItemTractored(Node->View.PlayerId, Tractored);
     }
 
     // Part of the stack: the rest stays in space.
@@ -3298,7 +3298,7 @@ void StarSystem::tractor_loot(::Loot* LootObj, EqObj* Ship, unsigned int Space, 
     unsigned int const ShipId = Ship->get_id();
     LootObj->destroy(DESTROY_TRACTORED, ShipId);
 
-    Cl->Units = 0u;
+    Cl->Units = 0;
 }
 
 // FUN_06d0efe0. See server_sysdb.h for the map.
@@ -3308,21 +3308,21 @@ void StarSystem::use_item(GameObject* Obj, unsigned short EquipId, int Count)
     unsigned int const OwnerPlayer = Obj->csimple()->OwnerPlayer;
     unsigned int const ObjId = Obj->get_id();
 
-    if (OwnerPlayer != 0u && Players.is_valid_ship_owner(OwnerPlayer, ObjId))
+    if (OwnerPlayer != 0 && Players.is_valid_ship_owner(OwnerPlayer, ObjId))
         Players[OwnerPlayer].remove_equipment(EquipId, Count, false);
 
     // get_id() is called again here.
     PayloadServerUseItem Rec;
     Rec.objectID = Obj->get_id();
     Rec.equipID = EquipId;
-    Rec.count = static_cast<unsigned short>(Count);
+    Rec.count = (unsigned short)Count;
 
     for (SystemPlayerNode* Node = PlayerListHead->Next;
          Node != PlayerListHead; Node = Node->Next)
     {
         if (!Node->View.is_object_id_visible(Rec.objectID))
             continue;
-        ::g_pClientInterface->SendServerUseItem(Node->View.PlayerId, Rec);
+        g_pClientInterface->SendServerUseItem(Node->View.PlayerId, Rec);
     }
 }
 
@@ -3338,7 +3338,7 @@ void StarSystem::notify_jettison(GameObject* Obj, unsigned short EquipId, int Co
     XJettisonCargo Record = {};
     Record.ObjectId = ObjId;
     Record.ItemId = EquipId;
-    Record.Count = static_cast<unsigned int>(Count);
+    Record.Count = (unsigned int)Count;
 
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Node = Head->Next; Node != Head; Node = Node->Next)
@@ -3651,14 +3651,14 @@ StarSystem::StarSystem(StarSystem const& Other)
     // The 0xC-byte-element vector.
     int Count = 0;
     if (Other.VectorBegin != nullptr) {
-        Count = static_cast<int>(
+        Count = (int)(
             (static_cast<char const*>(Other.VectorEnd) -
              static_cast<char const*>(Other.VectorBegin)) / 0xC);
     }
     if (Count < 0)
         Count = 0;
-    VectorBegin = ::operator new(static_cast<size_t>(Count) * 0xC);
-    size_t const Bytes = static_cast<size_t>(
+    VectorBegin = ::operator new((size_t)Count * 0xC);
+    size_t const Bytes = (size_t)(
         static_cast<char const*>(Other.VectorEnd) - static_cast<char const*>(Other.VectorBegin));
     if (Bytes != 0)
         memcpy(VectorBegin, Other.VectorBegin, Bytes);
@@ -3719,10 +3719,10 @@ unsigned int ObjectList::collect_in_sphere(unsigned int* OutIds, unsigned int Ma
                                            Vector const* Pos, float Radius,
                                            unsigned int TypeMask) const
 {
-    float const RadiusSq = static_cast<float>(static_cast<double>(Radius) * static_cast<double>(Radius));
+    float const RadiusSq = (float)((double)Radius * (double)Radius);
     unsigned int Count = 0;
-    if (MaxCount == 0u)
-        return 0u;
+    if (MaxCount == 0)
+        return 0;
 
     MetaNode<GameObject>* Node = nullptr;
     do
@@ -3738,23 +3738,23 @@ unsigned int ObjectList::collect_in_sphere(unsigned int* OutIds, unsigned int Ma
         if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSimple))
             continue;
         CSimple* const Simple = static_cast<CSimple*>(Raw);
-        if ((Simple->TypeBits & TypeMask) == 0u)
+        if ((Simple->TypeBits & TypeMask) == 0)
             continue;
-        if ((TypeMask & OBJ_SHIP_MASK) != 0u && Wrapper->is_destroyed())
+        if ((TypeMask & OBJ_SHIP_MASK) != 0 && Wrapper->is_destroyed())
             continue;
 
-        if (static_cast<double>(Radius) < 0.0)
+        if ((double)Radius < 0.0)
         {
             OutIds[Count] = Simple->Id;
             ++Count;
             continue;
         }
 
-        double const Dx = static_cast<double>(Pos->x) - static_cast<double>(Simple->WorldPosition.x);
-        double const Dy = static_cast<double>(Pos->y) - static_cast<double>(Simple->WorldPosition.y);
-        double const Dz = static_cast<double>(Pos->z) - static_cast<double>(Simple->WorldPosition.z);
+        double const Dx = (double)Pos->x - (double)Simple->WorldPosition.x;
+        double const Dy = (double)Pos->y - (double)Simple->WorldPosition.y;
+        double const Dz = (double)Pos->z - (double)Simple->WorldPosition.z;
         double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
-        if (DistSq <= static_cast<double>(RadiusSq))
+        if (DistSq <= (double)RadiusSq)
         {
             OutIds[Count] = Simple->Id;
             ++Count;

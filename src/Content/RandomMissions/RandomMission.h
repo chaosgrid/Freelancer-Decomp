@@ -39,7 +39,7 @@ public:
     unsigned int PlayerId = 0;              // +0x0c
     unsigned int DestSys = 0;               // +0x10 "dest_sys = %u"
     int OfferGroup = -1;                    // +0x14 "offer_group = %d"
-    unsigned int EnemyGroup = 0xffffffffu;  // +0x18 "enemy_group = %u" (saved by TU27)
+    unsigned int EnemyGroup = 0xffffffff;  // +0x18 "enemy_group = %u" (saved by TU27)
     unsigned int OfferBase = 0;             // +0x1c "offer_base = %u"
     int OfferIds = 0;                       // +0x20 "offer_ids = %d"
     FmtStr Description;                     // +0x24

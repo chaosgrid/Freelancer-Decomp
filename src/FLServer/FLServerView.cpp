@@ -224,7 +224,7 @@ int __cdecl ServerLogf(ErrorCode Code, const char* Format, ...)
 		SetViewTextColor(GLogView, GColorPrompt);
 	}
 	GLogView->GetRichEditCtrl().SetSel(-1, -1);
-	::SendMessageA(GLogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)GLogBuffer);
+	SendMessageA(GLogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)GLogBuffer);
 
 	++GLogView->LineCount;
 	if (GLogView->LineCount > Control.MaxConsoleLines && GLogView->TrimLines())

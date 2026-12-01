@@ -234,9 +234,9 @@ void GameObject::on_collision(FCollisionEvent const& Hit)
     float const OwnMass = get_mass();
     float const OtherMass = Hit.Other->get_mass();
     // Squares, sum and FSQRT stay on the x87 stack; one rounding to float.
-    float const Speed = static_cast<float>(sqrt((static_cast<double>(Rx) * Rx
-                                                 + static_cast<double>(Rz) * Rz)
-                                                + static_cast<double>(Ry) * Ry));
+    float const Speed = (float)sqrt(((double)Rx * Rx
+                                                 + (double)Rz * Rz)
+                                                + (double)Ry * Ry);
     float const Amount = Collision::CalcCollisionDamage(Speed, OtherMass, OwnMass);
 
     // The record FUN_06d0d730 reads.
@@ -279,10 +279,10 @@ void GameObject::explosion_hit(ExplosionDamageEvent const& Blast, DamageList& Da
 
     // The differences and the result never leave the x87 stack, so they are
     // doubles here; retail's summation order is kept.
-    double const Dx = static_cast<double>(Blast.Position.x) - Center.x;
-    double const Dy = static_cast<double>(Blast.Position.y) - Center.y;
-    double const Dz = static_cast<double>(Blast.Position.z) - Center.z;
-    double Dist2 = ((Dz * Dz + Dx * Dx) + Dy * Dy) - static_cast<double>(ObjRadius) * ObjRadius;
+    double const Dx = (double)Blast.Position.x - Center.x;
+    double const Dy = (double)Blast.Position.y - Center.y;
+    double const Dz = (double)Blast.Position.z - Center.z;
+    double Dist2 = ((Dz * Dz + Dx * Dx) + Dy * Dy) - (double)ObjRadius * ObjRadius;
     if (!(Dist2 > 0.0))
         Dist2 = 0.0;
 
@@ -300,8 +300,8 @@ void GameObject::explosion_hit(ExplosionDamageEvent const& Blast, DamageList& Da
     // 1/3f is DAT_06d655cc; ExplosionResistance is Root+0x28. One rounding to
     // float at the end.
     float const Resistance = Object->get_archetype()->ExplosionResistance;
-    float const Amount = static_cast<float>(
-        ((static_cast<double>(Factor) * (1.0f / 3.0f)) * Blast.Explosion->HullDamage) * Resistance);
+    float const Amount = (float)(
+        (((double)Factor * (1.0f / 3.0f)) * Blast.Explosion->HullDamage) * Resistance);
     damage_hull(Amount, Damage);
 }
 
@@ -336,7 +336,7 @@ bool GameObject::damage_hull(float Amount, DamageList& Damage)
         // products, so it is a double here.
         float const MaxHitPts = csimple()->get_max_hit_pts();
         float const Floor = 1.0f - get_max_hp_loss();
-        double const InvMax = 1.0 / static_cast<double>(MaxHitPts);
+        double const InvMax = 1.0 / (double)MaxHitPts;
         if (Current * InvMax < Floor)
             NewHitPts = Current;
         else if (NewHitPts * InvMax < Floor)
@@ -475,7 +475,7 @@ void GameObject::set_in_damage_callback(bool bIn)
 bool GameObject::is_damage_blocked(DamageList const& Damage) const
 {
     // Signed compare of the cause (JGE).
-    if (static_cast<int>(Damage.Cause) >= 0x10)
+    if ((int)Damage.Cause >= 0x10)
         return false;
     if (Damage.InflictorOwner != 0)
         return get_invincible_flag();

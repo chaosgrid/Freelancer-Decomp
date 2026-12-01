@@ -62,13 +62,13 @@ unsigned int MakeChatId(unsigned int Id) { return Id & 0xffff; }
 // Byte 2 is the "channel" flag: a CHAT_ID whose byte 2 is zero names a player.
 // Every comparison in SubmitChat is a full-dword CMP against these.
 // ---------------------------------------------------------------------------
-static const unsigned int GChatIdConsole  = 0x00000000u;
-static const unsigned int GChatIdUniverse = 0x00010000u;
-static const unsigned int GChatIdSystem   = 0x00010001u;
-static const unsigned int GChatIdLocal    = 0x00010002u;
-static const unsigned int GChatIdGroup    = 0x00010003u;
+static const unsigned int GChatIdConsole  = 0x00000000;
+static const unsigned int GChatIdUniverse = 0x00010000;
+static const unsigned int GChatIdSystem   = 0x00010001;
+static const unsigned int GChatIdLocal    = 0x00010002;
+static const unsigned int GChatIdGroup    = 0x00010003;
 // server_playergroup.cpp's CPlayerGroup senders use the same global, hence extern.
-extern const unsigned int GGroupChatSourceId = 0x00010004u;
+extern const unsigned int GGroupChatSourceId = 0x00010004;
 
 // FUN_06d19110 (cdecl): the control block to every active slot, through the IChatClient
 // with no null test. The ushort param is read once, before the loop.
@@ -151,7 +151,7 @@ static void ChatGroup_Send(unsigned int Recipient, unsigned int Type, unsigned i
 {
     FChatGroupControl Payload;
     Payload.Type = Type;
-    Payload.Param = Param & 0xffffu;
+    Payload.Param = Param & 0xffff;
     g_pChatClientInterface->SendCommonChatMsg(CHAT_ID(MakeChatId(Recipient)),
                                               CHAT_ID(GGroupChatSourceId), sizeof(Payload), &Payload);
 }
@@ -312,12 +312,12 @@ static std::wstring ChatCommand_SpaceClass()
 {
     std::wstring Class;
     Class.push_back(L'[');
-    Class.push_back(static_cast<wchar_t>(0x09));   // 0x09 .. 0x0D
+    Class.push_back((wchar_t)0x09);   // 0x09 .. 0x0D
     Class.push_back(L'-');
-    Class.push_back(static_cast<wchar_t>(0x0d));
-    Class.push_back(static_cast<wchar_t>(0x20));
+    Class.push_back((wchar_t)0x0d);
+    Class.push_back((wchar_t)0x20);
     for (unsigned int Code = 0x100; Code <= 0xffff; ++Code) {
-        const wchar_t Ch = static_cast<wchar_t>(Code);
+        const wchar_t Ch = (wchar_t)Code;
         WORD Type = 0;
         if (GetStringTypeW(CT_CTYPE1, &Ch, 1, &Type) != 0 && (Type & C1_SPACE) != 0)
             Class.push_back(Ch);
@@ -430,7 +430,7 @@ static bool __cdecl ChatCommand_Echo(FChatCommandContext* Ctx, std::vector<std::
 {
     RenderDisplayList Rdl;
     {
-        StyleNode Node(static_cast<unsigned short>(0x3ea8));
+        StyleNode Node(0x3ea8);
         Server_RdlAppend(Rdl, Node);
     }
     if (Args->size() == 2) {
@@ -453,7 +453,7 @@ static bool __cdecl ChatCommand_Echo(FChatCommandContext* Ctx, std::vector<std::
 // the name is looked up among account characters.
 static bool __cdecl ChatCommand_Invite(FChatCommandContext* Ctx, std::vector<std::wstring>* Args)
 {
-    if (((Ctx->Sender.Id >> 16) & 0xffu) != 0)
+    if (((Ctx->Sender.Id >> 16) & 0xff) != 0)
         return true;
     if (Args->size() < 3)
         return false;
@@ -467,7 +467,7 @@ static bool __cdecl ChatCommand_Invite(FChatCommandContext* Ctx, std::vector<std
 // LAB_06d1a570: "/join <name>", "/j <name>" -- the invite handler's twin.
 static bool __cdecl ChatCommand_Join(FChatCommandContext* Ctx, std::vector<std::wstring>* Args)
 {
-    if (((Ctx->Sender.Id >> 16) & 0xffu) != 0)
+    if (((Ctx->Sender.Id >> 16) & 0xff) != 0)
         return true;
     if (Args->size() < 3)
         return false;
@@ -481,7 +481,7 @@ static bool __cdecl ChatCommand_Join(FChatCommandContext* Ctx, std::vector<std::
 // LAB_06d1a740: "/leave", "/lv" -- FUN_06d1a6b0 inlined on the sender.
 static bool __cdecl ChatCommand_Leave(FChatCommandContext* Ctx, std::vector<std::wstring>* Args)
 {
-    if (((Ctx->Sender.Id >> 16) & 0xffu) != 0)
+    if (((Ctx->Sender.Id >> 16) & 0xff) != 0)
         return true;
     if (Args->size() < 2)
         return false;
@@ -634,7 +634,7 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
     PlayerData* const SenderSlot = Players.is_valid(SenderWord) ? &Players[SenderWord] : nullptr;
     if (SenderSlot != nullptr) {
         {
-            StyleNode Node(static_cast<unsigned short>(0xd5ec));
+            StyleNode Node(0xd5ec);
             Server_RdlAppend(Rdl, Node);
         }
         if (SenderSlot->has_selected_character()) {
@@ -646,7 +646,7 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
         }
     } else {
         {
-            StyleNode Node(static_cast<unsigned short>(0x6c0e));
+            StyleNode Node(0x6c0e);
             Server_RdlAppend(Rdl, Node);
         }
         {
@@ -672,9 +672,9 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
     } else {
         // Retail assembles the attribute dword byte by byte on the stack.
         TextRenderAttributes Attrs;
-        Attrs.Packed = 0x1d1dbf11u;
+        Attrs.Packed = 0x1d1dbf11;
         {
-            TRANode Node(Attrs, 0xffffffffu, 0u);
+            TRANode Node(Attrs, 0xffffffff, 0);
             Server_RdlAppend(Rdl, Node);
         }
         {
@@ -693,15 +693,15 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
     const void* const SendBuffer = GChatSendBuffer;
 
     // 8. Byte 2 clear: a private message.
-    if (((Target.Id >> 16) & 0xffu) == 0) {
+    if (((Target.Id >> 16) & 0xff) == 0) {
         if (g_pPrivateChatHook != nullptr) {
             if (Sender.Id == GChatIdConsole)
-                g_pPrivateChatHook(GChatText, static_cast<int>(Target.Id & 0xffffu));
+                g_pPrivateChatHook(GChatText, (int)(Target.Id & 0xffff));
             else if (Target.Id == GChatIdConsole)
-                g_pPrivateChatHook(GChatText, static_cast<int>(SenderWord));
+                g_pPrivateChatHook(GChatText, (int)SenderWord);
         }
         // To the target, when it is a live player ...
-        if (Players.is_valid(Target.Id & 0xffffu))
+        if (Players.is_valid(Target.Id & 0xffff))
             g_pChatClientInterface->SendCommonChatMsg(Target, Sender, EncodedSize, SendBuffer);
         // ... and always back to the sender.
         g_pChatClientInterface->SendCommonChatMsg(Sender, Target, EncodedSize, SendBuffer);
@@ -716,7 +716,7 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
             return;
         }
         if (g_pUniverseChatHook != nullptr)
-            g_pUniverseChatHook(GChatText, static_cast<int>(SenderWord));
+            g_pUniverseChatHook(GChatText, (int)SenderWord);
         for (PlayerData* Slot = Players.traverse_active(nullptr); Slot != nullptr;
              Slot = Players.traverse_active(Slot)) {
             g_pChatClientInterface->SendCommonChatMsg(CHAT_ID(MakeChatId(Slot->client_id)), Target,
@@ -735,10 +735,10 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
         PlayerData* Slot = Players.traverse_active(nullptr);
         if (g_pSystemChatHook != nullptr)
             g_pSystemChatHook(GChatText, SenderSlot != nullptr
-                                             ? static_cast<int>(SenderSlot->system_id) : SystemId);
+                                             ? (int)SenderSlot->system_id : SystemId);
         for (; Slot != nullptr; Slot = Players.traverse_active(Slot)) {
             if ((SenderSlot != nullptr && Slot->system_id == SenderSlot->system_id) ||
-                static_cast<int>(Slot->system_id) == SystemId) {
+                (int)Slot->system_id == SystemId) {
                 g_pChatClientInterface->SendCommonChatMsg(CHAT_ID(MakeChatId(Slot->client_id)), Target,
                                                           EncodedSize, SendBuffer);
             }
@@ -754,7 +754,7 @@ void Server_SubmitChat(CHAT_ID Sender, unsigned long Size, const void* Data, CHA
             return;
         }
         if (g_pSystemChatHook != nullptr)
-            g_pSystemChatHook(GChatText, static_cast<int>(SenderSlot->system_id));
+            g_pSystemChatHook(GChatText, (int)SenderSlot->system_id);
         SysDB::SysMapType::iterator Found = SysDB::SysMap.find(SenderSlot->system_id);   // FUN_06d15d10
         if (Found != SysDB::SysMap.end()) {
             std::set<unsigned int> Owners;                     // FUN_06d1b150

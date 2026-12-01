@@ -152,8 +152,8 @@ bool FSystemZone::Parse(INI_Reader* Reader, FZonePathLabel* PathLabel, bool bLoa
                     pub::Zone::GetSize(ZoneId, Size);
                     // DAT_06fb4438 = 10.0f; unordered skips. The product stays on the x87
                     // stack (not rounded to float).
-                    if (static_cast<double>(Size.x) * 10.0 < static_cast<double>(Size.z) &&
-                        static_cast<double>(Size.y) * 10.0 < static_cast<double>(Size.z))
+                    if ((double)Size.x * 10.0 < (double)Size.z &&
+                        (double)Size.y * 10.0 < (double)Size.z)
                         bTradelane = true;
                 }
             }

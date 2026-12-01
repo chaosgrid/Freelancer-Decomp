@@ -118,7 +118,7 @@ namespace
         Desc.Appearance.PartIds[2] = Npc->Desc.Appearance.PartIds[2];
         Desc.Appearance.PartIds[3] = Npc->Desc.Appearance.PartIds[3];
         Desc.Appearance.AccessoryCount = Npc->Desc.Appearance.AccessoryCount;
-        for (int Index = 0; Index < static_cast<int>(Desc.Appearance.AccessoryCount); ++Index)
+        for (int Index = 0; Index < (int)Desc.Appearance.AccessoryCount; ++Index)
             Desc.Appearance.AccessoryIds[Index] = Npc->Desc.Appearance.AccessoryIds[Index];
         Desc.Voice = Npc->Desc.Voice;
         Desc.RoomId = RoomId;
@@ -267,7 +267,7 @@ namespace
             for (std::vector<FBarCharacterList::iterator>::iterator It = Found->second.begin();
                  It != Found->second.end(); ++It)
             {
-                (*It)->SetBehavior(0xffffffffu);                            // FUN_06ea7ce0(-1)
+                (*It)->SetBehavior(0xffffffff);                            // FUN_06ea7ce0(-1)
                 FBarOffer NoOffer;                                          // EH state 0
                 (*It)->SetOffer(&NoOffer);                                  // FUN_06ea7ef0
                 Base->RemoveBarCharacter(-1, *It, nullptr);                 // FUN_06ea94c0

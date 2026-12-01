@@ -63,7 +63,7 @@ void BuildSystemPathsFrom(unsigned int SourceSystemId, int Type, FSystemPathTabl
 {
     std::list<std::list<unsigned int>> Queue;
     std::list<unsigned int> Neighbours;
-    CollectOpenConnectionSystems(SourceSystemId, &Neighbours, static_cast<ConnectionType>(Type));
+    CollectOpenConnectionSystems(SourceSystemId, &Neighbours, (ConnectionType)Type);
     for (std::list<unsigned int>::iterator It = Neighbours.begin(); It != Neighbours.end(); ++It)
     {
         std::list<unsigned int> Path;
@@ -104,7 +104,7 @@ void BuildSystemPathsFrom(unsigned int SourceSystemId, int Type, FSystemPathTabl
 
         // A known path of the same length or shorter wins.
         int const KnownLength = GetSystemPathLength(SourceSystemId, LastSystemId, Type);
-        if (KnownLength >= 0 && KnownLength <= static_cast<int>(Path.size()))
+        if (KnownLength >= 0 && KnownLength <= (int)Path.size())
             continue;
 
         // The extension list is built before the record step (EH order).
@@ -130,7 +130,7 @@ void BuildSystemPathsFrom(unsigned int SourceSystemId, int Type, FSystemPathTabl
         }
 
         // Every open connection of the last system extends the path.
-        CollectOpenConnectionSystems(LastSystemId, &Next, static_cast<ConnectionType>(Type));
+        CollectOpenConnectionSystems(LastSystemId, &Next, (ConnectionType)Type);
         for (std::list<unsigned int>::iterator It = Next.begin(); It != Next.end(); ++It)
         {
             std::list<unsigned int> Longer(Path);
@@ -185,7 +185,7 @@ int GetSystemPathLength(unsigned int FromSystemId, unsigned int ToSystemId, int 
     {
         return -1;
     }
-    return static_cast<int>(Inner->second.size());
+    return (int)Inner->second.size();
 }
 
 // FUN_06f29c10.
@@ -211,9 +211,9 @@ unsigned int GetNextHopConnectionObject(unsigned int FromSystemId, unsigned int 
 
     pub::System::ConnectionEnumerator Enumerator;
     ResetConnectionEnumerator(Enumerator);
-    if (pub::System::EnumerateConnections(SystemId, Enumerator, static_cast<ConnectionType>(Type)) == 0)
+    if (pub::System::EnumerateConnections(SystemId, Enumerator, (ConnectionType)Type) == 0)
     {
-        for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
+        for (int Index = 0; Index < (int)Enumerator.Count; ++Index)
         {
             if (Enumerator.GotoSystemId[Index] == NextSystemId)
             {
@@ -253,7 +253,7 @@ int GetConnectionPosition(unsigned int SystemId, unsigned int ObjectId, Vector* 
     if (pub::System::EnumerateConnections(SystemId, Enumerator, CONN_TYPE_ALL) != 0)
         return -2;
 
-    for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
+    for (int Index = 0; Index < (int)Enumerator.Count; ++Index)
     {
         if (Enumerator.ObjectId[Index] == ObjectId)
         {
@@ -272,7 +272,7 @@ int GetConnectionGotoSystem(unsigned int SystemId, unsigned int ObjectId, unsign
     if (pub::System::EnumerateConnections(SystemId, Enumerator, CONN_TYPE_ALL) != 0)
         return -2;
 
-    for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
+    for (int Index = 0; Index < (int)Enumerator.Count; ++Index)
     {
         if (Enumerator.ObjectId[Index] == ObjectId)
         {
@@ -376,7 +376,7 @@ void __cdecl CollectOpenConnectionSystems(unsigned int SystemId, std::list<unsig
     ResetConnectionEnumerator(Enumerator);
     if (pub::System::EnumerateConnections(SystemId, Enumerator, Type) != 0)
         return;
-    for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
+    for (int Index = 0; Index < (int)Enumerator.Count; ++Index)
     {
         // The goto system is appended unless the object is locked.
         unsigned int const GotoSystemId = Enumerator.GotoSystemId[Index];
@@ -391,7 +391,7 @@ int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* Paths, std::lis
     int BestLength = -1;
     for (std::list<std::list<unsigned int>>::iterator It = Paths->begin(); It != Paths->end(); ++It)
     {
-        int const Length = static_cast<int>(It->size());
+        int const Length = (int)It->size();
         if (BestLength != -1 && BestLength <= Length)
             continue;
         if (Out != &*It)

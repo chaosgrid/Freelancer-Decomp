@@ -26,8 +26,8 @@ namespace
         float const X = A.x - B.x;
         float const Y = A.y - B.y;
         float const Z = A.z - B.z;
-        return (static_cast<double>(Z) * Z + static_cast<double>(Y) * Y) +
-               static_cast<double>(X) * X;
+        return ((double)Z * Z + (double)Y * Y) +
+               (double)X * X;
     }
 
     // The voice line pattern of the goto guide (06f09243-06f092c2, 06f09460-06f094e2,
@@ -350,7 +350,7 @@ bool FGotoGuide::FindLaneEntryNearTarget()
     float const Dy = TargetPosition.y - Entry.Position.y;
     float const Dz = TargetPosition.z - Entry.Position.z;
     double const LengthSquared =
-        (static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy) + static_cast<double>(Dx) * Dx;
+        ((double)Dz * Dz + (double)Dy * Dy) + (double)Dx * Dx;
     if (!(3000.0 * 3000.0 > LengthSquared))
         return false;
     Waypoint = Entry.Position;
@@ -409,7 +409,7 @@ void FGotoGuide::HandleEvent(pub::Controller::EMessage MsgId, void const* Parms)
     else
         SetState(kGotoDestination);
 
-    double const ApproachSquared = static_cast<double>(ApproachRange) * ApproachRange;
+    double const ApproachSquared = (double)ApproachRange * ApproachRange;
     unsigned int const* Ids = static_cast<unsigned int const*>(Parms);
 
     switch (MsgId)
@@ -463,7 +463,7 @@ void FGotoGuide::HandleEvent(pub::Controller::EMessage MsgId, void const* Parms)
         break;
     case EMessage::CombatState:
     {
-        int const Type = static_cast<int>(Ids[0]);
+        int const Type = (int)Ids[0];
         unsigned int const A = Ids[1];
         unsigned int const B = Ids[2];
         if (State == kGotoCombat)
@@ -562,8 +562,8 @@ void FGotoGuide::HandleTimer(float DeltaSeconds, FNnPathLeg const& Leg, double A
         Vector const ShipPosition = GetShipPosition(Ship);
         Vector const Delta = SubtractVectors(ShipPosition, Leg.PointA);   // 06f091c0
         double const DistanceSquared =
-            (static_cast<double>(Delta.x) * Delta.x + static_cast<double>(Delta.z) * Delta.z) +
-            static_cast<double>(Delta.y) * Delta.y;
+            ((double)Delta.x * Delta.x + (double)Delta.z * Delta.z) +
+            (double)Delta.y * Delta.y;
         if (!(ApproachSquared > DistanceSquared))
         {
             if (FindLegPointNearTarget())
@@ -575,7 +575,7 @@ void FGotoGuide::HandleTimer(float DeltaSeconds, FNnPathLeg const& Leg, double A
             FContentPlayerState* Player = FindContentPlayerStateByShip(&TargetId);   // FUN_06f49bc0
             if (Player == nullptr)
                 break;
-            if (IsTargetOnPath(static_cast<int>(Player->GetManeuverBehaviorId()), Player->GetManeuverTargetId()))
+            if (IsTargetOnPath((int)Player->GetManeuverBehaviorId(), Player->GetManeuverTargetId()))
             {
                 SetState(kGotoTradeLane);
                 break;
@@ -620,7 +620,7 @@ void FGotoGuide::HandleTimer(float DeltaSeconds, FNnPathLeg const& Leg, double A
             }
             Timer = 0.0f;
         }
-        Timer = static_cast<float>(static_cast<double>(Timer) + DeltaSeconds);
+        Timer = (float)((double)Timer + DeltaSeconds);
         break;
     }
     case kGotoLeadToWaypoint:
@@ -632,7 +632,7 @@ void FGotoGuide::HandleTimer(float DeltaSeconds, FNnPathLeg const& Leg, double A
             break;
         }
         if (Player != nullptr &&
-            IsTargetOnPath(static_cast<int>(Player->GetManeuverBehaviorId()), Player->GetManeuverTargetId()))
+            IsTargetOnPath((int)Player->GetManeuverBehaviorId(), Player->GetManeuverTargetId()))
         {
             SetState(kGotoTradeLane);
             break;

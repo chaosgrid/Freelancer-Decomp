@@ -526,14 +526,14 @@ namespace
         {
             Sum += It->Weight;
         }
-        float const SumF = static_cast<float>(Sum);
+        float const SumF = (float)Sum;
         if (OutSlot != nullptr)
             *OutSlot = SumF;
         if (Sum == 0.0)
             return Choices.end();
 
-        float const Pick = static_cast<float>(static_cast<double>(rand()) *
-                                              static_cast<double>(1.0f / 32768.0f) * SumF);
+        float const Pick = (float)((double)rand() *
+                                              (double)(1.0f / 32768.0f) * SumF);
         if (OutSlot != nullptr)
             *OutSlot = Pick;
         double Running = 0.0;
@@ -698,23 +698,23 @@ void FBarCharacter::Create(FBarCharacterDesc const* Desc)
     Character.Cost.PartIds[2] = Desc->Appearance.PartIds[2];
     Character.Cost.PartIds[3] = Desc->Appearance.PartIds[3];
     Character.Cost.AccessoryCount = Desc->Appearance.AccessoryCount;
-    for (int Index = 0; Index < static_cast<int>(Desc->Appearance.AccessoryCount); ++Index)
+    for (int Index = 0; Index < (int)Desc->Appearance.AccessoryCount; ++Index)
         Character.Cost.AccessoryIds[Index] = Desc->Appearance.AccessoryIds[Index];
     Character.FactionId = 0xffffffff;
     Character.BehaviorId = 0xffffffff;
 
     pub::GF::GetCostumeSkeletonGender(Character.Cost, Gender);
 
-    Character.NameIds = static_cast<unsigned int>(Desc->IndividualName);
+    Character.NameIds = (unsigned int)Desc->IndividualName;
     Character.FactionId = Desc->Affiliation;
 
     if (Desc->Fidget.Length == 0)
     {
         // Retail puts the posture in the Desc argument's stack slot and ignores the call's
         // result: a failed lookup leaves the pointer bits.
-        unsigned long Posture = static_cast<unsigned long>(reinterpret_cast<uintptr_t>(Desc));
+        unsigned long Posture = (unsigned long)reinterpret_cast<uintptr_t>(Desc);
         pub::GF::GetCharacterPlacementPosture(Desc->RoomId, Desc->Placement, Posture);
-        Character.Script = PickFidgetScript(Gender, static_cast<int>(Posture));
+        Character.Script = PickFidgetScript(Gender, (int)Posture);
     }
     else
     {
@@ -762,12 +762,12 @@ bool FBarOffer::Accept(FContentPlayerState* State, FBarCharacter* Character)
     case BAR_OFFER_KNOW:
     {
         // Retail reads the cash into the State argument slot; the compare is unsigned.
-        int Cash = static_cast<int>(reinterpret_cast<intptr_t>(State));
+        int Cash = (int)reinterpret_cast<intptr_t>(State);
         pub::Player::InspectCash(State->PlayerId, Cash);
-        if (static_cast<unsigned int>(Cash) < static_cast<unsigned int>(Know->Price))
+        if ((unsigned int)Cash < (unsigned int)Know->Price)
             return false;
         pub::Player::AdjustCash(State->PlayerId, -Know->Price);
-        State->AddRumor(static_cast<unsigned int>(Know->InfoIds));       // FUN_06f48db0
+        State->AddRumor((unsigned int)Know->InfoIds);       // FUN_06f48db0
         return true;
     }
 
@@ -798,9 +798,9 @@ bool FBarOffer::Accept(FContentPlayerState* State, FBarCharacter* Character)
     {
         // Retail reads the cash into the Character argument slot.
         FBarBribeOffer* Bribe = static_cast<FBarBribeOffer*>(Object);
-        int Cash = static_cast<int>(reinterpret_cast<intptr_t>(Character));
+        int Cash = (int)reinterpret_cast<intptr_t>(Character);
         pub::Player::InspectCash(State->PlayerId, Cash);
-        if (static_cast<unsigned int>(Cash) < static_cast<unsigned int>(Bribe->Price))
+        if ((unsigned int)Cash < (unsigned int)Bribe->Price)
             return false;
         pub::Player::AdjustCash(State->PlayerId, -Bribe->Price);
         ApplyFactionReputationChange(State->GetReputation(), Bribe->Discount, Bribe->Group,
@@ -996,8 +996,8 @@ int FContentBase::CreateBarScene(FCharacterEncounter const* Script, unsigned int
     GBarSceneBases.insert(std::pair<int const, FContentBase*>(SceneId, this));
 
     CharacterBehaviorDescription Behavior;                                  // FUN_06eac990
-    Behavior.bAutoplay = static_cast<unsigned char>(Script->bAutoplay);
-    Behavior.LocationId = static_cast<int>(Script->LocationId);
+    Behavior.bAutoplay = (unsigned char)Script->bAutoplay;
+    Behavior.LocationId = (int)Script->LocationId;
     Behavior.RtcId = Script->SequenceId;
     Behavior.bGenericScript = 0;
     Behavior.bBindSingleCharacter = 0;
@@ -1016,7 +1016,7 @@ int FContentBase::CreateBarScene(FCharacterEncounter const* Script, unsigned int
     Behavior.StartRoomLocationId = Script->StartRoomLocationId;
     Behavior.IdArrayCount = 0;
     Behavior.RelocateLocationId = Script->RelocateLocationId;
-    Behavior.NameFmtStr.begin_mad_lib(static_cast<unsigned int>(Script->MissionTextId));
+    Behavior.NameFmtStr.begin_mad_lib((unsigned int)Script->MissionTextId);
     Behavior.NameFmtStr.end_mad_lib();
     // Only the offer text pointer is tested.
     Behavior.DialogType = Script->FindActionText(kEncounterActionOffer) != nullptr ? kDialogMission : kDialogStory;
@@ -1037,7 +1037,7 @@ int FContentBase::CreateBarScene(FCharacterEncounter const* Script, unsigned int
         Scene.Placements.push_back(*Spot);                                  // FUN_06eb5770
     }
 
-    int const RoleCount = static_cast<int>(Script->Roles.size());
+    int const RoleCount = (int)Script->Roles.size();
     for (int Index = RoleCount - 1; Index >= 0; --Index)
     {
         FRtcScriptRole const* Role = &Script->Roles[Index];
@@ -1067,7 +1067,7 @@ int FContentBase::CreateBarScene(FCharacterEncounter const* Script, unsigned int
             Desc.Appearance.PartIds[3] = Npc->Appearance.PartIds[3];
             Desc.Appearance.AccessoryCount = Npc->Appearance.AccessoryCount;
             for (int Accessory = 0;
-                 Accessory < static_cast<int>(Desc.Appearance.AccessoryCount); ++Accessory)
+                 Accessory < (int)Desc.Appearance.AccessoryCount; ++Accessory)
             {
                 Desc.Appearance.AccessoryIds[Accessory] = Npc->Appearance.AccessoryIds[Accessory];
             }
@@ -1222,10 +1222,10 @@ void FContentBase::GetCommoditiesForSale(std::vector<FBaseCommodity>* Out) const
         Out->clear();
         return;
     }
-    std::vector<unsigned int> Goods(static_cast<size_t>(Count));
+    std::vector<unsigned int> Goods((size_t)Count);
     pub::Market::GetCommoditiesForSale(BaseId, Goods.data(), &Count);
-    if (Out->capacity() < static_cast<size_t>(Count))
-        Out->reserve(static_cast<size_t>(Count));
+    if (Out->capacity() < (size_t)Count)
+        Out->reserve((size_t)Count);
     for (int Index = 0; Index < Count; ++Index)
     {
         FBaseCommodity const Entry = {Goods[Index], 1};
@@ -1245,15 +1245,15 @@ void FContentBase::GetCommoditiesInDemand(std::vector<FBaseCommodity>* Out) cons
         Out->clear();
         return;
     }
-    std::vector<unsigned int> Goods(static_cast<size_t>(Count));
+    std::vector<unsigned int> Goods((size_t)Count);
     pub::Market::GetCommoditiesInDemand(BaseId, Goods.data(), &Count);
-    if (Out->capacity() < static_cast<size_t>(Count))
-        Out->reserve(static_cast<size_t>(Count));
+    if (Out->capacity() < (size_t)Count)
+        Out->reserve((size_t)Count);
     for (int Index = 0; Index < Count; ++Index)
     {
         int MinInventory = 0;
         pub::Market::GetMinInventory(BaseId, Goods[Index], MinInventory);
-        FBaseCommodity const Entry = {Goods[Index], static_cast<unsigned int>(MinInventory)};
+        FBaseCommodity const Entry = {Goods[Index], (unsigned int)MinInventory};
         Out->insert(Out->end(), 1, Entry);
     }
 }
@@ -1315,7 +1315,7 @@ void FContentBase::OnPlayerEnter(unsigned int PlayerId)
             Desc.Appearance.PartIds[2] = Npc->Desc.Appearance.PartIds[2];
             Desc.Appearance.PartIds[3] = Npc->Desc.Appearance.PartIds[3];
             Desc.Appearance.AccessoryCount = Npc->Desc.Appearance.AccessoryCount;
-            for (int Index = 0; Index < static_cast<int>(Desc.Appearance.AccessoryCount);
+            for (int Index = 0; Index < (int)Desc.Appearance.AccessoryCount;
                  ++Index)
             {
                 Desc.Appearance.AccessoryIds[Index] = Npc->Desc.Appearance.AccessoryIds[Index];
@@ -1416,7 +1416,7 @@ void FBaseNpc::ChooseOffer(FBarOffer* Out, FContentPlayerState* Player) const
     unsigned int BestRumor = 0;
     for (std::vector<FBaseNpcRumor>::const_iterator It = Rumors.begin(); It != Rumors.end(); ++It)
     {
-        unsigned int Weight = static_cast<unsigned int>(It->GetWeight(Player, Feeling));
+        unsigned int Weight = (unsigned int)It->GetWeight(Player, Feeling);
         if (Weight > BestRumor)
             BestRumor = Weight;
     }
@@ -1424,7 +1424,7 @@ void FBaseNpc::ChooseOffer(FBarOffer* Out, FContentPlayerState* Player) const
     {
         FBarOfferChoice Choice;
         Choice.Kind = BAR_OFFER_RUMOR;
-        Choice.Weight = static_cast<float>(static_cast<int>(BestRumor));
+        Choice.Weight = (float)(int)BestRumor;
         Choices.insert(Choices.end(), 1, Choice);                  // FUN_06f96770
     }
 
@@ -1481,9 +1481,9 @@ void FBaseNpc::ChooseOffer(FBarOffer* Out, FContentPlayerState* Player) const
         Out->Object = Bribe;
         Bribe->Discount = GetFeelingShortfall(Player->GetReputation(), Pick->Group, 0.6f);
         // 10.0 = DAT_06fb4438.
-        double const Cost = static_cast<double>(static_cast<unsigned int>(Pick->Cost));
-        Bribe->Price = static_cast<int>(Cost * Bribe->Discount * 10.0);
-        Bribe->Price = static_cast<int>(RoundRmMoney(static_cast<unsigned int>(Bribe->Price))); // FUN_06f35b50
+        double const Cost = (double)(unsigned int)Pick->Cost;
+        Bribe->Price = (int)(Cost * Bribe->Discount * 10.0);
+        Bribe->Price = (int)RoundRmMoney((unsigned int)Bribe->Price); // FUN_06f35b50
         Bribe->Group = Pick->Group;
         Bribe->TextIds = Pick->TextIds;
         GetFactionHostileGroups(Bribe->Group, Bribe->Ids, 3);
@@ -1526,7 +1526,7 @@ void FBaseNpc::ChooseOffer(FBarOffer* Out, FContentPlayerState* Player) const
 
             FBarRumorChoice Choice;
             Choice.Rumor = &*It;
-            Choice.Weight = static_cast<float>(static_cast<double>(static_cast<unsigned int>(Weight)));
+            Choice.Weight = (float)(double)(unsigned int)Weight;
             RumorChoices.insert(RumorChoices.end(), Choice);    // FUN_06f537a0
         }
         std::vector<FBarRumorChoice>::const_iterator Rumor = PickWeighted(RumorChoices);

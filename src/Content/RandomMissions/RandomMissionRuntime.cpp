@@ -178,7 +178,7 @@ FmtStr* FRmParamText::Build(IRmTextParamSource* Source)
     if (Text.MadLibId != 0)
         return &Text;
 
-    Text.begin_mad_lib(static_cast<unsigned int>(StrId));
+    Text.begin_mad_lib((unsigned int)StrId);
     for (std::vector<int>::iterator Param = Params.begin(); Param != Params.end(); ++Param)
         Source->GetTextParam(*Param, &Text);
     Text.end_mad_lib();
@@ -216,7 +216,7 @@ bool FRmOffer::GetTextParam(int Param, FmtStr* Out)
     {
     case RmTextParamOfferGroup:
     {
-        unsigned int const Group = static_cast<unsigned int>(OfferGroup);
+        unsigned int const Group = (unsigned int)OfferGroup;
         Out->append_rep_group(Group);
         return true;
     }
@@ -224,25 +224,25 @@ bool FRmOffer::GetTextParam(int Param, FmtStr* Out)
         Out->append_rep_group(HostileGroup);
         return true;
     case RmTextParamRewardMoney:
-        Out->append_int(static_cast<unsigned int>(Reward));
+        Out->append_int((unsigned int)Reward);
         return true;
     case RmTextParamFactionReward:     // x 100.0f (DAT_06fb8574) on x87, exact in double
-        Out->append_int(static_cast<unsigned int>(
-            static_cast<int>(static_cast<double>(RepReward) * 100.0)));
+        Out->append_int((unsigned int)(
+            (int)((double)RepReward * 100.0)));
         return true;
     case RmTextParamFactionHit:
-        Out->append_int(static_cast<unsigned int>(
-            static_cast<int>(static_cast<double>(RepHit) * 100.0)));
+        Out->append_int((unsigned int)(
+            (int)((double)RepHit * 100.0)));
         return true;
     case RmTextParamMissionDifficulty:
-        Out->append_int(static_cast<unsigned int>(static_cast<int>(Difficulty)));
+        Out->append_int((unsigned int)(int)Difficulty);
         return true;
     case RmTextParamOfferBase:
         Out->append_base(OfferBase);
         return true;
     case RmTextParamTargetSystem:
     {
-        unsigned int NameId = static_cast<unsigned int>(Param);    // the argument slot
+        unsigned int NameId = (unsigned int)Param;    // the argument slot
         pub::System::GetName(System->SystemId, NameId);
         Out->append_string(NameId);
         return true;
@@ -586,8 +586,8 @@ bool FRmVignetteOffer::GetTextParam(int Param, FmtStr* Out)
         GetSecondNameValues(&TargetName.First, &TargetName.Second, &First, &Second);
         if (First != 0 && Second != 0)
         {
-            Out->append_string(static_cast<unsigned int>(First));
-            Out->append_string(static_cast<unsigned int>(Second));
+            Out->append_string((unsigned int)First);
+            Out->append_string((unsigned int)Second);
             return true;
         }
         int LargeShipName = 0;
@@ -595,8 +595,8 @@ bool FRmVignetteOffer::GetTextParam(int Param, FmtStr* Out)
         if (LargeShipName == 0)
             return false;
         FFactionNames* const Names = GetFactionNames(&TargetName.Affiliation);
-        Out->append_string(static_cast<unsigned int>(Names->GetLargeShipDesig()));
-        Out->append_string(static_cast<unsigned int>(Second));
+        Out->append_string((unsigned int)Names->GetLargeShipDesig());
+        Out->append_string((unsigned int)Second);
         return true;
     }
     case RmTextParamTargetZone:

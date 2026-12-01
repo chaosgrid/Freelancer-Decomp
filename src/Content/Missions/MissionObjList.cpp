@@ -200,7 +200,7 @@ void __cdecl LoadObjList(INI_Reader* Reader, std::list<FObjListDirective*>* List
             continue;
 
         int Type = -1;
-        for (int Index = 0; Index < static_cast<int>(sizeof(GObjListKeys) / sizeof(GObjListKeys[0]));
+        for (int Index = 0; Index < (int)(sizeof(GObjListKeys) / sizeof(GObjListKeys[0]));
              ++Index)
         {
             if (Reader->is_value(GObjListKeys[Index].Key))
@@ -338,7 +338,7 @@ bool FObjListGotoShip::Execute(FContentShipBase* Ship)
     if (TargetName.Length != 0)
     {
         unsigned int Id = FindTargetId(Ship, &TargetName);
-        Op.TargetId = static_cast<int32_t>(Id);
+        Op.TargetId = (int32_t)Id;
         if ((Id & GIdValueMask) == 0)
         {
             Ship->AdvanceDirective();
@@ -370,14 +370,14 @@ void FObjListGotoShip::Parse(INI_Reader* Reader)
     Op.ArrivalRange = Reader->get_value_float(2);
     Op.bFlyThrough = _stricmp(Reader->get_value_string(3), "true") == 0 ? 1 : 0;
     if (!Reader->is_value_empty(4))
-        Op.MaxSpeed = static_cast<float>(Reader->get_value_int(4));
+        Op.MaxSpeed = (float)Reader->get_value_int(4);
     if (Reader->is_value_empty(5))
         return;
     ObjectName = Reader->get_value_string(5);
-    Op.TetherNearRange = static_cast<float>(Reader->get_value_int(6));
-    Op.TetherFarRange = static_cast<float>(Reader->get_value_int(7));
+    Op.TetherNearRange = (float)Reader->get_value_int(6);
+    Op.TetherFarRange = (float)Reader->get_value_int(7);
     if (!Reader->is_value_empty(8))
-        Op.TetherCruiseRatio = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(8)));
+        Op.TetherCruiseRatio = BitCast<uint32_t>((float)Reader->get_value_float(8));
     if (!Reader->is_value_empty(9))
         bNoFailOnTimeout = Reader->get_value_int(9);
 }
@@ -392,7 +392,7 @@ int FObjListGotoShip::GetType()
 void FObjListGotoShip::SetTarget(unsigned int const* TargetId, float Range, float Param3)
 {
     Op.GotoKind = kGotoKindObject;
-    Op.TargetId = static_cast<int32_t>(*TargetId);
+    Op.TargetId = (int32_t)(*TargetId);
     Op.bFlyThrough = 0;
     Op.ArrivalRange = Range;
     Op.MaxSpeed = Param3;
@@ -420,30 +420,30 @@ void FObjListGotoSpline::Parse(INI_Reader* Reader)
 
     // DirectiveGotoOp declares the spline points and TetherCruiseRatio as integers; the
     // float's bits are stored.
-    Op.SplineP0X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(1)));
-    Op.SplineP0Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(2)));
-    Op.SplineP0Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(3)));
-    Op.SplineP1X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(4)));
-    Op.SplineP1Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(5)));
-    Op.SplineP1Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(6)));
-    Op.SplineP2X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(7)));
-    Op.SplineP2Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(8)));
-    Op.SplineP2Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(9)));
-    Op.SplineP3X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(10)));
-    Op.SplineP3Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(11)));
-    Op.SplineP3Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(12)));
+    Op.SplineP0X = BitCast<uint32_t>((float)Reader->get_value_float(1));
+    Op.SplineP0Y = BitCast<uint32_t>((float)Reader->get_value_float(2));
+    Op.SplineP0Z = BitCast<uint32_t>((float)Reader->get_value_float(3));
+    Op.SplineP1X = BitCast<uint32_t>((float)Reader->get_value_float(4));
+    Op.SplineP1Y = BitCast<uint32_t>((float)Reader->get_value_float(5));
+    Op.SplineP1Z = BitCast<uint32_t>((float)Reader->get_value_float(6));
+    Op.SplineP2X = BitCast<uint32_t>((float)Reader->get_value_float(7));
+    Op.SplineP2Y = BitCast<uint32_t>((float)Reader->get_value_float(8));
+    Op.SplineP2Z = BitCast<uint32_t>((float)Reader->get_value_float(9));
+    Op.SplineP3X = BitCast<uint32_t>((float)Reader->get_value_float(10));
+    Op.SplineP3Y = BitCast<uint32_t>((float)Reader->get_value_float(11));
+    Op.SplineP3Z = BitCast<uint32_t>((float)Reader->get_value_float(12));
 
     Op.ArrivalRange = Reader->get_value_float(13);
     Op.bFlyThrough = Reader->get_value_bool(14) ? 1 : 0;
     if (!Reader->is_value_empty(15))
-        Op.MaxSpeed = static_cast<float>(Reader->get_value_int(15));
+        Op.MaxSpeed = (float)Reader->get_value_int(15);
     if (Reader->is_value_empty(16))
         return;
     ObjectName = Reader->get_value_string(16);
-    Op.TetherNearRange = static_cast<float>(Reader->get_value_int(17));
-    Op.TetherFarRange = static_cast<float>(Reader->get_value_int(18));
+    Op.TetherNearRange = (float)Reader->get_value_int(17);
+    Op.TetherFarRange = (float)Reader->get_value_int(18);
     if (!Reader->is_value_empty(19))
-        Op.TetherCruiseRatio = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(19)));
+        Op.TetherCruiseRatio = BitCast<uint32_t>((float)Reader->get_value_float(19));
     if (!Reader->is_value_empty(20))
         bNoFailOnTimeout = Reader->get_value_int(20);
 }
@@ -471,20 +471,20 @@ void FObjListGotoVec::Parse(INI_Reader* Reader)
     bNoFailOnTimeout = 1;
     ParseGotoKind(Reader->get_value_string(0), &Op.bGotoNoCruise, &Op.bGotoCruise);
     Op.GotoKind = kGotoKindPoint;
-    Op.Destination = {static_cast<float>(Reader->get_value_int(1)),
-                      static_cast<float>(Reader->get_value_int(2)),
-                      static_cast<float>(Reader->get_value_int(3))};
-    Op.ArrivalRange = static_cast<float>(Reader->get_value_int(4));
+    Op.Destination = {(float)Reader->get_value_int(1),
+                      (float)Reader->get_value_int(2),
+                      (float)Reader->get_value_int(3)};
+    Op.ArrivalRange = (float)Reader->get_value_int(4);
     Op.bFlyThrough = Reader->get_value_bool(5) ? 1 : 0;
     if (!Reader->is_value_empty(6))
-        Op.MaxSpeed = static_cast<float>(Reader->get_value_int(6));
+        Op.MaxSpeed = (float)Reader->get_value_int(6);
     if (Reader->is_value_empty(7))
         return;
     ObjectName = Reader->get_value_string(7);
-    Op.TetherNearRange = static_cast<float>(Reader->get_value_int(8));
-    Op.TetherFarRange = static_cast<float>(Reader->get_value_int(9));
+    Op.TetherNearRange = (float)Reader->get_value_int(8);
+    Op.TetherFarRange = (float)Reader->get_value_int(9);
     if (!Reader->is_value_empty(10))
-        Op.TetherCruiseRatio = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(10)));
+        Op.TetherCruiseRatio = BitCast<uint32_t>((float)Reader->get_value_float(10));
     if (!Reader->is_value_empty(11))
         bNoFailOnTimeout = Reader->get_value_int(11);
 }
@@ -543,7 +543,7 @@ bool FObjListTrail::Execute(FContentShipBase* Ship)
 void FObjListTrail::Parse(INI_Reader* Reader)
 {
     TargetName = Reader->get_value_string(0);
-    Op.TrailDistance = static_cast<float>(Reader->get_value_int(1));
+    Op.TrailDistance = (float)Reader->get_value_int(1);
 }
 
 // 06f250c0.
@@ -588,17 +588,17 @@ void FObjListFollow::Parse(INI_Reader* Reader)
 {
     bNoFailOnTimeout = 1;
     TargetName = Reader->get_value_string(0);
-    Op.FollowDistance = static_cast<float>(Reader->get_value_int(1));
+    Op.FollowDistance = (float)Reader->get_value_int(1);
     if (Op.FollowDistance == -1.0f)
         Op.FollowDistance = 2500.0f;
     if (!Reader->is_value_empty(2))
     {
-        Op.FollowOffsetX = static_cast<float>(Reader->get_value_int(2));
-        Op.FollowOffsetY = static_cast<float>(Reader->get_value_int(3));
-        Op.FollowOffsetZ = static_cast<float>(Reader->get_value_int(4));
+        Op.FollowOffsetX = (float)Reader->get_value_int(2);
+        Op.FollowOffsetY = (float)Reader->get_value_int(3);
+        Op.FollowOffsetZ = (float)Reader->get_value_int(4);
     }
     if (!Reader->is_value_empty(5))
-        Op.EngageRange = static_cast<float>(Reader->get_value_int(5));
+        Op.EngageRange = (float)Reader->get_value_int(5);
 }
 
 // 06f250d0.
@@ -643,19 +643,19 @@ void FObjListGuide::Parse(INI_Reader* Reader)
 {
     bNoFailOnTimeout = 1;
     TargetName = Reader->get_value_string(0);
-    Op.FollowParams.FollowOffsetX = static_cast<float>(Reader->get_value_int(1));
-    Op.FollowParams.FollowOffsetY = static_cast<float>(Reader->get_value_int(2));
-    Op.FollowParams.FollowOffsetZ = static_cast<float>(Reader->get_value_int(3));
+    Op.FollowParams.FollowOffsetX = (float)Reader->get_value_int(1);
+    Op.FollowParams.FollowOffsetY = (float)Reader->get_value_int(2);
+    Op.FollowParams.FollowOffsetZ = (float)Reader->get_value_int(3);
     Op.GotoParams.GotoKind = kGotoKindPoint;
     ParseGotoKind(Reader->get_value_string(4), &Op.GotoParams.bGotoNoCruise, &Op.GotoParams.bGotoCruise);
-    Op.GotoParams.Destination = {static_cast<float>(Reader->get_value_int(5)),
-                                 static_cast<float>(Reader->get_value_int(6)),
-                                 static_cast<float>(Reader->get_value_int(7))};
-    Op.GotoParams.ArrivalRange = static_cast<float>(Reader->get_value_int(8));
+    Op.GotoParams.Destination = {(float)Reader->get_value_int(5),
+                                 (float)Reader->get_value_int(6),
+                                 (float)Reader->get_value_int(7)};
+    Op.GotoParams.ArrivalRange = (float)Reader->get_value_int(8);
     Op.GotoParams.bFlyThrough = Reader->get_value_bool(9) ? 1 : 0;
-    Op.GotoParams.MaxSpeed = static_cast<float>(Reader->get_value_int(10));
-    Op.GotoParams.TetherNearRange = static_cast<float>(Reader->get_value_int(11));
-    Op.GotoParams.TetherFarRange = static_cast<float>(Reader->get_value_int(12));
+    Op.GotoParams.MaxSpeed = (float)Reader->get_value_int(10);
+    Op.GotoParams.TetherNearRange = (float)Reader->get_value_int(11);
+    Op.GotoParams.TetherFarRange = (float)Reader->get_value_int(12);
     if (!Reader->is_value_empty(13))
         Op.bStartFollowing = Reader->get_value_bool(13) ? 1 : 0;
     if (!Reader->is_value_empty(14))
@@ -719,7 +719,7 @@ bool FObjListGuideShip::Execute(FContentShipBase* Ship)
         return true;
     }
     unsigned int ObjectId = FindTargetId(Ship, &ObjectName);
-    Op.GotoParams.TargetId = static_cast<int32_t>(ObjectId);
+    Op.GotoParams.TargetId = (int32_t)ObjectId;
     if ((ObjectId & GIdValueMask) == 0)
     {
         Ship->AdvanceDirective();
@@ -729,7 +729,7 @@ bool FObjListGuideShip::Execute(FContentShipBase* Ship)
     DefaultPriority(&Op, Ship);
     Vector Position;
     Matrix Orientation;
-    pub::SpaceObj::GetLocation(static_cast<unsigned int>(Op.GotoParams.TargetId), Position,
+    pub::SpaceObj::GetLocation((unsigned int)Op.GotoParams.TargetId, Position,
                                Orientation);
     MuteNpcShip(Ship);
     return Ship->SubmitDirective(&Op);
@@ -740,17 +740,17 @@ void FObjListGuideShip::Parse(INI_Reader* Reader)
 {
     bNoFailOnTimeout = 1;
     TargetName = Reader->get_value_string(0);
-    Op.FollowParams.FollowOffsetX = static_cast<float>(Reader->get_value_int(1));
-    Op.FollowParams.FollowOffsetY = static_cast<float>(Reader->get_value_int(2));
-    Op.FollowParams.FollowOffsetZ = static_cast<float>(Reader->get_value_int(3));
+    Op.FollowParams.FollowOffsetX = (float)Reader->get_value_int(1);
+    Op.FollowParams.FollowOffsetY = (float)Reader->get_value_int(2);
+    Op.FollowParams.FollowOffsetZ = (float)Reader->get_value_int(3);
     Op.GotoParams.GotoKind = kGotoKindObject;
     ParseGotoKind(Reader->get_value_string(4), &Op.GotoParams.bGotoNoCruise, &Op.GotoParams.bGotoCruise);
     ObjectName = Reader->get_value_string(5);
-    Op.GotoParams.ArrivalRange = static_cast<float>(Reader->get_value_int(6));
+    Op.GotoParams.ArrivalRange = (float)Reader->get_value_int(6);
     Op.GotoParams.bFlyThrough = Reader->get_value_bool(7) ? 1 : 0;
-    Op.GotoParams.MaxSpeed = static_cast<float>(Reader->get_value_int(8));
-    Op.GotoParams.TetherNearRange = static_cast<float>(Reader->get_value_int(9));
-    Op.GotoParams.TetherFarRange = static_cast<float>(Reader->get_value_int(10));
+    Op.GotoParams.MaxSpeed = (float)Reader->get_value_int(8);
+    Op.GotoParams.TetherNearRange = (float)Reader->get_value_int(9);
+    Op.GotoParams.TetherFarRange = (float)Reader->get_value_int(10);
     if (!Reader->is_value_empty(11))
         Op.bStartFollowing = Reader->get_value_bool(11) ? 1 : 0;
     if (!Reader->is_value_empty(12))
@@ -844,8 +844,8 @@ bool FObjListSetLifeTime::Execute(FContentShipBase* Ship)
     if (Ship->IsNpcShip())
     {
         FContentNpcShip* NpcShip = static_cast<FContentNpcShip*>(Ship);
-        NpcShip->Longevity = static_cast<float>(LifeTime);
-        NpcShip->LifeTime = static_cast<float>(LifeTime);
+        NpcShip->Longevity = (float)LifeTime;
+        NpcShip->LifeTime = (float)LifeTime;
     }
     FSystemInfo* System = Ship->GetSystem();
     if (System != nullptr)
@@ -860,8 +860,8 @@ bool FObjListSetLifeTime::Execute(FContentShipBase* Ship)
                 continue;
             if (Other->FormationId != Ship->FormationId)
                 continue;
-            Other->Longevity = static_cast<float>(LifeTime);
-            Other->LifeTime = static_cast<float>(LifeTime);
+            Other->Longevity = (float)LifeTime;
+            Other->LifeTime = (float)LifeTime;
         }
     }
     Ship->AdvanceDirective();
@@ -1112,7 +1112,7 @@ bool FObjListFollowPlayer::Execute(FContentShipBase* Ship)
     FSystemInfo* System = Ship->GetSystem();
     UnusedShips.push_back(Ship);
 
-    int SlotCount = static_cast<int>(Formation->Slots.size());
+    int SlotCount = (int)Formation->Slots.size();
     int LeaderSlot = -1;
     if (Formation->IsPlayerSlot(SlotCount - 1))
         LeaderSlot = SlotCount - 1;
@@ -1133,7 +1133,7 @@ bool FObjListFollowPlayer::Execute(FContentShipBase* Ship)
         pub::AI::DirectiveFollowOp FollowOp;
         FollowOp.TargetId = Ship->SpaceObjId;
         FollowOp.FollowDistance = 1000.0f;
-        Vector LeaderPosition = Formation->GetSlotPosition(static_cast<unsigned int>(LeaderSlot));
+        Vector LeaderPosition = Formation->GetSlotPosition((unsigned int)LeaderSlot);
         Vector MemberPosition = Formation->GetSlotPosition(MemberSlot);
         ++MemberSlot;
         FollowOp.FollowOffsetX = MemberPosition.x - LeaderPosition.x;
@@ -1155,13 +1155,13 @@ void FObjListFollowPlayer::Parse(INI_Reader* Reader)
     Formation = FindFormation(&FormationId);
     if (Formation == nullptr || Formation->Slots.empty())
         return;
-    int Last = static_cast<int>(Formation->Slots.size()) + 1;
+    int Last = (int)Formation->Slots.size() + 1;
     for (int Index = 1; Index <= Last; ++Index)
     {
-        if (Reader->is_value_empty(static_cast<unsigned int>(Index)))
+        if (Reader->is_value_empty((unsigned int)Index))
             continue;
         TString<0x30> Name;
-        Name = Reader->get_value_string(static_cast<unsigned int>(Index));
+        Name = Reader->get_value_string((unsigned int)Index);
         MemberNames.push_back(Name);
     }
 }
@@ -1219,7 +1219,7 @@ bool FObjListDock::Execute(FContentShipBase* Ship)
     if (ObjectName.Length != 0)
     {
         unsigned int Id = FindTargetId(Ship, &ObjectName);
-        Op.TetherObjectId = static_cast<int32_t>(Id);
+        Op.TetherObjectId = (int32_t)Id;
         if ((Id & GIdValueMask) == 0)
         {
             Ship->AdvanceDirective();
@@ -1242,12 +1242,12 @@ void FObjListDock::Parse(INI_Reader* Reader)
     if (_stricmp(Reader->get_value_string(1), "NONE") == 0)
         Op.NextRingId = 0;
     else
-        Op.NextRingId = static_cast<int32_t>(pub::GetNicknameId(Reader->get_value_string(1)));
+        Op.NextRingId = (int32_t)pub::GetNicknameId(Reader->get_value_string(1));
     if (Reader->is_value_empty(2))
         return;
     ObjectName = Reader->get_value_string(2);
-    Op.TetherNearRange = static_cast<float>(Reader->get_value_int(3));
-    Op.TetherFarRange = static_cast<float>(Reader->get_value_int(4));
+    Op.TetherNearRange = (float)Reader->get_value_int(3);
+    Op.TetherFarRange = (float)Reader->get_value_int(4);
 }
 
 // 06f250a0.
@@ -1260,7 +1260,7 @@ int FObjListDock::GetType()
 void FObjListDock::SetTarget(unsigned int const* DockObjectId, unsigned int const* NextRingId)
 {
     Op.DockObjectId = *DockObjectId;
-    Op.NextRingId = static_cast<int32_t>(*NextRingId);
+    Op.NextRingId = (int32_t)(*NextRingId);
 }
 
 // LAB_06f27830. Retail calls vtbl +4 and drops the result.
@@ -1280,7 +1280,7 @@ void FObjListInstantTradelane::Parse(INI_Reader* Reader)
         Op.ExitRingId = 0;
         return;
     }
-    Op.ExitRingId = static_cast<int32_t>(pub::GetNicknameId(Reader->get_value_string(1)));
+    Op.ExitRingId = (int32_t)pub::GetNicknameId(Reader->get_value_string(1));
 }
 
 // 06f250a0 (Dock's body, so InstantTradelane reports 0x13).
@@ -1294,7 +1294,7 @@ void FObjListInstantTradelane::SetLane(unsigned int const* TradeLaneId, float Of
                                        unsigned int const* NextRingId)
 {
     Op.TradeLaneId = *TradeLaneId;
-    Op.ExitRingId = static_cast<int32_t>(*NextRingId);
+    Op.ExitRingId = (int32_t)(*NextRingId);
     // The op declares +0x14 as an integer; the offset's float bits are stored.
     Op.LaneSpeed = BitCast<int32_t>(Offset);
 }
@@ -1307,10 +1307,10 @@ bool FObjListLaunch::Execute(FContentShipBase* Ship)
     if (Op.DockPortIndex == -1 || Op.LaunchObjectId == 0)
     {
         unsigned int ShipId = Ship->SpaceObjId;
-        unsigned int TerminalType = static_cast<unsigned int>(Op.TerminalType);
+        unsigned int TerminalType = (unsigned int)Op.TerminalType;
         if (!GetShipDockingTarget(&ShipId, &Op.LaunchObjectId, &Op.DockPortIndex, &TerminalType))
             return false;
-        Op.TerminalType = static_cast<int32_t>(TerminalType);
+        Op.TerminalType = (int32_t)TerminalType;
     }
     DefaultPriority(&Op, Ship);
     SetDockEquipment(Ship->SpaceObjId, false, false, nullptr);

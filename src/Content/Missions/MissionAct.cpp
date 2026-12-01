@@ -134,7 +134,7 @@ void ActChangeState::Parse(INI_Reader& Reader)
 {
     State = Mission->MissionStateFromName(Reader.get_value_string(0));
     if (!Reader.is_value_empty(1))
-        MadLibId = static_cast<unsigned int>(Reader.get_value_int(1));
+        MadLibId = (unsigned int)Reader.get_value_int(1);
 }
 
 // LAB_06ec5640: mission vtbl +0x74 (LAB_06eb9730).
@@ -328,7 +328,7 @@ void ActSave::Parse(INI_Reader& Reader)
 {
     SaveTriggerId = CreateID(Reader.get_value_string(0));
     if (!Reader.is_value_empty(1))
-        SaveType = static_cast<unsigned int>(Reader.get_value_int(1));
+        SaveType = (unsigned int)Reader.get_value_int(1);
 }
 
 // FUN_06ec4820.
@@ -337,7 +337,7 @@ bool ActSave::Execute()
     Mission->bTriggerSavePending = 1;
     Mission->SaveTriggerId = SaveTriggerId;
     // Retail does this lookup (FUN_06fa7200) and discards the result.
-    static_cast<void>(Mission->TriggerMap.lower_bound(SaveTriggerId));
+    (void)Mission->TriggerMap.lower_bound(SaveTriggerId);
     FmtStr Text;
     Text.begin_mad_lib(0x762);
     Text.end_mad_lib();
@@ -562,7 +562,7 @@ ActSetOffer::ActSetOffer(FMissionScript* InMission)
 // FUN_06ec9ac0.
 void ActSetOffer::Parse(INI_Reader& Reader)
 {
-    OfferId = static_cast<unsigned int>(Reader.get_value_int(0));
+    OfferId = (unsigned int)Reader.get_value_int(0);
 }
 
 // FUN_06ec9330.
@@ -586,7 +586,7 @@ ActSetTitle::ActSetTitle(FMissionScript* InMission)
 // FUN_06ec9ac0.
 void ActSetTitle::Parse(INI_Reader& Reader)
 {
-    TitleId = static_cast<unsigned int>(Reader.get_value_int(0));
+    TitleId = (unsigned int)Reader.get_value_int(0);
 }
 
 // FUN_06ec9ae0.
@@ -1078,10 +1078,10 @@ void ActNnIds::Parse(INI_Reader& Reader)
 bool ActNnIds::Execute()
 {
     FmtStr Text;
-    Text.begin_mad_lib(static_cast<unsigned int>(TextId));
+    Text.begin_mad_lib((unsigned int)TextId);
     Text.end_mad_lib();
     pub::Player::DisplayMissionMessage(Mission->PlayerId, Text,
-                                       static_cast<MissionMessageType>(MessageType), true);
+                                       (MissionMessageType)MessageType, true);
     return true;
 }
 
@@ -1304,7 +1304,7 @@ namespace
         Nag->SystemId = Mission->PlayerState->GetSystemRecord()->SystemId;
         Nag->SpeakerCostume = Npc != nullptr ? &Npc->Appearance : nullptr;
         Nag->VoiceId = Npc != nullptr ? Npc->Voice : 0;
-        Nag->SpeakerNameId = Npc != nullptr ? static_cast<unsigned int>(Npc->IndividualName) : 1;
+        Nag->SpeakerNameId = Npc != nullptr ? (unsigned int)Npc->IndividualName : 1;
     }
 
     // FUN_06ecf050 (thiscall on the +0x204 map).
@@ -1546,11 +1546,11 @@ bool FMissionNagDist::HandleMessage(pub::Controller::EMessage MessageId, void co
         // returns).
         Vector Here;
         State->GetPosition(&Here);
-        double const DX = static_cast<double>(Position.x) - static_cast<double>(Here.x);
-        double const DY = static_cast<double>(Position.y) - static_cast<double>(Here.y);
-        double const DZ = static_cast<double>(Position.z) - static_cast<double>(Here.z);
+        double const DX = (double)Position.x - (double)Here.x;
+        double const DY = (double)Position.y - (double)Here.y;
+        double const DZ = (double)Position.z - (double)Here.z;
         double const DistSq = DZ * DZ + DY * DY + DX * DX;
-        double const Range = static_cast<double>(Distance);
+        double const Range = (double)Distance;
         if (!(Range * Range < DistSq))
             return true;
         State->GetPosition(&LastPosition);
@@ -1578,20 +1578,20 @@ bool FMissionNagDist::HandleMessage(pub::Controller::EMessage MessageId, void co
             return true;
         if (Parms[0] != TimerId)
             return true;
-        float const LastX = static_cast<float>(static_cast<double>(LastPosition.x) - Position.x);
-        float const LastY = static_cast<float>(static_cast<double>(LastPosition.y) - Position.y);
-        float const LastZ = static_cast<float>(static_cast<double>(LastPosition.z) - Position.z);
+        float const LastX = (float)((double)LastPosition.x - Position.x);
+        float const LastY = (float)((double)LastPosition.y - Position.y);
+        float const LastZ = (float)((double)LastPosition.z - Position.z);
         Vector Here;
         State->GetPosition(&Here);
-        double const EX = static_cast<double>(Here.x) - static_cast<double>(Position.x);
-        double const EY = static_cast<double>(Here.y) - static_cast<double>(Position.y);
-        double const EZ = static_cast<double>(Here.z) - static_cast<double>(Position.z);
+        double const EX = (double)Here.x - (double)Position.x;
+        double const EY = (double)Here.y - (double)Position.y;
+        double const EZ = (double)Here.z - (double)Position.z;
         double const HereDist = sqrt(EZ * EZ + EY * EY + EX * EX);
-        double const LastDist = sqrt(static_cast<double>(LastZ) * LastZ +
-                                     static_cast<double>(LastY) * LastY +
-                                     static_cast<double>(LastX) * LastX);
-        if (!(LastDist - HereDist < static_cast<double>(Threshold)) ||
-            !(HereDist > static_cast<double>(Distance)))
+        double const LastDist = sqrt((double)LastZ * LastZ +
+                                     (double)LastY * LastY +
+                                     (double)LastX * LastX);
+        if (!(LastDist - HereDist < (double)Threshold) ||
+            !(HereDist > (double)Distance))
         {
             TimerId = 0;
             bArmed = 0;
@@ -1822,7 +1822,7 @@ void ActNagDistLeaving::Parse(INI_Reader& Reader)
         Position = {X, Y, Z};
         bHasPosition = 1;
         if (!Reader.is_value_empty(6))
-            FailMadLibId = static_cast<unsigned int>(Reader.get_value_int(6));
+            FailMadLibId = (unsigned int)Reader.get_value_int(6);
         if (!Reader.is_value_empty(7))
             Distance = NagDistanceOrDefault(Reader.get_value_float(7));
         if (!Reader.is_value_empty(8))
@@ -1830,7 +1830,7 @@ void ActNagDistLeaving::Parse(INI_Reader& Reader)
         return;
     }
     if (!Reader.is_value_empty(3))
-        FailMadLibId = static_cast<unsigned int>(Reader.get_value_int(3));
+        FailMadLibId = (unsigned int)Reader.get_value_int(3);
     if (!Reader.is_value_empty(4))
         Distance = NagDistanceOrDefault(Reader.get_value_float(4));
     if (!Reader.is_value_empty(5))
@@ -1907,21 +1907,21 @@ void ActNagDistTowards::Parse(INI_Reader& Reader)
     {
         Target = Reader.get_value_string(3);
         if (!Reader.is_value_empty(4))
-            FailMadLibId = static_cast<unsigned int>(Reader.get_value_int(4));
+            FailMadLibId = (unsigned int)Reader.get_value_int(4);
         if (!Reader.is_value_empty(5))
             Distance = NagDistanceOrDefault(Reader.get_value_float(5));
         if (!Reader.is_value_empty(6))
             ParseNagCombatMode(Reader, 6, &bNagInCombat, &bNagOutOfCombat);
         return;
     }
-    static_cast<void>(Reader.is_value_empty(5));
-    static_cast<void>(Reader.is_value_empty(9));
+    (void)Reader.is_value_empty(5);
+    (void)Reader.is_value_empty(9);
     float const Z = Reader.get_value_float(5);
     float const Y = Reader.get_value_float(4);
     float const X = Reader.get_value_float(3);
     Position = {X, Y, Z};
     if (!Reader.is_value_empty(6))
-        FailMadLibId = static_cast<unsigned int>(Reader.get_value_int(6));
+        FailMadLibId = (unsigned int)Reader.get_value_int(6);
     if (!Reader.is_value_empty(7))
         Distance = Reader.get_value_float(7);
     if (!Reader.is_value_empty(8))
@@ -2079,9 +2079,9 @@ void ActCallThorn::Parse(INI_Reader& Reader)
         return;
     }
     Target = "Player";
-    float const Z = static_cast<float>(Reader.get_value_int(3));
-    float const Y = static_cast<float>(Reader.get_value_int(2));
-    float const X = static_cast<float>(Reader.get_value_int(1));
+    float const Z = (float)Reader.get_value_int(3);
+    float const Y = (float)Reader.get_value_int(2);
+    float const X = (float)Reader.get_value_int(1);
     Position = {X, Y, Z};
     Mode = 2;
 }
@@ -2272,7 +2272,7 @@ bool ActDestroy::Execute()
 {
     unsigned int const ObjectId = Mission->GetLabelObjectId(&Label);
     if ((ObjectId & GIdValueMask) != 0)
-        pub::SpaceObj::Destroy(ObjectId, static_cast<DestroyType>(DestroyMode));
+        pub::SpaceObj::Destroy(ObjectId, (DestroyType)DestroyMode);
     return true;
 }
 
@@ -2341,7 +2341,7 @@ bool ActAddAmbient::Execute()
     Desc.Flags = 0;
     Desc.Name = Path.Data;
     Desc.Filter = Mission->PlayerId;
-    Handle = static_cast<int>(pub::GF::AmbientScriptCreate(Desc));
+    Handle = (int)pub::GF::AmbientScriptCreate(Desc);
     FMissionAmbientScene Scene;
     Scene.Path = Path;
     Scene.Handle = Handle;
@@ -2372,7 +2372,7 @@ bool ActRemoveAmbient::Execute()
     {
         if (_stricmp(It->Path.Data, Path.Data) != 0)
             continue;
-        unsigned long SceneHandle = static_cast<unsigned long>(It->Handle);
+        unsigned long SceneHandle = (unsigned long)It->Handle;
         pub::GF::AmbientScriptDestroy(&SceneHandle);
         Mission->AmbientScenes.erase(It);
         return true;
@@ -2481,8 +2481,8 @@ ActPopUpDialog::ActPopUpDialog(FMissionScript* InMission)
 // LAB_06ecd5a0.
 void ActPopUpDialog::Parse(INI_Reader& Reader)
 {
-    TitleId = static_cast<unsigned int>(Reader.get_value_int(0));
-    TextId = static_cast<unsigned int>(Reader.get_value_int(1));
+    TitleId = (unsigned int)Reader.get_value_int(0);
+    TextId = (unsigned int)Reader.get_value_int(1);
     if (Reader.is_value_empty(2))
         return;
     TString<0x40> Kind;
@@ -3027,16 +3027,16 @@ void ActSendComm::Parse(INI_Reader& Reader)
         (void)Reader.is_value_empty(7);
         pub::GetVoiceID(VoiceId, Reader.get_value_string(4));
         if (!Reader.is_value_empty(5))
-            CaptionIds = static_cast<unsigned int>(Reader.get_value_int(5));
+            CaptionIds = (unsigned int)Reader.get_value_int(5);
         if (!Reader.is_value_empty(6))
         {
             if (_stricmp(Reader.get_value_string(6), "NO_HEAD") != 0)
                 SpeakerCostume.PartIds[0] =
-                    static_cast<unsigned int>(pub::GF::GetBodyPart(Reader.get_value_string(6), 1));
+                    (unsigned int)pub::GF::GetBodyPart(Reader.get_value_string(6), 1);
             else
                 SpeakerCostume.PartIds[0] = 0;
             SpeakerCostume.PartIds[1] =
-                static_cast<unsigned int>(pub::GF::GetBodyPart(Reader.get_value_string(7), 0));
+                (unsigned int)pub::GF::GetBodyPart(Reader.get_value_string(7), 0);
             int Index = 8;
             // Retail (06ec4b60) stores every further value, so a ninth accessory overwrites
             // AccessoryCount and the next ones land past the costume; the port stops at the
@@ -3044,7 +3044,7 @@ void ActSendComm::Parse(INI_Reader& Reader)
             while (!Reader.is_value_empty(Index) && SpeakerCostume.AccessoryCount < 8)
             {
                 SpeakerCostume.AccessoryIds[SpeakerCostume.AccessoryCount] =
-                    static_cast<unsigned int>(pub::GF::GetAccessory(Reader.get_value_string(Index)));
+                    (unsigned int)pub::GF::GetAccessory(Reader.get_value_string(Index));
                 ++SpeakerCostume.AccessoryCount;
                 ++Index;
             }
@@ -3088,7 +3088,7 @@ bool ActSendComm::Execute()
 
     float CommDuration = 0.5f;
     if (Duration != -1)
-        CommDuration = static_cast<float>(Duration);
+        CommDuration = (float)Duration;
     else if (ReceiverId == Mission->PlayerState->GetShipId() && ReceiverMasked == 0)
         CommDuration = 1.0f;
 
@@ -3122,7 +3122,7 @@ ActEtherComm::ActEtherComm(FMissionScript* InMission)
 void ActEtherComm::Parse(INI_Reader& Reader)
 {
     pub::GetVoiceID(VoiceId, Reader.get_value_string(0));
-    CaptionIds = static_cast<unsigned int>(Reader.get_value_int(1));
+    CaptionIds = (unsigned int)Reader.get_value_int(1);
     Receiver = Reader.get_value_string(2);
     TextId = pub::GetNicknameId(Reader.get_value_string(3));
     int const Value = Reader.get_value_int(4);
@@ -3131,11 +3131,11 @@ void ActEtherComm::Parse(INI_Reader& Reader)
         Duration = -1;
     if (_stricmp(Reader.get_value_string(5), "NO_HEAD") != 0)
         SpeakerCostume.PartIds[0] =
-            static_cast<unsigned int>(pub::GF::GetBodyPart(Reader.get_value_string(5), 1));
+            (unsigned int)pub::GF::GetBodyPart(Reader.get_value_string(5), 1);
     else
         SpeakerCostume.PartIds[0] = 0;
     SpeakerCostume.PartIds[1] =
-        static_cast<unsigned int>(pub::GF::GetBodyPart(Reader.get_value_string(6), 0));
+        (unsigned int)pub::GF::GetBodyPart(Reader.get_value_string(6), 0);
     int Index = 7;
     // Retail (06ec88e4) stores every further value, so a ninth accessory overwrites
     // AccessoryCount and the next ones land past the costume; the port stops at the eight
@@ -3143,7 +3143,7 @@ void ActEtherComm::Parse(INI_Reader& Reader)
     while (!Reader.is_value_empty(Index) && SpeakerCostume.AccessoryCount < 8)
     {
         SpeakerCostume.AccessoryIds[SpeakerCostume.AccessoryCount] =
-            static_cast<unsigned int>(pub::GF::GetAccessory(Reader.get_value_string(Index)));
+            (unsigned int)pub::GF::GetAccessory(Reader.get_value_string(Index));
         ++SpeakerCostume.AccessoryCount;
         ++Index;
     }
@@ -3157,7 +3157,7 @@ bool ActEtherComm::Execute()
     float CommDuration = 0.5f;
     if (Duration != -1)
     {
-        CommDuration = static_cast<float>(Duration);
+        CommDuration = (float)Duration;
     }
     else if (FindContentPlayerState(Mission->PlayerId) != nullptr &&
              ReceiverId == Mission->PlayerState->GetShipId() && (ReceiverId & GIdValueMask) == 0)
@@ -3227,15 +3227,15 @@ namespace
     // the sum of squares (x87: W*W + X*X + Y*Y + Z*Z in that order), each part times it.
     Quaternion NormalizeQuaternion(float W, float X, float Y, float Z)
     {
-        double const Scale = 1.0 / std::sqrt(static_cast<double>(W) * W +
-                                              static_cast<double>(X) * X +
-                                              static_cast<double>(Y) * Y +
-                                              static_cast<double>(Z) * Z);
+        double const Scale = 1.0 / std::sqrt((double)W * W +
+                                              (double)X * X +
+                                              (double)Y * Y +
+                                              (double)Z * Z);
         Quaternion Result;
-        Result.w = static_cast<float>(Scale * W);
-        Result.x = static_cast<float>(Scale * X);
-        Result.y = static_cast<float>(Scale * Y);
-        Result.z = static_cast<float>(Scale * Z);
+        Result.w = (float)(Scale * W);
+        Result.x = (float)(Scale * X);
+        Result.y = (float)(Scale * Y);
+        Result.z = (float)(Scale * Z);
         return Result;
     }
 
@@ -3411,7 +3411,7 @@ bool ActRemoveCargo::Execute()
     if ((Finder.SubObjId & GIdValueMask) == 0)
         return true;
     pub::Player::RemoveCargo(Mission->PlayerId, Finder.SubObjId,
-                             static_cast<unsigned int>(Count));
+                             (unsigned int)Count);
     return true;
 }
 
@@ -3437,7 +3437,7 @@ void ActRepChangeRequest::Parse(INI_Reader& Reader)
     {
         while (Index < 0x32)
         {
-            unsigned int Group = static_cast<unsigned int>(-1);
+            unsigned int Group = (unsigned int)(-1);
             pub::Reputation::GetReputationGroup(Group, Reader.get_value_string(Index));
             std::vector<unsigned int>::iterator It = Groups.begin();
             while (It != Groups.end() && *It != Group)
@@ -3806,7 +3806,7 @@ float FMissionScript::SetObjectVibe(unsigned int ObjA, unsigned int ObjB, float 
     float const Result = SetObjectAttitude(ObjA, ObjB, Lo, Hi);
     FContentNpcShip* const Npc = FindNpcById(&ObjA);
     if (Npc != nullptr &&
-        (Npc->FormationSlot == 0 || Npc->FormationId == static_cast<unsigned int>(-1)))
+        (Npc->FormationSlot == 0 || Npc->FormationId == (unsigned int)(-1)))
     {
         std::vector<FContentShipBase*> Members;
         CollectFormationMembers(&Members, Npc->FormationId);
@@ -4051,12 +4051,12 @@ namespace
         if (!(Heading < 0.0f) && !std::isnan(Heading))
         {
             float const Angle = Heading * 0.0174532924f; // DAT_06fb6060 (0x3c8efa35)
-            double const Cos = std::cos(static_cast<double>(Angle));
-            double const Sin = std::sin(static_cast<double>(Angle));
-            Heading3.E[0][0] = static_cast<float>(Cos);
-            Heading3.E[0][2] = static_cast<float>(Sin);
-            Heading3.E[2][0] = static_cast<float>(-Sin);
-            Heading3.E[2][2] = static_cast<float>(Cos);
+            double const Cos = std::cos((double)Angle);
+            double const Sin = std::sin((double)Angle);
+            Heading3.E[0][0] = (float)Cos;
+            Heading3.E[0][2] = (float)Sin;
+            Heading3.E[2][0] = (float)(-Sin);
+            Heading3.E[2][2] = (float)Cos;
         }
         Matrix Rotation;
         ContentMathEngine()->MulMatrix(Rotation, Heading3, ObjectRotation);
@@ -4081,21 +4081,21 @@ namespace
             float const DX = ObjectPosition.x - Offset->Translation.x;
             float const DY = ObjectPosition.y - Offset->Translation.y;
             float const DZ = ObjectPosition.z - Offset->Translation.z;
-            float const LengthSq = static_cast<float>(static_cast<double>(DX) * DX +
-                                                      static_cast<double>(DY) * DY +
-                                                      static_cast<double>(DZ) * DZ);
+            float const LengthSq = (float)((double)DX * DX +
+                                                      (double)DY * DY +
+                                                      (double)DZ * DZ);
             int const Bits = 0x5f3759df - (BitCast<int>(LengthSq) >> 1);
             float const Guess = BitCast<float>(Bits);
-            double const Inverse = (1.5 - static_cast<double>(Guess) * Guess * LengthSq * 0.5) *
+            double const Inverse = (1.5 - (double)Guess * Guess * LengthSq * 0.5) *
                                    Guess;
             double const NX = DX * Inverse;
             double const NY = DY * Inverse;
             double const NZ = DZ * Inverse;
             float const Scale =
-                static_cast<float>(std::sqrt(6250000.0 / (NZ * NZ + NY * NY + NX * NX)));
-            float const OffsetX = static_cast<float>(NX * Scale);
-            float const OffsetY = static_cast<float>(NY * Scale);
-            float const OffsetZ = static_cast<float>(NZ * Scale);
+                (float)std::sqrt(6250000.0 / (NZ * NZ + NY * NY + NX * NX));
+            float const OffsetX = (float)(NX * Scale);
+            float const OffsetY = (float)(NY * Scale);
+            float const OffsetZ = (float)(NZ * Scale);
             OutPosition->x = ObjectPosition.x - OffsetX;
             OutPosition->y = ObjectPosition.y - OffsetY;
             OutPosition->z = ObjectPosition.z - OffsetZ;
@@ -4421,7 +4421,7 @@ bool ActStartDialog::Execute()
     if (bDelayPending != 0)
     {
         FMissionTimer Timer;
-        Timer.Remaining = static_cast<float>(DelaySeconds);
+        Timer.Remaining = (float)DelaySeconds;
         Timer.Action = this;
         Mission->Timers.push_back(Timer);
         bDelayPending = 0;

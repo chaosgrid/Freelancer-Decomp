@@ -39,7 +39,7 @@ class IClient;
 
 // .data:DAT_06d9042c -- the channel CPlayerGroup::DeliverChat stamps on every copy,
 // 0x00010003 (CRT initializer 0x06d5b190), the group chat channel.
-static const unsigned int GDeliverChatSourceId = 0x00010003u;
+static const unsigned int GDeliverChatSourceId = 0x00010003;
 
 // ===========================================================================
 // CPlayerGroup class implementation
@@ -303,7 +303,7 @@ void CPlayerGroup::SendChat(int Style, const wchar_t* Msg, ...) {
 
     std::set<unsigned int>::const_iterator It = m_Members.begin();
     for (; It != m_Members.end(); ++It) {
-        Server_SendStyledChat(static_cast<unsigned short>(Style), MakeChatId(*It),
+        Server_SendStyledChat((unsigned short)Style, MakeChatId(*It),
                               L"%s", FormattedMsg);
     }
 }

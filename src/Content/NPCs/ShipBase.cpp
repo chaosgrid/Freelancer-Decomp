@@ -82,7 +82,7 @@ int FContentShipBase::GetReputationRank() const
     int Rep = ReputationHandle->GetReputation();
     float Rank;
     pub::Reputation::GetRank(Rep, Rank);
-    return static_cast<int>(Rank);
+    return (int)Rank;
 }
 
 // FUN_06f57150. Retail's local is uninitialised; the Server export writes it.
@@ -381,5 +381,5 @@ int FContentShipBase::GetPriority() const
 void FContentShipBase::SetPriority(int const* InPriority)
 {
     Priority = *InPriority;
-    pub::AI::set_directive_priority(SpaceObjId, static_cast<pub::AI::DirectivePriority>(*InPriority));
+    pub::AI::set_directive_priority(SpaceObjId, (pub::AI::DirectivePriority)(*InPriority));
 }

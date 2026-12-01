@@ -81,7 +81,7 @@ namespace
     {
         if (Count - 1 == 0)
             return 0;
-        return static_cast<unsigned int>((rand() * static_cast<int>(Count)) / 0x8000);
+        return (unsigned int)((rand() * (int)Count) / 0x8000);
     }
 }
 
@@ -182,7 +182,7 @@ char const* __cdecl PickGenericScript(int Segment, int Gender, int Posture, unsi
         }
         else
         {
-            unsigned int const Index = PickIndex(static_cast<unsigned int>(Candidates.size()));
+            unsigned int const Index = PickIndex((unsigned int)Candidates.size());
             Chosen = Index < Candidates.size() ? Candidates[Index] : Scripts.end();
         }
     }
@@ -192,7 +192,7 @@ char const* __cdecl PickGenericScript(int Segment, int Gender, int Posture, unsi
     }
     else
     {
-        Chosen = Scripts.begin() + PickIndex(static_cast<unsigned int>(Scripts.size()));
+        Chosen = Scripts.begin() + PickIndex((unsigned int)Scripts.size());
     }
 
     if (Chosen == Scripts.end())
@@ -236,7 +236,7 @@ namespace
     // stage / tolerance, 1 when above stage * tolerance, else 0.
     int CompareRmOfferDifficulty(FContentPlayerState const* Player, float Difficulty)
     {
-        int const Stage = static_cast<int>(Player->MissionNumber);
+        int const Stage = (int)Player->MissionNumber;
         std::vector<FRmRankDifficulty>::const_iterator Previous = GRmRankDifficulties.begin();
         float StageDifficulty = 0.0f;
         bool bFound = false;
@@ -258,11 +258,11 @@ namespace
 
         // Unordered compares fall through to 0. The x87 runs at the CRT's 53-bit precision,
         // hence double.
-        double const Stage64 = static_cast<double>(StageDifficulty);
-        double const Tolerance = static_cast<double>(GRmOfferDifficultyTolerance);
-        if (Stage64 / Tolerance > static_cast<double>(Difficulty))
+        double const Stage64 = (double)StageDifficulty;
+        double const Tolerance = (double)GRmOfferDifficultyTolerance;
+        if (Stage64 / Tolerance > (double)Difficulty)
             return -1;
-        if (static_cast<double>(Difficulty) > Stage64 * Tolerance)
+        if ((double)Difficulty > Stage64 * Tolerance)
             return 1;
         return 0;
     }
@@ -298,10 +298,10 @@ namespace
     // reads the dword after the third id (+0x1c) before the count test; nothing depends on it.
     void FormatBribeOfferText(FmtStr* Text, FBarBribeOffer const* Bribe)
     {
-        Text->begin_mad_lib(static_cast<unsigned int>(Bribe->TextIds));
+        Text->begin_mad_lib((unsigned int)Bribe->TextIds);
         Text->append_rep_group(Bribe->Group);
-        Text->append_int(static_cast<unsigned int>(Bribe->Price));
-        for (unsigned int Index = 0; Index < 3 && Bribe->Ids[Index] != 0xffffffffu; ++Index)
+        Text->append_int((unsigned int)Bribe->Price);
+        for (unsigned int Index = 0; Index < 3 && Bribe->Ids[Index] != 0xffffffff; ++Index)
             Text->append_rep_group(Bribe->Ids[Index]);
         Text->end_mad_lib();
     }
@@ -312,11 +312,11 @@ namespace
     void FormatKnowOfferText(CharacterBehaviorDescription* Behavior, FBaseNpcKnow const* Know)
     {
         Behavior->DescFmtStr.begin_mad_lib(0x3efe);
-        Behavior->DescFmtStr.append_string(static_cast<unsigned int>(Know->InfoIds));
+        Behavior->DescFmtStr.append_string((unsigned int)Know->InfoIds);
         Behavior->DescFmtStr.end_mad_lib();
-        Behavior->NameFmtStr.begin_mad_lib(static_cast<unsigned int>(rand() / 0x8000 + 0x3efd));
-        Behavior->NameFmtStr.append_string(static_cast<unsigned int>(Know->OfferIds));
-        Behavior->NameFmtStr.append_int(static_cast<unsigned int>(Know->Price));
+        Behavior->NameFmtStr.begin_mad_lib((unsigned int)(rand() / 0x8000 + 0x3efd));
+        Behavior->NameFmtStr.append_string((unsigned int)Know->OfferIds);
+        Behavior->NameFmtStr.append_int((unsigned int)Know->Price);
         Behavior->NameFmtStr.end_mad_lib();
     }
 
@@ -469,7 +469,7 @@ namespace
             int Cash = Posture;
             pub::Player::InspectCash(Character->PlayerId, Cash);
             AppendGenericScript(Behavior,
-                                (static_cast<unsigned int>(Cash) < static_cast<unsigned int>(Bribe->Price)) ? GSEG_F08dR : GSEG_F10aR,
+                                ((unsigned int)Cash < (unsigned int)Bribe->Price) ? GSEG_F08dR : GSEG_F10aR,
                                 Character, Posture, 2);
             AppendGenericScript(Behavior, pub::SinglePlayer() ? GSEG_F10bR : GSEG_F10bRm, Character, Posture, 3);
             FormatBribeOfferText(&Behavior->NameFmtStr, Bribe);
@@ -500,9 +500,9 @@ namespace
             }
             AppendGenericScript(Behavior, GSEG_C01aR, Character, Posture, 1);
             // Retail reads the cash into the Character argument slot.
-            int Cash = static_cast<int>(reinterpret_cast<intptr_t>(Character));
+            int Cash = (int)reinterpret_cast<intptr_t>(Character);
             pub::Player::InspectCash(Character->PlayerId, Cash);
-            if (static_cast<unsigned int>(Cash) < static_cast<unsigned int>(Know->Price))
+            if ((unsigned int)Cash < (unsigned int)Know->Price)
             {
                 AppendGenericScript(Behavior, GSEG_F08dR, Character, Posture, 2);
             }
@@ -530,9 +530,9 @@ namespace
             AppendGenericScript(Behavior, GSEG_F10aR, Character, Posture, 0);
             // No bound on the eight slots, as in retail (the data never fills them).
             FBaseNpcRumor const* Rumor = Character->Offer.Rumor;
-            Behavior->DescFmtStr.begin_mad_lib(static_cast<unsigned int>(Rumor->Ids[0]));
+            Behavior->DescFmtStr.begin_mad_lib((unsigned int)Rumor->Ids[0]);
             for (int const* Id = &Rumor->Ids[1]; *Id != 0; ++Id)
-                Behavior->DescFmtStr.append_string(static_cast<unsigned int>(*Id));
+                Behavior->DescFmtStr.append_string((unsigned int)(*Id));
             Behavior->DescFmtStr.end_mad_lib();
             Behavior->DialogType = kDialogRumor;
             return;
@@ -559,7 +559,7 @@ namespace
     {
         (void)Unused;
         if (Behavior->StringArray2Count == 0)
-            return 0xffffffffu;
+            return 0xffffffff;
         return pub::GF::CharacterBehaviorCreate(*Behavior);
     }
 
@@ -575,7 +575,7 @@ namespace
     unsigned long BuildBarBehavior(FBarCharacter const* Character)
     {
         CharacterBehaviorDescription Behavior;
-        Behavior.LocationId = static_cast<int>(Character->RoomId);
+        Behavior.LocationId = (int)Character->RoomId;
         Behavior.bAutoplay = 0;
         Behavior.bGenericScript = 1;
         Behavior.bBindSingleCharacter = 1;
@@ -594,7 +594,7 @@ namespace
         unsigned long PostureValue = 0;
         pub::GF::GetCharacterPlacementPosture(Character->RoomId, Character->Placement,
                                               PostureValue);
-        int const Posture = static_cast<int>(PostureValue);
+        int const Posture = (int)PostureValue;
         unsigned int const VnpcTalkCount =
             State->GetVnpcTalkCount(State->GetBaseRecord()->BaseId, Character->Nickname.Id);
         // Status ignored; the attitude slot is unset in retail when it fails. 0.0 is
@@ -613,7 +613,7 @@ namespace
                 AppendGenericScript(&Behavior, GSEG_W01bB, Character, Posture, 0);
                 AppendGenericScript(&Behavior, GSEG_W03bB, Character, Posture, 0);
                 AppendGenericScript(&Behavior, GSEG_W04bP, Character, Posture, 0);
-                bool const bChance = static_cast<unsigned int>(RollPercent()) < 0x19;
+                bool const bChance = (unsigned int)RollPercent() < 0x19;
                 if (pub::SinglePlayer() && bChance)
                 {
                     AppendGenericScript(&Behavior, GSEG_D01aN, Character, Posture, 0);
@@ -626,14 +626,14 @@ namespace
                     AppendGenericScript(&Behavior, GSEG_D01aN, Character, Posture, 0);
                     AppendGenericScript(&Behavior, GSEG_D02aPm, Character, Posture, 0);
                 }
-                if (static_cast<unsigned int>(RollPercent()) < 0x14)
+                if ((unsigned int)RollPercent() < 0x14)
                     AppendGenericScript(&Behavior, GSEG_W02aF, Character, Posture, 0);
             }
             else if (!IsShopRole(Character))
             {
                 AppendGenericScript(&Behavior, GSEG_W01cG, Character, Posture, 0);
                 AppendGenericScript(&Behavior, GSEG_W04cP, Character, Posture, 0);
-                bool const bChance = static_cast<unsigned int>(RollPercent()) < 0x19;
+                bool const bChance = (unsigned int)RollPercent() < 0x19;
                 if (pub::SinglePlayer() && bChance)
                 {
                     AppendGenericScript(&Behavior, GSEG_D01aN, Character, Posture, 0);
@@ -663,7 +663,7 @@ namespace
                 if (!BuildVnpcScripts(&Behavior, Character, Posture, VnpcTalkCount))
                     return CreateBarBehavior(Character, &Behavior);
             }
-            else if (OfferKind != 0 && static_cast<unsigned int>(RollPercent()) < 0x14 &&
+            else if (OfferKind != 0 && (unsigned int)RollPercent() < 0x14 &&
                      !IsShopRole(Character) && !IsBartenderRole(Character))
             {
                 AppendGenericScript(&Behavior, GSEG_A01aG, Character, Posture, 0);

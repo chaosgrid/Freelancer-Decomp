@@ -348,7 +348,7 @@ int EqObj::tractor_single(unsigned short const* EquipId, IObjRW* Target, int Sou
     Info.TractorEquipId = *EquipId;
     Info.TargetIds.insert(Info.TargetIds.end(), 1, Target->get_id());
 
-    unsigned int const SkipPlayerId = static_cast<unsigned int>(SourceClient);
+    unsigned int const SkipPlayerId = (unsigned int)SourceClient;
     OwnerSystem->send_tractor_objects(SkipPlayerId, Info);   // FUN_06d0e7a0
 
     return Result;
@@ -400,7 +400,7 @@ int EqObj::tractor_all(unsigned short const* EquipId, std::vector<IObjRW*> const
     for (std::vector<IObjRW*>::const_iterator It = Targets.begin(); It != Targets.end(); ++It)
         Info.TargetIds.insert(Info.TargetIds.end(), 1, (*It)->get_id());
 
-    unsigned int const SkipPlayerId = static_cast<unsigned int>(SourceClient);
+    unsigned int const SkipPlayerId = (unsigned int)SourceClient;
     OwnerSystem->send_tractor_objects(SkipPlayerId, Info);
 
     return Result;
@@ -539,18 +539,18 @@ int EqObj::use_item(unsigned short EquipId, unsigned Count, int SourceClient)
 
     // Repair kits and shield batteries each answer how many they used; only a
     // positive number is success.
-    int const ClassType = static_cast<int>(Cargo->Arch->get_class_type());
+    int const ClassType = (int)Cargo->Arch->get_class_type();
     int Taken;
     if (ClassType == Archetype::AClassRepairKit)
     {
         Taken = use_repair_kits(EquipId, static_cast<Archetype::RepairKit const*>(Cargo->Arch),
-                                static_cast<int>(Used));
+                                (int)Used);
     }
     else if (ClassType == Archetype::AClassShieldBattery)
     {
         Taken = use_shield_batteries(EquipId,
                                      static_cast<Archetype::ShieldBattery const*>(Cargo->Arch),
-                                     static_cast<int>(Used));
+                                     (int)Used);
     }
     else
     {
@@ -560,7 +560,7 @@ int EqObj::use_item(unsigned short EquipId, unsigned Count, int SourceClient)
     if (Result != 0)
         return Result;
 
-    Cargo->RemoveFromStack(static_cast<unsigned>(Taken));
+    Cargo->RemoveFromStack((unsigned)Taken);
     OwnerSystem->use_item(this, EquipId, Taken);   // FUN_06d0efe0
     return Result;
 }
@@ -615,9 +615,9 @@ int EqObj::use_repair_kits(unsigned short EquipId, Archetype::RepairKit const* K
 
     // Kits needed = (max - hp) / Kit->HitPts on the x87 stack, truncated by
     // _ftol, rounded up when the remainder is above 0.05f.
-    double const Needed = (static_cast<double>(MaxHitPts) - HitPts) / Kit->HitPts;
-    Taken = static_cast<int>(Needed);
-    if (Needed - static_cast<double>(Taken) > 0.05f)
+    double const Needed = ((double)MaxHitPts - HitPts) / Kit->HitPts;
+    Taken = (int)Needed;
+    if (Needed - (double)Taken > 0.05f)
         ++Taken;
 
     // No more than asked (signed).
@@ -628,10 +628,10 @@ int EqObj::use_repair_kits(unsigned short EquipId, Archetype::RepairKit const* K
         return Taken;
 
     // Capped at the max (>= and unordered take the max).
-    double const Mended = static_cast<double>(Taken) * Kit->HitPts + HitPts;
+    double const Mended = (double)Taken * Kit->HitPts + HitPts;
     float NewHitPts;
-    if (Mended < static_cast<double>(MaxHitPts))
-        NewHitPts = static_cast<float>(Mended);
+    if (Mended < (double)MaxHitPts)
+        NewHitPts = (float)Mended;
     else
         NewHitPts = MaxHitPts;
     Damage.add_damage_entry(SubId, NewHitPts, DamageEntry::SubObjFate::None);
@@ -683,9 +683,9 @@ int EqObj::use_shield_batteries(unsigned short EquipId, Archetype::ShieldBattery
     float const MaxHitPts = Weakest->GetMaxHitPoints();
 
     // The same count as the repair kits'.
-    double const Needed = (static_cast<double>(MaxHitPts) - HitPts) / Battery->HitPts;
-    int Taken = static_cast<int>(Needed);
-    if (Needed - static_cast<double>(Taken) > 0.05f)
+    double const Needed = ((double)MaxHitPts - HitPts) / Battery->HitPts;
+    int Taken = (int)Needed;
+    if (Needed - (double)Taken > 0.05f)
         ++Taken;
 
     if (Count < Taken)
@@ -695,10 +695,10 @@ int EqObj::use_shield_batteries(unsigned short EquipId, Archetype::ShieldBattery
         return Taken;
 
     // Charge the shield by its own id.
-    double const Charged = static_cast<double>(Taken) * Battery->HitPts + HitPts;
+    double const Charged = (double)Taken * Battery->HitPts + HitPts;
     float NewHitPts;
-    if (Charged < static_cast<double>(MaxHitPts))
-        NewHitPts = static_cast<float>(Charged);
+    if (Charged < (double)MaxHitPts)
+        NewHitPts = (float)Charged;
     else
         NewHitPts = MaxHitPts;
     Damage.add_damage_entry(Weakest->Id, NewHitPts, DamageEntry::SubObjFate::None);
@@ -797,9 +797,9 @@ void EqObj::process_dock_queue(float Dt)
 
         // Both sides stay on the x87 stack, so both are doubles here; <= and
         // unordered keep the ship queued.
-        double const DistSq = (static_cast<double>(Delta.y) * Delta.y + static_cast<double>(Delta.z) * Delta.z) +
-                              static_cast<double>(Delta.x) * Delta.x;
-        if (!(static_cast<double>(Sphere.Radius) * Sphere.Radius > DistSq))
+        double const DistSq = ((double)Delta.y * Delta.y + (double)Delta.z * Delta.z) +
+                              (double)Delta.x * Delta.x;
+        if (!((double)Sphere.Radius * Sphere.Radius > DistSq))
         {
             ++It;
             continue;
@@ -1060,11 +1060,11 @@ void EqObj::explode()
 
     // Every test is against DOUBLE 0.0001 (DAT_06d65190): the radius must
     // exceed it, and so must one of impulse / hull damage / energy damage.
-    if (!(static_cast<double>(Blast->Radius) > 0.0001))
+    if (!((double)Blast->Radius > 0.0001))
         return;
-    if (!(static_cast<double>(Blast->Impulse) > 0.0001) &&
-        !(static_cast<double>(Blast->HullDamage) > 0.0001) &&
-        !(static_cast<double>(Blast->EnergyDamage) > 0.0001))
+    if (!((double)Blast->Impulse > 0.0001) &&
+        !((double)Blast->HullDamage > 0.0001) &&
+        !((double)Blast->EnergyDamage > 0.0001))
         return;
 
     ExplosionDamageEvent Event;
@@ -1126,7 +1126,7 @@ void EqObj::drop_loot(std::vector<EquipDesc> const& Descs)
 
     // StarSystem FUN_06d08a40, mode 2.
     if (!Loot.empty())
-        OwnerSystem->create_loot(get_id(), 2, Loot.data(), static_cast<int>(Loot.size()));
+        OwnerSystem->create_loot(get_id(), 2, Loot.data(), (int)Loot.size());
 }
 
 // +0x1dc -- .text:06ce88d0.
@@ -1318,7 +1318,7 @@ bool EqObj::dump_cargo(char const* Hardpoint, DamageList& Out)
 
         std::vector<FLootRecord> Loot;
         if (build_loot(Desc, Loot) != 0)
-            OwnerSystem->create_loot(get_id(), 2, Loot.data(), static_cast<int>(Loot.size()));
+            OwnerSystem->create_loot(get_id(), 2, Loot.data(), (int)Loot.size());
 
         // The stack itself is destroyed.
         Out.add_damage_entry(Equip->Id, 0.0f, DamageEntry::SubObjFate::Destroyed);
@@ -1482,17 +1482,17 @@ void EqObj::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Ou
     Ce->get_explosion_dmg_bounding_sphere(Radius, Center);
 
     // Summation order ((dz^2 + dx^2) + dy^2) as retail.
-    double const Dx = static_cast<double>(Blast.Position.x) - Center.x;
-    double const Dy = static_cast<double>(Blast.Position.y) - Center.y;
-    double const Dz = static_cast<double>(Blast.Position.z) - Center.z;
-    double const Distance = ((Dz * Dz + Dx * Dx) + Dy * Dy) - static_cast<double>(Radius) * Radius;
+    double const Dx = (double)Blast.Position.x - Center.x;
+    double const Dy = (double)Blast.Position.y - Center.y;
+    double const Dz = (double)Blast.Position.z - Center.z;
+    double const Distance = ((Dz * Dz + Dx * Dx) + Dy * Dy) - (double)Radius * Radius;
 
     int const Band = EqObj_ExplosionBand(Distance, RadiusSq, Middle, Inner);
     if (Band == 0)
         return;
 
     // Times the archetype's explosion_resistance (Root+0x28).
-    float const Amount = static_cast<float>(static_cast<double>(Band) * (1.0f / 3.0f) *
+    float const Amount = (float)((double)Band * (1.0f / 3.0f) *
                                             Blast.Explosion->HullDamage);
     damage_hull(Ce->get_archetype()->ExplosionResistance * Amount, Out);   // vt +0x1b0
 }
@@ -1519,15 +1519,15 @@ void EqObj::explosion_hit_subobjs(ExplosionDamageEvent const& Blast, DamageList&
         Attached->GetCenterOfMass(Center);                         // vt +0x70
 
         // Summation order differs from the hull pass: ((dz^2 + dy^2) + dx^2).
-        double const Dx = static_cast<double>(Blast.Position.x) - Center.x;
-        double const Dy = static_cast<double>(Blast.Position.y) - Center.y;
-        double const Dz = static_cast<double>(Blast.Position.z) - Center.z;
-        double const Distance = ((Dz * Dz + Dy * Dy) + Dx * Dx) - static_cast<double>(Radius) * Radius;
+        double const Dx = (double)Blast.Position.x - Center.x;
+        double const Dy = (double)Blast.Position.y - Center.y;
+        double const Dz = (double)Blast.Position.z - Center.z;
+        double const Distance = ((Dz * Dz + Dy * Dy) + Dx * Dx) - (double)Radius * Radius;
 
         int const Band = EqObj_ExplosionBand(Distance, RadiusSq, Middle, Inner);
         if (Band == 0)
             continue;
-        float const Amount = static_cast<float>(static_cast<double>(Band) * (1.0f / 3.0f) *
+        float const Amount = (float)((double)Band * (1.0f / 3.0f) *
                                             Blast.Explosion->HullDamage);
         damage_equip(const_cast<CEquip*>(Equip),
                      Attached->AttachedEquipArch()->ExplosionResistance * Amount, Out);   // vt +0x210
@@ -1544,15 +1544,15 @@ void EqObj::explosion_hit_subobjs(ExplosionDamageEvent const& Blast, DamageList&
         Group->GetRadius(Radius);
         Group->GetCenterOfMass(Center);
 
-        double const Dx = static_cast<double>(Blast.Position.x) - Center.x;
-        double const Dy = static_cast<double>(Blast.Position.y) - Center.y;
-        double const Dz = static_cast<double>(Blast.Position.z) - Center.z;
-        double const Distance = ((Dz * Dz + Dy * Dy) + Dx * Dx) - static_cast<double>(Radius) * Radius;
+        double const Dx = (double)Blast.Position.x - Center.x;
+        double const Dy = (double)Blast.Position.y - Center.y;
+        double const Dz = (double)Blast.Position.z - Center.z;
+        double const Distance = ((Dz * Dz + Dy * Dy) + Dx * Dx) - (double)Radius * Radius;
 
         int const Band = EqObj_ExplosionBand(Distance, RadiusSq, Middle, Inner);
         if (Band == 0)
             continue;
-        float const Amount = static_cast<float>(static_cast<double>(Band) * (1.0f / 3.0f) *
+        float const Amount = (float)((double)Band * (1.0f / 3.0f) *
                                             Blast.Explosion->HullDamage);
         damage_group(const_cast<CArchGroup*>(Group), Group->ExplosionResistance() * Amount, Out);   // vt +0x218
     }
@@ -1576,17 +1576,17 @@ void EqObj::explosion_hit_power(ExplosionDamageEvent const& Blast, DamageList& O
     Vector Center;
     float const Radius = Ce->get_physical_radius_r(Center);
 
-    double const Dx = static_cast<double>(Blast.Position.x) - Center.x;
-    double const Dy = static_cast<double>(Blast.Position.y) - Center.y;
-    double const Dz = static_cast<double>(Blast.Position.z) - Center.z;
-    double const Distance = ((Dz * Dz + Dx * Dx) + Dy * Dy) - static_cast<double>(Radius) * Radius;
+    double const Dx = (double)Blast.Position.x - Center.x;
+    double const Dy = (double)Blast.Position.y - Center.y;
+    double const Dz = (double)Blast.Position.z - Center.z;
+    double const Distance = ((Dz * Dz + Dx * Dx) + Dy * Dy) - (double)Radius * Radius;
 
     int const Band = EqObj_ExplosionBand(Distance, RadiusSq, Middle, Inner);
     if (Band == 0)
         return;
 
     float const Resistance = Ce->get_archetype()->ExplosionResistance;
-    damage_power(static_cast<float>(static_cast<double>(Band) * (1.0f / 3.0f) *
+    damage_power((float)((double)Band * (1.0f / 3.0f) *
                                     Blast.Explosion->EnergyDamage * Resistance), Out);   // vt +0x21c
 }
 
@@ -1614,20 +1614,20 @@ bool EqObj::explosion_hit_shield(ExplosionDamageEvent const& Blast, DamageList& 
         Attached->GetRadius(Radius);                               // vt +0x7c
         Attached->GetCenterOfMass(Center);                         // vt +0x70
 
-        double const Dx = static_cast<double>(Blast.Position.x) - Center.x;
-        double const Dy = static_cast<double>(Blast.Position.y) - Center.y;
-        double const Dz = static_cast<double>(Blast.Position.z) - Center.z;
-        double const Distance = ((Dz * Dz + Dx * Dx) + Dy * Dy) - static_cast<double>(Radius) * Radius;
+        double const Dx = (double)Blast.Position.x - Center.x;
+        double const Dy = (double)Blast.Position.y - Center.y;
+        double const Dz = (double)Blast.Position.z - Center.z;
+        double const Distance = ((Dz * Dz + Dx * Dx) + Dy * Dy) - (double)Radius * Radius;
 
         int const Band = EqObj_ExplosionBand(Distance, RadiusSq, Middle, Inner);
         if (Band == 0)
             continue;
 
         // Times the shield's explosion_resistance.
-        float const Amount = static_cast<float>(
-            (static_cast<double>(Blast.Explosion->HullDamage) * ShieldEquipConsts::HULL_DAMAGE_FACTOR +
+        float const Amount = (float)(
+            ((double)Blast.Explosion->HullDamage * ShieldEquipConsts::HULL_DAMAGE_FACTOR +
              Blast.Explosion->EnergyDamage) *
-            (static_cast<double>(Band) * (1.0f / 3.0f)));
+            ((double)Band * (1.0f / 3.0f)));
         damage_shield(static_cast<CEShield*>(const_cast<CEquip*>(Equip)),
                       Attached->AttachedEquipArch()->ExplosionResistance * Amount, Out);   // vt +0x214
     }
@@ -1641,7 +1641,7 @@ void EqObj::destroy_cargo(CEquip* Equip, DamageEntry::SubObjFate Fate, DamageLis
     CECargo* const Cargo = static_cast<CECargoPod*>(Equip)->Cargo;
     if (Cargo != nullptr)
     {
-        int const FateValue = static_cast<int>(Fate);
+        int const FateValue = (int)Fate;
         if (FateValue != 4 && FateValue != 5)
         {
             if (Fate == DamageEntry::SubObjFate::Separated)
@@ -1751,7 +1751,7 @@ void EqObj::destroy_equip(CEquip* Equip, DamageEntry::SubObjFate Fate, DamageLis
         return;
     }
 
-    int const FateValue = static_cast<int>(Fate);
+    int const FateValue = (int)Fate;
     if (FateValue == 4 || FateValue == 5)
     {
         if (!Equip->IsLootable() || Equip->IsDisabled())
@@ -1837,7 +1837,7 @@ void EqObj::destroy_equip(CEquip* Equip, DamageEntry::SubObjFate Fate, DamageLis
                         std::vector<FLootRecord> Loot;
                         if (build_loot(Desc, Loot) != 0)                   // vt +0x244
                             OwnerSystem->create_loot(get_id(), 2, Loot.data(),
-                                                     static_cast<int>(Loot.size()));
+                                                     (int)Loot.size());
                     }
 
                     // On both paths, whether or not a record was built, the
@@ -1904,10 +1904,10 @@ bool EqObj::damage_equip(CEquip* Equip, float Damage, DamageList& Out)
             Applied = Damage;
             PlayerData* const Player = player_of_ship();
             if (Player != nullptr)
-                Applied = static_cast<double>(Player->difficulty_scale) * Damage;
+                Applied = (double)Player->difficulty_scale * Damage;
         }
         double const Left = Current - Applied;  // adj stays on the x87 stack
-        NewHitPts = (Left > 0.0) ? static_cast<float>(Left) : 0.0f;
+        NewHitPts = (Left > 0.0) ? (float)Left : 0.0f;
     }
     else if (Damage < 0.0f)
     {
@@ -1923,12 +1923,12 @@ bool EqObj::damage_equip(CEquip* Equip, float Damage, DamageList& Out)
     {
         float const Floor = 1.0f - get_max_hp_loss();
         float const Max = Equip->GetMaxHitPoints();
-        double const RelCurrent = (Max != 0.0f) ? static_cast<double>(Current) / Max : 0.0;
+        double const RelCurrent = (Max != 0.0f) ? (double)Current / Max : 0.0;
         if (RelCurrent < Floor)
         {
             NewHitPts = Current;
         }
-        else if (static_cast<double>(NewHitPts) / Max < Floor)
+        else if ((double)NewHitPts / Max < Floor)
         {
             NewHitPts = Max * Floor;
         }
@@ -1971,9 +1971,9 @@ bool EqObj::damage_shield(CEShield* Shield, float Damage, DamageList& Out)
         double Applied = Damage;
         PlayerData* const Player = player_of_ship();
         if (Player != nullptr)
-            Applied = static_cast<double>(Player->difficulty_scale) * Damage;
+            Applied = (double)Player->difficulty_scale * Damage;
         double const Left = Current - Applied;  // adj stays on the x87 stack
-        NewHitPts = (Left > 0.0) ? static_cast<float>(Left) : 0.0f;
+        NewHitPts = (Left > 0.0) ? (float)Left : 0.0f;
     }
     else if (Damage < 0.0f)
     {
@@ -1995,7 +1995,7 @@ bool EqObj::damage_shield(CEShield* Shield, float Damage, DamageList& Out)
         else
         {
             float const Max = Shield->GetMaxHitPoints();
-            double const RelNew = (Max != 0.0f) ? static_cast<double>(NewHitPts) / Max : 0.0;  // kept on the x87 stack
+            double const RelNew = (Max != 0.0f) ? (double)NewHitPts / Max : 0.0;  // kept on the x87 stack
             float const RelCurrent = (Max != 0.0f) ? Current / Max : 0.0f;  // stored as float
             float const Floor = 1.0f - MaxLoss;
             if (RelNew < Floor)
@@ -2036,7 +2036,7 @@ void EqObj::destroy_group(CArchGroup* Group, DamageEntry::SubObjFate Fate, Damag
     // A group with hit points left (or unordered) is destroyed regardless; an
     // empty one only when the fate changes.
     float const HitPts = Group->GetHitPoints();
-    if (!(HitPts > 0.0f) && !(HitPts != HitPts) && Group->Fate == static_cast<int>(Fate))
+    if (!(HitPts > 0.0f) && !(HitPts != HitPts) && Group->Fate == (int)Fate)
         return;
 
     // A group that takes its parent with it only marks the list destroyed.
@@ -2094,7 +2094,7 @@ bool EqObj::damage_group(CArchGroup* Group, float Damage, DamageList& Out)
                 Applied = (double)Player->difficulty_scale * OwnedScaled;
         }
         double const Left = Current - Applied;  // adj stays on the x87 stack
-        NewHitPts = (Left > 0.0) ? static_cast<float>(Left) : 0.0f;
+        NewHitPts = (Left > 0.0) ? (float)Left : 0.0f;
     }
     else if (Damage < 0.0f)
     {
@@ -2117,7 +2117,7 @@ bool EqObj::damage_group(CArchGroup* Group, float Damage, DamageList& Out)
         }
         else
         {
-            double const RelNew = (Max != 0.0f) ? static_cast<double>(NewHitPts) / Max : 0.0;
+            double const RelNew = (Max != 0.0f) ? (double)NewHitPts / Max : 0.0;
             if (RelNew < Floor)
                 NewHitPts = Max * Floor;
         }
@@ -2128,7 +2128,7 @@ bool EqObj::damage_group(CArchGroup* Group, float Damage, DamageList& Out)
     {
         // A burning death fuse keeps low-cause damage from destroying the group
         // outright.
-        bool const bFuseHolds = is_death_fuse_burning() && static_cast<int>(Out.Cause) < 0x10;
+        bool const bFuseHolds = is_death_fuse_burning() && (int)Out.Cause < 0x10;
 
         // <= 0 AND unordered go to the destroy unless the fuse holds.
         if (!(NewHitPts > 0.0f) && !bFuseHolds)
@@ -2168,7 +2168,7 @@ void EqObj::damage_linked_equipment(CArchGroup* Group, DamageList& Out)
 
     // Every equip of that type takes LinkedEquipmentDamage * its max hit
     // points (const traversal; the manager is fixed before the loop).
-    CEquipTraverser Walk(static_cast<int>(LinkedType));
+    CEquipTraverser Walk((int)LinkedType);
     CEquipManager const& Equipment = ceqobj()->EquipManager;
     for (CEquip const* Equip = Equipment.Traverse(Walk); Equip != nullptr; Equip = Equipment.Traverse(Walk))
     {
@@ -2234,9 +2234,9 @@ bool EqObj::damage_power(float Damage, DamageList& Out)
         double Applied = Damage;
         PlayerData* const Player = player_of_ship();
         if (Player != nullptr)
-            Applied = static_cast<double>(Player->difficulty_scale) * Damage;
+            Applied = (double)Player->difficulty_scale * Damage;
         double const Left = Current - Applied;  // adj stays on the x87 stack
-        NewHitPts = (Left > 0.0) ? static_cast<float>(Left) : 0.0f;
+        NewHitPts = (Left > 0.0) ? (float)Left : 0.0f;
     }
     else if (Damage < 0.0f)
     {
@@ -2323,7 +2323,7 @@ void EqObj::apply_damage_list(DamageList& Damage)
     // A burning death fuse holds off causes below 0x10.
     if (Damage.bDestroyed &&
         !is_damage_blocked(Damage) &&                              // vt +0x1b8
-        !(is_death_fuse_burning() && static_cast<int>(Damage.Cause) < 0x10) &&
+        !(is_death_fuse_burning() && (int)Damage.Cause < 0x10) &&
         !is_destroyed() &&                                         // vt +0x160
         !ceqobj()->bWeaponsOffline)
     {
@@ -2381,7 +2381,7 @@ static void EqObj_NotifyBehaviorOfDamage(IBehaviorManager* Behavior, FSubObjDama
     Record.ObjId = Ev.ObjId;
     Record.EquipType = EquipType;
     Record.CollisionGroupType = CollisionGroupType;
-    Record.Cause = static_cast<int>(Ev.Cause);
+    Record.Cause = (int)Ev.Cause;
     Record.Damage = Ev.Damage;
     Record.RelativeDamage = Ev.RelativeDamage;
     Record.RelativeHealth = Ev.RelativeHealth;
@@ -2473,7 +2473,7 @@ void EqObj::apply_equip_entry(DamageList const& Damage, DamageEntry const& Entry
     Ev.InflictorId = Damage.InflictorId;
     Ev.ObjId = get_id();
     Ev.Cause = Damage.Cause;
-    Ev.EquipType = static_cast<EEquipType>(Equip->Type);   // CEquip::Type is unsigned
+    Ev.EquipType = (EEquipType)Equip->Type;   // CEquip::Type is unsigned
     Ev.Damage = Equip->GetHitPoints() - Entry.HitPts;
     float const Max = Equip->GetMaxHitPoints();
     // A zero max gives 0 for both ratios.
@@ -2551,7 +2551,7 @@ void EqObj::apply_group_entry(DamageList const& Damage, DamageEntry& Entry)
     Ev.InflictorId = Damage.InflictorId;
     Ev.ObjId = get_id();
     // The exported getter returns unsigned (?GetCollisionGroupType@CArchGroup@@QBEIXZ).
-    Ev.CollisionGroupType = static_cast<Archetype::CollisionGroup::EGroupType>(Group->GetCollisionGroupType());
+    Ev.CollisionGroupType = (Archetype::CollisionGroup::EGroupType)Group->GetCollisionGroupType();
     Ev.Cause = Damage.Cause;
     Ev.Damage = Group->GetHitPoints() - Entry.HitPts;
     // GetMaxHitPoints stays in ST0 unrounded for both zero tests and both
@@ -2579,7 +2579,7 @@ void EqObj::apply_group_entry(DamageList const& Damage, DamageEntry& Entry)
 
     // A burning death fuse keeps low-cause groups attached: the entry's fate
     // is cleared.
-    if (is_death_fuse_burning() && static_cast<int>(Damage.Cause) < 0x10)
+    if (is_death_fuse_burning() && (int)Damage.Cause < 0x10)
         Entry.Fate = DamageEntry::SubObjFate::None;
 
     Group->SetHitPoints(Entry.HitPts);
@@ -2689,7 +2689,7 @@ int EqObj::build_loot(EquipDesc const& Desc, std::vector<FLootRecord>& Out)
         // AllocateObjectID is inlined in retail. min(remaining, per container)
         // is compared UNSIGNED.
         Record.Id = Maker->AllocateObjectID();
-        Record.Count = (static_cast<unsigned>(Remaining) > static_cast<unsigned>(PerContainer))
+        Record.Count = ((unsigned)Remaining > (unsigned)PerContainer)
                            ? PerContainer
                            : Remaining;
 
@@ -2698,11 +2698,11 @@ int EqObj::build_loot(EquipDesc const& Desc, std::vector<FLootRecord>& Out)
         // A random push: Scale = rand() / 32768 (DAT_06d656b8, kept as a
         // double), a random unit vector times 2 * Scale (each component rounded
         // to float), times 15 (DAT_06d651a8), added.
-        double const Scale = static_cast<double>(rand()) * 3.0517578125e-05;
+        double const Scale = (double)rand() * 3.0517578125e-05;
         Vector const Direction = random_on_unit_sphere();
-        Vector const Push = { static_cast<float>((Scale + Scale) * Direction.x),
-                              static_cast<float>((Scale + Scale) * Direction.y),
-                              static_cast<float>((Scale + Scale) * Direction.z) };
+        Vector const Push = { (float)((Scale + Scale) * Direction.x),
+                              (float)((Scale + Scale) * Direction.y),
+                              (float)((Scale + Scale) * Direction.z) };
         Vector const Kick = { Push.x * 15.0f, Push.y * 15.0f, Push.z * 15.0f };
         Record.Velocity.x = Kick.x + Record.Velocity.x;
         Record.Velocity.y = Record.Velocity.y + Kick.y;
@@ -2711,20 +2711,20 @@ int EqObj::build_loot(EquipDesc const& Desc, std::vector<FLootRecord>& Out)
         // A random spin about the orientation's first and third columns:
         // A, B = rand() / 32768 * 0.8 - 0.4 (doubles DAT_06d656b0 / DAT_06d656a8,
         // each rounded to float); AngularVelocity = col0 * A + col2 * B.
-        float const SpinA = static_cast<float>(static_cast<double>(rand()) * 3.0517578125e-05 *
+        float const SpinA = (float)((double)rand() * 3.0517578125e-05 *
                                                0.800000011920929 - 0.4000000059604645);
         float const Col0X = Record.Orientation.E[0][0] * SpinA;
         float const Col0Y = Record.Orientation.E[1][0] * SpinA;
         float const Col0Z = Record.Orientation.E[2][0] * SpinA;
-        float const SpinB = static_cast<float>(static_cast<double>(rand()) * 3.0517578125e-05 *
+        float const SpinB = (float)((double)rand() * 3.0517578125e-05 *
                                                0.800000011920929 - 0.4000000059604645);
         // The x and y products stay on the x87 stack before the add; only z's
         // product is stored as float first.
         float const Col2Z = Record.Orientation.E[2][2] * SpinB;
         Record.AngularVelocity.x =
-            static_cast<float>(static_cast<double>(Record.Orientation.E[0][2]) * SpinB + Col0X);
+            (float)((double)Record.Orientation.E[0][2] * SpinB + Col0X);
         Record.AngularVelocity.y =
-            static_cast<float>(static_cast<double>(Record.Orientation.E[1][2]) * SpinB + Col0Y);
+            (float)((double)Record.Orientation.E[1][2] * SpinB + Col0Y);
         Record.AngularVelocity.z = Col2Z + Col0Z;
 
         Out.push_back(Record);
@@ -2750,7 +2750,7 @@ bool EqObj::build_equip_loot(CAttachedEquip const* Equip, FLootRecord& Out)
         CECargo* const Cargo = CECargoPod::cast(Equip)->Cargo;
         Out.ContentsArch = Cargo->Arch;
         Out.ContentsHitPts = Cargo->GetHitPoints();
-        Out.Count = static_cast<int>(Cargo->Count);
+        Out.Count = (int)Cargo->Count;
     }
     else
     {
@@ -2778,16 +2778,16 @@ bool EqObj::build_equip_loot(CAttachedEquip const* Equip, FLootRecord& Out)
     // Scaled by child_impulse / mass (Attached +0x78 / Root +0x20).
     Archetype::AttachedEquipment const* const Arch = Equip->AttachedEquipArch();
     // The quotient stays on the x87 stack; each component is rounded once.
-    double const ImpulseScale = static_cast<double>(Arch->ChildImpulse) / Equip->AttachedEquipArch()->Mass;
-    Impulse.x = static_cast<float>(Impulse.x * ImpulseScale);
-    Impulse.y = static_cast<float>(Impulse.y * ImpulseScale);
-    Impulse.z = static_cast<float>(Impulse.z * ImpulseScale);
+    double const ImpulseScale = (double)Arch->ChildImpulse / Equip->AttachedEquipArch()->Mass;
+    Impulse.x = (float)(Impulse.x * ImpulseScale);
+    Impulse.y = (float)(Impulse.y * ImpulseScale);
+    Impulse.z = (float)(Impulse.z * ImpulseScale);
 
     // Doubles DAT_06d656d8 / DAT_06d656d0.
-    double const Jitter = static_cast<double>(rand()) * 3.0517578125e-05 * 0.5 + 0.75;
-    Impulse.x = static_cast<float>(Jitter * Impulse.x);
-    Impulse.y = static_cast<float>(Jitter * Impulse.y);
-    Impulse.z = static_cast<float>(Jitter * Impulse.z);
+    double const Jitter = (double)rand() * 3.0517578125e-05 * 0.5 + 0.75;
+    Impulse.x = (float)(Jitter * Impulse.x);
+    Impulse.y = (float)(Jitter * Impulse.y);
+    Impulse.z = (float)(Jitter * Impulse.z);
 
     Equip->GetVelocity(Out.Velocity);
     Out.Velocity.x = Impulse.x + Out.Velocity.x;
@@ -2795,18 +2795,18 @@ bool EqObj::build_equip_loot(CAttachedEquip const* Equip, FLootRecord& Out)
     Out.Velocity.z = Impulse.z + Out.Velocity.z;
 
     // rand() order: the FIRST value goes to y, the second to x, the third to z.
-    float const SpinY = static_cast<float>(rand()) * 3.0517578125e-05f;
-    float const SpinX = static_cast<float>(rand()) * 3.0517578125e-05f;
-    float const SpinZ = static_cast<float>(rand()) * 3.0517578125e-05f;
+    float const SpinY = (float)rand() * 3.0517578125e-05f;
+    float const SpinX = (float)rand() * 3.0517578125e-05f;
+    float const SpinZ = (float)rand() * 3.0517578125e-05f;
     Out.AngularVelocity = {SpinX, SpinY, SpinZ};
 
     // Normalised and scaled to rand() / 32768 * 3 + 2 (doubles DAT_06d656c8 /
     // DAT_06d656c0); one rounding of the factor.
-    double const Spin = static_cast<double>(rand()) * 3.0517578125e-05 * 3.0 + 2.0;
-    double const Length = sqrt(static_cast<double>(SpinX) * SpinX +
-                               static_cast<double>(SpinY) * SpinY +
-                               static_cast<double>(SpinZ) * SpinZ);
-    float const Factor = static_cast<float>(Spin / Length);
+    double const Spin = (double)rand() * 3.0517578125e-05 * 3.0 + 2.0;
+    double const Length = sqrt((double)SpinX * SpinX +
+                               (double)SpinY * SpinY +
+                               (double)SpinZ * SpinZ);
+    float const Factor = (float)(Spin / Length);
     Out.AngularVelocity.x = Factor * Out.AngularVelocity.x;
     Out.AngularVelocity.y = Factor * Out.AngularVelocity.y;
     Out.AngularVelocity.z = Factor * Out.AngularVelocity.z;

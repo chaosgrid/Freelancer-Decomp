@@ -15,7 +15,7 @@ CFLListBox::CFLListBox()
 {
 	HDC ScreenDC = ::GetDC(nullptr);
 	LOGFONTA Font;
-	Font.lfHeight = -::MulDiv(12, ::GetDeviceCaps(ScreenDC, LOGPIXELSY), 72);
+	Font.lfHeight = -MulDiv(12, GetDeviceCaps(ScreenDC, LOGPIXELSY), 72);
 	Font.lfWidth = 0;
 	Font.lfEscapement = 0;
 	Font.lfOrientation = 0;
@@ -30,13 +30,13 @@ CFLListBox::CFLListBox()
 	Font.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
 	strcpy_s(Font.lfFaceName, "Arial Unicode MS");
 
-	RegularFont.Attach(::CreateFontIndirectA(&Font));
+	RegularFont.Attach(CreateFontIndirectA(&Font));
 	Font.lfWeight = FW_BOLD;
-	BoldFont.Attach(::CreateFontIndirectA(&Font));
+	BoldFont.Attach(CreateFontIndirectA(&Font));
 	Font.lfItalic = TRUE;
-	BoldItalicFont.Attach(::CreateFontIndirectA(&Font));
+	BoldItalicFont.Attach(CreateFontIndirectA(&Font));
 	Font.lfWeight = FW_NORMAL;
-	ItalicFont.Attach(::CreateFontIndirectA(&Font));
+	ItalicFont.Attach(CreateFontIndirectA(&Font));
 	::ReleaseDC(nullptr, ScreenDC);
 }
 
@@ -103,7 +103,7 @@ COLORREF CFLListBox::GetItemColor(DWORD_PTR Data)
 	std::map<DWORD_PTR, COLORREF>::iterator It = ItemColors.find(Data);
 	if (It == ItemColors.end())
 	{
-		return ::GetSysColor(COLOR_WINDOWTEXT);
+		return GetSysColor(COLOR_WINDOWTEXT);
 	}
 	return It->second;
 }
@@ -147,11 +147,11 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT DrawInfo)
 {
 	CDC* DC = CDC::FromHandle(DrawInfo->hDC);
 	RECT ItemRect;
-	::CopyRect(&ItemRect, &DrawInfo->rcItem);
+	CopyRect(&ItemRect, &DrawInfo->rcItem);
 	const UINT bSelected = DrawInfo->itemState & ODS_SELECTED;
 	{
-		CBrush Background(::GetSysColor(bSelected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
-		::FillRect(DC->m_hDC, &ItemRect, (HBRUSH)Background.m_hObject);
+		CBrush Background(GetSysColor(bSelected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+		FillRect(DC->m_hDC, &ItemRect, (HBRUSH)Background.m_hObject);
 	}
 
 	if (DrawInfo->itemID == (UINT)-1)
@@ -181,16 +181,16 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT DrawInfo)
 
 	const COLORREF Color = GetItemColor(Data);
 	ItemRect.left += 4;
-	if (Color == ::GetSysColor(COLOR_WINDOWTEXT))
+	if (Color == GetSysColor(COLOR_WINDOWTEXT))
 	{
-		DC->SetTextColor(::GetSysColor(bSelected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
+		DC->SetTextColor(GetSysColor(bSelected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
 	}
 	else
 	{
 		DC->SetTextColor(Color);
 	}
-	DC->SetBkColor(::GetSysColor(bSelected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
-	::TextOutW(DC->m_hDC, ItemRect.left, ItemRect.top, Text, (int)wcslen(Text));
+	DC->SetBkColor(GetSysColor(bSelected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+	TextOutW(DC->m_hDC, ItemRect.left, ItemRect.top, Text, (int)wcslen(Text));
 	DC->SelectObject(OldFont);
 }
 

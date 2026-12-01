@@ -60,7 +60,7 @@ int __cdecl LoadVoiceLines(INI_Reader* Reader)
                 FVoiceLine Line;
                 Line.VoiceId = VoiceId;
                 Line.MsgId = MsgId;
-                Line.Duration = static_cast<float>(Duration);
+                Line.Duration = (float)Duration;
                 GVoiceLines.insert(GVoiceLines.end(), 1, Line);              // FUN_06f6f3e0
             }
         }
@@ -68,7 +68,7 @@ int __cdecl LoadVoiceLines(INI_Reader* Reader)
 
     // The VC6 std::sort (ContentSort; _Sort FUN_06f6b140), so equal keys keep retail's order.
     ContentSort(GVoiceLines.data(), GVoiceLines.data() + GVoiceLines.size(), VoiceLineLess);
-    return static_cast<int>(GVoiceLines.size());
+    return (int)GVoiceLines.size();
 }
 
 // FUN_06f67780: lower_bound, then an exact-key check.

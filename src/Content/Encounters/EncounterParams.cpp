@@ -98,7 +98,7 @@ FEncounterFormation::FEncounterFormation(INI_Reader* Reader)
     , FeelingMask(kEncounterFeelingAny)
     , Field_0x0c(-1)
     , FeelingValue(-1)
-    , Faction(0xffffffffu)
+    , Faction(0xffffffff)
     , Behavior(0)
     , ZoneCreationDistance(1500.0)                  // 0x4097700000000000
     , TimesToCreate(-1)
@@ -195,7 +195,7 @@ bool FEncounterFormation::ParseSection(INI_Reader* Reader)
         }
         else if (Reader->is_value("zone_creation_distance"))
         {
-            ZoneCreationDistance = static_cast<double>(Reader->get_value_int(0));
+            ZoneCreationDistance = (double)Reader->get_value_int(0);
         }
         else if (Reader->is_value("times_to_create"))
         {
@@ -411,12 +411,12 @@ void FEncounterParameters::ParseCreation(INI_Reader* Reader)
 
         // Skip leading spaces; the first number always goes in.
         char const* Text = Reader->get_value_string(0);
-        int const Length = static_cast<int>(strlen(Text));
+        int const Length = (int)strlen(Text);
         int Position = 0;
         while (Position < Length && Text[Position] == ' ')
             ++Position;
         FEncounterPermutationEntry Entry;
-        Entry.FormationIndex = static_cast<int>(ParseNumber(Text + Position));   // ftol
+        Entry.FormationIndex = (int)ParseNumber(Text + Position);   // ftol
         Entry.bStar = false;
         Entries.insert(Entries.end(), 1, Entry);                            // FUN_06f96770
 
@@ -436,7 +436,7 @@ void FEncounterParameters::ParseCreation(INI_Reader* Reader)
                 ++Position;
                 continue;
             }
-            Entry.FormationIndex = static_cast<int>(ParseNumber(Text + Position));
+            Entry.FormationIndex = (int)ParseNumber(Text + Position);
             Entry.bStar = false;
             Entries.insert(Entries.end(), 1, Entry);
             while (Position < Length && Text[Position] >= '0' && Text[Position] <= '9')
@@ -444,12 +444,12 @@ void FEncounterParameters::ParseCreation(INI_Reader* Reader)
         }
 
         FEncounterPermutation Permutation;
-        Permutation.Weight = static_cast<float>(Reader->get_value_int(1));
+        Permutation.Weight = (float)Reader->get_value_int(1);
         Permutation.Entries = Entries;                                      // FUN_06ed2700
         Permutations.insert(Permutations.end(), 1, Permutation);            // FUN_06ef70c0
 
         if (!Reader->is_value_empty(2))
-            RerollInterval = static_cast<float>(Reader->get_value_int(2));
+            RerollInterval = (float)Reader->get_value_int(2);
     }
 }
 
@@ -607,7 +607,7 @@ bool FEncounterParameters::Refresh(float Time)
     // The -1.0f tests compare the raw bits (0xbf800000). A reroll is due unless
     // Time - LastRerollTime < RerollInterval (x87 C0 test).
     unsigned int const LastBits = BitCast<unsigned int>(LastRerollTime);
-    bool const bFirst = LastBits == 0xbf800000u;
+    bool const bFirst = LastBits == 0xbf800000;
     bool bReroll;
     if (bFirst)
         bReroll = true;
@@ -695,7 +695,7 @@ bool FEncounterParameters::Refresh(float Time)
         if (!Permutations.empty() && Sum != 0.0f)
         {
             // 2^-15 = DAT_06fb4448.
-            float const Target = static_cast<float>(rand()) * 3.0517578125e-05f * Sum;
+            float const Target = (float)rand() * 3.0517578125e-05f * Sum;
             float Running = 0.0f;
             for (std::vector<FEncounterPermutation>::iterator It = Permutations.begin();
                  It != Permutations.end(); ++It)
@@ -770,8 +770,8 @@ int FEncounterParameters::Spawn(FSpawnRequest const* Request, bool const* bStarr
         if (PlayerShip->IsInCombat())
         {
             FSystemZone* Zone = FindSystemInfo(&SystemId)->FindZone(ZoneId);
-            if (static_cast<unsigned int>(PlayerShip->GetHostileContactCount()) >=
-                static_cast<unsigned int>(Zone->Population.MaxBattleSize))  // unsigned compare
+            if ((unsigned int)PlayerShip->GetHostileContactCount() >=
+                (unsigned int)Zone->Population.MaxBattleSize)  // unsigned compare
                 continue;
         }
         else
@@ -779,7 +779,7 @@ int FEncounterParameters::Spawn(FSpawnRequest const* Request, bool const* bStarr
             double Elapsed = -1.0;                                          // DAT_06fb78f0
             if (PlayerShip->GetCalmSince() != -1.0)
                 Elapsed = GetContentGameTime() - PlayerShip->GetCalmSince();   // FUN_06efec10
-            float const ElapsedStored = static_cast<float>(Elapsed);
+            float const ElapsedStored = (float)Elapsed;
             if (Elapsed > 0.0)
             {
                 FSystemZone* Zone = FindSystemInfo(&SystemId)->FindZone(ZoneId);
@@ -798,7 +798,7 @@ int FEncounterParameters::Spawn(FSpawnRequest const* Request, bool const* bStarr
         if (Entry->bStar == *bStarred &&
             (Formation->bAllowSimultaneousCreation || Formation->CreatedObjects.empty()) &&
             (Formation->TimesToCreate == -1 || Formation->TimesCreated < Formation->TimesToCreate) &&
-            Formation->Faction != 0xffffffffu && !Formation->Ships.empty())
+            Formation->Faction != 0xffffffff && !Formation->Ships.empty())
         {
             // Every ship line needs an arch -- its npc arch, else a pick for the faction
             // (FUN_06f35890 with level -1).
@@ -868,7 +868,7 @@ int FEncounterParameters::Spawn(FSpawnRequest const* Request, bool const* bStarr
                 }
             }
             // The result is the number of blocks (not of created ships).
-            Result = static_cast<int>(Blocks.size());
+            Result = (int)Blocks.size();
         }
 
         // An unstarred pass stops at the first spawn.
@@ -1026,8 +1026,8 @@ void BuildFormationBlocks(FEncounterFormation const* Formation,
             Params.GuideDesc = nullptr;
         }
         // The doubled lifetime is computed in x87 precision before the float store.
-        Params.Longevity = static_cast<float>(Formation->Longevity);
-        Params.InitialLifeTime = static_cast<float>(static_cast<double>(Formation->Longevity) * 2.0);
+        Params.Longevity = (float)Formation->Longevity;
+        Params.InitialLifeTime = (float)((double)Formation->Longevity * 2.0);
 
         int const Count = rand() * (Line->MaxCount - Line->MinCount + 1) / 0x8000 + Line->MinCount;
         for (int ShipIndex = 0; ShipIndex < Count; ++ShipIndex)
@@ -1056,7 +1056,7 @@ void __cdecl NameFormationBlocks(std::list<FContentNpcShipParams>* Blocks,
                                  FEncounterFormation const* Formation)
 {
     // The leader's guide type and the block count; the guide is not null-tested.
-    FNpcNameRequest Request(Blocks->front().GuideDesc->Type, static_cast<int>(Blocks->size()),
+    FNpcNameRequest Request(Blocks->front().GuideDesc->Type, (int)Blocks->size(),
                             0, 0, 0);                                        // FUN_06f31670
     for (std::list<FContentNpcShipParams>::iterator Block = Blocks->begin(); Block != Blocks->end(); ++Block)
     {

@@ -44,7 +44,7 @@ namespace
     // Inline find-then-insert-at-end of FUN_06f478d0 / FUN_06f479b0.
     void AppendUnique(std::vector<unsigned int>& Values, unsigned int Value)
     {
-        for (int Index = 0; Index < static_cast<int>(Values.size()); ++Index)
+        for (int Index = 0; Index < (int)Values.size(); ++Index)
         {
             if (Values[Index] == Value)
                 return;
@@ -245,7 +245,7 @@ void FContentPlayerState::UpdateTime(float DeltaTime)
     if (MissionAreaTimeout <= 0.0f)
     {
         MissionAreaTimeout = -1.0f;
-        EncounterFlags &= ~static_cast<unsigned int>(PLAYER_FLAG_MISSION_AREA);
+        EncounterFlags &= ~(unsigned int)PLAYER_FLAG_MISSION_AREA;
     }
 }
 
@@ -256,10 +256,10 @@ void FContentPlayerState::Save(FILE* File)
     CollectContentGateLocks(PlayerId, Gates);
 
     fprintf(File, "[%s]\n", "mPlayer");
-    for (int Index = 0; Index < static_cast<int>(Gates.size()); ++Index)
+    for (int Index = 0; Index < (int)Gates.size(); ++Index)
         fprintf(File, "%s = %u\n", "locked_gate", Gates[Index]);
 
-    for (int Index = 0; Index < static_cast<int>(Vnpcs.size()); ++Index)
+    for (int Index = 0; Index < (int)Vnpcs.size(); ++Index)
     {
         FVnpcRecord const& Record = Vnpcs[Index];
         // Retail passes the uninitialized 0x40 stack buffer on a lookup miss too.
@@ -272,15 +272,15 @@ void FContentPlayerState::Save(FILE* File)
                 VnpcId.get_string());
     }
 
-    for (int Index = 0; Index < static_cast<int>(Rumors.size()); ++Index)
+    for (int Index = 0; Index < (int)Rumors.size(); ++Index)
         fprintf(File, "%s = %u, %u\n", "rumor", Rumors[Index].RumorId, Rumors[Index].Count);
 
     fprintf(File, "%s = %d\n", "can_dock", bCanDock != 0 ? 1 : 0);
-    for (int Index = 0; Index < static_cast<int>(DockExceptions.size()); ++Index)
+    for (int Index = 0; Index < (int)DockExceptions.size(); ++Index)
         fprintf(File, "%s = %u\n", "dock_exception", DockExceptions[Index]);
 
     fprintf(File, "%s = %d\n", "can_tl", bCanTradelane != 0 ? 1 : 0);
-    for (int Index = 0; Index < static_cast<int>(TradelaneExceptions.size()); ++Index)
+    for (int Index = 0; Index < (int)TradelaneExceptions.size(); ++Index)
     {
         fprintf(File, "%s = %u, %u\n", "tlr_exception", TradelaneExceptions[Index].FirstRingId,
                 TradelaneExceptions[Index].SecondRingId);
@@ -322,37 +322,37 @@ int FContentPlayerState::GetRandomMissionsFailed(unsigned char MissionType) cons
 // FUN_06f49330: vector at +0xb0.
 int FContentPlayerState::GetBasesVisitedCount() const
 {
-    return static_cast<int>(Stats.BasesVisited.size());
+    return (int)Stats.BasesVisited.size();
 }
 
 // FUN_06f49350: vector at +0xc0.
 int FContentPlayerState::GetHolesVisitedCount() const
 {
-    return static_cast<int>(Stats.HolesVisited.size());
+    return (int)Stats.HolesVisited.size();
 }
 
 // FUN_06f49370: vector at +0xa0.
 int FContentPlayerState::GetSystemsVisitedCount() const
 {
-    return static_cast<int>(Stats.SystemsVisited.size());
+    return (int)Stats.SystemsVisited.size();
 }
 
 // FUN_06f49390: +0x98.
 int FContentPlayerState::GetTotalCashEarned() const
 {
-    return static_cast<int>(Stats.TotalCashEarned);
+    return (int)Stats.TotalCashEarned;
 }
 
 // FUN_06f493a0: +0x9c.
 int FContentPlayerState::GetTotalTimePlayed() const
 {
-    return static_cast<int>(Stats.TotalTimePlayed);
+    return (int)Stats.TotalTimePlayed;
 }
 
 // FUN_06f493b0: map at +0x48.
 unsigned int FContentPlayerState::GetShipTypesKilledCount() const
 {
-    return static_cast<unsigned int>(Stats.ShipTypesKilled.size());
+    return (unsigned int)Stats.ShipTypesKilled.size();
 }
 
 // FUN_06f493c0 (06f493c0-06f49434).
@@ -362,7 +362,7 @@ void FContentPlayerState::CopyShipTypesKilled(unsigned int* Out) const
          It != Stats.ShipTypesKilled.end(); ++It)
     {
         Out[0] = It->first;
-        Out[1] = static_cast<unsigned int>(It->second);
+        Out[1] = (unsigned int)It->second;
         Out += 2;
     }
 }
@@ -439,7 +439,7 @@ double FContentPlayerState::GetWorth() const
     pub::Player::InspectCash(PlayerId, Cash);
     float AssetValue = 0.0f;
     pub::Player::GetAssetValue(PlayerId, AssetValue);
-    return static_cast<double>(Cash) + static_cast<double>(AssetValue);
+    return (double)Cash + (double)AssetValue;
 }
 
 // FUN_06f487d0 (06f487d0-06f488ab). A member without a state is skipped.
@@ -467,24 +467,24 @@ void FContentPlayerStats::Save(FILE* File) const
 
     for (std::map<unsigned char, int>::const_iterator It = RandomMissionsCompleted.begin();
          It != RandomMissionsCompleted.end(); ++It)
-        fprintf(File, "rm_completed = %u, %d\n", static_cast<unsigned int>(It->first), It->second);
+        fprintf(File, "rm_completed = %u, %d\n", (unsigned int)It->first, It->second);
 
     for (std::map<unsigned char, int>::const_iterator It = RandomMissionsAborted.begin();
          It != RandomMissionsAborted.end(); ++It)
-        fprintf(File, "rm_aborted = %u, %d\n", static_cast<unsigned int>(It->first), It->second);
+        fprintf(File, "rm_aborted = %u, %d\n", (unsigned int)It->first, It->second);
 
     for (std::map<unsigned char, int>::const_iterator It = RandomMissionsFailed.begin();
          It != RandomMissionsFailed.end(); ++It)
-        fprintf(File, "rm_failed = %u, %d\n", static_cast<unsigned int>(It->first), It->second);
+        fprintf(File, "rm_failed = %u, %d\n", (unsigned int)It->first, It->second);
 
-    fprintf(File, "total_cash_earned = %f\n", static_cast<double>(TotalCashEarned));
-    fprintf(File, "total_time_played = %f\n", static_cast<double>(TotalTimePlayed));
+    fprintf(File, "total_cash_earned = %f\n", (double)TotalCashEarned);
+    fprintf(File, "total_time_played = %f\n", (double)TotalTimePlayed);
 
-    for (int Index = 0; Index < static_cast<int>(SystemsVisited.size()); ++Index)
+    for (int Index = 0; Index < (int)SystemsVisited.size(); ++Index)
         fprintf(File, "sys_visited = %u\n", SystemsVisited[Index]);
-    for (int Index = 0; Index < static_cast<int>(BasesVisited.size()); ++Index)
+    for (int Index = 0; Index < (int)BasesVisited.size(); ++Index)
         fprintf(File, "base_visited = %u\n", BasesVisited[Index]);
-    for (int Index = 0; Index < static_cast<int>(HolesVisited.size()); ++Index)
+    for (int Index = 0; Index < (int)HolesVisited.size(); ++Index)
         fprintf(File, "holes_visited = %u\n", HolesVisited[Index]);
 }
 
@@ -607,7 +607,7 @@ std::map<unsigned int, std::unique_ptr<FContentPlayerState>>& GetContentPlayerSt
 bool FContentPlayerState::CanDockAt(unsigned int DockTargetId) const
 {
     bool bListed = false;
-    for (int Index = 0; Index < static_cast<int>(DockExceptions.size()); ++Index)
+    for (int Index = 0; Index < (int)DockExceptions.size(); ++Index)
     {
         if (DockExceptions[Index] == DockTargetId)
         {
@@ -695,10 +695,10 @@ namespace
 void FContentPlayerState::EndLiveMission(unsigned int Unused, int VnpcState, bool bGroup)
 {
     (void)Unused;
-    for (int Index = 0; Index < static_cast<int>(Vnpcs.size()); ++Index)
+    for (int Index = 0; Index < (int)Vnpcs.size(); ++Index)
     {
         if (Vnpcs[Index].MissionState == VNPC_MISSION_ACTIVE)
-            Vnpcs[Index].MissionState = static_cast<unsigned int>(VnpcState);
+            Vnpcs[Index].MissionState = (unsigned int)VnpcState;
     }
     if (!bGroup)
     {
@@ -708,7 +708,7 @@ void FContentPlayerState::EndLiveMission(unsigned int Unused, int VnpcState, boo
     // Every group member with a state, in member order.
     std::vector<unsigned int> Members;
     pub::Player::GetGroupMembers(PlayerId, Members);
-    for (int Index = 0; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 0; Index < (int)Members.size(); ++Index)
     {
         FContentPlayerState* Member = FindContentPlayerState(Members[Index]);
         if (Member == nullptr)
@@ -927,7 +927,7 @@ bool IsContentSystemOccupied(unsigned int SystemId)
 void FContentPlayerShip::ResetHostileState()
 {
     bInCombat = 0;
-    CalmSince = static_cast<double>(-1.0f);                                   // DAT_06fb7d70
+    CalmSince = (double)(-1.0f);                                   // DAT_06fb7d70
     HostileContactCount = 0;
 }
 
@@ -968,9 +968,9 @@ void FContentPlayerShip::UpdateHostileContacts(float DeltaTime)
         Vector ObjectPosition;
         Object->GetPosition(&ObjectPosition);
         Vector const Delta = SubtractVectors(ObjectPosition, Position);
-        double DistanceSquare = static_cast<double>(Delta.y) * Delta.y +
-                                static_cast<double>(Delta.z) * Delta.z +
-                                static_cast<double>(Delta.x) * Delta.x;
+        double DistanceSquare = (double)Delta.y * Delta.y +
+                                (double)Delta.z * Delta.z +
+                                (double)Delta.x * Delta.x;
         if (!(DistanceSquare <= 6250000.0f))
             continue;
 
@@ -1036,7 +1036,7 @@ void FContentPlayerShip::UpdateHostileContacts(float DeltaTime)
     if (bInCombat != 0)
         return;
     bInCombat = 1;
-    CalmSince = static_cast<double>(-1.0f);
+    CalmSince = (double)(-1.0f);
     FSystemInfo* HostileSystem = GetSystem();
     if (HostileSystem != nullptr)
         HostileSystem->SetNpcShipsCommEnabled(false);                            // FUN_06f73bb0

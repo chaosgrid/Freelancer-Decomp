@@ -95,7 +95,7 @@ void Ship::apply_launch_invincibility()
         return;
     bLaunchInvincible = 1;
     FInvincibility Cmd = {};
-    Cmd.Type = 1u;
+    Cmd.Type = 1;
     Cmd.bProtect = true;
     Cmd.bFromPlayers = true;
     Cmd.MaxHpLoss = 0.0f;
@@ -199,14 +199,14 @@ bool Ship::update(float Dt)
     if (!EqObj::update(Dt))                                     // FUN_06ce7e20
         return false;
 
-    if (DockedObjId == 0u)
+    if (DockedObjId == 0)
     {
         // OwnerPlayer is read through the (& 3) narrowing with NO null test;
         // CObject::update itself goes through the raw Object.
         CObject* const Raw = Object;
         CSimple* Simple = ObjectCast<CSimple>(Raw, CObject::ClassSimple);
 
-        if (Simple->OwnerPlayer == 0u)
+        if (Simple->OwnerPlayer == 0)
         {
             Raw->update(Dt, CObject::NO_SCANNER);
         }
@@ -229,7 +229,7 @@ bool Ship::update(float Dt)
         if (static_cast<CShip*>(DockedObj)->bJumpedOut == 0)
             return true;
         Ship_QueueDockExited(this);                                 // FUN_06d00130
-        DockedObjId = 0u;
+        DockedObjId = 0;
         return true;
     }
 
@@ -245,14 +245,14 @@ bool Ship::update(float Dt)
     DockedObj->enable_collisions_r(true);
     Ship_QueueDockExited(this);
     DockExitTimer = 0.0f;
-    DockedObjId = 0u;
+    DockedObjId = 0;
     return true;
 }
 
 // FUN_06d01550.
 void Ship::tick_jettison(float Dt)
 {
-    if (Jettison.Items.size() == 0u)
+    if (Jettison.Items.size() == 0)
     {
         if (JettisonTimer == 0.0f)
             return;
@@ -287,14 +287,14 @@ void Ship::tick_jettison(float Dt)
     EquipDesc& Desc = Jettison.Items.front();
 
     FLootRecord Record;
-    Record.Id = 0u;
+    Record.Id = 0;
     Record.Arch = nullptr;
     Record.HitPts = 0.0f;
     Record.ContentsArch = nullptr;
     Record.ContentsHitPts = 0.0f;
     Record.Count = 0;
-    Record.MarkForPlayer = 0u;
-    Record.NameId = 0u;
+    Record.MarkForPlayer = 0;
+    Record.NameId = 0;
     Record.bCanAiTractor = 1;
     Record.bMission = 0;
 
@@ -322,15 +322,15 @@ void Ship::tick_jettison(float Dt)
     // as a float; the first scales the orientation's column 0, the second its
     // column 2.
     Matrix const& M = Record.Orientation;
-    float const A = static_cast<float>(
-        static_cast<double>(static_cast<float>(rand()) * 3.0517578125e-05f) *
-        static_cast<double>(0.8f) - static_cast<double>(0.4f));
+    float const A = (float)(
+        (double)((float)rand() * 3.0517578125e-05f) *
+        (double)0.8f - (double)0.4f);
     float const Ax = M.E[0][0] * A;
     float const Ay = M.E[1][0] * A;
     float const Az = M.E[2][0] * A;
-    float const B = static_cast<float>(
-        static_cast<double>(static_cast<float>(rand()) * 3.0517578125e-05f) *
-        static_cast<double>(0.8f) - static_cast<double>(0.4f));
+    float const B = (float)(
+        (double)((float)rand() * 3.0517578125e-05f) *
+        (double)0.8f - (double)0.4f);
     Record.AngularVelocity = {M.E[0][2] * B + Ax, M.E[1][2] * B + Ay, M.E[2][2] * B + Az};
 
     OwnerSystem->create_loot(get_id(), 1, &Record, 1);   // FUN_06d08a40
@@ -382,13 +382,13 @@ void Ship::compute_jettison_launch(Vector* OutPos, Matrix* OutOrient, Vector* Ou
 
     // Doubles .rdata:06d656d8 / .rdata:06d656d0.
     double const Speed =
-        (static_cast<double>(static_cast<float>(rand()) * 3.0517578125e-05f) * 0.5 + 0.75) *
-        static_cast<double>(JETTISONED_CARGO_VELOCITY);
+        ((double)((float)rand() * 3.0517578125e-05f) * 0.5 + 0.75) *
+        (double)JETTISONED_CARGO_VELOCITY;
     // The scale Speed / |OutVel| is stored as a float.
     double const Length = sqrt(
-        (static_cast<double>(OutVel->x) * OutVel->x + static_cast<double>(OutVel->y) * OutVel->y) +
-        static_cast<double>(OutVel->z) * OutVel->z);
-    float const Scale = static_cast<float>(Speed / Length);
+        ((double)OutVel->x * OutVel->x + (double)OutVel->y * OutVel->y) +
+        (double)OutVel->z * OutVel->z);
+    float const Scale = (float)(Speed / Length);
     OutVel->x = Scale * OutVel->x;
     OutVel->y = Scale * OutVel->y;
     OutVel->z = Scale * OutVel->z;
@@ -425,14 +425,14 @@ unsigned short Ship::allocate_equip_id()
 void Ship::enter_system(StarSystem* Sys, PhySys::CreateParms const* Parms)
 {
     GameObject::enter_system(Sys, Parms);
-    DockedObjId = 0u;
+    DockedObjId = 0;
 }
 
 // .text:06d01a10. OwnerPlayer is read unguarded; the EqObj body (FUN_06ceb330)
 // is called directly.
 void Ship::apply_damage_list(DamageList& Damage)
 {
-    if (Damage.Cause == DamageCause::CruiseDisrupter && csimple()->OwnerPlayer == 0u)
+    if (Damage.Cause == DamageCause::CruiseDisrupter && csimple()->OwnerPlayer == 0)
         toggle_cruise(false, true, 0);
     EqObj::apply_damage_list(Damage);
 }
@@ -571,7 +571,7 @@ int Ship::launch_complete(unsigned BaseObjId)
 
     bLaunchInvincible = 0;
     FInvincibility Cmd = {};
-    Cmd.Type = 1u;
+    Cmd.Type = 1;
     Cmd.bProtect = false;
     Cmd.bFromPlayers = false;
     Cmd.MaxHpLoss = 1.0f;
@@ -592,7 +592,7 @@ int Ship::jump_in_complete(unsigned SystemId)
     Msg[1] = get_id();
     Server_ControllerDispatch(0, pub::Controller::EMessage::JumpInComplete, Msg);
     FInvincibility Cmd = {};
-    Cmd.Type = 2u;
+    Cmd.Type = 2;
     Cmd.bProtect = false;
     Cmd.bFromPlayers = false;
     Cmd.MaxHpLoss = 1.0f;
@@ -618,7 +618,7 @@ int Ship::jettison_cargo(unsigned short EquipId, int Count, int SourceClient)
         return -2;
 
     // Unsigned min.
-    unsigned int Amount = static_cast<unsigned int>(Count);
+    unsigned int Amount = (unsigned int)Count;
     if (!(Amount < Cargo->Count))
         Amount = Cargo->Count;
 
@@ -654,7 +654,7 @@ int Ship::jettison_cargo(unsigned short EquipId, int Count, int SourceClient)
     EquipDesc Desc;
     if (!Cargo->GetEquipDesc(Desc))
         return -5;
-    Desc.set_count(static_cast<int>(Amount));
+    Desc.set_count((int)Amount);
 
     // Node copy is FUN_06ced210.
     Jettison.Items.push_back(Desc);
@@ -662,7 +662,7 @@ int Ship::jettison_cargo(unsigned short EquipId, int Count, int SourceClient)
     static_cast<CShip*>(Object)->open_bay();
     if (!SinglePlayer())
         Cargo->RemoveFromStack(Amount);
-    OwnerSystem->notify_jettison(this, EquipId, static_cast<int>(Amount));
+    OwnerSystem->notify_jettison(this, EquipId, (int)Amount);
     return 0;
 }
 
@@ -718,7 +718,7 @@ int Ship::toggle_cruise(bool bEngage, bool bInstant, int SourceClient)
         // without one.
         if (Engine == nullptr)
             return -5;
-        if (Engine->bCruiseActive != static_cast<unsigned char>(bEngage))
+        if (Engine->bCruiseActive != (unsigned char)bEngage)
         {
             bChanged = true;
             if (bEngage && SourceClient == 0)
@@ -846,7 +846,7 @@ int Ship::request_cancel(int RequestType, unsigned const* TargetId, int Arg3)
         unsigned int Msg[3];
         Msg[0] = get_id();
         Msg[1] = *TargetId;
-        Msg[2] = static_cast<unsigned int>(Arg3);
+        Msg[2] = (unsigned int)Arg3;
         Server_ControllerDispatch(0, pub::Controller::EMessage::DockCancel, Msg);
     }
     else if (RequestType == kRequestEventFormation)
@@ -867,7 +867,7 @@ int Ship::request_cancel(int RequestType, unsigned const* TargetId, int Arg3)
     }
 
     FInvincibility Cmd = {};
-    Cmd.Type = 2u;
+    Cmd.Type = 2;
     Cmd.bProtect = false;
     Cmd.bFromPlayers = false;
     Cmd.MaxHpLoss = 1.0f;
@@ -881,7 +881,7 @@ int Ship::go_tradelane(IObjInspect const* EntranceRing, IObjInspect const* ExitR
 {
     if (static_cast<CShip*>(Object)->go_tradelane(EntranceRing, ExitRing, this, bFastExit, Speed) != 0)
         return -5;
-    unsigned int const ExitId = (ExitRing != nullptr) ? ExitRing->get_id() : 0u;
+    unsigned int const ExitId = (ExitRing != nullptr) ? ExitRing->get_id() : 0;
     unsigned int const EntranceId = EntranceRing->get_id();
     unsigned int const ShipId = get_id();
     OwnerSystem->notify_go_tradelane(ShipId, EntranceId, ExitId, bFastExit, Speed);
@@ -907,12 +907,12 @@ int Ship::set_formation_offset(Vector const& Offset)
 {
     static_cast<CShip*>(Object)->FormationOffset = Offset;
     unsigned int const Owner = csimple()->OwnerPlayer;
-    if (Owner == 0u)
+    if (Owner == 0)
         return 0;
 
     IObjRW* Leader = nullptr;
     get_formation_leader(Leader);
-    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0u;
+    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0;
     g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
     return 0;
 }
@@ -929,12 +929,12 @@ int Ship::set_formation_leader(IObjRW* Leader)
     Raw->FormationLeader.set(Watched);
 
     unsigned int const Owner = csimple()->OwnerPlayer;
-    if (Owner == 0u)
+    if (Owner == 0)
         return 0;
 
     Vector Offset;
     get_formation_offset(Offset);
-    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0u;
+    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0;
     g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
     return 0;
 }
@@ -943,7 +943,7 @@ int Ship::set_formation_leader(IObjRW* Leader)
 // jump into the CShip export, whose FORMATION_RTYPE (or count) is the result.
 int Ship::add_formation_follower(IObjRW* Follower)
 {
-    return static_cast<int>(static_cast<CShip*>(Object)->add_formation_follower(Follower));
+    return (int)static_cast<CShip*>(Object)->add_formation_follower(Follower);
 }
 
 // .text:06d02a80.
@@ -955,7 +955,7 @@ int Ship::set_follow_offset(Vector const& Offset)
 
 int Ship::remove_formation_follower(IObjRW* Follower)
 {
-    return static_cast<int>(static_cast<CShip*>(Object)->remove_formation_follower(Follower));
+    return (int)static_cast<CShip*>(Object)->remove_formation_follower(Follower);
 }
 
 int Ship::get_formation_follower_count()
@@ -965,12 +965,12 @@ int Ship::get_formation_follower_count()
 
 int Ship::add_follow_follower(IObjRW* Follower)
 {
-    return static_cast<int>(static_cast<CShip*>(Object)->add_follow_follower(Follower));
+    return (int)static_cast<CShip*>(Object)->add_follow_follower(Follower);
 }
 
 int Ship::remove_follow_follower(IObjRW* Follower)
 {
-    return static_cast<int>(static_cast<CShip*>(Object)->remove_follow_follower(Follower));
+    return (int)static_cast<CShip*>(Object)->remove_follow_follower(Follower);
 }
 
 // .text:06d02aa0.

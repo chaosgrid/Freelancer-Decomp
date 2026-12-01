@@ -135,7 +135,7 @@ void FMbGotoGuide::Parse(INI_Reader* Reader)
     Destination.z = Reader->get_value_float(6);
     Destination.y = Reader->get_value_float(5);
     Destination.x = Reader->get_value_float(4);
-    Range = static_cast<float>(Reader->get_value_int(7));             // read as an int
+    Range = (float)Reader->get_value_int(7);             // read as an int
     if (!Reader->is_value_empty(8))
         bStartFollowing = Reader->get_value_bool(8) ? 1 : 0;
     if (Reader->is_value_empty(9))
@@ -310,7 +310,7 @@ void FTargetGuide::IssueDelayDirective()
     CreateObjListDirective(OBJLIST_DELAY, &Directive.Pointer);                      // FUN_06f24870
     int const Seconds = (std::rand() * 11) / 32768 + 20;
     FObjListDelay* Delay = static_cast<FObjListDelay*>(Directive.Pointer);
-    Delay->SetDelay(static_cast<float>(static_cast<long long>(Seconds)));
+    Delay->SetDelay((float)(long long)Seconds);
     Delay->Op.Priority = 1;                                             // [dir+0x114]
     IssueOnlyDirective(Ship, Directive);
 }
@@ -351,16 +351,16 @@ bool FTargetGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinat
     Matrix Orientation;
     pub::SpaceObj::GetLocation(TargetId1, Position1, Orientation);
     Vector const Delta1 = SubtractVectors(GetShipPosition(Ship), Position1);   // 06f06b81
-    float const Distance1 = static_cast<float>(
-        (static_cast<double>(Delta1.z) * Delta1.z + static_cast<double>(Delta1.y) * Delta1.y) +
-        static_cast<double>(Delta1.x) * Delta1.x);
+    float const Distance1 = (float)(
+        ((double)Delta1.z * Delta1.z + (double)Delta1.y * Delta1.y) +
+        (double)Delta1.x * Delta1.x);
 
     Vector Position2;
     pub::SpaceObj::GetLocation(TargetId2, Position2, Orientation);
     Vector const Delta2 = SubtractVectors(GetShipPosition(Ship), Position2);   // 06f06bd1
-    float const Distance2 = static_cast<float>(
-        (static_cast<double>(Delta2.z) * Delta2.z + static_cast<double>(Delta2.y) * Delta2.y) +
-        static_cast<double>(Delta2.x) * Delta2.x);
+    float const Distance2 = (float)(
+        ((double)Delta2.z * Delta2.z + (double)Delta2.y * Delta2.y) +
+        (double)Delta2.x * Delta2.x);
 
     FMissionDirectiveList Directives;                                   // FUN_06f93460
     float const Range = 2500.0f;
@@ -751,11 +751,11 @@ bool FTradeGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinati
     Vector RingPosition;
     Matrix RingOrientation;
     pub::SpaceObj::GetLocation(First.ObjectA, RingPosition, RingOrientation);
-    double const Dz = static_cast<double>(RingPosition.z) - ShipPosition.z;
-    float const Dy = static_cast<float>(static_cast<double>(RingPosition.y) - ShipPosition.y);
-    float const Dx = static_cast<float>(static_cast<double>(RingPosition.x) - ShipPosition.x);
+    double const Dz = (double)RingPosition.z - ShipPosition.z;
+    float const Dy = (float)((double)RingPosition.y - ShipPosition.y);
+    float const Dx = (float)((double)RingPosition.x - ShipPosition.x);
     double const LengthSquared =
-        (static_cast<double>(Dx) * Dx + static_cast<double>(Dy) * Dy) + Dz * Dz;
+        ((double)Dx * Dx + (double)Dy * Dy) + Dz * Dz;
     if (!(LengthSquared > GGuideLaneEntryRangeSquared))
     {
         OutType = pub::AI::ContentCallback::FleeDestDock;
@@ -763,19 +763,19 @@ bool FTradeGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinati
         return true;
     }
 
-    float const Inverse = static_cast<float>(1.0 / std::sqrt(LengthSquared));
-    float const Nx = static_cast<float>(static_cast<double>(Dx) * Inverse);
-    float const Ny = static_cast<float>(static_cast<double>(Dy) * Inverse);
+    float const Inverse = (float)(1.0 / std::sqrt(LengthSquared));
+    float const Nx = (float)((double)Dx * Inverse);
+    float const Ny = (float)((double)Dy * Inverse);
     double const Nz = Dz * Inverse;
     // Retail stores the scaled direction itself (06f075dc..06f0761a), which FleeBehavior reads
     // as an absolute point 10000 from the system origin; the port adds the ship's position, as
     // the patrol route's flee (LAB_06f0bc40) does.
-    float const Sx = static_cast<float>(static_cast<double>(Nx) * 10000.0);
-    float const Sy = static_cast<float>(static_cast<double>(Ny) * 10000.0);
-    float const Sz = static_cast<float>(Nz * 10000.0);
-    OutPosition.x = static_cast<float>(static_cast<double>(Sx) + ShipPosition.x);
-    OutPosition.y = static_cast<float>(static_cast<double>(Sy) + ShipPosition.y);
-    OutPosition.z = static_cast<float>(static_cast<double>(Sz) + ShipPosition.z);
+    float const Sx = (float)((double)Nx * 10000.0);
+    float const Sy = (float)((double)Ny * 10000.0);
+    float const Sz = (float)(Nz * 10000.0);
+    OutPosition.x = (float)((double)Sx + ShipPosition.x);
+    OutPosition.y = (float)((double)Sy + ShipPosition.y);
+    OutPosition.z = (float)((double)Sz + ShipPosition.z);
     OutType = pub::AI::ContentCallback::FleeDestPoint;
     OutFloat = 500.0f;
     return true;
@@ -853,15 +853,15 @@ void FWanderGuide::Start()
     {
         Vector Away = SubtractVectors(ShipPosition, Obstacle);         // 06f0b4a5
         double const Length = std::sqrt(                                // FUN_06f0bb50
-            (static_cast<double>(Away.x) * Away.x + static_cast<double>(Away.y) * Away.y) +
-            static_cast<double>(Away.z) * Away.z);
+            ((double)Away.x * Away.x + (double)Away.y * Away.y) +
+            (double)Away.z * Away.z);
         double const Inverse = 1.0 / Length;
         double const X = Away.x * Inverse;
-        Away.y = static_cast<float>(Away.y * Inverse);
-        Away.z = static_cast<float>(Away.z * Inverse);
-        Away.x = static_cast<float>(X * 200.0);                         // DAT_06fb8578
-        Away.y = static_cast<float>(static_cast<double>(Away.y) * 200.0);
-        Away.z = static_cast<float>(static_cast<double>(Away.z) * 200.0);
+        Away.y = (float)(Away.y * Inverse);
+        Away.z = (float)(Away.z * Inverse);
+        Away.x = (float)(X * 200.0);                         // DAT_06fb8578
+        Away.y = (float)((double)Away.y * 200.0);
+        Away.z = (float)((double)Away.z * 200.0);
 
         TRefHandle<FObjListDirective> New;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &New.Pointer);
@@ -944,8 +944,8 @@ void FWanderGuide::Start()
         Delay->SetDelay(0.5f);
         Delay->Op.Priority = 1;
         AssignDirective(&Directive.Pointer, New);
-        MinRange = static_cast<float>(MinRange * 0.5);                  // DAT_06fb74e0 (double)
-        MaxRange = static_cast<float>(MaxRange * 0.5);
+        MinRange = (float)(MinRange * 0.5);                  // DAT_06fb74e0 (double)
+        MaxRange = (float)(MaxRange * 0.5);
     }
     else
     {
@@ -959,8 +959,8 @@ void FWanderGuide::Start()
             Toward.y = ZonePosition.y - ShipPosition.y;
             Toward.z = ZonePosition.z - ShipPosition.z;
             double const LengthSquared =
-                (static_cast<double>(Toward.z) * Toward.z + static_cast<double>(Toward.y) * Toward.y) +
-                static_cast<double>(Toward.x) * Toward.x;
+                ((double)Toward.z * Toward.z + (double)Toward.y * Toward.y) +
+                (double)Toward.x * Toward.x;
             Vector Target;
             if (!(LengthSquared > 1000000.0))                           // DAT_06fb8570
             {
@@ -970,15 +970,15 @@ void FWanderGuide::Start()
             {
                 double const Inverse = 1.0 / std::sqrt(LengthSquared);
                 double const X = Toward.x * Inverse;
-                Toward.y = static_cast<float>(Toward.y * Inverse);
-                Toward.z = static_cast<float>(Toward.z * Inverse);
-                Toward.x = static_cast<float>(X * 1000.0);              // DAT_06fb856c
-                Toward.y = static_cast<float>(static_cast<double>(Toward.y) * 1000.0);
-                double const Z = static_cast<double>(Toward.z) * 1000.0;
-                Toward.z = static_cast<float>(Z);
-                Target.x = static_cast<float>(static_cast<double>(ShipPosition.x) + Toward.x);
-                Target.y = static_cast<float>(static_cast<double>(Toward.y) + ShipPosition.y);
-                Target.z = static_cast<float>(Z + ShipPosition.z);
+                Toward.y = (float)(Toward.y * Inverse);
+                Toward.z = (float)(Toward.z * Inverse);
+                Toward.x = (float)(X * 1000.0);              // DAT_06fb856c
+                Toward.y = (float)((double)Toward.y * 1000.0);
+                double const Z = (double)Toward.z * 1000.0;
+                Toward.z = (float)Z;
+                Target.x = (float)((double)ShipPosition.x + Toward.x);
+                Target.y = (float)((double)Toward.y + ShipPosition.y);
+                Target.z = (float)(Z + ShipPosition.z);
             }
 
             TRefHandle<FObjListDirective> New;
@@ -1031,9 +1031,9 @@ FContentBase* FGuideDesc::FindTargetBase(unsigned int const* ObjectId,
             Candidates.push_back(Bases[Index]);                                 // FUN_06f937c0
         while (!Candidates.empty() && BaseId == 0)
         {
-            int const Pick = (rand() * static_cast<int>(Candidates.size())) / 32768;
-            if (IsBaseOfAffiliation(Rep, &Candidates[static_cast<size_t>(Pick)]))  // FUN_06f6cb60
-                BaseId = Candidates[static_cast<size_t>(Pick)];
+            int const Pick = (rand() * (int)Candidates.size()) / 32768;
+            if (IsBaseOfAffiliation(Rep, &Candidates[(size_t)Pick]))  // FUN_06f6cb60
+                BaseId = Candidates[(size_t)Pick];
             else
                 Candidates.erase(Candidates.begin() + Pick);
         }

@@ -67,7 +67,7 @@ bool FBaseNpcKnow::IsOffered(FContentPlayerState const* Player, float Feeling) c
 {
     if (!(Feeling >= GBaseNpcRepThresholds[RepLevel]))
         return false;
-    return Player->FindRumor(static_cast<unsigned int>(InfoIds)) == 0;
+    return Player->FindRumor((unsigned int)InfoIds) == 0;
 }
 
 // FUN_06ed3fd0 (06ed3fd0-06ed400b).
@@ -76,7 +76,7 @@ bool FBaseNpcKnow::Parse(INI_Reader* Reader)
     OfferIds = Reader->get_value_int(0);
     InfoIds = Reader->get_value_int(1);
     Price = Reader->get_value_int(2);
-    RepLevel = static_cast<unsigned int>(Reader->get_value_int(3));
+    RepLevel = (unsigned int)Reader->get_value_int(3);
     return RepLevel < 4;
 }
 
@@ -86,7 +86,7 @@ bool FBaseNpcRumor::Parse(INI_Reader* Reader)
     // Retail keeps the stage in the stack slot of the Reader argument, never
     // initialised: a name missing from the table leaves the Reader pointer bits, and a
     // missing second name repeats the first result.
-    int Stage = static_cast<int>(reinterpret_cast<intptr_t>(Reader));
+    int Stage = (int)reinterpret_cast<intptr_t>(Reader);
     Stage = FindStageValue(Reader->get_value_string(0), Stage);
     FromStage = Stage;
     Stage = FindStageValue(Reader->get_value_string(1), Stage);
@@ -106,12 +106,12 @@ bool FBaseNpcRumor::Parse(INI_Reader* Reader)
 // FUN_06ed4100 (06ed4100-06ed415b). Stage bounds are signed; the rumor test is unsigned.
 int FBaseNpcRumor::GetWeight(FContentPlayerState const* Player, float Feeling) const
 {
-    int Stage = static_cast<int>(Player->MissionNumber);
+    int Stage = (int)Player->MissionNumber;
     if (Stage < FromStage || Stage > ToStage)
         return 0;
     if (!(Feeling >= GBaseNpcRepThresholds[RepLevel]))
         return 0;
-    if (Player->FindRumor(static_cast<unsigned int>(Ids[0])) >= 1)
+    if (Player->FindRumor((unsigned int)Ids[0]) >= 1)
         return 0;
     if (FromStage > 0 && ToStage < 0x2a)
         return 0x40;

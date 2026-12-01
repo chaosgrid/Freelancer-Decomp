@@ -40,7 +40,7 @@ bool FZonePopulation::ParseValue(INI_Reader* Reader, FSystemInfo* InSystem, FSys
     {
         // "encounter = id, level, chance".
         unsigned int const EncounterId = CreateID(Reader->get_value_string(0));
-        int const Level = static_cast<int>(Reader->get_value_float(1));     // ftol
+        int const Level = (int)Reader->get_value_float(1);     // ftol
         float const Chance = Reader->get_value_float(2);
 
         // The system's parameters for that id, bound to this zone and tagged with the level.
@@ -93,7 +93,7 @@ bool FZonePopulation::ParseValue(INI_Reader* Reader, FSystemInfo* InSystem, FSys
     else if (Reader->is_value("tradelane_attack"))
     {
         // Double 0.01 (DAT_06fb7a88), then stored as float.
-        TradelaneAttack = static_cast<float>(static_cast<double>(Reader->get_value_float(0)) * 0.01);
+        TradelaneAttack = (float)((double)Reader->get_value_float(0) * 0.01);
     }
     else if (Reader->is_value("max_battle_size"))
     {
@@ -134,7 +134,7 @@ bool FZonePopulation::Validate()
 // TU30 static initialisers.
 float GEncounterDensityRadiusSP = 3750.0f;                                  // LAB_06ef8f40
 // LAB_06ef8f50: 850.0f (DAT_06fb7a60) doubled, plus 7500.0f (DAT_06fb7a68).
-float GEncounterDensityRadiusMP = static_cast<float>(850.0 + 850.0 + 7500.0);
+float GEncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
 float GEncounterRestrictionCone = 3750.0f;                                  // LAB_06ef8f70
 float GEncounterPlacementRange = 2700.0f;                                   // LAB_06ef8f80
 
@@ -177,7 +177,7 @@ namespace
         for (std::vector<FZoneEncounter>::size_type Index = 0; Index < Population->Encounters.size(); ++Index)
         {
             Pool->insert(Pool->end(), 1,
-                         std::pair<unsigned int, float>(static_cast<unsigned int>(Index),
+                         std::pair<unsigned int, float>((unsigned int)Index,
                                                         Population->Encounters[Index].Chance));   // FUN_06f96770
         }
     }
@@ -189,20 +189,20 @@ namespace
     {
         double Sum = 0.0;
         for (FEncounterPool::const_iterator It = Pool->begin(); It != Pool->end(); ++It)
-            Sum += static_cast<double>(It->second);
-        float const SumStored = static_cast<float>(Sum);
+            Sum += (double)It->second;
+        float const SumStored = (float)Sum;
         // Only an exactly zero sum stops the draw (a NaN sum does not).
         *bEmpty = Sum == 0.0;
         if (*bEmpty)
             return Pool->size();
-        float const Roll = static_cast<float>(static_cast<double>(rand()) *
-                                              static_cast<double>(1.0f / 32768.0f) *
-                                              static_cast<double>(SumStored));  // DAT_06fb4448
+        float const Roll = (float)((double)rand() *
+                                              (double)(1.0f / 32768.0f) *
+                                              (double)SumStored);  // DAT_06fb4448
         double Running = 0.0;
         for (FEncounterPool::size_type Index = 0; Index < Pool->size(); ++Index)
         {
-            Running += static_cast<double>((*Pool)[Index].second);
-            if (static_cast<double>(Roll) <= Running)
+            Running += (double)(*Pool)[Index].second;
+            if ((double)Roll <= Running)
                 return Index;
         }
         return Pool->size();
@@ -242,20 +242,20 @@ bool FZonePopulation::RollSpawnChance(FSpaceObjPlacement const* Placement,
 {
     GZoneSpawnChance = -0.01f;
     unsigned int Limit = *MaxDensity;
-    if (Limit == 0xffffffffu)
-        Limit = static_cast<unsigned int>(Density);
+    if (Limit == 0xffffffff)
+        Limit = (unsigned int)Density;
     float const* Radius = pub::SinglePlayer() ? &GEncounterDensityRadiusSP : &GEncounterDensityRadiusMP;
     int const Ships = CountNpcShipsNear(System, Placement, Radius, &GEncounterRestrictionCone,
                                         nullptr);                            // FUN_06f67440
-    if (static_cast<unsigned int>(Ships) >= Limit)                          // unsigned compare
+    if ((unsigned int)Ships >= Limit)                          // unsigned compare
         return false;
 
     // Limit is loaded as a 64-bit integer (unsigned); 1/3 = DAT_06fb7ad8. All in x87 precision.
-    double const Third = static_cast<double>(1.0f / 3.0f);
-    double const Numerator = (static_cast<double>(Limit) * static_cast<double>(*DensityScale) -
-                              static_cast<double>(Ships)) * Third;
-    double const Denominator = static_cast<double>(RepopTime) / static_cast<double>(*DensityScale) * Third;
-    float Chance = static_cast<float>(Numerator / Denominator);
+    double const Third = (double)(1.0f / 3.0f);
+    double const Numerator = ((double)Limit * (double)(*DensityScale) -
+                              (double)Ships) * Third;
+    double const Denominator = (double)RepopTime / (double)(*DensityScale) * Third;
+    float Chance = (float)(Numerator / Denominator);
     if (Chance > 0.0f)
     {
         if (!(Chance < 1.0f))
@@ -267,8 +267,8 @@ bool FZonePopulation::RollSpawnChance(FSpaceObjPlacement const* Placement,
     }
     GZoneSpawnChance = Chance;
     // A roll at or above the chance fails.
-    return static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) <
-           static_cast<double>(Chance);
+    return (double)rand() * (double)(1.0f / 32768.0f) <
+           (double)Chance;
 }
 
 // FUN_06ef9a60.
@@ -287,7 +287,7 @@ int FZonePopulation::PopulateUpTo(FSpawnRequest const* Request, float const* Tim
         if (bEmpty || Picked == Pool.size())
             break;
         // The total compares unsigned.
-        if (static_cast<unsigned int>(DrawnCount + StarredCount) >= *MaxCount)
+        if ((unsigned int)(DrawnCount + StarredCount) >= *MaxCount)
             break;
         FZoneEncounter& Encounter = Encounters[Pool[Picked].first];
         Encounter.Refresh(*Time);                                           // result ignored

@@ -87,7 +87,7 @@ namespace
     {
         weighted_vector<unsigned int> const* Population = nullptr;
         pub::Zone::GetPopulation(ZoneId, Population);
-        unsigned int const OfferGroupId = static_cast<unsigned int>(OfferGroup);
+        unsigned int const OfferGroupId = (unsigned int)OfferGroup;
         for (std::vector<std::pair<unsigned int, float>>::const_iterator It =
                  Population->Items.begin();
              It != Population->Items.end(); ++It)
@@ -108,7 +108,7 @@ namespace
     // FUN_06f4d200 (signed division).
     unsigned int PickRandomId(std::vector<unsigned int> const& Ids)
     {
-        int const Count = static_cast<int>(Ids.size());
+        int const Count = (int)Ids.size();
         int Index = 0;
         if (Count - 1 != 0)
             Index = (std::rand() * Count) / 32768;
@@ -180,7 +180,7 @@ FDestroyMission::FDestroyMission(unsigned int const* InControllerId, FRandomMiss
 // dtor FUN_06f4b460), which the port's reverse declaration order reproduces.
 FDestroyMission::~FDestroyMission()
 {
-    for (int Index = 0; Index < static_cast<int>(RunningMachines.size()); ++Index)
+    for (int Index = 0; Index < (int)RunningMachines.size(); ++Index)
         StateMachineGroup::remove_state_machine(RunningMachines[Index]);
     remove_dying_machines();
 }
@@ -189,8 +189,8 @@ FDestroyMission::~FDestroyMission()
 int FDestroyMission::GetTargetSystemId()
 {
     if (!RunningMachines.empty())
-        return static_cast<int>(DmLookupMachine(RunningMachines[0])->GetSystemId());
-    return static_cast<int>(DestSystem->SystemId);
+        return (int)DmLookupMachine(RunningMachines[0])->GetSystemId();
+    return (int)DestSystem->SystemId;
 }
 
 // LAB_06eef730: +0x240 +0x50.
@@ -208,7 +208,7 @@ bool FDestroyMission::FailOnPlayerDeath()
 // FUN_06ef0480: then the TU38 body (thunk_FUN_06f0fc40).
 void FDestroyMission::EndMission()
 {
-    for (int Index = 0; Index < static_cast<int>(RunningMachines.size()); ++Index)
+    for (int Index = 0; Index < (int)RunningMachines.size(); ++Index)
         DmLookupMachine(RunningMachines[Index])->Shutdown();
     FMissionObject::EndMission();
 }
@@ -216,7 +216,7 @@ void FDestroyMission::EndMission()
 // LAB_06ef0460: +0x10 is the reward the TU38 body splits.
 void FDestroyMission::OnMissionSucceed()
 {
-    Reward = static_cast<unsigned int>(MissionData->Reward);
+    Reward = (unsigned int)MissionData->Reward;
     FRandomMissionObject::OnMissionSucceed();
 }
 
@@ -302,7 +302,7 @@ bool FDestroyMission::OnStateEvent(SMEventData const* Event, int const& State)
         SMControllerEvent const* Controller = static_cast<SMControllerEvent const*>(Event);
         SMMessage const* Wrapped = static_cast<SMMessage const*>(Event);
         if (Event->get_event_type() == SMET_Controller &&
-            static_cast<EMessage>(Controller->ControllerId) == EMessage::Heartbeat)
+            (EMessage)Controller->ControllerId == EMessage::Heartbeat)
         {
             RefreshAllObjectives();
             FRandomMissionObject::OnStateEvent(Event, GDmAnyState);
@@ -326,19 +326,19 @@ bool FDestroyMission::OnStateEvent(SMEventData const* Event, int const& State)
             return true;
         }
         if (Event->get_event_type() == SMET_Controller &&
-            static_cast<EMessage>(Controller->ControllerId) == EMessage::ObjectDestroyed)
+            (EMessage)Controller->ControllerId == EMessage::ObjectDestroyed)
         {
             if (RunningMachines.empty())
                 FRandomMissionObject::OnStateEvent(Event, GDmAnyState);
             return true;
         }
         if (Event->get_event_type() == SMET_Controller &&
-            (static_cast<EMessage>(Controller->ControllerId) == EMessage::DockRequest ||
-             static_cast<EMessage>(Controller->ControllerId) == EMessage::ShipLeftSystem))
+            ((EMessage)Controller->ControllerId == EMessage::DockRequest ||
+             (EMessage)Controller->ControllerId == EMessage::ShipLeftSystem))
         {
             // Retail scans the players for one with a ship (FUN_06ef00d0) and never reads the
             // result.
-            for (int Index = 0; Index < static_cast<int>(PlayerStates.size()); ++Index)
+            for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
             {
                 if (PlayerStates[Index]->HasShip())
                     break;
@@ -347,22 +347,22 @@ bool FDestroyMission::OnStateEvent(SMEventData const* Event, int const& State)
             return true;
         }
         if (Event->get_event_type() == SMET_Controller &&
-            static_cast<EMessage>(Controller->ControllerId) == EMessage::Msg0x27)
+            (EMessage)Controller->ControllerId == EMessage::Msg0x27)
         {
             FRandomMissionObject::OnStateEvent(Event, GDmAnyState);
             return true;
         }
         if (Event->get_event_type() == SMET_Controller &&
-            static_cast<EMessage>(Controller->ControllerId) == EMessage::GroupMemberLeft)
+            (EMessage)Controller->ControllerId == EMessage::GroupMemberLeft)
         {
             FRmPlayerLeftMessage Left(*static_cast<unsigned int const*>(Controller->DataPtr));
-            for (int Index = 0; Index < static_cast<int>(RunningMachines.size()); ++Index)
+            for (int Index = 0; Index < (int)RunningMachines.size(); ++Index)
                 send_immediate_message(&Left, RunningMachines[Index]);
             FRandomMissionObject::OnStateEvent(Event, GDmAnyState);
             return true;
         }
         if (Event->get_event_type() == SMET_Controller &&
-            static_cast<EMessage>(Controller->ControllerId) == EMessage::PlayerSave)
+            (EMessage)Controller->ControllerId == EMessage::PlayerSave)
         {
             unsigned int const* Parms = static_cast<unsigned int const*>(Controller->DataPtr);
             if (pub::SinglePlayer() && Parms[0] == PlayerState->PlayerId)
@@ -370,7 +370,7 @@ bool FDestroyMission::OnStateEvent(SMEventData const* Event, int const& State)
                 // CanSave: FUN_06f8a590.
                 if (RunningMachines.empty() || DmLookupMachine(RunningMachines[0])->CanSave())
                 {
-                    FILE* File = reinterpret_cast<FILE*>(static_cast<uintptr_t>(Parms[1]));
+                    FILE* File = reinterpret_cast<FILE*>((uintptr_t)Parms[1]);
                     fprintf(File, "[RandomMission]\n");
                     fprintf(File, "type = %s\n", "DestroyMission");
                     MissionData->Save(File);
@@ -527,8 +527,8 @@ void FRandomMissionData::Save(FILE* File)
     FRmMissionDataBase::Save(File);
     fprintf(File, "enemy_group = %u\n", EnemyGroup);
     fprintf(File, "dest_sys = %u\n", DestSys);
-    fprintf(File, "objective_pos = %g,%g,%g\n", static_cast<double>(ObjectivePos.x),
-            static_cast<double>(ObjectivePos.y), static_cast<double>(ObjectivePos.z));
+    fprintf(File, "objective_pos = %g,%g,%g\n", (double)ObjectivePos.x,
+            (double)ObjectivePos.y, (double)ObjectivePos.z);
     fprintf(File, "objective_zone = %u\n", ObjectiveZone);
     fprintf(File, "random_seed = %u\n", RandomSeed);
     fprintf(File, "\n");
@@ -541,31 +541,31 @@ void FRandomMissionData::LoadValue(INI_Reader* Reader)
     FRmMissionDataBase::LoadValue(Reader);
     if (Reader->is_value("enemy_group"))
     {
-        EnemyGroup = static_cast<unsigned int>(Reader->get_value_int(0));
+        EnemyGroup = (unsigned int)Reader->get_value_int(0);
         return;
     }
     if (Reader->is_value("dest_sys"))
     {
-        DestSys = static_cast<unsigned int>(Reader->get_value_int(0));
+        DestSys = (unsigned int)Reader->get_value_int(0);
         return;
     }
     if (Reader->is_value("objective_pos"))
     {
-        ObjectivePos = {static_cast<float>(Reader->get_value_int(0)),
-                        static_cast<float>(Reader->get_value_int(1)),
-                        static_cast<float>(Reader->get_value_int(2))};
+        ObjectivePos = {(float)Reader->get_value_int(0),
+                        (float)Reader->get_value_int(1),
+                        (float)Reader->get_value_int(2)};
         return;
     }
     if (Reader->is_value("objective_zone"))
     {
-        ObjectiveZone = static_cast<unsigned int>(Reader->get_value_int(0));
+        ObjectiveZone = (unsigned int)Reader->get_value_int(0);
         if (std::find(GRmObjectiveZones.begin(), GRmObjectiveZones.end(), ObjectiveZone) ==
             GRmObjectiveZones.end())
             GRmObjectiveZones.insert(GRmObjectiveZones.end(), ObjectiveZone);
         return;
     }
     if (Reader->is_value("random_seed"))
-        RandomSeed = static_cast<unsigned int>(Reader->get_value_int(0));
+        RandomSeed = (unsigned int)Reader->get_value_int(0);
 }
 
 // =======================================================================================
@@ -644,7 +644,7 @@ void FRandomMissionLoader::GetOfferDescription(FRandomMissionData const* InMissi
 {
     OutDescription->BaseId = InMission->OfferBase;
     OutDescription->MissionClass =
-        static_cast<unsigned int>(InMission->Offers.front()->Type) + 1;
+        (unsigned int)InMission->Offers.front()->Type + 1;
 
     OutDescription->Title.begin_mad_lib(0x734);
     OutDescription->Title.append_system(Mission->DestSys);
@@ -653,12 +653,12 @@ void FRandomMissionLoader::GetOfferDescription(FRandomMissionData const* InMissi
     OutDescription->Description.begin_mad_lib(0x72a);
     // Retail reuses the argument slot for the name id; GetGroupName always writes it.
     unsigned int GroupNameId = 0;
-    pub::Reputation::GetGroupName(static_cast<unsigned int>(InMission->OfferGroup), GroupNameId);
+    pub::Reputation::GetGroupName((unsigned int)InMission->OfferGroup, GroupNameId);
     OutDescription->Description.append_string(GroupNameId);
     OutDescription->Description.end_mad_lib();
 
     OutDescription->Briefing = InMission->Description;
-    OutDescription->IconTextureId = static_cast<unsigned int>(InMission->Reward);
+    OutDescription->IconTextureId = (unsigned int)InMission->Reward;
     OutDescription->Filter = InMission->PlayerId;
 }
 
@@ -753,15 +753,15 @@ void FRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int PlayerId,
         float const StartDx = Start.x - Position->x;
         float const StartDy = Start.y - Position->y;
         float const StartDz = Start.z - Position->z;
-        float const StartDistSq = static_cast<float>(
-            static_cast<double>(StartDz) * StartDz + static_cast<double>(StartDy) * StartDy +
-            static_cast<double>(StartDx) * StartDx);
+        float const StartDistSq = (float)(
+            (double)StartDz * StartDz + (double)StartDy * StartDy +
+            (double)StartDx * StartDx);
         float const EndDx = End.x - Position->x;
         float const EndDy = End.y - Position->y;
         float const EndDz = End.z - Position->z;
-        float const EndDistSq = static_cast<float>(
-            static_cast<double>(EndDz) * EndDz + static_cast<double>(EndDy) * EndDy +
-            static_cast<double>(EndDx) * EndDx);
+        float const EndDistSq = (float)(
+            (double)EndDz * EndDz + (double)EndDy * EndDy +
+            (double)EndDx * EndDx);
 
 
         // The start only when strictly nearer; unordered takes the end branch.
@@ -780,14 +780,14 @@ void FRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int PlayerId,
 
         if (!(Distance > 0.0f))
             continue;
-        double const Remaining = static_cast<double>(Range) -
-                                 static_cast<double>(Distance) / GRmRangeScale - 10.0;
+        double const Remaining = (double)Range -
+                                 (double)Distance / GRmRangeScale - 10.0;
         if (!(Remaining > 0.0))
             continue;
 
         // DAT_06fb7610: the recursion gets the float, the compare uses the unrounded value.
         double const ExitRangeExact = Remaining - 10.0;
-        float const ExitRange = static_cast<float>(ExitRangeExact);
+        float const ExitRange = (float)ExitRangeExact;
         if (ExitRangeExact > 0.0)
             CollectMissionZones(System, Exit, ExitRange * GRmRangeScale, OutZones);
 
@@ -811,7 +811,7 @@ void FRandomMissionLoader::CollectZonesThroughJumps(unsigned int PlayerId, FSyst
     std::list<unsigned int> UnusedList;
 
     // TU48 FUN_06f50650 (no null test) +0x58, 0 = any jump type.
-    unsigned int OfferGroupId = static_cast<unsigned int>(Mission->OfferGroup);
+    unsigned int OfferGroupId = (unsigned int)Mission->OfferGroup;
     int const JumpPreference = GetFactionProps(&OfferGroupId)->JumpPreference;
 
     for (unsigned int JumpIndex = 0; JumpIndex < System->Jumps.size(); ++JumpIndex)
@@ -822,17 +822,17 @@ void FRandomMissionLoader::CollectZonesThroughJumps(unsigned int PlayerId, FSyst
         float const Dy = Position->y - Jump.Position.y;
         float const Dz = Position->z - Jump.Position.z;
         double const DistanceExact =
-            std::sqrt(static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy +
-                      static_cast<double>(Dx) * Dx);
-        float const Distance = static_cast<float>(DistanceExact);
+            std::sqrt((double)Dz * Dz + (double)Dy * Dy +
+                      (double)Dx * Dx);
+        float const Distance = (float)DistanceExact;
         if (!(DistanceExact > 0.0))
             continue;
         if (JumpPreference != 0 && JumpPreference != Jump.Type)
             continue;
 
-        double const RemainingExact = static_cast<double>(Range) -
-                                      static_cast<double>(Distance) / GRmRangeScale - 45.0;
-        float const Remaining = static_cast<float>(RemainingExact);
+        double const RemainingExact = (double)Range -
+                                      (double)Distance / GRmRangeScale - 45.0;
+        float const Remaining = (float)RemainingExact;
         if (!(RemainingExact > 0.0))
             continue;
 
@@ -861,8 +861,8 @@ void FRandomMissionLoader::CollectZonesThroughJumps(unsigned int PlayerId, FSyst
         if (Arrival.x == 1e10f || Arrival.y == 1e10f || Arrival.z == 1e10f)
             continue;
 
-        double const ArrivalRangeExact = static_cast<double>(Remaining) - 10.0;
-        float const ArrivalRange = static_cast<float>(ArrivalRangeExact);
+        double const ArrivalRangeExact = (double)Remaining - 10.0;
+        float const ArrivalRange = (float)ArrivalRangeExact;
         if (ArrivalRangeExact > 0.0)
             CollectMissionZones(Target, Arrival, ArrivalRange * GRmRangeScale, OutZones);
 
@@ -896,7 +896,7 @@ unsigned int FRandomMissionLoader::PickObjectiveZone(unsigned int PlayerId, FSys
             GRmObjectiveZones.end())
         {
             // TU48 FUN_06f50650 (no null test), looked up twice.
-            unsigned int OfferGroupId = static_cast<unsigned int>(Mission->OfferGroup);
+            unsigned int OfferGroupId = (unsigned int)Mission->OfferGroup;
             if (GetFactionProps(&OfferGroupId)->Legality == FactionLegalityLawful &&
                 Zone->bLawful)
                 bKeep = true;
@@ -946,7 +946,7 @@ unsigned int FRandomMissionLoader::PickEnemyGroup(FSystemInfo* System, Vector co
     }
 
     if (Groups.empty())
-        return 0xffffffffu;
+        return 0xffffffff;
     return PickRandomId(Groups);
 }
 
@@ -965,13 +965,13 @@ int FRandomMissionLoader::CreateMission(FRmMissionRequest const* Request,
         Mission = nullptr;
     }
     FRandomMissionData::Create(&Mission);
-    Mission->RandomSeed = static_cast<unsigned int>(std::rand());
+    Mission->RandomSeed = (unsigned int)std::rand();
     std::srand(Mission->RandomSeed);
     Mission->PlayerId = Request->PlayerId;
     Mission->OfferBase = Request->OfferBase;
     Mission->OfferGroup = Request->OfferGroup;
     Mission->Difficulty = Request->Difficulty;
-    Mission->Reward = static_cast<int>(RmDifficultyToMoney(Mission->Difficulty));
+    Mission->Reward = (int)RmDifficultyToMoney(Mission->Difficulty);
     Mission->RepReward = 0.15f;
     Mission->RepHit = -0.15f;
 
@@ -986,12 +986,12 @@ int FRandomMissionLoader::CreateMission(FRmMissionRequest const* Request,
     if (!pub::SinglePlayer())
     {
         // FUN_06f78ee0 = &SystemInfo +0xb8 (the players); a null begin counts 0.
-        int const OtherPlayers = static_cast<int>(
+        int const OtherPlayers = (int)(
             FindContentPlayerState(Mission->PlayerId)->GetSystemRecord()->Players.size()) - 1;
-        double Scaled = static_cast<double>(OtherPlayers) * 30.0 + 90.0; // DAT_06fb7828/7824
+        double Scaled = (double)OtherPlayers * 30.0 + 90.0; // DAT_06fb7828/7824
         if (Scaled > 300.0)                                             // DAT_06fb7820
             Scaled = 300.0;
-        Range = static_cast<float>(Scaled);
+        Range = (float)Scaled;
     }
 
     unsigned int const Zone = PickObjectiveZone(Mission->PlayerId, System, &DockPosition, Range);
@@ -1007,14 +1007,14 @@ int FRandomMissionLoader::CreateMission(FRmMissionRequest const* Request,
     Mission->ObjectiveZone = Zone;
     Mission->ObjectivePos = pub::Zone::GetPos(Zone);
     Mission->EnemyGroup = PickEnemyGroup(DestSystem, &Mission->ObjectivePos, Mission->OfferGroup);
-    if (Mission->EnemyGroup == 0xffffffffu)
+    if (Mission->EnemyGroup == 0xffffffff)
     {
         unsigned int BaseSystemId = 0;
         pub::GetSystem(BaseSystemId, Mission->OfferBase);
         FSystemInfo* BaseSystem = FindSystemInfo(&BaseSystemId);
         if (BaseSystem == nullptr)
         {
-            Mission->EnemyGroup = 0xffffffffu;
+            Mission->EnemyGroup = 0xffffffff;
         }
         else
         {
@@ -1024,7 +1024,7 @@ int FRandomMissionLoader::CreateMission(FRmMissionRequest const* Request,
         }
     }
 
-    if (Mission->EnemyGroup != 0xffffffffu)
+    if (Mission->EnemyGroup != 0xffffffff)
     {
         int const Result = FinalizeMission(0);
         *OutMission = Mission;

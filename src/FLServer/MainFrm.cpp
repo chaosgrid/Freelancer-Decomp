@@ -196,7 +196,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT CreateStruct)
 	CMenu* Menu = CMenu::FromHandle(::GetMenu(m_hWnd));
 	if (Menu != NULL)
 	{
-		::DeleteMenu(Menu->m_hMenu, 5, MF_BYPOSITION);
+		DeleteMenu(Menu->m_hMenu, 5, MF_BYPOSITION);
 	}
 	return 0;
 }
@@ -275,12 +275,12 @@ void CMainFrame::OnUpdateUptime(CCmdUI* CmdUI)
 		HGDIOBJ OldFont = NULL;
 		if (Font != NULL)
 		{
-			OldFont = ::SelectObject(Dc.m_hDC, Font);
+			OldFont = SelectObject(Dc.m_hDC, Font);
 		}
-		::GetTextExtentPoint32A(Dc.m_hDC, (LPCTSTR)Text, Text.GetLength(), &Extent);
+		GetTextExtentPoint32A(Dc.m_hDC, (LPCTSTR)Text, Text.GetLength(), &Extent);
 		if (OldFont != NULL)
 		{
-			::SelectObject(Dc.m_hDC, OldFont);
+			SelectObject(Dc.m_hDC, OldFont);
 		}
 	}
 

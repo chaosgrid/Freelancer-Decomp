@@ -277,7 +277,7 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
         ServerLaunchInfo Launch;
         Launch.shipID = ship_id;
         Launch.launchObjID = LaunchObjId;
-        Launch.launchPosIndex = static_cast<unsigned int>(LaunchKind);
+        Launch.launchPosIndex = (unsigned int)LaunchKind;
         Launch.orientation = Req.Orientation;
         Launch.position = Req.Position;
         g_pClientInterface->SendServerLaunch(session_id, Launch);
@@ -302,13 +302,13 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
         Req.CostumeBody = p->com_costume.PartIds[1];
         Req.CostumeLeftHand = p->com_costume.PartIds[2];
         Req.CostumeRightHand = p->com_costume.PartIds[3];
-        Req.CostumeAccessoryCount = static_cast<int>(p->com_costume.AccessoryCount);
+        Req.CostumeAccessoryCount = (int)p->com_costume.AccessoryCount;
         for (int Index = 0; Index < Req.CostumeAccessoryCount; ++Index)
             Req.CostumeAccessory[Index] = p->com_costume.AccessoryIds[Index];
 
         Req.VoiceId = CreateID(p->voice);
-        Req.HitPts = static_cast<int>(static_cast<double>(p->relative_health) *
-                                      static_cast<double>(ShipArch->HitPts));
+        Req.HitPts = (int)((double)p->relative_health *
+                                      (double)ShipArch->HitPts);
 
         Req.Equipment = EquipDescVector(p->equipment);
         Req.CollisionGroups = p->collision_groups;
@@ -347,7 +347,7 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
         msg36[0] = Sys->SystemInfo->NicknameId;
         msg36[1] = session_id;
         msg36[2] = LaunchObjId;
-        msg36[3] = static_cast<unsigned int>(LaunchKind);
+        msg36[3] = (unsigned int)LaunchKind;
         Server_ControllerDispatch(0, pub::Controller::EMessage::SpaceEnter, msg36);
     }
 
@@ -376,7 +376,7 @@ void IServerImpl::SPMunitionCollision(const SSPMunitionCollisionInfo& info, unsi
         PlayerSlot* p = GetPlayerBySession(session_id);
         if (!p) return;
         if ((p->ship_object_id & 0x3fffffff) == 0) return;
-        double const Health = static_cast<double>(p->relative_health);   // FUN_06d4ed00
+        double const Health = (double)p->relative_health;   // FUN_06d4ed00
         // x87 compare against 0.0001 (.rdata:06d65190): an unordered health continues.
         if (Health < 0.0001 || Health == 0.0001) return;
         GameObject* Obj = nullptr;
@@ -435,7 +435,7 @@ void IServerImpl::MineAsteroid(unsigned int system_id, const Vector& position, u
         // Retail calls spawn_mined_loot on the lookup's result without a test; the port ignores a
         // system id that names no system of the universe.
         if (System == nullptr) return;
-        System->spawn_mined_loot(position, loot_id, secondary_loot, static_cast<int>(quantity));
+        System->spawn_mined_loot(position, loot_id, secondary_loot, (int)quantity);
     }
 
     // Hail -- retail .text:06cf0800. Only the found flag is tested. All three arguments are
@@ -470,7 +470,7 @@ void IServerImpl::RequestEvent(int event_type, unsigned int object_id, unsigned 
         if (Obj == nullptr)
             return;
         static_cast<IObjAffect*>(Obj)->request_event(event_type, &target_id, &second_id,
-                                                     static_cast<int>(b_flag), nullptr);
+                                                     (int)b_flag, nullptr);
     }
 
     // RequestCancel -- retail .text:06cf0930: IObjAffect +0x60. retail never reads session_id;
@@ -480,7 +480,7 @@ void IServerImpl::RequestCancel(int event_type, unsigned int object_id, unsigned
         GameObject* const Obj = Server_LookupGameObject(object_id);
         if (Obj == nullptr)
             return;
-        static_cast<IObjAffect*>(Obj)->request_cancel(event_type, &target_id, static_cast<int>(arg3));
+        static_cast<IObjAffect*>(Obj)->request_cancel(event_type, &target_id, (int)arg3);
     }
 
     // Slot 1: ActivateEquip -- retail .text:06cf0980.
@@ -492,7 +492,7 @@ void IServerImpl::ActivateEquip(unsigned int player_id, const XActivateEquip& in
         if (Obj->is_destroyed())
             return;
         static_cast<IObjAffect*>(Obj)->toggle_item(&info.EquipId, info.bActivate,
-                                               static_cast<int>(player_id));
+                                               (int)player_id);
     }
 
     // Slot 2: ActivateCruise -- retail .text:06cf09e0.
@@ -504,7 +504,7 @@ void IServerImpl::ActivateCruise(unsigned int player_id, const XActivateCruise& 
         if (Obj->is_destroyed())
             return;
         static_cast<IObjAffect*>(Obj)->toggle_cruise(info.bActivate, info.bDisruptCruise != 0,
-                                               static_cast<int>(player_id));
+                                               (int)player_id);
     }
 
     // Slot 3: ActivateThrusters -- retail .text:06cf0a40.
@@ -515,7 +515,7 @@ void IServerImpl::ActivateThrusters(unsigned int player_id, const XActivateThrus
             return;
         if (Obj->is_destroyed())
             return;
-        static_cast<IObjAffect*>(Obj)->toggle_thrusters(info.bActivate, static_cast<int>(player_id));
+        static_cast<IObjAffect*>(Obj)->toggle_thrusters(info.bActivate, (int)player_id);
     }
 
     // Slot 6: GoTradelane -- retail .text:06cf0a90. The ship id is read from the raw slot
@@ -556,7 +556,7 @@ void IServerImpl::TractorObjects(unsigned int player_id, const XTractorObjects& 
         if (Obj->is_destroyed())
             return;
         std::vector<IObjRW*> Targets;
-        int const Count = static_cast<int>(info.TargetIds.size());
+        int const Count = (int)info.TargetIds.size();
         for (int Index = 0; Index < Count; ++Index)
         {
             IObjRW* const Target = Server_LookupGameObject(info.TargetIds[Index]);
@@ -565,7 +565,7 @@ void IServerImpl::TractorObjects(unsigned int player_id, const XTractorObjects& 
             Targets.push_back(Target);
         }
         static_cast<IObjAffect*>(Obj)->tractor_all(&info.TractorEquipId, Targets,
-                                               static_cast<int>(player_id));
+                                               (int)player_id);
     }
 
     // Slot 4: SetTarget -- retail .text:06cf0c70. A missing target is passed on as null.
@@ -580,12 +580,12 @@ void IServerImpl::SetTarget(unsigned int player_id, const XSetTarget& info) {
         if (info.SubObjId == SUBOBJ_ID_NONE)
         {
             IObjRW* const Target = Server_LookupGameObject(info.TargetObjectId);
-            Affect->set_target(Target, info.TargetSubObjId, static_cast<int>(player_id));
+            Affect->set_target(Target, info.TargetSubObjId, (int)player_id);
             return;
         }
         IObjRW* const Target = Server_LookupGameObject(info.TargetObjectId);
         Affect->set_gun_target(&info.SubObjId, Target, info.TargetSubObjId,
-                        static_cast<int>(player_id));
+                        (int)player_id);
     }
 
     // Slot 8: JettisonCargo -- retail .text:06cf0d50.
@@ -597,8 +597,8 @@ void IServerImpl::JettisonCargo(unsigned int player_id, const XJettisonCargo& in
         if (Obj->is_destroyed())
             return;
         Players[player_id].terminate_trade();
-        static_cast<IObjAffect*>(Obj)->jettison_cargo(info.ItemId, static_cast<int>(info.Count),
-                                               static_cast<int>(player_id));
+        static_cast<IObjAffect*>(Obj)->jettison_cargo(info.ItemId, (int)info.Count,
+                                               (int)player_id);
     }
 
     // Slots 0..8 -- the object-command handlers. Each opens with FUN_06d006c0
@@ -621,8 +621,8 @@ void IServerImpl::FireWeapon(unsigned int player_id, const XFireWeaponInfo& info
             return;
         Players[player_id].terminate_trade();
         static_cast<IObjAffect*>(Obj)->fire_weapons(info.Hardpoints.data(),
-                                               static_cast<unsigned>(info.Hardpoints.size()),
-                                               &info.TargetPos, static_cast<int>(player_id));
+                                               (unsigned)info.Hardpoints.size(),
+                                               &info.TargetPos, (int)player_id);
     }
 
 // True when Text has the shape of the weapon-group block a stock client sends
@@ -650,7 +650,7 @@ static bool Server_IsWeaponGroupText(const char* Text)
         if (Cursor[0] != ',' || Cursor[1] != ' ')
             return false;
         Cursor += 2;
-        while (static_cast<unsigned char>(*Cursor) >= 0x20 && *Cursor != 0x7f)
+        while ((unsigned char)(*Cursor) >= 0x20 && *Cursor != 0x7f)
             ++Cursor;
         if (*Cursor != '\n' || Cursor - Line > 0x1ee)
             return false;
@@ -768,14 +768,14 @@ void IServerImpl::RequestGroupPositions(unsigned int session_id, unsigned char* 
 
         unsigned int Count = Group->GetMemberCount();
         // Signed test.
-        unsigned int Others = (static_cast<int>(Count) > 0) ? (Count - 1) : Count;
+        unsigned int Others = ((int)Count > 0) ? (Count - 1) : Count;
         unsigned int BufSize = Others * 0x18 + 4;
         // Not initialised.
         unsigned char* Buf = static_cast<unsigned char*>(::operator new(BufSize));
         *(unsigned int*)Buf = Others;
 
         GroupPositionEntry* Entry = reinterpret_cast<GroupPositionEntry*>(Buf + 4);
-        for (int i = 0; i < static_cast<int>(Count); ++i) {
+        for (int i = 0; i < (int)Count; ++i) {
             unsigned int MemberId = Group->GetMember(i);
             if (MemberId == session_id) continue;
             // Retail indexes Players[member] directly, no logged-in test.
@@ -879,7 +879,7 @@ void IServerImpl::SetMissionLog(unsigned int session_id, unsigned char* data, in
         if (data_len < 8) return;
         int* const Ops = reinterpret_cast<int*>(data);
         if (Ops[0] == 1) {
-            unsigned int Left = static_cast<unsigned int>(data_len) - 8u;
+            unsigned int Left = (unsigned int)data_len - 8;
             unsigned char const* Walk = data + 8;
             for (int Count = Ops[1]; Count > 0; --Count) {
                 unsigned int Text = 0;
@@ -951,7 +951,7 @@ void IServerImpl::SPRequestUseItem(const SSPUseItem& info, unsigned int session_
         if (Obj->is_destroyed())
             return;
         if (static_cast<IObjAffect*>(Obj)->use_item(info.ItemId, info.Count,
-                                                   static_cast<int>(session_id)) != 0)
+                                                   (int)session_id) != 0)
             return;
         Players[session_id].terminate_trade();
     }
@@ -968,7 +968,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int ship_id, unsigned char b_i
         if (p->ship_object_id != ship_id) return;
 
         FInvincibility Cmd = {};
-        Cmd.Type = static_cast<unsigned int>(reason);
+        Cmd.Type = (unsigned int)reason;
         Cmd.bFromPlayers = b_invincible;
         Cmd.bProtect = b_invincible;
         if (!b_invincible)
@@ -978,7 +978,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int ship_id, unsigned char b_i
         else
         {
             Cmd.MaxHpLoss = 0.0f;
-            int const Reason = static_cast<int>(reason);
+            int const Reason = (int)reason;
             if (Reason == 2)
             {
                 StarSystem* const System = SysDB_LookupSystem(p->system_id);
@@ -1189,11 +1189,11 @@ void IServerImpl::AcceptTrade(unsigned int session_id, bool b_accepted) {
         if (!PartnerOffer->GetAccepted()) return;
         if (!Offer->GetAccepted()) return;
 
-        if (Offer->GetMoneyOffered() > static_cast<unsigned long>(Own.get_cash())) {
+        if (Offer->GetMoneyOffered() > (unsigned long)Own.get_cash()) {
             TerminateTrade(session_id, 3);
             return;
         }
-        if (PartnerOffer->GetMoneyOffered() > static_cast<unsigned long>(Partner.get_cash())) {
+        if (PartnerOffer->GetMoneyOffered() > (unsigned long)Partner.get_cash()) {
             TerminateTrade(session_id, 3);
             return;
         }
@@ -1247,8 +1247,8 @@ void IServerImpl::AcceptTrade(unsigned int session_id, bool b_accepted) {
 
         // The x87 difference is taken in double: both operands are floats, so the
         // subtraction is exact before ftol truncates it.
-        int const OwnOfferVolume = static_cast<int>(Offer->GetList().get_cargo_space_occupied());
-        int const PartnerOfferVolume = static_cast<int>(PartnerOffer->GetList().get_cargo_space_occupied());
+        int const OwnOfferVolume = (int)Offer->GetList().get_cargo_space_occupied();
+        int const PartnerOfferVolume = (int)PartnerOffer->GetList().get_cargo_space_occupied();
         // Retail reads both hulls and, further on, both ships without a test (06cf1d38,
         // 06cf1eaf); the port ends the trade (reason 3, as for cargo that does not match) when a
         // side has no hull or no ship in space.
@@ -1257,18 +1257,18 @@ void IServerImpl::AcceptTrade(unsigned int session_id, bool b_accepted) {
             TerminateTrade(session_id, 3);
             return;
         }
-        float const OwnHold = static_cast<float>(static_cast<int>(OwnShipArch->HoldSize));
-        int const OwnFree = static_cast<int>(static_cast<double>(OwnHold) -
-                                             static_cast<double>(Own.equipment.get_cargo_space_occupied()))
+        float const OwnHold = (float)(int)OwnShipArch->HoldSize;
+        int const OwnFree = (int)((double)OwnHold -
+                                             (double)Own.equipment.get_cargo_space_occupied())
                             - PartnerOfferVolume + OwnOfferVolume;
         Archetype::Ship* const PartnerShipArch = Archetype::GetShip(Partner.ship_archetype);
         if (PartnerShipArch == nullptr) {
             TerminateTrade(session_id, 3);
             return;
         }
-        float const PartnerHold = static_cast<float>(static_cast<int>(PartnerShipArch->HoldSize));
-        int const PartnerFree = static_cast<int>(static_cast<double>(PartnerHold) -
-                                                 static_cast<double>(Partner.equipment.get_cargo_space_occupied()))
+        float const PartnerHold = (float)(int)PartnerShipArch->HoldSize;
+        int const PartnerFree = (int)((double)PartnerHold -
+                                                 (double)Partner.equipment.get_cargo_space_occupied())
                                 - OwnOfferVolume + PartnerOfferVolume;
         if (OwnFree < 0 || PartnerFree < 0) {
             TerminateTrade(session_id, 5);
@@ -1279,9 +1279,9 @@ void IServerImpl::AcceptTrade(unsigned int session_id, bool b_accepted) {
             return;
         }
 
-        Own.adjust_cash(static_cast<int>(PartnerOffer->GetMoneyOffered() - Offer->GetMoneyOffered()),
+        Own.adjust_cash((int)(PartnerOffer->GetMoneyOffered() - Offer->GetMoneyOffered()),
                         true);
-        Partner.adjust_cash(static_cast<int>(Offer->GetMoneyOffered() - PartnerOffer->GetMoneyOffered()),
+        Partner.adjust_cash((int)(Offer->GetMoneyOffered() - PartnerOffer->GetMoneyOffered()),
                             true);
 
         for (It = OwnItems.begin(); It != OwnItems.end(); ++It) {

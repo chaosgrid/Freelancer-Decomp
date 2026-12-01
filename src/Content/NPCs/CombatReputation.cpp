@@ -92,9 +92,9 @@ namespace
     // Inlined twice in FUN_06f70580; x87 sum order (dz*dz + dy*dy) + dx*dx.
     double ScanDistance(Vector const& From, Vector const& To)
     {
-        double const Dx = static_cast<double>(From.x) - To.x;
-        double const Dy = static_cast<double>(From.y) - To.y;
-        double const Dz = static_cast<double>(From.z) - To.z;
+        double const Dx = (double)From.x - To.x;
+        double const Dy = (double)From.y - To.y;
+        double const Dz = (double)From.z - To.z;
         return FastLength((Dz * Dz + Dy * Dy) + Dx * Dx);
     }
 }
@@ -206,25 +206,25 @@ void __cdecl HandleDamageReputation(FSubObjDamageEvent const* InEvent)
 
     // A new victim restarts the slot.
     double Elapsed = Now - Slot->LastTime;
-    Slot->LastTime = static_cast<float>(Now);
+    Slot->LastTime = (float)Now;
     if (Slot->VictimId != Event.ObjId)
     {
         Slot->VictimId = Event.ObjId;
-        Slot->FirstTime = static_cast<float>(Now);
-        Slot->HostilityTime = static_cast<float>(Now);
+        Slot->FirstTime = (float)Now;
+        Slot->HostilityTime = (float)Now;
         Elapsed = 0.0;
     }
     if (Elapsed > 1.0)
-        Slot->HostilityTime = static_cast<float>(Now);
+        Slot->HostilityTime = (float)Now;
 
     // +10 at most once a second, plus 50 times the relative damage.
     if (Now - Slot->HostilityTime > 1.0)
     {
-        Slot->HostilityTime = static_cast<float>(Now);
+        Slot->HostilityTime = (float)Now;
         Slot->Hostility += 10.0f;
     }
     Slot->Hostility =
-        static_cast<float>(static_cast<double>(Event.RelativeDamage) * 50.0 + Slot->Hostility);
+        (float)((double)Event.RelativeDamage * 50.0 + Slot->Hostility);
 
     // 50 provokes the victim and its formation (x87: unordered goes to the 25 test).
     if (Slot->Hostility >= 50.0f && Slot->bProvoked == 0)
@@ -236,7 +236,7 @@ void __cdecl HandleDamageReputation(FSubObjDamageEvent const* InEvent)
         if (Victim == nullptr)
             return;
         unsigned int const Group = static_cast<FContentShipBase*>(Victim)->FormationId;
-        if (Group == 0xffffffffu)
+        if (Group == 0xffffffff)
             return;
         for (std::list<FContentSpaceObj*>::iterator It = System->SpaceObjs.begin();
              It != System->SpaceObjs.end(); ++It)
@@ -482,7 +482,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                                                            BReputation);
                             // Retail compares against 0.01 doubled (x87).
                             double const Gap =
-                                std::fabs(static_cast<double>(BReputation) - AttitudeCB);
+                                std::fabs((double)BReputation - AttitudeCB);
                             bool const bMatches = 0.01 + 0.01 > Gap;
                             if (bMatches)
                             {

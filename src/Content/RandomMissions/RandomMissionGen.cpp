@@ -144,13 +144,13 @@ unsigned int __cdecl GetRmZoneAtPosition(FSystemInfo const* System, Vector const
     pub::GetNavMapScale(System->SystemId, Scale);
     float const Size = 133333.0f / Scale;
     float const Cell = Size * 0.25f;
-    int const Column = static_cast<int>(
-        std::floor((static_cast<double>(Where.x) + static_cast<double>(Size)) /
-                   static_cast<double>(Cell)));
-    int const Row = static_cast<int>(
-        std::floor((static_cast<double>(Where.z) + static_cast<double>(Size)) /
-                   static_cast<double>(Cell)));
-    return static_cast<unsigned int>(Row + Column * 8 + 1);
+    int const Column = (int)(
+        std::floor(((double)Where.x + (double)Size) /
+                   (double)Cell));
+    int const Row = (int)(
+        std::floor(((double)Where.z + (double)Size) /
+                   (double)Cell));
+    return (unsigned int)(Row + Column * 8 + 1);
 }
 
 // =======================================================================================
@@ -211,11 +211,11 @@ unsigned int __cdecl RmDifficultyToMoney(float Difficulty)
         LoMoney = Lo->second;
     }
 
-    double Fraction = (static_cast<double>(Difficulty) - static_cast<double>(LoKey)) /
-                      (static_cast<double>(Hi->first) - static_cast<double>(LoKey));
-    int Money = static_cast<int>(Fraction * static_cast<double>(Hi->second - LoMoney) +
-                                 static_cast<double>(LoMoney));
-    return RoundRmMoney(static_cast<unsigned int>(Money));
+    double Fraction = ((double)Difficulty - (double)LoKey) /
+                      ((double)Hi->first - (double)LoKey);
+    int Money = (int)(Fraction * (double)(Hi->second - LoMoney) +
+                                 (double)LoMoney);
+    return RoundRmMoney((unsigned int)Money);
 }
 
 // TU44 FUN_06f35b50: for Amount > 100, keep the two leading decimal digits and, when the
@@ -302,7 +302,7 @@ FRandomMissionGenerator::FRandomMissionGenerator()
     : FRmGeneratorRegistration(this)
     , bLoaded(false)
     , bLinked(false)
-    , RootNodeId(0xffffffffu)
+    , RootNodeId(0xffffffff)
 {
     INI_Reader Reader;
     if (OpenContentDataIni("RandomMissions\\NpcRankToDiff.ini", &Reader))
@@ -367,7 +367,7 @@ FRandomMissionGenerator::~FRandomMissionGenerator()
 
     bLoaded = false;
     bLinked = false;
-    RootNodeId = 0xffffffffu;
+    RootNodeId = 0xffffffff;
     LeafNodeIds.clear();
     Nodes.clear();
 }
@@ -377,7 +377,7 @@ void FRandomMissionGenerator::Unload()
 {
     bLoaded = false;
     bLinked = false;
-    RootNodeId = 0xffffffffu;
+    RootNodeId = 0xffffffff;
     LeafNodeIds.clear();
     Nodes.clear();
 }
@@ -726,7 +726,7 @@ void FRmOfferText::Build(bool bOfferGroupSingular, bool bHostileGroupSingular, F
             continue;
 
         FmtStr Part;
-        Part.begin_mad_lib(static_cast<unsigned int>(Entry->StrId));
+        Part.begin_mad_lib((unsigned int)Entry->StrId);
         for (std::vector<int>::iterator Param = Entry->Params.begin();
              Param != Entry->Params.end(); ++Param)
             Source->GetTextParam(*Param, &Part);
@@ -774,7 +774,7 @@ char FRmObjectiveText::Parse(INI_Reader* Reader, unsigned int Index)
     else if (_stricmp(Name, "jettison_loot") == 0)
         Objective = RmObjJettisonLoot;
     else
-        Objective = static_cast<int>(reinterpret_cast<intptr_t>(this));
+        Objective = (int)reinterpret_cast<intptr_t>(this);
 
     std::pair<std::map<int, FRmParamText>::iterator, bool> Inserted =
         Texts.insert(std::make_pair(Objective, FRmParamText()));
@@ -864,7 +864,7 @@ void FRmCommSequence::Parse(INI_Reader* Reader)
         }
         else
         {
-            unsigned int Length = static_cast<unsigned int>(strlen(LineText));
+            unsigned int Length = (unsigned int)strlen(LineText);
             if (Length >= 0x40)
                 Length = 0x3f;
             memcpy(Line.Text, LineText, Length);
@@ -980,7 +980,7 @@ char FRmVignetteParams::ParseKey(INI_Reader* Reader)
 
 // Inlined in FUN_06f9ecb0 and FUN_06f9fc20.
 FRmVignetteNode::FRmVignetteNode()
-    : NodeId(0xffffffffu)
+    : NodeId(0xffffffff)
     , bImplemented(true)
     , FirstChildChance(-1.0f)
 {
@@ -1004,12 +1004,12 @@ bool FRmVignetteNode::ParseCommonKey(INI_Reader* Reader)
 {
     if (Reader->is_value("node_id"))
     {
-        NodeId = static_cast<unsigned int>(Reader->get_value_int(0));
+        NodeId = (unsigned int)Reader->get_value_int(0);
         return true;
     }
     if (Reader->is_value("child_node"))
     {
-        unsigned int ChildId = static_cast<unsigned int>(Reader->get_value_int(0));
+        unsigned int ChildId = (unsigned int)Reader->get_value_int(0);
         Children.insert(Children.end(), ChildId);
         return true;
     }
@@ -1035,7 +1035,7 @@ static FRandomMissionGenerator GRandomMissionGeneratorInstance;   // DAT_06fd3c7
 // FUN_06f9cac0.
 FRmOfferQuery::FRmOfferQuery()
     : OfferGroup(-1)
-    , EnemyGroup(0xffffffffu)
+    , EnemyGroup(0xffffffff)
     , Reward(0)
     , RepReward(0.0f)
     , RepHit(0.0f)
@@ -1076,7 +1076,7 @@ void FRmTreePath::Load(INI_Reader* Reader)
         char const* Value = Reader->get_value_string(0);
         if (Value != nullptr)
         {
-            Length = static_cast<unsigned int>(strlen(Value));
+            Length = (unsigned int)strlen(Value);
             if (Length >= 0x400)
                 Length = 0x3ff;
             memcpy(Text, Value, Length);
@@ -1084,7 +1084,7 @@ void FRmTreePath::Load(INI_Reader* Reader)
         }
     }
     for (unsigned int Index = 0; Index < Length; ++Index)
-        Bits.insert(Bits.end(), static_cast<char>(Text[Index] == 'T' ? 1 : 0));
+        Bits.insert(Bits.end(), (char)(Text[Index] == 'T' ? 1 : 0));
 }
 
 // Inlined at 06f9e9e0.
@@ -1180,10 +1180,10 @@ FRmPathFilter* FRmPathFilter::Specialize() const
 // BIG_SOLAR) and 9..13 (FACTION_HIT .. TARGET_ZONE).
 bool FRmPathFilter::SupportsTextParam(int Param) const
 {
-    unsigned int const Index = static_cast<unsigned int>(Param) - 1u;
-    if (Index > 0xcu)
+    unsigned int const Index = (unsigned int)Param - 1;
+    if (Index > 0xc)
         return false;
-    return Index <= 2u || Index >= 8u;
+    return Index <= 2 || Index >= 8;
 }
 
 // Inlined at 06f9a2aa / 06f9a6aa.
@@ -1417,7 +1417,7 @@ namespace
 unsigned int FRandomMissionGenerator::PickOfferNode(FRmOfferQuery const* Query)
 {
     weighted_vector<unsigned int> Candidates;
-    unsigned int const OfferGroup = static_cast<unsigned int>(Query->OfferGroup);
+    unsigned int const OfferGroup = (unsigned int)Query->OfferGroup;
     for (std::vector<unsigned int>::const_iterator LeafIt = LeafNodeIds.begin();
          LeafIt != LeafNodeIds.end(); ++LeafIt)
     {
@@ -1444,7 +1444,7 @@ unsigned int FRandomMissionGenerator::PickOfferNode(FRmOfferQuery const* Query)
     }
 
     if (Candidates.Items.empty())
-        return 0xffffffffu;
+        return 0xffffffff;
 
     std::pair<unsigned int, float> const* Picked = Candidates.Pick();
     if (Picked != Candidates.Items.data() + Candidates.Items.size())
@@ -1452,7 +1452,7 @@ unsigned int FRandomMissionGenerator::PickOfferNode(FRmOfferQuery const* Query)
     // Retail returns the dword after the last candidate (undefined); the port returns -1. A
     // zero sum is unreachable while every node weight is forced non-zero (FUN_06f99e40), a
     // run past the end only through float rounding.
-    return 0xffffffffu;
+    return 0xffffffff;
 }
 
 // FUN_06f9cd00. The decision bits of the current branch live in the function-static list
@@ -1490,7 +1490,7 @@ void FRandomMissionGenerator::CollectTreePaths(std::vector<FRmTreePath>* OutPath
         std::vector<unsigned int> const& OfferGroups = Parent.Params.OfferGroups;
         if (!OfferGroups.empty() &&
             std::find(OfferGroups.begin(), OfferGroups.end(),
-                      static_cast<unsigned int>(OfferGroup)) == OfferGroups.end())
+                      (unsigned int)OfferGroup) == OfferGroups.end())
             continue;
 
         Choices.insert(Choices.begin(), Bit);
@@ -1522,16 +1522,16 @@ FRmTreePath* FRandomMissionGenerator::PickTreePath(std::vector<FRmTreePath>* Pat
             FRmVignetteNode const& Node = Nodes.find(CurrentId)->second;
             bool const bUniform = (Node.FirstChildChance == -1.0f);
             double const Chance =
-                bUniform ? 1.0 / static_cast<double>(Node.Children.size())
-                         : static_cast<double>(Node.FirstChildChance);
+                bUniform ? 1.0 / (double)Node.Children.size()
+                         : (double)Node.FirstChildChance;
             if (*BitIt == 1)
             {
-                Weight = static_cast<float>(Chance * Weight);
+                Weight = (float)(Chance * Weight);
                 CurrentId = Node.Children[0];
             }
             else
             {
-                Weight = static_cast<float>((1.0 - Chance) * Weight);
+                Weight = (float)((1.0 - Chance) * Weight);
                 CurrentId = Node.Children[1];
             }
         }
@@ -1541,7 +1541,7 @@ FRmTreePath* FRandomMissionGenerator::PickTreePath(std::vector<FRmTreePath>* Pat
     for (std::vector<FRmWeightedPath>::const_iterator It = Weighted.begin();
          It != Weighted.end(); ++It)
         Sum += It->Weight;
-    float const Total = static_cast<float>(Sum);
+    float const Total = (float)Sum;
     if (Sum == 0.0)
     {
         // Deviation: retail returns the dword at Weighted.end() (06f9d28b, heap garbage), which
@@ -1549,14 +1549,14 @@ FRmTreePath* FRandomMissionGenerator::PickTreePath(std::vector<FRmTreePath>* Pat
         return nullptr;
     }
 
-    float const Target = static_cast<float>(
-        static_cast<double>(rand()) * static_cast<double>(3.0517578e-05f) * Total);
+    float const Target = (float)(
+        (double)rand() * (double)(3.0517578e-05f) * Total);
     double Accum = 0.0;
     for (std::vector<FRmWeightedPath>::const_iterator It = Weighted.begin();
          It != Weighted.end(); ++It)
     {
         Accum += It->Weight;
-        if (static_cast<double>(Target) <= Accum)
+        if ((double)Target <= Accum)
             return It->Path;
     }
     // Retail returns the dword after the last entry (undefined).
@@ -1770,7 +1770,7 @@ namespace
         double const LinearScale = 28.682;          // DAT_06fbccb8 403cae97'8d4fdf3b
         double const CubicOffset = 1.0113;          // DAT_06fbccb0 3ff02e48'e8a71de7
 
-        double const D = static_cast<double>(Difficulty);
+        double const D = (double)Difficulty;
         double Mapped = 0.0;
         if (!(D < LogThreshold))
             Mapped = std::log(D) * LogScale + LogOffset;
@@ -1778,8 +1778,8 @@ namespace
             Mapped = D * LinearScale + (D * D * D * CubeScale - D * D * SquareScale) - CubicOffset;
         if (Mapped < 0.0)
             Mapped = 0.0;
-        int const Rounded = static_cast<int>(std::floor(Mapped + 0.5));
-        float Rank = static_cast<float>(Rounded);
+        int const Rounded = (int)std::floor(Mapped + 0.5);
+        float Rank = (float)Rounded;
         if (1.0f > Rank)
             Rank = 1.0f;
         return Rank;
@@ -1821,10 +1821,10 @@ void __cdecl PickRmShipFormationSize(FRmShipSize* Out, float Difficulty, unsigne
             if (Index == 0)
                 break;
 
-            double const Below = static_cast<double>(Difficulty) - Diffs[Index - 1];
-            double const Above = static_cast<double>(Diffs[Index]) - Difficulty;
+            double const Below = (double)Difficulty - Diffs[Index - 1];
+            double const Above = (double)Diffs[Index] - Difficulty;
             unsigned int const Picked = (Above < Below) ? Index : Index - 1;
-            Counts[Level] = static_cast<int>(Picked) + 1;
+            Counts[Level] = (int)Picked + 1;
             break;
         }
     }
@@ -1852,7 +1852,7 @@ void __cdecl PickRmShipFormationSize(FRmShipSize* Out, float Difficulty, unsigne
             Sum += Choices[Index].Weight;
         if (Sum != 0.0f)
         {
-            float const Target = static_cast<float>(rand()) * (1.0f / 32768.0f) * Sum;
+            float const Target = (float)rand() * (1.0f / 32768.0f) * Sum;
             float Running = 0.0f;
             for (unsigned int Index = 0; Index < Choices.size(); ++Index)
             {
@@ -1890,7 +1890,7 @@ bool __cdecl BuildRmShips(FRmShipGroup* Group, unsigned int GroupId, FRmShipSize
 
     unsigned int FormationType = CreateID("fighters");
     GetFactionProps(&GroupId)->GetFormation(&FormationType, &Group->Formation.Id);
-    int SlotsLeft = static_cast<int>(FindFormation(&Group->Formation.Id)->Slots.size());
+    int SlotsLeft = (int)FindFormation(&Group->Formation.Id)->Slots.size();
 
     FEncounterShip Classes;
     std::vector<unsigned int>& ClassIds = Classes.ShipClasses;
@@ -1970,7 +1970,7 @@ bool __cdecl BuildRmShipGroup(FRmOfferQuery const* Query, FRmShipComponent* Comp
 {
     Component->bActive = true;
     unsigned int const GroupId =
-        bFriendly ? static_cast<unsigned int>(Query->OfferGroup) : Query->EnemyGroup;
+        bFriendly ? (unsigned int)Query->OfferGroup : Query->EnemyGroup;
 
     Component->Groups.insert(Component->Groups.end(), 1, FRmShipGroup());
     FRmShipGroup* const Group = &Component->Groups.back();
@@ -1998,8 +1998,8 @@ bool __cdecl BuildRmShipGroup(FRmOfferQuery const* Query, FRmShipComponent* Comp
     bool bLoot = true;
     if (Block->bDropsCriticalLoot == 0)
     {
-        float const Roll = static_cast<float>(static_cast<double>(rand()) *
-                                              static_cast<double>(1.0f / 32768.0f));
+        float const Roll = (float)((double)rand() *
+                                              (double)(1.0f / 32768.0f));
         bLoot = GetRmBonusLootDropChance() > Roll;
     }
 
@@ -2011,7 +2011,7 @@ bool __cdecl BuildRmShipGroup(FRmOfferQuery const* Query, FRmShipComponent* Comp
         if (Block->bDropsCriticalLoot != 0)
         {
             FRmCriticalLoot* const Critical =
-                PickCriticalLoot(GroupId, static_cast<unsigned int>(Block->CriticalLootMode));
+                PickCriticalLoot(GroupId, (unsigned int)Block->CriticalLootMode);
             Loot.Kind = RmLootCritical;
             Loot.CriticalLoot = Critical;
             Loot.CriticalLootMode = Block->CriticalLootMode;
@@ -2027,16 +2027,16 @@ bool __cdecl BuildRmShipGroup(FRmOfferQuery const* Query, FRmShipComponent* Comp
             Loot.CriticalLootMode = RmCriticalLootNone;
             Loot.Info.EquipArchID = Bonus->Archetype;
             int const Min = Bonus->NumToDropMin;
-            Loot.Info.Units = static_cast<unsigned int>(
+            Loot.Info.Units = (unsigned int)(
                 (rand() * (Bonus->NumToDropMax - Min + 1)) / 0x8000 + Min);
         }
         Loot.bRelPos = 1;
         Loot.Info.SystemID = Query->DestSys;
         Loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
-        Loot.Info.HitPtsScale = static_cast<float>(
-            static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) *
-                static_cast<double>(0.7f) +
-            static_cast<double>(0.3f));
+        Loot.Info.HitPtsScale = (float)(
+            (double)rand() * (double)(1.0f / 32768.0f) *
+                (double)0.7f +
+            (double)0.3f);
         LootArg = &Loot;
     }
 
@@ -2074,13 +2074,13 @@ bool FRmDestroySolarsFilter::CreateOffer(FRmOfferQuery const* Query, FRmOffer** 
     Offer->Ships.Position = Position;
 
     double Divisor =
-        static_cast<double>(static_cast<int>(bHostileShipsAfter30S) +
-                            static_cast<int>(bHostileShipsAtInstallation)) +
-        static_cast<double>(static_cast<int>(bHostileWaves)) * 0.5;
+        (double)((int)bHostileShipsAfter30S +
+                            (int)bHostileShipsAtInstallation) +
+        (double)(int)bHostileWaves * 0.5;
     if (!(1.0 <= Divisor))
         Divisor = 1.0;
     float const HostileShare =
-        static_cast<float>(static_cast<double>(0.6f) / Divisor * Query->Difficulty);
+        (float)((double)0.6f / Divisor * Query->Difficulty);
     float const FriendlyShare = HostileShare * 0.5f;
 
     if (bHostileShipsAtInstallation)
@@ -2102,7 +2102,7 @@ bool FRmDestroySolarsFilter::CreateOffer(FRmOfferQuery const* Query, FRmOffer** 
         Block.Size.Difficulty = 0.0f;
         Block.SpawnTriggerMode = RmSpawnPhaseDelay;
         Block.SpawnTriggerParam = 1;
-        PickRmShipFormationSize(&Block.Size, FriendlyShare, static_cast<unsigned int>(Query->OfferGroup));
+        PickRmShipFormationSize(&Block.Size, FriendlyShare, (unsigned int)Query->OfferGroup);
         FRmShipBlock Friendly = Block;
         if (Block.Size.Count == 0)
         {
@@ -2143,7 +2143,7 @@ bool FRmDestroySolarsFilter::CreateOffer(FRmOfferQuery const* Query, FRmOffer** 
         Block.Size.Difficulty = 0.0f;
         Block.SpawnTriggerMode = RmSpawnPhaseDelay;
         Block.SpawnTriggerParam = 9;
-        PickRmShipFormationSize(&Block.Size, FriendlyShare, static_cast<unsigned int>(Query->OfferGroup));
+        PickRmShipFormationSize(&Block.Size, FriendlyShare, (unsigned int)Query->OfferGroup);
         FRmShipBlock Friendly = Block;
         if (Block.Size.Count == 0)
         {
@@ -2236,7 +2236,7 @@ bool FRmDestroySolarsFilter::FillSolarSpawns(FRmOfferQuery const* Query,
                 Scaled = Scaled * 0.39999998f;
         }
         FRmKillableSolar* const Entry = PickKillableSolar(
-            Query->EnemyGroup, *Type, static_cast<unsigned int>(NestedProps), Scaled);
+            Query->EnemyGroup, *Type, (unsigned int)NestedProps, Scaled);
         if (Entry == nullptr)
             return false;
         Entries.insert(Entries.end(), 1, std::pair<FRmKillableSolar*, float>(Entry, Scaled));
@@ -2280,7 +2280,7 @@ void FRmDestroySolarsFilter::SpawnSolars(
         for (int SlotIndex = 0; SlotIndex < SlotCount; ++SlotIndex)
         {
             FRmSolarFormationSlot const* const Slot =
-                Formation->GetSlot(static_cast<unsigned int>(SlotIndex));
+                Formation->GetSlot((unsigned int)SlotIndex);
             if (Slot->SolarType == Arch->SolarType && (Used == 0.0f || Committed < Difficulty))
             {
                 FRmSolarSpawn Solar;
@@ -2288,7 +2288,7 @@ void FRmDestroySolarsFilter::SpawnSolars(
                 std::sprintf(GRmVignetteSolarName, "Vignette_solar_%X", GRmVignetteSolarCounter);
                 ++GRmVignetteSolarCounter;
                 unsigned int Length =
-                    static_cast<unsigned int>(std::strlen(GRmVignetteSolarName));
+                    (unsigned int)std::strlen(GRmVignetteSolarName);
                 if (Length > 0x2f)
                     Length = 0x2f;
                 std::memcpy(Solar.Nickname.Data, GRmVignetteSolarName, Length);
@@ -2308,8 +2308,8 @@ void FRmDestroySolarsFilter::SpawnSolars(
                                  (Arch->DifficultyMax - Arch->DifficultyMin);
                 if (!(Fraction < FractionCap))
                     Fraction = FractionCap;
-                int const PilotIndex = static_cast<int>(
-                    static_cast<double>(Arch->PilotChoices) * Fraction);
+                int const PilotIndex = (int)(
+                    (double)Arch->PilotChoices * Fraction);
                 unsigned int PilotId = CreateID(GRmSolarPilotNames[PilotIndex]);
                 GetPilotPersonality(&PilotId, &Solar.Personality);
 
@@ -2317,8 +2317,8 @@ void FRmDestroySolarsFilter::SpawnSolars(
                 Solar.bPilot = 1;
                 Solar.DestSys = Query->DestSys;
                 Solar.ModeFlag = Mode;
-                Solar.Hitpoints = static_cast<int>(
-                    (static_cast<double>(Arch->HitpointsMax) - Arch->HitpointsMin) * Fraction +
+                Solar.Hitpoints = (int)(
+                    ((double)Arch->HitpointsMax - Arch->HitpointsMin) * Fraction +
                     Arch->HitpointsMin);
                 Solar.Loot.clear();
                 Solar.SolarType = Arch->SolarType;
@@ -2376,22 +2376,22 @@ bool FRmAssassinateFilter::CreateOffer(FRmOfferQuery const* Query, FRmOffer** Ou
     int Count = 0;
     if (Flags[RmAsnPreBattle])
         Count = Flags[RmAsnPkAllShips]
-                    ? static_cast<int>(Flags[RmAsnPreBattleWave2]) + 1
-                    : static_cast<int>(Flags[RmAsnPreBattleNonTargetWave]) +
-                          static_cast<int>(Flags[RmAsnTargetSpawnsAtPreBattle]);
+                    ? (int)Flags[RmAsnPreBattleWave2] + 1
+                    : (int)Flags[RmAsnPreBattleNonTargetWave] +
+                          (int)Flags[RmAsnTargetSpawnsAtPreBattle];
     int const MainBattle =
         Flags[RmAsnPkAllShips]
-            ? static_cast<int>(Flags[RmAsnContinuousReenforcements]) +
-                  static_cast<int>(Flags[RmAsnMainBattleWave2]) * 2
-            : static_cast<int>(Flags[RmAsnWaveJustAfterMainBattleStarts]) +
-                  static_cast<int>(Flags[RmAsnContinuousReenforcements]) +
-                  static_cast<int>(Flags[RmAsnMainBattleNonTargetWave]) +
-                  static_cast<int>(Flags[RmAsnTargetSpawnsAtMainBattle]);
+            ? (int)Flags[RmAsnContinuousReenforcements] +
+                  (int)Flags[RmAsnMainBattleWave2] * 2
+            : (int)Flags[RmAsnWaveJustAfterMainBattleStarts] +
+                  (int)Flags[RmAsnContinuousReenforcements] +
+                  (int)Flags[RmAsnMainBattleNonTargetWave] +
+                  (int)Flags[RmAsnTargetSpawnsAtMainBattle];
     Count = Count + MainBattle;
     float Share = 0.0f;
     if (Count != 0)
-        Share = static_cast<float>(static_cast<double>(Scaled.Difficulty) /
-                                   ((static_cast<double>(Count) + 1.0) * 0.5));
+        Share = (float)((double)Scaled.Difficulty /
+                                   (((double)Count + 1.0) * 0.5));
 
     // The target ships replace the success byte; the ship groups are ANDed.
     bool bSuccess = true;
@@ -2567,7 +2567,7 @@ bool FRmAssassinateFilter::FillShipGroups(FRmOfferQuery const* Query, FRmShipCom
         bSuccess = FillDefensiveSolars(Query, Solars);
     Ships->Position = Query->ObjectivePos;
     float FriendlyShare = Share * 0.5f;
-    unsigned int const OfferGroup = static_cast<unsigned int>(Query->OfferGroup);
+    unsigned int const OfferGroup = (unsigned int)Query->OfferGroup;
 
     FRmShipBlock Hostile;
     FRmShipBlock Friendly;
@@ -2715,9 +2715,9 @@ bool FRmAssassinateFilter::FillDefensiveSolars(FRmOfferQuery const* Query,
     std::vector<std::pair<FRmKillableSolar*, float>> Entries;
     float const Total = Query->Difficulty * 0.25f;
     float const PerSolar =
-        static_cast<float>(static_cast<double>(Total) / static_cast<double>(Count));
+        (float)((double)Total / (double)Count);
     FRmKillableSolar* const Entry = PickKillableSolar(
-        Query->EnemyGroup, 1, static_cast<unsigned int>(NestedProps), PerSolar);
+        Query->EnemyGroup, 1, (unsigned int)NestedProps, PerSolar);
     if (Entry == nullptr)
         return false;
     Entries.insert(Entries.end(), 1, std::pair<FRmKillableSolar*, float>(Entry, PerSolar));
@@ -2746,7 +2746,7 @@ void FRmAssassinateFilter::SpawnSolars(
         for (int SlotIndex = 0; SlotIndex < SlotCount; ++SlotIndex)
         {
             FRmSolarFormationSlot const* const Slot =
-                Formation->GetSlot(static_cast<unsigned int>(SlotIndex));
+                Formation->GetSlot((unsigned int)SlotIndex);
             if (Slot->SolarType == Arch->SolarType && (Used == 0.0f || Committed < Difficulty))
             {
                 FRmSolarSpawn Solar;
@@ -2754,7 +2754,7 @@ void FRmAssassinateFilter::SpawnSolars(
                 std::sprintf(GRmVignetteSolarName, "Vignette_solar_%X", GRmVignetteSolarCounter);
                 ++GRmVignetteSolarCounter;
                 unsigned int Length =
-                    static_cast<unsigned int>(std::strlen(GRmVignetteSolarName));
+                    (unsigned int)std::strlen(GRmVignetteSolarName);
                 if (Length > 0x2f)
                     Length = 0x2f;
                 std::memcpy(Solar.Nickname.Data, GRmVignetteSolarName, Length);
@@ -2774,8 +2774,8 @@ void FRmAssassinateFilter::SpawnSolars(
                                  (Arch->DifficultyMax - Arch->DifficultyMin);
                 if (!(Fraction < FractionCap))
                     Fraction = FractionCap;
-                int const PilotIndex = static_cast<int>(
-                    static_cast<double>(Arch->PilotChoices) * Fraction);
+                int const PilotIndex = (int)(
+                    (double)Arch->PilotChoices * Fraction);
                 unsigned int PilotId = CreateID(GRmSolarPilotNames[PilotIndex]);
                 GetPilotPersonality(&PilotId, &Solar.Personality);
 
@@ -2783,8 +2783,8 @@ void FRmAssassinateFilter::SpawnSolars(
                 Solar.bPilot = 1;
                 Solar.DestSys = Query->DestSys;
                 Solar.ModeFlag = 0;
-                Solar.Hitpoints = static_cast<int>(
-                    (static_cast<double>(Arch->HitpointsMax) - Arch->HitpointsMin) * Fraction +
+                Solar.Hitpoints = (int)(
+                    ((double)Arch->HitpointsMax - Arch->HitpointsMin) * Fraction +
                     Arch->HitpointsMin);
                 Solar.Loot.clear();
                 Solar.SolarType = Arch->SolarType;
@@ -2813,7 +2813,7 @@ bool FRandomMissionGenerator::BuildOffer(FRmOfferQuery const* Query, FRmOffer** 
 
     if (Query->OfferGroup == -1)
         return false;
-    if (Query->EnemyGroup == 0xffffffffu)
+    if (Query->EnemyGroup == 0xffffffff)
         return false;
     if (Query->Reward <= 0)
         return false;
@@ -2842,7 +2842,7 @@ bool FRandomMissionGenerator::BuildOffer(FRmOfferQuery const* Query, FRmOffer** 
         return false;
 
     unsigned int const OfferNodeId = PickOfferNode(Query);
-    if (OfferNodeId == 0xffffffffu)
+    if (OfferNodeId == 0xffffffff)
         return false;
     if (!ChooseTreePath(OutPath, OfferNodeId, Query->Difficulty, Query->OfferGroup))
         return false;
@@ -2889,7 +2889,7 @@ bool FRandomMissionGenerator::BuildOfferFromPath(FRmTreePath const* Path,
         Offer->RepHit = Query->RepHit;
         Offer->RepReward = Query->RepReward;
         Offer->OfferBase = Query->OfferBase;
-        unsigned int const OfferGroup = static_cast<unsigned int>(Query->OfferGroup);
+        unsigned int const OfferGroup = (unsigned int)Query->OfferGroup;
         Offer->McCostume = GetFactionProps(&OfferGroup)->McCostume;
         pub::GetVoiceID(Offer->VoiceId, "mc_leg_m01");
         BuildOfferTexts(Query, Path, Filter, *OutOffer, OutOffer);
@@ -2916,7 +2916,7 @@ void FRandomMissionGenerator::BuildOfferTexts(FRmOfferQuery const* Query,
 {
     FRmOffer* const Offer = *OutOffer;
     FmtStr* const Text = &Offer->Text;
-    unsigned int const OfferGroup = static_cast<unsigned int>(Query->OfferGroup);
+    unsigned int const OfferGroup = (unsigned int)Query->OfferGroup;
     bool const bOfferGroupSingular = GetFactionProps(&OfferGroup)->bSingularNickname;
     bool const bHostileGroupSingular = GetFactionProps(&Query->EnemyGroup)->bSingularNickname;
 
@@ -2939,11 +2939,11 @@ void FRandomMissionGenerator::BuildOfferTexts(FRmOfferQuery const* Query,
         std::vector<FRmOfferText>& OfferTexts = Node->Params.OfferTexts;
         if (!OfferTexts.empty())
         {
-            int const Count = static_cast<int>(OfferTexts.size());
+            int const Count = (int)OfferTexts.size();
             int Index = 0;
             if (Count - 1 != 0)
                 Index = (rand() * Count) / 0x8000;
-            FRmOfferText* const Chosen = &OfferTexts[0] + static_cast<unsigned int>(Index);
+            FRmOfferText* const Chosen = &OfferTexts[0] + (unsigned int)Index;
             if (!Chosen->bAppend)
             {
                 Text->destroy();
@@ -3086,12 +3086,12 @@ void FRandomMissionGenerator::BuildCommSequences(FRmTreePath const* Path, TRmRef
             FRmConversation& Conversation = Vignette->General.Conversations.back();
             Conversation.SetTrigger(Sequence->Trigger);
             double const Fraction =
-                static_cast<double>(std::rand()) * static_cast<double>(3.0517578125e-05f);
+                (double)std::rand() * (double)(3.0517578125e-05f);
             double const Delay =
-                (static_cast<double>(Sequence->MaxDelay) - static_cast<double>(Sequence->MinDelay)) *
+                ((double)Sequence->MaxDelay - (double)Sequence->MinDelay) *
                     Fraction +
-                static_cast<double>(Sequence->MinDelay);
-            Conversation.SetDelay(static_cast<float>(Delay));
+                (double)Sequence->MinDelay;
+            Conversation.SetDelay((float)Delay);
             for (std::vector<FRmCommLine>::const_iterator CommLine = Sequence->Lines.begin();
                  CommLine != Sequence->Lines.end(); ++CommLine)
             {

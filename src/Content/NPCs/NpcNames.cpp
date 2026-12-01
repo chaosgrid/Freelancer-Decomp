@@ -67,7 +67,7 @@ FNpcNameReputation::~FNpcNameReputation()
         if (Second.MadLibId == 0x3f1a || Second.MadLibId == 0x3f1c)
             LargeShipName = (int)Second.Head->Next->Next->Value;
         // The FUN_06f32350 body inlined.
-        ::GetFirstNameValue(&First, &Second, &Desig);
+        GetFirstNameValue(&First, &Second, &Desig);
         // FUN_06f323c0; FUN_06f32420 rolls a value the destructor never reads (the rand()
         // call stays).
         GetFirstNameLastValue(&First, &Second, &DesigNumber);
@@ -96,7 +96,7 @@ bool FNpcNameReputation::GetFormationDesig(int* Out) const
     FmtStr First;
     FmtStr Second;
     pub::Reputation::GetName(Reputation, First, Second);
-    return ::GetFirstNameValue(&First, &Second, Out);
+    return GetFirstNameValue(&First, &Second, Out);
 }
 
 // FUN_06f32020 (the FUN_06f323c0 body inlined).
@@ -155,8 +155,8 @@ bool __cdecl BuildNpcName(unsigned int Affiliation, FNpcNameRequest const* Reque
             Names->AddFormationDesigUse(Desig, DesigNumber);
         else
             Names->PickFormationDesig(&Desig, &DesigNumber, true);
-        Out->First.append_string(static_cast<unsigned int>(Desig));
-        Out->First.append_int(static_cast<unsigned int>(DesigNumber));
+        Out->First.append_string((unsigned int)Desig);
+        Out->First.append_int((unsigned int)DesigNumber);
         Out->First.end_mad_lib();
 
         if (bFighterOrFreighter)
@@ -176,18 +176,18 @@ bool __cdecl BuildNpcName(unsigned int Affiliation, FNpcNameRequest const* Reque
             {
                 Out->Second.append_string(Names->GetRankDesig(&Request->RankLevel));
                 Names->PickPilotName(&PilotFirst, &PilotLast, Out->Gender, true);
-                Out->Second.append_string(static_cast<unsigned int>(PilotFirst));
-                Out->Second.append_string(static_cast<unsigned int>(PilotLast));
+                Out->Second.append_string((unsigned int)PilotFirst);
+                Out->Second.append_string((unsigned int)PilotLast);
                 Out->Second.end_mad_lib();
                 return true;
             }
             // "Escort" (0x3f1f), the escort number, rank designation, a reserved last name
             // only.
             Out->Second.append_string(0x3f1f);
-            Out->Second.append_int(static_cast<unsigned int>(Request->EscortNumber));
+            Out->Second.append_int((unsigned int)Request->EscortNumber);
             Out->Second.append_string(Names->GetRankDesig(&Request->RankLevel));
             Names->PickPilotName(nullptr, &PilotLast, Out->Gender, true);
-            Out->Second.append_string(static_cast<unsigned int>(PilotLast));
+            Out->Second.append_string((unsigned int)PilotLast);
             Out->Second.end_mad_lib();
             return true;
         }
@@ -198,10 +198,10 @@ bool __cdecl BuildNpcName(unsigned int Affiliation, FNpcNameRequest const* Reque
         unsigned int ShipName;
         pub::GetShipArchSTRID(Request->ShipArchId, ShipName);
         Out->Second.append_string(ShipName);
-        Out->Second.append_string(static_cast<unsigned int>(Names->GetLargeShipDesig()));
+        Out->Second.append_string((unsigned int)Names->GetLargeShipDesig());
         int LargeShipName;
         Names->PickLargeShipName(&LargeShipName, true);
-        Out->Second.append_string(static_cast<unsigned int>(LargeShipName));
+        Out->Second.append_string((unsigned int)LargeShipName);
         Out->Second.end_mad_lib();
         return true;
     }
@@ -217,8 +217,8 @@ bool __cdecl BuildNpcName(unsigned int Affiliation, FNpcNameRequest const* Reque
             Names->AddFormationDesigUse(Desig, DesigNumber);
         else
             Names->PickFormationDesig(&Desig, &DesigNumber, true);
-        Out->First.append_string(static_cast<unsigned int>(Desig));
-        Out->First.append_int(static_cast<unsigned int>(DesigNumber));
+        Out->First.append_string((unsigned int)Desig);
+        Out->First.append_int((unsigned int)DesigNumber);
         Out->First.end_mad_lib();
     }
 
@@ -234,8 +234,8 @@ bool __cdecl BuildNpcName(unsigned int Affiliation, FNpcNameRequest const* Reque
     int PilotFirst = 0;
     int PilotLast = 0;
     Names->PickPilotName(&PilotFirst, &PilotLast, Out->Gender, true);
-    Out->Second.append_string(static_cast<unsigned int>(PilotFirst));
-    Out->Second.append_string(static_cast<unsigned int>(PilotLast));
+    Out->Second.append_string((unsigned int)PilotFirst);
+    Out->Second.append_string((unsigned int)PilotLast);
     Out->Second.end_mad_lib();
     return true;
 }
@@ -252,7 +252,7 @@ bool __cdecl CreateNpcNameReputation(FNpcNameParams const* Params, FContentPlaye
 bool __cdecl CreateMsnNpcReputation(FMsnNpc const* Npc, FContentPlayerStateBase** Out)
 {
     FNpcNameParams Name;
-    Name.Second.begin_mad_lib(static_cast<unsigned int>(Npc->IndividualName));
+    Name.Second.begin_mad_lib((unsigned int)Npc->IndividualName);
     Name.Second.end_mad_lib();
     Name.Affiliation = Npc->Affiliation;
 

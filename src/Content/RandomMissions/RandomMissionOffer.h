@@ -81,7 +81,7 @@ public:
     unsigned int VoiceId = 0;                   // +0x1c pub::GetVoiceID("mc_leg_m01")
     unsigned int OfferBase = 0;                 // +0x20 OFFER_BASE
     int OfferGroup = -1;                        // +0x24 OFFER_GROUP
-    unsigned int HostileGroup = 0xffffffffu;    // +0x28 HOSTILE_GROUP
+    unsigned int HostileGroup = 0xffffffff;    // +0x28 HOSTILE_GROUP
     // +0x2c..+0x38 are not written by the ctor (heap garbage in retail); BuildOfferFromPath
     // writes all four before the offer is handed out. The port starts them at 0.
     float Difficulty = 0.0f;                    // +0x2c MISSION_DIFFICULTY (remapped rank)

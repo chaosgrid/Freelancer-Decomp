@@ -22,7 +22,7 @@ void HandleTradelaneRequest(FTradelaneRequest const* Request)
 {
     // Retail's out slot is the argument's own stack slot, so a failed GetType (it writes
     // nothing on -4/-2) leaves the parameter pointer there and its low byte is tested.
-    unsigned int RingType = static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(Request));
+    unsigned int RingType = (unsigned int)reinterpret_cast<std::uintptr_t>(Request);
     pub::SpaceObj::GetType(Request->RingId, RingType);
     int Response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     if ((RingType & OBJ_TRADELANE_RING) != 0)
@@ -59,11 +59,11 @@ void HandleTradelaneRequest(FTradelaneRequest const* Request)
     }
     pub::SpaceObj::LaneResponse(Request->ShipId, Response);
     if (Response == DOCK_HOST_RESPONSE_PROCEED)
-        pub::SpaceObj::Activate(Request->RingId, true, static_cast<int>(Request->ShipId));
+        pub::SpaceObj::Activate(Request->RingId, true, (int)Request->ShipId);
 }
 
 // FUN_06f6fc90.
 void HandleTradelaneRelease(FTradelaneRequest const* Request)
 {
-    pub::SpaceObj::Activate(Request->RingId, false, static_cast<int>(Request->ShipId));
+    pub::SpaceObj::Activate(Request->RingId, false, (int)Request->ShipId);
 }

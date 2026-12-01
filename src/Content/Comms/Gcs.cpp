@@ -30,7 +30,6 @@
 #include "Comms/Voices.h"             // FindVoiceLineDuration (FUN_06f67780)
 #include "server_pub.h"
 #include "server_controller.h"   // pub::SetTimer, pub::Controller
-#include "bit_cast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -113,13 +112,13 @@ int __cdecl PickVoiceLine(char const* Name, char const* Suffix, unsigned int Voi
         {
             // x87 order kept: n as float and as double; constants DAT_06fb4448 (2^-15),
             // DAT_06fb74e8 ((double)(float)(pi/2)), DAT_06fb5810 (1.0f), DAT_06fb74e0 (0.5).
-            float const CountFloat = static_cast<float>(Count);
-            double const CountDouble = static_cast<double>(Count);
-            double const Spread = cos(static_cast<double>(rand()) *
-                                      static_cast<double>(1.0f / 32768.0f) * 1.5707963705062866);
+            float const CountFloat = (float)Count;
+            double const CountDouble = (double)Count;
+            double const Spread = cos((double)rand() *
+                                      (double)(1.0f / 32768.0f) * 1.5707963705062866);
             double const Pick = floor(CountDouble -
-                                      Spread * static_cast<double>(CountFloat - 1.0f) + 0.5);
-            FormatTString64(Out, Format.Data, static_cast<int>(Pick), Suffix);
+                                      Spread * (double)(CountFloat - 1.0f) + 0.5);
+            FormatTString64(Out, Format.Data, (int)Pick, Suffix);
             return 0;
         }
         Result = -3;
@@ -145,7 +144,7 @@ void AppendTString64(TString<0x40>* Str, char const* Tail)
     if (Tail == nullptr)
         return;
     unsigned int const Room = 0x40 - Str->Length;
-    unsigned int Count = static_cast<unsigned int>(strlen(Tail));
+    unsigned int Count = (unsigned int)strlen(Tail);
     if (Count >= Room)
         Count = Room - 1;
     memcpy(Str->Data + Str->Length, Tail, Count);
@@ -427,7 +426,7 @@ void FGcsLine::Play()
     // LAB_06ed6a40. The texts go into a 16-dword stack array; retail has no bound and no
     // line ctor adds more than eleven texts (FGcsLineScanAnnounce reserves eleven).
     unsigned int Texts[16];
-    int const TextCount = static_cast<int>(TextIds.size());
+    int const TextCount = (int)TextIds.size();
     for (int Index = 0; Index < TextCount; ++Index)
         Texts[Index] = TextIds[Index];
     if (CostumeId != 0)
@@ -452,7 +451,7 @@ void FGcsLine::Play()
     if (pub::SinglePlayer())
         return;
     FGcsDelayedMessage Entry;
-    Entry.Delay = static_cast<float>(static_cast<double>(GetDuration()) + 1.25);
+    Entry.Delay = (float)((double)GetDuration() + 1.25);
     Entry.SystemId = System->SystemId;
     Entry.Speaker = Speaker;
     Entry.Listener = Listener;
@@ -482,7 +481,7 @@ float FGcsLine::GetDuration()
         float const Duration = FindVoiceLineDuration(&Voice, &*It);
         if (Duration == -1.0f)
             return 5.0f;
-        Sum = static_cast<float>(static_cast<double>(Duration) + static_cast<double>(Sum));
+        Sum = (float)((double)Duration + (double)Sum);
     }
     return Sum;
 }
@@ -554,7 +553,7 @@ void FGcsPlayerListLine::Play()
 {
     // LAB_06ed6200. Same unbounded 16-dword text array as FGcsLine::Play.
     unsigned int Texts[16];
-    int const CopyCount = static_cast<int>(TextIds.size());
+    int const CopyCount = (int)TextIds.size();
     for (int Index = 0; Index < CopyCount; ++Index)
         Texts[Index] = TextIds[Index];
 
@@ -586,7 +585,7 @@ void FGcsPlayerListLine::Play()
             continue;
         }
         System = LastState->GetSystemRecord();
-        int const TextCount = static_cast<int>(TextIds.size());
+        int const TextCount = (int)TextIds.size();
         SendSpaceComm(System, Speaker, LastState->GetShipId(), Texts, &TextCount, VoiceId,
                       CaptionIds, CommCostumePtr, PermutationIds, 0.0f, false);
     }
@@ -595,7 +594,7 @@ void FGcsPlayerListLine::Play()
     if (pub::SinglePlayer() || LastState == nullptr)
         return;
     FGcsDelayedMessage Entry;
-    Entry.Delay = static_cast<float>(static_cast<double>(GetDuration()) + 1.25);
+    Entry.Delay = (float)((double)GetDuration() + 1.25);
     Entry.Listener = LastState->GetShipId();
     Entry.SystemId = System->SystemId;
     Entry.Speaker = Speaker;
@@ -1357,7 +1356,7 @@ FGcsLineCombatTakingDamage::FGcsLineCombatTakingDamage(FSystemInfo* InSystem,
     PermutationIds = IDS_COMM_ORDER_1;
     TextIds.reserve(1);
     // Double DAT_06fb6aa0 (0.49); unordered is not "below".
-    char const* const Name = static_cast<double>(Health) < 0.49
+    char const* const Name = (double)Health < 0.49
                                  ? "gcs_combat_taking_damage_worst"
                                  : "gcs_combat_taking_damage";
     PushText(MakeVoiceLineName(MakeTString64(Name).Data, "-", VoiceId).Data);
@@ -1377,7 +1376,7 @@ FGcsLineCombatInflictingDamage::FGcsLineCombatInflictingDamage(FSystemInfo* InSy
     PermutationIds = IDS_COMM_ORDER_1;
     TextIds.reserve(1);
     // Double DAT_06fb6b00 (0.33); unordered is not "below".
-    char const* const Name = static_cast<double>(Health) < 0.33
+    char const* const Name = (double)Health < 0.33
                                  ? "gcs_combat_inflicting_damage_worst"
                                  : "gcs_combat_inflicting_damage";
     PushText(MakeVoiceLineName(MakeTString64(Name).Data, "-", VoiceId).Data);
@@ -1913,21 +1912,17 @@ FGcsLineFidgetStatusReport::FGcsLineFidgetStatusReport(FSystemInfo* InSystem,
     PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
     PushText("gcs_misc_dash");
     PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, Ship, nullptr).Data);
-    // Retail reuses the local that held the ship pointer for the health (status not tested),
-    // so a failing call leaves the pointer's bits.
-    unsigned int const ShipBits =
-        static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(Ship));
-    float Health;
-    BitCopy(Health, ShipBits);
+    // The health (status not tested; GetRelativeHealth writes 0 first, so a failure gives 0).
+    float Health = 0.0f;
     pub::SpaceObj::GetRelativeHealth(Ship->SpaceObjId, Health);
     // Double DAT_06fb7120 (0.3) / DAT_06fb70f0 (0.75) / DAT_06fb70c0 (1.0); unordered falls
     // through to "none".
     char const* Name = "gcs_fidget_saystatus_damagenone";
-    if (static_cast<double>(Health) < 0.3)
+    if ((double)Health < 0.3)
         Name = "gcs_fidget_saystatus_damagelarge";
-    else if (static_cast<double>(Health) < 0.75)
+    else if ((double)Health < 0.75)
         Name = "gcs_fidget_saystatus_damagemedium";
-    else if (static_cast<double>(Health) < 1.0)
+    else if ((double)Health < 1.0)
         Name = "gcs_fidget_saystatus_damagesmall";
     PushText(MakeVoiceLineName(Name, "-", VoiceId).Data);
 }
@@ -2715,7 +2710,7 @@ namespace
         ContentSort(Out->data(), Out->data() + Out->size(),
                     [](FContentShipBase* A, FContentShipBase* B)
                     {
-                        return static_cast<int>(A->FormationSlot) < static_cast<int>(B->FormationSlot);
+                        return (int)A->FormationSlot < (int)B->FormationSlot;
                     });
     }
 }
@@ -3229,9 +3224,9 @@ void FGcsConversationManager::Update(float DeltaTime)
     while (It != DelayedMessages.end())
     {
         // Retail compares the unrounded double sum, not the stored float.
-        double const Sum = static_cast<double>(DeltaTime) + static_cast<double>(It->Elapsed);
-        It->Elapsed = static_cast<float>(Sum);
-        if (Sum < static_cast<double>(It->Delay))
+        double const Sum = (double)DeltaTime + (double)It->Elapsed;
+        It->Elapsed = (float)Sum;
+        if (Sum < (double)It->Delay)
         {
             ++It;
             continue;
@@ -3445,8 +3440,8 @@ void FGcsDockHailHandler::SuppressHail(unsigned int const* Ship, void* const* Ph
     RecentHails.push_back(std::make_pair(*Phantom, *Ship));
     pub::Controller::TimerExpired Timer;
     Timer.Param1 = GGcsDockHailTimerId;
-    Timer.Param2 = static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(&RecentHails.back()));
-    pub::SetTimer(GSpaceSupportControllerId, Timer, static_cast<float>(Delay));
+    Timer.Param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&RecentHails.back());
+    pub::SetTimer(GSpaceSupportControllerId, Timer, (float)Delay);
 }
 
 void FGcsDockHailHandler::HandleMessage(pub::Controller::EMessage MessageId, void const* Parms)
@@ -3499,7 +3494,7 @@ void FGcsDockHailHandler::HandleMessage(pub::Controller::EMessage MessageId, voi
     RecentHails.push_back(std::make_pair(Touch->Phantom, Touch->Ship));
     pub::Controller::TimerExpired Timer;
     Timer.Param1 = GGcsDockHailTimerId;
-    Timer.Param2 = static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(&RecentHails.back()));
+    Timer.Param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&RecentHails.back());
     pub::SetTimer(GSpaceSupportControllerId, Timer, 30.0f);
 
     // Only a SpacePop NPC ship outside a formation group is hailed (the system record is
@@ -3597,10 +3592,6 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
     using pub::Controller::EMessage;
     // LAB_06eea160. Every other message id does nothing.
     unsigned int const* const Words = static_cast<unsigned int const*>(Parms);
-    // Retail reuses the Parms argument slot for the GetType (0x1001) and GetRelativeHealth
-    // (0xd) outputs, so a failing call leaves the pointer's bits.
-    unsigned int const ParmsBits =
-        static_cast<unsigned int>(reinterpret_cast<std::uintptr_t>(Parms));
     switch (MessageId)
     {
     case EMessage::DeathFuseLit:
@@ -3628,7 +3619,7 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
         float const Amount = *reinterpret_cast<float const*>(&Words[6]);
         if (!(Amount > 0.0f))
             return;
-        DamageCause const Kind = static_cast<DamageCause>(Words[5]);
+        DamageCause const Kind = (DamageCause)Words[5];
         if (Kind < DamageCause::Gun || (Kind > DamageCause::MissileTorpedo && Kind != DamageCause::Mine))
             return;
         FSystemInfo* const System = FindSystemInfo(&Words[1]);
@@ -3637,10 +3628,9 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
             return;
         if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, System, Words[2], Words[0]))
             return;
-        // Relative health (status not tested) below DAT_06fb5810 (1.0); unordered fails.
-        // The Parms pointer's bits stay in the slot when the call fails.
-        float Health;
-        BitCopy(Health, ParmsBits);
+        // Relative health (status not tested; a failure gives 0) below DAT_06fb5810 (1.0);
+        // unordered fails.
+        float Health = 0.0f;
         pub::SpaceObj::GetRelativeHealth(Words[0], Health);
         if (!(Health < 1.0f))
             return;
@@ -3715,10 +3705,10 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
         case 1:
         case pub::AI::ContentCallback::CSNNoEngage:
         {
-            // Only a ship (type & 0x7f0000; GetType's status not tested).
+            // Only a ship (type & 0x7f0000; GetType's status not tested, a failure gives 0).
             if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, System, Words[1], Words[2]))
                 return;
-            unsigned int Type = ParmsBits;
+            unsigned int Type = 0;
             pub::SpaceObj::GetType(Words[1], Type);
             if ((Type & OBJ_SHIP_MASK) == 0)
                 return;
@@ -3728,7 +3718,7 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
             Event.ObjectA = Words[1];
             Event.ObjectB = Words[2];
             Event.Type = GCS_EVENT_NO_ENGAGE;
-            Event.Reason = static_cast<int>(Words[0]);
+            Event.Reason = (int)Words[0];
             GGcsConversations.QueueConversation(&Event);
             return;
         }
@@ -3743,7 +3733,7 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
             Event.ObjectA = Words[1];
             Event.ObjectB = Words[2];
             Event.Type = GCS_EVENT_COMBAT_OVER;
-            Event.Reason = static_cast<int>(Words[0]);
+            Event.Reason = (int)Words[0];
             GGcsConversations.QueueConversation(&Event);
             return;
         }
@@ -3797,7 +3787,7 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
         Event.ObjectA = Words[0];
         Event.ObjectB = 0;
         Event.Type = GCS_EVENT_FLEE;
-        Event.Reason = static_cast<int>(Words[1]);
+        Event.Reason = (int)Words[1];
         GGcsConversations.QueueConversation(&Event);
         return;
     }
@@ -3857,16 +3847,16 @@ namespace
     // float difference, in double and in that order.
     double FidgetLengthSquared(Vector const& Difference)
     {
-        return static_cast<double>(Difference.z) * Difference.z +
-               static_cast<double>(Difference.y) * Difference.y +
-               static_cast<double>(Difference.x) * Difference.x;
+        return (double)Difference.z * Difference.z +
+               (double)Difference.y * Difference.y +
+               (double)Difference.x * Difference.x;
     }
 
     // rand() * DAT_06fb4448 (2^-15) in double, compared below the float Chance.
     bool IsRandBelow(float Chance)
     {
-        double const Roll = static_cast<double>(rand()) * (1.0 / 32768.0);
-        return Roll < static_cast<double>(Chance);
+        double const Roll = (double)rand() * (1.0 / 32768.0);
+        return Roll < (double)Chance;
     }
 }
 
@@ -3927,14 +3917,14 @@ void FGcsFidgetHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
         // Random candidates until one speaks or none is left.
         while (!Candidates.empty())
         {
-            int const Count = static_cast<int>(Candidates.size());
+            int const Count = (int)Candidates.size();
             int const Index = (rand() * Count) / 32768;
             std::vector<FContentShipBase*>::iterator Pick = Candidates.begin() + Index;
             Vector PickPosition;
             (*Pick)->GetPosition(&PickPosition);
             // Within 2500 m of the player; the difference is FUN_06eeaee0 (SubtractVectors).
             if (FidgetLengthSquared(SubtractVectors(PlayerPosition, PickPosition)) <
-                static_cast<double>(GGcsFidgetRangeSquared))
+                (double)GGcsFidgetRangeSquared)
             {
                 // No member of its formation is busy. The members are freed before the flag
                 // is tested and before the players walk below.
@@ -3975,7 +3965,7 @@ void FGcsFidgetHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
                         Difference.y = OtherPosition.y - PickPosition.y;
                         Difference.z = OtherPosition.z - PickPosition.z;
                         if (!(FidgetLengthSquared(Difference) <
-                              static_cast<double>(GGcsFidgetRangeSquared)))
+                              (double)GGcsFidgetRangeSquared))
                             continue;
                         Handled.insert(Handled.end(), 1, Other);
                     }
@@ -4105,9 +4095,9 @@ bool __cdecl IsGcsCommAllowed(int Category, FSystemInfo* System, unsigned int Sp
         float const DeltaX = Near->Position.x - Position.x;
         float const DeltaY = Near->Position.y - Position.y;
         float const DeltaZ = Near->Position.z - Position.z;
-        double const LengthSquared = static_cast<double>(DeltaZ) * DeltaZ +
-                                     static_cast<double>(DeltaY) * DeltaY +
-                                     static_cast<double>(DeltaX) * DeltaX;
+        double const LengthSquared = (double)DeltaZ * DeltaZ +
+                                     (double)DeltaY * DeltaY +
+                                     (double)DeltaX * DeltaX;
         if (LengthSquared < 100000000.0)
             break;
     }
@@ -4116,13 +4106,13 @@ bool __cdecl IsGcsCommAllowed(int Category, FSystemInfo* System, unsigned int Sp
     if (Near != Recent.end())
     {
         // Too soon after it (interval strictly above the time since) refuses.
-        double const RecentTime = static_cast<double>(Near->Time);
+        double const RecentTime = (double)Near->Time;
         std::map<int, float>::iterator Interval = GGcsCategoryIntervals.find(Category);
         float const MinInterval = Interval != GGcsCategoryIntervals.end()
                                       ? Interval->second
-                                      : static_cast<float>(GGcsDefaultInterval);
+                                      : (float)GGcsDefaultInterval;
         double const Since = GetContentTimeDistance(&Now, &RecentTime);
-        if (static_cast<double>(MinInterval) > Since)
+        if ((double)MinInterval > Since)
             return false;
     }
     else
@@ -4130,7 +4120,7 @@ bool __cdecl IsGcsCommAllowed(int Category, FSystemInfo* System, unsigned int Sp
         // An interval of exactly -1 (DAT_06fb6220) turns the category off.
         std::map<int, float>::iterator Interval = GGcsCategoryIntervals.find(Category);
         double const MinInterval = Interval != GGcsCategoryIntervals.end()
-                                       ? static_cast<double>(Interval->second)
+                                       ? (double)Interval->second
                                        : GGcsDefaultInterval;
         if (MinInterval == -1.0)
             return false;
@@ -4140,8 +4130,8 @@ bool __cdecl IsGcsCommAllowed(int Category, FSystemInfo* System, unsigned int Sp
     std::map<int, float>::iterator ChanceIt = GGcsCategoryChances.find(Category);
     if (ChanceIt != GGcsCategoryChances.end())
         Chance = ChanceIt->second;
-    double const Roll = static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f);
-    return Roll < static_cast<double>(Chance);
+    double const Roll = (double)rand() * (double)(1.0f / 32768.0f);
+    return Roll < (double)Chance;
 }
 
 void __cdecl RecordGcsComm(int Category, FSystemInfo* System, unsigned int Speaker,
@@ -4151,7 +4141,7 @@ void __cdecl RecordGcsComm(int Category, FSystemInfo* System, unsigned int Speak
     // fails (the result is not tested).
     FGcsRecentComm Comm;
     Comm.System = System;
-    Comm.Time = static_cast<float>(GetContentGameTime());
+    Comm.Time = (float)GetContentGameTime();
     Comm.Position = {-0.1f, -0.1f, -0.1f};
     Comm.Speaker = Speaker;
     Comm.Listener = Listener;

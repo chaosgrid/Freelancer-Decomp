@@ -75,7 +75,7 @@ namespace
 
     bool ContainsId(std::vector<unsigned int> const& Values, unsigned int Value)
     {
-        for (int Index = 0; Index < static_cast<int>(Values.size()); ++Index)
+        for (int Index = 0; Index < (int)Values.size(); ++Index)
         {
             if (Values[Index] == Value)
                 return true;
@@ -151,7 +151,7 @@ namespace
             pub::Reputation::GetReputation(PlayerRep, Affiliation, Feeling);
 
             // 0.01 = DAT_06fbbb88 (double); unordered skips.
-            if (std::fabs(static_cast<double>(Attitude) - static_cast<double>(Feeling)) > 0.01)
+            if (std::fabs((double)Attitude - (double)Feeling) > 0.01)
                 pub::Reputation::SetAttitude(SolarRep, PlayerRep, Feeling);
         }
     }
@@ -257,7 +257,7 @@ namespace
                 if (Wingman == nullptr || Wingman->FormationId == GNoFormationId)
                     continue;
                 CancelDockingBehindLeader(Wingman, Wingman->FormationId);  // FUN_06f6ee40
-                Wingman->SetFormation(0xffffffffu, 0, nullptr);              // FUN_06f576c0
+                Wingman->SetFormation(0xffffffff, 0, nullptr);              // FUN_06f576c0
             }
             return false;
         }
@@ -312,7 +312,7 @@ namespace
 
         SetGcsCategoryInterval(GCS_EVENT_DOCK_GRANTED, 12.0f);
         SetGcsCategoryInterval(GCS_EVENT_FIDGET, 30.0f);
-        SetGcsDefaultInterval(static_cast<double>(15.0f));
+        SetGcsDefaultInterval((double)15.0f);
         SetGcsCategoryChance(GCS_EVENT_KILLED, 0.4f);
         SetGcsCategoryChance(GCS_EVENT_DAMAGED, 0.05f);
         SetGcsCategoryInterval(GCS_EVENT_DAMAGED, 3.0f + 3.0f);
@@ -330,7 +330,7 @@ namespace
             GCS_EVENT_DAMAGED, GCS_EVENT_KILLED, GCS_EVENT_IN_SIGHTS, GCS_EVENT_COMBAT_OVER,
             GCS_EVENT_NO_ENGAGE, GCS_EVENT_DRIFT, GCS_EVENT_FLEE, GCS_EVENT_FRIENDLY_FIRE,
             GCS_EVENT_LEADER_CHANGED};
-        for (int Index = 0; Index < static_cast<int>(sizeof(Categories) / sizeof(Categories[0]));
+        for (int Index = 0; Index < (int)(sizeof(Categories) / sizeof(Categories[0]));
              ++Index)
         {
             EnableGcsSpeakerCategory(Categories[Index]);
@@ -376,11 +376,11 @@ namespace
         float Worth = 0.0f;
         for (std::vector<FContentPlayerState*>::iterator It = Players.begin();
              It != Players.end(); ++It)
-            Worth = static_cast<float>((*It)->GetWorth() + static_cast<double>(Worth));
+            Worth = (float)((*It)->GetWorth() + (double)Worth);
 
         if (!Items->empty())
         {
-            int const WorthValue = static_cast<int>(Worth);
+            int const WorthValue = (int)Worth;
 
             // The two out-params live in reused argument slots and keep their value when the
             // pub:: call does not write it: GoodId starts as ShipId, the commodity flag as the
@@ -423,7 +423,7 @@ namespace
                             int Capped = Excess / Props->WorthPerUnit;
                             if (Capped >= Count)
                                 Capped = Count;
-                            Scaled = static_cast<int>(floor(static_cast<double>(Capped) + 0.5));
+                            Scaled = (int)floor((double)Capped + 0.5);
                         }
                     }
 
@@ -436,13 +436,13 @@ namespace
 
                     // x = (float)(n * drop chance); floor(x) items, and one more when
                     // rand()/32768 < the float fraction (unordered skips).
-                    float const Expected = static_cast<float>(
-                        static_cast<double>(Bounded) * static_cast<double>(Props->DropChance));
-                    NewCount = static_cast<int>(floor(static_cast<double>(Expected)));
-                    float const Fraction = static_cast<float>(
-                        static_cast<double>(Expected) - floor(static_cast<double>(Expected)));
-                    if (static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) <
-                        static_cast<double>(Fraction))
+                    float const Expected = (float)(
+                        (double)Bounded * (double)Props->DropChance);
+                    NewCount = (int)floor((double)Expected);
+                    float const Fraction = (float)(
+                        (double)Expected - floor((double)Expected));
+                    if ((double)rand() * (double)(1.0f / 32768.0f) <
+                        (double)Fraction)
                         ++NewCount;
 
                     // At most drop_properties[5].
@@ -452,9 +452,9 @@ namespace
 
                 // Health 0.5 + rand()/32768 * 0.3 (DAT_06fbbc10 is the double of 0.3f,
                 // DAT_06fb74e0 0.5).
-                float const Status = static_cast<float>(
-                    static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) *
-                        static_cast<double>(0.3f) +
+                float const Status = (float)(
+                    (double)rand() * (double)(1.0f / 32768.0f) *
+                        (double)0.3f +
                     0.5);
                 Item->set_status(Status);
                 Item->set_count(NewCount);
@@ -474,8 +474,8 @@ namespace
         {
             // Unordered skips.
             float const Chance = (*It)->PercentChance;
-            if (!(static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) <
-                  static_cast<double>(Chance)))
+            if (!((double)rand() * (double)(1.0f / 32768.0f) <
+                  (double)Chance))
                 continue;
 
             // Signed division.
@@ -641,12 +641,12 @@ namespace
                 // follows a docking leader.
                 FContentShipBase* Ship = static_cast<FContentShipBase*>(System->FindShip(Msg[0]));
                 ResetFormationState(Ship);                                    // FUN_06f671a0
-                pub::SpaceObj::FormationResponse(Msg[0], static_cast<FORMATION_RTYPE>(0));
+                pub::SpaceObj::FormationResponse(Msg[0], (FORMATION_RTYPE)0);
                 FollowLeaderIntoDock(Ship);                                   // FUN_06f6ed10
             }
             else
             {
-                pub::SpaceObj::FormationResponse(Msg[0], static_cast<FORMATION_RTYPE>(Result));
+                pub::SpaceObj::FormationResponse(Msg[0], (FORMATION_RTYPE)Result);
             }
             break;
         }
@@ -658,7 +658,7 @@ namespace
             if (Ship != nullptr && Ship->FormationId != GNoFormationId)
             {
                 CancelDockingBehindLeader(Ship, Ship->FormationId);           // FUN_06f6ee40
-                Ship->SetFormation(0xffffffffu, 0, nullptr);                   // FUN_06f576c0
+                Ship->SetFormation(0xffffffff, 0, nullptr);                   // FUN_06f576c0
             }
             ResetFormationState(static_cast<FContentShipBase*>(System->FindShip(Msg[0])));
             if (!pub::SinglePlayer())
@@ -712,7 +712,7 @@ namespace
         case EMessage::Msg0x27:
         {
             // {ship, ?, ?, byte cancel}.
-            if (static_cast<unsigned char>(Msg[3]) != 0)
+            if ((unsigned char)Msg[3] != 0)
             {
                 CancelShipDocking(Msg[0], 0, false);
                 break;
@@ -773,7 +773,7 @@ namespace
             FDockQueueEntry Entry;                                            // FUN_06f6bbf0
             Entry.SystemId = Msg[0];
             Entry.DockTargetId = Msg[2];
-            Entry.DockIndex = static_cast<int>(Msg[3]);
+            Entry.DockIndex = (int)Msg[3];
             pub::Player::GetShip(Msg[1], Entry.ShipId);
             Entry.bFinishOnClear = true;
             GDockingShips.push_back(Entry);
@@ -1041,22 +1041,22 @@ bool __cdecl TestExclusionSpheres(Vector const* Position,
     for (std::vector<FSpacePopExclusionSphere>::const_iterator It = Spheres->begin();
          It != Spheres->end(); ++It)
     {
-        double DX = static_cast<double>(Position->x) - It->X;
-        double DY = static_cast<double>(Position->y) - It->Y;
-        double DZ = static_cast<double>(Position->z) - It->Z;
+        double DX = (double)Position->x - It->X;
+        double DY = (double)Position->y - It->Y;
+        double DZ = (double)Position->z - It->Z;
         double Square = DZ * DZ + DY * DY + DX * DX;
-        float StoredSquare = static_cast<float>(Square);
+        float StoredSquare = (float)Square;
         int const Bits = 0x5f3759df - (BitCast<int>(StoredSquare) >> 1);
         float const Guess = BitCast<float>(Bits);
         double Distance =
-            (1.5f - static_cast<double>(Guess) * Guess * Square * 0.5f) * Guess * Square;
+            (1.5f - (double)Guess * Guess * Square * 0.5f) * Guess * Square;
         if (Distance < It->Radius)
             ++Inside;
         else
             ++Outside;
     }
 
-    int Count = static_cast<int>(Spheres->size());
+    int Count = (int)Spheres->size();
     if (*bAll)
         return *bInside ? Inside == Count : Outside == Count;
     return *bInside ? Inside > 0 : Outside > 0;
@@ -1065,7 +1065,7 @@ bool __cdecl TestExclusionSpheres(Vector const* Position,
 // FUN_06f6d400 (06f6d400-06f6d5ca).
 void RegisterContentGateLock(unsigned int PlayerId, unsigned int GateId)
 {
-    for (int GateIndex = 0; GateIndex < static_cast<int>(GContentGateLocks.size()); ++GateIndex)
+    for (int GateIndex = 0; GateIndex < (int)GContentGateLocks.size(); ++GateIndex)
     {
         FGateLock& Gate = GContentGateLocks[GateIndex];
         if (Gate.GateId != GateId)
@@ -1085,7 +1085,7 @@ void RegisterContentGateLock(unsigned int PlayerId, unsigned int GateId)
 // FUN_06f6d2b0 (06f6d2b0-06f6d3f5).
 void CollectContentGateLocks(unsigned int PlayerId, std::vector<unsigned int>& OutGates)
 {
-    for (int GateIndex = 0; GateIndex < static_cast<int>(GContentGateLocks.size()); ++GateIndex)
+    for (int GateIndex = 0; GateIndex < (int)GContentGateLocks.size(); ++GateIndex)
     {
         FGateLock const& Gate = GContentGateLocks[GateIndex];
         if (ContainsId(Gate.PlayerIds, PlayerId) || ContainsId(Gate.PlayerIds, 0))
@@ -1100,7 +1100,7 @@ void CollectContentGateLocks(unsigned int PlayerId, std::vector<unsigned int>& O
 // TU41 (player 0), TU53.
 bool IsContentGateLocked(unsigned int const* PlayerId, unsigned int const* GateId)
 {
-    for (int GateIndex = 0; GateIndex < static_cast<int>(GContentGateLocks.size()); ++GateIndex)
+    for (int GateIndex = 0; GateIndex < (int)GContentGateLocks.size(); ++GateIndex)
     {
         FGateLock const& Gate = GContentGateLocks[GateIndex];
         if (Gate.GateId != *GateId)
@@ -1248,12 +1248,12 @@ void LoadContentGateLocks(INI_Reader* Reader)
         {
             if (Reader->is_value("locked_gate"))
             {
-                unsigned int GateId = static_cast<unsigned int>(Reader->get_value_int(0));
+                unsigned int GateId = (unsigned int)Reader->get_value_int(0);
                 RegisterContentGateLock(0, GateId);                            // FUN_06f6d400
             }
             else if (Reader->is_value("npc_locked_gate"))
             {
-                unsigned int GateId = static_cast<unsigned int>(Reader->get_value_int(0));
+                unsigned int GateId = (unsigned int)Reader->get_value_int(0);
                 RegisterContentNpcGateLock(&GateId);                            // FUN_06f6d1c0
             }
         }

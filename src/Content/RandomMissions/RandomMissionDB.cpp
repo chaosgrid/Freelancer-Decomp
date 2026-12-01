@@ -114,7 +114,7 @@ void __cdecl LoadRankDifficulties(INI_Reader* Reader)
     // Retail keeps the matched stage in the stack slot of the Reader argument: a name
     // missing from the table reuses the previous line's stage, and the very first line
     // reuses the INI_Reader pointer bits.
-    int LastStage = static_cast<int>(reinterpret_cast<intptr_t>(Reader));
+    int LastStage = (int)reinterpret_cast<intptr_t>(Reader);
 
     while (Reader->read_header())
     {
@@ -185,14 +185,14 @@ namespace
             return 100.0f;
         if (0.0 > Value)
             return 0.0f;
-        return static_cast<float>(Value);
+        return (float)Value;
     }
 
     // cos(rand() * 2^-15 (DAT_06fb4448) * DAT_06fb74e8), the double constant being
     // (double)(float)(pi / 2): 1 for rand() == 0, towards 0 for large rand().
     double RandomRmDifficultySpread()
     {
-        return cos(static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) *
+        return cos((double)rand() * (double)(1.0f / 32768.0f) *
                    1.5707963705062866);
     }
 }
@@ -202,28 +202,28 @@ namespace
 float __cdecl PickRmMissionDifficulty(FContentPlayerState const* Player, float MinDifficulty,
                                       float MaxDifficulty)
 {
-    double const RankStep = static_cast<double>(1.3689f);        // DAT_06fbb230
+    double const RankStep = (double)1.3689f;        // DAT_06fbb230
     if (!pub::SinglePlayer())
     {
         // Two times out of three the top grows by RankStep^(2, 4 or 6).
         if (rand() % 3 != 0)
         {
             int const Exponent = (rand() % 3) * 2 + 2;
-            MaxDifficulty = static_cast<float>(pow(RankStep, static_cast<double>(Exponent)) *
-                                               static_cast<double>(MaxDifficulty));
+            MaxDifficulty = (float)(pow(RankStep, (double)Exponent) *
+                                               (double)MaxDifficulty);
         }
         MaxDifficulty = ClampRmDifficulty(MaxDifficulty);
         // Min is not clamped.
         double const Spread = RandomRmDifficultySpread();
-        return static_cast<float>(static_cast<double>(MaxDifficulty) -
-                                  Spread * (static_cast<double>(MaxDifficulty) -
-                                            static_cast<double>(MinDifficulty)));
+        return (float)((double)MaxDifficulty -
+                                  Spread * ((double)MaxDifficulty -
+                                            (double)MinDifficulty));
     }
 
     // The difficulty of the player's stage -- the exact record, else the last one below it
     // (signed compare), else the first; an empty table reads begin() (retail does not test
     // it).
-    int const Stage = static_cast<int>(Player->MissionNumber);
+    int const Stage = (int)Player->MissionNumber;
     std::vector<FRmRankDifficulty>::const_iterator Previous = GRmRankDifficulties.begin();
     float StageDifficulty = 0.0f;
     bool bFound = false;
@@ -245,8 +245,8 @@ float __cdecl PickRmMissionDifficulty(FContentPlayerState const* Player, float M
 
     // A window [stage / step^3, stage * step^3], each end clamped.
     double const Window = pow(RankStep, 3.0);                   // DAT_06fbb234 = 3.0f
-    float const WindowLow = ClampRmDifficulty(static_cast<double>(StageDifficulty) / Window);
-    float const WindowHigh = ClampRmDifficulty(static_cast<double>(StageDifficulty) * Window);
+    float const WindowLow = ClampRmDifficulty((double)StageDifficulty / Window);
+    float const WindowHigh = ClampRmDifficulty((double)StageDifficulty * Window);
 
     // Unordered goes on.
     if (WindowHigh < MinDifficulty || WindowHigh == MinDifficulty)
@@ -255,13 +255,13 @@ float __cdecl PickRmMissionDifficulty(FContentPlayerState const* Player, float M
     if (WindowHigh >= MaxDifficulty)
     {
         // Ordered and not below Max: [max(Min, Max / step^3), Max].
-        float Low = static_cast<float>(static_cast<double>(MaxDifficulty) / Window);
+        float Low = (float)((double)MaxDifficulty / Window);
         if (MinDifficulty > Low)
             Low = MinDifficulty;
         double const Spread = RandomRmDifficultySpread();
-        return static_cast<float>(static_cast<double>(MaxDifficulty) -
-                                  Spread * (static_cast<double>(MaxDifficulty) -
-                                            static_cast<double>(Low)));
+        return (float)((double)MaxDifficulty -
+                                  Spread * ((double)MaxDifficulty -
+                                            (double)Low));
     }
 
     // [max(Min, window low), window high]; only an ordered Low < Min takes Min.
@@ -269,9 +269,9 @@ float __cdecl PickRmMissionDifficulty(FContentPlayerState const* Player, float M
     if (Low < MinDifficulty)
         Low = MinDifficulty;
     double const Spread = RandomRmDifficultySpread();
-    return static_cast<float>(static_cast<double>(WindowHigh) -
-                              Spread * (static_cast<double>(WindowHigh) -
-                                        static_cast<double>(Low)));
+    return (float)((double)WindowHigh -
+                              Spread * ((double)WindowHigh -
+                                        (double)Low));
 }
 
 // =======================================================================================
@@ -292,9 +292,9 @@ void FRmMissionDataBase::Save(FILE* File)
     fprintf(File, "offer_base = %u\n", OfferBase);
     fprintf(File, "offer_ids = %d\n", OfferIds);
     fprintf(File, "reward = %d\n", Reward);
-    fprintf(File, "rep_reward = %g\n", static_cast<double>(RepReward));
-    fprintf(File, "rep_hit = %g\n", static_cast<double>(RepHit));
-    fprintf(File, "difficulty = %g\n", static_cast<double>(Difficulty));
+    fprintf(File, "rep_reward = %g\n", (double)RepReward);
+    fprintf(File, "rep_hit = %g\n", (double)RepHit);
+    fprintf(File, "difficulty = %g\n", (double)Difficulty);
     fprintf(File, "jump_pref = %d\n", JumpPref);
 }
 
@@ -308,7 +308,7 @@ void FRmMissionDataBase::LoadValue(INI_Reader* Reader)
     }
     if (Reader->is_value("offer_base"))
     {
-        OfferBase = static_cast<unsigned int>(Reader->get_value_int(0));
+        OfferBase = (unsigned int)Reader->get_value_int(0);
         return;
     }
     if (Reader->is_value("offer_ids"))
@@ -660,15 +660,15 @@ void __cdecl LoadSolarFormations(INI_Reader* Reader)
                     Quat.x = Reader->get_value_float(6);
                     Quat.y = Reader->get_value_float(7);
                     float const LastZ = Reader->get_value_float(8);
-                    double const Sum = static_cast<double>(LastZ) * LastZ +
-                                       static_cast<double>(Quat.y) * Quat.y +
-                                       static_cast<double>(Quat.x) * Quat.x +
-                                       static_cast<double>(Quat.w) * Quat.w;
+                    double const Sum = (double)LastZ * LastZ +
+                                       (double)Quat.y * Quat.y +
+                                       (double)Quat.x * Quat.x +
+                                       (double)Quat.w * Quat.w;
                     double const InvLength = 1.0 / std::sqrt(Sum);
-                    Quat.w = static_cast<float>(Quat.w * InvLength);
-                    Quat.x = static_cast<float>(Quat.x * InvLength);
-                    Quat.y = static_cast<float>(Quat.y * InvLength);
-                    Quat.z = static_cast<float>(InvLength * LastZ);
+                    Quat.w = (float)(Quat.w * InvLength);
+                    Quat.x = (float)(Quat.x * InvLength);
+                    Quat.y = (float)(Quat.y * InvLength);
+                    Quat.z = (float)(InvLength * LastZ);
 
                     Matrix Rotation;
                     ContentMathEngine()->QuaternionToMatrix(Rotation, Quat);
@@ -691,7 +691,7 @@ void __cdecl LoadSolarFormations(INI_Reader* Reader)
 // FUN_06f592f0.
 void FRmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* InOutTypes) const
 {
-    int Count = static_cast<int>(Slots.size());
+    int Count = (int)Slots.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         if (Slots[Index].bMandatory == 0)
@@ -702,7 +702,7 @@ void FRmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* InOutTypes) c
 // FUN_06f593a0.
 void FRmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* InOutTypes) const
 {
-    int Count = static_cast<int>(Slots.size());
+    int Count = (int)Slots.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         if (Slots[Index].bMandatory != 0)
@@ -713,13 +713,13 @@ void FRmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* InOutTypes) 
 // FUN_06f59450.
 int FRmSolarFormation::GetSlotCount() const
 {
-    return static_cast<int>(Slots.size());
+    return (int)Slots.size();
 }
 
 // FUN_06f59480.
 FRmSolarFormationSlot* FRmSolarFormation::GetSlot(unsigned int Index)
 {
-    if (Index < static_cast<unsigned int>(Slots.size()))
+    if (Index < (unsigned int)Slots.size())
         return &Slots[Index];
     return nullptr;
 }

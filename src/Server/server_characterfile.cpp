@@ -79,7 +79,7 @@ char const* const PlayerDbSource = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cp
 unsigned int CopyBoundedString(char* Dst, unsigned int Size, char const* Src) {
     if (Src == nullptr)
         return 0;
-    unsigned int Length = static_cast<unsigned int>(strlen(Src));
+    unsigned int Length = (unsigned int)strlen(Src);
     if (!(Length < Size))
         Length = Size - 1;
     memcpy(Dst, Src, Length);
@@ -143,7 +143,7 @@ unsigned int FCostumeTarget::find_accessory_id(char const* Name, char const* Fil
 // FUN_06d4cc20 ("%u, %u" then ", %u, %u, %u" per Val, recursing for tag 0x21).
 // ---------------------------------------------------------------------------
 FmtStr ReadMissionLogEntry(INI_Reader& Reader, unsigned int& Index) {
-    unsigned int const MadLibId = static_cast<unsigned int>(Reader.get_value_int(Index++));
+    unsigned int const MadLibId = (unsigned int)Reader.get_value_int(Index++);
     int const Count = Reader.get_value_int(Index++);
 
     FmtStr Local;
@@ -153,14 +153,14 @@ FmtStr ReadMissionLogEntry(INI_Reader& Reader, unsigned int& Index) {
     for (int I = 0; I < Count; ++I) {
         int const Data = Reader.get_value_int(Index++);
         int const Tag = Reader.get_value_int(Index++);
-        unsigned char const Flags = static_cast<unsigned char>(Reader.get_value_int(Index++));
-        void* DataPointer = reinterpret_cast<void*>(static_cast<intptr_t>(Data));
-        if (static_cast<short>(Tag) == 0x21) {
+        unsigned char const Flags = (unsigned char)Reader.get_value_int(Index++);
+        void* DataPointer = reinterpret_cast<void*>((intptr_t)Data);
+        if ((short)Tag == 0x21) {
             // operator new(0x18); the Val below owns it (FmtStr::Val::~Val deletes a
             // tag-0x21 subtree).
             DataPointer = new FmtStr(ReadMissionLogEntry(Reader, Index));
         }
-        FmtStr::Val* Node = new FmtStr::Val(static_cast<unsigned short>(Tag), DataPointer, Flags);
+        FmtStr::Val* Node = new FmtStr::Val((unsigned short)Tag, DataPointer, Flags);
         Local.append(Node);
     }
     return FmtStr(Local);
@@ -335,7 +335,7 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
     }
 
     Reader.open_memory(Buffer.Contents.c_str(),
-                       static_cast<unsigned int>(Buffer.Contents.size()));
+                       (unsigned int)Buffer.Contents.size());
 
     FCostumeTarget ComCostume = { &Record.ComCostume, nullptr };
     FCostumeTarget BaseCostume = { &Record.BaseCostume, nullptr };
@@ -386,7 +386,7 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
                 continue;
             }
             if (Reader.is_value("descrip_strid")) {
-                Record.DescripStrId = static_cast<unsigned int>(Reader.get_value_int(0));
+                Record.DescripStrId = (unsigned int)Reader.get_value_int(0);
                 continue;
             }
             if (Reader.is_value("tstamp")) {
@@ -394,8 +394,8 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
                     Record.TimestampHigh = 0;
                     Record.TimestampLow = 0;
                 } else {
-                    Record.TimestampHigh = static_cast<unsigned int>(Reader.get_value_int(0));
-                    Record.TimestampLow = static_cast<unsigned int>(Reader.get_value_int(1));
+                    Record.TimestampHigh = (unsigned int)Reader.get_value_int(0);
+                    Record.TimestampLow = (unsigned int)Reader.get_value_int(1);
                 }
                 continue;
             }
@@ -403,7 +403,7 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
                 // MSVCRT.DLL atoi wraps mod 2^32, so a hash id above INT_MAX
                 // round-trips; the UCRT atoi would clamp it to 0x7fffffff.
                 Record.ShipArchetype =
-                    static_cast<unsigned int>(MsvcrtAtoi(Reader.get_value_string()));
+                    (unsigned int)MsvcrtAtoi(Reader.get_value_string());
                 if (Record.ShipArchetype == 0) {
                     ID_String Nickname;
                     Nickname.Id = CreateID(Reader.get_value_string());
@@ -446,11 +446,11 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
                 continue;
             }
             if (Reader.is_value("location")) {
-                Record.LocationId = static_cast<unsigned int>(Reader.get_value_int(0));
+                Record.LocationId = (unsigned int)Reader.get_value_int(0);
                 continue;
             }
             if (Reader.is_value("rank")) {
-                Record.Rank = static_cast<unsigned int>(Reader.get_value_int(0));
+                Record.Rank = (unsigned int)Reader.get_value_int(0);
                 continue;
             }
             if (Reader.is_value("group") || Reader.is_value("initial_rep")) {
@@ -549,12 +549,12 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
             } else if (Reader.is_value("base_hull_status")) {
                 Record.BaseHullStatus = (float)Reader.get_value_float(0);
             } else if (Reader.is_value("visit")) {
-                unsigned int const SystemId = static_cast<unsigned int>(Reader.get_value_int(0));
-                unsigned char const Flags = static_cast<unsigned char>(Reader.get_value_int(1));
-                Record.Visits.insert(std::make_pair(SystemId, static_cast<unsigned char>(0)))
+                unsigned int const SystemId = (unsigned int)Reader.get_value_int(0);
+                unsigned char const Flags = (unsigned char)Reader.get_value_int(1);
+                Record.Visits.insert(std::make_pair(SystemId, (unsigned char)0))
                     .first->second = Flags;
             } else if (Reader.is_value("interface")) {
-                Record.Interface = static_cast<unsigned int>(Reader.get_value_int(0));
+                Record.Interface = (unsigned int)Reader.get_value_int(0);
             } else if (Reader.is_value("log")) {
                 unsigned int LogIndex = 0;
                 Record.MissionLog.push_back(ReadMissionLogEntry(Reader, LogIndex));
@@ -646,7 +646,7 @@ bool PlayerData::save_game(char const* Name, wchar_t const* Description, unsigne
         int Seed = rand();
         for (int Attempt = 1; ; ++Attempt) {
             char Candidate[0x20];
-            sprintf(Candidate, "Save%04x", static_cast<int>(static_cast<short>(Seed))); // sign-extended
+            sprintf(Candidate, "Save%04x", (int)(short)Seed); // sign-extended
             char Probe[0x104];
             _makepath(Probe, nullptr, AccountDir, Candidate, "fl");
             if (GetFileAttributesA(Probe) == INVALID_FILE_ATTRIBUTES &&
@@ -768,7 +768,7 @@ void PlayerData::apply_saved_character(PlayerData::FSavedCharacter const& Record
     ::Reputation::Vibe::SetClientID(rep_vibe, SessionId);
     FmtStr const EmptyName;
     ::Reputation::Vibe::Set(rep_vibe, Record.RepGroup, Record.Rank,
-                            static_cast<unsigned char>(Record.Relations.size()),
+                            (unsigned char)Record.Relations.size(),
                             Record.Relations.empty() ? nullptr : &Record.Relations[0],
                             EmptyName, EmptyName, Record.Name.c_str());
 
@@ -776,7 +776,7 @@ void PlayerData::apply_saved_character(PlayerData::FSavedCharacter const& Record
     for (int Part = 0; Part < 4; ++Part)
         com_costume.PartIds[Part] = Record.ComCostume.PartIds[Part];
     com_costume.AccessoryCount = Record.ComCostume.AccessoryCount;
-    for (int I = 0; I < static_cast<int>(com_costume.AccessoryCount); ++I)
+    for (int I = 0; I < (int)com_costume.AccessoryCount; ++I)
         com_costume.AccessoryIds[I] = Record.ComCostume.AccessoryIds[I];
 
     // slot+0x2c4 from record+0x30c.
@@ -786,7 +786,7 @@ void PlayerData::apply_saved_character(PlayerData::FSavedCharacter const& Record
     for (int Part = 0; Part < 4; ++Part)
         costume.PartIds[Part] = Record.BaseCostume.PartIds[Part];
     costume.AccessoryCount = Record.BaseCostume.AccessoryCount;
-    for (int I = 0; I < static_cast<int>(costume.AccessoryCount); ++I)
+    for (int I = 0; I < (int)costume.AccessoryCount; ++I)
         costume.AccessoryIds[I] = Record.BaseCostume.AccessoryIds[I];
 
     initial_pos = Record.Position;
@@ -825,7 +825,7 @@ void PlayerData::apply_saved_character(PlayerData::FSavedCharacter const& Record
 // keeps and frees the block.
 // ===========================================================================
 void PlayerData::send_visited_state(unsigned int SessionId) {
-    unsigned int const Count = static_cast<unsigned int>(visit_map.size());
+    unsigned int const Count = (unsigned int)visit_map.size();
     unsigned int const Size = Count * 5 + 4;
     unsigned char* const Block = static_cast<unsigned char*>(::operator new(Size));
     memcpy(Block, &Count, sizeof(Count));
@@ -869,15 +869,15 @@ void PlayerData::send_mission_log(unsigned int SessionId) {
          It != mission_log.end(); ++It)
         Size += MissionLogEntrySize(*It);
 
-    unsigned char* const Block = static_cast<unsigned char*>(::operator new(static_cast<size_t>(Size)));
-    unsigned int const Header[2] = { 1u, static_cast<unsigned int>(mission_log.size()) };
+    unsigned char* const Block = static_cast<unsigned char*>(::operator new((size_t)Size));
+    unsigned int const Header[2] = { 1u, (unsigned int)mission_log.size() };
     memcpy(Block, Header, sizeof(Header));
     unsigned char* Cursor = Block + 8;
     int Offset = 8;
     for (std::list<FmtStr>::const_iterator It = mission_log.begin();
          It != mission_log.end(); ++It)
         AppendMissionLogData(&*It, Cursor, Offset, Size);
-    g_pClientInterface->SendCommonSetMissionLog(SessionId, Block, static_cast<unsigned int>(Offset));
+    g_pClientInterface->SendCommonSetMissionLog(SessionId, Block, (unsigned int)Offset);
 }
 
 // ===========================================================================
@@ -914,7 +914,7 @@ bool PlayerData::load_selected_character(PlayerData::FSavedCharacter const& Reco
         }
     }
     Reader.open_memory(Buffer.Contents.c_str(),
-                       static_cast<unsigned int>(Buffer.Contents.size()));
+                       (unsigned int)Buffer.Contents.size());
 
     // Single player only: [Time], feelings, controller event 0x40 (FUN_06d44810).
     if (SinglePlayer())
@@ -929,7 +929,7 @@ bool PlayerData::load_selected_character(PlayerData::FSavedCharacter const& Reco
     char const* const WeaponGroups = weapon_group_name.c_str();
     g_pClientInterface->SendCommonSetWeaponGroup(SessionId,
                                                  reinterpret_cast<const unsigned char*>(WeaponGroups),
-                                                 static_cast<unsigned int>(strlen(WeaponGroups)));
+                                                 (unsigned int)strlen(WeaponGroups));
 
     send_mission_log(SessionId);
 
@@ -1050,7 +1050,7 @@ bool PlayerData::create_new_character(SCreateCharacterInfo const& Info) {
 
             if (bOpened) {
                 Reader.open_memory(Template.Contents.c_str(),
-                                   static_cast<unsigned int>(Template.Contents.size()));
+                                   (unsigned int)Template.Contents.size());
                 // Any one missing: result stays false, but the (empty) output is
                 // still finalized below.
                 if (Faction != nullptr && Package != nullptr && HomeBase != nullptr &&
@@ -1091,13 +1091,13 @@ bool PlayerData::create_new_character(SCreateCharacterInfo const& Info) {
                             }
 
                             // Every value, substituted, joined with ", ".
-                            int const Count = static_cast<int>(Reader.get_num_parameters());
+                            int const Count = (int)Reader.get_num_parameters();
                             for (int Index = 0; Index < Count; ++Index) {
                                 if (Index == 0)
                                     Joined[0] = '\0';
                                 else
                                     strcat(Joined, ", ");
-                                char const* Value = Reader.get_value_string(static_cast<unsigned int>(Index));
+                                char const* Value = Reader.get_value_string((unsigned int)Index);
                                 char Scratch[0x400];
                                 if (Value[0] == '%') {
                                     if (_stricmp(Value, "%%Name%%") == 0) {
@@ -1106,7 +1106,7 @@ bool PlayerData::create_new_character(SCreateCharacterInfo const& Info) {
                                     } else if (_stricmp(Value, "%%Faction%%") == 0) {
                                         Value = Faction->RepGroup.c_str();        // faction +0x08
                                     } else if (_stricmp(Value, "%%Money%%") == 0) {
-                                        sprintf(Scratch, "%u", static_cast<unsigned int>(Package->Money)); // package +0x2c
+                                        sprintf(Scratch, "%u", (unsigned int)Package->Money); // package +0x2c
                                         Value = Scratch;
                                     } else if (_stricmp(Value, "%%Base_Costume%%") == 0) {
                                         Value = Pilot->Body.c_str();              // pilot +0x08

@@ -54,7 +54,7 @@ void FContentMessageRouter::RouteMessage(StateMachineMessage* Msg, float Delay,
         return;
     }
 
-    float DeliveryTime = static_cast<float>(GetContentGameTime() + Delay);
+    float DeliveryTime = (float)(GetContentGameTime() + Delay);
 
     // Insert before the first queued message whose time is greater.
     std::list<StateMachineMessage*>::iterator Where = PendingMessages.begin();

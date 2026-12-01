@@ -49,7 +49,7 @@ SERVER_API unsigned int __cdecl FindLocation(unsigned int base_id, const char* n
 // pub::GF::GetSpaceflightLocation -- retail 0x37ce0: Common's SpaceflightLocationID data
 // export (CreateID("Spaceflight"), common_misc.cpp).
 SERVER_API unsigned int __cdecl GetSpaceflightLocation() {
-    return ::SpaceflightLocationID.Id;
+    return SpaceflightLocationID.Id;
 }
 
 // ---- GetBasePosition ----
@@ -312,7 +312,7 @@ SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accep
 // (FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY) to client_id (Content passes the mission
 // state's PlayerId). The client interface is not null-tested.
 SERVER_API int __cdecl ReportWhyMissionVendorEmpty(unsigned int client_id, MVEmptyReason reason) {
-    ::g_pClientInterface->SendServerGFMissionVendorWhyEmpty(client_id, (unsigned int)reason);
+    g_pClientInterface->SendServerGFMissionVendorWhyEmpty(client_id, (unsigned int)reason);
     return 0;
 }
 
@@ -357,8 +357,8 @@ SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle) {
 // pub::GF::GetRtcPerformanceSlider -- retail 0x38590. Gated on IsMPServer (not
 // SinglePlayer): the slider outside an MP server, else 1.0f.
 SERVER_API float __cdecl GetRtcPerformanceSlider() {
-    if (!::IsMPServer()) {
-        return ::RtcSlider::get_slider();
+    if (!IsMPServer()) {
+        return RtcSlider::get_slider();
     }
     return 1.0f;
 }

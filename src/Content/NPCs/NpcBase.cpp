@@ -85,7 +85,7 @@ unsigned int FContentSpaceObj::GetAffiliation() const
 {
     if (ReputationHandle != nullptr)
         return ReputationHandle->GetAffiliation();
-    return 0xffffffffu;
+    return 0xffffffff;
 }
 
 // FUN_06eb7080.

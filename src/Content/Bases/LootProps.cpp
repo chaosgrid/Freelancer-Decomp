@@ -39,7 +39,7 @@ namespace
     // Shared body of FUN_06f05000 / FUN_06f05030 / FUN_06f05060: linear scan.
     FLootProps* FindLootPropsById(unsigned int Id)
     {
-        for (int Index = 0; Index < static_cast<int>(GLootProps.size()); ++Index)
+        for (int Index = 0; Index < (int)GLootProps.size(); ++Index)
         {
             if (GLootProps[Index].Nickname.Id == Id)
                 return &GLootProps[Index];
@@ -173,7 +173,7 @@ bool __cdecl CreateBarMissionOffer(FBaseNpcMission const* Mission, FContentPlaye
     FRmMissionRequest Request;
     Request.PlayerId = Player->PlayerId;
     Request.OfferBase = BaseId;
-    Request.OfferGroup = static_cast<int>(Group);
+    Request.OfferGroup = (int)Group;
     Request.Difficulty = 0.0f;
 
     // 2 ("no offer") is retried up to five attempts in all; 0, 1 and 3 end the loop.
@@ -243,14 +243,14 @@ namespace
         int Result = 0;
 
         // A negative Count reserves 0.
-        Out->reserve(static_cast<size_t>(Count >= 0 ? Count : 0));
+        Out->reserve((size_t)(Count >= 0 ? Count : 0));
 
         if (!Factions->empty())
         {
             // 2 * Count attempts, at least 20 (unsigned compare).
             unsigned int MaxAttempts = 0x14;
-            if (static_cast<unsigned int>(Count * 2) >= 0x14)
-                MaxAttempts = static_cast<unsigned int>(Count * 2);
+            if ((unsigned int)(Count * 2) >= 0x14)
+                MaxAttempts = (unsigned int)(Count * 2);
             unsigned int Attempt = 0;
 
             // FUN_06f4d5e0 loads the player's system for the missions.
@@ -270,9 +270,9 @@ namespace
                     FactionSum += It->second;
                 if (FactionSum != 0.0)
                 {
-                    float const SumValue = static_cast<float>(FactionSum);
-                    float const Roll = static_cast<float>(
-                        static_cast<double>(rand()) * (1.0f / 32768.0f) * SumValue);
+                    float const SumValue = (float)FactionSum;
+                    float const Roll = (float)(
+                        (double)rand() * (1.0f / 32768.0f) * SumValue);
                     double Running = 0.0;
                     for (size_t Index = 0; Index < Factions->size(); ++Index)
                     {
@@ -296,9 +296,9 @@ namespace
                     TypeSum += It->Weight;
                 if (TypeSum != 0.0)
                 {
-                    float const SumValue = static_cast<float>(TypeSum);
-                    float const Roll = static_cast<float>(
-                        static_cast<double>(rand()) * (1.0f / 32768.0f) * SumValue);
+                    float const SumValue = (float)TypeSum;
+                    float const Roll = (float)(
+                        (double)rand() * (1.0f / 32768.0f) * SumValue);
                     double Running = 0.0;
                     for (std::vector<FBaseMissionType>::iterator It =
                              Faction->MissionTypes.begin();
@@ -325,7 +325,7 @@ namespace
                         FRmMissionRequest Request;
                         Request.PlayerId = State->PlayerId;
                         Request.OfferBase = Base->BaseId;
-                        Request.OfferGroup = static_cast<int>(Picked->first);
+                        Request.OfferGroup = (int)Picked->first;
                         Request.Difficulty = 0.0f;
                         Request.Difficulty = PickRmMissionDifficulty(
                             State, PickedType->MinDifficulty, PickedType->MaxDifficulty);
@@ -407,7 +407,7 @@ void __cdecl BuildMissionVendorOffers(FContentBase* Base, FBaseVisit* Visit,
     CollectVendorFactions(Base, State, &Factions);
     if (Factions.Items.empty())
     {
-        pub::GF::ReportWhyMissionVendorEmpty(State->PlayerId, static_cast<MVEmptyReason>(1));
+        pub::GF::ReportWhyMissionVendorEmpty(State->PlayerId, (MVEmptyReason)1);
         return;
     }
 
@@ -419,7 +419,7 @@ void __cdecl BuildMissionVendorOffers(FContentBase* Base, FBaseVisit* Visit,
 
     // The reason is reported whatever it is.
     Factions.Items.clear();
-    pub::GF::ReportWhyMissionVendorEmpty(State->PlayerId, static_cast<MVEmptyReason>(Reason));
+    pub::GF::ReportWhyMissionVendorEmpty(State->PlayerId, (MVEmptyReason)Reason);
 
     for (std::vector<FBarMissionOfferData>::iterator Offer = Offers.begin();
          Offer != Offers.end(); ++Offer)

@@ -545,7 +545,7 @@ BOOL CFLServerApp::InitInstance()
 		// Retail calls the virtual CWnd::Create; CFormView::Create is protected in MFC 14, so
 		// dispatch through the public CWnd declaration.
 		static_cast<CWnd*>(SummaryForm)->Create(NULL, Name, WS_CHILD, Rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &Context);
-		::SendMessageA(SummaryForm->m_hWnd, WM_INITIALUPDATE, 0, 0);
+		SendMessageA(SummaryForm->m_hWnd, WM_INITIALUPDATE, 0, 0);
 	}
 	SwitchView();
 	if (SummaryForm != NULL)
@@ -569,9 +569,9 @@ BOOL CFLServerApp::InitInstance()
 	// Port-only: the notice of [Developer] server_traffic_panes, read by the frame's OnCreate.
 	WriteServerTrafficPanesNotice();
 
-	::UpdateWindow(m_pMainWnd->m_hWnd);
-	::RedrawWindow(m_pMainWnd->m_hWnd, NULL, NULL, RDW_UPDATENOW | RDW_ALLCHILDREN);
-	::RedrawWindow(SummaryForm->m_hWnd, NULL, NULL, RDW_UPDATENOW | RDW_ALLCHILDREN);
+	UpdateWindow(m_pMainWnd->m_hWnd);
+	RedrawWindow(m_pMainWnd->m_hWnd, NULL, NULL, RDW_UPDATENOW | RDW_ALLCHILDREN);
+	RedrawWindow(SummaryForm->m_hWnd, NULL, NULL, RDW_UPDATENOW | RDW_ALLCHILDREN);
 
 	if (!DALib::Startup(NULL, "DACOMsrv.ini"))
 	{
@@ -586,7 +586,7 @@ BOOL CFLServerApp::InitInstance()
 	{
 		return FALSE;
 	}
-	::UpdateWindow(m_pMainWnd->m_hWnd);
+	UpdateWindow(m_pMainWnd->m_hWnd);
 	SetServerLogFunction(ServerLogf);
 	DoWaitCursor(1);
 	StartupThread = AfxBeginThread(StartupThreadProc, NULL, THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED, NULL);
@@ -899,31 +899,31 @@ CView* CFLServerApp::SwitchView()
 	CView* NewView = MainView;
 	if (OldView == MainView)
 	{
-		::GetWindowRect(m_pMainWnd->m_hWnd, &ConsoleFrameRect);
+		GetWindowRect(m_pMainWnd->m_hWnd, &ConsoleFrameRect);
 		NewView = SummaryForm;
 	}
 
 	// The two views swap control ids so the active one is always AFX_IDW_PANE_FIRST.
-	LONG OldId = ::GetWindowLongA(OldView->m_hWnd, GWL_ID);
-	LONG NewId = ::GetWindowLongA(NewView->m_hWnd, GWL_ID);
-	::SetWindowLongA(OldView->m_hWnd, GWL_ID, NewId);
-	::SetWindowLongA(NewView->m_hWnd, GWL_ID, OldId);
+	LONG OldId = GetWindowLongA(OldView->m_hWnd, GWL_ID);
+	LONG NewId = GetWindowLongA(NewView->m_hWnd, GWL_ID);
+	SetWindowLongA(OldView->m_hWnd, GWL_ID, NewId);
+	SetWindowLongA(NewView->m_hWnd, GWL_ID, OldId);
 	OldView->ShowWindow(SW_HIDE);
 	NewView->ShowWindow(SW_SHOW);
 
 	HWND FrameWnd = m_pMainWnd->GetSafeHwnd();
 	if (NewView == SummaryForm)
 	{
-		::SetWindowLongA(FrameWnd, GWL_STYLE, ::GetWindowLongA(FrameWnd, GWL_STYLE) & ~WS_THICKFRAME);
+		SetWindowLongA(FrameWnd, GWL_STYLE, GetWindowLongA(FrameWnd, GWL_STYLE) & ~WS_THICKFRAME);
 	}
 	else
 	{
-		::SetWindowLongA(FrameWnd, GWL_STYLE, ::GetWindowLongA(FrameWnd, GWL_STYLE) | WS_THICKFRAME);
+		SetWindowLongA(FrameWnd, GWL_STYLE, GetWindowLongA(FrameWnd, GWL_STYLE) | WS_THICKFRAME);
 	}
 
 	static_cast<CFrameWnd*>(m_pMainWnd)->SetActiveView(NewView, TRUE);
 	static_cast<CFrameWnd*>(m_pMainWnd)->RecalcLayout(TRUE);
-	::InvalidateRect(NewView->m_hWnd, NULL, TRUE);
+	InvalidateRect(NewView->m_hWnd, NULL, TRUE);
 
 	if (NewView == SummaryForm)
 	{
@@ -979,7 +979,7 @@ void CFLServerApp::OnChatPlayer()
 	if (GChoosePlayerDlg.m_hWnd != NULL)
 	{
 		GChoosePlayerDlg.ShowWindow(SW_SHOW);
-		::BringWindowToTop(GChoosePlayerDlg.m_hWnd);
+		BringWindowToTop(GChoosePlayerDlg.m_hWnd);
 		return;
 	}
 	GChoosePlayerDlg.Create(CChoosePlayerDlg::IDD, NULL);
@@ -992,7 +992,7 @@ void CFLServerApp::OnChatStarSystem()
 	if (GSelectStarSystemDlg.m_hWnd != NULL)
 	{
 		GSelectStarSystemDlg.ShowWindow(SW_SHOW);
-		::BringWindowToTop(GSelectStarSystemDlg.m_hWnd);
+		BringWindowToTop(GSelectStarSystemDlg.m_hWnd);
 		return;
 	}
 	GSelectStarSystemDlg.Create(CSelectStarSystemDlg::IDD, NULL);
@@ -1006,7 +1006,7 @@ void CFLServerApp::OnChatUniverse()
 	if (GUniverseChatDlg.m_hWnd != NULL)
 	{
 		GUniverseChatDlg.ShowWindow(SW_SHOW);
-		::BringWindowToTop(GUniverseChatDlg.m_hWnd);
+		BringWindowToTop(GUniverseChatDlg.m_hWnd);
 		return;
 	}
 	GUniverseChatDlg.Create(CUniverseChatDlg::IDD, NULL);

@@ -34,9 +34,9 @@ namespace
     {
         Vector Position;
         Player->ShipObject->GetPosition(&Position);
-        double const Dx = static_cast<double>(Position.x) - static_cast<double>(Center.x);
-        double const Dy = static_cast<double>(Position.y) - static_cast<double>(Center.y);
-        double const Dz = static_cast<double>(Position.z) - static_cast<double>(Center.z);
+        double const Dx = (double)Position.x - (double)Center.x;
+        double const Dy = (double)Position.y - (double)Center.y;
+        double const Dz = (double)Position.z - (double)Center.z;
         return Dz * Dz + Dx * Dx + Dy * Dy;
     }
 }
@@ -137,12 +137,12 @@ bool FRmTrigger::OnRearmWait(SMEventData const* Event, int const& State)
 {
     // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
     if (State != RmTriggerRearmWait || Event->get_event_type() != SMET_Controller ||
-        static_cast<pub::Controller::EMessage>(
+        (pub::Controller::EMessage)(
             static_cast<SMControllerEvent const*>(Event)->ControllerId) !=
             pub::Controller::EMessage::Heartbeat)
         return false;
     double const Now = GetContentGameTime();
-    double const Delay = static_cast<double>(RearmDelay);
+    double const Delay = (double)RearmDelay;
     if (GetContentTimeDistance(&Now, &LastFireTime) > Delay)
         set_state(RmTriggerArmed);
     return true;
@@ -188,7 +188,7 @@ bool FRmProximityTrigger::OnArmed(SMEventData const* Event, int const& State)
 {
     // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
     if (State != RmTriggerArmed || Event->get_event_type() != SMET_Controller ||
-        static_cast<pub::Controller::EMessage>(
+        (pub::Controller::EMessage)(
             static_cast<SMControllerEvent const*>(Event)->ControllerId) !=
             pub::Controller::EMessage::Heartbeat)
         return false;
@@ -198,7 +198,7 @@ bool FRmProximityTrigger::OnArmed(SMEventData const* Event, int const& State)
         FContentPlayerState* const Player = *It;
         if (Player->ShipObject == nullptr || Player->GetSystemRecord()->SystemId != SystemId)
             continue;
-        if (RmTriggerDistanceSq(Player, Center) <= static_cast<double>(RadiusSq))
+        if (RmTriggerDistanceSq(Player, Center) <= (double)RadiusSq)
         {
             SetActivator(Player->GetShipId());
             set_state(RmTriggerFired);
@@ -262,7 +262,7 @@ bool FRmProximityLeaveTrigger::OnArmed(SMEventData const* Event, int const& Stat
 {
     // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
     if (State != RmTriggerArmed || Event->get_event_type() != SMET_Controller ||
-        static_cast<pub::Controller::EMessage>(
+        (pub::Controller::EMessage)(
             static_cast<SMControllerEvent const*>(Event)->ControllerId) !=
             pub::Controller::EMessage::Heartbeat)
         return false;
@@ -274,7 +274,7 @@ bool FRmProximityLeaveTrigger::OnArmed(SMEventData const* Event, int const& Stat
         if (Player->ShipObject == nullptr || Player->GetSystemRecord()->SystemId != SystemId)
             continue;
         double const DistanceSq = RmTriggerDistanceSq(Player, Center);
-        if (DistanceSq <= static_cast<double>(RadiusSq))
+        if (DistanceSq <= (double)RadiusSq)
             return true;
         if (DistanceSq < 1.0e10)
             Last = Player;

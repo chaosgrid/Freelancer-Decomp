@@ -40,22 +40,22 @@ void SpaceObj_BuildTransportLoadout(Archetype::Ship const* Arch,
                                            OwnerList<CargoDesc> const* Cargo,
                                            EquipDescVector* Out) {
     // Reserve size + cargo node count.
-    unsigned int Need = (Out->Begin == nullptr) ? 0u
-        : static_cast<unsigned int>(Out->End - Out->Begin);
+    unsigned int Need = (Out->Begin == nullptr) ? 0
+        : (unsigned int)(Out->End - Out->Begin);
     for (MetaNode<CargoDesc> const* Node = Cargo->get_head(); Node != nullptr; Node = Node->Next)
         ++Need;
-    unsigned int const Capacity = (Out->Begin == nullptr) ? 0u
-        : static_cast<unsigned int>(Out->Cap - Out->Begin);
+    unsigned int const Capacity = (Out->Begin == nullptr) ? 0
+        : (unsigned int)(Out->Cap - Out->Begin);
     if (Capacity < Need) {                                          // unsigned compare
-        int const AllocCount = static_cast<int>(Need) >= 0 ? static_cast<int>(Need) : 0;
+        int const AllocCount = (int)Need >= 0 ? (int)Need : 0;
         EquipDesc* const NewBuf = static_cast<EquipDesc*>(
-            ::operator new(static_cast<size_t>(AllocCount) * sizeof(EquipDesc)));
+            ::operator new((size_t)AllocCount * sizeof(EquipDesc)));
         EquipDesc* Dst = NewBuf;
         for (EquipDesc* Src = Out->Begin; Src != Out->End; ++Src, ++Dst)
             new (Dst) EquipDesc(*Src);
         // _Destroy is a no-op: EquipDesc's destructor is trivial.
-        unsigned int const OldSize = (Out->Begin == nullptr) ? 0u
-            : static_cast<unsigned int>(Out->End - Out->Begin);
+        unsigned int const OldSize = (Out->Begin == nullptr) ? 0
+            : (unsigned int)(Out->End - Out->Begin);
         ::operator delete(Out->Begin);                              // FUN_06d5ffb0
         Out->Cap = NewBuf + Need;
         Out->End = NewBuf + OldSize;
@@ -64,7 +64,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::Ship const* Arch,
 
     std::vector<CacheString> const* const Hps = Arch->get_legal_hps(HpTypeCargoPod);
     if (Hps != nullptr && !Hps->empty()) {
-        int const HpCount = static_cast<int>(Hps->size());
+        int const HpCount = (int)Hps->size();
         int Index = 0;
         for (MetaNode<CargoDesc> const* Node = Cargo->get_head(); Node != nullptr;
              Node = Node->Next) {
@@ -82,9 +82,9 @@ void SpaceObj_BuildTransportLoadout(Archetype::Ship const* Arch,
             }
             // Retail divides via FILD/FIDIV/ftol; both operands fit a double exactly and
             // ftol truncates, so this is the same integer.
-            int const PerHp = static_cast<int>(
-                static_cast<double>(Desc->Count) / static_cast<double>(HpCount));
-            int Left = static_cast<int>(Desc->Count);
+            int const PerHp = (int)(
+                (double)Desc->Count / (double)HpCount);
+            int Left = (int)Desc->Count;
             for (std::vector<CacheString>::const_iterator Hp = Hps->begin();
                  Hp != Hps->end(); ++Hp) {
                 SpaceObj_AppendDefaultEquip(*Out);
@@ -120,7 +120,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::Ship const* Arch,
         EquipDesc* const Last = Out->End - 1;
         Last->set_id(IdMaker->CreateEquipID());
         Last->set_arch_id(Good2Arch(Desc->GoodId));
-        Last->set_count(static_cast<int>(Desc->Count));
+        Last->set_count((int)Desc->Count);
         Last->set_status(1.0f);
         Last->make_internal();
         Last->set_equipped(false);

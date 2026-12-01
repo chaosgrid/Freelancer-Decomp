@@ -28,7 +28,7 @@ namespace
 	// .data:00428d68 — the shared chat-id header's "console" id: word 0 and byte 2 set to 0 by
 	// the CRT initializer .text:00413e00, byte 3 left at its .data zero. The sender of every
 	// message this dialog submits.
-	const CHAT_ID GChatIdConsole(0x00000000u);
+	const CHAT_ID GChatIdConsole(0x00000000);
 
 	// Style id of the outgoing message's StyleNode (.text:004142e1).
 	const unsigned short ChatAccountStyleId = 0x8283;

@@ -45,7 +45,7 @@ namespace
     // .rdata 06fbbb70: "no object" -- the excluded id of a first pick.
     unsigned int const GNoObjectId = 0;
     // .rdata 06fbbb7c: every object type (the path target picks of FUN_06f63cc0).
-    unsigned int const GAnyObjectType = 0xffffffffu;
+    unsigned int const GAnyObjectType = 0xffffffff;
     // DAT_06fd0eb0 (static init LAB_06f62940 = 5000): how far from the spawn point a trade
     // lane ring must be to become the entry ring (FUN_06f62950, compared as an unsigned int64).
     unsigned int GTradeLaneEntryDistance = 5000;
@@ -64,8 +64,8 @@ namespace
     // FUN_06f0bb50 (thiscall): sqrt((x^2 + y^2) + z^2) on the x87 stack.
     double VectorLength(Vector const& V)
     {
-        return std::sqrt((static_cast<double>(V.x) * V.x + static_cast<double>(V.y) * V.y) +
-                         static_cast<double>(V.z) * V.z);
+        return std::sqrt(((double)V.x * V.x + (double)V.y * V.y) +
+                         (double)V.z * V.z);
     }
 
     // The inline form: the components subtracted in place and stored through the
@@ -162,11 +162,11 @@ namespace
             if (pub::SpaceObj::GetRadius(Ids[Index], Radius, Center) != 0)
                 continue;
             float const RadiusSq = Radius * Radius;                                 // stored as float
-            double const Dx = static_cast<double>(Position->x) - Center.x;
-            double const Dy = static_cast<double>(Position->y) - Center.y;
-            double const Dz = static_cast<double>(Position->z) - Center.z;
+            double const Dx = (double)Position->x - Center.x;
+            double const Dy = (double)Position->y - Center.y;
+            double const Dz = (double)Position->z - Center.z;
             double const DistanceSq = (Dz * Dz + Dx * Dx) + Dy * Dy;
-            if (static_cast<double>(RadiusSq) + GObjectClearanceSq > DistanceSq)
+            if ((double)RadiusSq + GObjectClearanceSq > DistanceSq)
                 return false;
         }
         return true;
@@ -184,15 +184,15 @@ namespace
         {
             for (int Polar = 0; Polar < 16; ++Polar)
             {
-                double const PolarAngle = Polar * static_cast<double>(0.19634954631328583f); // DAT_06fbbc50
+                double const PolarAngle = Polar * (double)0.19634954631328583f; // DAT_06fbbc50
                 double const SinPolar = std::sin(PolarAngle);
-                float const CosPolar = static_cast<float>(std::cos(PolarAngle));
+                float const CosPolar = (float)std::cos(PolarAngle);
                 for (int Azimuth = 0; Azimuth < 16; ++Azimuth)
                 {
                     double const AzimuthAngle = Azimuth * 0.39269909262657166;       // DAT_06fbbc48
                     Vector& Direction = Directions[Azimuth * 16 + Polar];
-                    Direction = {static_cast<float>(std::cos(AzimuthAngle) * SinPolar),
-                                 static_cast<float>(std::sin(AzimuthAngle) * SinPolar), CosPolar};
+                    Direction = {(float)(std::cos(AzimuthAngle) * SinPolar),
+                                 (float)(std::sin(AzimuthAngle) * SinPolar), CosPolar};
                 }
             }
             bDirectionsBuilt = true;
@@ -201,9 +201,9 @@ namespace
         {
             double const R = *Radius;
             // x is added unrounded; y and z are stored as floats first.
-            float const Y = static_cast<float>(R * Directions[Index].y);
-            float const Z = static_cast<float>(R * Directions[Index].z);
-            Out[Index].x = static_cast<float>(R * Directions[Index].x + Center->x);
+            float const Y = (float)(R * Directions[Index].y);
+            float const Z = (float)(R * Directions[Index].z);
+            Out[Index].x = (float)(R * Directions[Index].x + Center->x);
             Out[Index].y = Y + Center->y;
             Out[Index].z = Z + Center->z;
         }
@@ -213,9 +213,9 @@ namespace
     // each compare, unordered fails).
     bool IsAtSegmentEnd(Vector const& Point, Vector const& End)
     {
-        double const Dx = static_cast<double>(Point.x) - End.x;
-        double const Dy = static_cast<double>(Point.y) - End.y;
-        double const Dz = static_cast<double>(Point.z) - End.z;
+        double const Dx = (double)Point.x - End.x;
+        double const Dy = (double)Point.y - End.y;
+        double const Dz = (double)Point.z - End.z;
         return Dx * Dx <= GSegmentEndToleranceSq && Dy * Dy <= GSegmentEndToleranceSq &&
                Dz * Dz <= GSegmentEndToleranceSq;
     }
@@ -240,12 +240,12 @@ namespace
         DistanceSquaredToSegment(Position, SegmentStart, SegmentEnd, &Closest);    // FUN_06f611a0
         Vector const Delta = Subtract(*SegmentEnd, *SegmentStart);                  // FUN_06eb7810
         double const InvLength = 1.0 / std::sqrt(
-            (static_cast<double>(Delta.x) * Delta.x + static_cast<double>(Delta.y) * Delta.y) +
-            static_cast<double>(Delta.z) * Delta.z);                                // DAT_06fb5810
+            ((double)Delta.x * Delta.x + (double)Delta.y * Delta.y) +
+            (double)Delta.z * Delta.z);                                // DAT_06fb5810
         Vector Step;
-        Step.x = static_cast<float>(Delta.x * InvLength);
-        Step.y = static_cast<float>(Delta.y * InvLength);
-        Step.z = static_cast<float>(Delta.z * InvLength);
+        Step.x = (float)(Delta.x * InvLength);
+        Step.y = (float)(Delta.y * InvLength);
+        Step.z = (float)(Delta.z * InvLength);
 
         Vector Far;
         if (RandCoin() != 0)
@@ -275,9 +275,9 @@ namespace
             for (int StepIndex = 0; StepIndex < 15; ++StepIndex)
             {
                 Vector Offset;                                                      // FUN_06eb7810
-                Offset.x = static_cast<float>(static_cast<double>(Step.x) * StepIndex);
-                Offset.y = static_cast<float>(static_cast<double>(Step.y) * StepIndex);
-                Offset.z = static_cast<float>(static_cast<double>(Step.z) * StepIndex);
+                Offset.x = (float)((double)Step.x * StepIndex);
+                Offset.y = (float)((double)Step.y * StepIndex);
+                Offset.z = (float)((double)Step.z * StepIndex);
                 *OutPosition = Add(Offset, Closest);
 
                 Vector OnSegment;
@@ -390,12 +390,12 @@ namespace
         {
             // floor(rand() * 2^-15 * (count - 1) + 0.5), then ftol.
             double const Scaled = std::floor(
-                static_cast<double>(rand()) * GRandScale *
-                    static_cast<double>(static_cast<long long>(Candidates.size() - 1)) +
+                (double)rand() * GRandScale *
+                    (double)(long long)(Candidates.size() - 1) +
                 0.5);
-            size_t const Pick = static_cast<size_t>(static_cast<int>(Scaled));
+            size_t const Pick = (size_t)(int)Scaled;
             *OutPosition = Points[Candidates[Pick].first * 16 + Candidates[Pick].second];
-            Candidates.erase(Candidates.begin() + static_cast<std::ptrdiff_t>(Pick));
+            Candidates.erase(Candidates.begin() + (std::ptrdiff_t)Pick);
 
             bool bZoneFailed = false;
             if (NearZones != nullptr)
@@ -468,33 +468,33 @@ namespace
                             int const* Direction, Vector const* Position, int* OutRing,
                             int* OutPrevRing)
     {
-        unsigned int const Count = static_cast<unsigned int>(Rings->size());
+        unsigned int const Count = (unsigned int)Rings->size();
         int const Current = *Index;
-        if (static_cast<unsigned int>(Current) >= Count)
+        if ((unsigned int)Current >= Count)
         {
             *OutRing = -1;
             *OutPrevRing = -1;
             return false;
         }
-        Vector const RingPosition = (*Rings)[static_cast<size_t>(Current)].Position;
+        Vector const RingPosition = (*Rings)[(size_t)Current].Position;
         bool bCheck = false;
         if (*Direction == 1 && Current != 0)
             bCheck = true;
-        else if (*Direction == -1 && static_cast<unsigned int>(Current) < Count - 1)
+        else if (*Direction == -1 && (unsigned int)Current < Count - 1)
             bCheck = true;
         if (bCheck)
         {
-            double const Dx = static_cast<double>(RingPosition.x) - Position->x;
-            double const Dy = static_cast<double>(RingPosition.y) - Position->y;
-            double const Dz = static_cast<double>(RingPosition.z) - Position->z;
+            double const Dx = (double)RingPosition.x - Position->x;
+            double const Dy = (double)RingPosition.y - Position->y;
+            double const Dz = (double)RingPosition.z - Position->z;
             double const LengthSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
-            float const LengthSqF = static_cast<float>(LengthSq);
+            float const LengthSqF = (float)LengthSq;
             int const Bits = 0x5f3759df - (BitCast<int>(LengthSqF) >> 1);
             float const Guess = BitCast<float>(Bits);
             double const Length =
-                ((1.5f - static_cast<double>(Guess) * Guess * LengthSq * 0.5f) * Guess) * LengthSq;
+                ((1.5f - (double)Guess * Guess * LengthSq * 0.5f) * Guess) * LengthSq;
             // Found when 5000 (DAT_06fd0eb0, loaded as an unsigned 64-bit value) is below it.
-            if (static_cast<double>(GTradeLaneEntryDistance) < Length)
+            if ((double)GTradeLaneEntryDistance < Length)
             {
                 *OutRing = Current;
                 *OutPrevRing = Current - *Direction;
@@ -524,24 +524,24 @@ namespace
         for (std::vector<FTradeLaneRing>::const_iterator Ring = Rings->begin(); Ring != Rings->end();
              ++Ring, ++Index)
         {
-            double const Dx = static_cast<double>(Position.x) - Ring->Position.x;
-            double const Dy = static_cast<double>(Position.y) - Ring->Position.y;
-            double const Dz = static_cast<double>(Position.z) - Ring->Position.z;
+            double const Dx = (double)Position.x - Ring->Position.x;
+            double const Dy = (double)Position.y - Ring->Position.y;
+            double const Dz = (double)Position.z - Ring->Position.z;
             double const DistanceSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
             // The first ring, or a nearer one, is taken; a farther one ends the scan; an equal
             // one goes on.
-            if (NearestDistanceSq == -1.0f || static_cast<double>(NearestDistanceSq) > DistanceSq)
+            if (NearestDistanceSq == -1.0f || (double)NearestDistanceSq > DistanceSq)
             {
                 Nearest = Index;
-                NearestDistanceSq = static_cast<float>(DistanceSq);
+                NearestDistanceSq = (float)DistanceSq;
             }
-            else if (static_cast<double>(NearestDistanceSq) < DistanceSq)
+            else if ((double)NearestDistanceSq < DistanceSq)
             {
                 break;
             }
         }
 
-        int const LastRing = static_cast<int>(Rings->size()) - 1;
+        int const LastRing = (int)Rings->size() - 1;
         bool bMiddle;
         if (Request->ZoneList != kSpawnZonesAtShip)
             bMiddle = true;
@@ -613,7 +613,7 @@ namespace
     std::vector<std::vector<FTradeLaneRing>>::iterator
     PickLane(std::vector<std::vector<FTradeLaneRing>>* Lanes)
     {
-        int const Count = static_cast<int>(Lanes->size());
+        int const Count = (int)Lanes->size();
         int const Pick = Count - 1 == 0 ? 0 : RandIndex(Count);
         return Lanes->begin() + Pick;
     }
@@ -683,15 +683,15 @@ namespace
             std::vector<FTradeLaneRing> const& Rings = *Lane;
             Vector RingPosition;
             Matrix RingOrientation;
-            pub::SpaceObj::GetLocation(Rings[static_cast<size_t>(RingIndex)].ObjectId, RingPosition,
+            pub::SpaceObj::GetLocation(Rings[(size_t)RingIndex].ObjectId, RingPosition,
                                        RingOrientation);
-            *OutRingId = Rings[static_cast<size_t>(RingIndex)].ObjectId;
+            *OutRingId = Rings[(size_t)RingIndex].ObjectId;
             Vector PrevPosition;
             Matrix PrevOrientation;
-            pub::SpaceObj::GetLocation(Rings[static_cast<size_t>(PrevRingIndex)].ObjectId,
+            pub::SpaceObj::GetLocation(Rings[(size_t)PrevRingIndex].ObjectId,
                                        PrevPosition, PrevOrientation);
             Vector const LaneDirection = SubtractVectors(PrevPosition, RingPosition);
-            *OutNextRingId = Rings[static_cast<size_t>(PrevRingIndex)].ObjectId;
+            *OutNextRingId = Rings[(size_t)PrevRingIndex].ObjectId;
 
             // The entry ring is next to a lane end.
             bool bNearLaneEnd = false;
@@ -701,14 +701,14 @@ namespace
             }
             else if (PrevRingIndex > RingIndex)
             {
-                int const Count = static_cast<int>(Rings.size());
+                int const Count = (int)Rings.size();
                 bNearLaneEnd = RingIndex == Count - 2 || RingIndex == Count - 3;
             }
 
             Matrix const RingMatrix = RingOrientation;
-            double const Dot = (static_cast<double>(LaneDirection.x) * RingOrientation.E[0][2] +
-                                static_cast<double>(LaneDirection.y) * RingOrientation.E[1][2]) +
-                               static_cast<double>(LaneDirection.z) * RingOrientation.E[2][2];
+            double const Dot = ((double)LaneDirection.x * RingOrientation.E[0][2] +
+                                (double)LaneDirection.y * RingOrientation.E[1][2]) +
+                               (double)LaneDirection.z * RingOrientation.E[2][2];
             bool const bForward = Dot < 0.0;
             int const Direction = bForward ? 1 : -1;
 
@@ -723,13 +723,13 @@ namespace
 
             int LeaveDirection = Direction;
             float const LeaveTime =
-                static_cast<float>(System->GetTimeSinceLaneLeave(&LeaveDirection, OutRingId)); // FUN_06f78070
+                (float)System->GetTimeSinceLaneLeave(&LeaveDirection, OutRingId); // FUN_06f78070
             float ShipDistance = 0.0f;
             int ShipDirection = Direction;
             bool bReject = false;
             // A ship within 15000 (DAT_06fbbc60) either way.
             if (System->GetLaneShipDistance(&ShipDirection, OutRingId, &ExitPoint, &ShipDistance) && // FUN_06f77e70
-                !(std::fabs(static_cast<double>(ShipDistance)) > 15000.0))
+                !(std::fabs((double)ShipDistance) > 15000.0))
             {
                 bReject = true;
             }
@@ -780,23 +780,23 @@ namespace
     Matrix BuildColumnMatrix(Vector const& Right, Vector const& Forward, Vector* OutUpRaw)
     {
         Vector Up;
-        Up.x = static_cast<float>(static_cast<double>(Right.z) * Forward.y -
-                                  static_cast<double>(Right.y) * Forward.z);
-        Up.y = static_cast<float>(static_cast<double>(Forward.z) * Right.x -
-                                  static_cast<double>(Right.z) * Forward.x);
-        Up.z = static_cast<float>(static_cast<double>(Right.y) * Forward.x -
-                                  static_cast<double>(Forward.y) * Right.x);
+        Up.x = (float)((double)Right.z * Forward.y -
+                                  (double)Right.y * Forward.z);
+        Up.y = (float)((double)Forward.z * Right.x -
+                                  (double)Right.z * Forward.x);
+        Up.z = (float)((double)Right.y * Forward.x -
+                                  (double)Forward.y * Right.x);
         *OutUpRaw = Up;
         double const InvUp = 1.0 / VectorLength(Up);                                // DAT_06fb5810
         Matrix Out;
         Out.E[0][0] = Right.x;
-        Out.E[0][1] = static_cast<float>(Up.x * InvUp);
+        Out.E[0][1] = (float)(Up.x * InvUp);
         Out.E[0][2] = Forward.x;
         Out.E[1][0] = Right.y;
-        Out.E[1][1] = static_cast<float>(Up.y * InvUp);
+        Out.E[1][1] = (float)(Up.y * InvUp);
         Out.E[1][2] = Forward.y;
         Out.E[2][0] = Right.z;
-        Out.E[2][1] = static_cast<float>(Up.z * InvUp);
+        Out.E[2][1] = (float)(Up.z * InvUp);
         Out.E[2][2] = Forward.z;
         return Out;
     }
@@ -940,14 +940,14 @@ namespace
                 continue;
 
             Vector const& From = Request->Placement.Position;
-            double const Dx = static_cast<double>(Position.x) - From.x;
-            double const Dy = static_cast<double>(Position.y) - From.y;
-            double const Dz = static_cast<double>(Position.z) - From.z;
+            double const Dx = (double)Position.x - From.x;
+            double const Dy = (double)Position.y - From.y;
+            double const Dz = (double)Position.z - From.z;
             double const DistanceSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
             if (bNear)
             {
                 // Fails when range^2 is below it.
-                if (static_cast<double>(GEncounterPlacementRange) * GEncounterPlacementRange <
+                if ((double)GEncounterPlacementRange * GEncounterPlacementRange <
                     DistanceSq)
                     continue;
             }
@@ -1010,12 +1010,12 @@ namespace
             Path->GetZoneSegments(Zone->ZoneId, &Segments);                         // FUN_06f37ea0
             // The segment is not range-checked (an empty list is read).
             FPatrolPathSegment const* Segment =
-                Segments.data() + RandIndex(static_cast<int>(Segments.size()));
+                Segments.data() + RandIndex((int)Segments.size());
             bFound = FindSegmentSpawnPoint(&Spheres, nullptr, nullptr, &Zones,
-                                           static_cast<float>(*ZoneCreationDistance),
+                                           (float)(*ZoneCreationDistance),
                                            &RequestPosition,
-                                           &Path->Points[static_cast<size_t>(Segment->FirstPoint)],
-                                           &Path->Points[static_cast<size_t>(Segment->SecondPoint)],
+                                           &Path->Points[(size_t)Segment->FirstPoint],
+                                           &Path->Points[(size_t)Segment->SecondPoint],
                                            &SpawnPosition, &Destination, &Plan->PathDirection,
                                            System);                                 // FUN_06f61800
             if (bFound)
@@ -1033,7 +1033,7 @@ namespace
             if (Request->bArrival)
             {
                 // DAT_06fbbc80 / DAT_06fbbc78.
-                Radius = static_cast<float>(static_cast<double>(rand()) * GRandScale * 1775.0 + 100.0);
+                Radius = (float)((double)rand() * GRandScale * 1775.0 + 100.0);
                 Center = RequestPosition;
                 LookFrom = RequestPosition;
                 FSpacePopExclusionSphere const Around = {
@@ -1043,7 +1043,7 @@ namespace
             else
             {
                 // DAT_06fbbc70 / DAT_06fbbc68.
-                Radius = static_cast<float>(static_cast<double>(rand()) * GRandScale * 50.0 + 2500.0);
+                Radius = (float)((double)rand() * GRandScale * 50.0 + 2500.0);
                 Center = Add(RequestPosition, Scale(Request->Velocity, 5.0f));      // FUN_06f60760 / FUN_06f0bb80
                 Vector Ahead;
                 Ahead.x = Request->Velocity.x * 7.0f;                               // DAT_06fbbc5c
@@ -1055,7 +1055,7 @@ namespace
                 Spheres.push_back(Around);
             }
             bFound = FindSphereSpawnPoint(&Spheres, nullptr, nullptr, &Zones,
-                                          static_cast<float>(*ZoneCreationDistance), Center, Radius,
+                                          (float)(*ZoneCreationDistance), Center, Radius,
                                           LookFrom, 2000.0f, 500.0f, &SpawnPosition, &Destination,
                                           System);                                  // FUN_06f61cb0
         }
@@ -1070,23 +1070,23 @@ namespace
         // Forward = (spawn - destination) normalized, the squares summed x, z, y.
         Vector const Delta = SubtractVectors(SpawnPosition, Destination);
         double const InvLength = 1.0 / std::sqrt(
-            (static_cast<double>(Delta.x) * Delta.x + static_cast<double>(Delta.z) * Delta.z) +
-            static_cast<double>(Delta.y) * Delta.y);
+            ((double)Delta.x * Delta.x + (double)Delta.z * Delta.z) +
+            (double)Delta.y * Delta.y);
         Vector Forward;
-        Forward.x = static_cast<float>(Delta.x * InvLength);
-        Forward.y = static_cast<float>(Delta.y * InvLength);
-        Forward.z = static_cast<float>(Delta.z * InvLength);
+        Forward.x = (float)(Delta.x * InvLength);
+        Forward.y = (float)(Delta.y * InvLength);
+        Forward.z = (float)(Delta.z * InvLength);
         // Right = (0,1,0) x forward, unrounded, scaled by the float reciprocal of its length
         // (DAT_06fb444c = 0; the multiplications by 0 are kept for their NaN behaviour).
-        double const Y0 = static_cast<double>(Forward.y) * 0.0f;
+        double const Y0 = (double)Forward.y * 0.0f;
         double const RightX = Forward.z - Y0;
-        double const RightY = static_cast<double>(Forward.x) * 0.0f - static_cast<double>(Forward.z) * 0.0f;
+        double const RightY = (double)Forward.x * 0.0f - (double)Forward.z * 0.0f;
         double const RightZ = Y0 - Forward.x;
-        float const InvRight = static_cast<float>(
+        float const InvRight = (float)(
             1.0 / std::sqrt((RightX * RightX + RightY * RightY) + RightZ * RightZ));
         Vector Right;
-        Right = {static_cast<float>(RightX * InvRight), static_cast<float>(RightY * InvRight),
-                 static_cast<float>(RightZ * InvRight)};
+        Right = {(float)(RightX * InvRight), (float)(RightY * InvRight),
+                 (float)(RightZ * InvRight)};
         Vector UpRaw;
         Matrix const Orientation = BuildColumnMatrix(Right, Forward, &UpRaw);
         SetBlocksOrientation(Blocks, Orientation);
@@ -1130,9 +1130,9 @@ namespace
 
         Vector const& RequestPosition = Request->Placement.Position;
         // |v| = |v|^2 * FUN_06f5aeb0(|v|^2).
-        float const SpeedSq = static_cast<float>(
-            (static_cast<double>(Velocity.x) * Velocity.x + static_cast<double>(Velocity.y) * Velocity.y) +
-            static_cast<double>(Velocity.z) * Velocity.z);
+        float const SpeedSq = (float)(
+            ((double)Velocity.x * Velocity.x + (double)Velocity.y * Velocity.y) +
+            (double)Velocity.z * Velocity.z);
         double const Speed = FastReciprocalSqrt(SpeedSq) * SpeedSq;
         Vector Center;
         Vector LookFrom;
@@ -1142,22 +1142,22 @@ namespace
         {
             Center = RequestPosition;
             LookFrom = RequestPosition;
-            Radius = static_cast<float>(static_cast<double>(rand()) * GRandScale * 50.0 + 2500.0);
+            Radius = (float)((double)rand() * GRandScale * 50.0 + 2500.0);
         }
         else
         {
             // The direction of travel.
             double const InvSpeed = 1.0 / VectorLength(Velocity);
             Vector Direction;
-            Direction.x = static_cast<float>(Velocity.x * InvSpeed);
-            Direction.y = static_cast<float>(Velocity.y * InvSpeed);
-            Direction.z = static_cast<float>(Velocity.z * InvSpeed);
+            Direction.x = (float)(Velocity.x * InvSpeed);
+            Direction.y = (float)(Velocity.y * InvSpeed);
+            Direction.z = (float)(Velocity.z * InvSpeed);
             // 2500 + speed * 2.5 ahead (DAT_06fbbc90 / DAT_06fbbc68).
-            float const SpeedSq2 = static_cast<float>(
-                (static_cast<double>(Request->Velocity.x) * Request->Velocity.x +
-                 static_cast<double>(Request->Velocity.y) * Request->Velocity.y) +
-                static_cast<double>(Request->Velocity.z) * Request->Velocity.z);
-            float const AheadDistance = static_cast<float>(
+            float const SpeedSq2 = (float)(
+                ((double)Request->Velocity.x * Request->Velocity.x +
+                 (double)Request->Velocity.y * Request->Velocity.y) +
+                (double)Request->Velocity.z * Request->Velocity.z);
+            float const AheadDistance = (float)(
                 FastReciprocalSqrt(SpeedSq2) * SpeedSq2 * 2.5 + 2500.0);
             Vector const Ahead = Add(RequestPosition, Scale(Direction, AheadDistance));
             Center = Ahead;
@@ -1168,38 +1168,38 @@ namespace
             Vector const Track = SubtractVectors(Ahead, Behind);
             double const InvTrack = 1.0 / VectorLength(Track);
             Vector TrackDirection;
-            TrackDirection.x = static_cast<float>(Track.x * InvTrack);
-            TrackDirection.y = static_cast<float>(Track.y * InvTrack);
-            TrackDirection.z = static_cast<float>(Track.z * InvTrack);
-            double const Y0 = static_cast<double>(TrackDirection.y) * 0.0f;
+            TrackDirection.x = (float)(Track.x * InvTrack);
+            TrackDirection.y = (float)(Track.y * InvTrack);
+            TrackDirection.z = (float)(Track.z * InvTrack);
+            double const Y0 = (double)TrackDirection.y * 0.0f;
             Vector Right;
-            Right.x = static_cast<float>(TrackDirection.z - Y0);
-            Right.y = static_cast<float>(static_cast<double>(TrackDirection.x) * 0.0f -
-                                         static_cast<double>(TrackDirection.z) * 0.0f);
-            Right.z = static_cast<float>(Y0 - TrackDirection.x);
+            Right.x = (float)(TrackDirection.z - Y0);
+            Right.y = (float)((double)TrackDirection.x * 0.0f -
+                                         (double)TrackDirection.z * 0.0f);
+            Right.z = (float)(Y0 - TrackDirection.x);
             // Straight up / down: every component exactly 0.0 (DAT_06fbbc88).
             if (Right.x == 0.0 && Right.y == 0.0 && Right.z == 0.0)
             {
                 Center = RequestPosition;
-                Radius = static_cast<float>(static_cast<double>(rand()) * GRandScale * 50.0 + 2500.0);
+                Radius = (float)((double)rand() * GRandScale * 50.0 + 2500.0);
             }
             else
             {
                 double const InvRight = 1.0 / VectorLength(Right);
-                Right.x = static_cast<float>(Right.x * InvRight);
-                Right.y = static_cast<float>(Right.y * InvRight);
-                Right.z = static_cast<float>(Right.z * InvRight);
+                Right.x = (float)(Right.x * InvRight);
+                Right.y = (float)(Right.y * InvRight);
+                Right.z = (float)(Right.z * InvRight);
                 Vector Up;
-                Up.x = static_cast<float>(static_cast<double>(TrackDirection.y) * Right.z -
-                                          static_cast<double>(TrackDirection.z) * Right.y);
-                Up.y = static_cast<float>(static_cast<double>(TrackDirection.z) * Right.x -
-                                          static_cast<double>(TrackDirection.x) * Right.z);
-                Up.z = static_cast<float>(static_cast<double>(TrackDirection.x) * Right.y -
-                                          static_cast<double>(TrackDirection.y) * Right.x);
+                Up.x = (float)((double)TrackDirection.y * Right.z -
+                                          (double)TrackDirection.z * Right.y);
+                Up.y = (float)((double)TrackDirection.z * Right.x -
+                                          (double)TrackDirection.x * Right.z);
+                Up.z = (float)((double)TrackDirection.x * Right.y -
+                                          (double)TrackDirection.y * Right.x);
                 double const InvUp = 1.0 / VectorLength(Up);
-                Up.x = static_cast<float>(Up.x * InvUp);
-                Up.y = static_cast<float>(Up.y * InvUp);
-                Up.z = static_cast<float>(Up.z * InvUp);
+                Up.x = (float)(Up.x * InvUp);
+                Up.y = (float)(Up.y * InvUp);
+                Up.z = (float)(Up.z * InvUp);
                 Vector const Raise = Scale(Up, 150.0f);
                 Center.x = Center.x + Raise.x;                                      // FUN_06f658d0
                 Center.y = Center.y + Raise.y;
@@ -1217,7 +1217,7 @@ namespace
         Vector SpawnPosition;
         Vector Destination;
         if (!FindSphereSpawnPoint(&Spheres, nullptr, nullptr, &Zones,
-                                  static_cast<float>(*ZoneCreationDistance), Center, Radius,
+                                  (float)(*ZoneCreationDistance), Center, Radius,
                                   LookFrom, 50.0f, 50.0f, &SpawnPosition, &Destination, System))
         {
             return false;
@@ -1234,19 +1234,19 @@ namespace
         Vector const Delta = SubtractVectors(SpawnPosition, Destination);
         double const InvLength = 1.0 / VectorLength(Delta);
         Vector Forward;
-        Forward.x = static_cast<float>(Delta.x * InvLength);
-        Forward.y = static_cast<float>(Delta.y * InvLength);
-        Forward.z = static_cast<float>(Delta.z * InvLength);
-        double const Y0 = static_cast<double>(Forward.y) * 0.0f;
+        Forward.x = (float)(Delta.x * InvLength);
+        Forward.y = (float)(Delta.y * InvLength);
+        Forward.z = (float)(Delta.z * InvLength);
+        double const Y0 = (double)Forward.y * 0.0f;
         Vector Right;
-        Right.x = static_cast<float>(Forward.z - Y0);
-        Right.y = static_cast<float>(static_cast<double>(Forward.x) * 0.0f -
-                                     static_cast<double>(Forward.z) * 0.0f);
-        Right.z = static_cast<float>(Y0 - Forward.x);
+        Right.x = (float)(Forward.z - Y0);
+        Right.y = (float)((double)Forward.x * 0.0f -
+                                     (double)Forward.z * 0.0f);
+        Right.z = (float)(Y0 - Forward.x);
         double const InvRight = 1.0 / VectorLength(Right);
-        Right.x = static_cast<float>(Right.x * InvRight);
-        Right.y = static_cast<float>(Right.y * InvRight);
-        Right.z = static_cast<float>(Right.z * InvRight);
+        Right.x = (float)(Right.x * InvRight);
+        Right.y = (float)(Right.y * InvRight);
+        Right.z = (float)(Right.z * InvRight);
         Vector UpRaw;
         Matrix const Orientation = BuildColumnMatrix(Right, Forward, &UpRaw);
         SetBlocksOrientation(Blocks, Orientation);
@@ -1254,9 +1254,9 @@ namespace
         // The leader moves 50 along the (renormalized) up axis.
         double const InvUp = 1.0 / VectorLength(UpRaw);
         Vector Up;
-        Up.x = static_cast<float>(UpRaw.x * InvUp);
-        Up.y = static_cast<float>(UpRaw.y * InvUp);
-        Up.z = static_cast<float>(UpRaw.z * InvUp);
+        Up.x = (float)(UpRaw.x * InvUp);
+        Up.y = (float)(UpRaw.y * InvUp);
+        Up.z = (float)(UpRaw.z * InvUp);
         Vector const Lift = Scale(Up, 50.0f);
         Leader.Position.x = Leader.Position.x + Lift.x;                             // FUN_06f658d0
         Leader.Position.y = Leader.Position.y + Lift.y;
@@ -1303,11 +1303,11 @@ bool __cdecl PlaceSpawnFormation(FSpawnRequest const* Request, FSystemInfo* Syst
         if (Index >= Methods.size())
             return false;
         // A random start, then the next set method (wrapping).
-        int const Count = static_cast<int>(Methods.size());
-        unsigned int Pick = static_cast<unsigned int>((rand() * Count) / 32768);
-        while (Methods[Pick % static_cast<unsigned int>(Count)] == 0)
+        int const Count = (int)Methods.size();
+        unsigned int Pick = (unsigned int)((rand() * Count) / 32768);
+        while (Methods[Pick % (unsigned int)Count] == 0)
             ++Pick;
-        switch (Pick % static_cast<unsigned int>(Count))
+        switch (Pick % (unsigned int)Count)
         {
         case ARRIVAL_TRADELANE:
             PlaceOnTradeLane(Request, System, Zone, Plan, Blocks);                  // FUN_06f65d20
@@ -1420,7 +1420,7 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
             // port leaves PathPoint at -1 (no end point) for an empty list. The branch is not
             // reached: a dock plan never carries a path (the path is set with the cruise plan).
             if (!Points.empty())
-                Plan->PathPoint = Points.data()[RandIndex(static_cast<int>(Points.size()))];
+                Plan->PathPoint = Points.data()[RandIndex((int)Points.size())];
             if (Target2 == 0)
                 Target2 = DockTarget;
         }
@@ -1471,7 +1471,7 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
             System->FindTradeLanesNear(&Anchor, 20000.0f, &Near);                  // FUN_06f767d0
             bool const bOneLane = Near.size() == 1;
             // Below 0.5, or the only lane.
-            if (static_cast<double>(rand()) * GRandScale < 0.5 || bOneLane)
+            if ((double)rand() * GRandScale < 0.5 || bOneLane)
                 Target1 = PickLeaderDockTarget(System, Leader, &Target2, &Anchor, 20000.0f);
             std::vector<FTradeLane*>::iterator Own = std::find(Near.begin(), Near.end(), Lane);
             if (Own != Near.end())
@@ -1483,16 +1483,16 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
                     Target1 = PickLeaderDockTarget(System, Leader, &Target2, &Origin, -1.0f);
                     break;
                 }
-                int const Pick = RandIndex(static_cast<int>(Near.size()));
-                FTradeLane* Other = Near[static_cast<size_t>(Pick)];
+                int const Pick = RandIndex((int)Near.size());
+                FTradeLane* Other = Near[(size_t)Pick];
                 Vector const ToStart = Subtract(Other->StartPosition, Anchor);
                 Vector const ToEnd = Subtract(Other->EndPosition, Anchor);
-                double const StartSq = (static_cast<double>(ToStart.z) * ToStart.z +
-                                        static_cast<double>(ToStart.y) * ToStart.y) +
-                                       static_cast<double>(ToStart.x) * ToStart.x;
-                double const EndSq = (static_cast<double>(ToEnd.z) * ToEnd.z +
-                                      static_cast<double>(ToEnd.y) * ToEnd.y) +
-                                     static_cast<double>(ToEnd.x) * ToEnd.x;
+                double const StartSq = ((double)ToStart.z * ToStart.z +
+                                        (double)ToStart.y * ToStart.y) +
+                                       (double)ToStart.x * ToStart.x;
+                double const EndSq = ((double)ToEnd.z * ToEnd.z +
+                                      (double)ToEnd.y * ToEnd.y) +
+                                     (double)ToEnd.x * ToEnd.x;
                 // The end only when it is farther.
                 Vector const* FarEnd = EndSq > StartSq ? &Other->EndPosition : &Other->StartPosition;
                 Target1 = PickLeaderDockTarget(System, Leader, &Target2, FarEnd, 20000.0f);
@@ -1512,7 +1512,7 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
     FPatrolPath* Path = Plan->Path;
     if (Path != nullptr)
     {
-        int const LastPoint = static_cast<int>(Path->Points.size()) - 1;
+        int const LastPoint = (int)Path->Points.size() - 1;
         int First;
         int Last;
         if ((Path->Usage & kPathUsageTrade) != 0)
@@ -1545,7 +1545,7 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
         // data), where retail reads index 0 of the null data and crashes. The port leaves
         // PathPoint at -1 (no end point).
         if (!Points.empty())
-            Plan->PathPoint = Points.data()[RandIndex(static_cast<int>(Points.size()))];
+            Plan->PathPoint = Points.data()[RandIndex((int)Points.size())];
 
         // The second target's point range.
         int SecondFirst;
@@ -1586,7 +1586,7 @@ void __cdecl SetLeaderGuideTargets(FSystemInfo* System, FSpawnPlan* Plan,
     else
     {
         // Below 0.5 the first target is near the leader.
-        if (static_cast<double>(rand()) * GRandScale < 0.5)
+        if ((double)rand() * GRandScale < 0.5)
             Target1 = PickLeaderDockTarget(System, Leader, &GNoObjectId, &Leader->Position, 20000.0f);
         if (Target1 == 0)
             Target1 = PickLeaderDockTarget(System, Leader, &GNoObjectId, &Origin, -1.0f);

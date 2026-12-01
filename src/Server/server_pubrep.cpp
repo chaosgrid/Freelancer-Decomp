@@ -80,7 +80,7 @@ void Server_VibeID_Alloc(unsigned int* OutId)
         else if (Index == g_VibeBitmapHint)
             bFirstLap = false;
     }
-    *OutId = 0xFFFFFFFFu;
+    *OutId = 0xFFFFFFFF;
 }
 
 // Server_VibeID_Free -- retail FUN_06d45c20, cdecl, id by address. Only caller
@@ -288,7 +288,7 @@ SERVER_API int __cdecl SetRank(const int& vibe_handle, float rank) {
     for (PlayerData* Active = Players.traverse_active(nullptr); Active != nullptr;
          Active = Players.traverse_active(Active)) {
         g_pClientInterface->SendServerMiscObjUpdateRank(Active->client_id, client_id,
-                                                        static_cast<int>(new_rank));
+                                                        (int)new_rank);
     }
     return 0;
 }

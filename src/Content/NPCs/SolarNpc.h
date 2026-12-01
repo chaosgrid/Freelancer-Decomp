@@ -22,7 +22,7 @@ struct FSolarNpcDesc : public CommReferrable, public FContentSpaceObjParams
     int StateGraph = -1;                     // +0x8c "behavior" (pub::StateGraph::get_state_graph)
     pub::AI::Personality Personality;        // +0x90 "pilot"
     bool bHasPersonality = false;            // +0x468 set when "pilot" resolved
-    unsigned int ReputationGroup = 0xffffffffu; // +0x46c "reputation" (GetReputationGroup)
+    unsigned int ReputationGroup = 0xffffffff; // +0x46c "reputation" (GetReputationGroup)
 };
 
 // FUN_06ed5590: returns false only when no key matched (the CommReferrable fallback

@@ -129,7 +129,7 @@ void Solar::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
         Payload.SystemId = Event.SystemId;
         Payload.InflictorId = Event.InflictorId;
         Payload.ObjId = Event.ObjId;
-        Payload.Cause = static_cast<int>(Event.Cause);
+        Payload.Cause = (int)Event.Cause;
         Payload.Damage = Event.Damage;
         Payload.RelativeDamage = Event.RelativeDamage;
         Payload.RelativeHealth = Event.RelativeHealth;
@@ -171,7 +171,7 @@ void Solar::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Ou
     Payload.SystemId = Event.SystemId;
     Payload.InflictorId = Event.InflictorId;
     Payload.ObjId = Event.ObjId;
-    Payload.Cause = static_cast<int>(Event.Cause);
+    Payload.Cause = (int)Event.Cause;
     Payload.Damage = Event.Damage;
     Payload.RelativeDamage = Event.RelativeDamage;
     Payload.RelativeHealth = Event.RelativeHealth;
@@ -200,10 +200,10 @@ void Solar::ChooseSystemArrivalLocation(GameObject* Arriving, Vector& OutPos, Ma
     {
         Transform const Xform = reinterpret_cast<Transform const&>(get_orientation());
         int const Random = rand();
-        double const Angle = static_cast<double>(static_cast<float>(Random) * 3.0517578125e-05f)
+        double const Angle = (double)((float)Random * 3.0517578125e-05f)
                            * 6.2831854820251465;
         Vector Local;
-        Local = {static_cast<float>(cos(Angle) * 500.0), static_cast<float>(sin(Angle) * 500.0), -350.0f};
+        Local = {(float)(cos(Angle) * 500.0), (float)(sin(Angle) * 500.0), -350.0f};
         Vector Out;
         Server_MathEngine()->TransformXform(Out, Xform, Local);
         OutPos = Out;
@@ -222,8 +222,8 @@ void Solar::ChooseSystemArrivalLocation(GameObject* Arriving, Vector& OutPos, Ma
         {
             double const Row0 = OutOrient.E[0][Column];
             double const Row2 = OutOrient.E[2][Column];
-            OutOrient.E[0][Column] = static_cast<float>(Row0 * C + S * Row2);
-            OutOrient.E[2][Column] = static_cast<float>(C * Row2 - Row0 * S);
+            OutOrient.E[0][Column] = (float)(Row0 * C + S * Row2);
+            OutOrient.E[2][Column] = (float)(C * Row2 - Row0 * S);
         }
         return;
     }

@@ -170,7 +170,7 @@ static std::list<FControllerNode*> g_DestroyPending;
 
 static unsigned int g_ReentrancyGuard = 0;       // DAT_06d8f764
 
-typedef decltype(&::DestroyInstance) FControllerDestroyInstanceFn;
+typedef decltype(&DestroyInstance) FControllerDestroyInstanceFn;
 
 // pub::Controller::_SendMessage's dispatch core -- retail 0x06d44080. FUN_06d43650
 // (Server_SendMessage) only forwards with Flid 0. A zero (masked) Flid broadcasts to every
@@ -208,11 +208,11 @@ void Server_TimerTick(float dt) {
         if (cur->HeartbeatPeriod >= 0.0f) {
             // x87: the compare and the divide use the unrounded sum; only the store is
             // rounded.
-            const double Sum = static_cast<double>(dt) + static_cast<double>(cur->HeartbeatAccum);
-            cur->HeartbeatAccum = static_cast<float>(Sum);
-            const double Period = static_cast<double>(cur->HeartbeatPeriod);
+            const double Sum = (double)dt + (double)cur->HeartbeatAccum;
+            cur->HeartbeatAccum = (float)Sum;
+            const double Period = (double)cur->HeartbeatPeriod;
             if (Sum >= Period) {
-                float WrapTime = static_cast<float>(floor(Sum / Period) * Period);
+                float WrapTime = (float)(floor(Sum / Period) * Period);
                 cur->InterfacePtr->HandleMessage(pub::Controller::EMessage::Heartbeat, &WrapTime);
                 cur->HeartbeatAccum = cur->HeartbeatAccum - WrapTime;
             }
@@ -235,7 +235,7 @@ extern "C" bool __cdecl Server_ControllerExists(const unsigned int& Flid) {
 // Controller DLL entry points CreateInstance(Flid, Name, Parms) and
 // DestroyInstance(Interface), both cdecl. Retail resolves them with GetProcAddress; the
 // only controller DLL ever named is Content.dll, so the pointer types come from content.h.
-typedef decltype(&::CreateInstance) FControllerCreateInstanceFn;
+typedef decltype(&CreateInstance) FControllerCreateInstanceFn;
 
 // Linked list helpers
 static void ListInsertBefore(FControllerNode* sentinel, FControllerNode* node) {
@@ -276,7 +276,7 @@ unsigned int Server_ControllerCreate(const char* dll_path, const char* instance_
     } else {
         FControllerNode* cur = g_ControllerListSentinel.Next;
         while (cur != &g_ControllerListSentinel) {
-            if (static_cast<int>(cur->Priority) >= static_cast<int>(priority)) break;
+            if ((int)cur->Priority >= (int)priority) break;
             cur = cur->Next;
         }
         ListInsertBefore(cur, node);
@@ -317,7 +317,7 @@ void Server_LoadInitialDlls(const char* IniPath) {
     // null arm is inlined by every caller here.
     struct FBounded {
         static unsigned int Copy(char* Dst, unsigned int Size, const char* Src) {
-            unsigned int Len = static_cast<unsigned int>(strlen(Src));
+            unsigned int Len = (unsigned int)strlen(Src);
             if (!(Len < Size)) Len = Size - 1;
             memcpy(Dst, Src, Len);
             Dst[Len] = '\0';
@@ -471,11 +471,11 @@ namespace Controller {
 
 SERVER_API unsigned int __cdecl Create(const char* dll_path, const char* instance_name,
                             const CreateParms* create_parms, PRIORITY priority) {
-    return ::Server_ControllerCreate(dll_path, instance_name, (void*)create_parms, (unsigned int)priority);
+    return Server_ControllerCreate(dll_path, instance_name, (void*)create_parms, (unsigned int)priority);
 }
 
 SERVER_API void __cdecl Destroy(unsigned int flid) {
-    ::Server_ControllerDestroy(flid);
+    Server_ControllerDestroy(flid);
 }
 
 } // namespace Controller

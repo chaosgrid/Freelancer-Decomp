@@ -205,7 +205,7 @@ char const* const SrvAsteroidSource = "E:\\FL\\Scratch\\Source\\Server\\Space\\S
 // FUN_06d03cf0 (cdecl); the same body is CopyBoundedString in server_characterfile.cpp.
 // SrvAsteroidSystem::load inlines the null arm itself.
 unsigned int SrvAsteroid_CopyBounded(char* Dst, unsigned int Size, char const* Src) {
-    unsigned int Length = static_cast<unsigned int>(strlen(Src));
+    unsigned int Length = (unsigned int)strlen(Src);
     if (!(Length < Size))
         Length = Size - 1;
     memcpy(Dst, Src, Length);
@@ -275,7 +275,7 @@ void SrvAsteroidSystem::load(const char* Path) {
                   SrvAsteroidSource, 0xa1, ZoneName);
         // Zone vtable +0x18, the shape id; retail discards the result. A null zone faults
         // here, as in retail.
-        static_cast<void>(Zone->Shape);
+        (void)Zone->Shape;
         Field->set_zone(Zone);
         Entry->load(FileName);
     }
@@ -361,7 +361,7 @@ void FSrvAsteroidField::load(char const* Path) {
     Reader.set_state(Start);
     Field->load(Reader, CubeSize);
     Field->FillDist = FillDist;
-    Field->EmptyFreq = static_cast<float>(EmptyFreq);
+    Field->EmptyFreq = (float)EmptyFreq;
 }
 
 // FUN_06d04480 (thiscall on the entry); callers SrvAsteroidSystem::update and FUN_06d03480.

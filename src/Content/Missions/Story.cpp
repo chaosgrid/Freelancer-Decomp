@@ -120,7 +120,7 @@ namespace
     // FUN_06ea6d00.
     void FStory::SetMissionChapter(unsigned int Chapter, unsigned int bAdvanceRank)
     {
-        MissionNum = static_cast<int>(Chapter);
+        MissionNum = (int)Chapter;
         FContentPlayerState* PlayerState = FindContentPlayerState(PlayerId);
         if (PlayerState != nullptr)
             PlayerState->SetMissionNumber(Chapter, bAdvanceRank);
@@ -134,10 +134,10 @@ namespace
         float AssetValue = 0.0f;
         pub::Player::InspectCash(PlayerId, Cash);
         pub::Player::GetAssetValue(PlayerId, AssetValue);
-        double const NewWorth = static_cast<double>(Cash) + static_cast<double>(AssetValue) +
-                                static_cast<double>(GStoryRankThresholds[Chapter]);
-        DeltaWorth = static_cast<float>(NewWorth);
-        pub::Player::SetMoneyNeededToNextRank(PlayerId, static_cast<int>(NewWorth));
+        double const NewWorth = (double)Cash + (double)AssetValue +
+                                (double)GStoryRankThresholds[Chapter];
+        DeltaWorth = (float)NewWorth;
+        pub::Player::SetMoneyNeededToNextRank(PlayerId, (int)NewWorth);
     }
 
     // Inlined in message 0x35 and event 1 / chapter 23.
@@ -145,7 +145,7 @@ namespace
     {
         bShipBought = true;
         int VibeHandle = -1;
-        unsigned int GroupId = 0xffffffffu;
+        unsigned int GroupId = 0xffffffff;
         pub::Player::GetRep(PlayerId, VibeHandle);
         pub::Reputation::GetReputationGroup(GroupId, "gd_bh_grp");
         pub::Reputation::SetReputation(VibeHandle, GroupId, -0.2f);
@@ -197,8 +197,8 @@ namespace
         float AssetValue = 0.0f;
         pub::Player::InspectCash(PlayerId, Cash);
         pub::Player::GetAssetValue(PlayerId, AssetValue);
-        double const CurrentWorth = static_cast<double>(Cash) + static_cast<double>(AssetValue);
-        if (CurrentWorth < static_cast<double>(DeltaWorth))
+        double const CurrentWorth = (double)Cash + (double)AssetValue;
+        if (CurrentWorth < (double)DeltaWorth)
             return;
 
         // The player's live mission controller (FUN_06f487c0).
@@ -335,7 +335,7 @@ namespace
         {
             fprintf(File, "%s = %s\n", "Mission", MissionName);
             fprintf(File, "%s = %d\n", "MissionNum", MissionNum);
-            fprintf(File, "%s = %f\n", "delta_worth", static_cast<double>(DeltaWorth));
+            fprintf(File, "%s = %f\n", "delta_worth", (double)DeltaWorth);
         }
         fprintf(File, "%s = %d\n", "debug", GStoryDebugFlag != 0 ? 1 : 0);
     }
@@ -384,7 +384,7 @@ namespace
                     FContentPlayerState* MissionPlayerState = FindContentPlayerState(PlayerId);
                     if (MissionPlayerState != nullptr)
                     {
-                        MissionPlayerState->SetMissionNumber(static_cast<unsigned int>(MissionNum), 0);
+                        MissionPlayerState->SetMissionNumber((unsigned int)MissionNum, 0);
                     }
                     if ((GStoryMissionController & GIdValueMask) != 0)
                     {
@@ -398,7 +398,7 @@ namespace
                 else if (Reader->is_value("delta_worth"))
                 {
                     DeltaWorth = Reader->get_value_float(0);
-                    pub::Player::SetMoneyNeededToNextRank(PlayerId, static_cast<int>(DeltaWorth));
+                    pub::Player::SetMoneyNeededToNextRank(PlayerId, (int)DeltaWorth);
                 }
                 else if (Reader->is_value("ship_bought"))
                 {

@@ -135,9 +135,9 @@ int FPatrolRoute::Update(std::list<FObjListDirective*>* Out)
             Vector const Destination =
                 static_cast<FObjListGotoVec*>(*Ship->GetActiveDirectiveSlot())->Op.Destination;
             Vector const& Point = Path->Points[NextPoint];
-            double const Dx = static_cast<double>(Destination.x) - Point.x;
-            double const Dy = static_cast<double>(Destination.y) - Point.y;
-            double const Dz = static_cast<double>(Destination.z) - Point.z;
+            double const Dx = (double)Destination.x - Point.x;
+            double const Dy = (double)Destination.y - Point.y;
+            double const Dz = (double)Destination.z - Point.z;
             bool const bReached = Dx * Dx <= 1.0 && Dy * Dy <= 1.0 && Dz * Dz <= 1.0;
             if (bReached)
             {
@@ -187,12 +187,12 @@ bool FPatrolRoute::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinat
     Vector const Point = Path->Points[NextPoint];
     Vector const ShipPosition = GetShipPosition(Ship);
     Vector Delta;                                                       // FUN_06eb7810
-    Delta.x = static_cast<float>(static_cast<double>(Point.x) - ShipPosition.x);
-    Delta.y = static_cast<float>(static_cast<double>(Point.y) - ShipPosition.y);
-    Delta.z = static_cast<float>(static_cast<double>(Point.z) - ShipPosition.z);
+    Delta.x = (float)((double)Point.x - ShipPosition.x);
+    Delta.y = (float)((double)Point.y - ShipPosition.y);
+    Delta.z = (float)((double)Point.z - ShipPosition.z);
     double const LengthSquared =
-        (static_cast<double>(Delta.y) * Delta.y + static_cast<double>(Delta.z) * Delta.z) +
-        static_cast<double>(Delta.x) * Delta.x;
+        ((double)Delta.y * Delta.y + (double)Delta.z * Delta.z) +
+        (double)Delta.x * Delta.x;
     if (!(LengthSquared > GGuideLaneEntryRangeSquared))
     {
         OutPosition = Point;
@@ -200,16 +200,16 @@ bool FPatrolRoute::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinat
     else
     {
         double const Inverse = 1.0 / std::sqrt(LengthSquared);         // DAT_06fb5810
-        float const Nx = static_cast<float>(Delta.x * Inverse);
-        float const Ny = static_cast<float>(Delta.y * Inverse);
-        float const Nz = static_cast<float>(Delta.z * Inverse);
-        float const Sz = static_cast<float>(static_cast<double>(Nz) * 10000.0);   // DAT_06fb8100
-        float const Sy = static_cast<float>(static_cast<double>(Ny) * 10000.0);
-        float const Sx = static_cast<float>(10000.0 * Nx);
+        float const Nx = (float)(Delta.x * Inverse);
+        float const Ny = (float)(Delta.y * Inverse);
+        float const Nz = (float)(Delta.z * Inverse);
+        float const Sz = (float)((double)Nz * 10000.0);   // DAT_06fb8100
+        float const Sy = (float)((double)Ny * 10000.0);
+        float const Sx = (float)(10000.0 * Nx);
         Vector const From = GetShipPosition(Ship);
-        OutPosition.x = static_cast<float>(static_cast<double>(Sx) + From.x);
-        OutPosition.y = static_cast<float>(static_cast<double>(Sy) + From.y);
-        OutPosition.z = static_cast<float>(static_cast<double>(Sz) + From.z);
+        OutPosition.x = (float)((double)Sx + From.x);
+        OutPosition.y = (float)((double)Sy + From.y);
+        OutPosition.z = (float)((double)Sz + From.z);
     }
 
     TRefHandle<FObjListDirective> Unused;
@@ -230,7 +230,7 @@ void FPatrolRoute::AdvancePoint()
 {
     if (NextPoint == EndPoint)
         return;
-    int const Count = static_cast<int>(Path->Points.size());
+    int const Count = (int)Path->Points.size();
     if (Direction == -1 && NextPoint == 0)
     {
         if (Path->bLoop)
@@ -262,7 +262,7 @@ int FPatrolRoute::GetPointsToGo() const
 {
     if (State != kPatrolRouteGoto && State != kPatrolRouteStart)
         return 0;
-    int const Count = static_cast<int>(Path->Points.size());
+    int const Count = (int)Path->Points.size();
     if (Direction > 0)
     {
         if (NextPoint <= EndPoint)
@@ -528,7 +528,7 @@ bool FCargoScanRoute::FindScanTarget()
         if (!(Attitude <= MaxAttitude))
             continue;
         // DAT_06fb4448 = 1/32768.
-        double const Roll = static_cast<double>(std::rand()) * (1.0 / 32768.0);
+        double const Roll = (double)std::rand() * (1.0 / 32768.0);
         if (!(Roll < ScanChance))
             continue;
 
@@ -608,7 +608,7 @@ int FCargoScanRoute::HandleEvent(pub::Controller::EMessage MsgId, void const* Pa
             unsigned int const Hold = Ship->GetCargoHoldSize();             // FUN_06f57150
             // Retail divides as integers, so only a full hold passes 0.7f (DAT_06fb8134).
             unsigned int const Ratio = Occupied / Hold;
-            if (static_cast<double>(Ratio) > 0.7f)
+            if ((double)Ratio > 0.7f)
                 State = ScanCollecting;
             break;
         }
@@ -643,7 +643,7 @@ int FCargoScanRoute::HandleEvent(pub::Controller::EMessage MsgId, void const* Pa
             break;
         if (CargoGoodId != Words[2])
             break;
-        if (Words[3] != static_cast<unsigned int>(CargoCount))
+        if (Words[3] != (unsigned int)CargoCount)
             break;
         State = ScanJettisoned;
         HandleEvent(EMessage::Heartbeat, nullptr);                      // slot 3
@@ -665,8 +665,8 @@ int FCargoScanRoute::HandleEvent(pub::Controller::EMessage MsgId, void const* Pa
             break;
         // Here the occupied space is rounded to float first and divided in floating point,
         // unlike LootAcquired.
-        float const Occupied = static_cast<float>(Ship->GetCargoSpaceOccupied());
-        double const Fill = static_cast<double>(Occupied) / static_cast<double>(Ship->GetCargoHoldSize());
+        float const Occupied = (float)Ship->GetCargoSpaceOccupied();
+        double const Fill = (double)Occupied / (double)Ship->GetCargoHoldSize();
         if (Fill > 0.7f)
         {
             State = ScanCollecting;
@@ -715,7 +715,7 @@ int FCargoScanRoute::HandleEvent(pub::Controller::EMessage MsgId, void const* Pa
             break;
         if (IsSameShipOrFormation(Ship, Taker))
             break;
-        int const Reason = static_cast<int>(Words[4]);
+        int const Reason = (int)Words[4];
         if (Reason >= 0 && Reason <= 2)
             QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, Taker, 0, 1);
         SetFormationAttitudes(Ship->GetSystem(), Ship->SpaceObjId, Taker, true, true, -1.0f);
@@ -794,7 +794,7 @@ void FCargoScanRoute::HandleTimer(float const* DeltaSeconds)
             TRefHandle<FObjListDirective> Directive;
             CreateObjListDirective(OBJLIST_TRAIL, &Directive.Pointer);
             FObjListTrail* Trail = static_cast<FObjListTrail*>(Directive.Pointer);
-            Trail->SetTarget(&TargetId, static_cast<float>(ScanRange));  // FUN_06f275b0
+            Trail->SetTarget(&TargetId, (float)ScanRange);  // FUN_06f275b0
             Trail->Op.Priority = 1;
             Directives.Items.push_back(Directive.Pointer);              // FUN_06f1e390
             Directive->AddRef();
@@ -808,11 +808,11 @@ void FCargoScanRoute::HandleTimer(float const* DeltaSeconds)
             Matrix Orientation;
             pub::SpaceObj::GetLocation(TargetId, TargetPosition, Orientation);
             Vector const ShipPosition = GetShipPosition(Ship);
-            double const Dx = static_cast<double>(ShipPosition.x) - TargetPosition.x;
-            double const Dy = static_cast<double>(ShipPosition.y) - TargetPosition.y;
-            double const Dz = static_cast<double>(ShipPosition.z) - TargetPosition.z;
+            double const Dx = (double)ShipPosition.x - TargetPosition.x;
+            double const Dy = (double)ShipPosition.y - TargetPosition.y;
+            double const Dz = (double)ShipPosition.z - TargetPosition.z;
             double const Distance = std::sqrt((Dx * Dx + Dz * Dz) + Dy * Dy);
-            if (!(static_cast<double>(ScanRange) > Distance))
+            if (!((double)ScanRange > Distance))
                 return;
             State = State == ScanClosingIn ? ScanInRange : ScanScanning;
             bStop = false;
@@ -897,7 +897,7 @@ void FCargoScanRoute::HandleTimer(float const* DeltaSeconds)
                 }
                 else if (Response >= 1 && Response <= 2)
                 {
-                    QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0, 0, static_cast<unsigned int>(Response));
+                    QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0, 0, (unsigned int)Response);
                     State = ScanHostile;
                 }
             }
@@ -919,10 +919,10 @@ void FCargoScanRoute::HandleTimer(float const* DeltaSeconds)
         case ScanWaitAnswer:
         {
             // 06f0d3a1. Retail truncates the unrounded sum (ftol) before the compare.
-            double const Sum = static_cast<double>(AnswerTimer) + *DeltaSeconds;
-            AnswerTimer = static_cast<float>(Sum);
-            int const Whole = static_cast<int>(Sum);
-            if (static_cast<double>(Whole) < 20.0)
+            double const Sum = (double)AnswerTimer + *DeltaSeconds;
+            AnswerTimer = (float)Sum;
+            int const Whole = (int)Sum;
+            if ((double)Whole < 20.0)
                 return;
             State = ScanHostile;
             bStop = false;
@@ -947,8 +947,8 @@ void FCargoScanRoute::HandleTimer(float const* DeltaSeconds)
             // 06f0d3df / 06f0d43d. The expiry test uses the unrounded difference.
             if (!(LootTimer > 0.0f))
                 break;
-            double const Left = static_cast<double>(LootTimer) - *DeltaSeconds;
-            LootTimer = static_cast<float>(Left);
+            double const Left = (double)LootTimer - *DeltaSeconds;
+            LootTimer = (float)Left;
             if (!(Left <= 0.0))
                 break;
             LootTimer = -1.0f;
@@ -1097,7 +1097,7 @@ void FPatrolGuide::Start()
             SwapTargets();
             std::vector<int> Points;
             Route->Path->GetObjectPointIndices(&TargetId2, &Points);   // FUN_06f37d30
-            int const Count = static_cast<int>(Points.size());
+            int const Count = (int)Points.size();
             Route->EndPoint = Points[(std::rand() * Count) / 32768];
             Route->State = kPatrolRouteStart;
             if (!Route->Path->bLoop)

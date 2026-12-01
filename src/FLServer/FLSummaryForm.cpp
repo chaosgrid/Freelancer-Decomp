@@ -28,12 +28,12 @@ namespace
 	{
 		SetRichEditText(Banner.m_hWnd, Text);
 		RECT Rect;
-		::GetWindowRect(Banner.m_hWnd, &Rect);
+		GetWindowRect(Banner.m_hWnd, &Rect);
 		Form->ScreenToClient(&Rect);
-		::InvalidateRect(Form->m_hWnd, &Rect, TRUE);
-		::InvalidateRect(Banner.m_hWnd, NULL, TRUE);
-		::UpdateWindow(Form->m_hWnd);
-		::UpdateWindow(Banner.m_hWnd);
+		InvalidateRect(Form->m_hWnd, &Rect, TRUE);
+		InvalidateRect(Banner.m_hWnd, NULL, TRUE);
+		UpdateWindow(Form->m_hWnd);
+		UpdateWindow(Banner.m_hWnd);
 	}
 }
 
@@ -204,21 +204,21 @@ void CFLSummaryForm::OnInitialUpdate()
 
 	// Background: a DIB pattern brush of bitmap 0x9f; a solid brush only when attaching the
 	// pattern brush fails.
-	HRSRC Resource = ::FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(0x9f), RT_BITMAP);
+	HRSRC Resource = FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(0x9f), RT_BITMAP);
 	if (Resource != NULL)
 	{
-		BackgroundResource = ::LoadResource(AfxGetResourceHandle(), Resource);
+		BackgroundResource = LoadResource(AfxGetResourceHandle(), Resource);
 		if (BackgroundResource != NULL)
 		{
-			BackgroundBits = ::LockResource(BackgroundResource);
+			BackgroundBits = LockResource(BackgroundResource);
 			if (BackgroundBits != NULL)
 			{
-				HBRUSH Brush = ::CreateDIBPatternBrushPt(BackgroundBits, DIB_RGB_COLORS);
+				HBRUSH Brush = CreateDIBPatternBrushPt(BackgroundBits, DIB_RGB_COLORS);
 				if (Brush != NULL)
 				{
 					if (!BackgroundBrush.Attach(Brush))
 					{
-						BackgroundBrush.Attach(::CreateSolidBrush(0x640a00));
+						BackgroundBrush.Attach(CreateSolidBrush(0x640a00));
 					}
 				}
 			}

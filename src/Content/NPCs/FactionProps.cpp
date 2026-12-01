@@ -173,15 +173,15 @@ namespace
     // sum and once on the stored float.
     float ClampFactionReputation(double Sum)
     {
-        double const Upper = static_cast<double>(1.0f) - 0.1;
-        double const Lower = static_cast<double>(-1.0f) + 0.1;
-        float const SumF = static_cast<float>(Sum);
+        double const Upper = (double)1.0f - 0.1;
+        double const Lower = (double)(-1.0f) + 0.1;
+        float const SumF = (float)Sum;
 
-        double const Candidate = (Upper < Sum) ? Upper : static_cast<double>(SumF);
+        double const Candidate = (Upper < Sum) ? Upper : (double)SumF;
         if (Candidate <= Lower)
-            return static_cast<float>(Lower);
-        if (Upper < static_cast<double>(SumF))
-            return static_cast<float>(Upper);
+            return (float)Lower;
+        if (Upper < (double)SumF)
+            return (float)Upper;
         return SumF;
     }
 }
@@ -231,7 +231,7 @@ bool FFactionProps::PickSpaceCostume(int Gender, Costume* Out) const
     if (Matches.empty())
         return false;
 
-    int const MatchCount = static_cast<int>(Matches.size());
+    int const MatchCount = (int)Matches.size();
     int const Pick = (rand() * MatchCount) / 32768;
     Costume const& Source = SpaceCostumes[Matches[Pick]];
     Out->PartIds[0] = Source.PartIds[0];
@@ -239,7 +239,7 @@ bool FFactionProps::PickSpaceCostume(int Gender, Costume* Out) const
     Out->PartIds[2] = Source.PartIds[2];
     Out->PartIds[3] = Source.PartIds[3];
     Out->AccessoryCount = Source.AccessoryCount;
-    for (int Accessory = 0; Accessory < static_cast<int>(Out->AccessoryCount); ++Accessory)
+    for (int Accessory = 0; Accessory < (int)Out->AccessoryCount; ++Accessory)
         Out->AccessoryIds[Accessory] = Source.AccessoryIds[Accessory];
     return true;
 }
@@ -252,7 +252,7 @@ bool FFactionProps::PickVoice(unsigned int Roles, unsigned int* Out) const
     while (!Candidates.empty())
     {
         // One candidate draws index 0 without calling rand().
-        int const Count = static_cast<int>(Candidates.size());
+        int const Count = (int)Candidates.size();
         int Pick = 0;
         if (Count != 1)
             Pick = (rand() * Count) / 32768;
@@ -283,8 +283,8 @@ bool FFactionProps::PickGender(int* Out) const
         return false;
 
     // Unsigned compare.
-    int const Count = static_cast<int>(Voices.size());
-    unsigned int const Draw = static_cast<unsigned int>((rand() * Count) / 32768);
+    int const Count = (int)Voices.size();
+    unsigned int const Draw = (unsigned int)((rand() * Count) / 32768);
     *Out = (Draw < MaleCount) ? 1 : 2;
     return true;
 }
@@ -314,14 +314,14 @@ void FFactionNameList::AddRange(INI_Reader* Reader)
 int FFactionNameList::GetName(unsigned int Index) const
 {
     std::vector<FFactionNameRange>::const_iterator Range = Ranges.begin();
-    unsigned int Size = static_cast<unsigned int>(Range->Last - Range->First + 1);
+    unsigned int Size = (unsigned int)(Range->Last - Range->First + 1);
     while (Size <= Index)
     {
         Index -= Size;
         ++Range;
-        Size = static_cast<unsigned int>(Range->Last - Range->First + 1);
+        Size = (unsigned int)(Range->Last - Range->First + 1);
     }
-    return Range->First + static_cast<int>(Index);
+    return Range->First + (int)Index;
 }
 
 // FUN_06f4f050.
@@ -389,7 +389,7 @@ bool FFactionNames::ReadIniValue(INI_Reader* Reader)
         return false;
 
     for (int Index = 0; Index < 3; ++Index)
-        RankDesig[Index] = static_cast<unsigned int>(Reader->get_value_int(Index));
+        RankDesig[Index] = (unsigned int)Reader->get_value_int(Index);
     RankThreshold[0] = Reader->get_value_int(3);
     RankThreshold[1] = Reader->get_value_int(4);
     return false;
@@ -434,8 +434,8 @@ bool FFactionNames::PickPilotName(int* OutFirst, int* OutLast, int Gender, bool 
     bool bResult;
 
     // Unsigned compare of the use count with the pair count.
-    if (static_cast<unsigned int>(PilotNameUses.size()) <
-        static_cast<unsigned int>(LastCount * FirstCount))
+    if ((unsigned int)PilotNameUses.size() <
+        (unsigned int)(LastCount * FirstCount))
     {
         if (OutFirst != nullptr && OutLast != nullptr)
         {
@@ -449,13 +449,13 @@ bool FFactionNames::PickPilotName(int* OutFirst, int* OutLast, int Gender, bool 
                 for (;;)
                 {
                     First = FirstNames->GetName(
-                        static_cast<unsigned int>((FirstStart + Outer) % FirstCount));
+                        (unsigned int)((FirstStart + Outer) % FirstCount));
                     int Inner = 0;
                     int const LastStart = FactionRandIndex(LastCount);
                     for (;;)
                     {
                         Last = LastNames.GetName(
-                            static_cast<unsigned int>((LastStart + Inner) % LastCount));
+                            (unsigned int)((LastStart + Inner) % LastCount));
                         if (FindPairUse(&PilotNameUses, First, Last) == PilotNameUses.end())
                             break;
                         int const Previous = Inner;
@@ -480,7 +480,7 @@ bool FFactionNames::PickPilotName(int* OutFirst, int* OutLast, int Gender, bool 
             int const Start = FactionRandIndex(LastCount);
             for (;;)
             {
-                Last = LastNames.GetName(static_cast<unsigned int>((Start + Inner) % LastCount));
+                Last = LastNames.GetName((unsigned int)((Start + Inner) % LastCount));
                 if (FindPairUse(&PilotNameUses, 1, Last) == PilotNameUses.end())
                     break;
                 int const Previous = Inner;
@@ -500,7 +500,7 @@ bool FFactionNames::PickPilotName(int* OutFirst, int* OutLast, int Gender, bool 
             for (;;)
             {
                 First = FirstNames->GetName(
-                    static_cast<unsigned int>((Start + Inner) % LastCount));
+                    (unsigned int)((Start + Inner) % LastCount));
                 if (FindPairUse(&PilotNameUses, First, 1) == PilotNameUses.end())
                     break;
                 int const Previous = Inner;
@@ -515,11 +515,11 @@ bool FFactionNames::PickPilotName(int* OutFirst, int* OutLast, int Gender, bool 
     {
         // Every pair is in use.
         if (OutFirst != nullptr)
-            First = FirstNames->GetName(static_cast<unsigned int>(FactionRandIndex(FirstCount)));
+            First = FirstNames->GetName((unsigned int)FactionRandIndex(FirstCount));
         else
             First = 1;
         if (OutLast != nullptr)
-            Last = LastNames.GetName(static_cast<unsigned int>(FactionRandIndex(LastCount)));
+            Last = LastNames.GetName((unsigned int)FactionRandIndex(LastCount));
         else
             First = 1;                                      // retail writes First, not Last
         bResult = false;
@@ -539,7 +539,7 @@ bool FFactionNames::PickFormationDesig(int* OutDesig, int* OutNumber, bool bRese
 {
     int const Count = FormationDesigs.Count;
 
-    if (static_cast<unsigned int>(FormationDesigUses.size()) < static_cast<unsigned int>(Count * 20))
+    if ((unsigned int)FormationDesigUses.size() < (unsigned int)(Count * 20))
     {
         // Same walk (and quirk) as the pilot names, 20 numbers per designation.
         int Outer = 0;
@@ -548,7 +548,7 @@ bool FFactionNames::PickFormationDesig(int* OutDesig, int* OutNumber, bool bRese
         {
             for (;;)
             {
-                *OutDesig = FormationDesigs.GetName(static_cast<unsigned int>((Start + Outer) % Count));
+                *OutDesig = FormationDesigs.GetName((unsigned int)((Start + Outer) % Count));
                 int Inner = 0;
                 int const NumberStart = (rand() * 20) / 32768;
                 for (;;)
@@ -574,7 +574,7 @@ bool FFactionNames::PickFormationDesig(int* OutDesig, int* OutNumber, bool bRese
         return true;
     }
 
-    *OutDesig = FormationDesigs.GetName(static_cast<unsigned int>(FactionRandIndex(Count)));
+    *OutDesig = FormationDesigs.GetName((unsigned int)FactionRandIndex(Count));
     int const Number = (rand() * 20) / 32768;
     *OutNumber = Number;
     if (bReserve)
@@ -588,13 +588,13 @@ bool FFactionNames::PickLargeShipName(int* OutName, bool bReserve)
     int const Count = LargeShipNames.Count;
     int Name;
 
-    if (static_cast<unsigned int>(LargeShipNameUses.size()) < static_cast<unsigned int>(Count))
+    if ((unsigned int)LargeShipNameUses.size() < (unsigned int)Count)
     {
         // The first free name from a random start.
         int Draw = FactionRandIndex(Count);
         for (;;)
         {
-            Name = LargeShipNames.GetName(static_cast<unsigned int>(Draw % Count));
+            Name = LargeShipNames.GetName((unsigned int)(Draw % Count));
             ++Draw;
             if (FindNameUse(&LargeShipNameUses, Name) == LargeShipNameUses.end())
                 break;
@@ -605,7 +605,7 @@ bool FFactionNames::PickLargeShipName(int* OutName, bool bReserve)
         return true;
     }
 
-    Name = LargeShipNames.GetName(static_cast<unsigned int>(FactionRandIndex(Count)));
+    Name = LargeShipNames.GetName((unsigned int)FactionRandIndex(Count));
     if (bReserve)
         AddNameUse(&LargeShipNameUses, Name);
     *OutName = Name;
@@ -828,7 +828,7 @@ void __cdecl LoadFactionProps(INI_Reader* Reader)
                 (Props.Legality == FactionLegalityLawful) ? 0x4074u : 0x4075u;
             Names.NameIds[7] = LegalityId;
             Names.NameIds[3] = LegalityId;
-            Names.NameIds[2] = 0x4076u;
+            Names.NameIds[2] = 0x4076;
             Names.NameIds[4] = LegalityId;
         }
 
@@ -853,7 +853,7 @@ void __cdecl LoadFactionGoods(INI_Reader* Reader)
             continue;
 
         FFactionProps* Props = nullptr;
-        unsigned int Group = 0xFFFFFFFFu;
+        unsigned int Group = 0xFFFFFFFF;
         while (Reader->read_value())
         {
             if (Reader->is_value("faction"))
@@ -901,8 +901,8 @@ void __cdecl LoadFactionEmpathy(char const* RelativePath)
         Empathy.EventRates[1] = 0.0f;
         Empathy.EventRates[2] = 0.0f;
         Empathy.EventRates[3] = 0.0f;
-        Empathy.EmpathyRates.reserve(static_cast<unsigned int>(Counter.Count));
-        unsigned int Group = 0xFFFFFFFFu;
+        Empathy.EmpathyRates.reserve((unsigned int)Counter.Count);
+        unsigned int Group = 0xFFFFFFFF;
 
         while (Reader.read_value())
         {
@@ -997,14 +997,14 @@ void __cdecl ApplyFactionReputationChange(int VibeHandle, float Delta, unsigned 
     // x87: unordered does not return.
     if (Delta == 0.0f)
         return;
-    if (Group == 0xFFFFFFFFu)
+    if (Group == 0xFFFFFFFF)
         return;
 
     // The out value is zeroed once; later reads reuse it.
     float Reputation = 0.0f;
     pub::Reputation::GetReputation(VibeHandle, Group, Reputation);
-    float Clamped = ClampFactionReputation(static_cast<double>(Reputation) +
-                                           static_cast<double>(Delta));
+    float Clamped = ClampFactionReputation((double)Reputation +
+                                           (double)Delta);
     pub::Reputation::SetReputation(VibeHandle, Group, Clamped);
 
     if (!bEmpathy)
@@ -1017,8 +1017,8 @@ void __cdecl ApplyFactionReputationChange(int VibeHandle, float Delta, unsigned 
          It != Entry->second.EmpathyRates.end(); ++It)
     {
         pub::Reputation::GetReputation(VibeHandle, It->Group, Reputation);
-        double const Sum = static_cast<double>(Delta) * static_cast<double>(It->Rate) +
-                           static_cast<double>(Reputation);
+        double const Sum = (double)Delta * (double)It->Rate +
+                           (double)Reputation;
         Clamped = ClampFactionReputation(Sum);
         pub::Reputation::SetReputation(VibeHandle, It->Group, Clamped);
     }
@@ -1043,7 +1043,7 @@ void __cdecl GetFactionHostileGroups(unsigned int Group, unsigned int* Out, unsi
         }
         else
         {
-            Out[Index] = 0xFFFFFFFFu;
+            Out[Index] = 0xFFFFFFFF;
         }
     }
 }

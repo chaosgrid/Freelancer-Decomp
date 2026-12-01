@@ -287,7 +287,7 @@ namespace
                 // Signed stage bounds.
                 if (std::find(Item->Bases.begin(), Item->Bases.end(), BaseId) == Item->Bases.end())
                     continue;
-                int const Stage = static_cast<int>(State->MissionNumber);
+                int const Stage = (int)State->MissionNumber;
                 if (Stage < Item->FromStage || Stage > Item->ToStage)
                     continue;
                 Item->Desc.BaseId = BaseId;
@@ -353,7 +353,7 @@ namespace
                 StartRoomCharacterScripts(State);
                 break;
             }
-            State->AddRumor(static_cast<unsigned int>(Character->Offer.Rumor->Ids[0]));
+            State->AddRumor((unsigned int)Character->Offer.Rumor->Ids[0]);
             // {player, role} to controller 0 (DAT_06fb4554, a constant 0).
             struct FRumorToldMsg
             {
@@ -456,7 +456,7 @@ namespace
                         continue;
                     if (It->Offer.Accept(State, &*It))                        // FUN_06ea8d50
                     {
-                        It->SetBehavior(0xffffffffu);                          // FUN_06ea7ce0
+                        It->SetBehavior(0xffffffff);                          // FUN_06ea7ce0
                         FBarOffer NoOffer;
                         It->SetOffer(&NoOffer);
                     }

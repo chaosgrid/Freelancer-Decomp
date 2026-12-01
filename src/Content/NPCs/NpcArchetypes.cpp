@@ -149,7 +149,7 @@ FNpcCharacterDesc::FNpcCharacterDesc()
     Appearance.AccessoryCount = 0;
     Voice = 0;
     IndividualName = 0;
-    Affiliation = 0xFFFFFFFFu;
+    Affiliation = 0xFFFFFFFF;
     Nickname.clear();
 }
 
@@ -332,7 +332,7 @@ bool __cdecl RollNpcNameValue(FmtStr const* /*First*/, FmtStr const* /*Second*/,
 // FUN_06f31430.
 FMsnNpc::FMsnNpc()
 {
-    Affiliation = 0xFFFFFFFFu;
+    Affiliation = 0xFFFFFFFF;
     IndividualName = 0;
     NpcShipArch.clear();
     Field_0x0C.clear();

@@ -183,10 +183,10 @@ static void SendShipTargets(unsigned int PlayerId, CShip* Ship)
         XSetTarget Msg;
         Msg.ObjectId = Ship->Id;                 // CShip+0xb0
         Msg.SubObjId = SUBOBJ_ID_NONE;
-        Msg.Pad_0x06 = 0u;
+        Msg.Pad_0x06 = 0;
         Msg.TargetObjectId = Target->get_id();
         Msg.TargetSubObjId = SubTarget;
-        Msg.Pad_0x0e = 0u;
+        Msg.Pad_0x0e = 0;
         g_pClientInterface->SendCommonSetTarget(PlayerId, Msg);
     }
 
@@ -210,10 +210,10 @@ static void SendShipTargets(unsigned int PlayerId, CShip* Ship)
         // CShip+0xb0 -- the same ship id.
         Msg.ObjectId = Ship->Id;
         Msg.SubObjId = Gun->Id;                  // CEquip+0x08
-        Msg.Pad_0x06 = 0u;
+        Msg.Pad_0x06 = 0;
         Msg.TargetObjectId = GunTarget->Id;
         Msg.TargetSubObjId = GunSub;
-        Msg.Pad_0x0e = 0u;
+        Msg.Pad_0x0e = 0;
         g_pClientInterface->SendCommonSetTarget(PlayerId, Msg);
     }
 }
@@ -296,7 +296,7 @@ void Observer::update(double Dt)
         // (0x503), CounterMeasure (0x17), Mine (0xf), Guided (0xa7).
         CObject* const Raw = (Obj != nullptr) ? Obj->cobj() : nullptr;
         unsigned int const Cls =
-            (Raw != nullptr) ? static_cast<unsigned int>(Raw->ObjectClass) : 0u;
+            (Raw != nullptr) ? (unsigned int)Raw->ObjectClass : 0;
         bool const bIsLoot = (Raw != nullptr) && (Cls & CObject::ClassLoot) == CObject::ClassLoot;
         bool const bIsShip = (Raw != nullptr) && (Cls & CObject::ClassShip) == CObject::ClassShip;
         bool const bIsCounter = (Raw != nullptr) && (Cls & CObject::ClassCounterMeasure) == CObject::ClassCounterMeasure;
@@ -310,13 +310,13 @@ void Observer::update(double Dt)
             // overwrites +0x45 and the caller +0x46.
             CLoot* const Loot = static_cast<CLoot*>(Raw);
             FServerLootDesc Desc;
-            Desc.LootId = 0u;
-            Desc.ContentsNickname = 0u;
+            Desc.LootId = 0;
+            Desc.ContentsNickname = 0;
             Desc.ContentsHitPts = 0.0f;
-            Desc.Units = 0u;
-            Desc.ContainerNickname = 0u;
+            Desc.Units = 0;
+            Desc.ContainerNickname = 0;
             Desc.HitPts = 0.0f;
-            Desc.NameOverride = 0u;
+            Desc.NameOverride = 0;
             Desc.Field_0x44 = 1;
             Desc.bTemporary = 0;
             Desc.bMarkedBy = 0;
@@ -324,11 +324,11 @@ void Observer::update(double Dt)
             ServerLootDesc_Fill(&Desc, Loot);
             // The first of two is_marked_by calls lands in the record.
             Desc.bMarkedBy =
-                static_cast<unsigned char>(Obj->is_marked_by(PlayerId) ? 1 : 0);
+                (unsigned char)(Obj->is_marked_by(PlayerId) ? 1 : 0);
 
             FServerCreateLootRequest Req;
             Req.OwnerId = Loot->OwnerId;    // CLoot+0xe4
-            Req.Kind = 5u;
+            Req.Kind = 5;
             Req.Items = &Desc;
             Req.Count = 1;
             Req.Pad0a[0] = 0;
@@ -338,8 +338,8 @@ void Observer::update(double Dt)
             Req.Pad11[2] = 0;
             // Retail calls is_marked_by a second time with the same argument.
             Req.bMarkedBy =
-                static_cast<unsigned char>(Obj->is_marked_by(PlayerId) ? 1 : 0);
-            Req.bTemporary = static_cast<unsigned char>(Loot->bTemporary ? 1 : 0);
+                (unsigned char)(Obj->is_marked_by(PlayerId) ? 1 : 0);
+            Req.bTemporary = (unsigned char)(Loot->bTemporary ? 1 : 0);
 
             g_pClientInterface->SendServerCreateLoot(PlayerId, Req);
         } else if (bIsShip) {
@@ -354,7 +354,7 @@ void Observer::update(double Dt)
             Info.VibeOtherGroupId = Players[PlayerId].rep_vibe;
             // Record +0xa8 (FUN_06cef450).
             Info.bMarkedBy =
-                static_cast<unsigned char>(Obj->is_marked_by(PlayerId) ? 1 : 0);
+                (unsigned char)(Obj->is_marked_by(PlayerId) ? 1 : 0);
 
             g_pClientInterface->SendServerCreateShip(PlayerId, Info);
 
@@ -365,15 +365,15 @@ void Observer::update(double Dt)
             // +0x00..+0x08, writes SUBOBJ_ID_NONE at +0x0c and zero-constructs Vectors at
             // +0x10, +0x2c and +0x38 (the last is how +0x38 is known to be a Vector).
             FServerCreateProjectileInfo Info;
-            Info.ObjId = 0u;
-            Info.ArchetypeNickname = 0u;
-            Info.OwnerId = 0u;
+            Info.ObjId = 0;
+            Info.ArchetypeNickname = 0;
+            Info.OwnerId = 0;
             Info.SubObjId = SUBOBJ_ID_NONE;
-            Info.Pad0e = 0u;
+            Info.Pad0e = 0;
             Info.Position = {0.0f, 0.0f, 0.0f};
             Info.Velocity = {0.0f, 0.0f, 0.0f};
             Info.AngularVelocity = {0.0f, 0.0f, 0.0f};
-            Info.OwnerPlayer = 0u;
+            Info.OwnerPlayer = 0;
             ServerCreateProjectileInfo_Fill(&Info, static_cast<CProjectile*>(Raw));
 
             // SendServerCreateCounter and SendServerCreateGuided take the player id by
@@ -384,15 +384,15 @@ void Observer::update(double Dt)
             // CREATEMINE, IClient +0x0c4: the same preparation and builder (FUN_06d07c80)
             // as the countermeasure, but a by-value player id.
             FServerCreateProjectileInfo Info;
-            Info.ObjId = 0u;
-            Info.ArchetypeNickname = 0u;
-            Info.OwnerId = 0u;
+            Info.ObjId = 0;
+            Info.ArchetypeNickname = 0;
+            Info.OwnerId = 0;
             Info.SubObjId = SUBOBJ_ID_NONE;
-            Info.Pad0e = 0u;
+            Info.Pad0e = 0;
             Info.Position = {0.0f, 0.0f, 0.0f};
             Info.Velocity = {0.0f, 0.0f, 0.0f};
             Info.AngularVelocity = {0.0f, 0.0f, 0.0f};
-            Info.OwnerPlayer = 0u;
+            Info.OwnerPlayer = 0;
             ServerCreateProjectileInfo_Fill(&Info, static_cast<CProjectile*>(Raw));
 
             g_pClientInterface->SendServerCreateMine(PlayerId, Info);
@@ -402,8 +402,8 @@ void Observer::update(double Dt)
             // two 2-byte pads, which the port zeroes.
             CGuided* const Guided = static_cast<CGuided*>(Raw);
             FServerCreateGuidedInfo Info;
-            Info.Pad26 = 0u;
-            Info.Pad36 = 0u;
+            Info.Pad26 = 0;
+            Info.Pad36 = 0;
             ServerCreateGuidedInfo_Fill(&Info, Guided);
 
             // By-reference player id, as for CREATECOUNTER.
@@ -416,10 +416,10 @@ void Observer::update(double Dt)
                 XSetTarget Msg;
                 Msg.ObjectId = Guided->Id;
                 Msg.SubObjId = SUBOBJ_ID_NONE;
-                Msg.Pad_0x06 = 0u;
+                Msg.Pad_0x06 = 0;
                 Msg.TargetObjectId = Target->get_id();
                 Msg.TargetSubObjId = Guided->SubTarget;
-                Msg.Pad_0x0e = 0u;
+                Msg.Pad_0x0e = 0;
                 // By-value player id here.
                 g_pClientInterface->SendCommonSetTarget(PlayerId, Msg);
             }
@@ -449,10 +449,10 @@ void Observer::update(double Dt)
             // Clearing the flag lets the next frame's phase 2 create it again.
             ServerDestroyObjectInfo Msg;
             Msg.objectID = Obj->get_id();
-            Msg.destroyType = 0u;               // retail stores a dword 0 at +0x04
-            Msg.Pad_0x05[0] = 0u;
-            Msg.Pad_0x05[1] = 0u;
-            Msg.Pad_0x05[2] = 0u;
+            Msg.destroyType = 0;               // retail stores a dword 0 at +0x04
+            Msg.Pad_0x05[0] = 0;
+            Msg.Pad_0x05[1] = 0;
+            Msg.Pad_0x05[2] = 0;
             g_pClientInterface->SendServerDestroyObject(PlayerId, Msg);
             Record->bCreatedOnClient = false;
             continue;
@@ -465,7 +465,7 @@ void Observer::update(double Dt)
         // Only unowned objects are resynced. Retail reads +0xb4 through the CSimple
         // narrowing even when it is null (.text:06cf5d15); the port does the same.
         unsigned int const OwnerPlayer = Obj->csimple()->OwnerPlayer;
-        if (OwnerPlayer != 0u)
+        if (OwnerPlayer != 0)
             continue;
 
         // Retail tests for exactly 1.
@@ -506,15 +506,15 @@ void Observer::update(double Dt)
         CommonUpdateObjectInfo Msg;
         Msg.objectID = Obj->get_id();
         Msg.throttle = 0.0f;         // the non-ship default
-        Msg.Pad_0x29[0] = 0u;
-        Msg.Pad_0x29[1] = 0u;
-        Msg.Pad_0x29[2] = 0u;
+        Msg.Pad_0x29[0] = 0;
+        Msg.Pad_0x29[1] = 0;
+        Msg.Pad_0x29[2] = 0;
         Msg.orientation = Orient;
         Msg.position = Position;
         // The observer clock crosses the wire narrowed to a float.
-        Msg.timestamp = static_cast<float>(ElapsedTime);
+        Msg.timestamp = (float)ElapsedTime;
         // Only the ship path replaces this.
-        Msg.state = 0xffu;
+        Msg.state = 0xff;
 
         CObject* const Raw = Obj->cobj();
         CShip* const Ship = ObjectCast<CShip>(Raw, CObject::ClassShip);
@@ -522,7 +522,7 @@ void Observer::update(double Dt)
             Msg.throttle = Ship->Throttle;   // CShip+0x29c
             // get_behavior_id (vt+0x148), stored as a byte.
             Msg.state =
-                static_cast<unsigned char>(Obj->get_behavior_id());
+                (unsigned char)Obj->get_behavior_id();
         }
 
         g_pClientInterface->SendCommonUpdateObject(PlayerId, Msg);
@@ -570,8 +570,8 @@ void Observer::update(double Dt)
         // Retail's DmgCauseToString returns "???" for every cause (.text:062bbce0); the
         // enumerator name is the port's (common_misc.h).
         Damage.set_cause(DamageCause::InitialSync);
-        Damage.set_inflictor_id(0u);
-        Damage.set_inflictor_owner_player(0u);
+        Damage.set_inflictor_id(0);
+        Damage.set_inflictor_owner_player(0);
 
         // vt+0x1a8; the pushed 0x40000000 is the float 2.0f, not a bitmask (see
         // GameObject::get_damage_list in server_gameobject.h).
@@ -707,7 +707,7 @@ void StarSystem::damage_object(GameObject* Obj, DamageList* Damage)
             if (It->Fate != DamageEntry::SubObjFate::None)
                 Reduced.Entries.push_back(*It);
         }
-        Reduced.Count = static_cast<int>(Reduced.Entries.size());
+        Reduced.Count = (int)Reduced.Entries.size();
     }
 
     // Fan out over StarSystem::PlayerListHead (+0xc); each node's Observer is
@@ -755,7 +755,7 @@ void Observer::send_object_update(CommonUpdateObjectInfo const* Rec)
             ::g_pClientInterface->SendCommonUpdateObject(PlayerId, *Rec);
 
         Tracked->Simulation.RemoteUpdate(Rec->position, Rec->orientation,
-                                         static_cast<double>(Rec->timestamp));
+                                         (double)Rec->timestamp);
         return;
     }
 }
@@ -836,7 +836,7 @@ void Observer::send_remote_cargo_update(GameObject* Obj)
     CObject const* const Cobj = Obj->cobject();
     CShip const* Ship = ObjectCast<CShip>(Cobj, CObject::ClassShip);
     Ship->get_equip_desc_list(Items);
-    g_pClientInterface->SendServerRemoteObjectCargoUpdate(PlayerId, Ship->Id, Items, 1u);
+    g_pClientInterface->SendServerRemoteObjectCargoUpdate(PlayerId, Ship->Id, Items, 1);
 }
 
 // The mask FUN_06cf6820's third exit tests get_type_bits against: every OBJECT_TYPE bit
@@ -858,10 +858,10 @@ bool Observer::on_object_destroyed(GameObject* Obj, int Kind)
     ServerDestroyObjectInfo Wire;
     Wire.objectID = Obj->get_id();
     unsigned int const KindDword = (unsigned int)Kind;
-    Wire.destroyType = static_cast<unsigned char>(KindDword & 0xffu);
-    Wire.Pad_0x05[0] = static_cast<unsigned char>((KindDword >> 8) & 0xffu);
-    Wire.Pad_0x05[1] = static_cast<unsigned char>((KindDword >> 16) & 0xffu);
-    Wire.Pad_0x05[2] = static_cast<unsigned char>((KindDword >> 24) & 0xffu);
+    Wire.destroyType = (unsigned char)(KindDword & 0xff);
+    Wire.Pad_0x05[0] = (unsigned char)((KindDword >> 8) & 0xff);
+    Wire.Pad_0x05[1] = (unsigned char)((KindDword >> 16) & 0xff);
+    Wire.Pad_0x05[2] = (unsigned char)((KindDword >> 24) & 0xff);
 
     SystemTrackedNode* const Node = find_by_id(Wire.objectID);
 

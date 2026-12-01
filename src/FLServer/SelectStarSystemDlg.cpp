@@ -94,7 +94,7 @@ void CSelectStarSystemDlg::OnMeasureItem(int IDCtl, LPMEASUREITEMSTRUCT MeasureI
 		return;
 	}
 	CDC MeasureDC;
-	MeasureDC.Attach(::CreateCompatibleDC(nullptr));
+	MeasureDC.Attach(CreateCompatibleDC(nullptr));
 	CFont* OldFont = MeasureDC.SelectObject(&SystemList.RegularFont);
 	TEXTMETRICA Metrics;
 	MeasureDC.GetTextMetrics(&Metrics);

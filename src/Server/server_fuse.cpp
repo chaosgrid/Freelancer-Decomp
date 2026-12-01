@@ -45,9 +45,9 @@ void InitFuseDamageList(DamageList& Damage, EqObj* Owner, unsigned SourceId)
 // Low). x87: evaluated in double, stored as a float.
 float RandomBetween(int Roll, float Low, float High)
 {
-    double const Scaled = static_cast<double>(Roll) * (1.0 / 32768.0);
-    return static_cast<float>(Scaled * (static_cast<double>(High) - static_cast<double>(Low)) +
-                              static_cast<double>(Low));
+    double const Scaled = (double)Roll * (1.0 / 32768.0);
+    return (float)(Scaled * ((double)High - (double)Low) +
+                              (double)Low);
 }
 } // namespace
 
@@ -325,7 +325,7 @@ void DamageRootAction::Trigger(unsigned SourceId, unsigned short SubObjId)
     {
         DamageList Damage;
         InitFuseDamageList(Damage, Owner, SourceId);
-        Owner->inflict_hull_damage(static_cast<float>(Hitpoints), bCanKill, Damage);
+        Owner->inflict_hull_damage((float)Hitpoints, bCanKill, Damage);
         Owner->apply_damage_list(Damage);
     }
     FuseAction::Trigger(SourceId, SubObjId);
@@ -430,7 +430,7 @@ void DestroyGroupAction::Trigger(unsigned SourceId, unsigned short SubObjId)
             DamageList Damage;
             InitFuseDamageList(Damage, Owner, SourceId);
             Owner->destroy_group_by_name(GroupName.Value,
-                                         static_cast<DamageEntry::SubObjFate>(Fate), Damage);
+                                         (DamageEntry::SubObjFate)Fate, Damage);
             Owner->apply_damage_list(Damage);
         }
     }
@@ -501,7 +501,7 @@ void DamageGroupAction::Trigger(unsigned SourceId, unsigned short SubObjId)
     {
         DamageList Damage;
         InitFuseDamageList(Damage, Owner, SourceId);
-        Owner->inflict_group_damage(GroupName.Value, static_cast<float>(Hitpoints), bCanKill,
+        Owner->inflict_group_damage(GroupName.Value, (float)Hitpoints, bCanKill,
                                     Damage);
         Owner->apply_damage_list(Damage);
     }
@@ -616,7 +616,7 @@ void DestroyHardpointAttachmentAction::Trigger(unsigned SourceId, unsigned short
             DamageList Damage;
             InitFuseDamageList(Damage, Owner, SourceId);
             Owner->destroy_equip_by_hardpoint(Hardpoint.Value,
-                                              static_cast<DamageEntry::SubObjFate>(Fate), Damage);
+                                              (DamageEntry::SubObjFate)Fate, Damage);
             Owner->apply_damage_list(Damage);
         }
     }
@@ -688,7 +688,7 @@ void DamageHardpointAttachmentAction::Trigger(unsigned SourceId, unsigned short 
     {
         DamageList Damage;
         InitFuseDamageList(Damage, Owner, SourceId);
-        Owner->inflict_equip_damage(Hardpoint.Value, static_cast<float>(Hitpoints), bCanKill,
+        Owner->inflict_equip_damage(Hardpoint.Value, (float)Hitpoints, bCanKill,
                                     Damage);
         Owner->apply_damage_list(Damage);
     }
@@ -785,9 +785,9 @@ void ImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
 
                 // x87: a float sum rounded from the 53-bit register equals the plain float sum.
                 Vector BlastPos;
-                BlastPos.x = static_cast<float>(static_cast<double>(Offset.x) + HpInfo.Position.x);
-                BlastPos.y = static_cast<float>(static_cast<double>(Offset.y) + HpInfo.Position.y);
-                BlastPos.z = static_cast<float>(static_cast<double>(Offset.z) + HpInfo.Position.z);
+                BlastPos.x = (float)((double)Offset.x + HpInfo.Position.x);
+                BlastPos.y = (float)((double)Offset.y + HpInfo.Position.y);
+                BlastPos.z = (float)((double)Offset.z + HpInfo.Position.z);
 
                 // A stack explosion archetype named "FuseImpulse".
                 Archetype::Explosion Blast(ID_String{CreateID("FuseImpulse")});

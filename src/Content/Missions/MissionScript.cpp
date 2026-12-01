@@ -239,7 +239,7 @@ void FTrigger::Load(INI_Reader* Reader)
     while (Reader->read_value())
     {
         bool bMatched = false;
-        for (int Index = 0; Index < static_cast<int>(sizeof(GCndFactory) / sizeof(GCndFactory[0]));
+        for (int Index = 0; Index < (int)(sizeof(GCndFactory) / sizeof(GCndFactory[0]));
              ++Index)
         {
             FCndFactoryEntry const& Entry = GCndFactory[Index];
@@ -256,7 +256,7 @@ void FTrigger::Load(INI_Reader* Reader)
         }
         if (bMatched)
             continue;
-        for (int Index = 0; Index < static_cast<int>(sizeof(GActFactory) / sizeof(GActFactory[0]));
+        for (int Index = 0; Index < (int)(sizeof(GActFactory) / sizeof(GActFactory[0]));
              ++Index)
         {
             FActFactoryEntry const& Entry = GActFactory[Index];
@@ -322,7 +322,7 @@ void FMissionScript::LoadTriggerSection(INI_Reader* Reader)
         }
         // "State" goes through vtbl +0x68 and the result is dropped.
         if (Reader->is_value("State"))
-            static_cast<void>(MissionStateFromName(Reader->get_value_string(0)));
+            (void)MissionStateFromName(Reader->get_value_string(0));
     }
 }
 
@@ -373,7 +373,7 @@ void FMissionScript::ActivateTrigger(unsigned int const* TriggerId)
     // State is re-read; the condition is called without a null check. -1 is no message id:
     // the activation probe.
     if (Trigger.State == G_TriggerStateActive &&
-        Trigger.Condition->Matches(static_cast<EMessage>(-1), nullptr))
+        Trigger.Condition->Matches((EMessage)(-1), nullptr))
     {
         Trigger.State = G_TriggerStateComplete;
         std::list<Act*>::iterator ActIt = Trigger.Actions.begin();
@@ -552,7 +552,7 @@ void FMissionScript::RemoveRtc(TString<0x80> const* Path)
                 if (Room->FindCharacter(GetFirstRtcRole(It->Encounter), PlayerId,
                                         &Character))
                 {
-                    Character->SetBehavior(static_cast<unsigned long>(-1));
+                    Character->SetBehavior((unsigned long)(-1));
                 }
             }
         }
@@ -576,10 +576,10 @@ void FMissionScript::MovePlayer(Vector const* Position, float RadiusSq)
     float const DeltaZ = ShipPosition.z - Position->z;
     // (y*y + z*z) + x*x on the x87 stack; only a distance strictly beyond the radius (and not
     // unordered) moves the ship.
-    double const DistanceSq = static_cast<double>(DeltaY) * DeltaY
-                              + static_cast<double>(DeltaZ) * DeltaZ
-                              + static_cast<double>(DeltaX) * DeltaX;
-    if (!(DistanceSq > static_cast<double>(RadiusSq)))
+    double const DistanceSq = (double)DeltaY * DeltaY
+                              + (double)DeltaZ * DeltaZ
+                              + (double)DeltaX * DeltaX;
+    if (!(DistanceSq > (double)RadiusSq))
         return;
     // The player's system record is not null-checked.
     Vector CurrentPosition;
@@ -649,7 +649,7 @@ FMissionScript::~FMissionScript()
     {
         if (SceneIt->Handle != -1)
         {
-            unsigned long Handle = static_cast<unsigned long>(SceneIt->Handle);
+            unsigned long Handle = (unsigned long)SceneIt->Handle;
             pub::GF::AmbientScriptDestroy(&Handle);
             SceneIt->Handle = -1;
         }
@@ -781,7 +781,7 @@ void FMissionScript::ApplyDesiredMissionState()
         return;
     OnMissionSucceed();
     if (StoryEvents != nullptr)
-        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, static_cast<unsigned int>(CampaignSlotSucceed), ControllerId);
+        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)CampaignSlotSucceed, ControllerId);
 }
 
 // FUN_06eb9760: the default mad lib 1 becomes 0x4cf.
@@ -964,7 +964,7 @@ void FMissionScript::HandleMissionMessage(EMessage MessageId, void const* Messag
         bBaseBody = false;
         if (Parms[0] != PlayerId || !pub::SinglePlayer())
             break;
-        FILE* File = reinterpret_cast<FILE*>(static_cast<uintptr_t>(Parms[1]));
+        FILE* File = reinterpret_cast<FILE*>((uintptr_t)Parms[1]);
         fprintf(File, "\n[MissionState]\n");
         SaveMissionState(File);
         FMissionObject::HandleMissionMessage(MessageId, MessageParms);
@@ -983,7 +983,7 @@ void FMissionScript::HandleMissionMessage(EMessage MessageId, void const* Messag
         }
         else if (Parms[0] == PlayerId)
         {
-            INI_Reader* Reader = reinterpret_cast<INI_Reader*>(static_cast<uintptr_t>(Parms[1]));
+            INI_Reader* Reader = reinterpret_cast<INI_Reader*>((uintptr_t)Parms[1]);
             INI_Reader::State SavedState;
             Reader->get_state(SavedState);
             Reader->reset();
@@ -1193,7 +1193,7 @@ void FMissionScript::OnBaseEnter(unsigned int const* Parms)
         Desc.Flags = 0;
         Desc.Name = SceneIt->Path.Data;
         Desc.Filter = PlayerId;
-        SceneIt->Handle = static_cast<int>(pub::GF::AmbientScriptCreate(Desc));
+        SceneIt->Handle = (int)pub::GF::AmbientScriptCreate(Desc);
     }
     if (bNeedsObjectiveRenumber != 0)
     {
@@ -1238,7 +1238,7 @@ void FMissionScript::OnBaseExit(unsigned int const* Parms)
     {
         if (SceneIt->Handle != -1)
         {
-            unsigned long Handle = static_cast<unsigned long>(SceneIt->Handle);
+            unsigned long Handle = (unsigned long)SceneIt->Handle;
             pub::GF::AmbientScriptDestroy(&Handle);
             SceneIt->Handle = -1;
         }
@@ -1271,7 +1271,7 @@ void FMissionScript::OnCharacterSelect(unsigned int const* Parms)
             continue;
         if (Character->CharacterId != *Parms)
             continue;
-        Character->SetBehavior(static_cast<unsigned long>(-1));
+        Character->SetBehavior((unsigned long)(-1));
         It->bFinished = 1;
     }
     EMessage EventId = EMessage::GFObjSelect;
@@ -1338,7 +1338,7 @@ void FMissionScript::OnOfferResponse(void const* MessageParms)
     }
     DispatchTriggerEvent(&EventId, MessageParms);
     if (StoryEvents != nullptr)
-        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, static_cast<unsigned int>(CampaignSlotSucceed), ControllerId);
+        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)CampaignSlotSucceed, ControllerId);
     // Another live mission of the player is destroyed and left.
     unsigned int const LiveMission = PlayerState->GetLiveMission();
     if ((LiveMission & GIdValueMask) != 0 && LiveMission != ControllerId)
@@ -1374,7 +1374,7 @@ void FMissionScript::OnSpaceEnter(unsigned int const* Parms)
         Hint.Cost.PartIds[2] = It->PartIds[2];
         Hint.Cost.PartIds[3] = It->PartIds[3];
         Hint.Cost.AccessoryCount = It->AccessoryCount;
-        for (int Index = 0; Index < static_cast<int>(It->AccessoryCount); ++Index)
+        for (int Index = 0; Index < (int)It->AccessoryCount; ++Index)
             Hint.Cost.AccessoryIds[Index] = It->AccessoryIds[Index];
         pub::Player::LoadHint(PlayerId, &Hint);
     }
@@ -1522,7 +1522,7 @@ void FMissionScript::OnPlayerMissionChanged(unsigned int const* Parms)
                 PathLength = 0x7f;
             memcpy(Restart.Path, It->Path, PathLength);
             Restart.Path[PathLength] = '\0';
-            Restart.PathLength = static_cast<unsigned int>(PathLength);
+            Restart.PathLength = (unsigned int)PathLength;
             Restart.bRepeatable = It->bRepeatable;
             Base->RemoveBarScene(It->BarSceneHandle, nullptr);
             It->BarSceneHandle = -1;
@@ -1645,8 +1645,8 @@ void FMissionScript::LoadMissionState(INI_Reader* Reader)
                     Scene.RoomId = 0;
                     Scene.BaseId = 0;
                     Scene.Path = Reader->get_value_string(0);
-                    Scene.RoomId = static_cast<unsigned int>(Reader->get_value_int(1));
-                    Scene.BaseId = static_cast<unsigned int>(Reader->get_value_int(2));
+                    Scene.RoomId = (unsigned int)Reader->get_value_int(1);
+                    Scene.BaseId = (unsigned int)Reader->get_value_int(2);
                     AmbientScenes.push_back(Scene);
                     continue;
                 }
@@ -1667,7 +1667,7 @@ void FMissionScript::LoadMissionState(INI_Reader* Reader)
                     ObjectiveIds.clear();
                     PlayerState->JoinMissionAsGroup(ControllerId, 0, &ObjectiveIds, false, 0);
                     if (StoryEvents != nullptr)
-                        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, static_cast<unsigned int>(CampaignSlotSucceed),
+                        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)CampaignSlotSucceed,
                                                     ControllerId);
                     continue;
                 }
@@ -1728,7 +1728,7 @@ void FMissionScript::LoadMissionState(INI_Reader* Reader)
                 MadLib->MadLibId = 0;
                 for (int Index = 0; Index < FmtStr::KindCount; ++Index)
                     MadLib->ValueIndex[Index] = 0;
-                MadLib->begin_mad_lib(static_cast<unsigned int>(Reader->get_value_int(0)));
+                MadLib->begin_mad_lib((unsigned int)Reader->get_value_int(0));
                 MadLib->end_mad_lib();
             }
             continue;
@@ -1749,12 +1749,12 @@ void FMissionScript::LoadMissionState(INI_Reader* Reader)
                 }
                 // {i0, i0} unique into +0x1e4 (activated by message 0x1000). The key is the
                 // second read, the value the first.
-                unsigned int const FirstRead = static_cast<unsigned int>(Reader->get_value_int(0));
-                unsigned int const SecondRead = static_cast<unsigned int>(Reader->get_value_int(0));
+                unsigned int const FirstRead = (unsigned int)Reader->get_value_int(0);
+                unsigned int const SecondRead = (unsigned int)Reader->get_value_int(0);
                 InitiallyActive.insert(
                     std::map<unsigned int, unsigned int>::value_type(SecondRead, FirstRead));
                 // Every trigger with id i0 (read a third time) loads its condition (slot 6).
-                unsigned int const TriggerId = static_cast<unsigned int>(Reader->get_value_int(0));
+                unsigned int const TriggerId = (unsigned int)Reader->get_value_int(0);
                 FTriggerMap::iterator It = TriggerMap.begin();
                 for (; It != TriggerMap.end(); ++It)
                 {

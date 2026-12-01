@@ -164,22 +164,22 @@ bool Mine::update(float Dt)
 
             // Closest intruder of type mask 0x7ffdf8; its position lands in Target (+0x84).
             CSimple* Closest = nullptr;
-            PhySys::GetClosestPhantomIntruderPos(Phantom, 0x7ffdf8u, Exempt, Closest, Target);
+            PhySys::GetClosestPhantomIntruderPos(Phantom, 0x7ffdf8, Exempt, Closest, Target);
             if (Closest != nullptr)
             {
                 Archetype::Mine const* const Arch =
                     static_cast<Archetype::Mine const*>(Object->get_archetype());
-                float const DetonationSq = static_cast<float>(
-                    static_cast<double>(Arch->DetonationDist) *
-                    static_cast<double>(Arch->DetonationDist));
+                float const DetonationSq = (float)(
+                    (double)Arch->DetonationDist *
+                    (double)Arch->DetonationDist);
 
                 // Summed z, x, then y in double precision; strictly inside detonates.
                 Vector const& Pos = get_position();
-                double const Dx = static_cast<double>(Target.x) - static_cast<double>(Pos.x);
-                double const Dy = static_cast<double>(Target.y) - static_cast<double>(Pos.y);
-                double const Dz = static_cast<double>(Target.z) - static_cast<double>(Pos.z);
+                double const Dx = (double)Target.x - (double)Pos.x;
+                double const Dy = (double)Target.y - (double)Pos.y;
+                double const Dz = (double)Target.z - (double)Pos.z;
                 double const DistSq = (Dz * Dz + Dx * Dx) + Dy * Dy;
-                if (DistSq < static_cast<double>(DetonationSq))
+                if (DistSq < (double)DetonationSq)
                 {
                     destroy(DESTROY_FUSE, Closest->Id);
                 }
@@ -189,8 +189,8 @@ bool Mine::update(float Dt)
                     wakeup();
                     bSeeking = true;
                     double const NewTimer =
-                        static_cast<double>(Dt) + static_cast<double>(SeekTimer);
-                    SeekTimer = static_cast<float>(NewTimer);
+                        (double)Dt + (double)SeekTimer;
+                    SeekTimer = (float)NewTimer;
                     if (NewTimer > 1.0)
                         SeekTimer = 0.0f;
                 }
@@ -238,10 +238,10 @@ bool Mine::destroy(int Kind, unsigned int ObjId)
     Archetype::Explosion* const Explosion = Archetype::GetExplosion(Arch->ExplosionArch);
     double const Epsilon = 0.0001;
     if (Explosion != nullptr &&
-        static_cast<double>(Explosion->Radius) > Epsilon &&
-        (static_cast<double>(Explosion->Impulse) > Epsilon ||
-         static_cast<double>(Explosion->HullDamage) > Epsilon ||
-         static_cast<double>(Explosion->EnergyDamage) > Epsilon))
+        (double)Explosion->Radius > Epsilon &&
+        ((double)Explosion->Impulse > Epsilon ||
+         (double)Explosion->HullDamage > Epsilon ||
+         (double)Explosion->EnergyDamage > Epsilon))
     {
         // Owner is CMine+0xe4 (narrowing not null-tested). Cause 7; retail first
         // stores 4, then overwrites it.
@@ -318,31 +318,31 @@ void Mine::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Co
     Vector const Velocity = get_velocity();
     Vector const& Pos = get_position();
     Vector Dir;
-    Dir.z = static_cast<float>(static_cast<double>(Target.z) - static_cast<double>(Pos.z));
-    Dir.y = static_cast<float>(static_cast<double>(Target.y) - static_cast<double>(Pos.y));
-    Dir.x = static_cast<float>(static_cast<double>(Target.x) - static_cast<double>(Pos.x));
+    Dir.z = (float)((double)Target.z - (double)Pos.z);
+    Dir.y = (float)((double)Target.y - (double)Pos.y);
+    Dir.x = (float)((double)Target.x - (double)Pos.x);
 
     // No zero-length test.
-    double const LengthSq = (static_cast<double>(Dir.z) * static_cast<double>(Dir.z) +
-                             static_cast<double>(Dir.y) * static_cast<double>(Dir.y)) +
-                            static_cast<double>(Dir.x) * static_cast<double>(Dir.x);
+    double const LengthSq = ((double)Dir.z * (double)Dir.z +
+                             (double)Dir.y * (double)Dir.y) +
+                            (double)Dir.x * (double)Dir.x;
     double const Inverse = 1.0 / std::sqrt(LengthSq);
-    Dir.x = static_cast<float>(static_cast<double>(Dir.x) * Inverse);
-    Dir.y = static_cast<float>(static_cast<double>(Dir.y) * Inverse);
-    Dir.z = static_cast<float>(static_cast<double>(Dir.z) * Inverse);
+    Dir.x = (float)((double)Dir.x * Inverse);
+    Dir.y = (float)((double)Dir.y * Inverse);
+    Dir.z = (float)((double)Dir.z * Inverse);
 
     // The speed already along it.
-    float const Speed = static_cast<float>(
-        (static_cast<double>(Dir.z) * static_cast<double>(Velocity.z) +
-         static_cast<double>(Velocity.y) * static_cast<double>(Dir.y)) +
-        static_cast<double>(Velocity.x) * static_cast<double>(Dir.x));
+    float const Speed = (float)(
+        ((double)Dir.z * (double)Velocity.z +
+         (double)Velocity.y * (double)Dir.y) +
+        (double)Velocity.x * (double)Dir.x);
 
     // What is missing to TopSpeed (+0x90); stored as a float but the unrounded difference
     // is tested.
     Archetype::Mine const* const Arch =
         static_cast<Archetype::Mine const*>(Object->get_archetype());
-    double const Missing = static_cast<double>(Arch->TopSpeed) - static_cast<double>(Speed);
-    float Delta = static_cast<float>(Missing);
+    double const Missing = (double)Arch->TopSpeed - (double)Speed;
+    float Delta = (float)Missing;
     if (!(Missing > 0.0))
         return;
 
@@ -354,24 +354,24 @@ void Mine::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Co
     float const Dt = EventSim->delta_time;
     if (!(Arch->Acceleration == -1.0f))
     {
-        double const Cap = static_cast<double>(Arch->Acceleration) * static_cast<double>(Dt);
-        if (static_cast<double>(Delta) > Cap)
-            Delta = static_cast<float>(Cap);
+        double const Cap = (double)Arch->Acceleration * (double)Dt;
+        if ((double)Delta > Cap)
+            Delta = (float)Cap;
     }
 
     // Drag-compensated push; LinearDrag is Mine+0x80, Mass Root+0x20.
-    double const DragDt = (static_cast<double>(Arch->LinearDrag) / static_cast<double>(Arch->Mass)) *
-                          static_cast<double>(Dt);
-    double const K = (static_cast<double>(Delta) + static_cast<double>(Speed)) * DragDt +
-                     static_cast<double>(Delta);
+    double const DragDt = ((double)Arch->LinearDrag / (double)Arch->Mass) *
+                          (double)Dt;
+    double const K = ((double)Delta + (double)Speed) * DragDt +
+                     (double)Delta;
 
     // Written straight into the physics core's linear velocity (CObject+0x54 body, +0x98
     // core, +0xa4 speed), no null tests.
     IVP_Real_Object* const Body = static_cast<IVP_Real_Object*>(Object->BodyPtr);
     Vector& CoreSpeed = Body->core->Speed;
-    CoreSpeed.x = static_cast<float>(static_cast<double>(Dir.x) * K + static_cast<double>(CoreSpeed.x));
-    CoreSpeed.y = static_cast<float>(static_cast<double>(Dir.y) * K + static_cast<double>(CoreSpeed.y));
-    CoreSpeed.z = static_cast<float>(static_cast<double>(Dir.z) * K + static_cast<double>(CoreSpeed.z));
+    CoreSpeed.x = (float)((double)Dir.x * K + (double)CoreSpeed.x);
+    CoreSpeed.y = (float)((double)Dir.y * K + (double)CoreSpeed.y);
+    CoreSpeed.z = (float)((double)Dir.z * K + (double)CoreSpeed.z);
 }
 
 // ---------------------------------------------------------------------------

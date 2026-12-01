@@ -162,7 +162,7 @@ namespace
     // precision; only "<=" counts as close (unordered does not).
     bool IsAxisClose(float Point, float Marker)
     {
-        double const Delta = static_cast<double>(Point) - static_cast<double>(Marker);
+        double const Delta = (double)Point - (double)Marker;
         return Delta * Delta <= 1.0;
     }
 }
@@ -234,12 +234,12 @@ bool FMissionObject::BuildPathObjectives(FSystemInfo* System, std::list<FNnPathL
         {
             if (LegIt == Legs->begin())
             {
-                Objective->Objective.Type = static_cast<unsigned int>(FirstType);
+                Objective->Objective.Type = (unsigned int)FirstType;
                 Objective->Ids = FirstIds;
             }
             else
             {
-                Objective->Objective.Type = static_cast<unsigned int>(LegType);
+                Objective->Objective.Type = (unsigned int)LegType;
                 Objective->Ids = LegIds;
             }
             int RepA = -1;
@@ -252,7 +252,7 @@ bool FMissionObject::BuildPathObjectives(FSystemInfo* System, std::list<FNnPathL
             if (CreateMissionObjective(NNOBJ_TYPE5, this, &CreatedB))
                 Nodes.insert(Ins, CreatedB);
             FNNObjectiveType5* ObjectiveB = static_cast<FNNObjectiveType5*>(CreatedB);
-            ObjectiveB->Objective.Type = static_cast<unsigned int>(LegType);
+            ObjectiveB->Objective.Type = (unsigned int)LegType;
             ObjectiveB->Ids = LegIds;
             FillPathObjective(ObjectiveB, RepB, GotoSystemId, System->SystemId, LegIt->PointB);
         }
@@ -262,7 +262,7 @@ bool FMissionObject::BuildPathObjectives(FSystemInfo* System, std::list<FNnPathL
             if (TargetObjectId != 0)
                 pub::SpaceObj::GetRep(TargetObjectId, Rep);
             Objective->Ids = TargetIds;
-            Objective->Objective.Type = static_cast<unsigned int>(TargetType);
+            Objective->Objective.Type = (unsigned int)TargetType;
             FillPathObjective(Objective, Rep, GotoSystemId, System->SystemId, LegIt->PointB);
         }
     }
@@ -408,7 +408,7 @@ void FMissionPlayer::SendObjectives()
         }
         if (Objective->Ids == 1)
             Objective->Objective.Type = (Objective->Objective.Type & 0x80) | 9;
-        Objective->Index = static_cast<int>(Index);
+        Objective->Index = (int)Index;
         Sent[Index].Type = Objective->Objective.Type;
         Sent[Index].Description = Objective->Objective.Description;
         ++Index;
@@ -559,9 +559,9 @@ void FMissionObject::UpdateObjectiveTimer(pub::Controller::EMessage MessageId,
         return;
     // The compare uses the unrounded x87 sum (FST keeps ST0); a double sum of two floats is
     // exact here.
-    double const Sum = static_cast<double>(*static_cast<float const*>(MessageParms)) +
-                       static_cast<double>(ObjectiveResendTimer);
-    ObjectiveResendTimer = static_cast<float>(Sum);
+    double const Sum = (double)(*static_cast<float const*>(MessageParms)) +
+                       (double)ObjectiveResendTimer;
+    ObjectiveResendTimer = (float)Sum;
     if (!(Sum >= 180.0))
         return;
     std::map<unsigned int, FMissionPlayer*>::iterator It = Players.begin();
@@ -614,11 +614,11 @@ void FMissionObject::SetObjectiveState(unsigned int const* NicknameId, int State
             FMissionObjective* Objective = *ObjIt;
             if (*NicknameId != Objective->Nickname.Id)
                 continue;
-            Objective->Objective.Type = static_cast<unsigned int>(State);
+            Objective->Objective.Type = (unsigned int)State;
             if (Objective->Index > -1)
                 pub::Player::SetMissionObjectiveState(Player->PlayerId, ControllerId,
                                                       Objective->Index,
-                                                      static_cast<unsigned int>(State));
+                                                      (unsigned int)State);
         }
     }
 }
@@ -1102,7 +1102,7 @@ void FMissionObject::OnMissionSucceed()
         return;
     }
     unsigned int const GroupSize = State->GetGroupSize();
-    State->RewardGroup(static_cast<int>(Reward / GroupSize));
+    State->RewardGroup((int)(Reward / GroupSize));
     ClearObjectives();
     EndMission();
     State->EndLiveMission(ControllerId, VNPC_MISSION_SUCCEEDED, true);
@@ -1525,7 +1525,7 @@ void FMissionObject::UpdateJumpers(float DeltaTime)
         return;
     if (JumpTimer == -1.0f)
         return;
-    if (static_cast<float>(JumpDelay) > JumpTimer)
+    if ((float)JumpDelay > JumpTimer)
     {
         JumpTimer = JumpTimer + DeltaTime;
         return;
@@ -1611,7 +1611,7 @@ void FMissionObject::PlaceJumpersAtLaunch(unsigned int const* Parms)
         pub::SpaceObj::GetRadius(NpcId, NpcRadius, NpcCentre);
         float const StartRadius = LaunchRadius * 1.25f;
         pub::SpaceObj::PosSelectionType const Selection =
-            static_cast<pub::SpaceObj::PosSelectionType>(Kind);
+            (pub::SpaceObj::PosSelectionType)Kind;
         if (pub::SpaceObj::GetEmptyPos(Parms[0], Placement, StartRadius, NpcRadius, Selection,
                                        Position) != 0)
             continue;
@@ -1792,7 +1792,7 @@ void FMissionObject::AttachRandEncNpc(FContentNpcShip* const* NpcParms)
         EncIt->FormationIndex = EncIt->FormationIndex + 1;
     }
     EncIt->NpcCount = EncIt->NpcCount + 1;
-    if (static_cast<unsigned int>(EncIt->Params->ShipsSpawned) != EncIt->NpcCount)
+    if ((unsigned int)EncIt->Params->ShipsSpawned != EncIt->NpcCount)
         return;
 
     if ((EncIt->Params->DockTarget & GIdValueMask) != 0)
@@ -1824,18 +1824,18 @@ void FMissionObject::AttachRandEncNpc(FContentNpcShip* const* NpcParms)
             float Total = 0.0f;
             std::list<FRandEncFormation>::iterator Pack = Formations.begin();
             for (; Pack != Formations.end(); ++Pack)
-                Total = static_cast<float>(static_cast<double>(Total) + Pack->Weight);
+                Total = (float)((double)Total + Pack->Weight);
             // A zero total picks nothing. Otherwise the first pack whose running float sum
             // reaches the roll (rand() * 2^-15, DAT_06fb4448, times the total).
             FRandEncFormation* Picked = nullptr;
             if (Total != 0.0f)
             {
-                float const Roll = static_cast<float>(static_cast<double>(rand()) *
+                float const Roll = (float)((double)rand() *
                                                       (1.0f / 32768.0f) * Total);
                 float Sum = 0.0f;
                 for (Pack = Formations.begin(); Pack != Formations.end(); ++Pack)
                 {
-                    Sum = static_cast<float>(static_cast<double>(Sum) + Pack->Weight);
+                    Sum = (float)((double)Sum + Pack->Weight);
                     if (Roll <= Sum)
                     {
                         Picked = &*Pack;
@@ -2039,7 +2039,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
         Params->CommCostume.PartIds[2] = Npc->Appearance.PartIds[2];
         Params->CommCostume.PartIds[3] = Npc->Appearance.PartIds[3];
         Params->CommCostume.AccessoryCount = Npc->Appearance.AccessoryCount;
-        for (int Index = 0; Index < static_cast<int>(Params->CommCostume.AccessoryCount); ++Index)
+        for (int Index = 0; Index < (int)Params->CommCostume.AccessoryCount; ++Index)
             Params->CommCostume.AccessoryIds[Index] = Npc->Appearance.AccessoryIds[Index];
 
         // No head or no voice: the faction's picks (costume FUN_06f4f430, voice FUN_06f4f620)
@@ -2052,7 +2052,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
                 if ((Npc->Appearance.PartIds[0] & GIdValueMask) == 0)
                     Faction->PickSpaceCostume(Name.Gender, &Params->CommCostume);
                 if ((Npc->Voice & GIdValueMask) == 0)
-                    Faction->PickVoice(static_cast<unsigned int>(Name.Gender), &Params->Voice);
+                    Faction->PickVoice((unsigned int)Name.Gender, &Params->Voice);
             }
         }
 
@@ -2106,10 +2106,10 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
                 // The position only (TransformXform is slot +0x28); the rotation stays
                 // identity.
                 Vector Offset;
-                Offset.x = static_cast<float>(std::cos(static_cast<double>(Group->RelPosHeading)) *
+                Offset.x = (float)(std::cos((double)Group->RelPosHeading) *
                                               Group->RelPosRange);
                 Offset.y = 0.0f;
-                Offset.z = static_cast<float>(-(std::sin(static_cast<double>(Group->RelPosHeading)) *
+                Offset.z = (float)(-(std::sin((double)Group->RelPosHeading) *
                                                 Group->RelPosRange));
                 Vector Position;
                 ContentMathEngine()->TransformXform(Position, Anchor, Offset);
@@ -2159,7 +2159,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
         {
             pub::SpaceObj::CargoDesc Desc;
             Desc.GoodId = Cargo->GoodId;
-            Desc.Count = static_cast<unsigned int>(Cargo->Count);
+            Desc.Count = (unsigned int)Cargo->Count;
             Params->Cargo.push_back(Desc);
         }
         Params->Priority = Ship->Priority;
@@ -2260,7 +2260,7 @@ bool FMissionObject::SpawnMissionSolarRecord(FMissionSolar* Solar)
     // GetEmptyPos branch stores its PosSelectionType 3 there. PickGender (FUN_06f4f7c0)
     // overwrites it only when the faction has voices, so otherwise PickSpaceCostume compares
     // this leftover (a heap pointer or 3) with the costume genders (0/1/2) and never matches.
-    int GenderSlot = static_cast<int>(reinterpret_cast<uintptr_t>(System));
+    int GenderSlot = (int)reinterpret_cast<uintptr_t>(System);
     Vector Position = Solar->Position;
     if (PlayerSystem != nullptr && Solar->Radius > 0.0f)
     {
@@ -2273,7 +2273,7 @@ bool FMissionObject::SpawnMissionSolarRecord(FMissionSolar* Solar)
             Base.Rotation = Solar->Orientation;
             Base.Translation = Solar->Position;
             pub::SpaceObj::PosSelectionType const Selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
-            GenderSlot = static_cast<int>(Selection);
+            GenderSlot = (int)Selection;
             pub::SpaceObj::GetEmptyPos(SystemId, Base, Solar->Radius, Solar->Radius, Selection,
                                        Position);
         }
@@ -2281,7 +2281,7 @@ bool FMissionObject::SpawnMissionSolarRecord(FMissionSolar* Solar)
 
     Info.Position = Position;
     Info.LoadoutID = Solar->LoadoutId;
-    Info.VibeGroupId = static_cast<int>(Solar->VibeGroupId);
+    Info.VibeGroupId = (int)Solar->VibeGroupId;
     Info.Orientation = Solar->Orientation;
     Info.DockingBaseId = Solar->BaseId;
     Info.VisitValue = Solar->Visit;
@@ -2289,7 +2289,7 @@ bool FMissionObject::SpawnMissionSolarRecord(FMissionSolar* Solar)
     Info.CostumeBody = Solar->SpaceCostume.PartIds[1];
     Info.CostumeLeftHand = Solar->SpaceCostume.PartIds[2];
     Info.CostumeRightHand = Solar->SpaceCostume.PartIds[3];
-    Info.CostumeAccessoryCount = static_cast<int>(Solar->SpaceCostume.AccessoryCount);
+    Info.CostumeAccessoryCount = (int)Solar->SpaceCostume.AccessoryCount;
     for (int Index = 0; Index < Info.CostumeAccessoryCount; ++Index)
         Info.CostumeAccessory[Index] = Solar->SpaceCostume.AccessoryIds[Index];
     Info.VoiceId = Solar->VoiceId;
@@ -2319,18 +2319,18 @@ bool FMissionObject::SpawnMissionSolarRecord(FMissionSolar* Solar)
                 InfoCostume.PartIds[3] = Info.CostumeRightHand;
                 for (int Index = 0; Index < 8; ++Index)
                     InfoCostume.AccessoryIds[Index] = Info.CostumeAccessory[Index];
-                InfoCostume.AccessoryCount = static_cast<unsigned int>(Info.CostumeAccessoryCount);
+                InfoCostume.AccessoryCount = (unsigned int)Info.CostumeAccessoryCount;
                 Faction->PickSpaceCostume(Gender, &InfoCostume);
                 Info.CostumeHead = InfoCostume.PartIds[0];
                 Info.CostumeBody = InfoCostume.PartIds[1];
                 Info.CostumeLeftHand = InfoCostume.PartIds[2];
                 Info.CostumeRightHand = InfoCostume.PartIds[3];
-                Info.CostumeAccessoryCount = static_cast<int>(InfoCostume.AccessoryCount);
+                Info.CostumeAccessoryCount = (int)InfoCostume.AccessoryCount;
                 for (int Index = 0; Index < 8; ++Index)
                     Info.CostumeAccessory[Index] = InfoCostume.AccessoryIds[Index];
             }
             if ((Solar->VoiceId & GIdValueMask) == 0)
-                Faction->PickVoice(static_cast<unsigned int>(Gender), &Info.VoiceId);
+                Faction->PickVoice((unsigned int)Gender, &Info.VoiceId);
         }
     }
 
@@ -2540,14 +2540,14 @@ namespace
         float const X = Reader->get_value_float(1);
         float const W = Reader->get_value_float(0);
         float const Z = Reader->get_value_float(3);
-        double const Length = std::sqrt(static_cast<double>(W) * W + static_cast<double>(X) * X +
-                                        static_cast<double>(Y) * Y + static_cast<double>(Z) * Z);
+        double const Length = std::sqrt((double)W * W + (double)X * X +
+                                        (double)Y * Y + (double)Z * Z);
         double const Inverse = 1.0 / Length;
         Quaternion Quat;
-        Quat.w = static_cast<float>(W * Inverse);
-        Quat.x = static_cast<float>(X * Inverse);
-        Quat.y = static_cast<float>(Y * Inverse);
-        Quat.z = static_cast<float>(Z * Inverse);
+        Quat.w = (float)(W * Inverse);
+        Quat.x = (float)(X * Inverse);
+        Quat.y = (float)(Y * Inverse);
+        Quat.z = (float)(Z * Inverse);
         ContentMathEngine()->QuaternionToMatrix(*OutMatrix, Quat);
     }
 
@@ -2569,7 +2569,7 @@ namespace
             }
             else if (Reader->is_value("string_id"))
             {
-                Loot->Info.NameId = static_cast<unsigned int>(Reader->get_value_int(0));
+                Loot->Info.NameId = (unsigned int)Reader->get_value_int(0);
             }
             else if (Reader->is_value("position"))
             {
@@ -2608,7 +2608,7 @@ namespace
             }
             else if (Reader->is_value("equip_amount"))
             {
-                Loot->Info.Units = static_cast<unsigned int>(Reader->get_value_int(0));
+                Loot->Info.Units = (unsigned int)Reader->get_value_int(0);
             }
             else if (Reader->is_value("health"))
             {
@@ -2634,14 +2634,14 @@ namespace
         float const X = Reader->get_value_float(1);
         float const W = Reader->get_value_float(0);
         float const Z = Reader->get_value_float(3);
-        double const Sum = static_cast<double>(W) * W + static_cast<double>(Z) * Z +
-                           static_cast<double>(Y) * Y + static_cast<double>(X) * X;
-        float const Inverse = static_cast<float>(1.0 / std::sqrt(Sum));
+        double const Sum = (double)W * W + (double)Z * Z +
+                           (double)Y * Y + (double)X * X;
+        float const Inverse = (float)(1.0 / std::sqrt(Sum));
         Quaternion Quat;
-        Quat.w = static_cast<float>(static_cast<double>(W) * Inverse);
-        Quat.x = static_cast<float>(static_cast<double>(Inverse) * X);
-        Quat.y = static_cast<float>(static_cast<double>(Inverse) * Y);
-        Quat.z = static_cast<float>(static_cast<double>(Inverse) * Z);
+        Quat.w = (float)((double)W * Inverse);
+        Quat.x = (float)((double)Inverse * X);
+        Quat.y = (float)((double)Inverse * Y);
+        Quat.z = (float)((double)Inverse * Z);
         ContentMathEngine()->QuaternionToMatrix(*OutMatrix, Quat);
     }
 
@@ -2674,7 +2674,7 @@ namespace
             }
             else if (Reader->is_value("string_id"))
             {
-                Solar->Name.begin_mad_lib(static_cast<unsigned int>(Reader->get_value_int(0)));
+                Solar->Name.begin_mad_lib((unsigned int)Reader->get_value_int(0));
                 Solar->Name.end_mad_lib();
             }
             else if (Reader->is_value("pilot"))
@@ -2731,17 +2731,17 @@ namespace
         {
             if (Reader->is_value("mission_title"))
             {
-                Mission->MissionTitle.begin_mad_lib(static_cast<unsigned int>(Reader->get_value_int(0)));
+                Mission->MissionTitle.begin_mad_lib((unsigned int)Reader->get_value_int(0));
                 Mission->MissionTitle.end_mad_lib();
             }
             else if (Reader->is_value("mission_offer"))
             {
-                Mission->MissionOffer.begin_mad_lib(static_cast<unsigned int>(Reader->get_value_int(0)));
+                Mission->MissionOffer.begin_mad_lib((unsigned int)Reader->get_value_int(0));
                 Mission->MissionOffer.end_mad_lib();
             }
             else if (Reader->is_value("reward"))
             {
-                Mission->Reward = static_cast<unsigned int>(Reader->get_value_int(0));
+                Mission->Reward = (unsigned int)Reader->get_value_int(0);
             }
             else if (Reader->is_value("npc_ship_file"))
             {
@@ -2811,7 +2811,7 @@ namespace
                 {
                     FMissionShipCargo Entry;
                     Entry.GoodId = GoodId;
-                    Entry.Count = static_cast<int>(Reader->get_value_float(1));
+                    Entry.Count = (int)Reader->get_value_float(1);
                     Current->Cargo.insert(Current->Cargo.end(), 1, Entry);
                 }
             }
@@ -2942,7 +2942,7 @@ FMissionSolar::FMissionSolar()
     , SystemId(0)
     , LoadoutId(0)
     , VibeGroupId(-1)
-    , Faction(0xffffffffu)
+    , Faction(0xffffffff)
     , BaseId(0)
     , VoiceId(0)
     , CostumeId(0)
@@ -3340,8 +3340,8 @@ int FMissionNnPath::HandleMessage(pub::Controller::EMessage MessageId, void cons
 void FMissionNnPath::Save(FILE* File)
 {
     fprintf(File, "nnpath = %u, %u, %f, %f, %f, %s, %u\n", TravelIds, TargetIds,
-            static_cast<double>(Position.x), static_cast<double>(Position.y),
-            static_cast<double>(Position.z), Label.Data, SystemId);
+            (double)Position.x, (double)Position.y,
+            (double)Position.z, Label.Data, SystemId);
 }
 
 // FUN_06f1c430. The position is read in the order 4, 3, 2.
@@ -3355,7 +3355,7 @@ void FMissionNnPath::Load(INI_Reader* Reader, FMissionObject* InMission)
     Position = {X, Y, Z};
     if (!Reader->is_value_empty(5))
         Label = Reader->get_value_string(5);
-    SystemId = static_cast<unsigned int>(Reader->get_value_int(6));
+    SystemId = (unsigned int)Reader->get_value_int(6);
     State = kNnPathStarted;
     bActive = 1;
     Mission = InMission;
@@ -3432,13 +3432,13 @@ void FMissionNnPath::Rebuild()
 // Type 1 with an empty text).
 void FMissionNnPath::SendObjectives(bool bSkipFirst, bool bLaunched)
 {
-    int const Count = static_cast<int>(Objectives.Objectives.size()) - (bSkipFirst ? 1 : 0);
+    int const Count = (int)Objectives.Objectives.size() - (bSkipFirst ? 1 : 0);
     if (Count <= 0)
         return;
 
-    std::vector<pub::Player::MissionObjective> Sent(static_cast<size_t>(Count));
+    std::vector<pub::Player::MissionObjective> Sent((size_t)Count);
     for (int Slot = 0; Slot < Count; ++Slot)
-        Sent[static_cast<size_t>(Slot)].Type = 1;
+        Sent[(size_t)Slot].Type = 1;
 
     int Index = 0;
     std::list<FMissionObjective*>::iterator It = Objectives.Objectives.begin();
@@ -3463,13 +3463,13 @@ void FMissionNnPath::SendObjectives(bool bSkipFirst, bool bLaunched)
         {
             Objective->Objective.Type = Index != 0 ? 9u : 0xau;
         }
-        Sent[static_cast<size_t>(Index)].Type = Objective->Objective.Type;
-        Sent[static_cast<size_t>(Index)].Description = Objective->Objective.Description;
+        Sent[(size_t)Index].Type = Objective->Objective.Type;
+        Sent[(size_t)Index].Description = Objective->Objective.Description;
         ++Index;
     }
 
     pub::Player::SetMissionObjectives(Mission->PlayerId, Mission->ControllerId, Sent.data(),
-                                      static_cast<unsigned int>(Count), Mission->MissionTitle,
+                                      (unsigned int)Count, Mission->MissionTitle,
                                       Mission->MissionType, Mission->MissionOffer);
 }
 

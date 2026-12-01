@@ -241,8 +241,8 @@ namespace
             Header->Count = Count;
             Header->bFlag8 = !bPath;
             pub::Player::ReturnBestPath(Request->PlayerId, Data.data(),
-                                        Count * static_cast<int>(sizeof(FBestPathPoint)) +
-                                            static_cast<int>(sizeof(FBestPathHeader)));
+                                        Count * (int)sizeof(FBestPathPoint) +
+                                            (int)sizeof(FBestPathHeader));
             // The block is freed before the unload; the legs after it.
             Data.clear();
             Data.shrink_to_fit();
@@ -274,7 +274,7 @@ namespace
             Header->Count = 0;
             Header->bFlag8 = true;
             pub::Player::ReturnBestPath(Request->PlayerId, Data.data(),
-                                        static_cast<int>(sizeof(FBestPathHeader)));
+                                        (int)sizeof(FBestPathHeader));
             return;
         }
 
@@ -391,8 +391,8 @@ namespace
         Header->bFlag8 = bFailed;
         Header->Count = Count;
         pub::Player::ReturnBestPath(Request->PlayerId, Data.data(),
-                                    Count * static_cast<int>(sizeof(FBestPathPoint)) +
-                                        static_cast<int>(sizeof(FBestPathHeader)));
+                                    Count * (int)sizeof(FBestPathPoint) +
+                                        (int)sizeof(FBestPathHeader));
     }
 
     // GameSupport message 0x36: build the player ship.
@@ -473,10 +473,10 @@ namespace
         FGroupFeelingEnumerator Groups;
         pub::Player::GetRep(*PlayerId, Groups.Reputation);
         pub::Reputation::EnumerateGroups(Groups);
-        int GroupCount = static_cast<int>(Groups.Feelings.size());
+        int GroupCount = (int)Groups.Feelings.size();
 
         unsigned int ShipTypeCount = State->GetShipTypesKilledCount();
-        int GroupsOffset = static_cast<int>(ShipTypeCount * 8 + 0x34);
+        int GroupsOffset = (int)(ShipTypeCount * 8 + 0x34);
         int BlockSize = GroupsOffset + GroupCount * 8;
         unsigned char* Data = static_cast<unsigned char*>(operator new(BlockSize));
         FPlayerStatsBlock* Block = reinterpret_cast<FPlayerStatsBlock*>(Data);
@@ -495,8 +495,8 @@ namespace
         Block->BasesVisited = State->GetBasesVisitedCount();
         Block->HolesVisited = State->GetHolesVisitedCount();
         Block->SystemsVisited = State->GetSystemsVisitedCount();
-        Block->TotalCashEarned = static_cast<float>(State->GetTotalCashEarned());
-        Block->TotalTimePlayed = static_cast<float>(State->GetTotalTimePlayed());
+        Block->TotalCashEarned = (float)State->GetTotalCashEarned();
+        Block->TotalTimePlayed = (float)State->GetTotalTimePlayed();
         Block->ShipTypesKilledCount = ShipTypeCount;
 
         if (pub::SinglePlayer())
@@ -507,14 +507,14 @@ namespace
         {
             float Rank;
             pub::Reputation::GetRank(Groups.Reputation, Rank);
-            Block->Rank = static_cast<int>(Rank);
+            Block->Rank = (int)Rank;
         }
 
         int Cash;
         pub::Player::InspectCash(*PlayerId, Cash);
         float AssetValue = 0.0f;
         pub::Player::GetAssetValue(*PlayerId, AssetValue);
-        Block->Worth = Cash + static_cast<int>(AssetValue);
+        Block->Worth = Cash + (int)AssetValue;
         pub::Player::GetMoneyNeededToNextRank(*PlayerId, Block->MoneyNeededToNextRank);
 
         Block->GroupCount = GroupCount;
@@ -677,21 +677,21 @@ namespace
             if (Lane == nullptr)
                 break;
             std::vector<FTradeLaneRing> const& Rings = Lane->Rings;
-            unsigned int EntryIndex = 0xffffffffu;
-            unsigned int TargetIndex = 0xffffffffu;
+            unsigned int EntryIndex = 0xffffffff;
+            unsigned int TargetIndex = 0xffffffff;
             for (unsigned int Index = 0; Index < Rings.size(); ++Index)
             {
                 unsigned int const RingId = Rings[Index].ObjectId;
                 if (RingId == Message[1])
                 {
                     EntryIndex = Index;
-                    if (TargetIndex != 0xffffffffu)
+                    if (TargetIndex != 0xffffffff)
                         break;
                 }
                 else if (RingId == Message[2])
                 {
                     TargetIndex = Index;
-                    if (EntryIndex != 0xffffffffu)
+                    if (EntryIndex != 0xffffffff)
                         break;
                 }
             }

@@ -156,10 +156,10 @@ bool SrvRepairDroid::update(float Dt)
             Droid->Owner->get_sub_obj_max_hit_pts(TargetId, MaxHitPts);
 
         // Capped at the max (>= and unordered take the max).
-        double const Repaired = static_cast<double>(Amount) + Current;
+        double const Repaired = (double)Amount + Current;
         float NewHitPts = MaxHitPts;
         if (Repaired < MaxHitPts)
-            NewHitPts = static_cast<float>(Repaired);
+            NewHitPts = (float)Repaired;
         Repair.add_damage_entry(TargetId, NewHitPts, DamageEntry::SubObjFate::None);
 
         Owner->apply_damage_list(Repair);
@@ -237,11 +237,11 @@ bool SrvLauncher::fire_forward(int SourceClient)
     Vector Direction = Launcher->GetAvgBarrelDirWS();
 
     double const Scale = 10000000000.0 /
-        sqrt((static_cast<double>(Direction.y) * Direction.y + static_cast<double>(Direction.z) * Direction.z) +
-             static_cast<double>(Direction.x) * Direction.x);
-    Direction.x = static_cast<float>(Direction.x * Scale);
-    Direction.y = static_cast<float>(Direction.y * Scale);
-    Direction.z = static_cast<float>(Direction.z * Scale);
+        sqrt(((double)Direction.y * Direction.y + (double)Direction.z * Direction.z) +
+             (double)Direction.x * Direction.x);
+    Direction.x = (float)(Direction.x * Scale);
+    Direction.y = (float)(Direction.y * Scale);
+    Direction.z = (float)(Direction.z * Scale);
 
     Vector const Target = { Position.x + Direction.x, Direction.y + Position.y, Direction.z + Position.z };
     return fire(Target);                                            // vt +0x0c
@@ -469,11 +469,11 @@ bool SrvGun::fire_forward(int SourceClient)
     Vector Direction = Launcher->GetAvgBarrelDirWS();
 
     double const Scale = 10000000000.0 /
-        sqrt((static_cast<double>(Direction.z) * Direction.z + static_cast<double>(Direction.y) * Direction.y) +
-             static_cast<double>(Direction.x) * Direction.x);
-    Direction.x = static_cast<float>(Direction.x * Scale);
-    Direction.y = static_cast<float>(Direction.y * Scale);
-    Direction.z = static_cast<float>(Direction.z * Scale);
+        sqrt(((double)Direction.z * Direction.z + (double)Direction.y * Direction.y) +
+             (double)Direction.x * Direction.x);
+    Direction.x = (float)(Direction.x * Scale);
+    Direction.y = (float)(Direction.y * Scale);
+    Direction.z = (float)(Direction.z * Scale);
     Vector Target = { Position.x + Direction.x, Direction.y + Position.y, Direction.z + Position.z };
 
     bool const bFired = fire(Target);

@@ -283,14 +283,14 @@ T* PickByWeight(T* Begin, T* End, WeightFn GetWeight)
         Sum += GetWeight(*It);
     if (Begin == End || Sum == 0.0)
         return End;
-    float const SumStored = static_cast<float>(Sum);
-    float const Target = static_cast<float>(
-        static_cast<double>(rand()) * (1.0 / 32768.0) * static_cast<double>(SumStored));
+    float const SumStored = (float)Sum;
+    float const Target = (float)(
+        (double)rand() * (1.0 / 32768.0) * (double)SumStored);
     double Running = 0.0;
     for (T* It = Begin; It != End; ++It)
     {
         Running += GetWeight(*It);
-        if (static_cast<double>(Target) <= Running)
+        if ((double)Target <= Running)
             return It;
     }
     return End;

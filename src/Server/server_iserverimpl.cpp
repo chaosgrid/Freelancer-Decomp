@@ -638,7 +638,7 @@ void IServerImpl::MissionSaveB(unsigned int session_id, unsigned long mission_id
         if (session_id == 0 || (session_id - 1) >= max_players) return;
         PlayerSlot* p = GetPlayerBySession(session_id);
         if (!p) return;
-        p->mission_save(static_cast<unsigned int>(mission_id));
+        p->mission_save((unsigned int)mission_id);
     }
 
     // InterfaceItemUsed -- retail .text:06d457b0: no branch; message 0x21.
@@ -776,7 +776,7 @@ void StarSystem::resolve_collision_side(CObject* Part, unsigned int PartId, Game
     CObject* const Root = GetRoot(Part);
     if (Root != nullptr)
     {
-        unsigned int const Class = static_cast<unsigned int>(Root->ObjectClass);
+        unsigned int const Class = (unsigned int)Root->ObjectClass;
         if ((Class & CObject::ClassSimple) == CObject::ClassSimple)
         {
             if ((Class & CObject::ClassBeam) != CObject::ClassBeam)
@@ -913,7 +913,7 @@ void Server_FormatTString256(TString<256>* Out, char const* Fmt, ...) {
     va_start(Args, Fmt);
     vsprintf(Local, Fmt, Args);
     va_end(Args);
-    unsigned int Len = static_cast<unsigned int>(strlen(Local));
+    unsigned int Len = (unsigned int)strlen(Local);
     if (Len >= 0x100)
         Len = 0xff;
     memcpy(Out->Data, Local, Len);

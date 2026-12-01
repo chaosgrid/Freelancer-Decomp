@@ -21,7 +21,7 @@ namespace
 	// .data:00429ea4 — the shared chat-id header's "universe" id: word 0 and byte 2 = 1 set by
 	// the CRT initializer .text:00417ff0, byte 3 left at its .data zero. The target of every
 	// message this dialog submits; the sender is a zero id built on the stack.
-	const CHAT_ID GChatIdUniverse(0x00010000u);
+	const CHAT_ID GChatIdUniverse(0x00010000);
 
 	// Style id of the outgoing message's StyleNode (.text:00418374).
 	const unsigned short ChatUniverseStyleId = 0xd681;
@@ -135,7 +135,7 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* Header, LRESULT* Result)
 			unsigned int Size;
 			if (Writer.write_buffer(Rdl, GChatUniverseBuffer, sizeof(GChatUniverseBuffer), Size))
 			{
-				const CHAT_ID Sender(0u);
+				const CHAT_ID Sender(0);
 				Server.SubmitChat(Sender, Size, GChatUniverseBuffer, GChatIdUniverse, -1);
 			}
 			// Retail releases the server lock before the list is destroyed.

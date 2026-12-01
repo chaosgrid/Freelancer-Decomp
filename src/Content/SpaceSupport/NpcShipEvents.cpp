@@ -95,21 +95,21 @@ void FNpcShipEventList::HandleMessage(pub::Controller::EMessage MsgId, unsigned 
         case kNpcShipEventLead:
             LastLeadProgress = 0;
             Ship->lead_object_event(Ship->SpaceObjId, It->ObjectId,
-                                    static_cast<pub::AI::ContentCallback::LeadProgressType>(It->LeadProgress),
+                                    (pub::AI::ContentCallback::LeadProgressType)It->LeadProgress,
                                     It->Value, It->Position);
             It->TimerId = 0;
             break;
         case kNpcShipEventFollow:
             LastFollowStatus = 0;
             Ship->follow_event(Ship->SpaceObjId, It->ObjectId,
-                               static_cast<pub::AI::ContentCallback::FollowStatusType>(It->FollowStatus),
+                               (pub::AI::ContentCallback::FollowStatusType)It->FollowStatus,
                                It->Value);
             It->TimerId = 0;
             break;
         case kNpcShipEventTether:
             LastTetherStatus = 0;
             Ship->tether_object_event(Ship->SpaceObjId, It->ObjectId,
-                                      static_cast<pub::AI::ContentCallback::TetherStatusType>(It->TetherStatus),
+                                      (pub::AI::ContentCallback::TetherStatusType)It->TetherStatus,
                                       It->Position);
             It->TimerId = 0;
             break;

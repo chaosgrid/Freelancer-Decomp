@@ -31,13 +31,13 @@ int LoadResourceString(HMODULE Module, unsigned int Id, wchar_t* Buf, int BufCha
 	const WORD Block = (WORD)((Id >> 4) + 1);
 	unsigned int Skip = Id & 0xf;
 	const wchar_t* Entry = nullptr;
-	HRSRC Resource = ::FindResourceExA(Module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA(Block), 0);
+	HRSRC Resource = FindResourceExA(Module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA(Block), 0);
 	if (Resource != nullptr)
 	{
-		HGLOBAL Loaded = ::LoadResource(Module, Resource);
+		HGLOBAL Loaded = LoadResource(Module, Resource);
 		if (Loaded != nullptr)
 		{
-			Entry = static_cast<const wchar_t*>(::LockResource(Loaded));
+			Entry = static_cast<const wchar_t*>(LockResource(Loaded));
 		}
 	}
 	if (Entry == nullptr)

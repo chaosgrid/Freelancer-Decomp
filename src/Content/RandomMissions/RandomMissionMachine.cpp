@@ -61,7 +61,7 @@ FMissionObjective* FRmObjective::CreateMissionObjective(FMissionObject* InMissio
 {
     FMissionObjective* Created = nullptr;
     ::CreateMissionObjective(NNOBJ_TYPE7, InMission, &Created);
-    Created->Objective.Type = static_cast<unsigned int>(ObjectiveType);
+    Created->Objective.Type = (unsigned int)ObjectiveType;
     IRmTextParamSource* Source = nullptr;
     if (Machine != nullptr)
         Source = Machine;
@@ -104,7 +104,7 @@ FmtStr* FRmObjectiveType2::Build(IRmTextParamSource* Source)
 {
     if (Text.MadLibId == 0)
     {
-        Text.begin_mad_lib(static_cast<unsigned int>(StrId));
+        Text.begin_mad_lib((unsigned int)StrId);
         for (std::vector<int>::iterator Param = Params.begin(); Param != Params.end(); ++Param)
             Source->GetTextParam(*Param, &Text);
         Text.end_mad_lib();
@@ -260,7 +260,7 @@ FmtStr* FRmObjectiveType4::Build(IRmTextParamSource* Source)
     if (Text.MadLibId != 0)
         return &Text;
 
-    Text.begin_mad_lib(static_cast<unsigned int>(StrId));
+    Text.begin_mad_lib((unsigned int)StrId);
     for (std::vector<int>::iterator Param = Params.begin(); Param != Params.end(); ++Param)
         Source->GetTextParam(*Param, &Text);
     Text.end_mad_lib();
@@ -272,7 +272,7 @@ FmtStr* FRmObjectiveType4::Build(IRmTextParamSource* Source)
         Marker.Position = MarkerPosition;
         Text.append_nav_marker(Marker);
     }
-    Text.append_int(static_cast<unsigned int>(Seconds));
+    Text.append_int((unsigned int)Seconds);
     return &Text;
 }
 
@@ -436,9 +436,9 @@ namespace
                 float const Dx = Position.x - Center.x;
                 float const Dy = Position.y - Center.y;
                 float const Dz = Position.z - Center.z;
-                double const DistanceSq = static_cast<double>(Dz) * Dz +
-                                          static_cast<double>(Dy) * Dy +
-                                          static_cast<double>(Dx) * Dx;
+                double const DistanceSq = (double)Dz * Dz +
+                                          (double)Dy * Dy +
+                                          (double)Dx * Dx;
                 if (DistanceSq > 100000000.0)
                     Line->PlayerIds.push_back(Other->PlayerId);
             }
@@ -446,9 +446,9 @@ namespace
             {
                 // SubtractVectors is FUN_06eeaee0.
                 Vector const Delta = SubtractVectors(Position, Center);
-                double const DistanceSq = static_cast<double>(Delta.z) * Delta.z +
-                                          static_cast<double>(Delta.y) * Delta.y +
-                                          static_cast<double>(Delta.x) * Delta.x;
+                double const DistanceSq = (double)Delta.z * Delta.z +
+                                          (double)Delta.y * Delta.y +
+                                          (double)Delta.x * Delta.x;
                 bool const bInRange = bSolar ? DistanceSq <= 100000000.0
                                              : DistanceSq < 100000000.0;
                 if (bInRange)
@@ -633,7 +633,7 @@ bool FRmSolarMachine::OnStateEvent(SMEventData const* Event, int const& State)
     // The type 4 event's int +0x08 is the controller message id (FRandomMissionObject::
     // HandleMissionMessage), cast back after the type test.
     if (Event->get_event_type() != SMET_Controller ||
-        static_cast<pub::Controller::EMessage>(Controller->ControllerId) !=
+        (pub::Controller::EMessage)Controller->ControllerId !=
             pub::Controller::EMessage::ObjectDestroyed)
         return false;
     unsigned int const Id = *static_cast<unsigned int const*>(Controller->DataPtr);
@@ -687,7 +687,7 @@ bool FRmShipMachine::OnStateEvent(SMEventData const* Event, int const& State)
     SMControllerEvent const* Controller = static_cast<SMControllerEvent const*>(Event);
     // The type 4 event's int +0x08 is the controller message id, cast back after the type test.
     if (Event->get_event_type() != SMET_Controller ||
-        static_cast<pub::Controller::EMessage>(Controller->ControllerId) !=
+        (pub::Controller::EMessage)Controller->ControllerId !=
             pub::Controller::EMessage::ObjectDestroyed)
         return false;
     unsigned int const Id = *static_cast<unsigned int const*>(Controller->DataPtr);
@@ -752,7 +752,7 @@ FRmRecordList FRmShipMachine::Query(int Kind, int InState, unsigned int Mask)
 FRmRecordList FRmShipMachine::QueryGroup(unsigned int Group)
 {
     FRmRecordList Result;
-    if (Group != 0xffffffffu)
+    if (Group != 0xffffffff)
     {
         for (std::list<FRmSpawnRecord*>::iterator It = Records.Records.begin();
              It != Records.Records.end(); ++It)
@@ -830,15 +830,15 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
             Info.Units = 1;
             // 2^-15 is DAT_06fb4448, the double 0.5 DAT_06fb74e0.
             int const Roll = std::rand();
-            float const Scaled = static_cast<float>(Roll) * 3.0517578125e-05f;
-            Info.HitPtsScale = static_cast<float>(static_cast<double>(Scaled) * 0.5 + 0.5);
+            float const Scaled = (float)Roll * 3.0517578125e-05f;
+            Info.HitPtsScale = (float)((double)Scaled * 0.5 + 0.5);
             Info.bCanAiTractor = 0;
             Info.bMission = 1;
             pub::SpaceObj::CreateLoot(Record->ObjectId, Info);
 
             unsigned int const LootId = Record->ObjectId;
             Record->State = RmRecordAlive;
-            Record->Units = static_cast<int>(Info.Units);
+            Record->Units = (int)Info.Units;
             Record->HolderId = 0;
             Record->CargoSlot = SUBOBJ_ID_NONE;
             FRmLootMessage Reply(GRmMsgLootDropped, LootId, *ShipId);
@@ -853,13 +853,13 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
 
     // Message 0x39 {id, ..., +0x10 cause}: the loot is gone.
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Controller->ControllerId) == EMessage::ObjectDestroyed)
+        (EMessage)Controller->ControllerId == EMessage::ObjectDestroyed)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(Controller->DataPtr);
         FRmLootRecord* Record = static_cast<FRmLootRecord*>(Records.FindById(Parms[0]));
         if (Record == nullptr)
             return true;
-        int const Cause = static_cast<int>(Parms[4]);
+        int const Cause = (int)Parms[4];
         if (Cause == DESTROY_FUSE || Cause == DESTROY_VANISH)
             Record->State = RmRecordDestroyed;
         else
@@ -892,13 +892,13 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
 
     // Message 0x18 {id, ship, word slot, good, units}: picked up.
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Controller->ControllerId) == EMessage::LootAcquired)
+        (EMessage)Controller->ControllerId == EMessage::LootAcquired)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(Controller->DataPtr);
         FRmLootRecord* Record = static_cast<FRmLootRecord*>(Records.FindById(Parms[0]));
         if (Record == nullptr)
             return true;
-        Record->Units -= static_cast<int>(Parms[4]);
+        Record->Units -= (int)Parms[4];
         Record->GoodId = Parms[3];
         Record->CargoSlot = *reinterpret_cast<unsigned short const*>(&Parms[2]);
         unsigned int const* ShipId = &Parms[1];
@@ -928,7 +928,7 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
 
     // Message 0x27 {ship, word 1}: the critical loot the player holds.
     if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Controller->ControllerId) == EMessage::Msg0x27)
+        (EMessage)Controller->ControllerId == EMessage::Msg0x27)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(Controller->DataPtr);
         FContentPlayerState* Player = FindContentPlayerStateByShip(Parms);
@@ -950,7 +950,7 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
 
     // Message 0x3d {system}: the first alive critical loot, if in that system, is destroyed.
     if (Event->get_event_type() != SMET_Controller ||
-        static_cast<EMessage>(Controller->ControllerId) != EMessage::SystemUnloaded)
+        (EMessage)Controller->ControllerId != EMessage::SystemUnloaded)
         return false;
 
     unsigned int const* Parms = static_cast<unsigned int const*>(Controller->DataPtr);
@@ -978,9 +978,9 @@ namespace
     // extended precision, summed (x*x + z*z) + y*y.
     double RmDistanceSq(Vector const& A, Vector const& B)
     {
-        double const Dx = static_cast<double>(A.x) - static_cast<double>(B.x);
-        double const Dy = static_cast<double>(A.y) - static_cast<double>(B.y);
-        double const Dz = static_cast<double>(A.z) - static_cast<double>(B.z);
+        double const Dx = (double)A.x - (double)B.x;
+        double const Dy = (double)A.y - (double)B.y;
+        double const Dz = (double)A.z - (double)B.z;
         return (Dx * Dx + Dz * Dz) + Dy * Dy;
     }
 }
@@ -1327,9 +1327,9 @@ void FRmRuntimeMachine::UpdatePlayerObjectives(unsigned int InPlayerId)
                     Vector Delta;
                     Vec3Assign(&Delta, Now.x - LegPoint.x, Now.y - LegPoint.y,
                                Now.z - LegPoint.z);
-                    double const DistanceSq = static_cast<double>(Delta.z) * Delta.z +
-                                              static_cast<double>(Delta.y) * Delta.y +
-                                              static_cast<double>(Delta.x) * Delta.x;
+                    double const DistanceSq = (double)Delta.z * Delta.z +
+                                              (double)Delta.y * Delta.y +
+                                              (double)Delta.x * Delta.x;
                     if (DistanceSq < 1000000.0)
                     {
                         Player->Objectives.PopFront();
@@ -1382,9 +1382,9 @@ bool FRmRuntimeMachine::UpdatePathObjectives(FMissionPlayer* Player, bool* bChan
         // A player at the origin (every coordinate squared <= 1.0) gets no path; unordered
         // builds.
         bool const bPlaced =
-            !(static_cast<double>(PlayerPosition.x) * PlayerPosition.x <= 1.0) ||
-            !(static_cast<double>(PlayerPosition.y) * PlayerPosition.y <= 1.0) ||
-            !(static_cast<double>(PlayerPosition.z) * PlayerPosition.z <= 1.0);
+            !((double)PlayerPosition.x * PlayerPosition.x <= 1.0) ||
+            !((double)PlayerPosition.y * PlayerPosition.y <= 1.0) ||
+            !((double)PlayerPosition.z * PlayerPosition.z <= 1.0);
         if (bPlaced)
         {
             float const Range = 0.1f;
@@ -1522,20 +1522,20 @@ bool FRmRuntimeMachine::SpawnSolar(FRmSolarSpawn* Solar)
     Info.DockingBaseId = Solar->BaseId;
     if (Solar->CostumeId != 0)
     {
-        pub::GF::GetCostumeByID(static_cast<int>(Solar->CostumeId), SolarCostume);
+        pub::GF::GetCostumeByID((int)Solar->CostumeId, SolarCostume);
         Info.CostumeHead = SolarCostume.PartIds[0];
         Info.CostumeBody = SolarCostume.PartIds[1];
         Info.CostumeLeftHand = SolarCostume.PartIds[2];
         Info.CostumeRightHand = SolarCostume.PartIds[3];
         for (int Index = 0; Index < 8; ++Index)
             Info.CostumeAccessory[Index] = SolarCostume.AccessoryIds[Index];
-        Info.CostumeAccessoryCount = static_cast<int>(SolarCostume.AccessoryCount);
+        Info.CostumeAccessoryCount = (int)SolarCostume.AccessoryCount;
     }
     Info.VisitValue = 0;
 
     // The reputation is named by the killable solar's string (+0x507d0).
     FmtStr Name;
-    Name.begin_mad_lib(static_cast<unsigned int>(Solar->Arch->StringId + 0x507d0));
+    Name.begin_mad_lib((unsigned int)(Solar->Arch->StringId + 0x507d0));
     Name.end_mad_lib();
     {
         FmtStr Empty;
@@ -1546,7 +1546,7 @@ bool FRmRuntimeMachine::SpawnSolar(FRmSolarSpawn* Solar)
     Record.Name = Solar->Nickname.Data;
     Record.State = RmRecordAlive;
     Record.Loot = Solar->Loot;
-    Record.Flags = static_cast<unsigned int>(Solar->ModeFlag);
+    Record.Flags = (unsigned int)Solar->ModeFlag;
     Record.Attitude = Solar->Attitude;
     Record.SolarType = Solar->SolarType;
     Record.Reputation = Info.VibeGroupId;
@@ -1734,7 +1734,7 @@ bool FRmRuntimeMachine::SpawnShipGroup(FRmShipGroup* Group, bool bNotFirst)
         {
             pub::SpaceObj::CargoDesc Desc;
             Desc.GoodId = Cargo->GoodId;
-            Desc.Count = static_cast<unsigned int>(Cargo->Count);
+            Desc.Count = (unsigned int)Cargo->Count;
             Block->Cargo.push_back(Desc);
         }
         Block->Priority = Ship->Priority;
@@ -1744,7 +1744,7 @@ bool FRmRuntimeMachine::SpawnShipGroup(FRmShipGroup* Group, bool bNotFirst)
         Record->State = RmRecordAlive;
         Record->Loot = Ship->Loot;
         Record->Group = Group->Serial;
-        Record->Flags = static_cast<unsigned int>(Ship->TargetFlags);
+        Record->Flags = (unsigned int)Ship->TargetFlags;
         Record->Attitude = Group->Attitude;
         Record->Kind = Ship->ShipKind;
         Record->bHostile = Ship->Npc.Affiliation == Offer->HostileGroup;
@@ -1785,7 +1785,7 @@ bool FRmRuntimeMachine::SpawnShipGroup(FRmShipGroup* Group, bool bNotFirst)
 
     // The dock target: the solar of the group's name (not null-tested), else ArrivalObjId.
     // CreateNpcShips is TU58 FUN_06f73810.
-    unsigned int DockTarget = static_cast<unsigned int>(Group->ArrivalObjId);
+    unsigned int DockTarget = (unsigned int)Group->ArrivalObjId;
     if (Group->Name.Length != 0)
         DockTarget = Solars->Records.FindByName(Group->Name)->ObjectId;
     std::list<FContentNpcShip*> Created;
@@ -1865,7 +1865,7 @@ bool FRmRuntimeMachine::SpawnLoot(FRmLootSpawn* InLoot)
     if (InLoot->Kind == RmLootCritical)
         Info->bMission = 1;
     if (InLoot->CriticalLoot != nullptr)
-        Info->NameId = static_cast<unsigned int>(InLoot->CriticalLoot->Name + 0x50bb8);
+        Info->NameId = (unsigned int)(InLoot->CriticalLoot->Name + 0x50bb8);
     if (InLoot->bRelPos != 0)
     {
         unsigned int const Parent = Info->OwnerObjId;
@@ -1897,7 +1897,7 @@ bool FRmRuntimeMachine::SpawnLoot(FRmLootSpawn* InLoot)
     FRmLootRecord Record;
     Record.ObjectId = InLoot->SpaceObjId;
     Record.ParentId = Info->OwnerObjId;
-    Record.Units = static_cast<int>(Info->Units);
+    Record.Units = (int)Info->Units;
     Record.CriticalLootMode = InLoot->CriticalLootMode;
     Record.Kind = InLoot->Kind;
     Record.HolderId = 0;
@@ -1953,7 +1953,7 @@ std::list<FMissionObjective*>::iterator FRmRuntimeMachine::ObjectiveListPosition
             break;
         }
     }
-    int Steps = static_cast<int>(Where - ActiveObjectives.begin()) + Offset;
+    int Steps = (int)(Where - ActiveObjectives.begin()) + Offset;
     std::list<FMissionObjective*>::iterator Node = Objectives.Objectives.begin();
     while (Steps > 0)
     {
@@ -1986,7 +1986,7 @@ bool FRmRuntimeMachine::RebuildObjective(int Key)
         return false;
     std::list<FMissionObjective*>::iterator Node = ObjectiveListPosition(It);
     FRmObjective* const Objective = *It;
-    size_t const Index = static_cast<size_t>(It - ActiveObjectives.begin());
+    size_t const Index = (size_t)(It - ActiveObjectives.begin());
     ActiveObjectives.erase(It);
     std::list<FMissionObjective*>::iterator Next = Node;
     ++Next;

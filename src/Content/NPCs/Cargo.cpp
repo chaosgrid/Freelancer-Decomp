@@ -97,9 +97,9 @@ void __cdecl GetHostileFactionShares(weighted_vector<unsigned int> const* Factio
         Total = Total + It->second;
     }
     // 1.0f = DAT_06fb5810.
-    double const Scale = 1.0 / static_cast<double>(Total);
-    *OutHostileFrom = static_cast<float>(static_cast<double>(HostileFrom) * Scale);
-    *OutHostileTo = static_cast<float>(Scale * static_cast<double>(HostileTo));
+    double const Scale = 1.0 / (double)Total;
+    *OutHostileFrom = (float)((double)HostileFrom * Scale);
+    *OutHostileTo = (float)(Scale * (double)HostileTo);
 }
 
 // FUN_06f35310 (06f35310-06f353f3, cdecl).
@@ -309,7 +309,7 @@ FNpcShipArch* __cdecl PickFactionShipLineArch(unsigned int Group, FEncounterShip
 
     // A random candidate: index 0 for a single one (no rand call), else
     // (rand() * count) / 0x8000.
-    int const Count = static_cast<int>(Candidates.size());
+    int const Count = (int)Candidates.size();
     if (Count == 0)
         return Closest;
     int Index = 0;
@@ -340,14 +340,14 @@ namespace
     // MSVCRT ftol: truncation to a 64-bit integer, the low dword kept.
     unsigned int FtolLow(double Value)
     {
-        return static_cast<unsigned int>(static_cast<long long>(Value));
+        return (unsigned int)(long long)Value;
     }
 
     // The unsigned count (0 -> 1) as a float.
     float CargoWeightOf(unsigned int Count)
     {
-        unsigned int const Weight = Count == 0 ? 1u : Count;
-        return static_cast<float>(static_cast<double>(Weight));
+        unsigned int const Weight = Count == 0 ? 1 : Count;
+        return (float)(double)Weight;
     }
 
     // The intersection GenerateCargo builds twice (inlined): over copies of both lists, for
@@ -376,20 +376,20 @@ void __cdecl FitCargoToHold(unsigned int ShipArchId, std::vector<FCargoPick>* Ca
 {
     unsigned int HoldSize = 0;
     pub::GetCargoHoldSize(ShipArchId, HoldSize);
-    unsigned int FreeSpace = FtolLow(static_cast<double>(HoldSize) * 0.8);
+    unsigned int FreeSpace = FtolLow((double)HoldSize * 0.8);
 
     // The summed weights (truncated after every float add) and the volume the listed counts
     // already take.
     unsigned int TotalWeight = 0;
     for (std::vector<FCargoPick>::iterator It = Cargo->begin(); It != Cargo->end(); ++It)
     {
-        TotalWeight = FtolLow(static_cast<double>(TotalWeight) + It->Weight);
+        TotalWeight = FtolLow((double)TotalWeight + It->Weight);
         if (It->Count == 0)
             continue;
         float Volume = 0.0f;
         float Mass;
         pub::GetGoodProperties(It->GoodId, Volume, Mass);
-        unsigned int const Used = FtolLow(static_cast<double>(It->Count) * Volume);
+        unsigned int const Used = FtolLow((double)It->Count * Volume);
         if (Used < FreeSpace)
             FreeSpace -= Used;
         else
@@ -404,14 +404,14 @@ void __cdecl FitCargoToHold(unsigned int ShipArchId, std::vector<FCargoPick>* Ca
         if (It->Weight > 0.0f && TotalWeight != 0)
         {
             // The free space multiplies as a signed int (FIMUL).
-            float const Share = static_cast<float>(static_cast<double>(It->Weight)
-                                                   / static_cast<double>(TotalWeight)
-                                                   * static_cast<int>(FreeSpace));
+            float const Share = (float)((double)It->Weight
+                                                   / (double)TotalWeight
+                                                   * (int)FreeSpace);
             float Volume = 0.0f;
             float Mass;
             pub::GetGoodProperties(It->GoodId, Volume, Mass);
             if (Volume > 0.0f && Volume <= Share)
-                It->Count = FtolLow(static_cast<double>(Share) / Volume);
+                It->Count = FtolLow((double)Share / Volume);
             else
                 It->Count = 0;
         }
@@ -453,11 +453,11 @@ FCargoPick const* __cdecl PickWeightedCargo(std::vector<FCargoPick> const* Picks
     double Sum = 0.0;
     for (std::vector<FCargoPick>::const_iterator It = Picks->begin(); It != Picks->end(); ++It)
         Sum += It->Weight;
-    float const Total = static_cast<float>(Sum);
+    float const Total = (float)Sum;
     if (Picks->empty() || Total == 0.0f)
         return &Picks->back();
 
-    float const Roll = static_cast<float>(static_cast<double>(rand()) * 3.0517578125e-05f * Total);
+    float const Roll = (float)((double)rand() * 3.0517578125e-05f * Total);
     double Running = 0.0;
     for (std::vector<FCargoPick>::const_iterator It = Picks->begin(); It != Picks->end(); ++It)
     {
@@ -593,7 +593,7 @@ void __cdecl GenerateCargo(FSystemInfo* Unused, FContentNpcShipParams* Params,
             // A random good of the faction; none -> nothing is written.
             if (Props->MarketGoods.empty())
                 continue;
-            int const Count = static_cast<int>(Props->MarketGoods.size()); // FUN_06fa3db0
+            int const Count = (int)Props->MarketGoods.size(); // FUN_06fa3db0
             Good = Props->MarketGoods[(rand() * Count) / 0x8000];
         }
 

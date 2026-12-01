@@ -147,7 +147,7 @@ void Guided::arm()
     Parms.Listener = static_cast<PhySys::CObjectCB*>(this);
     Parms.bResolveCompoundMindists = 1;
 
-    float const Radius = static_cast<float>(std::sqrt(static_cast<double>(Arch->DetonationDistSq)));
+    float const Radius = (float)std::sqrt((double)Arch->DetonationDistSq);
     PhySys::CreatePhantom(Parms, Radius, Phantom);
     PhySys::AttachPhantom(Object, Phantom);
 }
@@ -258,58 +258,58 @@ void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
 {
     Vector const& MyPos = get_position();
     Vector RelPos;
-    RelPos.x = static_cast<float>(static_cast<double>(TargetPos.x) - static_cast<double>(MyPos.x));
-    RelPos.y = static_cast<float>(static_cast<double>(TargetPos.y) - static_cast<double>(MyPos.y));
-    RelPos.z = static_cast<float>(static_cast<double>(TargetPos.z) - static_cast<double>(MyPos.z));
+    RelPos.x = (float)((double)TargetPos.x - (double)MyPos.x);
+    RelPos.y = (float)((double)TargetPos.y - (double)MyPos.y);
+    RelPos.z = (float)((double)TargetPos.z - (double)MyPos.z);
 
     Vector const MyVel = get_velocity();
     Vector RelVel;
-    RelVel.x = static_cast<float>(static_cast<double>(TargetVel.x) - static_cast<double>(MyVel.x));
-    RelVel.y = static_cast<float>(static_cast<double>(TargetVel.y) - static_cast<double>(MyVel.y));
-    RelVel.z = static_cast<float>(static_cast<double>(TargetVel.z) - static_cast<double>(MyVel.z));
+    RelVel.x = (float)((double)TargetVel.x - (double)MyVel.x);
+    RelVel.y = (float)((double)TargetVel.y - (double)MyVel.y);
+    RelVel.z = (float)((double)TargetVel.z - (double)MyVel.z);
 
     // Turn only while the target closes in (strictly negative; unordered does not turn).
     // The summation order (z, y, then x) is retail's.
     double const Closing =
-        (static_cast<double>(RelVel.z) * static_cast<double>(RelPos.z) +
-         static_cast<double>(RelVel.y) * static_cast<double>(RelPos.y)) +
-        static_cast<double>(RelVel.x) * static_cast<double>(RelPos.x);
+        ((double)RelVel.z * (double)RelPos.z +
+         (double)RelVel.y * (double)RelPos.y) +
+        (double)RelVel.x * (double)RelPos.x;
     if (Closing < 0.0)
     {
         // RelPos x RelVel, computed z, then y, then x.
         Vector Cross;
-        Cross.z = static_cast<float>(static_cast<double>(RelVel.y) * static_cast<double>(RelPos.x) -
-                                     static_cast<double>(RelPos.y) * static_cast<double>(RelVel.x));
-        Cross.y = static_cast<float>(static_cast<double>(RelPos.z) * static_cast<double>(RelVel.x) -
-                                     static_cast<double>(RelVel.z) * static_cast<double>(RelPos.x));
-        Cross.x = static_cast<float>(static_cast<double>(RelVel.z) * static_cast<double>(RelPos.y) -
-                                     static_cast<double>(RelPos.z) * static_cast<double>(RelVel.y));
+        Cross.z = (float)((double)RelVel.y * (double)RelPos.x -
+                                     (double)RelPos.y * (double)RelVel.x);
+        Cross.y = (float)((double)RelPos.z * (double)RelVel.x -
+                                     (double)RelVel.z * (double)RelPos.x);
+        Cross.x = (float)((double)RelVel.z * (double)RelPos.y -
+                                     (double)RelPos.z * (double)RelVel.y);
 
         // No turn below 0.0001f (.rdata:06d66968) or unordered.
         double const DistSq =
-            (static_cast<double>(RelPos.z) * static_cast<double>(RelPos.z) +
-             static_cast<double>(RelPos.y) * static_cast<double>(RelPos.y)) +
-            static_cast<double>(RelPos.x) * static_cast<double>(RelPos.x);
-        if (DistSq >= static_cast<double>(0.0001f))
+            ((double)RelPos.z * (double)RelPos.z +
+             (double)RelPos.y * (double)RelPos.y) +
+            (double)RelPos.x * (double)RelPos.x;
+        if (DistSq >= (double)0.0001f)
         {
             // Line-of-sight rate; the reciprocal is rounded to float first.
-            float const InvDistSq = static_cast<float>(1.0 / DistSq);
+            float const InvDistSq = (float)(1.0 / DistSq);
             Vector Omega;
-            Omega.x = static_cast<float>(static_cast<double>(InvDistSq) * static_cast<double>(Cross.x));
-            Omega.y = static_cast<float>(static_cast<double>(InvDistSq) * static_cast<double>(Cross.y));
-            Omega.z = static_cast<float>(static_cast<double>(InvDistSq) * static_cast<double>(Cross.z));
+            Omega.x = (float)((double)InvDistSq * (double)Cross.x);
+            Omega.y = (float)((double)InvDistSq * (double)Cross.y);
+            Omega.z = (float)((double)InvDistSq * (double)Cross.z);
 
             // Navigation gain 3.0f (.rdata:06d6649c).
             Vector Desired;
-            Desired.x = static_cast<float>(3.0 * static_cast<double>(Omega.x));
-            Desired.y = static_cast<float>(3.0 * static_cast<double>(Omega.y));
-            Desired.z = static_cast<float>(3.0 * static_cast<double>(Omega.z));
+            Desired.x = (float)(3.0 * (double)Omega.x);
+            Desired.y = (float)(3.0 * (double)Omega.y);
+            Desired.z = (float)(3.0 * (double)Omega.z);
 
             // Summed y, z, then x here (unlike the normalise below).
-            float const Magnitude = static_cast<float>(std::sqrt(
-                (static_cast<double>(Desired.y) * static_cast<double>(Desired.y) +
-                 static_cast<double>(Desired.z) * static_cast<double>(Desired.z)) +
-                static_cast<double>(Desired.x) * static_cast<double>(Desired.x)));
+            float const Magnitude = (float)std::sqrt(
+                ((double)Desired.y * (double)Desired.y +
+                 (double)Desired.z * (double)Desired.z) +
+                (double)Desired.x * (double)Desired.x);
 
             // Only a strictly larger rate is clamped to MaxAngularVelocity (Munition+0xa0).
             Archetype::Munition const* const Arch =
@@ -318,18 +318,18 @@ void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
             {
                 // Normalise (FUN_06cf4960); the reciprocal stays on the FPU unrounded.
                 double const Length = std::sqrt(
-                    (static_cast<double>(Desired.x) * static_cast<double>(Desired.x) +
-                     static_cast<double>(Desired.y) * static_cast<double>(Desired.y)) +
-                    static_cast<double>(Desired.z) * static_cast<double>(Desired.z));
+                    ((double)Desired.x * (double)Desired.x +
+                     (double)Desired.y * (double)Desired.y) +
+                    (double)Desired.z * (double)Desired.z);
                 double const Inverse = 1.0 / Length;
-                Desired.x = static_cast<float>(static_cast<double>(Desired.x) * Inverse);
-                Desired.y = static_cast<float>(static_cast<double>(Desired.y) * Inverse);
-                Desired.z = static_cast<float>(static_cast<double>(Desired.z) * Inverse);
+                Desired.x = (float)((double)Desired.x * Inverse);
+                Desired.y = (float)((double)Desired.y * Inverse);
+                Desired.z = (float)((double)Desired.z * Inverse);
 
-                double const MaxRate = static_cast<double>(Arch->MaxAngularVelocity);
-                Desired.x = static_cast<float>(MaxRate * static_cast<double>(Desired.x));
-                Desired.y = static_cast<float>(MaxRate * static_cast<double>(Desired.y));
-                Desired.z = static_cast<float>(MaxRate * static_cast<double>(Desired.z));
+                double const MaxRate = (double)Arch->MaxAngularVelocity;
+                Desired.x = (float)(MaxRate * (double)Desired.x);
+                Desired.y = (float)(MaxRate * (double)Desired.y);
+                Desired.z = (float)(MaxRate * (double)Desired.z);
             }
 
             Vector const AngularVelocity = PhySys::GetAngularVelocityOS(Object);
@@ -349,9 +349,9 @@ void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
 
             // Adding (wanted - current) sets the object-space angular velocity to the wanted one.
             Vector Change;
-            Change.x = static_cast<float>(static_cast<double>(NegAngular.x) + static_cast<double>(LocalRate.x));
-            Change.y = static_cast<float>(static_cast<double>(NegAngular.y) + static_cast<double>(LocalRate.y));
-            Change.z = static_cast<float>(static_cast<double>(NegAngular.z) + static_cast<double>(LocalRate.z));
+            Change.x = (float)((double)NegAngular.x + (double)LocalRate.x);
+            Change.y = (float)((double)NegAngular.y + (double)LocalRate.y);
+            Change.z = (float)((double)NegAngular.z + (double)LocalRate.z);
             PhySys::AddToAngularVelocityOS(Object, Change);
         }
     }
@@ -366,16 +366,16 @@ void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
 
     // Nothing unless flying nose first (strictly positive; double 0.0 at .rdata:06d65538).
     double const Along =
-        (static_cast<double>(Nose.z) * static_cast<double>(Velocity.z) +
-         static_cast<double>(Nose.y) * static_cast<double>(Velocity.y)) +
-        static_cast<double>(Velocity.x) * static_cast<double>(Nose.x);
+        ((double)Nose.z * (double)Velocity.z +
+         (double)Nose.y * (double)Velocity.y) +
+        (double)Velocity.x * (double)Nose.x;
     if (!(Along > 0.0))
         return;
 
-    float const Speed = static_cast<float>(std::sqrt(
-        (static_cast<double>(Velocity.z) * static_cast<double>(Velocity.z) +
-         static_cast<double>(Velocity.y) * static_cast<double>(Velocity.y)) +
-        static_cast<double>(Velocity.x) * static_cast<double>(Velocity.x)));
+    float const Speed = (float)std::sqrt(
+        ((double)Velocity.z * (double)Velocity.z +
+         (double)Velocity.y * (double)Velocity.y) +
+        (double)Velocity.x * (double)Velocity.x);
 
     // Retail fetches the transform again.
     Transform const& Xform2 = get_transform();
@@ -383,9 +383,9 @@ void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
     Forward = {-Xform2.Rotation.E[0][2], -Xform2.Rotation.E[1][2], -Xform2.Rotation.E[2][2]};
 
     Vector Wanted;
-    Wanted.z = static_cast<float>(static_cast<double>(Forward.z) * static_cast<double>(Speed));
-    Wanted.y = static_cast<float>(static_cast<double>(Forward.y) * static_cast<double>(Speed));
-    Wanted.x = static_cast<float>(static_cast<double>(Forward.x) * static_cast<double>(Speed));
+    Wanted.z = (float)((double)Forward.z * (double)Speed);
+    Wanted.y = (float)((double)Forward.y * (double)Speed);
+    Wanted.x = (float)((double)Forward.x * (double)Speed);
 
     Vector NegVelocity;
     NegVelocity.z = -Velocity.z;
@@ -394,9 +394,9 @@ void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
 
     // The whole speed is put back on the nose.
     Vector Change;
-    Change.z = static_cast<float>(static_cast<double>(Wanted.z) + static_cast<double>(NegVelocity.z));
-    Change.y = static_cast<float>(static_cast<double>(Wanted.y) + static_cast<double>(NegVelocity.y));
-    Change.x = static_cast<float>(static_cast<double>(Wanted.x) + static_cast<double>(NegVelocity.x));
+    Change.z = (float)((double)Wanted.z + (double)NegVelocity.z);
+    Change.y = (float)((double)Wanted.y + (double)NegVelocity.y);
+    Change.x = (float)((double)Wanted.x + (double)NegVelocity.x);
     PhySys::AddToVelocity(Object, Change);
 }
 
@@ -422,11 +422,11 @@ bool Guided::destroy(int Kind, unsigned int ObjId)
     if (Explosion == nullptr)
         return true;
     double const Epsilon = 0.0001;
-    if (!(static_cast<double>(Explosion->Radius) > Epsilon))
+    if (!((double)Explosion->Radius > Epsilon))
         return true;
-    if (!(static_cast<double>(Explosion->Impulse) > Epsilon) &&
-        !(static_cast<double>(Explosion->HullDamage) > Epsilon) &&
-        !(static_cast<double>(Explosion->EnergyDamage) > Epsilon))
+    if (!((double)Explosion->Impulse > Epsilon) &&
+        !((double)Explosion->HullDamage > Epsilon) &&
+        !((double)Explosion->EnergyDamage > Epsilon))
         return true;
 
     // Owner is CGuided+0xe4 (narrowing not null-tested). Cause 6 for a cruise disruptor
@@ -530,8 +530,8 @@ void Guided::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_
         return;
     if (!(Cg->SeekerElapsed >= Motor->Delay))
         return;
-    double const BurnEnd = static_cast<double>(Motor->Lifetime) + static_cast<double>(Motor->Delay);
-    if (!(BurnEnd >= static_cast<double>(Cg->SeekerElapsed)))
+    double const BurnEnd = (double)Motor->Lifetime + (double)Motor->Delay;
+    if (!(BurnEnd >= (double)Cg->SeekerElapsed))
         return;
 
     // Retail re-narrows to re-read the motor.
@@ -542,9 +542,9 @@ void Guided::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_
 
     // Accel is MotorData+0xc.
     float const Mass = get_mass();
-    float const Amount = static_cast<float>(
-        -((static_cast<double>(Mass) * static_cast<double>(Motor2->Accel)) *
-          static_cast<double>(EventSim->delta_time)));
+    float const Amount = (float)(
+        -(((double)Mass * (double)Motor2->Accel) *
+          (double)EventSim->delta_time));
     push(Axis, Amount);
 }
 

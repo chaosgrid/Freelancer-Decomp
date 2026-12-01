@@ -96,8 +96,8 @@ namespace {
         unsigned int Result = Value;
         unsigned int Source = Value;
         for (unsigned int BitIndex = 0; BitIndex < BitCount; ++BitIndex) {
-            unsigned int Mask = 1u << ((BitCount - BitIndex) - 1u);
-            if ((Source & 1u) == 0)
+            unsigned int Mask = 1u << ((BitCount - BitIndex) - 1);
+            if ((Source & 1) == 0)
                 Result &= ~Mask;
             else
                 Result |= Mask;
@@ -113,12 +113,12 @@ namespace {
     void AccountCrcBuildTable() {
         if (bAccountCrcTableReady)
             return;
-        unsigned int const TopBit = 1u << (AccountCrcWidth - 1u);
-        unsigned int const Mask = ((TopBit - 1u) * 2u + 1u) | 1u;
+        unsigned int const TopBit = 1u << (AccountCrcWidth - 1);
+        unsigned int const Mask = ((TopBit - 1) * 2u + 1u) | 1u;
         for (unsigned int Index = 0; Index < 256; ++Index) {
             // Reflect-in reflects the table index byte first.
-            unsigned int Work = AccountCrcReflect(Index, 8) & 0xffu;
-            Work <<= (AccountCrcWidth - 8u);
+            unsigned int Work = AccountCrcReflect(Index, 8) & 0xff;
+            Work <<= (AccountCrcWidth - 8);
             for (int Bit = 0; Bit < 8; ++Bit) {
                 if ((Work & TopBit) != 0)
                     Work = (Work << 1) ^ AccountCrcPoly;
@@ -145,15 +145,15 @@ unsigned int Server_AccountCrc(unsigned char const* Bytes, unsigned int ByteCoun
 
     unsigned int Crc = 0; // XorIn
     for (unsigned int I = 0; I < ByteCount; ++I)
-        Crc = GAccountCrcTable[(Crc & 0xffu) ^ Bytes[I]] ^ (Crc >> 8);
+        Crc = GAccountCrcTable[(Crc & 0xff) ^ Bytes[I]] ^ (Crc >> 8);
 
     // Finalize, reflect path: mask with XorOut (0), then the byte-gather loop.
-    unsigned int const TopBit = 1u << (AccountCrcWidth - 1u);
-    unsigned int const Mask = ((TopBit - 1u) * 2u + 1u) | 1u;
+    unsigned int const TopBit = 1u << (AccountCrcWidth - 1);
+    unsigned int const Mask = ((TopBit - 1) * 2u + 1u) | 1u;
     unsigned int Remain = Crc & Mask;
     unsigned int Folded = 0;
     for (unsigned int Shift = 8; Shift <= AccountCrcRegisterWidth; Shift += 8) {
-        Folded |= (Remain & 0xffu) << (AccountCrcRegisterWidth - Shift);
+        Folded |= (Remain & 0xff) << (AccountCrcRegisterWidth - Shift);
         Remain >>= 8;
     }
     return Folded;
@@ -162,16 +162,16 @@ unsigned int Server_AccountCrc(unsigned char const* Bytes, unsigned int ByteCoun
 // Declared in server_savefile.h.
 void Server_AccountDirName(char* Out, wchar_t const* AccountName) {
     // No null check in retail.
-    unsigned int const Length = static_cast<unsigned int>(wcslen(AccountName));
+    unsigned int const Length = (unsigned int)wcslen(AccountName);
 
     // Retail _wcsdup + _wcslwr; towlower on a local copy is the same transform.
     std::wstring Lowered;
     Lowered.reserve(Length);
     for (unsigned int I = 0; I < Length; ++I)
-        Lowered.push_back(static_cast<wchar_t>(towlower(AccountName[I])));
+        Lowered.push_back((wchar_t)towlower(AccountName[I]));
 
     unsigned int const Folded = Server_AccountCrc(
-        reinterpret_cast<unsigned char const*>(Lowered.c_str()), Length * 2u);
+        reinterpret_cast<unsigned char const*>(Lowered.c_str()), Length * 2);
 
     sprintf(Out, "%02x-%08x", Length, Folded);
 }
@@ -219,7 +219,7 @@ static void Server_WriteCostume(ISave& Save, char const* Prefix, Costume const& 
 // name only says what the code does.
 void PlayerData::send_client_null_packet() {
     if (SinglePlayer()) return;
-    ::g_pClientInterface->PushToClient(client_id, nullptr);
+    g_pClientInterface->PushToClient(client_id, nullptr);
 }
 
 // PlayerData::login_account -- retail FUN_06d48e80 (thiscall), only caller
@@ -323,7 +323,7 @@ void PlayerData::teardown() {
         for (size_t Index = 0; Index < PartnerInbound.size();) {
             if (PartnerInbound[Index] == client_id) {
                 PartnerInbound.erase(PartnerInbound.begin()
-                                     + static_cast<std::ptrdiff_t>(Index));
+                                     + (std::ptrdiff_t)Index);
             } else {
                 ++Index;
             }
@@ -534,8 +534,8 @@ void PlayerData::build_character_set(CCharacterSet& Out) {
         CCharacterSet::CharacterInfo* Info = new CCharacterSet::CharacterInfo();   // new(0x2dc)
 
         Info->Id = It->first;
-        Info->bIsRestart = static_cast<unsigned char>(_stricmp(RestartName, Saved.FileName) == 0);
-        Info->bIsAutoSave = static_cast<unsigned char>(_stricmp(AutoSaveName, Saved.FileName) == 0);
+        Info->bIsRestart = (unsigned char)(_stricmp(RestartName, Saved.FileName) == 0);
+        Info->bIsAutoSave = (unsigned char)(_stricmp(AutoSaveName, Saved.FileName) == 0);
         Info->Name = Saved.Name;
         Info->Description = Saved.Description;
         Info->DescripStrId = Saved.DescripStrId;
@@ -828,7 +828,7 @@ bool PlayerData::select_character(CHARACTER_ID const& Id, unsigned int SessionId
                 g_pClientInterface->SendServerPlayerListAdd(SessionId, OtherName, Other, true);
                 g_pClientInterface->SendServerMiscObjUpdatePlayerGroup(SessionId, Other, OtherGroupId);
                 g_pClientInterface->SendServerMiscObjUpdateRank(SessionId, Other,
-                                                                static_cast<int>(OtherRank));
+                                                                (int)OtherRank);
                 g_pClientInterface->SendServerMiscObjUpdateSystem(SessionId, Other,
                                                                   OtherSlot.system_id);
             }
@@ -838,7 +838,7 @@ bool PlayerData::select_character(CHARACTER_ID const& Id, unsigned int SessionId
             g_pClientInterface->SendServerPlayerListAdd(Other, RecordName, SessionId, false);
             g_pClientInterface->SendServerMiscObjUpdatePlayerGroup(Other, SessionId, OwnGroupId);
             g_pClientInterface->SendServerMiscObjUpdateRank(Other, SessionId,
-                                                            static_cast<int>(Record.Rank));
+                                                            (int)Record.Rank);
             g_pClientInterface->SendServerMiscObjUpdateSystem(Other, SessionId, Record.SystemId);
         }
     }
@@ -852,7 +852,7 @@ bool PlayerData::select_character(CHARACTER_ID const& Id, unsigned int SessionId
 bool PlayerData::should_queue_visit(unsigned int Key, unsigned char Flags) const {
     std::map<unsigned int, unsigned char>::const_iterator Found = visit_map.find(Key);
     if (Found != visit_map.end())
-        Flags = static_cast<unsigned char>(Flags | Found->second);
+        Flags = (unsigned char)(Flags | Found->second);
     if ((Flags & 0x10) != 0 && (Flags & 0x08) != 0)
         return false;
     return true;
@@ -873,12 +873,12 @@ void PlayerData::queue_visit(unsigned int Key, unsigned char Flags) {
 void PlayerData::flush_pending_visits() {
     for (size_t Index = 0; Index < visited_states.size(); ++Index) {
         const PlayerData::FVisitedState& Pending = visited_states[Index];
-        unsigned char Flags = static_cast<unsigned char>(Pending.visit_flags | 0x08);
+        unsigned char Flags = (unsigned char)(Pending.visit_flags | 0x08);
 
         std::map<unsigned int, unsigned char>::iterator Found =
             visit_map.find(Pending.system_id);
         if (Found != visit_map.end())
-            Flags = static_cast<unsigned char>(Flags | Found->second);
+            Flags = (unsigned char)(Flags | Found->second);
         visit_map[Pending.system_id] = Flags;
     }
     visited_states.clear();
@@ -958,7 +958,7 @@ namespace {
         }
 
         int HullValue = 0;
-        if ((Slot.ship_archetype & 0x3fffffffu) != 0) {
+        if ((Slot.ship_archetype & 0x3fffffff) != 0) {
             GoodInfoList* Goods = GoodList_get();
             GoodInfo const* ShipGood = (Goods != nullptr)
                 ? Goods->find_by_ship_arch(Slot.ship_archetype)
@@ -1287,7 +1287,7 @@ static void Server_CopyCostumeCounted(Costume& Dst, Costume const& Src) {
     Dst.PartIds[2] = Src.PartIds[2];
     Dst.PartIds[3] = Src.PartIds[3];
     Dst.AccessoryCount = Src.AccessoryCount;
-    int const Count = static_cast<int>(Src.AccessoryCount);
+    int const Count = (int)Src.AccessoryCount;
     for (int I = 0; I < Count; ++I)
         Dst.AccessoryIds[I] = Src.AccessoryIds[I];
 }
@@ -1435,13 +1435,13 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
         fprintf(Out, "%s = %u\n", "rank", Rank);
 
         // The bound is the byte counter Vibe::Get filled.
-        for (unsigned int I = 0; I < static_cast<unsigned int>(RelationCount); ++I) {
+        for (unsigned int I = 0; I < (unsigned int)RelationCount; ++I) {
             TString<16> GroupNick;
             GroupNick.Length = 0;
             GroupNick.Data[0] = '\0';
             GlobalReputation::get_nickname(GroupNick, Relations[I].GroupId);
             char HouseBuf[256];
-            sprintf_s(HouseBuf, "%g, %s", static_cast<double>(Relations[I].Feeling),
+            sprintf_s(HouseBuf, "%g, %s", (double)Relations[I].Feeling,
                       GroupNick.Data);
             fprintf(Out, "%s = %s\n", "house", HouseBuf);
         }
@@ -1489,7 +1489,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
     Vector SavedPos = { 0.0f, 0.0f, 0.0f };
     Matrix SavedOrient(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     {
-        if (ship_object_id == 0 && (current_base & 0x3fffffffu) == 0)
+        if (ship_object_id == 0 && (current_base & 0x3fffffff) == 0)
             current_base = last_base_id;
 
         Universe::IBase* Base = Universe::get_base(current_base);
@@ -1551,39 +1551,39 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                     }
                 }
                 char PosBuf[128];
-                sprintf(PosBuf, "%g,%g,%g", static_cast<double>(SavedPos.x),
-                        static_cast<double>(SavedPos.y),
-                        static_cast<double>(SavedPos.z));
+                sprintf(PosBuf, "%g,%g,%g", (double)SavedPos.x,
+                        (double)SavedPos.y,
+                        (double)SavedPos.z);
                 fprintf(Out, "%s = %s\n", "pos", PosBuf);
 
-                ::Matrix const& LiveOrient = LiveObj->get_transform().Rotation;
+                Matrix const& LiveOrient = LiveObj->get_transform().Rotation;
                 for (int I = 0; I < 9; ++I)
                     SavedOrient.E[I / 3][I % 3] = LiveOrient.E[I / 3][I % 3];
 
                 Matrix const& M = SavedOrient;
-                double const DegPerRad = static_cast<double>(57.2957763671875f);
-                double const HypotExact = sqrt(static_cast<double>(M.E[0][0]) * M.E[0][0] +
-                                               static_cast<double>(M.E[1][0]) * M.E[1][0]);
-                float const Hypot = static_cast<float>(HypotExact);      // FST: compare uses the double
+                double const DegPerRad = (double)57.2957763671875f;
+                double const HypotExact = sqrt((double)M.E[0][0] * M.E[0][0] +
+                                               (double)M.E[1][0] * M.E[1][0]);
+                float const Hypot = (float)HypotExact;      // FST: compare uses the double
                 double AngleA = 0.0;
                 double AngleB = 0.0;
                 float AngleC = 0.0f;
-                if (HypotExact > static_cast<double>(1.9073486328125e-06f)) {
-                    AngleA = atan2(static_cast<double>(M.E[2][1]), static_cast<double>(M.E[2][2]));
-                    AngleB = atan2(-static_cast<double>(M.E[2][0]), static_cast<double>(Hypot));
-                    AngleC = static_cast<float>(atan2(static_cast<double>(M.E[1][0]),
-                                                      static_cast<double>(M.E[0][0])));
+                if (HypotExact > (double)(1.9073486328125e-06f)) {
+                    AngleA = atan2((double)M.E[2][1], (double)M.E[2][2]);
+                    AngleB = atan2(-(double)M.E[2][0], (double)Hypot);
+                    AngleC = (float)atan2((double)M.E[1][0],
+                                                      (double)M.E[0][0]);
                 } else {
-                    AngleA = atan2(-static_cast<double>(M.E[1][2]), static_cast<double>(M.E[1][1]));
-                    AngleB = atan2(-static_cast<double>(M.E[2][0]), static_cast<double>(Hypot));
+                    AngleA = atan2(-(double)M.E[1][2], (double)M.E[1][1]);
+                    AngleB = atan2(-(double)M.E[2][0], (double)Hypot);
                     AngleC = 0.0f;
                 }
-                float const DegA = static_cast<float>(AngleA * DegPerRad); // retail stores A as float
+                float const DegA = (float)(AngleA * DegPerRad); // retail stores A as float
                 double const DegB = AngleB * DegPerRad;
-                double const DegC = static_cast<double>(AngleC) * DegPerRad;
+                double const DegC = (double)AngleC * DegPerRad;
 
                 char RotBuf[128];
-                sprintf(RotBuf, "%g,%g,%g", static_cast<double>(DegA), DegB, DegC);
+                sprintf(RotBuf, "%g,%g,%g", (double)DegA, DegB, DegC);
                 fprintf(Out, "%s = %s\n", "rotate", RotBuf);
                 fprintf(Out, "\n");
             }
@@ -1605,7 +1605,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
 
             if (relative_health < 1.0f) {
                 fprintf(Out, "%s = %g\n", "hull_status",
-                        static_cast<double>(relative_health));
+                        (double)relative_health);
             }
 
             // The player's own list at +0x26C.
@@ -1618,7 +1618,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                 if (Group == nullptr)
                     continue;
                 char GroupBuf[256];
-                sprintf_s(GroupBuf, "%s, %g", Group->ObjName, static_cast<double>(It->Health));
+                sprintf_s(GroupBuf, "%s, %g", Group->ObjName, (double)It->Health);
                 fprintf(Out, "%s = %s\n", "collision_group", GroupBuf);
             }
         }
@@ -1645,15 +1645,15 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                 sprintf(Line, "%u, %d, , , %d", NicknameId, Item.Count, Item.bMission ? 1 : 0);
             } else {
                 sprintf(Line, "%u, %d, , %g, %d", NicknameId, Item.Count,
-                        static_cast<double>(Item.Health), Item.bMission ? 1 : 0);
+                        (double)Item.Health, Item.bMission ? 1 : 0);
             }
             fprintf(Out, "%s = %s\n", "cargo", Line);
         } else {
             if (Item.is_internal()) {
-                sprintf(Line, "%u, , %g", NicknameId, static_cast<double>(Item.Health));
+                sprintf(Line, "%u, , %g", NicknameId, (double)Item.Health);
             } else {
                 sprintf(Line, "%u, %s, %g", NicknameId, Item.Hardpoint,
-                        static_cast<double>(Item.Health));
+                        (double)Item.Health);
             }
             fprintf(Out, "%s = %s\n", "equip", Line);
         }
@@ -1675,7 +1675,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
 
             // Unconditional (no `< 1` test, unlike hull_status).
             fprintf(Out, "%s = %g\n", "base_hull_status",
-                    static_cast<double>(BaseRecord.BaseHullStatus));
+                    (double)BaseRecord.BaseHullStatus);
 
             // GetShip(+0x264) without a null test; every group, no health filter.
             Archetype::Ship* BaseShip = Archetype::GetShip(ship_archetype);
@@ -1686,7 +1686,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                 if (Group == nullptr)
                     continue;
                 char GroupBuf[256];
-                sprintf(GroupBuf, "%s, %g", Group->ObjName, static_cast<double>(It->Health));
+                sprintf(GroupBuf, "%s, %g", Group->ObjName, (double)It->Health);
                 fprintf(Out, "%s = %s\n", "base_collision_group", GroupBuf);
             }
             fprintf(Out, "\n");
@@ -1710,15 +1710,15 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                                 Item.bMission ? 1 : 0);
                     } else {
                         sprintf(Line, "%u, %d, , %g, %d", NicknameId, Item.Count,
-                                static_cast<double>(Item.Health), Item.bMission ? 1 : 0);
+                                (double)Item.Health, Item.bMission ? 1 : 0);
                     }
                     fprintf(Out, "%s = %s\n", "base_cargo", Line);
                 } else {
                     if (Item.is_internal()) {
-                        sprintf(Line, "%u, , %g", NicknameId, static_cast<double>(Item.Health));
+                        sprintf(Line, "%u, , %g", NicknameId, (double)Item.Health);
                     } else {
                         sprintf(Line, "%u, %s, %g", NicknameId, Item.Hardpoint,
-                                static_cast<double>(Item.Health));
+                                (double)Item.Health);
                     }
                     fprintf(Out, "%s = %s\n", "base_equip", Line);
                 }
@@ -1738,7 +1738,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
     for (std::map<unsigned int, unsigned char>::const_iterator VI = visit_map.begin();
          VI != visit_map.end(); ++VI) {
         char VisitBuf[64];
-        sprintf_s(VisitBuf, "%u, %u", VI->first, static_cast<unsigned int>(VI->second));
+        sprintf_s(VisitBuf, "%u, %u", VI->first, (unsigned int)VI->second);
         fprintf(Out, "%s = %s\n", "visit", VisitBuf);
     }
 
@@ -1863,13 +1863,13 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                 VoiceLen = 0x1f;
             memcpy(Record.Voice.Data, voice, VoiceLen);
             Record.Voice.Data[VoiceLen] = '\0';
-            Record.Voice.Length = static_cast<unsigned>(VoiceLen);
+            Record.Voice.Length = (unsigned)VoiceLen;
         }
         Server_CopyCostumeCounted(Record.BaseCostume, costume);
         Record.Interface = interface_state;
 
         Record.Relations.clear();
-        for (unsigned int I = 0; I < static_cast<unsigned int>(RelationCount); ++I)
+        for (unsigned int I = 0; I < (unsigned int)RelationCount; ++I)
             Record.Relations.push_back(Relations[I]);
     }
 
@@ -1903,7 +1903,7 @@ void PlayerData::set_ship_arch(unsigned int ShipArch) {
         collision_groups.clear();
 
         // The low 30 bits, not the whole dword.
-        if ((ShipArch & 0x3fffffffu) != 0) {
+        if ((ShipArch & 0x3fffffff) != 0) {
             Archetype::Ship* const Arch = Archetype::GetShip(ShipArch);
             if (Arch != nullptr) {
                 Arch->get_undamaged_collision_group_list(collision_groups);
@@ -1918,7 +1918,7 @@ void PlayerData::set_ship_arch(unsigned int ShipArch) {
     ship_archetype = ShipArch;
 
     // FLPACKET_SERVER_SETSHIPARCH; no null test on the interface.
-    ::g_pClientInterface->SendServerSetShipArch(client_id, ShipArch);
+    g_pClientInterface->SendServerSetShipArch(client_id, ShipArch);
     // Message 0x35 here, NOT the 0 every other member of this family broadcasts.
     Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerShipArchSet, &client_id);
 }
@@ -1955,7 +1955,7 @@ void PlayerData::set_relative_health(float RelativeHealth, bool bNotify) {
     relative_health = RelativeHealth;
     // IClient slot 22; the health crosses as its raw bits.
     if (bNotify) {
-        ::g_pClientInterface->SendServerSetHullStatus(client_id, RelativeHealth);
+        g_pClientInterface->SendServerSetHullStatus(client_id, RelativeHealth);
     }
 }
 
@@ -1976,7 +1976,7 @@ void PlayerData::load_equipment(EquipDescList const& NewList) {
 
     // FLPACKET_SERVER_SETEQUIPMENT.
     EquipDescVector Wire(equipment);
-    ::g_pClientInterface->SendServerSetEquipment(client_id, Wire);
+    g_pClientInterface->SendServerSetEquipment(client_id, Wire);
     Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerWorthChanged, &client_id);
 }
 
@@ -2023,7 +2023,7 @@ unsigned short PlayerData::add_equipment(unsigned int ArchId, CacheString const&
 
     // FLPACKET_SERVER_SETADDITEM. The client id goes BY VALUE here.
     if (bNotify) {
-        ::g_pClientInterface->SendServerSetAddItem(client_id, Combined, Desc);
+        g_pClientInterface->SendServerSetAddItem(client_id, Combined, Desc);
     }
 
     Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerWorthChanged, &client_id);
@@ -2038,7 +2038,7 @@ void PlayerData::remove_equipment(unsigned short Id, int Count, bool bNotify) {
 
     // FLPACKET_SERVER_SETREMOVEITEM.
     if (bNotify) {
-        ::g_pClientInterface->SendServerSetRemoveItem(client_id, Result, Id, Count);
+        g_pClientInterface->SendServerSetRemoveItem(client_id, Result, Id, Count);
     }
 
     Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerWorthChanged, &client_id);
@@ -2063,7 +2063,7 @@ void PlayerData::set_collision_groups(std::list<CollisionGroupDesc> const& Group
     if (&collision_groups == &Groups)
         return;
     collision_groups = Groups;
-    ::g_pClientInterface->SendServerSetCollisionGroups(client_id, collision_groups);
+    g_pClientInterface->SendServerSetCollisionGroups(client_id, collision_groups);
 }
 
 // PlayerData::get_cash -- retail FUN_06d4f460: clamped on the way out, never written back.
@@ -2086,7 +2086,7 @@ void PlayerData::set_cash(int Cash) {
     else if (Cash > 999999999)
         Cash = 999999999;
     cash = Cash;
-    ::g_pClientInterface->SendServerSetCash(client_id, Cash);
+    g_pClientInterface->SendServerSetCash(client_id, Cash);
     Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerWorthChanged, &client_id);
 }
 
@@ -2103,7 +2103,7 @@ void PlayerData::adjust_cash(int Amount, bool bCountEarned) {
     else if (NewCash > 999999999)
         NewCash = 999999999;
     cash = NewCash;
-    ::g_pClientInterface->SendServerSetCash(client_id, NewCash);
+    g_pClientInterface->SendServerSetCash(client_id, NewCash);
     Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerWorthChanged, &client_id);
 }
 
@@ -2161,13 +2161,13 @@ namespace {
     unsigned char GCheatChatBuffer[0x200];
 
     // .data:06d902c8, set once by FUN_06d46020.
-    const unsigned int GCheatChatTargetId = 0x00010000u;
+    const unsigned int GCheatChatTargetId = 0x00010000;
 
     // Retail's narrow-copy loop: `append(1, (char)wideChar)` per character, no null test.
     std::string NarrowCopy(const wchar_t* Text) {
         std::string Out;
         while (*Text != L'\0') {
-            Out.append(1, static_cast<char>(*Text));
+            Out.append(1, (char)(*Text));
             ++Text;
         }
         return Out;
@@ -2204,7 +2204,7 @@ void PlayerData::report_cheat(CheatReason Reason) {
     // (2) build the rich-text message.
     RenderDisplayList Rdl;
     {
-        StyleNode Style(static_cast<unsigned short>(0xd681));
+        StyleNode Style(0xd681);
         Server_RdlAppend(Rdl, Style);
     }
     {
@@ -2282,7 +2282,7 @@ void PlayerData::set_trade_request(unsigned int TargetId) {
 
     Target.inbound_trade_requests.push_back(client_id);
     trade_request_partner = TargetId;
-    ::g_pClientInterface->SendCommonPlayerTradeRequestTrade(TargetId, ship_object_id);
+    g_pClientInterface->SendCommonPlayerTradeRequestTrade(TargetId, ship_object_id);
 }
 
 // PlayerData::cancel_trade_request -- retail FUN_06d50a40 (thiscall, ONE stack argument;
@@ -2294,7 +2294,7 @@ void PlayerData::cancel_trade_request(bool bDropPartnerEntry) {
         return;
 
     // MY ship object id, not the partner's.
-    ::g_pClientInterface->SendCommonPlayerTradeStopTradeRequest(trade_request_partner,
+    g_pClientInterface->SendCommonPlayerTradeStopTradeRequest(trade_request_partner,
                                                                 ship_object_id);
 
     if (bDropPartnerEntry) {
@@ -3031,7 +3031,7 @@ void PlayerDB::ReadCharacterName(const char* FilePath, CiWString& OutName) {
 
     if (bLoaded) {
         Reader.open_memory(Buffer.Contents.c_str(),
-                           static_cast<unsigned int>(Buffer.Contents.size()));
+                           (unsigned int)Buffer.Contents.size());
         if (Reader.read_header()) {
             do {
                 int CommentDepth = 0;
@@ -3103,7 +3103,7 @@ unsigned char PlayerDB::load_user_data(const SLoginInfo& Info, unsigned int Sess
 
     if (_access(AccountDir, 6) != 0) {
         // Retail tests the low BYTE only.
-        if (static_cast<unsigned char>(Info.CreateFlag) == 0)
+        if ((unsigned char)Info.CreateFlag == 0)
             return 2;
         if (create_account(Info) != 0)
             return 2;
@@ -3121,7 +3121,7 @@ unsigned char PlayerDB::load_user_data(const SLoginInfo& Info, unsigned int Sess
         unsigned short const XorKey = AccountNameFileXorKey();
         unsigned short Decoded[0x400];
         for (size_t I = 0; I < CharsRead; ++I)
-            Decoded[I] = static_cast<unsigned short>(Encoded[I] ^ XorKey);
+            Decoded[I] = (unsigned short)(Encoded[I] ^ XorKey);
         if (CharsRead != wcslen(Info.AccountName))
             return 2;
         if (memcmp(Info.AccountName, Decoded, CharsRead * sizeof(Decoded[0])) != 0)
@@ -3142,8 +3142,8 @@ unsigned char PlayerDB::load_user_data(const SLoginInfo& Info, unsigned int Sess
 // Retail FUN_06d53b60: the FDUMP flags word ((Category << 4) with the level in the low
 // nibble).
 static int PlayerDB_MakeDumpFlags(int Category, unsigned int Level) {
-    unsigned int const High = static_cast<unsigned int>(Category) << 4;
-    return static_cast<int>(((High ^ Level) & 0xfu) ^ High);
+    unsigned int const High = (unsigned int)Category << 4;
+    return (int)(((High ^ Level) & 0xf) ^ High);
 }
 
 bool PlayerDB::create_restart_file(const char* AccountDir) {
@@ -3174,14 +3174,14 @@ bool PlayerDB::create_restart_file(const char* AccountDir) {
         // than four bytes compares as neither magic.
         unsigned int Magic = 0;
         fread(&Magic, 1, 4, Template.File);
-        if (Magic == 0x31534c46u) {                                         // "FLS1"
+        if (Magic == 0x31534c46) {                                         // "FLS1"
             Template.CloseFile();
             Template.File = fopen(TemplatePath, "rb");
             if (Template.File != nullptr) {
                 Template.ReadTail(4);                                       // FUN_06d48960
                 Template.Encode();                                          // FUN_06d48b60
             }
-        } else if (Magic == 0x47534c46u) {                                  // "FLSG"
+        } else if (Magic == 0x47534c46) {                                  // "FLSG"
             goto TemplateFailed;
         } else {
             Template.ReadTail(0);

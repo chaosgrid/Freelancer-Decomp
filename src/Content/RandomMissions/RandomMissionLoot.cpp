@@ -38,7 +38,7 @@ float GRmBonusLootDropChance = 0.0f;
 namespace
 {
     // .rdata DAT_06fbb9b8 -- the faction key used for "all".
-    unsigned int const GRmBonusLootAllFactions = 0xffffffffu;
+    unsigned int const GRmBonusLootAllFactions = 0xffffffff;
 
     // FUN_06f564d0 candidate: {record pointer, weight copied from record+0x14}.
     struct FRmBonusLootCandidate
@@ -130,7 +130,7 @@ void __cdecl LoadRmBonusLootSection(INI_Reader* Reader)
         }
         else if (Reader->is_value("weight"))
         {
-            Record.Weight = static_cast<float>(Reader->get_value_int(0));
+            Record.Weight = (float)Reader->get_value_int(0);
         }
     }
 
@@ -196,15 +196,15 @@ FRmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int Faction, float Dif
     {
         Sum = Sum + It->Weight;
     }
-    float const Total = static_cast<float>(Sum);
+    float const Total = (float)Sum;
 
     // A zero total skips the draw. Retail then dereferences the end iterator (reads
     // past the candidate buffer); the port returns null for that case.
     if (Sum == 0.0)
         return Picked;
 
-    float const Target = static_cast<float>(
-        static_cast<double>(std::rand()) * 3.0517578125e-05 * Total);
+    float const Target = (float)(
+        (double)std::rand() * 3.0517578125e-05 * Total);
     double Accumulated = 0.0;
     // Loop end without a hit also dereferences end in retail; unreachable because
     // Target < Total.
@@ -320,11 +320,11 @@ void __cdecl LoadKillableSolars(INI_Reader* Reader)
             else if (Reader->is_value("hitpoints"))
             {
                 // A missing second value copies the first.
-                Entry.HitpointsMin = static_cast<float>(Reader->get_value_int(0));
+                Entry.HitpointsMin = (float)Reader->get_value_int(0);
                 if (Reader->is_value_empty(1))
                     Entry.HitpointsMax = Entry.HitpointsMin;
                 else
-                    Entry.HitpointsMax = static_cast<float>(Reader->get_value_int(1));
+                    Entry.HitpointsMax = (float)Reader->get_value_int(1);
             }
             else if (Reader->is_value("difficulty"))
             {
@@ -379,10 +379,10 @@ void __cdecl LoadKillableSolars(INI_Reader* Reader)
 
         // Clamp both hit point bounds to the archetype maximum when the upper bound exceeds it.
         pub::GetMaxHitPoints(Entry.ArchetypeId, MaxHitPoints);
-        if (static_cast<double>(Entry.HitpointsMax) > static_cast<double>(MaxHitPoints))
+        if ((double)Entry.HitpointsMax > (double)MaxHitPoints)
         {
-            Entry.HitpointsMin = static_cast<float>(MaxHitPoints);
-            Entry.HitpointsMax = static_cast<float>(MaxHitPoints);
+            Entry.HitpointsMin = (float)MaxHitPoints;
+            Entry.HitpointsMax = (float)MaxHitPoints;
         }
 
         // FUN_06f95ef0 insert-unique keyed by the nickname id.
@@ -428,7 +428,7 @@ FRmKillableSolar* __cdecl PickKillableSolar(unsigned int Faction, int SolarType,
         return nullptr;
     // One candidate -> index 0 without calling rand; otherwise (rand() * Count) / 0x8000
     // (signed division).
-    int Count = static_cast<int>(Candidates.size());
+    int Count = (int)Candidates.size();
     int Index = 0;
     if (Count - 1 != 0)
         Index = (rand() * Count) / 0x8000;
@@ -523,7 +523,7 @@ FRmCriticalLoot* __cdecl PickCriticalLoot(unsigned int Faction, unsigned int Typ
 
     if (Candidates.empty())
         return nullptr;
-    int Count = static_cast<int>(Candidates.size());
+    int Count = (int)Candidates.size();
     int Index = 0;
     if (Count - 1 != 0)
         Index = (rand() * Count) / 0x8000;

@@ -97,10 +97,10 @@ void CEditAccountDlg::OnMeasureItem(int IDCtl, LPMEASUREITEMSTRUCT MeasureInfo)
 		return;
 	}
 	CDC MeasureDC;
-	MeasureDC.Attach(::CreateCompatibleDC(nullptr));
+	MeasureDC.Attach(CreateCompatibleDC(nullptr));
 	CFont* OldFont = MeasureDC.SelectObject(&CharacterList.RegularFont);
 	TEXTMETRICA Metrics;
-	::GetTextMetricsA(MeasureDC.m_hDC, &Metrics);
+	GetTextMetricsA(MeasureDC.m_hDC, &Metrics);
 	MeasureDC.SelectObject(OldFont);
 	MeasureInfo->itemHeight = Metrics.tmHeight;
 }

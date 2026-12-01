@@ -116,7 +116,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	SetRichEditText(ServerNameEdit->m_hWnd, Config.ServerName);
 	SetRichEditText(DescriptionEdit->m_hWnd, Config.Description);
 	SetRichEditText(PasswordEdit->m_hWnd, Config.Password);
-	::ImmAssociateContext(PasswordEdit->m_hWnd, nullptr);
+	ImmAssociateContext(PasswordEdit->m_hWnd, nullptr);
 
 	{
 		CString LegalText;

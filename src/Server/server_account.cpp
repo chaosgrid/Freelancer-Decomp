@@ -198,7 +198,7 @@ void CAccount::InitFromFolder(const char* FolderPath) {
         fclose(File);
         unsigned short const XorKey = AccountNameFileXorKey();
         for (size_t I = 0; I < Count; ++I)
-            Decoded[I] = static_cast<wchar_t>(Raw[I] ^ XorKey);
+            Decoded[I] = (wchar_t)(Raw[I] ^ XorKey);
         m_Name.assign(Decoded, wcslen(Decoded));
     }
 

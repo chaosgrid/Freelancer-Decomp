@@ -120,7 +120,7 @@ void Server_PumpPhantomEvents()
              Id != Ph->Entered.end(); ++Id) {
             unsigned int Event[3];
             Event[0] = *Id;
-            Event[1] = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Ph));
+            Event[1] = (unsigned int)reinterpret_cast<uintptr_t>(Ph);
             Event[2] = Ph->SystemId;
             Server_ControllerDispatch(0, pub::Controller::EMessage::PhantomEnter, Event);
         }
@@ -129,7 +129,7 @@ void Server_PumpPhantomEvents()
              Id != Ph->Left.end(); ++Id) {
             unsigned int Event[3];
             Event[0] = *Id;
-            Event[1] = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(Ph));
+            Event[1] = (unsigned int)reinterpret_cast<uintptr_t>(Ph);
             Event[2] = Ph->SystemId;
             Server_ControllerDispatch(0, pub::Controller::EMessage::PhantomExit, Event);
         }
@@ -153,7 +153,7 @@ SERVER_API int __cdecl Create(unsigned int SystemId, const Vector& Size, const V
     if (!(Size.x > 0.0f)) return -4;
     if (!(Size.y > 0.0f)) return -4;
     if (!(Size.z > 0.0f)) return -4;
-    if ((SystemId & 0x3fffffffu) == 0) return -4;
+    if ((SystemId & 0x3fffffff) == 0) return -4;
 
     ServerPhantom* const Ph = new ServerPhantom();                       // operator new(0x28)
     PhySys::PhantomParms Parms;
@@ -179,7 +179,7 @@ SERVER_API int __cdecl Create(unsigned int SystemId, float Radius, const Vector&
                               unsigned int TypeMask, void*& OutHandle) {
     if (GbPhantomPumpBusy) return -5;
     if (!(Radius > 0.0f)) return -4;
-    if ((SystemId & 0x3fffffffu) == 0) return -4;
+    if ((SystemId & 0x3fffffff) == 0) return -4;
 
     ServerPhantom* const Ph = new ServerPhantom();
     PhySys::PhantomParms Parms;

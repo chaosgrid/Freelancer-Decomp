@@ -207,7 +207,7 @@ namespace
             TickTimer = TickInterval;
             return false;
         }
-        double const Delta = static_cast<double>(DistanceSq) - static_cast<double>(LastDistanceSq);
+        double const Delta = (double)DistanceSq - (double)LastDistanceSq;
         LastDistanceSq = DistanceSq;
         bool bTick = false;
         if (TickMode == CND_TICK_ALWAYS)
@@ -584,7 +584,7 @@ bool CndDestroyed::Matches(pub::Controller::EMessage /*EventId*/, void const* Ev
     unsigned int const* Parms = static_cast<unsigned int const*>(EventParms);
     // A different destroy type only passes for ALL, or for ALL_IGNORE_LANDING while the
     // player has a ship.
-    if (static_cast<int>(Parms[4]) != Mode && Mode != CND_DESTROYED_ALL)
+    if ((int)Parms[4] != Mode && Mode != CND_DESTROYED_ALL)
     {
         if (Mission->PlayerState->ShipObject == nullptr)
             return false;
@@ -677,34 +677,34 @@ bool CndDistCircle::Matches(pub::Controller::EMessage /*EventId*/, void const* /
     bool bResult = false;
     if (pub::SpaceObj::GetLocation(ObjectId, Position, Orientation) == 0)
     {
-        double const Dx = static_cast<double>(Position.x) - LastPosition.x;
-        double const Dy = static_cast<double>(Position.y) - LastPosition.y;
-        double const Dz = static_cast<double>(Position.z) - LastPosition.z;
+        double const Dx = (double)Position.x - LastPosition.x;
+        double const Dy = (double)Position.y - LastPosition.y;
+        double const Dz = (double)Position.z - LastPosition.z;
         // A move parallel to the plane fails.
         double const Denom = Dy * Normal.y + Dz * Normal.z + Dx * Normal.x;
         if (!(Denom == 0.0))
         {
-            double const Param = (static_cast<double>(Position.y) * Normal.y +
-                                  static_cast<double>(Position.z) * Normal.z +
-                                  static_cast<double>(Position.x) * Normal.x + PlaneOffset) /
+            double const Param = ((double)Position.y * Normal.y +
+                                  (double)Position.z * Normal.z +
+                                  (double)Position.x * Normal.x + PlaneOffset) /
                                  Denom;
             // The move direction, normalised (dz goes through a float).
-            float const DzFloat = static_cast<float>(Dz);
+            float const DzFloat = (float)Dz;
             double const Length = sqrt(Dz * DzFloat + Dx * Dx + Dy * Dy);
-            float const InvLength = static_cast<float>(1.0 / Length);
-            float const DirX = static_cast<float>(Dx * InvLength);
-            float const DirY = static_cast<float>(Dy * InvLength);
-            float const DirZ = static_cast<float>(static_cast<double>(DzFloat) * InvLength);
+            float const InvLength = (float)(1.0 / Length);
+            float const DirX = (float)(Dx * InvLength);
+            float const DirY = (float)(Dy * InvLength);
+            float const DirZ = (float)((double)DzFloat * InvLength);
             if (0.0 < Param && Param < 1.0)
             {
-                double const Along = static_cast<double>(DirZ) * Normal.z +
-                                     static_cast<double>(DirY) * Normal.y +
-                                     static_cast<double>(DirX) * Normal.x;
+                double const Along = (double)DirZ * Normal.z +
+                                     (double)DirY * Normal.y +
+                                     (double)DirX * Normal.x;
                 if (Along > 0.0)
                 {
-                    double const Cx = static_cast<double>(CircleCenter.x) - Position.x;
-                    double const Cy = static_cast<double>(CircleCenter.y) - Position.y;
-                    double const Cz = static_cast<double>(CircleCenter.z) - Position.z;
+                    double const Cx = (double)CircleCenter.x - Position.x;
+                    double const Cy = (double)CircleCenter.y - Position.y;
+                    double const Cz = (double)CircleCenter.z - Position.z;
                     if (sqrt(Cz * Cz + Cx * Cx + Cy * Cy) < Radius)
                         bResult = true;
                 }
@@ -729,15 +729,15 @@ void CndDistCircle::OnActivate()
     Normal = Axis;
     // (x*x + y*y) + z*z, 1/sqrt kept on the x87 stack.
     double const InvLength =
-        1.0 / sqrt(static_cast<double>(Normal.x) * Normal.x +
-                   static_cast<double>(Normal.y) * Normal.y +
-                   static_cast<double>(Normal.z) * Normal.z);
-    Normal.x = static_cast<float>(InvLength * Normal.x);
-    Normal.y = static_cast<float>(InvLength * Normal.y);
-    Normal.z = static_cast<float>(InvLength * Normal.z);
-    PlaneOffset = static_cast<float>(-(static_cast<double>(CircleCenter.z) * Normal.z +
-                                       static_cast<double>(CircleCenter.y) * Normal.y +
-                                       static_cast<double>(CircleCenter.x) * Normal.x));
+        1.0 / sqrt((double)Normal.x * Normal.x +
+                   (double)Normal.y * Normal.y +
+                   (double)Normal.z * Normal.z);
+    Normal.x = (float)(InvLength * Normal.x);
+    Normal.y = (float)(InvLength * Normal.y);
+    Normal.z = (float)(InvLength * Normal.z);
+    PlaneOffset = (float)(-((double)CircleCenter.z * Normal.z +
+                                       (double)CircleCenter.y * Normal.y +
+                                       (double)CircleCenter.x * Normal.x));
     // GetRadius overwrites the centre (+0x84) after the plane offset is taken.
     pub::SpaceObj::GetRadius(CircleObjId, Radius, CircleCenter);
     unsigned int const ObjectId = Mission->GetLabelShipId(&ObjectLabel);
@@ -816,10 +816,10 @@ bool CndDistShip::Matches(pub::Controller::EMessage /*EventId*/, void const* Eve
     if (SystemA != SystemB)
         return false;
     // (dz*dz + dy*dy) + dx*dx on the x87 stack, stored as float.
-    double const Dx = static_cast<double>(PositionA.x) - static_cast<double>(PositionB.x);
-    double const Dy = static_cast<double>(PositionA.y) - static_cast<double>(PositionB.y);
-    double const Dz = static_cast<double>(PositionA.z) - static_cast<double>(PositionB.z);
-    float const CurrentSq = static_cast<float>(Dz * Dz + Dy * Dy + Dx * Dx);
+    double const Dx = (double)PositionA.x - (double)PositionB.x;
+    double const Dy = (double)PositionA.y - (double)PositionB.y;
+    double const Dz = (double)PositionA.z - (double)PositionB.z;
+    float const CurrentSq = (float)(Dz * Dz + Dy * Dy + Dx * Dx);
     return TickDistanceCondition(CurrentSq, DistanceSq, bInside, TickTimer, TickInterval,
                                  TickMode, LastDistanceSq,
                                  *static_cast<float const*>(EventParms));
@@ -839,8 +839,8 @@ void CndDistShip::OnActivate()
 // LAB_06ec0b00.
 void CndDistShip::Save(FILE* File)
 {
-    fprintf(File, "Cnd_DistShip = %f, %f\n", static_cast<double>(TickTimer),
-            static_cast<double>(LastDistanceSq));
+    fprintf(File, "Cnd_DistShip = %f, %f\n", (double)TickTimer,
+            (double)LastDistanceSq);
 }
 
 // FUN_06ec0b30.
@@ -915,10 +915,10 @@ bool CndDistVec::Matches(pub::Controller::EMessage /*EventId*/, void const* Even
     if (pub::SpaceObj::GetLocation(ObjectId, Position, Orientation) != 0)
         return false;
     // (dz*dz + dx*dx) + dy*dy on the x87 stack, stored as float.
-    double const Dx = static_cast<double>(Position.x) - static_cast<double>(PositionX);
-    double const Dy = static_cast<double>(Position.y) - static_cast<double>(PositionY);
-    double const Dz = static_cast<double>(Position.z) - static_cast<double>(PositionZ);
-    float const CurrentSq = static_cast<float>(Dz * Dz + Dx * Dx + Dy * Dy);
+    double const Dx = (double)Position.x - (double)PositionX;
+    double const Dy = (double)Position.y - (double)PositionY;
+    double const Dz = (double)Position.z - (double)PositionZ;
+    float const CurrentSq = (float)(Dz * Dz + Dx * Dx + Dy * Dy);
     return TickDistanceCondition(CurrentSq, DistanceSq, bInside, TickTimer, TickInterval,
                                  TickMode, LastDistanceSq,
                                  *static_cast<float const*>(EventParms));
@@ -936,8 +936,8 @@ void CndDistVec::OnActivate()
 // LAB_06ebfe60.
 void CndDistVec::Save(FILE* File)
 {
-    fprintf(File, "Cnd_DistVec = %f, %f\n", static_cast<double>(TickTimer),
-            static_cast<double>(LastDistanceSq));
+    fprintf(File, "Cnd_DistVec = %f, %f\n", (double)TickTimer,
+            (double)LastDistanceSq);
 }
 
 // FUN_06ebfe90.
@@ -1020,9 +1020,9 @@ bool CndDistVecLbl::MatchesAny(float DeltaSeconds)
         if (pub::SpaceObj::GetLocation(It->second, Position, Orientation) == 0)
         {
             // (dz*dz + dx*dx) + dy*dy, kept on the x87 stack.
-            double const Dx = static_cast<double>(Position.x) - static_cast<double>(PositionX);
-            double const Dy = static_cast<double>(Position.y) - static_cast<double>(PositionY);
-            double const Dz = static_cast<double>(Position.z) - static_cast<double>(PositionZ);
+            double const Dx = (double)Position.x - (double)PositionX;
+            double const Dy = (double)Position.y - (double)PositionY;
+            double const Dz = (double)Position.z - (double)PositionZ;
             double const CurrentSq = Dz * Dz + Dx * Dx + Dy * Dy;
             bool const bInRange = (bInside != 0) ? (CurrentSq < DistanceSq) : (CurrentSq > DistanceSq);
             if (bInRange)
@@ -1055,9 +1055,9 @@ bool CndDistVecLbl::MatchesAll(float DeltaSeconds)
         if (pub::SpaceObj::GetLocation(It->second, Position, Orientation) == 0)
         {
             // (dz*dz + dy*dy) + dx*dx, kept on the x87 stack.
-            double const Dx = static_cast<double>(Position.x) - static_cast<double>(PositionX);
-            double const Dy = static_cast<double>(Position.y) - static_cast<double>(PositionY);
-            double const Dz = static_cast<double>(Position.z) - static_cast<double>(PositionZ);
+            double const Dx = (double)Position.x - (double)PositionX;
+            double const Dy = (double)Position.y - (double)PositionY;
+            double const Dz = (double)Position.z - (double)PositionZ;
             double const CurrentSq = Dz * Dz + Dy * Dy + Dx * Dx;
             bool const bInRange = (bInside != 0) ? (CurrentSq < DistanceSq) : (CurrentSq > DistanceSq);
             if (bInRange)
@@ -1065,7 +1065,7 @@ bool CndDistVecLbl::MatchesAll(float DeltaSeconds)
         }
         ++It;
     }
-    int const Total = static_cast<int>(Mission->LabelObjects.count(Label));
+    int const Total = (int)Mission->LabelObjects.count(Label);
     if (InRange != Total)
     {
         TickTimer = TickInterval;
@@ -1084,7 +1084,7 @@ void CndDistVecLbl::OnActivate()
 // LAB_06ec02f0.
 void CndDistVecLbl::Save(FILE* File)
 {
-    fprintf(File, "Cnd_DistVecLbl = %f\n", static_cast<double>(TickTimer));
+    fprintf(File, "Cnd_DistVecLbl = %f\n", (double)TickTimer);
 }
 
 // FUN_06ec0310.
@@ -1590,7 +1590,7 @@ bool CndLootAcquired::Matches(pub::Controller::EMessage /*EventId*/, void const*
     // With no explicit count, done once every entry of the label in the mission +0xec
     // multimap is picked up.
     if (ShipId == Parms[1] && Needed == -1 &&
-        Count == static_cast<int>(Mission->LabelObjects.count(LootLabel)))
+        Count == (int)Mission->LabelObjects.count(LootLabel))
         return true;
     return Needed == Count;
 }
@@ -1678,13 +1678,13 @@ void CndNpcSystemEnter::Parse(INI_Reader& Reader)
 
     // Slots 1..0x31; "Player" is skipped here and appended below.
     int Slot = 1;
-    while (!Reader.is_value_empty(static_cast<unsigned int>(Slot)) && Slot < 0x32)
+    while (!Reader.is_value_empty((unsigned int)Slot) && Slot < 0x32)
     {
-        if (_stricmp(Reader.get_value_string(static_cast<unsigned int>(Slot)), "Player") != 0)
+        if (_stricmp(Reader.get_value_string((unsigned int)Slot), "Player") != 0)
         {
             FNpcSystemEntry Entry;
             Entry.Label.Data[0] = '\0';
-            Entry.Label = Reader.get_value_string(static_cast<unsigned int>(Slot));
+            Entry.Label = Reader.get_value_string((unsigned int)Slot);
             Entry.SystemId = 0;
             Ships.push_back(Entry);
         }
@@ -1805,8 +1805,8 @@ bool CndNpcSystemEnter::Matches(pub::Controller::EMessage EventId, void const* E
 
     // Retail compares the unrounded difference, not the stored float.
     double const Elapsed =
-        static_cast<double>(Mission->ElapsedTime) - static_cast<double>(DelayStart);
-    DelayElapsed = static_cast<float>(Elapsed);
+        (double)Mission->ElapsedTime - (double)DelayStart;
+    DelayElapsed = (float)Elapsed;
     return !(Elapsed < Delay);
 }
 
@@ -1843,18 +1843,18 @@ void CndNpcSystemEnter::Load(INI_Reader* Reader)
                 FNpcSystemEntry Entry;
                 Entry.Label.Length = 0;
                 Entry.Label.Data[0] = '\0';
-                Entry.Label = Reader->get_value_string(static_cast<unsigned int>(Slot));
+                Entry.Label = Reader->get_value_string((unsigned int)Slot);
                 Entry.SystemId =
-                    static_cast<unsigned int>(Reader->get_value_int(static_cast<unsigned int>(Slot + 1)));
+                    (unsigned int)Reader->get_value_int((unsigned int)(Slot + 1));
                 Pending.push_back(Entry);
                 if ((FirstSystem & GIdValueMask) == 0)
-                    FirstSystem = static_cast<unsigned int>(
-                        Reader->get_value_int(static_cast<unsigned int>(Slot + 1)));
+                    FirstSystem = (unsigned int)(
+                        Reader->get_value_int((unsigned int)(Slot + 1)));
                 if (FirstSystem !=
-                    static_cast<unsigned int>(Reader->get_value_int(static_cast<unsigned int>(Slot + 1))))
+                    (unsigned int)Reader->get_value_int((unsigned int)(Slot + 1)))
                     bLoadedSameSystem = 0;
                 Slot += 2;
-                if (Reader->is_value_empty(static_cast<unsigned int>(Slot)))
+                if (Reader->is_value_empty((unsigned int)Slot))
                     break;
             }
         }
@@ -1880,11 +1880,11 @@ void CndNpcSystemExit::Parse(INI_Reader& Reader)
         pub::GetSystemID(SystemId, Reader.get_value_string(0));
 
     int Slot = 1;
-    while (!Reader.is_value_empty(static_cast<unsigned int>(Slot)) && Slot < 0x32)
+    while (!Reader.is_value_empty((unsigned int)Slot) && Slot < 0x32)
     {
         FNpcSystemEntry Entry;
         Entry.Label.Data[0] = '\0';
-        Entry.Label = Reader.get_value_string(static_cast<unsigned int>(Slot));
+        Entry.Label = Reader.get_value_string((unsigned int)Slot);
         Entry.SystemId = 0;
         Ships.push_back(Entry);
         ++Slot;
@@ -1977,13 +1977,13 @@ void CndNpcSystemExit::Load(INI_Reader* Reader)
             FNpcSystemEntry Entry;
             Entry.Label.Length = 0;
             Entry.Label.Data[0] = '\0';
-            Entry.Label = Reader->get_value_string(static_cast<unsigned int>(Slot));
+            Entry.Label = Reader->get_value_string((unsigned int)Slot);
             // ftol: 64-bit truncation, low dword kept.
-            Entry.SystemId = static_cast<unsigned int>(static_cast<long long>(
-                Reader->get_value_float(static_cast<unsigned int>(Slot + 1))));
+            Entry.SystemId = (unsigned int)(long long)(
+                Reader->get_value_float((unsigned int)(Slot + 1)));
             Pending.push_back(Entry);
             Slot += 2;
-            Next = Reader->get_value_string(static_cast<unsigned int>(Slot));
+            Next = Reader->get_value_string((unsigned int)Slot);
         }
         Awaited = Pending;
     }
@@ -2488,7 +2488,7 @@ bool CndTetherBroke::Matches(pub::Controller::EMessage /*EventId*/, void const* 
     ShipBId = Mission->GetLabelShipId(&ShipB);
     if ((ShipAId & GIdValueMask) == 0 || (ShipBId & GIdValueMask) == 0)
         return false;
-    float const Distance = static_cast<float>(GetObjectDistanceSq(&ShipAId, &ShipBId));
+    float const Distance = (float)GetObjectDistanceSq(&ShipAId, &ShipBId);
     if (EventParms != nullptr)
     {
         unsigned int const* Parms = static_cast<unsigned int const*>(EventParms);
@@ -2507,11 +2507,11 @@ bool CndTetherBroke::Matches(pub::Controller::EMessage /*EventId*/, void const* 
     // No step on the first check (+0x94 == 0).
     float TimeStep = 0.0f;
     if (!(LastCheckTime == 0.0f))
-        TimeStep = static_cast<float>(Now - LastCheckTime);
-    LastCheckTime = static_cast<float>(Now);
+        TimeStep = (float)(Now - LastCheckTime);
+    LastCheckTime = (float)Now;
     double DistanceStep = 0.0;
     if (!(LastDistanceSq == 0.0f))
-        DistanceStep = static_cast<double>(Distance) - LastDistanceSq;
+        DistanceStep = (double)Distance - LastDistanceSq;
     LastDistanceSq = Distance;
     // Within the inner radius only a non-shrinking distance counts; unordered compares fail.
     if (!(InnerDistanceSq <= Distance))
@@ -2522,8 +2522,8 @@ bool CndTetherBroke::Matches(pub::Controller::EMessage /*EventId*/, void const* 
             return false;
     }
     // Retail compares the unrounded sum.
-    double const Accumulated = static_cast<double>(TimeStep) + ElapsedBeyond;
-    ElapsedBeyond = static_cast<float>(Accumulated);
+    double const Accumulated = (double)TimeStep + ElapsedBeyond;
+    ElapsedBeyond = (float)Accumulated;
     return !(Accumulated < BreakDuration);
 }
 
@@ -2538,9 +2538,9 @@ double __cdecl GetObjectDistanceSq(unsigned int const* IdA, unsigned int const* 
     if (pub::SpaceObj::GetLocation(*IdB, PositionB, Orientation) != 0)
         return -1.0f;
     // (dz*dz + dy*dy) + dx*dx on the x87 stack.
-    double const Dx = static_cast<double>(PositionA.x) - PositionB.x;
-    double const Dy = static_cast<double>(PositionA.y) - PositionB.y;
-    double const Dz = static_cast<double>(PositionA.z) - PositionB.z;
+    double const Dx = (double)PositionA.x - PositionB.x;
+    double const Dy = (double)PositionA.y - PositionB.y;
+    double const Dz = (double)PositionA.z - PositionB.z;
     return Dz * Dz + Dy * Dy + Dx * Dx;
 }
 
@@ -2557,8 +2557,8 @@ void CndTetherBroke::OnActivate()
 // LAB_06ec14d0.
 void CndTetherBroke::Save(FILE* File)
 {
-    fprintf(File, "Cnd_TetherBroke = %f, %f\n", static_cast<double>(ElapsedBeyond),
-            static_cast<double>(LastDistanceSq));
+    fprintf(File, "Cnd_TetherBroke = %f, %f\n", (double)ElapsedBeyond,
+            (double)LastDistanceSq);
 }
 
 // FUN_06ec1500.
@@ -2596,7 +2596,7 @@ void CndTimer::Parse(INI_Reader& Reader)
     {
         float const Upper = Reader.get_value_float(1);
         float const Lower = Duration;
-        float const RandUnit = static_cast<float>(rand()) * GRandUnitScale;
+        float const RandUnit = (float)rand() * GRandUnitScale;
         Duration = (Upper - Lower) * RandUnit + Lower;
     }
     if (Reader.is_value_empty(2))
@@ -2635,7 +2635,7 @@ void CndTimer::OnActivate()
 // LAB_06ec16c0.
 void CndTimer::Save(FILE* File)
 {
-    fprintf(File, "Cnd_Timer = %f\n", static_cast<double>(Elapsed));
+    fprintf(File, "Cnd_Timer = %f\n", (double)Elapsed);
 }
 
 // FUN_06ec16e0.

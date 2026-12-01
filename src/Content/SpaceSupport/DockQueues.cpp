@@ -102,7 +102,7 @@ namespace
         float X = A.x - B.x;
         float Y = A.y - B.y;
         float Z = A.z - B.z;
-        return static_cast<double>(Z) * Z + static_cast<double>(Y) * Y + static_cast<double>(X) * X;
+        return (double)Z * Z + (double)Y * Y + (double)X * X;
     }
 
     // The 0x5f3759df inverse-square-root idiom inlined twice in FUN_06f6bdd0 (one Newton step,
@@ -111,7 +111,7 @@ namespace
     {
         int const Bits = 0x5f3759df - (BitCast<int>(StoredSquare) >> 1);
         float const Y = BitCast<float>(Bits);
-        double Step = 1.5 - static_cast<double>(Y) * Y * Square * 0.5;
+        double Step = 1.5 - (double)Y * Y * Square * 0.5;
         return Step * Y * Square;
     }
 }
@@ -195,7 +195,7 @@ void __cdecl CollectFormationMembers(std::vector<FContentShipBase*>* Out, unsign
     ContentSort(Out->data(), Out->data() + Out->size(),
                 [](FContentShipBase* A, FContentShipBase* B)
                 {
-                    return static_cast<int>(A->FormationSlot) < static_cast<int>(B->FormationSlot);
+                    return (int)A->FormationSlot < (int)B->FormationSlot;
                 });
 }
 
@@ -296,7 +296,7 @@ void __cdecl RemoveFromFormation(FContentShipBase* Ship)
     {
         std::vector<FContentShipBase*> Members;
         CollectFormationMembers(&Members, FormationId);
-        for (int Index = 0; Index < static_cast<int>(Members.size()); ++Index)
+        for (int Index = 0; Index < (int)Members.size(); ++Index)
         {
             FContentShipBase* Member = Members[Index];
             unsigned int MemberId = Member->SpaceObjId;
@@ -305,7 +305,7 @@ void __cdecl RemoveFromFormation(FContentShipBase* Ship)
             if (Live != nullptr && Live->FormationId != GNoFormationId)
             {
                 CancelDockingBehindLeader(Live, Live->FormationId);
-                Live->SetFormation(0xffffffffu, 0, nullptr);
+                Live->SetFormation(0xffffffff, 0, nullptr);
             }
             ResetFormationState(Member);
         }
@@ -314,7 +314,7 @@ void __cdecl RemoveFromFormation(FContentShipBase* Ship)
 
     if (FormationId == GNoFormationId)
         return;
-    Ship->SetFormation(0xffffffffu, 0xffffffffu, nullptr);
+    Ship->SetFormation(0xffffffff, 0xffffffff, nullptr);
     ResetFormationState(Ship);
 }
 
@@ -323,7 +323,7 @@ void __cdecl ReleaseFormationMembers(FContentShipBase* Ship, std::list<FContentS
 {
     std::vector<FContentShipBase*> Members;
     CollectFormationMembers(&Members, Ship->FormationId);
-    for (int Index = 0; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 0; Index < (int)Members.size(); ++Index)
     {
         FContentShipBase* Member = Members[Index];
         unsigned int MemberId = Member->SpaceObjId;
@@ -361,7 +361,7 @@ void __cdecl FormFormation(std::list<FContentShipBase*>* Ships, FFormation* Form
             continue;
         if (bReleaseLeaderFollowers && Ship->FormationSlot == 0)
             ReleaseFormationMembers(Ship, Ships);
-        Ship->SetFormation(FormationId, static_cast<unsigned int>(Slot), Formation);
+        Ship->SetFormation(FormationId, (unsigned int)Slot, Formation);
         ResetFormationState(Ship);
         ++Slot;
     }
@@ -374,16 +374,16 @@ void __cdecl FormFormation(std::list<FContentShipBase*>* Ships, FFormation* Form
             continue;
         if (!Formation->IsPlayerSlot(Slot))
         {
-            while (Slot < static_cast<int>(Formation->Slots.size()))
+            while (Slot < (int)Formation->Slots.size())
             {
                 ++Slot;
                 if (Formation->IsPlayerSlot(Slot))
                     break;
             }
         }
-        if (Slot < static_cast<int>(Formation->Slots.size()))
+        if (Slot < (int)Formation->Slots.size())
         {
-            Ship->SetFormation(FormationId, static_cast<unsigned int>(Slot), Formation);
+            Ship->SetFormation(FormationId, (unsigned int)Slot, Formation);
             ResetFormationState(Ship);
         }
     }
@@ -434,7 +434,7 @@ void __cdecl SetDockEquipment(unsigned int ShipId, bool bOn, bool bFormation, FS
     CollectFormationMembers(&Members, Ship->FormationId);
     if (Members.empty())
         Members.push_back(Ship);
-    for (int Index = 0; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 0; Index < (int)Members.size(); ++Index)
         pub::SpaceObj::ActivateEquipment(Members[Index]->SpaceObjId, &Info);
 }
 
@@ -481,7 +481,7 @@ void __cdecl CancelShipDocking(unsigned int ShipId, unsigned int PassThrough, bo
     FContentShipBase* Ship = static_cast<FContentShipBase*>(System->FindShip(ShipId));
     std::vector<FContentShipBase*> Members;
     CollectFormationMembers(&Members, Ship->FormationId);
-    for (int Index = 0; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 0; Index < (int)Members.size(); ++Index)
     {
         unsigned int MemberId = Members[Index]->SpaceObjId;
         if (MemberId != ShipId)
@@ -512,8 +512,8 @@ float __cdecl SetObjectAttitude(unsigned int ObjA, unsigned int ObjB, float Lo, 
     Result = Lo;
     if (!(Lo == Hi))
     {
-        double const Random = static_cast<double>(rand()) * (1.0 / 32768.0);
-        Result = static_cast<float>(Random * (static_cast<double>(Hi) - Lo) + Lo);
+        double const Random = (double)rand() * (1.0 / 32768.0);
+        Result = (float)(Random * ((double)Hi - Lo) + Lo);
     }
     pub::Reputation::SetAttitude(RepA, RepB, Result);
     return Result;
@@ -579,7 +579,7 @@ void __cdecl UpdateDockQueues()
         ++It;
     }
 
-    for (int Index = 0; Index < static_cast<int>(Kicks.size()); ++Index)
+    for (int Index = 0; Index < (int)Kicks.size(); ++Index)
     {
         FDockKick& Kick = Kicks[Index];
         if (Kick.Ship == nullptr)
@@ -636,7 +636,7 @@ void __cdecl FinishDocking(std::list<FDockQueueEntry>::iterator* It)
                 {
                     FContentShipBase* Ship =
                         static_cast<FContentShipBase*>(Event.System->FindShip(Wait->ShipId));
-                    Event.DockType = static_cast<unsigned int>(
+                    Event.DockType = (unsigned int)(
                         GetDockTypeForClasses(&Wait->DockTargetId, &Ship->ClassIds));
                 }
                 Event.Speaker = Wait->DockTargetId;
@@ -667,7 +667,7 @@ void __cdecl FinishDocking(std::list<FDockQueueEntry>::iterator* It)
         case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
         case DOCK_HOST_RESPONSE_NO_TERMINAL:
             pub::SpaceObj::Dock(Wait->ShipId, Wait->DockTargetId, -1,
-                                static_cast<DOCK_HOST_RESPONSE>(Response));
+                                (DOCK_HOST_RESPONSE)Response);
             Wait = GDockWaitingShips.erase(Wait);
             break;
         case DOCK_HOST_RESPONSE_BUSY:
@@ -767,14 +767,14 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* ClassIds, int c
     Vector Angular;
     if (pub::SpaceObj::GetMotion(*DockTargetId, Linear, Angular) != 0)
         return DOCK_HOST_RESPONSE_PROCEED;
-    double LinearSpeed = std::sqrt(static_cast<double>(Linear.y) * Linear.y +
-                                   static_cast<double>(Linear.z) * Linear.z +
-                                   static_cast<double>(Linear.x) * Linear.x);
+    double LinearSpeed = std::sqrt((double)Linear.y * Linear.y +
+                                   (double)Linear.z * Linear.z +
+                                   (double)Linear.x * Linear.x);
     if (LinearSpeed > 0.01)
         return DOCK_HOST_RESPONSE_BUSY;
-    double AngularSpeed = std::sqrt(static_cast<double>(Angular.y) * Angular.y +
-                                    static_cast<double>(Angular.z) * Angular.z +
-                                    static_cast<double>(Angular.x) * Angular.x);
+    double AngularSpeed = std::sqrt((double)Angular.y * Angular.y +
+                                    (double)Angular.z * Angular.z +
+                                    (double)Angular.x * Angular.x);
     if (AngularSpeed > 0.01)
         return DOCK_HOST_RESPONSE_BUSY;
     return DOCK_HOST_RESPONSE_PROCEED;
@@ -856,20 +856,20 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* ClassIds,
             Work.y = Work.y - Position->y;
             Work.z = Work.z - Position->z;
             // x87 sum order (x*x + z*z) + y*y.
-            double Distance = static_cast<double>(Work.x) * Work.x +
-                              static_cast<double>(Work.z) * Work.z +
-                              static_cast<double>(Work.y) * Work.y;
+            double Distance = (double)Work.x * Work.x +
+                              (double)Work.z * Work.z +
+                              (double)Work.y * Work.y;
             if (Distance < BestDistance)
             {
                 BestIndex = *It;
-                BestDistance = static_cast<float>(Distance);
+                BestDistance = (float)Distance;
             }
         }
         *DockIndex = BestIndex;
         return DOCK_HOST_RESPONSE_PROCEED;
     }
 
-    int Count = static_cast<int>(Candidates.size());
+    int Count = (int)Candidates.size();
     int Pick = 0;
     if (Count - 1 != 0)
         Pick = rand() * Count / 32768;
@@ -911,8 +911,8 @@ bool __cdecl IsShipAtDockPoint(unsigned int SystemId, unsigned int const* ShipId
     {
         // The one call of FUN_06eeaee0 here; x87 sum order (z*z + y*y) + x*x.
         Vector const Delta = SubtractVectors(ShipPosition, Hardpoint);
-        return (static_cast<double>(Delta.z) * Delta.z + static_cast<double>(Delta.y) * Delta.y) +
-                   static_cast<double>(Delta.x) * Delta.x < 40000.0f;
+        return ((double)Delta.z * Delta.z + (double)Delta.y * Delta.y) +
+                   (double)Delta.x * Delta.x < 40000.0f;
     }
     case TERM_JUMP:
         return DistanceSquared(ShipPosition, Hardpoint) < 6250000.0f;
@@ -924,8 +924,8 @@ bool __cdecl IsShipAtDockPoint(unsigned int SystemId, unsigned int const* ShipId
         return false;
     }
 
-    if (std::fabs(static_cast<double>(Hardpoint.x) - ShipPosition.x) < 10.0 &&
-        std::fabs(static_cast<double>(Hardpoint.z) - ShipPosition.z) < 10.0)
+    if (std::fabs((double)Hardpoint.x - ShipPosition.x) < 10.0 &&
+        std::fabs((double)Hardpoint.z - ShipPosition.z) < 10.0)
         return true;
 
     Transform HardpointXform;
@@ -939,9 +939,9 @@ bool __cdecl IsShipAtDockPoint(unsigned int SystemId, unsigned int const* ShipId
     Far = FarPoint;
 
     double ToFarSquare = DistanceSquared(ShipPosition, Far);
-    float ToFarStored = static_cast<float>(ToFarSquare);
+    float ToFarStored = (float)ToFarSquare;
     double ToHardpointSquare = DistanceSquared(ShipPosition, Hardpoint);
-    double ToHardpoint = ApproximateSqrt(static_cast<float>(ToHardpointSquare), ToHardpointSquare);
+    double ToHardpoint = ApproximateSqrt((float)ToHardpointSquare, ToHardpointSquare);
     double ToFar = ApproximateSqrt(ToFarStored, ToFarStored);
     if (std::fabs(5000.0f - (ToFar + ToHardpoint)) < 25.0)
         return true;
@@ -950,12 +950,12 @@ bool __cdecl IsShipAtDockPoint(unsigned int SystemId, unsigned int const* ShipId
     Vector Center;
     pub::SpaceObj::GetRadius(*DockTargetId, Radius, Center);
     // Unlike FUN_06eb7810, the three differences are not rounded to float here.
-    double const DeltaX = static_cast<double>(ShipPosition.x) - Hardpoint.x;
-    double const DeltaY = static_cast<double>(ShipPosition.y) - Hardpoint.y;
-    double const DeltaZ = static_cast<double>(ShipPosition.z) - Hardpoint.z;
+    double const DeltaX = (double)ShipPosition.x - Hardpoint.x;
+    double const DeltaY = (double)ShipPosition.y - Hardpoint.y;
+    double const DeltaZ = (double)ShipPosition.z - Hardpoint.z;
     double DistanceSquare = DeltaZ * DeltaZ + DeltaY * DeltaY + DeltaX * DeltaX;
-    double Distance = ApproximateSqrt(static_cast<float>(DistanceSquare), DistanceSquare);
-    return static_cast<double>(Radius) * 1.85f > Distance;
+    double Distance = ApproximateSqrt((float)DistanceSquare, DistanceSquare);
+    return (double)Radius * 1.85f > Distance;
 }
 
 // FUN_06f6e420. GetType's result is not tested; Server's GetType zeroes the type first, so a
@@ -989,7 +989,7 @@ void __cdecl DockFormationFollowers(unsigned int const* SystemId, unsigned int c
     FContentShipBase* Ship = static_cast<FContentShipBase*>(System->FindShip(*ShipId));
     std::vector<FContentShipBase*> Members;
     CollectFormationMembers(&Members, Ship->FormationId);
-    for (int Index = 1; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 1; Index < (int)Members.size(); ++Index)
     {
         FDockQueueEntry Entry;
         Entry.Time = GetContentGameTime();
@@ -1123,14 +1123,14 @@ int __cdecl HandleFormationRequest(unsigned int const* ShipId, unsigned int cons
         }
 
         FFormation* const Formation = First->Formation;
-        int const SlotCount = static_cast<int>(Formation->Slots.size());
+        int const SlotCount = (int)Formation->Slots.size();
         for (int Slot = 0; Slot < SlotCount; ++Slot)
         {
             bool bTaken = false;
             for (std::vector<FContentShipBase*>::iterator It = Members.begin(); It != Members.end();
                  ++It)
             {
-                if ((*It)->FormationSlot == static_cast<unsigned int>(Slot))
+                if ((*It)->FormationSlot == (unsigned int)Slot)
                 {
                     bTaken = true;
                     break;
@@ -1142,7 +1142,7 @@ int __cdecl HandleFormationRequest(unsigned int const* ShipId, unsigned int cons
             bool const bPlayerSlot = Formation->IsPlayerSlot(Slot);
             if (bPlayerShip != bPlayerSlot)
                 continue;
-            Ship->SetFormation(First->FormationId, static_cast<unsigned int>(Slot), Formation);
+            Ship->SetFormation(First->FormationId, (unsigned int)Slot, Formation);
             return 0;
         }
         return -5;
@@ -1164,7 +1164,7 @@ int __cdecl HandleFormationRequest(unsigned int const* ShipId, unsigned int cons
     }
 
     std::vector<FContentShipBase*> Joining;
-    if (ShipLeader == Ship && ShipFormation != 0xffffffffu)
+    if (ShipLeader == Ship && ShipFormation != 0xffffffff)
     {
         CollectFormationMembers(&Joining, ShipFormation);
         for (std::vector<FContentShipBase*>::iterator It = Joining.begin(); It != Joining.end(); ++It)
@@ -1175,7 +1175,7 @@ int __cdecl HandleFormationRequest(unsigned int const* ShipId, unsigned int cons
             if (Member == nullptr || Member->FormationId == GNoFormationId)
                 continue;
             CancelDockingBehindLeader(Member, Member->FormationId);
-            Member->SetFormation(0xffffffffu, 0, nullptr);
+            Member->SetFormation(0xffffffff, 0, nullptr);
         }
     }
     else
@@ -1185,7 +1185,7 @@ int __cdecl HandleFormationRequest(unsigned int const* ShipId, unsigned int cons
 
     std::vector<FContentShipBase*> Members;
     CollectFormationMembers(&Members, LeaderFormation);
-    int const SlotCount = static_cast<int>(Formation->Slots.size());
+    int const SlotCount = (int)Formation->Slots.size();
     for (std::vector<FContentShipBase*>::iterator Join = Joining.begin(); Join != Joining.end();
          ++Join)
     {
@@ -1198,7 +1198,7 @@ int __cdecl HandleFormationRequest(unsigned int const* ShipId, unsigned int cons
             for (std::vector<FContentShipBase*>::iterator It = Members.begin(); It != Members.end();
                  ++It)
             {
-                if ((*It)->FormationSlot == static_cast<unsigned int>(Slot))
+                if ((*It)->FormationSlot == (unsigned int)Slot)
                 {
                     bTaken = true;
                     break;
@@ -1210,7 +1210,7 @@ int __cdecl HandleFormationRequest(unsigned int const* ShipId, unsigned int cons
             if (Slot >= SlotCount)
                 return -5;
         }
-        (*Join)->SetFormation(LeaderFormation, static_cast<unsigned int>(Slot), Formation);
+        (*Join)->SetFormation(LeaderFormation, (unsigned int)Slot, Formation);
         ResetFormationState(*Join);
     }
     return 0;
@@ -1244,7 +1244,7 @@ int HandleDockRequest(FDockRequest const* Request)
         {
             FContentShipBase* Ship =
                 static_cast<FContentShipBase*>(System->FindShip(Request->ShipId));
-            Event.DockType = static_cast<unsigned int>(
+            Event.DockType = (unsigned int)(
                 GetDockTypeForClasses(&Request->DockTargetId, &Ship->ClassIds));
         }
         Event.Speaker = Request->DockTargetId;
@@ -1311,7 +1311,7 @@ int HandleDockRequest(FDockRequest const* Request)
         Response == DOCK_HOST_RESPONSE_DENIED_HOSTILE || Response == DOCK_HOST_RESPONSE_NO_TERMINAL)
     {
         pub::SpaceObj::Dock(Request->ShipId, Request->DockTargetId, DockIndex,
-                            static_cast<DOCK_HOST_RESPONSE>(Response));
+                            (DOCK_HOST_RESPONSE)Response);
     }
     return Response;
 }
@@ -1339,7 +1339,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* SystemId, unsigned int con
 
     std::vector<FContentShipBase*> NpcMembers;
     std::vector<FContentShipBase*> PlayerMembers;
-    for (int Index = 1; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 1; Index < (int)Members.size(); ++Index)
     {
         FContentSpaceObj* Object = System->FindSpaceObj(Members[Index]->SpaceObjId);
         if (Object != nullptr)
@@ -1351,7 +1351,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* SystemId, unsigned int con
         PlayerMembers.push_back(FindContentPlayerStateByShip(&MemberId)->ShipObject);
     }
 
-    for (int Index = 0; Index < static_cast<int>(NpcMembers.size()); ++Index)
+    for (int Index = 0; Index < (int)NpcMembers.size(); ++Index)
     {
         FContentNpcShip* Member = static_cast<FContentNpcShip*>(NpcMembers[Index]);
         RemoveFromFormation(Member);
@@ -1366,12 +1366,12 @@ void __cdecl BreakFormationAtDock(unsigned int const* SystemId, unsigned int con
 
     if (!bReleasePlayers && !bRedirectPlayers)
         return;
-    for (int Index = 0; Index < static_cast<int>(PlayerMembers.size()); ++Index)
+    for (int Index = 0; Index < (int)PlayerMembers.size(); ++Index)
         RemoveFromFormation(PlayerMembers[Index]);
     if (!bRedirectPlayers || PlayerMembers.empty())
         return;
 
-    for (int Index = 0; Index < static_cast<int>(PlayerMembers.size()); ++Index)
+    for (int Index = 0; Index < (int)PlayerMembers.size(); ++Index)
     {
         FContentShipBase* Player = PlayerMembers[Index];
         // The copy lives in a list that owns its references (retail unwind FUN_06ecfa90).
@@ -1424,7 +1424,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int const* ShipId, unsigned int
 
     std::vector<FContentShipBase*> Members;
     CollectFormationMembers(&Members, Ship->FormationId);
-    for (int Index = 0; Index < static_cast<int>(Members.size()); ++Index)
+    for (int Index = 0; Index < (int)Members.size(); ++Index)
     {
         unsigned int MemberId = Members[Index]->SpaceObjId;
         FContentPlayerState* Player = FindContentPlayerStateByShip(&MemberId);
@@ -1442,7 +1442,7 @@ int __cdecl CountNpcShipsNear(FSystemInfo* System, FSpaceObjPlacement const* Pla
                               float const* Radius, float const* ConeRange,
                               unsigned int const* ClassId)
 {
-    float RadiusSquare = static_cast<float>(static_cast<double>(*Radius) * *Radius);
+    float RadiusSquare = (float)((double)(*Radius) * *Radius);
     int Count = 0;
     for (std::list<FContentSpaceObj*>::iterator It = System->SpaceObjs.begin();
          It != System->SpaceObjs.end(); ++It)
@@ -1452,9 +1452,9 @@ int __cdecl CountNpcShipsNear(FSystemInfo* System, FSpaceObjPlacement const* Pla
             continue;
         Vector Position;
         Ship->GetPosition(&Position);
-        double DX = static_cast<double>(Placement->Position.x) - Position.x;
-        double DY = static_cast<double>(Placement->Position.y) - Position.y;
-        double DZ = static_cast<double>(Placement->Position.z) - Position.z;
+        double DX = (double)Placement->Position.x - Position.x;
+        double DY = (double)Placement->Position.y - Position.y;
+        double DZ = (double)Placement->Position.z - Position.z;
         double DistanceSquare = DZ * DZ + DY * DY + DX * DX;
         if (!(DistanceSquare <= RadiusSquare))
         {
@@ -1464,21 +1464,21 @@ int __cdecl CountNpcShipsNear(FSystemInfo* System, FSpaceObjPlacement const* Pla
             float VX = V.x;
             float VY = V.y;
             float VZ = V.z;
-            float VSquare = static_cast<float>(static_cast<double>(VZ) * VZ +
-                                               static_cast<double>(VY) * VY +
-                                               static_cast<double>(VX) * VX);
+            float VSquare = (float)((double)VZ * VZ +
+                                               (double)VY * VY +
+                                               (double)VX * VX);
             if (!(FastReciprocalSqrt(VSquare) * VSquare <= *ConeRange))
                 continue;
             float FX = -Placement->Orientation.E[0][2];
             float FY = -Placement->Orientation.E[1][2];
             float FZ = -Placement->Orientation.E[2][2];
-            float FSquare = static_cast<float>(static_cast<double>(FZ) * FZ +
-                                               static_cast<double>(FY) * FY +
-                                               static_cast<double>(FX) * FX);
-            float Dot = static_cast<float>(static_cast<double>(VZ) * FZ +
-                                           static_cast<double>(VY) * FY +
-                                           static_cast<double>(FX) * VX);
-            float VLength = static_cast<float>(FastReciprocalSqrt(VSquare) * VSquare);
+            float FSquare = (float)((double)FZ * FZ +
+                                               (double)FY * FY +
+                                               (double)FX * FX);
+            float Dot = (float)((double)VZ * FZ +
+                                           (double)VY * FY +
+                                           (double)FX * VX);
+            float VLength = (float)(FastReciprocalSqrt(VSquare) * VSquare);
             double FLength = FastReciprocalSqrt(FSquare) * FSquare;
             double Cosine = Dot / (FLength * VLength);
             if (!(std::cos(0.6108652334660292) <= Cosine))
@@ -1520,16 +1520,16 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* ClassIds, int con
     if (*ShipRep != -1)
     {
         // The target rep lands in the ShipRep argument's slot.
-        int TargetRep = static_cast<int>(reinterpret_cast<uintptr_t>(ShipRep));
+        int TargetRep = (int)reinterpret_cast<uintptr_t>(ShipRep);
         pub::SpaceObj::GetRep(*DockTargetId, TargetRep);
         pub::Reputation::GetAttitude(TargetRep, *ShipRep, Attitude);
     }
-    else if (*Group != 0xffffffffu)
+    else if (*Group != 0xffffffff)
     {
         // The target rep lands in the Group argument's slot, the affiliation in ShipId's.
-        int TargetRep = static_cast<int>(reinterpret_cast<uintptr_t>(Group));
+        int TargetRep = (int)reinterpret_cast<uintptr_t>(Group);
         pub::SpaceObj::GetRep(*DockTargetId, TargetRep);
-        unsigned int Affiliation = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(ShipId));
+        unsigned int Affiliation = (unsigned int)reinterpret_cast<uintptr_t>(ShipId);
         pub::Reputation::GetAffiliation(TargetRep, Affiliation);
         if (Affiliation != kNoAffiliation)
             pub::Reputation::GetReputation(Affiliation, *Group, Attitude);
@@ -1595,7 +1595,7 @@ void __cdecl ApplyDockTerminalStates()
     }
     GDockTerminals.clear();
 
-    for (int Index = 0; Index < static_cast<int>(OccupiedTargets.size()); ++Index)
+    for (int Index = 0; Index < (int)OccupiedTargets.size(); ++Index)
     {
         unsigned int const Controller = 0;
         unsigned int TargetId = OccupiedTargets[Index];
@@ -1668,9 +1668,9 @@ namespace
             int Random = rand();
             Vector Offset;
             Offset.x = 0.0f;
-            Offset.y = static_cast<float>(static_cast<double>(Random) *
-                                              static_cast<double>(3.0517578125e-05f) * 10000.0 +
-                                          static_cast<double>(10000.0f));
+            Offset.y = (float)((double)Random *
+                                              (double)(3.0517578125e-05f) * 10000.0 +
+                                          (double)10000.0f);
             Offset.z = 0.0f;
             Params->Position.x = HardpointPosition->x + Offset.x;
             Params->Position.y = HardpointPosition->y + Offset.y;
@@ -1684,13 +1684,13 @@ namespace
         {
             Vector Axis;
             Axis = {Params->Orientation.E[0][1], Params->Orientation.E[1][1], Params->Orientation.E[2][1]};
-            float SinHalf = static_cast<float>(std::sin(1.5707963267948966));
-            double Length = std::sqrt(static_cast<double>(Axis.x) * Axis.x +
-                                      static_cast<double>(Axis.y) * Axis.y +
-                                      static_cast<double>(Axis.z) * Axis.z);
-            float Scale = static_cast<float>(SinHalf / Length);
+            float SinHalf = (float)std::sin(1.5707963267948966);
+            double Length = std::sqrt((double)Axis.x * Axis.x +
+                                      (double)Axis.y * Axis.y +
+                                      (double)Axis.z * Axis.z);
+            float Scale = (float)(SinHalf / Length);
             Quaternion Quat;
-            Quat.w = static_cast<float>(std::cos(1.5707963267948966));
+            Quat.w = (float)std::cos(1.5707963267948966);
             Quat.x = Scale * Axis.x;
             Quat.y = Scale * Axis.y;
             Quat.z = Scale * Axis.z;
@@ -1854,7 +1854,7 @@ FContentNpcShip* __cdecl LaunchQueuedShips()
                     TRefHandle<FObjListDirective> Directive;
                     CreateObjListDirective(OBJLIST_LAUNCH, &Directive.Pointer);
                     static_cast<FObjListLaunch*>(Directive.Pointer)->SetLaunch(
-                        DockTargetId, DockIndex, static_cast<int>(Info.Value));
+                        DockTargetId, DockIndex, (int)Info.Value);
                     AddLeadingDirective(&Params, Directive);
                 }
             }
@@ -1941,7 +1941,7 @@ void __cdecl PlaceFormationBlocks(std::list<FContentNpcShipParams>* Blocks, FFor
     {
         if (!Formation->IsPlayerSlot(Slot))
         {
-            It->FormationSlot = static_cast<unsigned int>(Slot);
+            It->FormationSlot = (unsigned int)Slot;
             It->Formation = Formation;
             It->FormationId = FormationId;
         }

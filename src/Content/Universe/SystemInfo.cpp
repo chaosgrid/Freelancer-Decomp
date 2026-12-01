@@ -323,7 +323,7 @@ void FSystemInfo::LoadSolarNpcs(INI_Reader* Reader)
             // msg_id_prefix becomes a solar NPC.
             if (Desc.Nickname.Length != 0 &&
                 (Desc.StateGraph != -1 || Desc.Base != nullptr || bDocked ||
-                 Desc.ReputationGroup != 0xffffffffu || Desc.MsgIdPrefix.Length != 0))
+                 Desc.ReputationGroup != 0xffffffff || Desc.MsgIdPrefix.Length != 0))
             {
                 FSolarNpc Npc(&Desc);                                     // FUN_06ed5720
                 SolarNpcs.insert(SolarNpcs.end(), 1, Npc);
@@ -594,9 +594,9 @@ void FSystemInfo::SendPendingComms(unsigned int Arg1, unsigned int Unused2, unsi
 // (x*x + z*z) + y*y is the same sum).
 static double DistanceSquaredBetween(Vector const* Point, Vector const* Position)
 {
-    double const DeltaX = static_cast<double>(Point->x) - Position->x;
-    double const DeltaY = static_cast<double>(Point->y) - Position->y;
-    double const DeltaZ = static_cast<double>(Point->z) - Position->z;
+    double const DeltaX = (double)Point->x - Position->x;
+    double const DeltaY = (double)Point->y - Position->y;
+    double const DeltaZ = (double)Point->z - Position->z;
     return DeltaZ * DeltaZ + DeltaX * DeltaX + DeltaY * DeltaY;
 }
 
@@ -604,7 +604,7 @@ static double DistanceSquaredBetween(Vector const* Point, Vector const* Position
 bool FSystemInfo::IsPlayerShipNear(Vector const* Point, float const* Radius, float* OutDistanceSq)
 {
     // The square is stored as a float.
-    float const RadiusSq = static_cast<float>(static_cast<double>(*Radius) * *Radius);
+    float const RadiusSq = (float)((double)(*Radius) * *Radius);
     *OutDistanceSq = -1.0f;
     for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
     {
@@ -621,7 +621,7 @@ bool FSystemInfo::IsPlayerShipNear(Vector const* Point, float const* Radius, flo
         }
         // The first distance (-1.0f still stored) or a smaller one is kept; unordered is not.
         if (*OutDistanceSq == -1.0f || DistanceSq < *OutDistanceSq)
-            *OutDistanceSq = static_cast<float>(DistanceSq);
+            *OutDistanceSq = (float)DistanceSq;
     }
     return false;
 }
@@ -665,7 +665,7 @@ bool FSystemInfo::IsSeenByPlayerShip(Vector const* Point, float const* MaxDistan
 // read.
 bool FSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const* Point, float const* Radius)
 {
-    float const RadiusSq = static_cast<float>(static_cast<double>(*Radius) * *Radius);
+    float const RadiusSq = (float)((double)(*Radius) * *Radius);
     for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
     {
         FContentPlayerShip* Ship = (*It)->ShipObject;
@@ -906,7 +906,7 @@ void FSystemInfo::UpdateNpcShipLives(float DeltaTime)
         // The product stays on the x87 stack for the compare and is stored as a float for the
         // subtraction.
         double const Product = GetNpcShipLifeRate(Ship) * DeltaTime;
-        float const Step = static_cast<float>(Product);
+        float const Step = (float)Product;
         if (Product < 0.0)
         {
             // A player is near: refill as above.
@@ -917,7 +917,7 @@ void FSystemInfo::UpdateNpcShipLives(float DeltaTime)
         // Less or unordered: skip.
         if (!(Ship->LifeTime >= 0.0f))
             continue;
-        Ship->LifeTime = static_cast<float>(static_cast<double>(Ship->LifeTime) - Step);
+        Ship->LifeTime = (float)((double)Ship->LifeTime - Step);
         // Only a negative life expires.
         if (!(Ship->LifeTime < 0.0f))
             continue;
@@ -1094,7 +1094,7 @@ int FSystemInfo::BuildPatrolPaths(std::vector<FZonePathLabel>* Labels)
                              OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, ObjectCount);   // 0x600d60
 
     // sqrt of DAT_06fbbee8, stored as float.
-    float const Radius = static_cast<float>(std::sqrt(static_cast<double>(25000000.0f)));
+    float const Radius = (float)std::sqrt((double)25000000.0f);
 
     for (unsigned int ObjectIndex = 0; ObjectIndex < ObjectCount; ++ObjectIndex)
     {
@@ -1133,7 +1133,7 @@ int FSystemInfo::BuildPatrolPaths(std::vector<FZonePathLabel>* Labels)
             (*It)->RegisterObject(ObjectIds[ObjectIndex], &Position);     // FUN_06f378c0
     }
 
-    return static_cast<int>(Paths.size());
+    return (int)Paths.size();
 }
 
 // The ring-record half of FUN_06f76b10 (inlined three times).
@@ -1201,7 +1201,7 @@ namespace
         SetRingPlacement(&Ring.Placement, &Orientation);                    // FUN_06f778b0
         Ring.ObjectId = RingId;
         Ring.Position = Position;
-        Ring.Reputation = 0xffffffffu;
+        Ring.Reputation = 0xffffffff;
         return Ring;
     }
 }
@@ -1244,7 +1244,7 @@ int FSystemInfo::RebuildTradeLanes()
             }
             if (Slot == RingCount)
             {
-                for (int Below = static_cast<int>(Index) - 1; Below >= 0; --Below)
+                for (int Below = (int)Index - 1; Below >= 0; --Below)
                 {
                     if (Rings[Below] == Next)
                         Rings[Below] = 0;
@@ -1260,7 +1260,7 @@ int FSystemInfo::RebuildTradeLanes()
         while (Prev != 0)
         {
             Chain.insert(Chain.begin(), 1, MakeLiveRing(Prev));
-            for (int Below = static_cast<int>(Index) - 1; Below >= 0; --Below)
+            for (int Below = (int)Index - 1; Below >= 0; --Below)
             {
                 if (Rings[Below] == Prev)
                     Rings[Below] = 0;
@@ -1300,7 +1300,7 @@ int FSystemInfo::RebuildTradeLanes()
             pub::Reputation::GetAffiliation(Rep, Affiliation);
 
             FTradeLaneRingCandidates Found;
-            Found.RingIndex = static_cast<int>(RingIndex);
+            Found.RingIndex = (int)RingIndex;
             CollectRingCandidates(&Ring, &Ring.Position, &Affiliation, &Found);   // FUN_06f778e0
 
             // The ring's largest weight, then the lane's; NaN never replaces.
@@ -1324,7 +1324,7 @@ int FSystemInfo::RebuildTradeLanes()
         }
         Lane->MaxWeight = LaneMax;
     }
-    return static_cast<int>(TradeLanes.size());
+    return (int)TradeLanes.size();
 }
 
 // FUN_06f778e0.
@@ -1398,13 +1398,13 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
 
     // 180.0 is DAT_06fbbf90; otherwise only a LastAttackTime equal to 0 goes on (NaN returns).
     FTradeLane* const TheLane = *Lane;
-    if (!(GetContentGameTime() - static_cast<double>(TheLane->LastAttackTime) > 180.0)
+    if (!(GetContentGameTime() - (double)TheLane->LastAttackTime > 180.0)
         && TheLane->LastAttackTime != 0.0f)
         return;
-    TheLane->LastAttackTime = static_cast<float>(GetContentGameTime());
+    TheLane->LastAttackTime = (float)GetContentGameTime();
 
     // 2^-15 is DAT_06fb4448; unordered returns.
-    if (!(static_cast<double>(rand()) * (1.0 / 32768.0) < static_cast<double>(TheLane->MaxWeight)))
+    if (!((double)rand() * (1.0 / 32768.0) < (double)TheLane->MaxWeight))
         return;
 
     // A destroyed ring (relative health equal to 0) stops it. A failed call leaves retail's
@@ -1465,7 +1465,7 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
     pub::Reputation::GetAffiliation(Rep, Affiliation);
 
     // The encounters whose factions hold one hostile to the owner.
-    for (int Index = 0; static_cast<unsigned int>(Index) < Zone->Population.Encounters.size(); ++Index)
+    for (int Index = 0; (unsigned int)Index < Zone->Population.Encounters.size(); ++Index)
     {
         // Hostile starts as a copy of the encounter's factions and is then filtered in place
         // from a second copy.
@@ -1477,7 +1477,7 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
 
     // One of them uniformly (signed, truncating) and its first formation; neither the index
     // list nor the formation vector is tested for empty, as retail.
-    int const Count = static_cast<int>(Indices.size());
+    int const Count = (int)Indices.size();
     int const Picked = Indices.data()[(rand() * Count) / 32768];
     FEncounterFormation* Formation = Zone->Population.Encounters[Picked].Formations.data();
 
@@ -1497,14 +1497,14 @@ void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const
     Attack->TargetZone = Zone;
 
     // The attackers' faction by weight (End dereferenced when none, as retail).
-    Attack->AttackerRep = static_cast<int>(PickByWeight(
+    Attack->AttackerRep = (int)PickByWeight(
         HostileFactions.Items.data(), HostileFactions.Items.data() + HostileFactions.Items.size(),
-        [](std::pair<unsigned int, float> const& Entry) { return Entry.second; })->first);
+        [](std::pair<unsigned int, float> const& Entry) { return Entry.second; })->first;
 
     Attack->System = this;
     Attack->FormationsToSpawn = 1;
     FRandEncPosition Position;
-    Position.Position = {0.0f, 0.0f, static_cast<float>(*Direction * 1400)};
+    Position.Position = {0.0f, 0.0f, (float)(*Direction * 1400)};
     Position.Weight = 80.0f;
     Attack->Positions.push_back(Position);
     Attack->FormationsToSpawn = 1;
@@ -1581,7 +1581,7 @@ void FSystemInfo::RemoveTradeLaneShip(unsigned int const* ShipId, unsigned int c
         if (Found != TheLane->ForwardShips.end())
         {
             TheLane->ForwardShips.erase(Found);
-            TheLane->LastForwardLeaveTime = static_cast<float>(GetContentGameTime());
+            TheLane->LastForwardLeaveTime = (float)GetContentGameTime();
             bRemoved = true;
         }
         if (!bRemoved)
@@ -1590,7 +1590,7 @@ void FSystemInfo::RemoveTradeLaneShip(unsigned int const* ShipId, unsigned int c
             if (Found != TheLane->BackwardShips.end())
             {
                 TheLane->BackwardShips.erase(Found);
-                TheLane->LastBackwardLeaveTime = static_cast<float>(GetContentGameTime());
+                TheLane->LastBackwardLeaveTime = (float)GetContentGameTime();
                 bRemoved = true;
             }
         }
@@ -1643,7 +1643,7 @@ void FSystemInfo::FindTradeLanesNear(Vector const* Position, float Radius,
         double const Distance = DistanceSquaredToSegment(Position, &Lane->StartPosition,
                                                          &Lane->EndPosition, &Closest);
         // Unordered skips.
-        if (!(Distance < static_cast<double>(RadiusSquared)))
+        if (!(Distance < (double)RadiusSquared))
             continue;
         FTradeLane* LanePtr = &*Lane;
         std::vector<FTradeLane*>::iterator Found = Out->begin();
@@ -1689,7 +1689,7 @@ void FSystemInfo::FindTradeLaneRingListsNear(Vector const* Position, float Radiu
         Vector Closest;
         double const Distance = DistanceSquaredToSegment(Position, &Lane->StartPosition,
                                                          &Lane->EndPosition, &Closest);
-        if (!(Distance < static_cast<double>(RadiusSquared)))
+        if (!(Distance < (double)RadiusSquared))
             continue;
         std::vector<std::vector<FTradeLaneRing>>::iterator Found = Out->begin();
         while (Found != Out->end() && !SameFirstRing(*Found, *Lane))
@@ -1762,7 +1762,7 @@ int FSystemInfo::BuildTradeLanes(std::map<unsigned int, FTradeLaneRingInfo>* Rin
         TradeLanes.insert(TradeLanes.end(), 1, Lane);
     }
 
-    return static_cast<int>(TradeLanes.size());
+    return (int)TradeLanes.size();
 }
 
 // TU53 FUN_06f611a0.
@@ -1779,14 +1779,14 @@ double __cdecl DistanceSquaredToSegment(Vector const* Point, Vector const* Start
 
     // z, y, x order; the quotient stays on the x87 stack for the first compare and is stored
     // as a float for the rest.
-    double const Dot = static_cast<double>(AlongZ) * ToPointZ
-                     + static_cast<double>(AlongY) * ToPointY
-                     + static_cast<double>(AlongX) * ToPointX;
-    double const LengthSquared = static_cast<double>(AlongZ) * AlongZ
-                               + static_cast<double>(AlongY) * AlongY
-                               + static_cast<double>(AlongX) * AlongX;
+    double const Dot = (double)AlongZ * ToPointZ
+                     + (double)AlongY * ToPointY
+                     + (double)AlongX * ToPointX;
+    double const LengthSquared = (double)AlongZ * AlongZ
+                               + (double)AlongY * AlongY
+                               + (double)AlongX * AlongX;
     double const Fraction = Dot / LengthSquared;
-    float const StoredFraction = static_cast<float>(Fraction);
+    float const StoredFraction = (float)Fraction;
 
     // Unordered interpolates.
     bool bInterpolated = false;
@@ -1801,9 +1801,9 @@ double __cdecl DistanceSquaredToSegment(Vector const* Point, Vector const* Start
     else
     {
         // The z product is rounded to a float before the add.
-        float const ScaledZ = static_cast<float>(static_cast<double>(AlongZ) * StoredFraction);
-        OutClosest->x = static_cast<float>(static_cast<double>(AlongX) * StoredFraction + Start->x);
-        OutClosest->y = static_cast<float>(static_cast<double>(AlongY) * StoredFraction + Start->y);
+        float const ScaledZ = (float)((double)AlongZ * StoredFraction);
+        OutClosest->x = (float)((double)AlongX * StoredFraction + Start->x);
+        OutClosest->y = (float)((double)AlongY * StoredFraction + Start->y);
         OutClosest->z = ScaledZ + Start->z;
         bInterpolated = true;
     }
@@ -1814,14 +1814,14 @@ double __cdecl DistanceSquaredToSegment(Vector const* Point, Vector const* Start
         float const OffsetX = Point->x - OutClosest->x;
         float const OffsetY = Point->y - OutClosest->y;
         float const OffsetZ = Point->z - OutClosest->z;
-        return static_cast<double>(OffsetZ) * OffsetZ + static_cast<double>(OffsetY) * OffsetY
-             + static_cast<double>(OffsetX) * OffsetX;
+        return (double)OffsetZ * OffsetZ + (double)OffsetY * OffsetY
+             + (double)OffsetX * OffsetX;
     }
 
     // Here the offset stays on the x87 stack.
-    double const OffsetX = static_cast<double>(Point->x) - OutClosest->x;
-    double const OffsetY = static_cast<double>(Point->y) - OutClosest->y;
-    double const OffsetZ = static_cast<double>(Point->z) - OutClosest->z;
+    double const OffsetX = (double)Point->x - OutClosest->x;
+    double const OffsetY = (double)Point->y - OutClosest->y;
+    double const OffsetZ = (double)Point->z - OutClosest->z;
     return OffsetZ * OffsetZ + OffsetY * OffsetY + OffsetX * OffsetX;
 }
 
@@ -1840,17 +1840,17 @@ bool __cdecl IsPointInViewCone(Vector const* Point, FSpaceObjPlacement const* Vi
 {
     // dy and dz are stored as floats, dx stays on the x87 stack; the sum is also kept as a
     // float.
-    double const DeltaX = static_cast<double>(Point->x) - Viewer->Position.x;
-    float const DeltaY = static_cast<float>(static_cast<double>(Point->y) - Viewer->Position.y);
-    double const DeltaZWide = static_cast<double>(Point->z) - Viewer->Position.z;
-    float const DeltaZ = static_cast<float>(DeltaZWide);
-    double const LengthSq = DeltaZWide * DeltaZ + static_cast<double>(DeltaY) * DeltaY
+    double const DeltaX = (double)Point->x - Viewer->Position.x;
+    float const DeltaY = (float)((double)Point->y - Viewer->Position.y);
+    double const DeltaZWide = (double)Point->z - Viewer->Position.z;
+    float const DeltaZ = (float)DeltaZWide;
+    double const LengthSq = DeltaZWide * DeltaZ + (double)DeltaY * DeltaY
                           + DeltaX * DeltaX;
-    float const StoredLengthSq = static_cast<float>(LengthSq);
+    float const StoredLengthSq = (float)LengthSq;
 
     // |d| = y * (1.5 - y*y*L*0.5) * L; greater or unordered: false.
     float const LengthGuess = ReciprocalSqrtGuess(StoredLengthSq);
-    double const Length = (1.5 - static_cast<double>(LengthGuess) * LengthGuess * LengthSq * 0.5)
+    double const Length = (1.5 - (double)LengthGuess * LengthGuess * LengthSq * 0.5)
                         * LengthGuess * LengthSq;
     if (!(Length <= *MaxDistance))
         return false;
@@ -1860,23 +1860,23 @@ bool __cdecl IsPointInViewCone(Vector const* Point, FSpaceObjPlacement const* Vi
     double const ForwardY = -Viewer->Orientation.E[1][2];
     double const ForwardZ = -Viewer->Orientation.E[2][2];
     double const ForwardSq = ForwardZ * ForwardZ + ForwardY * ForwardY + ForwardX * ForwardX;
-    float const ForwardGuess = ReciprocalSqrtGuess(static_cast<float>(ForwardSq));
+    float const ForwardGuess = ReciprocalSqrtGuess((float)ForwardSq);
     // From here the length square is the float copy.
     double const LengthSqRounded = StoredLengthSq;
     float const LengthGuess2 = ReciprocalSqrtGuess(StoredLengthSq);
 
     double const Dot = ForwardZ * DeltaZ + ForwardY * DeltaY + ForwardX * DeltaX;
     // Both Newton steps, then |F| * |d| in retail's multiplication order.
-    double const ForwardStep = 1.5 - static_cast<double>(ForwardGuess) * ForwardGuess * ForwardSq * 0.5;
-    double const LengthStep = 1.5 - static_cast<double>(LengthGuess2) * LengthGuess2
+    double const ForwardStep = 1.5 - (double)ForwardGuess * ForwardGuess * ForwardSq * 0.5;
+    double const LengthStep = 1.5 - (double)LengthGuess2 * LengthGuess2
                                     * LengthSqRounded * 0.5;
     double const Norms = ForwardStep * LengthStep * LengthGuess2 * LengthSqRounded
                        * ForwardGuess * ForwardSq;
     double const CosToPoint = Dot / Norms;
 
     // The half-angle cosine greater than the point's, or unordered: false.
-    double const CosHalfAngle = std::cos(static_cast<double>(*ConeAngle) * 0.5
-                                         * static_cast<double>(0.0174532924f));
+    double const CosHalfAngle = std::cos((double)(*ConeAngle) * 0.5
+                                         * (double)0.0174532924f);
     return CosHalfAngle <= CosToPoint;
 }
 
@@ -2041,7 +2041,7 @@ int FSystemInfo::CollectDockTargets(std::vector<unsigned int> const* ClassIds, i
         if ((Type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
         {
             // The ship's reputation, or the group when it has none.
-            unsigned int const OwnerGroup = *ShipRep != -1 ? static_cast<unsigned int>(*ShipRep)
+            unsigned int const OwnerGroup = *ShipRep != -1 ? (unsigned int)(*ShipRep)
                                                            : *Group;
             if (!IsGroupAtDockBase(&OwnerGroup, Id))                                // FUN_06f6cb20
                 continue;
@@ -2056,7 +2056,7 @@ int FSystemInfo::CollectDockTargets(std::vector<unsigned int> const* ClassIds, i
         }
         Out->push_back(*Id);
     }
-    return static_cast<int>(Out->size());
+    return (int)Out->size();
 }
 
 // FUN_06f724f0.
@@ -2069,7 +2069,7 @@ unsigned int FSystemInfo::PickDockTarget(std::vector<unsigned int> const* ClassI
     CollectDockTargets(ClassIds, ShipRep, Group, ExcludeId, Position, Range, TypeMask, &Targets);
     if (Targets.empty())
         return 0;
-    return Targets[(rand() * static_cast<int>(Targets.size())) / 32768];
+    return Targets[(rand() * (int)Targets.size()) / 32768];
 }
 
 // FUN_06f725c0.
@@ -2100,12 +2100,12 @@ unsigned int FSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* Cl
             pub::SpaceObj::GetLocation(*ExcludeId, ExcludePosition, Orientation);
             pub::SpaceObj::GetLocation(Id, ObjectPosition, Orientation);
             Vector const Delta = SubtractVectors(ObjectPosition, ExcludePosition);
-            DistanceSq = (static_cast<double>(Delta.z) * Delta.z +
-                          static_cast<double>(Delta.y) * Delta.y) +
-                         static_cast<double>(Delta.x) * Delta.x;
+            DistanceSq = ((double)Delta.z * Delta.z +
+                          (double)Delta.y * Delta.y) +
+                         (double)Delta.x * Delta.x;
         }
         // Less or unordered skips.
-        if (!(DistanceSq >= static_cast<double>(MinDistance)))
+        if (!(DistanceSq >= (double)MinDistance))
             continue;
         if (IsContentNpcGateLocked(&Id))                                            // FUN_06f6d280
             continue;
@@ -2115,7 +2115,7 @@ unsigned int FSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* Cl
             continue;
         if ((Type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
         {
-            unsigned int const OwnerGroup = *ShipRep != -1 ? static_cast<unsigned int>(*ShipRep)
+            unsigned int const OwnerGroup = *ShipRep != -1 ? (unsigned int)(*ShipRep)
                                                            : *Group;
             if (!IsGroupAtDockBase(&OwnerGroup, &Id))                               // FUN_06f6cb20
                 continue;
@@ -2124,7 +2124,7 @@ unsigned int FSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* Cl
     }
     if (Candidates.empty())
         return 0;
-    return Candidates[(rand() * static_cast<int>(Candidates.size())) / 32768];
+    return Candidates[(rand() * (int)Candidates.size()) / 32768];
 }
 
 // FUN_06f77b40.
@@ -2167,17 +2167,17 @@ bool FSystemInfo::GetLaneShipDistance(int const* Direction, unsigned int const* 
         float const Dx = Position->x - ShipPosition.x;                              // FUN_06eb7810
         float const Dy = Position->y - ShipPosition.y;
         float const Dz = Position->z - ShipPosition.z;
-        double const DistanceSq = (static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy) +
-                                  static_cast<double>(Dx) * Dx;
+        double const DistanceSq = ((double)Dz * Dz + (double)Dy * Dy) +
+                                  (double)Dx * Dx;
         // The first ship (Nearest == -1), or a strictly nearer one.
-        if (Nearest == -1.0f || DistanceSq < static_cast<double>(Nearest))
+        if (Nearest == -1.0f || DistanceSq < (double)Nearest)
         {
-            Nearest = static_cast<float>(DistanceSq);
+            Nearest = (float)DistanceSq;
             NearestPosition = ShipPosition;
         }
     }
 
-    float const Distance = static_cast<float>(std::sqrt(static_cast<double>(Nearest)));
+    float const Distance = (float)std::sqrt((double)Nearest);
     *OutDistance = Distance;
     float const Ax = Position->x - NearestPosition.x;                               // FUN_06eb7810
     float const Ay = Position->y - NearestPosition.y;

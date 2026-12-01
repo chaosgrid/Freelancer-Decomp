@@ -140,10 +140,10 @@ bool CounterMeasure::destroy(int Kind, unsigned int ObjId)
         Archetype::GetExplosion(Object->get_archetype()->ExplosionArch);
     double const Epsilon = 0.0001;
     if (Explosion != nullptr &&
-        static_cast<double>(Explosion->Radius) > Epsilon &&
-        (static_cast<double>(Explosion->Impulse) > Epsilon ||
-         static_cast<double>(Explosion->HullDamage) > Epsilon ||
-         static_cast<double>(Explosion->EnergyDamage) > Epsilon))
+        (double)Explosion->Radius > Epsilon &&
+        ((double)Explosion->Impulse > Epsilon ||
+         (double)Explosion->HullDamage > Epsilon ||
+         (double)Explosion->EnergyDamage > Epsilon))
     {
         // The owner read off the raw object with no narrowing; cause 4.
         ExplosionDamageEvent Blast;

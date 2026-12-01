@@ -65,8 +65,8 @@ namespace AI {
 static IDirectiveInfo Server_MakeDirectiveInfo(unsigned int Kind, unsigned int OpField08,
                                                unsigned int BehaviorId) {
     IDirectiveInfo Dir;
-    Dir.Kind = static_cast<int>(Kind);
-    Dir.Priority = static_cast<pub::AI::DirectivePriority>(OpField08);
+    Dir.Kind = (int)Kind;
+    Dir.Priority = (pub::AI::DirectivePriority)OpField08;
     Dir.BehaviorId = BehaviorId;
     return Dir;
 }
@@ -76,9 +76,9 @@ static IDirectiveInfo Server_MakeDirectiveInfo(unsigned int Kind, unsigned int O
 // PathfindManager::UserZone for the manager's PathfindManager (+0x0c); SetFlagParams sets
 // one of two bytes. Zone and flag ops, and unknown ops, return 4.
 SERVER_API OP_RTYPE __cdecl SubmitState(unsigned int Flid, BaseOp* Op) {
-    if ((Flid & 0x3fffffff) == 0) return static_cast<OP_RTYPE>(4);
+    if ((Flid & 0x3fffffff) == 0) return (OP_RTYPE)4;
     GameObject* Obj = Server_LookupLiveObject(Flid);
-    if (Obj == nullptr) return static_cast<OP_RTYPE>(4);
+    if (Obj == nullptr) return (OP_RTYPE)4;
     IBehaviorManager* Behavior = GetBehaviorManager(Obj);
 
     if (Op->OpType == OpType_SetPersonalityParams) {
@@ -146,11 +146,11 @@ SERVER_API OP_RTYPE __cdecl SubmitState(unsigned int Flid, BaseOp* Op) {
         }
         // Every kind, known or not, is submitted.
         Pathfind->submit_user_zone(Zone);
-        return static_cast<OP_RTYPE>(4);
+        return (OP_RTYPE)4;
     }
 
     if (Op->OpType != OpType_SetFlagParams)
-        return static_cast<OP_RTYPE>(4);
+        return (OP_RTYPE)4;
     SetFlagParams* Params = static_cast<SetFlagParams*>(Op);
     if (Params->FlagId == 0) {
         // Byte PathfindManager+0x245 (common_pathfind.h bObstacleAvoidanceEnabled).
@@ -160,7 +160,7 @@ SERVER_API OP_RTYPE __cdecl SubmitState(unsigned int Flid, BaseOp* Op) {
         // active" byte common_aifirecontrol.cpp tests.
         Behavior->Sys->GunGroups.bEnabled = Params->bValue;
     }
-    return static_cast<OP_RTYPE>(4);
+    return (OP_RTYPE)4;
 
 }
 
@@ -193,7 +193,7 @@ static const FSubmitDirectiveBehavior GSubmitDirectiveBehaviors[] = {
 // passes the inlined PlayerDB::is_valid_ship_owner (a live slot whose ship +0x3e4 is this
 // object), the directive goes to that player's client (player branch); otherwise to the AI.
 SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
-    if ((Flid & 0x3fffffff) == 0) return static_cast<OP_RTYPE>(4);
+    if ((Flid & 0x3fffffff) == 0) return (OP_RTYPE)4;
     if (!Op->validate()) return OpRTypeInvalid;
 
     GameObject* Obj = Server_LookupLiveObject(Flid);
@@ -207,7 +207,7 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
     // No null test on csimple() (retail would fault reading +0xb4 of null).
     unsigned int OwnerPlayer = Obj->csimple()->OwnerPlayer;
 
-    if (::Players.is_valid_ship_owner(OwnerPlayer, Flid)) {
+    if (Players.is_valid_ship_owner(OwnerPlayer, Flid)) {
         // Player branch. Each of the six supported kinds default-constructs the struct
         // (+0x18 = -1, +0x40 = 3, the rest 0), fills its fields, stores the kind at +0x00
         // and sends IClient slot 100 (+0x190) with (&OwnerPlayer, &Info); every send returns
@@ -229,7 +229,7 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
             Info.dockSecondaryObjectID = Dock->NextRingId;
             Info.dockApproachCleared = Dock->bHasDockPortIndex;
             Info.dockPortIndex = Dock->DockPortIndex;
-            Info.proxTargetID = static_cast<unsigned int>(Dock->TetherObjectId);
+            Info.proxTargetID = (unsigned int)Dock->TetherObjectId;
             Info.proxNearDist = Dock->TetherNearRange;
             Info.proxFarDist = Dock->TetherFarRange;
             Info.directiveKind = DIRECTIVE_KIND_DOCK;
@@ -291,13 +291,13 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
         int const BehaviorId = BehaviorTypes::get_behavior_id(Wait->BehaviorName);
         if (BehaviorId == -1) return OpRTypeInvalid;
         Behavior->set_current_directive(
-            Server_MakeDirectiveInfo(2u, Op->Priority, static_cast<unsigned int>(BehaviorId)), Op);
+            Server_MakeDirectiveInfo(2, Op->Priority, (unsigned int)BehaviorId), Op);
         return OpRTypeAccepted;
     }
 
     if (Op->OpType == OpType_DirectiveCancelOp) {
         // The callee's result is ignored.
-        Behavior->set_current_directive(Server_MakeDirectiveInfo(0u, Op->Priority, 0xffffffffu), Op);
+        Behavior->set_current_directive(Server_MakeDirectiveInfo(0, Op->Priority, 0xffffffff), Op);
         return OpRTypeAccepted;
     }
 
@@ -310,11 +310,11 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
     for (size_t Index = 0; Index < PairCount; ++Index) {
         if (Op->OpType != GSubmitDirectiveBehaviors[Index].OpType) continue;
         if (Behavior->set_current_directive(
-                Server_MakeDirectiveInfo(1u, Op->Priority, GSubmitDirectiveBehaviors[Index].BehaviorId), Op)) {
+                Server_MakeDirectiveInfo(1, Op->Priority, GSubmitDirectiveBehaviors[Index].BehaviorId), Op)) {
             Result = OpRTypeAccepted;
         }
     }
-    return static_cast<OP_RTYPE>(Result);
+    return (OP_RTYPE)Result;
 }
 
 // pub::AI::set_directive_priority -- retail 0x7db70. No Flid mask test.
@@ -396,7 +396,7 @@ SERVER_API ScanResponse __cdecl get_scan_response(unsigned int ScannerFlid, unsi
     GameObject* Obj = Server_LookupLiveObject(TargetFlid);
     if (Obj == nullptr) return ScanRespNone;
     unsigned int const OwnerPlayer = Obj->csimple()->OwnerPlayer;
-    if (::Players.is_valid_ship_owner(OwnerPlayer, TargetFlid)) {
+    if (Players.is_valid_ship_owner(OwnerPlayer, TargetFlid)) {
         g_pClientInterface->SendServerScanNotify(OwnerPlayer, ScannerFlid, GoodId);
         return ScanRespNeutral;
     }
@@ -465,7 +465,7 @@ static void Formation_SendIdsToOwner(IObjRW const* Obj, std::vector<unsigned int
     CShip const* const ShipCobj = static_cast<CShip const*>(Cobj);
     if (ShipCobj->bIsPlayer == 0)                                  // +0x2bd
         return;
-    ::g_pClientInterface->SendServerMiscObjUpdateFormation(ShipCobj->OwnerPlayer, Ids);   // +0xb4
+    g_pClientInterface->SendServerMiscObjUpdateFormation(ShipCobj->OwnerPlayer, Ids);   // +0xb4
 }
 
 SERVER_API FORMATION_RTYPE __cdecl update_formation_state(unsigned int ShipFlid, unsigned int LeaderFlid, const Vector& Offset) {

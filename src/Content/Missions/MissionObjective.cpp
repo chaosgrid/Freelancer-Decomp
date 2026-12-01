@@ -126,10 +126,10 @@ namespace
                      unsigned int& SystemId, FmtStr::NavMarker& Marker)
     {
         Objective.Ids = Reader->get_value_int(1);
-        SystemId = static_cast<unsigned int>(Reader->get_value_int(2));
+        SystemId = (unsigned int)Reader->get_value_int(2);
         RepInstance = Reader->get_value_int(3);
         Marker.Field04 = Reader->get_value_int(4);
-        Marker.SystemId = static_cast<unsigned int>(Reader->get_value_int(5));
+        Marker.SystemId = (unsigned int)Reader->get_value_int(5);
         float const Value7 = Reader->get_value_float(7);
         float const Value8 = Reader->get_value_float(8);
         float const Value6 = Reader->get_value_float(6);
@@ -144,11 +144,11 @@ namespace
     {
         fprintf(File, "%d, ", Objective.Ids);
         fprintf(File, "%u, ", SystemId);
-        fprintf(File, "%u, ", static_cast<unsigned int>(RepInstance));
+        fprintf(File, "%u, ", (unsigned int)RepInstance);
         fprintf(File, "%d, ", Marker.Field04);
         fprintf(File, "%u, ", Marker.SystemId);
-        fprintf(File, "%f, %f, %f ", static_cast<double>(Marker.Position.x),
-                static_cast<double>(Marker.Position.y), static_cast<double>(Marker.Position.z));
+        fprintf(File, "%f, %f, %f ", (double)Marker.Position.x,
+                (double)Marker.Position.y, (double)Marker.Position.z);
         fprintf(File, "END");
     }
 
@@ -160,7 +160,7 @@ namespace
         FmtStr& Text = Objective.Objective.Description;
         Text.destroy();
         DestroyAndZero(Text);
-        Text.begin_mad_lib(static_cast<unsigned int>(Objective.Ids));
+        Text.begin_mad_lib((unsigned int)Objective.Ids);
         Text.append_system(SystemId);
         if (FindContentPlayerState(Objective.Mission->PlayerId) != nullptr &&
             Objective.PlayerState->ShipObject != nullptr && RepInstance != -1)
@@ -175,7 +175,7 @@ namespace
         TString<0x40> Text;
         CopyValue(Text, Reader, 1);
         if (IsNumberText(Text.Data))
-            SystemId = static_cast<unsigned int>(Reader->get_value_int(1));
+            SystemId = (unsigned int)Reader->get_value_int(1);
         else
             pub::GetSystemID(SystemId, Text.Data);
     }
@@ -193,8 +193,8 @@ namespace
 
     void SavePosition(FILE* File, Vector const* In, char const* Format)
     {
-        fprintf(File, Format, static_cast<double>(In->x), static_cast<double>(In->y),
-                static_cast<double>(In->z));
+        fprintf(File, Format, (double)In->x, (double)In->y,
+                (double)In->z);
     }
 }
 
@@ -214,7 +214,7 @@ void FNNObjectiveBase::Parse(INI_Reader* Reader)
     TString<0x40> Text;
     CopyValue(Text, Reader, 1);
     if (IsNumberText(Text.Data))
-        BaseId = static_cast<unsigned int>(Reader->get_value_int(1));
+        BaseId = (unsigned int)Reader->get_value_int(1);
     else
         pub::GetBaseID(BaseId, Text.Data);
     Ids = Reader->get_value_int(2);
@@ -233,7 +233,7 @@ bool FNNObjectiveBase::BuildDescription()
     FmtStr& Text = Objective.Description;
     Text.destroy();
     DestroyAndZero(Text);
-    Text.begin_mad_lib(static_cast<unsigned int>(Ids));
+    Text.begin_mad_lib((unsigned int)Ids);
     Text.append_base(BaseId);
     Text.end_mad_lib();
     return true;
@@ -279,7 +279,7 @@ bool FNNObjectiveNavMarker::BuildDescription()
     FmtStr& Text = Objective.Description;
     Text.destroy();
     DestroyAndZero(Text);
-    Text.begin_mad_lib(static_cast<unsigned int>(Ids));
+    Text.begin_mad_lib((unsigned int)Ids);
     Text.append_nav_marker(Marker);
     Text.end_mad_lib();
     return true;
@@ -319,8 +319,8 @@ bool FNNObjectiveIds::BuildDescription()
     FmtStr& Text = Objective.Description;
     Text.destroy();
     DestroyAndZero(Text);
-    Text.begin_mad_lib(static_cast<unsigned int>(Ids));
-    Text.append_string(static_cast<unsigned int>(Ids));
+    Text.begin_mad_lib((unsigned int)Ids);
+    Text.append_string((unsigned int)Ids);
     Text.end_mad_lib();
     return true;
 }
@@ -374,7 +374,7 @@ bool FNNObjectiveRepInst::BuildDescription()
     FmtStr& Text = Objective.Description;
     Text.destroy();
     DestroyAndZero(Text);
-    Text.begin_mad_lib(static_cast<unsigned int>(Ids));
+    Text.begin_mad_lib((unsigned int)Ids);
     Text.append_rep_instance(Rep);
     Text.append_nav_marker(Marker);
     Text.end_mad_lib();
@@ -475,7 +475,7 @@ bool FNNObjectiveType8::BuildDescription()
 {
     FmtStr& Description = Objective.Description;
     DestroyAndZero(Description);
-    Description.begin_mad_lib(static_cast<unsigned int>(Ids));
+    Description.begin_mad_lib((unsigned int)Ids);
     Description.append_int(Value);
     Description.end_mad_lib();
     return true;
@@ -555,7 +555,7 @@ void __cdecl LoadNNObjective(INI_Reader* Reader, FMissionObject* Mission, FMissi
         {
             // Retail uses MSVCRT atoi, which keeps all 32 bits of a saved hash id; UCRT atoi
             // saturates above INT_MAX and would break the later Act_SetNNObj lookup.
-            NicknameId.Id = static_cast<unsigned int>(MsvcrtAtoi(Reader->get_value_string(0)));
+            NicknameId.Id = (unsigned int)MsvcrtAtoi(Reader->get_value_string(0));
             if (NicknameId.Id == 0)
                 NicknameId.Id = CreateID(Reader->get_value_string(0));
         }
@@ -609,7 +609,7 @@ void __cdecl LoadNNObjective(INI_Reader* Reader, FMissionObject* Mission, FMissi
     if (Objective == nullptr)
         return;
     Objective->Nickname = NicknameId;
-    Objective->Objective.Type = static_cast<unsigned int>(State);
+    Objective->Objective.Type = (unsigned int)State;
     Objective->bHidden = bHiddenValue;
     List->Objectives.push_back(Objective);
 }
@@ -626,7 +626,7 @@ void __cdecl SaveNNObjectives(FILE* File, FMissionObjectiveList* List)
         fprintf(File, "type = %d, ", Objective->GetType());
         Objective->Save(File);
         fprintf(File, "\n");
-        fprintf(File, "state = %d\n", static_cast<int>(Objective->Objective.Type));
+        fprintf(File, "state = %d\n", (int)Objective->Objective.Type);
         fprintf(File, "hidden = %d\n", Objective->bHidden != 0 ? 1 : 0);
         fprintf(File, "\n");
     }

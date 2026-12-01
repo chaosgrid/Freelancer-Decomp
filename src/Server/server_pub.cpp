@@ -58,7 +58,7 @@ SERVER_API int __cdecl ReportFreeTerminal(unsigned int P1, int P2) {
 // serializer below, in single player. The clock sum is narrowed to float.
 void Server_SaveSinglePlayerState(ISave* Writer) {
     Writer->WriteSection("Time");
-    Writer->WriteFloat("seconds", static_cast<float>(g_ElapsedTimeAccum + GServerTimeBase));
+    Writer->WriteFloat("seconds", (float)(g_ElapsedTimeAccum + GServerTimeBase));
     ::Reputation::Save(Writer);
     Server_ControllerDispatch(0, pub::Controller::EMessage::SaveGame, Writer->GetFile());
 }
@@ -306,7 +306,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& system_id, Conne
     for (int Index = 0; Index < Count; ++Index) {
         Universe::FSystemConnection Record;
         Record.Object.clear();
-        sys->GetConnection(static_cast<unsigned int>(Index), &Record);
+        sys->GetConnection((unsigned int)Index, &Record);
         if (connection_type == CONN_TYPE_JUMP_GATE) {
             if (Record.GateType != Universe::SolarGateJumpGate) continue;
         } else if (connection_type == CONN_TYPE_JUMP_HOLE) {

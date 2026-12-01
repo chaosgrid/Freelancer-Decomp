@@ -103,8 +103,8 @@ bool Loot::update(float Dt)
     if (!is_invincible())
     {
         // The compare reads the unrounded double sum, not the stored float.
-        double const NewCheckTimer = static_cast<double>(Dt) + static_cast<double>(CheckTimer);
-        CheckTimer = static_cast<float>(NewCheckTimer);
+        double const NewCheckTimer = (double)Dt + (double)CheckTimer;
+        CheckTimer = (float)NewCheckTimer;
         UnseenLife = UnseenLife - Dt;
         // Scan only once more than 3.0f (.rdata:06d65f90) seconds have passed.
         if (NewCheckTimer > 3.0)
@@ -125,11 +125,11 @@ bool Loot::update(float Dt)
                     // resets the unseen life.
                     Vector const& Mine = get_position();
                     Vector const& Theirs = Other->get_position();
-                    double const Dx = static_cast<double>(Theirs.x) - static_cast<double>(Mine.x);
-                    double const Dy = static_cast<double>(Theirs.y) - static_cast<double>(Mine.y);
-                    double const Dz = static_cast<double>(Theirs.z) - static_cast<double>(Mine.z);
+                    double const Dx = (double)Theirs.x - (double)Mine.x;
+                    double const Dy = (double)Theirs.y - (double)Mine.y;
+                    double const Dz = (double)Theirs.z - (double)Mine.z;
                     double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
-                    if (DistSq < static_cast<double>(RadiusSq))
+                    if (DistSq < (double)RadiusSq)
                         UnseenLife = LOOT_UNSEEN_LIFE_TIME;
                 }
                 Other = OwnerSystem->GetNext(Cursor);
@@ -244,16 +244,16 @@ bool Loot::update_decay(float Dt)
     // The product and the sum below stay on the FPU stack, so both compares read the
     // unrounded x87 values.
     double const Decay =
-        static_cast<double>(static_cast<Archetype::Commodity const*>(cloot()->ContentsArch)
-                                ->get_decay_per_second()) *
-        static_cast<double>(Dt);
+        (double)static_cast<Archetype::Commodity const*>(cloot()->ContentsArch)
+                                ->get_decay_per_second() *
+        (double)Dt;
     if (!(Decay > 0.0))
         return true;
 
     // More than a whole unit's hit points (strictly greater) takes a unit off.
-    double const NewAccum = Decay + static_cast<double>(DecayAccum);
-    DecayAccum = static_cast<float>(NewAccum);
-    if (!(NewAccum > static_cast<double>(cloot()->ContentsArch->HitPts)))
+    double const NewAccum = Decay + (double)DecayAccum;
+    DecayAccum = (float)NewAccum;
+    if (!(NewAccum > (double)cloot()->ContentsArch->HitPts))
         return true;
 
     if (cloot()->Units == 1)
@@ -293,11 +293,11 @@ void Loot::explode_on_destroy()
     // Needs a radius and at least one of impulse, hull or energy damage (double 0.0001 at
     // .rdata:06d65190).
     double const Epsilon = 0.0001;
-    if (!(static_cast<double>(Explosion->Radius) > Epsilon))
+    if (!((double)Explosion->Radius > Epsilon))
         return;
-    if (!(static_cast<double>(Explosion->Impulse) > Epsilon) &&
-        !(static_cast<double>(Explosion->HullDamage) > Epsilon) &&
-        !(static_cast<double>(Explosion->EnergyDamage) > Epsilon))
+    if (!((double)Explosion->Impulse > Epsilon) &&
+        !((double)Explosion->HullDamage > Epsilon) &&
+        !((double)Explosion->EnergyDamage > Epsilon))
     {
         return;
     }
@@ -325,7 +325,7 @@ void Loot::split_stack()
     // nothing to split unless strictly more.
     unsigned int Remaining = cloot()->Units;
     unsigned int const PerContainer =
-        static_cast<unsigned int>(cloot()->ContentsArch->UnitsPerContainer);
+        (unsigned int)cloot()->ContentsArch->UnitsPerContainer;
     if (!(PerContainer < Remaining))
         return;
 
@@ -352,7 +352,7 @@ void Loot::split_stack()
         // CLoot+0xec / +0xf4.
         Record.ContentsArch = cloot()->ContentsArch;
         Record.ContentsHitPts = cloot()->ContentsHitPts;
-        Record.Count = static_cast<int>((Remaining > PerContainer) ? PerContainer : Remaining);
+        Record.Count = (int)((Remaining > PerContainer) ? PerContainer : Remaining);
         // The crate is the contents' loot appearance (Equipment vt+0x1c).
         Archetype::Equipment* const Appearance =
             const_cast<Archetype::Equipment*>(Record.ContentsArch)->get_loot_appearance();
@@ -365,60 +365,60 @@ void Loot::split_stack()
         // Random push: rand() * 2^-15 (.rdata:06d656b8) kept as a double and doubled, times
         // random_on_unit_sphere (stored as floats), times 10.0f (.rdata:06d65f98).
         int const SpeedRoll = rand();
-        double const Speed = static_cast<double>(SpeedRoll) * (1.0 / 32768.0);
+        double const Speed = (double)SpeedRoll * (1.0 / 32768.0);
         Vector const Direction = random_on_unit_sphere();
         double const Speed2 = Speed + Speed;
         Vector Push;
-        Push.x = static_cast<float>(Speed2 * static_cast<double>(Direction.x));
-        Push.y = static_cast<float>(Speed2 * static_cast<double>(Direction.y));
-        Push.z = static_cast<float>(Speed2 * static_cast<double>(Direction.z));
+        Push.x = (float)(Speed2 * (double)Direction.x);
+        Push.y = (float)(Speed2 * (double)Direction.y);
+        Push.z = (float)(Speed2 * (double)Direction.z);
         Vector Kick;
-        Kick.x = static_cast<float>(static_cast<double>(Push.x) * 10.0);
-        Kick.y = static_cast<float>(static_cast<double>(Push.y) * 10.0);
-        Kick.z = static_cast<float>(static_cast<double>(Push.z) * 10.0);
-        Record.Velocity.x = static_cast<float>(static_cast<double>(Kick.x) +
-                                               static_cast<double>(Record.Velocity.x));
-        Record.Velocity.y = static_cast<float>(static_cast<double>(Kick.y) +
-                                               static_cast<double>(Record.Velocity.y));
-        Record.Velocity.z = static_cast<float>(static_cast<double>(Kick.z) +
-                                               static_cast<double>(Record.Velocity.z));
+        Kick.x = (float)((double)Push.x * 10.0);
+        Kick.y = (float)((double)Push.y * 10.0);
+        Kick.z = (float)((double)Push.z * 10.0);
+        Record.Velocity.x = (float)((double)Kick.x +
+                                               (double)Record.Velocity.x);
+        Record.Velocity.y = (float)((double)Kick.y +
+                                               (double)Record.Velocity.y);
+        Record.Velocity.z = (float)((double)Kick.z +
+                                               (double)Record.Velocity.z);
 
         // Spin about the crate's first column, scaled by rand() * 2^-15 * 0.8 - 0.4
         // (doubles at .rdata:06d656b0 / 06d656a8), the scale rounded to float.
         Matrix const& Rot = Record.Orientation;
         int const SpinRollA = rand();
-        float const SpinA = static_cast<float>(
-            static_cast<double>(SpinRollA) * (1.0 / 32768.0) * 0.8 - 0.4);
+        float const SpinA = (float)(
+            (double)SpinRollA * (1.0 / 32768.0) * 0.8 - 0.4);
         Vector SpinX;
-        SpinX = {static_cast<float>(static_cast<double>(Rot.E[0][0]) * static_cast<double>(SpinA)),
-                 static_cast<float>(static_cast<double>(Rot.E[1][0]) * static_cast<double>(SpinA)),
-                 static_cast<float>(static_cast<double>(Rot.E[2][0]) * static_cast<double>(SpinA))};
+        SpinX = {(float)((double)Rot.E[0][0] * (double)SpinA),
+                 (float)((double)Rot.E[1][0] * (double)SpinA),
+                 (float)((double)Rot.E[2][0] * (double)SpinA)};
 
         // The same about the third column.
         int const SpinRollB = rand();
-        float const SpinB = static_cast<float>(
-            static_cast<double>(SpinRollB) * (1.0 / 32768.0) * 0.8 - 0.4);
+        float const SpinB = (float)(
+            (double)SpinRollB * (1.0 / 32768.0) * 0.8 - 0.4);
         Vector SpinZ;
-        SpinZ = {static_cast<float>(static_cast<double>(Rot.E[0][2]) * static_cast<double>(SpinB)),
-                 static_cast<float>(static_cast<double>(Rot.E[1][2]) * static_cast<double>(SpinB)),
-                 static_cast<float>(static_cast<double>(Rot.E[2][2]) * static_cast<double>(SpinB))};
+        SpinZ = {(float)((double)Rot.E[0][2] * (double)SpinB),
+                 (float)((double)Rot.E[1][2] * (double)SpinB),
+                 (float)((double)Rot.E[2][2] * (double)SpinB)};
 
         // Record +0x5c.
         Record.AngularVelocity.x =
-            static_cast<float>(static_cast<double>(SpinX.x) + static_cast<double>(SpinZ.x));
+            (float)((double)SpinX.x + (double)SpinZ.x);
         Record.AngularVelocity.y =
-            static_cast<float>(static_cast<double>(SpinX.y) + static_cast<double>(SpinZ.y));
+            (float)((double)SpinX.y + (double)SpinZ.y);
         Record.AngularVelocity.z =
-            static_cast<float>(static_cast<double>(SpinX.z) + static_cast<double>(SpinZ.z));
+            (float)((double)SpinX.z + (double)SpinZ.z);
 
-        Remaining = Remaining - static_cast<unsigned int>(Record.Count);
+        Remaining = Remaining - (unsigned int)Record.Count;
     }
 
     // The system's loot spawner (FUN_06d08a40) in mode 2; retail reads this crate's id only
     // after the emptiness test.
     if (!Records.empty())
     {
-        int const Count = static_cast<int>(Records.size());
+        int const Count = (int)Records.size();
         OwnerSystem->create_loot(get_id(), 2, &Records[0], Count);
     }
 }

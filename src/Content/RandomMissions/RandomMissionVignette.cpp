@@ -95,7 +95,7 @@ namespace
         if (Event->get_event_type() != SMET_Controller)
             return nullptr;
         SMControllerEvent const* Controller = static_cast<SMControllerEvent const*>(Event);
-        if (static_cast<EMessage>(Controller->ControllerId) != MessageId)
+        if ((EMessage)Controller->ControllerId != MessageId)
             return nullptr;
         return Controller;
     }
@@ -229,10 +229,10 @@ bool FRmShipHealthTrigger::OnArmed(SMEventData const* Event, int const& State)
     float Current = 0.0f;
     float Max = 0.0f;
     pub::SpaceObj::GetHealth(ObjectId, Current, Max);
-    int const Health = static_cast<int>(static_cast<double>(Current) /
-                                        static_cast<double>(Max) * -100.0);
+    int const Health = (int)((double)Current /
+                                        (double)Max * -100.0);
     int const DamagePercent =
-        static_cast<int>(static_cast<double>(Damage->RelativeDamage) * -100.0);
+        (int)((double)Damage->RelativeDamage * -100.0);
     if (DamagePercent - Health < Threshold)
     {
         SetActivator(Record->ObjectId);
@@ -257,8 +257,8 @@ int FRmShipHealthTrigger::GetLowestHealth()
         float Current = 0.0f;
         float Max = 0.0f;
         pub::SpaceObj::GetHealth(ObjectId, Current, Max);
-        int const Health = static_cast<int>(static_cast<double>(Current) /
-                                            static_cast<double>(Max) * 100.0);
+        int const Health = (int)((double)Current /
+                                            (double)Max * 100.0);
         if (Lowest == -1 || Health < Lowest)
             Lowest = Health;
     }
@@ -374,7 +374,7 @@ void FRmVignetteMachine::SpawnGroupWithTriggers(unsigned int Serial, FRmShipComp
     if (Next->SpawnTriggerMode == RmSpawnWaveDelay)
     {
         FRmCookieMessage Delayed(Next->Serial);
-        send_delayed_message_to_me(&Delayed, static_cast<float>(Next->SpawnTriggerParam), SMMS_Self, 0);
+        send_delayed_message_to_me(&Delayed, (float)Next->SpawnTriggerParam, SMMS_Self, 0);
     }
     else if (Next->SpawnTriggerMode == RmSpawnShipsLeft)
     {
@@ -695,9 +695,9 @@ bool FRmVignetteMachine::HandleAnyState(SMEventData const* Event)
         Vector const* Killed = reinterpret_cast<Vector const*>(&Parms[5]);
         Vector const Delta = SubtractVectors(*Killed, Position);
         // x87 sum in retail's order.
-        double const DistanceSq = (static_cast<double>(Delta.x) * Delta.x +
-                                   static_cast<double>(Delta.z) * Delta.z) +
-                                  static_cast<double>(Delta.y) * Delta.y;
+        double const DistanceSq = ((double)Delta.x * Delta.x +
+                                   (double)Delta.z * Delta.z) +
+                                  (double)Delta.y * Delta.y;
         if (!(DistanceSq < 100000000.0))
             return true;
         if (Mission->DecrementPlayerCount() > 0)
@@ -714,7 +714,7 @@ bool FRmVignetteMachine::HandleAnyState(SMEventData const* Event)
     {
         if (Fired->bFinal)
             RemoveMachine(Fired->Sender);
-        LeftAreaTime = static_cast<float>(GetContentGameTime());
+        LeftAreaTime = (float)GetContentGameTime();
         VignetteOffer->General.SendConversations(
             RmCommLeftCombatArea, this, FindContentPlayerStateByShip(&Fired->Activator));
         FRmObjectiveType4* Countdown = new FRmObjectiveType4();
@@ -722,7 +722,7 @@ bool FRmVignetteMachine::HandleAnyState(SMEventData const* Event)
         Countdown->StrId =
             RmComponentObjective(&VignetteOffer->General, RmObjReturnToBattle)->StrId;
         unsigned int const SystemId = VignetteOffer->System->SystemId;
-        Countdown->SetCountdown(static_cast<int>(GRmMultiplayerDelay), SystemId, 0x44d,
+        Countdown->SetCountdown((int)GRmMultiplayerDelay, SystemId, 0x44d,
                                 Position);
         InsertObjective(RmObjReturnToBattle, Countdown, ActiveObjectives.begin());
         AddMachine(new FRmProximityTrigger(Cookies.ReenterArea, get_id(),
@@ -768,7 +768,7 @@ bool FRmVignetteMachine::HandleAnyState(SMEventData const* Event)
         double const Now = GetContentGameTime();
         double const Left = LeftAreaTime;
         double const Elapsed = GetContentTimeDistance(&Left, &Now);
-        double const Limit = static_cast<double>(GRmMultiplayerDelay) - 1.0;
+        double const Limit = (double)GRmMultiplayerDelay - 1.0;
         if (Limit > Elapsed || Limit != Limit || Elapsed != Elapsed)
             return true;
         VignetteOffer->General.SendConversations(
@@ -788,16 +788,16 @@ bool FRmVignetteMachine::HandleAnyState(SMEventData const* Event)
             return true;
         double const Now = GetContentGameTime();
         double const Left = LeftAreaTime;
-        int const Elapsed = static_cast<int>(GetContentTimeDistance(&Left, &Now));
+        int const Elapsed = (int)GetContentTimeDistance(&Left, &Now);
         FRmObjective* const Countdown = *FindObjective(RmObjReturnToBattle);
         RemoveObjective(RmObjReturnToBattle);
-        double const Remaining = static_cast<double>(GRmMultiplayerDelay) -
-                                 static_cast<double>(Elapsed);
+        double const Remaining = (double)GRmMultiplayerDelay -
+                                 (double)Elapsed;
         if (!(Remaining > 0.0))
             return true;
         unsigned int const SystemId = VignetteOffer->System->SystemId;
         static_cast<FRmObjectiveType4*>(Countdown)
-            ->SetCountdown(static_cast<int>(Remaining), SystemId, 0x44d, Position);
+            ->SetCountdown((int)Remaining, SystemId, 0x44d, Position);
         InsertObjective(RmObjReturnToBattle, Countdown, ActiveObjectives.begin());
         StateMachineMessage Tick(GRmMsgCountdownTick);
         send_delayed_message_to_me(&Tick, 5.0f, SMMS_Broadcast, 0);
@@ -927,7 +927,7 @@ bool FRmVignetteMachine::HandleTargetBattle(SMEventData const* Event)
                 if (It->SpawnTriggerMode != RmSpawnPhaseDelay)
                     continue;
                 FRmCookieMessage Delayed(It->Serial);
-                send_delayed_message_to_me(&Delayed, static_cast<float>(It->SpawnTriggerParam),
+                send_delayed_message_to_me(&Delayed, (float)It->SpawnTriggerParam,
                                            SMMS_Self, 0);
             }
         }
@@ -936,7 +936,7 @@ bool FRmVignetteMachine::HandleTargetBattle(SMEventData const* Event)
         {
             AddStateMachine(new FRmTimerTrigger(
                 CookieTargetDone, get_id(),
-                static_cast<float>(VignetteOffer->TargetShips.EndTriggerParam)));
+                (float)VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (Mode == RmEndShipCount)
         {
@@ -1104,13 +1104,13 @@ bool FRmVignetteMachine::HandleApproachMain(SMEventData const* Event)
             Vector At;
             if (!(*It)->GetPosition(&At))
                 continue;
-            double const Dx = static_cast<double>(At.x) - static_cast<double>(Old.x);
+            double const Dx = (double)At.x - (double)Old.x;
             if (!(Dx * Dx <= 1.0))
                 continue;
-            double const Dy = static_cast<double>(At.y) - static_cast<double>(Old.y);
+            double const Dy = (double)At.y - (double)Old.y;
             if (!(Dy * Dy <= 1.0))
                 continue;
-            double const Dz = static_cast<double>(At.z) - static_cast<double>(Old.z);
+            double const Dz = (double)At.z - (double)Old.z;
             if (!(Dz * Dz <= 1.0))
                 continue;
             (*It)->SetPosition(Center);
@@ -1294,7 +1294,7 @@ bool FRmVignetteMachine::HandleMainBattle(SMEventData const* Event)
                 if (It->SpawnTriggerMode != RmSpawnPhaseDelay)
                     continue;
                 FRmCookieMessage Delayed(It->Serial);
-                send_delayed_message_to_me(&Delayed, static_cast<float>(It->SpawnTriggerParam),
+                send_delayed_message_to_me(&Delayed, (float)It->SpawnTriggerParam,
                                            SMMS_Self, 0);
             }
         }

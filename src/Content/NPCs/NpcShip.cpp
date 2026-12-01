@@ -210,7 +210,7 @@ bool __cdecl ApplyNpcShipFaction(unsigned int FactionId, int Gender, FContentNpc
     if (FactionProps == nullptr)
         return false;
     FactionProps->PickSpaceCostume(Gender, &Params->CommCostume);
-    FactionProps->PickVoice(static_cast<unsigned int>((Gender != kGenderMale) ? 1 : 0) + 1, &Params->Voice);
+    FactionProps->PickVoice((unsigned int)((Gender != kGenderMale) ? 1 : 0) + 1, &Params->Voice);
     return true;
 }
 
@@ -288,14 +288,14 @@ FContentNpcShip::FContentNpcShip(FContentNpcShipParams const* Params)
     Info.CostumeBody = Params->CommCostume.PartIds[1];
     Info.CostumeLeftHand = Params->CommCostume.PartIds[2];
     Info.CostumeRightHand = Params->CommCostume.PartIds[3];
-    Info.CostumeAccessoryCount = static_cast<int>(Params->CommCostume.AccessoryCount);
+    Info.CostumeAccessoryCount = (int)Params->CommCostume.AccessoryCount;
     for (int Index = 0; Index < Info.CostumeAccessoryCount; ++Index)
         Info.CostumeAccessory[Index] = Params->CommCostume.AccessoryIds[Index];
 
     // FUN_06f33f80, no null check on the handle.
     Info.VibeGroupId = Params->ReputationHandle->GetReputation();
     Info.VoiceId = Params->Voice;
-    Info.ReputationRank = static_cast<unsigned int>(Params->Level);
+    Info.ReputationRank = (unsigned int)Params->Level;
 
     LabelIds = Params->LabelIds;
 
@@ -434,7 +434,7 @@ void FContentNpcShip::tether_object_event(uint ObjectId1, uint ObjectId2, Tether
 {
     if (bCommMuted)
         return;
-    if (GNpcShipEvents.LastTetherStatus == static_cast<unsigned int>(Status))
+    if (GNpcShipEvents.LastTetherStatus == (unsigned int)Status)
         return;
     FSystemInfo* Sys = GetSystem();
     if (Sys == nullptr)
@@ -449,7 +449,7 @@ void FContentNpcShip::tether_object_event(uint ObjectId1, uint ObjectId2, Tether
     TString<0x40> Line;
     Line.Length = 0;
     Line.Data[0] = '\0';
-    switch (static_cast<int>(Status))
+    switch ((int)Status)
     {
     case TetherEnterNear:     // "bc_enter_near_teth" (PTR 06fce5a0)
         if (PickVoiceLine("bc_enter_near_teth", "", Voice, &Line) == 0)
@@ -487,7 +487,7 @@ void FContentNpcShip::tether_object_event(uint ObjectId1, uint ObjectId2, Tether
 void FContentNpcShip::lead_object_event(uint ObjectId1, uint ObjectId2, LeadProgressType Progress,
                                         float Value, Vector const& Position)
 {
-    unsigned int const ProgressValue = static_cast<unsigned int>(Progress);
+    unsigned int const ProgressValue = (unsigned int)Progress;
     if (!bCommMuted && GNpcShipEvents.LastLeadProgress != ProgressValue)
     {
         FSystemInfo* Sys = GetSystem();
@@ -502,7 +502,7 @@ void FContentNpcShip::lead_object_event(uint ObjectId1, uint ObjectId2, LeadProg
             Line.Length = 0;
             Line.Data[0] = '\0';
             bool bSendComm = true;
-            switch (static_cast<int>(ProgressValue))
+            switch ((int)ProgressValue)
             {
             case LeadGotoPos:     // "bc_goto_pos"
                 if (PickVoiceLine("bc_goto_pos", "", Voice, &Line) == 0)
@@ -592,7 +592,7 @@ bool FContentNpcShip::request_flee_destination(uint ObjectId, FleeReason Reason,
                 // Other kinds leave the destination unset in retail.
                 Vector Destination;
                 Destination = {0.0f, 0.0f, 0.0f};
-                int Kind = static_cast<int>(OutType);
+                int Kind = (int)OutType;
                 if (Kind > 0)
                 {
                     if (Kind <= 2)
@@ -649,7 +649,7 @@ bool FContentNpcShip::request_flee_destination(uint ObjectId, FleeReason Reason,
 
     FNpcShipFleeMsg Msg;
     Msg.ShipId = SpaceObjId;
-    Msg.Reason = static_cast<unsigned int>(Reason);
+    Msg.Reason = (unsigned int)Reason;
     Msg.SystemId = GetSystem()->SystemId;
     pub::Controller::_SendMessage(GSpaceSupportControllerId, pub::Controller::EMessage::FleeRequest,
                                   &Msg);
@@ -667,7 +667,7 @@ void FContentNpcShip::scan_state_change(bool bScanning)
 void FContentNpcShip::combat_state_notification(CSNType Type, uint Param1, uint Param2)
 {
     FSpaceObjCombatStateMsg Msg;
-    Msg.Type = static_cast<unsigned int>(Type);
+    Msg.Type = (unsigned int)Type;
     Msg.Param1 = Param1;
     Msg.Param2 = Param2;
     Msg.SystemId = GetSystem()->SystemId;

@@ -66,7 +66,7 @@ namespace
         float Max = 0.0f;
         unsigned int ObjId = Npc->SpaceObjId;
         pub::SpaceObj::GetHealth(ObjId, Current, Max);
-        return static_cast<int>(Current);
+        return (int)Current;
     }
 
     // FUN_06f11ff0's filter: the NPC's +0x1bc is exactly -1.0f (DAT_06fb8584), or it carries
@@ -128,11 +128,11 @@ namespace
     void PrintOrientation(FILE* File, Matrix const* Rotation)
     {
         std::fprintf(File, "orientation = %f,%f,%f, %f,%f,%f, %f,%f,%f\n",
-                     static_cast<double>(Rotation->E[0][0]), static_cast<double>(Rotation->E[0][1]),
-                     static_cast<double>(Rotation->E[0][2]), static_cast<double>(Rotation->E[1][0]),
-                     static_cast<double>(Rotation->E[1][1]), static_cast<double>(Rotation->E[1][2]),
-                     static_cast<double>(Rotation->E[2][0]), static_cast<double>(Rotation->E[2][1]),
-                     static_cast<double>(Rotation->E[2][2]));
+                     (double)Rotation->E[0][0], (double)Rotation->E[0][1],
+                     (double)Rotation->E[0][2], (double)Rotation->E[1][0],
+                     (double)Rotation->E[1][1], (double)Rotation->E[1][2],
+                     (double)Rotation->E[2][0], (double)Rotation->E[2][1],
+                     (double)Rotation->E[2][2]);
     }
 
     // A ship with a guide writes the guide's [MetaBehavior] line; retail passes the chars at
@@ -170,7 +170,7 @@ bool __cdecl GetSpaceObjAttitude(unsigned int FromId, unsigned int ToId, float* 
 
 // The template in FUN_06f130b0.
 FMissionRandEncRespawn::FMissionRandEncRespawn()
-    : FormationRef(0xffffffffu)
+    : FormationRef(0xffffffff)
     , Count(0)
     , Guide(nullptr)
     , Priority(0)
@@ -209,7 +209,7 @@ bool FMissionObject::IsShipBeforeInFormation(FMissionShip const* A, FMissionShip
     FContentNpcShip* NpcB = FindNpcByName(&B->Nickname);
     if (NpcA == nullptr || NpcB == nullptr)
         return false;
-    return static_cast<int>(NpcA->FormationSlot) < static_cast<int>(NpcB->FormationSlot);
+    return (int)NpcA->FormationSlot < (int)NpcB->FormationSlot;
 }
 
 // FUN_06f130b0.
@@ -236,7 +236,7 @@ void FMissionObject::SnapshotMissionObjects()
             if (!(Npc->Longevity == -1.0f))
                 continue;
             unsigned int const FormationRef = Npc->FormationId;
-            if (FormationRef != 0xffffffffu)
+            if (FormationRef != 0xffffffff)
             {
                 // Remembered for the formation pass.
                 FormationNpcs.insert(std::make_pair(FormationRef, Npc));
@@ -696,10 +696,10 @@ void FMissionObject::SaveMission(FILE* File)
             std::fprintf(File, "npc = %u\n", ShipIt->NpcId.Id);
             std::fprintf(File, "random_name = %d\n", ShipIt->bRandomName != 0 ? 1 : 0);
             std::fprintf(File, "ol_priority = %d\n", ShipIt->Priority);
-            std::fprintf(File, "jumper = %d\n", static_cast<int>(ShipIt->bJumper));
-            std::fprintf(File, "original_jump_flag = %d\n", static_cast<int>(ShipIt->bOriginalJumpFlag));
+            std::fprintf(File, "jumper = %d\n", (int)ShipIt->bJumper);
+            std::fprintf(File, "original_jump_flag = %d\n", (int)ShipIt->bOriginalJumpFlag);
             std::fprintf(File, "hit_pts = %d\n", ShipIt->HitPoints);
-            std::fprintf(File, "radius = %f\n", static_cast<double>(ShipIt->Radius));
+            std::fprintf(File, "radius = %f\n", (double)ShipIt->Radius);
             std::list<unsigned int>::iterator LabelIt = ShipIt->LabelIds.begin();
             for (; LabelIt != ShipIt->LabelIds.end(); ++LabelIt)
                 std::fprintf(File, "label = %u\n", *LabelIt);
@@ -709,9 +709,9 @@ void FMissionObject::SaveMission(FILE* File)
         std::fprintf(File, "nickname = %s\n", GroupIt->Nickname.Data);
         if ((GroupIt->ArrivalObjId & GIdValueMask) == 0)
         {
-            std::fprintf(File, "position = %f, %f, %f\n", static_cast<double>(GroupIt->Position.x),
-                         static_cast<double>(GroupIt->Position.y),
-                         static_cast<double>(GroupIt->Position.z));
+            std::fprintf(File, "position = %f, %f, %f\n", (double)GroupIt->Position.x,
+                         (double)GroupIt->Position.y,
+                         (double)GroupIt->Position.z);
             PrintOrientation(File, &GroupIt->Orientation);
         }
         else
@@ -731,9 +731,9 @@ void FMissionObject::SaveMission(FILE* File)
         std::fprintf(File, "\n[MsnRandEncSave]\n");
         std::fprintf(File, "rand_enc_owner = %u\n", RecordIt->EncounterId.Id);
         std::fprintf(File, "position = %f, %f, %f\n",
-                     static_cast<double>(RecordIt->Placement.Translation.x),
-                     static_cast<double>(RecordIt->Placement.Translation.y),
-                     static_cast<double>(RecordIt->Placement.Translation.z));
+                     (double)RecordIt->Placement.Translation.x,
+                     (double)RecordIt->Placement.Translation.y,
+                     (double)RecordIt->Placement.Translation.z);
         PrintOrientation(File, &RecordIt->Placement.Rotation);
         std::fprintf(File, "num_ships = %d\n", RecordIt->Count);
         std::fprintf(File, "ol_priority = %d\n", RecordIt->Priority);
@@ -771,7 +771,7 @@ void FMissionObject::SaveMission(FILE* File)
     std::list<FMissionInvulnerable>::iterator InvIt = Invulnerables.begin();
     for (; InvIt != Invulnerables.end(); ++InvIt)
         std::fprintf(File, "invulnerable = %s, %f, %d\n", InvIt->Nickname.Data,
-                     static_cast<double>(InvIt->MaxHpLoss), InvIt->bPlayerCanDamage != 0 ? 1 : 0);
+                     (double)InvIt->MaxHpLoss, InvIt->bPlayerCanDamage != 0 ? 1 : 0);
 
     if (!DecloakedNames.empty())
         std::fprintf(File, "\n[Decloaked]\n");
@@ -789,9 +789,9 @@ void FMissionObject::SaveMission(FILE* File)
             char const* NameB = VibeIt->ObjectB.Length != 0 ? VibeIt->ObjectB.Data : "empty";
             char const* NameA = VibeIt->ObjectA.Length != 0 ? VibeIt->ObjectA.Data : "empty";
             std::fprintf(File, "vibe = %s, %s, %u, %u, %f\n", NameA, NameB,
-                         static_cast<unsigned int>(VibeIt->RepA),
-                         static_cast<unsigned int>(VibeIt->RepB),
-                         static_cast<double>(VibeIt->Attitude));
+                         (unsigned int)VibeIt->RepA,
+                         (unsigned int)VibeIt->RepB,
+                         (double)VibeIt->Attitude);
         }
     }
 
@@ -883,7 +883,7 @@ void FMissionObject::LoadMissionSave(INI_Reader* Reader)
                 if (Reader->is_value("nickname"))
                     Ship.Nickname = Reader->get_value_string(0);
                 else if (Reader->is_value("npc"))
-                    Ship.NpcId.Id = static_cast<unsigned int>(Reader->get_value_int(0));
+                    Ship.NpcId.Id = (unsigned int)Reader->get_value_int(0);
                 else if (Reader->is_value("random_name"))
                     Ship.bRandomName = Reader->get_value_bool(0) ? 1 : 0;
                 else if (Reader->is_value("jumper"))
@@ -891,7 +891,7 @@ void FMissionObject::LoadMissionSave(INI_Reader* Reader)
                 else if (Reader->is_value("original_jump_flag"))
                     Ship.bOriginalJumpFlag = Reader->get_value_bool(0) ? 1 : 0;
                 else if (Reader->is_value("label"))
-                    Ship.LabelIds.push_back(static_cast<unsigned int>(Reader->get_value_int(0)));
+                    Ship.LabelIds.push_back((unsigned int)Reader->get_value_int(0));
                 else if (Reader->is_value("ol_priority"))
                     Ship.Priority = Reader->get_value_int(0);
                 else if (Reader->is_value("hit_pts"))
@@ -928,7 +928,7 @@ void FMissionObject::LoadMissionSave(INI_Reader* Reader)
             {
                 if (Reader->is_value("rand_enc_owner"))
                 {
-                    Record.EncounterId.Id = static_cast<unsigned int>(Reader->get_value_int(0));
+                    Record.EncounterId.Id = (unsigned int)Reader->get_value_int(0);
                 }
                 else if (Reader->is_value("position"))
                 {
@@ -960,7 +960,7 @@ void FMissionObject::LoadMissionSave(INI_Reader* Reader)
                     {
                         if (IsEndMarker(Reader->get_value_string(Index)))
                             break;
-                        unsigned int ClassId = static_cast<unsigned int>(Reader->get_value_int(Index));
+                        unsigned int ClassId = (unsigned int)Reader->get_value_int(Index);
                         if (std::find(Classes.begin(), Classes.end(), ClassId) == Classes.end())
                             Classes.push_back(ClassId);
                     }
@@ -1006,11 +1006,11 @@ void FMissionObject::LoadMissionSave(INI_Reader* Reader)
                 }
                 else if (Reader->is_value("arrival_obj"))
                 {
-                    Group.ArrivalObjId = static_cast<unsigned int>(Reader->get_value_int(0));
+                    Group.ArrivalObjId = (unsigned int)Reader->get_value_int(0);
                 }
                 else if (Reader->is_value("formation"))
                 {
-                    Group.Formation.Id = static_cast<unsigned int>(Reader->get_value_int(0));
+                    Group.Formation.Id = (unsigned int)Reader->get_value_int(0);
                 }
             }
             Group.Ships = PendingShips;
@@ -1099,7 +1099,7 @@ void FMissionObject::LoadRandEncsSave(INI_Reader* Reader)
                 if (It->bEnabled != 0)
                     It->NpcCount = 0;
                 else if (!Reader->is_value_empty(1))
-                    It->NpcCount = static_cast<unsigned int>(Reader->get_value_int(1));
+                    It->NpcCount = (unsigned int)Reader->get_value_int(1);
             }
         }
         else if (Reader->is_value("encounter_type"))

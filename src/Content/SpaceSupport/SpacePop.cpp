@@ -75,13 +75,13 @@ namespace
     // DAT_06fd0e4c: static init LAB_06f5a5b0 = float(DAT_06fbbb34 -0.6f + double 0.01
     // DAT_06fb7a88) = -0.59f.
     float const GSpacePopAttitudeFloor =
-        static_cast<float>(static_cast<double>(-0.6f) + 0.01);
+        (float)((double)(-0.6f) + 0.01);
 
     unsigned int ZoneDensity(FSystemZone const* Zone)
     {
         // FUN_06ef9dc0 on zone +0x18; the callers compare it unsigned and widen it to 64 bits
         // before converting to floating point.
-        return static_cast<unsigned int>(Zone->Population.Density);
+        return (unsigned int)Zone->Population.Density;
     }
 
     // FUN_06f5bb10: DAT_06fbbb68.
@@ -143,33 +143,33 @@ namespace
         {
             RepopSum = (*It)->Population.RepopTime + RepopSum;
             // 0.6f = DAT_06fbbb38.
-            unsigned int const Density = static_cast<unsigned int>(static_cast<__int64>(
-                static_cast<double>(ZoneDensity(*It)) * static_cast<double>(0.6f)));
+            unsigned int const Density = (unsigned int)(__int64)(
+                (double)ZoneDensity(*It) * (double)0.6f);
             if (Density > MaxDensity)
                 MaxDensity = Density;
         }
 
         // The average repop time (0 without zones).
-        unsigned int const Count = static_cast<unsigned int>(AtShip->size() + Near->size());
+        unsigned int const Count = (unsigned int)(AtShip->size() + Near->size());
         float Average = 0.0f;
         if (Count != 0)
-            Average = static_cast<float>(static_cast<double>(RepopSum) / static_cast<double>(Count));
+            Average = (float)((double)RepopSum / (double)Count);
 
         std::vector<float> Weights;
         Weights.reserve(Count);
         float WeightSum = 0.0f;
-        float const MaxDensityF = static_cast<float>(static_cast<double>(MaxDensity));
+        float const MaxDensityF = (float)(double)MaxDensity;
         for (std::vector<FSystemZone*>::const_iterator It = AtShip->begin(); It != AtShip->end(); ++It)
         {
-            float const Weight = static_cast<float>(static_cast<double>(MaxDensityF) /
-                static_cast<double>((*It)->Population.RepopTime) * static_cast<double>(Average));
+            float const Weight = (float)((double)MaxDensityF /
+                (double)(*It)->Population.RepopTime * (double)Average);
             Weights.push_back(Weight);                                      // FUN_06eb5770
             WeightSum = Weight + WeightSum;
         }
         for (std::vector<FSystemZone*>::const_iterator It = Near->begin(); It != Near->end(); ++It)
         {
-            float const Weight = static_cast<float>(static_cast<double>(MaxDensityF) /
-                static_cast<double>((*It)->Population.RepopTime) * static_cast<double>(Average));
+            float const Weight = (float)((double)MaxDensityF /
+                (double)(*It)->Population.RepopTime * (double)Average);
             Weights.insert(Weights.end(), 1, Weight);                       // FUN_06f937c0
             WeightSum = Weight + WeightSum;
         }
@@ -267,21 +267,21 @@ namespace
         // RingPosition + (RingPosition - OtherPosition) / |.| * 1200 (DAT_06fbbb58). dz is
         // stored as a float and squared as dz * float(dz); the x and y components are stored
         // after scaling, z is added unrounded.
-        double const DeltaX = static_cast<double>(RingPosition.x) - static_cast<double>(OtherPosition.x);
-        double const DeltaY = static_cast<double>(RingPosition.y) - static_cast<double>(OtherPosition.y);
-        double const DeltaZ = static_cast<double>(RingPosition.z) - static_cast<double>(OtherPosition.z);
-        float const DeltaZStored = static_cast<float>(DeltaZ);
-        double const LengthSq = DeltaZ * static_cast<double>(DeltaZStored) + DeltaY * DeltaY +
+        double const DeltaX = (double)RingPosition.x - (double)OtherPosition.x;
+        double const DeltaY = (double)RingPosition.y - (double)OtherPosition.y;
+        double const DeltaZ = (double)RingPosition.z - (double)OtherPosition.z;
+        float const DeltaZStored = (float)DeltaZ;
+        double const LengthSq = DeltaZ * (double)DeltaZStored + DeltaY * DeltaY +
                                 DeltaX * DeltaX;
-        float const InvLength = static_cast<float>(1.0 / std::sqrt(LengthSq));
-        float const ScaledX = static_cast<float>(
-            static_cast<double>(static_cast<float>(DeltaX * InvLength)) * 1200.0);
-        float const ScaledY = static_cast<float>(DeltaY * InvLength * 1200.0);
+        float const InvLength = (float)(1.0 / std::sqrt(LengthSq));
+        float const ScaledX = (float)(
+            (double)(float)(DeltaX * InvLength) * 1200.0);
+        float const ScaledY = (float)(DeltaY * InvLength * 1200.0);
         Vector Target;
-        Target.x = static_cast<float>(static_cast<double>(ScaledX) + static_cast<double>(RingPosition.x));
-        Target.y = static_cast<float>(static_cast<double>(ScaledY) + static_cast<double>(RingPosition.y));
-        Target.z = static_cast<float>(static_cast<double>(DeltaZStored) * InvLength * 1200.0 +
-                                      static_cast<double>(RingPosition.z));
+        Target.x = (float)((double)ScaledX + (double)RingPosition.x);
+        Target.y = (float)((double)ScaledY + (double)RingPosition.y);
+        Target.z = (float)((double)DeltaZStored * InvLength * 1200.0 +
+                                      (double)RingPosition.z);
         PopulateAround(System, Ship, &Target);
     }
 
@@ -336,11 +336,11 @@ namespace
         for (std::vector<FSystemZone*>::const_iterator It = Near->begin(); It != Near->end(); ++It)
         {
             unsigned int const Density = ZoneDensity(*It);
-            if (!(static_cast<double>(MaxDensity) >=
-                  static_cast<double>(Density) * static_cast<double>(0.6f)))
+            if (!((double)MaxDensity >=
+                  (double)Density * (double)0.6f))
                 MaxDensity = Density;
         }
-        float const Time = static_cast<float>(GetContentGameTime());          // FUN_06efec10
+        float const Time = (float)GetContentGameTime();          // FUN_06efec10
 
         // The position must be outside every exclusion sphere.
         bool const bAll = true;
@@ -385,8 +385,8 @@ namespace
             FSpawnRequest Request(false, kSpawnZonesAhead, GSpacePopControllerId, Ship, AheadPlacement, NoVelocity,
                                   &GSpacePopExclusionSpheres);
             // 0.33f = DAT_06fbbb3c.
-            unsigned int const Limit = static_cast<unsigned int>(static_cast<__int64>(
-                static_cast<double>(ZoneDensity(*It)) * static_cast<double>(0.33f)));
+            unsigned int const Limit = (unsigned int)(__int64)(
+                (double)ZoneDensity(*It) * (double)0.33f);
             float const Scale = 1.0f;
             Spawned = (*It)->Population.Populate(&Request, &Time, &Scale, &Limit);
         }
@@ -409,12 +409,12 @@ namespace
         }
         for (std::vector<FSystemZone*>::const_iterator It = Near->begin(); It != Near->end(); ++It)
         {
-            unsigned int const Density = static_cast<unsigned int>(static_cast<__int64>(
-                static_cast<double>(ZoneDensity(*It)) * static_cast<double>(0.6f)));
+            unsigned int const Density = (unsigned int)(__int64)(
+                (double)ZoneDensity(*It) * (double)0.6f);
             if (Density > MaxDensity)
                 MaxDensity = Density;
         }
-        int Budget = static_cast<int>(MaxDensity);
+        int Budget = (int)MaxDensity;
         // In multiplayer the NPC ships already within 9200 count against it.
         if (!pub::SinglePlayer())
         {
@@ -426,7 +426,7 @@ namespace
         std::vector<float> AtShipShares;
         std::vector<float> NearShares;
         ComputeZoneShares(AtShip, Near, &AtShipShares, &NearShares);         // FUN_06f5bb40
-        float const Time = static_cast<float>(GetContentGameTime());          // FUN_06efec10
+        float const Time = (float)GetContentGameTime();          // FUN_06efec10
 
         bool const bAll = true;
         bool const bInside = false;
@@ -451,14 +451,14 @@ namespace
                                       &GSpacePopExclusionSpheres);
                 float const Share = (*Shares)[Index];
                 // -1.0 = DAT_06fb5e84.
-                float Target = static_cast<float>(static_cast<double>(Budget) *
-                    (Share == 0.0f ? -1.0 : static_cast<double>(Share)));
+                float Target = (float)((double)Budget *
+                    (Share == 0.0f ? -1.0 : (double)Share));
                 int Count = 0;
                 if (!(Target > 0.0f))
                     continue;
                 if (Target < 1.0f)
                     Target = 1.0f;
-                unsigned int const Limit = static_cast<unsigned int>(static_cast<__int64>(Target));
+                unsigned int const Limit = (unsigned int)(__int64)Target;
                 for (;;)
                 {
                     unsigned int const MaxCount = Limit;
@@ -469,7 +469,7 @@ namespace
                         Ship->UpdateHostileContacts(0.0f);                  // FUN_06f47590
                     if (Created == 0)
                         break;
-                    if (!(static_cast<float>(Count) < Target))
+                    if (!((float)Count < Target))
                         break;
                 }
                 Spawned += Count;
@@ -535,13 +535,13 @@ namespace
                 unsigned int const RingId = Lane->Rings[Index].ObjectId;
                 if (RingId == Msg[1])
                 {
-                    EntryIndex = static_cast<int>(Index);
+                    EntryIndex = (int)Index;
                     if (ExitIndex != -1)
                         break;
                 }
                 else if (RingId == Msg[2])
                 {
-                    ExitIndex = static_cast<int>(Index);
+                    ExitIndex = (int)Index;
                     if (EntryIndex != -1)
                         break;
                 }
@@ -553,14 +553,14 @@ namespace
                 break;
             FContentPlayerShip* Ship = State->ShipObject;
             // The indices compare unsigned (-1 is largest).
-            if (static_cast<unsigned int>(EntryIndex) < static_cast<unsigned int>(ExitIndex))
+            if ((unsigned int)EntryIndex < (unsigned int)ExitIndex)
             {
                 if (GSpacePopEncounterEnabled != 0)
                 {
                     int const Direction = 1;
                     System->SpawnTradeLaneAttack(Ship, &Direction, EntryIndex, &Lane);   // FUN_06f782e0
                 }
-                int const LastRing = static_cast<int>(Lane->Rings.size()) - 1;
+                int const LastRing = (int)Lane->Rings.size() - 1;
                 PopulateAtLaneEnd(System, Lane, &LastRing, Ship);
             }
             else
@@ -668,7 +668,7 @@ void __cdecl CollectSpacePopZones(FSystemInfo* System, FSpaceObjPlacement const*
             if (Best != -1)
                 AtShipIds[Best] = 0;
             BestRadius = Radius;
-            Best = static_cast<int>(Index);
+            Best = (int)Index;
         }
         else
         {
@@ -679,7 +679,7 @@ void __cdecl CollectSpacePopZones(FSystemInfo* System, FSpaceObjPlacement const*
     if (Best != -1)
     {
         FSystemZone* BestZone = System->FindZone(AtShipIds[Best]);
-        int const Count = static_cast<int>(OutAtShip->size());
+        int const Count = (int)OutAtShip->size();
         int const Slot = rand() * (Count + 1) / 0x8000;
         OutAtShip->insert(OutAtShip->begin() + Slot, 1, BestZone);          // FUN_06f937c0
     }
@@ -702,7 +702,7 @@ void __cdecl CollectSpacePopZones(FSystemInfo* System, FSpaceObjPlacement const*
     for (unsigned int Index = 0; Index < NearCount; ++Index)
     {
         bool bSeen = false;
-        for (int Other = 0; Other < static_cast<int>(AtShipCount); ++Other)
+        for (int Other = 0; Other < (int)AtShipCount; ++Other)
         {
             if (AtShipIds[Other] == NearIds[Index])
             {
@@ -731,7 +731,7 @@ void __cdecl CollectSpacePopZones(FSystemInfo* System, FSpaceObjPlacement const*
     for (unsigned int Index = 0; Index < AheadCount; ++Index)
     {
         bool bSeen = false;
-        for (int Other = 0; Other < static_cast<int>(AtShipCount); ++Other)
+        for (int Other = 0; Other < (int)AtShipCount; ++Other)
         {
             if (AtShipIds[Other] == AheadIds[Index])
             {
@@ -739,7 +739,7 @@ void __cdecl CollectSpacePopZones(FSystemInfo* System, FSpaceObjPlacement const*
                 break;
             }
         }
-        for (int Other = 0; !bSeen && Other < static_cast<int>(NearCount); ++Other)
+        for (int Other = 0; !bSeen && Other < (int)NearCount; ++Other)
         {
             if (NearIds[Other] == AheadIds[Index])
                 bSeen = true;
@@ -831,7 +831,7 @@ double __cdecl FastReciprocalSqrt(float Value)
 {
     int const Bits = 0x5f3759df - (BitCast<int>(Value) >> 1);
     float const Guess = BitCast<float>(Bits);
-    double const Step = 1.5f - static_cast<double>(Guess) * Guess * Value * 0.5f;
+    double const Step = 1.5f - (double)Guess * Guess * Value * 0.5f;
     return Step * Guess;
 }
 
@@ -847,12 +847,12 @@ bool __cdecl SpacePopPositionIsExcluded(Vector const* Position)
         Center = {Sphere->X, Sphere->Y, Sphere->Z};
         Vector const Delta = SubtractVectors(Center, Point);
         // (z*z + y*y) + x*x, stored as float.
-        float const Square = static_cast<float>(
-            (static_cast<double>(Delta.z) * Delta.z + static_cast<double>(Delta.y) * Delta.y) +
-            static_cast<double>(Delta.x) * Delta.x);
+        float const Square = (float)(
+            ((double)Delta.z * Delta.z + (double)Delta.y * Delta.y) +
+            (double)Delta.x * Delta.x);
         double const Length = FastReciprocalSqrt(Square) * Square;
         // Only less excludes; equal and unordered go on to the next sphere.
-        if (Length < static_cast<double>(Sphere->Radius))
+        if (Length < (double)Sphere->Radius)
             return true;
     }
     return false;
@@ -865,16 +865,16 @@ void __cdecl SpacePopAddExclusionSphere(float X, float Y, float Z, float Radius)
     for (size_t Index = 0; Index < GSpacePopExclusionSpheres.size(); ++Index)
     {
         FSpacePopExclusionSphere const& Sphere = GSpacePopExclusionSpheres[Index];
-        double DeltaX = static_cast<double>(Sphere.X) - static_cast<double>(X);
-        if (!(DeltaX * DeltaX <= static_cast<double>(0.0001f)))
+        double DeltaX = (double)Sphere.X - (double)X;
+        if (!(DeltaX * DeltaX <= (double)0.0001f))
             continue;
-        double DeltaY = static_cast<double>(Sphere.Y) - static_cast<double>(Y);
-        if (!(DeltaY * DeltaY <= static_cast<double>(0.0001f)))
+        double DeltaY = (double)Sphere.Y - (double)Y;
+        if (!(DeltaY * DeltaY <= (double)0.0001f))
             continue;
-        double DeltaZ = static_cast<double>(Sphere.Z) - static_cast<double>(Z);
-        if (!(DeltaZ * DeltaZ <= static_cast<double>(0.0001f)))
+        double DeltaZ = (double)Sphere.Z - (double)Z;
+        if (!(DeltaZ * DeltaZ <= (double)0.0001f))
             continue;
-        double DeltaRadius = static_cast<double>(Sphere.Radius) - static_cast<double>(Radius);
+        double DeltaRadius = (double)Sphere.Radius - (double)Radius;
         if (DeltaRadius < 1.0 && DeltaRadius > -1.0)
             return;
     }
@@ -890,16 +890,16 @@ void __cdecl SpacePopRemoveExclusionSphere(float X, float Y, float Z, float Radi
     for (size_t Index = 0; Index < GSpacePopExclusionSpheres.size(); ++Index)
     {
         FSpacePopExclusionSphere const& Sphere = GSpacePopExclusionSpheres[Index];
-        double DeltaX = static_cast<double>(Sphere.X) - static_cast<double>(X);
-        if (!(DeltaX * DeltaX <= static_cast<double>(0.0001f)))
+        double DeltaX = (double)Sphere.X - (double)X;
+        if (!(DeltaX * DeltaX <= (double)0.0001f))
             continue;
-        double DeltaY = static_cast<double>(Sphere.Y) - static_cast<double>(Y);
-        if (!(DeltaY * DeltaY <= static_cast<double>(0.0001f)))
+        double DeltaY = (double)Sphere.Y - (double)Y;
+        if (!(DeltaY * DeltaY <= (double)0.0001f))
             continue;
-        double DeltaZ = static_cast<double>(Sphere.Z) - static_cast<double>(Z);
-        if (!(DeltaZ * DeltaZ <= static_cast<double>(0.0001f)))
+        double DeltaZ = (double)Sphere.Z - (double)Z;
+        if (!(DeltaZ * DeltaZ <= (double)0.0001f))
             continue;
-        double DeltaRadius = static_cast<double>(Sphere.Radius) - static_cast<double>(Radius);
+        double DeltaRadius = (double)Sphere.Radius - (double)Radius;
         if (DeltaRadius < 1.0 && DeltaRadius > -1.0)
         {
             GSpacePopExclusionSpheres.erase(GSpacePopExclusionSpheres.begin() + Index);

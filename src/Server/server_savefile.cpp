@@ -27,11 +27,11 @@ void Server_FLS1Transform(char* Data, int Length) {
 
     for (int I = 0; I < Length; ++I) {
         unsigned char const KeyByte =
-            static_cast<unsigned char>(FLS1KeyString[I & 3]);
+            (unsigned char)FLS1KeyString[I & 3];
         // 8-bit add that wraps; the forced top bit keeps the mask non-zero.
-        unsigned char const Mask = static_cast<unsigned char>(
-            static_cast<unsigned char>(KeyByte + static_cast<unsigned char>(I)) | 0x80u);
-        Data[I] = static_cast<char>(static_cast<unsigned char>(Data[I]) ^ Mask);
+        unsigned char const Mask = (unsigned char)(
+            (unsigned char)(KeyByte + (unsigned char)I) | 0x80u);
+        Data[I] = (char)((unsigned char)Data[I] ^ Mask);
     }
 }
 
@@ -57,15 +57,15 @@ void SaveGame::ReadTail(long Offset) {
     fseek(File, 0, SEEK_END);
     long const Size = ftell(File) - Offset;
     fseek(File, Offset, SEEK_SET);
-    Contents.resize(static_cast<size_t>(Size));
-    size_t const Read = fread(&Contents[0], 1, static_cast<size_t>(Size), File);
+    Contents.resize((size_t)Size);
+    size_t const Read = fread(&Contents[0], 1, (size_t)Size, File);
     Contents.resize(Read);
 }
 
 void SaveGame::Encode() {
     // FUN_06d48b60. Retail's COW unshare/freeze is not needed with a non-COW
     // std::string; when empty, the signed length test stops before any access.
-    int const Length = static_cast<int>(Contents.size());
+    int const Length = (int)Contents.size();
     Server_FLS1Transform(&Contents[0], Length);
 }
 
@@ -130,12 +130,12 @@ void SaveGame_Writer::ReadBackAndEncode() {
     long const Size = ftell(File);
     fseek(File, 0, SEEK_SET);
 
-    Contents.resize(static_cast<size_t>(Size));
-    size_t const Got = fread(&Contents[0], 1, static_cast<size_t>(Size), File);
+    Contents.resize((size_t)Size);
+    size_t const Got = fread(&Contents[0], 1, (size_t)Size, File);
     // Text mode ("w+t"): Got is short of Size by the CRs dropped.
     Contents.resize(Got);
 
-    Server_FLS1Transform(&Contents[0], static_cast<int>(Contents.size()));
+    Server_FLS1Transform(&Contents[0], (int)Contents.size());
 }
 
 void SaveGame_Writer::RewriteEncoded() {
@@ -161,7 +161,7 @@ void SaveGame_Writer::WriteSection(char const* Name) {
 
 void SaveGame_Writer::WriteFloat(char const* Key, float Value) {
     // slot +0x08, .text:06d4c2e0. Widened to double for %g.
-    fprintf(File, "%s = %g\n", Key, static_cast<double>(Value));
+    fprintf(File, "%s = %g\n", Key, (double)Value);
 }
 
 void SaveGame_Writer::WriteUInt(char const* Key, unsigned int Value) {

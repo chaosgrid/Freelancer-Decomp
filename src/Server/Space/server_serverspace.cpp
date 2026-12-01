@@ -29,7 +29,7 @@
 // the argument retail pushes; FUN_06cfd4b0 is the fuse DB load.
 void Server_PlayerSubsystemInit(unsigned int max_players, unsigned int allow_pvp) {
     (void)max_players;
-    GbAllowPvp = static_cast<unsigned char>(allow_pvp);
+    GbAllowPvp = (unsigned char)allow_pvp;
     SysDB_Initialize();
     ServerFuseDB::LoadAll();
 }
@@ -354,16 +354,16 @@ GameObject* Server_LookupLiveObject(unsigned int Flid) {
 void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int* OutKind,
                               Vector* OutPos, Quaternion* OutOrient)
 {
-    *OutObjId = 0u;
+    *OutObjId = 0;
     *OutKind = -1;
 
-    if ((Players[PlayerId].exited_base_id & 0x3fffffffu) != 0u)
+    if ((Players[PlayerId].exited_base_id & 0x3fffffff) != 0)
     {
         std::list<GameObject*> Rings;
         StarSystem* const System = SysDB_LookupSystem(Players[PlayerId].system_id);
         System->collect_dockable_solars(Rings, Players[PlayerId].exited_base_id);
 
-        if (Rings.size() == 0u)
+        if (Rings.size() == 0)
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: No docking rings for base %X",
                   "E:\\FL\\Scratch\\Source\\Server\\space\\ServerSpace.cpp", 0x1a3,
@@ -379,30 +379,30 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
             Dir.x = -BasePos.x;
             Dir.y = -BasePos.y;
             Dir.z = -BasePos.z;
-            double const Len = std::sqrt(static_cast<double>(Dir.x) * Dir.x +
-                                         static_cast<double>(Dir.y) * Dir.y +
-                                         static_cast<double>(Dir.z) * Dir.z);
+            double const Len = std::sqrt((double)Dir.x * Dir.x +
+                                         (double)Dir.y * Dir.y +
+                                         (double)Dir.z * Dir.z);
             double const Inv = 1.0 / Len;
-            Dir.x = static_cast<float>(Dir.x * Inv);
-            Dir.y = static_cast<float>(Dir.y * Inv);
-            Dir.z = static_cast<float>(Dir.z * Inv);
+            Dir.x = (float)(Dir.x * Inv);
+            Dir.y = (float)(Dir.y * Inv);
+            Dir.z = (float)(Dir.z * Inv);
 
             Vector Center;
             float const Radius = BaseSimple->get_physical_radius_r(Center);
 
             // Two FUN_06cf4a10 scalings, each stored as a float.
             Vector Scaled;
-            Scaled.x = static_cast<float>(static_cast<double>(Radius) * Dir.x);
-            Scaled.y = static_cast<float>(static_cast<double>(Radius) * Dir.y);
-            Scaled.z = static_cast<float>(static_cast<double>(Radius) * Dir.z);
+            Scaled.x = (float)((double)Radius * Dir.x);
+            Scaled.y = (float)((double)Radius * Dir.y);
+            Scaled.z = (float)((double)Radius * Dir.z);
             Vector Off;
-            Off.x = static_cast<float>(static_cast<double>(2.2f) * Scaled.x);
-            Off.y = static_cast<float>(static_cast<double>(2.2f) * Scaled.y);
-            Off.z = static_cast<float>(static_cast<double>(2.2f) * Scaled.z);
+            Off.x = (float)((double)2.2f * Scaled.x);
+            Off.y = (float)((double)2.2f * Scaled.y);
+            Off.z = (float)((double)2.2f * Scaled.z);
 
-            OutPos->x = static_cast<float>(static_cast<double>(BasePos.x) + Off.x);
-            OutPos->y = static_cast<float>(static_cast<double>(BasePos.y) + Off.y);
-            OutPos->z = static_cast<float>(static_cast<double>(BasePos.z) + Off.z);
+            OutPos->x = (float)((double)BasePos.x + Off.x);
+            OutPos->y = (float)((double)BasePos.y + Off.y);
+            OutPos->z = (float)((double)BasePos.z + Off.z);
 
             Matrix const Look = LookMatrix(Dir);
             Quaternion Orient;
@@ -413,7 +413,7 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
         {
             GameObject* const Ring = Rings.front();
             *OutObjId = Ring->get_id();
-            if ((Ring->get_type_bits() & OBJ_DOCKING_RING) != 0u)
+            if ((Ring->get_type_bits() & OBJ_DOCKING_RING) != 0)
             {
                 *OutKind = 1;
             }
@@ -438,7 +438,7 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
             *OutOrient = Orient;
         }
 
-        Players[PlayerId].exited_base_id = 0u;
+        Players[PlayerId].exited_base_id = 0;
         return;                                  // the list's erase + head free (~list)
     }
 
@@ -451,8 +451,8 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
         CObject* const FoundRaw = (Found != nullptr) ? Found->Object : nullptr;
         CSolar* const Solar = ObjectCast<CSolar>(FoundRaw, CObject::ClassSolar);
         *OutObjId = Solar->Id;
-        int const Kind = static_cast<int>(
-            (reinterpret_cast<unsigned char const*>(&Solar->TypeBits)[0] >> 5) & 1u);
+        int const Kind = (int)(
+            (reinterpret_cast<unsigned char const*>(&Solar->TypeBits)[0] >> 5) & 1);
         *OutKind = Kind;
         Matrix LaunchOrient;
         Solar->launch_pos(*OutPos, LaunchOrient, Kind);

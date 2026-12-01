@@ -77,7 +77,7 @@ FSolarNpc::FSolarNpc(FSolarNpcDesc const* Desc)
     SpaceObjId = pub::GetNicknameId(Nickname.Data);
     MsgIdPrefix = Desc->MsgIdPrefix.Data;
 
-    if ((SpaceObjId & GIdValueMask) != 0 && Desc->ReputationGroup != 0xffffffffu)
+    if ((SpaceObjId & GIdValueMask) != 0 && Desc->ReputationGroup != 0xffffffff)
     {
         unsigned int Group = Desc->ReputationGroup;
         ReputationHandle = new FSolarNpcReputation(Nickname.Data, Group);
@@ -98,7 +98,7 @@ bool FSolarNpc::IsInCombat()
 void FSolarNpc::combat_state_notification(CSNType Type, uint Param1, uint Param2)
 {
     FSpaceObjCombatStateMsg Msg;
-    Msg.Type = static_cast<unsigned int>(Type);
+    Msg.Type = (unsigned int)Type;
     Msg.Param1 = Param1;
     Msg.Param2 = Param2;
     Msg.SystemId = GetSystem()->SystemId;

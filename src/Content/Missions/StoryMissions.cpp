@@ -220,7 +220,7 @@ namespace
             ID_String Vnpc;
             Vnpc.clear();
             PlayerState->JoinMissionAsGroup(ControllerId, 0, &Vnpc, false, 0);
-            StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, static_cast<unsigned int>(CampaignSlotSucceed),
+            StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)CampaignSlotSucceed,
                                         ControllerId);
             SpacePopSetAttackClamp(1);                // DAT_06fd1c78 = 1
             bBaseEnterHandled = 1;
@@ -231,7 +231,7 @@ namespace
                 Length = 0x7f;
             memcpy(Node.Path, Path, Length);
             Node.Path[Length] = '\0';
-            Node.PathLength = static_cast<unsigned int>(Length);
+            Node.PathLength = (unsigned int)Length;
             StartRtcScript(&Node);
             RtcScripts.push_back(Node);
             return;
@@ -271,7 +271,7 @@ namespace
         ID_String Vnpc;
         Vnpc.clear();
         PlayerState->JoinMissionAsGroup(ControllerId, 0, &Vnpc, false, 0);
-        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, static_cast<unsigned int>(CampaignSlotSucceed),
+        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)CampaignSlotSucceed,
                                     ControllerId);
         SpacePopSetAttackClamp(1);                    // DAT_06fd1c78 = 1
         // FMissionScript::RemoveRtc = FUN_06eba430.

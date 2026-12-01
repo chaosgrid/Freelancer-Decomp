@@ -61,7 +61,7 @@ int CServerInfoDlg::OnCreate(LPCREATESTRUCT CreateInfo)
 void CServerInfoDlg::OnSize(UINT Type, int Width, int Height)
 {
 	Default();
-	if (!::IsWindow(GetSafeHwnd()) || !::IsWindow(InfoTree.GetSafeHwnd()))
+	if (!IsWindow(GetSafeHwnd()) || !IsWindow(InfoTree.GetSafeHwnd()))
 	{
 		return;
 	}

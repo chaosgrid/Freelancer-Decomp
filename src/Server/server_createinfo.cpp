@@ -75,7 +75,7 @@ void __cdecl CShipCreateInfo_Fill(CShipCreateInfo* Info, CShip* Ship)
 {
     // No null test on either argument or on the archetype.
     Info->bUsingTradelane =
-        static_cast<unsigned char>(Ship->is_using_tradelane() ? 1 : 0);
+        (unsigned char)(Ship->is_using_tradelane() ? 1 : 0);
 
     Archetype::Root const* const Arch = Ship->get_archetype();
     Info->ArchetypeNickname = Arch->get_id();
@@ -90,7 +90,7 @@ void __cdecl CShipCreateInfo_Fill(CShipCreateInfo* Info, CShip* Ship)
     Info->AngularVelocity = Ship->get_angular_velocity();
 
     Info->ObjId = Ship->Id;
-    Info->LoadoutId = 0u;
+    Info->LoadoutId = 0;
 
     Ship->get_equip_desc_list(Info->Equipment);
 
@@ -100,7 +100,7 @@ void __cdecl CShipCreateInfo_Fill(CShipCreateInfo* Info, CShip* Ship)
     Info->Throttle = Ship->Throttle;
 
     // The costume: four part ids, the count, then exactly `count` accessories.
-    Info->VibeGroupId = static_cast<int>(Ship->VibeId);
+    Info->VibeGroupId = (int)Ship->VibeId;
     Info->CostumeHead = Ship->SpaceCostume.PartIds[0];
     Info->CostumeBody = Ship->SpaceCostume.PartIds[1];
     Info->CostumeLeftHand = Ship->SpaceCostume.PartIds[2];
@@ -118,12 +118,12 @@ void __cdecl CShipCreateInfo_Fill(CShipCreateInfo* Info, CShip* Ship)
     Info->GroupId = Ship->GroupId;
 
     // ftol: truncated toward zero.
-    Info->HitPts = static_cast<int>(Ship->get_hit_pts());
+    Info->HitPts = (int)Ship->get_hit_pts();
 
     // GetRank takes the vibe id BY REFERENCE, not a Vibe object.
     {
-        unsigned int Rank = 0u;
-        int const GroupId = static_cast<int>(Ship->VibeId);
+        unsigned int Rank = 0;
+        int const GroupId = (int)Ship->VibeId;
         Reputation::Vibe::GetRank(GroupId, Rank);
         Info->ReputationRank = Rank;
     }
@@ -160,14 +160,14 @@ void __cdecl CSolarCreateInfo_Fill(CSolarCreateInfo* Info, CSolar* Solar)
     Server_MatrixToQuat(Info->Orientation, Solar->Orientation);
 
     Info->ObjId = Solar->Id;
-    Info->LoadoutId = 0u;
+    Info->LoadoutId = 0;
 
     Solar->get_equip_desc_list(Info->Equipment);
 
     Solar->get_collision_group_description(Info->CollisionGroups);
 
     // As in the ship fill; the accessory loop is not clamped.
-    Info->VibeGroupId = static_cast<int>(Solar->VibeId);
+    Info->VibeGroupId = (int)Solar->VibeId;
     Info->CostumeHead = Solar->SpaceCostume.PartIds[0];
     Info->CostumeBody = Solar->SpaceCostume.PartIds[1];
     Info->CostumeLeftHand = Solar->SpaceCostume.PartIds[2];
@@ -179,11 +179,11 @@ void __cdecl CSolarCreateInfo_Fill(CSolarCreateInfo* Info, CSolar* Solar)
     Info->VoiceId = Solar->VoiceId;
     Info->DockingBaseId = Solar->DockingBaseId;
 
-    Info->bDestructible = static_cast<unsigned char>(Solar->bDestructible ? 1 : 0);
-    Info->bDynamic = static_cast<unsigned char>(Solar->bDynamic ? 1 : 0);
+    Info->bDestructible = (unsigned char)(Solar->bDestructible ? 1 : 0);
+    Info->bDynamic = (unsigned char)(Solar->bDynamic ? 1 : 0);
 
     // ftol.
-    Info->HitPts = static_cast<int>(Solar->get_hit_pts());
+    Info->HitPts = (int)Solar->get_hit_pts();
 
     // The same dead stack DamageList the ship fill builds; nothing reads it.
     {
@@ -220,13 +220,13 @@ void __cdecl ServerLootDesc_Fill(FServerLootDesc* Desc, CLoot* Loot)
     // The name travels only as an OVERRIDE of the contents' own ids_name; otherwise the
     // field keeps what the caller left (zeroed).
     unsigned int const Name = Loot->get_name();
-    if (Name != static_cast<unsigned int>(Contents->IdsName))
+    if (Name != (unsigned int)Contents->IdsName)
         Desc->NameOverride = Name;
 
     Desc->Position = Loot->WorldPosition;
     Server_MatrixToQuat(Desc->Orientation, Loot->Orientation);
     Desc->Velocity = Loot->get_velocity();
-    Desc->bTemporary = static_cast<unsigned char>(Loot->bTemporary ? 1 : 0);
+    Desc->bTemporary = (unsigned char)(Loot->bTemporary ? 1 : 0);
 }
 
 // FUN_06d07c80 -- the shared CREATECOUNTER / CREATEMINE builder (cdecl). Its parameters sit
@@ -244,7 +244,7 @@ void __cdecl ServerCreateProjectileInfo_Fill(FServerCreateProjectileInfo* Info,
     Server_MatrixToQuat(Info->Orientation, Projectile->Orientation);
     Info->OwnerId = Projectile->OwnerId;
     Info->Position = Projectile->WorldPosition;
-    Info->OwnerPlayer = 0u;
+    Info->OwnerPlayer = 0;
     Info->Velocity = Projectile->get_velocity();
 }
 
@@ -253,7 +253,7 @@ void __cdecl ServerCreateGuidedInfo_Fill(FServerCreateGuidedInfo* Info, CGuided*
 {
     Archetype::Root const* const Arch = Guided->get_archetype();
     Info->ArchetypeNickname = Arch->get_id();
-    Info->OwnerPlayer = 0u;
+    Info->OwnerPlayer = 0;
     Info->ObjId = Guided->Id;
     Info->Position = Guided->WorldPosition;
     Server_MatrixToQuat(Info->Orientation, Guided->Orientation);
@@ -263,7 +263,7 @@ void __cdecl ServerCreateGuidedInfo_Fill(FServerCreateGuidedInfo* Info, CGuided*
     // dereferences null, reachable only if the field changed between the loads, which it
     // cannot; the port evaluates get_target() once.
     IObjRW* const Target = static_cast<IObjRW*>(Guided->get_target());
-    Info->TargetId = (Target != nullptr) ? Target->get_id() : 0u;
+    Info->TargetId = (Target != nullptr) ? Target->get_id() : 0;
 
     Info->TargetSubObjId = Guided->SubTarget;
     Info->SubObjId = SUBOBJ_ID_NONE;

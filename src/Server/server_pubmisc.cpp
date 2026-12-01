@@ -180,7 +180,7 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& ObjId, unsigned int& Ou
     Archetype::Ship* ShipArch = Archetype::GetShip(ObjId);
     if (ShipArch != nullptr) {
         // ftol truncates to 64 bits; the low dword is stored.
-        OutHealth = static_cast<unsigned int>(static_cast<long long>(ShipArch->HitPts));
+        OutHealth = (unsigned int)(long long)ShipArch->HitPts;
         return 0;
     }
     Result = -2;
@@ -212,7 +212,7 @@ SERVER_API int __cdecl FindHardpoint(char const* Name, unsigned int ShipArchId,
 {
     Archetype::Ship* ShipArch = Archetype::GetShip(ShipArchId);
     char const* DaPath = ShipArch->DaArchetype.Value;
-    long EngineIndex = static_cast<long>(ShipArchId);
+    long EngineIndex = (long)ShipArchId;
     bool bLoaded = Archetype::Load(DaPath, &EngineIndex, nullptr);
     if (!bLoaded)
         return -2;
@@ -275,7 +275,7 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& ObjId, int& OutHP) {
     Archetype::Solar* SolarArch = Archetype::GetSolar(ObjId);
     if (SolarArch != nullptr) {
         // ftol: 64-bit truncation, low dword stored.
-        OutHP = static_cast<int>(static_cast<long long>(SolarArch->HitPts));
+        OutHP = (int)(long long)SolarArch->HitPts;
         return 0;
     }
     Result = -2;
@@ -315,7 +315,7 @@ SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& ShipArchId, unsigned
     Archetype::Ship* ShipArch = Archetype::GetShip(ShipArchId);
     if (ShipArch == nullptr)
         return -2;
-    OutSize = static_cast<unsigned int>(static_cast<long long>(ShipArch->HoldSize));
+    OutSize = (unsigned int)(long long)ShipArch->HoldSize;
     return 0;
 }
 
@@ -332,7 +332,7 @@ SERVER_API int __cdecl GetLoadoutName(const unsigned int& LoadoutId, char* OutBu
     char const* Str = Name.get_string();
     if (Str == nullptr)
         return -2;
-    strncpy(OutBuffer, Str, static_cast<size_t>(MaxLen));
+    strncpy(OutBuffer, Str, (size_t)MaxLen);
     return 0;
 }
 
@@ -449,7 +449,7 @@ SERVER_API int __cdecl GetCostumeID(int& OutId, const char* Nickname) {
     costume const* Found = GetCostumeDescriptions()->find_costume(Nickname);
     int Id = 0;
     if (Found != nullptr)
-        Id = static_cast<int>(Found->Id);
+        Id = (int)Found->Id;
     OutId = Id;
     return (Id != 0) ? 0 : -2;
 }
@@ -576,7 +576,7 @@ SERVER_API unsigned int __cdecl GetSystemNickname(char* OutBuffer, unsigned int 
     Universe::ISystem const* Sys = Universe::get_system(SystemId);
     if (Sys == nullptr)
         return 0;
-    unsigned int Needed = static_cast<unsigned int>(strlen(Sys->Nickname)) + 1;
+    unsigned int Needed = (unsigned int)strlen(Sys->Nickname) + 1;
     if (MaxLen < Needed)
         return Needed;
     memcpy(OutBuffer, Sys->Nickname, Needed);
@@ -588,7 +588,7 @@ SERVER_API unsigned int __cdecl GetBaseNickname(char* OutBuffer, unsigned int Ma
     Universe::IBase const* Base = Universe::get_base(BaseId);
     if (Base == nullptr)
         return 0;
-    unsigned int Needed = static_cast<unsigned int>(strlen(Base->Nickname)) + 1;
+    unsigned int Needed = (unsigned int)strlen(Base->Nickname) + 1;
     if (Needed > MaxLen)
         return Needed;
     memcpy(OutBuffer, Base->Nickname, Needed);
@@ -631,7 +631,7 @@ SERVER_API int __cdecl GetLocations(const unsigned int& BaseId, unsigned int* co
 // (nickname at RoomData+0xc) without a null test.
 SERVER_API unsigned int __cdecl GetLocationNickname(char* OutBuffer, unsigned int MaxLen, const unsigned int& RoomId) {
     RoomData* Room = BaseDataList_get()->get_room_data(RoomId);
-    unsigned int Needed = static_cast<unsigned int>(strlen(Room->Nickname)) + 1;
+    unsigned int Needed = (unsigned int)strlen(Room->Nickname) + 1;
     if (Needed > MaxLen)
         return Needed;
     memcpy(OutBuffer, Room->Nickname, Needed);
@@ -755,7 +755,7 @@ SERVER_API void __cdecl DebugPrint(const char* Msg, int Level) {
 SERVER_API int __cdecl Save(unsigned int PlayerId, unsigned int SaveType) {
     if (!::SinglePlayer())
         return 0;
-    PlayerData& Slot = ::Players[PlayerId];
+    PlayerData& Slot = Players[PlayerId];
     if (SaveType == 1)
         Slot.auto_save();
     else

@@ -67,7 +67,7 @@ SERVER_API int __cdecl MarkObj(unsigned int player_id, unsigned int obj_id, int 
     GameObject* obj = Server_LookupGameObject(obj_id);
     if (!obj) return -3;
     obj->mark_for_player(player_id, mark_type);
-    ::g_pClientInterface->SendServerMarkObj(player_id, obj_id, mark_type);
+    g_pClientInterface->SendServerMarkObj(player_id, obj_id, mark_type);
     return 0;
 }
 
@@ -80,9 +80,9 @@ SERVER_API int __cdecl CfgInterfaceNotification(unsigned int player_id, unsigned
     if (!IsValidPlayer(player_id)) return -2;
     PayloadServerCfgInterfaceNotification Payload;
     Payload.notifType = notif_type;
-    Payload.param = static_cast<unsigned int>(param);
+    Payload.param = (unsigned int)param;
     Payload.enable = enable ? 1u : 0u;
-    ::g_pClientInterface->SendServerCfgInterfaceNotification(player_id, Payload);
+    g_pClientInterface->SendServerCfgInterfaceNotification(player_id, Payload);
     return 0;
 }
 
@@ -295,7 +295,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& player_id, float& out_v
     if (!p) return -2;
 
     unsigned int const ship_arch = p->ship_archetype;
-    if ((ship_arch & 0x3fffffffu) == 0) return -2;
+    if ((ship_arch & 0x3fffffff) == 0) return -2;
 
     GoodInfoList* good_list = GoodList_get();
     if (!good_list) return -2;
@@ -308,7 +308,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& player_id, float& out_v
     for (std::list<EquipDesc>::const_iterator It = p->equipment.Items.begin();
          It != p->equipment.Items.end(); ++It) {
         EquipDesc const& Item = *It;
-        if ((Item.ArchId & 0x3fffffffu) == 0) continue;
+        if ((Item.ArchId & 0x3fffffff) == 0) continue;
         const GoodInfo* item_good = GoodList::find_by_archetype(Item.ArchId);
         if (!item_good) continue;
 
@@ -345,7 +345,7 @@ SERVER_API int __cdecl AdjustCash(const unsigned int& player_id, int amount) {
     p->cash = new_cash;
 
     // IClient +0x134; the client interface is not null-tested.
-    ::g_pClientInterface->SendServerSetCash(p->client_id, new_cash);
+    g_pClientInterface->SendServerSetCash(p->client_id, new_cash);
     // FUN_06d43650(0, &client_id): message 0 broadcast to every controller.
     Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerWorthChanged, &p->client_id);
     return 0;
@@ -402,7 +402,7 @@ SERVER_API int __cdecl SetNumKills(const unsigned int& player_id, int kills) {
     PlayerSlot* p = PlayerDB_GetPlayer(player_id);
     if (!p) return -2;
     p->num_kills = kills;
-    ::g_pClientInterface->SendServerSetNumKills(p->client_id, kills);
+    g_pClientInterface->SendServerSetNumKills(p->client_id, kills);
     return 0;
 }
 
@@ -422,7 +422,7 @@ SERVER_API int __cdecl SetNumMissionSuccesses(const unsigned int& player_id, int
     PlayerSlot* p = PlayerDB_GetPlayer(player_id);
     if (!p) return -2;
     p->num_mission_successes = count;
-    ::g_pClientInterface->SendServerSetMissionSuccesses(p->client_id, count);
+    g_pClientInterface->SendServerSetMissionSuccesses(p->client_id, count);
     return 0;
 }
 
@@ -442,7 +442,7 @@ SERVER_API int __cdecl SetNumMissionFailures(const unsigned int& player_id, int 
     PlayerSlot* p = PlayerDB_GetPlayer(player_id);
     if (!p) return -2;
     p->num_mission_failures = count;
-    ::g_pClientInterface->SendServerSetMissionFailures(p->client_id, count);
+    g_pClientInterface->SendServerSetMissionFailures(p->client_id, count);
     return 0;
 }
 
@@ -454,7 +454,7 @@ SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& player_id, cons
     if (!IsValidPlayer(player_id)) return -2;
     SetMissionMessageInfo Record;
     Record.text = fmt_str;
-    Record.type = static_cast<unsigned int>(msg_type);
+    Record.type = (unsigned int)msg_type;
     if (msg_type == 0) {
         Players[player_id].bSkipNextAutosave = 1;
     }
@@ -462,7 +462,7 @@ SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& player_id, cons
     if (broadcast && Group != nullptr) {
         Group->SetMissionMessage(Record);
     } else {
-        ::g_pClientInterface->SendServerSetMissionMessage(player_id, Record);
+        g_pClientInterface->SendServerSetMissionMessage(player_id, Record);
     }
     return 0;
 }
@@ -472,28 +472,28 @@ SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& player_id, cons
 // the player slot.
 SERVER_API int __cdecl SetStoryCue(const unsigned int& player_id, unsigned int cue_id) {
     if (!IsValidPlayer(player_id)) return -2;
-    ::g_pClientInterface->SendServerSetStoryCue(player_id, cue_id);
+    g_pClientInterface->SendServerSetStoryCue(player_id, cue_id);
     return 0;
 }
 
 // Player::PopUpDialog -- retail 0x06d55df0. No player validation; IClient +0x17c
 // (FLPACKET_COMMON_POP_UP_DIALOG); always 0.
 SERVER_API int __cdecl PopUpDialog(unsigned int player_id, const FmtStr& title, const FmtStr& text, unsigned int param) {
-    ::g_pClientInterface->SendCommonPopUpDialog(player_id, title, text, param);
+    g_pClientInterface->SendCommonPopUpDialog(player_id, title, text, param);
     return 0;
 }
 
 // Player::ReturnBestPath -- retail 0x06d55e20. IClient +0x174
 // (FLPACKET_COMMON_REQUEST_BEST_PATH). No validation, always 0.
 SERVER_API int __cdecl ReturnBestPath(unsigned int player_id, unsigned char* data, int data_len) {
-    ::g_pClientInterface->SendCommonRequestBestPath(player_id, data, (unsigned int)data_len);
+    g_pClientInterface->SendCommonRequestBestPath(player_id, data, (unsigned int)data_len);
     return 0;
 }
 
 // Player::ReturnPlayerStats -- retail 0x06d55e40. IClient +0x178
 // (FLPACKET_COMMON_REQUEST_PLAYER_STATS). No validation, always 0.
 SERVER_API int __cdecl ReturnPlayerStats(unsigned int player_id, unsigned char* data, int data_len) {
-    ::g_pClientInterface->SendCommonRequestPlayerStats(player_id, data, (unsigned int)data_len);
+    g_pClientInterface->SendCommonRequestPlayerStats(player_id, data, (unsigned int)data_len);
     return 0;
 }
 
@@ -511,7 +511,7 @@ SERVER_API int __cdecl SetCamera(unsigned int player_id, const Transform& transf
     Block.aspect = aspect;
 
     // The client interface is not null-tested.
-    ::g_pClientInterface->SendServerSetCamera(player_id, Block);
+    g_pClientInterface->SendServerSetCamera(player_id, Block);
     return 0;
 }
 
@@ -519,14 +519,14 @@ SERVER_API int __cdecl SetCamera(unsigned int player_id, const Transform& transf
 // player id by address.
 SERVER_API int __cdecl RevertCamera(unsigned int player_id) {
     if (!IsValidPlayer(player_id)) return -2;
-    ::g_pClientInterface->SendServerRevertCamera(player_id);
+    g_pClientInterface->SendServerRevertCamera(player_id);
     return 0;
 }
 
 // Player::LoadHint -- retail 0x06d55f80. IClient +0x144 (FLPACKET_SERVER_LOADHINT), id by
 // address. No validation: neither the client interface nor the hint is tested; always 0.
 SERVER_API int __cdecl LoadHint(unsigned int player_id, BaseHint* hint) {
-    ::g_pClientInterface->SendServerLoadHint(player_id, hint);
+    g_pClientInterface->SendServerLoadHint(player_id, hint);
     return 0;
 }
 
@@ -602,9 +602,9 @@ SERVER_API int __cdecl SetMsnID(unsigned int player_id, unsigned int msn_id, uns
     Slot.group_mission_id = msn_id;
     Slot.group_mission_set_by = sub_id;
     if (flag) {
-        ::g_pClientInterface->SendServerMissionSaveA(Slot.client_id, param);
+        g_pClientInterface->SendServerMissionSaveA(Slot.client_id, param);
     }
-    ::g_pClientInterface->SendServerMiscObjUpdateMission(player_id, msn_id, sub_id);
+    g_pClientInterface->SendServerMiscObjUpdateMission(player_id, msn_id, sub_id);
     return 0;
 }
 
@@ -624,7 +624,7 @@ SERVER_API int __cdecl SetRank(unsigned int player_id, int rank) {
     PlayerSlot* p = PlayerDB_GetPlayer(player_id);
     if (!p) return -2;
     p->rank_level = (unsigned int)rank;
-    ::g_pClientInterface->SendServerMiscObjUpdateRank(player_id, player_id, rank);
+    g_pClientInterface->SendServerMiscObjUpdateRank(player_id, player_id, rank);
     return 0;
 }
 
@@ -644,7 +644,7 @@ SERVER_API int __cdecl SetMonkey(unsigned int player_id) {
     if (!IsValidPlayer(player_id)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(player_id);
     if (!p) return -2;
-    p->costume.PartIds[0] = 0x88db0044u;
+    p->costume.PartIds[0] = 0x88db0044;
     return 0;
 }
 
@@ -652,10 +652,10 @@ SERVER_API int __cdecl SetRobot(unsigned int player_id) {
     if (!IsValidPlayer(player_id)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(player_id);
     if (!p) return -2;
-    p->costume.PartIds[0] = 0u;
-    p->costume.PartIds[1] = 0x8dffc147u;
-    p->costume.PartIds[2] = 0x9dc4c883u;
-    p->costume.PartIds[3] = 0x93582d4fu;
+    p->costume.PartIds[0] = 0;
+    p->costume.PartIds[1] = 0x8dffc147;
+    p->costume.PartIds[2] = 0x9dc4c883;
+    p->costume.PartIds[3] = 0x93582d4f;
     return 0;
 }
 
@@ -665,7 +665,7 @@ SERVER_API int __cdecl SetTrent(unsigned int player_id) {
     if (!p) return -2;
     CostumeDescriptions const* Costumes = GetCostumeDescriptions();
     if (Costumes != nullptr) {
-        Costumes->get_costume((int)0xb8249f07u, p->costume);
+        Costumes->get_costume((int)0xb8249f07, p->costume);
     }
     return 0;
 }
@@ -675,7 +675,7 @@ SERVER_API int __cdecl SetTrent(unsigned int player_id) {
 SERVER_API int __cdecl SendNNMessage(unsigned int player_id, unsigned int msg_id) {
     if (msg_id == 0) return -4;
     if (!IsValidPlayer(player_id)) return -4;
-    ::g_pClientInterface->SendServerSendNNMessage(player_id, msg_id);
+    g_pClientInterface->SendServerSendNNMessage(player_id, msg_id);
     return 0;
 }
 
@@ -683,7 +683,7 @@ SERVER_API int __cdecl SendNNMessage(unsigned int player_id, unsigned int msg_id
 // (IServer slot 91). No player validation here; it lives inside Dock. `Server` is a static
 // object, so there is nothing to null-test.
 SERVER_API int __cdecl ForceLand(unsigned int player_id, unsigned int base_id) {
-    ::GetServerInterface()->Dock(base_id, player_id);
+    GetServerInterface()->Dock(base_id, player_id);
     return 0;
 }
 
@@ -751,7 +751,7 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& player_id, const
     }
     Payload.entries = Entries;
 
-    ::g_pClientInterface->SendServerSetMissionObjectives(player_id, Payload);
+    g_pClientInterface->SendServerSetMissionObjectives(player_id, Payload);
 
     if (Entries == nullptr)
         return 0;
@@ -770,10 +770,10 @@ SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& player_id, co
     if (!IsValidPlayer(player_id)) return -2;
     ServerReplaceMissionObjectiveInfo Record;
     Record.missionID = mission_id;
-    Record.objectiveIndex = static_cast<unsigned char>(index);
+    Record.objectiveIndex = (unsigned char)index;
     Record.text = obj.Description;
     Record.objectiveType = obj.Type;
-    ::g_pClientInterface->SendServerReplaceMissionObjective(player_id, Record);
+    g_pClientInterface->SendServerReplaceMissionObjective(player_id, Record);
     return 0;
 }
 
@@ -783,9 +783,9 @@ SERVER_API int __cdecl SetMissionObjectiveState(const unsigned int& player_id, c
     if (!IsValidPlayer(player_id)) return -2;
     ServerMissionObjectiveStateInfo Record;
     Record.missionID = mission_id;
-    Record.objectiveIndex = static_cast<unsigned char>(index);
+    Record.objectiveIndex = (unsigned char)index;
     Record.state = state;
-    ::g_pClientInterface->SendServerSetMissionObjectiveState(player_id, Record);
+    g_pClientInterface->SendServerSetMissionObjectiveState(player_id, Record);
     return 0;
 }
 

@@ -33,8 +33,8 @@ void __cdecl PlaceFacingAnchor(Transform const* Anchor, float const* Heading, fl
                                Transform* Out)
 {
     Vector Offset;
-    Offset = {static_cast<float>(std::cos(static_cast<double>(*Heading)) * *Range), 0.0f,
-              static_cast<float>(-(std::sin(static_cast<double>(*Heading)) * *Range))};
+    Offset = {static_cast<float>(std::cos((double)(*Heading)) * *Range), 0.0f,
+              (float)(-(std::sin((double)(*Heading)) * *Range))};
 
     // 3DMathEngine slot +0x28.
     Vector Position;
@@ -43,39 +43,39 @@ void __cdecl PlaceFacingAnchor(Transform const* Anchor, float const* Heading, fl
 
     // Forward = normalize(Out position - Anchor position); 1.0f = DAT_06fb5810. The sum order
     // under the sqrt is retail's.
-    float ForwardX = static_cast<float>(static_cast<double>(Out->Translation.x) - Anchor->Translation.x);
-    float ForwardY = static_cast<float>(static_cast<double>(Out->Translation.y) - Anchor->Translation.y);
-    float ForwardZ = static_cast<float>(static_cast<double>(Out->Translation.z) - Anchor->Translation.z);
-    double Inverse = 1.0 / std::sqrt((static_cast<double>(ForwardY) * ForwardY +
-                                      static_cast<double>(ForwardZ) * ForwardZ) +
-                                     static_cast<double>(ForwardX) * ForwardX);
-    ForwardX = static_cast<float>(ForwardX * Inverse);
-    ForwardY = static_cast<float>(ForwardY * Inverse);
-    ForwardZ = static_cast<float>(ForwardZ * Inverse);
+    float ForwardX = (float)((double)Out->Translation.x - Anchor->Translation.x);
+    float ForwardY = (float)((double)Out->Translation.y - Anchor->Translation.y);
+    float ForwardZ = (float)((double)Out->Translation.z - Anchor->Translation.z);
+    double Inverse = 1.0 / std::sqrt(((double)ForwardY * ForwardY +
+                                      (double)ForwardZ * ForwardZ) +
+                                     (double)ForwardX * ForwardX);
+    ForwardX = (float)(ForwardX * Inverse);
+    ForwardY = (float)(ForwardY * Inverse);
+    ForwardZ = (float)(ForwardZ * Inverse);
 
     // Right = (z - y * 0, x * 0 - z * 0, y * 0 - x) with the 0.0f (DAT_06fb444c) products
     // kept, as retail computes them.
     double const Zero = 0.0f;
     double const YZero = ForwardY * Zero;
-    float RightX = static_cast<float>(ForwardZ - YZero);
-    float RightY = static_cast<float>(ForwardX * Zero - ForwardZ * Zero);
-    float RightZ = static_cast<float>(YZero - ForwardX);
+    float RightX = (float)(ForwardZ - YZero);
+    float RightY = (float)(ForwardX * Zero - ForwardZ * Zero);
+    float RightZ = (float)(YZero - ForwardX);
 
     // Note the different sum order from Forward's.
-    Inverse = 1.0 / std::sqrt((static_cast<double>(RightZ) * RightZ +
-                               static_cast<double>(RightY) * RightY) +
-                              static_cast<double>(RightX) * RightX);
-    RightX = static_cast<float>(RightX * Inverse);
-    RightY = static_cast<float>(RightY * Inverse);
-    RightZ = static_cast<float>(RightZ * Inverse);
+    Inverse = 1.0 / std::sqrt(((double)RightZ * RightZ +
+                               (double)RightY * RightY) +
+                              (double)RightX * RightX);
+    RightX = (float)(RightX * Inverse);
+    RightY = (float)(RightY * Inverse);
+    RightZ = (float)(RightZ * Inverse);
 
     // Up = -(Forward x Right) componentwise as retail forms it.
-    float const UpX = static_cast<float>(-(static_cast<double>(ForwardZ) * RightY -
-                                           static_cast<double>(ForwardY) * RightZ));
-    float const UpY = static_cast<float>(-(static_cast<double>(RightZ) * ForwardX -
-                                           static_cast<double>(ForwardZ) * RightX));
-    float const UpZ = static_cast<float>(-(static_cast<double>(ForwardY) * RightX -
-                                           static_cast<double>(RightY) * ForwardX));
+    float const UpX = (float)(-((double)ForwardZ * RightY -
+                                           (double)ForwardY * RightZ));
+    float const UpY = (float)(-((double)RightZ * ForwardX -
+                                           (double)ForwardZ * RightX));
+    float const UpZ = (float)(-((double)ForwardY * RightX -
+                                           (double)RightY * ForwardX));
 
     // The columns Right, Up, Forward.
     Out->Rotation.E[0][0] = RightX;
