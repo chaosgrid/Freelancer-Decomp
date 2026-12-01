@@ -571,10 +571,10 @@ Status: permanent safety fix. Retail's empty slots return without writing EAX, s
 
 Known places:
 
-- `StubRet8`, `StubRetC` (`src/EngBase/EngBase.cpp`): the empty slots of the hardpoint `IEngineComponent` table, `06612160` and `06626ce0`. They return `GR_GENERIC`.
+- `FHardpointObject::DestroyInstance`, `UpdateInstance` and `Notify` (`src/EngBase/EngBaseHardPoint.cpp`), the empty slots of the hardpoint `IEngineComponent` table, `06612160` and `06626ce0`, and `FEngineObject::NoOp41` / `NoOp43` (`src/EngBase/EngBaseEngine.cpp`, `06626ce0`): `GR_GENERIC`.
 - `FTypedChannel::Apply` and the other empty slots of the base channel table `066294ac` (`src/EngBase/EngBaseTypedChannel.cpp`; retail `0661b820`, `0661b810`, `06612160`, `0661ad30`): 0.
-- `EngineAddRefHandle` (`src/EngBase/EngBaseEngine.cpp`, `LAB_066213b0`): 0 for an invalid or null handle, for which retail returns without writing EAX (`066213b7`, `066213bb`).
-- `BoneRuntimeRet8` (`src/Deformable2/Deformable.cpp`, `FUN_065f16a0`, `RET 8`): 0.
+- `FEngineObject::AddRefHandle` (`src/EngBase/EngBaseEngine.cpp`, `LAB_066213b0`): 0 for an invalid or null handle, for which retail returns without writing EAX (`066213b7`, `066213bb`).
+- `FDeformable::DestroyArchetype`, `DestroyInstance` and `Notify` (`src/Deformable2/Deformable.cpp`, slots 6, 9 and 12 of the `IEngineComponent` table `066010dc`, all `FUN_065f16a0`, `RET 8`), and `DuplicateArchetype` and `UpdateInstance` (slots 5 and 10, `LAB_065f1790`, `RET 0xC`): 0.
 - `FEngineObject::SetFilesystem` (`src/EngBase/EngBaseEngine.cpp`, `FUN_0661fee0`): `GR_OK`; retail returns what the last `AddRef` or `Release` left in EAX, or the old pointer.
 - `FRenderManager::DestroyArchetype` (`src/RendComp/RenderManager.cpp`, `LAB_06c327a0`): 0; retail returns EAX as the erase helper left it.
 - `IVP_SurfaceManager_Polygon::get_mass_center` (`src/IVP/ivp_physics/ivp_surman_polygon.cpp`, `0634ac70`): the out pointer; retail leaves the bits of the last copied float in EAX. No caller reads the result.
@@ -683,7 +683,7 @@ Code: `Server_MathEngine` (`src/Server/server_createinfo.cpp`), `ContentMathEngi
 Status: permanent. Same behaviour, different representation: an array sorted by id instead of a red-black tree.
 Module: SoundManager.dll.
 
-Retail keeps the sound archetype map in a red-black tree (`+0xF8`). The port uses an array sorted by id: insertion adds ascending ids and removal shifts the rest. The traversal order and the result of any lookup therefore match the tree. For example, `FSoundManager::DestroyAllArchetypes` (`src/SoundManager/SoundManager.cpp:1821`, = `FUN_06ee4800`) destroys the archetypes in ascending id order. Only the representation differs.
+Retail keeps the sound archetype map in a red-black tree (`+0xF8`). The port uses an array sorted by id: insertion adds ascending ids and removal shifts the rest. The traversal order and the result of any lookup therefore match the tree. For example, `FSoundManager::DestroyAllArchetypes` (`src/SoundManager/SoundManager.cpp:1719`, = `FUN_06ee4800`) destroys the archetypes in ascending id order. Only the representation differs.
 
 ### PerfOptions: the option registry as an array, option records without a vtable
 

@@ -2444,12 +2444,6 @@ namespace
     // DAT_006753e8, filled by the static initializer LAB_005298a0.
     unsigned const G_EngineDestroyedId = CreateID("engine_destroyed");
 
-    // Vtable +4 (the effect's kill) on a nozzle effect.
-    void CliEngineKillParticle(FParticleEffect* Effect)
-    {
-        Effect->Kill();
-    }
-
     // FUN_005298c0 (on the reference).
     void CliEngineReleaseParticleRef(FParticleEffect*& Ref)
     {
@@ -2689,7 +2683,7 @@ namespace
             {
                 if (Slot->TrailFx != nullptr)
                 {
-                    CliEngineKillParticle(Slot->TrailFx);
+                    Slot->TrailFx->Kill();
                     if (Slot->TrailFx != nullptr)
                     {
                         Slot->TrailFx->Release();
@@ -2698,7 +2692,7 @@ namespace
                 }
                 if (Slot->CruiseFx != nullptr)
                 {
-                    CliEngineKillParticle(Slot->CruiseFx);
+                    Slot->CruiseFx->Kill();
                     CliEngineReleaseParticleRef(Slot->CruiseFx);
                 }
             }
@@ -2725,7 +2719,7 @@ namespace
                     continue;
                 if (Slot->TrailFx != nullptr)
                 {
-                    CliEngineKillParticle(Slot->TrailFx);
+                    Slot->TrailFx->Kill();
                     if (Slot->TrailFx != nullptr)
                     {
                         Slot->TrailFx->Release();
@@ -2734,7 +2728,7 @@ namespace
                 }
                 if (Slot->CruiseFx != nullptr)
                 {
-                    CliEngineKillParticle(Slot->CruiseFx);
+                    Slot->CruiseFx->Kill();
                     if (Slot->CruiseFx != nullptr)
                     {
                         Slot->CruiseFx->Release();
@@ -2761,7 +2755,7 @@ namespace
         {
             if (Slot->TrailFx != nullptr)
             {
-                CliEngineKillParticle(Slot->TrailFx);
+                Slot->TrailFx->Kill();
                 if (Slot->TrailFx != nullptr)
                 {
                     Slot->TrailFx->Release();
@@ -2770,7 +2764,7 @@ namespace
             }
             if (Slot->CruiseFx != nullptr)
             {
-                CliEngineKillParticle(Slot->CruiseFx);
+                Slot->CruiseFx->Kill();
                 if (Slot->CruiseFx != nullptr)
                 {
                     Slot->CruiseFx->Release();

@@ -1,5 +1,6 @@
 // The TriMesh render plugin: FTriMeshAnim, the animated instance of a TriMesh archetype with its
-// material and UV animation, and FTriMeshPlugin, the plugin that creates and draws them.
+// material and UV animation, FTriMeshPlugin, the plugin that creates and draws them, and the
+// TriMesh factory's CreateInstance.
 //
 // FRenderPlugin, the base class, is declared in RenderPlugin.h and its instance-map methods are
 // defined here. The TriMesh archetype data is declared in TriMesh.h and loaded in
@@ -786,17 +787,24 @@ public:
     }
 };
 
-// LAB_06c22210 after its AGGDESC checks: calloc(1, 0x38), the ctor, then FUN_06c211a0; a
-// failure runs the dtor FUN_06c21080 and frees the plugin.
-GENRESULT FRenderPluginDesc::CreateTriMesh(void** Out) const
+// LAB_06c22210 (factory table 06c360b0 slot 3). Only a 0x10 AGGDESC whose name matches the
+// factory's (else *Out = 0, -3); then calloc(1, 0x38), the ctor and FUN_06c211a0; a failure
+// runs the dtor FUN_06c21080 and frees the plugin.
+GENRESULT DACOM_API CTriMeshFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
+    FRenderPluginDesc* Extended = reinterpret_cast<FRenderPluginDesc*>(Desc);
+    if (Extended->Size != 0x10 || std::strcmp(Extended->Name, Name) != 0)
+    {
+        *Out = nullptr;
+        return GR_INTERFACE_UNSUPPORTED;
+    }
     FTriMeshPlugin* Plugin = new (std::nothrow) FTriMeshPlugin();
     if (Plugin == nullptr)
     {
         *Out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    const GENRESULT Result = Plugin->Initialize(this);
+    const GENRESULT Result = Plugin->Initialize(Extended);
     if (Result != GR_OK)
     {
         delete Plugin;

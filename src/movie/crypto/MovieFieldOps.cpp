@@ -209,33 +209,33 @@ long __stdcall Movie_CopyAndReduceLimbs(unsigned int* Src, unsigned int Count, u
     return 1;
 }
 
-long  Movie_HresultIfNonZero(int* Value)
+long  FMovieFieldHolder::HresultIfNonZero()
 {
-    return Movie_CodeFromFlag((unsigned int)(*Value != 0));
+    return Movie_CodeFromFlag((unsigned int)(m_Context != 0));
 }
 
-long  Movie_HresultIfNonZeroLocked(int* Value)
+long  FMovieFieldHolder::HresultIfNonZeroLocked()
 {
     long Result;
     EnterCriticalSection(&GMovieGraphLock);
-    Result = Movie_HresultIfNonZero(Value);
+    Result = HresultIfNonZero();
     LeaveCriticalSection(&GMovieGraphLock);
     return Result;
 }
 
-void  Movie_AllocateFieldContext(void** Holder)
+void  FMovieFieldHolder::AllocateFieldContext()
 {
     FMovieFieldContext* Object;
     Movie_InitForProcessor();
     Object = (FMovieFieldContext*)MovieOperatorNew(sizeof(FMovieFieldContext));
-    *Holder = Object;
+    m_Context = Object;
     if (Object != 0)
     {
         long Status = Movie_BuildFieldContext(Object, (unsigned int*)GLimbs788, (unsigned int*)GLimbs79c, (unsigned int*)GLimbs7b0, (unsigned int*)GLimbs7c4, 0x06ada7d8, 0x06ada7ec);
         if (Status != 0)
         {
-            MovieOperatorDelete(*Holder);
-            *Holder = 0;
+            MovieOperatorDelete(m_Context);
+            m_Context = 0;
         }
     }
 }
@@ -283,7 +283,7 @@ long __stdcall Movie_BuildFieldContext(FMovieFieldContext* Object, unsigned int*
     return E_FAIL;
 }
 
-void*  Movie_CreateFieldContext(void** Holder)
+FMovieFieldHolder::FMovieFieldHolder()
 {
     if (GMovieGraphLockInit == 0)
     {
@@ -291,16 +291,15 @@ void*  Movie_CreateFieldContext(void** Holder)
         GMovieGraphLockInit = 1;
     }
     EnterCriticalSection(&GMovieGraphLock);
-    Movie_AllocateFieldContext(Holder);
+    AllocateFieldContext();
     LeaveCriticalSection(&GMovieGraphLock);
-    return Holder;
 }
 
-void  Movie_ReleaseFieldContext(void** Holder)
+void  FMovieFieldHolder::ReleaseFieldContext()
 {
     void* Block;
     EnterCriticalSection(&GMovieGraphLock);
-    Block = *Holder;
+    Block = m_Context;
     if (Block != 0)
     {
         MovieOperatorDelete(Block);
@@ -313,7 +312,7 @@ long __stdcall Movie_ReduceWithFixedWidth(void* Base, void* Exponent, int Expone
     return ExponentiateSlidingWindow(Base, 4, 0x3c, Exponent, ExponentCount, Dest, FieldHolder);
 }
 
-long  Movie_MapFieldLimbs(void* This, unsigned int* InLimbs, unsigned int* Seed, unsigned int* OutLimbs)
+long  FMovieFieldHolder::MapFieldLimbs(unsigned int* InLimbs, unsigned int* Seed, unsigned int* OutLimbs)
 {
     // Stack image of SUB ESP,0xDC. Adjacent 5-dword slots so a 10-dword
     // write through Local50 / Local78 lands in Local3c / Local64.
@@ -332,7 +331,7 @@ long  Movie_MapFieldLimbs(void* This, unsigned int* InLimbs, unsigned int* Seed,
     FFrame Frame;
     FMovieFieldContext* Context;
     unsigned int Index;
-    if (*(int*)This == 0)
+    if (m_Context == 0)
     {
         return E_FAIL;
     }
@@ -340,7 +339,7 @@ long  Movie_MapFieldLimbs(void* This, unsigned int* InLimbs, unsigned int* Seed,
     {
         return E_INVALIDARG;
     }
-    Context = *(FMovieFieldContext**)This;
+    Context = m_Context;
     Movie_CopyAndReduceLimbs(InLimbs, 5u, Frame.LocalA0, Context->Modulus);
     Movie_CopyAndReduceLimbs(InLimbs + 5, 5u, Frame.Local8c, Context->Modulus);
     if (MultiplyByFieldFactors(Frame.LocalA0, (int*)&Context->Record) == 0)
@@ -398,16 +397,16 @@ long __stdcall Movie_ReduceExpandedRows(unsigned int* Value, void* Exponent, int
     return ExponentiateSlidingWindow(Rows, 4, 0x3c, Exponent, ExponentCount, Dest, FieldHolder);
 }
 
-long  Movie_MapFieldLimbsLocked(void* This, unsigned int* InLimbs, unsigned int* Seed, unsigned int* OutLimbs)
+long  FMovieFieldHolder::MapFieldLimbsLocked(unsigned int* InLimbs, unsigned int* Seed, unsigned int* OutLimbs)
 {
     long Result;
     EnterCriticalSection(&GMovieGraphLock);
-    Result = Movie_MapFieldLimbs(This, InLimbs, Seed, OutLimbs);
+    Result = MapFieldLimbs(InLimbs, Seed, OutLimbs);
     LeaveCriticalSection(&GMovieGraphLock);
     return Result;
 }
 
-long  Movie_RecoverFieldLimbs(void* This, unsigned int* BaseLimbs, unsigned int* Groups, unsigned int* OutWords)
+long  FMovieFieldHolder::RecoverFieldLimbs(unsigned int* BaseLimbs, unsigned int* Groups, unsigned int* OutWords)
 {
     struct FFrame
     {
@@ -422,7 +421,7 @@ long  Movie_RecoverFieldLimbs(void* This, unsigned int* BaseLimbs, unsigned int*
     FFrame Frame;
     FMovieFieldContext* Context;
     unsigned int Index;
-    Context = *(FMovieFieldContext**)This;
+    Context = m_Context;
     if (Context == 0)
     {
         return E_FAIL;
@@ -467,11 +466,11 @@ long __stdcall Movie_StoreLowFourLimbs(unsigned int* Source, unsigned int* Dest,
     return 1;
 }
 
-long  Movie_RecoverFieldLimbsLocked(void* This, unsigned int* BaseLimbs, unsigned int* Groups, unsigned int* OutWords)
+long  FMovieFieldHolder::RecoverFieldLimbsLocked(unsigned int* BaseLimbs, unsigned int* Groups, unsigned int* OutWords)
 {
     long Result;
     EnterCriticalSection(&GMovieGraphLock);
-    Result = Movie_RecoverFieldLimbs(This, BaseLimbs, Groups, OutWords);
+    Result = RecoverFieldLimbs(BaseLimbs, Groups, OutWords);
     LeaveCriticalSection(&GMovieGraphLock);
     return Result;
 }

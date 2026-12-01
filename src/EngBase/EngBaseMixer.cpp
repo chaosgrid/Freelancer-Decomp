@@ -557,10 +557,8 @@ void FAnimationObject::MixerDestroyAll()
 // FUN_066152d0: snapshot one bind key's node list, then tick every node and finish the blends
 // that complete. Retail overruns the 0x140-slot stack snapshot for a longer list (066152f0); the
 // port takes a heap copy then.
-void MixerWalkPlayback(FAnimationObject* Animation, const FAnimBindOut* Desc, FMixerList* List,
-                       float Dt)
+void FAnimationObject::MixerWalkPlayback(const FAnimBindOut* Desc, FMixerList* List, float Dt)
 {
-    (void)Animation;
 
     // Retail (066152f0) copies the list into the 0x140-slot stack array with no bound test, so a
     // longer list overruns the stack. The port moves to a heap copy once the list is longer; up to
@@ -727,14 +725,14 @@ void MixerWalkPlayback(FAnimationObject* Animation, const FAnimBindOut* Desc, FM
     }
 }
 
-void MixerBlendAttach(FAnimationObject* Animation, FTypedChannel* Typed, float Duration,
-                      unsigned long Flags)
+// FUN_06616090.
+void FAnimationObject::MixerBlendAttach(FTypedChannel* Typed, float Duration, unsigned long Flags)
 {
-    FMixerDescMap* Inner = Animation->MixerFindOrAddKey(TypedMixerKey(Typed));
+    FMixerDescMap* Inner = MixerFindOrAddKey(Typed->MixerKey());
     if (Inner == nullptr)                                        // retail tests it
         return;
 
-    FAnimBindOut* Desc = TypedBindDesc(Typed);
+    FAnimBindOut* Desc = Typed->BindDesc();
     FMixerDescMap::iterator Entry = Inner->find(*Desc);          // FUN_06618fa0
     if (Entry == Inner->end())
     {
@@ -850,12 +848,13 @@ void MixerBlendAttach(FAnimationObject* Animation, FTypedChannel* Typed, float D
     Blend->PoseCtrl.z = (float)((double)(Scaled2) - Blend->PoseRate.z);
 }
 
-void MixerUnbindTyped(FAnimationObject* Animation, FTypedChannel* Typed)
+// FUN_06615ec0.
+void FAnimationObject::MixerUnbindTyped(FTypedChannel* Typed)
 {
-    FMixerDescMap* Inner = Animation->MixerFindKey(TypedMixerKey(Typed));
+    FMixerDescMap* Inner = MixerFindKey(Typed->MixerKey());
     if (Inner == nullptr)
         return;
-    FMixerDescMap::iterator Entry = Inner->find(*TypedBindDesc(Typed));
+    FMixerDescMap::iterator Entry = Inner->find(*Typed->BindDesc());
     if (Entry == Inner->end())
         return;
     FMixerList* List = &Entry->second;
@@ -908,81 +907,66 @@ void MixerUnbindTyped(FAnimationObject* Animation, FTypedChannel* Typed)
         Inner->erase(Entry);
 }
 
-// FUN_066168f0, after the channel key has been resolved.
-unsigned char MixerHasLeaf(FAnimationObject* Animation, FTypedChannel* Typed)
+// LAB_06616800 (IAnimation2+0x6C): walk every mixer list under one bind key -- a playback's
+// root, or the cookie an IChannel caller bound with. Not a playback id.
+unsigned long DACOM_API FAnimationObject::MixerWalk(unsigned long InKey, float Dt)
 {
-    FMixerDescMap* Inner = Animation->MixerFindKey(TypedMixerKey(Typed));
-    if (Inner == nullptr)
-        return 0;
-    FMixerDescMap::iterator Entry = Inner->find(*TypedBindDesc(Typed));
-    if (Entry == Inner->end())
-        return 0;
-    FMixerNode* Node = Entry->second.Head;
-    while (Node != nullptr)
-    {
-        if (Node->Type == MixerLeafNode && static_cast<FMixerLeaf*>(Node)->Typed == Typed)
-            return 1;
-        Node = Node->Next;
-    }
-    return 0;
-}
-
-// LAB_06616800, after the receiver.
-void MixerWalkKey(FAnimationObject* Animation, long Key, float Dt)
-{
+    const long Key = (long)InKey;
     if (Key == -1)
-        return;
-    FMixerDescMap* Inner = Animation->MixerFindKey(Key);
+        return 0;
+    FMixerDescMap* Inner = MixerFindKey(Key);
     if (Inner == nullptr)
-        return;
+        return 0;
     FMixerDescMap::iterator Entry = Inner->begin();
     while (Entry != Inner->end())
     {
-        MixerWalkPlayback(Animation, &Entry->first, &Entry->second, Dt);
+        MixerWalkPlayback(&Entry->first, &Entry->second, Dt);
         if (Entry->second.Count == 0)
             Entry = Inner->erase(Entry);                         // FUN_06618ad0
         else
             ++Entry;
     }
     if (Inner->empty())
-        Animation->Mixers->erase(Key);
+        Mixers->erase(Key);
+    return 0;
 }
 
-// LAB_066157f0, after the receiver.
-void MixerWalkAll(FAnimationObject* Animation, float Dt)
+// LAB_066157f0 (IAnimation2+0x70): every mixer list, then every playing channel no mixer leaf
+// ticked.
+unsigned long DACOM_API FAnimationObject::MixerWalkAll(float Dt)
 {
     // Clear bit 2 ("ticked this frame") on every channel.
-    FTypedChannelSet::iterator Channel = Animation->Channels->begin();
-    while (Channel != Animation->Channels->end())
+    FTypedChannelSet::iterator Channel = Channels->begin();
+    while (Channel != Channels->end())
     {
         (*Channel)->PlayFlags &= ~G_ChannelHoldFlag;
         ++Channel;
     }
 
     // Walk every list; drop lists that emptied, then roots with no lists left.
-    FMixerKeyMap::iterator Outer = Animation->Mixers->begin();
-    while (Outer != Animation->Mixers->end())
+    FMixerKeyMap::iterator Outer = Mixers->begin();
+    while (Outer != Mixers->end())
     {
         FMixerDescMap& Inner = Outer->second;
         FMixerDescMap::iterator Entry = Inner.begin();
         while (Entry != Inner.end())
         {
-            MixerWalkPlayback(Animation, &Entry->first, &Entry->second, Dt);
+            MixerWalkPlayback(&Entry->first, &Entry->second, Dt);
             if (Entry->second.Count == 0)
                 Entry = Inner.erase(Entry);                      // FUN_06618ad0
             else
                 ++Entry;
         }
         if (Inner.empty())
-            Outer = Animation->Mixers->erase(Outer);             // FUN_066181e0
+            Outer = Mixers->erase(Outer);             // FUN_066181e0
         else
             ++Outer;
     }
 
     // Tick every playing channel no mixer leaf ticked; a channel that runs out stops playing
     // and leaves its mixer.
-    Channel = Animation->Channels->begin();
-    while (Channel != Animation->Channels->end())
+    Channel = Channels->begin();
+    while (Channel != Channels->end())
     {
         FTypedChannel* Typed = *Channel;
         if ((Typed->PlayState & G_PlayStatePlaying) != 0 && ((Typed->PlayFlags >> 2) & 1) == 0)
@@ -990,11 +974,12 @@ void MixerWalkAll(FAnimationObject* Animation, float Dt)
             if (Typed->Tick(Dt) == 1)
             {
                 Typed->PlayState &= ~G_PlayStatePlaying;
-                MixerUnbindTyped(Animation, Typed);
+                MixerUnbindTyped(Typed);
             }
         }
         ++Channel;
     }
+    return 0;
 }
 
 // FUN_06612a70.
@@ -1007,7 +992,7 @@ void FAnimPlayback::WriteOverlayPos(const Vector* Pos, FMixerDescMap* Inner)
         Typed->SetOverlayPos(Pos);
         if (Typed->Kind == G_BindKindObject)
         {
-            FMixerDescMap::iterator Entry = Inner->find(*TypedBindDesc(Typed));
+            FMixerDescMap::iterator Entry = Inner->find(*Typed->BindDesc());
             if (Entry != Inner->end())
             {
                 FMixerNode* Node = Entry->second.Head;
@@ -1043,7 +1028,7 @@ void FAnimPlayback::WriteOverlayOrient(const Matrix* Mat, FMixerDescMap* Inner)
         Typed->SetOverlayExtra(Mat);
         if (Typed->Kind == G_BindKindObject)
         {
-            FMixerDescMap::iterator Entry = Inner->find(*TypedBindDesc(Typed));
+            FMixerDescMap::iterator Entry = Inner->find(*Typed->BindDesc());
             if (Entry != Inner->end())
             {
                 FMixerNode* Node = Entry->second.Head;
@@ -1075,7 +1060,7 @@ void FAnimPlayback::AddOverlayPos(const Vector* Delta, FMixerDescMap* Inner)
         Typed->AddOverlayPos(Delta);
         if (Typed->Kind == G_BindKindObject)
         {
-            FMixerDescMap::iterator Entry = Inner->find(*TypedBindDesc(Typed));
+            FMixerDescMap::iterator Entry = Inner->find(*Typed->BindDesc());
             if (Entry != Inner->end())
             {
                 FMixerNode* Node = Entry->second.Head;

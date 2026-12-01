@@ -609,7 +609,7 @@ FTypedChannel* FAnimPlayback::FindTypedByHeader(const FAnimBindOut* Header)
     while (Index < this->Typed.size())
     {
         FTypedChannel* Typed = this->Typed[Index];
-        const FAnimBindOut* Desc = TypedBindDesc(Typed);
+        const FAnimBindOut* Desc = Typed->BindDesc();
         if (Desc->Kind == Header->Kind)
         {
             if (Desc->Kind == G_BindKindJoint || Desc->Kind == G_BindKindObject)

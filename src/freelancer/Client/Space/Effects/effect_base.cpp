@@ -8,6 +8,7 @@
 #include "Space/Effects/effect_base.h"
 
 #include "Space/Effects/beam_effect.h"
+#include "Space/client_gameobj.h"           // FClientGameobj (SetOwner)
 #include "Space/Effects/effect_type_info.h"      // EffectTypeInfoByIndex (FUN_004fd560)
 #include "Space/Effects/effect_type_list.h"
 #include "Space/Effects/effect_vertex_batch.h"   // G_EffectMathEngine (DAT_00674f50)
@@ -103,38 +104,35 @@ FEffectBase::FEffectBase(unsigned TypeId)
 
 void FEffectBase::AddRef()
 {
-    FEffectBase* const This = this;
     // FUN_004f7a80.
-    This->RefCount = This->RefCount + 1;
+    RefCount = RefCount + 1;
 }
 
 int FEffectBase::Release()
 {
-    FEffectBase* const This = this;
     // FUN_004f7a90: a signed count below 1 runs the scalar deleting dtor (slot +0x20).
-    int const Next = static_cast<int>(This->RefCount) - 1;
-    This->RefCount = static_cast<unsigned>(Next);
+    int const Next = static_cast<int>(RefCount) - 1;
+    RefCount = static_cast<unsigned>(Next);
     if (Next < 1)
     {
-        delete This;
+        delete this;
     }
     return Next;
 }
 
 unsigned char FEffectBase::Start(FEffectArch* Arch)
 {
-    FEffectBase* const This = this;
     // LAB_004f7ab0.
     if (Arch != nullptr)
     {
         // A signed test on the type id.
-        if (static_cast<int>(This->EffectTypeId) <= 0)
-            This->EffectTypeId = static_cast<unsigned>(Arch->EffectType);
+        if (static_cast<int>(EffectTypeId) <= 0)
+            EffectTypeId = static_cast<unsigned>(Arch->EffectType);
         // Retail's own null test.
         FEffectTypeInfo const* const Info =
-            EffectTypeInfoByIndex(static_cast<int>(This->EffectTypeId));
+            EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
         if (Info != nullptr)
-            This->Priority = Info->Priority;
+            Priority = Info->Priority;
     }
     return 1;
 }
@@ -153,24 +151,23 @@ void FEffectBase::SetIntensity(float /*Intensity*/)
 
 void FEffectBase::Attach(void* WatchableOwner, int EngineIndex, Transform const* LocalXform)
 {
-    FEffectBase* const This = this;
     // FUN_004f7d20. No null test on the transform.
     Watchable const* WatchablePtr = nullptr;
     if (WatchableOwner != nullptr)
         WatchablePtr =
             reinterpret_cast<Watchable const*>(static_cast<unsigned char*>(WatchableOwner) + 8);
-    if (WatchablePtr != This->Watcher.target())
-        This->Watcher.set(WatchablePtr);
-    This->EngineIndex = EngineIndex;
-    This->LocalXform = *LocalXform;
-    std::memset(&This->FrozenVelocity, 0, sizeof(This->FrozenVelocity));
+    if (WatchablePtr != Watcher.target())
+        Watcher.set(WatchablePtr);
+    this->EngineIndex = EngineIndex;
+    this->LocalXform = *LocalXform;
+    std::memset(&FrozenVelocity, 0, sizeof(FrozenVelocity));
 }
 
-IObjRW* EffectWatchedObject(FEffectBase const* This)
+IObjRW* FEffectBase::WatchedObject() const
 {
     // Both an empty watcher and one holding exactly 8 read as "no object".
     unsigned char const* const Held =
-        reinterpret_cast<unsigned char const*>(This->Watcher.target());
+        reinterpret_cast<unsigned char const*>(Watcher.target());
     if (Held == nullptr)
         return nullptr;
     return reinterpret_cast<IObjRW*>(const_cast<unsigned char*>(Held - 8));
@@ -185,47 +182,56 @@ namespace
             G_EffectMathEngine = Acquire3DMathEngine();
         return G_EffectMathEngine;
     }
+} // namespace
 
-    // The body FUN_004f7db0 runs once it knows the index is set and the watcher holds an
-    // object; FUN_004f7bd0 and LAB_004f84d0 carry the same instructions inlined.
-    void EffectBakeInstance(FEffectBase* This)
+// The body FUN_004f7db0 runs once it knows the index is set and the watcher holds an
+// object; FUN_004f7bd0 and LAB_004f84d0 carry the same instructions inlined.
+void FEffectBase::BakeInstance()
+{
+    const InstanceIndex Instance = EngineIndex;
+
+    // The instance's CObject velocity.
+    Vector* const Velocity = &FrozenVelocity;
+    CObject* const Object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Instance));
+    if (Object != nullptr)
     {
-        const InstanceIndex Instance = This->EngineIndex;
-
-        // The instance's CObject velocity.
-        Vector* const Velocity = &This->FrozenVelocity;
-        CObject* const Object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Instance));
-        if (Object != nullptr)
-        {
-            Vector const V = Object->get_velocity();
-            Velocity->x = V.x;
-            Velocity->y = V.y;
-            Velocity->z = V.z;
-        }
-        else
-        {
-            Velocity->z = 0.0f;   // retail's store order: z, y, x
-            Velocity->y = 0.0f;
-            Velocity->x = 0.0f;
-        }
-
-        // The watcher and the index are tested again (the object may have been the one the
-        // velocity call just touched); only then is the instance transform multiplied in.
-        Transform Product;
-        Transform const* Source = &This->LocalXform;
-        if (EffectWatchedObject(This) != nullptr && This->EngineIndex != -1)
-        {
-            Transform const* const InstanceXform = DALib::g_Engine->GetInstanceTransform(
-                    This->EngineIndex);
-            EffectMathEngine()->MulTransform(Product, *InstanceXform, This->LocalXform);
-            Source = &Product;
-        }
-
-        // Two 0xc-dword copies through a stack temporary: source -> temp -> +0x10.
-        Transform const Temp = *Source;
-        This->LocalXform = Temp;
-        This->EngineIndex = -1;
+        Vector const V = Object->get_velocity();
+        Velocity->x = V.x;
+        Velocity->y = V.y;
+        Velocity->z = V.z;
     }
+    else
+    {
+        Velocity->z = 0.0f;   // retail's store order: z, y, x
+        Velocity->y = 0.0f;
+        Velocity->x = 0.0f;
+    }
+
+    // The watcher and the index are tested again (the object may have been the one the
+    // velocity call just touched); only then is the instance transform multiplied in.
+    Transform Product;
+    Transform const* Source = &LocalXform;
+    if (WatchedObject() != nullptr && EngineIndex != -1)
+    {
+        Transform const* const InstanceXform = DALib::g_Engine->GetInstanceTransform(
+                EngineIndex);
+        EffectMathEngine()->MulTransform(Product, *InstanceXform, LocalXform);
+        Source = &Product;
+    }
+
+    // Two 0xc-dword copies through a stack temporary: source -> temp -> +0x10.
+    Transform const Temp = *Source;
+    LocalXform = Temp;
+    EngineIndex = -1;
+}
+
+// FUN_004f7d80.
+void FEffectBase::SetOwner(FClientGameobj* Owner)
+{
+    Watchable const* const Target =
+        (Owner != nullptr) ? static_cast<Watchable const*>(static_cast<IObjRW*>(Owner))
+                           : nullptr;
+    Watcher.set(Target);
 }
 
 void FEffectBase::FreezeToWorld()
@@ -234,10 +240,10 @@ void FEffectBase::FreezeToWorld()
     if (EngineIndex == -1)
         return;
 
-    if (EffectWatchedObject(this) == nullptr)
+    if (WatchedObject() == nullptr)
     {
         // FUN_004f7af0 inlined.
-        EffectTypeListLink(this);
+        LinkToTypeList();
         // Retail (0x004f7e17) calls itself here with the index still set and the watcher still
         // empty, and recurses until the stack runs out. The port goes straight on to what
         // follows that call: the effect is marked dead.
@@ -245,34 +251,33 @@ void FEffectBase::FreezeToWorld()
         return;
     }
 
-    EffectBakeInstance(this);
+    BakeInstance();
 }
 
 void FEffectBase::Kill()
 {
-    FEffectBase* const This = this;
     // FUN_004f7bd0.
-    EffectTypeListLink(This);      // inlined in retail
+    LinkToTypeList();      // inlined in retail
 
-    if (This->EngineIndex != -1)
+    if (EngineIndex != -1)
     {
-        if (EffectWatchedObject(This) == nullptr)
+        if (WatchedObject() == nullptr)
         {
             // Retail (0x004f7c37) calls itself here with nothing changed and recurses until the
             // stack runs out. The port goes straight on to what follows that call.
-            This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+            EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
             return;
         }
-        EffectBakeInstance(This);
+        BakeInstance();
     }
 
-    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+    EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
 }
 
 void FEffectBase::GetWorldTransform(Transform* Out) const
 {
     // FUN_004f7ef0.
-    if (EffectWatchedObject(this) != nullptr && EngineIndex != -1)
+    if (WatchedObject() != nullptr && EngineIndex != -1)
     {
         Transform const* const InstanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);

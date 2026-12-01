@@ -14,12 +14,70 @@
 // ...ABVVector@@..., ...ABVMatrix@@...). Matrix is 3x3 row-major, Transform is Matrix then
 // translation, Quaternion is (w, x, y, z).
 
+// An aggregate (no constructor): `Vector V = {1, 2, 3};` and `= {}` are used everywhere. The
+// original's three-float constructor (Common .text:0628b030, thiscall, RET 0xc, returns this) is
+// Vec3Assign in common_ini.h for that reason.
 class Vector
 {
 public:
     float x;
     float y;
     float z;
+
+    // The member operators are not exported; the original compiles them out of line in each
+    // module (freelancer.exe FUN_004d7270 is operator+=), thiscall; the assignment operators
+    // return this.
+
+    // Common FUN_062e2590 (RET 4). Caller: BuildOrientationBasis (FUN_062e1f40, 2 sites).
+    Vector& operator-=(Vector const& V)
+    {
+        x -= V.x;
+        y -= V.y;
+        z -= V.z;
+        return *this;
+    }
+
+    // freelancer.exe FUN_004d7270 (RET 4), each sum in the original's operand order.
+    Vector& operator+=(Vector const& V)
+    {
+        x = V.x + x;
+        y = V.y + y;
+        z = V.z + z;
+        return *this;
+    }
+
+    // Common FUN_062e25c0 (RET 4). Callers: BuildOrientationBasis (4 sites) and
+    // ComputeInitialSplit (FUN_0632f480, 2 sites).
+    Vector& operator*=(float S)
+    {
+        x *= S;
+        y *= S;
+        z *= S;
+        return *this;
+    }
+
+    // Common FUN_062dc410 (RET 4): 1/S once (`FLD 1.0f; FDIV S`, kept on the x87 stack for the
+    // three multiplies through 062dc42d, only the stores round), then this times that
+    // reciprocal. The callers normalise by a length already computed (VectorLength,
+    // FUN_06347e60).
+    Vector& operator/=(float S)
+    {
+        double const Inv = 1.0 / (double)S;
+        x = (float)(x * Inv);
+        y = (float)(y * Inv);
+        z = (float)(z * Inv);
+        return *this;
+    }
+
+    // Common FUN_062c5a70 (RET 4: the hidden result pointer, returned in EAX).
+    Vector operator-() const
+    {
+        Vector R;
+        R.x = -x;
+        R.y = -y;
+        R.z = -z;
+        return R;
+    }
 };
 
 class Matrix

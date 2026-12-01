@@ -80,11 +80,6 @@ namespace
     {
         return GetLocalServerInterface();
     }
-
-    void ParticleSetIntensity(FParticleEffect* Particle, float Intensity)
-    {
-        Particle->SetIntensity(Intensity);
-    }
 }
 
 // ===========================================================================
@@ -286,7 +281,7 @@ void FCliDynamicAsteroidGameobj::Place(Vector const* Pos, float MaxVelocity,
     (void)PhySys::GetAngularVelocityOS(Object);
 
     if (Companion[2] != nullptr)
-        ParticleSetIntensity(static_cast<FParticleEffect*>(Companion[2]), 0.0f);
+        static_cast<FParticleEffect*>(Companion[2])->SetIntensity(0.0f);
 }
 
 FCliDynamicAsteroid* FCliDynamicAsteroidGameobj::GetOwner() const
@@ -874,8 +869,8 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
         // The particle's intensity follows the alpha.
         if (SlotPtrs[Index]->Companion[2] != nullptr)
         {
-            ParticleSetIntensity(static_cast<FParticleEffect*>(SlotPtrs[Index]->Companion[2]),
-                                 MaterialBlock[3]);
+            static_cast<FParticleEffect*>(SlotPtrs[Index]->Companion[2])
+                ->SetIntensity(MaterialBlock[3]);
         }
         SlotPtrs[Index]->EffectList.Sweep();
     }

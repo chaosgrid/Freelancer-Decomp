@@ -8,7 +8,6 @@
 
 #include "Space/Effects/client_equip_fx.h"   // FClientEquip
 #include "Space/Effects/effect_type_info.h"  // EFT_TRACTORBEAM
-#include "Space/Effects/effect_type_list.h"  // EffectTypeListLink (FUN_004f7af0)
 #include "Space/Cameras/space_camera.h"      // FSpaceCamera
 #include "Common/Graphics/texture_shapes.h"    // G_EffectShapeDB (DAT_00674f24)
 #include "Interface/win3d_immediate.h"   // Win3DDrawFuzzyLine (FUN_00423be0), state setters
@@ -305,6 +304,6 @@ unsigned char FCliTractorBeam::Init(FClientEquip* Owner)
     if (BulbShape == nullptr)
         return 0;
 
-    EffectTypeListLink(this);
+    LinkToTypeList();
     return 1;
 }

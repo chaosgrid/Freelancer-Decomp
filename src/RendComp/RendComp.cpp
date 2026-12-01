@@ -1,6 +1,6 @@
-// DllMain and component registration of the renderer module (RenderManager, VMeshLibrary,
-// VMeshWire), the plugin factory, the shared globals, and small helpers for file system access,
-// matrix math and the pipeline submit that the mesh plugins use.
+// DllMain and the registration of the renderer module's six component factories, the factory
+// slots they share, the shared globals, and small helpers for file system access, matrix math
+// and the pipeline submit that the mesh plugins use.
 //
 // Retail: RendComp.dll.
 
@@ -147,19 +147,6 @@ Vector* TransformPoint3(Vector* Dest, const Transform* Xform, const Vector* Poin
     return Dest;
 }
 
-GENRESULT DACOM_API PluginFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out)
-{
-    FRenderPluginDesc* Extended = reinterpret_cast<FRenderPluginDesc*>(Desc);
-    if (Extended->Size != 0x10 || std::strcmp(Extended->Name, This->Name) != 0)
-    {
-        *Out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    if (std::strcmp(This->Name, G_NameTriMesh) == 0)
-        return Extended->CreateTriMesh(Out);
-    return CreateSphereMeshPlugin(Extended, Out);
-}
-
 // LAB_06c221d0 (slot 0 of every RendComp factory vtable): a 0x17-byte compare against
 // "1.11_IComponentFactory" (NUL included, so an exact match).
 GENRESULT DACOM_API FDacomFactory::QueryInterface(const char* Iid, void** Out)
@@ -179,7 +166,8 @@ unsigned long DACOM_API FDacomFactory::AddRef()
     return RefCount;
 }
 
-// FUN_06c2a3a0: at zero the count is pinned at 1 before operator delete (FUN_06c34ea0).
+// FUN_06c2a3a0: at zero the count is pinned at 1 before operator delete (FUN_06c34ea0). The
+// factories have no destructor; every derived factory is the 0xC base.
 unsigned long DACOM_API FDacomFactory::Release()
 {
     if (RefCount > 0)
@@ -187,23 +175,16 @@ unsigned long DACOM_API FDacomFactory::Release()
     if (RefCount != 0)
         return RefCount;
     RefCount = 1;
-    delete this;
+    operator delete(this);
     return 0;
-}
-
-// Slot 3: the factory's own CreateInstance -- RenderManagerFactoryCreate,
-// VMeshLibraryFactoryCreate, VMeshWireFactoryCreate, VMeshPluginFactoryCreate
-// (PTR_LAB_06c36414, FUN_06c2dae0) or PluginFactoryCreate, chosen by the registrar below.
-GENRESULT DACOM_API FDacomFactory::CreateInstance(AGGDESC* Desc, void** Out)
-{
-    return Create(this, Desc, Out);
 }
 
 namespace
 {
-    void RegisterFactoryUnchecked(FDacomFactoryCreateFn Create, const char* Name, const char* Iid)
+    template <typename FactoryType>
+    void RegisterFactoryUnchecked(const char* Name, const char* Iid)
     {
-        FDacomFactory* Factory = new (std::nothrow) FDacomFactory(Create);
+        FactoryType* Factory = new (std::nothrow) FactoryType();
         if (Factory == nullptr)
             return;
         Factory->RefCount = 1;
@@ -214,10 +195,10 @@ namespace
         Factory->Release();
     }
 
-    FDacomFactory* RegisterFactoryChecked(FDacomFactoryCreateFn Create, const char* Name,
-                                          const char* Iid)
+    template <typename FactoryType>
+    FactoryType* RegisterFactoryChecked(const char* Name, const char* Iid)
     {
-        FDacomFactory* Factory = new FDacomFactory(Create);
+        FactoryType* Factory = new FactoryType();
         Factory->RefCount = 1;
         Factory->Name = Name != nullptr ? Name : Iid;
         ICOManager* Manager = DACOM_Acquire();
@@ -230,28 +211,28 @@ namespace
     // FUN_06c2ecf0.
     void RegisterVMeshLibrary()
     {
-        RegisterFactoryUnchecked(&VMeshLibraryFactoryCreate, G_NameVMeshLibrary, Iids::VMeshLibrary);
+        RegisterFactoryUnchecked<CVMeshLibraryFactory>(G_NameVMeshLibrary, Iids::VMeshLibrary);
     }
 
     // FUN_06c2f490.
     void RegisterVMeshWire()
     {
-        RegisterFactoryUnchecked(&VMeshWireFactoryCreate, G_NameVMeshWire, nullptr);
+        RegisterFactoryUnchecked<CVMeshWireFactory>(G_NameVMeshWire, nullptr);
     }
 
     // FUN_06c21a90.
     void RegisterTriMesh()
     {
-        FDacomFactory* Factory =
-            RegisterFactoryChecked(&PluginFactoryCreate, G_NameTriMesh, Iids::RenderComponent);
+        CTriMeshFactory* Factory =
+            RegisterFactoryChecked<CTriMeshFactory>(G_NameTriMesh, Iids::RenderComponent);
         Factory->Release();
     }
 
     // FUN_06c2a000.
     void RegisterSphereMesh()
     {
-        FDacomFactory* Factory =
-            RegisterFactoryChecked(&PluginFactoryCreate, G_NameSphereMesh, Iids::RenderComponent);
+        CSphereMeshFactory* Factory =
+            RegisterFactoryChecked<CSphereMeshFactory>(G_NameSphereMesh, Iids::RenderComponent);
         Factory->Release();
     }
 
@@ -259,8 +240,8 @@ namespace
     // its own factory.
     void RegisterVMesh()
     {
-        FDacomFactory* Factory =
-            RegisterFactoryChecked(&VMeshPluginFactoryCreate, G_NameVMesh, Iids::RenderComponent);
+        CVMeshPluginFactory* Factory =
+            RegisterFactoryChecked<CVMeshPluginFactory>(G_NameVMesh, Iids::RenderComponent);
         RegisterVMeshLibrary();
         RegisterVMeshWire();
         Factory->Release();
@@ -274,7 +255,7 @@ BOOL APIENTRY DllMain(HMODULE Module, DWORD Reason, LPVOID /*Reserved*/)
         // FUN_06c34080: RenderManager inline, then FUN_06c21a90, FUN_06c2a000,
         // FUN_06c2dae0 (which chains FUN_06c2ecf0 and FUN_06c2f490).
         DisableThreadLibraryCalls(Module);
-        RegisterFactoryUnchecked(&RenderManagerFactoryCreate, G_NameRenderManager, Iids::Renderer2);
+        RegisterFactoryUnchecked<CRenderManagerFactory>(G_NameRenderManager, Iids::Renderer2);
         RegisterTriMesh();
         RegisterSphereMesh();
         RegisterVMesh();

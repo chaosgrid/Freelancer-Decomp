@@ -52,7 +52,7 @@ void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& F
 
     // FUN_062c5a70.
     Vector ZRaw;
-    VecNegate3(&Forward, &ZRaw);
+    ZRaw = -Forward;
 
     // Double 0.0001 at DAT_0639c2b8; leaves on less only (NaN goes on). The degenerate exit
     // copies the all-zero local.
@@ -109,7 +109,7 @@ void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& F
         ZScaled.x = D1 * Z.x;
         ZScaled.y = D1 * Z.y;
         ZScaled.z = D1 * Z.z;
-        VecSubInPlace3(&Up, &ZScaled);
+        Up -= ZScaled;
         BankNormalizeOrZero(Up);
         Vector Cross;
         VecCross3(&Cross, &Up, &Z);
@@ -117,8 +117,8 @@ void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& F
         // FUN_062e0480; NaN keeps. Negate both, then recompute Up.
         if (BankDot(Right, MatrixColumn0(Reference)) < 0.0)
         {
-            VecScaleInPlace3(&Right, -1.0f);
-            VecScaleInPlace3(&Up, -1.0f);
+            Right *= -1.0f;
+            Up *= -1.0f;
             VecCross3(&Cross, &Z, &Right);
             VecNormalize3(&Cross, &Up);
         }
@@ -129,7 +129,7 @@ void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& F
         ZScaled.x = D0 * Z.x;
         ZScaled.y = D0 * Z.y;
         ZScaled.z = D0 * Z.z;
-        VecSubInPlace3(&Right, &ZScaled);
+        Right -= ZScaled;
         Vector Normalized;
         VecNormalize3(&Right, &Normalized);
         Right = Normalized;
@@ -139,8 +139,8 @@ void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& F
         // FUN_062e04a0; negate both, no recompute.
         if (BankDot(Up, MatrixColumn1(Reference)) < 0.0)
         {
-            VecScaleInPlace3(&Right, -1.0f);
-            VecScaleInPlace3(&Up, -1.0f);
+            Right *= -1.0f;
+            Up *= -1.0f;
         }
     }
 
@@ -169,7 +169,7 @@ bool BuildPerpendicularFrame(Vector const& Direction, Matrix* OutFrame, float Do
                                         (double)(NegDir.y) * NegDir.y) +
                                        (double)(NegDir.z) * NegDir.z);
     if (NegDirLen > (double)(0.01f))
-        VecNormalizeInPlaceByLength3(&NegDir, (float)(NegDirLen));
+        NegDir /= (float)(NegDirLen);
     else
         NegDir = Vector{ 0.0f, 0.0f, 0.0f };
 
@@ -200,7 +200,7 @@ bool BuildPerpendicularFrame(Vector const& Direction, Matrix* OutFrame, float Do
                                        (double)(Right.y) * Right.y) +
                                       (double)(Right.x) * Right.x);
     if (RightLen > (double)(0.01f))
-        VecNormalizeInPlaceByLength3(&Right, (float)(RightLen));
+        Right /= (float)(RightLen);
     else
         Right = Vector{ 0.0f, 0.0f, 0.0f };
 
@@ -575,7 +575,7 @@ namespace
         double const Length = std::sqrt(((double)(V.x) * V.x + (double)(V.y) * V.y) +
                                         (double)(V.z) * V.z);
         if (Length > (double)(0.01f))
-            VecNormalizeInPlaceByLength3(&V, (float)(Length));
+            V /= (float)(Length);
         else
             V = Vector{ 0.0f, 0.0f, 0.0f };
     }

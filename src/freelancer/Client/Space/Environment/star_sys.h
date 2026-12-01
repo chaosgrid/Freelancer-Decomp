@@ -74,6 +74,9 @@ struct FStarSphereBackground
 
     FStarSphereBackground();  // FUN_00552b80
     ~FStarSphereBackground(); // FUN_00552c70
+
+    // FUN_00552ea0 -- load the layers the desired quality needs, then draw them.
+    void Render(FSpaceCamera* Camera);
 };
 
 extern FStarSphereBackground G_StarSphereBackground; // DAT_00679900

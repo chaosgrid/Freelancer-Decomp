@@ -933,7 +933,7 @@ namespace
             if (Companion->Effect != nullptr)
             {
                 Companion->Effect->EffectFlags = static_cast<unsigned char>(Companion->Effect->EffectFlags | 1u);
-                EffectTypeListLink(Companion->Effect);
+                Companion->Effect->LinkToTypeList();
             }
             Node = Node->Next;
         }
@@ -1424,7 +1424,7 @@ namespace
             if (Info->VisibilityOffscreen == 0 && UpdateOk == 0)
             {
                 // The inlined FUN_004f7af0 link.
-                EffectTypeListLink(Effect);
+                E->LinkToTypeList();
                 static_cast<FEffectBase*>(Effect)->FreezeToWorld();
                 E->EffectFlags = static_cast<unsigned char>(E->EffectFlags | 2u);
             }

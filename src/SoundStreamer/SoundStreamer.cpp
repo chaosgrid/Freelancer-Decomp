@@ -120,11 +120,11 @@ namespace
 
     DWORD WINAPI WorkerThreadProc(LPVOID Param)
     {
-        FSoundStreamer* This = static_cast<FSoundStreamer*>(Param);
+        FSoundStreamer* streamer = static_cast<FSoundStreamer*>(Param);
         const HRESULT Hr = CoInitialize(nullptr);
         if (Hr != S_OK && Hr != S_FALSE)
             return 0;
-        const unsigned long Result = This->PumpStreams();
+        const unsigned long Result = streamer->PumpStreams();
         CoUninitialize();
         return Result;
     }

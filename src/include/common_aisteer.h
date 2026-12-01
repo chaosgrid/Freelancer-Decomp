@@ -606,7 +606,7 @@ double GetSignedRadialClearanceToPoint(FAiTarget* Elem, Vector const& Point); //
 //   1. dot(RefForward, TargetForward) > 0.0f -- the two objects' facings
 //      point into the same half-space. Retail builds each forward vector as
 //      MatrixColumn2 of the object's own get_transform (slot +0x0C) and runs
-//      it through VecNegate3 (0x062c5a70) first; negating both sides leaves
+//      it through Vector::operator- (0x062c5a70) first; negating both sides leaves
 //      the dot product unchanged, so the port skips the two negations.
 //   2. dot(normalize(TargetPos - RefPos), -RefForward) < CosThreshold, with
 //      the cosine clamped to [-1, +1]. At the one live call site

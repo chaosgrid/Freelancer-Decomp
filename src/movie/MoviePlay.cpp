@@ -301,7 +301,7 @@ HRESULT STDMETHODCALLTYPE FAuthorizer::GetCert(DWORD Index, BYTE** CertOut)
 }
 
 // FUN_06ac2549. IWMAuthorizer::GetSharedData. RET 0x14.
-// Calls Movie_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30 (MovieCrypto.h).
+// Works through an FMovieFieldHolder (FUN_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30, MovieCrypto.h).
 HRESULT STDMETHODCALLTYPE FAuthorizer::GetSharedData(DWORD CertIndex, const BYTE* SharedData, BYTE* Cert, BYTE** OutShared)
 {
 	if (Cert == nullptr || SharedData == nullptr || OutShared == nullptr)
@@ -309,19 +309,18 @@ HRESULT STDMETHODCALLTYPE FAuthorizer::GetSharedData(DWORD CertIndex, const BYTE
 		return E_POINTER;
 	}
 
-	void* Context;
-	Movie_CreateFieldContext(&Context);
-	long Status = Movie_HresultIfNonZeroLocked((int*)&Context);
+	FMovieFieldHolder Context;
+	long Status = Context.HresultIfNonZeroLocked();
 	if (Status < 0)
 	{
-		Movie_ReleaseFieldContext(&Context);
+		Context.ReleaseFieldContext();
 		return Status;
 	}
 
 	unsigned char* SharedScratch = (unsigned char*)CoTaskMemAlloc(0x10);
 	if (SharedScratch == nullptr)
 	{
-		Movie_ReleaseFieldContext(&Context);
+		Context.ReleaseFieldContext();
 		return E_OUTOFMEMORY;
 	}
 
@@ -333,10 +332,10 @@ HRESULT STDMETHODCALLTYPE FAuthorizer::GetSharedData(DWORD CertIndex, const BYTE
 		if (InnerHr < 0)
 		{
 			CoTaskMemFree(SharedScratch);
-			Movie_ReleaseFieldContext(&Context);
+			Context.ReleaseFieldContext();
 			return InnerHr;
 		}
-		long StepHr = Movie_RecoverFieldLimbsLocked(&Context, (unsigned int*)(GAuthorizerCerts + 0x64), (unsigned int*)InnerOut, (unsigned int*)SharedScratch);
+		long StepHr = Context.RecoverFieldLimbsLocked((unsigned int*)(GAuthorizerCerts + 0x64), (unsigned int*)InnerOut, (unsigned int*)SharedScratch);
 		if (StepHr < 0)
 		{
 			CoTaskMemFree(SharedScratch);
@@ -349,11 +348,11 @@ HRESULT STDMETHODCALLTYPE FAuthorizer::GetSharedData(DWORD CertIndex, const BYTE
 		if (CertIndex >= (unsigned long)GAuthorizerCertCount)
 		{
 			CoTaskMemFree(SharedScratch);
-			Movie_ReleaseFieldContext(&Context);
+			Context.ReleaseFieldContext();
 			return E_INVALIDARG;
 		}
 		const unsigned char* Record = GAuthorizerCerts + 0x64 + CertIndex * 0x78;
-		long StepHr = Movie_RecoverFieldLimbsLocked(&Context, (unsigned int*)Record, (unsigned int*)SharedData, (unsigned int*)SharedScratch);
+		long StepHr = Context.RecoverFieldLimbsLocked((unsigned int*)Record, (unsigned int*)SharedData, (unsigned int*)SharedScratch);
 		if (StepHr < 0)
 		{
 			CoTaskMemFree(SharedScratch);
@@ -363,27 +362,27 @@ HRESULT STDMETHODCALLTYPE FAuthorizer::GetSharedData(DWORD CertIndex, const BYTE
 
 	if (SharedScratch == nullptr)
 	{
-		Movie_ReleaseFieldContext(&Context);
+		Context.ReleaseFieldContext();
 		return E_UNEXPECTED;
 	}
 
 	unsigned char* SharedResult = (unsigned char*)CoTaskMemAlloc(0x50);
 	if (SharedResult == nullptr)
 	{
-		Movie_ReleaseFieldContext(&Context);
+		Context.ReleaseFieldContext();
 		return E_OUTOFMEMORY;
 	}
 
-	long StepHr = Movie_MapFieldLimbsLocked(&Context, (unsigned int*)(Cert + 0x30), (unsigned int*)SharedScratch, (unsigned int*)SharedResult);
+	long StepHr = Context.MapFieldLimbsLocked((unsigned int*)(Cert + 0x30), (unsigned int*)SharedScratch, (unsigned int*)SharedResult);
 	if (StepHr < 0)
 	{
-		Movie_ReleaseFieldContext(&Context);
+		Context.ReleaseFieldContext();
 		return E_UNEXPECTED;
 	}
 
 	*OutShared = SharedResult;
 	CoTaskMemFree(SharedScratch);
-	Movie_ReleaseFieldContext(&Context);
+	Context.ReleaseFieldContext();
 	return 0;
 }
 

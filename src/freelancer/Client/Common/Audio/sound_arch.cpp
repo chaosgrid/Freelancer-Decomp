@@ -66,32 +66,47 @@ namespace
         kSoundArchRandomPitch = 0x2000000,     // slot 11 returns a random pitch, set by crv_pitch
         kSoundArchStreamer = 0x4000000,        // slot 9, ini key streamer
         kSoundArch2d = 0x8000000,              // slot 10, ini key is_2d
-        kSoundArchLodResolved = 0x20000000     // ArchResolveLod has run
+        kSoundArchLodResolved = 0x20000000     // ResolveLod has run
     };
 
-    // Archetype::SoundImpl (vtable 0x005ca36c, 15 slots of Archetype::ISound). The slot bodies
-    // are the ArchSlotN functions below; the overrides only forward to them.
+    // Archetype::SoundImpl (vtable 0x005ca36c, 15 slots of Archetype::ISound). Slots 0, 3, 4, 5
+    // and 11 ask slot 12 for the lod link and, when it is another archetype, hand the call on to
+    // that archetype's same slot; both calls go through the table.
     struct FClientSoundArch : Archetype::ISound
     {
         FClientSoundArch();
 
-        int GetSmArchId() override;
-        char const* GetFileName() override;
-        unsigned GetSourceType() override;
-        unsigned char Acquire() override;
-        int Release() override;
-        int GetUseCount() override;
-        int GetAttenuation() override;
-        float GetRangeMin() override;
-        float GetRangeMax() override;
-        unsigned char IsStreamer() override;
-        unsigned char Is2d() override;
-        float GetRandomPitch() override;
-        Archetype::ISound* GetLinked() override;
-        unsigned char IsPitchBendable() override;
-        // LAB_004b5010.
+        int GetSmArchId() override;               // 0  FUN_0042bee0
+        char const* GetFileName() override;       // 1  LAB_0042adc0
+        unsigned GetSourceType() override;        // 2  LAB_0042add0
+        unsigned char Acquire() override;         // 3  FUN_0042b840
+        int Release() override;                   // 4  FUN_0042b8a0
+        int GetUseCount() override;               // 5  FUN_0042b910
+        int GetAttenuation() override;            // 6  LAB_0042ade0
+        float GetRangeMin() override;             // 7  FUN_0042adf0
+        float GetRangeMax() override;             // 8  LAB_0042ae00
+        unsigned char IsStreamer() override;      // 9  LAB_0042ae10
+        unsigned char Is2d() override;            // 10 LAB_0042ae20
+        float GetRandomPitch() override;          // 11 LAB_0042bf10
+        Archetype::ISound* GetLinked() override;  // 12 FUN_0042bf70
+        unsigned char IsPitchBendable() override; // 13 LAB_0042ae30
+        // 14 LAB_004b5010.
         int GetPriority() override { return 0; }
 
+        // FUN_0042bf90.
+        void ResolveLod(int Lod);
+        // FUN_0042bc70.
+        bool Redefine(FClientSoundArch* Src, bool bForce);
+        // FUN_0042b940.
+        bool ParseValue(INI_Reader& Reader);
+
+    private:
+        // The field copy of both arms of FUN_0042bc70 (inlined there).
+        void CopyFields(FClientSoundArch* Src);
+        // The `type =` table walk of FUN_0042b940 (inlined there).
+        bool ParseType(char const* Value);
+
+    public:
         unsigned NicknameId;
         char* File;
         int SmArchId;
@@ -229,6 +244,12 @@ namespace
             return IsFinished() == 0 ? 1u : 0u;
         }
 
+        // The stop path once the source is known to be playing (inlined in FUN_004293e0,
+        // FUN_004290a0, FUN_00429140 and FUN_0042a0c0).
+        void StopLinked();
+        // FUN_00429140 -- the Sound::Source destructor body every slot 41 runs.
+        void Teardown();
+
         int Type;                     // +0x04  category (0 sfx, 1 interface, 2/5 voice, 3 music, 4 ambient)
         int PauseTick;                // +0x08  0 = running; slot 26 stores the tick, slot 27 clears
         unsigned char Flags;          // +0x0C  1 loop, 2 cockpit, 4 SoundManager-played, 8 started, 0x10 tick latched
@@ -311,6 +332,11 @@ namespace
         void* __thiscall ScalarDeletingDestructor(unsigned char bDelete) override;
         unsigned char __thiscall Update(const Vector* Listener, float DeltaSeconds) override;
 
+        // FUN_0042a420 -- the stream's volume from the dB terms.
+        void ApplyVolume();
+        // FUN_0042a2a0 -- start Arch on the open stream at Offset.
+        unsigned char Restart(Archetype::ISound* Arch, int Offset);
+
         void* StreamHandle;     // +0x30  IStreamer2 handle (0 / -1 = none)
         float FadeTargetDb;     // +0x34  the dB the fade runs to
         float FadeTime;         // +0x38  seconds left of the fade, -1 = no fade
@@ -371,6 +397,9 @@ namespace
             return IsFinished() == 0 ? 1u : 0u;
         }
 
+        // The cone gate of the cone getters (inlined in each).
+        bool HasCone() const;
+
         float Spatial[12]; // +0x30..+0x5c: pos [0..2], cone direction [3..5] (1.0 at [5]),
                            // velocity [6..8], cone inner [9], outer [10] (360), outside volume [11]
         int Source3dId;    // +0x60  attached engine instance, -1 = free
@@ -416,127 +445,11 @@ namespace
     // DAT_005ca16c / DAT_005ca210 — the silence floor every dB path clamps to.
     static const float kSilenceDb = -96.f;
 
-    FClientSoundArch* ArchFrom(void* Arch);
-    FClientSoundArch* ArchGetLinked(FClientSoundArch* Arch);
-    unsigned char ArchAcquire(FClientSoundArch* Arch);
-    int ArchReleaseWav(FClientSoundArch* Arch);
-    unsigned char SourceStart(FSoundSource* Source, Archetype::ISound* Arch, int Extra);
-    void SourceStopLinked(FSoundSource* Source);
-    void SourceStopBody(FSoundSource* Source);
-    void SourceTeardown(FSoundSource* Source);
-    void SourceMarkStarted(FSoundSource* Source);
-    unsigned char SourceIsFinished(FSoundSource* Source);
-    void StreamedApplyVolume(FStreamedSource* Source);
-    unsigned char StreamedRestart(FStreamedSource* Source, Archetype::ISound* Arch, int Offset);
     void ReleaseComponent(void* Component);
 
     // s_E:\FL\Scratch\Source\Client\cmn\Sound.cpp (0x005c9ec8) and ...\Sound.h (0x005ca108).
     char const kSoundCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Sound.cpp";
     char const kSoundH[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Sound.h";
-
-    char const* DACOM_API ArchSlot1File(void* This)
-    {
-        // LAB_0042adc0.
-        return ArchFrom(This)->File;
-    }
-
-    unsigned DACOM_API ArchSlot2Type(void* This)
-    {
-        // LAB_0042add0.
-        return (ArchFrom(This)->Flags >> 16) & 0xfu;
-    }
-
-    unsigned char DACOM_API ArchSlot3Acquire(void* This)
-    {
-        return ArchAcquire(ArchFrom(This));
-    }
-
-    int DACOM_API ArchSlot4Release(void* This)
-    {
-        return ArchReleaseWav(ArchFrom(This));
-    }
-
-    int DACOM_API ArchSlot5UseCount(void* This)
-    {
-        // FUN_0042b910: own count when slot 12 is this, the link's slot 5 when linked, else the
-        // signed word at +0x28.
-        FClientSoundArch* Arch = ArchFrom(This);
-        FClientSoundArch* Linked = ArchGetLinked(Arch);
-        if (Linked == Arch)
-            return static_cast<short>(Arch->UseCount);
-        if (Arch->Linked != nullptr)
-            return ArchSlot5UseCount(Arch->Linked);
-        return static_cast<short>(Arch->UnlinkedUseCount);
-    }
-
-    int DACOM_API ArchSlot6Attenuation(void* This)
-    {
-        // LAB_0042ade0: signed byte.
-        return static_cast<signed char>(ArchFrom(This)->Flags & 0xffu);
-    }
-
-    float DACOM_API ArchSlot7RangeMin(void* This)
-    {
-        // LAB_0042adf0.
-        return ArchFrom(This)->RangeMin;
-    }
-
-    float DACOM_API ArchSlot8RangeMax(void* This)
-    {
-        // LAB_0042ae00.
-        return ArchFrom(This)->RangeMax;
-    }
-
-    unsigned char DACOM_API ArchSlot9Streamer(void* This)
-    {
-        // LAB_0042ae10.
-        return static_cast<unsigned char>((ArchFrom(This)->Flags >> 26) & 1u);
-    }
-
-    unsigned char DACOM_API ArchSlot10Is2d(void* This)
-    {
-        // LAB_0042ae20.
-        return static_cast<unsigned char>((ArchFrom(This)->Flags >> 27) & 1u);
-    }
-
-    // LAB_0042bf10 — arch slot 11 is not a range but a *random pitch* offset: when flag
-    // 0x2000000 is set and the pitch byte (Flags >> 8) is positive, retail returns
-    // rand() % (2N+1) - N. Lod-linked archetypes delegate to the linked archetype.
-    float DACOM_API ArchSlot11RandomPitch(void* This)
-    {
-        // The pitch byte +0x19 is signed; the modulo is signed IDIV.
-        FClientSoundArch* Arch = ArchFrom(This);
-        if (ArchGetLinked(Arch) != Arch)
-        {
-            if (Arch->Linked == nullptr)
-                return 0.f;
-            return ArchSlot11RandomPitch(Arch->Linked);
-        }
-        if ((Arch->Flags & kSoundArchRandomPitch) == 0)
-            return 0.f;
-        int const PitchRange = static_cast<signed char>((Arch->Flags >> 8) & 0xffu);
-        if (PitchRange <= 0)
-            return 0.f;
-        return static_cast<float>(rand() % (2 * PitchRange + 1) - PitchRange);
-    }
-
-    unsigned char DACOM_API ArchSlot13PitchBendable(void* This)
-    {
-        // LAB_0042ae30.
-        return static_cast<unsigned char>((ArchFrom(This)->Flags >> 24) & 1u);
-    }
-
-    int DACOM_API ArchSlot0SmArchId(void* This)
-    {
-        // FUN_0042bee0.
-        FClientSoundArch* Arch = ArchFrom(This);
-        FClientSoundArch* Linked = ArchGetLinked(Arch);
-        if (Linked == Arch)
-            return Arch->SmArchId;
-        if (Arch->Linked != nullptr)
-            return ArchSlot0SmArchId(Arch->Linked);
-        return -1;
-    }
 
     // FUN_0042b030's field defaults.
     FClientSoundArch::FClientSoundArch()
@@ -549,20 +462,94 @@ namespace
         Nickname[0] = '\0';
     }
 
-    int FClientSoundArch::GetSmArchId() { return ArchSlot0SmArchId(this); }
-    char const* FClientSoundArch::GetFileName() { return ArchSlot1File(this); }
-    unsigned FClientSoundArch::GetSourceType() { return ArchSlot2Type(this); }
-    unsigned char FClientSoundArch::Acquire() { return ArchSlot3Acquire(this); }
-    int FClientSoundArch::Release() { return ArchSlot4Release(this); }
-    int FClientSoundArch::GetUseCount() { return ArchSlot5UseCount(this); }
-    int FClientSoundArch::GetAttenuation() { return ArchSlot6Attenuation(this); }
-    float FClientSoundArch::GetRangeMin() { return ArchSlot7RangeMin(this); }
-    float FClientSoundArch::GetRangeMax() { return ArchSlot8RangeMax(this); }
-    unsigned char FClientSoundArch::IsStreamer() { return ArchSlot9Streamer(this); }
-    unsigned char FClientSoundArch::Is2d() { return ArchSlot10Is2d(this); }
-    float FClientSoundArch::GetRandomPitch() { return ArchSlot11RandomPitch(this); }
-    Archetype::ISound* FClientSoundArch::GetLinked() { return ArchGetLinked(this); }
-    unsigned char FClientSoundArch::IsPitchBendable() { return ArchSlot13PitchBendable(this); }
+    int FClientSoundArch::GetSmArchId()
+    {
+        // FUN_0042bee0.
+        if (GetLinked() == this)
+            return SmArchId;
+        if (Linked != nullptr)
+            return Linked->GetSmArchId();
+        return -1;
+    }
+
+    char const* FClientSoundArch::GetFileName()
+    {
+        // LAB_0042adc0.
+        return File;
+    }
+
+    unsigned FClientSoundArch::GetSourceType()
+    {
+        // LAB_0042add0.
+        return (Flags >> 16) & 0xfu;
+    }
+
+    int FClientSoundArch::GetUseCount()
+    {
+        // FUN_0042b910: own count when slot 12 is this, the link's slot 5 when linked, else the
+        // signed word at +0x28.
+        if (GetLinked() == this)
+            return static_cast<short>(UseCount);
+        if (Linked != nullptr)
+            return Linked->GetUseCount();
+        return static_cast<short>(UnlinkedUseCount);
+    }
+
+    int FClientSoundArch::GetAttenuation()
+    {
+        // LAB_0042ade0: signed byte.
+        return static_cast<signed char>(Flags & 0xffu);
+    }
+
+    float FClientSoundArch::GetRangeMin()
+    {
+        // LAB_0042adf0.
+        return RangeMin;
+    }
+
+    float FClientSoundArch::GetRangeMax()
+    {
+        // LAB_0042ae00.
+        return RangeMax;
+    }
+
+    unsigned char FClientSoundArch::IsStreamer()
+    {
+        // LAB_0042ae10.
+        return static_cast<unsigned char>((Flags >> 26) & 1u);
+    }
+
+    unsigned char FClientSoundArch::Is2d()
+    {
+        // LAB_0042ae20.
+        return static_cast<unsigned char>((Flags >> 27) & 1u);
+    }
+
+    // LAB_0042bf10 — arch slot 11 is not a range but a *random pitch* offset: when flag
+    // 0x2000000 is set and the pitch byte (Flags >> 8) is positive, retail returns
+    // rand() % (2N+1) - N. Lod-linked archetypes delegate to the linked archetype.
+    float FClientSoundArch::GetRandomPitch()
+    {
+        // The pitch byte +0x19 is signed; the modulo is signed IDIV.
+        if (GetLinked() != this)
+        {
+            if (Linked == nullptr)
+                return 0.f;
+            return Linked->GetRandomPitch();
+        }
+        if ((Flags & kSoundArchRandomPitch) == 0)
+            return 0.f;
+        int const PitchRange = static_cast<signed char>((Flags >> 8) & 0xffu);
+        if (PitchRange <= 0)
+            return 0.f;
+        return static_cast<float>(rand() % (2 * PitchRange + 1) - PitchRange);
+    }
+
+    unsigned char FClientSoundArch::IsPitchBendable()
+    {
+        // LAB_0042ae30.
+        return static_cast<unsigned char>((Flags >> 24) & 1u);
+    }
 
     // FUN_00429950 — extra attenuation from the current audio mode (DAT_00667cac). Flag 2 on
     // the source marks it as belonging to the cockpit/interior mix.
@@ -647,8 +634,6 @@ namespace
         return static_cast<unsigned long>(RefCount);
     }
 
-    void SourceTeardown(FSoundSource* Source);
-
     unsigned long DACOM_API FSoundSource::Release()
     {
         // FUN_00429c70 -- no floor; at exactly zero, slot 41 (the scalar deleting destructor;
@@ -662,15 +647,8 @@ namespace
         return static_cast<unsigned long>(Remaining);
     }
 
-    // FUN_004298b0 / FUN_004298f0 -- slots 3 and 4. Retail's slot 4 calls slot 3 and then
-    // hands back this+0x14, the tick the sound started on (ISoundManager::OneShotAlreadyExpired
-    // reads it).
-    unsigned long DACOM_API FSoundSource::MarkStarted()
-    {
-        SourceMarkStarted(this);
-        return 0;
-    }
-
+    // FUN_004298f0 -- slot 4. Retail's slot 4 calls slot 3 and then hands back this+0x14, the
+    // tick the sound started on (ISoundManager::OneShotAlreadyExpired reads it).
     unsigned long DACOM_API FSoundSource::GetStartTick()
     {
         if ((Flags & kSourceTickLatched) == 0)
@@ -885,9 +863,9 @@ namespace
 
     // The cone gate every Source3D cone getter opens with: a cone is "set" when inner > 0 or
     // outer < 360.0f (DAT_005ca23c), both ordered compares (a NaN fails its test).
-    bool SourceHasCone(FSpatialSource const* This)
+    bool FSpatialSource::HasCone() const
     {
-        return This->Spatial[9] > 0.f || This->Spatial[10] < 360.f;
+        return Spatial[9] > 0.f || Spatial[10] < 360.f;
     }
 
     // FUN_00429ec0 — slot 15. Retail ftol()s both angles into ints. No test of the out
@@ -895,7 +873,7 @@ namespace
     GENRESULT DACOM_API FSpatialSource::GetConeAngles(unsigned long* Inside,
                                                       unsigned long* Outside)
     {
-        if (!SourceHasCone(this))
+        if (!HasCone())
             return kGrNoValue;
         *Inside = static_cast<unsigned long>(Ftol(Spatial[9]));
         *Outside = static_cast<unsigned long>(Ftol(Spatial[10]));
@@ -907,7 +885,7 @@ namespace
     GENRESULT DACOM_API FSpatialSource::GetConeOrientation(Vector* Out)
     {
         // RET 8. No test of Out, the engine, the orientation or the math engine.
-        if (!SourceHasCone(this))
+        if (!HasCone())
             return kGrNoValue;
         if (Source3dId != -1)
         {
@@ -932,7 +910,7 @@ namespace
     // LAB_00429f20 — slot 17 (RET 8): the cone gate, then +0x5c to *Out; no test of Out.
     GENRESULT DACOM_API FSpatialSource::GetConeOutsideVolume(float* Out)
     {
-        if (!SourceHasCone(this))
+        if (!HasCone())
             return kGrNoValue;
         *Out = Spatial[11];
         return GR_OK;
@@ -1016,23 +994,11 @@ namespace
             Pitch = NewPitch;
     }
 
-    // FUN_004291c0 -- slot 22 of Sound::Source and Sound::Source3D.
-    unsigned char __thiscall FSoundSource::Start(void* ArchArg, int Extra)
-    {
-        return SourceStart(this, static_cast<Archetype::ISound*>(ArchArg), Extra);
-    }
-
     // FUN_0053f330 -- slot 23 of Sound::Source and Sound::Source3D returns 0. Only the streamed
     // class has a second way to start (LAB_0042a210).
     unsigned char __thiscall FSoundSource::AltStart(void* /*ArchArg*/)
     {
         return 0;
-    }
-
-    // FUN_004293e0 -- slot 24.
-    void __thiscall FSoundSource::Stop()
-    {
-        SourceStopBody(this);
     }
 
     void __thiscall FSoundSource::SetStartOffset(int Offset)
@@ -1069,12 +1035,12 @@ namespace
     }
 
     // FUN_004290a0 -- slot 41 of Sound::Source: the destructor body (FUN_00429140's, inlined:
-    // SourceTeardown) always, then with bit 0 the block back to the 0x30 pool DAT_00667a44.
+    // Teardown) always, then with bit 0 the block back to the 0x30 pool DAT_00667a44.
     // Returns this.
     void* __thiscall FSoundSource::ScalarDeletingDestructor(unsigned char bDelete)
     {
         void* const Self = this;
-        SourceTeardown(this);
+        Teardown();
         if ((bDelete & 1) != 0)
             G_SourceHeap.Free(Self);
         return Self;
@@ -1085,7 +1051,7 @@ namespace
     void* __thiscall FSpatialSource::ScalarDeletingDestructor(unsigned char bDelete)
     {
         void* const Self = this;
-        SourceTeardown(this);
+        Teardown();
         if ((bDelete & 1) != 0)
             G_Source3DHeap.Free(Self);
         return Self;
@@ -1097,36 +1063,28 @@ namespace
     void* __thiscall FStreamedSource::ScalarDeletingDestructor(unsigned char bDelete)
     {
         void* const Self = this;
-        SourceTeardown(this);
+        Teardown();
         if ((bDelete & 1) != 0)
             G_StreamedHeap.Free(Self);
         return Self;
     }
 
-
-    // A `void*` archetype at this file's boundary is an Archetype::ISound*. Only paths that can
-    // only ever see a SoundImpl (the [Sound] registry itself) come down to FClientSoundArch.
-    FClientSoundArch* ArchFrom(void* Arch)
-    {
-        return static_cast<FClientSoundArch*>(static_cast<Archetype::ISound*>(Arch));
-    }
-
     // FUN_0042bf90 — resolve this archetype's lod link. Flag 0x20000000 means "already
     // resolved"; retail sets it *first* so the slot 3/4/5 calls below re-enter slot 12 harmlessly.
-    void ArchResolveLod(FClientSoundArch* Arch, int Lod)
+    void FClientSoundArch::ResolveLod(int Lod)
     {
-        // No null test.
-        Arch->Flags |= kSoundArchLodResolved;
-        if (Arch->Linked == nullptr)
-            Arch->Linked = Arch;
+        // No test of `this`.
+        Flags |= kSoundArchLodResolved;
+        if (Linked == nullptr)
+            Linked = this;
 
-        FClientSoundArch* Target = Arch;
+        FClientSoundArch* Target = this;
         // Any Lod above 0 -- no upper bound -- picks the ID_String at this + 0x18 + Lod * 4
         // (lod1 +0x1c, lod2 +0x20).
         if (Lod > 0)
         {
-            unsigned const LodId = Arch->Lod[Lod - 1];
-            if (LodId != 0 && LodId != Arch->NicknameId)
+            unsigned const LodId = this->Lod[Lod - 1];
+            if (LodId != 0 && LodId != NicknameId)
             {
                 if (LodId == G_SoundNoneId)
                 {
@@ -1135,14 +1093,14 @@ namespace
                 else
                 {
                     // FUN_0042ae40's body inlined on the lod id -- LookupClientSoundArch emits
-                    // the same 0x168 miss warning.
+                    // the same 0x168 miss warning. Every registered archetype is a SoundImpl.
                     ID_String LodName;
                     LodName.Id = LodId;
-                    Target = ArchFrom(LookupClientSoundArch(&LodName));
+                    Target = static_cast<FClientSoundArch*>(LookupClientSoundArch(&LodName));
                     if (Target == nullptr)
                     {
                         ID_String ArchName;
-                        ArchName.Id = Arch->NicknameId;
+                        ArchName.Id = NicknameId;
                         FDUMP(kFdumpError,
                               "%s(%d) : *** ERROR: [Sound] %s. Specified 'lod%d = %s' not found."
                               "  Sound won't play.",
@@ -1153,27 +1111,27 @@ namespace
             }
         }
 
-        if (Target == Arch->Linked)
+        if (Target == Linked)
             return;
 
         // Move the outstanding wav references from the old link to the new one.
-        int const Uses = ArchSlot5UseCount(Arch);
+        int const Uses = GetUseCount();
         for (int Index = 0; Index < Uses; ++Index)
         {
-            ArchReleaseWav(Arch);
+            Release();
             if (Target != nullptr)
-                ArchAcquire(Target);
+                Target->Acquire();
         }
-        Arch->Linked = Target;
+        Linked = Target;
     }
 
     // FUN_0042bf70 — arch slot 12: resolve the lod once, then hand back the link.
-    FClientSoundArch* ArchGetLinked(FClientSoundArch* Arch)
+    Archetype::ISound* FClientSoundArch::GetLinked()
     {
-        // No null test.
-        if ((Arch->Flags & kSoundArchLodResolved) == 0)
-            ArchResolveLod(Arch, G_SoundLod);
-        return Arch->Linked;
+        // No test of `this`.
+        if ((Flags & kSoundArchLodResolved) == 0)
+            ResolveLod(G_SoundLod);
+        return Linked;
     }
 
     // The power-ratio fade step shared by the ducking fade of FUN_00428040 and the streamed fade
@@ -1198,11 +1156,11 @@ namespace
     // (SoundManager slot 35) -> 0. Otherwise the archetype's slot 8, and when slot 10 hands out
     // a pitch, that pitch clamped to [-100, 100] (DAT_005ca234 / DAT_005ca230) divides it by
     // pow(2.0, pitch * 0.01f) -- the length loaded as an unsigned qword --, truncated by ftol. The archetype reference is released on every path.
-    unsigned long SourceDurationMs(FSoundSource* Source)
+    unsigned long __thiscall FSoundSource::GetDurationMs()
     {
-        if (Source->Arch == nullptr)
+        if (Arch == nullptr)
             return 0;
-        int const ArchId = Source->Arch->GetSmArchId();
+        int const ArchId = Arch->GetSmArchId();
         if (ArchId == -1)
             return 0;
 
@@ -1213,7 +1171,7 @@ namespace
         unsigned long Result = Archetype->GetDurationMs();
 
         float Pitch = 0.f;
-        if (Source->GetPitch(&Pitch) == GR_OK)
+        if (GetPitch(&Pitch) == GR_OK)
         {
             if (Pitch < -100.f)
                 Pitch = -100.f;
@@ -1227,55 +1185,46 @@ namespace
         return Result;
     }
 
-    unsigned long __thiscall FSoundSource::GetDurationMs()
-    {
-        return SourceDurationMs(this);
-    }
-
     // FUN_00429840 (slot 29, bare RET): looping -> not finished. No archetype, or no
     // SoundManager for a SoundManager-played source (flag 4) -> finished. Not started (flag 8)
     // or not SoundManager-played -> not finished. SoundManager id -1 -> finished. Otherwise
     // finished once start tick + slot 30 is below the SoundManager clock (slot 44, unsigned).
-    unsigned char SourceIsFinished(FSoundSource* Source)
+    unsigned char __thiscall FSoundSource::IsFinished()
     {
-        if ((Source->Flags & kSourceLoop) != 0)
+        if ((Flags & kSourceLoop) != 0)
             return 0;
-        if (Source->Arch != nullptr && (DALib::g_Sound != nullptr || (Source->Flags & kSourcePlayed) == 0))
+        if (Arch != nullptr && (DALib::g_Sound != nullptr || (Flags & kSourcePlayed) == 0))
         {
-            if ((Source->Flags & kSourceStarted) == 0)
+            if ((Flags & kSourceStarted) == 0)
                 return 0;
-            if ((Source->Flags & kSourcePlayed) == 0)
+            if ((Flags & kSourcePlayed) == 0)
                 return 0;
-            if (Source->Arch->GetSmArchId() != -1)
+            if (Arch->GetSmArchId() != -1)
             {
                 unsigned const Now = DALib::g_Sound->GetTickCountSlot();
-                unsigned const Duration = Source->GetDurationMs();
-                unsigned const End = static_cast<unsigned>(Source->StartTick) + Duration;
+                unsigned const Duration = GetDurationMs();
+                unsigned const End = static_cast<unsigned>(StartTick) + Duration;
                 return End < Now ? 1u : 0u;
             }
         }
         return 1;
     }
 
-    unsigned char __thiscall FSoundSource::IsFinished()
-    {
-        return SourceIsFinished(this);
-    }
-
     // FUN_004298b0 (slot 3, RET 4) — latch the start tick once, then mark the source started.
     // Under flag 4 without 0x10 the tick becomes clock - tick (clock alone for a zero tick,
     // the same value); no test of the source or of DALib::g_Sound.
-    void SourceMarkStarted(FSoundSource* Source)
+    unsigned long DACOM_API FSoundSource::MarkStarted()
     {
-        if ((Source->Flags & kSourceStarted) != 0)
-            return;
-        if ((Source->Flags & kSourcePlayed) != 0 && (Source->Flags & kSourceTickLatched) == 0)
+        if ((Flags & kSourceStarted) != 0)
+            return 0;
+        if ((Flags & kSourcePlayed) != 0 && (Flags & kSourceTickLatched) == 0)
         {
             unsigned const Now = DALib::g_Sound->GetTickCountSlot();
-            Source->StartTick = static_cast<int>(Now - static_cast<unsigned>(Source->StartTick));
-            Source->Flags = static_cast<unsigned char>(Source->Flags | kSourceTickLatched);
+            StartTick = static_cast<int>(Now - static_cast<unsigned>(StartTick));
+            Flags = static_cast<unsigned char>(Flags | kSourceTickLatched);
         }
-        Source->Flags = static_cast<unsigned char>(Source->Flags | kSourceStarted);
+        Flags = static_cast<unsigned char>(Flags | kSourceStarted);
+        return 0;
     }
 
     void __thiscall FSoundSource::ComputeMixerScore(const Vector* Listener)
@@ -1397,17 +1346,17 @@ namespace
     // (DAT_005ca31c) -9999, above 0 it is 0, otherwise ftol (NaN takes ftol). Then IStreamer2
     // slot 8 SetVolume with no test of DALib::g_Streamer. Callers: LAB_0042a5d0, LAB_0042a6b0,
     // FUN_0042a2a0.
-    void StreamedApplyVolume(FStreamedSource* Source)
+    void FStreamedSource::ApplyVolume()
     {
-        if (Source->StreamHandle == nullptr)
+        if (StreamHandle == nullptr)
             return;
-        float const SourceDb = Source->AttenuationDb;
-        if (Source->Arch == nullptr)
+        float const SourceDb = AttenuationDb;
+        if (Arch == nullptr)
             return;
-        double const ArchDb = static_cast<double>(Source->Arch->GetAttenuation());
+        double const ArchDb = static_cast<double>(Arch->GetAttenuation());
         double Base = 0.0;
         double ModeDb = 0.0;
-        SourceCategoryDb(Source, &Base, &ModeDb);
+        SourceCategoryDb(this, &Base, &ModeDb);
         double const Sum = ((Base + ModeDb) + ArchDb) + static_cast<double>(SourceDb);
         float const Hundredths = static_cast<float>(Sum * 100.0);
         long Volume = 0;
@@ -1417,7 +1366,7 @@ namespace
             Volume = 0;
         else
             Volume = FtolLow32(Hundredths);
-        DALib::g_Streamer->SetVolume(Source->StreamHandle, Volume);
+        DALib::g_Streamer->SetVolume(StreamHandle, Volume);
     }
 
     // LAB_0042a6b0 (slot 42, RET 8): slot 31 with the listener, then slot 29 -- finished
@@ -1455,7 +1404,7 @@ namespace
             else
                 AttenuationDb = static_cast<float>(Result);
         }
-        StreamedApplyVolume(this);
+        ApplyVolume();
         return 1;
     }
 
@@ -1655,17 +1604,17 @@ namespace
     // archetype is released (its slot 4) and, flag 4 re-tested, SoundManager slot 37 (+0x94)
     // detaches this play key; then the node goes, +0x2c is cleared and the reference the list
     // held is released (vt+8).
-    void SourceStopLinked(FSoundSource* Source)
+    void FSoundSource::StopLinked()
     {
-        if ((Source->Flags & kSourcePlayed) != 0)
+        if ((Flags & kSourcePlayed) != 0)
         {
-            Source->Arch->Release();
-            if ((Source->Flags & kSourcePlayed) != 0)
-                DALib::g_Sound->DetachPlayKey(Source);
+            Arch->Release();
+            if ((Flags & kSourcePlayed) != 0)
+                DALib::g_Sound->DetachPlayKey(this);
         }
-        PlayingListErase(Source->ListNode);
-        Source->ListNode = nullptr;
-        Source->Release();
+        PlayingListErase(ListNode);
+        ListNode = nullptr;
+        Release();
     }
 
     // The Sound::Source destructor body FUN_00429140 (inlined again in FUN_004290a0), shared by
@@ -1675,19 +1624,19 @@ namespace
     // then DAT_00667cbc drops by one. Retail has reinstalled the Sound::Source table first, so
     // the stop body's vt+8 is always FUN_00429c70; every class here shares that Release, and the
     // count is already at zero on this path, so the call only takes it to -1.
-    void SourceTeardown(FSoundSource* Source)
+    void FSoundSource::Teardown()
     {
-        if (Source->ListNode != nullptr)
-            SourceStopLinked(Source);
+        if (ListNode != nullptr)
+            StopLinked();
         --G_AliveSoundSourceCount;
     }
 
     // FUN_004293e0 (slot 24). A Stop on an idle source is a no-op.
-    void SourceStopBody(FSoundSource* Source)
+    void __thiscall FSoundSource::Stop()
     {
-        if (Source->IsActive() == 0)
+        if (IsActive() == 0)
             return;
-        SourceStopLinked(Source);
+        StopLinked();
     }
 
     // The dword right after the vptr of an Archetype::ISound: FClientSoundArch::NicknameId and
@@ -1699,43 +1648,44 @@ namespace
     }
 
     // FUN_004291c0 (slot 22, RET 8).
-    unsigned char SourceStart(FSoundSource* Source, Archetype::ISound* Arch, int Extra)
+    unsigned char __thiscall FSoundSource::Start(void* ArchArg, int Extra)
     {
-        if (Source->IsActive() != 0) // vt+0x14
+        Archetype::ISound* const Arch = static_cast<Archetype::ISound*>(ArchArg);
+        if (IsActive() != 0) // vt+0x14
         {
             // Same archetype already playing: only move the start offset (vt+0x64, slot 25).
-            if (ArchIdentity(Arch) == ArchIdentity(Source->Arch))
+            if (ArchIdentity(Arch) == ArchIdentity(this->Arch))
             {
-                Source->SetStartOffset(Extra);
+                SetStartOffset(Extra);
                 return 1;
             }
             // Different archetype: stop (vt+0x60, slot 24), warn, then start the new one.
-            Source->Stop();
+            Stop();
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: attempted to re-play active sound (%s)",
                   kSoundCpp, 0x557, Arch->GetFileName());
         }
         if (Arch == nullptr)
             return 0;
         Archetype::ISound* const Linked = Arch->GetLinked(); // slot 12
-        Source->Arch = Linked;
+        this->Arch = Linked;
         if (Linked == nullptr)
             return 0;
-        Source->Type = static_cast<int>(Linked->GetSourceType()); // slot 2
-        Source->StartTick = Extra;
-        Source->Flags = static_cast<unsigned char>(Source->Flags & ~(kSourceStarted | kSourceTickLatched));
+        Type = static_cast<int>(Linked->GetSourceType()); // slot 2
+        StartTick = Extra;
+        Flags = static_cast<unsigned char>(Flags & ~(kSourceStarted | kSourceTickLatched));
         // Flag 4 (SoundManager-played) first needs DALib::g_Sound and the archetype's slot 3;
         // either failing answers false before anything is linked.
-        if ((Source->Flags & kSourcePlayed) != 0)
+        if ((Flags & kSourcePlayed) != 0)
         {
             if (DALib::g_Sound == nullptr)
                 return 0;
-            if (Source->Arch->Acquire() == 0)
+            if (this->Arch->Acquire() == 0)
                 return 0;
         }
         // AddRef (vt+4) for the list, then the push_back; +0x2c = the new node. Playing it is
         // the mixer's job (FUN_00428040 hands the ranked sources to SoundManager).
-        Source->AddRef();
-        Source->ListNode = PlayingListPushBack(Source);
+        AddRef();
+        ListNode = PlayingListPushBack(this);
         return 1;
     }
 
@@ -1817,15 +1767,15 @@ namespace
     // (neither 0 nor -1): FUN_004291c0(Arch, Offset) called directly, not through the table; on
     // success FUN_0042a420, StartStream and QueryStatus (zero warns). The answer is only
     // whether +0x30 is a handle.
-    unsigned char StreamedRestart(FStreamedSource* Source, Archetype::ISound* Arch, int Offset)
+    unsigned char FStreamedSource::Restart(Archetype::ISound* Arch, int Offset)
     {
-        if (DALib::g_Streamer != nullptr && IsStreamHandle(Source->StreamHandle))
+        if (DALib::g_Streamer != nullptr && IsStreamHandle(StreamHandle))
         {
-            if (SourceStart(Source, Arch, Offset) != 0)
+            if (FSoundSource::Start(Arch, Offset) != 0)
             {
-                StreamedApplyVolume(Source);
-                DALib::g_Streamer->StartStream(Source->StreamHandle);
-                if (DALib::g_Streamer->QueryStatus(Source->StreamHandle) == 0)
+                ApplyVolume();
+                DALib::g_Streamer->StartStream(StreamHandle);
+                if (DALib::g_Streamer->QueryStatus(StreamHandle) == 0)
                 {
                     FDUMP(kFdumpWarning,
                           "%s(%d) : *** WARNING: Bad streamer status upon starting sound %s",
@@ -1833,7 +1783,7 @@ namespace
                 }
             }
         }
-        return IsStreamHandle(Source->StreamHandle) ? 1u : 0u;
+        return IsStreamHandle(StreamHandle) ? 1u : 0u;
     }
 
     // LAB_0042a1d0 -- slot 22 (RET 8): slot 23 (open the stream), then FUN_0042a2a0.
@@ -1841,7 +1791,7 @@ namespace
     {
         Archetype::ISound* const SoundArch = static_cast<Archetype::ISound*>(ArchArg);
         AltStart(SoundArch);
-        StreamedRestart(this, SoundArch, Extra);
+        Restart(SoundArch, Extra);
         return IsStreamHandle(StreamHandle) ? 1u : 0u;
     }
 
@@ -1876,7 +1826,7 @@ namespace
         FadeTime = -1.f;
         if (IsActive() == 0)
             return;
-        SourceStopLinked(this);
+        StopLinked();
     }
 
     // LAB_00428880 -- slot 25 (RET 4): a streamed source cannot be moved.
@@ -1922,7 +1872,7 @@ namespace
         unsigned long const Status = DALib::g_Streamer->QueryStatus(StreamHandle);
         if (Status == kStreamStatusFinished || Status == kStreamStatusInvalid)
             return 1;
-        return SourceIsFinished(this);
+        return FSoundSource::IsFinished();
     }
 
     // LAB_0042a5d0 -- slot 32 (RET 4): clamped to -96.0 (DAT_005ca210) .. 0.0 (DAT_005c8ba8),
@@ -1937,7 +1887,7 @@ namespace
         AttenuationDb = Value;
         FadeTargetDb = Value;
         FadeTime = 0.f;
-        StreamedApplyVolume(this);
+        ApplyVolume();
     }
 
     // LAB_0042a620 -- slot 33 (RET 4): the pan clamped to [-10000, 10000] (DAT_005ca21c /
@@ -2025,45 +1975,43 @@ namespace
     // voice_profiles.cpp calls it too).
 
     // FUN_0042b840 -- SoundImpl slot 3.
-    unsigned char ArchAcquire(FClientSoundArch* Arch)
+    unsigned char FClientSoundArch::Acquire()
     {
-        FClientSoundArch* Linked = ArchGetLinked(Arch);
-        if (Linked == Arch)
+        if (GetLinked() == this)
         {
-            if (Arch->SmArchId == -1 && DALib::g_Sound != nullptr)
-                Arch->SmArchId = CreateSoundArchWav(Arch, nullptr);
-            ++Arch->UseCount;
-            return Arch->SmArchId != -1 ? 1 : 0;
+            if (SmArchId == -1 && DALib::g_Sound != nullptr)
+                SmArchId = CreateSoundArchWav(this, nullptr);
+            ++UseCount;
+            return SmArchId != -1 ? 1 : 0;
         }
-        if (Arch->Linked != nullptr)
-            return ArchAcquire(Arch->Linked);
+        if (Linked != nullptr)
+            return Linked->Acquire();
         // Lod resolved to NONE: the uses are counted in the +0x28 word.
-        ++Arch->UnlinkedUseCount;
+        ++UnlinkedUseCount;
         return 1;
     }
 
     // FUN_0042b8a0 -- SoundImpl slot 4. Returns the remaining count sign-extended from its word,
     // not a flag.
-    int ArchReleaseWav(FClientSoundArch* Arch)
+    int FClientSoundArch::Release()
     {
-        FClientSoundArch* Linked = ArchGetLinked(Arch);
-        if (Linked == Arch)
+        if (GetLinked() == this)
         {
-            if (Arch->UseCount != 0)
-                --Arch->UseCount;
+            if (UseCount != 0)
+                --UseCount;
             // Signed compare; no test of DALib::g_Sound.
-            if (static_cast<short>(Arch->UseCount) <= 0 && Arch->SmArchId != -1)
+            if (static_cast<short>(UseCount) <= 0 && SmArchId != -1)
             {
-                DALib::g_Sound->DestroyArchetype(Arch->SmArchId);
-                Arch->SmArchId = -1;
+                DALib::g_Sound->DestroyArchetype(SmArchId);
+                SmArchId = -1;
             }
-            return static_cast<short>(Arch->UseCount);
+            return static_cast<short>(UseCount);
         }
-        if (Arch->Linked != nullptr)
-            return ArchReleaseWav(Arch->Linked);
-        if (Arch->UnlinkedUseCount != 0)
-            --Arch->UnlinkedUseCount;
-        return static_cast<short>(Arch->UnlinkedUseCount);
+        if (Linked != nullptr)
+            return Linked->Release();
+        if (UnlinkedUseCount != 0)
+            --UnlinkedUseCount;
+        return static_cast<short>(UnlinkedUseCount);
     }
 
     // The field copy both arms of FUN_0042bc70 share: +0x04 .. +0x14 as dwords, the +0x18 flag word bit-field by
@@ -2071,49 +2019,49 @@ namespace
     // the two words at +0x28 / +0x2a. The port's +0x08 file is a malloc'd copy (retail: a
     // StringAlloc'd CacheString, never freed), so it moves from Src instead of being shared.
     // Nickname is the port's own copy of the nickname text and follows the id.
-    void SoundArchCopyFields(FClientSoundArch* This, FClientSoundArch* Src)
+    void FClientSoundArch::CopyFields(FClientSoundArch* Src)
     {
-        This->NicknameId = Src->NicknameId;
-        if (This->File != Src->File)
+        NicknameId = Src->NicknameId;
+        if (File != Src->File)
         {
-            if (This->File != nullptr)
-                free(This->File);
-            This->File = Src->File;
+            if (File != nullptr)
+                free(File);
+            File = Src->File;
             Src->File = nullptr;
         }
-        This->SmArchId = Src->SmArchId;
-        This->RangeMin = Src->RangeMin;
-        This->RangeMax = Src->RangeMax;
-        This->Flags = (Src->Flags & 0x3fffffffu) | (This->Flags & 0xc0000000u);
-        This->Lod[0] = Src->Lod[0];
-        This->Lod[1] = Src->Lod[1];
-        This->Linked = Src->Linked;
-        This->UnlinkedUseCount = Src->UnlinkedUseCount;
-        This->UseCount = Src->UseCount;
-        memcpy(This->Nickname, Src->Nickname, sizeof(This->Nickname));
+        SmArchId = Src->SmArchId;
+        RangeMin = Src->RangeMin;
+        RangeMax = Src->RangeMax;
+        Flags = (Src->Flags & 0x3fffffffu) | (Flags & 0xc0000000u);
+        Lod[0] = Src->Lod[0];
+        Lod[1] = Src->Lod[1];
+        Linked = Src->Linked;
+        UnlinkedUseCount = Src->UnlinkedUseCount;
+        UseCount = Src->UseCount;
+        memcpy(Nickname, Src->Nickname, sizeof(Nickname));
     }
 
-    // FUN_0042bc70 (thiscall on the registered SoundArch, RET 8) -- redefine it from Src. The
+    // FUN_0042bc70 (RET 8) -- redefine the registered SoundArch from Src. The
     // same file (case-sensitive compare) without bForce keeps the loaded wav. Otherwise the
     // outstanding uses are released, everything is copied, and the same number of uses is
     // taken again. Always true.
-    bool SoundArchRedefine(FClientSoundArch* This, FClientSoundArch* Src, bool bForce)
+    bool FClientSoundArch::Redefine(FClientSoundArch* Src, bool bForce)
     {
-        char const* const ThisFile = This->File != nullptr ? This->File : "";
+        char const* const ThisFile = File != nullptr ? File : "";
         char const* const SrcFile = Src->File != nullptr ? Src->File : "";
         if (!bForce && strcmp(ThisFile, SrcFile) == 0)
         {
-            int const KeepSmArchId = This->SmArchId;
-            SoundArchCopyFields(This, Src);
-            This->SmArchId = KeepSmArchId;
+            int const KeepSmArchId = SmArchId;
+            CopyFields(Src);
+            SmArchId = KeepSmArchId;
             return true;
         }
-        int const Uses = This->GetUseCount();
+        int const Uses = GetUseCount();
         for (int Index = 0; Index < Uses; ++Index)
-            This->Release();
-        SoundArchCopyFields(This, Src);
+            Release();
+        CopyFields(Src);
         for (int Index = 0; Index < Uses; ++Index)
-            This->Acquire();
+            Acquire();
         return true;
     }
 
@@ -2145,7 +2093,7 @@ namespace
                 }
                 FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Redefining sound '%s'.\n", kSoundArchCpp,
                       0x17a, Id.get_string());
-                SoundArchRedefine(Existing, Arch, bForce);
+                Existing->Redefine(Arch, bForce);
                 return Existing;
             }
         }
@@ -2163,7 +2111,7 @@ namespace
         return Copy;
     }
 
-    bool ParseSoundType(FClientSoundArch* Arch, char const* Value)
+    bool FClientSoundArch::ParseType(char const* Value)
     {
         // Retail table (PTR_s_normal_00610988): id order matches the audio_* category
         // mapping (sfx=0/interface=1/voice=2/music=3/ambient=4) documented above.
@@ -2174,37 +2122,37 @@ namespace
         {
             if (_stricmp(Value, kTypes[Index]) == 0)
             {
-                Arch->Flags = ((kTypeIds[Index] << 16) ^ Arch->Flags) & 0xf0000 ^ Arch->Flags;
+                Flags = ((kTypeIds[Index] << 16) ^ Flags) & 0xf0000 ^ Flags;
                 return true;
             }
         }
         return false;
     }
 
-    bool ParseSoundValue(FClientSoundArch* Arch, INI_Reader& Reader)
+    bool FClientSoundArch::ParseValue(INI_Reader& Reader)
     {
         if (Reader.is_value("file"))
         {
             char const* Path = Reader.get_value_string();
-            if (Arch->File != nullptr)
-                free(Arch->File);
-            Arch->File = Path != nullptr ? _strdup(Path) : nullptr;
+            if (File != nullptr)
+                free(File);
+            File = Path != nullptr ? _strdup(Path) : nullptr;
             return true;
         }
         if (Reader.is_value("attenuation"))
         {
             int const Atten = static_cast<int>(Reader.get_value_float(0));
-            Arch->Flags = (Arch->Flags & 0xffffff00u) | (static_cast<unsigned>(Atten) & 0xffu);
+            Flags = (Flags & 0xffffff00u) | (static_cast<unsigned>(Atten) & 0xffu);
             return true;
         }
         if (Reader.is_value("range"))
         {
-            Arch->RangeMin = Reader.get_value_float(0);
+            RangeMin = Reader.get_value_float(0);
             if (Reader.is_value_empty(1))
                 // _DAT_00610984 = 30.0f.
-                Arch->RangeMax = Arch->RangeMin * 30.f;
+                RangeMax = RangeMin * 30.f;
             else
-                Arch->RangeMax = Reader.get_value_float(1);
+                RangeMax = Reader.get_value_float(1);
             return true;
         }
         if (Reader.is_value("persistent"))
@@ -2212,9 +2160,9 @@ namespace
             // No test of the value pointer.
             char const* Value = Reader.get_value_string();
             if (_stricmp("space", Value) == 0)
-                Arch->Flags = (Arch->Flags & 0xff1fffffu) | kSoundArchPersistSpace;
+                Flags = (Flags & 0xff1fffffu) | kSoundArchPersistSpace;
             else if (_stricmp("gameflow", Value) == 0)
-                Arch->Flags = (Arch->Flags & 0xff2fffffu) | kSoundArchPersistGameflow;
+                Flags = (Flags & 0xff2fffffu) | kSoundArchPersistGameflow;
             else
                 FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: unknown 'persistent' value %s.\n",
                       kSoundArchCpp, 0x2fd, Value);
@@ -2224,7 +2172,7 @@ namespace
         {
             // No test of the value.
             char const* Value = Reader.get_value_string();
-            if (!ParseSoundType(Arch, Value))
+            if (!ParseType(Value))
             {
                 FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: unknown 'type' value %s.\n",
                       kSoundArchCpp, 0x30a, Value);
@@ -2234,29 +2182,29 @@ namespace
         if (Reader.is_value("streamer"))
         {
             unsigned const Bit = Reader.get_value_bool(0) ? 1u : 0u;
-            Arch->Flags = (Bit << 26) ^ (Arch->Flags & ~kSoundArchStreamer);
+            Flags = (Bit << 26) ^ (Flags & ~kSoundArchStreamer);
             return true;
         }
         if (Reader.is_value("is_2d"))
         {
             unsigned const Bit = Reader.get_value_bool(0) ? 1u : 0u;
-            Arch->Flags = (Bit << 27) ^ (Arch->Flags & ~kSoundArch2d);
+            Flags = (Bit << 27) ^ (Flags & ~kSoundArch2d);
             return true;
         }
         if (Reader.is_value("pitch_bendable"))
         {
             unsigned const Bit = Reader.get_value_bool(0) ? 1u : 0u;
-            Arch->Flags = (Bit << 24) ^ (Arch->Flags & ~kSoundArchPitchBendable);
+            Flags = (Bit << 24) ^ (Flags & ~kSoundArchPitchBendable);
             return true;
         }
         if (Reader.is_value("crv_pitch"))
         {
-            Arch->Flags = Arch->Flags | kSoundArchPitchBendable | kSoundArchRandomPitch;
+            Flags = Flags | kSoundArchPitchBendable | kSoundArchRandomPitch;
             // Retail also reads the curve's random-pitch range and stores it in the
-            // Flags byte at bits 8-15 (consumed by ArchSlot11RandomPitch as `Flags >> 8`).
+            // Flags byte at bits 8-15 (consumed by GetRandomPitch as `Flags >> 8`).
             float const Pitch = Reader.get_value_float(0);
             unsigned char const PitchByte = static_cast<unsigned char>(static_cast<int>(Pitch));
-            Arch->Flags = (Arch->Flags & 0xffff00ffu) | (static_cast<unsigned>(PitchByte) << 8);
+            Flags = (Flags & 0xffff00ffu) | (static_cast<unsigned>(PitchByte) << 8);
             return true;
         }
         // "lod1" fills both lod slots, "lod2" only the second.
@@ -2277,7 +2225,7 @@ namespace
         if (LodIndex < 2)
         {
             for (int Fill = LodIndex; Fill < 2; ++Fill)
-                Arch->Lod[Fill] = LodId;
+                Lod[Fill] = LodId;
         }
         return true;
     }
@@ -2368,9 +2316,9 @@ namespace
         {
             // FUN_00527b20 -- the Stop body FUN_004293e0 called directly, the archetype
             // released (no null test), then the Sound::Source destructor FUN_00429140.
-            SourceStopBody(this);
+            FSoundSource::Stop();
             EmitterArch->Release();
-            SourceTeardown(this);
+            Teardown();
             void* const Self = this;
             if ((bDelete & 1) != 0)
                 SoundSourceFree(Self, 0x68u);
@@ -2438,7 +2386,7 @@ namespace
                 ExteriorArch->Release();
             if (InteriorArch != nullptr)
                 InteriorArch->Release();
-            SourceTeardown(this);
+            Teardown();
             void* const Self = this;
             if ((bDelete & 1) != 0)
                 SoundSourceFree(Self, 0x50u);
@@ -2649,7 +2597,7 @@ int LoadClientSoundArchIni(char const* FullPath, bool bForce)
                 }
                 else
                 {
-                    ParseSoundValue(&Scratch, Reader);                          // FUN_0042b940
+                    Scratch.ParseValue(Reader);                                 // FUN_0042b940
                 }
             }
 
@@ -2910,8 +2858,7 @@ unsigned char PlayClientSoundArch(Archetype::ISound* Arch, unsigned* PlayKey, IS
 unsigned char RestartClientStreamedSound(ISoundSource* Handle, Archetype::ISound* Arch, int Offset)
 {
     // FUN_0042a2a0 on a Sound::StreamedSource the Gf script started (FUN_0044f610).
-    return StreamedRestart(static_cast<FStreamedSource*>(Handle),
-                           Arch, Offset);
+    return static_cast<FStreamedSource*>(Handle)->Restart(Arch, Offset);
 }
 
 unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* Arch, unsigned* PlayKey, ISoundSource** OutHandle)
@@ -3379,7 +3326,7 @@ float GetClientSoundArchRandomPitch(Archetype::ISound* Arch)
 unsigned GetClientSoundArchId(Archetype::ISound* Arch)
 {
     // Archetype +0x04, the nickname id. No null test.
-    return ArchFrom(Arch)->NicknameId;
+    return static_cast<FClientSoundArch*>(Arch)->NicknameId;
 }
 
 // FUN_0042ac30 — the `sound_level_of_detail` option callback (LAB_005b4bd0): store the new
@@ -3392,7 +3339,7 @@ void SetClientSoundLod(int Lod)
     G_SoundLod = Lod;
     std::map<unsigned, FClientSoundArch*>::iterator It = G_SoundArchs.begin();
     for (; It != G_SoundArchs.end(); ++It)
-        ArchResolveLod(It->second, G_SoundLod);
+        It->second->ResolveLod(G_SoundLod);
 }
 
 void SetClientSoundSourceCone(ISoundSource* SourcePtr, float InnerAngle, float OuterAngle)

@@ -19,6 +19,7 @@ struct FVisEffectArch;
 struct FSpaceCamera;
 struct FGameLight;   // Common/engine_light.h
 struct ISoundSource; // soundmanager.h
+class FClientGameobj; // Space/client_gameobj.h
 
 // FEffectBase::EffectFlags (+0x08).
 enum EEffectFlag
@@ -76,6 +77,24 @@ struct FEffectBase
     // FUN_004f7ef0 — the world transform (instance × local through
     // DAT_00674f50 when watched and attached, else the local transform) copied into *Out.
     void GetWorldTransform(Transform* Out) const;
+
+    // The object the watcher holds (+0x44 minus 8), or null. Retail spells this inline
+    // everywhere: `[+0x44] == 0 → null; [+0x44] - 8 == 0 → null`.
+    IObjRW* WatchedObject() const;
+
+    // FUN_004f7af0 — link the effect into G_EffectTypeBuckets[EffectTypeId] unless it is linked
+    // (LinkSelf) or dead (EffectFlags bit 1); the link holds a reference (RefCount + 1).
+    // Defined in effect_type_list.cpp.
+    void LinkToTypeList();
+
+    // FUN_004f7d80 — point the owner watcher (+0x44) at Owner's Watchable (Gameobj+8; null
+    // stays null). The compare-then-set_pointer is BaseWatcher::set.
+    void SetOwner(FClientGameobj* Owner);
+
+private:
+    // The body FUN_004f7db0 runs once the index is set and the watcher holds an object;
+    // FUN_004f7bd0 and LAB_004f84d0 carry the same instructions inlined.
+    void BakeInstance();
 };
 static_assert(sizeof(FEffectBase) == 0x6c, "EffectBase through +0x68");
 static_assert(offsetof(FEffectBase, EngineIndex) == 0x40, "EngineIndex");
@@ -122,10 +141,6 @@ void EffectFree(void* Ptr, unsigned Size);
 // release the FLFxMeshFactory DAT_00674cdc, clear G_EffectShapeDB, Shrink both effect Heaps
 // (DAT_00674ccc, DAT_00674cbc).
 void EffectSystemShutdown();
-
-// The object the effect's watcher holds (+0x44 minus 8), or null. Retail spells this inline
-// everywhere: `[+0x44] == 0 → null; [+0x44] - 8 == 0 → null`.
-IObjRW* EffectWatchedObject(FEffectBase const* This);
 
 // FUN_004f7b50 (callers 0x0050c484 and the tractor beam's slot +0x14 LAB_005133f0) — the
 // effect's own slot +8 (world position and radius), the camera's view transform (slot +0x40) applied through I3DMathEngine +0x28

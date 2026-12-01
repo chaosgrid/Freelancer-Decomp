@@ -6,8 +6,8 @@
 
 #pragma once
 
-// Call path: the per-field tick (CliAsteroidTickOne, FUN_005225d0) -> (bHasBillboards,
-// ASTEROID_EXT > 1, [EFFECTS], BillboardNearCamera) -> the ambient pass -> FAsteroidBillboardBlock::Draw.
+// Call path: the per-field tick (FCliAsteroid::Tick, FUN_005225d0) -> (bHasBillboards,
+// ASTEROID_EXT > 1, [EFFECTS], FAsteroidBillboardBlock::NearCamera) -> the ambient pass -> FAsteroidBillboardBlock::Draw.
 //
 // The batch is one static object, DAT_006797d0 (static init LAB_0054dad0 = FUN_0054daf0(0x142),
 // atexit LAB_0054db50 -> FUN_0054db70). It is an immediate-mode writer over
@@ -109,11 +109,3 @@ extern FAsteroidBillboardBatch G_AsteroidBillboardBatch;
 // FUN_0054f800 (cdecl): SetRenderState for each {state, value} pair up to a zero state.
 void BillboardApplyRenderStates(IRenderPipeline* Pipeline, unsigned const* Table);
 
-// FUN_0054f9f0 (thiscall on the billboard block, which is not read): one rock as
-// a single triangle into G_AsteroidBillboardBatch -- base P -/+ A, apex P + B, A and B the
-// rock-size-scaled Right / Up (swapped by bSwapAxes, B negated by bNegateApex), the base
-// vertices in CornerColor with a corner-UV pair picked by the flip bits, the apex in
-// CenterColor at UV (0.5, 0.5), all at the rock's alpha.
-void BillboardEmitRock(FAsteroidBillboardBlock* Bb, FAsteroidBillboardRock* Rock,
-                       Vector const* Right, float const* Up, FColorRGB const* CornerColor,
-                       float const* CenterColor);

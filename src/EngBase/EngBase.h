@@ -172,6 +172,28 @@ struct FDacomFactory : IComponentFactory
     unsigned long DACOM_API Release() override;
 };
 
+// One factory per component, each with its own four-slot table: slots 0-2 FDacomFactory's,
+// slot 3 the component's CreateInstance (defined beside the component it creates).
+struct FEngineFactory : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // LAB_06625380 (EngBaseEngine.cpp)
+};
+
+struct FAnimationFactory : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // FUN_0661a750 (EngBaseAnimComponent.cpp)
+};
+
+struct FHardpointFactory : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // FUN_06627c40 (EngBaseHardPoint.cpp)
+};
+
+struct FChannelArchetypeFactory : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // LAB_0661e800 (EngBaseChannelArch.cpp)
+};
+
 // Nondelegating inner unknowns own the aggregate lifetime.
 struct FAnimationObject;
 struct FHardpointObject;
@@ -419,10 +441,10 @@ struct FEngineObject : IEngine
     GENRESULT DACOM_API GetSearchPath(IDAComponent** Out) override;
     GENRESULT DACOM_API CreateFileSystem(const char* Path, IFileSystem** Out, IComponentFactory* Factory) override;
     ArchetypeIndex DACOM_API CreateCompoundArchetype(FEngineName* Name) override;
-    ArchetypeIndex DACOM_API CreateArchetypeHandle(FEngineName* Name, IFileSystem* FileSystem) override;
+    ArchetypeIndex DACOM_API CreateArchetypeHandle(FEngineName* Name, IFileSystem* FileSystem) override; // LAB_06621150 (+0x30)
     ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex ArchIn, FEngineName* Name) override;
-    unsigned long DACOM_API AddRefHandle(ArchetypeIndex Handle) override;
-    unsigned long DACOM_API ReleaseHandle(ArchetypeIndex Handle) override;
+    unsigned long DACOM_API AddRefHandle(ArchetypeIndex Handle) override;   // LAB_066213b0 (+0x38)
+    unsigned long DACOM_API ReleaseHandle(ArchetypeIndex Handle) override;  // LAB_066213d0 (+0x3C)
     FEngineName* DACOM_API GetArchetypeName(FEngineName* Out, ArchetypeIndex Handle) override;
     ArchetypeIndex DACOM_API FindArchetype(FEngineName* Name) override;
     GENRESULT DACOM_API QueryEngineComponent(ArchetypeIndex Archetype, const char* Iid,
@@ -436,7 +458,7 @@ struct FEngineObject : IEngine
         void* Context) override;
     InstanceIndex DACOM_API CreateInstanceFromName(FEngineName* Name, IFileSystem* FileSystem,
                                              IEngineInstance* Transform) override;
-    InstanceIndex DACOM_API CreateInstance(ArchetypeIndex Handle, IEngineInstance* Transform) override;
+    InstanceIndex DACOM_API CreateInstance(ArchetypeIndex Handle, IEngineInstance* Transform) override; // FUN_06621630 (+0x5C)
     GENRESULT DACOM_API DestroyInstance(InstanceIndex Instance) override;
     ArchetypeIndex DACOM_API GetInstanceArchetype(InstanceIndex Instance) override;
     FEngineName* DACOM_API GetInstanceName(FEngineName* Out, InstanceIndex Instance) override;
@@ -456,10 +478,13 @@ struct FEngineObject : IEngine
     const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex Instance) override;
     void DACOM_API SetInstanceMatrix(InstanceIndex Instance, const Transform* Matrix) override;
     const Transform* DACOM_API GetInstanceTransform(InstanceIndex Instance) override;
-    GENRESULT DACOM_API NoOp41(void* A, void* B) override; // TODO: original operation purpose.
-    float* DACOM_API GetIdentityMatrix(void* Unused) override;
-    GENRESULT DACOM_API NoOp43(void* A, void* B) override; // TODO: original operation purpose.
-    float* DACOM_API GetIdentityMatrix2(void* Unused) override;
+    // 06626ce0 (+0xA4), shared with NoOp43 and the hardpoint's UpdateInstance. TODO: original
+    // operation purpose.
+    GENRESULT DACOM_API NoOp41(void* A, void* B) override;
+    float* DACOM_API GetIdentityMatrix(void* Unused) override;      // LAB_06621c30 (+0xA8)
+    // 06626ce0 (+0xAC). TODO: original operation purpose.
+    GENRESULT DACOM_API NoOp43(void* A, void* B) override;
+    float* DACOM_API GetIdentityMatrix2(void* Unused) override;     // LAB_06621c30 (+0xB0)
     void DACOM_API SetTransformUser(InstanceIndex Instance, unsigned long User) override;
     unsigned long DACOM_API GetTransformUser(InstanceIndex Instance) override;
     unsigned long DACOM_API CreateJoint(InstanceIndex Parent, InstanceIndex Child,
@@ -498,6 +523,19 @@ struct FEngineObject : IEngine
 
     // FUN_06622860 (thiscall). Defined in EngBaseEngine.cpp.
     FEngineInstance* CreateInstanceTree(FArchetypeHandle* Handle, IEngineInstance* Callbacks);
+
+private:
+    // FUN_06621ea0 (thiscall). Defined in EngBaseEngine.cpp.
+    void UpdateInstanceTree(FEngineInstance* Instance, unsigned long Flags, void* Arg);
+
+    // Steps the retail functions named on each definition inline (EngBaseEngine.cpp).
+    void ReplaceSearchPath(IDAComponent* NewPath);
+    void FanoutCreateArchetype(FArchetypeHandle* Handle, IFileSystem* FileSystem);
+    void FanoutDuplicateArchetype(FArchetypeHandle* NewHandle, FArchetypeHandle* OldHandle);
+    void FanoutUpdateInstance(FEngineInstance* Instance, void* Arg);
+    FEngineInstance* CreateLeafInstance(FArchetypeHandle* Handle, IEngineInstance* Callbacks);
+    void InsertRootInstance(FEngineInstance* Instance);
+    void EraseRootInstance(FEngineInstance* Instance);
 };
 
 // Track copies retain the channel and duplicate names; destruction releases them.
@@ -594,14 +632,15 @@ struct FTypedChannel
     explicit FTypedChannel(IChannelOwner* NewOwner); // FUN_0661ad50
     explicit FTypedChannel(struct FChannelArchetypeObject* NewArchetype);    // FUN_0661acf0
 
-    virtual unsigned long Interpolate(float* Out, const float* Left, const float* Right, double Alpha);
-    virtual unsigned long BindHeader(const FPlayHeader* Header);
-    virtual unsigned long Apply(const float* Left, const float* Right, double Alpha);
-    virtual unsigned long InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha);
+    // Base table 066294ac.
+    virtual unsigned long Interpolate(float* Out, const float* Left, const float* Right, double Alpha); // LAB_0661b820 (+0x00)
+    virtual unsigned long BindHeader(const FPlayHeader* Header);                                       // FUN_0661af30 (+0x04)
+    virtual unsigned long Apply(const float* Left, const float* Right, double Alpha);                  // LAB_0661b810 (+0x08)
+    virtual unsigned long InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha); // LAB_0661b820 (+0x0C)
     virtual unsigned long SetTime(float Time);
     virtual unsigned long GetType();
     virtual unsigned long CopySampled(float* Out);
-    virtual unsigned long BindMap(unsigned long* Map, void* Bind);
+    virtual unsigned long BindMap(unsigned long* Map, void* Bind);                                     // FUN_0661adc0 (+0x1C)
     virtual unsigned long SetOverlayPos(const Vector* Pos);
     virtual unsigned long SetOverlayExtra(const Matrix* Extra);
     virtual unsigned long AddOverlayPos(const Vector* Delta);
@@ -644,6 +683,24 @@ struct FTypedChannel
     // FUN_0661b120. Defined in EngBaseTypedChannel.cpp.
     unsigned long Collect(float T0, float T1, unsigned long Mode, float* Buf, unsigned long Cap,
                           unsigned long* Count);
+
+    // &typed+0x08: Kind / Sink / SinkContext / Instance read as the 16-byte bind descriptor
+    // (layout checked below the class).
+    FAnimBindOut* BindDesc()
+    {
+        return reinterpret_cast<FAnimBindOut*>(&Kind);
+    }
+
+    // The mixer-map key: Bind (+0x18) read as a signed int, the key FAnimationObject::MixerFindKey
+    // (FUN_06614f70) looks up.
+    long MixerKey() const
+    {
+        return (long)(ptrdiff_t)(Bind);
+    }
+
+private:
+    // FUN_0661acd0 (thiscall), called by both constructors. Defined in EngBaseTypedChannel.cpp.
+    void ResetPlayState();
 };
 
 // Type 1, operator new 0x44, table 066291a4: one float sampled at +0x3C.
@@ -720,6 +777,12 @@ struct FPosQuatTypedChannel : FTypedChannel
     Vector StepDelta;                                // +0x6C (LAB_0661c320)
     Vector AppliedPos;                               // +0x78
     Quaternion AppliedQuat;                          // +0x84
+
+private:
+    // Steps the retail functions inline twice (EngBaseTypedChannel.cpp): one sampling pass of
+    // LAB_0661c320, and the scaled end frame of LAB_0661bd30.
+    void SampleXform(float Time, const float** KeyA, const float** KeyB, float* Alpha, Vector* Xformed);
+    void ScaledFrame(unsigned char bLast, Vector* Out);
 };
 
 // Retail sizes, on the 32-bit target the port builds for.
@@ -734,10 +797,6 @@ static_assert(sizeof(void*) != 4 || sizeof(FPosQuatTypedChannel) == 0x94, "type-
 static_assert(offsetof(FTypedChannel, Instance) - offsetof(FTypedChannel, Kind) == 0xC,
               "bind descriptor is four consecutive dwords");
 static_assert(sizeof(FAnimBindOut) == 0x10, "bind descriptor is 16 bytes");
-inline FAnimBindOut* TypedBindDesc(FTypedChannel* This)
-{
-    return reinterpret_cast<FAnimBindOut*>(&This->Kind);
-}
 
 // Live typed channels keyed by pointer, also shared by playback records.
 using FTypedChannelSet = std::set<FTypedChannel*>;
@@ -952,8 +1011,8 @@ struct FAnimationObject : FAnimation2Facet, IAggregateComponent, FAnimationChann
     unsigned long NextPlaybackId;
     // No retail ABI: retail holds the three trees below in place (VC6 _Tree, 0x14 bytes each).
     // The port holds them through pointers so the object keeps its 0x60 size under every
-    // iterator-debug level; allocated by AnimationFactoryCreateInstance, released by
-    // DestroyAnimationLists.
+    // iterator-debug level; allocated by FAnimationFactory::CreateInstance, released by
+    // DestroyLists.
     // Retail +0x14: the playback map.
     FAnimPlaybackMap* Playbacks;
     unsigned char Pad18[0x10];
@@ -966,7 +1025,7 @@ struct FAnimationObject : FAnimation2Facet, IAggregateComponent, FAnimationChann
     IDAComponent* Controller;    // +0x50: desc +8 (the aggregating outer) or &Inner
     FAnimationInner Inner;       // +0x54
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override; // LAB_0661a980 (+0x00)
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
     void* DACOM_API OpenScript(IFileSystem* FileSystem) override;
@@ -995,8 +1054,8 @@ struct FAnimationObject : FAnimation2Facet, IAggregateComponent, FAnimationChann
     unsigned long DACOM_API GetDurationIfNamed(unsigned long PlaybackId, float* Out) override;
     unsigned long DACOM_API GetNamedDurationOut(void* Script, const char* Name, float* Out) override;
     unsigned long DACOM_API FindObject(unsigned long PlaybackId, void* Query) override;
-    unsigned long DACOM_API MixerWalk(unsigned long PlaybackId, float Time) override;
-    unsigned long DACOM_API MixerWalkAll(float Time) override;
+    unsigned long DACOM_API MixerWalk(unsigned long Key, float Dt) override;  // LAB_06616800 (+0x6C, EngBaseMixer.cpp)
+    unsigned long DACOM_API MixerWalkAll(float Dt) override;                  // LAB_066157f0 (+0x70, EngBaseMixer.cpp)
     void* DACOM_API CreateEmptyScript() override;
     unsigned long DACOM_API AddScriptNames(void* Script, IFileSystem* FileSystem, const char** Names,
                                            int Count) override;
@@ -1018,9 +1077,26 @@ struct FAnimationObject : FAnimation2Facet, IAggregateComponent, FAnimationChann
                                  float TranslationScale) override;
 
     // Mixer maps on the Animation object (EngBaseMixer.cpp).
-    FMixerDescMap* MixerFindKey(long Key);
-    FMixerDescMap* MixerFindOrAddKey(long Key);
-    void MixerDestroyAll();
+    FMixerDescMap* MixerFindKey(long Key);            // FUN_06614f70 (thiscall)
+    FMixerDescMap* MixerFindOrAddKey(long Key);       // FUN_06614e20 (thiscall)
+    void MixerDestroyAll();                           // FUN_06616d90 (+0x3C part)
+    // FUN_066152d0 (thiscall; this is not read).
+    void MixerWalkPlayback(const FAnimBindOut* Desc, FMixerList* List, float Dt);
+    // FUN_06616090 (thiscall).
+    void MixerBlendAttach(FTypedChannel* Typed, float Duration, unsigned long Flags);
+    // FUN_06615ec0 (thiscall).
+    void MixerUnbindTyped(FTypedChannel* Typed);
+
+    // Playbacks and channels (EngBaseAnimComponent.cpp). The facet classes call them, so they
+    // are public.
+    // FUN_06614580 (thiscall).
+    unsigned char FindPlayback(unsigned long Key, FAnimPlayback** Out);
+    // The shared tail IChannel::CreateTyped and CreateFromObject inline.
+    unsigned long BindAndInsertChannel(FTypedChannel* Typed, void* BindA, void* BindB,
+                                       unsigned char bFreeOnRefusal);
+    // The work of the destructor FUN_06616d90 (thiscall): the handle list, the mixer map, the
+    // channel set and the playback map.
+    void DestroyLists();
 };
 
 // Hardpoint and EngineComponent facets share a cache and nondelegating inner unknown.
@@ -1037,9 +1113,9 @@ struct FHardpointObject : IHardpoint, IEngineComponent
     IDAComponent* Controller;    // desc +8 (the aggregating outer) or &Inner
     FHardpointInner Inner;
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override; // FUN_06627f40 (+0x00)
+    unsigned long DACOM_API AddRef() override;                                // FUN_06627f50 (+0x04)
+    unsigned long DACOM_API Release() override;                               // FUN_06627f60 (+0x08)
     unsigned long DACOM_API GetHardpoint(ArchetypeIndex Handle, FHardpointKey const* Key,
                                          void* Out) override;
     unsigned long DACOM_API AddHardpoint(ArchetypeIndex Handle, FHardpointKey const* Key,
@@ -1049,22 +1125,27 @@ struct FHardpointObject : IHardpoint, IEngineComponent
     unsigned long DACOM_API ConnectHardpoints(InstanceIndex InstA, FHardpointKey const* KeyA, InstanceIndex InstB,
                                               FHardpointKey const* KeyB) override;
     char const* DACOM_API FindHardpoint(ArchetypeIndex Handle, unsigned long const* Crc) override;
-    int DACOM_API Initialize() override;
-    int DACOM_API CreateArchetype(ArchetypeIndex Archetype, IFileSystem* FileSystem) override;
-    int DACOM_API DuplicateArchetype(ArchetypeIndex NewArchetype, ArchetypeIndex OldArchetype) override;
-    int DACOM_API DestroyArchetype(ArchetypeIndex Archetype) override;
-    int DACOM_API QueryArchetype(ArchetypeIndex Archetype, const char* Iid, void** Out) override;
-    int DACOM_API CreateInstance(InstanceIndex Instance, ArchetypeIndex Archetype) override;
-    int DACOM_API DestroyInstance(InstanceIndex Instance) override;
-    int DACOM_API UpdateInstance(InstanceIndex Instance, void* Arg) override;
-    int DACOM_API QueryInstance(InstanceIndex Instance, const char* Iid, void** Out) override;
-    int DACOM_API Notify(void* Arg) override;
+    // IEngineComponent @ +4 (this = obj+4 in retail).
+    int DACOM_API Initialize() override;                                                          // LAB_06625e00 (+0x0C)
+    int DACOM_API CreateArchetype(ArchetypeIndex Archetype, IFileSystem* FileSystem) override;     // LAB_06625e60 (+0x10)
+    int DACOM_API DuplicateArchetype(ArchetypeIndex NewArchetype, ArchetypeIndex OldArchetype) override; // LAB_06626b90 (+0x14)
+    int DACOM_API DestroyArchetype(ArchetypeIndex Archetype) override;                            // LAB_06626a30 (+0x18)
+    int DACOM_API QueryArchetype(ArchetypeIndex Archetype, const char* Iid, void** Out) override; // LAB_06626cf0 (+0x1C)
+    int DACOM_API CreateInstance(InstanceIndex Instance, ArchetypeIndex Archetype) override;      // LAB_06626cd0 (+0x20)
+    int DACOM_API DestroyInstance(InstanceIndex Instance) override;                               // 06612160 (+0x24)
+    int DACOM_API UpdateInstance(InstanceIndex Instance, void* Arg) override;                     // 06626ce0 (+0x28)
+    int DACOM_API QueryInstance(InstanceIndex Instance, const char* Iid, void** Out) override;    // LAB_06626cf0 (+0x2C)
+    int DACOM_API Notify(void* Arg) override;                                                     // 06612160 (+0x30)
 
     // FUN_06625c70. Defined in EngBaseHardPoint.cpp.
     void Construct();
 
     // FUN_06625d00 (thiscall). Defined in EngBaseHardPoint.cpp.
     void Destroy();
+
+private:
+    // The cached lookup every IHardpoint / IEngineComponent method inlines (EngBaseHardPoint.cpp).
+    FHardpointMap::iterator Lookup(FArchetypeHandle* Handle);
 };
 
 // ChannelArchetype, operator_new(0x20). LAB_0661d8d0 loads a 0xC-byte Header plus a Frames blob.
@@ -1119,12 +1200,6 @@ struct FChannelArchetypeObject : IChannelArchetype
 
 void EngBaseFdump(int Flags, const char* File, int Line, const char* Kind, const char* Message);
 
-GENRESULT DACOM_API EngineFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out);
-GENRESULT DACOM_API AnimationFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out);
-GENRESULT DACOM_API HardpointFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out);
-GENRESULT DACOM_API ChannelArchetypeFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc,
-                                                         void** Out);
-
 void RegisterEngBaseComponents();
 
 // ---- File-scope helpers shared between the EngBase source files ---------------------------
@@ -1168,8 +1243,6 @@ struct FAnimHandleNode
 GENRESULT MathQuatToMatrix(I3DMathEngine* Math, Matrix* Dst, const Quaternion* A);
 char* FormatFdumpMessage(char* Buffer, const char* Format, ...);
 int DACOM_API EngBaseAggregationHook(void* Desc);
-GENRESULT DACOM_API StubRet8(void* This, void* A);
-GENRESULT DACOM_API StubRetC(void* This, void* A, void* B);
 int FileSystemOpenNode(IFileSystem* FileSystem, const char* Name);
 int FileSystemFindFirst(IFileSystem* FileSystem, const char* Pattern, WIN32_FIND_DATAA* FindData);
 int FileSystemFindNext(IFileSystem* FileSystem, int FindHandle, WIN32_FIND_DATAA* FindData);
@@ -1197,9 +1270,6 @@ void UnregisterAnimHandle(unsigned long Key);
 GENRESULT InnerQueryTable(void* Object, const char* Iid, void** Out,
                           const FInnerIidEntry* Table);
 
-// EngBaseChannelArch.cpp
-unsigned long DACOM_API ChannelArchetypeAddRef(FChannelArchetypeObject* This);
-
 // EngBaseEngine.cpp
 extern FArchetypeHandle* const G_InvalidArchetype;
 void FillFileSystemDesc(FEngBaseFileSystemDesc* Desc, const char* Path, const char* Backend);
@@ -1219,29 +1289,11 @@ I3DMathEngine* Acquire3DMathEngine();
                  // FUN_0661b070
             // FUN_0661b420
 
-// The mixer-map key of a typed channel: typed+0x18 read as a signed int (FUN_06614f70).
-inline long TypedMixerKey(FTypedChannel* This)
-{
-    return (long)(ptrdiff_t)(This->Bind);
-}
-
                              // FUN_06617220
                       // FUN_06617260
                                              // FUN_066172c0
  // FUN_066156f0
 void MixerFreeNode(FMixerNode* Node);                                             // FUN_066281d0
-
-               // FUN_06614f70
-          // FUN_06614e20
-                                // FUN_06616d90 (+0x3C part)
-void MixerWalkPlayback(FAnimationObject* Animation, const FAnimBindOut* Desc, FMixerList* List,
-                       float Dt);                                                 // FUN_066152d0
-void MixerBlendAttach(FAnimationObject* Animation, FTypedChannel* Typed, float Duration,
-                      unsigned long Flags);                                       // FUN_06616090
-void MixerUnbindTyped(FAnimationObject* Animation, FTypedChannel* Typed);         // FUN_06615ec0
-unsigned char MixerHasLeaf(FAnimationObject* Animation, FTypedChannel* Typed);    // FUN_066168f0 tail
-void MixerWalkKey(FAnimationObject* Animation, long Key, float Dt);               // LAB_06616800 body
-void MixerWalkAll(FAnimationObject* Animation, float Dt);                         // LAB_066157f0 body
 
                             // FUN_06612b80
                                  // FUN_06612c60

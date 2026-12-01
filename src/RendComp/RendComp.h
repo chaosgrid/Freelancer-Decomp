@@ -49,29 +49,63 @@ static const unsigned long G_RegisterPriority = 0x80000000;
 static const unsigned long G_HandleFail = 0xFFFFFFFF;
 static const float G_DefaultLodDistance = 1000000.0f;
 
-struct FDacomFactory;
-typedef GENRESULT (DACOM_API* FDacomFactoryCreateFn)(FDacomFactory* This, AGGDESC* Desc, void** Out);
-
-// The 0xC-byte factory every RendComp DllMain registrar allocates: {vptr, RefCount, Name}.
-// Retail gives each factory its own four-slot vtable sharing slots 0-2 (LAB_06c221d0 QI,
-// LAB_06c306b0 AddRef, FUN_06c2a3a0 Release) and differing only in slot 3 CreateInstance --
-// here the Create member, which CreateInstance forwards to.
-struct FDacomFactory final : IComponentFactory
+// The base of the six RendComp factories, 0xC bytes {vptr, RefCount, Name}; the registrars in
+// RendComp.cpp allocate each with operator new(0xC). Every factory has its own four-slot table:
+// slots 0-2 are these three functions in all of them (LAB_06c221d0 QueryInterface, LAB_06c306b0
+// AddRef, FUN_06c2a3a0 Release), slot 3 is the factory's own CreateInstance.
+struct FDacomFactory : IComponentFactory
 {
-    explicit FDacomFactory(FDacomFactoryCreateFn CreateIn)
-        : RefCount(0), Name(nullptr), Create(CreateIn)
-    {
-    }
+    FDacomFactory() : RefCount(0), Name(nullptr) {}
 
     GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override;
 
     unsigned long RefCount;
     const char* Name;
-    FDacomFactoryCreateFn Create;
 };
+
+// Table 06c367e8, registered inline in DllMain FUN_06c34080. CreateInstance in RenderManager.cpp.
+struct CRenderManagerFactory final : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // slot 3, FUN_06c34b90
+};
+
+// Table 06c360b0, registrar FUN_06c21a90. CreateInstance in TriMeshPlugin.cpp.
+struct CTriMeshFactory final : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // slot 3, LAB_06c22210
+};
+
+// Table 06c3629c, registrar FUN_06c2a000. CreateInstance in SphereMeshPlugin.cpp.
+struct CSphereMeshFactory final : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // slot 3, LAB_06c2a3d0
+};
+
+// Table 06c36414, registrar FUN_06c2dae0. CreateInstance in VMeshPlugin.cpp.
+struct CVMeshPluginFactory final : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // slot 3, LAB_06c2db50
+};
+
+// Table 06c364ac, registrar FUN_06c2ecf0. CreateInstance in VMeshLibrary.cpp.
+struct CVMeshLibraryFactory final : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // slot 3, LAB_06c2ed50
+};
+
+// Table 06c36520, registrar FUN_06c2f490. CreateInstance in VMeshWire.cpp.
+struct CVMeshWireFactory final : FDacomFactory
+{
+    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override; // slot 3, LAB_06c2f4e0
+};
+
+static_assert(sizeof(FDacomFactory) == 0xC, "RendComp factory 0xC");
+static_assert(sizeof(CRenderManagerFactory) == 0xC && sizeof(CTriMeshFactory) == 0xC &&
+                  sizeof(CSphereMeshFactory) == 0xC && sizeof(CVMeshPluginFactory) == 0xC &&
+                  sizeof(CVMeshLibraryFactory) == 0xC && sizeof(CVMeshWireFactory) == 0xC,
+              "every RendComp factory is the 0xC base");
 
 // The 0x10 descriptor RenderManager's plugin loader (FUN_06c33a10) hands DACOM CreateInstance
 // for every [RenderManager] name. The VMesh factory
@@ -82,10 +116,6 @@ struct FRenderPluginDesc
     const char* Name;           // +0x04 the [RenderManager] line, cut at the first tab/space/';'
     IDAComponent* Parent;       // +0x08 RenderManager +0x28 (the system container)
     IEngine* Engine;            // +0x0C DAT_06c37d4c
-
-    // The object-building halves of the TriMesh (LAB_06c22210) and SphereMesh (LAB_06c2a3d0)
-    // factories, after PluginFactoryCreate's AGGDESC checks (TriMeshPlugin.cpp, SphereMeshPlugin.cpp).
-    GENRESULT CreateTriMesh(void** Out) const;
 };
 
 static_assert(sizeof(FRenderPluginDesc) == 0x10, "render plugin AGGDESC 0x10");
@@ -261,14 +291,6 @@ bool VMeshFillChannelRecord(const FVmeshDataHeader* Header, unsigned long Vertex
 // FUN_06c2e510 / FUN_06c31730: the 0x70 vertex-source descriptor.
 void VMeshBuildVertexDesc(const FVmeshDataHeader* Header, unsigned long VertexStart,
                           unsigned long VertexCount, FRpVertexSrcDesc* Out);
-
-GENRESULT CreateSphereMeshPlugin(const FRenderPluginDesc* Desc, void** Out);
-
-GENRESULT DACOM_API RenderManagerFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out);
-GENRESULT DACOM_API VMeshLibraryFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out);
-GENRESULT DACOM_API VMeshWireFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out);
-GENRESULT DACOM_API VMeshPluginFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out);
-GENRESULT DACOM_API PluginFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out);
 
 extern IRenderPipeline* G_Pipeline;
 extern IRPDraw* G_Draw;

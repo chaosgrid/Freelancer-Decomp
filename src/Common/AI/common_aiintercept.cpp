@@ -307,13 +307,13 @@ bool IsAlignedAndOutsideHeadingCone(FAiTarget* Elem, IObjInspect const* TargetIf
     if (Target != nullptr)
     {
         Vector const Col2 = MatrixColumn2(Target->get_transform().Rotation);
-        VecNegate3(&Col2, &TargetHeading);
+        TargetHeading = -Col2;
     }
 
     Vector OwnerHeading{ 0.0f, 0.0f, 0.0f };
     {
         Vector const Col2 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-        VecNegate3(&Col2, &OwnerHeading);
+        OwnerHeading = -Col2;
     }
 
     // Rounded once to float.
@@ -348,7 +348,7 @@ bool IsAlignedAndOutsideHeadingCone(FAiTarget* Elem, IObjInspect const* TargetIf
     double const Distance = std::sqrt(((double)Dir.z * Dir.z + (double)Dir.y * Dir.y) + (double)Dir.x * Dir.x);
     if (Distance > 0.01f)
     {
-        VecNormalizeInPlaceByLength3(&Dir, (float)Distance);
+        Dir /= (float)Distance;
     }
     else
     {
@@ -360,7 +360,7 @@ bool IsAlignedAndOutsideHeadingCone(FAiTarget* Elem, IObjInspect const* TargetIf
     if (Target != nullptr)
     {
         Vector const Col2 = MatrixColumn2(Target->get_transform().Rotation);
-        VecNegate3(&Col2, &Heading);
+        Heading = -Col2;
     }
     else
     {
@@ -398,7 +398,7 @@ double GetSignedRadialClearanceToPoint(FAiTarget* Elem, Vector const& Point)
 bool IsTargetCoAlignedAndAhead(FAiTarget* Target, FAiTarget* Reference, float CosThreshold)
 {
     // Dot of the two forward axes, rounded once. Retail negates both first
-    // (VecNegate3); (-a)*(-b) == a*b exactly, so the port drops the negations.
+    // (Vector::operator-); (-a)*(-b) == a*b exactly, so the port drops the negations.
     Vector const RefForward = MatrixColumn2(Reference->Iface->get_transform().Rotation);
     Vector const TargetForward = MatrixColumn2(Target->Iface->get_transform().Rotation);
     float const HeadingDot = (float)DotZyx(RefForward, TargetForward);

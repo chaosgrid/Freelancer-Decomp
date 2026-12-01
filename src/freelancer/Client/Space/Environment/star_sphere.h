@@ -215,6 +215,10 @@ struct FStarSphere
     // FUN_00512620 -- max(glow scale, centre scale or 0) * Radius; the glow is read with no test.
     // Caller: the Solar radius slot FUN_00548110.
     float MaxGlowScale() const;
+
+private:
+    // FUN_00511b90 -- the zone occlusion factor Draw approaches, 0 or 1.
+    float ZoneOcclusionFactor(void* Cam);
 };
 static_assert(offsetof(FStarSphere, SunBody) == 0x14, "SunBody +0x14");
 static_assert(offsetof(FStarSphere, Dt) == 0x60, "Dt +0x60");

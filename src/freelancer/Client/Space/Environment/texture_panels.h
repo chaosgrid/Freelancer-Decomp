@@ -102,6 +102,12 @@ struct FTexturePanels : IPlanetRing
     float Visibility;                     // +0x70  written by Update via slot0
     unsigned char bLoaded;                // +0x74
     unsigned char Pad75[3];
+
+private:
+    // FUN_0050b2d0 -- bind the ring's textures and states; 0 without a shape.
+    int SetupPipeline();
+    // A clouds node at the tail of the +0x68 list (inlined in Load, LAB_0050a240).
+    void PushCloudsNode(FNebulaClouds* Clouds);
 };
 
 static_assert(sizeof(FShapeDB) < 0x18, "ShapeDB leaves room for reserved owner bytes");
@@ -140,5 +146,3 @@ void TexturePanelsApplyDetailAll(float Detail);
 // FUN_00509f30 — slot 5 DrawPanels(camera) on every live TexturePanels (space draw pass).
 void TexturePanelsDrawAll(FSpaceCamera* Camera);
 
-// Nebula vtable slot 7 LAB_005091a0.
-void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera);

@@ -701,33 +701,34 @@ namespace
         return Value;
     }
 
-    // FUN_06ee1000: { IDirectSoundBuffer* +0x00, DSBUFFERDESC +0x04 }.
+    // { IDirectSoundBuffer* +0x00, DSBUFFERDESC +0x04 }. A stack object: the users call
+    // ReleaseBuffer at each exit themselves; there is no destructor.
     struct FDsBufferDescWrapper
     {
+        // FUN_06ee1000.
+        explicit FDsBufferDescWrapper(WAVEFORMATEX* Format)
+        {
+            Buffer = nullptr;
+            memset(&Desc, 0, sizeof(Desc));
+            Desc.dwSize = 0x24;
+            Desc.lpwfxFormat = Format;
+            Desc.dwFlags = DSBCAPS_CTRL3D;
+            Desc.dwBufferBytes = 4;
+        }
+
+        // FUN_06ee7600.
+        void ReleaseBuffer()
+        {
+            if (Buffer != nullptr)
+            {
+                Buffer->Release();
+                Buffer = nullptr;
+            }
+        }
+
         IDirectSoundBuffer* Buffer;
         DSBUFFERDESC Desc;
     };
-
-    FDsBufferDescWrapper* InitDsBufferDescWrapper(FDsBufferDescWrapper* This, WAVEFORMATEX* Format)
-    {
-        This->Buffer = nullptr;
-        memset(&This->Desc, 0, sizeof(This->Desc));
-        This->Desc.dwSize = 0x24;
-        This->Desc.lpwfxFormat = Format;
-        This->Desc.dwFlags = DSBCAPS_CTRL3D;
-        This->Desc.dwBufferBytes = 4;
-        return This;
-    }
-
-    // FUN_06ee7600.
-    void ReleaseDsBufferWrapper(FDsBufferDescWrapper* This)
-    {
-        if (This->Buffer != nullptr)
-        {
-            This->Buffer->Release();
-            This->Buffer = nullptr;
-        }
-    }
 }
 
 FSoundArchetype::FSoundArchetype()
@@ -1272,11 +1273,10 @@ GENRESULT DACOM_API FSoundManager::SetEaxPreview(int Env, float Vol, float Decay
     Format.wBitsPerSample = 0x10;
     Format.cbSize = 0;
 
-    FDsBufferDescWrapper Wrapper;
-    InitDsBufferDescWrapper(&Wrapper, &Format);
+    FDsBufferDescWrapper Wrapper(&Format);
     if (DirectSound->CreateSoundBuffer(&Wrapper.Desc, &Wrapper.Buffer, nullptr) != 0)
     {
-        ReleaseDsBufferWrapper(&Wrapper);
+        Wrapper.ReleaseBuffer();
         return GR_GENERIC;
     }
 
@@ -1284,7 +1284,7 @@ GENRESULT DACOM_API FSoundManager::SetEaxPreview(int Env, float Vol, float Decay
     if (Wrapper.Buffer->QueryInterface(kIidKsPropertySet, reinterpret_cast<void**>(&PropertySet)) !=
         0)
     {
-        ReleaseDsBufferWrapper(&Wrapper);
+        Wrapper.ReleaseBuffer();
         return GR_GENERIC;
     }
 
@@ -1292,7 +1292,7 @@ GENRESULT DACOM_API FSoundManager::SetEaxPreview(int Env, float Vol, float Decay
     if (PropertySet->QuerySupport(kDsPropSetEax20Buffer, 0, &Support) != 0 || (Support & (kKsPropertySupportGet | kKsPropertySupportSet)) == 0)
     {
         PropertySet->Release();
-        ReleaseDsBufferWrapper(&Wrapper);
+        Wrapper.ReleaseBuffer();
         return GR_GENERIC;
     }
 
@@ -1322,7 +1322,7 @@ GENRESULT DACOM_API FSoundManager::SetEaxPreview(int Env, float Vol, float Decay
     Blob.Decay = EaxDecay;
     Blob.Damp = EaxDamp;
     PropertySet->Set(kDsPropSetEax20Buffer, 0, nullptr, 0, &Blob, 0x10);
-    ReleaseDsBufferWrapper(&Wrapper);
+    Wrapper.ReleaseBuffer();
     return GR_OK;
 }
 
@@ -1601,8 +1601,7 @@ GENRESULT DACOM_API FSoundManager::EaxGetPrimary(GUID* Set, unsigned long Prop, 
     Format.wBitsPerSample = 0x10;
     Format.cbSize = 0;
 
-    FDsBufferDescWrapper Wrapper;
-    InitDsBufferDescWrapper(&Wrapper, &Format);
+    FDsBufferDescWrapper Wrapper(&Format);
     DirectSound->CreateSoundBuffer(&Wrapper.Desc, &Wrapper.Buffer, nullptr);
     if (Wrapper.Buffer != nullptr)
     {
@@ -1619,7 +1618,7 @@ GENRESULT DACOM_API FSoundManager::EaxGetPrimary(GUID* Set, unsigned long Prop, 
             PropertySet->Release();
         }
     }
-    ReleaseDsBufferWrapper(&Wrapper);
+    Wrapper.ReleaseBuffer();
     return Result;
 }
 
@@ -1640,8 +1639,7 @@ GENRESULT DACOM_API FSoundManager::EaxSetPrimary(GUID* Set, unsigned long Prop, 
     Format.wBitsPerSample = 0x10;
     Format.cbSize = 0;
 
-    FDsBufferDescWrapper Wrapper;
-    InitDsBufferDescWrapper(&Wrapper, &Format);
+    FDsBufferDescWrapper Wrapper(&Format);
     DirectSound->CreateSoundBuffer(&Wrapper.Desc, &Wrapper.Buffer, nullptr);
     if (Wrapper.Buffer != nullptr)
     {
@@ -1658,7 +1656,7 @@ GENRESULT DACOM_API FSoundManager::EaxSetPrimary(GUID* Set, unsigned long Prop, 
             PropertySet->Release();
         }
     }
-    ReleaseDsBufferWrapper(&Wrapper);
+    Wrapper.ReleaseBuffer();
     return Result;
 }
 

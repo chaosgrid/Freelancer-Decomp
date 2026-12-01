@@ -372,13 +372,13 @@ int DACOM_API FVMeshWire::QueryInstance(InstanceIndex Instance, const char* Iid,
     return QueryArchetype(Archetype, Iid, Out);
 }
 
-// LAB_06c2f4e0 (factory vtable slot 3). Only a 0x18 AGGDESC whose name matches the
+// LAB_06c2f4e0 (factory table 06c36520 slot 3). Only a 0x18 AGGDESC whose name matches the
 // factory's; otherwise *Out = 0, -3. Allocation failure -> *Out = 0, -4. Outer = AGGDESC+8;
 // when set the inner goes to *(AGGDESC+0xC), otherwise the object is its own outer.
-GENRESULT DACOM_API VMeshWireFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out)
+GENRESULT DACOM_API CVMeshWireFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
     FWireAggDesc* Extended = reinterpret_cast<FWireAggDesc*>(Desc);
-    if (Extended->Size != 0x18 || std::strcmp(Extended->Name, This->Name) != 0)
+    if (Extended->Size != 0x18 || std::strcmp(Extended->Name, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

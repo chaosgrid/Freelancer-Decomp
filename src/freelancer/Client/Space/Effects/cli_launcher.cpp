@@ -373,17 +373,6 @@ namespace
         CountRef = CountRef + 1;
         return Node;
     }
-
-    // FUN_004f7d80 (on the particle): point the particle's owner watcher (+0x44) at the
-    // new owner's Watchable (Gameobj+8, null stays null). The compare-then-set_pointer is
-    // BaseWatcher::set.
-    void ParticleEffectSetOwner(FEffectBase* Particle, FClientGameobj* Owner)
-    {
-        Watchable const* const Target =
-            (Owner != nullptr) ? static_cast<Watchable const*>(static_cast<IObjRW*>(Owner))
-                               : nullptr;
-        Particle->Watcher.set(Target);
-    }
 }
 
 void CliEffectListDetachPart(FGameobjEffectListStorage* List, long PartIndex, FClientGameobj* NewOwner)
@@ -439,7 +428,7 @@ void CliEffectListDetachPart(FGameobjEffectListStorage* List, long PartIndex, FC
                 // At the end of NewOwner's list, then the particle's owner watcher.
                 EffectListInsertBefore(&NewOwner->EffectList, NewOwner->EffectList.Head, Companion);
                 if (Particle != nullptr)
-                    ParticleEffectSetOwner(Particle, NewOwner);
+                    Particle->SetOwner(NewOwner);
                 bMoved = true;
             }
         }
@@ -533,10 +522,7 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
                 void* const Mem = EffectAlloc(0x84u);
                 FBeamEffect* Beam = nullptr;
                 if (Mem != nullptr)
-                {
-                    Beam = static_cast<FBeamEffect*>(Mem);
-                    BeamEffectConstruct(Beam, 0);
-                }
+                    Beam = ::new (Mem) FBeamEffect(0);
                 BeamAlloc = Beam;
                 // BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
                 Beam->BeamFlags = static_cast<unsigned char>(

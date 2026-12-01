@@ -64,17 +64,12 @@ namespace
     // death arm (LAB_004f84d0), +0x0c SetIntensity (LAB_004f8c20). Retail calls them
     // virtually; so does the port.
 
-    void DustArmDeath(FParticleEffect* Effect)
-    {
-        Effect->Kill();
-    }
-
     // FUN_0054bdc0
     void ReleaseDustEffect(FParticleEffect** Slot)
     {
         if (*Slot != nullptr)
         {
-            DustArmDeath(*Slot);
+            (*Slot)->Kill();
             (*Slot)->Release(); // FUN_004f7a90
             *Slot = nullptr;
         }
@@ -117,7 +112,7 @@ namespace
         Effect->LocalXform = DustXform;
         Effect->SetIntensity(Intensity);
         Effect->EffectFlags = static_cast<unsigned char>(Effect->EffectFlags | 1);
-        EffectTypeListLink(Effect);
+        Effect->LinkToTypeList();
     }
 }
 
@@ -204,7 +199,7 @@ void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
             G_ZoneDust.Value = Name.Value;
             if (G_FadingDustEffect != nullptr)
             {
-                DustArmDeath(G_FadingDustEffect);
+                G_FadingDustEffect->Kill();
                 G_FadingDustEffect->Release();
             }
             G_FadingDustEffect = G_ZoneDustEffect;
@@ -229,7 +224,7 @@ void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
             }
             else
             {
-                DustArmDeath(G_FadingDustEffect);
+                G_FadingDustEffect->Kill();
                 G_FadingDustEffect->Release();
                 G_FadingDustEffect = nullptr;
             }

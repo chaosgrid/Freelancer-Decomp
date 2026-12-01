@@ -74,48 +74,6 @@ static uint8_t* Approach2StringGrowOnAllocFailure(uint32_t Size, uint32_t* Capac
     return (uint8_t*)MovieOperatorNew(AllocBytes);
 }
 
-// 0x06ac15d0. Continuation after the allocation. EBX = string, ESI = capacity, [EBP+8] = block.
-static void Approach2StringGrowInstall(FApproach2String* This, uint8_t* Block, uint32_t Capacity)
-{
-    uint32_t OldLength = This->Length;
-    if (OldLength != 0)
-    {
-        uint32_t CopyLength = OldLength;
-        if (OldLength > Capacity)
-        {
-            CopyLength = Capacity;
-        }
-        memcpy(Block + 1, This->Ptr, CopyLength);
-    }
-
-    char* OldPtr = This->Ptr;
-    if (OldPtr != nullptr)
-    {
-        uint8_t Ref = (uint8_t)OldPtr[-1];
-        if (Ref == 0 || Ref == 0xFFu)
-        {
-            MovieOperatorDelete(OldPtr - 1);
-        }
-        else
-        {
-            OldPtr[-1] = (char)(Ref - 1u);
-        }
-    }
-
-    This->Length = 0;
-    char* NewPtr = (char*)(Block + 1);
-    This->Ptr = NewPtr;
-    NewPtr[-1] = 0;
-    This->Capacity = Capacity;
-    uint32_t NewLength = Capacity;
-    if (OldLength <= Capacity)
-    {
-        NewLength = OldLength;
-    }
-    This->Length = NewLength;
-    NewPtr[NewLength] = 0;
-}
-
 // 0x06ac1000. WNDPROC of MPMCIParent.
 LRESULT __stdcall Approach2ParentWindowProc(HWND Hwnd, UINT Message, WPARAM WParam, LPARAM LParam)
 {
@@ -161,7 +119,7 @@ void __cdecl Approach2UnregisterParentClass()
 // 0x06ac10d0. Constructor of the 0x20-byte approach-2 player.
 FApproach2Player::FApproach2Player()
 {
-    // Retail quirk: the allocator byte is the high byte of This (read off the
+    // Retail quirk: the allocator byte is the high byte of this (read off the
     // pushed ECX).
     uint8_t Allocator = (uint8_t)((uintptr_t)this >> 24);
     Path.Allocator = Allocator;
@@ -188,41 +146,39 @@ FApproach2Base* FApproach2Player::ScalarDelete(uint8_t Flags)
 // 0x06ac1120. Destroy the MCI child and release the VC6 path.
 void FApproach2Player::Destroy()
 {
-    FApproach2Player* This = this;
-    new (This) FApproach2Player(FApproach2Player::VtableOnly);
-    if (This->ParentWindow != nullptr)
+    new (this) FApproach2Player(FApproach2Player::VtableOnly);
+    if (ParentWindow != nullptr)
     {
-        DestroyWindow(This->MciWindow);
-        This->ParentWindow = nullptr;
-        This->MciWindow = nullptr;
+        DestroyWindow(MciWindow);
+        ParentWindow = nullptr;
+        MciWindow = nullptr;
     }
 
-    char* Text = This->Path.Ptr;
+    char* Text = Path.Ptr;
     if (Text != nullptr)
     {
         uint8_t Ref = (uint8_t)Text[-1];
         if (Ref != 0 && Ref != 0xFFu)
         {
             Text[-1] = (char)(Ref - 1u);
-            This->Path.Ptr = nullptr;
-            This->Path.Length = 0;
-            This->Path.Capacity = 0;
-            new (This) FApproach2Base;
+            Path.Ptr = nullptr;
+            Path.Length = 0;
+            Path.Capacity = 0;
+            new (this) FApproach2Base;
             return;
         }
         MovieOperatorDelete(Text - 1);
     }
 
-    This->Path.Ptr = nullptr;
-    This->Path.Length = 0;
-    This->Path.Capacity = 0;
-    new (This) FApproach2Base;
+    Path.Ptr = nullptr;
+    Path.Length = 0;
+    Path.Capacity = 0;
+    new (this) FApproach2Base;
 }
 
 // 0x06ac1190. Parent window procedure body. WM_CREATE creates the MCI child.
 LRESULT FApproach2Player::HandleParentMessage(UINT Message, WPARAM WParam, LPARAM LParam)
 {
-    FApproach2Player* This = this;
     if (Message > WM_PAINT)
     {
         if (Message == WM_ERASEBKGND)
@@ -233,58 +189,57 @@ LRESULT FApproach2Player::HandleParentMessage(UINT Message, WPARAM WParam, LPARA
         {
             if (LParam == MCI_MODE_STOP)
             {
-                This->bStopped = 1;
+                bStopped = 1;
             }
             return 0;
         }
     }
     else if (Message == WM_PAINT)
     {
-        if (GetUpdateRect(This->ParentWindow, nullptr, FALSE) != 0)
+        if (GetUpdateRect(ParentWindow, nullptr, FALSE) != 0)
         {
             PAINTSTRUCT Paint;
-            BeginPaint(This->ParentWindow, &Paint);
-            EndPaint(This->ParentWindow, &Paint);
+            BeginPaint(ParentWindow, &Paint);
+            EndPaint(ParentWindow, &Paint);
         }
         return 0;
     }
     else if (Message == WM_CREATE)
     {
-        const char* FileName = This->Path.Ptr;
+        const char* FileName = Path.Ptr;
         if (FileName == nullptr)
         {
             FileName = GApproach2EmptyFile;
         }
         HMODULE Instance = GetModuleHandleA(nullptr);
-        HWND Mci = MCIWndCreateA(This->ParentWindow, Instance, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | MCIWNDF_NOOPEN | MCIWNDF_NOTIFYMODE | MCIWNDF_NOMENU | MCIWNDF_NOPLAYBAR, FileName);
-        This->MciWindow = Mci;
+        HWND Mci = MCIWndCreateA(ParentWindow, Instance, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | MCIWNDF_NOOPEN | MCIWNDF_NOTIFYMODE | MCIWNDF_NOMENU | MCIWNDF_NOPLAYBAR, FileName);
+        MciWindow = Mci;
         if (Mci != nullptr)
         {
             RECT Client;
-            GetClientRect(This->ParentWindow, &Client);
-            SetWindowPos(This->MciWindow, nullptr, 0, 0, Client.right, Client.bottom, SWP_NOZORDER);
+            GetClientRect(ParentWindow, &Client);
+            SetWindowPos(MciWindow, nullptr, 0, 0, Client.right, Client.bottom, SWP_NOZORDER);
             return 0;
         }
-        This->bError = 1;
+        bError = 1;
         return 0;
     }
-    else if (Message == WM_SIZE && This->MciWindow != nullptr)
+    else if (Message == WM_SIZE && MciWindow != nullptr)
     {
         RECT Client;
-        GetClientRect(This->ParentWindow, &Client);
-        SetWindowPos(This->MciWindow, nullptr, 0, 0, Client.right, Client.bottom, SWP_NOZORDER);
+        GetClientRect(ParentWindow, &Client);
+        SetWindowPos(MciWindow, nullptr, 0, 0, Client.right, Client.bottom, SWP_NOZORDER);
     }
 
-    return DefWindowProcA(This->MciWindow, Message, WParam, LParam);
+    return DefWindowProcA(MciWindow, Message, WParam, LParam);
 }
 
 // 0x06ac12f0. Assign the VC6 path and create the MPMCIParent window.
 bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
 {
-    FApproach2Player* This = this;
     DestroyWindows();
-    This->bStopped = 1;
-    This->bError = 0;
+    bStopped = 1;
+    bError = 0;
 
     uint32_t Length = 0;
     const char* Scan = Path;
@@ -298,7 +253,7 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
         MovieThrowStringTooLong();
     }
 
-    FApproach2String* Text = &This->Path;
+    FApproach2String* Text = &this->Path;
     char* Existing = Text->Ptr;
     uint8_t Ref = 0;
     bool bShared = false;
@@ -322,7 +277,7 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
         }
         else
         {
-            Approach2StringGrow(Text, Length);
+            Text->Grow(Length);
             char* Dest = Text->Ptr;
             memcpy(Dest, Path, Length);
             Text->Length = Length;
@@ -338,7 +293,7 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
         if (Text->Capacity > 0x1Fu || Text->Capacity < Length)
         {
             Text->Release(1);
-            Approach2StringGrow(Text, Length);
+            Text->Grow(Length);
         }
         char* Dest = Text->Ptr;
         memcpy(Dest, Path, Length);
@@ -362,11 +317,11 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
         Hwnd,
         nullptr,
         GetModuleHandleA(nullptr),
-        This);
-    This->ParentWindow = Created;
+        this);
+    ParentWindow = Created;
     if (Created == nullptr)
     {
-        This->bError = 1;
+        bError = 1;
     }
     return Created != nullptr;
 }
@@ -374,60 +329,54 @@ bool FApproach2Player::Open(HWND Hwnd, LONG* ClientRect, const char* Path)
 // 0x06ac1400. Destroy the MCI child if the parent window exists.
 void FApproach2Player::DestroyWindows()
 {
-    FApproach2Player* This = this;
-    if (This->ParentWindow != nullptr)
+    if (ParentWindow != nullptr)
     {
-        DestroyWindow(This->MciWindow);
-        This->ParentWindow = nullptr;
-        This->MciWindow = nullptr;
+        DestroyWindow(MciWindow);
+        ParentWindow = nullptr;
+        MciWindow = nullptr;
     }
 }
 
 // 0x06ac1430. MCIWNDM_OPENA (0x499).
 bool FApproach2Player::OpenFile(const char* File)
 {
-    FApproach2Player* This = this;
-    LRESULT Result = SendMessageA(This->MciWindow, MCIWNDM_OPENA, 0, (LPARAM)File);
+    LRESULT Result = SendMessageA(MciWindow, MCIWNDM_OPENA, 0, (LPARAM)File);
     if (Result == 0)
     {
         return true;
     }
-    This->bError = 1;
+    bError = 1;
     return false;
 }
 
 // 0x06ac1460. MCI_PLAY (0x806). The stack dword is not read.
 void FApproach2Player::Play(int /*Unused*/)
 {
-    FApproach2Player* This = this;
-    LRESULT Result = SendMessageA(This->MciWindow, MCI_PLAY, 0, 0);
+    LRESULT Result = SendMessageA(MciWindow, MCI_PLAY, 0, 0);
     if (Result == 0)
     {
-        This->bStopped = 0;
+        bStopped = 0;
         return;
     }
-    This->bStopped = 1;
+    bStopped = 1;
 }
 
 // 0x06ac1490. MCI_STOP (0x808).
 LRESULT FApproach2Player::MciStop()
 {
-    FApproach2Player* This = this;
-    return SendMessageA(This->MciWindow, MCI_STOP, 0, 0);
+    return SendMessageA(MciWindow, MCI_STOP, 0, 0);
 }
 
 // 0x06ac14b0. MCI_CLOSE (0x804).
 LRESULT FApproach2Player::MciClose()
 {
-    FApproach2Player* This = this;
-    return SendMessageA(This->MciWindow, MCI_CLOSE, 0, 0);
+    return SendMessageA(MciWindow, MCI_CLOSE, 0, 0);
 }
 
 // 0x06ac14d0. True when bStopped is 0.
 bool FApproach2Player::IsPlaying()
 {
-    FApproach2Player* This = this;
-    uint8_t Flag = This->bStopped;
+    uint8_t Flag = bStopped;
     return Flag == 0;
 }
 
@@ -441,8 +390,7 @@ bool FApproach2Player::ReturnFalse()
 // 0x06ac14f0. Returns bError (+0x0d). UpdateMovie is the only caller.
 uint8_t FApproach2Player::GetError()
 {
-    FApproach2Player* This = this;
-    return This->bError;
+    return bError;
 }
 
 // 0x06ac1500. VC6 string tidy. FreeBuffers == 0 only zeros ptr/len/cap.
@@ -466,7 +414,7 @@ void  FApproach2String::Release(char FreeBuffers)
 }
 
 // 0x06ac1550. VC6 basic_string grow.
-void  Approach2StringGrow(FApproach2String* This, uint32_t Size)
+void FApproach2String::Grow(uint32_t Size)
 {
     uint32_t Capacity = Size | 0x1Fu;
     if (Capacity > 0xFFFFFFFDu)
@@ -488,7 +436,50 @@ void  Approach2StringGrow(FApproach2String* This, uint32_t Size)
     {
         Block = Approach2StringGrowOnAllocFailure(Size, &Capacity);
     }
-    Approach2StringGrowInstall(This, Block, Capacity);
+    GrowInstall(Block, Capacity);
+}
+
+// 0x06ac15d0. Continuation after the allocation, a block of Grow: EBX = this, ESI = capacity,
+// [EBP+8] = block.
+void FApproach2String::GrowInstall(uint8_t* Block, uint32_t Capacity)
+{
+    uint32_t OldLength = Length;
+    if (OldLength != 0)
+    {
+        uint32_t CopyLength = OldLength;
+        if (OldLength > Capacity)
+        {
+            CopyLength = Capacity;
+        }
+        memcpy(Block + 1, Ptr, CopyLength);
+    }
+
+    char* OldPtr = Ptr;
+    if (OldPtr != nullptr)
+    {
+        uint8_t Ref = (uint8_t)OldPtr[-1];
+        if (Ref == 0 || Ref == 0xFFu)
+        {
+            MovieOperatorDelete(OldPtr - 1);
+        }
+        else
+        {
+            OldPtr[-1] = (char)(Ref - 1u);
+        }
+    }
+
+    Length = 0;
+    char* NewPtr = (char*)(Block + 1);
+    Ptr = NewPtr;
+    NewPtr[-1] = 0;
+    this->Capacity = Capacity;
+    uint32_t NewLength = Capacity;
+    if (OldLength <= Capacity)
+    {
+        NewLength = OldLength;
+    }
+    Length = NewLength;
+    NewPtr[NewLength] = 0;
 }
 
 // 0x06ac1660. Set the atexit guard bit, then register the empty terminator.

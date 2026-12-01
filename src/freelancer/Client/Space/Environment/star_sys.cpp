@@ -627,55 +627,56 @@ namespace
         (void)Layer->Holder.HasInstance(); // the return value is unused
     }
 
-    // ------------------------------------------------------------ FUN_00552ea0
-    void StarSphereRender(FStarSphereBackground* This, FSpaceCamera* Camera)
+} // namespace
+
+// ------------------------------------------------------------ FUN_00552ea0
+void FStarSphereBackground::Render(FSpaceCamera* Camera)
+{
+    if (GetGameOption(kGameOptBackgroundGroup) == 0)
+        return;
+
+    if (DesiredQuality != CurrentQuality)
     {
-        if (GetGameOption(kGameOptBackgroundGroup) == 0)
-            return;
-
-        if (This->DesiredQuality != This->CurrentQuality)
+        switch (DesiredQuality)
         {
-            switch (This->DesiredQuality)
-            {
-            case kStarSphereQualityNebulae:
-                StarSphereLoadLayer(&This->Layers[0]);
-                This->Layers[1].Holder.Release();
-                This->Layers[2].Holder.Release();
-                break;
-            case kStarSphereQualityBasicStars:
-                StarSphereLoadLayer(&This->Layers[0]);
-                StarSphereLoadLayer(&This->Layers[1]);
-                This->Layers[2].Holder.Release();
-                break;
-            case kStarSphereQualityComplexStars:
-                StarSphereLoadLayer(&This->Layers[0]);
-                This->Layers[1].Holder.Release();
-                StarSphereLoadLayer(&This->Layers[2]);
-                break;
-            default:
-                This->Layers[0].Holder.Release();
-                This->Layers[1].Holder.Release();
-                This->Layers[2].Holder.Release();
-                break;
-            }
-            This->CurrentQuality = This->DesiredQuality;
+        case kStarSphereQualityNebulae:
+            StarSphereLoadLayer(&Layers[0]);
+            Layers[1].Holder.Release();
+            Layers[2].Holder.Release();
+            break;
+        case kStarSphereQualityBasicStars:
+            StarSphereLoadLayer(&Layers[0]);
+            StarSphereLoadLayer(&Layers[1]);
+            Layers[2].Holder.Release();
+            break;
+        case kStarSphereQualityComplexStars:
+            StarSphereLoadLayer(&Layers[0]);
+            Layers[1].Holder.Release();
+            StarSphereLoadLayer(&Layers[2]);
+            break;
+        default:
+            Layers[0].Holder.Release();
+            Layers[1].Holder.Release();
+            Layers[2].Holder.Release();
+            break;
         }
-
-        IFLAppearance* Appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
-                                          reinterpret_cast<void**>(&Appearance)) == 0)
-        {
-            // Draw order: basic stars, complex stars, nebulae.
-            if (This->Layers[1].Holder.HasInstance())
-                Appearance->DrawStarsphere(Camera, This->Layers[1].Holder.EngineInstance);
-            if (This->Layers[2].Holder.HasInstance())
-                Appearance->DrawStarsphere(Camera, This->Layers[2].Holder.EngineInstance);
-            if (This->Layers[0].Holder.HasInstance())
-                Appearance->DrawStarsphere(Camera, This->Layers[0].Holder.EngineInstance);
-        }
-        if (Appearance != nullptr)
-            Appearance->Release();
+        CurrentQuality = DesiredQuality;
     }
+
+    IFLAppearance* Appearance = nullptr;
+    if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
+                                      reinterpret_cast<void**>(&Appearance)) == 0)
+    {
+        // Draw order: basic stars, complex stars, nebulae.
+        if (Layers[1].Holder.HasInstance())
+            Appearance->DrawStarsphere(Camera, Layers[1].Holder.EngineInstance);
+        if (Layers[2].Holder.HasInstance())
+            Appearance->DrawStarsphere(Camera, Layers[2].Holder.EngineInstance);
+        if (Layers[0].Holder.HasInstance())
+            Appearance->DrawStarsphere(Camera, Layers[0].Holder.EngineInstance);
+    }
+    if (Appearance != nullptr)
+        Appearance->Release();
 }
 
 // ------------------------------------------------------------------------ globals
@@ -709,7 +710,7 @@ void StarSphereDraw(FSpaceCamera* Camera)
 {
     // FUN_00552e70
     if (GetGameOption(kGameOptBackgroundGroup) != 0 && GetGameOption(kGameOptStars) != 0)
-        StarSphereRender(&G_StarSphereBackground, Camera);
+        G_StarSphereBackground.Render(Camera);
 }
 
 void StarSphereApplyDetail(float Value)
@@ -1160,7 +1161,6 @@ void StarSysNoteDamage(IObjRW* Victim, DamageList const* Damage)
         return;
     unsigned const PlayerId = Player->get_id();
     unsigned const InflictorId = Damage->InflictorId;
-
 
     bool bFlag = false;
     if (Victim->get_id() == PlayerId)

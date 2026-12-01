@@ -1,5 +1,6 @@
 // The SphereMesh render plugin: the sphere archetype with its material hooks (FSphereHandle),
-// the animated instance (FSphereAnim) and FSphereMeshPlugin, which creates and draws them.
+// the animated instance (FSphereAnim), FSphereMeshPlugin, which creates and draws them, and the
+// SphereMesh factory's CreateInstance.
 //
 // FSphereMeshPlugin derives from FRenderPlugin (RenderPlugin.h) and keeps its own instance map.
 //
@@ -1484,10 +1485,17 @@ public:
     }
 };
 
-// LAB_06c2a3d0 after its AGGDESC checks: calloc(1, 0x34), the ctor, then FUN_06c2d720 (AGGDESC
-// +8 and +0xC must be set, else -2).
-GENRESULT CreateSphereMeshPlugin(const FRenderPluginDesc* Desc, void** Out)
+// LAB_06c2a3d0 (factory table 06c3629c slot 3). Only a 0x10 AGGDESC whose name matches the
+// factory's (else *Out = 0, -3); then calloc(1, 0x34), the ctor and FUN_06c2d720 (AGGDESC +8
+// and +0xC must be set, else -2).
+GENRESULT DACOM_API CSphereMeshFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
+    FRenderPluginDesc* Extended = reinterpret_cast<FRenderPluginDesc*>(Desc);
+    if (Extended->Size != 0x10 || std::strcmp(Extended->Name, Name) != 0)
+    {
+        *Out = nullptr;
+        return GR_INTERFACE_UNSUPPORTED;
+    }
     FSphereMeshPlugin* Plugin = new (std::nothrow) FSphereMeshPlugin();
     if (Plugin == nullptr)
     {
@@ -1495,7 +1503,7 @@ GENRESULT CreateSphereMeshPlugin(const FRenderPluginDesc* Desc, void** Out)
         return GR_OUT_OF_MEMORY;
     }
     GENRESULT Result = GR_OK;
-    if (Desc->Parent == nullptr || Desc->Engine == nullptr)
+    if (Extended->Parent == nullptr || Extended->Engine == nullptr)
         Result = GR_INVALID_PARMS;
     if (Result != GR_OK)
     {

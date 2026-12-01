@@ -311,64 +311,64 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
 
     float const* OwnerGetWorldPos(IObjInspect* Owner);
 
-    // FUN_00511b90 (caller the Draw) — zone occlusion factor, 0 or 1. The player's tradelane
-    // state first, then the segment camera -> sun against every nebula zone and every asteroid
-    // field zone; the first hit gives 1. Retail tests nothing for null but the player object.
-    float StarZoneOcclusionFactor(FStarSphere* This, void* Cam)
+// FUN_00511b90 (caller the Draw) — zone occlusion factor, 0 or 1. The player's tradelane
+// state first, then the segment camera -> sun against every nebula zone and every asteroid
+// field zone; the first hit gives 1. Retail tests nothing for null but the player object.
+float FStarSphere::ZoneOcclusionFactor(void* Cam)
+{
+    // A player using a tradelane returns 1.0f (DAT_005c75dc).
+    IObjRW* const PlayerRw = GetPlayerObjRW();
+    if (PlayerRw != nullptr)
     {
-        // A player using a tradelane returns 1.0f (DAT_005c75dc).
-        IObjRW* const PlayerRw = GetPlayerObjRW();
-        if (PlayerRw != nullptr)
-        {
-            bool bUsingTradelane = false;
-            PlayerRw->is_using_tradelane(&bUsingTradelane);
-            if (bUsingTradelane)
-                return 1.0f;
-        }
-
-        // Camera position copied.
-        const float* const CamPosPtr = (const float*)((ICamera*)Cam)->GetPosition();
-        Vector CamPos = {CamPosPtr[0], CamPosPtr[1], CamPosPtr[2]};
-
-        // Owner position copied.
-        float const* const SunPosPtr = (float const*)&This->Owner->get_position();
-        Vector SunPos = {SunPosPtr[0], SunPosPtr[1], SunPosPtr[2]};
-
-        // The nebula arm; a hit skips the asteroid arm.
-        if (StarSysNebulaSegmentHits(&CamPos, &SunPos))
+        bool bUsingTradelane = false;
+        PlayerRw->is_using_tradelane(&bUsingTradelane);
+        if (bUsingTradelane)
             return 1.0f;
-
-        // FUN_005201d0's field list; each field's zone Intersect(cam, sun, &hit), read
-        // unchecked. The walk stops at the first hit.
-        struct FAsteroidHitCtx
-        {
-            float const* From;
-            float const* To;
-            bool bHit;
-        };
-        FAsteroidHitCtx Ctx = {&CamPos.x, &SunPos.x, false};
-        CliAsteroidForEach(
-            [](FCliAsteroid* Field, void* Raw) {
-                FAsteroidHitCtx* HitCtx = static_cast<FAsteroidHitCtx*>(Raw);
-                if (HitCtx->bHit)
-                    return;
-                Vector Start{};
-                Start.x = HitCtx->From[0];
-                Start.y = HitCtx->From[1];
-                Start.z = HitCtx->From[2];
-                Vector End{};
-                End.x = HitCtx->To[0];
-                End.y = HitCtx->To[1];
-                End.z = HitCtx->To[2];
-                Vector Hit{};
-                if (Field->Zone->Intersect(Start, End, Hit))
-                    HitCtx->bHit = true;
-            },
-            &Ctx);
-        if (Ctx.bHit)
-            return 1.0f;
-        return 0.0f;
     }
+
+    // Camera position copied.
+    const float* const CamPosPtr = (const float*)((ICamera*)Cam)->GetPosition();
+    Vector CamPos = {CamPosPtr[0], CamPosPtr[1], CamPosPtr[2]};
+
+    // Owner position copied.
+    float const* const SunPosPtr = (float const*)&Owner->get_position();
+    Vector SunPos = {SunPosPtr[0], SunPosPtr[1], SunPosPtr[2]};
+
+    // The nebula arm; a hit skips the asteroid arm.
+    if (StarSysNebulaSegmentHits(&CamPos, &SunPos))
+        return 1.0f;
+
+    // FUN_005201d0's field list; each field's zone Intersect(cam, sun, &hit), read
+    // unchecked. The walk stops at the first hit.
+    struct FAsteroidHitCtx
+    {
+        float const* From;
+        float const* To;
+        bool bHit;
+    };
+    FAsteroidHitCtx Ctx = {&CamPos.x, &SunPos.x, false};
+    CliAsteroidForEach(
+        [](FCliAsteroid* Field, void* Raw) {
+            FAsteroidHitCtx* HitCtx = static_cast<FAsteroidHitCtx*>(Raw);
+            if (HitCtx->bHit)
+                return;
+            Vector Start{};
+            Start.x = HitCtx->From[0];
+            Start.y = HitCtx->From[1];
+            Start.z = HitCtx->From[2];
+            Vector End{};
+            End.x = HitCtx->To[0];
+            End.y = HitCtx->To[1];
+            End.z = HitCtx->To[2];
+            Vector Hit{};
+            if (Field->Zone->Intersect(Start, End, Hit))
+                HitCtx->bHit = true;
+        },
+        &Ctx);
+    if (Ctx.bHit)
+        return 1.0f;
+    return 0.0f;
+}
 
     void AddVec3Local(Vector* Out, Vector const* A, Vector const* B)
     {
@@ -1690,7 +1690,6 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             StarGlowDrawBillboard(this->StarCenter, &Pos, Scale, &Right, &Up, AlphaSq);
         }
 
-
         // Near / far back, the camera applied, then the states back.
         SpaceCam->ZNear = SavedNear;
         SpaceCam->ZFar = SavedFar;
@@ -1730,7 +1729,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         // Dt/+0x2c and clamps when the sum > target; down (only an ordered target < current)
         // steps Dt/+0x28 and clamps when the difference < target. The sum is compared
         // unrounded.
-        double const ZoneTarget = StarZoneOcclusionFactor(this, Cam);
+        double const ZoneTarget = ZoneOcclusionFactor(Cam);
         if (ZoneTarget > this->ZoneOcclusion)
         {
             double const Next =
@@ -2726,7 +2725,6 @@ FStarSphere::~FStarSphere()
         Spines = nullptr;
     }
 }
-
 
 // ------------------------------------------------ the star list DAT_0067517c (FUN_0050c580..6e0)
 

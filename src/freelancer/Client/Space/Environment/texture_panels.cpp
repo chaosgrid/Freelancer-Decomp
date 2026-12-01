@@ -132,13 +132,15 @@ namespace
         return Bytes;
     }
 
-    // FUN_004d7270 (thiscall, RET 4), in retail's operand order.
-    float* Vec3AddInPlace(float* This, float const* Other)
+    // The colour sum the original computes with Vector::operator+= (FUN_004d7270, thiscall,
+    // RET 4) on a colour it holds as a Vector; the port holds it as float[3]. Retail's operand
+    // order.
+    float* Vec3AddInPlace(float* Color, float const* Other)
     {
-        This[0] = Other[0] + This[0];
-        This[1] = Other[1] + This[1];
-        This[2] = Other[2] + This[2];
-        return This;
+        Color[0] = Other[0] + Color[0];
+        Color[1] = Other[1] + Color[1];
+        Color[2] = Other[2] + Color[2];
+        return Color;
     }
 
     // DAT_00675018 — TexturePanels piece vertex batcher (embedded object, not a pointer).
@@ -343,36 +345,41 @@ namespace
         }
     }
 
-    // FUN_0050b2d0 (__thiscall) -- bind the ring's textures and states. Only the two-texture
-    // path runs VerifyState (result dropped). FUN_00425640 returns null for a reference that
-    // holds no record, so the handles need no separate test.
-    int SetupPanelPipeline(FTexturePanels* This)
+} // namespace
+
+// FUN_0050b2d0 (__thiscall) -- bind the ring's textures and states. Only the two-texture
+// path runs VerifyState (result dropped). FUN_00425640 returns null for a reference that
+// holds no record, so the handles need no separate test.
+int FTexturePanels::SetupPipeline()
+{
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
+    if (DetailShape != nullptr && Shape != nullptr)
     {
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        if (This->DetailShape != nullptr && This->Shape != nullptr)
-        {
-            Pipe->SetTextureStageTexture(0, This->Shape->GetGpuHandle(0));
-            Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-            Pipe->SetTextureStageTexture(1, This->DetailShape->GetGpuHandle(0));
-            Pipe->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
-            PipelineApplyTssTable(Pipe, 0, kTssStage0);
-            PipelineApplyTssTable(Pipe, 1, kTssStage1);
-            PipelineApplyTssTable(Pipe, 2, kTssStage2);
-            PipelineApplyRsTable(Pipe, kRsPanelBoth);
-            Pipe->VerifyState();
-            return 1;
-        }
-        if (This->Shape != nullptr)
-        {
-            Pipe->SetTextureStageTexture(0, This->Shape->GetGpuHandle(0));
-            Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-            PipelineApplyTssTable(Pipe, 0, kTssStage0);
-            PipelineApplyTssTable(Pipe, 1, kTssStage2);
-            PipelineApplyRsTable(Pipe, kRsPanelBoth);
-            return 1;
-        }
-        return 0;
+        Pipe->SetTextureStageTexture(0, Shape->GetGpuHandle(0));
+        Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+        Pipe->SetTextureStageTexture(1, DetailShape->GetGpuHandle(0));
+        Pipe->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
+        PipelineApplyTssTable(Pipe, 0, kTssStage0);
+        PipelineApplyTssTable(Pipe, 1, kTssStage1);
+        PipelineApplyTssTable(Pipe, 2, kTssStage2);
+        PipelineApplyRsTable(Pipe, kRsPanelBoth);
+        Pipe->VerifyState();
+        return 1;
     }
+    if (Shape != nullptr)
+    {
+        Pipe->SetTextureStageTexture(0, Shape->GetGpuHandle(0));
+        Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+        PipelineApplyTssTable(Pipe, 0, kTssStage0);
+        PipelineApplyTssTable(Pipe, 1, kTssStage2);
+        PipelineApplyRsTable(Pipe, kRsPanelBoth);
+        return 1;
+    }
+    return 0;
+}
+
+namespace
+{
 
     // The list erase FUN_0050b170 and FUN_0050a170 (FUN_00516f70 per node) run. No null test.
     void ListUnlinkAndDelete(FTexturePanelsListNode* Sentinel, FTexturePanels* Owner)
@@ -389,18 +396,23 @@ namespace
         }
     }
 
-    void PushCloudsNode(FTexturePanels* This, FNebulaClouds* Clouds)
-    {
-        FTexturePanelsListNode* const Sentinel = This->ListSentinel;
-        FTexturePanelsListNode* const Node =
-            static_cast<FTexturePanelsListNode*>(operator new(sizeof(FTexturePanelsListNode)));
-        Node->Clouds = Clouds;
-        Node->Next = Sentinel;
-        Node->Prev = Sentinel->Prev;
-        Sentinel->Prev->Next = Node;
-        Sentinel->Prev = Node;
-        This->ListCount += 1;
-    }
+} // namespace
+
+void FTexturePanels::PushCloudsNode(FNebulaClouds* Clouds)
+{
+    FTexturePanelsListNode* const Sentinel = ListSentinel;
+    FTexturePanelsListNode* const Node =
+        static_cast<FTexturePanelsListNode*>(operator new(sizeof(FTexturePanelsListNode)));
+    Node->Clouds = Clouds;
+    Node->Next = Sentinel;
+    Node->Prev = Sentinel->Prev;
+    Sentinel->Prev->Next = Node;
+    Sentinel->Prev = Node;
+    ListCount += 1;
+}
+
+namespace
+{
 
     // Camera vt+0x0c -> world position. The slot is __stdcall with `this` on the stack, as in
     // space_camera.h.
@@ -801,7 +813,7 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
     Win3DBindModelview(Camera, &World);
 
     // Zero skips straight to the restorers.
-    if (SetupPanelPipeline(this) == 0)
+    if (SetupPipeline() == 0)
         return;
 
     FTexturePanelPiece const* const Piece = &Pieces[PieceIndex];
@@ -911,7 +923,7 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
 
 // -------------------------------------------------------------------- slot5 LAB_0050bc90
 
-// LAB_0050bc90 (__thiscall, RET 4). No null tests on This, the list or a node's clouds.
+// LAB_0050bc90 (__thiscall, RET 4). No null tests on `this`, the list or a node's clouds.
 void FTexturePanels::DrawPanels(FSpaceCamera* Camera)
 {
     if (bLoaded == 0)
@@ -1024,7 +1036,7 @@ void FTexturePanels::Load(char const* IniPath,
                 Clouds->FullVisibility = 0.5f;   // 0x3f000000
                 Clouds->BudgetVisibility = 0.9f; // 0x3f666666
                 Clouds->AcceptVisibility = 1.1f; // 0x3f8ccccd
-                PushCloudsNode(this, Clouds);
+                PushCloudsNode(Clouds);
             }
         } while (Reader.read_header());
     }
@@ -1179,11 +1191,11 @@ void FTexturePanels::Load(char const* IniPath,
     // shape. Without a detail shape (from the start or dropped) the opacity is halved.
     if (Shape != nullptr || DetailShape != nullptr)
     {
-        SetupPanelPipeline(this);
+        SetupPipeline();
         if (DALib::g_Pipeline->VerifyState() < 0 && DetailShape != nullptr)
         {
             DetailShape = nullptr;
-            SetupPanelPipeline(this);
+            SetupPipeline();
             if (DALib::g_Pipeline->VerifyState() < 0)
                 Shape = nullptr;
         }
@@ -1596,11 +1608,12 @@ namespace
     int G_NebulaCloudsLockBackBuffer = 0;
 }
 
-// LAB_005091a0 (__thiscall, RET 4). No null tests on This, the list, a node's clouds, the
-// Pipeline or the MaterialBatcher.
-void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera)
+// LAB_005091a0 (__thiscall, RET 4) -- FNebulaEffect slot 7: the clouds list (+0xf8) through
+// FUN_00551500. No null tests on `this`, the list, a node's clouds, the Pipeline or the
+// MaterialBatcher.
+void FNebulaEffect::DrawCloudsPanels(FSpaceCamera* Camera)
 {
-    if (Nebula->FlagLoaded == 0)
+    if (FlagLoaded == 0)
         return;
 
     // FUN_004101e0 turns every registered light off; FUN_00422190(0).
@@ -1613,13 +1626,13 @@ void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera)
     Win3DSetDepthWrite(0);
 
     // FUN_00422440.
-    FogApplyColorAndRange(&Nebula->FogColor.r, Nebula->FogStart, Nebula->FogEnd);
+    FogApplyColorAndRange(&FogColor.r, FogStart, FogEnd);
     G_NebulaCloudsPassWord = 0;
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 1);
 
-    FNebulaCloudsListNode* const Sentinel = Nebula->Clouds.Sentinel;
+    FNebulaCloudsListNode* const Sentinel = Clouds.Sentinel;
     for (FNebulaCloudsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
-        N->Clouds->DrawClouds(Camera, Nebula->ExclusionMgr);
+        N->Clouds->DrawClouds(Camera, ExclusionMgr);
 
     // FUN_00422190(1); FUN_00421ed0(0xb60).
     DALib::g_MaterialBatcher->SetBinOrder(1u, 1);

@@ -203,9 +203,9 @@ void FCliAsteroidCube::ApplyEvent(CmnAsteroid::asteroid_marker const* Event)
 // The field's cube map (FCliAsteroid +0x08)
 // ===========================================================================
 
-FCliAsteroidCubeMap& CliAsteroidCubeMap(FCliAsteroid* Field)
+FCliAsteroidCubeMap& FCliAsteroid::CubeMap()
 {
-    return *reinterpret_cast<FCliAsteroidCubeMap*>(Field->CubeMapStorage);
+    return *reinterpret_cast<FCliAsteroidCubeMap*>(CubeMapStorage);
 }
 
 void FCliAsteroid::CubeMapConstruct()
@@ -215,8 +215,8 @@ void FCliAsteroid::CubeMapConstruct()
     new (CubeMapStorage) FCliAsteroidCubeMap();
 }
 
-void CliAsteroidCubeMapDestruct(FCliAsteroid* Field)
+void FCliAsteroid::CubeMapDestruct()
 {
     // Each pair's destructor (FUN_00522480) runs the value's FUN_00524af0.
-    CliAsteroidCubeMap(Field).~FCliAsteroidCubeMap();
+    CubeMap().~FCliAsteroidCubeMap();
 }

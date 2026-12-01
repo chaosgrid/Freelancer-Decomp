@@ -136,6 +136,9 @@ struct FNebulaCloudsListNode
 static_assert(sizeof(FNebulaCloudsListNode) == 0xc, "nebula clouds list node 0xc");
 
 struct FNebulaZoneShell;
+// Nebula +0x38: CreateID of the mesh name -> zone_shell. Retail's VC6 map (FUN_004e7f60 ctor,
+// lower_bound FUN_0052c7a0 / FUN_0041bd10, insert FUN_004b68b0, erase FUN_00509d60); the port
+// keeps a real std::map in the same bytes.
 typedef std::map<unsigned, FNebulaZoneShell*> FNebulaZoneShellMap;
 
 struct FNebulaEffectCompanion : FEffectCompanion
@@ -240,7 +243,7 @@ struct FNebulaEffect : INebula
     void DrawFogShell(FSpaceCamera* Camera) override;
     void DrawExteriorBitsPass(FSpaceCamera* Camera) override;
     void DrawExclusionShell(FSpaceCamera* Camera) override;
-    void DrawCloudsPanels(FSpaceCamera* Camera) override;
+    void DrawCloudsPanels(FSpaceCamera* Camera) override; // LAB_005091a0, texture_panels.cpp
     float ZoneExteriorFactor(float const* CamPos3) override;
     float GetInsideFade() override;
     float GetSunBurnthroughIntensity() override;
@@ -257,7 +260,7 @@ struct FNebulaEffect : INebula
     void Detail(float DetailLevel) override;
     ~FNebulaEffect() override;
 
-    FShapeDB Shapes;                                 // +0x04
+    FShapeDB Shapes;                                 // +0x04, built there by FUN_00509c30
     unsigned char ShapePadding[0x18 - sizeof(FShapeDB)];
     float FrameDelta;                                // +0x1c
     Universe::IZone* Zone;                            // +0x20
@@ -337,6 +340,21 @@ struct FNebulaEffect : INebula
 
     // FUN_00507ed0 — the exterior bit billboards (Win3D quads + Pipeline RS 0x18)
     void DrawExteriorBits(FSpaceCamera* Camera);
+
+private:
+    // FUN_005097c0 -- the ambient GameLight (+0x270): position, flicker, colour and enable.
+    void AmbientTick(Vector const* CamPos3);
+    // FUN_00506600's pull-in step of one exterior bit (inlined there).
+    void BitShrink(FNebulaExteriorBit* Bit, double Len);
+
+    // Fragments of Load (FUN_00504e60), inlined there: the clouds-list insert and the sections.
+    void PushClouds(FNebulaClouds* Clouds);
+    void ParseExteriorSection(INI_Reader& Reader);
+    void ParseFogSection(INI_Reader& Reader);
+    void ParseBackgroundLightningSection(INI_Reader& Reader);
+    void ParseDynamicLightningSection(INI_Reader& Reader);
+    void ParseNebulaLightSection(INI_Reader& Reader);
+    void ParseExclusionZonesSection(INI_Reader& Reader, unsigned SystemId);
 };
 #pragma pack(pop)
 

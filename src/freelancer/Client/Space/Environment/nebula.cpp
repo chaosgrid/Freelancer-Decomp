@@ -65,7 +65,6 @@ static_assert(sizeof(FNebulaZoneShell) == 0x38, "zone_shell mesh is 0x38");
 static_assert(offsetof(FNebulaZoneShell, ShellScalar) == 0x24, "zone_shell +0x24");
 static_assert(offsetof(FNebulaZoneShell, Tint) == 0x2c, "zone_shell +0x2c");
 
-
 namespace
 {
     // .data defaults.
@@ -102,16 +101,6 @@ namespace
         return G_NebulaMath;
     }
 
-    // Nebula +0x38: std::map<unsigned (CreateID of the mesh name), zone_shell*>. Retail's VC6
-    // map (FUN_004e7f60 ctor, lower_bound FUN_0052c7a0 / FUN_0041bd10, insert FUN_004b68b0,
-    // erase FUN_00509d60); the port keeps a real std::map in the same bytes (FNebulaZoneShellMap,
-    // nebula.h).
-    FNebulaZoneShellMap& NebulaZoneShells
-(FNebulaEffect* Nebula)
-    {
-        return Nebula->ZoneShells;
-    }
-
     // The two-step find every reader inlines: lower_bound, then end unless !(Key < node key).
     FNebulaZoneShellMap::iterator NebulaFindZoneShell(FNebulaZoneShellMap& Map, unsigned Key)
     {
@@ -119,12 +108,6 @@ namespace
         if (It == Map.end() || Key < It->first)
             return Map.end();
         return It;
-    }
-
-    // The nebula's ShapeDB lives in the retail bytes at +0x04 (FUN_00509c30 builds it there).
-    FShapeDB* NebulaShapes(FNebulaEffect* Nebula)
-    {
-        return &Nebula->Shapes;
     }
 
     // FUN_00506eb0 -- the zone_shell's destructor: FUN_00420f70 (instance and both material
@@ -209,101 +192,106 @@ namespace
         DALib::g_MaterialBatcher->SetBinOrder(Index, Key);
     }
 
-    // FUN_005097c0 — ambient GameLight at +0x270: SetPosition, flicker accum, colour/enable.
-    // Called from FNebulaEffect::Update. No test of `this` or of the position pointer.
-    void NebulaAmbientTick(FNebulaEffect* Nebula, Vector const* CamPos3)
+} // namespace
+
+// FUN_005097c0 — ambient GameLight at +0x270: SetPosition, flicker accum, colour/enable.
+// Called from FNebulaEffect::Update. No test of `this` or of the position pointer.
+void FNebulaEffect::AmbientTick(Vector const* CamPos3)
+{
+    // The light at +0x270 is the one pointer retail tests.
+    FGameLight* const GLight = DynamicLight;
+    if (GLight == nullptr)
+        return;
+    FEngineLight* const Light = GLight;
+    // Return when the period is <= 0; a NaN period goes on.
+    float const Period = DynLightningDuration;
+    if (Period <= 0.0f)
+        return;
+
+    Light->SetPosition(CamPos3);
+
+    // The sum is stored as float but the unrounded value is compared below.
+    float const Dt = FrameDelta;
+    float const AccPrev = DynLightningTimer;
+    double const Acc = static_cast<double>(Dt) + AccPrev;
+    DynLightningTimer = static_cast<float>(Acc);
+
+    // An old value not above 0 returns unless the new sum is above 0.
+    if (!(AccPrev > 0.0f))
     {
-        // The light at +0x270 is the one pointer retail tests.
-        FGameLight* const GLight = Nebula->DynamicLight;
-        if (GLight == nullptr)
+        if (!(Acc > 0.0))
             return;
-        FEngineLight* const Light = GLight;
-        // Return when the period is <= 0; a NaN period goes on.
-        float const Period = Nebula->DynLightningDuration;
-        if (Period <= 0.0f)
-            return;
-
-        Light->SetPosition(CamPos3);
-
-        // The sum is stored as float but the unrounded value is compared below.
-        float const Dt = Nebula->FrameDelta;
-        float const AccPrev = Nebula->DynLightningTimer;
-        double const Acc = static_cast<double>(Dt) + AccPrev;
-        Nebula->DynLightningTimer = static_cast<float>(Acc);
-
-        // An old value not above 0 returns unless the new sum is above 0.
-        if (!(AccPrev > 0.0f))
-        {
-            if (!(Acc > 0.0))
-                return;
-        }
-        // Only a sum strictly above the period re-arms; anything else takes the colour path.
-        else if (Acc > Period)
-        {
-            int const RArm = rand();
-            Nebula->DynLightningTimer = static_cast<float>(
-                (static_cast<double>(RArm) * 3.0517578125e-05f * static_cast<double>(0.7f) - 1.5) *
-                Nebula->DynLightningGap);
-
-            double const First = static_cast<double>(rand()) * 3.0517578125e-05f;
-            double const Second = static_cast<double>(rand()) * 3.0517578125e-05f;
-            double const Third = static_cast<double>(rand()) * 3.0517578125e-05f;
-            double const Z = (Third + Third) - 1.0;
-            double const Y = (Second + Second) - 1.0;
-            double const X = (First + First) - 1.0;
-            // No zero-length test.
-            float const Inv = static_cast<float>(1.0f / sqrt(X * X + Y * Y + Z * Z));
-            // The THIRD rand lands in [0], the first in [2].
-            Vector Dir;
-            Dir.x = static_cast<float>(Z * Inv);
-            Dir.y = static_cast<float>(Y * Inv);
-            Dir.z = static_cast<float>(static_cast<float>(X) * static_cast<double>(Inv));
-            Light->SetDirection(&Dir);
-            // Lit (+0xb4 bit 3) -> GameLight vt+8 (disable).
-            if ((Light->Flags & kLightFlagEnabled) != 0)
-                GameLightVirtualDisable(GLight);
-            return;
-        }
-
-        float Intensity = Nebula->DynAmbientIntensity;
-        if (Nebula->bBackLightningFlash != 0)
-            Intensity = Intensity + Nebula->DynIntensityIncrease;
-
-        // Flick stays unrounded (x87).
-        float const U0 = static_cast<float>(static_cast<double>(rand()) * 3.0517578125e-05f);
-        int const RFlick = rand();
-        double const Flick =
-            static_cast<double>(RFlick) * U0 * Intensity * 3.0517578125e-05f;
-        // Red and green are stored as float, blue stays on the FPU.
-        float Cr = static_cast<float>(Flick * Nebula->DynLightningColor.r);
-        float Cg = static_cast<float>(Flick * Nebula->DynLightningColor.g);
-        double Cb = Flick * Nebula->DynLightningColor.b;
-        // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0.
-        if (!(Cr < 1.0f))
-            Cr = 1.0f;
-        if (!(Cg < 1.0f))
-            Cg = 1.0f;
-        if (!(Cb < 1.0))
-            Cb = 1.0;
-
-        // Red and green * 255.0f are rounded to float before truncation; blue is truncated
-        // from the FPU.
-        float const Red255 = Cr * 255.0f;
-        float const Green255 = Cg * 255.0f;
-        int const Blue = ClampByte255(static_cast<int>(Cb * 255.0f));
-        int const Green = ClampByte255(static_cast<int>(Green255));
-        int const Red = ClampByte255(static_cast<int>(Red255));
-
-        unsigned char Rgba[4];
-        Rgba[0] = static_cast<unsigned char>(Red);
-        Rgba[1] = static_cast<unsigned char>(Green);
-        Rgba[2] = static_cast<unsigned char>(Blue);
-        Rgba[3] = 0xff;
-        Light->SetColorBytes(Rgba);
-        // Not lit -> GameLight vt+4 (enable).
-        if ((Light->Flags & kLightFlagEnabled) == 0)
-            static_cast<FGameLight*>(Light)->FGameLight::Enable();
     }
+    // Only a sum strictly above the period re-arms; anything else takes the colour path.
+    else if (Acc > Period)
+    {
+        int const RArm = rand();
+        DynLightningTimer = static_cast<float>(
+            (static_cast<double>(RArm) * 3.0517578125e-05f * static_cast<double>(0.7f) - 1.5) *
+            DynLightningGap);
+
+        double const First = static_cast<double>(rand()) * 3.0517578125e-05f;
+        double const Second = static_cast<double>(rand()) * 3.0517578125e-05f;
+        double const Third = static_cast<double>(rand()) * 3.0517578125e-05f;
+        double const Z = (Third + Third) - 1.0;
+        double const Y = (Second + Second) - 1.0;
+        double const X = (First + First) - 1.0;
+        // No zero-length test.
+        float const Inv = static_cast<float>(1.0f / sqrt(X * X + Y * Y + Z * Z));
+        // The THIRD rand lands in [0], the first in [2].
+        Vector Dir;
+        Dir.x = static_cast<float>(Z * Inv);
+        Dir.y = static_cast<float>(Y * Inv);
+        Dir.z = static_cast<float>(static_cast<float>(X) * static_cast<double>(Inv));
+        Light->SetDirection(&Dir);
+        // Lit (+0xb4 bit 3) -> GameLight vt+8 (disable).
+        if ((Light->Flags & kLightFlagEnabled) != 0)
+            GameLightVirtualDisable(GLight);
+        return;
+    }
+
+    float Intensity = DynAmbientIntensity;
+    if (bBackLightningFlash != 0)
+        Intensity = Intensity + DynIntensityIncrease;
+
+    // Flick stays unrounded (x87).
+    float const U0 = static_cast<float>(static_cast<double>(rand()) * 3.0517578125e-05f);
+    int const RFlick = rand();
+    double const Flick =
+        static_cast<double>(RFlick) * U0 * Intensity * 3.0517578125e-05f;
+    // Red and green are stored as float, blue stays on the FPU.
+    float Cr = static_cast<float>(Flick * DynLightningColor.r);
+    float Cg = static_cast<float>(Flick * DynLightningColor.g);
+    double Cb = Flick * DynLightningColor.b;
+    // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0.
+    if (!(Cr < 1.0f))
+        Cr = 1.0f;
+    if (!(Cg < 1.0f))
+        Cg = 1.0f;
+    if (!(Cb < 1.0))
+        Cb = 1.0;
+
+    // Red and green * 255.0f are rounded to float before truncation; blue is truncated
+    // from the FPU.
+    float const Red255 = Cr * 255.0f;
+    float const Green255 = Cg * 255.0f;
+    int const Blue = ClampByte255(static_cast<int>(Cb * 255.0f));
+    int const Green = ClampByte255(static_cast<int>(Green255));
+    int const Red = ClampByte255(static_cast<int>(Red255));
+
+    unsigned char Rgba[4];
+    Rgba[0] = static_cast<unsigned char>(Red);
+    Rgba[1] = static_cast<unsigned char>(Green);
+    Rgba[2] = static_cast<unsigned char>(Blue);
+    Rgba[3] = 0xff;
+    Light->SetColorBytes(Rgba);
+    // Not lit -> GameLight vt+4 (enable).
+    if ((Light->Flags & kLightFlagEnabled) == 0)
+        static_cast<FGameLight*>(Light)->FGameLight::Enable();
+}
+
+namespace
+{
 
     float const kCloudsRandScale = 3.0517578125e-05f; // DAT_005caeec = 1/32768
 
@@ -1095,308 +1083,313 @@ namespace
             Clouds->NearFadeReach = 0.0f;
     }
 
-    // FUN_00504e60's clouds-list insert (node FUN_0042a7e0, value FUN_005999b0): push_back
-    // before the sentinel (+0xf8). No tests.
-    void CloudsListPush(FNebulaEffect* Nebula, FNebulaClouds* Clouds)
-    {
-        FNebulaCloudsListNode* const Sentinel = Nebula->Clouds.Sentinel;
-        FNebulaCloudsListNode* const Node =
-            static_cast<FNebulaCloudsListNode*>(operator new(sizeof(FNebulaCloudsListNode)));
-        Node->Next = Sentinel;
-        Node->Prev = Sentinel->Prev;
-        Sentinel->Prev = Node;
-        Node->Prev->Next = Node;
-        Node->Clouds = Clouds;
-        ++Nebula->Clouds.Count;
-    }
+} // namespace
 
-    // FUN_00504e60's [Exterior] section.
-    void ParseExteriorSection(FNebulaEffect* Nebula, INI_Reader& Reader)
+// FUN_00504e60's clouds-list insert (node FUN_0042a7e0, value FUN_005999b0): push_back
+// before the sentinel (+0xf8). No tests.
+void FNebulaEffect::PushClouds(FNebulaClouds* Clouds)
+{
+    FNebulaCloudsListNode* const Sentinel = this->Clouds.Sentinel;
+    FNebulaCloudsListNode* const Node =
+        static_cast<FNebulaCloudsListNode*>(operator new(sizeof(FNebulaCloudsListNode)));
+    Node->Next = Sentinel;
+    Node->Prev = Sentinel->Prev;
+    Sentinel->Prev = Node;
+    Node->Prev->Next = Node;
+    Node->Clouds = Clouds;
+    ++this->Clouds.Count;
+}
+
+// FUN_00504e60's [Exterior] section.
+void FNebulaEffect::ParseExteriorSection(INI_Reader& Reader)
+{
+    while (Reader.read_value())
     {
-        while (Reader.read_value())
+        if (Reader.is_value("bit_radius"))
         {
-            if (Reader.is_value("bit_radius"))
-            {
-                Nebula->BitRadius = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("color"))
-            {
-                ReadColor255(Reader, &Nebula->ExteriorColor.r);
-            }
-            else if (Reader.is_value("shape"))
-            {
-                // At most eight shapes (+0x60[+0xa0]); a miss warns and stores null, the count
-                // goes up either way.
-                if (Nebula->ExteriorShapeCount < 8)
-                {
-                    char const* const Name = Reader.get_value_string();
-                    FTexShape* const Shape = NebulaShapes(Nebula)->Find(Name);
-                    Nebula->ExteriorShapes[Nebula->ExteriorShapeCount] =
-                        Shape;
-                    ++Nebula->ExteriorShapeCount;
-                }
-            }
-            else if (Reader.is_value("shape_weights"))
-            {
-                // One weight per shape read so far.
-                for (int I = 0; I < Nebula->ExteriorShapeCount; ++I)
-                    Nebula->ExteriorShapeWeights[I] = Reader.get_value_float(I);
-            }
-            else if (Reader.is_value("fill_shape"))
+            BitRadius = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("color"))
+        {
+            ReadColor255(Reader, &ExteriorColor.r);
+        }
+        else if (Reader.is_value("shape"))
+        {
+            // At most eight shapes (+0x60[+0xa0]); a miss warns and stores null, the count
+            // goes up either way.
+            if (ExteriorShapeCount < 8)
             {
                 char const* const Name = Reader.get_value_string();
-                Nebula->FillShape = NebulaShapes(Nebula)->Find(Name);
-            }
-            else if (Reader.is_value("plane_slices"))
-            {
-                Nebula->PlaneSlices = static_cast<int>(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("min_bits"))
-            {
-                Nebula->MinBits = static_cast<int>(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("max_bits"))
-            {
-                Nebula->MaxBits = static_cast<int>(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("bit_radius_random_variation"))
-            {
-                // Compared against double 0.9999 (0x005dafa8), clamped to float 0.9999f
-                // (0x005dafa4); a NaN passes both clamps.
-                float V = Reader.get_value_float(0);
-                if (static_cast<double>(V) > 0.9999)
-                    V = 0.9999f;
-                if (static_cast<double>(V) < 0.0)
-                    V = 0.0f;
-                Nebula->BitRadiusMin = 1.0f - V;
-                Nebula->BitRadiusMax = V + 1.0f;
-            }
-            else if (Reader.is_value("equator_bias"))
-            {
-                Nebula->EquatorBias =
-                    static_cast<float>(1.0 - static_cast<double>(Reader.get_value_float(0)));
-            }
-            else if (Reader.is_value("move_bit_percent"))
-            {
-                Nebula->MoveBitPercent = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("opacity"))
-            {
-                float const V = Reader.get_value_float(0);
-                Nebula->Opacity = V;
-                Nebula->BitAlpha = V;
+                FTexShape* const Shape = Shapes.Find(Name);
+                ExteriorShapes[ExteriorShapeCount] =
+                    Shape;
+                ++ExteriorShapeCount;
             }
         }
-    }
-
-    // FUN_00504e60's [Fog] section.
-    void ParseFogSection(FNebulaEffect* Nebula, INI_Reader& Reader)
-    {
-        while (Reader.read_value())
+        else if (Reader.is_value("shape_weights"))
         {
-            if (Reader.is_value("distance"))
-            {
-                Nebula->FogDistance = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("near"))
-            {
-                Nebula->FogNear = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("color"))
-            {
-                // Only a value below 1.0 is kept; anything else (>=, NaN) becomes 1.0f.
-                float* const Color = &Nebula->FogColor.r;
-                ReadColor255(Reader, Color);
-                for (int I = 0; I < 3; ++I)
-                    Color[I] = (Color[I] < 1.0f) ? Color[I] : 1.0f;
-            }
+            // One weight per shape read so far.
+            for (int I = 0; I < ExteriorShapeCount; ++I)
+                ExteriorShapeWeights[I] = Reader.get_value_float(I);
         }
-    }
-
-    // FUN_00504e60's [BackgroundLightning] section.
-    void ParseBackgroundLightningSection(FNebulaEffect* Nebula, INI_Reader& Reader)
-    {
-        while (Reader.read_value())
+        else if (Reader.is_value("fill_shape"))
         {
-            if (Reader.is_value("gap"))
-            {
-                float const Gap = Reader.get_value_float(0);
-                Nebula->BackLightningGap = Gap;
-                Nebula->BackLightningTimer = -Gap;
-            }
-            else if (Reader.is_value("duration"))
-            {
-                Nebula->BackLightningDuration = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("color"))
-            {
-                ReadColor255(Reader, &Nebula->BackLightningColor.r);
-            }
-            else if (Reader.is_value("intensity"))
-            {
-                Nebula->BackLightningIntensity = Reader.get_value_float(0);
-            }
+            char const* const Name = Reader.get_value_string();
+            FillShape = Shapes.Find(Name);
         }
-    }
-
-    // FUN_00504e60's [DynamicLightning] section.
-    void ParseDynamicLightningSection(FNebulaEffect* Nebula, INI_Reader& Reader)
-    {
-        while (Reader.read_value())
+        else if (Reader.is_value("plane_slices"))
         {
-            if (Reader.is_value("gap"))
-                Nebula->DynLightningGap = Reader.get_value_float(0);
-            else if (Reader.is_value("duration"))
-                Nebula->DynLightningDuration = Reader.get_value_float(0);
-            else if (Reader.is_value("color"))
-                ReadColor255(Reader, &Nebula->DynLightningColor.r);
-            else if (Reader.is_value("ambient_intensity"))
-                Nebula->DynAmbientIntensity = Reader.get_value_float(0);
-            else if (Reader.is_value("intensity_increase"))
-                Nebula->DynIntensityIncrease = Reader.get_value_float(0);
+            PlaneSlices = static_cast<int>(Reader.get_value_float(0));
         }
-    }
-
-    // FUN_00504e60's [NebulaLight] section.
-    void ParseNebulaLightSection(FNebulaEffect* Nebula, INI_Reader& Reader)
-    {
-        while (Reader.read_value())
+        else if (Reader.is_value("min_bits"))
         {
-            if (Reader.is_value("ambient"))
-            {
-                Nebula->bHasAmbient = 1;
-                Nebula->Ambient[0] = static_cast<unsigned char>(static_cast<int>(Reader.get_value_float(0)));
-                Nebula->Ambient[1] = static_cast<unsigned char>(static_cast<int>(Reader.get_value_float(1)));
-                Nebula->Ambient[2] = static_cast<unsigned char>(static_cast<int>(Reader.get_value_float(2)));
-            }
-            else if (Reader.is_value("sun_burnthrough_intensity"))
-            {
-                Nebula->SunBurnthroughIntensity = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("sun_burnthrough_scaler"))
-            {
-                Nebula->SunBurnthroughScaler = Reader.get_value_float(0);
-            }
+            MinBits = static_cast<int>(Reader.get_value_float(0));
         }
-    }
-
-    // FUN_00504e60's [Exclusion Zones] section. Two locals carry across the keys: the number of
-    // zones this section added gates every key but "exclusion", and the current zone_shell
-    // receives shell_scalar / max_alpha / exclusion_tint.
-    void ParseExclusionZonesSection(FNebulaEffect* Nebula, INI_Reader& Reader, unsigned SystemId)
-    {
-        // The manager is created once per nebula.
-        if (Nebula->ExclusionMgr == nullptr)
-            Nebula->ExclusionMgr = new Exclusion::NebulaExclusionZoneMgr();
-
-        int ZonesAdded = 0;
-        FNebulaZoneShell* Shell = nullptr;
-        while (Reader.read_value())
+        else if (Reader.is_value("max_bits"))
         {
-            if (Reader.is_value("exclusion"))
-            {
-                // An unknown zone is an FDUMP and nothing else.
-                char const* const Nick = Reader.get_value_string();
-                Universe::IZone const* const Z = Universe::get_zone(SystemId, Nick);
-                if (Z == nullptr)
-                {
-                    FDUMP(kFdumpError,
-                          "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s)",
-                          "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x2b2, Nick);
-                    continue;
-                }
-                Nebula->ExclusionMgr->push_back(Z, Nebula->Zone);
-                ++ZonesAdded;
-            }
-            else if (Reader.is_value("fog_far"))
-            {
-                if (ZonesAdded == 0)
-                    continue;
-                Exclusion::NebulaExclusionZone* const Back = Nebula->ExclusionMgr->back();
-                Back->FogFar = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("zone_shell"))
-            {
-                // The current shell is dropped first, whatever follows.
-                Shell = nullptr;
-                if (ZonesAdded == 0)
-                    continue;
-                Exclusion::NebulaExclusionZone* const Back = Nebula->ExclusionMgr->back();
-                char const* const Name = Reader.get_value_string();
-                Back->set_zone_shell_name(Name);
-                unsigned const Key = CreateID(Name);
-
-                // A mesh this nebula already loaded is reused.
-                FNebulaZoneShellMap& Shells = NebulaZoneShells(Nebula);
-                FNebulaZoneShellMap::iterator const Found = NebulaFindZoneShell(Shells, Key);
-                if (Found != Shells.end())
-                {
-                    Shell = Found->second;
-                    continue;
-                }
-
-                FNebulaZoneShell* const NewShell = new FNebulaZoneShell;
-                for (int I = 0; I < 5; ++I)
-                    NewShell->UserData[I] = 1.0f;
-                NewShell->ShellScalar = 1.0f;
-                NewShell->MaxAlpha = 1.0f;
-
-                // FUN_00420dd0; on failure there is no current shell.
-                if (!NewShell->Handle.Load(Name, nullptr))
-                {
-                    NebulaZoneShellDestroy(NewShell);
-                    delete NewShell;
-                    continue;
-                }
-
-                // The first three floats are set to 1.0f again after the user-data hand-off.
-                DALib::g_Engine->SetInstanceUserData(NewShell->Handle.EngineInstance,
-                                                   &NewShell->UserData[0]);
-                NewShell->UserData[0] = 1.0f;
-                NewShell->UserData[1] = 1.0f;
-                NewShell->UserData[2] = 1.0f;
-
-                // Unique insert keyed by the zone's shell id (the same CreateID), result
-                // discarded.
-                Shells.insert(FNebulaZoneShellMap::value_type(Back->ZoneShellName.Id, NewShell));
-                Shell = NewShell;
-            }
-            else if (Reader.is_value("shell_scalar"))
-            {
-                // Raised to 1.0 only on an ordered "less".
-                if (ZonesAdded == 0 || Shell == nullptr)
-                    continue;
-                Shell->ShellScalar = Reader.get_value_float(0);
-                if (Shell->ShellScalar < 1.0f)
-                    Shell->ShellScalar = 1.0f;
-            }
-            else if (Reader.is_value("max_alpha"))
-            {
-                // Capped only when strictly greater.
-                if (ZonesAdded == 0 || Shell == nullptr)
-                    continue;
-                Shell->MaxAlpha = Reader.get_value_float(0);
-                if (Shell->MaxAlpha > 1.0f)
-                    Shell->MaxAlpha = 1.0f;
-            }
-            else if (Reader.is_value("exclusion_tint"))
-            {
-                // / 255 (DAT_005c7f68); each is kept only on an ordered "less" than 1.0,
-                // anything else is 1.0.
-                if (ZonesAdded == 0 || Shell == nullptr)
-                    continue;
-                float const R = Reader.get_value_float(0);
-                float const G = Reader.get_value_float(1);
-                float const Bl = Reader.get_value_float(2);
-                float const ScaledB = static_cast<float>(Bl * (1.0f / 255.0f));
-                float const ScaledG = static_cast<float>(G * (1.0f / 255.0f));
-                float const ScaledR = static_cast<float>(R * (1.0f / 255.0f));
-                Shell->Tint.r = (ScaledR < 1.0f) ? ScaledR : 1.0f;
-                Shell->Tint.g = (ScaledG < 1.0f) ? ScaledG : 1.0f;
-                Shell->Tint.b = (ScaledB < 1.0f) ? ScaledB : 1.0f;
-            }
+            MaxBits = static_cast<int>(Reader.get_value_float(0));
+        }
+        else if (Reader.is_value("bit_radius_random_variation"))
+        {
+            // Compared against double 0.9999 (0x005dafa8), clamped to float 0.9999f
+            // (0x005dafa4); a NaN passes both clamps.
+            float V = Reader.get_value_float(0);
+            if (static_cast<double>(V) > 0.9999)
+                V = 0.9999f;
+            if (static_cast<double>(V) < 0.0)
+                V = 0.0f;
+            BitRadiusMin = 1.0f - V;
+            BitRadiusMax = V + 1.0f;
+        }
+        else if (Reader.is_value("equator_bias"))
+        {
+            EquatorBias =
+                static_cast<float>(1.0 - static_cast<double>(Reader.get_value_float(0)));
+        }
+        else if (Reader.is_value("move_bit_percent"))
+        {
+            MoveBitPercent = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("opacity"))
+        {
+            float const V = Reader.get_value_float(0);
+            Opacity = V;
+            BitAlpha = V;
         }
     }
+}
+
+// FUN_00504e60's [Fog] section.
+void FNebulaEffect::ParseFogSection(INI_Reader& Reader)
+{
+    while (Reader.read_value())
+    {
+        if (Reader.is_value("distance"))
+        {
+            FogDistance = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("near"))
+        {
+            FogNear = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("color"))
+        {
+            // Only a value below 1.0 is kept; anything else (>=, NaN) becomes 1.0f.
+            float* const Color = &FogColor.r;
+            ReadColor255(Reader, Color);
+            for (int I = 0; I < 3; ++I)
+                Color[I] = (Color[I] < 1.0f) ? Color[I] : 1.0f;
+        }
+    }
+}
+
+// FUN_00504e60's [BackgroundLightning] section.
+void FNebulaEffect::ParseBackgroundLightningSection(INI_Reader& Reader)
+{
+    while (Reader.read_value())
+    {
+        if (Reader.is_value("gap"))
+        {
+            float const Gap = Reader.get_value_float(0);
+            BackLightningGap = Gap;
+            BackLightningTimer = -Gap;
+        }
+        else if (Reader.is_value("duration"))
+        {
+            BackLightningDuration = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("color"))
+        {
+            ReadColor255(Reader, &BackLightningColor.r);
+        }
+        else if (Reader.is_value("intensity"))
+        {
+            BackLightningIntensity = Reader.get_value_float(0);
+        }
+    }
+}
+
+// FUN_00504e60's [DynamicLightning] section.
+void FNebulaEffect::ParseDynamicLightningSection(INI_Reader& Reader)
+{
+    while (Reader.read_value())
+    {
+        if (Reader.is_value("gap"))
+            DynLightningGap = Reader.get_value_float(0);
+        else if (Reader.is_value("duration"))
+            DynLightningDuration = Reader.get_value_float(0);
+        else if (Reader.is_value("color"))
+            ReadColor255(Reader, &DynLightningColor.r);
+        else if (Reader.is_value("ambient_intensity"))
+            DynAmbientIntensity = Reader.get_value_float(0);
+        else if (Reader.is_value("intensity_increase"))
+            DynIntensityIncrease = Reader.get_value_float(0);
+    }
+}
+
+// FUN_00504e60's [NebulaLight] section.
+void FNebulaEffect::ParseNebulaLightSection(INI_Reader& Reader)
+{
+    while (Reader.read_value())
+    {
+        if (Reader.is_value("ambient"))
+        {
+            bHasAmbient = 1;
+            Ambient[0] = static_cast<unsigned char>(static_cast<int>(Reader.get_value_float(0)));
+            Ambient[1] = static_cast<unsigned char>(static_cast<int>(Reader.get_value_float(1)));
+            Ambient[2] = static_cast<unsigned char>(static_cast<int>(Reader.get_value_float(2)));
+        }
+        else if (Reader.is_value("sun_burnthrough_intensity"))
+        {
+            SunBurnthroughIntensity = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("sun_burnthrough_scaler"))
+        {
+            SunBurnthroughScaler = Reader.get_value_float(0);
+        }
+    }
+}
+
+// FUN_00504e60's [Exclusion Zones] section. Two locals carry across the keys: the number of
+// zones this section added gates every key but "exclusion", and the current zone_shell
+// receives shell_scalar / max_alpha / exclusion_tint.
+void FNebulaEffect::ParseExclusionZonesSection(INI_Reader& Reader, unsigned SystemId)
+{
+    // The manager is created once per nebula.
+    if (ExclusionMgr == nullptr)
+        ExclusionMgr = new Exclusion::NebulaExclusionZoneMgr();
+
+    int ZonesAdded = 0;
+    FNebulaZoneShell* Shell = nullptr;
+    while (Reader.read_value())
+    {
+        if (Reader.is_value("exclusion"))
+        {
+            // An unknown zone is an FDUMP and nothing else.
+            char const* const Nick = Reader.get_value_string();
+            Universe::IZone const* const Z = Universe::get_zone(SystemId, Nick);
+            if (Z == nullptr)
+            {
+                FDUMP(kFdumpError,
+                      "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s)",
+                      "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x2b2, Nick);
+                continue;
+            }
+            ExclusionMgr->push_back(Z, Zone);
+            ++ZonesAdded;
+        }
+        else if (Reader.is_value("fog_far"))
+        {
+            if (ZonesAdded == 0)
+                continue;
+            Exclusion::NebulaExclusionZone* const Back = ExclusionMgr->back();
+            Back->FogFar = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("zone_shell"))
+        {
+            // The current shell is dropped first, whatever follows.
+            Shell = nullptr;
+            if (ZonesAdded == 0)
+                continue;
+            Exclusion::NebulaExclusionZone* const Back = ExclusionMgr->back();
+            char const* const Name = Reader.get_value_string();
+            Back->set_zone_shell_name(Name);
+            unsigned const Key = CreateID(Name);
+
+            // A mesh this nebula already loaded is reused.
+            FNebulaZoneShellMap& Shells = ZoneShells;
+            FNebulaZoneShellMap::iterator const Found = NebulaFindZoneShell(Shells, Key);
+            if (Found != Shells.end())
+            {
+                Shell = Found->second;
+                continue;
+            }
+
+            FNebulaZoneShell* const NewShell = new FNebulaZoneShell;
+            for (int I = 0; I < 5; ++I)
+                NewShell->UserData[I] = 1.0f;
+            NewShell->ShellScalar = 1.0f;
+            NewShell->MaxAlpha = 1.0f;
+
+            // FUN_00420dd0; on failure there is no current shell.
+            if (!NewShell->Handle.Load(Name, nullptr))
+            {
+                NebulaZoneShellDestroy(NewShell);
+                delete NewShell;
+                continue;
+            }
+
+            // The first three floats are set to 1.0f again after the user-data hand-off.
+            DALib::g_Engine->SetInstanceUserData(NewShell->Handle.EngineInstance,
+                                               &NewShell->UserData[0]);
+            NewShell->UserData[0] = 1.0f;
+            NewShell->UserData[1] = 1.0f;
+            NewShell->UserData[2] = 1.0f;
+
+            // Unique insert keyed by the zone's shell id (the same CreateID), result
+            // discarded.
+            Shells.insert(FNebulaZoneShellMap::value_type(Back->ZoneShellName.Id, NewShell));
+            Shell = NewShell;
+        }
+        else if (Reader.is_value("shell_scalar"))
+        {
+            // Raised to 1.0 only on an ordered "less".
+            if (ZonesAdded == 0 || Shell == nullptr)
+                continue;
+            Shell->ShellScalar = Reader.get_value_float(0);
+            if (Shell->ShellScalar < 1.0f)
+                Shell->ShellScalar = 1.0f;
+        }
+        else if (Reader.is_value("max_alpha"))
+        {
+            // Capped only when strictly greater.
+            if (ZonesAdded == 0 || Shell == nullptr)
+                continue;
+            Shell->MaxAlpha = Reader.get_value_float(0);
+            if (Shell->MaxAlpha > 1.0f)
+                Shell->MaxAlpha = 1.0f;
+        }
+        else if (Reader.is_value("exclusion_tint"))
+        {
+            // / 255 (DAT_005c7f68); each is kept only on an ordered "less" than 1.0,
+            // anything else is 1.0.
+            if (ZonesAdded == 0 || Shell == nullptr)
+                continue;
+            float const R = Reader.get_value_float(0);
+            float const G = Reader.get_value_float(1);
+            float const Bl = Reader.get_value_float(2);
+            float const ScaledB = static_cast<float>(Bl * (1.0f / 255.0f));
+            float const ScaledG = static_cast<float>(G * (1.0f / 255.0f));
+            float const ScaledR = static_cast<float>(R * (1.0f / 255.0f));
+            Shell->Tint.r = (ScaledR < 1.0f) ? ScaledR : 1.0f;
+            Shell->Tint.g = (ScaledG < 1.0f) ? ScaledG : 1.0f;
+            Shell->Tint.b = (ScaledB < 1.0f) ? ScaledB : 1.0f;
+        }
+    }
+}
+
+namespace
+{
 
     // FUN_00552570 — [Lightning] INI into the member at Nebula+0x100; no test of `this`.
     void LightningLoadIni(FNebulaLightning* Lightning, INI_Reader& Reader)
@@ -1603,34 +1596,32 @@ void FNebulaClouds::ParseIni(INI_Reader& Reader, FShapeDB* Shapes)
 // either string.
 void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
 {
-    FNebulaEffect* const This = this;
-
-    if (This->FlagLoaded != 0)
-        This->Shutdown();
-    This->bReachPending = 1;
+    if (FlagLoaded != 0)
+        Shutdown();
+    bReachPending = 1;
 
     // A missing zone is an FDUMP error and nothing else -- the zone's GetShape is called
     // regardless.
     unsigned const SystemId = StarSysGetActiveSystemId();
-    This->Zone = const_cast<Universe::IZone*>(Universe::get_zone(SystemId, ZoneName));
-    if (This->Zone == nullptr)
+    Zone = const_cast<Universe::IZone*>(Universe::get_zone(SystemId, ZoneName));
+    if (Zone == nullptr)
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: Nebula linked to missing Zone (%s)",
               "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x1ee, ZoneName);
-    (void)This->Zone->GetShape();
+    (void)Zone->GetShape();
 
-    This->BitAlpha = 0.75f;
-    This->Opacity = 0.75f;
-    This->ExteriorShapeCount = 0;
+    BitAlpha = 0.75f;
+    Opacity = 0.75f;
+    ExteriorShapeCount = 0;
     for (int I = 0; I < 8; ++I)
-        This->ExteriorShapeWeights[I] = 1.0f;
-    This->FogDistance = 10000.0f;
-    This->FogNear = 0.0f;
-    This->ActiveExclusionZone = nullptr;
-    This->ExclusionImmersion = 0.0f;
-    This->bHasExclusionShell = 0;
-    This->ActiveExclusionShell = nullptr;
-    This->BackLightningTimer = -1.0f;
-    This->PlaneSlices = 1;
+        ExteriorShapeWeights[I] = 1.0f;
+    FogDistance = 10000.0f;
+    FogNear = 0.0f;
+    ActiveExclusionZone = nullptr;
+    ExclusionImmersion = 0.0f;
+    bHasExclusionShell = 0;
+    ActiveExclusionShell = nullptr;
+    BackLightningTimer = -1.0f;
+    PlaneSlices = 1;
 
     INI_Reader Reader;
     char FullPath[MAX_PATH];
@@ -1648,7 +1639,7 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
         {
             if (Reader.is_header("Exterior"))
             {
-                ParseExteriorSection(This, Reader);
+                ParseExteriorSection(Reader);
             }
             else if (Reader.is_header("Clouds"))
             {
@@ -1661,9 +1652,9 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
                     LocalNebulaCloudsConstruct(Clouds);
                 }
                 LocalNebulaCloudsSetDetail(Clouds, G_NebulaDetail);
-                LocalNebulaCloudsParseIni(Clouds, Reader, NebulaShapes(This));
-                Clouds->Owner = This->Zone;
-                CloudsListPush(This, Clouds);
+                LocalNebulaCloudsParseIni(Clouds, Reader, &Shapes);
+                Clouds->Owner = Zone;
+                PushClouds(Clouds);
             }
             else if (Reader.is_header("ObjectFog"))
             {
@@ -1671,7 +1662,7 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
             }
             else if (Reader.is_header("Fog"))
             {
-                ParseFogSection(This, Reader);
+                ParseFogSection(Reader);
             }
             else if (Reader.is_header("TexturePanels"))
             {
@@ -1679,42 +1670,41 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
                 while (Reader.read_value())
                 {
                     if (Reader.is_value("file"))
-                        NebulaShapes(This)->Load(GetFullFilename(Reader.get_value_string()),
-                                                 nullptr);
+                        Shapes.Load(GetFullFilename(Reader.get_value_string()), nullptr);
                 }
             }
             else if (Reader.is_header("Lightning"))
             {
-                LightningLoadIni(&This->Lightning, Reader);
-                This->Lightning.Zone = This->Zone;
+                LightningLoadIni(&Lightning, Reader);
+                Lightning.Zone = Zone;
             }
             else if (Reader.is_header("BackgroundLightning"))
             {
-                ParseBackgroundLightningSection(This, Reader);
+                ParseBackgroundLightningSection(Reader);
             }
             else if (Reader.is_header("DynamicLightning"))
             {
-                ParseDynamicLightningSection(This, Reader);
+                ParseDynamicLightningSection(Reader);
             }
             else if (Reader.is_header("NebulaLight"))
             {
-                ParseNebulaLightSection(This, Reader);
+                ParseNebulaLightSection(Reader);
             }
             else if (Reader.is_header("Exclusion Zones"))
             {
-                ParseExclusionZonesSection(This, Reader, SystemId);
+                ParseExclusionZonesSection(Reader, SystemId);
             }
         }
     }
 
-    This->Rebuild();
+    Rebuild();
 
     // Ambient GameLight.
     {
         // Only a strictly positive period builds the light. There is no else: +0x270 keeps
         // whatever it held (null from the ctor, or the pointer the last Shutdown released --
         // retail never clears it there).
-        float const Period = This->DynLightningDuration;
+        float const Period = DynLightningDuration;
         if (Period > 0.0f)
         {
             // FUN_00537a90(0x12c); the result is used with no null test.
@@ -1722,7 +1712,7 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
             FGameLight* Light = nullptr;
             if (Mem != nullptr)
                 Light = GameLightConstruct(static_cast<FGameLight*>(Mem));
-            This->DynamicLight = Light;
+            DynamicLight = Light;
             // Type 3 = directional.
             Light->SetType(kLightDirectional, false);
             Vector Zero = {0.0f, 0.0f, 0.0f};
@@ -1739,7 +1729,7 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
                 FDUMP(kFdumpWarning,
                       "%s(%d) : *** WARNING: Could not create nebula light of range %d",
                       "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x32a, 500000.0);
-                This->DynamicLight = nullptr;
+                DynamicLight = nullptr;
             }
             else if ((Light->Flags & kLightFlagEnabled) != 0)
             {
@@ -1748,29 +1738,28 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
         }
     }
 
-    This->FlagLoaded = 1;
+    FlagLoaded = 1;
 }
 
 // LAB_00508b00 — screen fog fade overlay, then the lightning (+0x100). No test of `this` or
 // Camera.
 void FNebulaEffect::DrawFogOverlay(FSpaceCamera* Camera)
 {
-    FNebulaEffect* const This = this;
-    if (This->FlagLoaded == 0)
+    if (FlagLoaded == 0)
         return;
     ICamera* const Cam = Camera;
 
     // Both are called and their results dropped.
-    (void)This->Zone->GetPos();
+    (void)Zone->GetPos();
     (void)Cam->GetOrientation();
 
-    float const* const FadePtr = &This->InsideFade;
+    float const* const FadePtr = &InsideFade;
     bool bDrawOverlay = true;
     // Only an ordered "less" clears +0x2b8.
     if (*FadePtr < 1.0f)
-        This->bFullOverlayDrawn = 0;
+        bFullOverlayDrawn = 0;
     // Otherwise a set +0x2b8 goes straight to the lightning.
-    if (!(*FadePtr < 1.0f) && This->bFullOverlayDrawn != 0)
+    if (!(*FadePtr < 1.0f) && bFullOverlayDrawn != 0)
         bDrawOverlay = false;
     // <= 0 or unordered skips to the lightning.
     else if (!(*FadePtr > 0.0f))
@@ -1779,7 +1768,7 @@ void FNebulaEffect::DrawFogOverlay(FSpaceCamera* Camera)
     if (bDrawOverlay)
     {
         if (*FadePtr >= 1.0f)
-            This->bFullOverlayDrawn = 1;
+            bFullOverlayDrawn = 1;
     }
 
     if (bDrawOverlay)
@@ -1795,7 +1784,7 @@ void FNebulaEffect::DrawFogOverlay(FSpaceCamera* Camera)
         Win3DDisable(kWin3DCullFace);
         Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
         Win3DBegin(kWin3DQuads);
-        FColorRGB const* Rgb = &This->FogColor;
+        FColorRGB const* Rgb = &FogColor;
         Win3DColor4f(Rgb->r, Rgb->g, Rgb->b, Alpha);
         // The viewport rect is used with no null test.
         int const* const Vp = Cam->GetViewport();
@@ -1814,18 +1803,17 @@ void FNebulaEffect::DrawFogOverlay(FSpaceCamera* Camera)
 
     // +0x294 is re-read; only a value strictly above 0 draws the lightning.
     if (*FadePtr > 0.0f)
-        LightningDraw(&This->Lightning, Camera);
+        LightningDraw(&Lightning, Camera);
 }
 
 // LAB_00508cf0 — fog shell (fill sheets) under the MaterialBatcher / depth gate. No test of
 // `this`, Camera, the MaterialBatcher or the Pipeline.
 void FNebulaEffect::DrawFogShell(FSpaceCamera* Camera)
 {
-    FNebulaEffect* const This = this;
-    if (This->FlagLoaded == 0)
+    if (FlagLoaded == 0)
         return;
     // Only an ordered "less" goes on.
-    float const Fade = This->InsideFade;
+    float const Fade = InsideFade;
     if (!(Fade < 1.0f))
         return;
 
@@ -1842,7 +1830,7 @@ void FNebulaEffect::DrawFogShell(FSpaceCamera* Camera)
     memcpy(&Xform, Cam->GetOrientation(), sizeof(Xform));
     // The passed camera, not the active space camera.
     Win3DApplyCamera(Cam);
-    This->DrawFillSheets(Xform.Translation.x, Xform.Translation.y, Xform.Translation.z);
+    DrawFillSheets(Xform.Translation.x, Xform.Translation.y, Xform.Translation.z);
 
     SetMaterialBatchBinOrder(1u, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
@@ -1851,21 +1839,20 @@ void FNebulaEffect::DrawFogShell(FSpaceCamera* Camera)
 }
 
 // FUN_00508e00 — fog render states + FNebulaEffect::DrawExteriorBits under the MaterialBatcher / depth gate.
-// No null tests on This, the Pipeline or the MaterialBatcher, and no guard on a zero +0x298
+// No null tests on `this`, the Pipeline or the MaterialBatcher, and no guard on a zero +0x298
 // (retail divides straight through).
 void FNebulaEffect::DrawExteriorBitsPass(FSpaceCamera* Camera)
 {
-    FNebulaEffect* const This = this;
-    if (This->FlagLoaded == 0)
+    if (FlagLoaded == 0)
         return;
-    float const FarZ = This->FogStart;
-    float const Near = This->FogNear;
-    float const FogDist = This->FogDistance;
+    float const FarZ = FogStart;
+    float const Near = FogNear;
+    float const FogDist = FogDistance;
     double T = (static_cast<double>(FarZ) - Near) * 20.0 / FogDist;
     if (T < 0.0)
         T = 0.0;
     float const FogEnd = static_cast<float>((T + 1.0) * FogDist + FarZ);
-    FogApplyColorAndRange(&This->FogColor.r, FarZ, FogEnd);
+    FogApplyColorAndRange(&FogColor.r, FarZ, FogEnd);
 
     SetMaterialBatchBinOrder(1u, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
@@ -1874,7 +1861,7 @@ void FNebulaEffect::DrawExteriorBitsPass(FSpaceCamera* Camera)
     EngineLightClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
-    This->DrawExteriorBits(Camera);
+    DrawExteriorBits(Camera);
 
     SetMaterialBatchBinOrder(1u, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
@@ -1887,10 +1874,9 @@ void FNebulaEffect::DrawExteriorBitsPass(FSpaceCamera* Camera)
 // exclusion zone (+0x2c / +0x30).
 void FNebulaEffect::DrawExclusionShell(FSpaceCamera* Camera)
 {
-    FNebulaEffect* const This = this;
-    if (This->FlagLoaded == 0)
+    if (FlagLoaded == 0)
         return;
-    if (This->bHasExclusionShell == 0)
+    if (bHasExclusionShell == 0)
         return;
 
     // Depth test and culling are left alone.
@@ -1904,19 +1890,19 @@ void FNebulaEffect::DrawExclusionShell(FSpaceCamera* Camera)
     Win3DDisable(kWin3DFog);
 
     // Kept on the FPU.
-    double Alpha = (static_cast<double>(This->ExclusionImmersion) - 0.2f) * 1.25f;
+    double Alpha = (static_cast<double>(ExclusionImmersion) - 0.2f) * 1.25f;
     if (Alpha < 0.0)
         Alpha = 0.0f;
     else if (Alpha > 1.0)
         Alpha = 1.0f;
 
-    FNebulaZoneShell* const Shell = This->ActiveExclusionShell;
+    FNebulaZoneShell* const Shell = ActiveExclusionShell;
     Shell->UserData[0] = Shell->Tint.r;
     Shell->UserData[1] = Shell->Tint.g;
     Shell->UserData[2] = Shell->Tint.b;
     Shell->UserData[4] = static_cast<float>(Alpha * Shell->MaxAlpha);
 
-    Exclusion::NebulaExclusionZone* const Excl = This->ActiveExclusionZone;
+    Exclusion::NebulaExclusionZone* const Excl = ActiveExclusionZone;
     Universe::IZone const& Zone = *Excl->ZonePtr;
     float const Scale = static_cast<float>(
         static_cast<double>(Zone.GetRadius()) * Shell->ShellScalar * 0.001f);
@@ -1944,18 +1930,10 @@ void FNebulaEffect::DrawExclusionShell(FSpaceCamera* Camera)
     Win3DSetDepthWrite(1);
 }
 
-// LAB_005091a0 — the clouds list (+0xf8) through FUN_00551500.
-void FNebulaEffect::DrawCloudsPanels(FSpaceCamera* Camera)
-{
-    FNebulaEffect* const This = this;
-    NebulaDrawCloudsPanels(This, Camera);
-}
-
 // LAB_00509340 — exterior distance factor against the zone (+0x20, not the exclusion +0x24).
 float FNebulaEffect::ZoneExteriorFactor(float const* CamPos3)
 {
-    FNebulaEffect* const This = this;
-    Universe::IZone const& Zone = *This->Zone;
+    Universe::IZone const& Zone = *this->Zone;
     Vector const& ZonePos = Zone.GetPos();
     Vector Dir;
     Dir.x = CamPos3[0] - ZonePos.x;
@@ -1988,7 +1966,7 @@ float FNebulaEffect::ZoneExteriorFactor(float const* CamPos3)
     if (Edge < 0.0)
         return 0.0f;
 
-    float const FogDist = This->FogDistance;
+    float const FogDist = FogDistance;
     if (EdgeF > FogDist)
         return 1.0f;
     return EdgeF / FogDist;
@@ -2015,8 +1993,7 @@ float FNebulaEffect::GetSunBurnthroughScaler()
 // lighting pass uses.
 float* FNebulaEffect::CopyFogRgb(float* OutRgb3)
 {
-    FNebulaEffect* const This = this;
-    FColorRGB const* Src = &This->FogColor;
+    FColorRGB const* Src = &FogColor;
     OutRgb3[0] = Src->r;
     OutRgb3[1] = Src->g;
     OutRgb3[2] = Src->b;
@@ -2027,12 +2004,11 @@ float* FNebulaEffect::CopyFogRgb(float* OutRgb3)
 // when idle). No test of `this` or of the out pointer; every exit returns Out.
 FColorRGB* FNebulaEffect::FillFogRgb(FColorRGB* OutRgb3)
 {
-    FNebulaEffect* const This = this;
     // Copy when the period is <= 0; a NaN period goes on.
-    float const Period = This->BackLightningDuration;
+    float const Period = BackLightningDuration;
     if (Period <= 0.0f)
     {
-        FColorRGB const* Src = &This->FogColor;
+        FColorRGB const* Src = &FogColor;
         OutRgb3->r = Src->r;
         OutRgb3->g = Src->g;
         OutRgb3->b = Src->b;
@@ -2040,32 +2016,32 @@ FColorRGB* FNebulaEffect::FillFogRgb(FColorRGB* OutRgb3)
     }
 
     // The sum is stored as float; the unrounded value is compared below.
-    float const AccPrev = This->BackLightningTimer;
-    This->bBackLightningFlash = 0;
-    float const Dt = This->FrameDelta;
+    float const AccPrev = BackLightningTimer;
+    bBackLightningFlash = 0;
+    float const Dt = FrameDelta;
     double const Acc = static_cast<double>(Dt) + AccPrev;
-    This->BackLightningTimer = static_cast<float>(Acc);
+    BackLightningTimer = static_cast<float>(Acc);
 
     if (AccPrev > 0.0f)
     {
         // A sum strictly above the period re-arms the countdown.
-        This->bBackLightningFlash = 1;
+        bBackLightningFlash = 1;
         if (Acc > Period)
         {
             int const R = rand();
-            This->BackLightningTimer = static_cast<float>(
+            BackLightningTimer = static_cast<float>(
                 (static_cast<double>(R) * 3.0517578125e-05f * static_cast<double>(0.7f) - 1.5) *
-                This->BackLightningGap);
+                BackLightningGap);
         }
     }
     else if (Acc > 0.0)
     {
-        This->bBackLightningFlash = 1;
+        bBackLightningFlash = 1;
     }
 
-    if (This->bBackLightningFlash == 0)
+    if (bBackLightningFlash == 0)
     {
-        FColorRGB const* Src = &This->FogColor;
+        FColorRGB const* Src = &FogColor;
         OutRgb3->r = Src->r;
         OutRgb3->g = Src->g;
         OutRgb3->b = Src->b;
@@ -2075,16 +2051,16 @@ FColorRGB* FNebulaEffect::FillFogRgb(FColorRGB* OutRgb3)
     // Scale stays on the FPU.
     float const U0 = static_cast<float>(static_cast<double>(rand()) * 3.0517578125e-05f);
     int const Rand2 = rand();
-    double const Scale = static_cast<double>(Rand2) * This->BackLightningIntensity * U0 *
+    double const Scale = static_cast<double>(Rand2) * BackLightningIntensity * U0 *
                          3.0517578125e-05f;
     // The green and blue products are stored as float before the base is added; the red
     // product stays on the FPU. (Retail compares green's unrounded sum below, which clamps
     // to the same value.)
-    float const GreenProduct = static_cast<float>(Scale * This->BackLightningColor.g);
-    float const BlueProduct = static_cast<float>(Scale * This->BackLightningColor.b);
-    float R = static_cast<float>(Scale * This->BackLightningColor.r + This->FogColor.r);
-    float G = GreenProduct + This->FogColor.g;
-    float Bv = BlueProduct + This->FogColor.b;
+    float const GreenProduct = static_cast<float>(Scale * BackLightningColor.g);
+    float const BlueProduct = static_cast<float>(Scale * BackLightningColor.b);
+    float R = static_cast<float>(Scale * BackLightningColor.r + FogColor.r);
+    float G = GreenProduct + FogColor.g;
+    float Bv = BlueProduct + FogColor.b;
     // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0f.
     if (!(R < 1.0f))
         R = 1.0f;
@@ -2106,19 +2082,18 @@ float FNebulaEffect::GetFogStart()
 // FUN_00509680 — fog factor; +0x24 is the active NebulaExclusionZone*.
 float FNebulaEffect::FogFactor(float const* CamPos3)
 {
-    FNebulaEffect* const This = this;
-    float const FarZ = This->FogEnd;
-    Exclusion::NebulaExclusionZone* const Excl = This->ActiveExclusionZone;
+    float const FarZ = FogEnd;
+    Exclusion::NebulaExclusionZone* const Excl = ActiveExclusionZone;
     if (Excl != nullptr)
     {
         // Blended between FarZ and FogNear + FogDistance by the immersion.
         double const Inside = Excl->ZonePtr->GetImmersion(*reinterpret_cast<Vector const*>(CamPos3));
-        float const Span = This->FogNear + This->FogDistance;
+        float const Span = FogNear + FogDistance;
         return static_cast<float>((1.0f - Inside) * Span + Inside * FarZ);
     }
 
     // FarZ when F >= 1 or unordered.
-    double F = This->ZoneExteriorFactor(CamPos3);
+    double F = ZoneExteriorFactor(CamPos3);
     if (!(F < 1.0f))
         return FarZ;
     F = F * F;
@@ -2136,18 +2111,17 @@ float FNebulaEffect::GetFogEnd()
 // there. No test of `this` in retail.
 float FNebulaEffect::FogFarClamp(float Unused)
 {
-    FNebulaEffect* const This = this;
     (void)Unused;
     // 500.0f is .rdata 0x005d9668. The compare below uses the unrounded sum.
-    const double Sum = static_cast<double>(This->GetFogEnd()) + 500.0f;
+    const double Sum = static_cast<double>(GetFogEnd()) + 500.0f;
     float V = static_cast<float>(Sum);
     // An unordered sum is kept.
-    const float Floor = This->FogFarMin;
+    const float Floor = FogFarMin;
     if (Sum < Floor)
         V = Floor;
     // Only the exclusion pointer is tested; 500.0 is double .rdata 0x005db0c0. V <= R or
     // unordered returns R.
-    Exclusion::NebulaExclusionZone* const Excl = This->ActiveExclusionZone;
+    Exclusion::NebulaExclusionZone* const Excl = ActiveExclusionZone;
     if (Excl != nullptr)
     {
         const double Radius = static_cast<double>(Excl->ZonePtr->GetRadius());
@@ -2162,29 +2136,26 @@ float FNebulaEffect::FogFarClamp(float Unused)
 // set, else null; no test of `this`. Reader: the space scene's ambient lerp.
 unsigned char const* FNebulaEffect::GetAmbientBytes()
 {
-    FNebulaEffect* const This = this;
-    if (This->bHasAmbient == 0)
+    if (bHasAmbient == 0)
         return nullptr;
-    return This->Ambient;
+    return Ambient;
 }
 
 // FUN_00504880, shared with the JumpShipEffect colour getter (JumpShipEffectColor,
 // space_scene_obj_draw.cpp). No test of `this`.
 Universe::IZone* FNebulaEffect::GetZone()
 {
-    FNebulaEffect* const This = this;
-    return This->Zone;
+    return Zone;
 }
 
 // FUN_00509790. No tests of `this`, the out pointer or the zone.
 float FNebulaEffect::GetZoneCenterRadius(float* OutPos3)
 {
-    FNebulaEffect* const This = this;
-    Vector const& Pos = This->Zone->GetPos();
+    Vector const& Pos = Zone->GetPos();
     OutPos3[0] = Pos.x;
     OutPos3[1] = Pos.y;
     OutPos3[2] = Pos.z;
-    return This->Zone->GetRadius();
+    return Zone->GetRadius();
 }
 
 FNebulaEffectCompanion::FNebulaEffectCompanion()
@@ -2243,7 +2214,7 @@ FNebulaEffect::FNebulaEffect()
     ExclusionMgr = nullptr;
 
     // Retail erases the (empty) zone_shell map here (FUN_00509d60).
-    NebulaZoneShells(this).clear();
+    ZoneShells.clear();
 
     bBackLightningFlash = 0;
     DynamicLight = nullptr;
@@ -2289,7 +2260,6 @@ FNebulaEffect* NebulaCreate()
     return Nebula;
 }
 
-
 void NebulaDestroy(FNebulaEffect* Nebula)
 {
     // FUN_00509b70: a non-null nebula gets the deleting dtor (vt+0x58).
@@ -2300,13 +2270,12 @@ void NebulaDestroy(FNebulaEffect* Nebula)
 
 void FNebulaEffect::Detail(float Detail)
 {
-    FNebulaEffect* const Nebula = this;
     // LAB_00509ac0 -- vt+0x54. The global detail is not written here (the options callback
     // FUN_00509b80 does that); no test of `this` or of a node.
-    FNebulaCloudsListNode* const Sentinel = Nebula->Clouds.Sentinel;
+    FNebulaCloudsListNode* const Sentinel = Clouds.Sentinel;
     for (FNebulaCloudsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
         LocalNebulaCloudsApplyDetail(N->Clouds, Detail);
-    Nebula->Rebuild();
+    Rebuild();
 }
 
 void NebulaApplyGlobalDetail(float Detail)
@@ -2383,16 +2352,17 @@ namespace
         Bit->Offset.z = Surface.z - ZonePos.z;
     }
 
-    // FUN_00506600's pull-in step: the factor on the FPU, no zero test. Len is the caller's
-    // sqrt; the sites differ in their summation order.
-    void NebulaBitShrink(FNebulaEffect* Nebula, FNebulaExteriorBit* Bit, double Len)
-    {
-        double const Margin = static_cast<double>(Nebula->MoveBitPercent) * Nebula->BitRadius;
-        double const Shrink = (Len - Margin) / Len;
-        Bit->Offset.x = static_cast<float>(Shrink * Bit->Offset.x);
-        Bit->Offset.y = static_cast<float>(Shrink * Bit->Offset.y);
-        Bit->Offset.z = static_cast<float>(Shrink * Bit->Offset.z);
-    }
+} // namespace
+
+// FUN_00506600's pull-in step: the factor on the FPU, no zero test. Len is the caller's
+// sqrt; the sites differ in their summation order.
+void FNebulaEffect::BitShrink(FNebulaExteriorBit* Bit, double Len)
+{
+    double const Margin = static_cast<double>(MoveBitPercent) * BitRadius;
+    double const Shrink = (Len - Margin) / Len;
+    Bit->Offset.x = static_cast<float>(Shrink * Bit->Offset.x);
+    Bit->Offset.y = static_cast<float>(Shrink * Bit->Offset.y);
+    Bit->Offset.z = static_cast<float>(Shrink * Bit->Offset.z);
 }
 
 void FNebulaEffect::Rebuild()
@@ -2570,7 +2540,7 @@ void FNebulaEffect::Rebuild()
                 double const Len = sqrt((static_cast<double>(Bit->Offset.z) * Bit->Offset.z +
                                          static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
                                         static_cast<double>(Bit->Offset.x) * Bit->Offset.x);
-                NebulaBitShrink(this, Bit, Len);
+                BitShrink(Bit, Len);
                 ++Bit;
             }
         }
@@ -2585,7 +2555,7 @@ void FNebulaEffect::Rebuild()
     double const TopLen = sqrt((static_cast<double>(Bit->Offset.z) * Bit->Offset.z +
                                 static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
                                static_cast<double>(Bit->Offset.x) * Bit->Offset.x);
-    NebulaBitShrink(this, Bit, TopLen);
+    BitShrink(Bit, TopLen);
     ++Bit;
 
     // The -Y cap; this length sums (x^2 + y^2) + z^2.
@@ -2594,32 +2564,31 @@ void FNebulaEffect::Rebuild()
     double const BottomLen = sqrt((static_cast<double>(Bit->Offset.x) * Bit->Offset.x +
                                    static_cast<double>(Bit->Offset.y) * Bit->Offset.y) +
                                   static_cast<double>(Bit->Offset.z) * Bit->Offset.z);
-    NebulaBitShrink(this, Bit, BottomLen);
+    BitShrink(Bit, BottomLen);
 }
 
 void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
 {
-    FNebulaEffect* const Nebula = this;
     // LAB_00506f20 — vtable +0x08.
-    Nebula->FrameDelta = Dt;
+    FrameDelta = Dt;
 
     // After a (re)load (+0x4c), +0x2b4 = the largest clouds reach. Retail inlines
     // NebulaExclusionZoneMgr::set_max_distance (Common .text:06242b70).
-    if (Nebula->bReachPending != 0)
+    if (bReachPending != 0)
     {
-        Nebula->MaxCloudsReach = 0.0f;
-        FNebulaCloudsListNode* const Sentinel = Nebula->Clouds.Sentinel;
+        MaxCloudsReach = 0.0f;
+        FNebulaCloudsListNode* const Sentinel = this->Clouds.Sentinel;
         for (FNebulaCloudsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
         {
             FNebulaClouds const* const Clouds = N->Clouds;
             double const Reach =
                 static_cast<double>(Clouds->MaxDistance) * 0.5f + Clouds->PuffRadius;
-            if (Reach > Nebula->MaxCloudsReach)
-                Nebula->MaxCloudsReach = static_cast<float>(Reach);
+            if (Reach > MaxCloudsReach)
+                MaxCloudsReach = static_cast<float>(Reach);
         }
-        if (Nebula->ExclusionMgr != nullptr)
-            Nebula->ExclusionMgr->set_max_distance(Nebula->MaxCloudsReach);
-        Nebula->bReachPending = 0;
+        if (ExclusionMgr != nullptr)
+            ExclusionMgr->set_max_distance(MaxCloudsReach);
+        bReachPending = 0;
     }
 
     ICamera* const Cam = Camera;
@@ -2634,31 +2603,31 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
 
     // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when the +0x58
     // timer is above 1.0 or the camera cut, then restart that timer.
-    if (Nebula->InsideFade < 1.0)
+    if (InsideFade < 1.0)
     {
-        if (Nebula->ExteriorOrientTimer > 1.0f || CameraCut != 0)
+        if (ExteriorOrientTimer > 1.0f || CameraCut != 0)
         {
-            Nebula->OrientExteriorBits(CamPos.x, CamPos.y, CamPos.z);
-            Nebula->ExteriorOrientTimer = 0.0f;
+            OrientExteriorBits(CamPos.x, CamPos.y, CamPos.z);
+            ExteriorOrientTimer = 0.0f;
         }
     }
 
     // Partly inside: the exclusion manager is sorted around the camera on a camera cut, or
     // when +0x50 is above 0.25 and +0x58 is not zero (only an ordered equal skips).
-    if (Nebula->InsideFade > 0.0)
+    if (InsideFade > 0.0)
     {
         bool bSort = CameraCut != 0;
         if (!bSort)
-            bSort = Nebula->InsideFade > 0.0 && Nebula->ExclusionSortTimer > 0.25f &&
-                    !(Nebula->ExteriorOrientTimer == 0.0f);
-        if (bSort && Nebula->ExclusionMgr != nullptr)
-            Nebula->ExclusionMgr->sort(&CamPos);
+            bSort = InsideFade > 0.0 && ExclusionSortTimer > 0.25f &&
+                    !(ExteriorOrientTimer == 0.0f);
+        if (bSort && ExclusionMgr != nullptr)
+            ExclusionMgr->sort(&CamPos);
     }
 
     // Depth into the zone: D = |camera - zone| minus the surface distance along that
     // direction, positive outside. GetRadius is called and its result dropped. <= and
     // unordered divide.
-    Universe::IZone const* const Zone = Nebula->Zone;
+    Universe::IZone const* const Zone = this->Zone;
     Vector const& ZonePos = Zone->GetPos();
     Vector Dir;
     Dir.x = CamPos.x - ZonePos.x;
@@ -2668,59 +2637,59 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
     float const Len = static_cast<float>(sqrt(static_cast<double>(Dir.y) * Dir.y +
                                               static_cast<double>(Dir.z) * Dir.z +
                                               static_cast<double>(Dir.x) * Dir.x));
-    float const FogSpan = Nebula->FogDistance + Nebula->FogNear;
+    float const FogSpan = FogDistance + FogNear;
     double const InvLen = 1.0 / Len;
     Dir.x = static_cast<float>(Dir.x * InvLen);
     Dir.y = static_cast<float>(Dir.y * InvLen);
     Dir.z = static_cast<float>(Dir.z * InvLen);
     float const Depth = static_cast<float>(static_cast<double>(Len) - Zone->GetRadiusAlong(Dir));
     if (Depth > 0.0f)
-        Nebula->InsideFade = 0.0f;
+        InsideFade = 0.0f;
     else
     {
         double const Inside = -static_cast<double>(Depth);
         if (Inside > FogSpan)
-            Nebula->InsideFade = 1.0f;
+            InsideFade = 1.0f;
         else
-            Nebula->InsideFade = static_cast<float>(Inside / FogSpan);
+            InsideFade = static_cast<float>(Inside / FogSpan);
     }
 
-    if (Nebula->InsideFade > 0.0)
+    if (InsideFade > 0.0)
     {
-        Nebula->FogEnd = Nebula->FogDistance + Nebula->FogNear;
-        Nebula->FogStart = Nebula->FogNear;
+        FogEnd = FogDistance + FogNear;
+        FogStart = FogNear;
 
         // The current exclusion zone (+0x24) is dropped when the camera's immersion falls below
         // 1e-4 (>= and unordered keep it); +0x28 keeps that immersion.
-        Exclusion::NebulaExclusionZone** const ExclSlot = &Nebula->ActiveExclusionZone;
+        Exclusion::NebulaExclusionZone** const ExclSlot = &ActiveExclusionZone;
         if (*ExclSlot != nullptr)
         {
             float const Immersion = (*ExclSlot)->ZonePtr->GetImmersion(CamPos);
-            Nebula->ExclusionImmersion = Immersion;
+            ExclusionImmersion = Immersion;
             if (Immersion < 9.999999747378752e-05f) // DAT_005db098
             {
                 *ExclSlot = nullptr;
-                Nebula->ExclusionImmersion = 0.0f;
-                Nebula->bHasExclusionShell = 0;
-                Nebula->ActiveExclusionShell = nullptr;
+                ExclusionImmersion = 0.0f;
+                bHasExclusionShell = 0;
+                ActiveExclusionShell = nullptr;
             }
         }
 
         // With none, ask the manager straight into +0x24/+0x28 (its bool is ignored); a zone
         // found there looks its shell up in the +0x38 map.
-        if (*ExclSlot == nullptr && Nebula->ExclusionMgr != nullptr)
+        if (*ExclSlot == nullptr && ExclusionMgr != nullptr)
         {
-            Nebula->ExclusionMgr->is_in_exclusion_zone(
-                CamPos, ExclSlot, &Nebula->ExclusionImmersion, true);
+            ExclusionMgr->is_in_exclusion_zone(
+                CamPos, ExclSlot, &ExclusionImmersion, true);
             if (*ExclSlot != nullptr)
             {
                 unsigned const Key = (*ExclSlot)->ZoneShellName.Id;
-                FNebulaZoneShellMap& Shells = NebulaZoneShells(Nebula);
+                FNebulaZoneShellMap& Shells = ZoneShells;
                 FNebulaZoneShellMap::iterator const Found = NebulaFindZoneShell(Shells, Key);
                 if (Found != Shells.end())
                 {
-                    Nebula->bHasExclusionShell = 1;
-                    Nebula->ActiveExclusionShell = Found->second;
+                    bHasExclusionShell = 1;
+                    ActiveExclusionShell = Found->second;
                 }
             }
         }
@@ -2728,14 +2697,14 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
         // Inside a zone whose fog_far is beyond the near value, the far distance blends toward
         // it by the immersion.
         Exclusion::NebulaExclusionZone* const Excl = *ExclSlot;
-        if (Excl != nullptr && Nebula->ExclusionImmersion > 0.0f)
+        if (Excl != nullptr && ExclusionImmersion > 0.0f)
         {
             float const FogFar = Excl->FogFar;
-            if (FogFar > Nebula->FogStart)
+            if (FogFar > FogStart)
             {
-                float const F = Nebula->ExclusionImmersion;
-                Nebula->FogEnd = static_cast<float>(
-                    (1.0f - static_cast<double>(F)) * Nebula->FogEnd +
+                float const F = ExclusionImmersion;
+                FogEnd = static_cast<float>(
+                    (1.0f - static_cast<double>(F)) * FogEnd +
                     static_cast<double>(FogFar) * F);
             }
         }
@@ -2744,10 +2713,10 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
     {
         // Outside, the fog range follows the depth; an enabled ambient light is switched off
         // (GameLight vt+0x08, FUN_005376f0).
-        double const Near = static_cast<double>(Depth) + Nebula->FogNear;
-        Nebula->FogStart = static_cast<float>(Near);
-        Nebula->FogEnd = static_cast<float>(Near + Nebula->FogDistance);
-        FGameLight* const Light = Nebula->DynamicLight;
+        double const Near = static_cast<double>(Depth) + FogNear;
+        FogStart = static_cast<float>(Near);
+        FogEnd = static_cast<float>(Near + FogDistance);
+        FGameLight* const Light = DynamicLight;
         if (Light != nullptr && (Light->Flags & kLightFlagEnabled) != 0)
             GameLightVirtualDisable(Light);
     }
@@ -2755,22 +2724,22 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
     // Within 300 of the surface (>= and unordered skip).
     if (Depth < 300.0)
     {
-        FNebulaCloudsListNode* const CloudSent = Nebula->Clouds.Sentinel;
+        FNebulaCloudsListNode* const CloudSent = this->Clouds.Sentinel;
         for (FNebulaCloudsListNode* N = CloudSent->Next; N != CloudSent; N = N->Next)
-            N->Clouds->Update(Camera, Dt, Nebula->InsideFade, Nebula->ExclusionMgr);
+            N->Clouds->Update(Camera, Dt, InsideFade, ExclusionMgr);
 
     }
 
     // Fully inside (< and unordered skip).
-    if (Nebula->InsideFade >= 1.0f)
+    if (InsideFade >= 1.0f)
     {
         Vector const CamCopy = {CamPos.x, CamPos.y, CamPos.z};
-        NebulaAmbientTick(Nebula, &CamCopy);
+        AmbientTick(&CamCopy);
     }
 
-    Nebula->ExteriorOrientTimer = Dt + Nebula->ExteriorOrientTimer;
-    Nebula->ExclusionSortTimer = Dt + Nebula->ExclusionSortTimer;
-    Nebula->ExteriorSortTimer = Dt + Nebula->ExteriorSortTimer;
+    ExteriorOrientTimer = Dt + ExteriorOrientTimer;
+    ExclusionSortTimer = Dt + ExclusionSortTimer;
+    ExteriorSortTimer = Dt + ExteriorSortTimer;
 }
 
 namespace
@@ -3248,24 +3217,22 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
     }
 }
 
-
 void FNebulaEffect::Shutdown()
 {
-    FNebulaEffect* const Nebula = this;
     // FUN_00506cc0
-    if (Nebula->FlagLoaded == 0)
+    if (FlagLoaded == 0)
         return;
 
-    Nebula->ExteriorShapeCount = 0;
+    ExteriorShapeCount = 0;
 
-    if (Nebula->ExteriorBits != nullptr)
-        operator delete(Nebula->ExteriorBits);
+    if (ExteriorBits != nullptr)
+        operator delete(ExteriorBits);
 
-    Nebula->ExteriorBits = nullptr;
-    Nebula->ExteriorBitCount = 0;
+    ExteriorBits = nullptr;
+    ExteriorBitCount = 0;
 
     // Every Clouds is destroyed, then the list is cleared (FUN_00535980).
-    FNebulaCloudsListNode* const Sentinel = Nebula->Clouds.Sentinel;
+    FNebulaCloudsListNode* const Sentinel = Clouds.Sentinel;
     FNebulaCloudsListNode* N = Sentinel->Next;
     while (N != Sentinel)
     {
@@ -3280,18 +3247,18 @@ void FNebulaEffect::Shutdown()
         N->Prev->Next = N->Next;
         N->Next->Prev = N->Prev;
         operator delete(N);
-        --Nebula->Clouds.Count;
+        --Clouds.Count;
         N = Next;
     }
 
-    if (Nebula->ExclusionMgr != nullptr)
+    if (ExclusionMgr != nullptr)
     {
-        delete Nebula->ExclusionMgr;
-        Nebula->ExclusionMgr = nullptr;
+        delete ExclusionMgr;
+        ExclusionMgr = nullptr;
     }
 
     {
-        FNebulaZoneShellMap& Shells = NebulaZoneShells(Nebula);
+        FNebulaZoneShellMap& Shells = ZoneShells;
         for (FNebulaZoneShellMap::iterator It = Shells.begin(); It != Shells.end(); ++It)
         {
             FNebulaZoneShell* const Shell = It->second;
@@ -3304,37 +3271,34 @@ void FNebulaEffect::Shutdown()
         Shells.clear();
     }
 
-    LightningDisable(&Nebula->Lightning);
+    LightningDisable(&Lightning);
 
     // The effect / sound / light companion at +0xe4 is stopped (FUN_004fcef0 prelude inlined)
     // and released (FUN_00502d90 inlined). Nothing in Nebula.cpp ever fills it.
-    CliEffectCompanionArmStop(&Nebula->Companion);
-    CliEffectCompanionClear(&Nebula->Companion);
+    CliEffectCompanionArmStop(&Companion);
+    CliEffectCompanionClear(&Companion);
 
     // +0x270 is NOT cleared -- only a later Load with a positive period rewrites it.
-    FGameLight* const Ambient = Nebula->DynamicLight;
+    FGameLight* const Ambient = DynamicLight;
     if (Ambient != nullptr)
     {
         if ((Ambient->Flags & kLightFlagEnabled) != 0)
             GameLightVirtualDisable(Ambient);
-        Nebula->DynamicLight->Release();
+        DynamicLight->Release();
     }
 
-    NebulaShapes(Nebula)->Clear();
-    Nebula->Zone = nullptr;
-    Nebula->FlagLoaded = 0;
+    Shapes.Clear();
+    Zone = nullptr;
+    FlagLoaded = 0;
 }
 
 FNebulaEffect::~FNebulaEffect()
 {
-    FNebulaEffect* const Nebula = this;
     // FUN_00504cf0
-    Nebula->FNebulaEffect::Shutdown();
-
+    FNebulaEffect::Shutdown();
 
     // ~lightning (+0x100) is FUN_005526d0.
-    LightningDisable(&Nebula->Lightning);
-
+    LightningDisable(&Lightning);
 
     // Clouds, companion, zone-shell map and ShapeDB unwind in reverse member order.
 }

@@ -100,24 +100,6 @@ unsigned long DACOM_API FDacomFactory::Release()
     return Count;
 }
 
-// The hardpoint IEngineComponent table's empty slots (06612160 RET 8 for DestroyInstance and
-// Notify, 06626ce0 RET 0Ch for UpdateInstance) are a bare RET n and leave EAX unset; these
-// return GR_GENERIC in its place.
-GENRESULT DACOM_API StubRet8(void* This, void* A)
-{
-    (void)This;
-    (void)A;
-    return GR_GENERIC;
-}
-
-GENRESULT DACOM_API StubRetC(void* This, void* A, void* B)
-{
-    (void)This;
-    (void)A;
-    (void)B;
-    return GR_GENERIC;
-}
-
 // The IFileSystem calls every EngBase site makes inline through the vtable, without testing
 // the pointer or the arguments.
 int FileSystemOpenNode(IFileSystem* FileSystem, const char* Name)
@@ -171,39 +153,6 @@ I3DMathEngine* Acquire3DMathEngine()
     if (G_MathEngine == nullptr)
         G_MathEngine = Create3DMathEngine();
     return G_MathEngine;
-}
-struct FEngineFactory : FDacomFactory
-{
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override;
-};
-struct FAnimationFactory : FDacomFactory
-{
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override;
-};
-struct FHardpointFactory : FDacomFactory
-{
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override;
-};
-struct FChannelArchetypeFactory : FDacomFactory
-{
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override;
-};
-
-GENRESULT DACOM_API FEngineFactory::CreateInstance(AGGDESC* Desc, void** Out)
-{
-    return EngineFactoryCreateInstance(this, Desc, Out);
-}
-GENRESULT DACOM_API FAnimationFactory::CreateInstance(AGGDESC* Desc, void** Out)
-{
-    return AnimationFactoryCreateInstance(this, Desc, Out);
-}
-GENRESULT DACOM_API FHardpointFactory::CreateInstance(AGGDESC* Desc, void** Out)
-{
-    return HardpointFactoryCreateInstance(this, Desc, Out);
-}
-GENRESULT DACOM_API FChannelArchetypeFactory::CreateInstance(AGGDESC* Desc, void** Out)
-{
-    return ChannelArchetypeFactoryCreateInstance(this, Desc, Out);
 }
 
 static void RegisterFactory(FDacomFactory* Factory, const char* Name, unsigned long Priority)

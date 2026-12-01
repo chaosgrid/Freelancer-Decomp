@@ -57,7 +57,7 @@ static_assert(sizeof(FBeamEffectArch) == 0x80, "BeamEffectArch 0x80");
 
 // Retail object through FUN_004f9540's last write at +0x80.
 // Transform at +0x10; BaseWatcher at +0x44 (FUN_004f9450 ADD ECX,0x44).
-// Link node at +0x60/+0x64/+0x68 (EffectTypeListLink); type id at +0x5C.
+// Link node at +0x60/+0x64/+0x68 (LinkToTypeList); type id at +0x5C.
 // FBeamEffect::BeamFlags (+0x70).
 enum EBeamEffectFlag
 {
@@ -69,7 +69,7 @@ enum EBeamEffectFlag
 
 struct FBeamEffect : FEffectBase
 {
-    explicit FBeamEffect(unsigned TypeId);
+    explicit FBeamEffect(unsigned TypeId); // FUN_004f9540: increments DAT_00674f58
     unsigned char Start(FEffectArch* EffectArch) override;
     void Kill() override;
     float GetWorldPos(Vector* Out) override;
@@ -114,9 +114,6 @@ static_assert(offsetof(FBeamEffect, BeamFlags) == 0x70, "Flags @ +0x70");
 
 struct FEffectArch; // vis_effect_arch.h
 struct FSpaceCamera; // space_camera.h
-
-// FUN_004f9540 — construct; increments DAT_00674f58.
-void BeamEffectConstruct(FBeamEffect* This, unsigned TypeId);
 
 extern int G_BeamEffectLiveCount; // DAT_00674f58
 extern void* G_BeamEffectTexture; // DAT_00674f54 — FTexShape* from G_EffectShapeDB.Find("code_beam")

@@ -88,7 +88,6 @@ namespace
     }
 
     void CliAsteroidFillMeshDesc(FRpVertexSrcDesc* Desc, void* Verts, unsigned short VertCount);
-    void CliAsteroidMergeCubeMesh(FCliAsteroid* Field, int Lod, char const* FieldIniRel);
 
     // The tint clamp FUN_0054d970 / FUN_0054fee0 inline six times (1.0f at DAT_005c75dc): only
     // "less" keeps V; greater, equal and NaN store 1.0. There is no lower bound.
@@ -106,374 +105,379 @@ namespace
 
     // ---- Band (FUN_0054c580 / 0054c630 / 0054d970 / 0054dab0) ----
 
-    // FUN_0054c580 (thiscall on the band), in retail store order. It writes nothing else:
-    // AmbientIntensity, bLit, UpdateCount and the pad bytes after bOffsetPercent keep whatever
-    // the storage held -- BandParseIni sets AmbientIntensity / RenderParts / bLit / UpdateCount
-    // when a section is read.
-    void InitBand(FAsteroidBand* Band)
+} // namespace
+
+// FUN_0054c580 (thiscall on the band), in retail store order. It writes nothing else:
+// AmbientIntensity, bLit, UpdateCount and the pad bytes after bOffsetPercent keep whatever
+// the storage held -- ParseIni sets AmbientIntensity / RenderParts / bLit / UpdateCount
+// when a section is read.
+void FAsteroidBand::Init()
+{
+    TintedDiffuse[0] = 1.0f;
+    TintedDiffuse[1] = 1.0f;
+    TintedDiffuse[2] = 1.0f;
+    TintedAmbient.r = 1.0f;
+    TintedAmbient.g = 1.0f;
+    TintedAmbient.b = 1.0f;
+    ColorShift.r = 1.0f;
+    ColorShift.g = 1.0f;
+    ColorShift.b = 1.0f;
+    AmbientIncrease.r = 0.0f;
+    AmbientIncrease.g = 0.0f;
+    AmbientIncrease.b = 0.0f;
+    Shape = nullptr;
+    Zone = nullptr;
+    Particles = nullptr;
+    ParticleCount = 0;
+    Height = 1000.0f;
+    FadeDist[0] = 1500.0f;
+    FadeDist[1] = 2500.0f;
+    FadeDist[2] = 100000.0f;
+    FadeDist[3] = 130000.0f;
+    Offset = 0.0f;
+    bOffsetPercent = 0;
+    TextureAspect = 1.0f;
+    VertIncrease = 1;
+    Pieces = nullptr;
+    RenderParts = 0;
+    CullMode = 0;
+    FirstPiece = 0;
+    MaxAlpha = 1.0f;
+}
+
+// FUN_0054d970(band, diffuse_tint, ambient_tint)
+void FAsteroidBand::ApplyTints(FColorRGB const* Diffuse, FColorRGB const* Ambient)
+{
+    FColorRGB const* const Cs = &ColorShift;
+    TintedDiffuse[0] = ClampTintUpper(Cs->r * Diffuse->r);
+    TintedDiffuse[1] = ClampTintUpper(Cs->g * Diffuse->g);
+    TintedDiffuse[2] = ClampTintUpper(Cs->b * Diffuse->b);
+    TintedAmbient.r = ClampTintUpper(Cs->r * Ambient->r);
+    TintedAmbient.g = ClampTintUpper(Cs->g * Ambient->g);
+    TintedAmbient.b = ClampTintUpper(Cs->b * Ambient->b);
+}
+
+// FUN_0054dab0
+void FAsteroidBand::SetAmbientIncrease(FColorRGB const* Rgb)
+{
+    AmbientIncrease.r = Rgb->r;
+    AmbientIncrease.g = Rgb->g;
+    AmbientIncrease.b = Rgb->b;
+}
+
+// FUN_0054c630 — [Band] / ExclusionBand value keys into the band; `shape` is looked up in
+// the field's own ShapeDB through FUN_00512660 (cmn\ShapeDB.h:0xf2 on a miss).
+void FAsteroidBand::ParseIni(INI_Reader& Reader, FShapeDB* Shapes)
+{
+    bLit = 0; // the pad bytes after it untouched
+    UpdateCount = 0;
+    AmbientIntensity = 1.0f;
+    RenderParts = 1;
+
+    if (!Reader.read_value())
+        return;
+
+    do
     {
-        Band->TintedDiffuse[0] = 1.0f;
-        Band->TintedDiffuse[1] = 1.0f;
-        Band->TintedDiffuse[2] = 1.0f;
-        Band->TintedAmbient.r = 1.0f;
-        Band->TintedAmbient.g = 1.0f;
-        Band->TintedAmbient.b = 1.0f;
-        Band->ColorShift.r = 1.0f;
-        Band->ColorShift.g = 1.0f;
-        Band->ColorShift.b = 1.0f;
-        Band->AmbientIncrease.r = 0.0f;
-        Band->AmbientIncrease.g = 0.0f;
-        Band->AmbientIncrease.b = 0.0f;
-        Band->Shape = nullptr;
-        Band->Zone = nullptr;
-        Band->Particles = nullptr;
-        Band->ParticleCount = 0;
-        Band->Height = 1000.0f;
-        Band->FadeDist[0] = 1500.0f;
-        Band->FadeDist[1] = 2500.0f;
-        Band->FadeDist[2] = 100000.0f;
-        Band->FadeDist[3] = 130000.0f;
-        Band->Offset = 0.0f;
-        Band->bOffsetPercent = 0;
-        Band->TextureAspect = 1.0f;
-        Band->VertIncrease = 1;
-        Band->Pieces = nullptr;
-        Band->RenderParts = 0;
-        Band->CullMode = 0;
-        Band->FirstPiece = 0;
-        Band->MaxAlpha = 1.0f;
-    }
-
-    // FUN_0054d970(band, diffuse_tint, ambient_tint)
-    void BandApplyTints(FAsteroidBand* Band, FColorRGB const* Diffuse, FColorRGB const* Ambient)
-    {
-        FColorRGB const* const Cs = &Band->ColorShift;
-        Band->TintedDiffuse[0] = ClampTintUpper(Cs->r * Diffuse->r);
-        Band->TintedDiffuse[1] = ClampTintUpper(Cs->g * Diffuse->g);
-        Band->TintedDiffuse[2] = ClampTintUpper(Cs->b * Diffuse->b);
-        Band->TintedAmbient.r = ClampTintUpper(Cs->r * Ambient->r);
-        Band->TintedAmbient.g = ClampTintUpper(Cs->g * Ambient->g);
-        Band->TintedAmbient.b = ClampTintUpper(Cs->b * Ambient->b);
-    }
-
-    // FUN_0054dab0
-    void BandSetAmbientIncrease(FAsteroidBand* Band, FColorRGB const* Rgb)
-    {
-        Band->AmbientIncrease.r = Rgb->r;
-        Band->AmbientIncrease.g = Rgb->g;
-        Band->AmbientIncrease.b = Rgb->b;
-    }
-
-    // FUN_0054c8b0 — the particle ring and its pieces (thiscall on the band).
-    void BandBuildExclusionRings(FAsteroidBand* Band);
-
-    // FUN_0054c630 — [Band] / ExclusionBand value keys into the band; `shape` is looked up in
-    // the field's own ShapeDB through FUN_00512660 (cmn\ShapeDB.h:0xf2 on a miss).
-    void BandParseIni(FAsteroidBand* Band, INI_Reader& Reader, FShapeDB* Shapes)
-    {
-        Band->bLit = 0; // the pad bytes after it untouched
-        Band->UpdateCount = 0;
-        Band->AmbientIntensity = 1.0f;
-        Band->RenderParts = 1;
-
-        if (!Reader.read_value())
-            return;
-
-        do
+        if (Reader.is_value("shape"))
         {
-            if (Reader.is_value("shape"))
-            {
-                char const* Name = Reader.get_value_string();
-                Band->Shape = Shapes->Find(Name);
-            }
-            else if (Reader.is_value("texture_aspect"))
-            {
-                // 1.15 as a double (DAT_005e0ac0), rounded to float once.
-                Band->TextureAspect =
-                    static_cast<float>(static_cast<double>(Reader.get_value_float(0)) * 1.15);
-            }
-            else if (Reader.is_value("height"))
-            {
-                Band->Height = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("offset_dist"))
-            {
-                Band->bOffsetPercent = 0;
-                Band->Offset = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("offset_percent"))
-            {
-                Band->bOffsetPercent = 1;
-                Band->Offset = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("color_shift"))
-            {
-                Band->ColorShift.r = Reader.get_value_float(0);
-                Band->ColorShift.g = Reader.get_value_float(1);
-                Band->ColorShift.b = Reader.get_value_float(2);
-            }
-            else if (Reader.is_value("fade"))
-            {
-                Band->FadeDist[0] = Reader.get_value_float(0);
-                Band->FadeDist[1] = Reader.get_value_float(1);
-                Band->FadeDist[2] = Reader.get_value_float(2);
-                Band->FadeDist[3] = Reader.get_value_float(3);
-            }
-            else if (Reader.is_value("vert_increase"))
-            {
-                int V = FloatToIntTrunc(Reader.get_value_float(0));
-                if (V < 1)
-                    V = 1;
-                Band->VertIncrease = V;
-            }
-            else if (Reader.is_value("render_parts"))
-            {
-                int V = FloatToIntTrunc(Reader.get_value_float(0));
-                if (V < 1)
-                    V = 1;
-                Band->RenderParts = V;
-            }
-            else if (Reader.is_value("cull_mode"))
-            {
-                Band->CullMode = FloatToIntTrunc(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("ambient_intensity"))
-            {
-                Band->AmbientIntensity = Reader.get_value_float(0);
-            }
-        } while (Reader.read_value());
-    }
-
-    // FUN_0054c600 -- free the band's particles and pieces; both pointers and both counts
-    // cleared. No null test of the band, as retail: the callers (the field destructor and
-    // BandVectorClear after a null test, and the embedded +0xfc band) never pass null.
-    void BandFreeRingMesh(FAsteroidBand* Band)
-    {
-        operator delete(Band->Particles);
-        Band->Particles = nullptr;
-        Band->ParticleCount = 0;
-        operator delete(Band->Pieces);
-        Band->Pieces = nullptr;
-        Band->RenderParts = 0;
-    }
-
-    // Inlined in FUN_00520850: every non-null exclusion band freed, then the vector erased
-    // (end = begin). The storage is kept.
-    void BandVectorClear(FCliAsteroid* This)
-    {
-        if (This->BandBegin != nullptr && This->BandEnd - This->BandBegin > 0)
-        {
-            for (FAsteroidBand** It = This->BandBegin; It != This->BandEnd; ++It)
-            {
-                FAsteroidBand* const Band = *It;
-                if (Band != nullptr)
-                {
-                    BandFreeRingMesh(Band);
-                    operator delete(Band);
-                }
-            }
-            This->BandEnd = This->BandBegin;
+            char const* Name = Reader.get_value_string();
+            Shape = Shapes->Find(Name);
         }
-    }
+        else if (Reader.is_value("texture_aspect"))
+        {
+            // 1.15 as a double (DAT_005e0ac0), rounded to float once.
+            TextureAspect =
+                static_cast<float>(static_cast<double>(Reader.get_value_float(0)) * 1.15);
+        }
+        else if (Reader.is_value("height"))
+        {
+            Height = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("offset_dist"))
+        {
+            bOffsetPercent = 0;
+            Offset = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("offset_percent"))
+        {
+            bOffsetPercent = 1;
+            Offset = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("color_shift"))
+        {
+            ColorShift.r = Reader.get_value_float(0);
+            ColorShift.g = Reader.get_value_float(1);
+            ColorShift.b = Reader.get_value_float(2);
+        }
+        else if (Reader.is_value("fade"))
+        {
+            FadeDist[0] = Reader.get_value_float(0);
+            FadeDist[1] = Reader.get_value_float(1);
+            FadeDist[2] = Reader.get_value_float(2);
+            FadeDist[3] = Reader.get_value_float(3);
+        }
+        else if (Reader.is_value("vert_increase"))
+        {
+            int V = FloatToIntTrunc(Reader.get_value_float(0));
+            if (V < 1)
+                V = 1;
+            VertIncrease = V;
+        }
+        else if (Reader.is_value("render_parts"))
+        {
+            int V = FloatToIntTrunc(Reader.get_value_float(0));
+            if (V < 1)
+                V = 1;
+            RenderParts = V;
+        }
+        else if (Reader.is_value("cull_mode"))
+        {
+            CullMode = FloatToIntTrunc(Reader.get_value_float(0));
+        }
+        else if (Reader.is_value("ambient_intensity"))
+        {
+            AmbientIntensity = Reader.get_value_float(0);
+        }
+    } while (Reader.read_value());
+}
 
-    void BandVectorPush(FCliAsteroid* This, FAsteroidBand* Band)
+// FUN_0054c600 -- free the band's particles and pieces; both pointers and both counts
+// cleared. No null test of the band, as retail: the callers (the field destructor and
+// ClearExclusionBands after a null test, and the embedded +0xfc band) never pass null.
+void FAsteroidBand::FreeRingMesh()
+{
+    operator delete(Particles);
+    Particles = nullptr;
+    ParticleCount = 0;
+    operator delete(Pieces);
+    Pieces = nullptr;
+    RenderParts = 0;
+}
+
+// Inlined in FUN_00520850: every non-null exclusion band freed, then the vector erased
+// (end = begin). The storage is kept.
+void FCliAsteroid::ClearExclusionBands()
+{
+    if (BandBegin != nullptr && BandEnd - BandBegin > 0)
     {
-        size_t Count = 0;
-        size_t Cap = 0;
-        if (This->BandBegin != nullptr)
+        for (FAsteroidBand** It = BandBegin; It != BandEnd; ++It)
         {
-            Count = static_cast<size_t>(This->BandEnd - This->BandBegin);
-            Cap = static_cast<size_t>(This->BandCap - This->BandBegin);
-        }
-        if (Count + 1 > Cap)
-        {
-            size_t NewCap = Cap == 0 ? 4 : Cap * 2;
-            FAsteroidBand** NewBuf =
-                static_cast<FAsteroidBand**>(operator new(sizeof(FAsteroidBand*) * NewCap));
-            if (This->BandBegin != nullptr && Count != 0)
-                memcpy(NewBuf, This->BandBegin, Count * sizeof(FAsteroidBand*));
-            operator delete(This->BandBegin);
-            This->BandBegin = NewBuf;
-            This->BandEnd = NewBuf + Count;
-            This->BandCap = NewBuf + NewCap;
-        }
-        *This->BandEnd = Band;
-        ++This->BandEnd;
-    }
-
-    // ---- FCliDynamicAsteroid vector (the manager itself is in cli_asteroid_dynamic.cpp) ----
-
-    void DynVectorPush(FCliAsteroid* This, FCliDynamicAsteroid* Dyn)
-    {
-        size_t Count = 0;
-        size_t Cap = 0;
-        if (This->DynBegin != nullptr)
-        {
-            Count = static_cast<size_t>(This->DynEnd - This->DynBegin);
-            Cap = static_cast<size_t>(This->DynCap - This->DynBegin);
-        }
-        if (Count + 1 > Cap)
-        {
-            size_t NewCap = Cap == 0 ? 4 : Cap * 2;
-            void** NewBuf = static_cast<void**>(operator new(sizeof(void*) * NewCap));
-            if (This->DynBegin != nullptr && Count != 0)
-                memcpy(NewBuf, This->DynBegin, Count * sizeof(void*));
-            operator delete(This->DynBegin);
-            This->DynBegin = NewBuf;
-            This->DynEnd = NewBuf + Count;
-            This->DynCap = NewBuf + NewCap;
-        }
-        *This->DynEnd = Dyn;
-        ++This->DynEnd;
-    }
-
-    // Inlined in FUN_00520850: every non-null dynamic asteroid manager destroyed and freed,
-    // then the vector erased (end = begin). The storage is kept.
-    void DynVectorClear(FCliAsteroid* This)
-    {
-        if (This->DynBegin != nullptr && This->DynEnd - This->DynBegin > 0)
-        {
-            for (void** It = This->DynBegin; It != This->DynEnd; ++It)
+            FAsteroidBand* const Band = *It;
+            if (Band != nullptr)
             {
-                void* const Dyn = *It;
-                if (Dyn != nullptr)
-                {
-                    (static_cast<FCliDynamicAsteroid*>(Dyn))->Destroy();
-                    operator delete(Dyn);
-                }
+                Band->FreeRingMesh();
+                operator delete(Band);
             }
-            This->DynEnd = This->DynBegin;
         }
+        BandEnd = BandBegin;
     }
+}
 
-    // Inlined in FUN_00520850: a new manager's tints from the field's -- diffuse (+0xbc) =
-    // color_shift * the field's diffuse (+0xb4), ambient (+0xc8) = color_shift * the field's
-    // ambient (+0xc0), both clamped to 1.0 from above only.
-    void CliDynamicAsteroidApplyParentTints(FCliDynamicAsteroid* Dyn, FCliAsteroid* Parent)
+void FCliAsteroid::PushExclusionBand(FAsteroidBand* Band)
+{
+    size_t Count = 0;
+    size_t Cap = 0;
+    if (BandBegin != nullptr)
     {
-        FColorRGB Diffuse;
-        Diffuse.r = Parent->DiffuseColor0 * Dyn->ColorShift0;
-        Diffuse.g = Dyn->ColorShift1 * Parent->DiffuseColor1;
-        Diffuse.b = Dyn->ColorShift2 * Parent->DiffuseColor2;
-        Dyn->TintedDiffuse0 = Diffuse.r;
-        Dyn->TintedDiffuse1 = Diffuse.g;
-        Dyn->TintedDiffuse2 = Diffuse.b;
-
-        FColorRGB Ambient;
-        CliAsteroidMulColor(&Ambient, &Dyn->ColorShift0, &Parent->AmbientColor0);
-        Dyn->TintedAmbient0 = Ambient.r;
-        Dyn->TintedAmbient1 = Ambient.g;
-        Dyn->TintedAmbient2 = Ambient.b;
-
-        CliAsteroidClampColorToOne(&Dyn->TintedDiffuse0);
-        CliAsteroidClampColorToOne(&Dyn->TintedAmbient0);
+        Count = static_cast<size_t>(BandEnd - BandBegin);
+        Cap = static_cast<size_t>(BandCap - BandBegin);
     }
+    if (Count + 1 > Cap)
+    {
+        size_t NewCap = Cap == 0 ? 4 : Cap * 2;
+        FAsteroidBand** NewBuf =
+            static_cast<FAsteroidBand**>(operator new(sizeof(FAsteroidBand*) * NewCap));
+        if (BandBegin != nullptr && Count != 0)
+            memcpy(NewBuf, BandBegin, Count * sizeof(FAsteroidBand*));
+        operator delete(BandBegin);
+        BandBegin = NewBuf;
+        BandEnd = NewBuf + Count;
+        BandCap = NewBuf + NewCap;
+    }
+    *BandEnd = Band;
+    ++BandEnd;
+}
+
+// ---- FCliDynamicAsteroid vector (the manager itself is in cli_asteroid_dynamic.cpp) ----
+
+void FCliAsteroid::PushDynamicAsteroid(FCliDynamicAsteroid* Dyn)
+{
+    size_t Count = 0;
+    size_t Cap = 0;
+    if (DynBegin != nullptr)
+    {
+        Count = static_cast<size_t>(DynEnd - DynBegin);
+        Cap = static_cast<size_t>(DynCap - DynBegin);
+    }
+    if (Count + 1 > Cap)
+    {
+        size_t NewCap = Cap == 0 ? 4 : Cap * 2;
+        void** NewBuf = static_cast<void**>(operator new(sizeof(void*) * NewCap));
+        if (DynBegin != nullptr && Count != 0)
+            memcpy(NewBuf, DynBegin, Count * sizeof(void*));
+        operator delete(DynBegin);
+        DynBegin = NewBuf;
+        DynEnd = NewBuf + Count;
+        DynCap = NewBuf + NewCap;
+    }
+    *DynEnd = Dyn;
+    ++DynEnd;
+}
+
+// Inlined in FUN_00520850: every non-null dynamic asteroid manager destroyed and freed,
+// then the vector erased (end = begin). The storage is kept.
+void FCliAsteroid::ClearDynamicAsteroids()
+{
+    if (DynBegin != nullptr && DynEnd - DynBegin > 0)
+    {
+        for (void** It = DynBegin; It != DynEnd; ++It)
+        {
+            void* const Dyn = *It;
+            if (Dyn != nullptr)
+            {
+                (static_cast<FCliDynamicAsteroid*>(Dyn))->Destroy();
+                operator delete(Dyn);
+            }
+        }
+        DynEnd = DynBegin;
+    }
+}
+
+// Inlined in FUN_00520850: a new manager's tints from the field's -- diffuse (+0xbc) =
+// color_shift * the field's diffuse (+0xb4), ambient (+0xc8) = color_shift * the field's
+// ambient (+0xc0), both clamped to 1.0 from above only.
+void FCliDynamicAsteroid::ApplyParentTints(FCliAsteroid* Parent)
+{
+    FColorRGB Diffuse;
+    Diffuse.r = Parent->DiffuseColor0 * ColorShift0;
+    Diffuse.g = ColorShift1 * Parent->DiffuseColor1;
+    Diffuse.b = ColorShift2 * Parent->DiffuseColor2;
+    TintedDiffuse0 = Diffuse.r;
+    TintedDiffuse1 = Diffuse.g;
+    TintedDiffuse2 = Diffuse.b;
+
+    FColorRGB Ambient;
+    CliAsteroidMulColor(&Ambient, &ColorShift0, &Parent->AmbientColor0);
+    TintedAmbient0 = Ambient.r;
+    TintedAmbient1 = Ambient.g;
+    TintedAmbient2 = Ambient.b;
+
+    CliAsteroidClampColorToOne(&TintedDiffuse0);
+    CliAsteroidClampColorToOne(&TintedAmbient0);
+}
+
+namespace
+{
 
     // ---- Billboard block ----
 
-    void BillboardEnsureRocks(FAsteroidBillboardBlock* Bb);
+} // namespace
 
-    // FUN_00550000 — the two quality scalars, then BillboardEnsureRocks, which rebuilds the rock
-    // array at the new QualityA / QualityB. Called from the [AsteroidBillboards] header (before
-    // BillboardParseIni, bParsed still 0, so the rebuild only frees) and from the detail slider
-    // (CliAsteroidApplyDetail).
-    void BillboardSetQuality(FAsteroidBillboardBlock* Bb, float Detail)
+// FUN_00550000 — the two quality scalars, then EnsureRocks, which rebuilds the rock
+// array at the new QualityA / QualityB. Called from the [AsteroidBillboards] header (before
+// ParseIni, bParsed still 0, so the rebuild only frees) and from the detail slider
+// (FCliAsteroid::ApplyDetail).
+void FAsteroidBillboardBlock::SetQuality(float Detail)
+{
+    // 0.25 at DAT_005c94f8.
+    QualityA = (1.0f - Detail) * 0.25f + Detail;
+    // d*d stays unrounded; 0.75 at DAT_005c8930.
+    double const DetailSq = static_cast<double>(Detail) * Detail;
+    QualityB = static_cast<float>((1.0 - DetailSq) * 0.75 + DetailSq);
+    EnsureRocks();
+}
+
+// FUN_0054feb0 — NearFadeEnd = max(A, B), NearFadeStart = min(A, B). Both callers (the field-ini load
+// and FCliAsteroid::ApplyDetail) pass A = FillDist*FillDetailScale, B = CubeSize*1.25 + A.
+void FAsteroidBillboardBlock::SetFadePlanes(float A, float B)
+{
+    if (A < B)
     {
-        // 0.25 at DAT_005c94f8.
-        Bb->QualityA = (1.0f - Detail) * 0.25f + Detail;
-        // d*d stays unrounded; 0.75 at DAT_005c8930.
-        double const DetailSq = static_cast<double>(Detail) * Detail;
-        Bb->QualityB = static_cast<float>((1.0 - DetailSq) * 0.75 + DetailSq);
-        BillboardEnsureRocks(Bb);
+        NearFadeStart = A;
+        NearFadeEnd = B;
     }
-
-    // FUN_0054feb0 — NearFadeEnd = max(A, B), NearFadeStart = min(A, B). Both callers (the field-ini load
-    // and CliAsteroidApplyDetail) pass A = FillDist*FillDetailScale, B = CubeSize*1.25 + A.
-    void BillboardSetFadePlanes(FAsteroidBillboardBlock* Bb, float A, float B)
+    else
     {
-        if (A < B)
+        NearFadeEnd = A;
+        NearFadeStart = B;
+    }
+}
+
+// FUN_0054fee0(&DiffuseColor0, &AmbientColor0) on the billboard block.
+void FAsteroidBillboardBlock::ApplyTints(FColorRGB const* Diffuse, FColorRGB const* Ambient)
+{
+    TintedDiffuse0 = ClampTintUpper(ColorShift0 * Diffuse->r);
+    TintedDiffuse1 = ClampTintUpper(ColorShift1 * Diffuse->g);
+    TintedDiffuse2 = ClampTintUpper(ColorShift2 * Diffuse->b);
+    TintedAmbient0 = ClampTintUpper(Ambient->r);
+    TintedAmbient1 = ClampTintUpper(Ambient->g);
+    TintedAmbient2 = ClampTintUpper(Ambient->b);
+}
+
+// FUN_0054dbe0 — [AsteroidBillboards] values into the +0x19C block; `shape` is found in the
+// field's ShapeDB passed as the second argument (retail inlines the find).
+void FAsteroidBillboardBlock::ParseIni(INI_Reader& Reader, FShapeDB* Shapes)
+{
+    FadeDistPercent = 0.3f;
+    bParsed = 1;
+
+    if (!Reader.read_value())
+        return;
+
+    do
+    {
+        if (Reader.is_value("shape"))
         {
-            Bb->NearFadeStart = A;
-            Bb->NearFadeEnd = B;
+            char const* Name = Reader.get_value_string();
+            FTexShape const* Shape = Shapes->Find(Name);
+            this->Shape = Shape;
         }
-        else
+        else if (Reader.is_value("count"))
         {
-            Bb->NearFadeEnd = A;
-            Bb->NearFadeStart = B;
+            Count = FloatToIntTrunc(Reader.get_value_float(0));
         }
-    }
-
-    // FUN_0054fee0(bb, &DiffuseColor0, &AmbientColor0).
-    void BillboardApplyTints(FAsteroidBillboardBlock* Bb, FColorRGB const* Diffuse, FColorRGB const* Ambient)
-    {
-        Bb->TintedDiffuse0 = ClampTintUpper(Bb->ColorShift0 * Diffuse->r);
-        Bb->TintedDiffuse1 = ClampTintUpper(Bb->ColorShift1 * Diffuse->g);
-        Bb->TintedDiffuse2 = ClampTintUpper(Bb->ColorShift2 * Diffuse->b);
-        Bb->TintedAmbient0 = ClampTintUpper(Ambient->r);
-        Bb->TintedAmbient1 = ClampTintUpper(Ambient->g);
-        Bb->TintedAmbient2 = ClampTintUpper(Ambient->b);
-    }
-
-    // FUN_0054dbe0 — [AsteroidBillboards] values into the +0x19C block; `shape` is found in the
-    // field's ShapeDB passed as the second argument (retail inlines the find).
-    void BillboardParseIni(FAsteroidBillboardBlock* Bb, INI_Reader& Reader, FShapeDB* Shapes)
-    {
-        Bb->FadeDistPercent = 0.3f;
-        Bb->bParsed = 1;
-
-        if (!Reader.read_value())
-            return;
-
-        do
+        else if (Reader.is_value("size"))
         {
-            if (Reader.is_value("shape"))
+            float A = Reader.get_value_float(0);
+            float B = Reader.get_value_float(1);
+            if (B < A)
             {
-                char const* Name = Reader.get_value_string();
-                FTexShape const* Shape = Shapes->Find(Name);
-                Bb->Shape = Shape;
+                float T = A;
+                A = B;
+                B = T;
             }
-            else if (Reader.is_value("count"))
-            {
-                Bb->Count = FloatToIntTrunc(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("size"))
-            {
-                float A = Reader.get_value_float(0);
-                float B = Reader.get_value_float(1);
-                if (B < A)
-                {
-                    float T = A;
-                    A = B;
-                    B = T;
-                }
-                Bb->SizeMin = A;
-                Bb->SizeMax = B;
-            }
-            else if (Reader.is_value("start_dist"))
-            {
-                Bb->StartDist = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("fade_dist_percent"))
-            {
-                float V = Reader.get_value_float(0);
-                if (V > 1.0f)
-                    V = 1.0f;
-                else if (V < 0.0f)
-                    V = 0.0f;
-                Bb->FadeDistPercent = V;
-            }
-            else if (Reader.is_value("ambient_intensity"))
-            {
-                Bb->AmbientIntensity = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("color_shift"))
-            {
-                Bb->ColorShift0 = Reader.get_value_float(0);
-                Bb->ColorShift1 = Reader.get_value_float(1);
-                Bb->ColorShift2 = Reader.get_value_float(2);
-            }
-        } while (Reader.read_value());
-    }
+            SizeMin = A;
+            SizeMax = B;
+        }
+        else if (Reader.is_value("start_dist"))
+        {
+            StartDist = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("fade_dist_percent"))
+        {
+            float V = Reader.get_value_float(0);
+            if (V > 1.0f)
+                V = 1.0f;
+            else if (V < 0.0f)
+                V = 0.0f;
+            FadeDistPercent = V;
+        }
+        else if (Reader.is_value("ambient_intensity"))
+        {
+            AmbientIntensity = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("color_shift"))
+        {
+            ColorShift0 = Reader.get_value_float(0);
+            ColorShift1 = Reader.get_value_float(1);
+            ColorShift2 = Reader.get_value_float(2);
+        }
+    } while (Reader.read_value());
+}
+
+namespace
+{
 
     // Retail rand() returns 0..0x7fff; DAT_005caeec is 1/32768. 1 only when strictly above 0.5.
     unsigned char BillboardRandomBool()
@@ -482,72 +486,77 @@ namespace
         return Unit > 0.5 ? 1 : 0;
     }
 
-    // FUN_0054de10 (thiscall on the billboard block) — rebuild the rock array.
-    void BillboardEnsureRocks(FAsteroidBillboardBlock* Bb)
+} // namespace
+
+// FUN_0054de10 (thiscall on the billboard block) — rebuild the rock array.
+void FAsteroidBillboardBlock::EnsureRocks()
+{
+    // The pointer is not cleared, as retail (it is overwritten below, or left alone when
+    // bParsed is clear).
+    if (Rocks != nullptr)
+        operator delete(Rocks);
+
+    if (bParsed == 0)
+        return;
+
+    RockCount = static_cast<int>(static_cast<double>(Count) * QualityA);
+    if (RockCount <= 0)
     {
-        // The pointer is not cleared, as retail (it is overwritten below, or left alone when
-        // bParsed is clear).
-        if (Bb->Rocks != nullptr)
-            operator delete(Bb->Rocks);
-
-        if (Bb->bParsed == 0)
-            return;
-
-        Bb->RockCount = static_cast<int>(static_cast<double>(Bb->Count) * Bb->QualityA);
-        if (Bb->RockCount <= 0)
-        {
-            // An error, not a return -- the allocation still happens.
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp", 0x297,
-                  "Billboard rock count is not > 0  If we have no rocks to draw, this instance "
-                  "should not exist");
-        }
-
-        // 1.0 at DAT_005c89b8 is a double.
-        Bb->Rocks = static_cast<FAsteroidBillboardRock*>(
-            operator new(static_cast<unsigned>(Bb->RockCount) << 5));
-        float const Range = Bb->SizeMax - Bb->SizeMin;
-        float const InvCount = static_cast<float>(1.0 / static_cast<double>(Bb->RockCount));
-
-        int Index = 0;
-        for (Index = 0; Index < Bb->RockCount; ++Index)
-        {
-            FAsteroidBillboardRock* const Rock = &Bb->Rocks[Index];
-            Rock->Pos.x = 0.0f;
-            Rock->Pos.y = 0.0f;
-            Rock->Pos.z = 0.0f;
-            // One unrounded chain, rounded to float once.
-            Rock->HalfSize = static_cast<float>(
-                (static_cast<double>(rand()) * Range * 3.0517578125e-05 + Bb->SizeMin) * 0.5);
-            Rock->Alpha = 1.0f;
-            Rock->bVisible = 1;
-            // Four rand() draws, in field order.
-            Rock->bFlipU = BillboardRandomBool();
-            Rock->bFlipV = BillboardRandomBool();
-            Rock->bSwapAxes = BillboardRandomBool();
-            Rock->bNegateApex = BillboardRandomBool();
-            Rock->Phase = static_cast<float>(static_cast<double>(Index) * InvCount);
-        }
-
-        // Only for start_dist > 0 (NaN skips). T = tan(35 degrees, DAT_005e0b00).
-        if (Bb->StartDist > 0.0f)
-        {
-            double const A = static_cast<double>(Bb->QualityB) * Bb->StartDist;
-            double const T = tan(0.6108652353286743);
-            double const R = A * T / (1.0 - T);
-            Bb->SphereRadius = static_cast<float>(R);
-            Bb->SphereAhead = static_cast<float>(R + A);
-            Bb->SphereFadeWidth = static_cast<float>(R * Bb->FadeDistPercent);
-        }
-
-        // A shape whose frame-0 handle IsTexture rejects (non-zero) is dropped.
-        if (Bb->Shape != nullptr)
-        {
-            void* const Handle = Bb->Shape->GetGpuHandle(0);
-            if (DALib::g_Pipeline->IsTexture(Handle) != 0)
-                Bb->Shape = nullptr;
-        }
+        // An error, not a return -- the allocation still happens.
+        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp", 0x297,
+              "Billboard rock count is not > 0  If we have no rocks to draw, this instance "
+              "should not exist");
     }
+
+    // 1.0 at DAT_005c89b8 is a double.
+    Rocks = static_cast<FAsteroidBillboardRock*>(
+        operator new(static_cast<unsigned>(RockCount) << 5));
+    float const Range = SizeMax - SizeMin;
+    float const InvCount = static_cast<float>(1.0 / static_cast<double>(RockCount));
+
+    int Index = 0;
+    for (Index = 0; Index < RockCount; ++Index)
+    {
+        FAsteroidBillboardRock* const Rock = &Rocks[Index];
+        Rock->Pos.x = 0.0f;
+        Rock->Pos.y = 0.0f;
+        Rock->Pos.z = 0.0f;
+        // One unrounded chain, rounded to float once.
+        Rock->HalfSize = static_cast<float>(
+            (static_cast<double>(rand()) * Range * 3.0517578125e-05 + SizeMin) * 0.5);
+        Rock->Alpha = 1.0f;
+        Rock->bVisible = 1;
+        // Four rand() draws, in field order.
+        Rock->bFlipU = BillboardRandomBool();
+        Rock->bFlipV = BillboardRandomBool();
+        Rock->bSwapAxes = BillboardRandomBool();
+        Rock->bNegateApex = BillboardRandomBool();
+        Rock->Phase = static_cast<float>(static_cast<double>(Index) * InvCount);
+    }
+
+    // Only for start_dist > 0 (NaN skips). T = tan(35 degrees, DAT_005e0b00).
+    if (StartDist > 0.0f)
+    {
+        double const A = static_cast<double>(QualityB) * StartDist;
+        double const T = tan(0.6108652353286743);
+        double const R = A * T / (1.0 - T);
+        SphereRadius = static_cast<float>(R);
+        SphereAhead = static_cast<float>(R + A);
+        SphereFadeWidth = static_cast<float>(R * FadeDistPercent);
+    }
+
+    // A shape whose frame-0 handle IsTexture rejects (non-zero) is dropped.
+    if (Shape != nullptr)
+    {
+        void* const Handle = Shape->GetGpuHandle(0);
+        if (DALib::g_Pipeline->IsTexture(Handle) != 0)
+            Shape = nullptr;
+    }
+}
+
+namespace
+{
 
     void ScaleRgb255(FColorRGB* Out, float R, float G, float B)
     {
@@ -556,265 +565,259 @@ namespace
         Out->b = B * (1.0f / 255.0f);
     }
 
-    // FUN_00524880 — always writes FillDetailScale; the rest only for a loaded field (bLoaded). No null
-    // test of `This`, as retail.
-    void CliAsteroidApplyDetail(FCliAsteroid* This, float Detail)
+} // namespace
+
+// FUN_00524880 — always writes FillDetailScale; the rest only for a loaded field (bLoaded). No null
+// test of `this`, as retail.
+void FCliAsteroid::ApplyDetail(float Detail)
+{
+    // (1 - d) is kept as a float for the dynamic block below, while FillDetailScale uses the
+    // unrounded value; 0.65f at DAT_005db53c.
+    double const OneMinusDetail = 1.0 - static_cast<double>(Detail);
+    float const OneMinusDetailF = static_cast<float>(OneMinusDetail);
+    FillDetailScale = static_cast<float>(
+        OneMinusDetail * static_cast<double>(0.65f) + static_cast<double>(Detail));
+    if (bLoaded == 0 || CmnField == nullptr)
+        return;
+
+    int const SyncedFill = static_cast<int>(
+        static_cast<double>(FillDist) * static_cast<double>(FillDetailScale));
+    CmnField->set_fill_dist(SyncedFill);
+
+    if (bHasBillboards != 0)
     {
-        // (1 - d) is kept as a float for the dynamic block below, while FillDetailScale uses the
-        // unrounded value; 0.65f at DAT_005db53c.
-        double const OneMinusDetail = 1.0 - static_cast<double>(Detail);
-        float const OneMinusDetailF = static_cast<float>(OneMinusDetail);
-        This->FillDetailScale = static_cast<float>(
-            OneMinusDetail * static_cast<double>(0.65f) + static_cast<double>(Detail));
-        if (This->bLoaded == 0 || This->CmnField == nullptr)
-            return;
-
-        int const SyncedFill = static_cast<int>(
-            static_cast<double>(This->FillDist) * static_cast<double>(This->FillDetailScale));
-        This->CmnField->set_fill_dist(SyncedFill);
-
-        if (This->bHasBillboards != 0)
-        {
-            // FillScaled is rounded to float before the add; 1.25f at DAT_005c9804.
-            float const FillScaled = static_cast<float>(
-                static_cast<double>(This->FillDist) * static_cast<double>(This->FillDetailScale));
-            float const FadeFar = static_cast<float>(
-                static_cast<double>(This->CubeSize) * static_cast<double>(1.25f) +
-                static_cast<double>(FillScaled));
-            BillboardSetFadePlanes(&This->Billboard, FillScaled, FadeFar);
-            BillboardSetQuality(&This->Billboard, Detail);
-        }
-
-        if (This->ExclusionMgr != nullptr)
-        {
-            // Retail inlines the setter; the distance is squared unrounded.
-            double const CliDist = static_cast<double>(This->FillDist) *
-                                   static_cast<double>(This->FillDetailScale) *
-                                   static_cast<double>(1.25f);
-            FCliAsteroidExclusionInline::SetMaxCliDist(This->ExclusionMgr, CliDist);
-        }
-
-        // Every dynamic asteroid manager: DetailScale and its inverse (no zero guard) computed
-        // once, then per manager the slots released (FUN_005267b0's loop, inlined), the array
-        // freed and a new zeroed one allocated (operator new even for 0 slots).
-        if (This->DynBegin == This->DynEnd)
-            return;
-        // Each rounded to float before the next step.
-        float const DynDetail = static_cast<float>(
-            static_cast<double>(OneMinusDetailF) * static_cast<double>(0.5f) +
-            static_cast<double>(Detail));
-        float const InvDyn = static_cast<float>(1.0 / static_cast<double>(DynDetail));
-        for (void** It = This->DynBegin; It != This->DynEnd; ++It)
-        {
-            FCliDynamicAsteroid* const Dyn = static_cast<FCliDynamicAsteroid*>(*It);
-            Dyn->ReleaseSlots();
-            operator delete(Dyn->SlotPtrs);
-            Dyn->DetailScale = DynDetail;
-            Dyn->SlotPtrs = nullptr;
-            Dyn->InvDetailScale = InvDyn;
-            Dyn->SlotCount =
-                static_cast<int>(static_cast<double>(Dyn->CountIni) * DynDetail + 0.5f);
-            Dyn->SlotPtrs = static_cast<FCliDynamicAsteroidGameobj**>(operator new(
-                static_cast<unsigned>(Dyn->SlotCount) * sizeof(FCliDynamicAsteroidGameobj*)));
-            for (int I = 0; I < Dyn->SlotCount; ++I)
-                Dyn->SlotPtrs[I] = nullptr;
-        }
+        // FillScaled is rounded to float before the add; 1.25f at DAT_005c9804.
+        float const FillScaled = static_cast<float>(
+            static_cast<double>(FillDist) * static_cast<double>(FillDetailScale));
+        float const FadeFar = static_cast<float>(
+            static_cast<double>(CubeSize) * static_cast<double>(1.25f) +
+            static_cast<double>(FillScaled));
+        Billboard.SetFadePlanes(FillScaled, FadeFar);
+        Billboard.SetQuality(Detail);
     }
 
-    // FUN_005201e0. No null test of `this`: its one caller (CliAsteroidCreateAndLoad) tests
-    // operator new's result. Stores in retail order. Retail writes no byte of +0x00 (bTestPlacement),
-    // +0x30..+0x9f (MeshDesc), +0xb0 (PrimitiveType) or the pads here; each is written before it is
-    // read: bTestPlacement by the field-ini load (= 0 before the section loop), MeshDesc and PrimitiveType by
-    // the mesh build inside the same load.
-    FCliAsteroid* CliAsteroidConstructRetail(FCliAsteroid* This)
+    if (ExclusionMgr != nullptr)
     {
-        // The cube map at +0x08 (allocator bytes +0x08 / +0x09, byte +0x14, FUN_005274a0).
-        This->CubeMapConstruct();
-
-        This->DiffuseColor0 = 1.0f;
-        This->DiffuseColor1 = 1.0f;
-        This->DiffuseColor2 = 1.0f;
-        This->AmbientColor0 = 1.0f;
-        This->AmbientColor1 = 1.0f;
-        This->AmbientColor2 = 1.0f;
-
-        // FUN_004a2f10 -- the field's ShapeDB at +0xE0 (its tail store +0xf4 = +0xe4 is part
-        // of the container's own construction).
-        ShapeDBConstructAt(This->ShapeDbStorage);
-
-        InitBand(&This->Band);
-
-        This->BandBegin = nullptr;
-        This->BandEnd = nullptr;
-        This->BandCap = nullptr;
-
-        This->Billboard.Up[0] = 0.0f;
-        This->Billboard.Up[1] = 1.0f;
-        This->Billboard.Up[2] = 0.0f;
-        This->Billboard.MaxLights = 4;
-
-        This->Billboard.TintedDiffuse0 = 1.0f;
-        This->Billboard.TintedDiffuse1 = 1.0f;
-        This->Billboard.TintedDiffuse2 = 1.0f;
-        This->Billboard.TintedAmbient0 = 1.0f;
-        This->Billboard.TintedAmbient1 = 1.0f;
-        This->Billboard.TintedAmbient2 = 1.0f;
-        This->Billboard.ColorShift0 = 1.0f;
-        This->Billboard.ColorShift1 = 1.0f;
-        This->Billboard.ColorShift2 = 1.0f;
-
-        This->Billboard.SphereRadius = 2500.0f;
-        This->Billboard.StartDist = 1500.0f;
-        This->Billboard.SphereAhead = 4000.0f;
-        This->Billboard.Rocks = nullptr;
-        This->Billboard.Count = 100;
-        This->Billboard.RockCount = 100;
-        This->Billboard.ZoneRef = nullptr;
-        This->Billboard.DensityScale = 1.0f;
-        This->Billboard.Shape = nullptr;
-        This->Billboard.SizeMin = 500.0f;
-        This->Billboard.SizeMax = 100.0f;
-        This->Billboard.SphereFadeWidth = 700.0f;
-        This->Billboard.FadeDistPercent = 0.3f;
-        This->Billboard.NearFadeEnd = 2000.0f;
-        This->Billboard.NearFadeStart = 1500.0f;
-        This->Billboard.AmbientIntensity = 1.0f;
-        This->Billboard.QualityA = 1.0f;
-        This->Billboard.QualityB = 1.0f;
-        This->Billboard.bParsed = 0;
-
-        This->DynBegin = nullptr;
-        This->DynEnd = nullptr;
-        This->DynCap = nullptr;
-
-        CmnAsteroid::CAsteroidField* Field =
-            CmnAsteroid::CreateAsteroidField(StarSysGetActiveSystemId());
-        This->CmnField = Field;
-        if (Field != nullptr)
-        {
-            Field->AddRef();
-        }
-        else
-        {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x11e,
-                  "NO cmn field created for client asteroid field");
-        }
-
-        This->CubeSize = 0x190;
-        This->FillDist = 0x4b0;
-        This->MaxAlpha = 1.0f;
-        This->FillDetailScale = 1.0f;
-        This->bLoaded = 0;
-        This->bContainsFogZone = 0;
-        This->EmptyCubeFreq = 0.0f;
-        This->AmbientIncrease0 = 0;
-        This->AmbientIncrease1 = 0;
-        This->AmbientIncrease2 = 0;
-
-        // Retail then erases the just-built (empty) cube map; nothing to port.
-        This->ExclusionMgr = nullptr;
-        This->Material = nullptr;
-        This->MeshVerts = nullptr;
-        This->MeshIndices = nullptr;
-        This->MeshIndexCount = 0;
-        This->FogNebula = 0;
-        This->ExclusionSortTimer = 100.0f;
-
-        // Retail also clears the (empty) band and dynamic vectors here.
-        This->ExclusionPieceCount = 0;
-
-        This->Zone = nullptr;
-        This->bHasBand = 0;
-        This->bHasExclusionBands = 0;
-        This->bHasBillboards = 0;
-        This->bDrawFarBands = 1;
-        This->bNebulaLookupPending = 1;
-
-        return This;
+        // Retail inlines the setter; the distance is squared unrounded.
+        double const CliDist = static_cast<double>(FillDist) *
+                               static_cast<double>(FillDetailScale) *
+                               static_cast<double>(1.25f);
+        FCliAsteroidExclusionInline::SetMaxCliDist(ExclusionMgr, CliDist);
     }
 
-    // FUN_00520850's [Field] section. Lod is a local of the caller.
-    void ParseFieldSection(FCliAsteroid* This, INI_Reader& Reader, int& Lod)
+    // Every dynamic asteroid manager: DetailScale and its inverse (no zero guard) computed
+    // once, then per manager the slots released (FUN_005267b0's loop, inlined), the array
+    // freed and a new zeroed one allocated (operator new even for 0 slots).
+    if (DynBegin == DynEnd)
+        return;
+    // Each rounded to float before the next step.
+    float const DynDetail = static_cast<float>(
+        static_cast<double>(OneMinusDetailF) * static_cast<double>(0.5f) +
+        static_cast<double>(Detail));
+    float const InvDyn = static_cast<float>(1.0 / static_cast<double>(DynDetail));
+    for (void** It = DynBegin; It != DynEnd; ++It)
     {
-        if (!Reader.read_value())
-            return;
-
-        float const KInv255 = 1.0f / 255.0f;
-
-        do
-        {
-            if (Reader.is_value("cube_size"))
-            {
-                This->CubeSize = FloatToIntTrunc(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("fill_dist"))
-            {
-                This->FillDist = FloatToIntTrunc(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("LOD"))
-            {
-                // The mesh merge clamps it and hands it to the renderer.
-                Lod = FloatToIntTrunc(Reader.get_value_float(0));
-            }
-            else if (Reader.is_value("tint_field"))
-            {
-                float R = Reader.get_value_float(0) * KInv255;
-                float G = Reader.get_value_float(1) * KInv255;
-                float B = Reader.get_value_float(2) * KInv255;
-                This->DiffuseColor0 = R;
-                This->DiffuseColor1 = G;
-                This->DiffuseColor2 = B;
-                This->AmbientColor0 = R;
-                This->AmbientColor1 = G;
-                This->AmbientColor2 = B;
-            }
-            else if (Reader.is_value("diffuse_color"))
-            {
-                This->DiffuseColor0 = Reader.get_value_float(0) * KInv255;
-                This->DiffuseColor1 = Reader.get_value_float(1) * KInv255;
-                This->DiffuseColor2 = Reader.get_value_float(2) * KInv255;
-            }
-            else if (Reader.is_value("ambient_color"))
-            {
-                This->AmbientColor0 = Reader.get_value_float(0) * KInv255;
-                This->AmbientColor1 = Reader.get_value_float(1) * KInv255;
-                This->AmbientColor2 = Reader.get_value_float(2) * KInv255;
-            }
-            else if (Reader.is_value("ambient_increase"))
-            {
-                This->AmbientIncrease0 = static_cast<unsigned char>(FloatToIntTrunc(Reader.get_value_float(0)));
-                This->AmbientIncrease1 = static_cast<unsigned char>(FloatToIntTrunc(Reader.get_value_float(1)));
-                This->AmbientIncrease2 = static_cast<unsigned char>(FloatToIntTrunc(Reader.get_value_float(2)));
-            }
-            else if (Reader.is_value("empty_cube_frequency"))
-            {
-                This->EmptyCubeFreq = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("max_alpha"))
-            {
-                This->MaxAlpha = Reader.get_value_float(0);
-            }
-            else if (Reader.is_value("test_asteroid_placement"))
-            {
-                This->bTestPlacement = 1;
-            }
-            else if (Reader.is_value("contains_fog_zone"))
-            {
-                This->bContainsFogZone = 1;
-            }
-        } while (Reader.read_value());
+        FCliDynamicAsteroid* const Dyn = static_cast<FCliDynamicAsteroid*>(*It);
+        Dyn->ReleaseSlots();
+        operator delete(Dyn->SlotPtrs);
+        Dyn->DetailScale = DynDetail;
+        Dyn->SlotPtrs = nullptr;
+        Dyn->InvDetailScale = InvDyn;
+        Dyn->SlotCount =
+            static_cast<int>(static_cast<double>(Dyn->CountIni) * DynDetail + 0.5f);
+        Dyn->SlotPtrs = static_cast<FCliDynamicAsteroidGameobj**>(operator new(
+            static_cast<unsigned>(Dyn->SlotCount) * sizeof(FCliDynamicAsteroidGameobj*)));
+        for (int I = 0; I < Dyn->SlotCount; ++I)
+            Dyn->SlotPtrs[I] = nullptr;
     }
 }
 
-FCliAsteroid* FCliAsteroid::Construct()
+// FUN_005201e0. No null test of `this`: its one caller (CliAsteroidCreateAndLoad) tests
+// operator new's result. Stores in retail order. Retail writes no byte of +0x00 (bTestPlacement),
+// +0x30..+0x9f (MeshDesc), +0xb0 (PrimitiveType) or the pads here; each is written before it is
+// read: bTestPlacement by the field-ini load (= 0 before the section loop), MeshDesc and PrimitiveType by
+// the mesh build inside the same load.
+FCliAsteroid::FCliAsteroid()
 {
-    return CliAsteroidConstructRetail(this);
+    // The cube map at +0x08 (allocator bytes +0x08 / +0x09, byte +0x14, FUN_005274a0).
+    CubeMapConstruct();
+
+    DiffuseColor0 = 1.0f;
+    DiffuseColor1 = 1.0f;
+    DiffuseColor2 = 1.0f;
+    AmbientColor0 = 1.0f;
+    AmbientColor1 = 1.0f;
+    AmbientColor2 = 1.0f;
+
+    // FUN_004a2f10 -- the field's ShapeDB at +0xE0 (its tail store +0xf4 = +0xe4 is part
+    // of the container's own construction).
+    ShapeDBConstructAt(ShapeDbStorage);
+
+    Band.Init();
+
+    BandBegin = nullptr;
+    BandEnd = nullptr;
+    BandCap = nullptr;
+
+    Billboard.Up[0] = 0.0f;
+    Billboard.Up[1] = 1.0f;
+    Billboard.Up[2] = 0.0f;
+    Billboard.MaxLights = 4;
+
+    Billboard.TintedDiffuse0 = 1.0f;
+    Billboard.TintedDiffuse1 = 1.0f;
+    Billboard.TintedDiffuse2 = 1.0f;
+    Billboard.TintedAmbient0 = 1.0f;
+    Billboard.TintedAmbient1 = 1.0f;
+    Billboard.TintedAmbient2 = 1.0f;
+    Billboard.ColorShift0 = 1.0f;
+    Billboard.ColorShift1 = 1.0f;
+    Billboard.ColorShift2 = 1.0f;
+
+    Billboard.SphereRadius = 2500.0f;
+    Billboard.StartDist = 1500.0f;
+    Billboard.SphereAhead = 4000.0f;
+    Billboard.Rocks = nullptr;
+    Billboard.Count = 100;
+    Billboard.RockCount = 100;
+    Billboard.ZoneRef = nullptr;
+    Billboard.DensityScale = 1.0f;
+    Billboard.Shape = nullptr;
+    Billboard.SizeMin = 500.0f;
+    Billboard.SizeMax = 100.0f;
+    Billboard.SphereFadeWidth = 700.0f;
+    Billboard.FadeDistPercent = 0.3f;
+    Billboard.NearFadeEnd = 2000.0f;
+    Billboard.NearFadeStart = 1500.0f;
+    Billboard.AmbientIntensity = 1.0f;
+    Billboard.QualityA = 1.0f;
+    Billboard.QualityB = 1.0f;
+    Billboard.bParsed = 0;
+
+    DynBegin = nullptr;
+    DynEnd = nullptr;
+    DynCap = nullptr;
+
+    CmnAsteroid::CAsteroidField* Field =
+        CmnAsteroid::CreateAsteroidField(StarSysGetActiveSystemId());
+    CmnField = Field;
+    if (Field != nullptr)
+    {
+        Field->AddRef();
+    }
+    else
+    {
+        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x11e,
+              "NO cmn field created for client asteroid field");
+    }
+
+    CubeSize = 0x190;
+    FillDist = 0x4b0;
+    MaxAlpha = 1.0f;
+    FillDetailScale = 1.0f;
+    bLoaded = 0;
+    bContainsFogZone = 0;
+    EmptyCubeFreq = 0.0f;
+    AmbientIncrease0 = 0;
+    AmbientIncrease1 = 0;
+    AmbientIncrease2 = 0;
+
+    // Retail then erases the just-built (empty) cube map; nothing to port.
+    ExclusionMgr = nullptr;
+    Material = nullptr;
+    MeshVerts = nullptr;
+    MeshIndices = nullptr;
+    MeshIndexCount = 0;
+    FogNebula = 0;
+    ExclusionSortTimer = 100.0f;
+
+    // Retail also clears the (empty) band and dynamic vectors here.
+    ExclusionPieceCount = 0;
+
+    Zone = nullptr;
+    bHasBand = 0;
+    bHasExclusionBands = 0;
+    bHasBillboards = 0;
+    bDrawFarBands = 1;
+    bNebulaLookupPending = 1;
+}
+
+// FUN_00520850's [Field] section. Lod is a local of the caller.
+void FCliAsteroid::ParseFieldSection(INI_Reader& Reader, int& Lod)
+{
+    if (!Reader.read_value())
+        return;
+
+    float const KInv255 = 1.0f / 255.0f;
+
+    do
+    {
+        if (Reader.is_value("cube_size"))
+        {
+            CubeSize = FloatToIntTrunc(Reader.get_value_float(0));
+        }
+        else if (Reader.is_value("fill_dist"))
+        {
+            FillDist = FloatToIntTrunc(Reader.get_value_float(0));
+        }
+        else if (Reader.is_value("LOD"))
+        {
+            // The mesh merge clamps it and hands it to the renderer.
+            Lod = FloatToIntTrunc(Reader.get_value_float(0));
+        }
+        else if (Reader.is_value("tint_field"))
+        {
+            float R = Reader.get_value_float(0) * KInv255;
+            float G = Reader.get_value_float(1) * KInv255;
+            float B = Reader.get_value_float(2) * KInv255;
+            DiffuseColor0 = R;
+            DiffuseColor1 = G;
+            DiffuseColor2 = B;
+            AmbientColor0 = R;
+            AmbientColor1 = G;
+            AmbientColor2 = B;
+        }
+        else if (Reader.is_value("diffuse_color"))
+        {
+            DiffuseColor0 = Reader.get_value_float(0) * KInv255;
+            DiffuseColor1 = Reader.get_value_float(1) * KInv255;
+            DiffuseColor2 = Reader.get_value_float(2) * KInv255;
+        }
+        else if (Reader.is_value("ambient_color"))
+        {
+            AmbientColor0 = Reader.get_value_float(0) * KInv255;
+            AmbientColor1 = Reader.get_value_float(1) * KInv255;
+            AmbientColor2 = Reader.get_value_float(2) * KInv255;
+        }
+        else if (Reader.is_value("ambient_increase"))
+        {
+            AmbientIncrease0 = static_cast<unsigned char>(FloatToIntTrunc(Reader.get_value_float(0)));
+            AmbientIncrease1 = static_cast<unsigned char>(FloatToIntTrunc(Reader.get_value_float(1)));
+            AmbientIncrease2 = static_cast<unsigned char>(FloatToIntTrunc(Reader.get_value_float(2)));
+        }
+        else if (Reader.is_value("empty_cube_frequency"))
+        {
+            EmptyCubeFreq = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("max_alpha"))
+        {
+            MaxAlpha = Reader.get_value_float(0);
+        }
+        else if (Reader.is_value("test_asteroid_placement"))
+        {
+            bTestPlacement = 1;
+        }
+        else if (Reader.is_value("contains_fog_zone"))
+        {
+            bContainsFogZone = 1;
+        }
+    } while (Reader.read_value());
 }
 
 void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
 {
-    // No entry null test of `This` or the file name, as retail.
+    // No entry null test of `this` or the file name, as retail.
     INI_Reader Reader;
 
     char FieldIniPath[MAX_PATH] = {};
@@ -836,8 +839,8 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
               "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x187, FieldIniRel);
     }
 
-    BandVectorClear(this);
-    DynVectorClear(this);
+    ClearExclusionBands();
+    ClearDynamicAsteroids();
 
     // An open failure is reported and still runs the band/billboard/mesh tail.
     if (!Reader.open(FieldIniPath, false))
@@ -868,21 +871,21 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
             }
             else if (Reader.is_header("Field"))
             {
-                ParseFieldSection(this, Reader, Lod);
+                ParseFieldSection(Reader, Lod);
             }
             else if (Reader.is_header("Band"))
             {
                 // The field's own band (+0xfc).
                 bHasBand = 1;
-                BandParseIni(&this->Band, Reader, ShapeDBAt(ShapeDbStorage));
+                this->Band.ParseIni(Reader, ShapeDBAt(ShapeDbStorage));
                 FColorRGB Diffuse = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
                 FColorRGB Ambient = {AmbientColor0, AmbientColor1, AmbientColor2};
-                BandApplyTints(&this->Band, &Diffuse, &Ambient);
+                this->Band.ApplyTints(&Diffuse, &Ambient);
                 FColorRGB Inc;
                 ScaleRgb255(&Inc, static_cast<float>(AmbientIncrease0),
                             static_cast<float>(AmbientIncrease1),
                             static_cast<float>(AmbientIncrease2));
-                BandSetAmbientIncrease(&this->Band, &Inc);
+                this->Band.SetAmbientIncrease(&Inc);
             }
             else if (Reader.is_header("ExclusionBand"))
             {
@@ -892,12 +895,12 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
                 FAsteroidBand* Band =
                     static_cast<FAsteroidBand*>(operator new(sizeof(FAsteroidBand)));
                 if (Band != nullptr)
-                    InitBand(Band);
-                BandVectorPush(this, Band);
+                    Band->Init();
+                PushExclusionBand(Band);
 
                 // The vector's last element, no null test, as retail.
                 FAsteroidBand* const Last = BandEnd[-1];
-                BandParseIni(Last, Reader, ShapeDBAt(ShapeDbStorage));
+                Last->ParseIni(Reader, ShapeDBAt(ShapeDbStorage));
 
                 // The section again: every "zone" into the band's Zone.
                 Reader.set_state(ExState);
@@ -925,11 +928,11 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
             else if (Reader.is_header("AsteroidBillboards"))
             {
                 bHasBillboards = 1;
-                BillboardSetQuality(&Billboard, AsteroidDetailScalar());
-                BillboardParseIni(&Billboard, Reader, ShapeDBAt(ShapeDbStorage));
+                Billboard.SetQuality(AsteroidDetailScalar());
+                Billboard.ParseIni(Reader, ShapeDBAt(ShapeDbStorage));
                 FColorRGB Diffuse = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
                 FColorRGB Ambient = {AmbientColor0, AmbientColor1, AmbientColor2};
-                BillboardApplyTints(&Billboard, &Diffuse, &Ambient);
+                Billboard.ApplyTints(&Diffuse, &Ambient);
             }
             else if (Reader.is_header("DynamicAsteroids"))
             {
@@ -937,7 +940,7 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
                 Reader.get_state(SavedDyn);
 
                 FCliDynamicAsteroid* const Dyn = (static_cast<FCliDynamicAsteroid*>(operator new(sizeof(FCliDynamicAsteroid))))->Construct(CmnField);
-                DynVectorPush(this, Dyn);
+                PushDynamicAsteroid(Dyn);
 
                 // InvDetailScale divides by the unrounded value; no zero guard.
                 double const Detail = AsteroidDetailScalar();
@@ -979,7 +982,7 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
                 if (bZoneSet == 0 && Zone != nullptr)
                     Dyn->Zone = Zone;
 
-                CliDynamicAsteroidApplyParentTints(Dyn, this);
+                Dyn->ApplyParentTints(this);
             }
         }
 
@@ -1031,7 +1034,7 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
     if (bHasBand != 0)
     {
         this->Band.Zone = Zone;
-        BandBuildExclusionRings(&this->Band);
+        this->Band.BuildExclusionRings();
         PieceCursor = this->Band.RenderParts;
     }
     // Every exclusion band gets the tints, the ambient increase, its rings and its first piece
@@ -1046,13 +1049,13 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
             FAsteroidBand* const Band = *It;
             FColorRGB Diffuse = {DiffuseColor0, DiffuseColor1, DiffuseColor2};
             FColorRGB Ambient = {AmbientColor0, AmbientColor1, AmbientColor2};
-            BandApplyTints(Band, &Diffuse, &Ambient);
+            Band->ApplyTints(&Diffuse, &Ambient);
             FColorRGB Inc;
             ScaleRgb255(&Inc, static_cast<float>(AmbientIncrease0),
                         static_cast<float>(AmbientIncrease1),
                         static_cast<float>(AmbientIncrease2));
-            BandSetAmbientIncrease(Band, &Inc);
-            BandBuildExclusionRings(Band);
+            Band->SetAmbientIncrease(&Inc);
+            Band->BuildExclusionRings();
             Band->FirstPiece = PieceCursor;
             int const PieceCount = Band->RenderParts;
             PieceCursor += PieceCount;
@@ -1064,12 +1067,12 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
     if (bHasBillboards != 0)
     {
         Billboard.ZoneRef = Zone;
-        BillboardEnsureRocks(&Billboard);
+        Billboard.EnsureRocks();
         float const FillScaled = static_cast<float>(
             static_cast<double>(FillDist) * static_cast<double>(FillDetailScale));
         float const FadeFar = static_cast<float>(
             static_cast<double>(CubeSize) * 1.25 + static_cast<double>(FillScaled));
-        BillboardSetFadePlanes(&Billboard, FillScaled, FadeFar);
+        Billboard.SetFadePlanes(FillScaled, FadeFar);
     }
 
     // Retail inlines the two setters: the CliAsteroid distance squared unrounded into +0x14, and
@@ -1084,7 +1087,7 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
     }
 
     // The archetype mesh merge into +0xa0..+0xac and the vertex source.
-    CliAsteroidMergeCubeMesh(this, Lod, FieldIniRel);
+    MergeCubeMesh(Lod, FieldIniRel);
 }
 
 bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname)
@@ -1093,7 +1096,7 @@ bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname)
     // on the list.
     FCliAsteroid* Obj = static_cast<FCliAsteroid*>(operator new(sizeof(FCliAsteroid)));
     if (Obj != nullptr)
-        Obj->Construct();
+        new (Obj) FCliAsteroid;
     Registry().push_back(Obj);
 
     Universe::IZone* Zone = Universe::get_non_const_zone(StarSysGetActiveSystemId(), ZoneNickname);
@@ -1120,7 +1123,7 @@ bool CliAsteroidCreateAndLoad(char const* FieldIniRel, char const* ZoneNickname)
     if (Obj->CmnField != nullptr)
         Obj->CmnField->set_zone(Zone);
 
-    CliAsteroidApplyDetail(Obj, AsteroidDetailScalar());
+    Obj->ApplyDetail(AsteroidDetailScalar());
     Obj->LoadFieldIni(FieldIniRel);
     return true;
 }
@@ -1180,7 +1183,7 @@ void FCliAsteroid::Destruct()
         FAsteroidBand* const Band = *It;
         if (Band != nullptr)
         {
-            BandFreeRingMesh(Band);
+            Band->FreeRingMesh();
             operator delete(Band);
         }
     }
@@ -1208,9 +1211,9 @@ void FCliAsteroid::Destruct()
     BandBegin = nullptr;
     BandEnd = nullptr;
     BandCap = nullptr;
-    BandFreeRingMesh(&this->Band);
+    this->Band.FreeRingMesh();
     ShapeDBDestructAt(ShapeDbStorage);
-    CliAsteroidCubeMapDestruct(this);
+    CubeMapDestruct();
 }
 
 void CliAsteroidClampColorToOne(float* Rgb)
@@ -1248,7 +1251,7 @@ void CliAsteroidApplyGlobalDetail(float Detail)
     AsteroidDetailScalar() = Detail;
     RaiseActiveSpaceCameraCut(); // the camera's +0xbc flag re-scatters the billboards
     for (std::list<FCliAsteroid*>::iterator It = Registry().begin(); It != Registry().end(); ++It)
-        CliAsteroidApplyDetail(*It, Detail);
+        (*It)->ApplyDetail(Detail);
 }
 
 int FCliAsteroid::PieceCount()
@@ -1257,31 +1260,28 @@ int FCliAsteroid::PieceCount()
     return Band.RenderParts + static_cast<int>(ExclusionPieceCount);
 }
 
-namespace
+// FUN_0054d920 (thiscall on the band) — a piece's centre. Index - FirstPiece, a negative
+// result clamped to 0; nothing is tested for null.
+float* FAsteroidBand::GetPiecePos(int PieceIndex, float* OutXYZ)
 {
-    // FUN_0054d920 (thiscall on the band) — a piece's centre. Index - FirstPiece, a negative
-    // result clamped to 0; nothing is tested for null.
-    float* BandGetPiecePos(FAsteroidBand* Band, int PieceIndex, float* OutXYZ)
-    {
-        int Rel = PieceIndex - Band->FirstPiece;
-        if (Rel < 0)
-            Rel = 0;
-        Vector const* const Center = &Band->Pieces[Rel].Center;
-        OutXYZ[0] = Center->x;
-        OutXYZ[1] = Center->y;
-        OutXYZ[2] = Center->z;
-        return OutXYZ;
-    }
+    int Rel = PieceIndex - FirstPiece;
+    if (Rel < 0)
+        Rel = 0;
+    Vector const* const Center = &Pieces[Rel].Center;
+    OutXYZ[0] = Center->x;
+    OutXYZ[1] = Center->y;
+    OutXYZ[2] = Center->z;
+    return OutXYZ;
+}
 
-    // FUN_0054d950 (thiscall on the band) — a piece's radius, same index clamp, no null test.
-    float BandGetPieceRadius(FAsteroidBand* Band, int PieceIndex)
-    {
-        int Rel = PieceIndex - Band->FirstPiece;
-        if (Rel < 0)
-            Rel = 0;
-        return Band->Pieces[Rel].Radius;
-    }
-} // namespace
+// FUN_0054d950 (thiscall on the band) — a piece's radius, same index clamp, no null test.
+float FAsteroidBand::GetPieceRadius(int PieceIndex)
+{
+    int Rel = PieceIndex - FirstPiece;
+    if (Rel < 0)
+        Rel = 0;
+    return Pieces[Rel].Radius;
+}
 
 namespace
 {
@@ -1290,349 +1290,349 @@ namespace
     // DAT_005c7f68 (0x3b808081), 1/255 as a float.
     constexpr float kBandInv255 = 0.003921569f;
 
-    // FUN_0054cfb0 (thiscall on the band) — bake each particle's two lit colours from up to four
-    // directional lights near the zone. Retail tests nothing for null (the port tests only the
-    // zone, below); with no light at all bLit stays clear. x87 intermediates are modelled as
-    // doubles where retail keeps them unrounded.
-    void BandBakeLighting(FAsteroidBand* Band)
+} // namespace
+
+// FUN_0054cfb0 (thiscall on the band) — bake each particle's two lit colours from up to four
+// directional lights near the zone. Retail tests nothing for null (the port tests only the
+// zone, below); with no light at all bLit stays clear. x87 intermediates are modelled as
+// doubles where retail keeps them unrounded.
+void FAsteroidBand::BakeLighting()
+{
+    // Retail has no test: an exclusion band whose zone was not found (logged at load) has
+    // no ring and nothing to light; the port returns.
+    if (Zone == nullptr)
+        return;
+
+    Vector const& ZoneVec = Zone->GetPos();
+    Vector ZonePos = {ZoneVec.x, ZoneVec.y, ZoneVec.z};
+    FEngineLight* LightSlots[16];
+    int const LightCount = SpaceCollectNearbyLights(LightSlots, 16, &ZonePos.x, 100.0f, 0);
+    if (LightCount == 0)
+        return;
+
+    // (system ambient / 255 + ambient_increase) * the tinted ambient. Red is rounded to float
+    // at every step; green keeps the scaled byte and the sum unrounded, blue the sum.
+    unsigned char const* const AmbientBytes = StarSysAmbientColor();
+    double const Green255 = static_cast<double>(AmbientBytes[1]) * kBandInv255;
+    float const Blue255 = static_cast<float>(AmbientBytes[2]) * kBandInv255;
+    FColorRGB Ambient;
+    Ambient.r = (static_cast<float>(AmbientBytes[0]) * kBandInv255 + AmbientIncrease.r) *
+                 TintedAmbient.r;
+    Ambient.g = static_cast<float>((Green255 + AmbientIncrease.g) *
+                                    TintedAmbient.g);
+    Ambient.b = static_cast<float>(
+        (static_cast<double>(Blue255) + AmbientIncrease.b) * TintedAmbient.b);
+
+    // Type 3 lights only, at most four: direction (normalised, no zero guard) then colour.
+    // The sample's result is not read, and every sample adds to Ambient.
+    float Lights[4][6];
+    int DirCount = 0;
+    for (int I = 0; I < LightCount && DirCount < 4; ++I)
     {
-        // Retail has no test: an exclusion band whose zone was not found (logged at load) has
-        // no ring and nothing to light; the port returns.
-        if (Band->Zone == nullptr)
-            return;
-
-        Vector const& ZoneVec = Band->Zone->GetPos();
-        Vector ZonePos = {ZoneVec.x, ZoneVec.y, ZoneVec.z};
-        FEngineLight* LightSlots[16];
-        int const LightCount = SpaceCollectNearbyLights(LightSlots, 16, &ZonePos.x, 100.0f, 0);
-        if (LightCount == 0)
-            return;
-
-        // (system ambient / 255 + ambient_increase) * the tinted ambient. Red is rounded to float
-        // at every step; green keeps the scaled byte and the sum unrounded, blue the sum.
-        unsigned char const* const AmbientBytes = StarSysAmbientColor();
-        double const Green255 = static_cast<double>(AmbientBytes[1]) * kBandInv255;
-        float const Blue255 = static_cast<float>(AmbientBytes[2]) * kBandInv255;
-        FColorRGB Ambient;
-        Ambient.r = (static_cast<float>(AmbientBytes[0]) * kBandInv255 + Band->AmbientIncrease.r) *
-                     Band->TintedAmbient.r;
-        Ambient.g = static_cast<float>((Green255 + Band->AmbientIncrease.g) *
-                                        Band->TintedAmbient.g);
-        Ambient.b = static_cast<float>(
-            (static_cast<double>(Blue255) + Band->AmbientIncrease.b) * Band->TintedAmbient.b);
-
-        // Type 3 lights only, at most four: direction (normalised, no zero guard) then colour.
-        // The sample's result is not read, and every sample adds to Ambient.
-        float Lights[4][6];
-        int DirCount = 0;
-        for (int I = 0; I < LightCount && DirCount < 4; ++I)
-        {
-            FEngineLight* const Light = LightSlots[I];
-            if (Light->Type != kLightDirectional)
-                continue;
-            float* const Dir = Lights[DirCount];
-            Light->Sample(&ZonePos.x, Dir, &Ambient.r, Dir + 3);
-            ++DirCount;
-            double const Inv =
-                1.0 / sqrt((static_cast<double>(Dir[0]) * Dir[0] + static_cast<double>(Dir[1]) * Dir[1]) +
-                           static_cast<double>(Dir[2]) * Dir[2]);
-            Dir[0] = static_cast<float>(Dir[0] * Inv);
-            Dir[1] = static_cast<float>(Dir[1] * Inv);
-            Dir[2] = static_cast<float>(Dir[2] * Inv);
-        }
-
-        float const Scale = Band->AmbientIntensity;
-        Ambient.r = Ambient.r * Scale;
-        Ambient.g = Ambient.g * Scale;
-        Ambient.b = Ambient.b * Scale;
-
-        double const SoftDenom = static_cast<double>(kBandLightSoft) + 1.0f;
-        for (int P = 0; P < Band->ParticleCount; ++P)
-        {
-            FAsteroidBandParticle* const Part = &Band->Particles[P];
-            float Front[3] = {Ambient.r, Ambient.g, Ambient.b};
-            float Back[3] = {Ambient.r, Ambient.g, Ambient.b};
-            for (int L = 0; L < DirCount; ++L)
-            {
-                float const* const Dir = Lights[L];
-                float const* const Color = Lights[L] + 3;
-                Vector const* const N = &Part->Normal;
-                // Summed x, z, then y. The first test reads the unrounded dot, everything after
-                // it the float copy.
-                double const Dot = (static_cast<double>(Dir[0]) * N->x + static_cast<double>(Dir[2]) * N->z) +
-                                   static_cast<double>(Dir[1]) * N->y;
-                float const DotF = static_cast<float>(Dot);
-                if (-kBandLightSoft < Dot)
-                {
-                    double const T = (static_cast<double>(kBandLightSoft) + DotF) / SoftDenom;
-                    for (int C = 0; C < 3; ++C)
-                        Back[C] = Back[C] + static_cast<float>(
-                                                static_cast<double>(Color[C]) * Band->TintedDiffuse[C] * T);
-                }
-                if (-kBandLightSoft < -DotF)
-                {
-                    double const T = (static_cast<double>(-DotF) + kBandLightSoft) / SoftDenom;
-                    for (int C = 0; C < 3; ++C)
-                        Front[C] = Front[C] + static_cast<float>(
-                                                  static_cast<double>(Color[C]) * Band->TintedDiffuse[C] * T);
-                }
-            }
-            // Capped from above only; 1.0 and NaN become 1.0.
-            for (int C = 0; C < 3; ++C)
-            {
-                Part->ColorFront[C] = ClampTintUpper(Front[C]);
-                Part->ColorBack[C] = ClampTintUpper(Back[C]);
-            }
-        }
-        Band->bLit = 1;
+        FEngineLight* const Light = LightSlots[I];
+        if (Light->Type != kLightDirectional)
+            continue;
+        float* const Dir = Lights[DirCount];
+        Light->Sample(&ZonePos.x, Dir, &Ambient.r, Dir + 3);
+        ++DirCount;
+        double const Inv =
+            1.0 / sqrt((static_cast<double>(Dir[0]) * Dir[0] + static_cast<double>(Dir[1]) * Dir[1]) +
+                       static_cast<double>(Dir[2]) * Dir[2]);
+        Dir[0] = static_cast<float>(Dir[0] * Inv);
+        Dir[1] = static_cast<float>(Dir[1] * Inv);
+        Dir[2] = static_cast<float>(Dir[2] * Inv);
     }
 
-    // FUN_0054c420 (thiscall on one particle) -- the particle's fade and facing flag from the
-    // camera position and the band's four squared fade distances. No null tests.
-    void BandUpdateParticleFade(FAsteroidBandParticle* Part, Vector const* CamPos, float InnerSq,
-                                float NearSq, float FarSq, float OuterSq)
+    float const Scale = AmbientIntensity;
+    Ambient.r = Ambient.r * Scale;
+    Ambient.g = Ambient.g * Scale;
+    Ambient.b = Ambient.b * Scale;
+
+    double const SoftDenom = static_cast<double>(kBandLightSoft) + 1.0f;
+    for (int P = 0; P < ParticleCount; ++P)
     {
-        float* const Fade = &Part->Fade;
-
-        // Only the offsets are rounded to float; the squared length (x*x + z*z, then + y*y)
-        // stays unrounded.
-        float const Dx = CamPos->x - Part->Pos.x;
-        float const Dy = CamPos->y - Part->Pos.y;
-        float const Dz = CamPos->z - Part->Pos.z;
-        double const DistSq = (static_cast<double>(Dx) * Dx + static_cast<double>(Dz) * Dz) +
-                              static_cast<double>(Dy) * Dy;
-
-        // bInside is set only by the inner branch. Each compare is ordered (NaN takes the
-        // "else" way).
-        bool bInside = false;
-        if (DistSq > NearSq)
+        FAsteroidBandParticle* const Part = &Particles[P];
+        float Front[3] = {Ambient.r, Ambient.g, Ambient.b};
+        float Back[3] = {Ambient.r, Ambient.g, Ambient.b};
+        for (int L = 0; L < DirCount; ++L)
         {
-            if (DistSq < FarSq)
+            float const* const Dir = Lights[L];
+            float const* const Color = Lights[L] + 3;
+            Vector const* const N = &Part->Normal;
+            // Summed x, z, then y. The first test reads the unrounded dot, everything after
+            // it the float copy.
+            double const Dot = (static_cast<double>(Dir[0]) * N->x + static_cast<double>(Dir[2]) * N->z) +
+                               static_cast<double>(Dir[1]) * N->y;
+            float const DotF = static_cast<float>(Dot);
+            if (-kBandLightSoft < Dot)
             {
-                *Fade = 1.0f;
+                double const T = (static_cast<double>(kBandLightSoft) + DotF) / SoftDenom;
+                for (int C = 0; C < 3; ++C)
+                    Back[C] = Back[C] + static_cast<float>(
+                                            static_cast<double>(Color[C]) * TintedDiffuse[C] * T);
             }
-            else if (DistSq > OuterSq)
+            if (-kBandLightSoft < -DotF)
             {
-                *Fade = 0.0f;
-            }
-            else
-            {
-                *Fade = static_cast<float>((OuterSq - DistSq) / (OuterSq - FarSq));
+                double const T = (static_cast<double>(-DotF) + kBandLightSoft) / SoftDenom;
+                for (int C = 0; C < 3; ++C)
+                    Front[C] = Front[C] + static_cast<float>(
+                                              static_cast<double>(Color[C]) * TintedDiffuse[C] * T);
             }
         }
-        else if (DistSq < InnerSq)
+        // Capped from above only; 1.0 and NaN become 1.0.
+        for (int C = 0; C < 3; ++C)
+        {
+            Part->ColorFront[C] = ClampTintUpper(Front[C]);
+            Part->ColorBack[C] = ClampTintUpper(Back[C]);
+        }
+    }
+    bLit = 1;
+}
+
+// FUN_0054c420 (thiscall on one particle) -- the particle's fade and facing flag from the
+// camera position and the band's four squared fade distances. No null tests.
+void FAsteroidBandParticle::UpdateFade(Vector const* CamPos, float InnerSq, float NearSq, float FarSq, float OuterSq)
+{
+    float* const Fade = &this->Fade;
+
+    // Only the offsets are rounded to float; the squared length (x*x + z*z, then + y*y)
+    // stays unrounded.
+    float const Dx = CamPos->x - Pos.x;
+    float const Dy = CamPos->y - Pos.y;
+    float const Dz = CamPos->z - Pos.z;
+    double const DistSq = (static_cast<double>(Dx) * Dx + static_cast<double>(Dz) * Dz) +
+                          static_cast<double>(Dy) * Dy;
+
+    // bInside is set only by the inner branch. Each compare is ordered (NaN takes the
+    // "else" way).
+    bool bInside = false;
+    if (DistSq > NearSq)
+    {
+        if (DistSq < FarSq)
+        {
+            *Fade = 1.0f;
+        }
+        else if (DistSq > OuterSq)
         {
             *Fade = 0.0f;
-            bInside = true;
         }
         else
         {
-            *Fade = static_cast<float>((DistSq - InnerSq) / (NearSq - InnerSq));
+            *Fade = static_cast<float>((OuterSq - DistSq) / (OuterSq - FarSq));
         }
-
-        if (!(*Fade > 0.0f) && !bInside)
-            return;
-
-        // The unit offset dotted with the normal, summed z, y, then x.
-        Vector const* const N = &Part->Normal;
-        double const Inv = 1.0 / sqrt(DistSq);
-        double const Dot = (Dz * Inv * N->z + Dy * Inv * N->y) + Dx * Inv * N->x;
-        Part->bFacing = (Dot > 0.0) ? 1 : 0;
-        // |Dot| rounded to float; 0.3 at DAT_005d3e08, 0.5 at DAT_005c75e0, 5 at DAT_005e0a60.
-        float const AbsDot = static_cast<float>(fabs(Dot));
-        if (AbsDot < 0.3f)
-        {
-            *Fade = 0.0f;
-            return;
-        }
-        if (AbsDot < 0.5f)
-            *Fade = (AbsDot - 0.3f) * *Fade * 5.0f;
+    }
+    else if (DistSq < InnerSq)
+    {
+        *Fade = 0.0f;
+        bInside = true;
+    }
+    else
+    {
+        *Fade = static_cast<float>((DistSq - InnerSq) / (NearSq - InnerSq));
     }
 
-    // FUN_0054d410 (thiscall on the band) -- the band's per-frame update from FCliAsteroid::Update:
-    // the lighting baked on the second call (UpdateCount counts up while bLit is clear), then,
-    // unless MaxAlpha is below 0.001 (DAT_005c75f8), every particle's fade against the squares
-    // of the four fade distances.
-    void BandUpdate(FAsteroidBand* Band, Vector const* CamPos)
+    if (!(*Fade > 0.0f) && !bInside)
+        return;
+
+    // The unit offset dotted with the normal, summed z, y, then x.
+    Vector const* const N = &Normal;
+    double const Inv = 1.0 / sqrt(DistSq);
+    double const Dot = (Dz * Inv * N->z + Dy * Inv * N->y) + Dx * Inv * N->x;
+    bFacing = (Dot > 0.0) ? 1 : 0;
+    // |Dot| rounded to float; 0.3 at DAT_005d3e08, 0.5 at DAT_005c75e0, 5 at DAT_005e0a60.
+    float const AbsDot = static_cast<float>(fabs(Dot));
+    if (AbsDot < 0.3f)
     {
-        if (Band->bLit == 0)
-        {
-            Band->UpdateCount = Band->UpdateCount + 1;
-            if (Band->UpdateCount > 1)
-                BandBakeLighting(Band);
-        }
+        *Fade = 0.0f;
+        return;
+    }
+    if (AbsDot < 0.5f)
+        *Fade = (AbsDot - 0.3f) * *Fade * 5.0f;
+}
 
-        if (Band->MaxAlpha < 0.001)
-            return;
-
-        float const A = Band->FadeDist[0];
-        float const B = Band->FadeDist[1];
-        float const C = Band->FadeDist[2];
-        float const D = Band->FadeDist[3];
-        float const ASq = A * A;
-        float const BSq = B * B;
-        float const CSq = C * C;
-        float const DSq = D * D;
-        int const ParticleCount = Band->ParticleCount;
-        FAsteroidBandParticle* const Particles = Band->Particles;
-        for (int Index = 0; Index < ParticleCount; ++Index)
-            BandUpdateParticleFade(&Particles[Index], CamPos, ASq, BSq, CSq, DSq);
+// FUN_0054d410 (thiscall on the band) -- the band's per-frame update from FCliAsteroid::Update:
+// the lighting baked on the second call (UpdateCount counts up while bLit is clear), then,
+// unless MaxAlpha is below 0.001 (DAT_005c75f8), every particle's fade against the squares
+// of the four fade distances.
+void FAsteroidBand::Update(Vector const* CamPos)
+{
+    if (bLit == 0)
+    {
+        UpdateCount = UpdateCount + 1;
+        if (UpdateCount > 1)
+            BakeLighting();
     }
 
-    // FUN_0054d4e0 (thiscall on the band) — Win3D triangle-pair quads for one piece index.
-    // Retail's first stack argument (the camera position FCliAsteroid::DrawFarPiece passes) is
-    // never read, so the port drops it. Nothing is tested for null.
-    void BandDrawPiece(FAsteroidBand* Band, int PieceIndex)
+    if (MaxAlpha < 0.001)
+        return;
+
+    float const A = FadeDist[0];
+    float const B = FadeDist[1];
+    float const C = FadeDist[2];
+    float const D = FadeDist[3];
+    float const ASq = A * A;
+    float const BSq = B * B;
+    float const CSq = C * C;
+    float const DSq = D * D;
+    int const ParticleCount = this->ParticleCount;
+    FAsteroidBandParticle* const Particles = this->Particles;
+    for (int Index = 0; Index < ParticleCount; ++Index)
+        Particles[Index].UpdateFade(CamPos, ASq, BSq, CSq, DSq);
+}
+
+// FUN_0054d4e0 (thiscall on the band) — Win3D triangle-pair quads for one piece index.
+// Retail's first stack argument (the camera position FCliAsteroid::DrawFarPiece passes) is
+// never read, so the port drops it. Nothing is tested for null.
+void FAsteroidBand::DrawPiece(int PieceIndex)
+{
+    if (bLit == 0)
+        BakeLighting();
+
+    // Rel = piece - FirstPiece; >= RenderParts or < 0 -> 0.
+    int Rel = PieceIndex - FirstPiece;
+    int const RenderParts = this->RenderParts;
+    if (Rel >= RenderParts || Rel < 0)
+        Rel = 0;
+
+    // 0.01f at DAT_005c99c8; NaN goes on.
+    float const MaxAlpha = this->MaxAlpha;
+    if (MaxAlpha < 0.01f)
+        return;
+
+    int const VertInc = VertIncrease;
+    float const InvVertInc = static_cast<float>(1.0 / static_cast<double>(VertInc));
+    int const PointCount = ParticleCount;
+    int const CullMode = this->CullMode;
+    FAsteroidBandParticle* const Particles = this->Particles;
+
+    // A shape binds its frame-0 handle, null included.
+    FTexShape const* Shape = this->Shape;
+    if (Shape != nullptr)
+        Win3DBindTexture(Shape->GetGpuHandle(0));
+
+    int const EndIdx = Pieces[Rel].EndParticle;
+    int const StartIdx = Pieces[Rel].FirstParticle;
+    int UCursor = 0;
+    int UNext = 1;
+    Win3DBegin(kWin3DTriangles);
+
+    for (int Pass = 0; Pass < 2; ++Pass)
     {
-        if (Band->bLit == 0)
-            BandBakeLighting(Band);
+        // Cull mode 1 drops pass 0, mode 2 drops pass 1.
+        if (Pass + 1 == CullMode)
+            continue;
+        if (StartIdx >= EndIdx)
+            continue;
 
-        // Rel = piece - FirstPiece; >= RenderParts or < 0 -> 0.
-        int Rel = PieceIndex - Band->FirstPiece;
-        int const RenderParts = Band->RenderParts;
-        if (Rel >= RenderParts || Rel < 0)
-            Rel = 0;
-
-        // 0.01f at DAT_005c99c8; NaN goes on.
-        float const MaxAlpha = Band->MaxAlpha;
-        if (MaxAlpha < 0.01f)
-            return;
-
-        int const VertInc = Band->VertIncrease;
-        float const InvVertInc = static_cast<float>(1.0 / static_cast<double>(VertInc));
-        int const PointCount = Band->ParticleCount;
-        int const CullMode = Band->CullMode;
-        FAsteroidBandParticle* const Particles = Band->Particles;
-
-        // A shape binds its frame-0 handle, null included.
-        FTexShape const* Shape = Band->Shape;
-        if (Shape != nullptr)
-            Win3DBindTexture(Shape->GetGpuHandle(0));
-
-        int const EndIdx = Band->Pieces[Rel].EndParticle;
-        int const StartIdx = Band->Pieces[Rel].FirstParticle;
-        int UCursor = 0;
-        int UNext = 1;
-        Win3DBegin(kWin3DTriangles);
-
-        for (int Pass = 0; Pass < 2; ++Pass)
+        // A walks the piece's particles unwrapped; B is the next one, wrapped.
+        int Idx = StartIdx;
+        int Remaining = EndIdx - StartIdx;
+        int AIdx = Idx;
+        do
         {
-            // Cull mode 1 drops pass 0, mode 2 drops pass 1.
-            if (Pass + 1 == CullMode)
-                continue;
-            if (StartIdx >= EndIdx)
-                continue;
-
-            // A walks the piece's particles unwrapped; B is the next one, wrapped.
-            int Idx = StartIdx;
-            int Remaining = EndIdx - StartIdx;
-            int AIdx = Idx;
-            do
+            ++Idx;
+            if (UNext > VertInc)
             {
-                ++Idx;
-                if (UNext > VertInc)
-                {
-                    UCursor -= VertInc;
-                    UNext -= VertInc;
-                }
-                int WrapIdx = Idx;
-                if (WrapIdx >= PointCount)
-                    WrapIdx -= PointCount;
+                UCursor -= VertInc;
+                UNext -= VertInc;
+            }
+            int WrapIdx = Idx;
+            if (WrapIdx >= PointCount)
+                WrapIdx -= PointCount;
 
-                FAsteroidBandParticle* const PartA = &Particles[AIdx];
-                FAsteroidBandParticle* const PartB = &Particles[WrapIdx];
-                unsigned char const FlagA = PartA->bFacing;
-                unsigned char const FlagB = PartB->bFacing;
+            FAsteroidBandParticle* const PartA = &Particles[AIdx];
+            FAsteroidBandParticle* const PartB = &Particles[WrapIdx];
+            unsigned char const FlagA = PartA->bFacing;
+            unsigned char const FlagB = PartB->bFacing;
 
-                bool bDraw = false;
-                if (Pass == 0)
-                {
-                    if (FlagA == 0 || FlagB == 0)
-                        bDraw = true;
-                }
-                else if (Pass != 1 || (FlagA != 0 && FlagB != 0))
-                {
+            bool bDraw = false;
+            if (Pass == 0)
+            {
+                if (FlagA == 0 || FlagB == 0)
                     bDraw = true;
-                }
+            }
+            else if (Pass != 1 || (FlagA != 0 && FlagB != 0))
+            {
+                bDraw = true;
+            }
 
-                if (bDraw)
+            if (bDraw)
+            {
+                float AlphaA = PartA->Fade;
+                float AlphaB = PartB->Fade;
+                float* ColorA = nullptr;
+                float* ColorB = nullptr;
+                if (FlagA == 0)
                 {
-                    float AlphaA = PartA->Fade;
-                    float AlphaB = PartB->Fade;
-                    float* ColorA = nullptr;
-                    float* ColorB = nullptr;
-                    if (FlagA == 0)
-                    {
-                        if (CullMode == 1)
-                            AlphaA = 0.0f;
-                        ColorA = PartA->ColorBack;
-                    }
-                    else
-                    {
-                        if (CullMode == 2)
-                            AlphaA = 0.0f;
-                        ColorA = PartA->ColorFront;
-                    }
-                    if (FlagB == 0)
-                    {
-                        if (CullMode == 1)
-                            AlphaB = 0.0f;
-                        ColorB = PartB->ColorBack;
-                    }
-                    else
-                    {
-                        if (CullMode == 2)
-                            AlphaB = 0.0f;
-                        ColorB = PartB->ColorFront;
-                    }
-
-                    // Skipped only when both alphas are strictly below 0.01f (NaN draws).
-                    if (!(AlphaA < 0.01f) || !(AlphaB < 0.01f))
-                    {
-                        if (MaxAlpha < AlphaA)
-                            AlphaA = MaxAlpha;
-                        if (MaxAlpha < AlphaB)
-                            AlphaB = MaxAlpha;
-
-                        float const U0 = static_cast<float>(UCursor) * InvVertInc;
-                        float const U1 = static_cast<float>(UNext) * InvVertInc;
-                        float const HalfH = PartA->HalfHeight;
-                        float const Ax = PartA->Pos.x;
-                        float const Ay = PartA->Pos.y;
-                        float const Az = PartA->Pos.z;
-                        float const Bx = PartB->Pos.x;
-                        float const By = PartB->Pos.y;
-                        float const Bz = PartB->Pos.z;
-
-                        Win3DColor4f(ColorA[0], ColorA[1], ColorA[2], AlphaA);
-                        Win3DTexCoord2f(U0, 1.0f);
-                        Win3DVertex3f(Ax, Ay + HalfH, Az);
-                        Win3DTexCoord2f(U0, 0.0f);
-                        Win3DVertex3f(Ax, Ay - HalfH, Az);
-
-                        Win3DColor4f(ColorB[0], ColorB[1], ColorB[2], AlphaB);
-                        Win3DTexCoord2f(U1, 0.0f);
-                        Win3DVertex3f(Bx, By - HalfH, Bz);
-                        Win3DTexCoord2f(U1, 0.0f);
-                        Win3DVertex3f(Bx, By - HalfH, Bz);
-                        Win3DTexCoord2f(U1, 1.0f);
-                        Win3DVertex3f(Bx, By + HalfH, Bz);
-
-                        Win3DColor4f(ColorA[0], ColorA[1], ColorA[2], AlphaA);
-                        Win3DTexCoord2f(U0, 1.0f);
-                        Win3DVertex3f(Ax, Ay + HalfH, Az);
-                    }
+                    if (CullMode == 1)
+                        AlphaA = 0.0f;
+                    ColorA = PartA->ColorBack;
+                }
+                else
+                {
+                    if (CullMode == 2)
+                        AlphaA = 0.0f;
+                    ColorA = PartA->ColorFront;
+                }
+                if (FlagB == 0)
+                {
+                    if (CullMode == 1)
+                        AlphaB = 0.0f;
+                    ColorB = PartB->ColorBack;
+                }
+                else
+                {
+                    if (CullMode == 2)
+                        AlphaB = 0.0f;
+                    ColorB = PartB->ColorFront;
                 }
 
-                ++AIdx;
-                ++UCursor;
-                ++UNext;
-                --Remaining;
-            } while (Remaining != 0);
-        }
-        Win3DEnd();
+                // Skipped only when both alphas are strictly below 0.01f (NaN draws).
+                if (!(AlphaA < 0.01f) || !(AlphaB < 0.01f))
+                {
+                    if (MaxAlpha < AlphaA)
+                        AlphaA = MaxAlpha;
+                    if (MaxAlpha < AlphaB)
+                        AlphaB = MaxAlpha;
+
+                    float const U0 = static_cast<float>(UCursor) * InvVertInc;
+                    float const U1 = static_cast<float>(UNext) * InvVertInc;
+                    float const HalfH = PartA->HalfHeight;
+                    float const Ax = PartA->Pos.x;
+                    float const Ay = PartA->Pos.y;
+                    float const Az = PartA->Pos.z;
+                    float const Bx = PartB->Pos.x;
+                    float const By = PartB->Pos.y;
+                    float const Bz = PartB->Pos.z;
+
+                    Win3DColor4f(ColorA[0], ColorA[1], ColorA[2], AlphaA);
+                    Win3DTexCoord2f(U0, 1.0f);
+                    Win3DVertex3f(Ax, Ay + HalfH, Az);
+                    Win3DTexCoord2f(U0, 0.0f);
+                    Win3DVertex3f(Ax, Ay - HalfH, Az);
+
+                    Win3DColor4f(ColorB[0], ColorB[1], ColorB[2], AlphaB);
+                    Win3DTexCoord2f(U1, 0.0f);
+                    Win3DVertex3f(Bx, By - HalfH, Bz);
+                    Win3DTexCoord2f(U1, 0.0f);
+                    Win3DVertex3f(Bx, By - HalfH, Bz);
+                    Win3DTexCoord2f(U1, 1.0f);
+                    Win3DVertex3f(Bx, By + HalfH, Bz);
+
+                    Win3DColor4f(ColorA[0], ColorA[1], ColorA[2], AlphaA);
+                    Win3DTexCoord2f(U0, 1.0f);
+                    Win3DVertex3f(Ax, Ay + HalfH, Az);
+                }
+            }
+
+            ++AIdx;
+            ++UCursor;
+            ++UNext;
+            --Remaining;
+        } while (Remaining != 0);
     }
-} // namespace
+    Win3DEnd();
+}
 
 void FCliAsteroid::Update(FSpaceCamera* Cam, float Dt)
 {
@@ -1666,7 +1666,7 @@ void FCliAsteroid::Update(FSpaceCamera* Cam, float Dt)
 
     if (GetGameOption(kGameOptObjectsGroup) != 0 && CmnField != nullptr)
     {
-        FCliAsteroidCubeMap& Cubes = CliAsteroidCubeMap(this);
+        FCliAsteroidCubeMap& Cubes = CubeMap();
 
         // Every change event of the common field, in list order.
         for (CmnAsteroid::asteroid_marker* Event = CmnField->get_changes();
@@ -1726,7 +1726,7 @@ void FCliAsteroid::Update(FSpaceCamera* Cam, float Dt)
         return;
 
     if (bHasBand != 0)
-        BandUpdate(&Band, &CamPos);
+        Band.Update(&CamPos);
 
     // Exclusion bands: one near-field fraction into every band's MaxAlpha.
     if (bHasExclusionBands == 0)
@@ -1735,7 +1735,7 @@ void FCliAsteroid::Update(FSpaceCamera* Cam, float Dt)
     for (FAsteroidBand** It = BandBegin; It != BandEnd; ++It)
     {
         (*It)->MaxAlpha = Fraction;
-        BandUpdate(*It, &CamPos);
+        (*It)->Update(&CamPos);
     }
 }
 
@@ -1744,7 +1744,7 @@ float* FCliAsteroid::GetPiecePos(int PieceIndex, float* OutXYZ)
     // A piece in [0, band count +0x154) comes from the field's own band.
     int const Primary = this->Band.RenderParts;
     if (PieceIndex < Primary && PieceIndex >= 0)
-        return BandGetPiecePos(&this->Band, PieceIndex, OutXYZ);
+        return this->Band.GetPiecePos(PieceIndex, OutXYZ);
 
     // Otherwise the first exclusion band with FirstPiece <= piece < FirstPiece + RenderParts;
     // entries are read unchecked.
@@ -1753,7 +1753,7 @@ float* FCliAsteroid::GetPiecePos(int PieceIndex, float* OutXYZ)
         FAsteroidBand* const Band = *It;
         int const Base = Band->FirstPiece;
         if (PieceIndex >= Base && PieceIndex < Base + Band->RenderParts)
-            return BandGetPiecePos(Band, PieceIndex, OutXYZ);
+            return Band->GetPiecePos(PieceIndex, OutXYZ);
     }
 
     FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
@@ -1770,14 +1770,14 @@ float FCliAsteroid::GetPieceRadius(int PieceIndex)
     // Same band lookup as FCliAsteroid::GetPiecePos.
     int const Primary = this->Band.RenderParts;
     if (PieceIndex < Primary && PieceIndex >= 0)
-        return BandGetPieceRadius(&this->Band, PieceIndex);
+        return this->Band.GetPieceRadius(PieceIndex);
 
     for (FAsteroidBand** It = BandBegin; It != BandEnd; ++It)
     {
         FAsteroidBand* const Band = *It;
         int const Base = Band->FirstPiece;
         if (PieceIndex >= Base && PieceIndex < Base + Band->RenderParts)
-            return BandGetPieceRadius(Band, PieceIndex);
+            return Band->GetPieceRadius(PieceIndex);
     }
 
     FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
@@ -1810,7 +1810,7 @@ void FCliAsteroid::DrawFarPiece(FSpaceCamera* Cam, int PieceIndex)
         return;
 
     // Retail also fetches the camera orientation and position and the zone position; they are
-    // const getters whose results nothing reads (the position is only BandDrawPiece's unread
+    // const getters whose results nothing reads (the position is only FAsteroidBand::DrawPiece's unread
     // first argument), so the port does not make the calls.
     // FUN_0040fb60(near, 250000.0f DAT_00610534): the two stores at camera +0xa4 / +0xa8.
     ICamera* const Camera = AsCamera(Cam);
@@ -1841,7 +1841,7 @@ void FCliAsteroid::DrawFarPiece(FSpaceCamera* Cam, int PieceIndex)
         int const PrimaryBase = Band.FirstPiece;
         if (PieceIndex < PrimaryCount + PrimaryBase)
         {
-            BandDrawPiece(&Band, PieceIndex);
+            Band.DrawPiece(PieceIndex);
         }
         else
         {
@@ -1851,7 +1851,7 @@ void FCliAsteroid::DrawFarPiece(FSpaceCamera* Cam, int PieceIndex)
                 int const ExBase = ExBand->FirstPiece;
                 if (PieceIndex >= ExBase && PieceIndex < ExBase + ExBand->RenderParts)
                 {
-                    BandDrawPiece(ExBand, PieceIndex);
+                    ExBand->DrawPiece(PieceIndex);
                     break;
                 }
             }
@@ -1874,100 +1874,105 @@ namespace
     constexpr float kBillboardMarginScale = 1.25f; // DAT_005c9804
     constexpr float kAmbientScaleArg = 100.0f;     // pushed into FUN_00522700
 
-    // FUN_0054e040 — zone-proximity gate for the billboard draw. The block is never tested.
-    bool BillboardNearCamera(FAsteroidBillboardBlock* Bb, Vector const& CamPos)
+} // namespace
+
+// FUN_0054e040 — zone-proximity gate for the billboard draw. The block is never tested.
+bool FAsteroidBillboardBlock::NearCamera(Vector const& CamPos)
+{
+    Universe::IZone* Zone = ZoneRef;
+    if (Zone == nullptr)
+        return true;
+
+    // Stored as a float.
+    float const Margin = (SphereAhead + SphereRadius) * kBillboardMarginScale;
+
+    Vector const& ZonePos = Zone->GetPos();
+    Vector Dir;
+    Dir.x = CamPos.x - ZonePos.x;
+    Dir.y = CamPos.y - ZonePos.y;
+    Dir.z = CamPos.z - ZonePos.z;
+
+    // Reach and the squared distance are compared unrounded; the float copy of the
+    // distance feeds the sqrt below.
+    double const Reach = static_cast<double>(Zone->GetRadius()) + Margin;
+    double const DistSq = (static_cast<double>(Dir.x) * Dir.x + static_cast<double>(Dir.z) * Dir.z) +
+                          static_cast<double>(Dir.y) * Dir.y;
+    float const DistSqF = static_cast<float>(DistSq);
+    if (DistSq > Reach * Reach)
+        return false;
+
+    // No zero test.
+    float const Dist = static_cast<float>(sqrt(static_cast<double>(DistSqF)));
+    double const Inv = 1.0f / static_cast<double>(Dist);
+    Dir.x = static_cast<float>(Dir.x * Inv);
+    Dir.y = static_cast<float>(Dir.y * Inv);
+    Dir.z = static_cast<float>(Dir.z * Inv);
+
+    // NaN -> false.
+    return (static_cast<double>(Dist) - Zone->GetRadiusAlong(Dir)) <= Margin;
+}
+
+// FUN_00522700 (thiscall on the field) -- light the field around a point Scale along the
+// camera's view axis: StarSys object lighting at that point with radius 250, then the
+// ambient read back, raised by ambient_increase (+0xd0..+0xd2, each channel capped at 0xff)
+// and written again.
+void FCliAsteroid::LightAround(FSpaceCamera* Cam, float Scale)
+{
+    ICamera* const Camera = AsCamera(Cam);
+
+    // The orientation's third column times Scale, each product stored as a float.
+    const float* const Orient = (const float*)Camera->GetOrientation();
+    float const AxisX = Orient[2] * Scale;
+    float const AxisY = Orient[5] * Scale;
+    float const AxisZ = Orient[8] * Scale;
+
+    // With contains_fog_zone (+0xd3): a field controller (DAT_00675244) with the camera
+    // inside it (DAT_0067524c) becomes +0xd4 and its value the fog factor; otherwise
+    // +0xd4 = 0. Without the flag +0xd4 is left as it is.
+    float FogFactor = 1.0f;
+    if (bContainsFogZone != 0)
     {
-        Universe::IZone* Zone = Bb->ZoneRef;
-        if (Zone == nullptr)
-            return true;
-
-        // Stored as a float.
-        float const Margin = (Bb->SphereAhead + Bb->SphereRadius) * kBillboardMarginScale;
-
-        Vector const& ZonePos = Zone->GetPos();
-        Vector Dir;
-        Dir.x = CamPos.x - ZonePos.x;
-        Dir.y = CamPos.y - ZonePos.y;
-        Dir.z = CamPos.z - ZonePos.z;
-
-        // Reach and the squared distance are compared unrounded; the float copy of the
-        // distance feeds the sqrt below.
-        double const Reach = static_cast<double>(Zone->GetRadius()) + Margin;
-        double const DistSq = (static_cast<double>(Dir.x) * Dir.x + static_cast<double>(Dir.z) * Dir.z) +
-                              static_cast<double>(Dir.y) * Dir.y;
-        float const DistSqF = static_cast<float>(DistSq);
-        if (DistSq > Reach * Reach)
-            return false;
-
-        // No zero test.
-        float const Dist = static_cast<float>(sqrt(static_cast<double>(DistSqF)));
-        double const Inv = 1.0f / static_cast<double>(Dist);
-        Dir.x = static_cast<float>(Dir.x * Inv);
-        Dir.y = static_cast<float>(Dir.y * Inv);
-        Dir.z = static_cast<float>(Dir.z * Inv);
-
-        // NaN -> false.
-        return (static_cast<double>(Dist) - Zone->GetRadiusAlong(Dir)) <= Margin;
-    }
-
-    // FUN_00522700 (thiscall on the field) -- light the field around a point Scale along the
-    // camera's view axis: StarSys object lighting at that point with radius 250, then the
-    // ambient read back, raised by ambient_increase (+0xd0..+0xd2, each channel capped at 0xff)
-    // and written again.
-    void CliAsteroidAmbientPass(FCliAsteroid* Field, FSpaceCamera* Cam, float Scale)
-    {
-        ICamera* const Camera = AsCamera(Cam);
-
-        // The orientation's third column times Scale, each product stored as a float.
-        const float* const Orient = (const float*)Camera->GetOrientation();
-        float const AxisX = Orient[2] * Scale;
-        float const AxisY = Orient[5] * Scale;
-        float const AxisZ = Orient[8] * Scale;
-
-        // With contains_fog_zone (+0xd3): a field controller (DAT_00675244) with the camera
-        // inside it (DAT_0067524c) becomes +0xd4 and its value the fog factor; otherwise
-        // +0xd4 = 0. Without the flag +0xd4 is left as it is.
-        float FogFactor = 1.0f;
-        if (Field->bContainsFogZone != 0)
+        FNebulaEffect* const Controller = GetSpaceFieldController();
+        if (Controller != nullptr && GetSpaceFieldEnclosure() != kFieldEnclosureNone)
         {
-            FNebulaEffect* const Controller = GetSpaceFieldController();
-            if (Controller != nullptr && GetSpaceFieldEnclosure() != kFieldEnclosureNone)
-            {
-                Field->FogNebula = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Controller));
-                FogFactor = Controller->GetInsideFade();
-            }
-            else
-            {
-                Field->FogNebula = 0;
-            }
+            FogNebula = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Controller));
+            FogFactor = Controller->GetInsideFade();
         }
-
-        const float* const CamPos = (const float*)Camera->GetPosition();
-        Vector Point;
-        Point.x = AxisX + CamPos[0];
-        Point.y = AxisY + CamPos[1];
-        Point.z = AxisZ + CamPos[2];
-        unsigned FogBits = 0;
-        memcpy(&FogBits, &FogFactor, sizeof(FogBits));
-        SpaceApplyObjectLighting(&Point, 250.0f, Cam, Field->FogNebula, FogBits, 1);
-
-        unsigned char Ambient[3];
-        EngineLightGetAmbientRgbBytes(Ambient);
-        int R = static_cast<int>(Field->AmbientIncrease0) + static_cast<int>(Ambient[0]);
-        int G = static_cast<int>(Field->AmbientIncrease1) + static_cast<int>(Ambient[1]);
-        int B = static_cast<int>(Field->AmbientIncrease2) + static_cast<int>(Ambient[2]);
-        if (R > 0xff)
-            R = 0xff;
-        if (G > 0xff)
-            G = 0xff;
-        if (B > 0xff)
-            B = 0xff;
-        unsigned char Raised[3];
-        Raised[0] = static_cast<unsigned char>(R);
-        Raised[1] = static_cast<unsigned char>(G);
-        Raised[2] = static_cast<unsigned char>(B);
-        EngineLightSetAmbientRgbBytes(Raised);
+        else
+        {
+            FogNebula = 0;
+        }
     }
+
+    const float* const CamPos = (const float*)Camera->GetPosition();
+    Vector Point;
+    Point.x = AxisX + CamPos[0];
+    Point.y = AxisY + CamPos[1];
+    Point.z = AxisZ + CamPos[2];
+    unsigned FogBits = 0;
+    memcpy(&FogBits, &FogFactor, sizeof(FogBits));
+    SpaceApplyObjectLighting(&Point, 250.0f, Cam, FogNebula, FogBits, 1);
+
+    unsigned char Ambient[3];
+    EngineLightGetAmbientRgbBytes(Ambient);
+    int R = static_cast<int>(AmbientIncrease0) + static_cast<int>(Ambient[0]);
+    int G = static_cast<int>(AmbientIncrease1) + static_cast<int>(Ambient[1]);
+    int B = static_cast<int>(AmbientIncrease2) + static_cast<int>(Ambient[2]);
+    if (R > 0xff)
+        R = 0xff;
+    if (G > 0xff)
+        G = 0xff;
+    if (B > 0xff)
+        B = 0xff;
+    unsigned char Raised[3];
+    Raised[0] = static_cast<unsigned char>(R);
+    Raised[1] = static_cast<unsigned char>(G);
+    Raised[2] = static_cast<unsigned char>(B);
+    EngineLightSetAmbientRgbBytes(Raised);
+}
+
+namespace
+{
 
     // FUN_0051feb0 — no null test of Desc or Verts, as retail.
     void CliAsteroidFillMeshDesc(FRpVertexSrcDesc* Desc, void* Verts, unsigned short VertCount)
@@ -2048,156 +2053,161 @@ namespace
         }
     };
 
-    // The tail of FUN_00520850 (inline in retail, split out here). Lod is the caller's local
-    // (the [Field] "LOD" key, 0 when absent); FieldIniRel is its file argument, named by the
-    // WARNING FDUMP.
-    void CliAsteroidMergeCubeMesh(FCliAsteroid* Field, int Lod, char const* FieldIniRel)
+} // namespace
+
+// The tail of FUN_00520850 (inline in retail, split out here). Lod is the caller's local
+// (the [Field] "LOD" key, 0 when absent); FieldIniRel is its file argument, named by the
+// WARNING FDUMP.
+void FCliAsteroid::MergeCubeMesh(int Lod, char const* FieldIniRel)
+{
+    std::list<FAsteroidMergeChunk> Chunks;
+    int TotalVerts = 0;
+    int TotalIdx = 0;
+
+    if (CmnField != nullptr)
     {
-        std::list<FAsteroidMergeChunk> Chunks;
-        int TotalVerts = 0;
-        int TotalIdx = 0;
+        std::list<CmnAsteroid::AsteroidCubeArchEntry> const& ArchList =
+            CmnField->ArchList;
 
-        if (Field->CmnField != nullptr)
+        // A material from an earlier load is released and the pointer is left as it was
+        // (so it is not queried again below).
+        if (Material != nullptr)
+            static_cast<IDAComponent*>(Material)->Release();
+
+        for (std::list<CmnAsteroid::AsteroidCubeArchEntry>::const_iterator EntryIt = ArchList.begin();
+             EntryIt != ArchList.end(); ++EntryIt)
         {
-            std::list<CmnAsteroid::AsteroidCubeArchEntry> const& ArchList =
-                Field->CmnField->ArchList;
+            CmnAsteroid::AsteroidCubeArchEntry const& Entry = *EntryIt;
+            Archetype::Asteroid* const Arch = Entry.Arch;
+            IMesh* Mesh = nullptr;
+            IRenderableMesh* RMesh = nullptr;
 
-            // A material from an earlier load is released and the pointer is left as it was
-            // (so it is not queried again below).
-            if (Field->Material != nullptr)
-                static_cast<IDAComponent*>(Field->Material)->Release();
-
-            for (std::list<CmnAsteroid::AsteroidCubeArchEntry>::const_iterator EntryIt = ArchList.begin();
-                 EntryIt != ArchList.end(); ++EntryIt)
+            int const EngineIndex = static_cast<int>(Arch->EngineIndex);
+            if (DALib::g_Engine->QueryEngineComponent(EngineIndex, Iids::Mesh,
+                                                    reinterpret_cast<void**>(&Mesh)) < 0)
             {
-                CmnAsteroid::AsteroidCubeArchEntry const& Entry = *EntryIt;
-                Archetype::Asteroid* const Arch = Entry.Arch;
-                IMesh* Mesh = nullptr;
-                IRenderableMesh* RMesh = nullptr;
+                FDUMP(kFdumpError, "%s(%d) : *** ERROR: IMesh query failed, on asteroid arch (%s)",
+                      "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x28e,
+                      Arch->Nickname.get_string());
+            }
 
-                int const EngineIndex = static_cast<int>(Arch->EngineIndex);
-                if (DALib::g_Engine->QueryEngineComponent(EngineIndex, Iids::Mesh,
-                                                        reinterpret_cast<void**>(&Mesh)) < 0)
+            // No mesh -> straight to the releases.
+            if (Mesh != nullptr)
+            {
+                Mesh->OpenFaceGroup(0, kMeshOpenRead);
+                if (Material == nullptr)
+                    Mesh->GetFaceGroupMaterial(&Material);
+                Mesh->GetFaceGroupPrimitiveType(&PrimitiveType);
+                Mesh->CloseFaceGroup();
+
+                // The LOD clamped to [0, count - 1] and kept for the next archetype.
+                int LodCount = 0;
+                DALib::g_Renderer->GetArchetypeLodCount(
+                    static_cast<intptr_t>(EngineIndex), &LodCount);
+                if (Lod + 1 > LodCount)
+                    Lod = LodCount - 1;
+                if (Lod < 0)
+                    Lod = 0;
+                DALib::g_Renderer->SetArchetypeLod(
+                    static_cast<intptr_t>(EngineIndex), Lod);
+
+                if (DALib::g_Engine->QueryEngineComponent(
+                        EngineIndex, Iids::RenderableMesh,
+                        reinterpret_cast<void**>(&RMesh)) < 0)
                 {
-                    FDUMP(kFdumpError, "%s(%d) : *** ERROR: IMesh query failed, on asteroid arch (%s)",
-                          "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x28e,
+                    FDUMP(kFdumpError,
+                          "%s(%d) : *** ERROR: IRenderableMesh query failed, on asteroid arch "
+                          "(%s)",
+                          "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x2a7,
                           Arch->Nickname.get_string());
                 }
 
-                // No mesh -> straight to the releases.
-                if (Mesh != nullptr)
+                if (RMesh != nullptr)
                 {
-                    Mesh->OpenFaceGroup(0, kMeshOpenRead);
-                    if (Field->Material == nullptr)
-                        Mesh->GetFaceGroupMaterial(&Field->Material);
-                    Mesh->GetFaceGroupPrimitiveType(&Field->PrimitiveType);
-                    Mesh->CloseFaceGroup();
+                    Chunks.emplace_back();
+                    FAsteroidMergeChunk& Chunk = Chunks.back();
 
-                    // The LOD clamped to [0, count - 1] and kept for the next archetype.
-                    int LodCount = 0;
-                    DALib::g_Renderer->GetArchetypeLodCount(
-                        static_cast<intptr_t>(EngineIndex), &LodCount);
-                    if (Lod + 1 > LodCount)
-                        Lod = LodCount - 1;
-                    if (Lod < 0)
-                        Lod = 0;
-                    DALib::g_Renderer->SetArchetypeLod(
-                        static_cast<intptr_t>(EngineIndex), Lod);
+                    // Retail's per-vertex texcoord constructors (FUN_0043d950) write nothing.
+                    RMesh->GetVertexCount(&Chunk.VertCount);
+                    Chunk.Verts = static_cast<FAsteroidCubeVertex*>(
+                        operator new(static_cast<unsigned>(Chunk.VertCount) * kCubeVertStride));
+                    TotalVerts += Chunk.VertCount;
+                    RMesh->CopyVertexData(Chunk.Verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, 0, Chunk.VertCount);
 
-                    if (DALib::g_Engine->QueryEngineComponent(
-                            EngineIndex, Iids::RenderableMesh,
-                            reinterpret_cast<void**>(&RMesh)) < 0)
+                    RMesh->GetIndexCount(&Chunk.IndexCount);
+                    Chunk.Indices = static_cast<unsigned short*>(
+                        operator new(static_cast<unsigned>(Chunk.IndexCount) * 2));
+                    RMesh->CopyIndices(&Chunk.Indices, Chunk.IndexCount);
+                    TotalIdx += Chunk.IndexCount;
+
+                    // Position and normal rotated by the node's orientation (node+0x18),
+                    // then the node's offset (node+0x0c) added to the position.
+                    for (unsigned Vi = 0; Vi < static_cast<unsigned>(Chunk.VertCount); ++Vi)
                     {
-                        FDUMP(kFdumpError,
-                              "%s(%d) : *** ERROR: IRenderableMesh query failed, on asteroid arch "
-                              "(%s)",
-                              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x2a7,
-                              Arch->Nickname.get_string());
-                    }
-
-                    if (RMesh != nullptr)
-                    {
-                        Chunks.emplace_back();
-                        FAsteroidMergeChunk& Chunk = Chunks.back();
-
-                        // Retail's per-vertex texcoord constructors (FUN_0043d950) write nothing.
-                        RMesh->GetVertexCount(&Chunk.VertCount);
-                        Chunk.Verts = static_cast<FAsteroidCubeVertex*>(
-                            operator new(static_cast<unsigned>(Chunk.VertCount) * kCubeVertStride));
-                        TotalVerts += Chunk.VertCount;
-                        RMesh->CopyVertexData(Chunk.Verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, 0, Chunk.VertCount);
-
-                        RMesh->GetIndexCount(&Chunk.IndexCount);
-                        Chunk.Indices = static_cast<unsigned short*>(
-                            operator new(static_cast<unsigned>(Chunk.IndexCount) * 2));
-                        RMesh->CopyIndices(&Chunk.Indices, Chunk.IndexCount);
-                        TotalIdx += Chunk.IndexCount;
-
-                        // Position and normal rotated by the node's orientation (node+0x18),
-                        // then the node's offset (node+0x0c) added to the position.
-                        for (unsigned Vi = 0; Vi < static_cast<unsigned>(Chunk.VertCount); ++Vi)
-                        {
-                            FAsteroidCubeVertex* const Vert = &Chunk.Verts[Vi];
-                            Vector OutPos;
-                            CliAsteroidMathEngine()->TransformMatrix(
-                                OutPos, Entry.Orient, Vert->Position);
-                            Vert->Position.x = OutPos.x;
-                            Vert->Position.y = OutPos.y;
-                            Vert->Position.z = OutPos.z;
-                            Vector OutNrm;
-                            CliAsteroidMathEngine()->TransformMatrix(
-                                OutNrm, Entry.Orient, Vert->Normal);
-                            Vert->Normal.x = OutNrm.x;
-                            Vert->Normal.y = OutNrm.y;
-                            Vert->Normal.z = OutNrm.z;
-                            Vert->Position.x = Entry.Extent.x + Vert->Position.x;
-                            Vert->Position.y = Vert->Position.y + Entry.Extent.y;
-                            Vert->Position.z = Vert->Position.z + Entry.Extent.z;
-                        }
+                        FAsteroidCubeVertex* const Vert = &Chunk.Verts[Vi];
+                        Vector OutPos;
+                        CliAsteroidMathEngine()->TransformMatrix(
+                            OutPos, Entry.Orient, Vert->Position);
+                        Vert->Position.x = OutPos.x;
+                        Vert->Position.y = OutPos.y;
+                        Vert->Position.z = OutPos.z;
+                        Vector OutNrm;
+                        CliAsteroidMathEngine()->TransformMatrix(
+                            OutNrm, Entry.Orient, Vert->Normal);
+                        Vert->Normal.x = OutNrm.x;
+                        Vert->Normal.y = OutNrm.y;
+                        Vert->Normal.z = OutNrm.z;
+                        Vert->Position.x = Entry.Extent.x + Vert->Position.x;
+                        Vert->Position.y = Vert->Position.y + Entry.Extent.y;
+                        Vert->Position.z = Vert->Position.z + Entry.Extent.z;
                     }
                 }
-
-                if (RMesh != nullptr)
-                    RMesh->Release();
-                if (Mesh != nullptr)
-                    Mesh->Release();
             }
+
+            if (RMesh != nullptr)
+                RMesh->Release();
+            if (Mesh != nullptr)
+                Mesh->Release();
         }
-
-        if (Field->Material == nullptr)
-        {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: no material found for asteroids in field (%s)",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x2ca, FieldIniRel);
-        }
-
-        // Whatever the two pointers held before is not freed, as retail.
-        Field->MeshVerts = operator new(static_cast<unsigned>(TotalVerts) * kCubeVertStride);
-        Field->MeshIndices = operator new(static_cast<unsigned>(TotalIdx) * 2);
-
-        // Each chunk's indices rebased by the vertices before it (16-bit add).
-        int VertBase = 0;
-        int IdxBase = 0;
-        for (std::list<FAsteroidMergeChunk>::const_iterator It = Chunks.begin(); It != Chunks.end();
-             ++It)
-        {
-            FAsteroidMergeChunk const& Chunk = *It;
-            memcpy(static_cast<unsigned char*>(Field->MeshVerts) +
-                       static_cast<unsigned>(VertBase) * kCubeVertStride,
-                   Chunk.Verts, static_cast<unsigned>(Chunk.VertCount) * kCubeVertStride);
-            unsigned short* const Dst = static_cast<unsigned short*>(Field->MeshIndices);
-            for (unsigned Ii = 0; Ii < static_cast<unsigned>(Chunk.IndexCount); ++Ii)
-            {
-                Dst[static_cast<unsigned>(IdxBase) + Ii] = static_cast<unsigned short>(
-                    Chunk.Indices[Ii] + static_cast<unsigned short>(VertBase));
-            }
-            IdxBase += Chunk.IndexCount;
-            VertBase += Chunk.VertCount;
-        }
-
-        CliAsteroidFillMeshDesc(&Field->MeshDesc, Field->MeshVerts,
-                                static_cast<unsigned short>(TotalVerts));
-        Field->MeshIndexCount = static_cast<unsigned>(TotalIdx);
     }
+
+    if (Material == nullptr)
+    {
+        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: no material found for asteroids in field (%s)",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x2ca, FieldIniRel);
+    }
+
+    // Whatever the two pointers held before is not freed, as retail.
+    MeshVerts = operator new(static_cast<unsigned>(TotalVerts) * kCubeVertStride);
+    MeshIndices = operator new(static_cast<unsigned>(TotalIdx) * 2);
+
+    // Each chunk's indices rebased by the vertices before it (16-bit add).
+    int VertBase = 0;
+    int IdxBase = 0;
+    for (std::list<FAsteroidMergeChunk>::const_iterator It = Chunks.begin(); It != Chunks.end();
+         ++It)
+    {
+        FAsteroidMergeChunk const& Chunk = *It;
+        memcpy(static_cast<unsigned char*>(MeshVerts) +
+                   static_cast<unsigned>(VertBase) * kCubeVertStride,
+               Chunk.Verts, static_cast<unsigned>(Chunk.VertCount) * kCubeVertStride);
+        unsigned short* const Dst = static_cast<unsigned short*>(MeshIndices);
+        for (unsigned Ii = 0; Ii < static_cast<unsigned>(Chunk.IndexCount); ++Ii)
+        {
+            Dst[static_cast<unsigned>(IdxBase) + Ii] = static_cast<unsigned short>(
+                Chunk.Indices[Ii] + static_cast<unsigned short>(VertBase));
+        }
+        IdxBase += Chunk.IndexCount;
+        VertBase += Chunk.VertCount;
+    }
+
+    CliAsteroidFillMeshDesc(&MeshDesc, MeshVerts,
+                            static_cast<unsigned short>(TotalVerts));
+    MeshIndexCount = static_cast<unsigned>(TotalIdx);
+}
+
+namespace
+{
 
     // DAT_00613854 / DAT_00613855 -- .data bytes, initial 1, read only by the near-field draw
     // and written nowhere in the image: the per-cube plane test and the per-cube blend switch
@@ -2278,40 +2288,45 @@ namespace
                static_cast<double>(D.y) * V.y;
     }
 
-    // The one upload of the field mesh, inlined twice in the near-field draw (first cube, and the
-    // camera's own cube). A lock failure FDUMPs with the caller's line (0x524 / 0x580) and the
-    // caller returns without the render-state restore. max_alpha (+0xcc) below 1.0 (NaN not)
-    // picks the blend states.
-    bool AsteroidUploadMesh(FCliAsteroid* Field, FVertexMemoryLock* Desc, int Line)
+} // namespace
+
+// The one upload of the field mesh, inlined twice in the near-field draw (first cube, and the
+// camera's own cube). A lock failure FDUMPs with the caller's line (0x524 / 0x580) and the
+// caller returns without the render-state restore. max_alpha (+0xcc) below 1.0 (NaN not)
+// picks the blend states.
+bool FCliAsteroid::UploadMesh(FVertexMemoryLock* Desc, int Line)
+{
+    IVertexBufferManager* const VbMgr = DALib::g_VertexBuffer;
+    if (VbMgr->LockVertexMemory(MeshDesc.SrcFvf, MeshDesc.SrcCount, Desc) < 0)
     {
-        IVertexBufferManager* const VbMgr = DALib::g_VertexBuffer;
-        if (VbMgr->LockVertexMemory(Field->MeshDesc.SrcFvf, Field->MeshDesc.SrcCount, Desc) < 0)
-        {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", Line,
-                  "Vertex buffer copy in asteroid field failed");
-            return false;
-        }
-        VbMgr->CopyVertexData(Desc->Vertices, Desc->Listing.Fvf, &Field->MeshDesc, 0, Field->MeshDesc.SrcCount);
-        VbMgr->UnlockVertexMemory(Desc);
-        if (Field->Material != nullptr)
-        {
-            Field->Material->Bind(nullptr);
-        }
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        BillboardApplyRenderStates(Pipe, kRsAsteroidCull);
-        if (Field->MaxAlpha < 1.0f)
-        {
-            BillboardApplyRenderStates(Pipe, kRsAsteroidBlend);
-            Pipe->SetRenderState(D3DRS_ALPHAREF, 5);
-        }
-        else
-        {
-            BillboardApplyRenderStates(Pipe, kRsAsteroidOpaque);
-            Pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
-        }
-        return true;
+        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", Line,
+              "Vertex buffer copy in asteroid field failed");
+        return false;
     }
+    VbMgr->CopyVertexData(Desc->Vertices, Desc->Listing.Fvf, &MeshDesc, 0, MeshDesc.SrcCount);
+    VbMgr->UnlockVertexMemory(Desc);
+    if (Material != nullptr)
+    {
+        Material->Bind(nullptr);
+    }
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
+    BillboardApplyRenderStates(Pipe, kRsAsteroidCull);
+    if (MaxAlpha < 1.0f)
+    {
+        BillboardApplyRenderStates(Pipe, kRsAsteroidBlend);
+        Pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+    }
+    else
+    {
+        BillboardApplyRenderStates(Pipe, kRsAsteroidOpaque);
+        Pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
+    }
+    return true;
+}
+
+namespace
+{
 
     // Inlined twice in the near-field draw: pipeline state 7 (read into a local seeded with 1)
     // picks the combined view * cube transform through SetModelview; otherwise SetWorld then
@@ -2335,440 +2350,433 @@ namespace
         }
     }
 
-    // Inlined twice in the near-field draw: a material alpha below 1.0 (NaN not) applies the
-    // blend states once (the state byte); anything else applies the opaque states every time
-    // and clears the byte.
-    void AsteroidDrawCube(FCliAsteroid* Field, float const* Material, unsigned char* bBlendState,
-                          const FVertexMemoryLock* Desc)
+} // namespace
+
+// Inlined twice in the near-field draw: a material alpha below 1.0 (NaN not) applies the
+// blend states once (the state byte); anything else applies the opaque states every time
+// and clears the byte.
+void FCliAsteroid::DrawCube(float const* Material, unsigned char* bBlendState, const FVertexMemoryLock* Desc)
+{
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
+    if (G_AsteroidAlphaSwitch != 0)
     {
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        if (G_AsteroidAlphaSwitch != 0)
+        if (Material[3] < 1.0)
         {
-            if (Material[3] < 1.0)
+            if (*bBlendState == 0)
             {
-                if (*bBlendState == 0)
-                {
-                    BillboardApplyRenderStates(Pipe, kRsAsteroidBlend);
-                    Pipe->SetRenderState(D3DRS_ALPHAREF, 5);
-                    *bBlendState = 1;
-                }
-            }
-            else
-            {
-                BillboardApplyRenderStates(Pipe, kRsAsteroidOpaque);
-                Pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
-                *bBlendState = 0;
+                BillboardApplyRenderStates(Pipe, kRsAsteroidBlend);
+                Pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+                *bBlendState = 1;
             }
         }
-        Pipe->SetMaterial((const D3DMATERIAL8*)Material);
-        if (G_AsteroidSkipDraw == 0)
+        else
         {
-            Pipe->DrawIndexedPrimitiveVb(Field->PrimitiveType, Desc->Listing.VertexBuffer,
-                                         static_cast<unsigned int>(Desc->Listing.BaseVertex),
-                                         Field->MeshDesc.SrcCount, Field->MeshIndices,
-                                         Field->MeshIndexCount, 0);
+            BillboardApplyRenderStates(Pipe, kRsAsteroidOpaque);
+            Pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
+            *bBlendState = 0;
+        }
+    }
+    Pipe->SetMaterial((const D3DMATERIAL8*)Material);
+    if (G_AsteroidSkipDraw == 0)
+    {
+        Pipe->DrawIndexedPrimitiveVb(PrimitiveType, Desc->Listing.VertexBuffer,
+                                     static_cast<unsigned int>(Desc->Listing.BaseVertex),
+                                     MeshDesc.SrcCount, MeshIndices,
+                                     MeshIndexCount, 0);
+    }
+}
+
+// FUN_00522a60 (thiscall on the field). Two tests only -- the common field (+0x04) and the
+// byte +0x00; nothing on the camera, the zone, the pipeline or the vertex-buffer manager.
+void FCliAsteroid::DrawNearField(FSpaceCamera* Cam)
+{
+    if (CmnField == nullptr)
+        return;
+    if (bTestPlacement != 0)
+        return;
+    ICamera* const Camera = AsCamera(Cam);
+    CmnAsteroid::CAsteroidField* const Cmn = CmnField;
+
+    Transform ViewXform;
+    memcpy(&ViewXform, Camera->GetViewTransform(), sizeof(ViewXform));
+
+    // DAT_006753b0 bits 0 and 1 guard two function-local statics whose atexit destructors
+    // (LAB_00524720 / LAB_00524710) are empty: the cached eye position DAT_00675380 and
+    // orientation DAT_0067538c.
+    static Vector s_CachedPos;
+    static float s_CachedOrient[9];
+
+    // The two angles in radians (DAT_005c77f4), stored as floats; sine and cosine of pi/2
+    // (DAT_005dc88c) minus each.
+    float const FovY =
+        static_cast<float>(static_cast<double>(Camera->GetFovYDeg()) * 0.017453292f);
+    // Port-only Hor+: slot 6 keeps the 4:3 angle, but the side planes of this cull cone must
+    // match the frustum, whose horizontal tangent is tan(fovy) * aspect (retail: slot 6's
+    // angle in degrees times 0.017453292f).
+    float const HalfFovX = static_cast<float>(
+        atan(tan(static_cast<double>(FovY)) * static_cast<double>(Camera->GetAspect())));
+    double const AngleX = static_cast<double>(1.5707964f) - HalfFovX;
+    double const AngleY = static_cast<double>(1.5707964f) - FovY;
+    float const SinX = static_cast<float>(sin(AngleX));
+    float const CosX = static_cast<float>(cos(AngleX));
+    float const SinY = static_cast<float>(sin(AngleY));
+    float const CosY = static_cast<float>(cos(AngleY));
+
+    // Retail calls GetHalfFovXDeg once more and discards the result.
+    Matrix Orient9;
+    memcpy(&Orient9, Camera->GetOrientation(), sizeof(Orient9));
+    const float* const Pos3 = (const float*)Camera->GetPosition();
+    Vector const CamPos = AsteroidVec(Pos3[0], Pos3[1], Pos3[2]);
+    Camera->GetHalfFovXDeg();
+
+    // From the cache while DAT_006753e0 is set (never), otherwise from the camera, refilling
+    // the cache.
+    Vector Col0;
+    Vector Col1;
+    Vector Col2;
+    Vector Eye;
+    if (G_AsteroidUseOrientCache != 0)
+    {
+        Col0 = AsteroidVec(s_CachedOrient[0], s_CachedOrient[3], s_CachedOrient[6]);
+        Col1 = AsteroidVec(s_CachedOrient[1], s_CachedOrient[4], s_CachedOrient[7]);
+        Col2 = AsteroidVec(s_CachedOrient[2], s_CachedOrient[5], s_CachedOrient[8]);
+        Eye = AsteroidVec(s_CachedPos.x, s_CachedPos.y, s_CachedPos.z);
+    }
+    else
+    {
+        Col0 = AsteroidVec(Orient9.E[0][0], Orient9.E[1][0], Orient9.E[2][0]);
+        Col1 = AsteroidVec(Orient9.E[0][1], Orient9.E[1][1], Orient9.E[2][1]);
+        Col2 = AsteroidVec(Orient9.E[0][2], Orient9.E[1][2], Orient9.E[2][2]);
+        memcpy(s_CachedOrient, &Orient9, sizeof(s_CachedOrient));
+        s_CachedPos.x = CamPos.x;
+        s_CachedPos.y = CamPos.y;
+        s_CachedPos.z = CamPos.z;
+        Eye = CamPos;
+    }
+
+    // The four side-plane directions.
+    Vector const BackX = AsteroidScale(Col2, CosX);
+    Vector const D0 = AsteroidSub(AsteroidScale(Col0, -SinX), BackX);
+    Vector const D1 = AsteroidSub(AsteroidScale(Col0, SinX), BackX);
+    Vector const BackY = AsteroidScale(Col2, CosY);
+    Vector const D2 = AsteroidSub(AsteroidScale(Col1, -SinY), BackY);
+    Vector const D3 = AsteroidSub(AsteroidScale(Col1, SinY), BackY);
+
+    // 1.25f at DAT_005c9804.
+    float const Margin = static_cast<float>(static_cast<double>(CubeSize) * 1.25f);
+    Vector const NearPt = AsteroidAdd(Eye, AsteroidScale(Col2, Margin));
+
+    // The tangents are rounded to float, the fill stays unrounded.
+    float const TanX = static_cast<float>(tan(static_cast<double>(HalfFovX)));
+    float const TanY = static_cast<float>(tan(static_cast<double>(FovY)));
+    double const Fill = static_cast<double>(FillDist) * FillDetailScale;
+    int const ExtX = AsteroidFtol(TanX * Fill);
+    int const ExtY = AsteroidFtol(TanY * Fill);
+
+    // The first seed sets both bounds on every axis.
+    int MinX = 0;
+    int MaxX = 0;
+    int MinY = 0;
+    int MaxY = 0;
+    int MinZ = 0;
+    int MaxZ = 0;
+    {
+        Vector const Seed =
+            Cmn->closest_cube_pos(AsteroidAdd(AsteroidScale(Col2, CubeSize), Eye));
+        MinX = MaxX = AsteroidCubeCoord(Seed.x);
+        MinY = MaxY = AsteroidCubeCoord(Seed.y);
+        MinZ = MaxZ = AsteroidCubeCoord(Seed.z);
+    }
+
+    // NegZ is kept for the depth test.
+    Vector const NegZ = AsteroidVec(-Col2.x, -Col2.y, -Col2.z);
+    Vector const FarCentre = AsteroidAdd(AsteroidScale(NegZ, Fill), Eye);
+    Vector const LatX = AsteroidScale(Col0, ExtX);
+    Vector const LatY = AsteroidScale(Col1, ExtY);
+
+    // Four more seeds at the far corners, in retail order.
+    {
+        Vector const FarXp = AsteroidAdd(FarCentre, LatX);
+        Vector const FarXm = AsteroidSub(FarCentre, LatX);
+        Vector Seeds[4];
+        Seeds[0] = AsteroidAdd(FarXp, LatY);
+        Seeds[1] = AsteroidSub(FarXp, LatY);
+        Seeds[2] = AsteroidSub(FarXm, LatY);
+        Seeds[3] = AsteroidAdd(FarXm, LatY);
+        for (int I = 0; I < 4; ++I)
+        {
+            Vector const Snapped = Cmn->closest_cube_pos(Seeds[I]);
+            AsteroidExtend(AsteroidCubeCoord(Snapped.x), &MinX, &MaxX);
+            AsteroidExtend(AsteroidCubeCoord(Snapped.y), &MinY, &MaxY);
+            AsteroidExtend(AsteroidCubeCoord(Snapped.z), &MinZ, &MaxZ);
         }
     }
 
-    // FUN_00522a60 (thiscall on the field). Two tests only -- the common field (+0x04) and the
-    // byte +0x00; nothing on the camera, the zone, the pipeline or the vertex-buffer manager.
-    void CliAsteroidDrawNearField(FCliAsteroid* Field, FSpaceCamera* Cam)
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
+    int Saved18 = 0;
+    Pipe->GetRenderState(D3DRS_ALPHAREF, &Saved18);
+    unsigned Drawn = 0;
+    unsigned Visited = 0;
+
+    // max_alpha (+0xcc) below 1.0f (NaN not) sets both bytes.
+    unsigned char bBlendState = MaxAlpha < 1.0f ? 1 : 0;
+    unsigned char bFading = MaxAlpha < 1.0f ? 1 : 0;
+
+    // A fading field turns z-writes off, clears the registered lights and sets a white
+    // ambient.
+    int SavedE = 0;
+    Pipe->GetRenderState(D3DRS_ZWRITEENABLE, &SavedE);
+    if (bFading != 0)
     {
-        if (Field->CmnField == nullptr)
-            return;
-        if (Field->bTestPlacement != 0)
-            return;
-        ICamera* const Camera = AsCamera(Cam);
-        CmnAsteroid::CAsteroidField* const Cmn = Field->CmnField;
+        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        EngineLightClearRegisteredList();
+        unsigned char const White[3] = {0xff, 0xff, 0xff};
+        EngineLightSetAmbientRgbBytes(White);
+    }
 
-        Transform ViewXform;
-        memcpy(&ViewXform, Camera->GetViewTransform(), sizeof(ViewXform));
+    // The 0x44-byte material. Without LIGHTING, or when fading, the ambient is the diffuse,
+    // alpha included (still 0 here).
+    float Material[17];
+    memset(Material, 0, sizeof(Material));
+    Material[0] = DiffuseColor0;
+    Material[1] = DiffuseColor1;
+    Material[2] = DiffuseColor2;
+    if (GetGameOption(kGameOptLighting) != 0 && bFading == 0)
+    {
+        Material[4] = AmbientColor0;
+        Material[5] = AmbientColor1;
+        Material[6] = AmbientColor2;
+    }
+    else
+    {
+        Material[4] = Material[0];
+        Material[5] = Material[1];
+        Material[6] = Material[2];
+        Material[7] = Material[3];
+    }
 
-        // DAT_006753b0 bits 0 and 1 guard two function-local statics whose atexit destructors
-        // (LAB_00524720 / LAB_00524710) are empty: the cached eye position DAT_00675380 and
-        // orientation DAT_0067538c.
-        static Vector s_CachedPos;
-        static float s_CachedOrient[9];
+    // 0.5f at DAT_005c75e0. The reach sum is unrounded until stored; the fade start is taken
+    // from the unrounded reach.
+    float const HalfCube = static_cast<float>(static_cast<double>(CubeSize) * 0.5f);
+    double const ReachD =
+        static_cast<double>(FillDist) * FillDetailScale + Margin;
+    float const Reach = static_cast<float>(ReachD);
+    float const FadeStart = static_cast<float>(ReachD - HalfCube);
 
-        // The two angles in radians (DAT_005c77f4), stored as floats; sine and cosine of pi/2
-        // (DAT_005dc88c) minus each.
-        float const FovY =
-            static_cast<float>(static_cast<double>(Camera->GetFovYDeg()) * 0.017453292f);
-        // Port-only Hor+: slot 6 keeps the 4:3 angle, but the side planes of this cull cone must
-        // match the frustum, whose horizontal tangent is tan(fovy) * aspect (retail: slot 6's
-        // angle in degrees times 0.017453292f).
-        float const HalfFovX = static_cast<float>(
-            atan(tan(static_cast<double>(FovY)) * static_cast<double>(Camera->GetAspect())));
-        double const AngleX = static_cast<double>(1.5707964f) - HalfFovX;
-        double const AngleY = static_cast<double>(1.5707964f) - FovY;
-        float const SinX = static_cast<float>(sin(AngleX));
-        float const CosX = static_cast<float>(cos(AngleX));
-        float const SinY = static_cast<float>(sin(AngleY));
-        float const CosY = static_cast<float>(cos(AngleY));
+    // The camera's own cube id (from the camera position, not the cached eye).
+    unsigned long const PlayerCubeId =
+        CmnAsteroid::compute_cube_id(Cmn->closest_cube_pos(CamPos));
+    unsigned char bPlayerCubeSeen = 0;
+    unsigned char bFirst = 1;
+    FVertexMemoryLock Desc = {};
+    // The plane test's depth, read by the fade. DAT_00613854 is never cleared, so the test
+    // always writes it first.
+    double Depth = 0.0;
 
-        // Retail calls GetHalfFovXDeg once more and discards the result.
-        Matrix Orient9;
-        memcpy(&Orient9, Camera->GetOrientation(), sizeof(Orient9));
-        const float* const Pos3 = (const float*)Camera->GetPosition();
-        Vector const CamPos = AsteroidVec(Pos3[0], Pos3[1], Pos3[2]);
-        Camera->GetHalfFovXDeg();
-
-        // From the cache while DAT_006753e0 is set (never), otherwise from the camera, refilling
-        // the cache.
-        Vector Col0;
-        Vector Col1;
-        Vector Col2;
-        Vector Eye;
-        if (G_AsteroidUseOrientCache != 0)
+    // Steps of CubeSize, re-read at every step; signed compares.
+    for (int X = MinX; X <= MaxX; X += CubeSize)
+    {
+        for (int Y = MinY; Y <= MaxY; Y += CubeSize)
         {
-            Col0 = AsteroidVec(s_CachedOrient[0], s_CachedOrient[3], s_CachedOrient[6]);
-            Col1 = AsteroidVec(s_CachedOrient[1], s_CachedOrient[4], s_CachedOrient[7]);
-            Col2 = AsteroidVec(s_CachedOrient[2], s_CachedOrient[5], s_CachedOrient[8]);
-            Eye = AsteroidVec(s_CachedPos.x, s_CachedPos.y, s_CachedPos.z);
-        }
-        else
-        {
-            Col0 = AsteroidVec(Orient9.E[0][0], Orient9.E[1][0], Orient9.E[2][0]);
-            Col1 = AsteroidVec(Orient9.E[0][1], Orient9.E[1][1], Orient9.E[2][1]);
-            Col2 = AsteroidVec(Orient9.E[0][2], Orient9.E[1][2], Orient9.E[2][2]);
-            memcpy(s_CachedOrient, &Orient9, sizeof(s_CachedOrient));
-            s_CachedPos.x = CamPos.x;
-            s_CachedPos.y = CamPos.y;
-            s_CachedPos.z = CamPos.z;
-            Eye = CamPos;
-        }
-
-        // The four side-plane directions.
-        Vector const BackX = AsteroidScale(Col2, CosX);
-        Vector const D0 = AsteroidSub(AsteroidScale(Col0, -SinX), BackX);
-        Vector const D1 = AsteroidSub(AsteroidScale(Col0, SinX), BackX);
-        Vector const BackY = AsteroidScale(Col2, CosY);
-        Vector const D2 = AsteroidSub(AsteroidScale(Col1, -SinY), BackY);
-        Vector const D3 = AsteroidSub(AsteroidScale(Col1, SinY), BackY);
-
-        // 1.25f at DAT_005c9804.
-        float const Margin = static_cast<float>(static_cast<double>(Field->CubeSize) * 1.25f);
-        Vector const NearPt = AsteroidAdd(Eye, AsteroidScale(Col2, Margin));
-
-        // The tangents are rounded to float, the fill stays unrounded.
-        float const TanX = static_cast<float>(tan(static_cast<double>(HalfFovX)));
-        float const TanY = static_cast<float>(tan(static_cast<double>(FovY)));
-        double const Fill = static_cast<double>(Field->FillDist) * Field->FillDetailScale;
-        int const ExtX = AsteroidFtol(TanX * Fill);
-        int const ExtY = AsteroidFtol(TanY * Fill);
-
-        // The first seed sets both bounds on every axis.
-        int MinX = 0;
-        int MaxX = 0;
-        int MinY = 0;
-        int MaxY = 0;
-        int MinZ = 0;
-        int MaxZ = 0;
-        {
-            Vector const Seed =
-                Cmn->closest_cube_pos(AsteroidAdd(AsteroidScale(Col2, Field->CubeSize), Eye));
-            MinX = MaxX = AsteroidCubeCoord(Seed.x);
-            MinY = MaxY = AsteroidCubeCoord(Seed.y);
-            MinZ = MaxZ = AsteroidCubeCoord(Seed.z);
-        }
-
-        // NegZ is kept for the depth test.
-        Vector const NegZ = AsteroidVec(-Col2.x, -Col2.y, -Col2.z);
-        Vector const FarCentre = AsteroidAdd(AsteroidScale(NegZ, Fill), Eye);
-        Vector const LatX = AsteroidScale(Col0, ExtX);
-        Vector const LatY = AsteroidScale(Col1, ExtY);
-
-        // Four more seeds at the far corners, in retail order.
-        {
-            Vector const FarXp = AsteroidAdd(FarCentre, LatX);
-            Vector const FarXm = AsteroidSub(FarCentre, LatX);
-            Vector Seeds[4];
-            Seeds[0] = AsteroidAdd(FarXp, LatY);
-            Seeds[1] = AsteroidSub(FarXp, LatY);
-            Seeds[2] = AsteroidSub(FarXm, LatY);
-            Seeds[3] = AsteroidAdd(FarXm, LatY);
-            for (int I = 0; I < 4; ++I)
+            for (int Z = MinZ; Z <= MaxZ; Z += CubeSize)
             {
-                Vector const Snapped = Cmn->closest_cube_pos(Seeds[I]);
-                AsteroidExtend(AsteroidCubeCoord(Snapped.x), &MinX, &MaxX);
-                AsteroidExtend(AsteroidCubeCoord(Snapped.y), &MinY, &MaxY);
-                AsteroidExtend(AsteroidCubeCoord(Snapped.z), &MinZ, &MaxZ);
-            }
-        }
+                Vector const CubePos = Cmn->closest_cube_pos(AsteroidVec(
+                    static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z)));
+                Vector const Delta = AsteroidSub(CubePos, NearPt);
+                ++Visited;
 
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        int Saved18 = 0;
-        Pipe->GetRenderState(D3DRS_ALPHAREF, &Saved18);
-        unsigned Drawn = 0;
-        unsigned Visited = 0;
-
-        // max_alpha (+0xcc) below 1.0f (NaN not) sets both bytes.
-        unsigned char bBlendState = Field->MaxAlpha < 1.0f ? 1 : 0;
-        unsigned char bFading = Field->MaxAlpha < 1.0f ? 1 : 0;
-
-        // A fading field turns z-writes off, clears the registered lights and sets a white
-        // ambient.
-        int SavedE = 0;
-        Pipe->GetRenderState(D3DRS_ZWRITEENABLE, &SavedE);
-        if (bFading != 0)
-        {
-            Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-            EngineLightClearRegisteredList();
-            unsigned char const White[3] = {0xff, 0xff, 0xff};
-            EngineLightSetAmbientRgbBytes(White);
-        }
-
-        // The 0x44-byte material. Without LIGHTING, or when fading, the ambient is the diffuse,
-        // alpha included (still 0 here).
-        float Material[17];
-        memset(Material, 0, sizeof(Material));
-        Material[0] = Field->DiffuseColor0;
-        Material[1] = Field->DiffuseColor1;
-        Material[2] = Field->DiffuseColor2;
-        if (GetGameOption(kGameOptLighting) != 0 && bFading == 0)
-        {
-            Material[4] = Field->AmbientColor0;
-            Material[5] = Field->AmbientColor1;
-            Material[6] = Field->AmbientColor2;
-        }
-        else
-        {
-            Material[4] = Material[0];
-            Material[5] = Material[1];
-            Material[6] = Material[2];
-            Material[7] = Material[3];
-        }
-
-        // 0.5f at DAT_005c75e0. The reach sum is unrounded until stored; the fade start is taken
-        // from the unrounded reach.
-        float const HalfCube = static_cast<float>(static_cast<double>(Field->CubeSize) * 0.5f);
-        double const ReachD =
-            static_cast<double>(Field->FillDist) * Field->FillDetailScale + Margin;
-        float const Reach = static_cast<float>(ReachD);
-        float const FadeStart = static_cast<float>(ReachD - HalfCube);
-
-        // The camera's own cube id (from the camera position, not the cached eye).
-        unsigned long const PlayerCubeId =
-            CmnAsteroid::compute_cube_id(Cmn->closest_cube_pos(CamPos));
-        unsigned char bPlayerCubeSeen = 0;
-        unsigned char bFirst = 1;
-        FVertexMemoryLock Desc = {};
-        // The plane test's depth, read by the fade. DAT_00613854 is never cleared, so the test
-        // always writes it first.
-        double Depth = 0.0;
-
-        // Steps of CubeSize, re-read at every step; signed compares.
-        for (int X = MinX; X <= MaxX; X += Field->CubeSize)
-        {
-            for (int Y = MinY; Y <= MaxY; Y += Field->CubeSize)
-            {
-                for (int Z = MinZ; Z <= MaxZ; Z += Field->CubeSize)
+                if (G_AsteroidPlaneTest != 0)
                 {
-                    Vector const CubePos = Cmn->closest_cube_pos(AsteroidVec(
-                        static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z)));
-                    Vector const Delta = AsteroidSub(CubePos, NearPt);
-                    ++Visited;
+                    // Kept unrounded; beyond the reach (strictly) -> next cube.
+                    Depth = fabs(AsteroidPlaneDot(NegZ, Delta));
+                    if (Depth > Reach)
+                        continue;
+                    double const Inv = 1.0 / Depth;
 
-                    if (G_AsteroidPlaneTest != 0)
+                    // Only a slope not within TanX (NaN included) tests a side plane: D0 for
+                    // a positive slope, D1 otherwise; a dot ordered-less than 0 -> next cube.
+                    double const SlopeX = AsteroidPlaneDot(Delta, Col0) * Inv;
+                    if (!(TanX >= fabs(SlopeX)))
                     {
-                        // Kept unrounded; beyond the reach (strictly) -> next cube.
-                        Depth = fabs(AsteroidPlaneDot(NegZ, Delta));
-                        if (Depth > Reach)
-                            continue;
-                        double const Inv = 1.0 / Depth;
-
-                        // Only a slope not within TanX (NaN included) tests a side plane: D0 for
-                        // a positive slope, D1 otherwise; a dot ordered-less than 0 -> next cube.
-                        double const SlopeX = AsteroidPlaneDot(Delta, Col0) * Inv;
-                        if (!(TanX >= fabs(SlopeX)))
+                        if (SlopeX > 0.0)
                         {
-                            if (SlopeX > 0.0)
-                            {
-                                if (AsteroidPlaneDot(D0, Delta) < 0.0)
-                                    continue;
-                            }
-                            else if (AsteroidPlaneDot(D1, Delta) < 0.0)
+                            if (AsteroidPlaneDot(D0, Delta) < 0.0)
                                 continue;
                         }
-
-                        double const SlopeY = AsteroidPlaneDot(Delta, Col1) * Inv;
-                        if (!(TanY >= fabs(SlopeY)))
-                        {
-                            if (SlopeY > 0.0)
-                            {
-                                if (AsteroidPlaneDot(D2, Delta) < 0.0)
-                                    continue;
-                            }
-                            else if (AsteroidPlaneDot(D3, Delta) < 0.0)
-                                continue;
-                        }
-                    }
-
-                    if (!(Field->Zone->GetImmersion(CubePos) > 0.001f)) // DAT_005d1494
-                        continue;
-
-                    // An exclusion distance not below 0 replaces the frequency when not
-                    // excluded.
-                    float Freq = Field->EmptyCubeFreq;
-                    unsigned char bNotExcluded = 1;
-                    if (Field->ExclusionMgr != nullptr)
-                    {
-                        float Dist = -1.0f;
-                        bNotExcluded = Field->ExclusionMgr->is_excluded(
-                                           CubePos, Exclusion::EOT_CliAsteroid, &Dist)
-                                           ? 0
-                                           : 1;
-                        if (bNotExcluded != 0 && Dist >= 0.0f)
-                            Freq = Dist;
-                    }
-
-                    unsigned long const CubeId = CmnAsteroid::compute_cube_id(CubePos);
-                    if (CubeId == 0)
-                        continue;
-                    if (bNotExcluded == 0)
-                        continue;
-                    if (CubeId == PlayerCubeId)
-                        bPlayerCubeSeen = 1;
-
-                    Matrix Orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-                    if (!CmnAsteroid::compute_cube_orientation(CubeId, &Orient, Cmn->Rotations,
-                                                               Freq))
-                        continue;
-
-                    // The first cube uploads the mesh (byte cleared before the lock); a failed
-                    // lock returns.
-                    if (bFirst != 0)
-                    {
-                        bFirst = 0;
-                        if (!AsteroidUploadMesh(Field, &Desc, 0x524))
-                            return;
-                    }
-
-                    Transform CubeXform;
-                    memcpy(&CubeXform.Rotation, &Orient, sizeof(CubeXform.Rotation));
-                    CubeXform.Translation.x = CubePos.x;
-                    CubeXform.Translation.y = CubePos.y;
-                    CubeXform.Translation.z = CubePos.z;
-                    AsteroidBindCubeTransform(CubeXform, ViewXform);
-
-                    // Past the fade start (ordered less) the alpha fades over half a cube; at or
-                    // under 0.001f -> next cube.
-                    if (FadeStart < Depth)
-                    {
-                        double Alpha =
-                            ((static_cast<double>(Reach) - Depth) / HalfCube) * Field->MaxAlpha;
-                        if (Alpha > Field->MaxAlpha)
-                            Alpha = Field->MaxAlpha;
-                        else if (Alpha < 0.0)
-                            Alpha = 0.0f;
-                        Material[3] = static_cast<float>(Alpha);
-                        if (Alpha <= 0.001f)
+                        else if (AsteroidPlaneDot(D1, Delta) < 0.0)
                             continue;
                     }
-                    else
-                    {
-                        Material[3] = Field->MaxAlpha;
-                    }
 
-                    AsteroidDrawCube(Field, Material, &bBlendState, &Desc);
-                    ++Drawn;
+                    double const SlopeY = AsteroidPlaneDot(Delta, Col1) * Inv;
+                    if (!(TanY >= fabs(SlopeY)))
+                    {
+                        if (SlopeY > 0.0)
+                        {
+                            if (AsteroidPlaneDot(D2, Delta) < 0.0)
+                                continue;
+                        }
+                        else if (AsteroidPlaneDot(D3, Delta) < 0.0)
+                            continue;
+                    }
                 }
-            }
-        }
 
-        // When the walk never met the camera's own (non-zero) cube, that cube is drawn on its own
-        // with the same tests and the full max_alpha (no fade).
-        if (bPlayerCubeSeen == 0 && PlayerCubeId != 0)
-        {
-            Vector const PlayerPos = Cmn->closest_cube_pos(CamPos);
-            if (Field->Zone->GetImmersion(PlayerPos) > 0.001f)
-            {
-                float Freq = Field->EmptyCubeFreq;
+                if (!(Zone->GetImmersion(CubePos) > 0.001f)) // DAT_005d1494
+                    continue;
+
+                // An exclusion distance not below 0 replaces the frequency when not
+                // excluded.
+                float Freq = EmptyCubeFreq;
                 unsigned char bNotExcluded = 1;
-                if (Field->ExclusionMgr != nullptr)
+                if (ExclusionMgr != nullptr)
                 {
                     float Dist = -1.0f;
-                    bNotExcluded = Field->ExclusionMgr->is_excluded(
-                                       PlayerPos, Exclusion::EOT_CliAsteroid, &Dist)
+                    bNotExcluded = ExclusionMgr->is_excluded(
+                                       CubePos, Exclusion::EOT_CliAsteroid, &Dist)
                                        ? 0
                                        : 1;
                     if (bNotExcluded != 0 && Dist >= 0.0f)
                         Freq = Dist;
                 }
+
+                unsigned long const CubeId = CmnAsteroid::compute_cube_id(CubePos);
+                if (CubeId == 0)
+                    continue;
+                if (bNotExcluded == 0)
+                    continue;
+                if (CubeId == PlayerCubeId)
+                    bPlayerCubeSeen = 1;
+
                 Matrix Orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-                if (bNotExcluded != 0 &&
-                    CmnAsteroid::compute_cube_orientation(PlayerCubeId, &Orient, Cmn->Rotations,
-                                                          Freq))
+                if (!CmnAsteroid::compute_cube_orientation(CubeId, &Orient, Cmn->Rotations,
+                                                           Freq))
+                    continue;
+
+                // The first cube uploads the mesh (byte cleared before the lock); a failed
+                // lock returns.
+                if (bFirst != 0)
                 {
-                    if (bFirst != 0 && !AsteroidUploadMesh(Field, &Desc, 0x580))
+                    bFirst = 0;
+                    if (!UploadMesh(&Desc, 0x524))
                         return;
-                    Transform CubeXform;
-                    memcpy(&CubeXform.Rotation, &Orient, sizeof(CubeXform.Rotation));
-                    CubeXform.Translation.x = PlayerPos.x;
-                    CubeXform.Translation.y = PlayerPos.y;
-                    CubeXform.Translation.z = PlayerPos.z;
-                    AsteroidBindCubeTransform(CubeXform, ViewXform);
-                    Material[3] = Field->MaxAlpha;
-                    AsteroidDrawCube(Field, Material, &bBlendState, &Desc);
-                    ++Drawn;
                 }
+
+                Transform CubeXform;
+                memcpy(&CubeXform.Rotation, &Orient, sizeof(CubeXform.Rotation));
+                CubeXform.Translation.x = CubePos.x;
+                CubeXform.Translation.y = CubePos.y;
+                CubeXform.Translation.z = CubePos.z;
+                AsteroidBindCubeTransform(CubeXform, ViewXform);
+
+                // Past the fade start (ordered less) the alpha fades over half a cube; at or
+                // under 0.001f -> next cube.
+                if (FadeStart < Depth)
+                {
+                    double Alpha =
+                        ((static_cast<double>(Reach) - Depth) / HalfCube) * MaxAlpha;
+                    if (Alpha > MaxAlpha)
+                        Alpha = MaxAlpha;
+                    else if (Alpha < 0.0)
+                        Alpha = 0.0f;
+                    Material[3] = static_cast<float>(Alpha);
+                    if (Alpha <= 0.001f)
+                        continue;
+                }
+                else
+                {
+                    Material[3] = MaxAlpha;
+                }
+
+                DrawCube(Material, &bBlendState, &Desc);
+                ++Drawn;
             }
         }
-
-        Pipe->SetRenderState(D3DRS_ALPHAREF, Saved18);
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, SavedE);
-        G_AsteroidCubesDrawn += Drawn;
-        G_AsteroidCubesVisited += Visited;
-        G_AsteroidTrianglesDrawn += (Field->MeshIndexCount / 3) * Drawn;
     }
 
-
-    // FUN_005225d0 (thiscall on the field). No null test of the field or the camera.
-    void CliAsteroidTickOne(FCliAsteroid* Field, FSpaceCamera* Cam)
+    // When the walk never met the camera's own (non-zero) cube, that cube is drawn on its own
+    // with the same tests and the full max_alpha (no fade).
+    if (bPlayerCubeSeen == 0 && PlayerCubeId != 0)
     {
-        unsigned char bAmbientDone = 0;
-        const Vector* const Pos3 = AsCamera(Cam)->GetPosition();
-        Vector CamPos;
-        CamPos.x = Pos3->x;
-        CamPos.y = Pos3->y;
-        CamPos.z = Pos3->z;
-
-
-        // Each gate is read only when the one before passed; ASTEROID_EXT is a signed compare.
-        if (Field->bHasBillboards != 0 && GetGameOption(kGameOptAsteroidExt) > 1 &&
-            GetGameOption(kGameOptEffectsGroup) != 0 &&
-            BillboardNearCamera(&Field->Billboard, CamPos))
+        Vector const PlayerPos = Cmn->closest_cube_pos(CamPos);
+        if (Zone->GetImmersion(PlayerPos) > 0.001f)
         {
-            CliAsteroidAmbientPass(Field, Cam, kAmbientScaleArg);
-            bAmbientDone = 1;
-            Field->Billboard.Draw(Cam, Field->ExclusionMgr, 2);
-        }
-
-        // After the near-field draw the ambient byte is cleared again when max_alpha (+0xcc) is
-        // strictly below 1.0f (DAT_005c75dc; NaN does not clear).
-        if (GetGameOption(kGameOptAsteroids) != 0 && GetGameOption(kGameOptObjectsGroup) != 0 &&
-            Field->CmnField != nullptr &&
-            Field->CmnField->near_field(CamPos))
-        {
-            if (bAmbientDone == 0)
+            float Freq = EmptyCubeFreq;
+            unsigned char bNotExcluded = 1;
+            if (ExclusionMgr != nullptr)
             {
-                CliAsteroidAmbientPass(Field, Cam, kAmbientScaleArg);
-                bAmbientDone = 1;
+                float Dist = -1.0f;
+                bNotExcluded = ExclusionMgr->is_excluded(
+                                   PlayerPos, Exclusion::EOT_CliAsteroid, &Dist)
+                                   ? 0
+                                   : 1;
+                if (bNotExcluded != 0 && Dist >= 0.0f)
+                    Freq = Dist;
             }
-            CliAsteroidDrawNearField(Field, Cam);
-            if (Field->MaxAlpha < 1.0f)
-                bAmbientDone = 0;
+            Matrix Orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+            if (bNotExcluded != 0 &&
+                CmnAsteroid::compute_cube_orientation(PlayerCubeId, &Orient, Cmn->Rotations,
+                                                      Freq))
+            {
+                if (bFirst != 0 && !UploadMesh(&Desc, 0x580))
+                    return;
+                Transform CubeXform;
+                memcpy(&CubeXform.Rotation, &Orient, sizeof(CubeXform.Rotation));
+                CubeXform.Translation.x = PlayerPos.x;
+                CubeXform.Translation.y = PlayerPos.y;
+                CubeXform.Translation.z = PlayerPos.z;
+                AsteroidBindCubeTransform(CubeXform, ViewXform);
+                Material[3] = MaxAlpha;
+                DrawCube(Material, &bBlendState, &Desc);
+                ++Drawn;
+            }
         }
-
-        for (void** It = Field->DynBegin; It != Field->DynEnd; ++It)
-            (static_cast<FCliDynamicAsteroid*>(*It))->Draw(Cam, &bAmbientDone,
-                                                           Field);
     }
-} // namespace
 
-void FCliAsteroid::LightAround(FSpaceCamera* Cam, float Scale)
+    Pipe->SetRenderState(D3DRS_ALPHAREF, Saved18);
+    Pipe->SetRenderState(D3DRS_ZWRITEENABLE, SavedE);
+    G_AsteroidCubesDrawn += Drawn;
+    G_AsteroidCubesVisited += Visited;
+    G_AsteroidTrianglesDrawn += (MeshIndexCount / 3) * Drawn;
+}
+
+// FUN_005225d0 (thiscall on the field). No null test of the field or the camera.
+void FCliAsteroid::Tick(FSpaceCamera* Cam)
 {
-    CliAsteroidAmbientPass(this, Cam, Scale);
+    unsigned char bAmbientDone = 0;
+    const Vector* const Pos3 = AsCamera(Cam)->GetPosition();
+    Vector CamPos;
+    CamPos.x = Pos3->x;
+    CamPos.y = Pos3->y;
+    CamPos.z = Pos3->z;
+
+    // Each gate is read only when the one before passed; ASTEROID_EXT is a signed compare.
+    if (bHasBillboards != 0 && GetGameOption(kGameOptAsteroidExt) > 1 &&
+        GetGameOption(kGameOptEffectsGroup) != 0 &&
+        Billboard.NearCamera(CamPos))
+    {
+        LightAround(Cam, kAmbientScaleArg);
+        bAmbientDone = 1;
+        Billboard.Draw(Cam, ExclusionMgr, 2);
+    }
+
+    // After the near-field draw the ambient byte is cleared again when max_alpha (+0xcc) is
+    // strictly below 1.0f (DAT_005c75dc; NaN does not clear).
+    if (GetGameOption(kGameOptAsteroids) != 0 && GetGameOption(kGameOptObjectsGroup) != 0 &&
+        CmnField != nullptr &&
+        CmnField->near_field(CamPos))
+    {
+        if (bAmbientDone == 0)
+        {
+            LightAround(Cam, kAmbientScaleArg);
+            bAmbientDone = 1;
+        }
+        DrawNearField(Cam);
+        if (MaxAlpha < 1.0f)
+            bAmbientDone = 0;
+    }
+
+    for (void** It = DynBegin; It != DynEnd; ++It)
+        (static_cast<FCliDynamicAsteroid*>(*It))->Draw(Cam, &bAmbientDone,
+                                                       this);
 }
 
 void CliAsteroidFillVertexSource(FRpVertexSrcDesc* Desc, void* Verts, unsigned short VertCount)
@@ -2787,7 +2795,7 @@ void CliAsteroidTickFields(FSpaceCamera* Cam)
 
     std::list<FCliAsteroid*>& List = Registry();
     for (std::list<FCliAsteroid*>::iterator It = List.begin(); It != List.end(); ++It)
-        CliAsteroidTickOne(*It, Cam);
+        (*It)->Tick(Cam);
 }
 
 namespace
@@ -2802,270 +2810,272 @@ namespace
         return U == 0;
     }
 
-    // FUN_0054c8b0 (thiscall on the band) — builds the particle ring around the zone: the count
-    // from zone size * pi / (texture_aspect * height), positions on an ellipse in the zone's XZ
-    // plane rotated by its orientation, per-particle normals, then render_parts pieces. Retail
-    // tests nothing for null; the port tests the zone and the particle allocation (below). x87
-    // intermediates are modelled as doubles where retail keeps them unrounded. Both allocations
-    // use the nothrow form: VC6's operator new returns null on failure (a negative count)
-    // instead of throwing.
-    void BandBuildExclusionRings(FAsteroidBand* Band)
+} // namespace
+
+// FUN_0054c8b0 (thiscall on the band) — builds the particle ring around the zone: the count
+// from zone size * pi / (texture_aspect * height), positions on an ellipse in the zone's XZ
+// plane rotated by its orientation, per-particle normals, then render_parts pieces. Retail
+// tests nothing for null; the port tests the zone and the particle allocation (below). x87
+// intermediates are modelled as doubles where retail keeps them unrounded. Both allocations
+// use the nothrow form: VC6's operator new returns null on failure (a negative count)
+// instead of throwing.
+void FAsteroidBand::BuildExclusionRings()
+{
+    if (this->Particles != nullptr)
+        operator delete(this->Particles);
+
+    bLit = 0;
+    UpdateCount = 0;
+
+    // Retail has no test (it faults at Zone->GetSize()): an exclusion band whose zone was
+    // not found (logged at load) gets no ring: no particles and no pieces.
+    if (this->Zone == nullptr)
     {
-        if (Band->Particles != nullptr)
-            operator delete(Band->Particles);
+        this->Particles = nullptr;
+        ParticleCount = 0;
+        RenderParts = 0;
+        return;
+    }
 
-        Band->bLit = 0;
-        Band->UpdateCount = 0;
+    Universe::IZone* const Zone = this->Zone;
+    Vector Size = Zone->GetSize();
+    // A z extent below 0.1 (NaN not) takes the x extent.
+    if (Size.z < 0.1f)
+        Size.z = Size.x;
 
-        // Retail has no test (it faults at Zone->GetSize()): an exclusion band whose zone was
-        // not found (logged at load) gets no ring: no particles and no pieces.
-        if (Band->Zone == nullptr)
+    // ((x + z) * pi) / (aspect * height) + 0.5, truncated, times vert_increase.
+    double const CountD = (static_cast<double>(Size.x) + Size.z) * 3.14159274f /
+                              (static_cast<double>(TextureAspect) * Height) +
+                          0.5f;
+    int const PointCount = AsteroidFtol(CountD) * VertIncrease;
+    ParticleCount = PointCount;
+
+    FAsteroidBandParticle* const Particles = static_cast<FAsteroidBandParticle*>(
+        operator new(static_cast<size_t>(static_cast<unsigned>(PointCount) * 0x3cu),
+                     std::nothrow));
+    if (Particles != nullptr)
+    {
+        for (int I = 0; I < PointCount; ++I)
         {
-            Band->Particles = nullptr;
-            Band->ParticleCount = 0;
-            Band->RenderParts = 0;
-            return;
+            FAsteroidBandParticle* const Part = &Particles[I];
+            // Two FUN_00422b80 vectors, then three single stores.
+            Part->ColorFront[0] = 1.0f;
+            Part->ColorFront[1] = 1.0f;
+            Part->ColorFront[2] = 1.0f;
+            Part->ColorBack[0] = 0.2f;
+            Part->ColorBack[1] = 0.2f;
+            Part->ColorBack[2] = 0.2f;
+            Part->Fade = 1.0f;
+            Part->HalfHeight = 1000.0f;
+            Part->bFacing = 1;
         }
+    }
+    this->Particles = Particles;
 
-        Universe::IZone* const Zone = Band->Zone;
-        Vector Size = Zone->GetSize();
-        // A z extent below 0.1 (NaN not) takes the x extent.
-        if (Size.z < 0.1f)
-            Size.z = Size.x;
+    // Retail has no test (it writes Part->Pos through the null pointer below): a failed
+    // allocation (an absurd count from the band's data) leaves the band without a ring.
+    if (Particles == nullptr)
+    {
+        ParticleCount = 0;
+        RenderParts = 0;
+        return;
+    }
 
-        // ((x + z) * pi) / (aspect * height) + 0.5, truncated, times vert_increase.
-        double const CountD = (static_cast<double>(Size.x) + Size.z) * 3.14159274f /
-                                  (static_cast<double>(Band->TextureAspect) * Band->Height) +
-                              0.5f;
-        int const PointCount = AsteroidFtol(CountD) * Band->VertIncrease;
-        Band->ParticleCount = PointCount;
+    // The fade distances scale with the full height, then the height is halved.
+    FadeDist[0] = FadeDist[0] * Height;
+    FadeDist[1] = FadeDist[1] * Height;
+    FadeDist[2] = FadeDist[2] * Height;
+    FadeDist[3] = FadeDist[3] * Height;
+    Height = Height * 0.5f;
 
-        FAsteroidBandParticle* const Particles = static_cast<FAsteroidBandParticle*>(
-            operator new(static_cast<size_t>(static_cast<unsigned>(PointCount) * 0x3cu),
-                         std::nothrow));
-        if (Particles != nullptr)
+    // GetSize again, then the orientation and the position.
+    Size = Zone->GetSize();
+    Matrix const& Orient = Zone->GetOrientation();
+    Matrix MathOrient;
+    for (int R = 0; R < 3; ++R)
+    {
+        for (int C = 0; C < 3; ++C)
+            MathOrient.E[R][C] = Orient.E[R][C];
+    }
+    Vector const ZonePos = Zone->GetPos();
+    if (Size.z < 0.1f)
+        Size.z = Size.x;
+
+    // The ring radii, each rounded to float. Retail also computes the y radius and never
+    // reads it.
+    float const Offset = this->Offset;
+    float RadiusX = 0.0f;
+    float RadiusZ = 0.0f;
+    if (bOffsetPercent != 0)
+    {
+        RadiusX = Size.x * Offset;
+        RadiusZ = Offset * Size.z;
+    }
+    else
+    {
+        RadiusX = Size.x - Offset;
+        RadiusZ = Size.z - Offset;
+    }
+
+    // The count is re-read from the band on every pass.
+    FAsteroidBandParticle* Part = Particles;
+    for (int I = 0; I < ParticleCount; ++I, ++Part)
+    {
+        // (I / count) * 2pi, unrounded; cos and sin of the same angle (6.2831855f at
+        // DAT_005da774).
+        double const Angle =
+            (static_cast<double>(I) / ParticleCount) * 6.28318548f;
+        Vector Local;
+        Local.x = static_cast<float>(cos(Angle) * RadiusX);
+        Local.y = 0.0f;
+        Local.z = static_cast<float>(sin(Angle) * RadiusZ);
+        Part->Pos.x = Local.x;
+        Part->Pos.y = Local.y;
+        Part->Pos.z = Local.z;
+        // Retail tests DAT_00679860 inside the loop and acquires it when still null.
+        if (G_CloudsMath == nullptr)
+            G_CloudsMath = Acquire3DMathEngine();
+        Vector World;
+        G_CloudsMath->TransformMatrix(World, MathOrient, Local);
+        Part->Pos.x = World.x + ZonePos.x;
+        Part->Pos.y = World.y + ZonePos.y;
+        Part->Pos.z = World.z + ZonePos.z;
+        Part->HalfHeight = Height;
+    }
+
+    // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
+    // sum normalised (no zero guards). Retail keeps the products with its 0.0 constant
+    // (DAT_005c7474), so a NaN offset stays NaN; the roundings follow its stores.
+    for (int I = 1; I <= ParticleCount; ++I)
+    {
+        int const Count = ParticleCount;
+        int Prev = I - 2;
+        if (Prev < 0)
+            Prev += Count;
+        int Next = I;
+        if (Next >= Count)
+            Next -= Count;
+
+        FAsteroidBandParticle* const Cur = &this->Particles[I - 1];
+        Vector const* const NextPos = &this->Particles[Next].Pos;
+        Vector const* const PrevPos = &this->Particles[Prev].Pos;
+
+        double const DxN = static_cast<double>(NextPos->x) - Cur->Pos.x;
+        double const DyN = static_cast<double>(NextPos->y) - Cur->Pos.y;
+        double const DzN = static_cast<double>(NextPos->z) - Cur->Pos.z;
+        float const DxP = Cur->Pos.x - PrevPos->x;
+        float const DyP = Cur->Pos.y - PrevPos->y;
+        float const DzP = Cur->Pos.z - PrevPos->z;
+
+        double const ZeroN = DyN * 0.0;
+        float const N1x = static_cast<float>(DzN - ZeroN);
+        double const N1y = DxN * 0.0 - DzN * 0.0;
+        float const N1z = static_cast<float>(static_cast<double>(static_cast<float>(ZeroN)) - DxN);
+        float const Inv1 = static_cast<float>(
+            1.0 / sqrt((static_cast<double>(N1x) * N1x + static_cast<double>(N1z) * N1z) +
+                       N1y * N1y));
+        float const N1xU = N1x * Inv1;
+        double const N1yU = N1y * Inv1;
+        double const N1zU = static_cast<double>(N1z) * Inv1;
+
+        double const ZeroP = static_cast<double>(DyP) * 0.0;
+        double const N2x = static_cast<double>(DzP) - ZeroP;
+        float const N2y =
+            static_cast<float>(static_cast<double>(DxP) * 0.0 - static_cast<double>(DzP) * 0.0);
+        float const N2z = static_cast<float>(ZeroP - DxP);
+        float const Inv2 = static_cast<float>(
+            1.0 / sqrt((N2x * N2x + static_cast<double>(N2z) * N2z) +
+                       static_cast<double>(N2y) * N2y));
+        double const N2xU = N2x * Inv2;
+        double const N2yU = static_cast<double>(N2y) * Inv2;
+        float const N2zU = static_cast<float>(static_cast<double>(N2z) * Inv2);
+
+        float const Sx = static_cast<float>(N2xU + N1xU);
+        float const Sy = static_cast<float>(N2yU + N1yU);
+        double const Sz = static_cast<double>(N2zU) + N1zU;
+        double const InvN =
+            1.0 / sqrt((static_cast<double>(Sx) * Sx + Sz * Sz) + static_cast<double>(Sy) * Sy);
+        Cur->Normal.x = static_cast<float>(Sx * InvN);
+        Cur->Normal.y = static_cast<float>(Sy * InvN);
+        Cur->Normal.z = static_cast<float>(Sz * InvN);
+    }
+
+    // render_parts capped at half the particle count: an unrounded compare (NaN and equal
+    // keep it), truncated.
+    double const Half = static_cast<double>(ParticleCount) * 0.5f;
+    if (static_cast<double>(RenderParts) > Half)
+        RenderParts = AsteroidFtol(Half);
+
+    Pieces = static_cast<FAsteroidBandPiece*>(operator new(
+        static_cast<size_t>(static_cast<unsigned>(RenderParts) * 0x18u), std::nothrow));
+
+    // Even pieces: count / render_parts rounded to float once (no zero test), the running sum
+    // unrounded; each end is the sum + 0.0001f (DAT_005db098), truncated.
+    float const Step =
+        static_cast<float>(static_cast<double>(ParticleCount) / RenderParts);
+    double Acc = 0.0;
+    int Start = 0;
+    for (int I = 0; I < RenderParts; ++I)
+    {
+        Acc += Step;
+        Pieces[I].FirstParticle = Start;
+        Start = AsteroidFtol(Acc + 0.0001f);
+        Pieces[I].EndParticle = Start;
+    }
+
+    // Each piece's centre and radius.
+    for (int I = 0; I < RenderParts; ++I)
+    {
+        FAsteroidBandPiece* const Piece = &Pieces[I];
+        int First = Piece->FirstParticle;
+        int End = Piece->EndParticle;
+        int const Diff = End - First;
+        int Mid = First - AsteroidFtol(static_cast<double>(Diff) * -0.5f);
+        int const Count = ParticleCount;
+        if (Mid >= Count)
+            Mid -= Count;
+
+        if (BandDiffIsEven(Diff))
         {
-            for (int I = 0; I < PointCount; ++I)
-            {
-                FAsteroidBandParticle* const Part = &Particles[I];
-                // Two FUN_00422b80 vectors, then three single stores.
-                Part->ColorFront[0] = 1.0f;
-                Part->ColorFront[1] = 1.0f;
-                Part->ColorFront[2] = 1.0f;
-                Part->ColorBack[0] = 0.2f;
-                Part->ColorBack[1] = 0.2f;
-                Part->ColorBack[2] = 0.2f;
-                Part->Fade = 1.0f;
-                Part->HalfHeight = 1000.0f;
-                Part->bFacing = 1;
-            }
-        }
-        Band->Particles = Particles;
-
-        // Retail has no test (it writes Part->Pos through the null pointer below): a failed
-        // allocation (an absurd count from the band's data) leaves the band without a ring.
-        if (Particles == nullptr)
-        {
-            Band->ParticleCount = 0;
-            Band->RenderParts = 0;
-            return;
-        }
-
-        // The fade distances scale with the full height, then the height is halved.
-        Band->FadeDist[0] = Band->FadeDist[0] * Band->Height;
-        Band->FadeDist[1] = Band->FadeDist[1] * Band->Height;
-        Band->FadeDist[2] = Band->FadeDist[2] * Band->Height;
-        Band->FadeDist[3] = Band->FadeDist[3] * Band->Height;
-        Band->Height = Band->Height * 0.5f;
-
-        // GetSize again, then the orientation and the position.
-        Size = Zone->GetSize();
-        Matrix const& Orient = Zone->GetOrientation();
-        Matrix MathOrient;
-        for (int R = 0; R < 3; ++R)
-        {
-            for (int C = 0; C < 3; ++C)
-                MathOrient.E[R][C] = Orient.E[R][C];
-        }
-        Vector const ZonePos = Zone->GetPos();
-        if (Size.z < 0.1f)
-            Size.z = Size.x;
-
-        // The ring radii, each rounded to float. Retail also computes the y radius and never
-        // reads it.
-        float const Offset = Band->Offset;
-        float RadiusX = 0.0f;
-        float RadiusZ = 0.0f;
-        if (Band->bOffsetPercent != 0)
-        {
-            RadiusX = Size.x * Offset;
-            RadiusZ = Offset * Size.z;
+            // The two middle particles, summed then halved, each step rounded to float.
+            Vector const* const A = &this->Particles[Mid].Pos;
+            int Mid2 = Mid + 1;
+            if (Mid2 >= Count)
+                Mid2 -= Count;
+            Vector const* const B = &this->Particles[Mid2].Pos;
+            Piece->Center.x = A->x + B->x;
+            Piece->Center.y = A->y + B->y;
+            Piece->Center.z = A->z + B->z;
+            Piece->Center.x = Piece->Center.x * 0.5f;
+            Piece->Center.y = Piece->Center.y * 0.5f;
+            Piece->Center.z = Piece->Center.z * 0.5f;
         }
         else
         {
-            RadiusX = Size.x - Offset;
-            RadiusZ = Size.z - Offset;
+            Vector const* const A = &this->Particles[Mid].Pos;
+            Piece->Center.x = A->x;
+            Piece->Center.y = A->y;
+            Piece->Center.z = A->z;
         }
 
-        // The count is re-read from the band on every pass.
-        FAsteroidBandParticle* Part = Particles;
-        for (int I = 0; I < Band->ParticleCount; ++I, ++Part)
-        {
-            // (I / count) * 2pi, unrounded; cos and sin of the same angle (6.2831855f at
-            // DAT_005da774).
-            double const Angle =
-                (static_cast<double>(I) / Band->ParticleCount) * 6.28318548f;
-            Vector Local;
-            Local.x = static_cast<float>(cos(Angle) * RadiusX);
-            Local.y = 0.0f;
-            Local.z = static_cast<float>(sin(Angle) * RadiusZ);
-            Part->Pos.x = Local.x;
-            Part->Pos.y = Local.y;
-            Part->Pos.z = Local.z;
-            // Retail tests DAT_00679860 inside the loop and acquires it when still null.
-            if (G_CloudsMath == nullptr)
-                G_CloudsMath = Acquire3DMathEngine();
-            Vector World;
-            G_CloudsMath->TransformMatrix(World, MathOrient, Local);
-            Part->Pos.x = World.x + ZonePos.x;
-            Part->Pos.y = World.y + ZonePos.y;
-            Part->Pos.z = World.z + ZonePos.z;
-            Part->HalfHeight = Band->Height;
-        }
+        if (First >= Count)
+            First -= Count;
+        if (End >= Count)
+            End -= Count;
 
-        // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
-        // sum normalised (no zero guards). Retail keeps the products with its 0.0 constant
-        // (DAT_005c7474), so a NaN offset stays NaN; the roundings follow its stores.
-        for (int I = 1; I <= Band->ParticleCount; ++I)
-        {
-            int const Count = Band->ParticleCount;
-            int Prev = I - 2;
-            if (Prev < 0)
-                Prev += Count;
-            int Next = I;
-            if (Next >= Count)
-                Next -= Count;
-
-            FAsteroidBandParticle* const Cur = &Band->Particles[I - 1];
-            Vector const* const NextPos = &Band->Particles[Next].Pos;
-            Vector const* const PrevPos = &Band->Particles[Prev].Pos;
-
-            double const DxN = static_cast<double>(NextPos->x) - Cur->Pos.x;
-            double const DyN = static_cast<double>(NextPos->y) - Cur->Pos.y;
-            double const DzN = static_cast<double>(NextPos->z) - Cur->Pos.z;
-            float const DxP = Cur->Pos.x - PrevPos->x;
-            float const DyP = Cur->Pos.y - PrevPos->y;
-            float const DzP = Cur->Pos.z - PrevPos->z;
-
-            double const ZeroN = DyN * 0.0;
-            float const N1x = static_cast<float>(DzN - ZeroN);
-            double const N1y = DxN * 0.0 - DzN * 0.0;
-            float const N1z = static_cast<float>(static_cast<double>(static_cast<float>(ZeroN)) - DxN);
-            float const Inv1 = static_cast<float>(
-                1.0 / sqrt((static_cast<double>(N1x) * N1x + static_cast<double>(N1z) * N1z) +
-                           N1y * N1y));
-            float const N1xU = N1x * Inv1;
-            double const N1yU = N1y * Inv1;
-            double const N1zU = static_cast<double>(N1z) * Inv1;
-
-            double const ZeroP = static_cast<double>(DyP) * 0.0;
-            double const N2x = static_cast<double>(DzP) - ZeroP;
-            float const N2y =
-                static_cast<float>(static_cast<double>(DxP) * 0.0 - static_cast<double>(DzP) * 0.0);
-            float const N2z = static_cast<float>(ZeroP - DxP);
-            float const Inv2 = static_cast<float>(
-                1.0 / sqrt((N2x * N2x + static_cast<double>(N2z) * N2z) +
-                           static_cast<double>(N2y) * N2y));
-            double const N2xU = N2x * Inv2;
-            double const N2yU = static_cast<double>(N2y) * Inv2;
-            float const N2zU = static_cast<float>(static_cast<double>(N2z) * Inv2);
-
-            float const Sx = static_cast<float>(N2xU + N1xU);
-            float const Sy = static_cast<float>(N2yU + N1yU);
-            double const Sz = static_cast<double>(N2zU) + N1zU;
-            double const InvN =
-                1.0 / sqrt((static_cast<double>(Sx) * Sx + Sz * Sz) + static_cast<double>(Sy) * Sy);
-            Cur->Normal.x = static_cast<float>(Sx * InvN);
-            Cur->Normal.y = static_cast<float>(Sy * InvN);
-            Cur->Normal.z = static_cast<float>(Sz * InvN);
-        }
-
-        // render_parts capped at half the particle count: an unrounded compare (NaN and equal
-        // keep it), truncated.
-        double const Half = static_cast<double>(Band->ParticleCount) * 0.5f;
-        if (static_cast<double>(Band->RenderParts) > Half)
-            Band->RenderParts = AsteroidFtol(Half);
-
-        Band->Pieces = static_cast<FAsteroidBandPiece*>(operator new(
-            static_cast<size_t>(static_cast<unsigned>(Band->RenderParts) * 0x18u), std::nothrow));
-
-        // Even pieces: count / render_parts rounded to float once (no zero test), the running sum
-        // unrounded; each end is the sum + 0.0001f (DAT_005db098), truncated.
-        float const Step =
-            static_cast<float>(static_cast<double>(Band->ParticleCount) / Band->RenderParts);
-        double Acc = 0.0;
-        int Start = 0;
-        for (int I = 0; I < Band->RenderParts; ++I)
-        {
-            Acc += Step;
-            Band->Pieces[I].FirstParticle = Start;
-            Start = AsteroidFtol(Acc + 0.0001f);
-            Band->Pieces[I].EndParticle = Start;
-        }
-
-        // Each piece's centre and radius.
-        for (int I = 0; I < Band->RenderParts; ++I)
-        {
-            FAsteroidBandPiece* const Piece = &Band->Pieces[I];
-            int First = Piece->FirstParticle;
-            int End = Piece->EndParticle;
-            int const Diff = End - First;
-            int Mid = First - AsteroidFtol(static_cast<double>(Diff) * -0.5f);
-            int const Count = Band->ParticleCount;
-            if (Mid >= Count)
-                Mid -= Count;
-
-            if (BandDiffIsEven(Diff))
-            {
-                // The two middle particles, summed then halved, each step rounded to float.
-                Vector const* const A = &Band->Particles[Mid].Pos;
-                int Mid2 = Mid + 1;
-                if (Mid2 >= Count)
-                    Mid2 -= Count;
-                Vector const* const B = &Band->Particles[Mid2].Pos;
-                Piece->Center.x = A->x + B->x;
-                Piece->Center.y = A->y + B->y;
-                Piece->Center.z = A->z + B->z;
-                Piece->Center.x = Piece->Center.x * 0.5f;
-                Piece->Center.y = Piece->Center.y * 0.5f;
-                Piece->Center.z = Piece->Center.z * 0.5f;
-            }
-            else
-            {
-                Vector const* const A = &Band->Particles[Mid].Pos;
-                Piece->Center.x = A->x;
-                Piece->Center.y = A->y;
-                Piece->Center.z = A->z;
-            }
-
-            if (First >= Count)
-                First -= Count;
-            if (End >= Count)
-                End -= Count;
-
-            // The distances to the two end particles, (z*z + y*y) + x*x, unrounded; the larger
-            // one is kept (the first on a tie or NaN).
-            Vector const* const P0 = &Band->Particles[First].Pos;
-            Vector const* const P1 = &Band->Particles[End].Pos;
-            double const D0x = static_cast<double>(Piece->Center.x) - P0->x;
-            double const D0y = static_cast<double>(Piece->Center.y) - P0->y;
-            double const D0z = static_cast<double>(Piece->Center.z) - P0->z;
-            double const Dist0 = sqrt((D0z * D0z + D0y * D0y) + D0x * D0x);
-            double const D1x = static_cast<double>(Piece->Center.x) - P1->x;
-            double const D1y = static_cast<double>(Piece->Center.y) - P1->y;
-            double const D1z = static_cast<double>(Piece->Center.z) - P1->z;
-            double const Dist1 = sqrt((D1z * D1z + D1y * D1y) + D1x * D1x);
-            Piece->Radius = static_cast<float>(Dist1 > Dist0 ? Dist1 : Dist0);
-        }
+        // The distances to the two end particles, (z*z + y*y) + x*x, unrounded; the larger
+        // one is kept (the first on a tie or NaN).
+        Vector const* const P0 = &this->Particles[First].Pos;
+        Vector const* const P1 = &this->Particles[End].Pos;
+        double const D0x = static_cast<double>(Piece->Center.x) - P0->x;
+        double const D0y = static_cast<double>(Piece->Center.y) - P0->y;
+        double const D0z = static_cast<double>(Piece->Center.z) - P0->z;
+        double const Dist0 = sqrt((D0z * D0z + D0y * D0y) + D0x * D0x);
+        double const D1x = static_cast<double>(Piece->Center.x) - P1->x;
+        double const D1y = static_cast<double>(Piece->Center.y) - P1->y;
+        double const D1z = static_cast<double>(Piece->Center.z) - P1->z;
+        double const Dist1 = sqrt((D1z * D1z + D1y * D1y) + D1x * D1x);
+        Piece->Radius = static_cast<float>(Dist1 > Dist0 ? Dist1 : Dist0);
     }
 }
+

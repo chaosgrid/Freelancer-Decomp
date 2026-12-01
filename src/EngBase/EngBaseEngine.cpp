@@ -17,13 +17,10 @@
 #include <map>
 #include <new>
 
-static void ReplaceSearchPath(FEngineObject* This, IDAComponent* NewPath);
 static void EngineComposeAncestors(FEngineInstance* Instance);
 
 
 static void EraseChildNodes(FEngineChildNode* First, FEngineChildNode* Last, unsigned long* Count);
-static void InsertRootInstance(FEngineObject* Engine, FEngineInstance* Instance);
-static void EraseRootInstance(FEngineObject* Engine, FEngineInstance* Instance);
 static void DestroyChildNodeValue(FEngineChildNode* Node);
 static unsigned long JointUtfRecordSize(unsigned long Type);
 static unsigned long ApplyJointToLocal(FEngineInstance* Instance, unsigned char bForce);
@@ -63,16 +60,6 @@ static_assert(sizeof(FInstanceTransform) == G_TransformObjectSize, "transform si
 static_assert(offsetof(FInstanceTransform, Xform) == 0x04, "transform.Xform");
 static_assert(offsetof(FInstanceTransform, Radius) == 0x34, "transform.Radius");
 static_assert(offsetof(FInstanceTransform, InstanceFlags) == 0x44, "transform.InstanceFlags");
-
-static void EngineUpdateInstanceTree(FEngineObject* This, FEngineInstance* Instance,
-                                    unsigned long Flags, void* Arg);
-
-static FArchetypeHandle* DACOM_API EngineCreateArchetypeHandle(FEngineObject* This,
-                                                              FArchetypeName* Name,
-                                                              IFileSystem* FileSystem);
-
-static FEngineInstance* DACOM_API EngineCreateInstance(FEngineObject* This,
-                                                      FArchetypeHandle* Handle, IEngineInstance* Transform);
 
 // FUN_0661ea00, on a block from FUN_0661e9e0 (free list DAT_0662b168).
 FArchetypeHandle::FArchetypeHandle(const FArchetypeName* Source)
@@ -826,7 +813,7 @@ GENRESULT DACOM_API FEngineObject::SetSearchPath(const char* Path)
                                             (void**)(&Created)) >= 0)
         {
             (static_cast<ISearchPath*>((void*)Created))->SetPath(Path);
-            ReplaceSearchPath(this, Created);
+            ReplaceSearchPath(Created);
             if (Created != nullptr)
                 return (GENRESULT)(Created->Release());
             return GR_OK;
@@ -840,16 +827,16 @@ GENRESULT DACOM_API FEngineObject::SetSearchPath(const char* Path)
 }
 
 // The smart-pointer assignment into +4 that FUN_0661fee0, LAB_0661fdf0 and LAB_0661ffc0 inline.
-static void ReplaceSearchPath(FEngineObject* This, IDAComponent* NewPath)
+void FEngineObject::ReplaceSearchPath(IDAComponent* NewPath)
 {
-    if (This->SearchPath == NewPath)
+    if (SearchPath == NewPath)
         return;
-    if (This->SearchPath != nullptr)
+    if (SearchPath != nullptr)
     {
-        This->SearchPath->Release();
-        This->SearchPath = nullptr;
+        SearchPath->Release();
+        SearchPath = nullptr;
     }
-    This->SearchPath = NewPath;
+    SearchPath = NewPath;
     if (NewPath != nullptr)
         NewPath->AddRef();
 }
@@ -858,7 +845,7 @@ static void ReplaceSearchPath(FEngineObject* This, IDAComponent* NewPath)
 // the old pointer); the port returns 0.
 GENRESULT DACOM_API FEngineObject::SetFilesystem(IDAComponent* NewPath)
 {
-    ReplaceSearchPath(this, NewPath);
+    ReplaceSearchPath(NewPath);
     return GR_OK;
 }
 
@@ -937,7 +924,7 @@ GENRESULT DACOM_API FEngineObject::CreateFileSystem(const char* Path, IFileSyste
         else
         {
             if (SearchPath == nullptr)
-                ReplaceSearchPath(this, DACOM_Acquire());
+                ReplaceSearchPath(DACOM_Acquire());
             Creator = static_cast<IComponentFactory*>((void*)(SearchPath));
         }
     }
@@ -1267,51 +1254,48 @@ GENRESULT FEngineObject::ParseCmpndChildren(FArchetypeHandle* Handle, IFileSyste
 }
 
 // The Engine +0x58 walk of LAB_06621150: CreateArchetype on every engine component. No checks.
-static void FanoutIecCreateArchetype(FEngineObject* This, FArchetypeHandle* Handle, IFileSystem* FileSystem)
+void FEngineObject::FanoutCreateArchetype(FArchetypeHandle* Handle, IFileSystem* FileSystem)
 {
-    FEngineChildNode* Sentinel = This->EngineComponentList;
+    FEngineChildNode* Sentinel = EngineComponentList;
     for (FEngineChildNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
         AsEngineComponent(Node->Object)->CreateArchetype((ArchetypeIndex)Handle, FileSystem);
 }
 
 // LAB_06621150 (IEngine +0x30).
-static FArchetypeHandle* DACOM_API EngineCreateArchetypeHandle(FEngineObject* This,
-                                                              FArchetypeName* Name,
-                                                              IFileSystem* FileSystem)
+ArchetypeIndex DACOM_API FEngineObject::CreateArchetypeHandle(FEngineName* Name, IFileSystem* FileSystem)
 {
     FEngBaseFileSystemDesc Desc;
     FillFileSystemDesc(&Desc, G_NameCmpnd, nullptr);
     IFileSystem* CmpndFs = nullptr;
     if (Name->Crc == 0)
-        return G_InvalidArchetype;
+        return (ArchetypeIndex)G_InvalidArchetype;
 
-    FArchetypeHandle* Existing = This->LookupArchetype(Name);
+    FArchetypeHandle* Existing = LookupArchetype(Name);
     if (Existing != G_InvalidArchetype)
     {
-        This->AddRefHandle((ArchetypeIndex)Existing); // +0x38
-        return Existing;
+        AddRefHandle((ArchetypeIndex)Existing); // +0x38
+        return (ArchetypeIndex)Existing;
     }
     if (FileSystem == nullptr)
-        return G_InvalidArchetype;
+        return (ArchetypeIndex)G_InvalidArchetype;
 
-    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(This->CreateCompoundArchetype(Name)); // +0x2C
+    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(CreateCompoundArchetype(Name)); // +0x2C
     if (Handle == G_InvalidArchetype)
-        return G_InvalidArchetype;
+        return (ArchetypeIndex)G_InvalidArchetype;
 
     if (FileSystem->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), (void**)&CmpndFs) < 0 ||
-        This->ParseCmpndChildren(Handle, CmpndFs, FileSystem) < 0)
-        FanoutIecCreateArchetype(This, Handle, FileSystem);
+        ParseCmpndChildren(Handle, CmpndFs, FileSystem) < 0)
+        FanoutCreateArchetype(Handle, FileSystem);
 
     if (CmpndFs != nullptr)
         CmpndFs->Release();
-    return Handle;
+    return (ArchetypeIndex)Handle;
 }
 
-static void FanoutIecDuplicateArchetype(FEngineObject* This, FArchetypeHandle* NewHandle,
-                                       FArchetypeHandle* OldHandle)
+void FEngineObject::FanoutDuplicateArchetype(FArchetypeHandle* NewHandle, FArchetypeHandle* OldHandle)
 {
     // IEC +0x14 on every node of +0x54, no tests.
-    FEngineChildNode* Sentinel = This->EngineComponentList;
+    FEngineChildNode* Sentinel = EngineComponentList;
     for (FEngineChildNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
         AsEngineComponent(Node->Object)->DuplicateArchetype((ArchetypeIndex)NewHandle, (ArchetypeIndex)OldHandle);
 }
@@ -1340,33 +1324,35 @@ ArchetypeIndex DACOM_API FEngineObject::DuplicateArchetype(ArchetypeIndex InArch
         reinterpret_cast<FArchetypeHandle*>(CreateCompoundArchetype(Name)); // vtable +0x2C
     if (NewHandle == G_InvalidArchetype)
         return (ArchetypeIndex)G_InvalidArchetype;
-    FanoutIecDuplicateArchetype(this, NewHandle, ArchIn);
+    FanoutDuplicateArchetype(NewHandle, ArchIn);
     return (ArchetypeIndex)NewHandle;
 }
 
 // LAB_066213b0 (IEngine +0x38). Retail leaves EAX unwritten for an invalid handle; the port
 // returns 0.
-static unsigned long DACOM_API EngineAddRefHandle(FEngineObject* This, FArchetypeHandle* Handle)
+unsigned long DACOM_API FEngineObject::AddRefHandle(ArchetypeIndex InHandle)
 {
+    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
     if (Handle == G_InvalidArchetype || Handle == nullptr)
         return 0;
-    return Handle->AddRef(This);
+    return Handle->AddRef(this);
 }
 
 // LAB_066213d0 (IEngine +0x3C).
-static unsigned long DACOM_API EngineReleaseHandle(FEngineObject* This, FArchetypeHandle* Handle)
+unsigned long DACOM_API FEngineObject::ReleaseHandle(ArchetypeIndex InHandle)
 {
+    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
     if (Handle == G_InvalidArchetype || Handle == nullptr)
         return 0;
-    const unsigned long Count = Handle->Release(This);
+    const unsigned long Count = Handle->Release(this);
     if (Count != 0)
         return Count;
 
-    FEngineChildNode* Sentinel = This->EngineComponentList;
+    FEngineChildNode* Sentinel = EngineComponentList;
     for (FEngineChildNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
         AsEngineComponent(Node->Object)->DestroyArchetype((ArchetypeIndex)Handle);
 
-    if (This->Archetypes.erase(Handle->Crc) == 0)
+    if (Archetypes.erase(Handle->Crc) == 0)
     {
         char Message[0x2000];
         std::sprintf(Message, "Failed to find %s in archetype name map\n", Handle->Name.c_str());
@@ -1379,18 +1365,13 @@ static unsigned long DACOM_API EngineReleaseHandle(FEngineObject* This, FArchety
     return 0;
 }
 
-static void CallEngineSlot14(FEngineObject* This, FArchetypeHandle* Handle)
-{
-    This->AddRefHandle((ArchetypeIndex)Handle);
-}
-
 // LAB_06621530 (IEngine+0x44): lookup + slot 14.
 ArchetypeIndex DACOM_API FEngineObject::FindArchetype(FEngineName* InName)
 {
     FArchetypeName* Name = InName;
     FArchetypeHandle* Handle = LookupArchetype(Name);
     if (Handle != G_InvalidArchetype)
-        CallEngineSlot14(this, Handle);
+        AddRefHandle((ArchetypeIndex)Handle);
     return (ArchetypeIndex)Handle;
 }
 
@@ -1422,23 +1403,22 @@ InstanceIndex DACOM_API FEngineObject::CreateInstanceFromName(FEngineName* InNam
                                                       IEngineInstance* Transform)
 {
     FArchetypeName* Name = InName;
-    FArchetypeHandle* Handle = EngineCreateArchetypeHandle(this, Name, FileSystem);
-    if (Handle == G_InvalidArchetype)
+    ArchetypeIndex Handle = CreateArchetypeHandle(Name, FileSystem);
+    if (Handle == (ArchetypeIndex)G_InvalidArchetype)
         return (InstanceIndex)G_InvalidInstance;
-    FEngineInstance* Instance = EngineCreateInstance(this, Handle, Transform);
-    EngineReleaseHandle(this, Handle);
-    return (InstanceIndex)Instance;
+    InstanceIndex Instance = CreateInstance(Handle, Transform);
+    ReleaseHandle(Handle);
+    return Instance;
 }
 
 
 // FUN_06621630's leaf path. No failure branch and no instance-map insert.
-static FEngineInstance* EngineCreateInstanceSimple(FEngineObject* This, FArchetypeHandle* Handle,
-                                                  IEngineInstance* Callbacks)
+FEngineInstance* FEngineObject::CreateLeafInstance(FArchetypeHandle* Handle, IEngineInstance* Callbacks)
 {
-    This->AddRefHandle((ArchetypeIndex)Handle);
+    AddRefHandle((ArchetypeIndex)Handle);
     FEngineInstance* Instance = AllocEngineInstance(Handle);
-    This->SetInstanceTransform((InstanceIndex)Instance, Callbacks);
-    FEngineChildNode* Sentinel = This->EngineComponentList;
+    SetInstanceTransform((InstanceIndex)Instance, Callbacks);
+    FEngineChildNode* Sentinel = EngineComponentList;
     for (FEngineChildNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
         AsEngineComponent(Node->Object)->CreateInstance((InstanceIndex)Instance, (ArchetypeIndex)Handle);
     Instance->Callbacks->create_instance((long)Instance);
@@ -1447,20 +1427,20 @@ static FEngineInstance* EngineCreateInstanceSimple(FEngineObject* This, FArchety
 
 // FUN_06621630 (IEngine+0x5C): compound archetypes go through FUN_06622860; otherwise
 // allocate, slot 28 and IEC+0x20.
-static FEngineInstance* DACOM_API EngineCreateInstance(FEngineObject* This,
-                                                      FArchetypeHandle* Handle, IEngineInstance* Transform)
+InstanceIndex DACOM_API FEngineObject::CreateInstance(ArchetypeIndex InHandle, IEngineInstance* Transform)
 {
+    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
     if (Handle == G_InvalidArchetype || Handle == nullptr)
-        return G_InvalidInstance;
+        return (InstanceIndex)G_InvalidInstance;
     if (Handle->Children.size() != 0)
     {
-        FEngineInstance* Root = This->CreateInstanceTree(Handle, Transform);
+        FEngineInstance* Root = CreateInstanceTree(Handle, Transform);
         if (Root == G_InvalidInstance)
-            return Root;
+            return (InstanceIndex)Root;
         Root->Callbacks->create_instance((long)Root);
-        return Root;
+        return (InstanceIndex)Root;
     }
-    return EngineCreateInstanceSimple(This, Handle, Transform);
+    return (InstanceIndex)CreateLeafInstance(Handle, Transform);
 }
 
 // FUN_06621710, in retail order.
@@ -1477,7 +1457,7 @@ void FEngineObject::DestroyInstanceBody(FEngineInstance* Instance)
     if ((Instance->Flags & G_InstanceFlagOwnedTransform) != 0 && Instance->Callbacks != nullptr)
         static_cast<FInstanceTransform*>(Instance->Callbacks)->Free(); // flag 2: ours
     Instance->Callbacks = nullptr;
-    EraseRootInstance(this, Instance);
+    EraseRootInstance(Instance);
     ReleaseHandle((ArchetypeIndex)Instance->Archetype);
     if (Instance->ParentArchetype != nullptr)
         ReleaseHandle((ArchetypeIndex)Instance->ParentArchetype);
@@ -1517,7 +1497,7 @@ ArchetypeIndex DACOM_API FEngineObject::GetInstanceArchetype(InstanceIndex InIns
     FEngineInstance* Instance = reinterpret_cast<FEngineInstance*>(InInstance);
     if (Instance == G_InvalidInstance || Instance == nullptr)
         return (ArchetypeIndex)G_InvalidArchetype;
-    EngineAddRefHandle(this, Instance->Archetype);
+    AddRefHandle((ArchetypeIndex)Instance->Archetype);
     return (ArchetypeIndex)Instance->Archetype;
 }
 
@@ -1711,11 +1691,17 @@ const Transform* DACOM_API FEngineObject::GetInstanceTransform(InstanceIndex InI
     return &Instance->Callbacks->get_transform((long)Instance);
 }
 
-// LAB_06621c30 (IEngine +0xA8 and +0xB0): return [DAT_0662b124] -- the zero
-// translation of the identity, not the matrix.
-static float* DACOM_API EngineGetIdentityMatrix(FEngineObject* This, void* Unused)
+// LAB_06621c30 (IEngine +0xA8 and +0xB0, one function in both slots): return [DAT_0662b124] --
+// the zero translation of the identity, not the matrix. GetIdentityMatrix2 has the same body
+// and is folded with it by the linker.
+float* DACOM_API FEngineObject::GetIdentityMatrix(void* Unused)
 {
-    (void)This;
+    (void)Unused;
+    return &G_IdentityMatrix.Translation.x;
+}
+
+float* DACOM_API FEngineObject::GetIdentityMatrix2(void* Unused)
+{
     (void)Unused;
     return &G_IdentityMatrix.Translation.x;
 }
@@ -1761,19 +1747,18 @@ GENRESULT DACOM_API FEngineObject::QueryInterface(const char* Iid, void** Out)
 }
 
 // IEC +0x28 UpdateInstance on every node of +0x54, no tests.
-static void FanoutIecUpdateInstance(FEngineObject* This, FEngineInstance* Instance, void* Arg)
+void FEngineObject::FanoutUpdateInstance(FEngineInstance* Instance, void* Arg)
 {
-    FEngineChildNode* Sentinel = This->EngineComponentList;
+    FEngineChildNode* Sentinel = EngineComponentList;
     for (FEngineChildNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
         AsEngineComponent(Node->Object)->UpdateInstance((InstanceIndex)Instance, Arg);
 }
 
-
-static void EngineUpdateInstanceTree(FEngineObject* This, FEngineInstance* Instance,
-                                    unsigned long Flags, void* Arg)
+// FUN_06621ea0.
+void FEngineObject::UpdateInstanceTree(FEngineInstance* Instance, unsigned long Flags, void* Arg)
 {
     if ((Flags & 2) == 2)
-        FanoutIecUpdateInstance(This, Instance, Arg);
+        FanoutUpdateInstance(Instance, Arg);
     if ((Flags & 1) == 1)
         return;
     FEngineInstance* Child = Instance->FirstChild;
@@ -1782,7 +1767,7 @@ static void EngineUpdateInstanceTree(FEngineObject* This, FEngineInstance* Insta
         // FUN_06621ea0 always composes each child; flag 8 only gates the ancestor pass in
         // FUN_06621e60.
         Child->ComposeWorld();
-        EngineUpdateInstanceTree(This, Child, Flags, Arg);
+        UpdateInstanceTree(Child, Flags, Arg);
         Child = Child->NextSibling;
     }
 }
@@ -1795,7 +1780,7 @@ GENRESULT DACOM_API FEngineObject::NotifyEngineComponents(void* Arg)
         AsEngineComponent(Node->Object)->Notify(Arg);
     for (FEngineInstanceMap::iterator It = Instances.begin(); It != Instances.end();
          ++It)
-        EngineUpdateInstanceTree(this, It->second, 0, nullptr);
+        UpdateInstanceTree(It->second, 0, nullptr);
     return GR_OK;
 }
 
@@ -1807,7 +1792,7 @@ GENRESULT DACOM_API FEngineObject::UpdateInstance(InstanceIndex InInstance, unsi
         return GR_OK;
     if ((Flags & 8) == 0)
         EngineComposeAncestors(Instance);
-    EngineUpdateInstanceTree(this, Instance, Flags, Arg);
+    UpdateInstanceTree(Instance, Flags, Arg);
     return GR_OK;
 }
 
@@ -1849,10 +1834,10 @@ unsigned long DACOM_API FEngineObject::CreateJoint(InstanceIndex InParent, Insta
         return 0;
     }
     if ((long)(Child->ChildCount) > 0)
-        EraseRootInstance(this, Child);
+        EraseRootInstance(Child);
     Parent->ConnectChild(Child, Payload);
     if (Parent->ChildCount == 1 && Parent->Parent == nullptr)
-        InsertRootInstance(this, Parent);
+        InsertRootInstance(Parent);
     UpdateInstance((InstanceIndex)Child, 0, nullptr);
     return 1;
 }
@@ -1885,9 +1870,9 @@ unsigned long DACOM_API FEngineObject::DestroyJoint(InstanceIndex InParent, Inst
     FEngineInstance* OldParent = Child->Parent;
     OldParent->UnlinkChild(Child);
     if (OldParent->ChildCount == 0 && OldParent->Parent == nullptr)
-        EraseRootInstance(this, OldParent);
+        EraseRootInstance(OldParent);
     if ((long)(Child->ChildCount) > 0)
-        InsertRootInstance(this, Child);
+        InsertRootInstance(Child);
     return 1;
 }
 
@@ -2283,7 +2268,7 @@ FEngineInstance* FEngineObject::CreateInstanceTree(FArchetypeHandle* Handle,
     }
 
     // Instance-root map at +0x10, cache at +0x28 / byte +0x2C.
-    InsertRootInstance(this, Root);
+    InsertRootInstance(Root);
     return Root;
 }
 
@@ -2316,33 +2301,33 @@ static void EraseChildNodes(FEngineChildNode* First, FEngineChildNode* Last, uns
     }
 }
 
-// FUN_06623ac0 with the pair {Instance, Instance} and the cache update every caller does
-// after it.
-static void InsertRootInstance(FEngineObject* Engine, FEngineInstance* Instance)
+// The map insert FUN_06623ac0 (thiscall on the map at +0x10) with the pair {Instance, Instance}
+// and the cache update every caller does after it.
+void FEngineObject::InsertRootInstance(FEngineInstance* Instance)
 {
     FEngineInstanceMap::iterator It =
-        Engine->Instances.insert(FEngineInstanceMap::value_type(EngineInstanceKey(Instance), Instance))
+        Instances.insert(FEngineInstanceMap::value_type(EngineInstanceKey(Instance), Instance))
             .first;
-    if (It != Engine->Instances.end())
+    if (It != Instances.end())
     {
-        Engine->CachedInstance = It;
-        Engine->bInstanceCacheValid = 1;
+        CachedInstance = It;
+        bInstanceCacheValid = 1;
     }
 }
 
 // The erase every caller inlines (FUN_06625220 / FUN_06624ca0 / FUN_06625500 / FUN_06623200).
-static void EraseRootInstance(FEngineObject* Engine, FEngineInstance* Instance)
+void FEngineObject::EraseRootInstance(FEngineInstance* Instance)
 {
     const long Key = EngineInstanceKey(Instance);
-    if (Engine->bInstanceCacheValid != 0 && Engine->CachedInstance->first == Key)
-        Engine->bInstanceCacheValid = 0;
-    Engine->Instances.erase(Key);
+    if (bInstanceCacheValid != 0 && CachedInstance->first == Key)
+        bInstanceCacheValid = 0;
+    Instances.erase(Key);
 }
 
 // LAB_06625380.
-GENRESULT DACOM_API EngineFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out)
+GENRESULT DACOM_API FEngineFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
-    if (Desc->size != G_AggDescSizeEngine || std::strcmp(Desc->interface_name, This->Name) != 0)
+    if (Desc->size != G_AggDescSizeEngine || std::strcmp(Desc->interface_name, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -2636,42 +2621,19 @@ void FEngBaseFreeList::Drain()
     FreeHead = nullptr;
 }
 
-ArchetypeIndex DACOM_API FEngineObject::CreateArchetypeHandle(FEngineName* Name, IFileSystem* FileSystem)
-{
-    return (ArchetypeIndex)(EngineCreateArchetypeHandle(this, Name, FileSystem));
-}
-
-unsigned long DACOM_API FEngineObject::AddRefHandle(ArchetypeIndex Handle)
-{
-    return EngineAddRefHandle(this, reinterpret_cast<FArchetypeHandle*>(Handle));
-}
-
-unsigned long DACOM_API FEngineObject::ReleaseHandle(ArchetypeIndex Handle)
-{
-    return EngineReleaseHandle(this, reinterpret_cast<FArchetypeHandle*>(Handle));
-}
-
-InstanceIndex DACOM_API FEngineObject::CreateInstance(ArchetypeIndex Handle, IEngineInstance* Transform)
-{
-    return (InstanceIndex)(EngineCreateInstance(this, reinterpret_cast<FArchetypeHandle*>(Handle), Transform));
-}
-
+// 06626ce0 (IEngine +0xA4 and +0xAC, also the hardpoint's IEngineComponent UpdateInstance): a
+// bare RET 0Ch that leaves EAX unset; the port returns GR_GENERIC. The linker folds the
+// identical empty methods as in retail.
 GENRESULT DACOM_API FEngineObject::NoOp41(void* A, void* B)
 {
-    return StubRetC(this, A, B);
-}
-
-float* DACOM_API FEngineObject::GetIdentityMatrix(void* Unused)
-{
-    return EngineGetIdentityMatrix(this, Unused);
+    (void)A;
+    (void)B;
+    return GR_GENERIC;
 }
 
 GENRESULT DACOM_API FEngineObject::NoOp43(void* A, void* B)
 {
-    return StubRetC(this, A, B);
-}
-
-float* DACOM_API FEngineObject::GetIdentityMatrix2(void* Unused)
-{
-    return EngineGetIdentityMatrix(this, Unused);
+    (void)A;
+    (void)B;
+    return GR_GENERIC;
 }

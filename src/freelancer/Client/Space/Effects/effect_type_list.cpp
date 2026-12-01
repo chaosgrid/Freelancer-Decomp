@@ -53,21 +53,20 @@ void FEffectTypeBucket::PushFront(void* Node)
     ++Count;
 }
 
-void EffectTypeListLink(void* EffectPtr)
+void FEffectBase::LinkToTypeList()
 {
-    // FUN_004f7af0: no null test, no range test on the type id.
-    FEffectBase* const Effect = static_cast<FEffectBase*>(EffectPtr);
-    if (Effect->LinkSelf != nullptr)
+    // FUN_004f7af0: no test of `this`, no range test on the type id.
+    if (LinkSelf != nullptr)
         return;
-    if ((Effect->EffectFlags & kEffectFlagDeactivated) != 0)
+    if ((EffectFlags & kEffectFlagDeactivated) != 0)
         return;
 
-    unsigned const TypeId = Effect->EffectTypeId;
+    unsigned const TypeId = EffectTypeId;
 
-    void* const Node = EffectLinkNode(Effect);
-    Effect->LinkSelf = Effect;
+    void* const Node = EffectLinkNode(this);
+    LinkSelf = this;
     G_EffectTypeBuckets[TypeId].PushFront(Node);
-    Effect->RefCount += 1;
+    RefCount += 1;
 }
 
 void EffectTypeListUnlinkAndRelease(void* EffectPtr)

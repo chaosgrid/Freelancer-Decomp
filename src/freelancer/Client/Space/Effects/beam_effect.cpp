@@ -58,12 +58,6 @@ namespace
         return G_EffectMathEngine;
     }
 
-    // The beam as the shared Effect head (same first 0x6c bytes).
-    FEffectBase* AsEffect(FBeamEffect* This)
-    {
-        return This;
-    }
-
     void SetVec(Vector* Out, float X, float Y, float Z)
     {
         Out->x = X;
@@ -102,11 +96,6 @@ FBeamEffect::FBeamEffect(unsigned TypeId) : FEffectBase(TypeId)
     G_BeamEffectLiveCount = G_BeamEffectLiveCount + 1;
 }
 
-void BeamEffectConstruct(FBeamEffect* This, unsigned TypeId)
-{
-    ::new (This) FBeamEffect(TypeId);
-}
-
 
 // FUN_004f9510 (slot +0x20) around FUN_004f9450.
 FBeamEffect::~FBeamEffect()
@@ -118,23 +107,22 @@ FBeamEffect::~FBeamEffect()
 // LAB_004f9600 — vtable[0] start(EffectArch*).
 unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
 {
-    FBeamEffect* const This = this;
     // No null test on the arch.
     FBeamEffectArch* const BeamArch = EffectArch->VisBeam;
-    This->Arch = BeamArch;
+    Arch = BeamArch;
     if (BeamArch == nullptr)
         return 0;
 
     // Retail hardcodes EFT_CODE_PROJ_EFFECT (0x2c) for the beam bucket.
     constexpr unsigned kBeamEffectTypeId = EFT_CODE_PROJ_EFFECT;
-    This->EffectTypeId = kBeamEffectTypeId;
+    EffectTypeId = kBeamEffectTypeId;
     FEffectTypeInfo* TypeInfo = EffectTypeInfoByIndex(static_cast<int>(kBeamEffectTypeId));
     if (TypeInfo != nullptr)
-        This->Priority = TypeInfo->Priority;
+        Priority = TypeInfo->Priority;
 
-    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags & ~kEffectFlagDeactivated);
+    EffectFlags = static_cast<unsigned char>(EffectFlags & ~kEffectFlagDeactivated);
     // Inlined FUN_004f7af0.
-    EffectTypeListLink(This);
+    LinkToTypeList();
 
     // Already resolved once (DAT_00674f54).
     if (G_BeamEffectTexture != nullptr)
@@ -153,9 +141,9 @@ unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
           "texture ( code_beam ) for BeamEffect not found");
 
     // Texture miss: frozen and marked dead.
-    EffectTypeListLink(This);
-    AsEffect(This)->FreezeToWorld();
-    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+    LinkToTypeList();
+    FreezeToWorld();
+    EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
     return 0;
 }
 
@@ -165,72 +153,67 @@ unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
 // Retail inlines FUN_004f7ef0's body.
 float FBeamEffect::GetWorldPos(Vector* Out)
 {
-    FBeamEffect* const This = this;
     Transform World;
-    AsEffect(This)->GetWorldTransform(&World);
+    GetWorldTransform(&World);
     Out->x = World.Translation.x;
     Out->y = World.Translation.y;
     Out->z = World.Translation.z;
-    return This->CullRadius;
+    return CullRadius;
 }
 
 // LAB_004f97a0 — vtable[+0x04].
 void FBeamEffect::Kill()
 {
-    FBeamEffect* const This = this;
-    FEffectBase* const Base = AsEffect(This);
-
-    if ((This->BeamFlags & kBeamFlagHit) != 0u)
+    if ((BeamFlags & kBeamFlagHit) != 0u)
     {
-        EffectTypeListLink(This);
-        Base->FreezeToWorld();
-        This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+        LinkToTypeList();
+        FreezeToWorld();
+        EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
         return;
     }
 
-    EffectTypeListLink(This);
-    if (This->EngineIndex != -1)
+    LinkToTypeList();
+    if (EngineIndex != -1)
     {
-        if (EffectWatchedObject(Base) == nullptr)
+        if (WatchedObject() == nullptr)
         {
-            EffectTypeListLink(This);
-            Base->FreezeToWorld();
-            This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+            LinkToTypeList();
+            FreezeToWorld();
+            EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
         }
         else
         {
             // FUN_004f7db0's body inlined; not marked dead.
-            Base->FreezeToWorld();
+            FreezeToWorld();
         }
     }
 
     // Below 0.0 or above the cap (DAT_006129cc) becomes the cap; exactly 0.0 and NaN are left
     // alone.
-    if (This->FadeTimeLeft < 0.0f || This->FadeTimeLeft > kLifetimeIntensityCap)
-        This->FadeTimeLeft = kLifetimeIntensityCap;
+    if (FadeTimeLeft < 0.0f || FadeTimeLeft > kLifetimeIntensityCap)
+        FadeTimeLeft = kLifetimeIntensityCap;
 }
 
 // LAB_004f9980 — vtable[+0x14].
 unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 {
-    FBeamEffect* const This = this;
     // No code_beam texture: the visibility bit as it stands.
     if (G_BeamEffectTexture == nullptr)
-        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
+        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
 
     // Below the perf level (or unordered) the beam is killed (FUN_004f7bd0 inlined).
     float const Perf = GetPerfGenericEffectPerf();
-    if (!(This->Priority >= Perf))
+    if (!(Priority >= Perf))
     {
 // FUN_004f7bd0 — Effect's own vtable slot +4 (kill / stop), shared by the base table
 // 0x005d9aac, 0x005d9d84 and 0x005da3f8. Link if needed, then the FUN_004f7db0 body inlined
 // (except that the empty-watcher branch calls FUN_004f7bd0 itself), then EffectFlags |= 2.
-        AsEffect(This)->FEffectBase::Kill();
-        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
+        FEffectBase::Kill();
+        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
     }
 
     Vector WorldPos;
-    float const Radius = This->GetWorldPos(&WorldPos);
+    float const Radius = GetWorldPos(&WorldPos);
 
     ICamera* const CamIface = AsCamera(Cam);
     Transform const* const ViewXform =
@@ -242,18 +225,18 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     float const NegZ = -ViewPos.z;
     float const FarEdge = NegZ + Radius;
     if (!(CamIface->GetZNear() < FarEdge))
-        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
+        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
 
     // The pbubble test: NegZ - Radius must be strictly inside Near + (Far - Near) * (1 - perf)
     // (NaN leaves).
     FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex(static_cast<int>(This->EffectTypeId));
+        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
     float const NearDistance = NegZ - Radius;
     float const Threshold = (TypeInfo->PbubbleFar - TypeInfo->PbubbleNear) *
                                 static_cast<float>(1.0 - static_cast<double>(Perf)) +
                             TypeInfo->PbubbleNear;
     if (!(Threshold > NearDistance))
-        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
+        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
 
     // The two side planes (camera +0x80/+0x88 and +0x90/+0x94): outside when the plane distance
     // is greater than the radius or NaN.
@@ -261,18 +244,17 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     float const DistY = fabsf(ViewPos.y) * Cam->PlaneY.y + ViewPos.z * Cam->PlaneY.z;
     if (!(DistX <= Radius) || !(DistY <= Radius))
     {
-        This->BeamFlags = static_cast<unsigned char>(This->BeamFlags & ~kBeamFlagVisible);
-        return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
+        BeamFlags = static_cast<unsigned char>(BeamFlags & ~kBeamFlagVisible);
+        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
     }
 
-    This->BeamFlags = static_cast<unsigned char>(This->BeamFlags | kBeamFlagVisible);
-    return static_cast<unsigned char>(This->BeamFlags & kBeamFlagVisible);
+    BeamFlags = static_cast<unsigned char>(BeamFlags | kBeamFlagVisible);
+    return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
 }
 
 // LAB_004f9c20 — vtable[+0x18].
 unsigned char FBeamEffect::TickDraw(float Dt, FSpaceCamera* Cam)
 {
-    FBeamEffect* const This = this;
     if (GetGameOption(kGameOptParticles) == 0)
         return 0;
 
@@ -280,83 +262,82 @@ unsigned char FBeamEffect::TickDraw(float Dt, FSpaceCamera* Cam)
         return 1;
 
     // Below zero (or NaN) restarts at 0, else accumulates.
-    if (!(This->Age >= 0.0f))
-        This->Age = 0.0f;
+    if (!(Age >= 0.0f))
+        Age = 0.0f;
     else
-        This->Age = This->Age + Dt;
+        Age = Age + Dt;
 
     // No lifetime (<= 0 or NaN): keep drawing.
-    if (!(This->FadeTimeLeft > 0.0f))
+    if (!(FadeTimeLeft > 0.0f))
         return 1;
 
     // Still above zero (or NaN) after the tick: keep drawing.
-    This->FadeTimeLeft = This->FadeTimeLeft - Dt;
-    if (!(This->FadeTimeLeft <= 0.0f))
+    FadeTimeLeft = FadeTimeLeft - Dt;
+    if (!(FadeTimeLeft <= 0.0f))
         return 1;
 
     // FUN_004f7bd0 inlined, then the dead bit retail sets again (already set by the kill).
-    AsEffect(This)->FEffectBase::Kill();
-    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+    FEffectBase::Kill();
+    EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
     return 0;
 }
 
 // LAB_004fa0a0.
 unsigned char FBeamEffect::BuildGeometry(FSpaceCamera* Cam)
 {
-    FBeamEffect* const This = this;
-    This->BeamFlags = static_cast<unsigned char>(This->BeamFlags & ~kBeamFlagVisible);
+    BeamFlags = static_cast<unsigned char>(BeamFlags & ~kBeamFlagVisible);
     if (!BeamGeometryOptionEnabled())
         return 0;
 
     Transform StackXform;
-    Transform* UseXform = &This->LocalXform;
+    Transform* UseXform = &LocalXform;
 
     // With a watched object (+0x44, and that minus eight, non-null) and an engine instance
     // (+0x40 != -1): instance transform x local; otherwise the local transform at +0x10.
-    Watchable const* const Watched = This->Watcher.target();
+    Watchable const* const Watched = Watcher.target();
     if (Watched != nullptr && reinterpret_cast<uintptr_t>(Watched) - 8u != 0u &&
-        This->EngineIndex != -1)
+        EngineIndex != -1)
     {
         const float* const InstanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
-            This->EngineIndex);
+            EngineIndex);
         EffectMath()->MulTransform(StackXform, *reinterpret_cast<Transform const*>(InstanceRaw),
-                                   This->LocalXform);
+                                   LocalXform);
         UseXform = &StackXform;
     }
 
     // T = +0x78 / +0x80 only when strictly below (ordered), else 1.
     float T = 1.0f;
-    if (This->Age < This->ExtendTime)
-        T = This->Age / This->ExtendTime;
+    if (Age < ExtendTime)
+        T = Age / ExtendTime;
 
     // With +0x7c above 0, intensity = +0x7c / 0.3f; the unrounded quotient at or below 0
     // returns 0.
     float Intensity = 1.0f;
-    if (This->FadeTimeLeft > 0.0f)
+    if (FadeTimeLeft > 0.0f)
     {
-        double const Quotient = static_cast<double>(This->FadeTimeLeft) / 0.3f;
+        double const Quotient = static_cast<double>(FadeTimeLeft) / 0.3f;
         Intensity = static_cast<float>(Quotient);
         if (Quotient <= 0.0)
             return 0;
     }
 
-    FBeamEffectArch* const Arch = This->Arch;
+    FBeamEffectArch* const Arch = this->Arch;
 
-    if ((This->BeamFlags & kBeamFlagHit) != 0u)
+    if ((BeamFlags & kBeamFlagHit) != 0u)
     {
-        This->BuildSingleSegment(UseXform, 0.0f, Intensity);
+        BuildSingleSegment(UseXform, 0.0f, Intensity);
         return 1;
     }
     if (T == 0.0f)
     {
-        This->BuildSingleSegment(UseXform, 0.0f, Intensity);
+        BuildSingleSegment(UseXform, 0.0f, Intensity);
         return 1;
     }
 
     if (Arch->SegmentMode == 0)
-        This->BuildSingleSegment(UseXform, T, Intensity);
+        BuildSingleSegment(UseXform, T, Intensity);
     else if (Arch->SegmentMode == 1)
-        This->BuildMultiSegment(UseXform, T, Intensity);
+        BuildMultiSegment(UseXform, T, Intensity);
     return 1;
 }
 

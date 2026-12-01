@@ -56,8 +56,6 @@ namespace
 
 }
 
-static GENRESULT DACOM_API StubRet8(void* /*This*/, void* /*A*/);
-
 // FUN_065f1030 (thiscall: InverseRoot).
 void FBoneRuntime::ComposeWorldMatrix(const Transform* InverseRoot)
 {
@@ -341,23 +339,15 @@ void DACOM_API FBoneRuntime::initialize_instance(long Inst)
 // Every slot is stdcall with the engine instance as its first argument (EngBase pushes it);
 // only slot 0 uses it. None of them tests `this` or a pointer argument.
 
-// FUN_065f16a0: slots 1 and 2, and the ICF-shared empty body of several IEngineComponent
-// slots. Retail leaves EAX unset; the port answers 0.
-static unsigned long DACOM_API BoneRuntimeRet8(void* /*This*/, void* /*A*/)
+// FUN_065f16a0 (a bare RET 8), slot 1. The same empty body stands in slots 6, 9 and 12 of the
+// IEngineComponent table 066010dc (FDeformable::DestroyArchetype, DestroyInstance, Notify).
+void DACOM_API FBoneRuntime::create_instance(long /*Inst*/)
 {
-    return 0;
-}
-
-// FUN_065f16a0, slot 1.
-void DACOM_API FBoneRuntime::create_instance(long Inst)
-{
-    BoneRuntimeRet8(this, (void*)Inst);
 }
 
 // FUN_065f16a0, slot 2.
-void DACOM_API FBoneRuntime::destroy_instance(long Inst)
+void DACOM_API FBoneRuntime::destroy_instance(long /*Inst*/)
 {
-    BoneRuntimeRet8(this, (void*)Inst);
 }
 
 // LAB_065f16b0, slot 3. Retail leaves the flag byte in AL; the slot returns nothing.
@@ -425,15 +415,10 @@ void DACOM_API FBoneRuntime::set_centered_radius(long /*Inst*/, float /*Radius*/
 {
 }
 
-// LAB_065f1790: slot 11 SetUser, shared with IEngineComponent slots 5/10.
-static void DACOM_API BoneRuntimeRetC(void* /*This*/, void* /*A*/, void* /*B*/)
+// LAB_065f1790 (a bare RET 0Ch), slot 11. The same empty body stands in slots 5 and 10 of the
+// IEngineComponent table 066010dc (FDeformable::DuplicateArchetype, UpdateInstance).
+void DACOM_API FBoneRuntime::set_instance_flags(long /*Inst*/, unsigned long /*InstFlags*/)
 {
-}
-
-// LAB_065f1790, slot 11.
-void DACOM_API FBoneRuntime::set_instance_flags(long Inst, unsigned long InstFlags)
-{
-    BoneRuntimeRetC(this, (void*)Inst, (void*)((ptrdiff_t)InstFlags));
 }
 
 // LAB_065f17a0, slot 12.
@@ -512,11 +497,11 @@ unsigned long DACOM_API FDeformableObject::Release()
     return Controlling->Release();
 }
 
-static GENRESULT DACOM_API DeformableCreate(FDeformable* /*This*/, void** OutInstance,
-                                            FDeformPartTable* Parts, void* Arg3, void* Arg4,
-                                            void* /*Arg5*/)
+// LAB_065f1e50 (IDeformable slot 3).
+GENRESULT DACOM_API FDeformable::Create(void** OutInstance, FDeformPartTable* Parts, void* Arg3, void* Arg4,
+                                        void* /*Arg5*/)
 {
-    // LAB_065f1e50: an empty parts table is rejected before an instance is built (retail).
+    // An empty parts table is rejected before an instance is built (retail).
     if (Parts->Count <= 0)
         return GR_INVALID_PARMS;
 
@@ -538,8 +523,8 @@ static GENRESULT DACOM_API DeformableCreate(FDeformable* /*This*/, void** OutIns
 GENRESULT DACOM_API FDeformable::CreateAlias(void** OutInstance, FDeformPartTable* Parts, void* Arg3,
                                                    void* Arg4, void* Arg5)
 {
-    // LAB_065f1860: tail-jumps to vtable+0x0C.
-    return DeformableCreate(this, OutInstance, Parts, Arg3, Arg4, Arg5);
+    // LAB_065f1860: tail-jumps to vtable+0x0C, slot 3 Create.
+    return Create(OutInstance, Parts, Arg3, Arg4, Arg5);
 }
 
 GENRESULT DACOM_API FDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
@@ -548,81 +533,67 @@ GENRESULT DACOM_API FDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*
     return GR_GENERIC;
 }
 
-static GENRESULT DACOM_API StubRetC(void* /*This*/, void* /*A*/, void* /*B*/)
+// The empty slots answer -1. Retail folds each group into one body: LAB_065f1880 (RET 0Ch) for
+// slots 21-23, 28 and 30-32, LAB_065f1890 (RET 8) for 13 and 14, LAB_065f18a0 (RET 14h) for
+// 17, 25 and 34.
+GENRESULT DACOM_API FDeformable::Unused21(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused21(void* A, void* B)
-{
-    return StubRetC(this, A, B);
-}
-
-GENRESULT DACOM_API FDeformable::Unused22(void* A, void* B)
-{
-    return StubRetC(this, A, B);
-}
-
-GENRESULT DACOM_API FDeformable::Unused23(void* A, void* B)
-{
-    return StubRetC(this, A, B);
-}
-
-GENRESULT DACOM_API FDeformable::Unused28(void* A, void* B)
-{
-    return StubRetC(this, A, B);
-}
-
-GENRESULT DACOM_API FDeformable::Unused30(void* A, void* B)
-{
-    return StubRetC(this, A, B);
-}
-
-GENRESULT DACOM_API FDeformable::Unused31(void* A, void* B)
-{
-    return StubRetC(this, A, B);
-}
-
-GENRESULT DACOM_API FDeformable::Unused32(void* A, void* B)
-{
-    return StubRetC(this, A, B);
-}
-
-// Shared fail stubs returning -1; the suffix is the retail RET size.
-static GENRESULT DACOM_API StubRet8(void* /*This*/, void* /*A*/)
+GENRESULT DACOM_API FDeformable::Unused22(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused13(void* A)
-{
-    return StubRet8(this, A);
-}
-
-GENRESULT DACOM_API FDeformable::Unused14(void* A)
-{
-    return StubRet8(this, A);
-}
-
-static GENRESULT DACOM_API StubRet14(void* /*This*/, void* /*A*/, void* /*B*/, void* /*C*/,
-                                     void* /*D*/)
+GENRESULT DACOM_API FDeformable::Unused23(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused17(void* A, void* B, void* C, void* D)
+GENRESULT DACOM_API FDeformable::Unused28(void* /*A*/, void* /*B*/)
 {
-    return StubRet14(this, A, B, C, D);
+    return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused25(void* A, void* B, void* C, void* D)
+GENRESULT DACOM_API FDeformable::Unused30(void* /*A*/, void* /*B*/)
 {
-    return StubRet14(this, A, B, C, D);
+    return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused34(void* A, void* B, void* C, void* D)
+GENRESULT DACOM_API FDeformable::Unused31(void* /*A*/, void* /*B*/)
 {
-    return StubRet14(this, A, B, C, D);
+    return GR_GENERIC;
+}
+
+GENRESULT DACOM_API FDeformable::Unused32(void* /*A*/, void* /*B*/)
+{
+    return GR_GENERIC;
+}
+
+GENRESULT DACOM_API FDeformable::Unused13(void* /*A*/)
+{
+    return GR_GENERIC;
+}
+
+GENRESULT DACOM_API FDeformable::Unused14(void* /*A*/)
+{
+    return GR_GENERIC;
+}
+
+GENRESULT DACOM_API FDeformable::Unused17(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+{
+    return GR_GENERIC;
+}
+
+GENRESULT DACOM_API FDeformable::Unused25(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+{
+    return GR_GENERIC;
+}
+
+GENRESULT DACOM_API FDeformable::Unused34(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+{
+    return GR_GENERIC;
 }
 
 GENRESULT DACOM_API FDeformable::Unused29(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
@@ -763,10 +734,10 @@ static bool QueryRequired(IDAComponent* Source, const char* Iid, void** Out, int
 IRPVertexBuffer* G_VertexBuffer = nullptr;
 IRPIndexBuffer* G_IndexBuffer = nullptr;
 
-// --- IEngineComponent helpers (compiler builds IEC vtable + this-4 thunks) ---
+// --- IEngineComponent (table 066010dc; the compiler builds the this-adjusting thunks) ---
 
 // LAB_065f1bf0 (IEngineComponent slot 3).
-static GENRESULT DACOM_API EngineInitialize(void* /*EngineThis*/)
+int DACOM_API FDeformable::Initialize()
 {
     ReleaseRenderCaches();
 
@@ -802,13 +773,13 @@ static GENRESULT DACOM_API EngineInitialize(void* /*EngineThis*/)
     return GR_OK;
 }
 
-// LAB_065f1dc0: calls DAT_06603150 (cdecl) with DAT_06603154 as the third argument.
-static GENRESULT DACOM_API EngineCallbackTrampoline(void* /*This*/, void* Arg1, void* Arg2)
+// LAB_065f1dc0 (IEngineComponent slot 8): calls DAT_06603150 (cdecl) with DAT_06603154 as the
+// third argument.
+int DACOM_API FDeformable::CreateInstance(InstanceIndex Arg1, ArchetypeIndex Arg2)
 {
     if (G_BoneLinkFn == nullptr)
         return GR_OK;
-    return (GENRESULT)(
-        G_BoneLinkFn((InstanceIndex)Arg1, (int)((ptrdiff_t)Arg2), G_BoneLinkHolder));
+    return G_BoneLinkFn(Arg1, Arg2, G_BoneLinkHolder);
 }
 
 // FUN_065f1df0: only these four, in retail order.
@@ -818,12 +789,6 @@ static void ReleaseRenderCaches()
     ReleaseInterface(G_MaterialLibrary);
     ReleaseInterface(G_IndexBuffer);
     ReleaseInterface(G_VertexBuffer);
-}
-
-GENRESULT DACOM_API FDeformable::Create(void** OutInstance, FDeformPartTable* Parts, void* Arg3, void* Arg4,
-                                               void* Arg5)
-{
-    return DeformableCreate(this, OutInstance, Parts, Arg3, Arg4, Arg5);
 }
 
 GENRESULT DACOM_API FDeformable::Destroy(void* InInstance)
@@ -1271,68 +1236,58 @@ BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
     return TRUE;
 }
 
-int DACOM_API FDeformable::Initialize()
-{
-    return (int)(EngineInitialize(this));
-}
-
-static GENRESULT DACOM_API EngineUpdateOk(void* /*This*/, void* /*A*/, void* /*B*/)
+// LAB_065f1db0 (IEngineComponent slot 4).
+int DACOM_API FDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem* /*Arg2*/)
 {
     return GR_OK;
 }
 
-int DACOM_API FDeformable::CreateArchetype(ArchetypeIndex Arg1, IFileSystem* Arg2)
-{
-    return (int)(EngineUpdateOk(this, (void*)Arg1, Arg2));
-}
+// The empty slots of table 066010dc. Retail shares their bodies with other slots of the module:
+// LAB_065f1790 (a bare RET 0Ch: slots 5 and 10, and FBoneRuntime::set_instance_flags),
+// FUN_065f16a0 (a bare RET 8: slots 6, 9 and 12, and FBoneRuntime::create_instance /
+// destroy_instance; retail leaves EAX unset, the port answers 0), LAB_065f18c0 (-1, RET 10h:
+// slots 7 and 11, and IDeformable slot 33).
 
-int DACOM_API FDeformable::DuplicateArchetype(ArchetypeIndex Arg1, ArchetypeIndex Arg2)
+// Slot 5.
+int DACOM_API FDeformable::DuplicateArchetype(ArchetypeIndex /*Arg1*/, ArchetypeIndex /*Arg2*/)
 {
-    BoneRuntimeRetC(this, (void*)Arg1, (void*)Arg2);
     return 0;
 }
 
-int DACOM_API FDeformable::DestroyArchetype(ArchetypeIndex Arg1)
+// Slot 6.
+int DACOM_API FDeformable::DestroyArchetype(ArchetypeIndex /*Arg1*/)
 {
-    return (int)(BoneRuntimeRet8(this, (void*)Arg1));
+    return 0;
 }
 
-static GENRESULT DACOM_API EngineStub10(void* /*This*/, void* /*A*/, void* /*B*/, void* /*C*/)
+// Slot 7.
+int DACOM_API FDeformable::QueryArchetype(ArchetypeIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
-int DACOM_API FDeformable::QueryArchetype(ArchetypeIndex Arg1, const char* Iid, void** Out)
+// Slot 9.
+int DACOM_API FDeformable::DestroyInstance(InstanceIndex /*Arg1*/)
 {
-    // The callback ABI carries the const IID through an opaque mutable token.
-    return (int)(EngineStub10(this, (void*)Arg1, const_cast<char*>(Iid), Out));
-}
-
-int DACOM_API FDeformable::CreateInstance(InstanceIndex Arg1, ArchetypeIndex Arg2)
-{
-    return (int)(EngineCallbackTrampoline(this, (void*)Arg1, (void*)Arg2));
-}
-
-int DACOM_API FDeformable::DestroyInstance(InstanceIndex Arg1)
-{
-    return (int)(BoneRuntimeRet8(this, (void*)Arg1));
-}
-
-int DACOM_API FDeformable::UpdateInstance(InstanceIndex Arg1, void* Arg2)
-{
-    BoneRuntimeRetC(this, (void*)Arg1, Arg2);
     return 0;
 }
 
-int DACOM_API FDeformable::QueryInstance(InstanceIndex Arg1, const char* Iid, void** Out)
+// Slot 10.
+int DACOM_API FDeformable::UpdateInstance(InstanceIndex /*Arg1*/, void* /*Arg2*/)
 {
-    // The callback ABI carries the const IID through an opaque mutable token.
-    return (int)(EngineStub10(this, (void*)Arg1, const_cast<char*>(Iid), Out));
+    return 0;
 }
 
-int DACOM_API FDeformable::Notify(void* Arg1)
+// Slot 11.
+int DACOM_API FDeformable::QueryInstance(InstanceIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
-    return (int)(BoneRuntimeRet8(this, Arg1));
+    return GR_GENERIC;
+}
+
+// Slot 12.
+int DACOM_API FDeformable::Notify(void* /*Arg1*/)
+{
+    return 0;
 }
 
 // --- factory ---
@@ -1373,11 +1328,10 @@ unsigned long DACOM_API FDeformableFactory::Release()
 
 GENRESULT DACOM_API FDeformableComponentFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
-    FDeformableFactory* This = this;
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
-    // No test of This, Desc, Out or either name.
+    // No test of this, Desc, Out or either name.
     FAggDesc18* Extended = reinterpret_cast<FAggDesc18*>(Desc);
-    if (Extended->Size != sizeof(FAggDesc18) || std::strcmp(Extended->NameAt4, This->Name) != 0)
+    if (Extended->Size != sizeof(FAggDesc18) || std::strcmp(Extended->NameAt4, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

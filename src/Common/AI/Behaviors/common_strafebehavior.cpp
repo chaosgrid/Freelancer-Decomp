@@ -466,7 +466,7 @@ void StrafeBehavior::SelectStrafePoint(int Mode, IObjInspect const* Target)
                 Transform const& SelfXform = SelfExternal->get_transform();
                 Vector const Column2 = MatrixColumn2(SelfXform.Rotation);
                 Vector Backward{ 0.0f, 0.0f, 0.0f };
-                VecNegate3(&Column2, &Backward);
+                Backward = -Column2;
 
                 // Summed in double against 0.2 (DAT_0639fa50); only strictly greater aims at
                 // the subtarget.

@@ -1045,10 +1045,11 @@ int FRenderManager::SetParentFromDesc(FAggDesc18* Desc)
     return GR_OK;
 }
 
-GENRESULT DACOM_API RenderManagerFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out)
+// FUN_06c34b90 (factory table 06c367e8 slot 3).
+GENRESULT DACOM_API CRenderManagerFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
     FAggDesc18* Extended = reinterpret_cast<FAggDesc18*>(Desc);
-    if (Extended->Size != 0x18 || std::strcmp(Extended->Name, This->Name) != 0)
+    if (Extended->Size != 0x18 || std::strcmp(Extended->Name, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

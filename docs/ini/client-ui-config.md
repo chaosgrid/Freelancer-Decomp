@@ -263,7 +263,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `SunEffect` | 0x5ca | `min(1, v * 1.33333)` scales the detail of every star's sun body ([perf_options.cpp:134](../../src/freelancer/Client/Core/perf_options.cpp#L134)) |
 | `Asteroids` | 0x57c | Global asteroid-field detail (`CliAsteroidApplyGlobalDetail`, [cli_asteroid.cpp](../../src/freelancer/Client/Space/Environment/cli_asteroid.cpp)) |
 | `space_dust_detail` | 0x57a | Stored unchanged (default `1.0`) as the space-dust detail |
-| `star_sphere` | 0x57b | Star-sphere detail (`StarSphereApplyDetail`, [star_sys.cpp](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L722)) |
+| `star_sphere` | 0x57b | Star-sphere detail (`StarSphereApplyDetail`, [star_sys.cpp](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L723)) |
 | `AtmosphereMaterialConfig` | 0x5c9 | Material-library global record 1 is enabled when `v > 0.999` |
 | `HUDAnimConfig` | 0x65e | Material-library global record 4 is enabled when `v > 0.999` |
 | `level_of_detail` | 0x5d5 | `v < 0.75` selects the "low" mode; the LOD scale is `v * 2/3 + 0.5` (low) or `(v - 0.75) * 4 + 1` ([perf_options.cpp:254](../../src/freelancer/Client/Core/perf_options.cpp#L254)) |

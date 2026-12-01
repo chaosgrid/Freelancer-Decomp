@@ -238,13 +238,13 @@ public:
     }
 };
 
-// LAB_06c2db50 (factory vtable PTR_LAB_06c36414 slot 3). Only a 0x10 AGGDESC whose
-// name matches the factory's (else *Out = 0, -3); calloc failure -> *Out = 0, -4. FUN_06c2d720
-// then requires AGGDESC +8 and +0xC to be set, otherwise the object is freed, *Out = 0, -2.
-GENRESULT DACOM_API VMeshPluginFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out)
+// LAB_06c2db50 (factory table 06c36414 slot 3). Only a 0x10 AGGDESC whose name matches the
+// factory's (else *Out = 0, -3); calloc failure -> *Out = 0, -4. FUN_06c2d720 then requires
+// AGGDESC +8 and +0xC to be set, otherwise the object is freed, *Out = 0, -2.
+GENRESULT DACOM_API CVMeshPluginFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
     FRenderPluginDesc* Extended = reinterpret_cast<FRenderPluginDesc*>(Desc);
-    if (Extended->Size != 0x10 || std::strcmp(Extended->Name, This->Name) != 0)
+    if (Extended->Size != 0x10 || std::strcmp(Extended->Name, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

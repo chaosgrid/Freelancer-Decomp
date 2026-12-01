@@ -11,7 +11,7 @@ Archetype files (ships, solars, asteroids, equipment, explosions) are read by Co
 * A `[LOD]` section is not read by Common: the loader hands it to the companion of the last record that was inserted successfully ([common_archetypeloader.cpp:428](../../src/Common/Archetypes/common_archetypeloader.cpp#L428)), so it must follow the record it belongs to.
 * Records marked "inherit" copy the donor's companion fields too, so a key given in the donor is inherited ([archetypes-and-equipment.md](archetypes-and-equipment.md)).
 
-The companion class is chosen by the section kind ([FCliObjFactory::Create, client_cliobj.cpp:3654](../../src/freelancer/Client/Common/client_cliobj.cpp#L3654)):
+The companion class is chosen by the section kind ([FCliObjFactory::Create, client_cliobj.cpp:3647](../../src/freelancer/Client/Common/client_cliobj.cpp#L3647)):
 
 | Section | Companion | Extra keys |
 |---|---|---|
@@ -112,40 +112,40 @@ MinSpecLOD = 1
 
 ## 6. `[Engine]`
 
-[FCliEngine::ReadUnknown, L3249](../../src/freelancer/Client/Common/client_cliobj.cpp#L3249). All `*_sound` values are sound nicknames and all `*_effect` values are `[Effect]` nicknames. The three `*_range` keys take two integers `low, high`; if `low` is greater than `high` the reader logs "<key> out of order!" and sets `high` to `low`.
+[FCliEngine::ReadUnknown, L3242](../../src/freelancer/Client/Common/client_cliobj.cpp#L3242). All `*_sound` values are sound nicknames and all `*_effect` values are `[Effect]` nicknames. The three `*_range` keys take two integers `low, high`; if `low` is greater than `high` the reader logs "<key> out of order!" and sets `high` to `low`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `flame_effect` | id (`str[0]`) | empty | Engine flame effect. | [L3254](../../src/freelancer/Client/Common/client_cliobj.cpp#L3254) |
-| `trail_effect` | id (`str[0]`) | empty | Engine trail for non-player ships. | [L3260](../../src/freelancer/Client/Common/client_cliobj.cpp#L3260) |
-| `trail_effect_player` | id (`str[0]`) | empty | Trail for the player's ship. | [L3266](../../src/freelancer/Client/Common/client_cliobj.cpp#L3266) |
-| `cruise_disrupt_effect` | id (`str[0]`) | empty | Effect when cruise is disrupted. | [L3272](../../src/freelancer/Client/Common/client_cliobj.cpp#L3272) |
-| `inside_sound_cone` | int | 0 | Inner cone angle of the engine sound (degrees). | [L3278](../../src/freelancer/Client/Common/client_cliobj.cpp#L3278) |
-| `outside_sound_cone` | int | 360 | Outer cone angle. | [L3284](../../src/freelancer/Client/Common/client_cliobj.cpp#L3284) |
-| `outside_cone_attenuation` | float | 0 | Attenuation outside the outer cone. | [L3290](../../src/freelancer/Client/Common/client_cliobj.cpp#L3290) |
-| `rumble_sound` | id (`str`) | empty | Rumble loop. | [L3296](../../src/freelancer/Client/Common/client_cliobj.cpp#L3296) |
-| `rumble_pitch_range` | int x2 | `0, 0` | Pitch range of the rumble. | [L3302](../../src/freelancer/Client/Common/client_cliobj.cpp#L3302) |
-| `rumble_atten_range` | int x2 | `0, 0` | Attenuation range of the rumble. | [L3308](../../src/freelancer/Client/Common/client_cliobj.cpp#L3308) |
-| `character_start_sound` | id (`str`) | empty | Engine start sound. | [L3314](../../src/freelancer/Client/Common/client_cliobj.cpp#L3314) |
-| `character_loop_sound` | id (`str`) | empty | Engine running loop. | [L3320](../../src/freelancer/Client/Common/client_cliobj.cpp#L3320) |
-| `character_pitch_range` | int x2 | `0, 0` | Pitch range of the loop. | [L3326](../../src/freelancer/Client/Common/client_cliobj.cpp#L3326) |
-| `cruise_start_sound` | id (`str`) | empty | Cruise engine start. | [L3333](../../src/freelancer/Client/Common/client_cliobj.cpp#L3333) |
-| `cruise_loop_sound` | id (`str`) | empty | Cruise loop. | [L3339](../../src/freelancer/Client/Common/client_cliobj.cpp#L3339) |
-| `cruise_stop_sound` | id (`str`) | empty | Cruise stop. | [L3345](../../src/freelancer/Client/Common/client_cliobj.cpp#L3345) |
-| `cruise_disrupt_sound` | id (`str`) | empty | Cruise disruption. | [L3351](../../src/freelancer/Client/Common/client_cliobj.cpp#L3351) |
-| `cruise_backfire_sound` | id (`str`) | empty | Engine backfire. | [L3357](../../src/freelancer/Client/Common/client_cliobj.cpp#L3357) |
-| `engine_kill_sound` | id (`str`) | empty | Engine shut-off. | [L3363](../../src/freelancer/Client/Common/client_cliobj.cpp#L3363) |
+| `flame_effect` | id (`str[0]`) | empty | Engine flame effect. | [L3247](../../src/freelancer/Client/Common/client_cliobj.cpp#L3247) |
+| `trail_effect` | id (`str[0]`) | empty | Engine trail for non-player ships. | [L3253](../../src/freelancer/Client/Common/client_cliobj.cpp#L3253) |
+| `trail_effect_player` | id (`str[0]`) | empty | Trail for the player's ship. | [L3259](../../src/freelancer/Client/Common/client_cliobj.cpp#L3259) |
+| `cruise_disrupt_effect` | id (`str[0]`) | empty | Effect when cruise is disrupted. | [L3265](../../src/freelancer/Client/Common/client_cliobj.cpp#L3265) |
+| `inside_sound_cone` | int | 0 | Inner cone angle of the engine sound (degrees). | [L3271](../../src/freelancer/Client/Common/client_cliobj.cpp#L3271) |
+| `outside_sound_cone` | int | 360 | Outer cone angle. | [L3277](../../src/freelancer/Client/Common/client_cliobj.cpp#L3277) |
+| `outside_cone_attenuation` | float | 0 | Attenuation outside the outer cone. | [L3283](../../src/freelancer/Client/Common/client_cliobj.cpp#L3283) |
+| `rumble_sound` | id (`str`) | empty | Rumble loop. | [L3289](../../src/freelancer/Client/Common/client_cliobj.cpp#L3289) |
+| `rumble_pitch_range` | int x2 | `0, 0` | Pitch range of the rumble. | [L3295](../../src/freelancer/Client/Common/client_cliobj.cpp#L3295) |
+| `rumble_atten_range` | int x2 | `0, 0` | Attenuation range of the rumble. | [L3301](../../src/freelancer/Client/Common/client_cliobj.cpp#L3301) |
+| `character_start_sound` | id (`str`) | empty | Engine start sound. | [L3307](../../src/freelancer/Client/Common/client_cliobj.cpp#L3307) |
+| `character_loop_sound` | id (`str`) | empty | Engine running loop. | [L3313](../../src/freelancer/Client/Common/client_cliobj.cpp#L3313) |
+| `character_pitch_range` | int x2 | `0, 0` | Pitch range of the loop. | [L3319](../../src/freelancer/Client/Common/client_cliobj.cpp#L3319) |
+| `cruise_start_sound` | id (`str`) | empty | Cruise engine start. | [L3326](../../src/freelancer/Client/Common/client_cliobj.cpp#L3326) |
+| `cruise_loop_sound` | id (`str`) | empty | Cruise loop. | [L3332](../../src/freelancer/Client/Common/client_cliobj.cpp#L3332) |
+| `cruise_stop_sound` | id (`str`) | empty | Cruise stop. | [L3338](../../src/freelancer/Client/Common/client_cliobj.cpp#L3338) |
+| `cruise_disrupt_sound` | id (`str`) | empty | Cruise disruption. | [L3344](../../src/freelancer/Client/Common/client_cliobj.cpp#L3344) |
+| `cruise_backfire_sound` | id (`str`) | empty | Engine backfire. | [L3350](../../src/freelancer/Client/Common/client_cliobj.cpp#L3350) |
+| `engine_kill_sound` | id (`str`) | empty | Engine shut-off. | [L3356](../../src/freelancer/Client/Common/client_cliobj.cpp#L3356) |
 
 ## 7. `[ShieldGenerator]`
 
-[FCliShieldGenerator::ReadUnknown, L2964](../../src/freelancer/Client/Common/client_cliobj.cpp#L2964).
+[FCliShieldGenerator::ReadUnknown, L2954](../../src/freelancer/Client/Common/client_cliobj.cpp#L2954).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `shield_collapse_particle` | id (`str`) | empty | `[Effect]` nickname played when the shield collapses. | [L2969](../../src/freelancer/Client/Common/client_cliobj.cpp#L2969) |
-| `shield_collapse_sound` | id (`str`) | empty | Sound on collapse. | [L2975](../../src/freelancer/Client/Common/client_cliobj.cpp#L2975) |
-| `shield_rebuilt_sound` | id (`str`) | empty | Sound when the shield is rebuilt. | [L2981](../../src/freelancer/Client/Common/client_cliobj.cpp#L2981) |
-| `shield_hit_effects` | float, then ids (`str[1..]`) | - | Same shape and selection rule as `surface_hit_effects` (section 2): `<threshold>, <effect>, ...`, one record per key, repeatable; played when the shield is hit (the compared value is supplied by the shield-hit code). | [L2988](../../src/freelancer/Client/Common/client_cliobj.cpp#L2988) |
+| `shield_collapse_particle` | id (`str`) | empty | `[Effect]` nickname played when the shield collapses. | [L2959](../../src/freelancer/Client/Common/client_cliobj.cpp#L2959) |
+| `shield_collapse_sound` | id (`str`) | empty | Sound on collapse. | [L2965](../../src/freelancer/Client/Common/client_cliobj.cpp#L2965) |
+| `shield_rebuilt_sound` | id (`str`) | empty | Sound when the shield is rebuilt. | [L2971](../../src/freelancer/Client/Common/client_cliobj.cpp#L2971) |
+| `shield_hit_effects` | float, then ids (`str[1..]`) | - | Same shape and selection rule as `surface_hit_effects` (section 2): `<threshold>, <effect>, ...`, one record per key, repeatable; played when the shield is hit (the compared value is supplied by the shield-hit code). | [L2978](../../src/freelancer/Client/Common/client_cliobj.cpp#L2978) |
 
 ## 8. `[Thruster]`
 
@@ -158,32 +158,32 @@ MinSpecLOD = 1
 
 ## 9. `[Gun]`, `[MineDropper]`, `[CounterMeasureDropper]` (launchers)
 
-[FCliLauncher::ReadUnknown, L3082](../../src/freelancer/Client/Common/client_cliobj.cpp#L3082); `[Gun]` adds `turret_sound` ([FCliGun::ReadUnknown, L3176](../../src/freelancer/Client/Common/client_cliobj.cpp#L3176)). Loading a launcher also loads the companion of the equipment named by its `projectile_archetype`.
+[FCliLauncher::ReadUnknown, L3075](../../src/freelancer/Client/Common/client_cliobj.cpp#L3075); `[Gun]` adds `turret_sound` ([FCliGun::ReadUnknown, L3169](../../src/freelancer/Client/Common/client_cliobj.cpp#L3169)). Loading a launcher also loads the companion of the equipment named by its `projectile_archetype`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `flash_radius` | float | 4.0 | Radius of the muzzle-flash light. | [L3087](../../src/freelancer/Client/Common/client_cliobj.cpp#L3087) |
-| `light_anim` | str (whole value), max 31 chars | empty | Name of a light animation from `fx\lightanim.ini` ([client-world-fx-effects.md](client-world-fx-effects.md#2-light-animations-fxlightanimini)). | [L3093](../../src/freelancer/Client/Common/client_cliobj.cpp#L3093) |
-| `flash_particle_name` | id (`str`) | empty | `[Effect]` nickname of the muzzle flash. | [L3099](../../src/freelancer/Client/Common/client_cliobj.cpp#L3099) |
-| `dry_fire_sound` | id (`str`) | empty | Sound when firing with no energy/ammunition. | [L3105](../../src/freelancer/Client/Common/client_cliobj.cpp#L3105) |
-| `turret_sound` (`[Gun]` only) | id (`str`) | empty | Turret rotation sound. | [L3181](../../src/freelancer/Client/Common/client_cliobj.cpp#L3181) |
+| `flash_radius` | float | 4.0 | Radius of the muzzle-flash light. | [L3080](../../src/freelancer/Client/Common/client_cliobj.cpp#L3080) |
+| `light_anim` | str (whole value), max 31 chars | empty | Name of a light animation from `fx\lightanim.ini` ([client-world-fx-effects.md](client-world-fx-effects.md#2-light-animations-fxlightanimini)). | [L3086](../../src/freelancer/Client/Common/client_cliobj.cpp#L3086) |
+| `flash_particle_name` | id (`str`) | empty | `[Effect]` nickname of the muzzle flash. | [L3092](../../src/freelancer/Client/Common/client_cliobj.cpp#L3092) |
+| `dry_fire_sound` | id (`str`) | empty | Sound when firing with no energy/ammunition. | [L3098](../../src/freelancer/Client/Common/client_cliobj.cpp#L3098) |
+| `turret_sound` (`[Gun]` only) | id (`str`) | empty | Turret rotation sound. | [L3174](../../src/freelancer/Client/Common/client_cliobj.cpp#L3174) |
 
 ## 10. `[Light]`
 
-[FCliEQLight::ReadUnknown, L2438](../../src/freelancer/Client/Common/client_cliobj.cpp#L2438). Colours are 0..255 floats divided by 255.
+[FCliEQLight::ReadUnknown, L2424](../../src/freelancer/Client/Common/client_cliobj.cpp#L2424). Colours are 0..255 floats divided by 255.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `color` | float x3 | `0, 0, 0` | Bulb colour. While `glow_color` is still all zero, `color` also sets it. | [L2446](../../src/freelancer/Client/Common/client_cliobj.cpp#L2446) |
-| `glow_color` | float x3 | `0, 0, 0` | Glow colour. | [L2465](../../src/freelancer/Client/Common/client_cliobj.cpp#L2465) |
-| `min_color` | float x3 | `0, 0, 0` | Colour at the dimmest point of a blink. | [L2476](../../src/freelancer/Client/Common/client_cliobj.cpp#L2476) |
-| `avg_delay` | float | 0 | Average delay between blinks. | [L2487](../../src/freelancer/Client/Common/client_cliobj.cpp#L2487) |
-| `intensity` | float | 0 | Light intensity. | [L2493](../../src/freelancer/Client/Common/client_cliobj.cpp#L2493) |
-| `bulb_size` | float | 1.0 | Size of the bulb sprite. | [L2499](../../src/freelancer/Client/Common/client_cliobj.cpp#L2499) |
-| `glow_size` | float | 1.0 | Size of the glow sprite. | [L2505](../../src/freelancer/Client/Common/client_cliobj.cpp#L2505) |
-| `blink_duration` | float | 0.3 | Duration of a blink. | [L2511](../../src/freelancer/Client/Common/client_cliobj.cpp#L2511) |
-| `flare_cone` | float x2 (degrees) | cosines `-1, -1` | Two cone angles; the cosine of value 1 and of value 0 are stored. | [L2517](../../src/freelancer/Client/Common/client_cliobj.cpp#L2517) |
-| `lightsource_cone` | float | 180 | Cone angle of the light source (degrees, stored unchanged). | [L2530](../../src/freelancer/Client/Common/client_cliobj.cpp#L2530) |
+| `color` | float x3 | `0, 0, 0` | Bulb colour. While `glow_color` is still all zero, `color` also sets it. | [L2432](../../src/freelancer/Client/Common/client_cliobj.cpp#L2432) |
+| `glow_color` | float x3 | `0, 0, 0` | Glow colour. | [L2451](../../src/freelancer/Client/Common/client_cliobj.cpp#L2451) |
+| `min_color` | float x3 | `0, 0, 0` | Colour at the dimmest point of a blink. | [L2462](../../src/freelancer/Client/Common/client_cliobj.cpp#L2462) |
+| `avg_delay` | float | 0 | Average delay between blinks. | [L2473](../../src/freelancer/Client/Common/client_cliobj.cpp#L2473) |
+| `intensity` | float | 0 | Light intensity. | [L2479](../../src/freelancer/Client/Common/client_cliobj.cpp#L2479) |
+| `bulb_size` | float | 1.0 | Size of the bulb sprite. | [L2485](../../src/freelancer/Client/Common/client_cliobj.cpp#L2485) |
+| `glow_size` | float | 1.0 | Size of the glow sprite. | [L2491](../../src/freelancer/Client/Common/client_cliobj.cpp#L2491) |
+| `blink_duration` | float | 0.3 | Duration of a blink. | [L2497](../../src/freelancer/Client/Common/client_cliobj.cpp#L2497) |
+| `flare_cone` | float x2 (degrees) | cosines `-1, -1` | Two cone angles; the cosine of value 1 and of value 0 are stored. | [L2503](../../src/freelancer/Client/Common/client_cliobj.cpp#L2503) |
+| `lightsource_cone` | float | 180 | Cone angle of the light source (degrees, stored unchanged). | [L2516](../../src/freelancer/Client/Common/client_cliobj.cpp#L2516) |
 
 ## 11. `[Tractor]`
 
@@ -206,52 +206,52 @@ MinSpecLOD = 1
 
 ## 13. `[InternalFX]`
 
-[FCliInternalFx::ReadUnknown, L2624](../../src/freelancer/Client/Common/client_cliobj.cpp#L2624). Unlike `[Engine]`, the cone values are floats.
+[FCliInternalFx::ReadUnknown, L2610](../../src/freelancer/Client/Common/client_cliobj.cpp#L2610). Unlike `[Engine]`, the cone values are floats.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `use_sound` | id (`str`) | empty | Sound played when the equipment is used. | [L2629](../../src/freelancer/Client/Common/client_cliobj.cpp#L2629) |
-| `inside_sound_cone` | float | 360 | Inner cone angle. | [L2635](../../src/freelancer/Client/Common/client_cliobj.cpp#L2635) |
-| `outside_sound_cone` | float | 360 | Outer cone angle. | [L2641](../../src/freelancer/Client/Common/client_cliobj.cpp#L2641) |
-| `outside_cone_attenuation` | float | 0 | Attenuation outside the outer cone. | [L2647](../../src/freelancer/Client/Common/client_cliobj.cpp#L2647) |
+| `use_sound` | id (`str`) | empty | Sound played when the equipment is used. | [L2615](../../src/freelancer/Client/Common/client_cliobj.cpp#L2615) |
+| `inside_sound_cone` | float | 360 | Inner cone angle. | [L2621](../../src/freelancer/Client/Common/client_cliobj.cpp#L2621) |
+| `outside_sound_cone` | float | 360 | Outer cone angle. | [L2627](../../src/freelancer/Client/Common/client_cliobj.cpp#L2627) |
+| `outside_cone_attenuation` | float | 0 | Attenuation outside the outer cone. | [L2633](../../src/freelancer/Client/Common/client_cliobj.cpp#L2633) |
 
 ## 14. `[RepairDroid]`
 
-[FCliRepairDroid::ReadUnknown, L2901](../../src/freelancer/Client/Common/client_cliobj.cpp#L2901).
+[FCliRepairDroid::ReadUnknown, L2887](../../src/freelancer/Client/Common/client_cliobj.cpp#L2887).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `active_effect` | id (`str`) | empty | `[Effect]` nickname played while repairing. | [L2906](../../src/freelancer/Client/Common/client_cliobj.cpp#L2906) |
+| `active_effect` | id (`str`) | empty | `[Effect]` nickname played while repairing. | [L2892](../../src/freelancer/Client/Common/client_cliobj.cpp#L2892) |
 
 ## 15. `[TradeLane]`
 
-[FCliTradeLane::ReadUnknown, L3468](../../src/freelancer/Client/Common/client_cliobj.cpp#L3468): sixteen id keys (table at L3463) and seven float keys (table at L3497). All `tl_*` values are stored as hashed nicknames (effects or sounds) and looked up when a lane is used.
+[FCliTradeLane::ReadUnknown, L3461](../../src/freelancer/Client/Common/client_cliobj.cpp#L3461): sixteen id keys (table at L3463) and seven float keys (table at L3497). All `tl_*` values are stored as hashed nicknames (effects or sounds) and looked up when a lane is used.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `tl_player_enter`, `tl_player_travel`, `tl_player_splash`, `tl_player_exit`, `tl_player_disrupt` | id (`str`) | empty | Effects (or sounds) for the player in a lane: enter, travel, splash, exit, disrupt. | [L3479](../../src/freelancer/Client/Common/client_cliobj.cpp#L3479) |
-| `tl_ship_enter`, `tl_ship_travel`, `tl_ship_splash`, `tl_ship_exit`, `tl_ship_disrupt` | id (`str`) | empty | The same for other ships. | [L3484](../../src/freelancer/Client/Common/client_cliobj.cpp#L3484) |
-| `tl_ring_active`, `tl_ring_shield`, `tl_ring_tube` | id (`str`) | empty | Effects of the lane ring (active, shield, tube). | [L3489](../../src/freelancer/Client/Common/client_cliobj.cpp#L3489) |
-| `tl_ring_active_start`, `tl_ring_active_loop`, `tl_ring_active_end` | id (`str`) | empty | Ring activation start, loop and end (effect or sound nicknames; the loader does not distinguish them). | [L3492](../../src/freelancer/Client/Common/client_cliobj.cpp#L3492) |
-| `secs_before_enter` | float | 1.0 | Delay before the enter effect. | [L3513](../../src/freelancer/Client/Common/client_cliobj.cpp#L3513) |
-| `secs_before_exit` | float | 1.0 | Delay before the exit effect. | [L3514](../../src/freelancer/Client/Common/client_cliobj.cpp#L3514) |
-| `secs_before_splash` | float | 1.0 | Delay before the splash effect. | [L3515](../../src/freelancer/Client/Common/client_cliobj.cpp#L3515) |
-| `activation_start` | float | 600 | Activation parameter (start). | [L3516](../../src/freelancer/Client/Common/client_cliobj.cpp#L3516) |
-| `activation_end` | float | 300 | Activation parameter (end). | [L3517](../../src/freelancer/Client/Common/client_cliobj.cpp#L3517) |
-| `spin_max` | float | 50 | Maximum spin of the ring. | [L3518](../../src/freelancer/Client/Common/client_cliobj.cpp#L3518) |
-| `spin_accel` | float | 25 | Spin acceleration of the ring. | [L3519](../../src/freelancer/Client/Common/client_cliobj.cpp#L3519) |
+| `tl_player_enter`, `tl_player_travel`, `tl_player_splash`, `tl_player_exit`, `tl_player_disrupt` | id (`str`) | empty | Effects (or sounds) for the player in a lane: enter, travel, splash, exit, disrupt. | [L3472](../../src/freelancer/Client/Common/client_cliobj.cpp#L3472) |
+| `tl_ship_enter`, `tl_ship_travel`, `tl_ship_splash`, `tl_ship_exit`, `tl_ship_disrupt` | id (`str`) | empty | The same for other ships. | [L3477](../../src/freelancer/Client/Common/client_cliobj.cpp#L3477) |
+| `tl_ring_active`, `tl_ring_shield`, `tl_ring_tube` | id (`str`) | empty | Effects of the lane ring (active, shield, tube). | [L3482](../../src/freelancer/Client/Common/client_cliobj.cpp#L3482) |
+| `tl_ring_active_start`, `tl_ring_active_loop`, `tl_ring_active_end` | id (`str`) | empty | Ring activation start, loop and end (effect or sound nicknames; the loader does not distinguish them). | [L3485](../../src/freelancer/Client/Common/client_cliobj.cpp#L3485) |
+| `secs_before_enter` | float | 1.0 | Delay before the enter effect. | [L3506](../../src/freelancer/Client/Common/client_cliobj.cpp#L3506) |
+| `secs_before_exit` | float | 1.0 | Delay before the exit effect. | [L3507](../../src/freelancer/Client/Common/client_cliobj.cpp#L3507) |
+| `secs_before_splash` | float | 1.0 | Delay before the splash effect. | [L3508](../../src/freelancer/Client/Common/client_cliobj.cpp#L3508) |
+| `activation_start` | float | 600 | Activation parameter (start). | [L3509](../../src/freelancer/Client/Common/client_cliobj.cpp#L3509) |
+| `activation_end` | float | 300 | Activation parameter (end). | [L3510](../../src/freelancer/Client/Common/client_cliobj.cpp#L3510) |
+| `spin_max` | float | 50 | Maximum spin of the ring. | [L3511](../../src/freelancer/Client/Common/client_cliobj.cpp#L3511) |
+| `spin_accel` | float | 25 | Spin acceleration of the ring. | [L3512](../../src/freelancer/Client/Common/client_cliobj.cpp#L3512) |
 
 ## 16. `[Munition]`, `[Mine]`, `[CounterMeasure]`
 
-`[Mine]` and `[CounterMeasure]` use `FCliProj` ([L2100](../../src/freelancer/Client/Common/client_cliobj.cpp#L2100)) and accept the first three keys; `[Munition]` (`FCliMunition`, [L2689](../../src/freelancer/Client/Common/client_cliobj.cpp#L2689)) accepts all five.
+`[Mine]` and `[CounterMeasure]` use `FCliProj` ([L2100](../../src/freelancer/Client/Common/client_cliobj.cpp#L2100)) and accept the first three keys; `[Munition]` (`FCliMunition`, [L2675](../../src/freelancer/Client/Common/client_cliobj.cpp#L2675)) accepts all five.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `const_effect_delay` | float | 0 | Delay before the constant (trail) effect starts. | [L2113](../../src/freelancer/Client/Common/client_cliobj.cpp#L2113) |
 | `const_effect` | id (`str`) | empty | `[Effect]` nickname of the effect that accompanies the projectile. | [L2119](../../src/freelancer/Client/Common/client_cliobj.cpp#L2119) |
 | `one_shot_sound` | id (`str`) | empty | Sound played once when the projectile is launched. | [L2125](../../src/freelancer/Client/Common/client_cliobj.cpp#L2125) |
-| `munition_hit_effect` (munition only) | id (`str`) | - | `[Effect]` nickname played on impact; repeatable, all are kept and one is chosen at random. | [L2712](../../src/freelancer/Client/Common/client_cliobj.cpp#L2712) |
-| `HP_trail_parent` (munition only) | cstr | empty | Hardpoint of the launcher that the trail follows. | [L2718](../../src/freelancer/Client/Common/client_cliobj.cpp#L2718) |
+| `munition_hit_effect` (munition only) | id (`str`) | - | `[Effect]` nickname played on impact; repeatable, all are kept and one is chosen at random. | [L2698](../../src/freelancer/Client/Common/client_cliobj.cpp#L2698) |
+| `HP_trail_parent` (munition only) | cstr | empty | Hardpoint of the launcher that the trail follows. | [L2704](../../src/freelancer/Client/Common/client_cliobj.cpp#L2704) |
 
 Example (synthetic):
 

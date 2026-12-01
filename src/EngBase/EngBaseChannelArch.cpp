@@ -598,12 +598,11 @@ GENRESULT DACOM_API FChannelArchetypeObject::SamplePair(float Time, const unsign
     return GR_OK;
 }
 
-// LAB_0661e800. No null checks of This / Desc / Out.
-GENRESULT DACOM_API ChannelArchetypeFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc,
-                                                         void** Out)
+// LAB_0661e800. No null checks of Desc / Out.
+GENRESULT DACOM_API FChannelArchetypeFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
     if (Desc->size != G_AggDescSizeChannelArchetype ||
-        std::strcmp(Desc->interface_name, This->Name) != 0)
+        std::strcmp(Desc->interface_name, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -644,11 +643,11 @@ GENRESULT DACOM_API FChannelArchetypeObject::QueryInterface(const char* Iid, voi
     return GR_OK;
 }
 
-// LAB_0661e990: count at +0x1C. No null check.
-unsigned long DACOM_API ChannelArchetypeAddRef(FChannelArchetypeObject* This)
+// LAB_0661e990: count at +0x1C.
+unsigned long DACOM_API FChannelArchetypeObject::AddRef()
 {
-    This->RefCount += 1;
-    return This->RefCount;
+    RefCount += 1;
+    return RefCount;
 }
 
 // FUN_0661e9a0: at zero the count is reset to 1 before teardown. No null check.
@@ -664,9 +663,4 @@ unsigned long DACOM_API FChannelArchetypeObject::Release()
         return 0;
     }
     return RefCount;
-}
-
-unsigned long DACOM_API FChannelArchetypeObject::AddRef()
-{
-    return ChannelArchetypeAddRef(this);
 }

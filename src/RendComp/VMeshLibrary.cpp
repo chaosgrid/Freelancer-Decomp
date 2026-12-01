@@ -412,7 +412,6 @@ void DACOM_API FVMeshLibrary::Unload(void* Handle)
     delete List;
 }
 
-// LAB_06c2ed50 (factory vtable slot 3).
 struct FVMeshAggDesc
 {
     unsigned long Size;
@@ -422,10 +421,11 @@ struct FVMeshAggDesc
     const char* Extra;
 };
 
-GENRESULT DACOM_API VMeshLibraryFactoryCreate(FDacomFactory* This, AGGDESC* Desc, void** Out)
+// LAB_06c2ed50 (factory table 06c364ac slot 3).
+GENRESULT DACOM_API CVMeshLibraryFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
     FVMeshAggDesc* Extended = reinterpret_cast<FVMeshAggDesc*>(Desc);
-    if (Extended->Size != 0x14 || std::strcmp(Extended->Name, This->Name) != 0)
+    if (Extended->Size != 0x14 || std::strcmp(Extended->Name, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

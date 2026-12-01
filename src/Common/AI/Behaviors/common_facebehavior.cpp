@@ -375,7 +375,7 @@ int FaceBehavior::Update()
             Vector const Col2 = MatrixColumn2(
                 Sys->SelfTarget.Iface->get_transform().Rotation);
             Vector NegCol2;
-            VecNegate3(&Col2, &NegCol2);
+            NegCol2 = -Col2;
 
             // |FaceAxis|^2, not a dot product against the negated column (the x87 operands
             // all come from the same vector). Kept on the x87 stack, hence double.
@@ -440,7 +440,7 @@ int FaceBehavior::Update()
         Vector const Col2 = MatrixColumn2(
             Sys->SelfTarget.Iface->get_transform().Rotation);
         Vector NegCol2;
-        VecNegate3(&Col2, &NegCol2);
+        NegCol2 = -Col2;
         Face.SetDirection(NegCol2);   // FaceIdea tag 3
         break;
     }

@@ -38,24 +38,12 @@
 
 namespace
 {
-
-
-    void CallKillSlot(FParticleEffect* This)
-    {
-        This->Kill();
-    }
-
     // DAT_00674f50, filled by FUN_005b73e0 on first use at each site.
     I3DMathEngine* ParticleMath()
     {
         if (G_EffectMathEngine == nullptr)
             G_EffectMathEngine = Acquire3DMathEngine();
         return G_EffectMathEngine;
-    }
-
-    FEffectBase* AsEffectBase(FParticleEffect* This)
-    {
-        return This;
     }
 
     // IFxEffect slots take their float argument as the raw dword.
@@ -75,15 +63,13 @@ namespace
 
 unsigned char FJumpParticleEffect::UpdateVisibility(float /*Dt*/, FSpaceCamera* /*Cam*/)
 {
-    FJumpParticleEffect* const Self = this;
     // LAB_005033e0: +0x7c |= 1, and that bit is the result. Neither argument is read.
-    Self->ParticleFlags = static_cast<unsigned char>(Self->ParticleFlags | kParticleFlagVisible);
-    return static_cast<unsigned char>(Self->ParticleFlags & kParticleFlagVisible);
+    ParticleFlags = static_cast<unsigned char>(ParticleFlags | kParticleFlagVisible);
+    return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 }
 
 unsigned char FParticleTunnel::UpdateVisibility(float /*Dt*/, FSpaceCamera* Cam)
 {
-    FParticleTunnel* const Self = this;
     // FUN_005134c0: bit 0 of +0x7c = Cam is the first-person, third-person or turret camera
     // (tested in that order); that bit is the result. Dt is not read.
     unsigned char bCockpitView = 0;
@@ -92,28 +78,27 @@ unsigned char FParticleTunnel::UpdateVisibility(float /*Dt*/, FSpaceCamera* Cam)
     {
         bCockpitView = 1;
     }
-    Self->ParticleFlags = static_cast<unsigned char>(((Self->ParticleFlags ^ bCockpitView) & 1u) ^
-                                               Self->ParticleFlags);
-    return static_cast<unsigned char>(Self->ParticleFlags & kParticleFlagVisible);
+    ParticleFlags = static_cast<unsigned char>(((ParticleFlags ^ bCockpitView) & 1u) ^
+                                               ParticleFlags);
+    return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 }
 
 unsigned char FParticleTunnel::TickDraw(float Dt, FSpaceCamera* Cam)
 {
-    FParticleTunnel* const Self = this;
     // LAB_00513510: the world orientation with the camera's position becomes the local
     // transform; then the particle's own tick, whose answer is returned.
     Transform World;
-    reinterpret_cast<FEffectBase const*>(Self)->GetWorldTransform(&World);
+    GetWorldTransform(&World);
     const Vector* const CamPos = AsCamera(Cam)->GetPosition();
     Transform Local;
     Local.Rotation = World.Rotation;
     Local.Translation.x = CamPos->x;
     Local.Translation.y = CamPos->y;
     Local.Translation.z = CamPos->z;
-    Self->LocalXform = Local;
+    LocalXform = Local;
 // FUN_004f8a20 — vtable[+0x18]: run-time countdown / ale-finished test (dead on either), then
 // FUN_004f8360 and, with an IFxEffect, SetLod(+0x80), transform, update and tick by Dt.
-    return Self->FParticleEffect::TickDraw(Dt, Cam);
+    return FParticleEffect::TickDraw(Dt, Cam);
 }
 
 FParticleEffect::FParticleEffect(unsigned TypeId) : FEffectBase(TypeId)
@@ -124,11 +109,6 @@ FParticleEffect::FParticleEffect(unsigned TypeId) : FEffectBase(TypeId)
     std::memset(Pad7D, 0, sizeof(Pad7D));
     RunTime78 = -1.0f;
     Lod = 1.0f;
-}
-
-void ParticleEffectConstruct(FParticleEffect* This, unsigned TypeId)
-{
-    ::new (This) FParticleEffect(TypeId);
 }
 
 FParticleEffectCruise::FParticleEffectCruise() : FParticleEffect(0)
@@ -224,50 +204,49 @@ unsigned char FParticleEffect::CreateAlchemyNodes()
 
 unsigned char FParticleEffect::Start(FEffectArch* EffectArch)
 {
-    FParticleEffect* const This = this;
     // FUN_004f8160. No null test on `this`. Every failure calls the object's own slot +4
     // (dispatched).
-    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
-    This->ParticleFlags = static_cast<unsigned char>(This->ParticleFlags & ~kParticleFlagStarted);
+    EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+    ParticleFlags = static_cast<unsigned char>(ParticleFlags & ~kParticleFlagStarted);
 
     if (EffectArch == nullptr)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x37c,
               "ParticleEffect::start_effect: archetype invalid (null archetype passed "
               "specified)");
-        CallKillSlot(This);
+        Kill();
         return 0;
     }
 
     if (GetGameOption(kGameOptParticles) == 0)
     {
-        CallKillSlot(This);
+        Kill();
         return 0;
     }
     if (DALib::g_Alchemy == nullptr)
     {
-        CallKillSlot(This);
+        Kill();
         return 0;
     }
 
     // Signed: a positive id is kept, zero or negative takes the arch's.
-    if (static_cast<int>(This->EffectTypeId) <= 0)
-        This->EffectTypeId = static_cast<unsigned>(EffectArch->EffectType);
+    if (static_cast<int>(EffectTypeId) <= 0)
+        EffectTypeId = static_cast<unsigned>(EffectArch->EffectType);
 
     // FUN_004fd560 is called twice; the first result only seeds the priority.
     FEffectTypeInfo const* const FirstInfo =
-        EffectTypeInfoByIndex(static_cast<int>(This->EffectTypeId));
+        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
     if (FirstInfo != nullptr)
-        This->Priority = FirstInfo->Priority;
+        Priority = FirstInfo->Priority;
 
     FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex(static_cast<int>(This->EffectTypeId));
+        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
     if (TypeInfo == nullptr)
     {
         // The name comes from the VisEffect already at +0x04, not from the arch.
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: no type info specified for %s", kEffectCpp,
-              0x395, This->Vis->Nickname);
-        CallKillSlot(This);
+              0x395, Vis->Nickname);
+        Kill();
         return 0;
     }
 
@@ -278,82 +257,78 @@ unsigned char FParticleEffect::Start(FEffectArch* EffectArch)
     if (!(TypeInfo->Priority < Perf) || !(TypeInfo->GenericPriority >= Perf) ||
         EffectArch->VisGeneric == nullptr)
     {
-        This->Vis = EffectArch->VisEffect;                 // +0x08
-        This->Priority = TypeInfo->Priority;
+        Vis = EffectArch->VisEffect;                 // +0x08
+        Priority = TypeInfo->Priority;
     }
     else
     {
-        This->Vis = EffectArch->VisGeneric;                // +0x10
-        This->Priority = TypeInfo->GenericPriority;
+        Vis = EffectArch->VisGeneric;                // +0x10
+        Priority = TypeInfo->GenericPriority;
     }
 
-    if (This->Vis == nullptr)
+    if (Vis == nullptr)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x3b0,
               "ParticleEffect::start_effect: archetype invalid (no visarch specified)");
-        CallKillSlot(This);
+        Kill();
         return 0;
     }
 
-    This->ParticleFlags = static_cast<unsigned char>(This->ParticleFlags | kParticleFlagStarted);
-    This->EffectFlags = static_cast<unsigned char>(This->EffectFlags & ~kEffectFlagDeactivated);
-    This->RunTime78 = TypeInfo->RunTime;                   // +0x18
-    This->Radius74 = TypeInfo->Radius;                     // +0x10
+    ParticleFlags = static_cast<unsigned char>(ParticleFlags | kParticleFlagStarted);
+    EffectFlags = static_cast<unsigned char>(EffectFlags & ~kEffectFlagDeactivated);
+    RunTime78 = TypeInfo->RunTime;                   // +0x18
+    Radius74 = TypeInfo->Radius;                     // +0x10
 
     // FUN_004f7af0 inlined (where the one RefCount increment happens).
-    if (This->IsAlive() != 0)
-        EffectTypeListLink(This);
+    if (IsAlive() != 0)
+        LinkToTypeList();
 
-    return static_cast<unsigned char>((This->ParticleFlags >> 4) & 1u);
+    return static_cast<unsigned char>((ParticleFlags >> 4) & 1u);
 }
 
 void FParticleEffect::Kill()
 {
-    FParticleEffect* const This = this;
     // LAB_004f84d0 -- slot +4 of both particle tables (.rdata 0x005d9ad8, 0x005dd148).
-    FEffectBase* const Base = reinterpret_cast<FEffectBase*>(This);
-
-    if (This->FxEffect == nullptr)
+    if (FxEffect == nullptr)
     {
-        EffectTypeListLink(This);
-        Base->FreezeToWorld();
-        This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+        LinkToTypeList();
+        FreezeToWorld();
+        EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
         return;
     }
 
-    EffectTypeListLink(This);
+    LinkToTypeList();
 
-    if (This->EngineIndex != -1)
+    if (EngineIndex != -1)
     {
-        if (EffectWatchedObject(Base) == nullptr)
+        if (WatchedObject() == nullptr)
         {
             // The watched object is gone: dead, then on to the fade-out below. (The link is a
             // no-op by now.)
-            EffectTypeListLink(This);
-            Base->FreezeToWorld();
-            This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+            LinkToTypeList();
+            FreezeToWorld();
+            EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
         }
         else
         {
             // Not marked dead: it keeps drawing while the alchemy effect winds down.
-            Base->FreezeToWorld();
+            FreezeToWorld();
         }
     }
 
     // The remaining run time outside [0, 1] is pinned to 1.0; a NaN is left alone.
-    if (This->RunTime78 < 0.0f || This->RunTime78 > 1.0f)
-        This->RunTime78 = 1.0f;
+    if (RunTime78 < 0.0f || RunTime78 > 1.0f)
+        RunTime78 = 1.0f;
 
     // Stop emitting, let the live particles finish.
-    This->FxEffect->DestroyNodes(reinterpret_cast<void*>(1));
+    FxEffect->DestroyNodes(reinterpret_cast<void*>(1));
 }
 
 void FParticleEffect::SetIntensity(float Intensity)
 {
-    FParticleEffect* const This = this;
     // LAB_004f8c20. Nothing without the IFxEffect; otherwise the value is clamped to [0, 1]
     // (NaN passes through) and handed on as the raw float dword.
-    IFxEffect* const Fx = This->FxEffect;
+    IFxEffect* const Fx = FxEffect;
     if (Fx == nullptr)
         return;
     float Value;
@@ -367,16 +342,14 @@ void FParticleEffect::SetIntensity(float Intensity)
 
 unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 {
-    FParticleEffect* const This = this;
     // FUN_004f86c0. Dt is not read.
     if (GetGameOption(kGameOptParticles) == 0)
         return 0;
 
-    FEffectBase* const Base = AsEffectBase(This);
     ICamera* const CamIface = AsCamera(Cam);
 
     // A watched gameobj of ManagerKind 1 or 2.
-    FClientGameobj* const Watched = static_cast<FClientGameobj*>(EffectWatchedObject(Base));
+    FClientGameobj* const Watched = static_cast<FClientGameobj*>(WatchedObject());
     if (Watched != nullptr && (Watched->ManagerKind == EClientGameobjKind::Ship || Watched->ManagerKind == EClientGameobjKind::Solar))
     {
         // A fully cloaked equipped object hides the effect (NaN does not).
@@ -404,7 +377,7 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
                     return 0;
 
                 Transform World;
-                Base->GetWorldTransform(&World);
+                GetWorldTransform(&World);
                 const Vector* const CamPos = CamIface->GetPosition();
 
                 // Each difference is rounded to a float, the sum is unrounded; only strictly
@@ -421,11 +394,11 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     }
 
     // Below the perf level (or unordered) returns the visibility bit untouched.
-    if (!(This->Priority >= GetPerfGenericEffectPerf()))
-        return static_cast<unsigned char>(This->ParticleFlags & kParticleFlagVisible);
+    if (!(Priority >= GetPerfGenericEffectPerf()))
+        return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 
     Vector WorldPos;
-    float const Radius = This->GetWorldPos(&WorldPos);
+    float const Radius = GetWorldPos(&WorldPos);
 
     Transform const* const ViewXform =
         CamIface->GetViewTransform();
@@ -436,28 +409,28 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     float const NegZ = -ViewPos.z;
     float const FarEdge = NegZ + Radius;
     if (!(CamIface->GetZNear() < FarEdge))
-        return static_cast<unsigned char>(This->ParticleFlags & kParticleFlagVisible);
+        return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 
     // No null test on the type info here. The pbubble threshold, unrounded, must be strictly
     // greater than the near distance.
     FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex(static_cast<int>(This->EffectTypeId));
+        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
     double const NearDistance = static_cast<double>(NegZ) - Radius;
     double const Threshold =
         (static_cast<double>(TypeInfo->PbubbleFar) - TypeInfo->PbubbleNear) *
             (1.0 - static_cast<double>(GetPerfGenericEffectPerf())) +
         TypeInfo->PbubbleNear;
     if (!(Threshold > NearDistance))
-        return static_cast<unsigned char>(This->ParticleFlags & kParticleFlagVisible);
+        return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 
     // ALCHEMY_LOD: a false LOD blend zeroes +0x80 and leaves the visibility bit as it is.
     if (GetGameOption(kGameOptAlchemyLod) != 0)
     {
-        if (!EffectTypeLodBlend(static_cast<int>(This->EffectTypeId), CamIface, NegZ,
-                                &This->Lod))
+        if (!EffectTypeLodBlend(static_cast<int>(EffectTypeId), CamIface, NegZ,
+                                &Lod))
         {
-            This->Lod = 0.0f;
-            return static_cast<unsigned char>(This->ParticleFlags & kParticleFlagVisible);
+            Lod = 0.0f;
+            return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
         }
     }
 
@@ -472,13 +445,12 @@ unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
         if (DistY <= Radius)
             Inside = 1;
     }
-    This->ParticleFlags = static_cast<unsigned char>((This->ParticleFlags & ~kParticleFlagVisible) | Inside);
-    return static_cast<unsigned char>(This->ParticleFlags & kParticleFlagVisible);
+    ParticleFlags = static_cast<unsigned char>((ParticleFlags & ~kParticleFlagVisible) | Inside);
+    return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 }
 
 unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
 {
-    FParticleEffect* const This = this;
     // FUN_004f8a20. Cam is not read.
     if (GetGameOption(kGameOptParticles) == 0)
         return 0;
@@ -487,35 +459,35 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
         return 1;
 
     // +0x7c is read once. Without the start bit (0x10) the effect is finished.
-    unsigned char const Flags = This->ParticleFlags;
+    unsigned char const Flags = ParticleFlags;
     bool bFinished = true;
     if ((Flags & kParticleFlagStarted) != 0)
     {
         bFinished = false;
         // A run time above zero counts down by Dt; the unrounded result at or below zero
         // finishes the effect.
-        if (This->RunTime78 > 0.0f)
+        if (RunTime78 > 0.0f)
         {
-            double const Left = static_cast<double>(This->RunTime78) - Dt;
-            This->RunTime78 = static_cast<float>(Left);
+            double const Left = static_cast<double>(RunTime78) - Dt;
+            RunTime78 = static_cast<float>(Left);
             if (Left <= 0.0)
                 bFinished = true;
         }
         // With the ale bit (4), a finished IFxEffect also finishes it.
         if (!bFinished && (Flags & kParticleFlagFxCreated) != 0 &&
-            static_cast<unsigned char>(This->FxEffect->IsFinished(reinterpret_cast<void*>(4))) != 0)
+            static_cast<unsigned char>(FxEffect->IsFinished(reinterpret_cast<void*>(4))) != 0)
             bFinished = true;
     }
     if (bFinished)
     {
-        EffectTypeListLink(This);
-        AsEffectBase(This)->FreezeToWorld();
-        This->EffectFlags = static_cast<unsigned char>(This->EffectFlags | kEffectFlagDeactivated);
+        LinkToTypeList();
+        FreezeToWorld();
+        EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
         return 0;
     }
 
     FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex(static_cast<int>(This->EffectTypeId));
+        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
     if (TypeInfo == nullptr)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x4c8,
@@ -524,21 +496,21 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
     }
 
     // Neither UPDATE_OFFSCREEN nor visible (+0x7c re-read) -> 0.
-    if (TypeInfo->UpdateOffscreen == 0 && (This->ParticleFlags & kParticleFlagVisible) == 0)
+    if (TypeInfo->UpdateOffscreen == 0 && (ParticleFlags & kParticleFlagVisible) == 0)
         return 0;
 
-    if (This->CreateAlchemyNodes() == 0)
+    if (CreateAlchemyNodes() == 0)
     {
-        CallKillSlot(This);
+        Kill();
         return 0;
     }
 
-    if (This->FxEffect != nullptr)
+    if (FxEffect != nullptr)
     {
         Transform World;
-        AsEffectBase(This)->GetWorldTransform(&World);
-        This->SetLod(This->Lod);
-        IFxEffect* const Fx = This->FxEffect;
+        GetWorldTransform(&World);
+        SetLod(Lod);
+        IFxEffect* const Fx = FxEffect;
         Fx->SetTransform(0, &World);
         Fx->ComposeTransforms(nullptr);
         Fx->Update(FloatArg(Dt));
@@ -548,21 +520,19 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
 
 unsigned char FParticleEffect::BuildGeometry(FSpaceCamera* Cam)
 {
-    FParticleEffect* const This = this;
     // FUN_004f8be0: the visibility bit is cleared first, before the option test.
-    This->ParticleFlags = static_cast<unsigned char>(This->ParticleFlags & ~kParticleFlagVisible);
+    ParticleFlags = static_cast<unsigned char>(ParticleFlags & ~kParticleFlagVisible);
     if (GetGameOption(kGameOptParticles) == 0)
         return 0;
-    if (This->FxEffect != nullptr)
-        This->FxEffect->Draw(Cam);
+    if (FxEffect != nullptr)
+        FxEffect->Draw(Cam);
     return 1;
 }
 
 void FParticleEffect::SetLod(float Lod)
 {
-    FParticleEffect* const This = this;
     // LAB_004f8c80: the same [0, 1] clamp as SetIntensity (NaN passes through).
-    IFxEffect* const Fx = This->FxEffect;
+    IFxEffect* const Fx = FxEffect;
     if (Fx == nullptr)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x511,
@@ -580,25 +550,23 @@ void FParticleEffect::SetLod(float Lod)
 
 float FParticleEffectCruise::GetWorldPos(Vector* Out)
 {
-    FParticleEffectCruise* const This = this;
     // FUN_004f91c0. The unrounded product strictly below 10.0 becomes 10.0f.
-    double const Product = static_cast<double>(This->CruiseScale) * This->Radius74;
+    double const Product = static_cast<double>(CruiseScale) * Radius74;
     float Radius = static_cast<float>(Product);
     if (Product < 10.0)
         Radius = 10.0f;
 
     Transform World;
-    AsEffectBase(This)->GetWorldTransform(&World);
+    GetWorldTransform(&World);
     *Out = World.Translation;
     return Radius;
 }
 
 void FParticleEffectCruise::SetIntensity(float Scale)
 {
-    FParticleEffectCruise* const This = this;
     // FUN_004f92f0: the scale is stored unclamped; the effect gets SetIntensity's clamp.
-    std::memcpy(&This->CruiseScale, &Scale, sizeof(Scale));
-    IFxEffect* const Fx = This->FxEffect;
+    std::memcpy(&CruiseScale, &Scale, sizeof(Scale));
+    IFxEffect* const Fx = FxEffect;
     if (Fx == nullptr)
         return;
     float Value;
@@ -612,21 +580,20 @@ void FParticleEffectCruise::SetIntensity(float Scale)
 
 unsigned char FParticleEffectCruise::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 {
-    FParticleEffectCruise* const This = this;
     // FUN_004f9270: +0x80 saved first, then the base visibility (a direct call). A hidden
     // effect whose saved +0x80 was above zero stays visible while +0x80 fades out, clamped at 0.
-    float const SavedLod = This->Lod;
-    unsigned char const Visible = This->FParticleEffect::UpdateVisibility(Dt, Cam);
-    This->ParticleFlags = static_cast<unsigned char>((This->ParticleFlags & ~kParticleFlagVisible) | (Visible & 1u));
-    if ((This->ParticleFlags & kParticleFlagVisible) == 0 && SavedLod > 0.0f)
+    float const SavedLod = Lod;
+    unsigned char const Visible = FParticleEffect::UpdateVisibility(Dt, Cam);
+    ParticleFlags = static_cast<unsigned char>((ParticleFlags & ~kParticleFlagVisible) | (Visible & 1u));
+    if ((ParticleFlags & kParticleFlagVisible) == 0 && SavedLod > 0.0f)
     {
         double Faded = static_cast<double>(SavedLod) - static_cast<double>(Dt) * 0.5;
         if (Faded < 0.0)
             Faded = 0.0;
-        This->Lod = static_cast<float>(Faded);
-        This->ParticleFlags = static_cast<unsigned char>(This->ParticleFlags | kParticleFlagVisible);
+        Lod = static_cast<float>(Faded);
+        ParticleFlags = static_cast<unsigned char>(ParticleFlags | kParticleFlagVisible);
     }
-    return static_cast<unsigned char>(This->ParticleFlags & kParticleFlagVisible);
+    return static_cast<unsigned char>(ParticleFlags & kParticleFlagVisible);
 }
 
 FParticleEffect::~FParticleEffect()
@@ -643,9 +610,7 @@ FParticleEffect* ParticleEffectCreate()
     void* const Mem = EffectAlloc(0x84u);
     if (Mem == nullptr)
         return nullptr;
-    FParticleEffect* const Effect = static_cast<FParticleEffect*>(Mem);
-    ParticleEffectConstruct(Effect, 0);
-    return Effect;
+    return ::new (Mem) FParticleEffect(0);
 }
 
 FParticleEffect* ParticleEffectCreateCruise()
@@ -696,14 +661,13 @@ namespace
 
 unsigned char FCameraParticles::Start(FEffectArch* Arch)
 {
-    FCameraParticles* const Self = this;
     // LAB_004f8e10.
     Transform World;
-    Self->GetWorldTransform(&World);
+    GetWorldTransform(&World);
 
     // Stored before the test.
     FSpaceCamera* const Camera = static_cast<FSpaceCamera*>(GetClientSoundListenerObject());
-    Self->Camera = Camera;
+    this->Camera = Camera;
     if (Camera != nullptr)
     {
         const Vector* const CamPos =
@@ -716,27 +680,26 @@ unsigned char FCameraParticles::Start(FEffectArch* Arch)
                              (kCameraParticlesFarDistance - kCameraParticlesNearDistance);
 
         // A NaN factor gives 0.
-        Self->bStartOpaque = static_cast<unsigned char>((Factor <= 0.0f) ? 1 : 0);
-        if (Self->bStartOpaque == 0)
+        bStartOpaque = static_cast<unsigned char>((Factor <= 0.0f) ? 1 : 0);
+        if (bStartOpaque == 0)
         {
             // Strictly greater returns 0 before anything is linked or faded.
             if (Factor > 1.0f)
                 return 0;
-            Self->Timer = Factor * Self->Timer;
+            Timer = Factor * Timer;
         }
     }
 
-    EffectTypeListLink(Self);
+    LinkToTypeList();
 
     FadeOutColoured(kCameraParticlesWhite, kCameraParticlesFadeTime);
 
     // LAB_004f7ab0's body inlined; returns 1.
-    return Self->FEffectBase::Start(Arch);
+    return FEffectBase::Start(Arch);
 }
 
 float FCameraParticles::GetWorldPos(Vector* Out)
 {
-    FCameraParticles* const Self = this;
     // LAB_004f8df0.
     Out->x = 0.0f;
     Out->y = 0.0f;
@@ -746,28 +709,27 @@ float FCameraParticles::GetWorldPos(Vector* Out)
 
 unsigned char FCameraParticles::TickDraw(float Dt, FSpaceCamera* Cam)
 {
-    FCameraParticles* const Self = this;
     // LAB_004f8fd0. A Start camera that is not the one drawing re-seeds the timer.
-    if (Self->Camera != nullptr && Self->Camera != Cam)
-        Self->Timer = kCameraParticlesFadeTime + kCameraParticlesFadeTime;
+    if (Camera != nullptr && Camera != Cam)
+        Timer = kCameraParticlesFadeTime + kCameraParticlesFadeTime;
 
     // Every return is the negation of the opaque test. An opaque fade goes straight to the
     // fade-in and the kill.
     if (!IsFadeOpaque())
     {
         // A timer that is not above zero (or NaN) keeps the effect alive and does nothing.
-        if (!(Self->Timer > 0.0f))
+        if (!(Timer > 0.0f))
             return 1;
         // NaN also returns 1.
-        Self->Timer = Self->Timer - Dt;
-        if (!(Self->Timer <= 0.0f))
+        Timer = Timer - Dt;
+        if (!(Timer <= 0.0f))
             return 1;
     }
 
-    FadeInColoured(kCameraParticlesWhite, kCameraParticlesFadeTime, Self->bStartOpaque != 0);
+    FadeInColoured(kCameraParticlesWhite, kCameraParticlesFadeTime, bStartOpaque != 0);
 
     // FUN_004f7bd0's body inlined.
-    Self->FEffectBase::Kill();
+    FEffectBase::Kill();
     return 0;
 }
 
@@ -778,11 +740,6 @@ FCameraParticles::FCameraParticles() : FEffectBase(EFT_CODE_PROJ_EFFECT)
     Timer = kCameraParticlesFadeTime + kCameraParticlesFadeTime;
 }
 
-void CameraParticlesConstruct(FCameraParticles* This)
-{
-    ::new (This) FCameraParticles();
-}
-
 
 FEffectBase* CameraParticlesCreate()
 {
@@ -790,9 +747,7 @@ FEffectBase* CameraParticlesCreate()
     void* const Mem = EffectAlloc(sizeof(FCameraParticles));
     if (Mem == nullptr)
         return nullptr;
-    FCameraParticles* const Effect = static_cast<FCameraParticles*>(Mem);
-    CameraParticlesConstruct(Effect);
-    return Effect;
+    return ::new (Mem) FCameraParticles();
 }
 
 namespace

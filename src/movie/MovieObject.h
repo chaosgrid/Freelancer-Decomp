@@ -24,6 +24,13 @@ struct FApproach2String
 
     // RET 4. VC6 string tidy. FreeBuffers == 0 only zeros the fields.
     void  Release(char FreeBuffers);
+    // RET 4. VC6 basic_string grow.
+    void  Grow(uint32_t Size);
+
+private:
+    // 0x06ac15d0, a block inside Grow: copies the old text into Block, frees or detaches the
+    // old allocation and installs Block with Capacity.
+    void  GrowInstall(uint8_t* Block, uint32_t Capacity);
 };
 
 // PTR_LAB_06ada20c. Eleven thiscall slots. Slots after the scalar delete call __amsg_exit.
@@ -102,9 +109,6 @@ void __cdecl Approach2RegisterParentClass();
 
 // Called from MediaPlayer::Shutdown when DAT_06ae0930 == 2. UnregisterClass MPMCIParent.
 void __cdecl Approach2UnregisterParentClass();
-
-// RET 4. VC6 basic_string grow.
-void  Approach2StringGrow(FApproach2String* This, uint32_t Size);
 
 // CRT initializer: guard bit 0, then atexit of the empty Movie_Nop.
 void __cdecl Approach2RegisterEmptyAtexit();

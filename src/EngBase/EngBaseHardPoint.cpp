@@ -19,9 +19,6 @@
 static long ParseHardpointJointType(const char* Name);
 static GENRESULT ReadHardpointOrientation(IFileSystem* Fs, const char* Name, float* Out);
 
-static GENRESULT DACOM_API HardpointQueryInterface(FHardpointObject* This, const char* Iid,
-                                                  void** Out);
-
 static_assert(sizeof(FHardpointRecord) == 0x50, "hardpoint list value 0x50 (node 0x58)");
 
 // FUN_06625c70 (ctor): the map is set up empty, +0x20 / +0x24 / +0x08 / +0x0C zeroed and the
@@ -56,22 +53,18 @@ void FHardpointObject::Destroy()
     this->~FHardpointObject();
 }
 
-static FHardpointObject* HardpointFromNested(void* Nested, unsigned long Offset)
+// LAB_06625e00 (IEC+0xC, this = obj+4). QI through the object's QueryInterface slot to the
+// controlling unknown; retail calls the IEC facet's slot 0, after a null test of the facet
+// pointer it converts to.
+int DACOM_API FHardpointObject::Initialize()
 {
-    return reinterpret_cast<FHardpointObject*>((unsigned char*)Nested - Offset);
-}
-
-// LAB_06625e00 (IEC+0xC). QI through the IEC facet to the controlling unknown.
-static GENRESULT DACOM_API HardpointEngineComponentInitialize(void* Nested)
-{
-    FHardpointObject* Object = HardpointFromNested(Nested, 4);
-    if (HardpointQueryInterface(Object, Iids::Engine, (void**)(&Object->Engine)) < 0)
+    if (QueryInterface(Iids::Engine, (void**)(&Engine)) < 0)
     {
         EngBaseFdump(kFdumpError, G_FdumpFileHardPoint, 0xDC, "ERROR",
                      "HardPoint: Initialize: unable to acquire IID_IEngine, cannot continue");
         return GR_GENERIC;
     }
-    Object->Engine->Release();
+    Engine->Release();
     return GR_OK;
 }
 
@@ -98,11 +91,10 @@ static long HardpointKeyOf(FArchetypeHandle* Handle)
 }
 
 // LAB_06625e60 (IEC+0x10, this = obj+4). No argument checks.
-static GENRESULT DACOM_API HardpointCreateArchetype(void* Nested, FArchetypeHandle* Handle,
-                                                   IFileSystem* FileSystem)
+int DACOM_API FHardpointObject::CreateArchetype(ArchetypeIndex Archetype, IFileSystem* FileSystem)
 {
-    FHardpointObject* Object = HardpointFromNested(Nested, 4);
-    FHardpointMap::iterator Entry = Object->Archetypes.end();
+    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(Archetype);
+    FHardpointMap::iterator Entry = Archetypes.end();
 
     if (FileSystem->OpenNode(G_NameHardpointsFolder) == 0) // +0x60
         return 0;
@@ -135,16 +127,16 @@ static GENRESULT DACOM_API HardpointCreateArchetype(void* Nested, FArchetypeHand
             {
                 if (FileSystem->OpenNode(Inner.cFileName) == 0)
                     continue;
-                if (Entry == Object->Archetypes.end())
+                if (Entry == Archetypes.end())
                 {
-                    Entry = Object->Archetypes
+                    Entry = Archetypes
                                 .insert(FHardpointMap::value_type(HardpointKeyOf(Handle),
                                                                   FHardpointList()))
                                 .first;
-                    if (Entry != Object->Archetypes.end())
+                    if (Entry != Archetypes.end())
                     {
-                        Object->CachedNode = Entry;
-                        Object->bCacheValid = 1;
+                        CachedNode = Entry;
+                        bCacheValid = 1;
                     }
                 }
                 {
@@ -182,7 +174,7 @@ static GENRESULT DACOM_API HardpointCreateArchetype(void* Nested, FArchetypeHand
                         &Outer) != 0);
     FileSystem->FindClose((unsigned long)OuterFind); // +0x50
     FileSystem->OpenNode(G_NameParentDot);                     // +0x60
-    return Entry != Object->Archetypes.end() ? 1 : 0;
+    return Entry != Archetypes.end() ? 1 : 0;
 }
 
 unsigned long DACOM_API FHardpointInner::AddRef()
@@ -207,31 +199,21 @@ FHardpointRecord::FHardpointRecord(unsigned long InCrc, char const* InName)
     std::memset(&Data, 0, sizeof(Data));
 }
 
-static unsigned long DACOM_API HardpointAddRef(FHardpointObject* This)
-{
-    return This->Controller->AddRef();
-}
-
-static unsigned long DACOM_API HardpointRelease(FHardpointObject* This)
-{
-    return This->Controller->Release();
-}
-
 // The cached lookup every IHardpoint / IEngineComponent method of this object inlines.
-static FHardpointMap::iterator HardpointLookup(FHardpointObject* This, FArchetypeHandle* Handle)
+FHardpointMap::iterator FHardpointObject::Lookup(FArchetypeHandle* Handle)
 {
     const long Key = HardpointKeyOf(Handle);
-    This->LookupCount += 1;
-    if (This->bCacheValid != 0 && This->CachedNode->first == Key)
+    LookupCount += 1;
+    if (bCacheValid != 0 && CachedNode->first == Key)
     {
-        This->CacheHits += 1;
-        return This->CachedNode;
+        CacheHits += 1;
+        return CachedNode;
     }
-    FHardpointMap::iterator Found = This->Archetypes.find(Key);
-    if (Found != This->Archetypes.end())
+    FHardpointMap::iterator Found = Archetypes.find(Key);
+    if (Found != Archetypes.end())
     {
-        This->CachedNode = Found;
-        This->bCacheValid = 1;
+        CachedNode = Found;
+        bCacheValid = 1;
     }
     return Found;
 }
@@ -241,7 +223,7 @@ unsigned long DACOM_API FHardpointObject::GetHardpoint(ArchetypeIndex InHandle, 
                                                        void* Out)
 {
     FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = HardpointLookup(this, Handle);
+    FHardpointMap::iterator Entry = Lookup(Handle);
     if (Entry == Archetypes.end())
         return 0;
     FHardpointList& List = Entry->second;
@@ -261,7 +243,7 @@ unsigned long DACOM_API FHardpointObject::AddHardpoint(ArchetypeIndex InHandle, 
                                                        const void* Data)
 {
     FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = HardpointLookup(this, Handle);
+    FHardpointMap::iterator Entry = Lookup(Handle);
     if (Entry == Archetypes.end())
     {
         Entry = Archetypes
@@ -295,7 +277,7 @@ GENRESULT DACOM_API FHardpointObject::EnumerateHardpoints(FHardpointEnumProc Cal
                                                           ArchetypeIndex InHandle, void* Context)
 {
     FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = HardpointLookup(this, Handle);
+    FHardpointMap::iterator Entry = Lookup(Handle);
     if (Entry == Archetypes.end())
         return GR_OK;
     FHardpointList& List = Entry->second;
@@ -379,7 +361,7 @@ unsigned long DACOM_API FHardpointObject::ConnectHardpoints(InstanceIndex InInst
 char const* DACOM_API FHardpointObject::FindHardpoint(ArchetypeIndex InHandle, unsigned long const* Crc)
 {
     FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = HardpointLookup(this, Handle);
+    FHardpointMap::iterator Entry = Lookup(Handle);
     if (Entry == Archetypes.end())
         return nullptr;
     FHardpointList& List = Entry->second;
@@ -392,56 +374,85 @@ char const* DACOM_API FHardpointObject::FindHardpoint(ArchetypeIndex InHandle, u
 }
 
 // LAB_06626a30 (IEC+0x18, this = obj+4). No argument checks.
-static GENRESULT DACOM_API HardpointDestroyArchetype(void* Nested, FArchetypeHandle* Handle)
+int DACOM_API FHardpointObject::DestroyArchetype(ArchetypeIndex Archetype)
 {
-    FHardpointObject* Object = HardpointFromNested(Nested, 4);
-    if (HardpointLookup(Object, Handle) == Object->Archetypes.end())
+    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(Archetype);
+    if (Lookup(Handle) == Archetypes.end())
         return GR_OK;
     const long Key = HardpointKeyOf(Handle);
-    if (Object->bCacheValid != 0 && Object->CachedNode->first == Key)
-        Object->bCacheValid = 0;
-    Object->Archetypes.erase(Key);
+    if (bCacheValid != 0 && CachedNode->first == Key)
+        bCacheValid = 0;
+    Archetypes.erase(Key);
     return GR_OK;
 }
 
 // LAB_06626b90 (IEC+0x14, this = obj+4).
-static GENRESULT DACOM_API HardpointDuplicateArchetype(void* Nested, FArchetypeHandle* NewHandle,
-                                                      FArchetypeHandle* OldHandle)
+int DACOM_API FHardpointObject::DuplicateArchetype(ArchetypeIndex NewArchetype, ArchetypeIndex OldArchetype)
 {
-    FHardpointObject* Object = HardpointFromNested(Nested, 4);
-    FHardpointMap::iterator Source = HardpointLookup(Object, OldHandle);
-    if (Source == Object->Archetypes.end())
+    FArchetypeHandle* NewHandle = reinterpret_cast<FArchetypeHandle*>(NewArchetype);
+    FArchetypeHandle* OldHandle = reinterpret_cast<FArchetypeHandle*>(OldArchetype);
+    FHardpointMap::iterator Source = Lookup(OldHandle);
+    if (Source == Archetypes.end())
         return GR_OK;
     FHardpointList Copy;
     for (FHardpointList::iterator It = Source->second.begin(); It != Source->second.end(); ++It)
         Copy.push_back(*It);
     FHardpointMap::iterator Inserted =
-        Object->Archetypes.insert(FHardpointMap::value_type(HardpointKeyOf(NewHandle), Copy)).first;
-    if (Inserted != Object->Archetypes.end())
+        Archetypes.insert(FHardpointMap::value_type(HardpointKeyOf(NewHandle), Copy)).first;
+    if (Inserted != Archetypes.end())
     {
-        Object->CachedNode = Inserted;
-        Object->bCacheValid = 1;
+        CachedNode = Inserted;
+        bCacheValid = 1;
     }
     return GR_OK;
 }
 
 // LAB_06626cd0 (IEC+0x20): returns 0.
-static GENRESULT DACOM_API NoOpHardpointInstance(void* Nested, void* A, void* B)
+int DACOM_API FHardpointObject::CreateInstance(InstanceIndex Instance, ArchetypeIndex Archetype)
 {
-    (void)Nested;
-    (void)A;
-    (void)B;
+    (void)Instance;
+    (void)Archetype;
     return GR_OK;
 }
 
-// LAB_06626cf0 (IEC+0x1C and +0x2C): returns -1.
-static GENRESULT DACOM_API RejectHardpointQuery(void* Nested, void* A, const void* ArgIid, void* C)
+// LAB_06626cf0 (IEC+0x1C and +0x2C, one function in both slots): returns -1. QueryInstance has
+// the same body and is folded with it by the linker.
+int DACOM_API FHardpointObject::QueryArchetype(ArchetypeIndex Archetype, const char* Iid, void** Out)
 {
-    (void)Nested;
-    (void)A;
-    (void)ArgIid;
-    (void)C;
-    return (GENRESULT)(-1);
+    (void)Archetype;
+    (void)Iid;
+    (void)Out;
+    return -1;
+}
+
+int DACOM_API FHardpointObject::QueryInstance(InstanceIndex Instance, const char* Iid, void** Out)
+{
+    (void)Instance;
+    (void)Iid;
+    (void)Out;
+    return -1;
+}
+
+// 06612160 (IEC+0x24 DestroyInstance and +0x30 Notify) and 06626ce0 (IEC+0x28 UpdateInstance):
+// a bare RET 8 / RET 0Ch shared by many tables, leaving EAX unset; the port returns GR_GENERIC.
+// The linker folds the identical empty methods as in retail.
+int DACOM_API FHardpointObject::DestroyInstance(InstanceIndex Instance)
+{
+    (void)Instance;
+    return GR_GENERIC;
+}
+
+int DACOM_API FHardpointObject::UpdateInstance(InstanceIndex Instance, void* Arg)
+{
+    (void)Instance;
+    (void)Arg;
+    return GR_GENERIC;
+}
+
+int DACOM_API FHardpointObject::Notify(void* Arg)
+{
+    (void)Arg;
+    return GR_GENERIC;
 }
 
 // FUN_06626d00 (thiscall, ECX unused). Case-sensitive compares, in this order. No null check.
@@ -481,10 +492,10 @@ static GENRESULT ReadHardpointOrientation(IFileSystem* Fs, const char* Name, flo
     return bRead ? GR_OK : GR_E_FAIL;
 }
 
-// FUN_06627c40. No checks of This / Desc / Out.
-GENRESULT DACOM_API HardpointFactoryCreateInstance(FDacomFactory* This, AGGDESC* Desc, void** Out)
+// FUN_06627c40. No checks of Desc / Out.
+GENRESULT DACOM_API FHardpointFactory::CreateInstance(AGGDESC* Desc, void** Out)
 {
-    if (Desc->size != G_AggDescSizeHardpoint || std::strcmp(Desc->interface_name, This->Name) != 0)
+    if (Desc->size != G_AggDescSizeHardpoint || std::strcmp(Desc->interface_name, Name) != 0)
     {
         *Out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -560,10 +571,20 @@ unsigned long DACOM_API FHardpointInner::Release()
 }
 
 // FUN_06627f40 / 06627f50 / 06627f60: forward to the controlling unknown at +0x34. No checks.
-static GENRESULT DACOM_API HardpointQueryInterface(FHardpointObject* This, const char* Iid,
-                                                  void** Out)
+// The IEngineComponent facet reaches them through the compiler's adjustor thunks.
+GENRESULT DACOM_API FHardpointObject::QueryInterface(const char* Iid, void** Out)
 {
-    return This->Controller->QueryInterface(Iid, Out);
+    return Controller->QueryInterface(Iid, Out);
+}
+
+unsigned long DACOM_API FHardpointObject::AddRef()
+{
+    return Controller->AddRef();
+}
+
+unsigned long DACOM_API FHardpointObject::Release()
+{
+    return Controller->Release();
 }
 
 // FUN_06627f70 / the element loops of FUN_06627d60 and FUN_06627fe0: Crc and blob copied, the
@@ -582,78 +603,4 @@ FHardpointRecord::~FHardpointRecord()
 {
     if (Name != nullptr)
         std::free(Name);
-}
-
-GENRESULT DACOM_API FHardpointObject::QueryInterface(const char* Iid, void** Out)
-{
-    return HardpointQueryInterface(this, Iid, Out);
-}
-
-unsigned long DACOM_API FHardpointObject::AddRef()
-{
-    return HardpointAddRef(this);
-}
-
-unsigned long DACOM_API FHardpointObject::Release()
-{
-    return HardpointRelease(this);
-}
-
-static void* NestedThis(void* Object, unsigned long Offset)
-{
-    return (unsigned char*)Object + Offset;
-}
-
-int DACOM_API FHardpointObject::Initialize()
-{
-    return (int)(HardpointEngineComponentInitialize(NestedThis(this, 4)));
-}
-
-int DACOM_API FHardpointObject::CreateArchetype(ArchetypeIndex Archetype, IFileSystem* FileSystem)
-{
-    return (int)(
-        HardpointCreateArchetype(NestedThis(this, 4), reinterpret_cast<FArchetypeHandle*>(Archetype), FileSystem));
-}
-
-int DACOM_API FHardpointObject::DuplicateArchetype(ArchetypeIndex NewArchetype, ArchetypeIndex OldArchetype)
-{
-    return (int)(
-        HardpointDuplicateArchetype(NestedThis(this, 4), reinterpret_cast<FArchetypeHandle*>(NewArchetype),
-                                        reinterpret_cast<FArchetypeHandle*>(OldArchetype)));
-}
-
-int DACOM_API FHardpointObject::DestroyArchetype(ArchetypeIndex Archetype)
-{
-    return (int)(HardpointDestroyArchetype(NestedThis(this, 4),
-                                                       reinterpret_cast<FArchetypeHandle*>(Archetype)));
-}
-
-int DACOM_API FHardpointObject::QueryArchetype(ArchetypeIndex Archetype, const char* Iid, void** Out)
-{
-    return (int)(RejectHardpointQuery(NestedThis(this, 4), (void*)Archetype, Iid, Out));
-}
-
-int DACOM_API FHardpointObject::CreateInstance(InstanceIndex Instance, ArchetypeIndex Archetype)
-{
-    return (int)(NoOpHardpointInstance(NestedThis(this, 4), (void*)Instance, (void*)Archetype));
-}
-
-int DACOM_API FHardpointObject::DestroyInstance(InstanceIndex Instance)
-{
-    return (int)(StubRet8(NestedThis(this, 4), (void*)Instance));
-}
-
-int DACOM_API FHardpointObject::UpdateInstance(InstanceIndex Instance, void* Arg)
-{
-    return (int)(StubRetC(NestedThis(this, 4), (void*)Instance, Arg));
-}
-
-int DACOM_API FHardpointObject::QueryInstance(InstanceIndex Instance, const char* Iid, void** Out)
-{
-    return (int)(RejectHardpointQuery(NestedThis(this, 4), (void*)Instance, Iid, Out));
-}
-
-int DACOM_API FHardpointObject::Notify(void* Arg)
-{
-    return (int)(StubRet8(NestedThis(this, 4), Arg));
 }

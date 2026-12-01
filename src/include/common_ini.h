@@ -20,40 +20,14 @@
 // Object layout is NOT retail-compatible (no MSVCP60 std::string). See docs/re/common.md (INI).
 
 
-// 0x0628b030 -- Vector assign (this->x=a, this->y=b, this->z=c). Not exported; 273 call sites.
+// 0x0628b030 -- the original's Vector(float, float, float) constructor (thiscall, RET 0xc,
+// returns this). Not exported. A function here because Vector stays an aggregate
+// (math3d.h).
 inline void Vec3Assign(Vector* Dst, float X, float Y, float Z)
 {
     Dst->x = X;
     Dst->y = Y;
     Dst->z = Z;
-}
-
-// 0x062c5a70 -- Vector unary negate (Dst = -*Src). Thiscall (Src in ECX, hidden return
-// pointer on the stack, returned in EAX). Not exported; 21 call sites.
-inline Vector* VecNegate3(Vector const* Src, Vector* Dst)
-{
-    Dst->x = -Src->x;
-    Dst->y = -Src->y;
-    Dst->z = -Src->z;
-    return Dst;
-}
-
-// FUN_062e2590, thiscall, RET 4: `this -= *Src` in place. Sole caller (2 sites)
-// BuildOrientationBasis (FUN_062e1f40).
-inline void VecSubInPlace3(Vector* This, Vector const* Src)
-{
-    This->x -= Src->x;
-    This->y -= Src->y;
-    This->z -= Src->z;
-}
-
-// FUN_062e25c0, thiscall, RET 4: `this *= Scale` in place. Callers BuildOrientationBasis
-// (4 sites) and ParseGUID (0x0631b980), the latter probably an ICF fold.
-inline void VecScaleInPlace3(Vector* This, float Scale)
-{
-    This->x *= Scale;
-    This->y *= Scale;
-    This->z *= Scale;
 }
 
 // FUN_062e25f0, __cdecl(Out, A, B): Out = A x B, returns Out. 3 call sites, all in
@@ -126,19 +100,6 @@ struct OrientedBox
     Vector AxisZ;
     Vector HalfExtent;
 };
-
-// FUN_062dc410, __thiscall(This, Length), RET 4: in-place normalize by an already-computed
-// magnitude (This *= 1/Length). 14 call sites, most in BuildOrientationBasis, each after
-// VectorLength (FUN_06347e60) and the 0.01f gate.
-inline void VecNormalizeInPlaceByLength3(Vector* This, float Length)
-{
-    // 062dc410-062dc42d: `FLD 1.0f; FDIV Length` stays on the x87 stack for all
-    // three multiplies; only the FSTP float stores round.
-    double const Inv = 1.0 / (double)Length;
-    This->x = (float)(This->x * Inv);
-    This->y = (float)(This->y * Inv);
-    This->z = (float)(This->z * Inv);
-}
 
 // FUN_062e1730, __cdecl(Out, A, B). Callers .text:062cd287 (FollowBehavior) and 062d7abd.
 // Out = normalize(B) * (|A| * clamp(dot(normalize(A), normalize(B)), -1, 1)): A's length

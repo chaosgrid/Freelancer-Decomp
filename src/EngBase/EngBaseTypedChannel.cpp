@@ -38,15 +38,16 @@ bool IsTypedChannelType(unsigned long Type)
 }
 
 
-static unsigned long DACOM_API TypedBind(FTypedChannel* This, const FPlayHeader* Header)
+// FUN_0661af30: slot 1 (+0x04) of the base table and of types 1 / 2 / 4; type 6 calls it first.
+unsigned long FTypedChannel::BindHeader(const FPlayHeader* Header)
 {
-    This->LoopFlags = Header->LoopFlags;
-    This->Rate = Header->Rate;
-    This->Scale = Header->Scale;
-    This->TranslationScale = Header->TranslationScale;
-    This->SetTime(Header->StartTime);
-    This->PlayFlags &= ~(G_ChannelPlayFlag | G_ChannelBlendFlag);
-    return This->PlayFlags;
+    LoopFlags = Header->LoopFlags;
+    Rate = Header->Rate;
+    Scale = Header->Scale;
+    TranslationScale = Header->TranslationScale;
+    SetTime(Header->StartTime);
+    PlayFlags &= ~(G_ChannelPlayFlag | G_ChannelBlendFlag);
+    return PlayFlags;
 }
 
 static void TypedCopyVec3(float* Dest, const float* Source)
@@ -71,7 +72,7 @@ static void TypedStoreIdentityMatrix(Matrix* Dest)
 
 unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
 {
-    TypedBind(this, Header);
+    FTypedChannel::BindHeader(Header);
     if (Kind != G_BindKindObject)
     {
         TypedStoreIdentityMatrix(&Orientation);
@@ -171,22 +172,22 @@ static unsigned long ChannelPayloadBytesFromFlags(unsigned long Flags)
     return Bytes;
 }
 
-static unsigned long DACOM_API TypedBindMap(FTypedChannel* This, unsigned long* Map, void* Bind)
+// FUN_0661adc0: slot 7 (+0x1C) of the base table and of types 2 / 4 / 6; type 1 calls it first.
+unsigned long FTypedChannel::BindMap(unsigned long* Map, void* Bind)
 {
-    This->Kind = Map[0];
-    This->Sink = Map[1];
-    This->SinkContext = Map[2];
-    This->Instance = Map[3];
-    This->Bind = Bind;
-    if (This->Owner != nullptr)
+    Kind = Map[0];
+    Sink = Map[1];
+    SinkContext = Map[2];
+    Instance = Map[3];
+    this->Bind = Bind;
+    if (Owner != nullptr)
         return 1;
     unsigned long Flags = 0;
-    This->Archetype->GetFlags(&Flags);
+    Archetype->GetFlags(&Flags);
     const unsigned long Bytes = ChannelPayloadBytesFromFlags(Flags);
-    if (This->Kind == G_BindKindJoint && G_AnimEngine != nullptr)
+    if (Kind == G_BindKindJoint && G_AnimEngine != nullptr)
     {
-        FEngineJointBlock* Relative = G_AnimEngine->GetInstanceRelative(
-            This->Instance);
+        FEngineJointBlock* Relative = G_AnimEngine->GetInstanceRelative(Instance);
         unsigned long MixKind = 0;
         if (Relative != nullptr)
         {
@@ -206,14 +207,14 @@ static unsigned long DACOM_API TypedBindMap(FTypedChannel* This, unsigned long* 
             return 1;
         return 0;
     }
-    if (This->Kind == G_BindKindRoot)
+    if (Kind == G_BindKindRoot)
         return Flags == G_ChannelFlagScalarOnly ? 1 : 0;
     return Bytes == 0x1C ? 1 : 0;
 }
 
 unsigned long FScalarTypedChannel::BindMap(unsigned long* Map, void* Bind)
 {
-    const unsigned long bBound = TypedBindMap(this, Map, Bind);
+    const unsigned long bBound = FTypedChannel::BindMap(Map, Bind);
     if (bBound != 0)
     {
         FEngineJointBlock* Relative = G_AnimEngine->GetInstanceRelative(Map[3]);
@@ -230,22 +231,16 @@ unsigned long FTypedChannel::GetType()
 
 unsigned long FScalarTypedChannel::GetType()
 {
-    FTypedChannel* This = this;
-    (void)This;
     return 1;
 }
 
 unsigned long FVectorTypedChannel::GetType()
 {
-    FTypedChannel* This = this;
-    (void)This;
     return 2;
 }
 
 unsigned long FQuatTypedChannel::GetType()
 {
-    FTypedChannel* This = this;
-    (void)This;
     return 4;
 }
 
@@ -344,10 +339,19 @@ unsigned long FTypedChannel::Apply(const float* Left, const float* Right, double
     return 0;
 }
 
-static unsigned long DACOM_API NoOpTypedChannelInterpolate(FTypedChannel* This, float* Out, const float* Left,
-                                             const float* Right, double Alpha)
+// LAB_0661b820: slots 0 and 3 of the base table, one bare RET 14h; InterpolatePose has the same
+// body and is folded with it by the linker.
+unsigned long FTypedChannel::Interpolate(float* Out, const float* Left, const float* Right, double Alpha)
 {
-    (void)This;
+    (void)Out;
+    (void)Left;
+    (void)Right;
+    (void)Alpha;
+    return 0;
+}
+
+unsigned long FTypedChannel::InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha)
+{
     (void)Out;
     (void)Left;
     (void)Right;
@@ -561,7 +565,7 @@ unsigned long FTypedChannel::Tick(float Dt)
         IChannelOwner* Owner = this->Owner;
         return (unsigned long)(Owner->Apply(
             Sampled, (unsigned long)((size_t)this),
-            TypedBindDesc(this), NewTime));
+            BindDesc(), NewTime));
     }
 
     unsigned long Flags = 0;
@@ -776,13 +780,6 @@ unsigned long FPosQuatTypedChannel::Interpolate(float* Out, const float* Left, c
     return LastBits;
 }
 
-// LAB_0661b880, slot 2 of the type 1 / 2 / 4 tables (.rdata:066291ac, 06629170, 06629134).
-static unsigned long DACOM_API ApplyInterpolatedChannelSample(FTypedChannel* This, float* Sampled,
-                                               const float* Left, const float* Right, double Alpha)
-{
-    return This->InterpolatePose(Sampled, Left, Right, Alpha);
-}
-
 // LAB_0661bb10, the type-6 table's slot 2 (.rdata:066290f8).
 unsigned long FPosQuatTypedChannel::Apply(const float* Left, const float* Right, double Alpha)
 {
@@ -857,8 +854,6 @@ unsigned long FTypedChannel::SetTime(float Time)
 // LAB_0661cf90.
 unsigned long FPosQuatTypedChannel::GetType()
 {
-    FTypedChannel* This = this;
-    (void)This;
     return 6;
 }
 
@@ -947,11 +942,10 @@ unsigned long FPosQuatTypedChannel::TouchMapped(Vector* OutPos, Vector* OutSampl
 }
 
 // One pass of LAB_0661c320 (retail inlines it twice).
-static void TypedType6SampleXform(FPosQuatTypedChannel* This, float Time, const float** KeyA,
-                                  const float** KeyB, float* Alpha, Vector* Xformed)
+void FPosQuatTypedChannel::SampleXform(float Time, const float** KeyA, const float** KeyB, float* Alpha,
+                                       Vector* Xformed)
 {
-    This->Archetype->Sample(Time, (const unsigned char**)KeyA,
-                            (const unsigned char**)KeyB, Alpha);
+    Archetype->Sample(Time, (const unsigned char**)KeyA, (const unsigned char**)KeyB, Alpha);
     const float* A = *KeyA;
     const float* B = *KeyB;
     Vector V;
@@ -961,11 +955,11 @@ static void TypedType6SampleXform(FPosQuatTypedChannel* This, float Time, const 
     V.x = V.x + A[0];
     V.y = V.y + A[1];
     V.z = V.z + A[2];
-    const double Factor = (double)(This->Scale) * (double)(This->TranslationScale);
+    const double Factor = (double)(Scale) * (double)(TranslationScale);
     V.x = (float)((double)(V.x) * Factor);
     V.y = (float)((double)(V.y) * Factor);
     V.z = (float)((double)(V.z) * Factor);
-    MathTransformMatrix(Acquire3DMathEngine(), Xformed, &This->Orientation, &V);
+    MathTransformMatrix(Acquire3DMathEngine(), Xformed, &Orientation, &V);
 }
 
 // LAB_0661c320, the type-6 table's slot 0x34.
@@ -978,12 +972,12 @@ unsigned long FPosQuatTypedChannel::UpdateDeltaRate(float Dt)
     const float* KeyB = nullptr;
     float Alpha = 0.0f;
     Vector Xformed;
-    TypedType6SampleXform(this, Time, &KeyA, &KeyB, &Alpha, &Xformed);
+    SampleXform(Time, &KeyA, &KeyB, &Alpha, &Xformed);
     Vector Now;
     Now.x = Xformed.x + Delta.x;
     Now.y = Xformed.y + Delta.y;
     Now.z = Xformed.z + Delta.z;
-    TypedType6SampleXform(this, Shifted, &KeyA, &KeyB, &Alpha, &Xformed);
+    SampleXform(Shifted, &KeyA, &KeyB, &Alpha, &Xformed);
     const double S0 = (double)(Xformed.x) + (double)(Delta.x);
     const double S1 = (double)(Xformed.y) + (double)(Delta.y);
     const float S2 = (float)((double)(Xformed.z) + (double)(Delta.z));
@@ -999,18 +993,18 @@ unsigned long FPosQuatTypedChannel::UpdateDeltaRate(float Dt)
     return Bits;
 }
 
-// Round each position scaling step to float.
-static void TypedType6ScaledFrame(FPosQuatTypedChannel* This, unsigned char bLast, Vector* Out)
+// The scaled end frame LAB_0661bd30 inlines twice; each scaling step is rounded to float.
+void FPosQuatTypedChannel::ScaledFrame(unsigned char bLast, Vector* Out)
 {
     const float* Frame = nullptr;
-    This->Archetype->GetFrame(bLast, (const unsigned char**)(&Frame));
+    Archetype->GetFrame(bLast, (const unsigned char**)(&Frame));
     Vector Scaled;
-    Scaled.x = This->Scale * Frame[0];
-    Scaled.y = This->Scale * Frame[1];
-    Scaled.z = This->Scale * Frame[2];
-    Out->x = Scaled.x * This->TranslationScale;
-    Out->y = Scaled.y * This->TranslationScale;
-    Out->z = Scaled.z * This->TranslationScale;
+    Scaled.x = Scale * Frame[0];
+    Scaled.y = Scale * Frame[1];
+    Scaled.z = Scale * Frame[2];
+    Out->x = Scaled.x * TranslationScale;
+    Out->y = Scaled.y * TranslationScale;
+    Out->z = Scaled.z * TranslationScale;
 }
 
 // LAB_0661bd30, the type-6 table's slot 0x38.
@@ -1058,12 +1052,12 @@ unsigned long FPosQuatTypedChannel::Step(Vector* Out, float Dt)
     if (bCrossed != 0 && (LoopFlags & G_LoopFlagLoop) != 0)
     {
         Vector EndA;
-        TypedType6ScaledFrame(this, bReverse != 0 ? 0 : 1, &EndA);
+        ScaledFrame(bReverse != 0 ? 0 : 1, &EndA);
         Step.x = EndA.x - Now.x;
         Step.y = EndA.y - Now.y;
         Step.z = EndA.z - Now.z;
         Vector EndB;
-        TypedType6ScaledFrame(this, bReverse, &EndB);
+        ScaledFrame(bReverse, &EndB);
         const float Leftover = bReverse != 0 ? Duration - SampleTime : SampleTime - Duration;
         Archetype->Sample(Leftover, (const unsigned char**)(&KeyA),
                                 (const unsigned char**)(&KeyB), &Alpha);
@@ -1178,10 +1172,6 @@ unsigned long FPosQuatTypedChannel::SetOverlayExtra(const Matrix* Orient)
 
 // The typed-channel vtable. The 15 slots follow retail's __thiscall table order
 // (PTR_LAB_066294ac, PTR_LAB_0662912c/168/a4 and PTR_LAB_066290f0).
-unsigned long FTypedChannel::Interpolate(float* Out, const float* Left, const float* Right, double Alpha) { return NoOpTypedChannelInterpolate(this, Out, Left, Right, Alpha); }
-unsigned long FTypedChannel::BindHeader(const FPlayHeader* Header) { return TypedBind(this, Header); }
-unsigned long FTypedChannel::InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha) { return NoOpTypedChannelInterpolate(this, Out, Left, Right, Alpha); }
-unsigned long FTypedChannel::BindMap(unsigned long* Map, void* Bind) { return TypedBindMap(this, Map, Bind); }
 unsigned long FTypedChannel::SetOverlayPos(const Vector* Pos) { (void)Pos; return 0; }
 unsigned long FTypedChannel::SetOverlayExtra(const Matrix* Extra) { (void)Extra; return 0; }
 unsigned long FTypedChannel::AddOverlayPos(const Vector* Delta) { (void)Delta; return 0; }
@@ -1189,28 +1179,32 @@ float* FTypedChannel::GetSampled() { return nullptr; }
 unsigned long FTypedChannel::UpdateDeltaRate(float Dt) { (void)Dt; return 0; }
 // Type 1 (066291a4): slots 0/1/4/8..10/12..14 inherited (the shared bodies), 2 LAB_0661b880,
 // 3 LAB_0661b8a0, 5 LAB_0661b870, 6 LAB_06612190, 7 FUN_0661b830, 11 LAB_066121a0.
-unsigned long FScalarTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return ApplyInterpolatedChannelSample(this, Sampled, Left, Right, Alpha); }
+// LAB_0661b880, slot 2 of the type 1 / 2 / 4 tables (.rdata:066291ac, 06629170, 06629134): one
+// function in the three tables. The three Apply bodies below are the same code (the sample sits
+// at +0x3C in each class) and are folded by the linker.
+unsigned long FScalarTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return InterpolatePose(Sampled, Left, Right, Alpha); }
 float* FScalarTypedChannel::GetSampled() { return Sampled; } // LAB_066121a0 (+0x3C)
 
 // Type 2 (06629168): 2 LAB_0661b880, 3 LAB_0661cfa0, 5 LAB_0661d040, 6 LAB_066121d0,
 // 7 FUN_0661adc0 (the base's), 11 LAB_066121a0; the rest as the base.
-unsigned long FVectorTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return ApplyInterpolatedChannelSample(this, &Sampled.x, Left, Right, Alpha); }
+unsigned long FVectorTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return InterpolatePose(&Sampled.x, Left, Right, Alpha); }
 float* FVectorTypedChannel::GetSampled() { return &Sampled.x; } // LAB_066121a0
 
 // Type 4 (0662912c): 2 LAB_0661b880, 3 LAB_0661b950, 5 LAB_0661b940, 6 LAB_066121b0,
 // 7 FUN_0661adc0 (the base's), 11 LAB_066121a0; the rest as the base.
-unsigned long FQuatTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return ApplyInterpolatedChannelSample(this, &Sampled.w, Left, Right, Alpha); }
+unsigned long FQuatTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return InterpolatePose(&Sampled.w, Left, Right, Alpha); }
 float* FQuatTypedChannel::GetSampled() { return &Sampled.w; } // LAB_066121a0
 
 // ---- Typed-channel construction (retail operator new + ctor chain) ----------------------------
-static void TypedResetPlayState(FTypedChannel* This)
+// FUN_0661acd0.
+void FTypedChannel::ResetPlayState()
 {
-    This->Time = 0.0f;
-    This->LoopFlags = 0;
-    This->Rate = 1.0f;
-    This->Scale = 1.0f;
-    This->PlayFlags &= ~(G_ChannelPlayFlag | G_ChannelBlendFlag | G_ChannelHoldFlag);
-    This->TranslationScale = 1.0f;
+    Time = 0.0f;
+    LoopFlags = 0;
+    Rate = 1.0f;
+    Scale = 1.0f;
+    PlayFlags &= ~(G_ChannelPlayFlag | G_ChannelBlendFlag | G_ChannelHoldFlag);
+    TranslationScale = 1.0f;
 }
 
 // FUN_0661ad50: +4 Owner, +8 Kind 2, +0x14 -1, +0xC / +0x10 = 0, +0x24 Archetype = 0, the
@@ -1224,7 +1218,7 @@ FTypedChannel::FTypedChannel(IChannelOwner* NewOwner)
     Sink = 0;
     SinkContext = 0;
     Archetype = nullptr;
-    TypedResetPlayState(this);
+    ResetPlayState();
 }
 
 // FUN_0661acf0: as FUN_0661ad50 with Owner = 0 and +0x24 = Archetype, AddRef'd when non-null.
@@ -1238,7 +1232,7 @@ FTypedChannel::FTypedChannel(FChannelArchetypeObject* NewArchetype)
     Archetype = NewArchetype;
     if (NewArchetype != nullptr)
         NewArchetype->AddRef();
-    TypedResetPlayState(this);
+    ResetPlayState();
 }
 
 // The class tails: type 1 stores -1 at +0x40 (CreateTyped 06615998, CreateFromObject 06615b55,

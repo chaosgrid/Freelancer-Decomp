@@ -704,13 +704,13 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& Candidate, Vector cons
     double const DistToObstacle = std::sqrt(LenSqZyx(ObstacleDir));
     if (DistToObstacle < 1.0)
         return 1;
-    VecNormalizeInPlaceByLength3(&ObstacleDir, (float)DistToObstacle);
+    ObstacleDir /= (float)DistToObstacle;
 
     Vector PointDir = Sub(Point, Midpoint);
     double const DistPointToMid = std::sqrt(LenSqZyx(PointDir));
     if (DistPointToMid < 1.0)
         return 1;
-    VecNormalizeInPlaceByLength3(&PointDir, (float)DistPointToMid);
+    PointDir /= (float)DistPointToMid;
 
     // This length is never rounded to float.
     Vector ObstacleToPointDir = Sub(Point, ObstaclePos);
@@ -889,21 +889,19 @@ bool ResolveObstacleCandidateSlot(IObjRW* Candidate, ObstacleAvoidance::Slot& Ou
 // or NudgeObstaclePathPoint's own non-zero result.
 int PathfindManager::ClassifyObstaclePhase()
 {
-    PathfindManager* const This = this;
+    Reaction.State = 3;
+    Reaction.LastObstacleTag = 0;
+    Reaction.Heading.z = 0.0f;
+    Reaction.Heading.y = 0.0f;
+    Reaction.Heading.x = 0.0f;
+    Reaction.bInReaction = false;
+    Reaction.bCloseEncounter = false;
+    CachedObstacleId = 0;
+    bHasCachedObstacle = false;
 
-    This->Reaction.State = 3;
-    This->Reaction.LastObstacleTag = 0;
-    This->Reaction.Heading.z = 0.0f;
-    This->Reaction.Heading.y = 0.0f;
-    This->Reaction.Heading.x = 0.0f;
-    This->Reaction.bInReaction = false;
-    This->Reaction.bCloseEncounter = false;
-    This->CachedObstacleId = 0;
-    This->bHasCachedObstacle = false;
-
-    IBehaviorManager* const Owner = This->Owner;
+    IBehaviorManager* const Owner = this->Owner;
     Vector WorkingTarget = Owner->Pathfind->CachedTargetPosition;
-    This->TargetPosition = WorkingTarget;
+    TargetPosition = WorkingTarget;
 
     // Behaviour 10 never reacts.
     int const BehaviorIndex = Owner->CurrentBehaviorIndex;
@@ -931,10 +929,10 @@ int PathfindManager::ClassifyObstaclePhase()
     {
         if (!bFlagA)
         {
-            This->bBlendEnabled = false;
+            bBlendEnabled = false;
             return 4;
         }
-        This->bBlendEnabled = true;
+        bBlendEnabled = true;
         Vector const LocalAhead{ 0.0f, 0.0f, -2000.0f };
         Vector Ahead;
         Acquire3DMathEngine()->TransformXform(Ahead, *ShipXform, LocalAhead);
@@ -942,7 +940,7 @@ int PathfindManager::ClassifyObstaclePhase()
     }
     else
     {
-        This->bBlendEnabled = true;
+        bBlendEnabled = true;
     }
 
     // 0.1 is double DAT_063a0460.
@@ -1003,17 +1001,17 @@ int PathfindManager::ClassifyObstaclePhase()
             ObstacleAvoidance::Slot* SlotPtr = nullptr;
             for (int Cached = 0; Cached < 8; ++Cached)
             {
-                if (This->RecentObstacleIds[Cached] == CandidateId)
+                if (RecentObstacleIds[Cached] == CandidateId)
                 {
-                    SlotPtr = &This->DeflectionSlots[Cached];
+                    SlotPtr = &DeflectionSlots[Cached];
                     break;
                 }
             }
             if (SlotPtr == nullptr)
             {
-                int const Next = ((int)This->NextDeflectionSlot + 1) % 8;   // signed remainder
-                This->NextDeflectionSlot = (unsigned)Next;
-                SlotPtr = &This->DeflectionSlots[Next];
+                int const Next = ((int)NextDeflectionSlot + 1) % 8;   // signed remainder
+                NextDeflectionSlot = (unsigned)Next;
+                SlotPtr = &DeflectionSlots[Next];
                 ResolveObstacleCandidateSlot(Candidate, *SlotPtr);
             }
 
@@ -1027,7 +1025,7 @@ int PathfindManager::ClassifyObstaclePhase()
 
             // The running sum is not rounded in between.
             SlotPtr->Timer = (float)(((double)(Margin) + SlotPtr->Timer) +
-                                                (double)(This->CoastDistanceFrom300) * 0.5);
+                                                (double)(CoastDistanceFrom300) * 0.5);
 
             // FUN_062e1410; the nearest slot midpoint to WorkingTarget wins.
             if (PointInCapsule(ShipXform->Translation, SlotPtr->Timer, SlotPtr->Point, SlotPtr->Direction))
@@ -1068,8 +1066,8 @@ int PathfindManager::ClassifyObstaclePhase()
             return 4;
     }
 
-    This->CachedObstacleId = BestCandidate->get_id();
-    This->bHasCachedObstacle = true;
+    CachedObstacleId = BestCandidate->get_id();
+    bHasCachedObstacle = true;
     unsigned WinnerType = 0;
     BestCandidate->get_type(WinnerType);
     bool const bHasCloseFlags = (WinnerType & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0;
@@ -1085,7 +1083,7 @@ int PathfindManager::ClassifyObstaclePhase()
         float Range = 0.0f;
         BestCandidate->get_atmosphere_range(Range);
         if (InlineFastLength(LenSqF) <= (double)(Range))
-            This->Reaction.bCloseEncounter = true;
+            Reaction.bCloseEncounter = true;
 
         // With FlagA, a ship target farther than 500 replaces WorkingTarget.
         if (bFlagA)
@@ -1106,10 +1104,10 @@ int PathfindManager::ClassifyObstaclePhase()
                 {
                     // Within 500 (or unordered): head away from the slot midpoint. z is
                     // rounded and squared as z * float(z).
-                    This->Reaction.ActiveSlot = BestSlot;
-                    This->Reaction.State = 1;
-                    This->Reaction.LastObstacleTag = BestCandidate->get_id();
-                    This->Reaction.bInReaction = true;
+                    Reaction.ActiveSlot = BestSlot;
+                    Reaction.State = 1;
+                    Reaction.LastObstacleTag = BestCandidate->get_id();
+                    Reaction.bInReaction = true;
                     Vector Mid;
                     Mid.x = BestSlot.Direction.x * 0.5f + BestSlot.Point.x;
                     Mid.y = BestSlot.Direction.y * 0.5f + BestSlot.Point.y;
@@ -1119,9 +1117,9 @@ int PathfindManager::ClassifyObstaclePhase()
                     double const MZ = (double)(Mid.z) - ShipXform->Translation.z;
                     float const MZf = (float)(MZ);
                     float const Inv = (float)(1.0 / std::sqrt((MZ * MZf + MY * MY) + MX * MX));
-                    This->Reaction.Heading.x = -(float)(MX * Inv);
-                    This->Reaction.Heading.y = -(float)(MY * Inv);
-                    This->Reaction.Heading.z = -(float)((double)(MZf) * Inv);
+                    Reaction.Heading.x = -(float)(MX * Inv);
+                    Reaction.Heading.y = -(float)(MY * Inv);
+                    Reaction.Heading.z = -(float)((double)(MZf) * Inv);
                     return 0;
                 }
             }
@@ -1132,11 +1130,11 @@ int PathfindManager::ClassifyObstaclePhase()
     // set when the heading is more than ~60 degrees off the ship's forward.
     auto CommitReaction = [&](Vector const& OutPoint) -> int
     {
-        This->Reaction.ActiveSlot = BestSlot;
-        This->Reaction.State = 0;
-        This->Reaction.LastObstacleTag = BestCandidate->get_id();
-        This->Reaction.bInReaction = false;
-        Vector& Heading = This->Reaction.Heading;
+        Reaction.ActiveSlot = BestSlot;
+        Reaction.State = 0;
+        Reaction.LastObstacleTag = BestCandidate->get_id();
+        Reaction.bInReaction = false;
+        Vector& Heading = Reaction.Heading;
         Heading.x = OutPoint.x - ShipXform->Translation.x;
         Heading.y = OutPoint.y - ShipXform->Translation.y;
         Heading.z = OutPoint.z - ShipXform->Translation.z;
@@ -1151,7 +1149,7 @@ int PathfindManager::ClassifyObstaclePhase()
                                -(double)(Rotation.E[1][2]) * Heading.y) +
                               -(double)(Rotation.E[0][2]) * Heading.x;
         if (Facing < 0.5)
-            This->Reaction.bInReaction = true;
+            Reaction.bInReaction = true;
         return 0;
     };
 
@@ -1159,7 +1157,7 @@ int PathfindManager::ClassifyObstaclePhase()
     if (PointInCapsule(WorkingTarget, BestSlot.Timer, BestSlot.Point, BestSlot.Direction))
     {
         int const Nudge = NudgeObstaclePathPoint(BestSlot, WorkingTarget, *ShipXform, &OutPoint,
-                                                 This->Reaction.bCloseEncounter);
+                                                 Reaction.bCloseEncounter);
         return Nudge == 0 ? CommitReaction(OutPoint) : Nudge;
     }
 

@@ -3,7 +3,7 @@
 //
 // Filled by FUN_004f7af0 / FUN_004fc920 when an effect instance activates, not by the
 // [EffectType] ini data (that is FUN_004fd5a0). A live Effect* is linked with
-// EffectTypeListLink so the bucket walk sees it: link fields at Effect+0x60 (prev), +0x64
+// FEffectBase::LinkToTypeList so the bucket walk sees it: link fields at Effect+0x60 (prev), +0x64
 // (next), +0x68 (self when linked); the type id at +0x5C must be in [0, 0x2f).
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
@@ -39,9 +39,7 @@ struct FEffectTypeBucket
 
 extern FEffectTypeBucket G_EffectTypeBuckets[kEffectTypeBucketCount];
 
-// FUN_004f7af0 — link Effect into G_EffectTypeBuckets[Effect+0x5C] if not yet linked
-// and flag bit1 at Effect+0x8 clear. Increments Effect+0x58.
-void EffectTypeListLink(void* Effect);
+// FUN_004f7af0 is FEffectBase::LinkToTypeList (effect_base.h).
 
 // The retail unlink-and-release, inlined at three sites: linked only;
 // +0x68 = 0, node out of the bucket, count--, then RefCount-- and, at <= 0, slot +0x20 (1).

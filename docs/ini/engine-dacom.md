@@ -43,7 +43,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L331), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1325), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L657).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L331), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L41), [alchemy_common.cpp](../../src/alchemy/alchemy_common.cpp#L1325), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L628).
 
 ---
 
@@ -99,11 +99,11 @@ Component names used in the files shipped with the game and in `bin/DACOM.INI` (
 
 ## 6. `[Engine]`
 
-Read by `FEngineObject::LoadEngineComponents` ([EngBaseEngine.cpp](../../src/EngBase/EngBaseEngine.cpp#L669)); line parser `ParseEngineProfileLine` ([EngBaseEngine.cpp](../../src/EngBase/EngBaseEngine.cpp#L635)).
+Read by `FEngineObject::LoadEngineComponents` ([EngBaseEngine.cpp](../../src/EngBase/EngBaseEngine.cpp#L656)); line parser `ParseEngineProfileLine` ([EngBaseEngine.cpp](../../src/EngBase/EngBaseEngine.cpp#L622)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngBaseEngine.cpp](../../src/EngBase/EngBaseEngine.cpp#L669) |
+| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngBaseEngine.cpp](../../src/EngBase/EngBaseEngine.cpp#L656) |
 
 If `[Engine]` is missing the engine silently loads no sub-components. If the profile parser cannot be acquired, loading fails.
 
@@ -123,11 +123,11 @@ A missing section logs "[RenderManager] section not found!" and the manager fail
 
 ### 7.2 `[TriMesh]`
 
-Read by `TriMeshPluginReadProfile` ([TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L40)).
+Read by `TriMeshPluginReadProfile` ([TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L41)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). | [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L65) |
+| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). | [TriMeshPlugin.cpp](../../src/RendComp/TriMeshPlugin.cpp#L66) |
 
 ---
 
@@ -198,27 +198,27 @@ Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L181
 
 ## 9. `[SoundManager]` and `[AudioProperties]`
 
-Read in `FSoundManager::StartupDevice` ([SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2758)). Many defaults are the *current value of a flag bit*, which comes from the start-up flags the caller passes: `DALib::Startup` calls `StartupDevice` with `kSoundFlagHw2D | kSoundFlagHw3D | kSoundFlagRightHanded | kSoundFlagAlgLight` (0x113), i.e. software algorithm `LIGHT`, right-handed coordinates, 3D hardware and 2D hardware enabled, and no `useEAX` / `createAll2DInSoftware` / `useNoHW`; the defaults below are computed for that call. Integer keys use the retail integer parser (1.1).
+Read in `FSoundManager::StartupDevice` ([SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2756)). Many defaults are the *current value of a flag bit*, which comes from the start-up flags the caller passes: `DALib::Startup` calls `StartupDevice` with `kSoundFlagHw2D | kSoundFlagHw3D | kSoundFlagRightHanded | kSoundFlagAlgLight` (0x113), i.e. software algorithm `LIGHT`, right-handed coordinates, 3D hardware and 2D hardware enabled, and no `useEAX` / `createAll2DInSoftware` / `useNoHW`; the defaults below are computed for that call. Integer keys use the retail integer parser (1.1).
 
 ### 9.1 `[SoundManager]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 40 characters). The all-zero GUID selects the default device. A malformed text is not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2891) |
-| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive, first 32 characters read). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2920) |
-| `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2965) |
-| `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2977) |
-| `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2987) |
-| `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The retail comment lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3010) |
-| `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3023) |
-| `use2DHW` | bool | 1 | Use hardware 2D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3026) |
-| `use3DHW` | bool | 1 | Use hardware 3D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3032) |
-| `ALLOW_HW_TO_SW` | bool | 0 | Allow a hardware sound to be re-created in software; effective only if `use2DHW` or `use3DHW` is on. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3038) |
-| `ALLOW_SW_TO_HW` | bool | 0 | The reverse; same condition. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3044) |
-| `FORCE_FREQ_CONTROL_TO_SW` | bool | 1 | Force frequency-controlled sounds into software buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3050) |
-| `NEVER_SET_START_POS` | bool | 0 | Never set the start position of a buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3052) |
-| `DISPLAY_EXTRA_DEBUG_INFO` | bool | 0 | Extra sound debug notices. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3054) |
-| `max3DPan` | int | 100 (0x64) | Stored as the float `value * 100` (3D pan range). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3059) |
+| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 40 characters). The all-zero GUID selects the default device. A malformed text is not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2889) |
+| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive, first 32 characters read). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2918) |
+| `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2963) |
+| `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2975) |
+| `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2985) |
+| `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The retail comment lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3008) |
+| `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3021) |
+| `use2DHW` | bool | 1 | Use hardware 2D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3024) |
+| `use3DHW` | bool | 1 | Use hardware 3D buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3030) |
+| `ALLOW_HW_TO_SW` | bool | 0 | Allow a hardware sound to be re-created in software; effective only if `use2DHW` or `use3DHW` is on. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3036) |
+| `ALLOW_SW_TO_HW` | bool | 0 | The reverse; same condition. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3042) |
+| `FORCE_FREQ_CONTROL_TO_SW` | bool | 1 | Force frequency-controlled sounds into software buffers. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3048) |
+| `NEVER_SET_START_POS` | bool | 0 | Never set the start position of a buffer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3050) |
+| `DISPLAY_EXTRA_DEBUG_INFO` | bool | 0 | Extra sound debug notices. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3052) |
+| `max3DPan` | int | 100 (0x64) | Stored as the float `value * 100` (3D pan range). Not validated. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L3057) |
 
 ### 9.2 `[AudioProperties]` (EAX reverb)
 
@@ -226,12 +226,12 @@ Float keys use a separate parser: the longest prefix of `0123456789eE.+-` is tak
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `useEAX` | bool | 0 | Enable the EAX reverb flag. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2790) |
-| `reverbBaseEnvironment` | int | 0 | EAX base environment preset. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2810) |
-| `reverbMasterVolume` | float | 0.0 | Reverb master volume. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2826) |
-| `reverbDecayTime` | float | 0.1 | Reverb decay time. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2842) |
-| `reverbDamping` | float | 1.0 | Reverb damping. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2858) |
-| `reverbMix` | float, stored as int | 0 | Truncated to an integer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2874) |
+| `useEAX` | bool | 0 | Enable the EAX reverb flag. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2788) |
+| `reverbBaseEnvironment` | int | 0 | EAX base environment preset. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2808) |
+| `reverbMasterVolume` | float | 0.0 | Reverb master volume. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2824) |
+| `reverbDecayTime` | float | 0.1 | Reverb decay time. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2840) |
+| `reverbDamping` | float | 1.0 | Reverb damping. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2856) |
+| `reverbMix` | float, stored as int | 0 | Truncated to an integer. | [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L2872) |
 
 None of the numeric ranges are validated.
 
@@ -259,11 +259,11 @@ Retail comments mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; they are o
 
 ## 11. `[Deformable]`
 
-Read by `FDeformableObject::ApplyCreateInstanceInit` ([Deformable.cpp](../../src/Deformable2/Deformable.cpp#L693)) with the retail integer parser.
+Read by `FDeformableObject::ApplyCreateInstanceInit` ([Deformable.cpp](../../src/Deformable2/Deformable.cpp#L664)) with the retail integer parser.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeformRate` | int | 0 | `N` gives a per-instance deformation rate of `1/N` as a float; 0 (or the key absent) gives rate 0. Each new instance then gets a random phase scaled by that rate. Not validated. | [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L724) |
+| `DeformRate` | int | 0 | `N` gives a per-instance deformation rate of `1/N` as a float; 0 (or the key absent) gives rate 0. Each new instance then gets a random phase scaled by that rate. Not validated. | [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L695) |
 
 ---
 

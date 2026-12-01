@@ -33,6 +33,7 @@ enum EParticleEffectFlag
 
 struct FParticleEffect : FEffectBase
 {
+    // FUN_004f8060; TypeId is the initial EffectTypeId (0 from the factory).
     explicit FParticleEffect(unsigned TypeId);
     unsigned char Start(FEffectArch* EffectArch) override;
     void Kill() override;
@@ -95,15 +96,12 @@ struct FParticleTunnel : FParticleEffect
     unsigned char TickDraw(float Dt, FSpaceCamera* Cam) override;
 };
 
-// FUN_004f8060 — construct; param = initial EffectTypeId (0 from factory).
-void ParticleEffectConstruct(FParticleEffect* This, unsigned TypeId);
-
 struct FSpaceCamera;
 
-// LAB_004f6e70 — EffectAlloc(0x84) (Heap pool) + Construct(0).
+// LAB_004f6e70 — EffectAlloc(0x84) (Heap pool) + the constructor FUN_004f8060(0).
 FParticleEffect* ParticleEffectCreate();
 
-// FUN_00528980 NPC-cruise arm — EffectAlloc(0x90) (malloc) + Construct(0) + CruiseScale=1 +
+// FUN_00528980 NPC-cruise arm — EffectAlloc(0x90) (malloc) + FUN_004f8060(0) + CruiseScale=1 +
 // PTR_FUN_005dd144. Destroy path: FUN_00528cc0 (slot +0x20: destruct; FreeMemory&1 →
 // FUN_004f79c0(this, 0x90), i.e. free()).
 FParticleEffect* ParticleEffectCreateCruise();
@@ -129,7 +127,7 @@ FParticleEffect* ParticleTunnelCreate();
 // fields of its own.
 struct FCameraParticles : FEffectBase
 {
-    FCameraParticles();
+    FCameraParticles(); // FUN_004f8d00
     unsigned char Start(FEffectArch* Arch) override;
     float GetWorldPos(Vector* Out) override;
     unsigned char IsAlive() override { return 1; }
@@ -145,9 +143,6 @@ static_assert(sizeof(FCameraParticles) == 0x78, "CameraParticles 0x78 (LAB_004f6
 static_assert(offsetof(FCameraParticles, Timer) == 0x6c, "Timer @ +0x6c");
 static_assert(offsetof(FCameraParticles, bStartOpaque) == 0x70, "bStartOpaque @ +0x70");
 static_assert(offsetof(FCameraParticles, Camera) == 0x74, "Camera @ +0x74");
-
-// FUN_004f8d00 -- the CameraParticles constructor.
-void CameraParticlesConstruct(FCameraParticles* This);
 
 // LAB_004f6e40 (slot 0 of the factory DAT_00674c5c, .rdata 005d99b8) -- FUN_004f79a0(0x78),
 // which is malloc for any size but 0x84, then a tail jump into FUN_004f8d00; null memory returns

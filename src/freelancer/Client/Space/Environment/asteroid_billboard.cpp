@@ -106,12 +106,13 @@ namespace
         Out->z = Z;
     }
 
-    // FUN_004d7270 (Vector::operator+=).
-    void AddInPlace3(float* This, float const* Other)
+    // The colour sum the original computes with Vector::operator+= (FUN_004d7270) on colours
+    // it holds as Vectors; the port holds them as float[3] / FColorRGB.
+    void AddInPlace3(float* Color, float const* Other)
     {
-        This[0] = Other[0] + This[0];
-        This[1] = Other[1] + This[1];
-        This[2] = Other[2] + This[2];
+        Color[0] = Other[0] + Color[0];
+        Color[1] = Other[1] + Color[1];
+        Color[2] = Other[2] + Color[2];
     }
 
     // FUN_0041a390: (x*x + y*y) + z*z, the reciprocal length kept unrounded, each product
@@ -591,9 +592,8 @@ void FAsteroidBillboardBlock::ComputeLighting(Vector const* Pos, Vector const* F
     CliAsteroidClampColorToOne(OutCenter);
 }
 
-void BillboardEmitRock(FAsteroidBillboardBlock* /*Bb*/, FAsteroidBillboardRock* Rock,
-                       Vector const* Right, float const* Up, FColorRGB const* CornerColor,
-                       float const* CenterColor)
+void FAsteroidBillboardBlock::EmitRock(FAsteroidBillboardRock* Rock, Vector const* Right, float const* Up,
+                                       FColorRGB const* CornerColor, float const* CenterColor)
 {
     float const Size = Rock->HalfSize + Rock->HalfSize;
     Vector RightScaled;
@@ -973,7 +973,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                     static_cast<int>(Rocks[0].bFlipU) + static_cast<int>(Rock->bFlipV) * 2;
                 float const* const Pick = PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
                 FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};
-                BillboardEmitRock(this, Rock, &Right, this->Up, &CornerColor, CenterColor);
+                EmitRock(Rock, &Right, this->Up, &CornerColor, CenterColor);
             }
 
             BatchFlush(Batch);
@@ -1022,7 +1022,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                             float const* const Pick =
                                 PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
                             FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};
-                            BillboardEmitRock(this, Rock, &Right, this->Up, &CornerColor, CenterColor);
+                            EmitRock(Rock, &Right, this->Up, &CornerColor, CenterColor);
                         }
 
                         BatchFlush(Batch);

@@ -20,9 +20,12 @@
 #include "color_rgb.h"
 
 #include <cstddef>
+#include <map>
 
 struct IMaterial;
 struct FSpaceCamera;
+struct FCliAsteroidCube;    // cli_asteroid_med.h
+struct FCliDynamicAsteroid; // below
 
 // One billboard rock, 0x20 bytes: the array FUN_0054de10 allocates at block +0x0C (operator new
 // of RockCount << 5) and FUN_0054e900 / FUN_0054f9f0 walk.
@@ -102,6 +105,23 @@ struct FAsteroidBillboardBlock
     // FUN_0054e900 (thiscall on the billboard block). The field tick passes the field's
     // ExclusionMgr (+0xdc) and ExcludeType 2 (billboards).
     void Draw(FSpaceCamera* Camera, Exclusion::AsteroidExclusionZoneMgr* Excl, int ExcludeType);
+
+    // FUN_0054dbe0 -- the [AsteroidBillboards] values; `shape` is found in Shapes.
+    void ParseIni(INI_Reader& Reader, FShapeDB* Shapes);
+    // FUN_0054de10 -- rebuild the rock array.
+    void EnsureRocks();
+    // FUN_0054e040 -- zone-proximity gate of the billboard draw.
+    bool NearCamera(Vector const& CamPos);
+    // FUN_0054f9f0 -- one rock as a single triangle into G_AsteroidBillboardBatch; the
+    // block itself is not read (asteroid_billboard.cpp).
+    void EmitRock(FAsteroidBillboardRock* Rock, Vector const* Right, float const* Up,
+                  FColorRGB const* CornerColor, float const* CenterColor);
+    // FUN_0054feb0 -- NearFadeEnd = max(A, B), NearFadeStart = min(A, B).
+    void SetFadePlanes(float A, float B);
+    // FUN_0054fee0 -- the tinted colours from the field's diffuse and ambient.
+    void ApplyTints(FColorRGB const* Diffuse, FColorRGB const* Ambient);
+    // FUN_00550000 -- the two quality scalars, then EnsureRocks.
+    void SetQuality(float Detail);
 };
 #pragma pack(pop)
 
@@ -124,6 +144,10 @@ struct FAsteroidBandParticle
     float Fade;                       // +0x34 FUN_0054c420 (1.0 at creation)
     unsigned char bFacing;            // +0x38 FUN_0054c420: the camera on the normal's side
     unsigned char Pad39[3];
+
+    // FUN_0054c420 -- the fade and facing flag from the camera position and the band's four
+    // squared fade distances.
+    void UpdateFade(Vector const* CamPos, float InnerSq, float NearSq, float FarSq, float OuterSq);
 };
 #pragma pack(pop)
 
@@ -172,6 +196,32 @@ struct FAsteroidBand
     unsigned char bLit;               // +0x7C FUN_0054cfb0 has baked the particle colours
     unsigned char Pad7D[3];
     int UpdateCount;                  // +0x80 FUN_0054d410 calls while bLit is clear
+
+    // FUN_0054c580 -- the initial values (a subset of the fields; see the body). Called
+    // where retail calls it, for the band embedded in FCliAsteroid and for the exclusion
+    // bands on the heap. Not a constructor: the embedded band is set up in the order of
+    // the field's constructor.
+    void Init();
+    // FUN_0054c630 -- [Band] / [ExclusionBand] values; `shape` is looked up in Shapes.
+    void ParseIni(INI_Reader& Reader, FShapeDB* Shapes);
+    // FUN_0054c600 -- free the particles and pieces.
+    void FreeRingMesh();
+    // FUN_0054c8b0 -- the particle ring around the zone and its pieces.
+    void BuildExclusionRings();
+    // FUN_0054cfb0 -- bake the particle colours from the lights near the zone.
+    void BakeLighting();
+    // FUN_0054d410 -- per frame: the lighting once, then every particle's fade.
+    void Update(Vector const* CamPos);
+    // FUN_0054d4e0 -- the quads of one piece.
+    void DrawPiece(int PieceIndex);
+    // FUN_0054d920 / FUN_0054d950 -- a piece's centre and radius.
+    float* GetPiecePos(int PieceIndex, float* OutXYZ);
+    float GetPieceRadius(int PieceIndex);
+    // FUN_0054d970 -- the tinted colours from the field's diffuse and ambient.
+    void ApplyTints(FColorRGB const* Diffuse, FColorRGB const* Ambient);
+    // FUN_0054dab0 -- copies the three floats; the caller has divided the field's
+    // ambient_increase by 255.
+    void SetAmbientIncrease(FColorRGB const* Rgb);
 };
 #pragma pack(pop)
 
@@ -247,8 +297,15 @@ struct FCliAsteroid
     unsigned char bDrawFarBands;                       // +0x234  1 from the constructor, no writer
     unsigned char Pad235[3];
 
-    // FUN_005201e0.
-    FCliAsteroid* Construct();
+    // FUN_005201e0. Writes no byte of +0x00, +0x30..+0x9f, +0xb0 or the pads (see the body).
+    FCliAsteroid();
+
+    // FUN_00524880 — the asteroid detail level (FillDetailScale, the common field's fill
+    // distance, the billboards, the exclusion distance, the dynamic asteroid slots).
+    void ApplyDetail(float Detail);
+
+    // FUN_005225d0 — one field's draw for the frame: billboards, near field, dynamic asteroids.
+    void Tick(FSpaceCamera* Cam);
 
     // FUN_005205d0 — the field destructor (only CliAsteroidDestroyAll calls it).
     void Destruct();
@@ -281,6 +338,33 @@ struct FCliAsteroid
 
     // FUN_005274a0, inlined in the field constructor -- placement construction into CubeMapStorage.
     void CubeMapConstruct();
+
+    // The map in CubeMapStorage (cli_asteroid_med.h: FCliAsteroidCubeMap).
+    std::map<unsigned long, FCliAsteroidCube>& CubeMap();
+
+    // The field destructor's FUN_00527310 and inline head free -- erase every cube (each value's
+    // destructor runs), then the map's own destructor. FUN_00520500 is the EH-unwind copy of the
+    // same body.
+    void CubeMapDestruct();
+
+private:
+    // Fragments of FUN_00520850 (LoadFieldIni), inlined there.
+    // Every non-null exclusion band freed, then the vector erased; the storage is kept.
+    void ClearExclusionBands();
+    void PushExclusionBand(FAsteroidBand* Band);
+    void PushDynamicAsteroid(FCliDynamicAsteroid* Dyn);
+    // Every non-null dynamic asteroid manager destroyed and freed, then the vector erased.
+    void ClearDynamicAsteroids();
+    // The [Field] section. Lod is a local of the caller.
+    void ParseFieldSection(INI_Reader& Reader, int& Lod);
+    // The tail: the archetype mesh merge into +0xa0..+0xac and the vertex source.
+    void MergeCubeMesh(int Lod, char const* FieldIniRel);
+
+    // FUN_00522a60 — the near-field cube draw.
+    void DrawNearField(FSpaceCamera* Cam);
+    // Fragments of FUN_00522a60, each inlined there twice: the mesh upload and one cube's draw.
+    bool UploadMesh(FVertexMemoryLock* Desc, int Line);
+    void DrawCube(float const* Material, unsigned char* bBlendState, const FVertexMemoryLock* Desc);
 };
 #pragma pack(pop)
 
@@ -380,8 +464,13 @@ struct FCliDynamicAsteroid
     // FCliAsteroid::LoadFieldIni.
     void ParseIni(INI_Reader& Reader);
 
+    // Inlined in FUN_00520850 (FCliAsteroid::LoadFieldIni): the tints from the parent field --
+    // diffuse = color_shift * the field's diffuse, ambient = color_shift * the field's ambient,
+    // both clamped to 1.0 from above only.
+    void ApplyParentTints(FCliAsteroid* Parent);
+
     // FUN_005267b0 -- every live slot gets MarkForRemoval(true) and is cleared. Called from
-    // FCliDynamicAsteroid::ParseIni and (inlined) CliAsteroidApplyDetail.
+    // FCliDynamicAsteroid::ParseIni and (inlined) FCliAsteroid::ApplyDetail.
     void ReleaseSlots();
 
     // FUN_00525c80 -- the per-frame spawn / recycle / fade of the slots around a point ahead of
@@ -442,7 +531,7 @@ void CliAsteroidFillVertexSource(FRpVertexSrcDesc* Desc, void* Verts, unsigned s
 struct I3DMathEngine;
 I3DMathEngine* CliAsteroidMathEngine();
 // LAB_005267f0 — Asteroids perf option (IDS 0x57c): DAT_00613844 = Detail, the active camera's
-// cut flag raised, then CliAsteroidApplyDetail on every field.
+// cut flag raised, then FCliAsteroid::ApplyDetail on every field.
 void CliAsteroidApplyGlobalDetail(float Detail);
 // FUN_005201c0.
 unsigned CliAsteroidRegistryCount();
