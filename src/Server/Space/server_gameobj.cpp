@@ -191,7 +191,7 @@ void GameObject::on_object_left_system(unsigned int ObjId)
     CObject* const Obj = Object;
     if (Obj == nullptr)
         return;
-    if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Obj, CObject::ClassEqObj))
         return;
     IBehaviorManager* const Behavior = static_cast<CEqObj*>(Obj)->get_behavior_interface();
     if (Behavior == nullptr)
@@ -525,7 +525,7 @@ CObject* GameObject::cobj() const
     CObject* Obj = Object;
     if (Obj == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (!IsObjectClass(Obj, CObject::ClassSimple))
         return nullptr;
     return Obj;
 }

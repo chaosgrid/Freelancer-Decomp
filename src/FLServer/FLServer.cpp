@@ -104,17 +104,17 @@ void LockServer()
 		WaitForSingleObject(GServerMutex, INFINITE);
 		return;
 	}
-	if (MsgWaitForMultipleObjects(1, &GServerMutex, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1)
+	if (MsgWaitForMultipleObjects(1, &GServerMutex, FALSE, INFINITE, QS_ALLINPUT) != WAIT_OBJECT_0 + 1)
+		return;
+
+	MSG Msg;
+	do
 	{
-		MSG Msg;
-		do
+		while (PeekMessageA(&Msg, NULL, 0, 0, PM_NOREMOVE))
 		{
-			while (PeekMessageA(&Msg, NULL, 0, 0, PM_NOREMOVE))
-			{
-				AfxGetApp()->PumpMessage();
-			}
-		} while (MsgWaitForMultipleObjects(1, &GServerMutex, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1);
-	}
+			AfxGetApp()->PumpMessage();
+		}
+	} while (MsgWaitForMultipleObjects(1, &GServerMutex, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1);
 }
 
 // .text:0040d040
@@ -416,13 +416,13 @@ static DWORD WINAPI ServerThreadProc(LPVOID)
 		++GServerFrameCount;
 		GiveClientRunPermission();
 		DWORD FrameEnd = timeGetTime();
-		if (Document != NULL)
-		{
-			Document->SetLoad((int)(FrameEnd - FrameStart));
-			ServerStats Stats;
-			Server.GetServerStats(Stats);
-			Document->SetStats(&Stats);
-		}
+		if (Document == NULL)
+			continue;
+
+		Document->SetLoad((int)(FrameEnd - FrameStart));
+		ServerStats Stats;
+		Server.GetServerStats(Stats);
+		Document->SetStats(&Stats);
 	}
 	if (Result == S_OK || Result == S_FALSE)
 	{
@@ -692,19 +692,19 @@ bool CFLServerApp::BeginShutdown()
 // .text:0040b6a0
 bool CFLServerApp::PollShutdownThread()
 {
+	if (ShutdownThread == NULL)
+		return true;
+
+	if (WaitForSingleObject(ShutdownThread->m_hThread, 0) == WAIT_TIMEOUT)
+	{
+		return false;
+	}
 	if (ShutdownThread != NULL)
 	{
-		if (WaitForSingleObject(ShutdownThread->m_hThread, 0) == WAIT_TIMEOUT)
-		{
-			return false;
-		}
-		if (ShutdownThread != NULL)
-		{
-			delete ShutdownThread;
-		}
-		ShutdownThread = NULL;
-		bShuttingDown = false;
+		delete ShutdownThread;
 	}
+	ShutdownThread = NULL;
+	bShuttingDown = false;
 	return true;
 }
 
@@ -783,56 +783,56 @@ bool CFLServerApp::ReadFreelancerIni(const char* Path)
 {
 	INI_Reader Reader;
 	bool bDataPath = false;
-	if (Reader.open(Path, false))
+	if (!Reader.open(Path, false))
+		return bDataPath;
+
+	while (Reader.read_header())
 	{
-		while (Reader.read_header())
+		if (Reader.is_header("Freelancer"))
 		{
-			if (Reader.is_header("Freelancer"))
+			while (Reader.read_value())
 			{
-				while (Reader.read_value())
+				if (Reader.is_value("Data path"))
 				{
-					if (Reader.is_value("Data path"))
-					{
-						DALib::OpenData(Reader.get_value_string());
-						bDataPath = true;
-					}
-					else if (Reader.is_value("AppGUID"))
-					{
-						GUID Guid;
-						ServerControl.SetAppGuid(ParseGUID(Reader.get_value_string(), &Guid));
-					}
+					DALib::OpenData(Reader.get_value_string());
+					bDataPath = true;
+				}
+				else if (Reader.is_value("AppGUID"))
+				{
+					GUID Guid;
+					ServerControl.SetAppGuid(ParseGUID(Reader.get_value_string(), &Guid));
 				}
 			}
-			else if (Reader.is_header("ListServer"))
+		}
+		else if (Reader.is_header("ListServer"))
+		{
+			while (Reader.read_value())
 			{
-				while (Reader.read_value())
+				if (Reader.is_value("hostname"))
 				{
-					if (Reader.is_value("hostname"))
-					{
-						ServerControl.SetListServerHost(Reader.get_value_string());
-					}
-					else if (Reader.is_value("port"))
-					{
-						ServerControl.SetListServerPort((int)Reader.get_value_float(0));
-					}
+					ServerControl.SetListServerHost(Reader.get_value_string());
+				}
+				else if (Reader.is_value("port"))
+				{
+					ServerControl.SetListServerPort((int)Reader.get_value_float(0));
 				}
 			}
-			else if (Reader.is_header("Server"))
+		}
+		else if (Reader.is_header("Server"))
+		{
+			// Retail tests "death_penalty" and ignores the answer.
+			while (Reader.read_value())
 			{
-				// Retail tests "death_penalty" and ignores the answer.
-				while (Reader.read_value())
-				{
-					Reader.is_value("death_penalty");
-				}
+				Reader.is_value("death_penalty");
 			}
-			else if (Reader.is_header("Resources"))
+		}
+		else if (Reader.is_header("Resources"))
+		{
+			while (Reader.read_value())
 			{
-				while (Reader.read_value())
+				if (Reader.is_value("DLL"))
 				{
-					if (Reader.is_value("DLL"))
-					{
-						AddResourceDll(LoadLibraryA(Reader.get_value_string()));
-					}
+					AddResourceDll(LoadLibraryA(Reader.get_value_string()));
 				}
 			}
 		}

@@ -56,7 +56,7 @@ unsigned int Mine::get_type_bits() const
 CMine* Mine::cmine() const
 {
     CObject* const Obj = Object;
-    if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassMine) != CObject::ClassMine)
+    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassMine))
         return nullptr;
     return static_cast<CMine*>(Obj);
 }
@@ -76,7 +76,7 @@ bool Mine::create(Archetype::Root* Arch)
 
     // open (vt+0x4c) goes through the CSimple narrowing, not null-tested.
     CObject* Narrowed = Object;
-    if (Narrowed == nullptr || (static_cast<unsigned>(Narrowed->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassSimple))
         Narrowed = nullptr;
     Narrowed->open(Arch);
 
@@ -230,31 +230,31 @@ bool Mine::destroy(int Kind, unsigned int ObjId)
 
     // Only a real kill blows up, and only with an explosion that has a radius and some
     // effect (double 0.0001 at .rdata:06d65190).
-    if (Kind == DESTROY_FUSE)
+    if (Kind != DESTROY_FUSE)
+        return true;
+
+    Archetype::Root* const Arch = Object->get_archetype();
+    if (Arch->ExplosionArch.IsEmpty())
+        return true;
+
+    Archetype::Explosion* const Explosion = Archetype::GetExplosion(Arch->ExplosionArch);
+    double const Epsilon = 0.0001;
+    if (Explosion != nullptr &&
+        static_cast<double>(Explosion->Radius) > Epsilon &&
+        (static_cast<double>(Explosion->Impulse) > Epsilon ||
+         static_cast<double>(Explosion->HullDamage) > Epsilon ||
+         static_cast<double>(Explosion->EnergyDamage) > Epsilon))
     {
-        Archetype::Root* const Arch = Object->get_archetype();
-        if (!Arch->ExplosionArch.IsEmpty())
-        {
-            Archetype::Explosion* const Explosion = Archetype::GetExplosion(Arch->ExplosionArch);
-            double const Epsilon = 0.0001;
-            if (Explosion != nullptr &&
-                static_cast<double>(Explosion->Radius) > Epsilon &&
-                (static_cast<double>(Explosion->Impulse) > Epsilon ||
-                 static_cast<double>(Explosion->HullDamage) > Epsilon ||
-                 static_cast<double>(Explosion->EnergyDamage) > Epsilon))
-            {
-                // Owner is CMine+0xe4 (narrowing not null-tested). Cause 7; retail first
-                // stores 4, then overwrites it.
-                ExplosionDamageEvent Blast;
-                Blast.ExplodingObjId = get_id();
-                Blast.InflictorId = cmine()->OwnerId;
-                Blast.Cause = DamageCause::Mine;
-                Blast.Position = get_position();
-                Blast.Explosion = Explosion;
-                Blast.SkipCollisionGroup = nullptr;
-                OwnerSystem->explode(Blast);
-            }
-        }
+        // Owner is CMine+0xe4 (narrowing not null-tested). Cause 7; retail first
+        // stores 4, then overwrites it.
+        ExplosionDamageEvent Blast;
+        Blast.ExplodingObjId = get_id();
+        Blast.InflictorId = cmine()->OwnerId;
+        Blast.Cause = DamageCause::Mine;
+        Blast.Position = get_position();
+        Blast.Explosion = Explosion;
+        Blast.SkipCollisionGroup = nullptr;
+        OwnerSystem->explode(Blast);
     }
 
     return true;
@@ -271,7 +271,7 @@ void Mine::added(CObject* Obj)
     {
         // A seeking mine counts CSimple roots as intruders.
         CObject* const Root = GetRoot(Obj);
-        if (Root != nullptr && (static_cast<unsigned>(Root->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+        if (Root != nullptr && IsObjectClass(Root, CObject::ClassSimple))
             IntruderCount = IntruderCount + 1;
         return;
     }
@@ -279,7 +279,7 @@ void Mine::added(CObject* Obj)
     // A non-seeking mine latches a CSimple root that touches it, unless it is the owner
     // (narrowing not null-tested) while the owner-safe time still runs.
     CObject* const Root = GetRoot(Obj);
-    if (Root == nullptr || (static_cast<unsigned>(Root->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (Root == nullptr || !IsObjectClass(Root, CObject::ClassSimple))
         return;
     CSimple* const Toucher = static_cast<CSimple*>(Root);
 
@@ -302,7 +302,7 @@ void Mine::deleted(CObject* Obj)
     if (!(Arch->SeekDist > 0.0f))
         return;
     CObject* const Root = GetRoot(Obj);
-    if (Root != nullptr && (static_cast<unsigned>(Root->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+    if (Root != nullptr && IsObjectClass(Root, CObject::ClassSimple))
         IntruderCount = IntruderCount - 1;
 }
 

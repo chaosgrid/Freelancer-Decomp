@@ -385,13 +385,13 @@ bool FFactionNames::ReadIniValue(INI_Reader* Reader)
         LargeShipDesig = Reader->get_value_int(0);
         return false;
     }
-    if (Reader->is_value("rank_desig"))
-    {
-        for (int Index = 0; Index < 3; ++Index)
-            RankDesig[Index] = static_cast<unsigned int>(Reader->get_value_int(Index));
-        RankThreshold[0] = Reader->get_value_int(3);
-        RankThreshold[1] = Reader->get_value_int(4);
-    }
+    if (!Reader->is_value("rank_desig"))
+        return false;
+
+    for (int Index = 0; Index < 3; ++Index)
+        RankDesig[Index] = static_cast<unsigned int>(Reader->get_value_int(Index));
+    RankThreshold[0] = Reader->get_value_int(3);
+    RankThreshold[1] = Reader->get_value_int(4);
     return false;
 }
 

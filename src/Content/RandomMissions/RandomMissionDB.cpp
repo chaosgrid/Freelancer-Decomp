@@ -123,38 +123,38 @@ void __cdecl LoadRankDifficulties(INI_Reader* Reader)
 
         do
         {
-            if (Reader->is_value("rank_diff"))
+            if (!Reader->is_value("rank_diff"))
+                continue;
+
+            FRmRankDifficulty Record;
+            Record.Stage = 0;
+            Record.Difficulty = 0.0f;
+
+            char const* StageName = Reader->get_value_string(0);
+            // All 43 entries, null names skipped.
+            for (int Index = 0; Index < 43; ++Index)
             {
-                FRmRankDifficulty Record;
-                Record.Stage = 0;
-                Record.Difficulty = 0.0f;
-
-                char const* StageName = Reader->get_value_string(0);
-                // All 43 entries, null names skipped.
-                for (int Index = 0; Index < 43; ++Index)
+                if (GContentStageNames[Index].Name != nullptr &&
+                    _stricmp(StageName, GContentStageNames[Index].Name) == 0)
                 {
-                    if (GContentStageNames[Index].Name != nullptr &&
-                        _stricmp(StageName, GContentStageNames[Index].Name) == 0)
-                    {
-                        LastStage = GContentStageNames[Index].Value;
-                        break;
-                    }
+                    LastStage = GContentStageNames[Index].Value;
+                    break;
                 }
-                Record.Stage = LastStage;
-
-                // x87 compare order: 100.0 when the floored value is not below 100 (NaN
-                // included); else 0.0 when v < 0, else v.
-                float const Value = Reader->get_value_float(1);
-                float const Floor = (Value < 0.0f) ? 0.0f : Value;
-                if (!(Floor < 100.0f))
-                    Record.Difficulty = 100.0f;
-                else if (Value < 0.0f)
-                    Record.Difficulty = 0.0f;
-                else
-                    Record.Difficulty = Value;
-
-                GRmRankDifficulties.push_back(Record);
             }
+            Record.Stage = LastStage;
+
+            // x87 compare order: 100.0 when the floored value is not below 100 (NaN
+            // included); else 0.0 when v < 0, else v.
+            float const Value = Reader->get_value_float(1);
+            float const Floor = (Value < 0.0f) ? 0.0f : Value;
+            if (!(Floor < 100.0f))
+                Record.Difficulty = 100.0f;
+            else if (Value < 0.0f)
+                Record.Difficulty = 0.0f;
+            else
+                Record.Difficulty = Value;
+
+            GRmRankDifficulties.push_back(Record);
         } while (Reader->read_value());
     }
 
@@ -635,15 +635,7 @@ void __cdecl LoadSolarFormations(INI_Reader* Reader)
             {
                 FRmSolarFormationSlot Slot;
                 // FUN_06efc7a0: identity.
-                Slot.Orientation.E[0][0] = 1.0f;
-                Slot.Orientation.E[0][1] = 0.0f;
-                Slot.Orientation.E[0][2] = 0.0f;
-                Slot.Orientation.E[1][0] = 0.0f;
-                Slot.Orientation.E[1][1] = 1.0f;
-                Slot.Orientation.E[1][2] = 0.0f;
-                Slot.Orientation.E[2][0] = 0.0f;
-                Slot.Orientation.E[2][1] = 0.0f;
-                Slot.Orientation.E[2][2] = 1.0f;
+                MatrixSetIdentity(Slot.Orientation);
                 Slot.Position.x = 0.0f;
                 Slot.Position.y = 0.0f;
                 Slot.Position.z = 0.0f;

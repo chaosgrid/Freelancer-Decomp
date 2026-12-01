@@ -379,14 +379,14 @@ bool FGotoGuide::FindLegPointNearTarget()
                 return true;
             }
         }
-        if (Limit > DistanceSquaredZyx(TargetPosition, Leg->PointB))
+        if (!(Limit > DistanceSquaredZyx(TargetPosition, Leg->PointB)))
+            continue;
+
+        Vector const ShipPosition = GetShipPosition(Ship);
+        if (DistanceSquaredZyx(ShipPosition, TargetPosition) >= 0.0)
         {
-            Vector const ShipPosition = GetShipPosition(Ship);
-            if (DistanceSquaredZyx(ShipPosition, TargetPosition) >= 0.0)
-            {
-                Waypoint = Leg->PointB;
-                return true;
-            }
+            Waypoint = Leg->PointB;
+            return true;
         }
     }
     return false;
@@ -479,17 +479,17 @@ void FGotoGuide::HandleEvent(pub::Controller::EMessage MsgId, void const* Parms)
                         break;
                     }
                 }
-                if (CombatIds.empty())
-                {
-                    Ship->SetCommMuted(false);
-                    if (PrevState != State)
-                    {
-                        int const Old = State;
-                        State = PrevState;
-                        PrevState = Old;
-                        bRestart = true;
-                    }
-                }
+                if (!CombatIds.empty())
+                    break;
+
+                Ship->SetCommMuted(false);
+                if (PrevState == State)
+                    break;
+
+                int const Old = State;
+                State = PrevState;
+                PrevState = Old;
+                bRestart = true;
                 break;
             }
             if (Type != 0)

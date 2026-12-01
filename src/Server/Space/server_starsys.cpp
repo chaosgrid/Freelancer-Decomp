@@ -52,9 +52,7 @@ void SrvTractor::notify(Event Code, void* Param)
         {
             // The owner's CShip, not null-tested before the call.
             CObject* const Raw = (Owner != nullptr) ? Owner->Object : nullptr;
-            CShip* const ShipCobj =
-                (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                    ? static_cast<CShip*>(Raw) : nullptr;
+            CShip* const ShipCobj = ObjectCast<CShip>(Raw, CObject::ClassShip);
 
             int const Space = ShipCobj->get_space_for_cargo_type(Target->ContentsArch);
             if (Space != 0)
@@ -276,8 +274,7 @@ void StarSystem::load_solars()
             Obj->AddRef();
             ::Solar* const Wrapper = new ::Solar();                 // FUN_06d02b70
 
-            CObject* const Attached =
-                ((static_cast<unsigned int>(Obj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar) ? Obj : nullptr;
+            CObject* const Attached = IsObjectClass(Obj, CObject::ClassSolar) ? Obj : nullptr;
             Wrapper->attach_existing(Attached);                     // FUN_06d02c20
 
             Wrapper->enter_system(this, nullptr);
@@ -369,10 +366,7 @@ void StarSystem::add_player(unsigned int SessionId)
                 GameObject* const Obj = SolarNode->Data;
 
                 CObject* Raw = const_cast<CObject*>(Obj->cobject());
-                CSolar* Solar = nullptr;
-                if (Raw != nullptr &&
-                    (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-                    Solar = static_cast<CSolar*>(Raw);
+                CSolar* Solar = ObjectCast<CSolar>(Raw, CObject::ClassSolar);
 
                 if (Solar != nullptr && Solar->bDynamic) {
                     // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
@@ -439,20 +433,20 @@ void StarSystem::add_player(unsigned int SessionId)
 
                 // One ACTIVATEOBJECT per active entry.
                 std::vector<bool> States;
-                if (Solar->get_activate_state(States)) {
-                    for (unsigned int Index = 0;
-                         Index < static_cast<unsigned int>(States.size()); ++Index) {
-                        if (!States[Index])
-                            continue;
-                        PayloadServerActivateObject Activate;
-                        Activate.objectID = Solar->Id;
-                        Activate.activate = 1;
-                        Activate.Pad_0x05[0] = 0;
-                        Activate.Pad_0x05[1] = 0;
-                        Activate.Pad_0x05[2] = 0;
-                        Activate.activateParam = Index;
-                        ::g_pClientInterface->SendServerActivateObject(SessionId, Activate);
-                    }
+                if (!Solar->get_activate_state(States))
+                    continue;
+                for (unsigned int Index = 0;
+                     Index < static_cast<unsigned int>(States.size()); ++Index) {
+                    if (!States[Index])
+                        continue;
+                    PayloadServerActivateObject Activate;
+                    Activate.objectID = Solar->Id;
+                    Activate.activate = 1;
+                    Activate.Pad_0x05[0] = 0;
+                    Activate.Pad_0x05[1] = 0;
+                    Activate.Pad_0x05[2] = 0;
+                    Activate.activateParam = Index;
+                    ::g_pClientInterface->SendServerActivateObject(SessionId, Activate);
                 }
             }
         }
@@ -466,11 +460,7 @@ void StarSystem::add_player(unsigned int SessionId)
             GameObject* const Obj = Node2->Data;
             if (bSingle) {
                 CObject* const Raw = Obj->cobj();
-                CShip* const Ship =
-                    (Raw != nullptr &&
-                     (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                        ? static_cast<CShip*>(Raw)
-                        : nullptr;
+                CShip* const Ship = ObjectCast<CShip>(Raw, CObject::ClassShip);
                 if (Ship != nullptr) {
                     CShipCreateInfo Info;
                     CShipCreateInfo_Fill(&Info, Ship);
@@ -508,11 +498,7 @@ void StarSystem::add_player(unsigned int SessionId)
                     break;
                 GameObject* const Obj = LootNode->Data;
                 CObject* const Raw = Obj->cobj();
-                CLoot* const Loot =
-                    (Raw != nullptr &&
-                     (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassLoot) == CObject::ClassLoot)
-                        ? static_cast<CLoot*>(Raw)
-                        : nullptr;
+                CLoot* const Loot = ObjectCast<CLoot>(Raw, CObject::ClassLoot);
                 FServerLootDesc* const Desc = &Descs[Filled];
                 std::memset(Desc, 0, sizeof(*Desc));
                 Desc->Field_0x44 = 1;
@@ -564,18 +550,18 @@ void StarSystem::remove_player(unsigned int SessionId)
     // PlayerDB_LeaveSystem means `this` is SysMap's unconstructed head node -- a SysMap
     // miss (bad universe.ini system id). See PlayerDB_LeaveSystem.
     for (SystemPlayerNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next) {
-        if (Node->View.PlayerId == SessionId) {
-            Node->Prev->Next = Node->Next;
-            Node->Next->Prev = Node->Prev;
-            // The element is embedded IN the node at +0x08 (a LEA, despite Ghidra's
-            // rendering); retail calls its scalar deleting destructor with 0 -- destroy in
-            // place, do not free -- and frees the node separately.
-            Observer* const Element = &Node->View;
-            Element->~Observer();
-            ::operator delete(Node);
-            --PlayerListSize;
-            break;
-        }
+        if (Node->View.PlayerId != SessionId)
+            continue;
+        Node->Prev->Next = Node->Next;
+        Node->Next->Prev = Node->Prev;
+        // The element is embedded IN the node at +0x08 (a LEA, despite Ghidra's
+        // rendering); retail calls its scalar deleting destructor with 0 -- destroy in
+        // place, do not free -- and frees the node separately.
+        Observer* const Element = &Node->View;
+        Element->~Observer();
+        ::operator delete(Node);
+        --PlayerListSize;
+        break;
     }
 
     // (b) Destroy every live ship this session owns. The next node is read AFTER the
@@ -614,13 +600,13 @@ void StarSystem::player_switched_out(unsigned int SessionId, unsigned int DestSy
     }
 
     // Single player: the system turns itself off.
-    if (SinglePlayer() && bLoaded != 0)
-    {
-        bLoaded = 0;
-        unsigned int SystemNickname = SystemInfo->NicknameId;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::SystemUnloaded, &SystemNickname);
-        unload();                                                   // FUN_06d072c0
-    }
+    if (!SinglePlayer() || bLoaded == 0)
+        return;
+
+    bLoaded = 0;
+    unsigned int SystemNickname = SystemInfo->NicknameId;
+    Server_ControllerDispatch(0, pub::Controller::EMessage::SystemUnloaded, &SystemNickname);
+    unload();                                                   // FUN_06d072c0
 }
 
 // FUN_06d08940. See server_sysdb.h.
@@ -1010,24 +996,24 @@ void StarSystem::create_guided(FServerLaunchRecord const& Rec)
 
     // A live CEqObj target with a behavior interface hears of the incoming missile (event 6,
     // {owner id, missile id}).
-    if (Target != nullptr && !Target->is_destroyed())
-    {
-        CObject* const Raw = Target->Object;
-        if (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-        {
-            IBehaviorManager* const Behavior = static_cast<CEqObj*>(Raw)->get_behavior_interface();
-            if (Behavior != nullptr)
-            {
-                FBehaviorMissileLaunchedEvent MissileBlock;
-                MissileBlock.OwnerId = Rec.OwnerId;
-                MissileBlock.MissileId = Id;
-                FBehaviorManagerEvent MissileEvent;
-                MissileEvent.Type = FBehaviorManagerEvent::kEventMissileLaunched;
-                MissileEvent.Data = &MissileBlock;
-                Behavior->OnEvent(&MissileEvent);
-            }
-        }
-    }
+    if (Target == nullptr || Target->is_destroyed())
+        return;
+
+    CObject* const Raw = Target->Object;
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
+        return;
+
+    IBehaviorManager* const Behavior = static_cast<CEqObj*>(Raw)->get_behavior_interface();
+    if (Behavior == nullptr)
+        return;
+
+    FBehaviorMissileLaunchedEvent MissileBlock;
+    MissileBlock.OwnerId = Rec.OwnerId;
+    MissileBlock.MissileId = Id;
+    FBehaviorManagerEvent MissileEvent;
+    MissileEvent.Type = FBehaviorManagerEvent::kEventMissileLaunched;
+    MissileEvent.Data = &MissileBlock;
+    Behavior->OnEvent(&MissileEvent);
 }
 
 // StarSystem::create_bullet -- retail FUN_06d099e0, one gun round from
@@ -1115,19 +1101,19 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
     Parms.ObjDb = this;
 
     ::Solar* Wrapper = nullptr;
-    if (Arch != nullptr)
-    {
-        Arch->load();
-        Wrapper = new ::Solar();                                   // FUN_06d02b70
-        Wrapper->create(Arch);
-        Wrapper->csolar()->init(Parms);
+    if (Arch == nullptr)
+        return Wrapper;
 
-        Solars.append(Wrapper);
+    Arch->load();
+    Wrapper = new ::Solar();                                   // FUN_06d02b70
+    Wrapper->create(Arch);
+    Wrapper->csolar()->init(Parms);
 
-        Arch->Release();
-        Wrapper->enter_system(this, nullptr);
-        Wrapper->check_fuses();
-    }
+    Solars.append(Wrapper);
+
+    Arch->Release();
+    Wrapper->enter_system(this, nullptr);
+    Wrapper->check_fuses();
 
     return Wrapper;
 }
@@ -1144,9 +1130,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
     Arch->Release();
 
     CObject* const Raw = Wrapper->Object;
-    CSolar* const Cs =
-        (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-            ? static_cast<CSolar*>(Raw) : nullptr;
+    CSolar* const Cs = ObjectCast<CSolar>(Raw, CObject::ClassSolar);
 
     // FUN_06d0a770's values: VibeId -1, the accessory ids (+0x74..+0x93) not written.
     CSolar::CreateParms Parms;
@@ -1238,9 +1222,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
     if (Bucket != nullptr)
     {
         CObject* const BucketRaw = Wrapper->Object;
-        CSolar* const BucketSolar =
-            (BucketRaw != nullptr && (static_cast<unsigned int>(BucketRaw->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-                ? static_cast<CSolar*>(BucketRaw) : nullptr;
+        CSolar* const BucketSolar = ObjectCast<CSolar>(BucketRaw, CObject::ClassSolar);
         float const Radius = BucketSolar->Radius;
         Vector const& Position = Wrapper->get_position();
         FSpatialEntry Entry;
@@ -1278,8 +1260,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
         // (not the copy's).
         Wrapper->find(Req.ObjId);
         CObject* const Raw = Wrapper->Object;
-        Cs = (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                 ? static_cast<CShip*>(Raw) : nullptr;
+        Cs = ObjectCast<CShip>(Raw, CObject::ClassShip);
     }
     else
     {
@@ -1290,8 +1271,7 @@ GameObject* StarSystem::load_object(INI_Reader& Reader)
         Arch->Release();
 
         CObject* const Raw = Wrapper->Object;
-        Cs = (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                 ? static_cast<CShip*>(Raw) : nullptr;
+        Cs = ObjectCast<CShip>(Raw, CObject::ClassShip);
 
         // FUN_06d0a770's values (see create_solar), then the CShip tail. The CEqObj tail
         // +0xb8 .. +0xe4 is stack garbage in retail; CShip::init does not read it.
@@ -1486,7 +1466,7 @@ void StarSystem::explode(ExplosionDamageEvent const& Blast)
 
         for (std::vector<CObject*>::iterator It = Roots.begin(); It != Roots.end(); ++It) {
             CObject* const Root = *It;
-            if (Root == nullptr || (static_cast<unsigned int>(Root->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+            if (Root == nullptr || !IsObjectClass(Root, CObject::ClassSimple))
                 continue;
             unsigned int const Id = static_cast<CSimple*>(Root)->Id;
             // Not the exploding object itself.
@@ -1520,48 +1500,48 @@ void StarSystem::explode(ExplosionDamageEvent const& Blast)
     }
 
     // The impulse pass; skipped only when the impulse is exactly 0.
-    if (!(Explosion->Impulse == 0.0f)) {
-        std::vector<unsigned int> Pushed;
+    if (Explosion->Impulse == 0.0f)
+        return;
+    std::vector<unsigned int> Pushed;
 
-        for (std::vector<CObject*>::iterator It = Roots.begin(); It != Roots.end(); ++It) {
-            CObject* const Root = *It;
-            if (Root == nullptr || (static_cast<unsigned int>(Root->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
-                continue;
-            CSimple* const Simple = static_cast<CSimple*>(Root);
-            // Players' objects are not pushed.
-            if (Simple->OwnerPlayer != 0)
-                continue;
-            // Unlike the damage pass the insert's answer is NOT tested, so an object whose
-            // several parts were in range is pushed once per part (retail).
-            if (std::find(Pushed.begin(), Pushed.end(), Simple->Id) == Pushed.end())
-                Pushed.push_back(Simple->Id);
+    for (std::vector<CObject*>::iterator It = Roots.begin(); It != Roots.end(); ++It) {
+        CObject* const Root = *It;
+        if (Root == nullptr || !IsObjectClass(Root, CObject::ClassSimple))
+            continue;
+        CSimple* const Simple = static_cast<CSimple*>(Root);
+        // Players' objects are not pushed.
+        if (Simple->OwnerPlayer != 0)
+            continue;
+        // Unlike the damage pass the insert's answer is NOT tested, so an object whose
+        // several parts were in range is pushed once per part (retail).
+        if (std::find(Pushed.begin(), Pushed.end(), Simple->Id) == Pushed.end())
+            Pushed.push_back(Simple->Id);
 
-            Vector const Center = Root->get_center_of_mass();
-            Vector Dir;
-            Dir.x = Center.x - Blast.Position.x;
-            Dir.y = Center.y - Blast.Position.y;
-            Dir.z = Center.z - Blast.Position.z;
+        Vector const Center = Root->get_center_of_mass();
+        Vector Dir;
+        Dir.x = Center.x - Blast.Position.x;
+        Dir.y = Center.y - Blast.Position.y;
+        Dir.z = Center.z - Blast.Position.z;
 
-            // Retail's order: y*y + z*z, then + x*x. A zero length gets a random direction.
-            float const LengthSq = (Dir.y * Dir.y + Dir.z * Dir.z) + Dir.x * Dir.x;
-            if (!(LengthSq == 0.0f)) {
-                float const Inverse = 1.0f / sqrtf(LengthSq);
-                Dir.x = Dir.x * Inverse;
-                Dir.y = Dir.y * Inverse;
-                Dir.z = Dir.z * Inverse;
-            } else {
-                Dir = random_on_unit_sphere();
-            }
-
-            float const Impulse = Blast.Explosion->Impulse;
-            Dir.x = Dir.x * Impulse;
-            Dir.y = Dir.y * Impulse;
-            Dir.z = Dir.z * Impulse;
-
-            // Only with a physics body.
-            if (Root->BodyPtr != nullptr)
-                PhySys::AddImpulseAtPoint(Root, Dir, Blast.Position);
+        // Retail's order: y*y + z*z, then + x*x. A zero length gets a random direction.
+        float const LengthSq = (Dir.y * Dir.y + Dir.z * Dir.z) + Dir.x * Dir.x;
+        if (!(LengthSq == 0.0f)) {
+            float const Inverse = 1.0f / sqrtf(LengthSq);
+            Dir.x = Dir.x * Inverse;
+            Dir.y = Dir.y * Inverse;
+            Dir.z = Dir.z * Inverse;
+        } else {
+            Dir = random_on_unit_sphere();
         }
+
+        float const Impulse = Blast.Explosion->Impulse;
+        Dir.x = Dir.x * Impulse;
+        Dir.y = Dir.y * Impulse;
+        Dir.z = Dir.z * Impulse;
+
+        // Only with a physics body.
+        if (Root->BodyPtr != nullptr)
+            PhySys::AddImpulseAtPoint(Root, Dir, Blast.Position);
     }
 }
 
@@ -1898,10 +1878,7 @@ unsigned int StarSystem::update(float Dt)
                     if (DockTarget != nullptr)
                     {
                         CObject* const TargetObject = DockTarget->Object;
-                        CEqObj* TargetEq = nullptr;
-                        if (TargetObject != nullptr &&
-                            (static_cast<unsigned int>(TargetObject->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-                            TargetEq = static_cast<CEqObj*>(TargetObject);
+                        CEqObj* TargetEq = ObjectCast<CEqObj>(TargetObject, CObject::ClassEqObj);
                         if (TargetEq->DockingBaseId == 0)
                             TargetId = DockTarget->get_id();
                     }
@@ -1980,10 +1957,7 @@ unsigned int StarSystem::update(float Dt)
                     GameObject* const BeamWrapper = BeamNode->Data;
                     CObject* const BeamObject =
                         (BeamWrapper != nullptr) ? BeamWrapper->Object : nullptr;
-                    CBeam* Beam = nullptr;
-                    if (BeamObject != nullptr &&
-                        (static_cast<unsigned int>(BeamObject->ObjectClass) & CObject::ClassBeam) == CObject::ClassBeam)
-                        Beam = static_cast<CBeam*>(BeamObject);
+                    CBeam* Beam = ObjectCast<CBeam>(BeamObject, CObject::ClassBeam);
                     Beam->move(CurStep);
                 }
 
@@ -2046,10 +2020,7 @@ GameObject* StarSystem::find_solar(unsigned int const* NicknameId) const
             break;
         GameObject* const Obj = Node->Data;
         CObject* const Raw = const_cast<CObject*>(Obj->cobject());
-        CSolar* Solar = nullptr;
-        if (Raw != nullptr &&
-            (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-            Solar = static_cast<CSolar*>(Raw);
+        CSolar* Solar = ObjectCast<CSolar>(Raw, CObject::ClassSolar);
         // Retail reads the nickname even off the zeroed pointer; the solar list never
         // holds anything else.
         if (Solar->Nickname.Id == *NicknameId)
@@ -2129,9 +2100,7 @@ void StarSystem::complete_dock(GameObject* ShipObj, GameObject* Dock)
         if (Obj->csimple()->OwnerPlayer != 0u)
             continue;
         CObject* const Raw = (Obj != nullptr) ? Obj->Object : nullptr;
-        CEqObj* const Other =
-            (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CEqObj*>(Raw) : nullptr;
+        CEqObj* const Other = ObjectCast<CEqObj>(Raw, CObject::ClassShip);
         IBehaviorManager* const Behavior = Other->get_behavior_interface();
         if (Behavior == nullptr)
             continue;
@@ -2168,25 +2137,23 @@ void StarSystem::complete_dock(GameObject* ShipObj, GameObject* Dock)
     if (ShipObj->csimple()->OwnerPlayer != 0u)
     {
         // A jump gate / jump hole protects the player's ship while it goes through.
-        if ((Dock->get_type_bits() & OBJ_JUMP_GATE) != 0u || (Dock->get_type_bits() & OBJ_JUMP_HOLE) != 0u)
-        {
-            FInvincibility Cmd;
-            Cmd.Type = 2;
-            Cmd.bProtect = true;
-            Cmd.bFromPlayers = true;
-            Cmd.Pad06[0] = 0;
-            Cmd.Pad06[1] = 0;
-            Cmd.MaxHpLoss = 0.0f;
-            ShipObj->set_invincible(Cmd);
-        }
+        if ((Dock->get_type_bits() & OBJ_JUMP_GATE) == 0u && (Dock->get_type_bits() & OBJ_JUMP_HOLE) == 0u)
+            return;
+
+        FInvincibility Cmd;
+        Cmd.Type = 2;
+        Cmd.bProtect = true;
+        Cmd.bFromPlayers = true;
+        Cmd.Pad06[0] = 0;
+        Cmd.Pad06[1] = 0;
+        Cmd.MaxHpLoss = 0.0f;
+        ShipObj->set_invincible(Cmd);
         return;
     }
 
     // An AI ship's CShip (not null-tested after the narrowing).
     CObject* const Raw = ShipObj->Object;
-    CShip* const Cs =
-        (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-            ? static_cast<CShip*>(Raw) : nullptr;
+    CShip* const Cs = ObjectCast<CShip>(Raw, CObject::ClassShip);
 
     if (SinglePlayer())
     {
@@ -2214,9 +2181,7 @@ void StarSystem::arrive_ship(GameObject* Obj, GameObject* JumpObj, Vector const&
     {
         // Handed on without a null test.
         CObject* const Raw = (Obj != nullptr) ? Obj->Object : nullptr;
-        CShip* const Cs =
-            (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CShip*>(Raw) : nullptr;
+        CShip* const Cs = ObjectCast<CShip>(Raw, CObject::ClassShip);
 
         if ((Bits & OBJ_JUMP_GATE) != 0u || (Bits & OBJ_JUMP_HOLE) != 0u)
         {
@@ -2253,9 +2218,7 @@ void StarSystem::collect_dockable_solars(std::list<GameObject*>& Out, unsigned i
     {
         GameObject* const Obj = Node->Data;
         CObject* const Cobj = Obj->cobj();
-        CEqObj* Eq = nullptr;
-        if (Cobj != nullptr && (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-            Eq = static_cast<CEqObj*>(Cobj);
+        CEqObj* Eq = ObjectCast<CEqObj>(Cobj, CObject::ClassSolar);
         // Retail reads +0x164 through the narrowed pointer without testing it.
         unsigned int const Base = Eq->DockingPointBaseId;
         if (Base != 0)
@@ -2286,15 +2249,11 @@ void StarSystem::launch(GameObject* ShipObj, GameObject* Dock, int DockPortIndex
     }
 
     CObject* const DockRaw = (Dock != nullptr) ? Dock->Object : nullptr;
-    CEqObj* const DockEq =
-        (DockRaw != nullptr && (static_cast<unsigned int>(DockRaw->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-            ? static_cast<CEqObj*>(DockRaw) : nullptr;
+    CEqObj* const DockEq = ObjectCast<CEqObj>(DockRaw, CObject::ClassEqObj);
 
     // Not tested afterwards.
     CObject* const ShipRaw = (ShipObj != nullptr) ? ShipObj->Object : nullptr;
-    CShip* const Cs =
-        (ShipRaw != nullptr && (static_cast<unsigned int>(ShipRaw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-            ? static_cast<CShip*>(ShipRaw) : nullptr;
+    CShip* const Cs = ObjectCast<CShip>(ShipRaw, CObject::ClassShip);
 
     Cs->launch(static_cast<IObjRW*>(ShipObj), DockEq, DockPortIndex);
     static_cast< ::Ship*>(ShipObj)->apply_launch_invincibility();  // FUN_06d01110
@@ -2355,8 +2314,7 @@ void StarSystem::add_ship(GameObject* Obj, PhySys::CreateParms* Parms, Vector co
 
     // The (& 1) narrowing; the writes below do not test the result.
     CObject* const Raw =
-        (Obj != nullptr && Obj->Object != nullptr &&
-         (static_cast<unsigned int>(Obj->Object->ObjectClass) & CObject::ClassObject) == CObject::ClassObject)
+        (Obj != nullptr && Obj->Object != nullptr && IsObjectClass(Obj->Object, CObject::ClassObject))
             ? Obj->Object : nullptr;
     Raw->WorldPosition = Pos;
     Raw->Orientation = Orient;
@@ -2368,9 +2326,7 @@ void StarSystem::add_ship(GameObject* Obj, PhySys::CreateParms* Parms, Vector co
     Ships.append(Obj);
 
     CObject* const ShipRaw = (Obj != nullptr) ? Obj->Object : nullptr;
-    CShip* const Cs =
-        (ShipRaw != nullptr && (static_cast<unsigned int>(ShipRaw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-            ? static_cast<CShip*>(ShipRaw) : nullptr;
+    CShip* const Cs = ObjectCast<CShip>(ShipRaw, CObject::ClassShip);
 
     // Filled only when the object is a CShip.
     CShipCreateInfo Info;
@@ -2549,8 +2505,7 @@ bool StarSystem::activate_object(GameObject* Obj, bool bOn, unsigned int Index)
 
     // A solar is announced to every player, anything else only where seen.
     CObject const* Solar = Obj->cobject();
-    if (Solar != nullptr &&
-        (static_cast<unsigned int>(Solar->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (Solar != nullptr && !IsObjectClass(Solar, CObject::ClassSolar))
         Solar = nullptr;
 
     // The pad bytes are never written.
@@ -2726,12 +2681,11 @@ static GameObject* StarSystem_ObjDbStep(unsigned int Mask, ObjectList* List,
             if ((Bits & Mask) == 0)
                 continue;
         }
-        if (Data != nullptr) {
-            *CursorNode = Node;
-            *CursorList = List;
-            return Data;
-        }
-        break;
+        if (Data == nullptr)
+            break;
+        *CursorNode = Node;
+        *CursorList = List;
+        return Data;
     }
     *CursorNode = nullptr;
     *CursorList = nullptr;
@@ -2822,7 +2776,7 @@ void StarSystem::notify_go_tradelane(unsigned int ShipId, unsigned int EntranceI
             Msg[3] = SystemInfo->NicknameId;
             Server_ControllerDispatch(0, pub::Controller::EMessage::TradelaneEnter, Msg);
             CObject* const Raw = Obj->Object;
-            if (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassShip))
                 static_cast<CShip*>(Raw)->use_tradelane(true);
             continue;
         }
@@ -2830,9 +2784,7 @@ void StarSystem::notify_go_tradelane(unsigned int ShipId, unsigned int EntranceI
         if (Obj->csimple()->OwnerPlayer != 0u)
             continue;
         CObject* const Raw = Obj->Object;
-        CEqObj* const Ship =
-            (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CEqObj*>(Raw) : nullptr;
+        CEqObj* const Ship = ObjectCast<CEqObj>(Raw, CObject::ClassShip);
         IBehaviorManager* const Behavior = Ship->get_behavior_interface();
         if (Behavior == nullptr)
             continue;
@@ -2893,7 +2845,7 @@ void StarSystem::notify_stop_tradelane(unsigned int ShipId, unsigned int Entranc
             Msg[3] = SystemInfo->NicknameId;
             Server_ControllerDispatch(0, pub::Controller::EMessage::TradelaneExit, Msg);
             CObject* const Raw = Obj->Object;
-            if (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassShip))
                 static_cast<CShip*>(Raw)->use_tradelane(false);
         }
 
@@ -2902,9 +2854,7 @@ void StarSystem::notify_stop_tradelane(unsigned int ShipId, unsigned int Entranc
         if (Obj->is_destroyed())
             continue;
         CObject* const Raw = Obj->Object;
-        CEqObj* const Ship =
-            (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CEqObj*>(Raw) : nullptr;
+        CEqObj* const Ship = ObjectCast<CEqObj>(Raw, CObject::ClassShip);
         IBehaviorManager* const Behavior = Ship->get_behavior_interface();
         if (Behavior == nullptr)
             continue;
@@ -3339,9 +3289,7 @@ void StarSystem::tractor_loot(::Loot* LootObj, EqObj* Ship, unsigned int Space, 
     {
         // The CShip narrowing is not null-tested before its EquipManager is used.
         CObject* const Raw = Ship->Object;
-        CShip* const ShipCobj =
-            (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CShip*>(Raw) : nullptr;
+        CShip* const ShipCobj = ObjectCast<CShip>(Raw, CObject::ClassShip);
         CETractor* const Tractor = CETractor::cast(ShipCobj->EquipManager.FindByID(TractorId));
         if (Tractor != nullptr)
             Tractor->RemoveTarget(LootObj->get_id());
@@ -3787,7 +3735,7 @@ unsigned int ObjectList::collect_in_sphere(unsigned int* OutIds, unsigned int Ma
         if (Wrapper == nullptr)
             continue;
         CObject* const Raw = Wrapper->Object;
-        if (Raw == nullptr || (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+        if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSimple))
             continue;
         CSimple* const Simple = static_cast<CSimple*>(Raw);
         if ((Simple->TypeBits & TypeMask) == 0u)

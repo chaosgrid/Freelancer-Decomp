@@ -75,7 +75,7 @@ CShip* Ship::cship() const
     CObject* Obj = cobj();
     if (Obj == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Obj, CObject::ClassShip))
         return nullptr;
     return static_cast<CShip*>(Obj);
 }
@@ -204,10 +204,7 @@ bool Ship::update(float Dt)
         // OwnerPlayer is read through the (& 3) narrowing with NO null test;
         // CObject::update itself goes through the raw Object.
         CObject* const Raw = Object;
-        CSimple* Simple = nullptr;
-        if (Raw != nullptr &&
-            (static_cast<unsigned>(Raw->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
-            Simple = static_cast<CSimple*>(Raw);
+        CSimple* Simple = ObjectCast<CSimple>(Raw, CObject::ClassSimple);
 
         if (Simple->OwnerPlayer == 0u)
         {
@@ -242,13 +239,13 @@ bool Ship::update(float Dt)
 
     // Leave unless <= 0.
     DockExitTimer -= Dt;
-    if (DockExitTimer <= 0.0f)
-    {
-        DockedObj->enable_collisions_r(true);
-        Ship_QueueDockExited(this);
-        DockExitTimer = 0.0f;
-        DockedObjId = 0u;
-    }
+    if (!(DockExitTimer <= 0.0f))
+        return true;
+
+    DockedObj->enable_collisions_r(true);
+    Ship_QueueDockExited(this);
+    DockExitTimer = 0.0f;
+    DockedObjId = 0u;
     return true;
 }
 
@@ -474,10 +471,7 @@ bool Ship::light_fuse(unsigned int SourceId, ID_String const& FuseId,
             return;
         IObjRW* const FollowerAgain = Entry.get();
         CObject* const FollowerObj = const_cast<CObject*>(FollowerAgain->cobject());
-        CEqObj* const FollowerEqObj =
-            (FollowerObj != nullptr &&
-             (static_cast<unsigned int>(FollowerObj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CEqObj*>(FollowerObj) : nullptr;
+        CEqObj* const FollowerEqObj = ObjectCast<CEqObj>(FollowerObj, CObject::ClassShip);
         IBehaviorManager* const Behavior = FollowerEqObj->get_behavior_interface();
         if (Behavior == nullptr)
             return;
@@ -576,20 +570,20 @@ int Ship::set_strafe_dir(StrafeDir Dir)
 // sends controller event 0x28 (LaunchComplete).
 int Ship::launch_complete(unsigned BaseObjId)
 {
-    if (bLaunchInvincible != 0)
-    {
-        bLaunchInvincible = 0;
-        FInvincibility Cmd = {};
-        Cmd.Type = 1u;
-        Cmd.bProtect = false;
-        Cmd.bFromPlayers = false;
-        Cmd.MaxHpLoss = 1.0f;
-        set_invincible(Cmd);
-        unsigned int Msg[2];
-        Msg[0] = BaseObjId;
-        Msg[1] = get_id();
-        Server_ControllerDispatch(0, pub::Controller::EMessage::LaunchComplete, Msg);
-    }
+    if (bLaunchInvincible == 0)
+        return 0;
+
+    bLaunchInvincible = 0;
+    FInvincibility Cmd = {};
+    Cmd.Type = 1u;
+    Cmd.bProtect = false;
+    Cmd.bFromPlayers = false;
+    Cmd.MaxHpLoss = 1.0f;
+    set_invincible(Cmd);
+    unsigned int Msg[2];
+    Msg[0] = BaseObjId;
+    Msg[1] = get_id();
+    Server_ControllerDispatch(0, pub::Controller::EMessage::LaunchComplete, Msg);
     return 0;
 }
 
@@ -917,13 +911,13 @@ int Ship::set_formation_offset(Vector const& Offset)
 {
     static_cast<CShip*>(Object)->FormationOffset = Offset;
     unsigned int const Owner = csimple()->OwnerPlayer;
-    if (Owner != 0u)
-    {
-        IObjRW* Leader = nullptr;
-        get_formation_leader(Leader);
-        unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0u;
-        g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
-    }
+    if (Owner == 0u)
+        return 0;
+
+    IObjRW* Leader = nullptr;
+    get_formation_leader(Leader);
+    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0u;
+    g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
     return 0;
 }
 
@@ -939,13 +933,13 @@ int Ship::set_formation_leader(IObjRW* Leader)
     Raw->FormationLeader.set(Watched);
 
     unsigned int const Owner = csimple()->OwnerPlayer;
-    if (Owner != 0u)
-    {
-        Vector Offset;
-        get_formation_offset(Offset);
-        unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0u;
-        g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
-    }
+    if (Owner == 0u)
+        return 0;
+
+    Vector Offset;
+    get_formation_offset(Offset);
+    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0u;
+    g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
     return 0;
 }
 

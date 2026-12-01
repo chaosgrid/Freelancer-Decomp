@@ -318,8 +318,7 @@ SERVER_API int __cdecl DrainShields(unsigned int obj_id) {
     GameObject* const Obj = Server_LookupLiveObject(obj_id);
     if (Obj == nullptr) return -2;
     CObject* const Cobj = Obj->Object;
-    if (Cobj == nullptr ||
-        (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj) return -1;
+    if (Cobj == nullptr || !IsObjectClass(Cobj, CObject::ClassEqObj)) return -1;
     DamageList Damage;
     Damage.Cause = DamageCause::DrainShields;
     static_cast< ::EqObj*>(Obj)->drain_shields(Damage);
@@ -361,8 +360,7 @@ SERVER_API int __cdecl GetRep(unsigned int obj_id, int& out_rep) {
     GameObject* const Obj = Server_LookupLiveObject(obj_id);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
         return -1;
     out_rep = (int)static_cast<CEqObj*>(Raw)->VibeId;
     return 0;
@@ -386,8 +384,7 @@ SERVER_API int __cdecl GetSolarArchetypeID(unsigned int obj_id, unsigned int& ou
     GameObject* const Obj = Server_LookupLiveObject(obj_id);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
         return -1;
     out_arch_id = Raw->Archetype->get_id();
     return 0;
@@ -420,8 +417,7 @@ SERVER_API int __cdecl GetSolarParent(const unsigned int& obj_id_ref, unsigned i
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject const* const Raw = Obj->cobject();
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar))
         return -1;
     CSolar const* const Cs = static_cast<CSolar const*>(Raw);
     ID_String const& Parent = Cs->GetParentNickname();
@@ -548,8 +544,7 @@ SERVER_API int __cdecl GetTarget(const unsigned int& obj_id_ref, unsigned int& o
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassShip))
         return -1;
     IObjRW* const Target = static_cast<CShip*>(Raw)->get_target();
     if (Target == nullptr) {
@@ -571,8 +566,7 @@ SERVER_API int __cdecl GetVoiceID(const unsigned int& obj_id_ref, unsigned int& 
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -3;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
         return -4;
     out_voice_id = static_cast<CEqObj*>(Raw)->VoiceId;    // CEqObj+0x13c
     return 0;
@@ -610,8 +604,7 @@ SERVER_API int __cdecl SendComm(unsigned int sender_id, unsigned int target_id,
         CBase* const SenderBase = Server_LookupLiveObject(sender_id);
         if (SenderBase != nullptr) {
             CObject* const Cobj = SenderBase->Object;
-            if (Cobj != nullptr &&
-                (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj) {
+            if (Cobj != nullptr && IsObjectClass(Cobj, CObject::ClassEqObj)) {
                 CEqObj* const Eq = static_cast<CEqObj*>(Cobj);
                 if (Voice == 0)
                     Voice = Eq->VoiceId;
@@ -670,8 +663,7 @@ SERVER_API EQUIPMENT_RTYPE __cdecl ActivateEquipment(const unsigned int& obj_id_
     }
     case EQINFO_TYPE_CLOAK: {
         CObject* const Raw = Obj->Object;
-        if (Raw == nullptr ||
-            (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
             return EQUIPMENT_RTYPE_INVALID;
         CEqObj* const Ceq = static_cast<CEqObj*>(Raw);
         CEquip const* const Cloak = Ceq->EquipManager.FindFirst(EquipTypeCloak);
@@ -682,8 +674,7 @@ SERVER_API EQUIPMENT_RTYPE __cdecl ActivateEquipment(const unsigned int& obj_id_
     }
     case EQINFO_TYPE_DOCKING_LIGHTS: {
         CObject* const Raw = Obj->Object;
-        if (Raw == nullptr ||
-            (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+        if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
             return EQUIPMENT_RTYPE_INVALID;
         CEqObj* const Ceq = static_cast<CEqObj*>(Raw);
         CEquipTraverser Walk(EquipTypeLight);
@@ -709,8 +700,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& obj_id, CargoEnumerato
     GameObject* const Obj = Server_LookupLiveObject(obj_id);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
         return -2;
     CEqObj* const Ceq = static_cast<CEqObj*>(Raw);
 
@@ -739,8 +729,7 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& obj_id_ref, uns
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->cobj();
-    CShip* const ShipObj =
-        (Raw != nullptr && ((unsigned int)Raw->ObjectClass & CObject::ClassShip) == CObject::ClassShip) ? static_cast<CShip*>(Raw) : nullptr;
+    CShip* const ShipObj = ObjectCast<CShip>(Raw, CObject::ClassShip);
     Archetype::Ship const* const Arch = (Archetype::Ship const*)ShipObj->Archetype;
     double const Remaining = ShipObj->get_cargo_hold_remaining();
     out_occupied = (unsigned int)(long long)(Arch->HoldSize - Remaining);
@@ -754,8 +743,7 @@ SERVER_API int __cdecl GetScannerRange(unsigned int obj_id, int& radar_range, in
     GameObject* const Obj = Server_LookupLiveObject(obj_id);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassShip))
         return -1;
     CShip* const Cs = static_cast<CShip*>(Raw);
     CEScanner const* const Scanner =
@@ -775,8 +763,7 @@ SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& obj_id, float& out
     GameObject* const Obj = Server_LookupLiveObject(obj_id);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar) {
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar)) {
         out_range = 0.0f;
         return 0;
     }
@@ -798,8 +785,7 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& obj_id_ref, unsigned
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj) {
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj)) {
         out_target = 0;
         return 0;
     }
@@ -822,8 +808,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& obj_id_ref, int index
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject* const Cobj = Obj->Object;
-    if (Cobj == nullptr ||
-        (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj) return -2;
+    if (Cobj == nullptr || !IsObjectClass(Cobj, CObject::ClassEqObj)) return -2;
     Archetype::EqObj const* const Arch =
         static_cast<Archetype::EqObj const*>(Cobj->Archetype);
     if (static_cast<unsigned int>(index) >= Arch->DockingSpheres.size()) return -3;
@@ -840,8 +825,7 @@ SERVER_API int __cdecl GetGoodID(const unsigned int& obj_id_ref, unsigned int& o
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassLoot) != CObject::ClassLoot)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassLoot))
         return -1;
     CLoot* const Cl = static_cast<CLoot*>(Raw);
     out_good_id = Arch2Good(Cl->ContentsArch->get_id());
@@ -863,8 +847,7 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& obj_id_ref, unsigned in
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar))
         return -1;
     CSolar* const Cs = static_cast<CSolar*>(Raw);
     unsigned int otype = Cs->get_type();
@@ -982,8 +965,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& system_id_ref, const Tran
                     GameObject* const Probe = Server_LookupLiveObject(Id);
                     if (Probe != nullptr) {
                         CObject* const Raw = Probe->Object;
-                        if (Raw != nullptr &&
-                            (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+                        if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassSimple))
                             Bits = static_cast<CSimple*>(Raw)->TypeBits;
                     }
                 }
@@ -1168,15 +1150,14 @@ SERVER_API int __cdecl Relocate(const unsigned int& obj_id, const unsigned int& 
     }
     if (TargetSystem == OwnSystem) {
         CObject* Raw = Obj->Object;
-        if (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassObject) != CObject::ClassObject)
+        if (Raw != nullptr && !IsObjectClass(Raw, CObject::ClassObject))
             Raw = nullptr;
         Raw->beam_object(pos, orient, false);
         return 0;
     }
     TargetSystem->add_ship(Obj, &Parms, pos, orient);
     CObject* const ShipRaw = Obj->Object;
-    if (ShipRaw != nullptr &&
-        (static_cast<unsigned int>(ShipRaw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+    if (ShipRaw != nullptr && IsObjectClass(ShipRaw, CObject::ClassShip))
         static_cast<CShip*>(ShipRaw)->set_control_exclusion(0);
     return 0;
 }
@@ -1253,8 +1234,7 @@ SERVER_API int __cdecl Dock(const unsigned int& ship_id, const unsigned int& tar
         if (dock_host_response == DOCK_HOST_RESPONSE_BUSY) return Result;
 
         CObject* const Raw = Obj->Object;
-        if (Raw != nullptr &&
-            (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip) {
+        if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassShip)) {
             CShip* const Cship = static_cast<CShip*>(Raw);
             for (std::vector<FObjRWWatcher>::const_iterator Entry = Cship->FollowFollowers.begin();
                  Entry != Cship->FollowFollowers.end(); ++Entry) {
@@ -1400,8 +1380,7 @@ SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& obj_id_ref,
     GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
     if (Obj == nullptr) return -2;
     CObject* const Raw = Obj->Object;
-    if (Raw == nullptr ||
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar))
         return -1;
     CSolar* const Cs = static_cast<CSolar*>(Raw);
     out_next = Cs->NextRing;   // CSolar+0x1dc

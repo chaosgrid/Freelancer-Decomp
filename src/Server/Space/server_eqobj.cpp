@@ -134,7 +134,7 @@ CEqObj* GameObject::ceqobj() const
     // Retail's own narrowing test on this family is the ObjectClass mask, not
     // RTTI: Ship::create checks (ObjectClass & 0x503) == 0x503, Loot::create
     // (ObjectClass & 0x803) == 0x803. Everything CEqObj-derived carries 0x103.
-    if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (!IsObjectClass(Obj, CObject::ClassEqObj))
         return nullptr;
     return static_cast<CEqObj*>(Obj);
 }
@@ -167,7 +167,7 @@ CSolar* EqObj::as_solar() const
     CObject* const Raw = cobj();
     if (Raw == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(Raw->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (!IsObjectClass(Raw, CObject::ClassSolar))
         return nullptr;
     return static_cast<CSolar*>(Raw);
 }
@@ -272,24 +272,24 @@ int EqObj::fire_weapons(unsigned short const* EquipIds, unsigned Count, Vector c
             Gun->GetTarget(LockTarget, LockSubId);
     }
 
-    if (!Fired.empty())
+    if (Fired.empty())
+        return Result;
+
+    // Read without a null test.
+    Vector Aim = *TargetPos;
+
+    // Outside single player with a lock target, the aim point goes into the
+    // target's frame (InverseTransform).
+    if (!SinglePlayer() && LockTarget != nullptr)
     {
-        // Read without a null test.
-        Vector Aim = *TargetPos;
-
-        // Outside single player with a lock target, the aim point goes into the
-        // target's frame (InverseTransform).
-        if (!SinglePlayer() && LockTarget != nullptr)
-        {
-            Transform const TargetXform = *reinterpret_cast<Transform const*>(&LockTarget->Orientation);
-            Vector Local;
-            Server_MathEngine()->InverseTransform(Local, TargetXform, *TargetPos);
-            Aim = Local;
-        }
-
-        unsigned int const ObjId = get_id();
-        OwnerSystem->notify_fire_weapon(ObjId, Fired, Aim, SourceClient);   // FUN_06d0e2e0
+        Transform const TargetXform = *reinterpret_cast<Transform const*>(&LockTarget->Orientation);
+        Vector Local;
+        Server_MathEngine()->InverseTransform(Local, TargetXform, *TargetPos);
+        Aim = Local;
     }
+
+    unsigned int const ObjId = get_id();
+    OwnerSystem->notify_fire_weapon(ObjId, Fired, Aim, SourceClient);   // FUN_06d0e2e0
 
     return Result;
 }
@@ -301,7 +301,7 @@ static CLoot* EqObj_LootOf(IObjRW* Obj)
     CObject const* const Raw = Obj->cobject();
     if (Raw == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(Raw->ObjectClass) & CObject::ClassLoot) != CObject::ClassLoot)
+    if (!IsObjectClass(Raw, CObject::ClassLoot))
         return nullptr;
     return const_cast<CLoot*>(static_cast<CLoot const*>(Raw));
 }
@@ -440,7 +440,7 @@ int EqObj::set_gun_target(unsigned short const* EquipId, IObjRW* Target, unsigne
                 if (Target != nullptr)
                 {
                     CObject const* const Raw = Target->cobject();
-                    if (Raw != nullptr && (static_cast<unsigned>(Raw->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+                    if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassSimple))
                         Simple = const_cast<CSimple*>(static_cast<CSimple const*>(Raw));
                 }
                 bChanged = Gun->SetTarget(Simple, SubTarget);
@@ -487,9 +487,7 @@ int EqObj::toggle_item(unsigned short const* EquipId, bool bActivate, int Source
             if (!bActivate && Found->Type == EquipTypeEngine)
             {
                 CObject* const Raw = cobj();
-                CShip* Ship = nullptr;
-                if (Raw != nullptr && (static_cast<unsigned>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                    Ship = static_cast<CShip*>(Raw);
+                CShip* Ship = ObjectCast<CShip>(Raw, CObject::ClassShip);
                 if (Ship->get_strafe_dir() != 0 || Ship->any_thrusters_on())
                 {
                     Result = -5;
@@ -626,18 +624,18 @@ int EqObj::use_repair_kits(unsigned short EquipId, Archetype::RepairKit const* K
     if (Count < Taken)
         Taken = Count;
 
+    if (Taken <= 0)
+        return Taken;
+
     // Capped at the max (>= and unordered take the max).
-    if (Taken > 0)
-    {
-        double const Mended = static_cast<double>(Taken) * Kit->HitPts + HitPts;
-        float NewHitPts;
-        if (Mended < static_cast<double>(MaxHitPts))
-            NewHitPts = static_cast<float>(Mended);
-        else
-            NewHitPts = MaxHitPts;
-        Damage.add_damage_entry(SubId, NewHitPts, DamageEntry::SubObjFate::None);
-        apply_damage_list(Damage);
-    }
+    double const Mended = static_cast<double>(Taken) * Kit->HitPts + HitPts;
+    float NewHitPts;
+    if (Mended < static_cast<double>(MaxHitPts))
+        NewHitPts = static_cast<float>(Mended);
+    else
+        NewHitPts = MaxHitPts;
+    Damage.add_damage_entry(SubId, NewHitPts, DamageEntry::SubObjFate::None);
+    apply_damage_list(Damage);
 
     return Taken;
 }
@@ -693,18 +691,18 @@ int EqObj::use_shield_batteries(unsigned short EquipId, Archetype::ShieldBattery
     if (Count < Taken)
         Taken = Count;
 
+    if (Taken <= 0)
+        return Taken;
+
     // Charge the shield by its own id.
-    if (Taken > 0)
-    {
-        double const Charged = static_cast<double>(Taken) * Battery->HitPts + HitPts;
-        float NewHitPts;
-        if (Charged < static_cast<double>(MaxHitPts))
-            NewHitPts = static_cast<float>(Charged);
-        else
-            NewHitPts = MaxHitPts;
-        Damage.add_damage_entry(Weakest->Id, NewHitPts, DamageEntry::SubObjFate::None);
-        apply_damage_list(Damage);
-    }
+    double const Charged = static_cast<double>(Taken) * Battery->HitPts + HitPts;
+    float NewHitPts;
+    if (Charged < static_cast<double>(MaxHitPts))
+        NewHitPts = static_cast<float>(Charged);
+    else
+        NewHitPts = MaxHitPts;
+    Damage.add_damage_entry(Weakest->Id, NewHitPts, DamageEntry::SubObjFate::None);
+    apply_damage_list(Damage);
 
     return Taken;
 }
@@ -981,31 +979,28 @@ bool EqObj::destroy(int Kind, unsigned int ObjId)
                 get_type(Ev.ObjType);                                   // vt +0x88
                 Server_ControllerDispatch(0, pub::Controller::EMessage::DeathFuseLit, &Ev);
 
-                if (Ev.Lifetime > 0.0f)
+                if (Ev.Lifetime > 0.0f && light_fuse(ObjId, DEATH_COMM_FUSE, SUBOBJ_ID_NONE, 0.0f, Ev.Lifetime))
                 {
-                    if (light_fuse(ObjId, DEATH_COMM_FUSE, SUBOBJ_ID_NONE, 0.0f, Ev.Lifetime))
+                    // Behavior manager event 7 with the own id (no null test
+                    // on ceqobj()).
+                    IBehaviorManager* const Behavior = ceqobj()->get_behavior_interface();
+                    if (Behavior != nullptr)
                     {
-                        // Behavior manager event 7 with the own id (no null test
-                        // on ceqobj()).
-                        IBehaviorManager* const Behavior = ceqobj()->get_behavior_interface();
-                        if (Behavior != nullptr)
-                        {
-                            unsigned int SelfId = get_id();
-                            FBehaviorManagerEvent Event;
-                            Event.Type = FBehaviorManagerEvent::kEventObjectDying;
-                            Event.Data = &SelfId;
-                            Behavior->OnEvent(&Event);
-                        }
-
-                        // Once per DockQueue entry.
-                        for (std::list<FDockRequest>::iterator It = DockQueue.begin();
-                             It != DockQueue.end(); ++It)
-                            OwnerSystem->remove_docking_solar(this);
-
-                        ceqobj()->disconnect(static_cast<IObjRW*>(this));
-                        // Not destroyed yet: the fuse will do it.
-                        return false;
+                        unsigned int SelfId = get_id();
+                        FBehaviorManagerEvent Event;
+                        Event.Type = FBehaviorManagerEvent::kEventObjectDying;
+                        Event.Data = &SelfId;
+                        Behavior->OnEvent(&Event);
                     }
+
+                    // Once per DockQueue entry.
+                    for (std::list<FDockRequest>::iterator It = DockQueue.begin();
+                         It != DockQueue.end(); ++It)
+                        OwnerSystem->remove_docking_solar(this);
+
+                    ceqobj()->disconnect(static_cast<IObjRW*>(this));
+                    // Not destroyed yet: the fuse will do it.
+                    return false;
                 }
             }
         }
@@ -2978,7 +2973,7 @@ void EqObj::decay_cargo(float Elapsed)
     // retail.
     CEqObj* const Ce = ceqobj();
     bool bDecay = true;
-    if (Ce != nullptr && (static_cast<unsigned>(Ce->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
+    if (Ce != nullptr && IsObjectClass(Ce, CObject::ClassSolar))
         bDecay = false;
     if (!(Ce->EquipManager.DecayingCargoCount > 0))
         bDecay = false;

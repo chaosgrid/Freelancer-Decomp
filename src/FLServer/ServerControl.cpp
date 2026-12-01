@@ -81,15 +81,15 @@ FServerControl::FServerControl()
 // .text:00401730
 FServerControl::~FServerControl()
 {
-	if (bLogOpen)
+	if (!bLogOpen)
+		return;
+
+	if (LogFile != nullptr)
 	{
-		if (LogFile != nullptr)
-		{
-			delete LogFile;
-		}
-		LogFile = nullptr;
-		bLogOpen = false;
+		delete LogFile;
 	}
+	LogFile = nullptr;
+	bLogOpen = false;
 }
 
 // .text:004018b0

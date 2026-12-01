@@ -341,18 +341,18 @@ namespace
             double const DistanceB = (static_cast<double>(ToB.z) * ToB.z +
                                       static_cast<double>(ToB.y) * ToB.y) +
                                      static_cast<double>(ToB.x) * ToB.x;
-            if (DistanceB <= 1.21e8)
-            {
-                std::list<FNnPathLeg> Route(Base);
-                FNnPathLeg Reversed;
-                Reversed.Kind = 0;
-                Reversed.PointA = Lane->PointB;
-                Reversed.PointB = Lane->PointA;
-                Reversed.ObjectA = Lane->ObjectB;
-                Reversed.ObjectB = Lane->ObjectA;
-                Route.push_back(Reversed);
-                Routes.push_back(Route);
-            }
+            if (!(DistanceB <= 1.21e8))
+                continue;
+
+            std::list<FNnPathLeg> Route(Base);
+            FNnPathLeg Reversed;
+            Reversed.Kind = 0;
+            Reversed.PointA = Lane->PointB;
+            Reversed.PointB = Lane->PointA;
+            Reversed.ObjectA = Lane->ObjectB;
+            Reversed.ObjectB = Lane->ObjectA;
+            Route.push_back(Reversed);
+            Routes.push_back(Route);
         }
     }
 
@@ -541,24 +541,24 @@ bool __cdecl FindObstacleCenter(unsigned int SystemId, Vector Center, float Rang
     OutCenter->x = 0.0f;
     OutCenter->y = 0.0f;
     OutCenter->z = 0.0f;
-    if (ObstacleCount > 0)
+    if (ObstacleCount <= 0)
+        return ObstacleCount > 0;
+
+    float const Inverse = static_cast<float>(1.0 / ObstacleCount);
+    double SumX = 0.0;
+    double SumY = 0.0;
+    double SumZ = 0.0;
+    for (int Index = 0; Index < ObstacleCount; ++Index)
     {
-        float const Inverse = static_cast<float>(1.0 / ObstacleCount);
-        double SumX = 0.0;
-        double SumY = 0.0;
-        double SumZ = 0.0;
-        for (int Index = 0; Index < ObstacleCount; ++Index)
-        {
-            float const PartY = Inverse * Obstacles[Index].y;
-            float const PartZ = Inverse * Obstacles[Index].z;
-            SumX += static_cast<double>(Inverse) * Obstacles[Index].x;
-            SumY += PartY;
-            SumZ += PartZ;
-        }
-        OutCenter->x = static_cast<float>(SumX);
-        OutCenter->z = static_cast<float>(SumZ);
-        OutCenter->y = static_cast<float>(SumY);
+        float const PartY = Inverse * Obstacles[Index].y;
+        float const PartZ = Inverse * Obstacles[Index].z;
+        SumX += static_cast<double>(Inverse) * Obstacles[Index].x;
+        SumY += PartY;
+        SumZ += PartZ;
     }
+    OutCenter->x = static_cast<float>(SumX);
+    OutCenter->z = static_cast<float>(SumZ);
+    OutCenter->y = static_cast<float>(SumY);
     return ObstacleCount > 0;
 }
 
@@ -734,15 +734,15 @@ bool __cdecl BuildNnPath(FSystemInfo* System, Vector const* From, Vector const* 
                 Planner.Lanes.erase(Lane);
                 break;
             }
-            if (ExitRing.ObjectId == Lane->ObjectB)
-            {
-                EntryPoint = Lane->PointA;
-                std::list<FNnPathLeg> Route;
-                Route.push_back(*Lane);
-                Planner.Routes.push_back(Route);
-                Planner.Lanes.erase(Lane);
-                break;
-            }
+            if (ExitRing.ObjectId != Lane->ObjectB)
+                continue;
+
+            EntryPoint = Lane->PointA;
+            std::list<FNnPathLeg> Route;
+            Route.push_back(*Lane);
+            Planner.Routes.push_back(Route);
+            Planner.Lanes.erase(Lane);
+            break;
         }
 
         // Every lane with an end within 11000 of EntryPoint starts a route too, oriented away

@@ -1040,21 +1040,21 @@ bool FRandEncTLPopulator::Accept(FRandEncParams* Params, pub::Controller::EMessa
         }
         // Without a target (+0x84 masked with 0x3fffffff) the named ship (FindObjectIdByName
         // on +8 with the controller id) or else the player's ship.
-        if ((Lane->GotoTargetId & GIdValueMask) == 0)
+        if ((Lane->GotoTargetId & GIdValueMask) != 0)
+            return bTrigger;
+
+        if (Lane->TargetShipName.Length == 0)
         {
-            if (Lane->TargetShipName.Length == 0)
-            {
-                Lane->GotoTargetId = Lane->Player->ShipObject->SpaceObjId;
-            }
+            Lane->GotoTargetId = Lane->Player->ShipObject->SpaceObjId;
+        }
+        else
+        {
+            unsigned int const TargetId =
+                Lane->System->FindObjectIdByName(&Lane->TargetShipName, Lane->ControllerId);
+            if (TargetId != 0)
+                Lane->GotoTargetId = TargetId;
             else
-            {
-                unsigned int const TargetId =
-                    Lane->System->FindObjectIdByName(&Lane->TargetShipName, Lane->ControllerId);
-                if (TargetId != 0)
-                    Lane->GotoTargetId = TargetId;
-                else
-                    Lane->GotoTargetId = Lane->Player->ShipObject->SpaceObjId;
-            }
+                Lane->GotoTargetId = Lane->Player->ShipObject->SpaceObjId;
         }
         return bTrigger;
     }

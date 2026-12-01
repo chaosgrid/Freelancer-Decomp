@@ -168,11 +168,11 @@ SERVER_API int __cdecl Alloc(int& vibe_handle, const FmtStr& name_fmtstr, const 
     vibe_handle = (int)vibe_id;
     // A non-zero Vibe::Alloc result skips SetName and the notify.
     int result = GlobalReputation::Vibe::Alloc(vibe_handle);
-    if (result == 0) {
-        GlobalReputation::Vibe::SetName(vibe_handle, name_fmtstr, nickname_fmtstr, nullptr);
-        int vibe_tmp = vibe_handle;
-        Server_NotifyRepChange(&vibe_tmp, 0);
-    }
+    if (result != 0)
+        return result;
+    GlobalReputation::Vibe::SetName(vibe_handle, name_fmtstr, nickname_fmtstr, nullptr);
+    int vibe_tmp = vibe_handle;
+    Server_NotifyRepChange(&vibe_tmp, 0);
     return result;
 }
 
@@ -205,12 +205,11 @@ SERVER_API int __cdecl SetAffiliation(const int& vibe_handle, const unsigned int
 // pub::Reputation::SetReputation (vibe overload) -- retail 0x7f470.
 SERVER_API int __cdecl SetReputation(const int& vibe_handle, const unsigned int& group_id, float value) {
     int result = GlobalReputation::Vibe::SetGroupFeelingsTowards(vibe_handle, group_id, value);
-    if (result == 0) {
-        int vibe_tmp = vibe_handle;
-        Server_NotifyRepChange(&vibe_tmp, 0);
-        return 0;
-    }
-    return -2;
+    if (result != 0)
+        return -2;
+    int vibe_tmp = vibe_handle;
+    Server_NotifyRepChange(&vibe_tmp, 0);
+    return 0;
 }
 
 // pub::Reputation::GetReputation (vibe overload) -- retail 0x7f4b0.
@@ -238,12 +237,12 @@ SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& ou
 SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float attitude) {
     int result = GlobalReputation::Vibe::AdjustAttitude(vibe1, vibe2, attitude);
     if (result == 0) {
-        if (!SinglePlayer()) {
-            unsigned int client_id = GlobalReputation::Vibe::GetClientID(vibe2);
-            if (client_id != 0) {
-                int vibe_tmp = vibe1;
-                Server_NotifyRepChange(&vibe_tmp, client_id);
-            }
+        if (SinglePlayer())
+            return 0;
+        unsigned int client_id = GlobalReputation::Vibe::GetClientID(vibe2);
+        if (client_id != 0) {
+            int vibe_tmp = vibe1;
+            Server_NotifyRepChange(&vibe_tmp, client_id);
         }
         return 0;
     }
@@ -284,12 +283,12 @@ SERVER_API int __cdecl SetRank(const int& vibe_handle, float rank) {
     unsigned new_rank = (unsigned)(int)rank;                             // ftol
     int result = GlobalReputation::Vibe::SetRank(vibe_handle, new_rank);
     if (result != 0) return -2;
-    if ((client_id & 0x3fffffff) != 0 && new_rank != old_rank) {
-        for (PlayerData* Active = Players.traverse_active(nullptr); Active != nullptr;
-             Active = Players.traverse_active(Active)) {
-            g_pClientInterface->SendServerMiscObjUpdateRank(Active->client_id, client_id,
-                                                            static_cast<int>(new_rank));
-        }
+    if ((client_id & 0x3fffffff) == 0 || new_rank == old_rank)
+        return 0;
+    for (PlayerData* Active = Players.traverse_active(nullptr); Active != nullptr;
+         Active = Players.traverse_active(Active)) {
+        g_pClientInterface->SendServerMiscObjUpdateRank(Active->client_id, client_id,
+                                                        static_cast<int>(new_rank));
     }
     return 0;
 }
@@ -345,14 +344,13 @@ SERVER_API int __cdecl SetReputation(const unsigned int& group_a, const unsigned
     if (group_a == 0xFFFFFFFF || group_b == 0xFFFFFFFF) return -4;
     float current = 0.0f;
     int result = GlobalReputation::get_feelings_towards(group_a, group_b, current);
-    if (result == 0) {
-        float delta = value - current;
-        GlobalReputation::affect_relation(group_a, group_b, delta);
-        int tmp = (int)group_a;
-        Server_NotifyRepChange(&tmp, 0);
-        return 0;
-    }
-    return -2;
+    if (result != 0)
+        return -2;
+    float delta = value - current;
+    GlobalReputation::affect_relation(group_a, group_b, delta);
+    int tmp = (int)group_a;
+    Server_NotifyRepChange(&tmp, 0);
+    return 0;
 }
 
 // pub::Reputation::GetGroupName -- retail 0x7f810. The out-param is written on failure too.

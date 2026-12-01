@@ -419,32 +419,32 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
             }
             if (Reader.is_value("system")) {
                 Record.SystemId = Universe::get_system_id(Reader.get_value_string());
-                if (Record.SystemId == 0) {
-                    FDUMP(kFdumpError,
-                          "%s(%d) : *** ERROR: game (%s) has invalid system name (%s) in player file (%s)\n",
-                          PlayerDbSource, 0x376, Reader.get_file_name(),
-                          Reader.get_value_string(), Path);
-                }
+                if (Record.SystemId != 0)
+                    continue;
+                FDUMP(kFdumpError,
+                      "%s(%d) : *** ERROR: game (%s) has invalid system name (%s) in player file (%s)\n",
+                      PlayerDbSource, 0x376, Reader.get_file_name(),
+                      Reader.get_value_string(), Path);
                 continue;
             }
             if (Reader.is_value("base")) {
                 Record.BaseId = Universe::get_base_id(Reader.get_value_string());
-                if (Record.BaseId == 0) {
-                    FDUMP(kFdumpError,
-                          "%s(%d) : *** ERROR: game (%s) has invalid base name (%s) in player file (%s)\n",
-                          PlayerDbSource, 0x37e, Reader.get_file_name(),
-                          Reader.get_value_string(), Path);
-                }
+                if (Record.BaseId != 0)
+                    continue;
+                FDUMP(kFdumpError,
+                      "%s(%d) : *** ERROR: game (%s) has invalid base name (%s) in player file (%s)\n",
+                      PlayerDbSource, 0x37e, Reader.get_file_name(),
+                      Reader.get_value_string(), Path);
                 continue;
             }
             if (Reader.is_value("last_base")) {
                 Record.LastBaseId = Universe::get_base_id(Reader.get_value_string());
-                if (Record.LastBaseId == 0) {
-                    FDUMP(kFdumpError,
-                          "%s(%d) : *** ERROR: game (%s) has invalid last_base name (%s) in player file (%s)\n",
-                          PlayerDbSource, 0x386, Reader.get_file_name(),
-                          Reader.get_value_string(), Path);
-                }
+                if (Record.LastBaseId != 0)
+                    continue;
+                FDUMP(kFdumpError,
+                      "%s(%d) : *** ERROR: game (%s) has invalid last_base name (%s) in player file (%s)\n",
+                      PlayerDbSource, 0x386, Reader.get_file_name(),
+                      Reader.get_value_string(), Path);
                 continue;
             }
             if (Reader.is_value("location")) {

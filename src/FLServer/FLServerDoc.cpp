@@ -87,37 +87,35 @@ void CFLServerDoc::SetTitle(LPCTSTR Title)
 // .text:0040daa0
 int CFLServerDoc::GetLoad()
 {
-	if (Mutex != NULL)
-	{
-		WaitForSingleObject(Mutex, INFINITE);
-		int Result = Load;
-		ReleaseMutex(Mutex);
-		return Result;
-	}
-	return Load;
+	if (Mutex == NULL)
+		return Load;
+
+	WaitForSingleObject(Mutex, INFINITE);
+	int Result = Load;
+	ReleaseMutex(Mutex);
+	return Result;
 }
 
 // .text:0040dae0
 int CFLServerDoc::GetAverageLoad()
 {
-	if (Mutex != NULL)
+	if (Mutex == NULL)
+		return AverageLoad;
+
+	WaitForSingleObject(Mutex, INFINITE);
+	if (bAverageDirty)
 	{
-		WaitForSingleObject(Mutex, INFINITE);
-		if (bAverageDirty)
+		int Sum = 0;
+		for (int Index = 0; Index < LoadHistorySize; ++Index)
 		{
-			int Sum = 0;
-			for (int Index = 0; Index < LoadHistorySize; ++Index)
-			{
-				Sum += LoadHistory[Index];
-			}
-			AverageLoad = Sum / LoadHistorySize;
-			bAverageDirty = false;
+			Sum += LoadHistory[Index];
 		}
-		int Result = AverageLoad;
-		ReleaseMutex(Mutex);
-		return Result;
+		AverageLoad = Sum / LoadHistorySize;
+		bAverageDirty = false;
 	}
-	return AverageLoad;
+	int Result = AverageLoad;
+	ReleaseMutex(Mutex);
+	return Result;
 }
 
 // .text:0040db50

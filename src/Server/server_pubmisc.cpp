@@ -175,29 +175,28 @@ SERVER_API bool __cdecl SinglePlayer() {
 // pub::GetFullHealth -- retail 0x7e1f0 (ordinal 182). Root::HitPts is +0x1c.
 SERVER_API int __cdecl GetFullHealth(const unsigned int& ObjId, unsigned int& OutHealth) {
     int Result = -4;
-    if ((ObjId & 0x3fffffff) != 0) {
-        Archetype::Ship* ShipArch = Archetype::GetShip(ObjId);
-        if (ShipArch != nullptr) {
-            // ftol truncates to 64 bits; the low dword is stored.
-            OutHealth = static_cast<unsigned int>(static_cast<long long>(ShipArch->HitPts));
-            return 0;
-        }
-        Result = -2;
+    if ((ObjId & 0x3fffffff) == 0)
+        return Result;
+    Archetype::Ship* ShipArch = Archetype::GetShip(ObjId);
+    if (ShipArch != nullptr) {
+        // ftol truncates to 64 bits; the low dword is stored.
+        OutHealth = static_cast<unsigned int>(static_cast<long long>(ShipArch->HitPts));
+        return 0;
     }
+    Result = -2;
     return Result;
 }
 
 // pub::GetShipArchSTRID -- retail 0x7e230 (ordinal 269). Root::IdsName is +0x14; retail
 // reads it without a null test on the archetype.
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& ObjId, unsigned int& OutStrid) {
-    if ((ObjId & 0x3fffffff) != 0) {
-        Archetype::Ship* ShipArch = Archetype::GetShip(ObjId);
-        unsigned int StridValue = (unsigned int)ShipArch->IdsName;
-        OutStrid = StridValue;
-        // 0 for a valid strid, -2 otherwise (branchless in retail).
-        return (-(int)((StridValue & 0x3fffffff) != 0) & 2) - 2;
-    }
-    return -4;
+    if ((ObjId & 0x3fffffff) == 0)
+        return -4;
+    Archetype::Ship* ShipArch = Archetype::GetShip(ObjId);
+    unsigned int StridValue = (unsigned int)ShipArch->IdsName;
+    OutStrid = StridValue;
+    // 0 for a valid strid, -2 otherwise (branchless in retail).
+    return (-(int)((StridValue & 0x3fffffff) != 0) & 2) - 2;
 }
 
 // ===========================================================================
@@ -227,76 +226,75 @@ SERVER_API int __cdecl FindHardpoint(char const* Name, unsigned int ShipArchId,
 // pub::GetShipID -- retail RVA 0x7E2E0, ?GetShipID@pub@@YAHAAIPBD@Z.
 SERVER_API int __cdecl GetShipID(unsigned int& OutShipId, char const* ShipName)
 {
-    if (ShipName != nullptr && ShipName[0] != '\0')
-    {
-        unsigned int NicknameId = CreateID(ShipName);
-        ID_String Name;
-        Name.Id = NicknameId;
-        unsigned int ShipId = Archetype::GetShipID(Name);
-        OutShipId = ShipId;
-        if ((ShipId & 0x3fffffff) != 0)
-            return 0;
-        return -2;
-    }
-    return -4;
+    if (ShipName == nullptr || ShipName[0] == '\0')
+        return -4;
+
+    unsigned int NicknameId = CreateID(ShipName);
+    ID_String Name;
+    Name.Id = NicknameId;
+    unsigned int ShipId = Archetype::GetShipID(Name);
+    OutShipId = ShipId;
+    if ((ShipId & 0x3fffffff) != 0)
+        return 0;
+    return -2;
 }
 
 // pub::GetType -- retail 0x7e330 (ordinal 294). Root::ObjectType is +0x10.
 SERVER_API int __cdecl GetType(const unsigned int& ObjId, unsigned int& OutType) {
     int Result = -4;
-    if ((ObjId & 0x3fffffff) != 0) {
-        Archetype::Ship* ShipArch = Archetype::GetShip(ObjId);
-        if (ShipArch != nullptr) {
-            OutType = ShipArch->ObjectType;
-            return 0;
-        }
-        Result = -2;
+    if ((ObjId & 0x3fffffff) == 0)
+        return Result;
+    Archetype::Ship* ShipArch = Archetype::GetShip(ObjId);
+    if (ShipArch != nullptr) {
+        OutType = ShipArch->ObjectType;
+        return 0;
     }
+    Result = -2;
     return Result;
 }
 
 // pub::GetSolarType -- retail 0x7e370 (ordinal 279). GetType over Archetype::GetSolar.
 SERVER_API int __cdecl GetSolarType(const unsigned int& ObjId, unsigned int& OutType) {
     int Result = -4;
-    if ((ObjId & 0x3fffffff) != 0) {
-        Archetype::Solar* SolarArch = Archetype::GetSolar(ObjId);
-        if (SolarArch != nullptr) {
-            OutType = SolarArch->ObjectType;
-            return 0;
-        }
-        Result = -2;
+    if ((ObjId & 0x3fffffff) == 0)
+        return Result;
+    Archetype::Solar* SolarArch = Archetype::GetSolar(ObjId);
+    if (SolarArch != nullptr) {
+        OutType = SolarArch->ObjectType;
+        return 0;
     }
+    Result = -2;
     return Result;
 }
 
 // pub::GetMaxHitPoints -- retail 0x7e3b0 (ordinal 211). GetFullHealth over solars.
 SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& ObjId, int& OutHP) {
     int Result = -4;
-    if ((ObjId & 0x3fffffff) != 0) {
-        Archetype::Solar* SolarArch = Archetype::GetSolar(ObjId);
-        if (SolarArch != nullptr) {
-            // ftol: 64-bit truncation, low dword stored.
-            OutHP = static_cast<int>(static_cast<long long>(SolarArch->HitPts));
-            return 0;
-        }
-        Result = -2;
+    if ((ObjId & 0x3fffffff) == 0)
+        return Result;
+    Archetype::Solar* SolarArch = Archetype::GetSolar(ObjId);
+    if (SolarArch != nullptr) {
+        // ftol: 64-bit truncation, low dword stored.
+        OutHP = static_cast<int>(static_cast<long long>(SolarArch->HitPts));
+        return 0;
     }
+    Result = -2;
     return Result;
 }
 
 // pub::GetGoodProperties -- retail 0x7e3f0 (ordinal 187). Volume +0x5c, Mass +0x20.
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& GoodId, float& OutVolume, float& OutMass) {
     int Result = -4;
-    if ((GoodId & 0x3fffffff) != 0) {
-        unsigned int ArchId = Good2Arch(GoodId);
-        Archetype::Equipment* Equip = Archetype::GetEquipment(ArchId);
-        if (Equip != nullptr) {
-            OutVolume = Equip->Volume;
-            OutMass = Equip->Mass;
-            return 0;
-        }
-        Result = -2;
+    if ((GoodId & 0x3fffffff) == 0)
+        return Result;
+    unsigned int ArchId = Good2Arch(GoodId);
+    Archetype::Equipment* Equip = Archetype::GetEquipment(ArchId);
+    if (Equip != nullptr) {
+        OutVolume = Equip->Volume;
+        OutMass = Equip->Mass;
+        return 0;
     }
+    Result = -2;
     return Result;
 }
 
@@ -755,13 +753,13 @@ SERVER_API void __cdecl DebugPrint(const char* Msg, int Level) {
 // autosave (FUN_06d4c430); anything else goes to the mission save (FUN_06d4c600) with
 // SaveType itself as the descrip_strid. The slot is not validated. Always returns 0.
 SERVER_API int __cdecl Save(unsigned int PlayerId, unsigned int SaveType) {
-    if (::SinglePlayer()) {
-        PlayerData& Slot = ::Players[PlayerId];
-        if (SaveType == 1)
-            Slot.auto_save();
-        else
-            Slot.mission_save(SaveType);
-    }
+    if (!::SinglePlayer())
+        return 0;
+    PlayerData& Slot = ::Players[PlayerId];
+    if (SaveType == 1)
+        Slot.auto_save();
+    else
+        Slot.mission_save(SaveType);
     return 0;
 }
 

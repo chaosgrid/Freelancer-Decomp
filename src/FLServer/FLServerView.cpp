@@ -156,16 +156,16 @@ bool CFLServerView::TrimLines()
 	{
 		Chars += Ctrl.LineLength(Chars + 1) + 1;
 	}
-	if (Chars > 0)
-	{
-		Ctrl.SetSel(0, Chars);
-		::SendMessageA(m_hWnd, EM_SETREADONLY, FALSE, 0);
-		::SendMessageA(m_hWnd, WM_CLEAR, 0, 0);
-		::SendMessageA(m_hWnd, EM_SETREADONLY, TRUE, 0);
-		Ctrl.SetSel(-1, -1);
-		int Lines = (int)::SendMessageA(m_hWnd, EM_GETLINECOUNT, 0, 0);
-		Ctrl.LineScroll(Lines, 0);
-	}
+	if (Chars <= 0)
+		return true;
+
+	Ctrl.SetSel(0, Chars);
+	::SendMessageA(m_hWnd, EM_SETREADONLY, FALSE, 0);
+	::SendMessageA(m_hWnd, WM_CLEAR, 0, 0);
+	::SendMessageA(m_hWnd, EM_SETREADONLY, TRUE, 0);
+	Ctrl.SetSel(-1, -1);
+	int Lines = (int)::SendMessageA(m_hWnd, EM_GETLINECOUNT, 0, 0);
+	Ctrl.LineScroll(Lines, 0);
 	return true;
 }
 
@@ -237,20 +237,20 @@ int __cdecl ServerLogf(ErrorCode Code, const char* Format, ...)
 	}
 	ReleaseMutex(GLogMutex);
 
-	if (Level == 0 || Level == 1)
+	if (Level != 0 && Level != 1)
+		return 0;
+
+	FILE* File = fopen("c:\\fl-server-errors.log", "a+");
+	if (File == NULL)
+		return 0;
+
+	if (GErrorLogLine == 1)
 	{
-		FILE* File = fopen("c:\\fl-server-errors.log", "a+");
-		if (File != NULL)
-		{
-			if (GErrorLogLine == 1)
-			{
-				unsigned int VersionHigh = GServerVersion >> 16;
-				fprintf(File, "****** New Log (Version %d.%d Build %d) ******\n",
-					(VersionHigh >> 8) & 0xff, VersionHigh & 0xff, GServerVersion & 0xffff);
-			}
-			fprintf(File, "%6x: %s\n", GErrorLogLine++, GLogBuffer);
-			fclose(File);
-		}
+		unsigned int VersionHigh = GServerVersion >> 16;
+		fprintf(File, "****** New Log (Version %d.%d Build %d) ******\n",
+			(VersionHigh >> 8) & 0xff, VersionHigh & 0xff, GServerVersion & 0xffff);
 	}
+	fprintf(File, "%6x: %s\n", GErrorLogLine++, GLogBuffer);
+	fclose(File);
 	return 0;
 }

@@ -175,13 +175,13 @@ void FRmParamText::Parse(INI_Reader* Reader, unsigned int Index)
 // LAB_06f84740.
 FmtStr* FRmParamText::Build(IRmTextParamSource* Source)
 {
-    if (Text.MadLibId == 0)
-    {
-        Text.begin_mad_lib(static_cast<unsigned int>(StrId));
-        for (std::vector<int>::iterator Param = Params.begin(); Param != Params.end(); ++Param)
-            Source->GetTextParam(*Param, &Text);
-        Text.end_mad_lib();
-    }
+    if (Text.MadLibId != 0)
+        return &Text;
+
+    Text.begin_mad_lib(static_cast<unsigned int>(StrId));
+    for (std::vector<int>::iterator Param = Params.begin(); Param != Params.end(); ++Param)
+        Source->GetTextParam(*Param, &Text);
+    Text.end_mad_lib();
     return &Text;
 }
 
@@ -402,15 +402,7 @@ FRmShipSpawn::~FRmShipSpawn()
 // FUN_06f865e0.
 FRmShipGroup::FRmShipGroup()
 {
-    Orientation.E[0][0] = 1.0f;
-    Orientation.E[0][1] = 0.0f;
-    Orientation.E[0][2] = 0.0f;
-    Orientation.E[1][0] = 0.0f;
-    Orientation.E[1][1] = 1.0f;
-    Orientation.E[1][2] = 0.0f;
-    Orientation.E[2][0] = 0.0f;
-    Orientation.E[2][1] = 0.0f;
-    Orientation.E[2][2] = 1.0f;
+    MatrixSetIdentity(Orientation);
     Position.x = 0.0f;
     Position.y = 0.0f;
     Position.z = 0.0f;

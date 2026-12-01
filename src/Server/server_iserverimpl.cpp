@@ -72,11 +72,11 @@ void Server_LoadSinglePlayerState(INI_Reader& Reader) {
     double Time = 0.0;
     if (Reader.read_header()) {
         do {
-            if (Reader.is_header("Time")) {
-                Reader.read_value();
-                Time = Reader.get_value_float(0);
-                break;
-            }
+            if (!Reader.is_header("Time"))
+                continue;
+            Reader.read_value();
+            Time = Reader.get_value_float(0);
+            break;
         } while (Reader.read_header());
     }
     Reader.set_state(Saved);
@@ -705,17 +705,17 @@ static void Server_ReadWorldIni(const char* config_path) {
     INI_Reader reader;
     if (!reader.open(config_path, false)) return;
     while (reader.read_header()) {
-        if (reader.is_header("Freelancer")) {
-            while (reader.read_value()) {
-                if (reader.is_value("initial_world")) {
-                    // No null test on the returned pointer. Retail's copy is unbounded;
-                    // the port truncates at the buffer size. Retail stops reading once
-                    // found.
-                    const char* val = reader.get_value_string();
-                    strncpy_s(g_InitialWorldPath, sizeof(g_InitialWorldPath), val, _TRUNCATE);
-                    return;
-                }
-            }
+        if (!reader.is_header("Freelancer"))
+            continue;
+        while (reader.read_value()) {
+            if (!reader.is_value("initial_world"))
+                continue;
+            // No null test on the returned pointer. Retail's copy is unbounded;
+            // the port truncates at the buffer size. Retail stops reading once
+            // found.
+            const char* val = reader.get_value_string();
+            strncpy_s(g_InitialWorldPath, sizeof(g_InitialWorldPath), val, _TRUNCATE);
+            return;
         }
     }
 }
@@ -740,11 +740,11 @@ static void Server_LoadWorldState() {
     double Time = 0.0;
     if (Reader.read_header()) {
         do {
-            if (Reader.is_header("Time")) {
-                Reader.read_value();
-                Time = Reader.get_value_float(0);
-                break;
-            }
+            if (!Reader.is_header("Time"))
+                continue;
+            Reader.read_value();
+            Time = Reader.get_value_float(0);
+            break;
         } while (Reader.read_header());
     }
     Reader.set_state(Saved);
@@ -807,7 +807,7 @@ void StarSystem::resolve_collision_side(CObject* Part, unsigned int PartId, Game
 
     // Anything but a CEqObj was hit on its root.
     CObject* const Obj = Found->Object;
-    if (Obj == nullptr || (static_cast<unsigned int>(Obj->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj)
+    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassEqObj))
     {
         *OutSubObjId = SUBOBJ_ID_ROOT;
         return;
@@ -849,8 +849,7 @@ void StarSystem::process_collisions()
         if (Data != nullptr)
         {
             CObject* const BeamObject = Data->Object;
-            if (BeamObject != nullptr &&
-                (static_cast<unsigned int>(BeamObject->ObjectClass) & CObject::ClassBeam) == CObject::ClassBeam)
+            if (BeamObject != nullptr && IsObjectClass(BeamObject, CObject::ClassBeam))
                 Beam = static_cast<CBeam*>(BeamObject);
         }
         PhySys::GenerateCollisions(Beam);

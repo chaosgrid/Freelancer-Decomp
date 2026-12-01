@@ -931,13 +931,13 @@ void FMissionObject::HandleMissionMessage(pub::Controller::EMessage MessageId,
             std::list<FMissionSolar>::iterator SolarIt = MissionSolars.begin();
             for (; SolarIt != MissionSolars.end(); ++SolarIt)
             {
-                if (SolarIt->SpaceObjId == Parms[0])
-                {
-                    SolarIt->bSpawned = 2;
-                    SolarIt->SpaceObjId = 0;
-                    bSolar = true;
-                    break;
-                }
+                if (SolarIt->SpaceObjId != Parms[0])
+                    continue;
+
+                SolarIt->bSpawned = 2;
+                SolarIt->SpaceObjId = 0;
+                bSolar = true;
+                break;
             }
             if (!bSolar)
             {
@@ -1446,19 +1446,18 @@ bool FMissionObject::MarkMissionObject(unsigned int ObjId, int Mode, TString<0x3
             MarkObjNames.erase(It);
         return bResult;
     }
-    if (Mode == 1)
+    if (Mode != 1)
+        return false;
+
+    std::list<TString<0x30>>::iterator It = MarkObjNames.begin();
+    for (; It != MarkObjNames.end(); ++It)
     {
-        std::list<TString<0x30>>::iterator It = MarkObjNames.begin();
-        for (; It != MarkObjNames.end(); ++It)
-        {
-            if (std::strcmp(It->Data, Name.Data) == 0)
-                break;
-        }
-        if (It == MarkObjNames.end())
-            MarkObjNames.push_back(Name);
-        return bResult;
+        if (std::strcmp(It->Data, Name.Data) == 0)
+            break;
     }
-    return false;
+    if (It == MarkObjNames.end())
+        MarkObjNames.push_back(Name);
+    return bResult;
 }
 
 // FUN_06f14980.
@@ -2204,22 +2203,22 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
         // without an empty test.
         std::map<unsigned int, FMissionMetaBehaviorList>::iterator Meta =
             MetaBehaviors.find(Ship->InitMetaBehavior.Id);
-        if (Meta != MetaBehaviors.end())
+        if (!(Meta != MetaBehaviors.end()))
+            continue;
+
+        Params->Directives.Clear();                                         // FUN_06ed2a00
+        FGuideDescBase* Desc = Meta->second.Items.front();
+        if (Params->GuideDesc == Desc)
+            continue;
+
+        if (Params->GuideDesc != nullptr)
         {
-            Params->Directives.Clear();                                         // FUN_06ed2a00
-            FGuideDescBase* Desc = Meta->second.Items.front();
-            if (Params->GuideDesc != Desc)
-            {
-                if (Params->GuideDesc != nullptr)
-                {
-                    Params->GuideDesc->Release();
-                    Params->GuideDesc = nullptr;
-                }
-                Params->GuideDesc = Desc;
-                if (Desc != nullptr)
-                    Desc->AddRef();
-            }
+            Params->GuideDesc->Release();
+            Params->GuideDesc = nullptr;
         }
+        Params->GuideDesc = Desc;
+        if (Desc != nullptr)
+            Desc->AddRef();
     }
 
     // A named formation lays the blocks out around the placement (FUN_06f66c80; retail looks

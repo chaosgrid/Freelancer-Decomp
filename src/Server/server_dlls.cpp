@@ -52,14 +52,14 @@ static HMODULE g_hClientDll = nullptr;
 // BOTH GetProcAddress results with no null test. Startup ignores the return value.
 IClient* Server_LoadClientDll(const char* module_path) {
     g_hClientDll = LoadLibraryA(module_path);
-    if (g_hClientDll) {
-        typedef IClient* (__cdecl *GetClientInterfaceFn)();
-        typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
-        GetClientInterfaceFn pfn = (GetClientInterfaceFn)GetProcAddress(g_hClientDll, "GetClientInterface");
-        GLoadedClientInterface = pfn();
-        GetChatClientInterfaceFn pfn2 = (GetChatClientInterfaceFn)GetProcAddress(g_hClientDll, "GetChatClientInterface");
-        GLoadedChatClientInterface = pfn2();
-    }
+    if (!g_hClientDll)
+        return GLoadedClientInterface;
+    typedef IClient* (__cdecl *GetClientInterfaceFn)();
+    typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
+    GetClientInterfaceFn pfn = (GetClientInterfaceFn)GetProcAddress(g_hClientDll, "GetClientInterface");
+    GLoadedClientInterface = pfn();
+    GetChatClientInterfaceFn pfn2 = (GetChatClientInterfaceFn)GetProcAddress(g_hClientDll, "GetChatClientInterface");
+    GLoadedChatClientInterface = pfn2();
     return GLoadedClientInterface;
 }
 

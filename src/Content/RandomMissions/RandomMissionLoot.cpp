@@ -58,14 +58,14 @@ namespace
         for (std::vector<FRmBonusLootEntry>::const_iterator Record = Records.begin();
              Record != Records.end(); ++Record)
         {
-            if ((Record->DifficultyMin < Difficulty || Record->DifficultyMin == Difficulty) &&
-                (Difficulty < Record->DifficultyMax || Difficulty == Record->DifficultyMax))
-            {
-                FRmBonusLootCandidate Candidate;
-                Candidate.Record = &*Record;
-                Candidate.Weight = Record->Weight;
-                Candidates->push_back(Candidate);
-            }
+            if (!((Record->DifficultyMin < Difficulty || Record->DifficultyMin == Difficulty) &&
+                (Difficulty < Record->DifficultyMax || Difficulty == Record->DifficultyMax)))
+                continue;
+
+            FRmBonusLootCandidate Candidate;
+            Candidate.Record = &*Record;
+            Candidate.Weight = Record->Weight;
+            Candidates->push_back(Candidate);
         }
     }
 }
@@ -186,36 +186,36 @@ FRmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int Faction, float Dif
     CollectBonusLootCandidates(AllIt, Difficulty, &Candidates);
     CollectBonusLootCandidates(FactionIt, Difficulty, &Candidates);
 
-    if (!Candidates.empty())
-    {
-        // x87: the sum stays on the FPU stack, rounded to float only for the target.
-        double Sum = 0.0;
-        for (std::vector<FRmBonusLootCandidate>::const_iterator It = Candidates.begin();
-             It != Candidates.end(); ++It)
-        {
-            Sum = Sum + It->Weight;
-        }
-        float const Total = static_cast<float>(Sum);
+    if (Candidates.empty())
+        return Picked;
 
-        // A zero total skips the draw. Retail then dereferences the end iterator (reads
-        // past the candidate buffer); the port returns null for that case.
-        if (Sum != 0.0)
+    // x87: the sum stays on the FPU stack, rounded to float only for the target.
+    double Sum = 0.0;
+    for (std::vector<FRmBonusLootCandidate>::const_iterator It = Candidates.begin();
+         It != Candidates.end(); ++It)
+    {
+        Sum = Sum + It->Weight;
+    }
+    float const Total = static_cast<float>(Sum);
+
+    // A zero total skips the draw. Retail then dereferences the end iterator (reads
+    // past the candidate buffer); the port returns null for that case.
+    if (Sum == 0.0)
+        return Picked;
+
+    float const Target = static_cast<float>(
+        static_cast<double>(std::rand()) * 3.0517578125e-05 * Total);
+    double Accumulated = 0.0;
+    // Loop end without a hit also dereferences end in retail; unreachable because
+    // Target < Total.
+    for (std::vector<FRmBonusLootCandidate>::const_iterator It = Candidates.begin();
+         It != Candidates.end(); ++It)
+    {
+        Accumulated = Accumulated + It->Weight;
+        if (Target < Accumulated || Target == Accumulated)
         {
-            float const Target = static_cast<float>(
-                static_cast<double>(std::rand()) * 3.0517578125e-05 * Total);
-            double Accumulated = 0.0;
-            // Loop end without a hit also dereferences end in retail; unreachable because
-            // Target < Total.
-            for (std::vector<FRmBonusLootCandidate>::const_iterator It = Candidates.begin();
-                 It != Candidates.end(); ++It)
-            {
-                Accumulated = Accumulated + It->Weight;
-                if (Target < Accumulated || Target == Accumulated)
-                {
-                    Picked = It->Record;
-                    break;
-                }
-            }
+            Picked = It->Record;
+            break;
         }
     }
     return Picked;

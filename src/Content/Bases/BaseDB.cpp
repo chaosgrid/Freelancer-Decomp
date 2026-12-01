@@ -454,14 +454,14 @@ void __cdecl LoadDynBaseInfo(INI_Reader* Reader)
             continue;
         do
         {
-            if (Reader->is_value("nickname"))
-            {
-                // 06eac047-06eac06b: the base is looked up and the result discarded.
-                unsigned int Id;
-                pub::GetBaseID(Id, Reader->get_value_string());
-                GContentBases.find(Id);
-                break;
-            }
+            if (!Reader->is_value("nickname"))
+                continue;
+
+            // 06eac047-06eac06b: the base is looked up and the result discarded.
+            unsigned int Id;
+            pub::GetBaseID(Id, Reader->get_value_string());
+            GContentBases.find(Id);
+            break;
         } while (Reader->read_value());
     }
 }
@@ -1289,51 +1289,51 @@ void FContentBase::OnPlayerEnter(unsigned int PlayerId)
                     for (FBarCharacterList::iterator It = State.Characters.begin();
                          It != State.Characters.end(); ++It)
                     {
-                        if (_stricmp(Fixture->Role.Data, It->Role.Data) == 0 &&
-                            PlayerId == It->PlayerId)
-                        {
-                            ++It->UseCount;
-                            State.CharacterRefs.push_back(It);
-                            bSkip = true;
-                            break;
-                        }
+                        if (_stricmp(Fixture->Role.Data, It->Role.Data) != 0 ||
+                            PlayerId != It->PlayerId)
+                            continue;
+
+                        ++It->UseCount;
+                        State.CharacterRefs.push_back(It);
+                        bSkip = true;
+                        break;
                     }
                 }
             }
 
-            if (!bSkip)
+            if (bSkip)
+                continue;
+
+            FBaseNpc const* Npc = Fixture->Npc;
+            FBarCharacterDesc Desc;
+            Desc.PlayerId = PlayerId;
+            Desc.Affiliation = Npc->Desc.Affiliation;
+            Desc.IndividualName = Npc->Desc.IndividualName;
+            Desc.Appearance.PartIds[0] = Npc->Desc.Appearance.PartIds[0];
+            Desc.Appearance.PartIds[1] = Npc->Desc.Appearance.PartIds[1];
+            Desc.Appearance.PartIds[2] = Npc->Desc.Appearance.PartIds[2];
+            Desc.Appearance.PartIds[3] = Npc->Desc.Appearance.PartIds[3];
+            Desc.Appearance.AccessoryCount = Npc->Desc.Appearance.AccessoryCount;
+            for (int Index = 0; Index < static_cast<int>(Desc.Appearance.AccessoryCount);
+                 ++Index)
             {
-                FBaseNpc const* Npc = Fixture->Npc;
-                FBarCharacterDesc Desc;
-                Desc.PlayerId = PlayerId;
-                Desc.Affiliation = Npc->Desc.Affiliation;
-                Desc.IndividualName = Npc->Desc.IndividualName;
-                Desc.Appearance.PartIds[0] = Npc->Desc.Appearance.PartIds[0];
-                Desc.Appearance.PartIds[1] = Npc->Desc.Appearance.PartIds[1];
-                Desc.Appearance.PartIds[2] = Npc->Desc.Appearance.PartIds[2];
-                Desc.Appearance.PartIds[3] = Npc->Desc.Appearance.PartIds[3];
-                Desc.Appearance.AccessoryCount = Npc->Desc.Appearance.AccessoryCount;
-                for (int Index = 0; Index < static_cast<int>(Desc.Appearance.AccessoryCount);
-                     ++Index)
-                {
-                    Desc.Appearance.AccessoryIds[Index] = Npc->Desc.Appearance.AccessoryIds[Index];
-                }
-                Desc.Voice = Npc->Desc.Voice;
-                Desc.RoomId = Room->RoomId;
-                Desc.Placement = Fixture->Placement;
-                Desc.Role = Fixture->Role.Data;
-                Desc.Fidget = Fixture->Fidget.Data;
-                Desc.Nickname = Npc->Desc.Nickname;
-
-                FBarCharacterList::iterator Character = AddBarCharacter(&Desc);   // FUN_06ea9340
-                // Retail does not test this find (AddBarCharacter has just created the state).
-                RoomStates.find(Room->RoomId)->second.CharacterRefs.push_back(Character);
-
-                FBarOffer Offer;
-                Npc->ChooseOffer(&Offer, FindContentPlayerState(PlayerId));    // FUN_06ea8370
-                Character->Offer = Offer;                                       // FUN_06ea8cd0
-                StartBarCharacterScript(Character);                             // FUN_06f00b60
+                Desc.Appearance.AccessoryIds[Index] = Npc->Desc.Appearance.AccessoryIds[Index];
             }
+            Desc.Voice = Npc->Desc.Voice;
+            Desc.RoomId = Room->RoomId;
+            Desc.Placement = Fixture->Placement;
+            Desc.Role = Fixture->Role.Data;
+            Desc.Fidget = Fixture->Fidget.Data;
+            Desc.Nickname = Npc->Desc.Nickname;
+
+            FBarCharacterList::iterator Character = AddBarCharacter(&Desc);   // FUN_06ea9340
+            // Retail does not test this find (AddBarCharacter has just created the state).
+            RoomStates.find(Room->RoomId)->second.CharacterRefs.push_back(Character);
+
+            FBarOffer Offer;
+            Npc->ChooseOffer(&Offer, FindContentPlayerState(PlayerId));    // FUN_06ea8370
+            Character->Offer = Offer;                                       // FUN_06ea8cd0
+            StartBarCharacterScript(Character);                             // FUN_06f00b60
             // The handle releases the fixture here.
         }
     }

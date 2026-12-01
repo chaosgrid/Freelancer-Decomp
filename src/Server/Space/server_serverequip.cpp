@@ -274,15 +274,15 @@ bool SrvLauncher::use_ammo(Vector const& Target)
     // projectile's nickname, 1, 1.0f, no notify).
     unsigned int const OwnerPlayer = Owner->csimple()->OwnerPlayer;
     unsigned int const OwnerId = Owner->get_id();
-    if (Players.is_valid(OwnerPlayer))
+    if (!Players.is_valid(OwnerPlayer))
+        return true;
+
+    PlayerData& Player = Players[OwnerPlayer];
+    if (Player.ship_object_id == OwnerId)
     {
-        PlayerData& Player = Players[OwnerPlayer];
-        if (Player.ship_object_id == OwnerId)
-        {
-            Archetype::Projectile const* const Projectile = Launcher->ProjectileArch();
-            if (Projectile->bRequiresAmmo)
-                Player.remove_cargo(Projectile->Nickname.Id, 1, 1.0f, false);
-        }
+        Archetype::Projectile const* const Projectile = Launcher->ProjectileArch();
+        if (Projectile->bRequiresAmmo)
+            Player.remove_cargo(Projectile->Nickname.Id, 1, 1.0f, false);
     }
     return true;
 }

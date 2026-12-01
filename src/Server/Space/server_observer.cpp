@@ -531,10 +531,7 @@ void Observer::update(double Dt)
         Msg.state = 0xffu;
 
         CObject* const Raw = Obj->cobj();
-        CShip* const Ship =
-            (Raw != nullptr &&
-             (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-                ? static_cast<CShip*>(Raw) : nullptr;
+        CShip* const Ship = ObjectCast<CShip>(Raw, CObject::ClassShip);
         if (Ship != nullptr) {
             Msg.throttle = Ship->Throttle;   // CShip+0x29c
             // get_behavior_id (vt+0x148), stored as a byte.
@@ -656,10 +653,7 @@ void StarSystem::damage_object(GameObject* Obj, DamageList* Damage)
     CObject* const Raw = Obj->cobj();
     // 0x103 is common to ClassSolar, ClassShip and ClassLoot and absent from
     // ClassAsteroid: "is a CEqObj".
-    CEqObj* const EqObj =
-        (Raw != nullptr &&
-         (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-            ? static_cast<CEqObj*>(Raw) : nullptr;
+    CEqObj* const EqObj = ObjectCast<CEqObj>(Raw, CObject::ClassEqObj);
 
     bool const bMirror =
         Players.is_valid(OwnerPlayer) &&
@@ -720,8 +714,7 @@ void StarSystem::damage_object(GameObject* Obj, DamageList* Damage)
     // Only a solar (ClassSolar, 0x303) gets a reduced list: the entries whose
     // sub-object was actually destroyed or separated.
     bool const bIsSolar =
-        Raw != nullptr &&
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar;
+        Raw != nullptr && IsObjectClass(Raw, CObject::ClassSolar);
     if (bIsSolar) {
         for (std::list<DamageEntry>::const_iterator It = Damage->Entries.begin();
              It != Damage->Entries.end(); ++It) {
@@ -855,9 +848,7 @@ void Observer::send_remote_cargo_update(GameObject* Obj)
 
     EquipDescVector Items;
     CObject const* const Cobj = Obj->cobject();
-    CShip const* Ship = nullptr;
-    if (Cobj != nullptr && (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
-        Ship = static_cast<CShip const*>(Cobj);
+    CShip const* Ship = ObjectCast<CShip>(Cobj, CObject::ClassShip);
     Ship->get_equip_desc_list(Items);
     g_pClientInterface->SendServerRemoteObjectCargoUpdate(PlayerId, Ship->Id, Items, 1u);
 }
@@ -941,8 +932,7 @@ void Observer::damage_object(unsigned int ObjId, DamageList* PrimaryRecord,
     // Solar only ((& 0x303), composed with cobj()'s (& 3)).
     CObject* const Raw = Obj->cobj();
     CSimple* Solar = nullptr;
-    if (Raw != nullptr &&
-        (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar) {
+    if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassSolar)) {
         Solar = Obj->csimple();
     }
 
@@ -1168,12 +1158,12 @@ void Observer::on_object_left_system(unsigned int const* ObjId, unsigned int con
         bShipGone = 1;
 
     // Sent when EITHER the dropped record had been created on the client OR bShipGone is set.
-    if (bWasCreatedOnClient || bShipGone != 0) {
-        ServerSystemSwitchOutInfo Wire;
-        Wire.shipID = *ObjId;
-        Wire.gateID = *Destination;
-        g_pClientInterface->SendServerSystemSwitchOut(PlayerId, Wire);
-    }
+    if (!bWasCreatedOnClient && bShipGone == 0)
+        return;
+    ServerSystemSwitchOutInfo Wire;
+    Wire.shipID = *ObjId;
+    Wire.gateID = *Destination;
+    g_pClientInterface->SendServerSystemSwitchOut(PlayerId, Wire);
 }
 
 // FUN_06cf6fc0 (thiscall on the view) -- "this object has landed". The LAND twin of the
@@ -1228,7 +1218,7 @@ void Observer::send_group_change(unsigned int ObjId)
     CObject const* const Cobj = Obj->cobject();
     if (Cobj == nullptr)
         return;
-    if ((static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Cobj, CObject::ClassShip))
         return;
     unsigned int const GroupId = static_cast<CShip const*>(Cobj)->GroupId;
     g_pClientInterface->SendServerMiscObjUpdateObjectGroup(PlayerId, ObjId, GroupId);
@@ -1263,14 +1253,14 @@ SystemTrackedObject* Observer::add_tracked_object(GameObject* Obj)
     // Outside single player, prime the simulation with the object's current state.
     // SinglePlayer() is called a SECOND time, not reused from the flag above. The math
     // engine (DAT_06d8d7f8, shared with the observer update) is never null-checked.
-    if (!SinglePlayer())
-    {
-        Vector const& Position = Obj->get_position();          // slot 0
-        Transform const& Xform = Obj->get_transform();         // slot 3
-        Quaternion Orientation;
-        Server_MatrixToQuat(Orientation, Xform.Rotation);
-        Record->Simulation.RemoteUpdate(Position, Orientation, ElapsedTime);
-    }
+    if (SinglePlayer())
+        return Record;
+
+    Vector const& Position = Obj->get_position();          // slot 0
+    Transform const& Xform = Obj->get_transform();         // slot 3
+    Quaternion Orientation;
+    Server_MatrixToQuat(Orientation, Xform.Rotation);
+    Record->Simulation.RemoteUpdate(Position, Orientation, ElapsedTime);
 
     return Record;
 }

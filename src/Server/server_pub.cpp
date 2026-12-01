@@ -214,21 +214,20 @@ SERVER_API int __cdecl GetLootableInfo(unsigned int zone_id, ID_String& out_aste
     out_count_min = 0;
     out_difficulty = 0;
     Universe::IZone const* zone = Universe::get_zone(zone_id);
-    if (zone != nullptr) {
-        // vtable +0x7c returns IZone::OwnedLootEntry, a CmnAsteroid::LootableZoneEntry
-        // ("[LootableZone]", installed by the +0x8c setter FUN_0633aea0). A null record
-        // still returns 0.
-        CmnAsteroid::LootableZoneEntry const* const Loot = zone->GetLootableInfo();
-        if (Loot != nullptr) {
-            out_asteroid_loot = Loot->AsteroidLootCommodityId;  // +0x08
-            out_dynamic_loot = Loot->DynamicLootCommodityId;    // +0x0c
-            out_difficulty = Loot->AsteroidLootDifficulty;      // +0x20
-            out_count_min = Loot->AsteroidLootCountMin;         // +0x10
-            out_count_max = Loot->AsteroidLootCountMax;         // +0x14
-        }
+    if (zone == nullptr)
+        return -2;
+    // vtable +0x7c returns IZone::OwnedLootEntry, a CmnAsteroid::LootableZoneEntry
+    // ("[LootableZone]", installed by the +0x8c setter FUN_0633aea0). A null record
+    // still returns 0.
+    CmnAsteroid::LootableZoneEntry const* const Loot = zone->GetLootableInfo();
+    if (Loot == nullptr)
         return 0;
-    }
-    return -2;
+    out_asteroid_loot = Loot->AsteroidLootCommodityId;  // +0x08
+    out_dynamic_loot = Loot->DynamicLootCommodityId;    // +0x0c
+    out_difficulty = Loot->AsteroidLootDifficulty;      // +0x20
+    out_count_min = Loot->AsteroidLootCountMin;         // +0x10
+    out_count_max = Loot->AsteroidLootCountMax;         // +0x14
+    return 0;
 }
 
 // pub::Zone::GetName -- retail 0x1bca0 (vtable +0x84).

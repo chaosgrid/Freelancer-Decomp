@@ -1055,33 +1055,32 @@ bool FRmVignetteMachine::HandleTargetBattle(SMEventData const* Event)
 
     // The exit to state 10: every alive ship leaves its formation for the main battle
     // (2000 is DAT_06fbc2cc).
-    if (Event->get_event_type() < SMET_Controller && Event->get_event_type() == SMET_Exit)
-    {
-        if (PendingState != RmStateApproachMain)
-            return true;
-        AreaRadius = GRmVignetteOuterRadius;
-        TRefHandle<FObjListDirective> StayInRange;
-        CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &StayInRange.Pointer);
-        static_cast<FObjListStayInRange*>(StayInRange.Pointer)
-            ->SetSphere(RmMainBattleCenter(VignetteOffer.Get()), 2000.0f);
-        TRefHandle<FObjListDirective> GotoCenter;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &GotoCenter.Pointer);
-        static_cast<FObjListGotoVec*>(GotoCenter.Pointer)
-            ->SetDestination(RmMainBattleCenter(VignetteOffer.Get()), 750.0f, -1.0f, 0, false, true);
-        FRmRecordList Alive = Ships->Query(0, 2, 0);
-        for (std::list<FRmSpawnRecord*>::iterator It = Alive.Records.begin();
-             It != Alive.Records.end(); ++It)
-        {
-            FContentNpcShip* const Ship = (*It)->NpcShip;
-            RemoveFromFormation(Ship);
-            Ship->CancelDirectives();
-            Ship->AddDirective(StayInRange.Pointer);
-            Ship->AddDirective(GotoCenter.Pointer);
-            Ship->RestartDirectives();
-        }
+    if (Event->get_event_type() >= SMET_Controller || Event->get_event_type() != SMET_Exit)
+        return false;
+
+    if (PendingState != RmStateApproachMain)
         return true;
+    AreaRadius = GRmVignetteOuterRadius;
+    TRefHandle<FObjListDirective> StayInRange;
+    CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &StayInRange.Pointer);
+    static_cast<FObjListStayInRange*>(StayInRange.Pointer)
+        ->SetSphere(RmMainBattleCenter(VignetteOffer.Get()), 2000.0f);
+    TRefHandle<FObjListDirective> GotoCenter;
+    CreateObjListDirective(OBJLIST_GOTO_VEC, &GotoCenter.Pointer);
+    static_cast<FObjListGotoVec*>(GotoCenter.Pointer)
+        ->SetDestination(RmMainBattleCenter(VignetteOffer.Get()), 750.0f, -1.0f, 0, false, true);
+    FRmRecordList Alive = Ships->Query(0, 2, 0);
+    for (std::list<FRmSpawnRecord*>::iterator It = Alive.Records.begin();
+         It != Alive.Records.end(); ++It)
+    {
+        FContentNpcShip* const Ship = (*It)->NpcShip;
+        RemoveFromFormation(Ship);
+        Ship->CancelDirectives();
+        Ship->AddDirective(StayInRange.Pointer);
+        Ship->AddDirective(GotoCenter.Pointer);
+        Ship->RestartDirectives();
     }
-    return false;
+    return true;
 }
 
 // State 10: on the way to the main battle.
@@ -1404,14 +1403,14 @@ bool FRmVignetteMachine::HandleCriticalLoot(SMEventData const* Event)
         if (!It->second->HasShip())
             return false;
         FRmRecordList Held = Loot->Query(0, 2, 0, 4, PlayerId);
-        if (!Held.Records.empty())
-        {
-            FRmLootRecord* const Record = static_cast<FRmLootRecord*>(Held.Records.front());
-            FindContentPlayerState(Record->HolderId);
-            unsigned int const ShipId = FindContentPlayerState(Record->HolderId)->GetShipId();
-            FRmLootMessage Drop(GRmMsgDropLoot, Record->ObjectId, ShipId);
-            send_immediate_message(&Drop, static_cast<MessageHandler*>(Loot)->get_id());
-        }
+        if (Held.Records.empty())
+            return false;
+
+        FRmLootRecord* const Record = static_cast<FRmLootRecord*>(Held.Records.front());
+        FindContentPlayerState(Record->HolderId);
+        unsigned int const ShipId = FindContentPlayerState(Record->HolderId)->GetShipId();
+        FRmLootMessage Drop(GRmMsgDropLoot, Record->ObjectId, ShipId);
+        send_immediate_message(&Drop, static_cast<MessageHandler*>(Loot)->get_id());
         return false;
     }
 

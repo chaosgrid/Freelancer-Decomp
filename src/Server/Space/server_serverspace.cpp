@@ -90,13 +90,13 @@ void PlayerDB_LeaveSystem(PlayerData& Slot, unsigned int SessionId) {
     }
 
     // Single player: the last player out turns the system off.
-    if (SinglePlayer() && System.bLoaded != 0) {
-        System.bLoaded = 0;
-        // KNOWN CRASH site on SysMap miss (garbage SystemInfo) -- see System above.
-        unsigned int SystemNickname = System.SystemInfo->NicknameId;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::SystemUnloaded, &SystemNickname);
-        System.unload();                                           // FUN_06d072c0
-    }
+    if (!SinglePlayer() || System.bLoaded == 0)
+        return;
+    System.bLoaded = 0;
+    // KNOWN CRASH site on SysMap miss (garbage SystemInfo) -- see System above.
+    unsigned int SystemNickname = System.SystemInfo->NicknameId;
+    Server_ControllerDispatch(0, pub::Controller::EMessage::SystemUnloaded, &SystemNickname);
+    System.unload();                                           // FUN_06d072c0
 }
 
 // ---------------------------------------------------------------------------
@@ -373,9 +373,7 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
 
             GameObject* const Base = System->find_object(Players[PlayerId].exited_base_id);
             CObject* const BaseRaw = (Base != nullptr) ? Base->Object : nullptr;
-            CSimple* const BaseSimple =
-                (BaseRaw != nullptr && (static_cast<unsigned int>(BaseRaw->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
-                    ? static_cast<CSimple*>(BaseRaw) : nullptr;
+            CSimple* const BaseSimple = ObjectCast<CSimple>(BaseRaw, CObject::ClassSimple);
             Vector const& BasePos = BaseSimple->WorldPosition;
 
             // x87: each component stored as a float.
@@ -433,9 +431,7 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
             }
 
             CObject* const RingRaw = Ring->Object;
-            CEqObj* const RingEq =
-                (RingRaw != nullptr && (static_cast<unsigned int>(RingRaw->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
-                    ? static_cast<CEqObj*>(RingRaw) : nullptr;
+            CEqObj* const RingEq = ObjectCast<CEqObj>(RingRaw, CObject::ClassEqObj);
             Matrix LaunchOrient;
             RingEq->launch_pos(*OutPos, LaunchOrient, *OutKind);
 
@@ -455,9 +451,7 @@ void Server_GetLaunchPosition(unsigned int PlayerId, unsigned int* OutObjId, int
         StarSystem* const System = SysDB_LookupSystem(Players[PlayerId].system_id);
         GameObject* const Found = System->find_solar(&Players[PlayerId].starting_ring);
         CObject* const FoundRaw = (Found != nullptr) ? Found->Object : nullptr;
-        CSolar* const Solar =
-            (FoundRaw != nullptr && (static_cast<unsigned int>(FoundRaw->ObjectClass) & CObject::ClassSolar) == CObject::ClassSolar)
-                ? static_cast<CSolar*>(FoundRaw) : nullptr;
+        CSolar* const Solar = ObjectCast<CSolar>(FoundRaw, CObject::ClassSolar);
         *OutObjId = Solar->Id;
         int const Kind = static_cast<int>(
             (reinterpret_cast<unsigned char const*>(&Solar->TypeBits)[0] >> 5) & 1u);

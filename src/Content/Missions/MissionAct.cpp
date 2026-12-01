@@ -1668,29 +1668,28 @@ bool FMissionNagDist::HandleMessage(pub::Controller::EMessage MessageId, void co
         bDone = 1;
         return true;
     }
-    if (MessageId == EMessage::Msg0x27)
+    if (MessageId != EMessage::Msg0x27)
+        return true;
+
+    // The player's ship docks with the target (a docking-ring base: its docking target is
+    // parms+4; a base (0x20): the target is parms+8).
+    unsigned int const Docker = Parms[0];
+    if (Docker != State->GetShipId())
+        return true;
+    if ((Docker & GIdValueMask) == 0)
+        return true;
+    unsigned int Type = 0;
+    if (pub::SpaceObj::GetType(TargetId, Type) != 0)
+        return true;
+    unsigned int DockTarget = 0;
+    pub::SpaceObj::GetDockingTarget(TargetId, DockTarget);
+    if ((Type & OBJ_STATION) != 0 && (Parms[1] & GIdValueMask) != 0 && DockTarget == Parms[1])
     {
-        // The player's ship docks with the target (a docking-ring base: its docking target is
-        // parms+4; a base (0x20): the target is parms+8).
-        unsigned int const Docker = Parms[0];
-        if (Docker != State->GetShipId())
-            return true;
-        if ((Docker & GIdValueMask) == 0)
-            return true;
-        unsigned int Type = 0;
-        if (pub::SpaceObj::GetType(TargetId, Type) != 0)
-            return true;
-        unsigned int DockTarget = 0;
-        pub::SpaceObj::GetDockingTarget(TargetId, DockTarget);
-        if ((Type & OBJ_STATION) != 0 && (Parms[1] & GIdValueMask) != 0 && DockTarget == Parms[1])
-        {
-            bDone = 1;
-            return true;
-        }
-        if ((Type & OBJ_DOCKING_RING) != 0 && TargetId == Parms[2])
-            bDone = 1;
+        bDone = 1;
         return true;
     }
+    if ((Type & OBJ_DOCKING_RING) != 0 && TargetId == Parms[2])
+        bDone = 1;
     return true;
 }
 
@@ -2226,21 +2225,21 @@ bool ActLockDock::Execute()
         }
         return true;
     }
-    if (strcmp(Target.Data, "Everyone") == 0)
+    if (strcmp(Target.Data, "Everyone") != 0)
+        return true;
+
+    unsigned int const PlayerId = Mission->PlayerId;
+    if (Mode == kLockDockLock)
     {
-        unsigned int const PlayerId = Mission->PlayerId;
-        if (Mode == kLockDockLock)
-        {
-            RegisterContentGateLock(PlayerId, GateId);
-            RegisterContentNpcGateLock(&GateId);
-            return true;
-        }
-        if (Mode == kLockDockUnlock)
-        {
-            RemoveContentNpcGateLock(&GateId);
-            UnregisterContentGateLock(&PlayerId, &GateId);
-            UnregisterContentGateLock(&NoPlayer, &GateId);
-        }
+        RegisterContentGateLock(PlayerId, GateId);
+        RegisterContentNpcGateLock(&GateId);
+        return true;
+    }
+    if (Mode == kLockDockUnlock)
+    {
+        RemoveContentNpcGateLock(&GateId);
+        UnregisterContentGateLock(&PlayerId, &GateId);
+        UnregisterContentGateLock(&NoPlayer, &GateId);
     }
     return true;
 }

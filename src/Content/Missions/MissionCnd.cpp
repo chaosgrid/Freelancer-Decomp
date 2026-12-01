@@ -1793,26 +1793,25 @@ bool CndNpcSystemEnter::Matches(pub::Controller::EMessage EventId, void const* E
             Delay = 2.0f;
             return false;
         }
-        // Only "Player" left (case-sensitive): drop it and start.
-        if (Awaited.size() == 1 && memcmp(Awaited.front().Label.Data, "Player", 7) == 0)
-        {
-            Awaited.clear();
-            bDelayRunning = 1;
-            DelayStart = Mission->ElapsedTime;
-            DelayElapsed = 0.0f;
-            Delay = 2.0f;
-        }
+        // Once only "Player" is left (case-sensitive): drop it and start.
+        if (Awaited.size() != 1 || memcmp(Awaited.front().Label.Data, "Player", 7) != 0)
+            return false;
+
+        Awaited.clear();
+        bDelayRunning = 1;
+        DelayStart = Mission->ElapsedTime;
+        DelayElapsed = 0.0f;
+        Delay = 2.0f;
         return false;
     }
-    if (EventId == pub::Controller::EMessage::Heartbeat && bDelayRunning != 0)
-    {
-        // Retail compares the unrounded difference, not the stored float.
-        double const Elapsed =
-            static_cast<double>(Mission->ElapsedTime) - static_cast<double>(DelayStart);
-        DelayElapsed = static_cast<float>(Elapsed);
-        return !(Elapsed < Delay);
-    }
-    return false;
+    if (EventId != pub::Controller::EMessage::Heartbeat || bDelayRunning == 0)
+        return false;
+
+    // Retail compares the unrounded difference, not the stored float.
+    double const Elapsed =
+        static_cast<double>(Mission->ElapsedTime) - static_cast<double>(DelayStart);
+    DelayElapsed = static_cast<float>(Elapsed);
+    return !(Elapsed < Delay);
 }
 
 // LAB_06ec3530.

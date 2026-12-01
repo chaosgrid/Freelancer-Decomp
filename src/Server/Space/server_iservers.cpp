@@ -34,17 +34,6 @@
 
 namespace {
 
-// Controller message 0x3b (SystemEnter) as SystemSwitchOutComplete sends it, seven dwords.
-// Content reads the first three (GameSupport's FSystemMessage, Cnd_SystemEnter).
-struct SystemEnterEvent {
-    unsigned int systemID;       // +0x00 the system entered
-    unsigned int otherSystemID;  // +0x04 the system left
-    unsigned int playerID;       // +0x08 the session id
-    unsigned int arrivalObjID;   // +0x0c the arrival object's id
-    Vector position;             // +0x10 the arrival position
-};
-static_assert(sizeof(SystemEnterEvent) == 0x1c, "SystemEnterEvent is seven dwords");
-
 // One entry of the block RequestGroupPositions sends (IClient slot 96), after a dword count of
 // the entries. freelancer.exe reads it as FNavMapGroupMember.
 struct GroupPositionEntry {
@@ -83,9 +72,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
         // The object's CSimple must be owned by this session. Retail reads +0xb4 off the
         // (& 3) accessor's result without a null test.
         CObject* const ShipRaw = Obj->Object;
-        CSimple* const ShipSimple = (ShipRaw != nullptr &&
-                                     (static_cast<unsigned int>(ShipRaw->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
-                                        ? static_cast<CSimple*>(ShipRaw) : nullptr;
+        CSimple* const ShipSimple = ObjectCast<CSimple>(ShipRaw, CObject::ClassSimple);
         if (ShipSimple->OwnerPlayer != session_id) return;
 
         // The gate is the ship's DockedObjId (+0x90, read with no class test; complete_dock
@@ -96,7 +83,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
         if (Gate == nullptr) return;
         CObject* const GateRaw = Gate->Object;
         if (GateRaw == nullptr) return;
-        if ((static_cast<unsigned int>(GateRaw->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar) return;
+        if (!IsObjectClass(GateRaw, CObject::ClassSolar)) return;
         CSolar* const GateSolar = static_cast<CSolar*>(GateRaw);
 
         // Retail calls get_type_bits and drops the result.
@@ -172,12 +159,12 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
         // Controller event 0x3b. Retail calls the arrival object's get_id with no null
         // test -- after the "Couldn't find arrival gate" FDUMP it faults here, and so does
         // the port.
-        SystemEnterEvent Msg3b;
-        Msg3b.systemID = DestSys->SystemInfo->NicknameId;
-        Msg3b.playerID = session_id;
-        Msg3b.otherSystemID = Sys->SystemInfo->NicknameId;
-        Msg3b.arrivalObjID = Arrival->get_id();
-        Msg3b.position = Pos;
+        FSystemEnterEvent Msg3b;
+        Msg3b.SystemId = DestSys->SystemInfo->NicknameId;
+        Msg3b.PlayerId = session_id;
+        Msg3b.OtherSystemId = Sys->SystemInfo->NicknameId;
+        Msg3b.ArrivalObjId = Arrival->get_id();
+        Msg3b.Position = Pos;
         Server_ControllerDispatch(0, pub::Controller::EMessage::SystemEnter, &Msg3b);
 
         p->auto_save();
@@ -357,7 +344,7 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
             CObject* Raw = nullptr;
             if (NewShip != nullptr) {
                 CObject* const Obj = NewShip->Object;
-                if (Obj != nullptr && (static_cast<unsigned int>(Obj->ObjectClass) & CObject::ClassObject) == CObject::ClassObject)
+                if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassObject))
                     Raw = Obj;
             }
             Raw->beam_object(Req.Position, LaunchOrient, false);
@@ -1048,7 +1035,7 @@ void IServerImpl::SetManeuver(unsigned int session_id, const XSetManeuver& info)
         if (Obj == nullptr) return;
         CObject* const Raw = Obj->Object;
         if (Raw == nullptr) return;
-        if ((static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassEqObj) != CObject::ClassEqObj) return;
+        if (!IsObjectClass(Raw, CObject::ClassEqObj)) return;
         IBehaviorManager* const Manager =
             static_cast<CEqObj*>(Raw)->get_behavior_interface();
         if (Manager != nullptr) {
@@ -1057,13 +1044,13 @@ void IServerImpl::SetManeuver(unsigned int session_id, const XSetManeuver& info)
             Event.Data = const_cast<XSetManeuver*>(&info);
             Manager->OnEvent(&Event);
         }
-        if (SinglePlayer()) {
-            unsigned int msg_data[3];
-            msg_data[0] = session_id;
-            msg_data[1] = info.ObjectId;
-            msg_data[2] = info.Flag;
-            Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerManeuver, msg_data);
-        }
+        if (!SinglePlayer())
+            return;
+        unsigned int msg_data[3];
+        msg_data[0] = session_id;
+        msg_data[1] = info.ObjectId;
+        msg_data[2] = info.Flag;
+        Server_ControllerDispatch(0, pub::Controller::EMessage::PlayerManeuver, msg_data);
     }
 
     // Slot 91: Dock -- retail .text:06cf15f0, ?Dock@IServerImpl@@UAEXABI0@Z. rpclocal
@@ -1235,14 +1222,14 @@ void IServerImpl::AcceptTrade(unsigned int session_id, bool b_accepted) {
         CBase* const OwnBase = OwnObj;
         if (OwnBase != nullptr) {
             CObject* const Cobj = OwnBase->Object;
-            if (Cobj != nullptr && (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            if (Cobj != nullptr && IsObjectClass(Cobj, CObject::ClassShip))
                 OwnShip = static_cast<CShip*>(Cobj);
         }
         CShip* PartnerShip = nullptr;
         CBase* const PartnerBase = PartnerObj;
         if (PartnerBase != nullptr) {
             CObject* const Cobj = PartnerBase->Object;
-            if (Cobj != nullptr && (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+            if (Cobj != nullptr && IsObjectClass(Cobj, CObject::ClassShip))
                 PartnerShip = static_cast<CShip*>(Cobj);
         }
 

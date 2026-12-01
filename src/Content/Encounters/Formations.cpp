@@ -36,15 +36,7 @@ namespace
 // FUN_06efc7a0.
 void SetMatrixIdentity(Matrix* Mat)
 {
-    Mat->E[2][2] = 1.0f;
-    Mat->E[1][1] = 1.0f;
-    Mat->E[0][0] = 1.0f;
-    Mat->E[2][1] = 0.0f;
-    Mat->E[2][0] = 0.0f;
-    Mat->E[1][2] = 0.0f;
-    Mat->E[1][0] = 0.0f;
-    Mat->E[0][2] = 0.0f;
-    Mat->E[0][1] = 0.0f;
+    MatrixSetIdentity(*Mat);
 }
 
 // FUN_06efcac0.

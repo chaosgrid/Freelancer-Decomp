@@ -17,21 +17,12 @@
 #include "common_facebehavior.h"   // kFaceKindObject / kFaceKindPoint
 #include "common_ini.h"
 #include "server_pub.h"
+#include "bit_cast.h"
 
 #include <cstring>
 
 namespace
 {
-    // The ops declare some fields as integers where the directives store floats (spline
-    // points, TetherCruiseRatio, the face point, the zone sphere): the bits are stored as they
-    // are.
-    template <typename T>
-    void StoreFloatBits(T* Destination, float Value)
-    {
-        static_assert(sizeof(T) == sizeof(float), "4-byte field");
-        memcpy(Destination, &Value, sizeof(float));
-    }
-
     // The ships in SystemInfo::SpaceObjs are NPC ships (added by TU43 and TU53, both after
     // FUN_06f336a0); TU40 reads their ship fields at raw offsets.
     FContentNpcShip* AsNpcShip(FContentSpaceObj* Object)
@@ -386,7 +377,7 @@ void FObjListGotoShip::Parse(INI_Reader* Reader)
     Op.TetherNearRange = static_cast<float>(Reader->get_value_int(6));
     Op.TetherFarRange = static_cast<float>(Reader->get_value_int(7));
     if (!Reader->is_value_empty(8))
-        StoreFloatBits(&Op.TetherCruiseRatio, Reader->get_value_float(8));
+        Op.TetherCruiseRatio = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(8)));
     if (!Reader->is_value_empty(9))
         bNoFailOnTimeout = Reader->get_value_int(9);
 }
@@ -427,18 +418,20 @@ void FObjListGotoSpline::Parse(INI_Reader* Reader)
     ParseGotoKind(Reader->get_value_string(0), &Op.bGotoNoCruise, &Op.bGotoCruise);
     Op.GotoKind = kGotoKindSpline;
 
-    StoreFloatBits(&Op.SplineP0X, Reader->get_value_float(1));
-    StoreFloatBits(&Op.SplineP0Y, Reader->get_value_float(2));
-    StoreFloatBits(&Op.SplineP0Z, Reader->get_value_float(3));
-    StoreFloatBits(&Op.SplineP1X, Reader->get_value_float(4));
-    StoreFloatBits(&Op.SplineP1Y, Reader->get_value_float(5));
-    StoreFloatBits(&Op.SplineP1Z, Reader->get_value_float(6));
-    StoreFloatBits(&Op.SplineP2X, Reader->get_value_float(7));
-    StoreFloatBits(&Op.SplineP2Y, Reader->get_value_float(8));
-    StoreFloatBits(&Op.SplineP2Z, Reader->get_value_float(9));
-    StoreFloatBits(&Op.SplineP3X, Reader->get_value_float(10));
-    StoreFloatBits(&Op.SplineP3Y, Reader->get_value_float(11));
-    StoreFloatBits(&Op.SplineP3Z, Reader->get_value_float(12));
+    // DirectiveGotoOp declares the spline points and TetherCruiseRatio as integers; the
+    // float's bits are stored.
+    Op.SplineP0X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(1)));
+    Op.SplineP0Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(2)));
+    Op.SplineP0Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(3)));
+    Op.SplineP1X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(4)));
+    Op.SplineP1Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(5)));
+    Op.SplineP1Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(6)));
+    Op.SplineP2X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(7)));
+    Op.SplineP2Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(8)));
+    Op.SplineP2Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(9)));
+    Op.SplineP3X = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(10)));
+    Op.SplineP3Y = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(11)));
+    Op.SplineP3Z = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(12)));
 
     Op.ArrivalRange = Reader->get_value_float(13);
     Op.bFlyThrough = Reader->get_value_bool(14) ? 1 : 0;
@@ -450,7 +443,7 @@ void FObjListGotoSpline::Parse(INI_Reader* Reader)
     Op.TetherNearRange = static_cast<float>(Reader->get_value_int(17));
     Op.TetherFarRange = static_cast<float>(Reader->get_value_int(18));
     if (!Reader->is_value_empty(19))
-        StoreFloatBits(&Op.TetherCruiseRatio, Reader->get_value_float(19));
+        Op.TetherCruiseRatio = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(19)));
     if (!Reader->is_value_empty(20))
         bNoFailOnTimeout = Reader->get_value_int(20);
 }
@@ -491,7 +484,7 @@ void FObjListGotoVec::Parse(INI_Reader* Reader)
     Op.TetherNearRange = static_cast<float>(Reader->get_value_int(8));
     Op.TetherFarRange = static_cast<float>(Reader->get_value_int(9));
     if (!Reader->is_value_empty(10))
-        StoreFloatBits(&Op.TetherCruiseRatio, Reader->get_value_float(10));
+        Op.TetherCruiseRatio = BitCast<uint32_t>(static_cast<float>(Reader->get_value_float(10)));
     if (!Reader->is_value_empty(11))
         bNoFailOnTimeout = Reader->get_value_int(11);
 }

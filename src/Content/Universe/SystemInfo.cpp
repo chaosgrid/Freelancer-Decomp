@@ -1326,14 +1326,14 @@ int FSystemInfo::RebuildTradeLanes()
             }
             if (RingMax > LaneMax)
                 LaneMax = RingMax;
-            if (!Found.Candidates.empty())
-            {
-                FTradeLaneRingCandidates Entry;
-                Entry.RingIndex = Found.RingIndex;
-                Entry.Candidates = Found.Candidates;
-                Entry.MaxWeight = RingMax;
-                Lane->RingCandidates.insert(Lane->RingCandidates.end(), 1, Entry);
-            }
+            if (Found.Candidates.empty())
+                continue;
+
+            FTradeLaneRingCandidates Entry;
+            Entry.RingIndex = Found.RingIndex;
+            Entry.Candidates = Found.Candidates;
+            Entry.MaxWeight = RingMax;
+            Lane->RingCandidates.insert(Lane->RingCandidates.end(), 1, Entry);
         }
         Lane->MaxWeight = LaneMax;
     }
@@ -1968,16 +1968,16 @@ void __cdecl LoadDynSysInfo(INI_Reader* Reader)
             continue;
         while (Reader->read_value())
         {
-            if (Reader->is_value("nickname"))
-            {
-                // The find result is discarded, as retail.
-                unsigned int SystemId;
-                pub::GetSystemID(SystemId, Reader->get_value_string());
-                std::map<unsigned int, FSystemInfo>::iterator Found =
-                    GSystemInfos.find(SystemId);
-                (void)Found;
-                break;
-            }
+            if (!Reader->is_value("nickname"))
+                continue;
+
+            // The find result is discarded, as retail.
+            unsigned int SystemId;
+            pub::GetSystemID(SystemId, Reader->get_value_string());
+            std::map<unsigned int, FSystemInfo>::iterator Found =
+                GSystemInfos.find(SystemId);
+            (void)Found;
+            break;
         }
     }
 }

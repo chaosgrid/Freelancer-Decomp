@@ -157,20 +157,19 @@ SERVER_API OP_RTYPE __cdecl SubmitState(unsigned int Flid, BaseOp* Op) {
         return static_cast<OP_RTYPE>(4);
     }
 
-    if (Op->OpType == OpType_SetFlagParams) {
-        SetFlagParams* Params = static_cast<SetFlagParams*>(Op);
-        if (Params->FlagId == 0) {
-            // Byte PathfindManager+0x245 (common_pathfind.h bObstacleAvoidanceEnabled).
-            Behavior->Pathfind->bObstacleAvoidanceEnabled = Params->bValue;
-        } else if (Params->FlagId == 1) {
-            // Byte SystemManager+0x11c0 == GunGroups (+0x12c) + 0x1094, the "fire control
-            // active" byte common_aifirecontrol.cpp tests.
-            Behavior->Sys->GunGroups.bEnabled = Params->bValue;
-        }
+    if (Op->OpType != OpType_SetFlagParams)
         return static_cast<OP_RTYPE>(4);
+    SetFlagParams* Params = static_cast<SetFlagParams*>(Op);
+    if (Params->FlagId == 0) {
+        // Byte PathfindManager+0x245 (common_pathfind.h bObstacleAvoidanceEnabled).
+        Behavior->Pathfind->bObstacleAvoidanceEnabled = Params->bValue;
+    } else if (Params->FlagId == 1) {
+        // Byte SystemManager+0x11c0 == GunGroups (+0x12c) + 0x1094, the "fire control
+        // active" byte common_aifirecontrol.cpp tests.
+        Behavior->Sys->GunGroups.bEnabled = Params->bValue;
     }
-
     return static_cast<OP_RTYPE>(4);
+
 }
 
 // OpType -> behavior id pairs of SubmitDirective's AI branch, in retail's test order
@@ -210,7 +209,7 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
 
     CObject const* Inspected = Obj->cobject();
     if (Inspected == nullptr) return OpRTypeInvalid;
-    if ((static_cast<unsigned int>(Inspected->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple) return OpRTypeInvalid;
+    if (!IsObjectClass(Inspected, CObject::ClassSimple)) return OpRTypeInvalid;
     if (static_cast<CSimple const*>(Inspected)->ObjectDb == nullptr) return OpRTypeInvalid;
 
     // No null test on csimple() (retail would fault reading +0xb4 of null).
@@ -512,18 +511,18 @@ SERVER_API FORMATION_RTYPE __cdecl update_formation_state(unsigned int ShipFlid,
     if (NewLeader != nullptr && NewLeader != Ship)
         (void)NewLeader->add_formation_follower(Ship);              // +0x18
 
-    if (!SinglePlayer() && NewLeader != nullptr) {
-        std::vector<unsigned int> Ids;
-        int const Count = NewLeader->get_formation_follower_count();
-        IObjRW* Followers[0x10];
-        NewLeader->get_formation_followers(Followers, 0x10);
-        Ids.push_back(NewLeader->get_id());
-        for (int I = 0; I < Count; ++I)
-            Ids.push_back(Followers[I]->get_id());
-        for (int I = 0; I < Count; ++I)
-            Formation_SendIdsToOwner(Followers[I], Ids);
-        Formation_SendIdsToOwner(NewLeader, Ids);
-    }
+    if (SinglePlayer() || NewLeader == nullptr)
+        return FORMATION_RTYPE_OK;
+    std::vector<unsigned int> Ids;
+    int const Count = NewLeader->get_formation_follower_count();
+    IObjRW* Followers[0x10];
+    NewLeader->get_formation_followers(Followers, 0x10);
+    Ids.push_back(NewLeader->get_id());
+    for (int I = 0; I < Count; ++I)
+        Ids.push_back(Followers[I]->get_id());
+    for (int I = 0; I < Count; ++I)
+        Formation_SendIdsToOwner(Followers[I], Ids);
+    Formation_SendIdsToOwner(NewLeader, Ids);
     return FORMATION_RTYPE_OK;
 }
 

@@ -206,19 +206,19 @@ unsigned int GetNextHopConnectionObject(unsigned int FromSystemId, unsigned int 
 
     unsigned int Result = 0;
     unsigned int SystemId = FromSystemId;
-    if ((SystemId & GIdValueMask) != 0 && (NextSystemId & GIdValueMask) != 0)
+    if ((SystemId & GIdValueMask) == 0 || (NextSystemId & GIdValueMask) == 0)
+        return Result;
+
+    pub::System::ConnectionEnumerator Enumerator;
+    ResetConnectionEnumerator(Enumerator);
+    if (pub::System::EnumerateConnections(SystemId, Enumerator, static_cast<ConnectionType>(Type)) == 0)
     {
-        pub::System::ConnectionEnumerator Enumerator;
-        ResetConnectionEnumerator(Enumerator);
-        if (pub::System::EnumerateConnections(SystemId, Enumerator, static_cast<ConnectionType>(Type)) == 0)
+        for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
         {
-            for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
+            if (Enumerator.GotoSystemId[Index] == NextSystemId)
             {
-                if (Enumerator.GotoSystemId[Index] == NextSystemId)
-                {
-                    Result = Enumerator.ObjectId[Index];
-                    break;
-                }
+                Result = Enumerator.ObjectId[Index];
+                break;
             }
         }
     }
@@ -250,15 +250,15 @@ int GetConnectionPosition(unsigned int SystemId, unsigned int ObjectId, Vector* 
 {
     pub::System::ConnectionEnumerator Enumerator;
     ResetConnectionEnumerator(Enumerator);
-    if (pub::System::EnumerateConnections(SystemId, Enumerator, CONN_TYPE_ALL) == 0)
+    if (pub::System::EnumerateConnections(SystemId, Enumerator, CONN_TYPE_ALL) != 0)
+        return -2;
+
+    for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
     {
-        for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
+        if (Enumerator.ObjectId[Index] == ObjectId)
         {
-            if (Enumerator.ObjectId[Index] == ObjectId)
-            {
-                *OutPosition = Enumerator.Pos[Index];
-                return 0;
-            }
+            *OutPosition = Enumerator.Pos[Index];
+            return 0;
         }
     }
     return -2;
@@ -269,15 +269,15 @@ int GetConnectionGotoSystem(unsigned int SystemId, unsigned int ObjectId, unsign
 {
     pub::System::ConnectionEnumerator Enumerator;
     ResetConnectionEnumerator(Enumerator);
-    if (pub::System::EnumerateConnections(SystemId, Enumerator, CONN_TYPE_ALL) == 0)
+    if (pub::System::EnumerateConnections(SystemId, Enumerator, CONN_TYPE_ALL) != 0)
+        return -2;
+
+    for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
     {
-        for (int Index = 0; Index < static_cast<int>(Enumerator.Count); ++Index)
+        if (Enumerator.ObjectId[Index] == ObjectId)
         {
-            if (Enumerator.ObjectId[Index] == ObjectId)
-            {
-                *OutGotoSystemId = Enumerator.GotoSystemId[Index];
-                return 0;
-            }
+            *OutGotoSystemId = Enumerator.GotoSystemId[Index];
+            return 0;
         }
     }
     return -2;

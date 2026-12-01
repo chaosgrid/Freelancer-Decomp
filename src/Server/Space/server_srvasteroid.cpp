@@ -643,7 +643,7 @@ void MedMine::added(CObject* Obj)
     CObject* const Root = GetRoot(Obj);
     if (Root == nullptr)
         return;
-    if ((static_cast<unsigned int>(Root->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Root, CObject::ClassShip))
         return;
 
     Vector const& MinePos = get_position();
@@ -667,7 +667,7 @@ void MedMine::deleted(CObject* Obj)
     CObject* const Root = GetRoot(Obj);
     if (Root == nullptr)
         return;
-    if ((static_cast<unsigned int>(Root->ObjectClass) & CObject::ClassShip) != CObject::ClassShip)
+    if (!IsObjectClass(Root, CObject::ClassShip))
         return;
     --IntruderCount;
 }

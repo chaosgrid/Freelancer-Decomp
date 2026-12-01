@@ -32,7 +32,7 @@ unsigned int CounterMeasure::get_type_bits() const
 CCounterMeasure* CounterMeasure::ccountermeasure() const
 {
     CObject* const Obj = Object;
-    if (Obj == nullptr || (static_cast<unsigned int>(Obj->ObjectClass) & CObject::ClassCounterMeasure) != CObject::ClassCounterMeasure)
+    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassCounterMeasure))
         return nullptr;
     return static_cast<CCounterMeasure*>(Obj);
 }
@@ -48,7 +48,7 @@ bool CounterMeasure::create(Archetype::Root* Arch)
 
     // The (& 3) narrowing is not null-tested.
     CObject* Narrowed = Object;
-    if (Narrowed == nullptr || (static_cast<unsigned int>(Narrowed->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple)
+    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassSimple))
         Narrowed = nullptr;
     Narrowed->open(Arch);
 
@@ -95,7 +95,7 @@ void CounterMeasure::divert_missiles()
     {
         // Missiles only ((& 0xa7), a CGuided).
         CObject* const Hit = GCounterMeasureHits[Index];
-        if (Hit == nullptr || (static_cast<unsigned int>(Hit->ObjectClass) & CObject::ClassGuided) != CObject::ClassGuided)
+        if (Hit == nullptr || !IsObjectClass(Hit, CObject::ClassGuided))
             continue;
 
         // Not a missile of this countermeasure's own owner (this side's narrowing is not
@@ -130,30 +130,30 @@ bool CounterMeasure::destroy(int Kind, unsigned int ObjId)
 
     // Only a real kill blows up, and only with an explosion that has a radius and some
     // effect above 0.0001 (DAT_06d65190).
-    if (Kind == DESTROY_FUSE)
+    if (Kind != DESTROY_FUSE)
+        return true;
+
+    if (Object->get_archetype()->ExplosionArch.IsEmpty())
+        return true;
+
+    Archetype::Explosion* const Explosion =
+        Archetype::GetExplosion(Object->get_archetype()->ExplosionArch);
+    double const Epsilon = 0.0001;
+    if (Explosion != nullptr &&
+        static_cast<double>(Explosion->Radius) > Epsilon &&
+        (static_cast<double>(Explosion->Impulse) > Epsilon ||
+         static_cast<double>(Explosion->HullDamage) > Epsilon ||
+         static_cast<double>(Explosion->EnergyDamage) > Epsilon))
     {
-        if (!Object->get_archetype()->ExplosionArch.IsEmpty())
-        {
-            Archetype::Explosion* const Explosion =
-                Archetype::GetExplosion(Object->get_archetype()->ExplosionArch);
-            double const Epsilon = 0.0001;
-            if (Explosion != nullptr &&
-                static_cast<double>(Explosion->Radius) > Epsilon &&
-                (static_cast<double>(Explosion->Impulse) > Epsilon ||
-                 static_cast<double>(Explosion->HullDamage) > Epsilon ||
-                 static_cast<double>(Explosion->EnergyDamage) > Epsilon))
-            {
-                // The owner read off the raw object with no narrowing; cause 4.
-                ExplosionDamageEvent Blast;
-                Blast.ExplodingObjId = get_id();
-                Blast.InflictorId = static_cast<CProjectile*>(Object)->OwnerId;
-                Blast.Cause = DamageCause::Explosion;
-                Blast.Position = get_position();
-                Blast.Explosion = Explosion;
-                Blast.SkipCollisionGroup = nullptr;
-                OwnerSystem->explode(Blast);
-            }
-        }
+        // The owner read off the raw object with no narrowing; cause 4.
+        ExplosionDamageEvent Blast;
+        Blast.ExplodingObjId = get_id();
+        Blast.InflictorId = static_cast<CProjectile*>(Object)->OwnerId;
+        Blast.Cause = DamageCause::Explosion;
+        Blast.Position = get_position();
+        Blast.Explosion = Explosion;
+        Blast.SkipCollisionGroup = nullptr;
+        OwnerSystem->explode(Blast);
     }
 
     return true;

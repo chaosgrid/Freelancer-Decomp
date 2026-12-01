@@ -397,14 +397,13 @@ bool FTargetGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinat
         OutFloat = 2000.0f;
         return true;
     }
-    if (Type == OBJLIST_DOCK)
-    {
-        TRefHandle<FObjListDirective> Typed(First);
-        OutType = pub::AI::ContentCallback::FleeDestDock;
-        OutParam = static_cast<FObjListDock*>(Typed.Pointer)->Op.DockObjectId;       // +0x118
-        return true;
-    }
-    return false;
+    if (Type != OBJLIST_DOCK)
+        return false;
+
+    TRefHandle<FObjListDirective> Typed(First);
+    OutType = pub::AI::ContentCallback::FleeDestDock;
+    OutParam = static_cast<FObjListDock*>(Typed.Pointer)->Op.DockObjectId;       // +0x118
+    return true;
 }
 
 // ---------------------------------------------------------------------------------------

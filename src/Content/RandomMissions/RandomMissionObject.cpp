@@ -237,13 +237,13 @@ bool FRandomMissionObject::UpdatePlayerCountObjective(FMissionPlayer* Player, bo
     if (It != List.end())
     {
         FNNObjectiveType8* Existing = static_cast<FNNObjectiveType8*>(*It);
-        if (PlayerCount > 0 && Existing->Value != static_cast<unsigned int>(PlayerCount - 1))
-        {
-            Existing->Value = static_cast<unsigned int>(PlayerCount - 1);
-            Existing->Objective.Type |= 0x50;
-            Existing->BuildDescription();
-            *bChanged = true;
-        }
+        if (PlayerCount <= 0 || Existing->Value == static_cast<unsigned int>(PlayerCount - 1))
+            return *bChanged;
+
+        Existing->Value = static_cast<unsigned int>(PlayerCount - 1);
+        Existing->Objective.Type |= 0x50;
+        Existing->BuildDescription();
+        *bChanged = true;
         return *bChanged;
     }
     FNNObjectiveType8* Created = static_cast<FNNObjectiveType8*>(Player->Objectives.Add(8, this));

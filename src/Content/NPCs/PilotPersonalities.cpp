@@ -710,24 +710,24 @@ namespace
         FAttackPreference* Records = Job->AttackPreferences;
         for (int ClassIndex = 0; ClassIndex < 12; ++ClassIndex)
         {
-            if (_stricmp(Reader->get_value_string(0), GShipClassNames[ClassIndex].Name) == 0)
-            {
-                FAttackPreference* Record = &Records[Index];
-                Record->ShipClass = GShipClassNames[ClassIndex].ClassId;
-                Record->Range = Reader->get_value_float(1);
-                Record->WeaponFlags = 0;
-                std::strcpy(GAttackPreferenceWeapons, Reader->get_value_string(2));
-                _strupr(GAttackPreferenceWeapons);
-                if (std::strstr(GAttackPreferenceWeapons, "GUNS") != nullptr)
-                    Record->WeaponFlags |= FJobStruct::kAttackWeaponGuns;
-                if (std::strstr(GAttackPreferenceWeapons, "GUIDED") != nullptr)
-                    Record->WeaponFlags |= FJobStruct::kAttackWeaponGuided;
-                if (std::strstr(GAttackPreferenceWeapons, "UNGUIDED") != nullptr)
-                    Record->WeaponFlags |= FJobStruct::kAttackWeaponUnguided;
-                if (std::strstr(GAttackPreferenceWeapons, "TORPEDO") != nullptr)
-                    Record->WeaponFlags |= FJobStruct::kAttackWeaponTorpedo;
-                break;
-            }
+            if (_stricmp(Reader->get_value_string(0), GShipClassNames[ClassIndex].Name) != 0)
+                continue;
+
+            FAttackPreference* Record = &Records[Index];
+            Record->ShipClass = GShipClassNames[ClassIndex].ClassId;
+            Record->Range = Reader->get_value_float(1);
+            Record->WeaponFlags = 0;
+            std::strcpy(GAttackPreferenceWeapons, Reader->get_value_string(2));
+            _strupr(GAttackPreferenceWeapons);
+            if (std::strstr(GAttackPreferenceWeapons, "GUNS") != nullptr)
+                Record->WeaponFlags |= FJobStruct::kAttackWeaponGuns;
+            if (std::strstr(GAttackPreferenceWeapons, "GUIDED") != nullptr)
+                Record->WeaponFlags |= FJobStruct::kAttackWeaponGuided;
+            if (std::strstr(GAttackPreferenceWeapons, "UNGUIDED") != nullptr)
+                Record->WeaponFlags |= FJobStruct::kAttackWeaponUnguided;
+            if (std::strstr(GAttackPreferenceWeapons, "TORPEDO") != nullptr)
+                Record->WeaponFlags |= FJobStruct::kAttackWeaponTorpedo;
+            break;
         }
 
         // Terminator after this record, matched or not.
@@ -832,13 +832,13 @@ namespace
                     // two records, as in retail.
                     for (int ClassIndex = 0; ClassIndex < 12; ++ClassIndex)
                     {
-                        if (_stricmp(Token, GShipClassNames[ClassIndex].Name) == 0)
-                        {
-                            Records[Count].ShipClass = GShipClassNames[ClassIndex].ClassId;
-                            Records[Count].Range = 5000.0f; // 0x459c4000
-                            Records[Count].WeaponFlags = FJobStruct::kAttackWeaponGuns | FJobStruct::kAttackWeaponGuided | FJobStruct::kAttackWeaponUnguided | FJobStruct::kAttackWeaponTorpedo;
-                            ++Count;
-                        }
+                        if (_stricmp(Token, GShipClassNames[ClassIndex].Name) != 0)
+                            continue;
+
+                        Records[Count].ShipClass = GShipClassNames[ClassIndex].ClassId;
+                        Records[Count].Range = 5000.0f; // 0x459c4000
+                        Records[Count].WeaponFlags = FJobStruct::kAttackWeaponGuns | FJobStruct::kAttackWeaponGuided | FJobStruct::kAttackWeaponUnguided | FJobStruct::kAttackWeaponTorpedo;
+                        ++Count;
                     }
                     Token = std::strtok(nullptr, Delimiters);
                 }
@@ -911,42 +911,42 @@ namespace
                     if (!Refs.Inherit.IsEmpty())
                     {
                         std::map<unsigned int, FPilotRefs>::iterator Parent = GPilots.find(Refs.Inherit.Id);
-                        if (Parent != GPilots.end())
-                        {
-                            FPilotRefs From = Parent->second;
-                            if (!From.EvadeDodge.IsEmpty())
-                                Refs.EvadeDodge = From.EvadeDodge;
-                            if (!From.EvadeBreak.IsEmpty())
-                                Refs.EvadeBreak = From.EvadeBreak;
-                            if (!From.BuzzHeadToward.IsEmpty())
-                                Refs.BuzzHeadToward = From.BuzzHeadToward;
-                            if (!From.BuzzPassBy.IsEmpty())
-                                Refs.BuzzPassBy = From.BuzzPassBy;
-                            if (!From.Trail.IsEmpty())
-                                Refs.Trail = From.Trail;
-                            if (!From.Strafe.IsEmpty())
-                                Refs.Strafe = From.Strafe;
-                            if (!From.EngineKill.IsEmpty())
-                                Refs.EngineKill = From.EngineKill;
-                            if (!From.Repair.IsEmpty())
-                                Refs.Repair = From.Repair;
-                            if (!From.Gun.IsEmpty())
-                                Refs.Gun = From.Gun;
-                            if (!From.Mine.IsEmpty())
-                                Refs.Mine = From.Mine;
-                            if (!From.Missile.IsEmpty())
-                                Refs.Missile = From.Missile;
-                            if (!From.DamageReaction.IsEmpty())
-                                Refs.DamageReaction = From.DamageReaction;
-                            if (!From.MissileReaction.IsEmpty())
-                                Refs.MissileReaction = From.MissileReaction;
-                            if (!From.Countermeasure.IsEmpty())
-                                Refs.Countermeasure = From.Countermeasure;
-                            if (!From.Formation.IsEmpty())
-                                Refs.Formation = From.Formation;
-                            if (!From.Job.IsEmpty())
-                                Refs.Job = From.Job;
-                        }
+                        if (!(Parent != GPilots.end()))
+                            continue;
+
+                        FPilotRefs From = Parent->second;
+                        if (!From.EvadeDodge.IsEmpty())
+                            Refs.EvadeDodge = From.EvadeDodge;
+                        if (!From.EvadeBreak.IsEmpty())
+                            Refs.EvadeBreak = From.EvadeBreak;
+                        if (!From.BuzzHeadToward.IsEmpty())
+                            Refs.BuzzHeadToward = From.BuzzHeadToward;
+                        if (!From.BuzzPassBy.IsEmpty())
+                            Refs.BuzzPassBy = From.BuzzPassBy;
+                        if (!From.Trail.IsEmpty())
+                            Refs.Trail = From.Trail;
+                        if (!From.Strafe.IsEmpty())
+                            Refs.Strafe = From.Strafe;
+                        if (!From.EngineKill.IsEmpty())
+                            Refs.EngineKill = From.EngineKill;
+                        if (!From.Repair.IsEmpty())
+                            Refs.Repair = From.Repair;
+                        if (!From.Gun.IsEmpty())
+                            Refs.Gun = From.Gun;
+                        if (!From.Mine.IsEmpty())
+                            Refs.Mine = From.Mine;
+                        if (!From.Missile.IsEmpty())
+                            Refs.Missile = From.Missile;
+                        if (!From.DamageReaction.IsEmpty())
+                            Refs.DamageReaction = From.DamageReaction;
+                        if (!From.MissileReaction.IsEmpty())
+                            Refs.MissileReaction = From.MissileReaction;
+                        if (!From.Countermeasure.IsEmpty())
+                            Refs.Countermeasure = From.Countermeasure;
+                        if (!From.Formation.IsEmpty())
+                            Refs.Formation = From.Formation;
+                        if (!From.Job.IsEmpty())
+                            Refs.Job = From.Job;
                     }
                 }
                 else if (Reader->is_value("evade_dodge_id"))
@@ -993,173 +993,173 @@ namespace
 // FUN_06f3d400
 bool __cdecl LoadPilotPersonalities(INI_Reader* Reader)
 {
-    if (Reader->read_header())
+    if (!Reader->read_header())
+        return true;
+
+    do
     {
-        do
+        // Each arm: default-construct the block, clear the nickname, read the
+        // values, and file the block under its nickname with a unique insert
+        // (a nickname already present keeps its first block).
+        if (Reader->is_header("EvadeDodgeBlock"))
         {
-            // Each arm: default-construct the block, clear the nickname, read the
-            // values, and file the block under its nickname with a unique insert
-            // (a nickname already present keeps its first block).
-            if (Reader->is_header("EvadeDodgeBlock"))
+            FPersonality::EvadeDodgeUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadEvadeDodgeBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GEvadeDodgeBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("EvadeBreakBlock"))
+        {
+            FPersonality::EvadeBreakUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadEvadeBreakBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GEvadeBreakBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("BuzzHeadTowardBlock"))
+        {
+            FPersonality::BuzzHeadTowardUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadBuzzHeadTowardBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GBuzzHeadTowardBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("BuzzPassByBlock"))
+        {
+            FPersonality::BuzzPassByUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadBuzzPassByBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GBuzzPassByBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("TrailBlock"))
+        {
+            FPersonality::TrailUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadTrailBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GTrailBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("StrafeBlock"))
+        {
+            FPersonality::StrafeUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadStrafeBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GStrafeBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("EngineKillBlock"))
+        {
+            FPersonality::EngineKillUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadEngineKillBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GEngineKillBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("RepairBlock"))
+        {
+            FPersonality::RepairUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadRepairBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GRepairBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("GunBlock"))
+        {
+            FPersonality::GunUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadGunBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GGunBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("MineBlock"))
+        {
+            FPersonality::MineUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadMineBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GMineBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("MissileBlock"))
+        {
+            FPersonality::MissileUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadMissileBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GMissileBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("DamageReactionBlock"))
+        {
+            FPersonality::DamageReactionStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadDamageReactionBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GDamageReactionBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("MissileReactionBlock"))
+        {
+            FPersonality::MissileReactionStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadMissileReactionBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GMissileReactionBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("CountermeasureBlock"))
+        {
+            // Values read inline, no separate loader.
+            FPersonality::CountermeasureUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            if (Reader->read_value())
             {
-                FPersonality::EvadeDodgeUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadEvadeDodgeBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GEvadeDodgeBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("EvadeBreakBlock"))
-            {
-                FPersonality::EvadeBreakUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadEvadeBreakBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GEvadeBreakBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("BuzzHeadTowardBlock"))
-            {
-                FPersonality::BuzzHeadTowardUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadBuzzHeadTowardBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GBuzzHeadTowardBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("BuzzPassByBlock"))
-            {
-                FPersonality::BuzzPassByUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadBuzzPassByBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GBuzzPassByBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("TrailBlock"))
-            {
-                FPersonality::TrailUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadTrailBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GTrailBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("StrafeBlock"))
-            {
-                FPersonality::StrafeUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadStrafeBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GStrafeBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("EngineKillBlock"))
-            {
-                FPersonality::EngineKillUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadEngineKillBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GEngineKillBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("RepairBlock"))
-            {
-                FPersonality::RepairUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadRepairBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GRepairBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("GunBlock"))
-            {
-                FPersonality::GunUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadGunBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GGunBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("MineBlock"))
-            {
-                FPersonality::MineUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadMineBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GMineBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("MissileBlock"))
-            {
-                FPersonality::MissileUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadMissileBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GMissileBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("DamageReactionBlock"))
-            {
-                FPersonality::DamageReactionStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadDamageReactionBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GDamageReactionBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("MissileReactionBlock"))
-            {
-                FPersonality::MissileReactionStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadMissileReactionBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GMissileReactionBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("CountermeasureBlock"))
-            {
-                // Values read inline, no separate loader.
-                FPersonality::CountermeasureUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                if (Reader->read_value())
+                do
                 {
-                    do
-                    {
-                        if (Reader->is_value("nickname"))
-                            Nickname.Id = CreateID(Reader->get_value_string());
-                        else if (Reader->is_value("countermeasure_active_time"))
-                            Block.CountermeasureActiveTime = Reader->get_value_float(0);
-                        else if (Reader->is_value("countermeasure_unactive_time"))
-                            Block.CountermeasureUnactiveTime = Reader->get_value_float(0);
-                    } while (Reader->read_value());
-                }
-                if (!Nickname.IsEmpty())
-                    GCountermeasureBlocks.insert(std::make_pair(Nickname.Id, Block));
+                    if (Reader->is_value("nickname"))
+                        Nickname.Id = CreateID(Reader->get_value_string());
+                    else if (Reader->is_value("countermeasure_active_time"))
+                        Block.CountermeasureActiveTime = Reader->get_value_float(0);
+                    else if (Reader->is_value("countermeasure_unactive_time"))
+                        Block.CountermeasureUnactiveTime = Reader->get_value_float(0);
+                } while (Reader->read_value());
             }
-            else if (Reader->is_header("FormationBlock"))
-            {
-                FPersonality::FormationUseStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadFormationBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GFormationBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("JobBlock"))
-            {
-                FPersonality::JobStruct Block;
-                ID_String Nickname;
-                Nickname.clear();
-                LoadJobBlock(Reader, &Block, &Nickname);
-                if (!Nickname.IsEmpty())
-                    GJobBlocks.insert(std::make_pair(Nickname.Id, Block));
-            }
-            else if (Reader->is_header("Pilot"))
-                LoadPilot(Reader);
-        } while (Reader->read_header());
-    }
+            if (!Nickname.IsEmpty())
+                GCountermeasureBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("FormationBlock"))
+        {
+            FPersonality::FormationUseStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadFormationBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GFormationBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("JobBlock"))
+        {
+            FPersonality::JobStruct Block;
+            ID_String Nickname;
+            Nickname.clear();
+            LoadJobBlock(Reader, &Block, &Nickname);
+            if (!Nickname.IsEmpty())
+                GJobBlocks.insert(std::make_pair(Nickname.Id, Block));
+        }
+        else if (Reader->is_header("Pilot"))
+            LoadPilot(Reader);
+    } while (Reader->read_header());
     return true;
 }
 
@@ -1324,19 +1324,19 @@ bool __cdecl GetPilotPersonality(unsigned int* PilotId, pub::AI::Personality* Ou
 
     // With a job_id, the inherited pilot's job is applied first, then our own.
     // Retail also default-constructs an unused local Personality on the inherit path.
-    if (!Refs.Job.IsEmpty())
+    if (Refs.Job.IsEmpty())
+        return true;
+
+    if (!Refs.Inherit.IsEmpty())
     {
-        if (!Refs.Inherit.IsEmpty())
+        std::map<unsigned int, FPilotRefs>::iterator Parent = GPilots.find(Refs.Inherit.Id);
+        if (Parent != GPilots.end())
         {
-            std::map<unsigned int, FPilotRefs>::iterator Parent = GPilots.find(Refs.Inherit.Id);
-            if (Parent != GPilots.end())
-            {
-                FPilotRefs ParentRefs = Parent->second;
-                ApplyPilotJob(&ParentRefs.Job, OutPersonality);
-            }
+            FPilotRefs ParentRefs = Parent->second;
+            ApplyPilotJob(&ParentRefs.Job, OutPersonality);
         }
-        ApplyPilotJob(&Refs.Job, OutPersonality);
     }
+    ApplyPilotJob(&Refs.Job, OutPersonality);
     return true;
 }
 

@@ -417,14 +417,14 @@ bool FDestroyMission::OnStateEvent(SMEventData const* Event, int const& State)
         if (Event->get_event_type() >= SMET_Controller || Event->get_event_type() != SMET_Enter)
             return false;
         CreateRuntimeMachines();
-        if (!PendingMachines.empty())
-        {
-            unsigned int const Id = PendingMachines[0];
-            DmAppendUnique(&StartingMachines, Id);
-            DmEraseFirst(&PendingMachines, Id);
-            StateMachineMessage Start(GRmMsgStartMachine);
-            send_delayed_message(&Start, 0.01f, Id);
-        }
+        if (PendingMachines.empty())
+            return true;
+
+        unsigned int const Id = PendingMachines[0];
+        DmAppendUnique(&StartingMachines, Id);
+        DmEraseFirst(&PendingMachines, Id);
+        StateMachineMessage Start(GRmMsgStartMachine);
+        send_delayed_message(&Start, 0.01f, Id);
         return true;
     }
 
@@ -444,41 +444,40 @@ bool FDestroyMission::OnStateEvent(SMEventData const* Event, int const& State)
         return true;
     }
 
-    if (State == DmStateRunning)
+    if (State != DmStateRunning)
+        return false;
+
+    if (Event->get_event_type() != SMET_Message)
+        return false;
+    SMMessage const* Wrapped = static_cast<SMMessage const*>(Event);
+    StateMachineMessage const* Message = Wrapped->Message;
+    if (DmIsForCurrentState(this, Message) && Message->MessageType == GRmMsgMachineFailed)
     {
-        if (Event->get_event_type() != SMET_Message)
-            return false;
-        SMMessage const* Wrapped = static_cast<SMMessage const*>(Event);
-        StateMachineMessage const* Message = Wrapped->Message;
-        if (DmIsForCurrentState(this, Message) && Message->MessageType == GRmMsgMachineFailed)
-        {
-            DmEraseFirst(&RunningMachines, Message->Sender);
-            remove_state_machine(Message->Sender);
-            FailReason = static_cast<FRmMachineFailedMessage const*>(Message)->Reason;
-            set_state(DmStateFailed);
-            return true;
-        }
-        if (Event->get_event_type() != SMET_Message)
-            return false;
-        if (!DmIsForCurrentState(this, Message) || Message->MessageType != GRmMsgMachineSucceeded)
-            return false;
         DmEraseFirst(&RunningMachines, Message->Sender);
         remove_state_machine(Message->Sender);
-        if (!RunningMachines.empty() || !StartingMachines.empty())
-            return true;
-        if (PendingMachines.empty())
-        {
-            set_state(DmStateSucceeded);
-            return true;
-        }
-        unsigned int const Id = PendingMachines[0];
-        DmAppendUnique(&StartingMachines, Id);
-        DmEraseFirst(&PendingMachines, Id);
-        StateMachineMessage Start(GRmMsgStartMachine);
-        send_delayed_message(&Start, 0.01f, Id);
+        FailReason = static_cast<FRmMachineFailedMessage const*>(Message)->Reason;
+        set_state(DmStateFailed);
         return true;
     }
-    return false;
+    if (Event->get_event_type() != SMET_Message)
+        return false;
+    if (!DmIsForCurrentState(this, Message) || Message->MessageType != GRmMsgMachineSucceeded)
+        return false;
+    DmEraseFirst(&RunningMachines, Message->Sender);
+    remove_state_machine(Message->Sender);
+    if (!RunningMachines.empty() || !StartingMachines.empty())
+        return true;
+    if (PendingMachines.empty())
+    {
+        set_state(DmStateSucceeded);
+        return true;
+    }
+    unsigned int const Id = PendingMachines[0];
+    DmAppendUnique(&StartingMachines, Id);
+    DmEraseFirst(&PendingMachines, Id);
+    StateMachineMessage Start(GRmMsgStartMachine);
+    send_delayed_message(&Start, 0.01f, Id);
+    return true;
 }
 
 // FUN_06ef00d0.
@@ -705,15 +704,15 @@ bool FRandomMissionLoader::CanAccept(FRandomMissionData const* /*Unused*/, FmtSt
     // Retail's slot holds the pushed ECX until pub::GetSystem writes it.
     unsigned int OfferSystem = 0;
     pub::GetSystem(OfferSystem, Mission->OfferBase);
-    if (OfferSystem != Mission->DestSys)
+    if (OfferSystem == Mission->DestSys)
+        return !bBlocked;
+
+    bBlocked = IsRouteBlocked(OfferSystem, Mission->DestSys, Mission->PlayerId);
+    if (bBlocked)
     {
-        bBlocked = IsRouteBlocked(OfferSystem, Mission->DestSys, Mission->PlayerId);
-        if (bBlocked)
-        {
-            OutReason->begin_mad_lib(0x740);
-            OutReason->end_mad_lib();
-            *OutCode = 2;
-        }
+        OutReason->begin_mad_lib(0x740);
+        OutReason->end_mad_lib();
+        *OutCode = 2;
     }
     return !bBlocked;
 }

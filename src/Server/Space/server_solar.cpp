@@ -164,23 +164,23 @@ void Solar::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Ou
     Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDamaged, &Event);
 
     IBehaviorManager* const Behavior = csolar()->get_behavior_interface();
-    if (Behavior != nullptr)
-    {
-        FBehaviorDamageEvent Payload;
-        Payload.SystemId = Event.SystemId;
-        Payload.InflictorId = Event.InflictorId;
-        Payload.ObjId = Event.ObjId;
-        Payload.Cause = static_cast<int>(Event.Cause);
-        Payload.Damage = Event.Damage;
-        Payload.RelativeDamage = Event.RelativeDamage;
-        Payload.RelativeHealth = Event.RelativeHealth;
-        Payload.EquipType = EquipTypeNone;
-        Payload.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
-        FBehaviorManagerEvent DamageEvent;
-        DamageEvent.Type = FBehaviorManagerEvent::kEventDamageTaken;
-        DamageEvent.Data = &Payload;
-        Behavior->OnEvent(&DamageEvent);
-    }
+    if (Behavior == nullptr)
+        return;
+
+    FBehaviorDamageEvent Payload;
+    Payload.SystemId = Event.SystemId;
+    Payload.InflictorId = Event.InflictorId;
+    Payload.ObjId = Event.ObjId;
+    Payload.Cause = static_cast<int>(Event.Cause);
+    Payload.Damage = Event.Damage;
+    Payload.RelativeDamage = Event.RelativeDamage;
+    Payload.RelativeHealth = Event.RelativeHealth;
+    Payload.EquipType = EquipTypeNone;
+    Payload.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
+    FBehaviorManagerEvent DamageEvent;
+    DamageEvent.Type = FBehaviorManagerEvent::kEventDamageTaken;
+    DamageEvent.Data = &Payload;
+    Behavior->OnEvent(&DamageEvent);
 }
 
 // +0x250 .text:06d03070. The type bits pick the branch:
@@ -242,7 +242,7 @@ CSolar* Solar::csolar() const
     CObject* Obj = cobj();
     if (Obj == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSolar) != CObject::ClassSolar)
+    if (!IsObjectClass(Obj, CObject::ClassSolar))
         return nullptr;
     return static_cast<CSolar*>(Obj);
 }

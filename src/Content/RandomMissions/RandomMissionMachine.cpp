@@ -259,24 +259,24 @@ namespace
 // LAB_06f86230.
 FmtStr* FRmObjectiveType4::Build(IRmTextParamSource* Source)
 {
-    if (Text.MadLibId == 0)
+    if (Text.MadLibId != 0)
+        return &Text;
+
+    Text.begin_mad_lib(static_cast<unsigned int>(StrId));
+    for (std::vector<int>::iterator Param = Params.begin(); Param != Params.end(); ++Param)
+        Source->GetTextParam(*Param, &Text);
+    Text.end_mad_lib();
+    if (RmIsAwayFromOrigin(MarkerPosition))
     {
-        Text.begin_mad_lib(static_cast<unsigned int>(StrId));
-        for (std::vector<int>::iterator Param = Params.begin(); Param != Params.end(); ++Param)
-            Source->GetTextParam(*Param, &Text);
-        Text.end_mad_lib();
-        if (RmIsAwayFromOrigin(MarkerPosition))
-        {
-            FmtStr::NavMarker Marker;
-            std::memcpy(&Marker.Data[0], &MarkerSystemId, sizeof(unsigned int));
-            std::memcpy(&Marker.Data[1], &MarkerValue, sizeof(unsigned int));
-            std::memcpy(&Marker.Data[2], &MarkerPosition.x, sizeof(float));
-            std::memcpy(&Marker.Data[3], &MarkerPosition.y, sizeof(float));
-            std::memcpy(&Marker.Data[4], &MarkerPosition.z, sizeof(float));
-            Text.append_nav_marker(Marker);
-        }
-        Text.append_int(static_cast<unsigned int>(Seconds));
+        FmtStr::NavMarker Marker;
+        std::memcpy(&Marker.Data[0], &MarkerSystemId, sizeof(unsigned int));
+        std::memcpy(&Marker.Data[1], &MarkerValue, sizeof(unsigned int));
+        std::memcpy(&Marker.Data[2], &MarkerPosition.x, sizeof(float));
+        std::memcpy(&Marker.Data[3], &MarkerPosition.y, sizeof(float));
+        std::memcpy(&Marker.Data[4], &MarkerPosition.z, sizeof(float));
+        Text.append_nav_marker(Marker);
     }
+    Text.append_int(static_cast<unsigned int>(Seconds));
     return &Text;
 }
 
@@ -642,13 +642,13 @@ bool FRmSolarMachine::OnStateEvent(SMEventData const* Event, int const& State)
         return false;
     unsigned int const Id = *static_cast<unsigned int const*>(Controller->DataPtr);
     FRmSpawnRecord* Record = Records.FindById(Id);
-    if (Record != nullptr)
-    {
-        unsigned int const ObjectId = Record->ObjectId;
-        Record->State = RmRecordDestroyed;
-        FRmSolarMessage Message(GRmMsgSolarDestroyed, ObjectId);
-        send_immediate_message(&Message, OwnerId);
-    }
+    if (Record == nullptr)
+        return true;
+
+    unsigned int const ObjectId = Record->ObjectId;
+    Record->State = RmRecordDestroyed;
+    FRmSolarMessage Message(GRmMsgSolarDestroyed, ObjectId);
+    send_immediate_message(&Message, OwnerId);
     return true;
 }
 
@@ -878,18 +878,18 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
             FRmLootMessage Message(GRmMsgLootLost, Record->ObjectId, 0);
             send_immediate_message(&Message, OwnerId);
         }
-        if (Record->Kind == RmLootCritical)
+        if (Record->Kind != RmLootCritical)
+            return true;
+
+        bool bNoneLeft = false;
         {
-            bool bNoneLeft = false;
-            {
-                FRmRecordList Alive = Query(0, RmLootCritical, 0, RmRecordAlive, 0);
-                bNoneLeft = Alive.Records.empty();
-            }
-            if (bNoneLeft)
-            {
-                FRmLootMessage Message(GRmMsgCriticalLootGone, Record->ObjectId, Parms[1]);
-                send_immediate_message(&Message, OwnerId);
-            }
+            FRmRecordList Alive = Query(0, RmLootCritical, 0, RmRecordAlive, 0);
+            bNoneLeft = Alive.Records.empty();
+        }
+        if (bNoneLeft)
+        {
+            FRmLootMessage Message(GRmMsgCriticalLootGone, Record->ObjectId, Parms[1]);
+            send_immediate_message(&Message, OwnerId);
         }
         return true;
     }
@@ -907,24 +907,24 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
         Record->CargoSlot = *reinterpret_cast<unsigned short const*>(&Parms[2]);
         unsigned int const* ShipId = &Parms[1];
         Record->HolderId = FindContentPlayerStateByShip(ShipId)->PlayerId;
-        if (Record->Units == 0)
+        if (Record->Units != 0)
+            return true;
+
+        // FuncInfo 06fc6100: the picked-up message outlives the critical-loot test, the
+        // query and the 3b8c message.
+        FRmLootMessage PickedUp(GRmMsgLootPickedUp, Record->ObjectId, *ShipId);
+        send_immediate_message(&PickedUp, OwnerId);
+        if (Record->Kind == RmLootCritical)
         {
-            // FuncInfo 06fc6100: the picked-up message outlives the critical-loot test, the
-            // query and the 3b8c message.
-            FRmLootMessage PickedUp(GRmMsgLootPickedUp, Record->ObjectId, *ShipId);
-            send_immediate_message(&PickedUp, OwnerId);
-            if (Record->Kind == RmLootCritical)
+            bool bNoneLeft = false;
             {
-                bool bNoneLeft = false;
-                {
-                    FRmRecordList Alive = Query(0, RmLootCritical, 0, RmRecordAlive, 0);
-                    bNoneLeft = Alive.Records.empty();
-                }
-                if (bNoneLeft)
-                {
-                    FRmLootMessage Message(GRmMsgCriticalLootGone, Record->ObjectId, *ShipId);
-                    send_immediate_message(&Message, OwnerId);
-                }
+                FRmRecordList Alive = Query(0, RmLootCritical, 0, RmRecordAlive, 0);
+                bNoneLeft = Alive.Records.empty();
+            }
+            if (bNoneLeft)
+            {
+                FRmLootMessage Message(GRmMsgCriticalLootGone, Record->ObjectId, *ShipId);
+                send_immediate_message(&Message, OwnerId);
             }
         }
         return true;
@@ -939,36 +939,35 @@ bool FRmLootMachine::OnStateEvent(SMEventData const* Event, int const& State)
         if (Player == nullptr)
             return true;
         FRmRecordList Held = Query(0, RmLootCritical, 0, 4, Player->PlayerId);
-        if (!Held.Records.empty())
+        if (Held.Records.empty())
+            return true;
+
+        for (std::list<FRmSpawnRecord*>::iterator It = Held.Records.begin();
+             It != Held.Records.end(); ++It)
         {
-            for (std::list<FRmSpawnRecord*>::iterator It = Held.Records.begin();
-                 It != Held.Records.end(); ++It)
-            {
-                FRmLootPlayerMessage Message(GRmMsgLootHolderDocked, (*It)->ObjectId, Parms[0],
-                                             Parms[1]);
-                send_immediate_message(&Message, OwnerId);
-            }
+            FRmLootPlayerMessage Message(GRmMsgLootHolderDocked, (*It)->ObjectId, Parms[0],
+                                         Parms[1]);
+            send_immediate_message(&Message, OwnerId);
         }
         return true;
     }
 
     // Message 0x3d {system}: the first alive critical loot, if in that system, is destroyed.
-    if (Event->get_event_type() == SMET_Controller &&
-        static_cast<EMessage>(Controller->ControllerId) == EMessage::SystemUnloaded)
-    {
-        unsigned int const* Parms = static_cast<unsigned int const*>(Controller->DataPtr);
-        FRmRecordList Alive = Query(0, RmLootCritical, 0, RmRecordAlive, 0);
-        if (!Alive.Records.empty())
-        {
-            FRmSpawnRecord* const First = Alive.Records.front();
-            unsigned int System = 0;
-            pub::SpaceObj::GetSystem(First->ObjectId, System);
-            if (Parms[0] == System)
-                pub::SpaceObj::Destroy(First->ObjectId, DESTROY_VANISH);
-        }
+    if (Event->get_event_type() != SMET_Controller ||
+        static_cast<EMessage>(Controller->ControllerId) != EMessage::SystemUnloaded)
+        return false;
+
+    unsigned int const* Parms = static_cast<unsigned int const*>(Controller->DataPtr);
+    FRmRecordList Alive = Query(0, RmLootCritical, 0, RmRecordAlive, 0);
+    if (Alive.Records.empty())
         return true;
-    }
-    return false;
+
+    FRmSpawnRecord* const First = Alive.Records.front();
+    unsigned int System = 0;
+    pub::SpaceObj::GetSystem(First->ObjectId, System);
+    if (Parms[0] == System)
+        pub::SpaceObj::Destroy(First->ObjectId, DESTROY_VANISH);
+    return true;
 }
 
 // =======================================================================================
@@ -1437,13 +1436,13 @@ bool FRmRuntimeMachine::UpdatePathObjectives(FMissionPlayer* Player, bool* bChan
     }
 
     // No target: the path objectives at the front are dropped.
-    if (!List->Objectives.empty())
-    {
-        if (List->GetFrontType() == NNOBJ_TYPE5)
-            *bChanged = true;
-        while (!List->Objectives.empty() && List->GetFrontType() == NNOBJ_TYPE5)
-            List->PopFront();
-    }
+    if (List->Objectives.empty())
+        return *bChanged;
+
+    if (List->GetFrontType() == NNOBJ_TYPE5)
+        *bChanged = true;
+    while (!List->Objectives.empty() && List->GetFrontType() == NNOBJ_TYPE5)
+        List->PopFront();
     return *bChanged;
 }
 
@@ -1766,17 +1765,17 @@ bool FRmRuntimeMachine::SpawnShipGroup(FRmShipGroup* Group, bool bNotFirst)
             Block->Directives.Items.push_back(Added);
             Added->AddRef();
         }
-        if (Ship == Group->Ships.begin())
-        {
-            TRefHandle<FObjListDirective> GotoGroup;
-            CreateObjListDirective(OBJLIST_GOTO_VEC, &GotoGroup.Pointer);
-            FObjListGotoVec* const Goto = static_cast<FObjListGotoVec*>(GotoGroup.Pointer);
-            Goto->SetDestination(&Group->Position, 500.0f, -1.0f, 0, false, false);
-            Goto->Op.Priority = 1;
-            FObjListDirective* const Added = GotoGroup.Pointer;
-            Block->Directives.Items.push_back(Added);
-            Added->AddRef();
-        }
+        if (!(Ship == Group->Ships.begin()))
+            continue;
+
+        TRefHandle<FObjListDirective> GotoGroup;
+        CreateObjListDirective(OBJLIST_GOTO_VEC, &GotoGroup.Pointer);
+        FObjListGotoVec* const Goto = static_cast<FObjListGotoVec*>(GotoGroup.Pointer);
+        Goto->SetDestination(&Group->Position, 500.0f, -1.0f, 0, false, false);
+        Goto->Op.Priority = 1;
+        FObjListDirective* const Added = GotoGroup.Pointer;
+        Block->Directives.Items.push_back(Added);
+        Added->AddRef();
     }
 
     // Retail does not test FindFormation's (FUN_06efd1a0) result here.
@@ -1913,15 +1912,15 @@ bool FRmRuntimeMachine::SpawnLoot(FRmLootSpawn* InLoot)
     Record.HolderId = 0;
     Record.CargoSlot = SUBOBJ_ID_NONE;
     Record.GoodId = 0;
-    if (InLoot->Kind == RmLootCritical)
-    {
-        Record.Flags = RmRecordFlagTarget;
-        if (InLoot->CriticalLootMode != RmCriticalLootDestroy)
-            pub::SpaceObj::SetInvincible2(Record.ObjectId, false, true, 1.0f);
-        Loot->Records.Records.push_back(new FRmLootRecord(Record));
-        FRmLootMessage Message(GRmMsgCriticalLootSpawned, Record.ObjectId, 0);
-        Loot->SendToOwner(&Message);
-    }
+    if (InLoot->Kind != RmLootCritical)
+        return true;
+
+    Record.Flags = RmRecordFlagTarget;
+    if (InLoot->CriticalLootMode != RmCriticalLootDestroy)
+        pub::SpaceObj::SetInvincible2(Record.ObjectId, false, true, 1.0f);
+    Loot->Records.Records.push_back(new FRmLootRecord(Record));
+    FRmLootMessage Message(GRmMsgCriticalLootSpawned, Record.ObjectId, 0);
+    Loot->SendToOwner(&Message);
     return true;
 }
 

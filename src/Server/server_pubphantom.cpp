@@ -81,7 +81,7 @@ public:
 void ServerPhantom::added(CObject* Obj)
 {
     if (Obj == nullptr) return;
-    if ((static_cast<unsigned int>(Obj->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple) return;
+    if (!IsObjectClass(Obj, CObject::ClassSimple)) return;
     if ((static_cast<CSimple*>(Obj)->TypeBits & TypeMask) == 0) return;
     Entered.push_back(static_cast<CSimple*>(Obj)->Id);
 }
@@ -89,7 +89,7 @@ void ServerPhantom::added(CObject* Obj)
 void ServerPhantom::deleted(CObject* Obj)
 {
     if (Obj == nullptr) return;
-    if ((static_cast<unsigned int>(Obj->ObjectClass) & CObject::ClassSimple) != CObject::ClassSimple) return;
+    if (!IsObjectClass(Obj, CObject::ClassSimple)) return;
     if ((static_cast<CSimple*>(Obj)->TypeBits & TypeMask) == 0) return;
     Left.push_back(static_cast<CSimple*>(Obj)->Id);
 }
@@ -230,7 +230,7 @@ SERVER_API int __cdecl Attach(const unsigned int& ObjId, void* Handle) {
     std::list<ServerPhantom*>::iterator It = FindPhantom(Handle);
     if (It == GPhantoms.end()) return -3;
     CObject* Raw = Obj->Object;
-    if (Raw != nullptr && (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassObject) != CObject::ClassObject)
+    if (Raw != nullptr && !IsObjectClass(Raw, CObject::ClassObject))
         Raw = nullptr;
     if (PhySys::AttachPhantom(Raw, (*It)->PhyHandle) != 0) return -1;
     return 0;

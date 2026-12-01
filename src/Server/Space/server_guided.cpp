@@ -75,7 +75,7 @@ unsigned int Guided::get_type_bits() const
 CGuided* Guided::cguided() const
 {
     CObject* const Obj = Object;
-    if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassGuided) != CObject::ClassGuided)
+    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassGuided))
         return nullptr;
     return static_cast<CGuided*>(Obj);
 }
@@ -94,7 +94,7 @@ bool Guided::create(Archetype::Root* Arch)
 
     // The CGuided narrowing is not null-tested before open (vt+0x4c).
     CObject* Narrowed = Object;
-    if (Narrowed == nullptr || (static_cast<unsigned>(Narrowed->ObjectClass) & CObject::ClassGuided) != CObject::ClassGuided)
+    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassGuided))
         Narrowed = nullptr;
     Narrowed->open(Arch);
 
@@ -208,8 +208,7 @@ bool Guided::update(float Dt)
     {
         bool bHavePos = false;
         CObject const* const TargetObj = PosTarget->cobject();                     // vt+0x150
-        if (TargetObj != nullptr &&
-            (static_cast<unsigned>(TargetObj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+        if (TargetObj != nullptr && IsObjectClass(TargetObj, CObject::ClassEqObj))
         {
             unsigned short const SubTarget = cguided()->SubTarget;
             if (SUBOBJ_ID_ROOT != SubTarget)
@@ -234,8 +233,7 @@ bool Guided::update(float Dt)
         {
             bool bHaveVel = false;
             CObject const* const TargetObj = VelTarget->cobject();
-            if (TargetObj != nullptr &&
-                (static_cast<unsigned>(TargetObj->ObjectClass) & CObject::ClassEqObj) == CObject::ClassEqObj)
+            if (TargetObj != nullptr && IsObjectClass(TargetObj, CObject::ClassEqObj))
             {
                 unsigned short const SubTarget = cguided()->SubTarget;
                 if (SUBOBJ_ID_ROOT != SubTarget)
@@ -509,7 +507,7 @@ void Guided::added(CObject* Obj)
 {
     CObject* const Root = GetRoot(Obj);
     unsigned int Id = 0;
-    if (Root != nullptr && (static_cast<unsigned>(Root->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
+    if (Root != nullptr && IsObjectClass(Root, CObject::ClassSimple))
         Id = static_cast<CSimple*>(Root)->Id;
 
     // The owner is exempt while its owner-safe time runs (narrowing not null-tested).
@@ -611,7 +609,7 @@ unsigned int Bullet::get_type_bits() const
 CBeam* Bullet::cbeam() const
 {
     CObject* const Obj = Object;
-    if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassBeam) != CObject::ClassBeam)
+    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassBeam))
         return nullptr;
     return static_cast<CBeam*>(Obj);
 }
@@ -629,7 +627,7 @@ bool Bullet::create(Archetype::Root* Arch)
 
     // The CBeam narrowing is not null-tested before open.
     CObject* Narrowed = Object;
-    if (Narrowed == nullptr || (static_cast<unsigned>(Narrowed->ObjectClass) & CObject::ClassBeam) != CObject::ClassBeam)
+    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassBeam))
         Narrowed = nullptr;
     Narrowed->open(Arch);
 

@@ -34,8 +34,7 @@ bool Loot::create(Archetype::Root* Arch)
 
     // The CLoot narrowing is applied only to the open() call, with no null test.
     CObject* Narrowed = Object;
-    if (Narrowed == nullptr ||
-        (static_cast<unsigned>(Narrowed->ObjectClass) & CObject::ClassLoot) != CObject::ClassLoot)
+    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassLoot))
     {
         Narrowed = nullptr;
     }
@@ -435,7 +434,7 @@ CLoot* Loot::cloot() const
     CObject* Obj = cobj();
     if (Obj == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassLoot) != CObject::ClassLoot)
+    if (!IsObjectClass(Obj, CObject::ClassLoot))
         return nullptr;
     return static_cast<CLoot*>(Obj);
 }

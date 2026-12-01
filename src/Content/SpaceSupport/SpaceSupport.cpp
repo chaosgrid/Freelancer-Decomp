@@ -33,6 +33,7 @@
 #include "server_controller.h"
 #include "server_cobject.h"     // pub::SpaceObj::Destroy, DestroyType
 #include "server_gameobject.h"  // FObjectDestroyedEvent, FSubObjDamageEvent, FEquipLootEvent
+#include "bit_cast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -200,14 +201,14 @@ namespace
             {
                 bCompareRanks = true;
             }
-            if (bCompareRanks)
+            if (!bCompareRanks)
+                continue;
+
+            int const CandidateRank = Candidate->GetReputationRank();   // FUN_06f33e40
+            if (Best->GetReputationRank() < CandidateRank)
             {
-                int const CandidateRank = Candidate->GetReputationRank();   // FUN_06f33e40
-                if (Best->GetReputationRank() < CandidateRank)
-                {
-                    Best = Candidate;
-                    BestIt = It;
-                }
+                Best = Candidate;
+                BestIt = It;
             }
         }
 
@@ -465,37 +466,29 @@ namespace
 
         // Phantom loot only when asked for, for an NPC ship whose affiliation (FUN_06eb7070)
         // is not 0x62e8.
-        if (bAddPhantomLoot && Ship->IsNpcShip() && Ship->GetAffiliation() != 0x62e8)
+        if (!bAddPhantomLoot || !Ship->IsNpcShip() || Ship->GetAffiliation() == 0x62e8)
+            return;
+
+        std::vector<FPhantomLoot const*> Phantoms;
+        int const Rank = Ship->GetReputationRank();
+        CollectPhantomLoot(&Rank, &Phantoms);
+        for (std::vector<FPhantomLoot const*>::iterator It = Phantoms.begin();
+             It != Phantoms.end(); ++It)
         {
-            std::vector<FPhantomLoot const*> Phantoms;
-            int const Rank = Ship->GetReputationRank();
-            CollectPhantomLoot(&Rank, &Phantoms);
-            for (std::vector<FPhantomLoot const*>::iterator It = Phantoms.begin();
-                 It != Phantoms.end(); ++It)
-            {
-                // Unordered skips.
-                float const Chance = (*It)->PercentChance;
-                if (!(static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) <
-                      static_cast<double>(Chance)))
-                    continue;
+            // Unordered skips.
+            float const Chance = (*It)->PercentChance;
+            if (!(static_cast<double>(rand()) * static_cast<double>(1.0f / 32768.0f) <
+                  static_cast<double>(Chance)))
+                continue;
 
-                // Signed division.
-                EquipDesc Desc;
-                Desc.set_arch_id((*It)->Nickname.Id);
-                int const Range = (*It)->NumToDropMax - (*It)->NumToDropMin + 1;
-                Desc.set_count(rand() * Range / 32768 + (*It)->NumToDropMin);
+            // Signed division.
+            EquipDesc Desc;
+            Desc.set_arch_id((*It)->Nickname.Id);
+            int const Range = (*It)->NumToDropMax - (*It)->NumToDropMin + 1;
+            Desc.set_count(rand() * Range / 32768 + (*It)->NumToDropMin);
 
-                Items->push_back(Desc);
-            }
+            Items->push_back(Desc);
         }
-    }
-
-    // The dword at Msg[Index] read as a float (retail FLD / PUSH of the parms slot).
-    float MsgFloat(unsigned int const* Msg, int Index)
-    {
-        float Value;
-        std::memcpy(&Value, &Msg[Index], sizeof(Value));
-        return Value;
     }
 
     // The inline search of GDockingShips by ship id in cases 0x11, 0x12, 0x27, 0x28, 0x3a.
@@ -696,7 +689,7 @@ namespace
             UpdateDockQueues();                                               // FUN_06f6c250
             LaunchQueuedShips();                                              // FUN_06f607e0
             OnHeartbeatReputation(GSpaceSupportHeartbeat);                    // FUN_06f70480
-            float DeltaTime = MsgFloat(Msg, 0);
+            float DeltaTime = BitCast<float>(Msg[0]);
             std::map<unsigned int, std::unique_ptr<FContentPlayerState>>& Players =
                 GetContentPlayerStates();
             for (std::map<unsigned int, std::unique_ptr<FContentPlayerState>>::iterator It =

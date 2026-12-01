@@ -755,13 +755,13 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& player_id, const
 
     ::g_pClientInterface->SendServerSetMissionObjectives(player_id, Payload);
 
-    if (Entries != nullptr) {
-        unsigned char* const Block = reinterpret_cast<unsigned char*>(Entries) - 4;
-        unsigned int const Cookie = *reinterpret_cast<unsigned int*>(Block);
-        for (unsigned int I = Cookie; I != 0; --I)
-            Entries[I - 1].~ServerMissionObjectiveEntry();
-        operator delete(Block);                                           // FUN_06d5ffb0
-    }
+    if (Entries == nullptr)
+        return 0;
+    unsigned char* const Block = reinterpret_cast<unsigned char*>(Entries) - 4;
+    unsigned int const Cookie = *reinterpret_cast<unsigned int*>(Block);
+    for (unsigned int I = Cookie; I != 0; --I)
+        Entries[I - 1].~ServerMissionObjectiveEntry();
+    operator delete(Block);                                           // FUN_06d5ffb0
     return 0;
 }
 

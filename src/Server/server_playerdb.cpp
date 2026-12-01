@@ -1081,19 +1081,19 @@ namespace {
 
             // Retail re-reads the class here rather than using an else-if; same
             // observable behaviour.
-            if (Class == Archetype::AClassGun) {
-                Archetype::Gun const* GunArch = static_cast<Archetype::Gun const*>(Equip);
-                HpAttachmentType Best = HpTypeNone;
-                int const Types = GunArch->get_number_of_hp_types();
-                for (int TypeIndex = 0; TypeIndex < Types; ++TypeIndex) {
-                    HpAttachmentType const Candidate = GunArch->get_hp_type_by_index(TypeIndex);
-                    if (Candidate > Best)
-                        Best = Candidate;
-                }
-                unsigned int const Rank = HpChainRank(GunChain, GunCount, Best);
-                if (Rank < HullGunRank)
-                    return true;
+            if (Class != Archetype::AClassGun)
+                continue;
+            Archetype::Gun const* GunArch = static_cast<Archetype::Gun const*>(Equip);
+            HpAttachmentType Best = HpTypeNone;
+            int const Types = GunArch->get_number_of_hp_types();
+            for (int TypeIndex = 0; TypeIndex < Types; ++TypeIndex) {
+                HpAttachmentType const Candidate = GunArch->get_hp_type_by_index(TypeIndex);
+                if (Candidate > Best)
+                    Best = Candidate;
             }
+            unsigned int const Rank = HpChainRank(GunChain, GunCount, Best);
+            if (Rank < HullGunRank)
+                return true;
         }
 
         return false;
@@ -1535,8 +1535,7 @@ bool PlayerData::serialize_to_file(char const* FileName, wchar_t const* Descript
                 } else {
                     CObject const* const Cobj = LiveObj->cobject();
                     CObject const* const Ship =
-                        (Cobj != nullptr &&
-                         (static_cast<unsigned int>(Cobj->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
+                        (Cobj != nullptr && IsObjectClass(Cobj, CObject::ClassShip))
                             ? Cobj
                             : nullptr;
                     IVP_Controller* const Rc =
@@ -2257,17 +2256,17 @@ void PlayerData::report_cheat(CheatReason Reason) {
     _makepath(LogPath, nullptr, AcctDir, "cheaters.log", nullptr);
 
     FILE* Log = fopen(LogPath, "a+");
-    if (Log != nullptr) {
-        SYSTEMTIME Now;
-        GetLocalTime(&Now);
-        fprintf(Log, "%d/%d/%d %.2d:%.2d:%.2d Possible cheating detected (",
-                (unsigned int)Now.wMonth, (unsigned int)Now.wDay, (unsigned int)Now.wYear,
-                (unsigned int)Now.wHour, (unsigned int)Now.wMinute, (unsigned int)Now.wSecond);
-        fprintf(Log, "%s) by %s(%s)\n", ReasonText,
-                CharacterName.empty() ? "" : CharacterName.c_str(),
-                AccountName.empty() ? "" : AccountName.c_str());
-        fclose(Log);
-    }
+    if (Log == nullptr)
+        return;
+    SYSTEMTIME Now;
+    GetLocalTime(&Now);
+    fprintf(Log, "%d/%d/%d %.2d:%.2d:%.2d Possible cheating detected (",
+            (unsigned int)Now.wMonth, (unsigned int)Now.wDay, (unsigned int)Now.wYear,
+            (unsigned int)Now.wHour, (unsigned int)Now.wMinute, (unsigned int)Now.wSecond);
+    fprintf(Log, "%s) by %s(%s)\n", ReasonText,
+            CharacterName.empty() ? "" : CharacterName.c_str(),
+            AccountName.empty() ? "" : AccountName.c_str());
+    fclose(Log);
 }
 
 // FUN_06d4fc30.
@@ -2612,21 +2611,21 @@ bool PlayerDB::SetAccountPassword(CiWString& AccountName, CiWString& Password) {
     _makepath(PasswordPath, nullptr, AccountDir, "password", nullptr);
 
     FILE* File = fopen(PasswordPath, "wb");
-    if (File != nullptr) {
-        const wchar_t* PassPtr = Password.c_str();
-        size_t PassLen = wcslen(PassPtr);
+    if (File == nullptr)
+        return true;
+    const wchar_t* PassPtr = Password.c_str();
+    size_t PassLen = wcslen(PassPtr);
 
-        // The XOR key is the low 16 bits of the account CRC of the password itself, so the
-        // file is a verification token, not reversible storage.
-        unsigned short XorKey = (unsigned short)Server_AccountCrc(
-            reinterpret_cast<const unsigned char*>(PassPtr),
-            (unsigned int)(PassLen * sizeof(wchar_t)));
+    // The XOR key is the low 16 bits of the account CRC of the password itself, so the
+    // file is a verification token, not reversible storage.
+    unsigned short XorKey = (unsigned short)Server_AccountCrc(
+        reinterpret_cast<const unsigned char*>(PassPtr),
+        (unsigned int)(PassLen * sizeof(wchar_t)));
 
-        unsigned short Encoded[1024];
-        XorEncodeWString(Encoded, PassPtr, XorKey);
-        fwrite(Encoded, 2, PassLen, File);
-        fclose(File);
-    }
+    unsigned short Encoded[1024];
+    XorEncodeWString(Encoded, PassPtr, XorKey);
+    fwrite(Encoded, 2, PassLen, File);
+    fclose(File);
     return true;
 }
 
@@ -2701,11 +2700,11 @@ void PlayerDB::DeleteAccount(CiWString& AccountName) {
     intptr_t FindHandle = _findfirst(SearchPath, &FindData);
     if (FindHandle != -1) {
         do {
-            if (FindData.name[0] != '.' && (FindData.attrib & _A_SUBDIR) == 0) {
-                char FilePath[260];
-                _makepath(FilePath, nullptr, AccountDir, FindData.name, nullptr);
-                _unlink(FilePath);
-            }
+            if (FindData.name[0] == '.' || (FindData.attrib & _A_SUBDIR) != 0)
+                continue;
+            char FilePath[260];
+            _makepath(FilePath, nullptr, AccountDir, FindData.name, nullptr);
+            _unlink(FilePath);
         } while (_findnext(FindHandle, &FindData) == 0);
         _findclose(FindHandle);
     }
@@ -3042,20 +3041,20 @@ void PlayerDB::ReadCharacterName(const char* FilePath, CiWString& OutName) {
         if (Reader.read_header()) {
             do {
                 int CommentDepth = 0;
-                if (Reader.is_header("Player") && Reader.read_value()) {
-                    do {
-                        if (Reader.is_value("/*"))
-                            ++CommentDepth;
-                        else if (Reader.is_value("*/"))
-                            --CommentDepth;
-                        if (CommentDepth <= 0 && Reader.is_value("name")) {
-                            wchar_t WideBuf[0x400];
-                            HexToWide(Reader.get_value_string(), WideBuf);
-                            OutName.assign(WideBuf, wcslen(WideBuf));
-                            return;
-                        }
-                    } while (Reader.read_value());
-                }
+                if (!Reader.is_header("Player") || !Reader.read_value())
+                    continue;
+                do {
+                    if (Reader.is_value("/*"))
+                        ++CommentDepth;
+                    else if (Reader.is_value("*/"))
+                        --CommentDepth;
+                    if (CommentDepth > 0 || !Reader.is_value("name"))
+                        continue;
+                    wchar_t WideBuf[0x400];
+                    HexToWide(Reader.get_value_string(), WideBuf);
+                    OutName.assign(WideBuf, wcslen(WideBuf));
+                    return;
+                } while (Reader.read_value());
             } while (Reader.read_header());
         }
     }

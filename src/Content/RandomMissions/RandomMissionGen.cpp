@@ -170,14 +170,14 @@ void __cdecl LoadNpcRankToDifficulty(INI_Reader* Reader)
             continue;
         do
         {
-            if (Reader->is_value("NPCRank"))
-            {
-                int Rank = Reader->get_value_int(0);
-                GRmNpcRankToDifficulty.insert(std::make_pair(Rank, std::vector<float>()));
-                std::vector<float>& Difficulties = GRmNpcRankToDifficulty[Rank];
-                for (unsigned int Index = 1; !Reader->is_value_empty(Index); ++Index)
-                    Difficulties.insert(Difficulties.end(), Reader->get_value_float(Index));
-            }
+            if (!Reader->is_value("NPCRank"))
+                continue;
+
+            int Rank = Reader->get_value_int(0);
+            GRmNpcRankToDifficulty.insert(std::make_pair(Rank, std::vector<float>()));
+            std::vector<float>& Difficulties = GRmNpcRankToDifficulty[Rank];
+            for (unsigned int Index = 1; !Reader->is_value_empty(Index); ++Index)
+                Difficulties.insert(Difficulties.end(), Reader->get_value_float(Index));
         } while (Reader->read_value());
     }
 }
@@ -222,24 +222,24 @@ unsigned int __cdecl RmDifficultyToMoney(float Difficulty)
 // leading digit is below 5, add 5 (third digit >= 5) or 0 in the unit below the second.
 unsigned int __cdecl RoundRmMoney(unsigned int Amount)
 {
-    if (Amount > 100)
+    if (Amount <= 100)
+        return Amount;
+
+    unsigned int Digits[16];
+    unsigned int Power = 1;
+    int Count = 0;
+    for (; Amount != 0; Amount = Amount / 10)
     {
-        unsigned int Digits[16];
-        unsigned int Power = 1;
-        int Count = 0;
-        for (; Amount != 0; Amount = Amount / 10)
-        {
-            Power = Power * 10;
-            Digits[Count] = Amount % 10;
-            ++Count;
-        }
-        unsigned int Second = (Power / 10) / 10;
-        Amount = Digits[Count - 1] * (Power / 10) + Digits[Count - 2] * Second;
-        if (Digits[Count - 1] < 5)
-        {
-            unsigned int Third = Digits[Count - 3] < 5 ? 0u : 5u;
-            Amount = Amount + Third * (Second / 10);
-        }
+        Power = Power * 10;
+        Digits[Count] = Amount % 10;
+        ++Count;
+    }
+    unsigned int Second = (Power / 10) / 10;
+    Amount = Digits[Count - 1] * (Power / 10) + Digits[Count - 2] * Second;
+    if (Digits[Count - 1] < 5)
+    {
+        unsigned int Third = Digits[Count - 3] < 5 ? 0u : 5u;
+        Amount = Amount + Third * (Second / 10);
     }
     return Amount;
 }
@@ -962,21 +962,20 @@ char FRmVignetteParams::ParseKey(INI_Reader* Reader)
         CommSequences.back().Parse(Reader);
         return 1;
     }
-    if (Reader->is_value("allowable_zone_types"))
+    if (!Reader->is_value("allowable_zone_types"))
+        return 0;
+
+    AllowableZoneTypes = 0;
+    for (unsigned int Index = 0; !Reader->is_value_empty(Index); ++Index)
     {
-        AllowableZoneTypes = 0;
-        for (unsigned int Index = 0; !Reader->is_value_empty(Index); ++Index)
-        {
-            if (_stricmp(Reader->get_value_string(Index), "open") == 0)
-                AllowableZoneTypes = AllowableZoneTypes | kVignetteZoneOpen;
-            else if (_stricmp(Reader->get_value_string(Index), "field") == 0)
-                AllowableZoneTypes = AllowableZoneTypes | kVignetteZoneField;
-            else if (_stricmp(Reader->get_value_string(Index), "exclusion") == 0)
-                AllowableZoneTypes = AllowableZoneTypes | kVignetteZoneExclusion;
-        }
-        return 1;
+        if (_stricmp(Reader->get_value_string(Index), "open") == 0)
+            AllowableZoneTypes = AllowableZoneTypes | kVignetteZoneOpen;
+        else if (_stricmp(Reader->get_value_string(Index), "field") == 0)
+            AllowableZoneTypes = AllowableZoneTypes | kVignetteZoneField;
+        else if (_stricmp(Reader->get_value_string(Index), "exclusion") == 0)
+            AllowableZoneTypes = AllowableZoneTypes | kVignetteZoneExclusion;
     }
-    return 0;
+    return 1;
 }
 
 // Inlined in FUN_06f9ecb0 and FUN_06f9fc20.
@@ -1574,13 +1573,13 @@ bool FRandomMissionGenerator::ChooseTreePath(FRmTreePath* OutPath, unsigned int 
     std::vector<FRmTreePath> Paths;
     CollectTreePaths(&Paths, OfferNodeId, FRmDifficultyWindow(Difficulty, Difficulty),
                      OfferGroup);
-    if (!Paths.empty())
-    {
-        bChosen = true;
-        FRmTreePath* Picked = PickTreePath(&Paths);
-        if (&OutPath->Bits != &Picked->Bits)
-            OutPath->Bits = Picked->Bits;
-    }
+    if (Paths.empty())
+        return bChosen;
+
+    bChosen = true;
+    FRmTreePath* Picked = PickTreePath(&Paths);
+    if (&OutPath->Bits != &Picked->Bits)
+        OutPath->Bits = Picked->Bits;
     return bChosen;
 }
 
@@ -1818,17 +1817,17 @@ void __cdecl PickRmShipFormationSize(FRmShipSize* Out, float Difficulty, unsigne
         std::vector<float> const& Diffs = GRmNpcRankToDifficulty[Level];
         for (unsigned int Index = 0; Index < Diffs.size(); ++Index)
         {
-            if (Diffs[Index] > Difficulty)
-            {
-                if (Index != 0)
-                {
-                    double const Below = static_cast<double>(Difficulty) - Diffs[Index - 1];
-                    double const Above = static_cast<double>(Diffs[Index]) - Difficulty;
-                    unsigned int const Picked = (Above < Below) ? Index : Index - 1;
-                    Counts[Level] = static_cast<int>(Picked) + 1;
-                }
+            if (!(Diffs[Index] > Difficulty))
+                continue;
+
+            if (Index == 0)
                 break;
-            }
+
+            double const Below = static_cast<double>(Difficulty) - Diffs[Index - 1];
+            double const Above = static_cast<double>(Diffs[Index]) - Difficulty;
+            unsigned int const Picked = (Above < Below) ? Index : Index - 1;
+            Counts[Level] = static_cast<int>(Picked) + 1;
+            break;
         }
     }
 
@@ -2182,16 +2181,16 @@ bool FRmDestroySolarsFilter::CreateOffer(FRmOfferQuery const* Query, FRmOffer** 
         bSuccess = bSuccess && bBuilt;
     }
 
-    if (*OutOffer != Offer)
+    if (*OutOffer == Offer)
+        return bSuccess;
+
+    if (*OutOffer != nullptr)
     {
-        if (*OutOffer != nullptr)
-        {
-            (*OutOffer)->Release();
-            *OutOffer = nullptr;
-        }
-        *OutOffer = Offer;
-        Offer->AddRef();
+        (*OutOffer)->Release();
+        *OutOffer = nullptr;
     }
+    *OutOffer = Offer;
+    Offer->AddRef();
     return bSuccess;
 }
 
@@ -2408,16 +2407,16 @@ bool FRmAssassinateFilter::CreateOffer(FRmOfferQuery const* Query, FRmOffer** Ou
         FillShipGroups(&Scaled, &Offer->Ships, Share, &Offer->Solars, &Offer->TargetName);
     bSuccess = bSuccess && bShips;
 
-    if (*OutOffer != Offer)
+    if (*OutOffer == Offer)
+        return bSuccess;
+
+    if (*OutOffer != nullptr)
     {
-        if (*OutOffer != nullptr)
-        {
-            (*OutOffer)->Release();
-            *OutOffer = nullptr;
-        }
-        *OutOffer = Offer;
-        Offer->AddRef();
+        (*OutOffer)->Release();
+        *OutOffer = nullptr;
     }
+    *OutOffer = Offer;
+    Offer->AddRef();
     return bSuccess;
 }
 
@@ -2633,20 +2632,20 @@ bool FRmAssassinateFilter::FillShipGroups(FRmOfferQuery const* Query, FRmShipCom
                 BuildRmShipGroup(Query, Ships, &Hostile, &Position, false, nullptr);
             return bSuccess && bBuilt;
         }
-        if (Flags[RmAsnFriendlyShipsComeInToWhoopUp])
+        if (!Flags[RmAsnFriendlyShipsComeInToWhoopUp])
+            return bSuccess;
+
+        Friendly.SpawnTriggerMode = RmSpawnWaveDelay;
+        Friendly.SpawnTriggerParam = 9;
+        PickRmShipFormationSize(&Friendly.Size, FriendlyShare, OfferGroup);
+        for (int Wave = 0; Wave < 3; ++Wave)
         {
-            Friendly.SpawnTriggerMode = RmSpawnWaveDelay;
-            Friendly.SpawnTriggerParam = 9;
-            PickRmShipFormationSize(&Friendly.Size, FriendlyShare, OfferGroup);
-            for (int Wave = 0; Wave < 3; ++Wave)
-            {
-                if (Wave != 0)
-                    Friendly.SpawnTriggerParam = 0x19;
-                FRmShipBlock const Copy = CopyFriendlyRmShipBlock(&Friendly);
-                bool const bBuilt =
-                    BuildRmShipGroup(Query, Ships, &Copy, &Position, true, nullptr);
-                bSuccess = bSuccess && bBuilt;
-            }
+            if (Wave != 0)
+                Friendly.SpawnTriggerParam = 0x19;
+            FRmShipBlock const Copy = CopyFriendlyRmShipBlock(&Friendly);
+            bool const bBuilt =
+                BuildRmShipGroup(Query, Ships, &Copy, &Position, true, nullptr);
+            bSuccess = bSuccess && bBuilt;
         }
         return bSuccess;
     }
@@ -2689,13 +2688,13 @@ bool FRmAssassinateFilter::FillShipGroups(FRmOfferQuery const* Query, FRmShipCom
         bool const bBuilt = BuildRmShipGroup(Query, Ships, &Hostile, &Position, false, nullptr);
         bSuccess = bSuccess && bBuilt;
     }
-    if (Flags[RmAsnContinuousReenforcements])
-    {
-        ResetRmShipBlock(&Hostile, 0, 0, 0, 0, 0, 2, 0x78);
-        PickRmShipFormationSize(&Hostile.Size, Share, Query->EnemyGroup);
-        bool const bBuilt = BuildRmShipGroup(Query, Ships, &Hostile, &Position, false, nullptr);
-        bSuccess = bSuccess && bBuilt;
-    }
+    if (!Flags[RmAsnContinuousReenforcements])
+        return bSuccess;
+
+    ResetRmShipBlock(&Hostile, 0, 0, 0, 0, 0, 2, 0x78);
+    PickRmShipFormationSize(&Hostile.Size, Share, Query->EnemyGroup);
+    bool const bBuilt = BuildRmShipGroup(Query, Ships, &Hostile, &Position, false, nullptr);
+    bSuccess = bSuccess && bBuilt;
     return bSuccess;
 }
 
