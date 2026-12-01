@@ -90,16 +90,14 @@ unsigned int FRpcSaveGamePacket::Decode(const unsigned char* Buffer,
             return MarshalError;
         }
         const unsigned int ByteCount = DescriptionCount * 2u;
-        // RC preflights without committing cursor; RS allocates before bounds in retail.
-        // The port tests the room before allocating in both builds.
+        // RC preflights without committing cursor and returns 5 on a failed allocation; RS
+        // allocates before bounds and has no null test in retail. The port follows RC.
         if (!RpcWireFits(*this, ByteCount)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
         Description = static_cast<wchar_t*>(::operator new(ByteCount, std::nothrow));
-#if defined(REMOTECLIENT_EXPORTS)
         if (Description == nullptr) return kPacketNoMemory;
-#endif
         if (!Stream.Get(Description, ByteCount)) return MarshalError;
     }
     return Stream.Finish(OutLength, false);
@@ -133,7 +131,8 @@ unsigned int FRpcTradeResponsePacket::Encode(unsigned char** BufferHolder,
 unsigned int FRpcTradeResponsePacket::Decode(const unsigned char* Buffer,
     unsigned int Size, unsigned int* OutLength) {
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-#if defined(REMOTECLIENT_EXPORTS)
+    // RC 06b54630 reads DataSize bytes into a fresh block (no null test in retail). The RS copy
+    // reads one DWORD over the fresh block's pointer, as the encoder writes it.
     unsigned int Count;
     if (!Stream.Get(&Count, 4u)) return MarshalError;
     DataSize = Count;
@@ -142,17 +141,8 @@ unsigned int FRpcTradeResponsePacket::Decode(const unsigned char* Buffer,
         return MarshalError;
     }
     Data = static_cast<unsigned char*>(::operator new(DataSize, std::nothrow));
+    if (Data == nullptr) return kPacketNoMemory;
     if (!Stream.Get(Data, DataSize)) return MarshalError;
-#else
-    if (!Stream.Get(&DataSize, 4u)) return MarshalError;
-    Data = static_cast<unsigned char*>(::operator new(DataSize, std::nothrow));
-    if (!Stream.Reserve(4u, kPacketDecodeOverrun)) return MarshalError;
-    unsigned int PointerBits;
-    std::memcpy(&PointerBits, MarshalBuffer(), 4u);
-    // Native overwrites and leaks the fresh allocation with the wire DWORD.
-    Data = reinterpret_cast<unsigned char*>(PointerBits);
-    Stream.CommitReadPointer(4u);
-#endif
     return Stream.Finish(OutLength, false);
 }
 
@@ -854,16 +844,13 @@ unsigned int FRpcItemChangePacketBase::DecodeFields(unsigned int& Selector,
             return MarshalError;
         }
         // RC's preflight does not commit the body cursor. RS allocates before the bounds
-        // check and has no allocation-failure return, in retail. The port tests the room before
-        // allocating in both builds.
+        // check and has no allocation-failure return, in retail. The port follows RC.
         if (!RpcWireFits(*this, HardpointSize)) {
             MarshalError = kPacketDecodeOverrun;
             return MarshalError;
         }
         Hardpoint = static_cast<char*>(::operator new(HardpointSize, std::nothrow));
-#if defined(REMOTECLIENT_EXPORTS)
         if (Hardpoint == nullptr) return kPacketNoMemory;
-#endif
         if (!Stream.Get(Hardpoint, HardpointSize)) return MarshalError;
         // Retail hands the block on as a C string without a terminator test (Server.dll's
         // ReqAddItem / ReqModifyItem StringAlloc it); the port refuses one whose last byte is
@@ -933,11 +920,9 @@ unsigned int FRpcCharacterIdPacketBase::Decode(const unsigned char* Buffer,
     FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
     unsigned short Length;
     if (!Stream.Get(&Length, 2u)) return MarshalError;
-#if defined(REMOTECLIENT_EXPORTS)
-    // Only the RC body has this explicit error; the prefix pointer is committed
+    // The RC body's explicit error (the RS copy has no bound); the prefix pointer is committed
     // already, MarshalError remains zero and the body length is not reserved.
     if (Length >= 0x200u) return 0x4au;
-#endif
     if (!Stream.Get(CharacterId.Buffer, Length)) return MarshalError;
     CharacterId.Buffer[Length] = '\0';
     return Stream.Finish(OutLength, false);
@@ -1000,13 +985,10 @@ unsigned int FRpcCreateNewCharacterPacket::Decode(const unsigned char* Buffer,
     wchar_t* Temporary;
     if (RpcDecodeWideString(*this, &Temporary) != 0) return kPacketDecodeOverrun;
     if (Temporary != nullptr) {
-#if defined(REMOTECLIENT_EXPORTS)
+        // RC 06b560ac: at most 24 characters, the last one 0 (SCreateCharacterInfo::Name). The RS
+        // copy uses an unbounded wcscpy.
         std::wcsncpy(Name, Temporary, 24u);
         Name[23] = L'\0';
-#else
-        // RS uses an unbounded wcscpy.
-        std::wcscpy(Name, Temporary);
-#endif
         ::operator delete(Temporary);
     }
     if (!Stream.Get(&FactionId, 4u)) return MarshalError;
@@ -1195,9 +1177,8 @@ unsigned int FRpcChatMsgPacket::Decode(const unsigned char* Buffer,
     }
     // Both native decoders replace the pointer unconditionally (leaking any previous one).
     Data = static_cast<unsigned char*>(::operator new(DataSize, std::nothrow));
-#if defined(REMOTECLIENT_EXPORTS)
-    if (Data == nullptr) return kPacketNoMemory; // MarshalError and the decoded size remain intact.
-#endif
+    // RC's null test (the RS copy has none); MarshalError and the decoded size remain intact.
+    if (Data == nullptr) return kPacketNoMemory;
     if (!Stream.Get(Data, DataSize)) return MarshalError;
     if (!Stream.Get(&TargetId, 4u)) return MarshalError;
     if (!Stream.Get(&SenderId, 4u)) return MarshalError;
@@ -1292,11 +1273,9 @@ unsigned int FRpcCommonBufferPacketBase::Decode(const unsigned char* Buffer,
         // payload bounds check, and an existing pointer is never resized.
         const unsigned int AllocationSize = DataSize + (bNullTerminate ? 1u : 0u);
         Data = static_cast<unsigned char*>(::operator new(AllocationSize, std::nothrow));
-#if defined(REMOTECLIENT_EXPORTS)
         // RC returns allocation error 5 with MarshalError still zero and without
         // changing ownership; RS has no allocation-failure branch here.
         if (Data == nullptr) return kPacketNoMemory;
-#endif
         bOwnsData = true;
     }
     if (!Stream.Get(Data, DataSize)) return MarshalError;
@@ -1314,12 +1293,11 @@ unsigned int RpcWireDecodeOwnedBlock(FPacketBase& Packet, FRpcWireStream& Stream
         return Packet.MarshalError;
     }
     Data = static_cast<unsigned char*>(::operator new(BlockSize, std::nothrow));
-#if defined(REMOTECLIENT_EXPORTS)
+    // RC's null test (the RS copy has none).
     if (Data == nullptr) {
         BlockSize = 0;
         return kPacketNoMemory; // MarshalError remains zero; each caller handles this return.
     }
-#endif
     if (!Stream.Reserve(BlockSize, kPacketDecodeOverrun)) return Packet.MarshalError;
     // A zero-size copy touches neither pointer (RS may get null from operator new(0));
     // allocation is still unconditional.

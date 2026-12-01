@@ -907,8 +907,8 @@ public:
     static int Factory(FPacketBase** OutPacket) {
         return RpcWirePacketFactory<FRpcCreateNewCharacterPacket>(OutPacket);
     }
-    // Retail RC uses 24 wchar_t, RS 64. The codec preserves each copy policy;
-    // these fields express values, never offsets in a VC6 object representation.
+    // Retail RC uses 24 wchar_t, RS 64 (the sender's buffer). The decoder copies at most
+    // RC's 24; these fields express values, never offsets in a VC6 object representation.
     wchar_t Name[64];
     unsigned int FactionId;
     unsigned int BaseId;

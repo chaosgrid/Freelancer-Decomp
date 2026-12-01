@@ -164,7 +164,7 @@ bool CClientImpl::Startup(unsigned int MaxPlayers, unsigned int Port)
     const char* FailureMessage;
     if (RpcRegisterCommonScalarPackets(Serializer) != 0)
         FailureMessage = "CStartup: failed to register common packets";
-    else if (RpcRegisterRemoteClientServerPackets(Serializer) != 0)
+    else if (RpcRegisterServerPackets(Serializer) != 0)
         FailureMessage = "CStartup: failed to register server packets";
     else if (RpcRegisterClientScalarPackets(Serializer) != 0)
         FailureMessage = "CStartup: failed to register client packets";

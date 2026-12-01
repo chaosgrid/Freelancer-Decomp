@@ -27,7 +27,42 @@ results, the same errors and the same object lifetimes.
 - Rename everywhere in one change: the declaration, the definition and every use.
 - Keep the original address in the comment on the declaration. A renamed virtual function also
   keeps its slot offset in the comment.
-- Never rename something a DLL exports. Other modules and outside tools find it by that name.
+- A name that is looked up as text at run time stays as it is: a function found with
+  `GetProcAddress`, a name bound to a script, an ini key, a registry value.
+
+### Naming convention
+
+One convention holds for every name the project's source declares, including names that the
+original's source spelled differently and names that a DLL exports. All modules are built from
+this source together, so an exported name changes on both sides at once. It is applied module by
+module; a module that has had no naming pass keeps its present names until then.
+
+1. Classes: `C` followed by a capitalised name (`CShip`, `CDPClient`). Interfaces: `I`
+   (`IServerImpl`). Plain data structs: a capitalised name without prefix, with a suffix that
+   says the role where one fits (`EquipDesc`, `LoginInfo`). Enum types: a capitalised name
+   (`DestroyType`).
+2. Functions and methods: capitalised words (`GetShip`, `HandleClientLogout`).
+3. Class members: `m_` and a capitalised name (`m_Server`). Static members: `s_` (`s_GroupMap`).
+   Globals: `g_` (`g_Windowed`). Fields of a plain data struct: no prefix, first word in lower
+   case (`info.maxPlayers`).
+4. Constants and enumerators: upper case with underscores (`CRUISE_DRAG`). An enumerator of an
+   unscoped enum starts with the words that name its group (`PACKET_CHANNEL_COMMON`).
+5. Locals and parameters: first word in lower case, later words capitalised (`maxPlayers`).
+6. No letters that state a type: no `b` for booleans, no `p` for pointers, no `dw`, no `k` for
+   constants, no `S` or `X` before a struct, no `F` or `G`.
+7. Abbreviations keep their capitals inside a name (`GroupID`, `INIFiles`); at the start of a
+   local, parameter or field they are lower case (`iniFiles`).
+8. Where the original's source is known to have used another name (from an exported symbol, a
+   class name stored for run-time type information, or a text), a short comment on the
+   declaration gives it: `// retail: get_position`.
+
+Outside the convention:
+
+- names declared by Windows, DirectX, the C++ standard library and third-party source kept in
+  the tree (the physics library, Lua, zlib), and the member names those interfaces require
+  (`begin`, `size`, `QueryInterface`);
+- names looked up as text at run time (see above);
+- placeholder names made from an offset (`Field_0x10`).
 
 ## Comments
 

@@ -19,7 +19,7 @@ Slots, argument layouts and addresses in the original are in the `src/include/` 
 | `RemoteClient.dll` | `src/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
 | `FLServer.exe` | `src/FLServer/` | MFC shell of the dedicated server |
 
-The DLL names can mislead: `RemoteServer` is on the client side and `RemoteClient` is on the server side. In the original both are built from one code base (`Network\FLServerPacketHandler.cpp`) with complementary sets of `#define`s. The port has a source directory for each. The shared codecs are in `src/RemoteCommon/` and are compiled into both DLLs as separate units. Neither is a DACOM component (they are not registered in `COManager`). Both are ordinary DLLs with exports.
+The DLL names can mislead: `RemoteServer` is on the client side and `RemoteClient` is on the server side. In the original both are built from one code base (`Network\FLServerPacketHandler.cpp`) with complementary sets of `#define`s. The port has a source directory for each. The shared codecs are in `src/RemoteCommon/` and are compiled into both DLLs as separate units, with one version of each decoder for both. Where the two original copies differ, the port takes the copy of the DLL that decodes the packet, and the allocation tests of `RemoteClient`'s copies everywhere. Neither is a DACOM component (they are not registered in `COManager`). Both are ordinary DLLs with exports.
 
 ## Server.dll
 
@@ -102,7 +102,7 @@ Rules for network packets:
 - Quirks of the original that are kept on purpose:
   - The length of the second block of the dialog (`FmtStr::flatten`) is declared, but the copy uses the length of the first.
   - When a deal is accepted, the identifier is written into the incoming buffer and not read from it.
-  - The capacity of the character name differs: 24 characters in `RemoteClient`, 64 in `RemoteServer`. The decoder of each DLL therefore has its own copy order.
+  - The capacity of the character name differs: 24 characters in `RemoteClient`, 64 in `RemoteServer`. The port's packet has the 64 characters the client's sender fills; the decoder, which runs on the server, copies at most 24, as `RemoteClient` does (`SCreateCharacterInfo::Name`).
   - In the receive loop of `RemoteClient` the pointer advances only by the header.
 - Buffer COMMON packets distinguish borrowing, transfer of ownership and copying. The length and the content go on the wire.
 

@@ -17,10 +17,8 @@
 #include <string>
 #include <vector>
 
-// Internal SERVER-channel seam, compiled separately into the two remote DLLs.
-// Legacy packet bodies remain module-specific.
-int RpcRegisterRemoteClientServerPackets(FPacketSerializer* Serializer);
-int RpcRegisterRemoteServerServerPackets(FPacketSerializer* Serializer);
+// Registers the SERVER-channel packet types; compiled into both remote DLLs.
+int RpcRegisterServerPackets(FPacketSerializer* Serializer);
 
 // ===== shared SERVER helpers =====
 struct FmtStr;
@@ -103,20 +101,22 @@ struct FRpcServerCreateObjectFields {
 
 // RC 06b50e50 / RS 06c08640 (instruction-identical) and RC 06b51750 / RS 06c08f40
 // (the RC decoder checks the id array and a hardpoint text run before it allocates
-// them, and returns 5 when that allocation fails). Called by each packet's Encode /
-// Decode right after its header on the packet's own marshal scratch; retail ignores
-// the return and lets the sticky error stop the packet's next field. Encode returns
-// 0 or 0x16, Decode 0 or the stream error (5 on the RC allocation failures).
+// them, and returns 5 when that allocation fails; the port follows RC). Called by each
+// packet's Encode / Decode right after its header on the packet's own marshal scratch;
+// retail ignores the return and lets the sticky error stop the packet's next field.
+// Encode returns 0 or 0x16, Decode 0 or the stream error (5 on an allocation failure).
 unsigned int RpcServerCreateObjectEncode(FPacketBase& Packet, FRpcWireStream& Stream,
     const FRpcServerCreateObjectFields& Fields);
 unsigned int RpcServerCreateObjectDecode(FPacketBase& Packet, FRpcWireStream& Stream,
     FRpcServerCreateObjectFields& Fields);
 // RC 06b382f0 (__cdecl, Info then packet): the senders' copy of the create info into
-// the block (SendServerCreateSolar 06b34c93, SendServerCreateShip 06b34f13). RemoteClient only.
+// the block (SendServerCreateSolar 06b34c93, SendServerCreateShip 06b34f13). Called by
+// RemoteClient only.
 void RpcServerCreateObjectFill(const CEqObjCreateInfo* Info,
     FRpcServerCreateObjectFields* Fields);
 // RS 06bd52a0 (__cdecl, packet then Info): the receivers' copy of the block into the
-// case's static create info (case 04 06bd211f, case 42 06bd2e7b). RemoteServer only.
+// case's static create info (case 04 06bd211f, case 42 06bd2e7b). Called by RemoteServer
+// only.
 void RpcServerCreateObjectRead(const FRpcServerCreateObjectFields* Fields,
     CEqObjCreateInfo* Info);
 // RC 06b4fee0 / RS 06bed590: fills the hardpoint dictionary the create-object codec
@@ -125,14 +125,11 @@ void RpcServerCreateObjectRead(const FRpcServerCreateObjectFields* Fields,
 void RpcServerBuildHardpointDictionary();
 // ===== end shared SERVER helpers =====
 
-#if defined(REMOTECLIENT_EXPORTS)
-
 // These two aliases and their registered factories use exactly the types consumed
 // by OnConnect and CClientImpl::SendServerLoginResponse.
 using FPacketServerConnectResponse = FRpcConnectResponsePacket;
 
 using FPacketServerLoginResponse = FRpcLoginResponsePacket;
-#endif
 
 // ===== SERVER 0x01..0x1f =====
 // Native SERVER classes shared by both remote DLLs; RC and RS bodies are identical.
@@ -1054,7 +1051,7 @@ public:
 // sets NameSize to 0. The dtor frees a non-null Name. Wire: dword, NameSize, then NameSize
 // bytes when it is non-zero; +0x28..+0x34 never cross the wire. Retail's RS Decode copies
 // the name into Name WITHOUT allocating it (Name is null from the ctor) and faults; the
-// port's RS build skips the name's bytes and keeps Name null.
+// port's Decode skips the name's bytes and keeps Name null.
 class FRpcServerRequestSpaceScriptPacket : public FPacketBase {
 public:
     FRpcServerRequestSpaceScriptPacket();

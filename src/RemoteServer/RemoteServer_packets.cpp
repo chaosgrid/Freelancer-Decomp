@@ -53,5 +53,5 @@ int RegisterChannel3Packets(FPacketSerializer* Serializer) {
 }
 
 int RegisterChannel2Packets(FPacketSerializer* Serializer) {
-    return RpcRegisterRemoteServerServerPackets(Serializer);
+    return RpcRegisterServerPackets(Serializer);
 }
