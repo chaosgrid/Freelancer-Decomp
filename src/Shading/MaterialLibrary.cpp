@@ -345,16 +345,16 @@ GENRESULT DACOM_API FMaterialLibrary::LoadFromFileSystem(IFileSystem* FileSystem
         FileSystemFindClose(Files, FindHandle);
     }
     FileSystemOpenNode(Files, "..");
-    if (OutGroupId != nullptr)
-    {
-        FMaterialGroup* Group = &Groups[NextGroupId];
-        Group->Id = NextGroupId;
-        Group->Name.clear();
-        Group->bHasName = false;
-        Group->Members = LoadedMembers;
-        *OutGroupId = NextGroupId;
-        ++NextGroupId;
-    }
+    if (OutGroupId == nullptr)
+        return GR_OK;
+
+    FMaterialGroup* Group = &Groups[NextGroupId];
+    Group->Id = NextGroupId;
+    Group->Name.clear();
+    Group->bHasName = false;
+    Group->Members = LoadedMembers;
+    *OutGroupId = NextGroupId;
+    ++NextGroupId;
     return GR_OK;
 }
 
@@ -599,16 +599,16 @@ GENRESULT DACOM_API FMaterialLibrary::RemoveMaterial(unsigned long GroupId, void
                 if (Group->Members[Index] != Crc)
                     continue;
                 Group->Members.erase(Group->Members.begin() + Index);
-                if (Slot != nullptr)
+                if (Slot == nullptr)
+                    break;
+
+                if ((int)Slot->RefCount <= 1)
                 {
-                    if ((int)Slot->RefCount <= 1)
-                    {
-                        CrcMap.erase(Crc);
-                        return Result;
-                    }
-                    --Slot->RefCount;
-                    Slot->Material->Release();
+                    CrcMap.erase(Crc);
+                    return Result;
                 }
+                --Slot->RefCount;
+                Slot->Material->Release();
                 break;
             }
         }
@@ -1018,41 +1018,41 @@ FMaterialLibraryRecord* DACOM_API FMaterialLibrary::CreateAfterMap(const char* N
     IBatchedMaterial* Batched = nullptr;
     FMaterialLibraryRecord* Record = nullptr;
     if (DACOM_Acquire()->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
-                                      (void**)&Created) >= 0)
+                                      (void**)&Created) < 0)
+        return Record;
+
+    if (Created->QueryInterface(Iids::Material, (void**)&Material) >= 0)
     {
-        if (Created->QueryInterface(Iids::Material, (void**)&Material) >= 0)
+        if (Created->QueryInterface(Iids::BatchedMaterial,
+                                    (void**)&Batched) >= 0)
         {
-            if (Created->QueryInterface(Iids::BatchedMaterial,
-                                        (void**)&Batched) >= 0)
+            if (Batched->CreateInnerMaterial(SelectedType) >= 0)
             {
-                if (Batched->CreateInnerMaterial(SelectedType) >= 0)
+                if (Material->Initialize(Outer) >= 0)
                 {
-                    if (Material->Initialize(Outer) >= 0)
-                    {
-                        Material->SetName(NameCopy);
-                        StoreCrc(Crc, Material);
-                        Record = FindByCrc(Crc);
-                    }
+                    Material->SetName(NameCopy);
+                    StoreCrc(Crc, Material);
+                    Record = FindByCrc(Crc);
                 }
-                else
-                {
-                    char Message[0x2000];
-                    std::snprintf(Message, sizeof(Message),
-                        "Unable to set super type for '%s' (%s) [%s]\n",
-                        NameCopy, TypeCopy, SelectedType);
-                    FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s",
-                        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
-                        0x441, Message);
-                }
-                if (Batched != nullptr)
-                    Batched->Release();
             }
-            if (Material != nullptr)
-                Material->Release();
+            else
+            {
+                char Message[0x2000];
+                std::snprintf(Message, sizeof(Message),
+                    "Unable to set super type for '%s' (%s) [%s]\n",
+                    NameCopy, TypeCopy, SelectedType);
+                FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s",
+                    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
+                    0x441, Message);
+            }
+            if (Batched != nullptr)
+                Batched->Release();
         }
-        if (Created != nullptr)
-            Created->Release();
+        if (Material != nullptr)
+            Material->Release();
     }
+    if (Created != nullptr)
+        Created->Release();
     return Record;
 }
 

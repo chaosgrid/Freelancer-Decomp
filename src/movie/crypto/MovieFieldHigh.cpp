@@ -184,23 +184,23 @@ void __stdcall ShiftLimbsByBits(unsigned int* Source, unsigned int BitCount, uns
         }
         return;
     }
-    if (WordShift > 0)
+    if (WordShift <= 0)
+        return;
+
+    unsigned int Index = Count - 1u;
+    if (Index == 0xffffffffu)
     {
-        unsigned int Index = Count - 1u;
-        if (Index == 0xffffffffu)
+        return;
+    }
+    while (Index != 0xffffffffu)
+    {
+        unsigned int Limb = 0;
+        if (Index >= (unsigned int)WordShift)
         {
-            return;
+            Limb = Dest[Index - (unsigned int)WordShift];
         }
-        while (Index != 0xffffffffu)
-        {
-            unsigned int Limb = 0;
-            if (Index >= (unsigned int)WordShift)
-            {
-                Limb = Dest[Index - (unsigned int)WordShift];
-            }
-            Dest[Index] = Limb;
-            Index = Index - 1u;
-        }
+        Dest[Index] = Limb;
+        Index = Index - 1u;
     }
 }
 
@@ -303,14 +303,14 @@ long __stdcall AddLimbs(unsigned int* Left, int LeftCount, unsigned int* Right, 
     {
         return (long)Carry;
     }
-    if (SumLimbs != Left)
+    if (SumLimbs == Left)
+        return 0;
+
+    while (Remain != 0)
     {
-        while (Remain != 0)
-        {
-            SumLimbs[Index] = Left[Index];
-            Index = Index + 1;
-            Remain = Remain - 1;
-        }
+        SumLimbs[Index] = Left[Index];
+        Index = Index + 1;
+        Remain = Remain - 1;
     }
     return 0;
 }
@@ -1066,18 +1066,18 @@ long __stdcall ReduceLimbsBelow(int Source, unsigned char* Dest, unsigned int Co
             unsigned int BufferLimb = Buffer[Index - 1u];
             unsigned int ReferenceLimb = Reference[Index - 1u];
             Index = Index - 1u;
-            if (BufferLimb != ReferenceLimb)
+            if (BufferLimb == ReferenceLimb)
+                continue;
+
+            if (BufferLimb < ReferenceLimb)
             {
-                if (BufferLimb < ReferenceLimb)
-                {
-                    Relation = -1;
-                }
-                else
-                {
-                    Relation = 1;
-                }
-                break;
+                Relation = -1;
             }
+            else
+            {
+                Relation = 1;
+            }
+            break;
         }
         if (Relation < 0)
         {
@@ -1204,18 +1204,18 @@ long __stdcall BinaryGcdLimbs(unsigned int* Left, unsigned int* Context, unsigne
                     unsigned int CurrentLimb = Window[Probe - 1u];
                     unsigned int OtherLimb = OtherWindow[Probe - 1u];
                     Probe = Probe - 1u;
-                    if (CurrentLimb != OtherLimb)
+                    if (CurrentLimb == OtherLimb)
+                        continue;
+
+                    if (CurrentLimb < OtherLimb)
                     {
-                        if (CurrentLimb < OtherLimb)
-                        {
-                            Relation = -1;
-                        }
-                        else
-                        {
-                            Relation = 1;
-                        }
-                        break;
+                        Relation = -1;
                     }
+                    else
+                    {
+                        Relation = 1;
+                    }
+                    break;
                 }
                 if (Relation < 0)
                 {

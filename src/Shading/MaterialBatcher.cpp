@@ -206,21 +206,21 @@ void FMaterialBatcher::BuildBatchDispatch(FBatchBin* Bin, FBatchDispatch* Dispat
         Material->GetRenderFlags(&MaterialFlags);
         IBatchedMaterial* Batched = nullptr;
         if (Material->QueryInterface(Iids::BatchedMaterial,
-                                     (void**)&Batched) >= 0)
+                                     (void**)&Batched) < 0)
+            continue;
+
+        for (std::list<FBatchQueuedRecord>::iterator Item = Group->second.begin();
+             Item != Group->second.end(); ++Item)
         {
-            for (std::list<FBatchQueuedRecord>::iterator Item = Group->second.begin();
-                 Item != Group->second.end(); ++Item)
-            {
-                Dispatch->MaterialFlags = MaterialFlags;
-                Dispatch->Record = &Item->Retail;
-                Dispatch->Batched = Batched;
-                Dispatch->Material = Material;
-                Dispatch->Key = ComputeBatchDepth(Item->Retail);
-                ++Dispatch;
-            }
-            if (Batched != nullptr)
-                Batched->Release();
+            Dispatch->MaterialFlags = MaterialFlags;
+            Dispatch->Record = &Item->Retail;
+            Dispatch->Batched = Batched;
+            Dispatch->Material = Material;
+            Dispatch->Key = ComputeBatchDepth(Item->Retail);
+            ++Dispatch;
         }
+        if (Batched != nullptr)
+            Batched->Release();
     }
 }
 

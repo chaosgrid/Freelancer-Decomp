@@ -999,108 +999,108 @@ namespace
         const unsigned long QuadVertsBits = (unsigned long)InstanceCount * 4;
         const int QuadVerts = (int)QuadVertsBits;
         const unsigned long LockCount = QuadVertsBits + (unsigned long)(QuadVerts / 4) * 2;
-        if (QuadVerts != 0)
+        if (QuadVerts == 0)
+            return GR_OK;
+
+        FVertexMemoryLock LockOut = {{nullptr, kShadowFvf, 0}, nullptr};
+        if (Interfaces.Manager->LockVertexMemory(kShadowFvf, LockCount, &LockOut) == GR_OK)
         {
-            FVertexMemoryLock LockOut = {{nullptr, kShadowFvf, 0}, nullptr};
-            if (Interfaces.Manager->LockVertexMemory(kShadowFvf, LockCount, &LockOut) == GR_OK)
+            FShadowVertWriter Writer;
+            ShadowWriterReset(&Writer, (char*)LockOut.Vertices, (int)LockCount, LockOut.Listing.Fvf);
+            const FShadowInstance* Instances = static_cast<const FShadowInstance*>(B);
+            for (int Index = 0; Index < InstanceCount; ++Index)
             {
-                FShadowVertWriter Writer;
-                ShadowWriterReset(&Writer, (char*)LockOut.Vertices, (int)LockCount, LockOut.Listing.Fvf);
-                const FShadowInstance* Instances = static_cast<const FShadowInstance*>(B);
-                for (int Index = 0; Index < InstanceCount; ++Index)
+                IEngine* Engine = Appearance->Engine_;
+                const Transform* Transform = Engine->GetInstanceTransform(Instances[Index].Id);
+                float PosX = Transform->Translation.x;
+                float PosY = Transform->Translation.y;
+                float PosZ = Transform->Translation.z;
+                ArchetypeIndex Archetype = Engine->GetInstanceArchetype(Instances[Index].Id);
+                Engine->ReleaseHandle(Archetype);
+                float Extents[6];
+                bool bUsedFallback = true;
+                if (bUseBounds != 0 && Archetype != InvalidArchetypeIndex)
+                    bUsedFallback = Appearance->Renderer_->GetBounds(Archetype, 1.0f, Extents) < 0;
+                if (bUsedFallback)
                 {
-                    IEngine* Engine = Appearance->Engine_;
-                    const Transform* Transform = Engine->GetInstanceTransform(Instances[Index].Id);
-                    float PosX = Transform->Translation.x;
-                    float PosY = Transform->Translation.y;
-                    float PosZ = Transform->Translation.z;
-                    ArchetypeIndex Archetype = Engine->GetInstanceArchetype(Instances[Index].Id);
-                    Engine->ReleaseHandle(Archetype);
-                    float Extents[6];
-                    bool bUsedFallback = true;
-                    if (bUseBounds != 0 && Archetype != InvalidArchetypeIndex)
-                        bUsedFallback = Appearance->Renderer_->GetBounds(Archetype, 1.0f, Extents) < 0;
-                    if (bUsedFallback)
-                    {
-                        Extents[0] = kShadowExtentX;
-                        Extents[1] = -kShadowExtentX;
-                        Extents[2] = 0.0f;
-                        Extents[3] = kShadowExtentAdd;
-                        Extents[4] = kShadowExtentZ;
-                        Extents[5] = -kShadowExtentZ;
-                        const float OffsetX = (float)((double)kShadowZBias * Transform->Rotation.E[0][2]);
-                        const float OffsetY = (float)((double)kShadowZBias * Transform->Rotation.E[1][2]);
-                        const float OffsetZ = (float)((double)kShadowZBias * Transform->Rotation.E[2][2]);
-                        PosX = (float)((double)OffsetX + PosX);
-                        PosY = (float)((double)OffsetY + PosY);
-                        PosZ = (float)((double)OffsetZ + PosZ);
-                    }
-                    float Radius = Instances[Index].Radius;
-                    if (bAddExtent != 0)
-                        Radius = (float)((double)Radius + Extents[3]);
-                    double Fade = (double)PosY - Radius;
-                    // Unordered is kept; only negative becomes zero.
-                    if (Fade < 0.0)
-                        Fade = 0.0;
-                    if (G_ShadowFadeForce != 0)
-                        Fade = kShadowFadeForce;
-                    // Skips only ordered-greater values.
-                    if (Fade > kShadowFadeRange)
-                        continue;
-                    Fade /= kShadowFadeRange;
-                    if (bScaleQuad != 0)
-                        G_ShadowQuadScale = (float)((Fade * Fade) * kShadowFadeQuad + kShadowScaleBias);
-                    double Alpha = kShadowAlphaConst;
-                    if (bFadeAlpha != 0)
-                    {
-                        Alpha = (double)kShadowAlphaSub - Fade;
-                        // Negative skips; <= 1 and unordered are kept.
-                        if (Alpha < 0.0)
-                            continue;
-                        if (Alpha > 1.0)
-                            Alpha = 1.0;
-                    }
-                    // Skips <= 0 and unordered.
-                    if (!(Alpha > 0.0))
-                        continue;
-                    const int ColorByte = (int)((Alpha * Alpha) * kShadowColorScale);
-                    Writer.ColorValue = ((unsigned long)ColorByte << 24) | 0x00FFFFFF;
-                    const double Angle = std::atan2((double)Transform->Rotation.E[0][2], (double)Transform->Rotation.E[2][2]);
-                    const double SinA = std::sin(Angle) * G_ShadowQuadScale;
-                    const double CosA = std::cos(Angle) * G_ShadowQuadScale;
-                    const double WidthX = (double)Extents[0] - Extents[1];
-                    const float WidthZ = (float)((double)Extents[4] - Extents[5]);
-                    const float CenterX = (float)((0.5 * WidthX + Extents[1]) + PosX);
-                    const float CenterZ = (float)(((double)WidthZ * 0.5 + Extents[5]) + PosZ);
-                    const float Hx = (float)(WidthX * CosA);
-                    const float Hy = (float)(WidthX * SinA);
-                    const float Zx = (float)((double)WidthZ * CosA);
-                    const float Zy = (float)((double)WidthZ * SinA);
-                    const float Left = (float)((double)CenterX - Hx);
-                    Writer.U = 0.0f;
-                    Writer.V = 0.0f;
-                    ShadowWriterEmit(&Writer, (float)((double)Left + Zy), Radius,
-                        (float)(((double)Zx + Hy) + CenterZ));
-                    Writer.U = 0.0f;
-                    Writer.V = 1.0f;
-                    ShadowWriterEmit(&Writer, (float)((double)Left - Zy), Radius,
-                        (float)(((double)Hy + CenterZ) - Zx));
-                    const double Back = (double)CenterZ - Hy;
-                    const float BackStored = (float)Back;
-                    Writer.U = 1.0f;
-                    Writer.V = 1.0f;
-                    ShadowWriterEmit(&Writer, (float)(((double)Hx + CenterX) - Zy), Radius,
-                        (float)(Back - Zx));
-                    Writer.U = 1.0f;
-                    Writer.V = 0.0f;
-                    ShadowWriterEmit(&Writer, (float)(((double)Zy + Hx) + CenterX), Radius,
-                        (float)((double)BackStored + Zx));
+                    Extents[0] = kShadowExtentX;
+                    Extents[1] = -kShadowExtentX;
+                    Extents[2] = 0.0f;
+                    Extents[3] = kShadowExtentAdd;
+                    Extents[4] = kShadowExtentZ;
+                    Extents[5] = -kShadowExtentZ;
+                    const float OffsetX = (float)((double)kShadowZBias * Transform->Rotation.E[0][2]);
+                    const float OffsetY = (float)((double)kShadowZBias * Transform->Rotation.E[1][2]);
+                    const float OffsetZ = (float)((double)kShadowZBias * Transform->Rotation.E[2][2]);
+                    PosX = (float)((double)OffsetX + PosX);
+                    PosY = (float)((double)OffsetY + PosY);
+                    PosZ = (float)((double)OffsetZ + PosZ);
                 }
-                Interfaces.Manager->UnlockVertexMemory(&LockOut);
-                if (Writer.Written != 0)
-                    PipelineDrawPrimitiveVb(Interfaces.Pipeline, D3DPT_TRIANGLELIST, LockOut.Listing.VertexBuffer, LockOut.Listing.BaseVertex,
-                        (unsigned long)Writer.Written, nullptr);
+                float Radius = Instances[Index].Radius;
+                if (bAddExtent != 0)
+                    Radius = (float)((double)Radius + Extents[3]);
+                double Fade = (double)PosY - Radius;
+                // Unordered is kept; only negative becomes zero.
+                if (Fade < 0.0)
+                    Fade = 0.0;
+                if (G_ShadowFadeForce != 0)
+                    Fade = kShadowFadeForce;
+                // Skips only ordered-greater values.
+                if (Fade > kShadowFadeRange)
+                    continue;
+                Fade /= kShadowFadeRange;
+                if (bScaleQuad != 0)
+                    G_ShadowQuadScale = (float)((Fade * Fade) * kShadowFadeQuad + kShadowScaleBias);
+                double Alpha = kShadowAlphaConst;
+                if (bFadeAlpha != 0)
+                {
+                    Alpha = (double)kShadowAlphaSub - Fade;
+                    // Negative skips; <= 1 and unordered are kept.
+                    if (Alpha < 0.0)
+                        continue;
+                    if (Alpha > 1.0)
+                        Alpha = 1.0;
+                }
+                // Skips <= 0 and unordered.
+                if (!(Alpha > 0.0))
+                    continue;
+                const int ColorByte = (int)((Alpha * Alpha) * kShadowColorScale);
+                Writer.ColorValue = ((unsigned long)ColorByte << 24) | 0x00FFFFFF;
+                const double Angle = std::atan2((double)Transform->Rotation.E[0][2], (double)Transform->Rotation.E[2][2]);
+                const double SinA = std::sin(Angle) * G_ShadowQuadScale;
+                const double CosA = std::cos(Angle) * G_ShadowQuadScale;
+                const double WidthX = (double)Extents[0] - Extents[1];
+                const float WidthZ = (float)((double)Extents[4] - Extents[5]);
+                const float CenterX = (float)((0.5 * WidthX + Extents[1]) + PosX);
+                const float CenterZ = (float)(((double)WidthZ * 0.5 + Extents[5]) + PosZ);
+                const float Hx = (float)(WidthX * CosA);
+                const float Hy = (float)(WidthX * SinA);
+                const float Zx = (float)((double)WidthZ * CosA);
+                const float Zy = (float)((double)WidthZ * SinA);
+                const float Left = (float)((double)CenterX - Hx);
+                Writer.U = 0.0f;
+                Writer.V = 0.0f;
+                ShadowWriterEmit(&Writer, (float)((double)Left + Zy), Radius,
+                    (float)(((double)Zx + Hy) + CenterZ));
+                Writer.U = 0.0f;
+                Writer.V = 1.0f;
+                ShadowWriterEmit(&Writer, (float)((double)Left - Zy), Radius,
+                    (float)(((double)Hy + CenterZ) - Zx));
+                const double Back = (double)CenterZ - Hy;
+                const float BackStored = (float)Back;
+                Writer.U = 1.0f;
+                Writer.V = 1.0f;
+                ShadowWriterEmit(&Writer, (float)(((double)Hx + CenterX) - Zy), Radius,
+                    (float)(Back - Zx));
+                Writer.U = 1.0f;
+                Writer.V = 0.0f;
+                ShadowWriterEmit(&Writer, (float)(((double)Zy + Hx) + CenterX), Radius,
+                    (float)((double)BackStored + Zx));
             }
+            Interfaces.Manager->UnlockVertexMemory(&LockOut);
+            if (Writer.Written != 0)
+                PipelineDrawPrimitiveVb(Interfaces.Pipeline, D3DPT_TRIANGLELIST, LockOut.Listing.VertexBuffer, LockOut.Listing.BaseVertex,
+                    (unsigned long)Writer.Written, nullptr);
         }
         return GR_OK;
     }
@@ -1231,13 +1231,13 @@ GENRESULT FlmCreateAppearanceInstance(FAggDesc18* Desc, void** Instance)
         return GR_OUT_OF_MEMORY;
     }
     const GENRESULT Result = Appearance->FinishCreate(Desc, Instance);
-    if (Result < 0)
-    {
-        // LAB_066fd92a: clear published inner before base destruction callbacks.
-        if (Desc->InnerOutAtC != nullptr)
-            *Desc->InnerOutAtC = nullptr;
-        delete Appearance;
-        *Instance = nullptr;
-    }
+    if (Result >= 0)
+        return Result;
+
+    // LAB_066fd92a: clear published inner before base destruction callbacks.
+    if (Desc->InnerOutAtC != nullptr)
+        *Desc->InnerOutAtC = nullptr;
+    delete Appearance;
+    *Instance = nullptr;
     return Result;
 }

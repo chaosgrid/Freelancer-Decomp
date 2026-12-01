@@ -491,15 +491,14 @@ namespace
                             Starts[Opcode - kRegexOpen] = Saved;
                         return true;
                     }
-                    if (Opcode >= kRegexClose + 1 && Opcode <= kRegexClose + 9)
-                    {
-                        if (!Match(Next))
-                            return false;
-                        if (Ends[Opcode - kRegexClose] == nullptr)
-                            Ends[Opcode - kRegexClose] = Saved;
-                        return true;
-                    }
-                    return false;
+                    if (Opcode < kRegexClose + 1 || Opcode > kRegexClose + 9)
+                        return false;
+
+                    if (!Match(Next))
+                        return false;
+                    if (Ends[Opcode - kRegexClose] == nullptr)
+                        Ends[Opcode - kRegexClose] = Saved;
+                    return true;
                 }
                 Node = Next;
             }

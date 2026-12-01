@@ -466,18 +466,18 @@ GENRESULT DACOM_API FChannelArchetypeObject::CollectAt(float Time, float* OutKey
     GENRESULT Result = GR_OK;
     for (unsigned long Index = 0; Index < FrameCount; ++Index)
     {
-        if (FrameTime(Index) == (double)Time)
+        if (FrameTime(Index) != (double)Time)
+            continue;
+
+        if (*Count < Capacity)
         {
-            if (*Count < Capacity)
-            {
-                OutKeys[*Count * 2] = Time;
-                const unsigned long Key = RelocatedKey(Index);
-                std::memcpy(OutKeys + *Count * 2 + 1, &Key, sizeof(Key));
-            }
-            else
-                Result = GR_GENERIC;
-            *Count += 1;
+            OutKeys[*Count * 2] = Time;
+            const unsigned long Key = RelocatedKey(Index);
+            std::memcpy(OutKeys + *Count * 2 + 1, &Key, sizeof(Key));
         }
+        else
+            Result = GR_GENERIC;
+        *Count += 1;
     }
     return Result;
 }
@@ -655,12 +655,11 @@ unsigned long DACOM_API FChannelArchetypeObject::Release()
 {
     if (RefCount != 0)
         RefCount -= 1;
-    if (RefCount == 0)
-    {
-        RefCount = 1;
-        Teardown();
-        std::free(this);
-        return 0;
-    }
-    return RefCount;
+    if (RefCount != 0)
+        return RefCount;
+
+    RefCount = 1;
+    Teardown();
+    std::free(this);
+    return 0;
 }

@@ -454,36 +454,36 @@ void* DACOM_API FMaterialAnimation::LoadAnimationGroup(IFileSystem* FileSystem)
         do
         {
             const char* ChildName = FindData.cFileName;
-            if ((FindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && ChildName[0] != '.')
+            if ((FindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || ChildName[0] == '.')
+                continue;
+
+            const unsigned long Crc = DACOM_CRC::GetCRC32(ChildName);
+            FImaData* Data = new FImaData();
+            Data->NameCrc = Crc;
+            FFileSystemDesc Desc;
+            InitializeMaFileDesc(&Desc, ChildName);
+            Desc.FindHandle = (unsigned long)Find;
+            IFileSystem* ChildFs = nullptr;
+            const GENRESULT Result = Fs->CreateInstance(
+                reinterpret_cast<AGGDESC*>(&Desc), (void**)&ChildFs);
+            if (Result >= 0)
             {
-                const unsigned long Crc = DACOM_CRC::GetCRC32(ChildName);
-                FImaData* Data = new FImaData();
-                Data->NameCrc = Crc;
-                FFileSystemDesc Desc;
-                InitializeMaFileDesc(&Desc, ChildName);
-                Desc.FindHandle = (unsigned long)Find;
-                IFileSystem* ChildFs = nullptr;
-                const GENRESULT Result = Fs->CreateInstance(
-                    reinterpret_cast<AGGDESC*>(&Desc), (void**)&ChildFs);
-                if (Result >= 0)
-                {
-                    // ParseMaKeys always succeeds in retail, including missing key files.
-                    ParseMaKeys(ChildFs, Data->KeyBlock());
-                    if (Group == nullptr)
-                        Group = new FMatAnimLoadGroup();
-                    StoreData(Data->NameCrc, Data);
-                    FMatAnimLoadEntry Entry;
-                    Entry.Crc = Data->NameCrc;
-                    Entry.Data = Data;
-                    Data->AddRef(); // Temporary smart-pointer source (06ec7010).
-                    Group->Entries.push_back(Entry);
-                    Data->AddRef(); // Copied group payload (FUN_06ec7460).
-                    Data->Release(); // Temporary source (06ec7035).
-                }
-                Data->Release();
-                if (ChildFs != nullptr)
-                    ChildFs->Release();
+                // ParseMaKeys always succeeds in retail, including missing key files.
+                ParseMaKeys(ChildFs, Data->KeyBlock());
+                if (Group == nullptr)
+                    Group = new FMatAnimLoadGroup();
+                StoreData(Data->NameCrc, Data);
+                FMatAnimLoadEntry Entry;
+                Entry.Crc = Data->NameCrc;
+                Entry.Data = Data;
+                Data->AddRef(); // Temporary smart-pointer source (06ec7010).
+                Group->Entries.push_back(Entry);
+                Data->AddRef(); // Copied group payload (FUN_06ec7460).
+                Data->Release(); // Temporary source (06ec7035).
             }
+            Data->Release();
+            if (ChildFs != nullptr)
+                ChildFs->Release();
         } while (FileSystemFindNext(FileSystem, Find, &FindData) != 0);
     }
     // Retail calls OpenNode("..") after enumeration; there is no FindClose call.

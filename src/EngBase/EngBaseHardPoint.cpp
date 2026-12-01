@@ -6,6 +6,7 @@
 #include "x86math.h"
 #include "EngBase.h"
 #include "readfile.h"
+#include "text_or_empty.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -194,7 +195,7 @@ static char* DuplicateLoweredName(char const* Name)
 // FUN_06626310 (create_archetype, 0662604b) / FUN_066265e0 behind DAT_0662ace4 (add_hardpoint).
 FHardpointRecord::FHardpointRecord(unsigned long InCrc, char const* InName)
     : Crc(InCrc)
-    , Name(DuplicateLoweredName(InName != nullptr ? InName : ""))
+    , Name(DuplicateLoweredName(TextOrEmpty(InName)))
 {
     std::memset(&Data, 0, sizeof(Data));
 }

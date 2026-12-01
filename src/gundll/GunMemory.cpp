@@ -224,17 +224,17 @@ void* CGunPool::Alloc()
         LeaveCriticalSection(&Lock);
     }
     InterlockedIncrement(&Outstanding);
-    if (bUseGuards != FALSE)
-    {
-        unsigned long* const EndTag =
-            reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(Element) + EndTagOffset);
-        if (Element[-1] != GunPoolTagFree)
-            return nullptr;
-        if (*EndTag != GunPoolTagEnd)
-            return nullptr;
-        Element[-1] = GunPoolTagUsed;
-        *EndTag = GunPoolTagEnd;
-    }
+    if (bUseGuards == FALSE)
+        return Element;
+
+    unsigned long* const EndTag =
+        reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(Element) + EndTagOffset);
+    if (Element[-1] != GunPoolTagFree)
+        return nullptr;
+    if (*EndTag != GunPoolTagEnd)
+        return nullptr;
+    Element[-1] = GunPoolTagUsed;
+    *EndTag = GunPoolTagEnd;
     return Element;
 }
 

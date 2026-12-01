@@ -910,16 +910,16 @@ bool FMgsdbDatabase::ReadVendorDevice()
     do
     {
         SkipLine();
-        if (!Match("vendor"))
+        if (Match("vendor"))
+            continue;
+
+        SkipWhite();
+        if (*Cursor_ > '/' && *Cursor_ < ':')
+            break;
+        if (*Cursor_ != '\r' && !(Cursor_[0] == '/' && Cursor_[1] == '/') &&
+            !ReadBlock(Records_))
         {
-            SkipWhite();
-            if (*Cursor_ > '/' && *Cursor_ < ':')
-                break;
-            if (*Cursor_ != '\r' && !(Cursor_[0] == '/' && Cursor_[1] == '/') &&
-                !ReadBlock(Records_))
-            {
-                return false;
-            }
+            return false;
         }
     } while (Cursor_ < End_);
 
@@ -1025,18 +1025,18 @@ bool FMgsdbDatabase::ReadBlock(FMgsdbRecordSet* Target)
             Detail[0] = '0';
             char MaxText[0x10];
             sprintf(MaxText, "%d", (int)Max);
-            if (Records_->Find("OverallGraphicDetail", Detail, 0x10) &&
-                (unsigned long)MsvcrtAtoi(Detail) > Max)
+            if (!Records_->Find("OverallGraphicDetail", Detail, 0x10) ||
+                (unsigned long)MsvcrtAtoi(Detail) <= Max)
+                continue;
+
+            std::map<std::string, FMgsdbRecordSet*>::iterator It =
+                DetailSets_.find(std::string(MaxText));
+            if (It == DetailSets_.end())
             {
-                std::map<std::string, FMgsdbRecordSet*>::iterator It =
-                    DetailSets_.find(std::string(MaxText));
-                if (It == DetailSets_.end())
-                {
-                    SetError("Unrecognized graphic detail");
-                    return false;
-                }
-                MgsdbReplay(Records_, It->second);
+                SetError("Unrecognized graphic detail");
+                return false;
             }
+            MgsdbReplay(Records_, It->second);
             continue;
         }
         if (Match("if"))

@@ -737,17 +737,17 @@ namespace
             Stream->LockBytes2 = 0;
         }
         UnlockAdvance(Stream, Stream->LockBytes1, Stream->LockBytes2);
-        if (bOk != 0)
+        if (bOk == 0)
+            return;
+
+        if (Stream->AcmHeader.cbSrcLengthUsed != 0)
         {
-            if (Stream->AcmHeader.cbSrcLengthUsed != 0)
-            {
-                AdvanceSourceOrDrain(Stream, Stream->AcmHeader.cbSrcLengthUsed);
-                Stream->AcmHeader.cbSrcLength = 0;
-                Stream->AcmHeader.cbSrcLengthUsed = 0;
-            }
-            Stream->AcmHeader.cbDstLength = 0;
-            Stream->AcmHeader.cbDstLengthUsed = 0;
+            AdvanceSourceOrDrain(Stream, Stream->AcmHeader.cbSrcLengthUsed);
+            Stream->AcmHeader.cbSrcLength = 0;
+            Stream->AcmHeader.cbSrcLengthUsed = 0;
         }
+        Stream->AcmHeader.cbDstLength = 0;
+        Stream->AcmHeader.cbDstLengthUsed = 0;
     }
 
     // retail FUN_06ef27a0
@@ -934,16 +934,15 @@ unsigned long DACOM_API FStreamerInner::Release()
     if (RefCount > 0)
         --RefCount;
     const unsigned long Remaining = RefCount;
-    if (Remaining == 0)
-    {
-        // LAB_06ef3dd0. The dtor FUN_06ef2b50's ShutdownDevice clears DAT_06f010a4; this does not.
-        RefCount = 1;
-        FSoundStreamer* Owner = Self;
-        if (Owner != nullptr)
-            delete Owner;
-        return 0;
-    }
-    return Remaining;
+    if (Remaining != 0)
+        return Remaining;
+
+    // LAB_06ef3dd0. The dtor FUN_06ef2b50's ShutdownDevice clears DAT_06f010a4; this does not.
+    RefCount = 1;
+    FSoundStreamer* Owner = Self;
+    if (Owner != nullptr)
+        delete Owner;
+    return 0;
 }
 
 FSoundStreamerFactory::FSoundStreamerFactory() : RefCount(1), Name(kComponentName) {}
@@ -1159,18 +1158,18 @@ int DACOM_API FSoundStreamer::InitializeDevice(FStreamerInitDesc* Desc)
     {
         Sleep(10);
         --Wait;
-        if (Wait == 0)
+        if (Wait != 0)
+            continue;
+
+        FdumpStreamer(kFdumpError, 0x20F, "SoundStreamer - failed to Activate thread."); // 06efe2a4
+        // The handle is closed but +0x60 keeps the stale value.
+        CloseHandle(WorkerThread);
+        if (DirectSound != nullptr)
         {
-            FdumpStreamer(kFdumpError, 0x20F, "SoundStreamer - failed to Activate thread."); // 06efe2a4
-            // The handle is closed but +0x60 keeps the stale value.
-            CloseHandle(WorkerThread);
-            if (DirectSound != nullptr)
-            {
-                DirectSound->Release();
-                DirectSound = nullptr;
-            }
-            return 0;
+            DirectSound->Release();
+            DirectSound = nullptr;
         }
+        return 0;
     }
     return 1;
 }
@@ -1581,7 +1580,7 @@ bool FSoundStreamer::LoadWav(FStreamingSound* Stream, const char* Path, IDACompo
     const HRESULT CreateHr = DirectSound->CreateSoundBuffer(&Desc, &Stream->Buffer, nullptr);
     if (CreateHr < 0)
     {
-        const char* Name = Stream->Path != nullptr ? Stream->Path : "";
+        const char* Name = TextOrEmpty(Stream->Path);
         Fdump(kFdumpError, 0x208,
               FormatStreamerMessage(Msg, "StreamingSound: '%s': createsoundbuffer failed, error=#%08X",
                                     Name, static_cast<unsigned int>(CreateHr)));

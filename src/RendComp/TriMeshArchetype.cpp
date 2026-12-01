@@ -1394,14 +1394,14 @@ int DACOM_API FTriMeshArch::RemoveFaceGroupChannels(unsigned long Flags)
             Group->EdgeCount = 0;
         Result = 0;
     }
-    if ((Flags & kMeshChannelEdgeAngles) != 0)
-    {
-        delete[] (const unsigned char*)Group->EdgeAngles;
-        Group->EdgeAngles = nullptr;
-        if (Group->EdgeIndices == nullptr)
-            Group->EdgeCount = 0;
-        Result = 0;
-    }
+    if ((Flags & kMeshChannelEdgeAngles) == 0)
+        return Result;
+
+    delete[] (const unsigned char*)Group->EdgeAngles;
+    Group->EdgeAngles = nullptr;
+    if (Group->EdgeIndices == nullptr)
+        Group->EdgeCount = 0;
+    Result = 0;
     return Result;
 }
 
@@ -2613,13 +2613,13 @@ int FTriMeshArch::SplitByPlane(const float* Plane, float PlaneD, unsigned char S
             delete Back;
         }
         delete[] (const unsigned char*)Classes;
-        if (bStrip != 0)
-        {
-            delete[] (const unsigned char*)Source->Indices;
-            Source->Indices = StripIndices;
-            Source->IndexCount = StripCount;
-            Source->Type = D3DPT_TRIANGLESTRIP;
-        }
+        if (bStrip == 0)
+            continue;
+
+        delete[] (const unsigned char*)Source->Indices;
+        Source->Indices = StripIndices;
+        Source->IndexCount = StripCount;
+        Source->Type = D3DPT_TRIANGLESTRIP;
     }
 
     FTriMeshArch* FrontArch = *OutFront;

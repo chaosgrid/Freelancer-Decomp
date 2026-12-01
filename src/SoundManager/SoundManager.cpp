@@ -225,17 +225,17 @@ namespace
     // FUN_06ee74d0: smart-pointer assignment.
     IDAComponent* AssignComPtr(IDAComponent** Dest, IDAComponent* Src)
     {
-        if (*Dest != Src)
+        if (*Dest == Src)
+            return *Dest;
+
+        if (*Dest != nullptr)
         {
-            if (*Dest != nullptr)
-            {
-                (*Dest)->Release();
-                *Dest = nullptr;
-            }
-            *Dest = Src;
-            if (Src != nullptr)
-                Src->AddRef();
+            (*Dest)->Release();
+            *Dest = nullptr;
         }
+        *Dest = Src;
+        if (Src != nullptr)
+            Src->AddRef();
         return *Dest;
     }
 
@@ -987,20 +987,19 @@ unsigned long DACOM_API FSoundInner::Release()
     if (RefCount > 0)
         --RefCount;
     const unsigned long Remaining = RefCount;
-    if (Remaining == 0)
+    if (Remaining != 0)
+        return Remaining;
+
+    // LAB_06ee8520. The dtor FUN_06ee1de0 itself calls ShutdownDevice.
+    RefCount = 1;
+    FSoundManager* Owner = Self;
+    if (Owner != nullptr)
     {
-        // LAB_06ee8520. The dtor FUN_06ee1de0 itself calls ShutdownDevice.
-        RefCount = 1;
-        FSoundManager* Owner = Self;
-        if (Owner != nullptr)
-        {
-            // The object came from calloc.
-            Owner->~FSoundManager();
-            free(Owner);
-        }
-        return 0;
+        // The object came from calloc.
+        Owner->~FSoundManager();
+        free(Owner);
     }
-    return Remaining;
+    return 0;
 }
 
 FSoundManagerFactory::FSoundManagerFactory() : FDacomComponentFactory(kComponentName) {}
@@ -1535,17 +1534,17 @@ GENRESULT DACOM_API FSoundManager::EaxGetInstance(void* Id, GUID* Set, unsigned 
         {
             IDirectSoundBuffer* Buffer = Node->Buffer;
             IKsPropertySet* PropertySet = nullptr;
-            if (Buffer->QueryInterface(kIidKsPropertySet, reinterpret_cast<void**>(&PropertySet)) == 0)
+            if (Buffer->QueryInterface(kIidKsPropertySet, reinterpret_cast<void**>(&PropertySet)) != 0)
+                return Result;
+
+            ULONG Support = 0;
+            PropertySet->QuerySupport(*Set, Prop, &Support);
+            if ((Support & kKsPropertySupportGet) != 0)
             {
-                ULONG Support = 0;
-                PropertySet->QuerySupport(*Set, Prop, &Support);
-                if ((Support & kKsPropertySupportGet) != 0)
-                {
-                    PropertySet->Get(*Set, Prop, nullptr, 0, Buf, Cb, Pcb);
-                    Result = GR_OK;
-                }
-                PropertySet->Release();
+                PropertySet->Get(*Set, Prop, nullptr, 0, Buf, Cb, Pcb);
+                Result = GR_OK;
             }
+            PropertySet->Release();
             return Result;
         }
         Node = Node->Next;
@@ -1565,17 +1564,17 @@ GENRESULT DACOM_API FSoundManager::EaxSetInstance(void* Id, GUID* Set, unsigned 
         {
             IDirectSoundBuffer* Buffer = Node->Buffer;
             IKsPropertySet* PropertySet = nullptr;
-            if (Buffer->QueryInterface(kIidKsPropertySet, reinterpret_cast<void**>(&PropertySet)) == 0)
+            if (Buffer->QueryInterface(kIidKsPropertySet, reinterpret_cast<void**>(&PropertySet)) != 0)
+                return Result;
+
+            ULONG Support = 0;
+            PropertySet->QuerySupport(*Set, Prop, &Support);
+            if ((Support & kKsPropertySupportSet) != 0)
             {
-                ULONG Support = 0;
-                PropertySet->QuerySupport(*Set, Prop, &Support);
-                if ((Support & kKsPropertySupportSet) != 0)
-                {
-                    PropertySet->Set(*Set, Prop, nullptr, 0, Data, Cb);
-                    Result = GR_OK;
-                }
-                PropertySet->Release();
+                PropertySet->Set(*Set, Prop, nullptr, 0, Data, Cb);
+                Result = GR_OK;
             }
+            PropertySet->Release();
             return Result;
         }
         Node = Node->Next;
@@ -2309,28 +2308,28 @@ FSoundInstanceNode* FSoundManager::CreateInstanceFromKey(ISoundSource* PlayKey)
 
     Archetype->Release();
 
-    if (PlayKey->Is3d() != 0)
-    {
-        Node->Position = Position;
-        Node->MinDistance = 10.0f;
-        Node->MaxDistance = 500.0f;
-        PlayKey->GetPosition(&Node->Position);
-        PlayKey->GetMaxDistance(&Node->MaxDistance);
-        PlayKey->GetMinDistance(&Node->MinDistance);
-        Node->Position.z = Node->Position.z * static_cast<float>(CoordScale);
-        Node->MaxDistSq = Node->MaxDistance * Node->MaxDistance;
-        Node->MinDistSq = Node->MinDistance * Node->MinDistance;
-        // Each difference is rounded to float (Z, Y, X); DistSq stays on the FPU and is
-        // rounded once.
-        const float DiffZ = static_cast<float>(static_cast<double>(Node->Position.z) - Position.z);
-        const float DiffY = static_cast<float>(static_cast<double>(Node->Position.y) - Position.y);
-        const float DiffX = static_cast<float>(static_cast<double>(Node->Position.x) - Position.x);
-        StoreVec3(&Node->Direction, DiffX, DiffY, DiffZ);
-        const double DirX = Node->Direction.x;
-        const double DirY = Node->Direction.y;
-        const double DirZ = Node->Direction.z;
-        Node->DistSq = static_cast<float>((DirX * DirX + DirY * DirY) + DirZ * DirZ);
-    }
+    if (PlayKey->Is3d() == 0)
+        return Node;
+
+    Node->Position = Position;
+    Node->MinDistance = 10.0f;
+    Node->MaxDistance = 500.0f;
+    PlayKey->GetPosition(&Node->Position);
+    PlayKey->GetMaxDistance(&Node->MaxDistance);
+    PlayKey->GetMinDistance(&Node->MinDistance);
+    Node->Position.z = Node->Position.z * static_cast<float>(CoordScale);
+    Node->MaxDistSq = Node->MaxDistance * Node->MaxDistance;
+    Node->MinDistSq = Node->MinDistance * Node->MinDistance;
+    // Each difference is rounded to float (Z, Y, X); DistSq stays on the FPU and is
+    // rounded once.
+    const float DiffZ = static_cast<float>(static_cast<double>(Node->Position.z) - Position.z);
+    const float DiffY = static_cast<float>(static_cast<double>(Node->Position.y) - Position.y);
+    const float DiffX = static_cast<float>(static_cast<double>(Node->Position.x) - Position.x);
+    StoreVec3(&Node->Direction, DiffX, DiffY, DiffZ);
+    const double DirX = Node->Direction.x;
+    const double DirY = Node->Direction.y;
+    const double DirZ = Node->Direction.z;
+    Node->DistSq = static_cast<float>((DirX * DirX + DirY * DirY) + DirZ * DirZ);
 
     // MixerTick links it into the pending list (FUN_06ee7c00).
     return Node;
@@ -3195,16 +3194,16 @@ GENRESULT FSoundManager::GetDeviceSnapshot(void* Out)
     memcpy(Bytes + 4, &CapsFlags, 4);
     memcpy(Bytes + 8, &MaxChannels, 4);
     memcpy(Bytes + 12, &FreeHw3dBuffers, 4);
-    if (DirectSound != nullptr)
-    {
-        // Only dwSize is set before GetCaps, whose result is ignored.
-        DSCAPS Caps;
-        Caps.dwSize = 0x60;
-        DirectSound->GetCaps(&Caps);
-        memcpy(Bytes + 0x10, &Caps.dwFreeHw3DAllBuffers, 4);
-        memcpy(Bytes + 0x14, &Caps.dwFreeHwMixingAllBuffers, 4);
-        memcpy(Bytes + 0x18, &DeviceGuid, sizeof(GUID));
-    }
+    if (DirectSound == nullptr)
+        return GR_OK;
+
+    // Only dwSize is set before GetCaps, whose result is ignored.
+    DSCAPS Caps;
+    Caps.dwSize = 0x60;
+    DirectSound->GetCaps(&Caps);
+    memcpy(Bytes + 0x10, &Caps.dwFreeHw3DAllBuffers, 4);
+    memcpy(Bytes + 0x14, &Caps.dwFreeHwMixingAllBuffers, 4);
+    memcpy(Bytes + 0x18, &DeviceGuid, sizeof(GUID));
     return GR_OK;
 }
 
@@ -3536,28 +3535,28 @@ GENRESULT DACOM_API FSoundManager::GetInstanceStatus(int Index, void* Out)
 
 BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (Reason != DLL_PROCESS_ATTACH)
+        return TRUE;
+
+    DisableThreadLibraryCalls(Instance);
+    // FUN_06ee71f0: DACOM_Acquire is called once for the null test and again for the
+    // RegisterComponent call. Literals 06eead5c / 06eeace8 / 06eead24.
+    if (DACOM_Acquire() == nullptr)
     {
-        DisableThreadLibraryCalls(Instance);
-        // FUN_06ee71f0: DACOM_Acquire is called once for the null test and again for the
-        // RegisterComponent call. Literals 06eead5c / 06eeace8 / 06eead24.
-        if (DACOM_Acquire() == nullptr)
-        {
-            Fdump(kFdumpWarning, 0x10B4, "SoundManager: DllMain: unable to get DACOM!\n");
-            return TRUE;
-        }
-        FSoundManagerFactory* Factory = new (std::nothrow) FSoundManagerFactory();
-        if (Factory == nullptr)
-        {
-            Fdump(kFdumpWarning, 0x10C0, "SoundManager: DllMain: unable to create component factory!\n");
-            return TRUE;
-        }
-        const GENRESULT Result =
-            DACOM_Acquire()->RegisterComponent(Factory, kComponentName,
-                                               reinterpret_cast<void*>(kRegisterPriority));
-        if (Result != GR_OK)
-            Fdump(kFdumpWarning, 0x10BA, "SoundManager: DllMain: unable to register component!\n");
-        Factory->Release();
+        Fdump(kFdumpWarning, 0x10B4, "SoundManager: DllMain: unable to get DACOM!\n");
+        return TRUE;
     }
+    FSoundManagerFactory* Factory = new (std::nothrow) FSoundManagerFactory();
+    if (Factory == nullptr)
+    {
+        Fdump(kFdumpWarning, 0x10C0, "SoundManager: DllMain: unable to create component factory!\n");
+        return TRUE;
+    }
+    const GENRESULT Result =
+        DACOM_Acquire()->RegisterComponent(Factory, kComponentName,
+                                           reinterpret_cast<void*>(kRegisterPriority));
+    if (Result != GR_OK)
+        Fdump(kFdumpWarning, 0x10BA, "SoundManager: DllMain: unable to register component!\n");
+    Factory->Release();
     return TRUE;
 }

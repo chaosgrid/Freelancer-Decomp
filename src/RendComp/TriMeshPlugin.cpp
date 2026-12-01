@@ -9,6 +9,7 @@
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
 #include "RendComp.h"
+#include "bit_cast.h"
 #include "RenderPlugin.h"
 #include "TriMesh.h"         // the TriMesh archetype (FTriMeshArch)
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -286,16 +287,13 @@ public:
 
         FVertexMemoryLock Lock;
         std::memset(&Lock, 0, sizeof(Lock));
-        if (Desc->Flags != 0 && (DrawFlags & 0x80) == 0)
+        if (Desc->Flags != 0 && (DrawFlags & 0x80) == 0 && !Arch->GetPrebuiltListing(&Lock.Listing.VertexBuffer))
         {
-            if (!Arch->GetPrebuiltListing(&Lock.Listing.VertexBuffer))
+            IVertexBufferManager* Manager = G_VbManager;
+            if (Manager->LockVertexMemory(Desc->SrcFvf, Desc->SrcCount, &Lock) >= 0)
             {
-                IVertexBufferManager* Manager = G_VbManager;
-                if (Manager->LockVertexMemory(Desc->SrcFvf, Desc->SrcCount, &Lock) >= 0)
-                {
-                    Manager->CopyVertexData(Lock.Vertices, Lock.Listing.Fvf, Desc, 0, Desc->SrcCount);
-                    Manager->UnlockVertexMemory(&Lock);
-                }
+                Manager->CopyVertexData(Lock.Vertices, Lock.Listing.Fvf, Desc, 0, Desc->SrcCount);
+                Manager->UnlockVertexMemory(&Lock);
             }
         }
 
@@ -497,16 +495,6 @@ static GENRESULT TriMeshAnimQueryInterface(FTriMeshAnim* Anim, const char* Iid, 
     return Anim->QueryInterface(Iid, Out);
 }
 
-// The IRenderComponent tick argument is a float passed in a dword stack slot.
-static float TickArgAsFloat(void* Arg)
-{
-    const unsigned long Bits =
-        (unsigned long)((uintptr_t)Arg);
-    float Value = 0.0f;
-    std::memcpy(&Value, &Bits, sizeof(Value));
-    return Value;
-}
-
 // FUN_06c25730 (thiscall on the archetype): operator new(0x20). A failed init returns -1
 // without freeing the instance.
 int FTriMeshArch::CreateInstance(InstanceIndex InstId, FTriMeshAnim** Out)
@@ -557,6 +545,7 @@ void FRenderPlugin::DropInstance(void* InstId)
     InstanceMap.erase(reinterpret_cast<long>(InstId));
 }
 
+// The IRenderComponent tick argument Arg is a float passed in a dword stack slot.
 void FRenderPlugin::TickInstance(void* InstId, void* Arg)
 {
     LookupCount += 1;
@@ -564,9 +553,10 @@ void FRenderPlugin::TickInstance(void* InstId, void* Arg)
     if (Anim == nullptr)
         return;
     // FUN_06c21940: the instance's ITriMeshAnim facet (+8), slot 3.
-    Anim->AnimFacet.AdvanceUvAnimation(TickArgAsFloat(Arg));
+    Anim->AnimFacet.AdvanceUvAnimation(BitCast<float>((unsigned long)(uintptr_t)Arg));
 }
 
+// Arg as in TickInstance.
 void FRenderPlugin::TickAllInstances(void* Arg)
 {
     std::map<long, FTriMeshAnim*>::iterator Walk = InstanceMap.begin();
@@ -574,7 +564,7 @@ void FRenderPlugin::TickAllInstances(void* Arg)
     {
         FTriMeshAnim* Anim = Walk->second;
         if (Anim != nullptr)
-            Anim->AnimFacet.AdvanceUvAnimation(TickArgAsFloat(Arg));
+            Anim->AnimFacet.AdvanceUvAnimation(BitCast<float>((unsigned long)(uintptr_t)Arg));
     }
 }
 

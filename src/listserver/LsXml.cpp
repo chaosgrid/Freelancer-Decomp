@@ -103,13 +103,13 @@ namespace
             for (const auto& entity : ENTITIES)
             {
                 const size_t size = strlen(entity.text);
-                if (cursor->m_Length - cursor->m_At >= size && memcmp(cursor->m_Text + cursor->m_At, entity.text, size) == 0)
-                {
-                    *value += entity.character;
-                    cursor->m_At += size;
-                    known = true;
-                    break;
-                }
+                if (cursor->m_Length - cursor->m_At < size || memcmp(cursor->m_Text + cursor->m_At, entity.text, size) != 0)
+                    continue;
+
+                *value += entity.character;
+                cursor->m_At += size;
+                known = true;
+                break;
             }
             if (!known)
             {

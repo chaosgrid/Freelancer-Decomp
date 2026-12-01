@@ -531,30 +531,30 @@ namespace
         Program->RegMust = nullptr;
         Program->RegMLen = 0;
         char* Scan = Program->Program + 1;
-        if (RegNext(Scan)[0] == RegOpEnd)
-        {
-            Scan = RegOperand(Scan);
-            if (Scan[0] == RegOpExactly)
-                Program->RegStart = *RegOperand(Scan);
-            else if (Scan[0] == RegOpBol)
-                ++Program->RegAnch;
+        if (RegNext(Scan)[0] != RegOpEnd)
+            return Program;
 
-            if ((Flags & RegSpStart) != 0)
+        Scan = RegOperand(Scan);
+        if (Scan[0] == RegOpExactly)
+            Program->RegStart = *RegOperand(Scan);
+        else if (Scan[0] == RegOpBol)
+            ++Program->RegAnch;
+
+        if ((Flags & RegSpStart) == 0)
+            return Program;
+
+        char* Longest = nullptr;
+        int Length = 0;
+        for (; Scan != nullptr; Scan = RegNext(Scan))
+        {
+            if (Scan[0] == RegOpExactly && (int)(std::strlen(RegOperand(Scan))) >= Length)
             {
-                char* Longest = nullptr;
-                int Length = 0;
-                for (; Scan != nullptr; Scan = RegNext(Scan))
-                {
-                    if (Scan[0] == RegOpExactly && (int)(std::strlen(RegOperand(Scan))) >= Length)
-                    {
-                        Longest = RegOperand(Scan);
-                        Length = (int)(std::strlen(RegOperand(Scan)));
-                    }
-                }
-                Program->RegMust = Longest;
-                Program->RegMLen = Length;
+                Longest = RegOperand(Scan);
+                Length = (int)(std::strlen(RegOperand(Scan)));
             }
         }
+        Program->RegMust = Longest;
+        Program->RegMLen = Length;
         return Program;
     }
 

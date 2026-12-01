@@ -332,32 +332,32 @@ namespace
             std::atexit(bWire2 ? FlmDestroyWire2Parameters : FlmDestroyWireParameters);
         }
         FFlmMaterialParamDesc& Entry = State.Entry;
-        if (Entry.Type0 == 0)
-        {
-            // Raw PE: 067016bc=Dc, 06702808=Color, 067016d4=empty;
-            // Wire 067026cc / Wire2 06702868 both contain four 1.0f words.
-            const unsigned long White[4] = {0x3f800000ul, 0x3f800000ul, 0x3f800000ul, 0x3f800000ul};
-            Entry.Path = 0;
-            Entry.ShortTag = "Dc";
-            Entry.Name = "Color";
-            Entry.Metadata = "";
-            FlmReleaseTypedValue(&Entry.Type0);
-            Entry.Value0[3] = White[3];
-            Entry.Value0[0] = White[0];
-            const bool bReleaseSecond = Entry.Type1 != kMaterialParamVector4;
-            Entry.Type0 = kMaterialParamVector4;
-            Entry.Value0[2] = White[2];
-            Entry.Value0[1] = White[1];
-            if (bReleaseSecond)
-                FlmReleaseTypedValue(&Entry.Type1);
-            // Wire 067026bc / Wire2 06702858: four zero words.
-            Entry.Value1[3] = 0;
-            Entry.Value1[0] = 0;
-            Entry.Type1 = kMaterialParamVector4;
-            Entry.Value1[2] = 0;
-            Entry.Value1[1] = 0;
-            FlmSetDescriptorSubBlockValue(&Entry.Type2, kMaterialParamVector4, White);
-        }
+        if (Entry.Type0 != 0)
+            return &Entry;
+
+        // Raw PE: 067016bc=Dc, 06702808=Color, 067016d4=empty;
+        // Wire 067026cc / Wire2 06702868 both contain four 1.0f words.
+        const unsigned long White[4] = {0x3f800000ul, 0x3f800000ul, 0x3f800000ul, 0x3f800000ul};
+        Entry.Path = 0;
+        Entry.ShortTag = "Dc";
+        Entry.Name = "Color";
+        Entry.Metadata = "";
+        FlmReleaseTypedValue(&Entry.Type0);
+        Entry.Value0[3] = White[3];
+        Entry.Value0[0] = White[0];
+        const bool bReleaseSecond = Entry.Type1 != kMaterialParamVector4;
+        Entry.Type0 = kMaterialParamVector4;
+        Entry.Value0[2] = White[2];
+        Entry.Value0[1] = White[1];
+        if (bReleaseSecond)
+            FlmReleaseTypedValue(&Entry.Type1);
+        // Wire 067026bc / Wire2 06702858: four zero words.
+        Entry.Value1[3] = 0;
+        Entry.Value1[0] = 0;
+        Entry.Type1 = kMaterialParamVector4;
+        Entry.Value1[2] = 0;
+        Entry.Value1[1] = 0;
+        FlmSetDescriptorSubBlockValue(&Entry.Type2, kMaterialParamVector4, White);
         return &Entry;
     }
 
@@ -554,13 +554,13 @@ namespace
             HeapFree(GetProcessHeap(), 0, (void*)(Slot[1]));
             Slot[1] = 0;
         }
-        if (NewStr != nullptr)
-        {
-            const size_t Len = std::strlen(NewStr) + 1;
-            void* Copy = HeapAlloc(GetProcessHeap(), 0, Len);
-            Slot[1] = (unsigned long)(Copy);
-            std::memcpy(Copy, NewStr, Len);
-        }
+        if (NewStr == nullptr)
+            return;
+
+        const size_t Len = std::strlen(NewStr) + 1;
+        void* Copy = HeapAlloc(GetProcessHeap(), 0, Len);
+        Slot[1] = (unsigned long)(Copy);
+        std::memcpy(Copy, NewStr, Len);
     }
 
     // FUN_066f1b80: owned-interface-pointer swap -- AddRef the new pointer before
@@ -584,24 +584,24 @@ namespace
             *Slot = nullptr;
         }
         const char* Source = (const char*)(Value[1]);
-        if (Source != nullptr)
+        if (Source == nullptr)
+            return;
+
+        const size_t Len = std::strlen(Source) + 1;
+        void* Copy = std::malloc(Len);
+        if (Copy == nullptr)
+            throw std::bad_alloc();
+        *Slot = Copy;
+        // All four retail bodies reload Value[1] after publishing the
+        // allocation. Preserve that order even when Value aliases Slot.
+        Source = (const char*)(Value[1]);
+        char* Dest = (char*)(Copy);
+        char Character;
+        do
         {
-            const size_t Len = std::strlen(Source) + 1;
-            void* Copy = std::malloc(Len);
-            if (Copy == nullptr)
-                throw std::bad_alloc();
-            *Slot = Copy;
-            // All four retail bodies reload Value[1] after publishing the
-            // allocation. Preserve that order even when Value aliases Slot.
-            Source = (const char*)(Value[1]);
-            char* Dest = (char*)(Copy);
-            char Character;
-            do
-            {
-                Character = *Source++;
-                *Dest++ = Character;
-            } while (Character != '\0');
-        }
+            Character = *Source++;
+            *Dest++ = Character;
+        } while (Character != '\0');
     }
 
     void FlmAssignInterfaceRaw(void** Slot, IDAComponent* NewIface)
@@ -2136,17 +2136,17 @@ GENRESULT DACOM_API FMaterialImpl::LoadFromFileSystem(IFileSystem* FileSystem)
         unsigned char* Entry = (unsigned char*)(Base) + Index * kFlmParamDescSize;
         if ((*Entry & 1) != 0)
             continue;
-        if (!FlmLoadDeclaredParameter(this, FileSystem, Entry, Index) &&
-            (*(const unsigned long*)(Entry) & 4) != 0)
-        {
-            const char* Instance = InstanceName_ != nullptr ? InstanceName_ : "(Unnamed)";
-            const char* Class = ClassName();
-            const char* Description = *(const char* const*)(Entry + 8);
-            char Message[0x2000];
-            FlmFormatMessage(Message, "Unable to load parameter '%s' for '%s' (%s)\n",
-                      Description, Instance, Class);
-            FDUMP(kFdumpTrace1, "%s(%d) : TRACE_1:General:%s", kImplFile, 0xfd, Message);
-        }
+        if (FlmLoadDeclaredParameter(this, FileSystem, Entry, Index) ||
+            (*(const unsigned long*)(Entry) & 4) == 0)
+            continue;
+
+        const char* Instance = InstanceName_ != nullptr ? InstanceName_ : "(Unnamed)";
+        const char* Class = ClassName();
+        const char* Description = *(const char* const*)(Entry + 8);
+        char Message[0x2000];
+        FlmFormatMessage(Message, "Unable to load parameter '%s' for '%s' (%s)\n",
+                  Description, Instance, Class);
+        FDUMP(kFdumpTrace1, "%s(%d) : TRACE_1:General:%s", kImplFile, 0xfd, Message);
     }
     return GR_OK;
 }
@@ -2320,30 +2320,30 @@ GENRESULT DACOM_API FHudAnimMaterial::ResolveTextures(float /*Delta*/)
 
     // FUN_066FFF80: the pipeline (+4) is QI'd with no null test.
     FScopedComponentReference AnimLib;
-    if (Pipeline_->QueryInterface(Iids::MatAnimLibrary, &AnimLib.Object) >= 0)
+    if (Pipeline_->QueryInterface(Iids::MatAnimLibrary, &AnimLib.Object) < 0)
+        return GR_OK;
+
+    if (HudAnimFlag_ != 0)
     {
-        if (HudAnimFlag_ != 0)
+        // Only while +0x68 is still empty; the inner release is dead code in retail too.
+        if (MatAnim_ == nullptr)
         {
-            // Only while +0x68 is still empty; the inner release is dead code in retail too.
-            if (MatAnim_ == nullptr)
+            const char* Name = InstanceName_;
+            unsigned long CrcStruct[2];
+            CrcStruct[0] = (unsigned long)(Name);
+            CrcStruct[1] = DACOM_CRC::GetCRC32(Name);
+            if (MatAnim_ != nullptr)
             {
-                const char* Name = InstanceName_;
-                unsigned long CrcStruct[2];
-                CrcStruct[0] = (unsigned long)(Name);
-                CrcStruct[1] = DACOM_CRC::GetCRC32(Name);
-                if (MatAnim_ != nullptr)
-                {
-                    MatAnim_->Release();
-                    MatAnim_ = nullptr;
-                }
-                (static_cast<IMatAnimLibrary*>(AnimLib.Object))->CreateAnimationInstance(-1, CrcStruct, &MatAnim_);
+                MatAnim_->Release();
+                MatAnim_ = nullptr;
             }
+            (static_cast<IMatAnimLibrary*>(AnimLib.Object))->CreateAnimationInstance(-1, CrcStruct, &MatAnim_);
         }
-        else if (MatAnim_ != nullptr)
-        {
-            MatAnim_->Release();
-            MatAnim_ = nullptr;
-        }
+    }
+    else if (MatAnim_ != nullptr)
+    {
+        MatAnim_->Release();
+        MatAnim_ = nullptr;
     }
     // Held library is released on normal and EH exit (06700e90).
     return GR_OK;
@@ -2431,13 +2431,13 @@ GENRESULT DACOM_API FPlanetWaterMaterial::Teardown(FMaterialSubmitContext* Conte
 GENRESULT DACOM_API FHudAnimMaterial::Teardown(FMaterialSubmitContext* Context)
 {
     // 06700200: nothing is reset unless the animated bind ran.
-    if (HudAnimFlag_ != 0)
-    {
-        if (MatAnim_ != nullptr)
-            PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-        if (ContextWantsColorVertex(Context))
-            PipelineSetRenderState(Pipeline_, D3DRS_COLORVERTEX, FALSE);
-    }
+    if (HudAnimFlag_ == 0)
+        return GR_OK;
+
+    if (MatAnim_ != nullptr)
+        PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    if (ContextWantsColorVertex(Context))
+        PipelineSetRenderState(Pipeline_, D3DRS_COLORVERTEX, FALSE);
     return GR_OK;
 }
 
@@ -2563,18 +2563,18 @@ GENRESULT DACOM_API FMaterialImpl::SetName(const char* Name)
     // LAB_066f1670: at most 64 bytes, lowercased.
     std::free(InstanceName_);
     InstanceName_ = nullptr;
-    if (Name != nullptr)
-    {
-        size_t NameBytes = std::strlen(Name) + 1;
-        if (NameBytes > 64)
-            NameBytes = 64;
-        InstanceName_ = (char*)(std::malloc(NameBytes));
-        if (InstanceName_ == nullptr)
-            throw std::bad_alloc(); // Same allocation failure as retail operator new.
-        std::strncpy(InstanceName_, Name, NameBytes);
-        InstanceName_[NameBytes - 1] = '\0';
-        _strlwr(InstanceName_);
-    }
+    if (Name == nullptr)
+        return GR_OK;
+
+    size_t NameBytes = std::strlen(Name) + 1;
+    if (NameBytes > 64)
+        NameBytes = 64;
+    InstanceName_ = (char*)(std::malloc(NameBytes));
+    if (InstanceName_ == nullptr)
+        throw std::bad_alloc(); // Same allocation failure as retail operator new.
+    std::strncpy(InstanceName_, Name, NameBytes);
+    InstanceName_[NameBytes - 1] = '\0';
+    _strlwr(InstanceName_);
     return GR_OK;
 }
 
@@ -3022,30 +3022,30 @@ GENRESULT __thiscall FWireMaterial::StoreParameterValue(unsigned long Index, voi
     else if (ShortTag[0] == 'O' && ShortTag[1] == 'c' && ShortTag[2] == '\0')
         RecomputeOpacityFlags(); // FUN_066fb3e0, called before color writeback
 
-    if (Index == 0)
-    {
-        const float* Components = (const float*)(
-            (const unsigned long*)(Value) + 1);
-        unsigned long Red;
-        unsigned long Green;
-        unsigned long Blue;
-        unsigned long Alpha;
-        // 066fb30e: Wire overwrites RGBA for every type.
-        WireColorR_ = Components[0];
-        WireColorG_ = Components[1];
-        WireColorB_ = Components[2];
-        WireColorA_ = Components[3];
-        Alpha = FlmWireColorByte(WireColorA_);
-        Red = FlmWireColorByte(WireColorR_);
-        Green = FlmWireColorByte(WireColorG_);
-        Blue = FlmWireColorByte(WireColorB_);
-        WireColorArgb_ = (Alpha << 24) | (Red << 16) | (Green << 8) | Blue;
-        MaterialBlock_[4] = WireColorR_;
-        MaterialBlock_[5] = WireColorG_;
-        MaterialBlock_[6] = WireColorB_;
-        MaterialBlock_[3] = WireColorA_;
-        WireGroupIndex_ = 0;
-    }
+    if (Index != 0)
+        return GR_OK;
+
+    const float* Components = (const float*)(
+        (const unsigned long*)(Value) + 1);
+    unsigned long Red;
+    unsigned long Green;
+    unsigned long Blue;
+    unsigned long Alpha;
+    // 066fb30e: Wire overwrites RGBA for every type.
+    WireColorR_ = Components[0];
+    WireColorG_ = Components[1];
+    WireColorB_ = Components[2];
+    WireColorA_ = Components[3];
+    Alpha = FlmWireColorByte(WireColorA_);
+    Red = FlmWireColorByte(WireColorR_);
+    Green = FlmWireColorByte(WireColorG_);
+    Blue = FlmWireColorByte(WireColorB_);
+    WireColorArgb_ = (Alpha << 24) | (Red << 16) | (Green << 8) | Blue;
+    MaterialBlock_[4] = WireColorR_;
+    MaterialBlock_[5] = WireColorG_;
+    MaterialBlock_[6] = WireColorB_;
+    MaterialBlock_[3] = WireColorA_;
+    WireGroupIndex_ = 0;
     return GR_OK;
 }
 
@@ -3102,24 +3102,24 @@ GENRESULT __thiscall FWire2Material::StoreParameterValue(unsigned long Index, vo
     else if (ShortTag[0] == 'O' && ShortTag[1] == 'c' && ShortTag[2] == '\0')
         RecomputeOpacityFlags(); // FUN_066fb3e0, called before color writeback
 
-    if (Index == 0)
-    {
-        const float* Components = (const float*)(
-            (const unsigned long*)(Value) + 1);
-        unsigned long Red;
-        unsigned long Green;
-        unsigned long Blue;
-        unsigned long Alpha;
-        // 066fbfaf: Wire2 packs incoming values without a second RGBA/material
-        // writeback. Reduced RGB keeps 5 bits per byte.
-        Red = FlmWireColorByte(Components[0]);
-        Green = FlmWireColorByte(Components[1]);
-        Blue = FlmWireColorByte(Components[2]);
-        Alpha = FlmWireColorByte(Components[3]);
-        WireColorArgb_ = (Alpha << 24) | (Red << 16) | (Green << 8) | Blue;
-        WireColorRgb555_ = ((Red & 0xf8) << 13) | ((Green & 0xf8) << 5) | (Blue >> 3);
-        WireGroupIndex_ = 0;
-    }
+    if (Index != 0)
+        return GR_OK;
+
+    const float* Components = (const float*)(
+        (const unsigned long*)(Value) + 1);
+    unsigned long Red;
+    unsigned long Green;
+    unsigned long Blue;
+    unsigned long Alpha;
+    // 066fbfaf: Wire2 packs incoming values without a second RGBA/material
+    // writeback. Reduced RGB keeps 5 bits per byte.
+    Red = FlmWireColorByte(Components[0]);
+    Green = FlmWireColorByte(Components[1]);
+    Blue = FlmWireColorByte(Components[2]);
+    Alpha = FlmWireColorByte(Components[3]);
+    WireColorArgb_ = (Alpha << 24) | (Red << 16) | (Green << 8) | Blue;
+    WireColorRgb555_ = ((Red & 0xf8) << 13) | ((Green & 0xf8) << 5) | (Blue >> 3);
+    WireGroupIndex_ = 0;
     return GR_OK;
 }
 
@@ -3569,14 +3569,14 @@ GENRESULT DACOM_API FHudAnimMaterial::Bind(FMaterialSubmitContext* Context)
     PipelineApplyTssTable(Pipeline_, 0, kGlassTss0); // DAT_067030c4
     PipelineApplyTssTable(Pipeline_, 1, kHudAnimTss1); // DAT_067030fc
     PipelineApplyRsTable(Pipeline_, bAlphaBlend_ != 0 ? kHudIconRsBlend : kHudIconRsOpaque);
-    if (MatAnim_ != nullptr)
+    if (MatAnim_ == nullptr)
+        return GR_OK;
+
+    float UvTransform[16];
+    if (MatAnim_->FillUvMatrix(UvTransform) != 0)
     {
-        float UvTransform[16];
-        if (MatAnim_->FillUvMatrix(UvTransform) != 0)
-        {
-            PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
-            PipelineSetTextureStageTransform(Pipeline_, 0, UvTransform);
-        }
+        PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+        PipelineSetTextureStageTransform(Pipeline_, 0, UvTransform);
     }
     return GR_OK;
 }
@@ -3810,25 +3810,25 @@ GENRESULT DACOM_API FEnvMapMaterial::Bind(FMaterialSubmitContext* Context)
                 (void*)(EnvMapTextureRecord_), 0, Out) >= 0)
             EnvMapResolvedHandle_ = Out[0];
     }
-    if (EnvMapFlag_ == 0 && EnvMapResolvedHandle_ != 0)
+    if (EnvMapFlag_ != 0 || EnvMapResolvedHandle_ == 0)
+        return GR_OK;
+
+    unsigned long Stage = 0;
+    unsigned long Probe = 1;
+    PipelineGetTextureStageState(Pipeline_, 0, 1, &Probe);
+    if (Probe != 1)
     {
-        unsigned long Stage = 0;
-        unsigned long Probe = 1;
-        PipelineGetTextureStageState(Pipeline_, 0, 1, &Probe);
+        Stage = 1;
+        PipelineGetTextureStageState(Pipeline_, 1, 1, &Probe);
         if (Probe != 1)
-        {
-            Stage = 1;
-            PipelineGetTextureStageState(Pipeline_, 1, 1, &Probe);
-            if (Probe != 1)
-                return GR_OK;
-        }
-        PipelineApplyTssTable(Pipeline_, Stage, kEnvMapTss0);
-        PipelineApplyTssTable(Pipeline_, Stage + 1, kEnvMapTss1);
-        PipelineSetTextureStageTexture(Pipeline_, Stage, EnvMapResolvedHandle_);
-        PipelineSetTextureStageState(Pipeline_, Stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
-        PipelineSetRenderState(Pipeline_, D3DRS_LOCALVIEWER, TRUE);
-        PipelineSetRenderState(Pipeline_, D3DRS_NORMALIZENORMALS, TRUE);
+            return GR_OK;
     }
+    PipelineApplyTssTable(Pipeline_, Stage, kEnvMapTss0);
+    PipelineApplyTssTable(Pipeline_, Stage + 1, kEnvMapTss1);
+    PipelineSetTextureStageTexture(Pipeline_, Stage, EnvMapResolvedHandle_);
+    PipelineSetTextureStageState(Pipeline_, Stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
+    PipelineSetRenderState(Pipeline_, D3DRS_LOCALVIEWER, TRUE);
+    PipelineSetRenderState(Pipeline_, D3DRS_NORMALIZENORMALS, TRUE);
     return GR_OK;
 }
 
@@ -3871,22 +3871,22 @@ GENRESULT DACOM_API FShadowMaterial::Bind(FMaterialSubmitContext* Context)
             }
         }
     }
-    if (Context != nullptr)
-    {
-        FMaterialSubmitContext* Submit = Context;
-        if (Submit->ReplacedMaterial != nullptr)
-        {
-            int LayerCount = (int)((intptr_t)(Context));
-            Submit->ReplacedMaterial->GetPassCount(&LayerCount);
-            if ((unsigned long)(LayerCount) != ShadowLayerCount_)
-                ShadowLayerCount_ = (unsigned long)(LayerCount);
-            FShadowBatchedReference Batched;
-            if (Submit->ReplacedMaterial->QueryInterface(Iids::BatchedMaterial, &Batched.Object) >= 0)
-                (static_cast<IBatchedMaterial*>(Batched.Object))->Bind(Context);
-            else
-                Submit->ReplacedMaterial->Bind(Context);
-        }
-    }
+    if (Context == nullptr)
+        return (GENRESULT)(-1);
+
+    FMaterialSubmitContext* Submit = Context;
+    if (Submit->ReplacedMaterial == nullptr)
+        return (GENRESULT)(-1);
+
+    int LayerCount = (int)((intptr_t)(Context));
+    Submit->ReplacedMaterial->GetPassCount(&LayerCount);
+    if ((unsigned long)(LayerCount) != ShadowLayerCount_)
+        ShadowLayerCount_ = (unsigned long)(LayerCount);
+    FShadowBatchedReference Batched;
+    if (Submit->ReplacedMaterial->QueryInterface(Iids::BatchedMaterial, &Batched.Object) >= 0)
+        (static_cast<IBatchedMaterial*>(Batched.Object))->Bind(Context);
+    else
+        Submit->ReplacedMaterial->Bind(Context);
     return (GENRESULT)(-1);
 }
 
@@ -4107,16 +4107,16 @@ GENRESULT DACOM_API FPlanetWaterMaterial::Bind(FMaterialSubmitContext* Context)
         PipelineApplyRsTable(Pipeline_, kPlanetRsBlend);
     else
         PipelineApplyRsTable(Pipeline_, kPlanetRsPlain);
-    if (MatAnim_ != nullptr)
+    if (MatAnim_ == nullptr)
+        return GR_OK;
+
+    // Animated water supplies a UV matrix and enables the corresponding texture transform.
+    float UvTransform[16];
+    std::memset(UvTransform, 0, sizeof(UvTransform));
+    if (MatAnim_->FillUvMatrix(UvTransform) != 0)
     {
-        // Animated water supplies a UV matrix and enables the corresponding texture transform.
-        float UvTransform[16];
-        std::memset(UvTransform, 0, sizeof(UvTransform));
-        if (MatAnim_->FillUvMatrix(UvTransform) != 0)
-        {
-            PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
-            PipelineSetTextureStageTransform(Pipeline_, 0, UvTransform);
-        }
+        PipelineSetTextureStageState(Pipeline_, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+        PipelineSetTextureStageTransform(Pipeline_, 0, UvTransform);
     }
     return GR_OK;
 }

@@ -563,17 +563,17 @@ HRESULT __stdcall CGunConnection::CopyHostTables(CGunItemList** Copy)
 // write the other four); the port writes 0.
 HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()
 {
-    if (!bFlushPosted)
-    {
-        Gun2::GUNQueueMessage Item;
-        Item.Field_0x00 = 0;
-        Item.Size = 0;
-        Item.Body = nullptr;
-        bHostDataDirty = 1;
-        bFlushPosted = 1;
-        Item.Kind = 2;
-        Item.Field_0x08 = 0;
-        EventQueue->Post(&Item);
-    }
+    if (bFlushPosted)
+        return S_OK;
+
+    Gun2::GUNQueueMessage Item;
+    Item.Field_0x00 = 0;
+    Item.Size = 0;
+    Item.Body = nullptr;
+    bHostDataDirty = 1;
+    bFlushPosted = 1;
+    Item.Kind = 2;
+    Item.Field_0x08 = 0;
+    EventQueue->Post(&Item);
     return S_OK;
 }

@@ -1094,6 +1094,9 @@ struct FAnimationObject : FAnimation2Facet, IAggregateComponent, FAnimationChann
     // The shared tail IChannel::CreateTyped and CreateFromObject inline.
     unsigned long BindAndInsertChannel(FTypedChannel* Typed, void* BindA, void* BindB,
                                        unsigned char bFreeOnRefusal);
+    // The channel-set lookup the IChannel methods inline: the channel whose pointer is Key, or
+    // null for the key 0xFFFFFFFF or a key not in the set.
+    FTypedChannel* FindTypedChannel(unsigned long Key);
     // The work of the destructor FUN_06616d90 (thiscall): the handle list, the mixer map, the
     // channel set and the playback map.
     void DestroyLists();

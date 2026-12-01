@@ -190,17 +190,17 @@ namespace
             }
         }
         // Common exit.
-        if (Acm != nullptr)
+        if (Acm == nullptr)
+            return bOk;
+
+        if (Header.cbStruct != 0)
+            acmStreamUnprepareHeader(Acm, &Header, 0);
+        if (Header.pbDst != nullptr)
         {
-            if (Header.cbStruct != 0)
-                acmStreamUnprepareHeader(Acm, &Header, 0);
-            if (Header.pbDst != nullptr)
-            {
-                free(Header.pbDst);
-                Header.pbDst = nullptr;
-            }
-            acmStreamClose(Acm, 0);
+            free(Header.pbDst);
+            Header.pbDst = nullptr;
         }
+        acmStreamClose(Acm, 0);
         return bOk;
     }
 }

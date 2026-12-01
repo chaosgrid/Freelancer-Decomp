@@ -233,15 +233,15 @@ HRESULT __stdcall CGunClientEndpoint::Append(void* Out, const void* Bytes, unsig
 {
     unsigned char** const Written = static_cast<unsigned char**>(Out);
     HRESULT Result = AppendBytes(Written, Bytes, Length);
-    if (Result < 0)
-    {
-        if (AutoFlush != 0)
-            Result = SendBuffer();
-        else
-            Result = GrowFor(Length, nullptr);
-        if (Result >= 0)
-            Result = AppendBytes(Written, Bytes, Length);
-    }
+    if (Result >= 0)
+        return Result;
+
+    if (AutoFlush != 0)
+        Result = SendBuffer();
+    else
+        Result = GrowFor(Length, nullptr);
+    if (Result >= 0)
+        Result = AppendBytes(Written, Bytes, Length);
     return Result;
 }
 

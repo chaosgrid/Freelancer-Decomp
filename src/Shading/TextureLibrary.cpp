@@ -558,15 +558,15 @@ namespace
                 Reflection = 2;
             else
                 Seconds = static_cast<float>(RoundedNext);
-            if (Reflection != 0)
-            {
-                const double Remainder = std::fmod(RoundedNext, *Duration);
-                if (Reflection == 1)
-                    Seconds = static_cast<float>(-Remainder);
-                else
-                    Seconds = static_cast<float>(*Duration - Remainder);
-                *Direction = -*Direction;
-            }
+            if (Reflection == 0)
+                break;
+
+            const double Remainder = std::fmod(RoundedNext, *Duration);
+            if (Reflection == 1)
+                Seconds = static_cast<float>(-Remainder);
+            else
+                Seconds = static_cast<float>(*Duration - Remainder);
+            *Direction = -*Direction;
             break;
         }
         default:
@@ -932,13 +932,13 @@ namespace
             FileSystem->AddRef();
             FFileSystemDesc Desc = MakeTextureDescriptor(Name);
             File = FileSystem->OpenByDesc(&Desc);
-            if (File != -1)
-            {
-                Size = FileSystem->GetSize(File, 0);
-                Mapping = FileSystem->CreateMapping(File, 0, 2, 0, 0, 0);
-                if (Mapping != -1)
-                    View = (unsigned char*)FileSystem->MapFileView(Mapping, 4, 0, 0, 0);
-            }
+            if (File == -1)
+                return;
+
+            Size = FileSystem->GetSize(File, 0);
+            Mapping = FileSystem->CreateMapping(File, 0, 2, 0, 0, 0);
+            if (Mapping != -1)
+                View = (unsigned char*)FileSystem->MapFileView(Mapping, 4, 0, 0, 0);
         }
 
         ~FTextureFileMap()
@@ -1015,14 +1015,14 @@ unsigned long FTextureLibrary::SelectTextureMipLevels(unsigned long* Width, unsi
     // FUN_06ec1110, unused argument omitted from this internal native helper.
     unsigned long Count = 0;
     const unsigned long Limit = GenericSlots[4];
-    if (Limit != 0)
+    if (Limit == 0)
+        return Count;
+
+    while (*Width > Limit || *Height > Limit)
     {
-        while (*Width > Limit || *Height > Limit)
-        {
-            *Width >>= 1;
-            *Height >>= 1;
-            ++Count;
-        }
+        *Width >>= 1;
+        *Height >>= 1;
+        ++Count;
     }
     return Count;
 }
@@ -1197,13 +1197,13 @@ namespace
             FFileSystemDesc Desc = MakeTextureDescriptor(Name);
             Desc.FindHandle = FindHandle;
             File = FileSystem->OpenByDesc(&Desc);
-            if (File != -1)
-            {
-                Size = FileSystem->GetSize(File, 0);
-                Mapping = FileSystem->CreateMapping(File, 0, 2, 0, 0, 0);
-                if (Mapping != -1)
-                    View = (unsigned char*)FileSystem->MapFileView(Mapping, 4, 0, 0, 0);
-            }
+            if (File == -1)
+                return;
+
+            Size = FileSystem->GetSize(File, 0);
+            Mapping = FileSystem->CreateMapping(File, 0, 2, 0, 0, 0);
+            if (Mapping != -1)
+                View = (unsigned char*)FileSystem->MapFileView(Mapping, 4, 0, 0, 0);
         }
     };
 
@@ -1426,26 +1426,26 @@ GENRESULT DACOM_API FTextureLibrary::LoadTextureGroup(IFileSystem* FileSystem, i
         {
             do
             {
-                if (FindData.cFileName[0] != '.')
+                if (FindData.cFileName[0] == '.')
+                    continue;
+
+                FFileSystemDesc Desc = MakeTextureDescriptor(FindData.cFileName);
+                Desc.FindHandle = (unsigned long)FindHandle;
+                FTextureEntry* Entry;
+                const GENRESULT Result = LoadTextureRecord(Source, &Desc, &Entry, false);
+                if (Result >= 0)
                 {
-                    FFileSystemDesc Desc = MakeTextureDescriptor(FindData.cFileName);
-                    Desc.FindHandle = (unsigned long)FindHandle;
-                    FTextureEntry* Entry;
-                    const GENRESULT Result = LoadTextureRecord(Source, &Desc, &Entry, false);
-                    if (Result >= 0)
-                    {
-                        int PlaybackId;
-                        if (CreatePlaybackGroup(Entry, &PlaybackId) >= 0)
-                            Members.push_back(PlaybackId);
-                    }
-                    else if (Result != -7)
-                    {
-                        char Message[0x2000];
-                        _snprintf(Message, sizeof(Message), "failed to load '%s'", FindData.cFileName);
-                        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
-                              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
-                              0x5b4, Message);
-                    }
+                    int PlaybackId;
+                    if (CreatePlaybackGroup(Entry, &PlaybackId) >= 0)
+                        Members.push_back(PlaybackId);
+                }
+                else if (Result != -7)
+                {
+                    char Message[0x2000];
+                    _snprintf(Message, sizeof(Message), "failed to load '%s'", FindData.cFileName);
+                    FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+                          "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
+                          0x5b4, Message);
                 }
             } while (Source->FindNext((unsigned long)FindHandle, &FindData) != 0);
             Source->FindClose((unsigned long)FindHandle);
@@ -1643,14 +1643,14 @@ GENRESULT DACOM_API FTextureLibrary::TickAllPlayback(int Unused, float DeltaSeco
     // LAB_06ec2060: signed-ID order, shared rounded millisecond argument.
     if (Unused != 0)
         return GR_OK;
-    if (!ActivePlayback.empty())
+    if (ActivePlayback.empty())
+        return GR_OK;
+
+    const float Milliseconds = (float)((double)DeltaSeconds * 1000.0);
+    for (std::map<int, FTexturePlayback*>::iterator It = ActivePlayback.begin();
+         It != ActivePlayback.end(); ++It)
     {
-        const float Milliseconds = (float)((double)DeltaSeconds * 1000.0);
-        for (std::map<int, FTexturePlayback*>::iterator It = ActivePlayback.begin();
-             It != ActivePlayback.end(); ++It)
-        {
-            AdvancePlayback(It->second, Milliseconds);
-        }
+        AdvancePlayback(It->second, Milliseconds);
     }
     return GR_OK;
 }

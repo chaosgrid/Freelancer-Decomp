@@ -454,13 +454,13 @@ void FDeformInstance::DrawParts(void* /*Unused*/, ICamera* Camera, int* OutLod, 
     // Submit the root instance and merge its renderer rank into the LOD result.
     const int Rank = G_Renderer->RenderInstance(
         Camera, Bone, 1.0f, Flags | kDrawNoCull | kDrawPickSwitch, nullptr, RenderArg);
-    if (*OutLod != Rank)
-    {
-        if (*OutLod < Rank)
-            *OutLod = Rank;
-        if (*OutLod >= 3)
-            *OutLod = 3;
-    }
+    if (*OutLod == Rank)
+        return;
+
+    if (*OutLod < Rank)
+        *OutLod = Rank;
+    if (*OutLod >= 3)
+        *OutLod = 3;
 }
 
 

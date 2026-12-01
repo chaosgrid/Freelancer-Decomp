@@ -244,19 +244,19 @@ unsigned long DACOM_API FInnerUnknown::Release()
     if (RefCount > 0)
         --RefCount;
     unsigned long Remaining = RefCount;
-    if (Remaining == 0)
+    if (Remaining != 0)
+        return Remaining;
+
+    // LAB_06801b00: the back-pointer is read but not cleared; the object dies with it.
+    RefCount = 1;
+    FLuaObject* Object = Owner;
+    if (Object != nullptr)
     {
-        // LAB_06801b00: the back-pointer is read but not cleared; the object dies with it.
-        RefCount = 1;
-        FLuaObject* Object = Owner;
-        if (Object != nullptr)
-        {
-            // Pairs with the zero-filled allocation and placement construction.
-            Object->~FLuaObject();
-            free(Object);
-        }
-        Remaining = 0;
+        // Pairs with the zero-filled allocation and placement construction.
+        Object->~FLuaObject();
+        free(Object);
     }
+    Remaining = 0;
     return Remaining;
 }
 
@@ -625,18 +625,18 @@ GENRESULT DACOM_API FLuaFactory::CreateInstance(AGGDESC* Desc, void** Instance)
 
 BOOL WINAPI DllMain(HINSTANCE Module, DWORD Reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
-    {
-        DisableThreadLibraryCalls(Module);
+    if (Reason != DLL_PROCESS_ATTACH)
+        return TRUE;
 
-        FLuaFactory* Factory = new (std::nothrow) FLuaFactory();
+    DisableThreadLibraryCalls(Module);
 
-        // FUN_06801870: RegisterComponent (vt+0x10) and the factory Release (vt+8) run with
-        // no null test on either the factory or DACOM_Acquire's result.
-        ICOManager* Dacom = DACOM_Acquire();
-        Dacom->RegisterComponent(Factory, kComponentName,
-                                 reinterpret_cast<void*>(kRegisterPriority));
-        Factory->Release();
-    }
+    FLuaFactory* Factory = new (std::nothrow) FLuaFactory();
+
+    // FUN_06801870: RegisterComponent (vt+0x10) and the factory Release (vt+8) run with
+    // no null test on either the factory or DACOM_Acquire's result.
+    ICOManager* Dacom = DACOM_Acquire();
+    Dacom->RegisterComponent(Factory, kComponentName,
+                             reinterpret_cast<void*>(kRegisterPriority));
+    Factory->Release();
     return TRUE;
 }

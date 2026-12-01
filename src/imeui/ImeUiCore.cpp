@@ -277,28 +277,28 @@ void ImeUi_SetInsertMode(bool bInsert)
 
 bool ImeUi_IgnoreHotKey(const MSG* Message)
 {
-    if (GbInitialized && Message && (Message->message == WM_KEYDOWN || Message->message == WM_SYSKEYDOWN))
-    {
-        if (Message->wParam == VK_PROCESSKEY)
-        {
-            struct FHotKey { bool bControl; bool bShift; UINT Key; };
-            static const FHotKey HotKeys[20] = {
-                {false,false,VK_APPS}, {true,false,'8'}, {true,false,'Y'},
-                {true,false,VK_DELETE}, {true,false,VK_F7}, {true,false,VK_F9},
-                {true,false,VK_F10}, {true,false,VK_F11}, {true,false,VK_F12},
-                {false,false,VK_F2}, {false,false,VK_F3}, {false,false,VK_F4},
-                {false,false,VK_F5}, {false,false,VK_F10}, {false,true,VK_F6},
-                {false,true,VK_F7}, {false,true,VK_F8}, {true,true,VK_F10},
-                {true,false,VK_SPACE}, {true,false,VK_BACK}
-            };
-            UINT Key = ImmGetVirtualKey(Message->hwnd);
-            bool bControl = GetKeyState(VK_CONTROL) < 0;
-            bool bShift = GetKeyState(VK_SHIFT) < 0;
-            for (int Index = 0; Index < 20; ++Index)
-                if (HotKeys[Index].bControl == bControl && HotKeys[Index].bShift == bShift && HotKeys[Index].Key == Key)
-                    return true;
-        }
-    }
+    if (!(GbInitialized && Message && (Message->message == WM_KEYDOWN || Message->message == WM_SYSKEYDOWN)))
+        return false;
+
+    if (Message->wParam != VK_PROCESSKEY)
+        return false;
+
+    struct FHotKey { bool bControl; bool bShift; UINT Key; };
+    static const FHotKey HotKeys[20] = {
+        {false,false,VK_APPS}, {true,false,'8'}, {true,false,'Y'},
+        {true,false,VK_DELETE}, {true,false,VK_F7}, {true,false,VK_F9},
+        {true,false,VK_F10}, {true,false,VK_F11}, {true,false,VK_F12},
+        {false,false,VK_F2}, {false,false,VK_F3}, {false,false,VK_F4},
+        {false,false,VK_F5}, {false,false,VK_F10}, {false,true,VK_F6},
+        {false,true,VK_F7}, {false,true,VK_F8}, {true,true,VK_F10},
+        {true,false,VK_SPACE}, {true,false,VK_BACK}
+    };
+    UINT Key = ImmGetVirtualKey(Message->hwnd);
+    bool bControl = GetKeyState(VK_CONTROL) < 0;
+    bool bShift = GetKeyState(VK_SHIFT) < 0;
+    for (int Index = 0; Index < 20; ++Index)
+        if (HotKeys[Index].bControl == bControl && HotKeys[Index].bShift == bShift && HotKeys[Index].Key == Key)
+            return true;
     return false;
 }
 
@@ -558,15 +558,15 @@ void ImeUi_GetReadingString(HWND Window)
             unsigned Offset = GetImeId(1) < 2 ? 0x1c : 0x20;
             Private = static_cast<BYTE*>(GLockImcc(PrivateHandle));
             Record = *reinterpret_cast<BYTE**>(Private + Offset);
-            if (Record)
-            {
-                const FImeReadingRecord4* Reading4 = reinterpret_cast<const FImeReadingRecord4*>(Record);
-                Length = Reading4->Length;
-                Error = Reading4->Error;
-                if (Error >= Length) Error = Length;
-                Text = Reading4->Reading;
-                bUnicode = true;
-            }
+            if (!Record)
+                break;
+
+            const FImeReadingRecord4* Reading4 = reinterpret_cast<const FImeReadingRecord4*>(Record);
+            Length = Reading4->Length;
+            Error = Reading4->Error;
+            if (Error >= Length) Error = Length;
+            Text = Reading4->Reading;
+            bUnicode = true;
             break;
         }
         case 0x04020804:
@@ -820,15 +820,15 @@ void ImeUi_Render(bool bDrawComposition, bool bShowToolbar)
         GCompositionFont->SetPosition(TextX, InnerY);
         GCompositionFont->SetColor(GCandidateColor);
         GCompositionFont->Draw(GReading);
-        if (LeftWidth >= 0)
-        {
-            GCompositionFont->SetPosition(TextX + LeftWidth, InnerY);
-            GCompositionFont->SetColor(InverseColor);
-            wchar_t Selected[256];
-            wcscpy(Selected, GReading);
-            Selected[GReadingSelection + 1] = 0;
-            GCompositionFont->Draw(Selected + GReadingSelection);
-        }
+        if (LeftWidth < 0)
+            return;
+
+        GCompositionFont->SetPosition(TextX + LeftWidth, InnerY);
+        GCompositionFont->SetColor(InverseColor);
+        wchar_t Selected[256];
+        wcscpy(Selected, GReading);
+        Selected[GReadingSelection + 1] = 0;
+        GCompositionFont->Draw(Selected + GReadingSelection);
         return;
     }
     for (int CandidateIndex = 0; CandidateIndex < GCandidatePageSize; ++CandidateIndex)
@@ -873,14 +873,14 @@ int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARA
                 GRequestedSupportLevel = Requested;
             }
             SetupReadingApi();
-            if (GShowReadingWindow)
+            if (!GShowReadingWindow)
+                return 0;
+
+            HIMC Context = ImmGetContext(GWindow);
+            if (Context)
             {
-                HIMC Context = ImmGetContext(GWindow);
-                if (Context)
-                {
-                    GShowReadingWindow(Context, FALSE);
-                    ImmReleaseContext(GWindow, Context);
-                }
+                GShowReadingWindow(Context, FALSE);
+                ImmReleaseContext(GWindow, Context);
             }
             return 0;
         }

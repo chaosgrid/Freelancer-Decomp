@@ -968,40 +968,40 @@ static void MovieSbhFree(FMovieSbhGroup* Group, void* Block)
     *Chunk = (int32_t)Size;
     *(int32_t*)((uint8_t*)Chunk + Size - 4) = (int32_t)Size;
     *Desc = *Desc - 1;
-    if (*Desc == 0)
+    if (*Desc != 0)
+        return;
+
+    if (GMovieSbhDecommit != nullptr)
     {
-        if (GMovieSbhDecommit != nullptr)
+        VirtualFree(GMovieSbhDecommit->Region + GMovieSbhDecommitRegion * 0x8000, 0x8000, 0x4000);
+        GMovieSbhDecommit->CommitMap = GMovieSbhDecommit->CommitMap | MovieSbhMask(GMovieSbhDecommitRegion);
+        *(uint32_t*)(GMovieSbhDecommit->Header + 0xC4 + GMovieSbhDecommitRegion * 4) = 0;
+        uint8_t HiCount = *(GMovieSbhDecommit->Header + 0x43);
+        *(GMovieSbhDecommit->Header + 0x43) = (uint8_t)(HiCount - 1);
+        if (*(GMovieSbhDecommit->Header + 0x43) == 0)
         {
-            VirtualFree(GMovieSbhDecommit->Region + GMovieSbhDecommitRegion * 0x8000, 0x8000, 0x4000);
-            GMovieSbhDecommit->CommitMap = GMovieSbhDecommit->CommitMap | MovieSbhMask(GMovieSbhDecommitRegion);
-            *(uint32_t*)(GMovieSbhDecommit->Header + 0xC4 + GMovieSbhDecommitRegion * 4) = 0;
-            uint8_t HiCount = *(GMovieSbhDecommit->Header + 0x43);
-            *(GMovieSbhDecommit->Header + 0x43) = (uint8_t)(HiCount - 1);
-            if (*(GMovieSbhDecommit->Header + 0x43) == 0)
-            {
-                GMovieSbhDecommit->BitmapHi = GMovieSbhDecommit->BitmapHi & 0xFFFFFFFEu;
-            }
-            if (GMovieSbhDecommit->CommitMap == 0xFFFFFFFFu)
-            {
-                VirtualFree(GMovieSbhDecommit->Region, 0, 0x8000);
-                HeapFree(GMovieCrtHeap, 0, GMovieSbhDecommit->Header);
-                FMovieSbhGroup* Next = GMovieSbhDecommit + 1;
-                int TailBytes = (int)((GMovieSbhGroups + GMovieSbhCount) - Next) * (int)sizeof(FMovieSbhGroup);
-                if (TailBytes > 0)
-                {
-                    memmove(GMovieSbhDecommit, Next, (size_t)TailBytes);
-                }
-                GMovieSbhCount = GMovieSbhCount - 1;
-                if (GMovieSbhDecommit < Group)
-                {
-                    Group = Group - 1;
-                }
-                GMovieSbhRover = GMovieSbhGroups;
-            }
+            GMovieSbhDecommit->BitmapHi = GMovieSbhDecommit->BitmapHi & 0xFFFFFFFEu;
         }
-        GMovieSbhDecommit = Group;
-        GMovieSbhDecommitRegion = Region;
+        if (GMovieSbhDecommit->CommitMap == 0xFFFFFFFFu)
+        {
+            VirtualFree(GMovieSbhDecommit->Region, 0, 0x8000);
+            HeapFree(GMovieCrtHeap, 0, GMovieSbhDecommit->Header);
+            FMovieSbhGroup* Next = GMovieSbhDecommit + 1;
+            int TailBytes = (int)((GMovieSbhGroups + GMovieSbhCount) - Next) * (int)sizeof(FMovieSbhGroup);
+            if (TailBytes > 0)
+            {
+                memmove(GMovieSbhDecommit, Next, (size_t)TailBytes);
+            }
+            GMovieSbhCount = GMovieSbhCount - 1;
+            if (GMovieSbhDecommit < Group)
+            {
+                Group = Group - 1;
+            }
+            GMovieSbhRover = GMovieSbhGroups;
+        }
     }
+    GMovieSbhDecommit = Group;
+    GMovieSbhDecommitRegion = Region;
 }
 
 // FUN_06ad2b38. Byte at NT headers + 0x1A (MajorLinkerVersion).
@@ -1190,22 +1190,19 @@ static void MovieOldSbhTrim(int Limit)
             int PageOff = 0x3FF000;
             for (;;)
             {
-                if (Pair[0] == 0xF0u)
+                if (Pair[0] == 0xF0u && VirtualFree(Desc->Region + PageOff, 0x1000, 0x4000) != 0)
                 {
-                    if (VirtualFree(Desc->Region + PageOff, 0x1000, 0x4000) != 0)
+                    Pair[0] = 0xFFFFFFFFu;
+                    GMovieOldSbhFullPages = GMovieOldSbhFullPages - 1;
+                    if (Desc->CommitCursor == nullptr || Desc->CommitCursor > Pair)
                     {
-                        Pair[0] = 0xFFFFFFFFu;
-                        GMovieOldSbhFullPages = GMovieOldSbhFullPages - 1;
-                        if (Desc->CommitCursor == nullptr || Desc->CommitCursor > Pair)
-                        {
-                            Desc->CommitCursor = Pair;
-                        }
-                        Freed = Freed + 1;
-                        Limit = Limit - 1;
-                        if (Limit == 0)
-                        {
-                            break;
-                        }
+                        Desc->CommitCursor = Pair;
+                    }
+                    Freed = Freed + 1;
+                    Limit = Limit - 1;
+                    if (Limit == 0)
+                    {
+                        break;
                     }
                 }
                 PageOff = PageOff - 0x1000;
@@ -1573,22 +1570,22 @@ static uint8_t* MovieOldSbhAlloc(unsigned int Class)
             break;
         }
         Desc = Desc->Next;
-        if (Desc == First)
+        if (Desc != First)
+            continue;
+
+        FMovieOldSbhDesc* Created = MovieOldSbhInit();
+        if (Created == nullptr)
         {
-            FMovieOldSbhDesc* Created = MovieOldSbhInit();
-            if (Created == nullptr)
-            {
-                return nullptr;
-            }
-            uint8_t* Page = Created->Region;
-            Page[8] = (uint8_t)Class;
-            *(uint8_t**)Page = Page + Class + 8;
-            *(uint32_t*)(Page + 4) = 0xF0u - Class;
-            GMovieOldSbhRover = Created;
-            uint32_t* FirstPair = (uint32_t*)((uint8_t*)Created + 0x18);
-            FirstPair[0] = FirstPair[0] - (unsigned int)(uint8_t)Class;
-            return Page + 0x100;
+            return nullptr;
         }
+        uint8_t* Page = Created->Region;
+        Page[8] = (uint8_t)Class;
+        *(uint8_t**)Page = Page + Class + 8;
+        *(uint32_t*)(Page + 4) = 0xF0u - Class;
+        GMovieOldSbhRover = Created;
+        uint32_t* FirstPair = (uint32_t*)((uint8_t*)Created + 0x18);
+        FirstPair[0] = FirstPair[0] - (unsigned int)(uint8_t)Class;
+        return Page + 0x100;
     }
 
     uint32_t* Cursor = Desc->CommitCursor;
@@ -2043,15 +2040,15 @@ static void MovieRuntimeError(unsigned int Code)
 // mode globals stay 0.
 static void MovieRuntimeErrorBanner()
 {
-    if (GMovieErrorMode == 1 || (GMovieErrorMode == 0 && GMovieAppType == 1))
+    if (!(GMovieErrorMode == 1 || (GMovieErrorMode == 0 && GMovieAppType == 1)))
+        return;
+
+    MovieRuntimeError(0xFC);
+    if (GMovieRuntimeHook != nullptr)
     {
-        MovieRuntimeError(0xFC);
-        if (GMovieRuntimeHook != nullptr)
-        {
-            GMovieRuntimeHook();
-        }
-        MovieRuntimeError(0xFF);
+        GMovieRuntimeHook();
     }
+    MovieRuntimeError(0xFF);
 }
 
 // 06ad532e. SetUnhandledExceptionFilter(saved).

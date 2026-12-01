@@ -119,21 +119,21 @@ CXmlDocument::CXmlDocument()
 CXmlDocument::~CXmlDocument()
 {
     GunFree(TextBuffer);
-    if (Root != nullptr)
+    if (Root == nullptr)
+        return;
+
+    if (Root->FirstChild != nullptr)
     {
-        if (Root->FirstChild != nullptr)
-        {
-            FreeTree(this, Root->FirstChild);
-            Root->FirstChild = nullptr;
-        }
-        FXmlNode* const Node = Root;
-        if (Node != nullptr)
-        {
-            Node->Free();
-            GunFree(Node);
-        }
-        Root = nullptr;
+        FreeTree(this, Root->FirstChild);
+        Root->FirstChild = nullptr;
     }
+    FXmlNode* const Node = Root;
+    if (Node != nullptr)
+    {
+        Node->Free();
+        GunFree(Node);
+    }
+    Root = nullptr;
 }
 
 // 0x1001cca0
@@ -218,14 +218,14 @@ HRESULT __stdcall CXmlDocument::GetAttr(FXmlNode* Node, const char* Name, wchar_
         return GUN_E_ATTRIBUTENOTFOUND;
     for (unsigned long Index = 0; Index < Node->AttrCount; ++Index)
     {
-        if (GunStrICmp(Name, Node->Names[Index]) == 0)
-        {
-            wchar_t* const Found = Node->Values[Index];
-            if (Found == nullptr)
-                return GUN_E_ATTRIBUTENOTFOUND;
-            *Value = Found;
-            return S_OK;
-        }
+        if (GunStrICmp(Name, Node->Names[Index]) != 0)
+            continue;
+
+        wchar_t* const Found = Node->Values[Index];
+        if (Found == nullptr)
+            return GUN_E_ATTRIBUTENOTFOUND;
+        *Value = Found;
+        return S_OK;
     }
     return GUN_E_ATTRIBUTENOTFOUND;
 }

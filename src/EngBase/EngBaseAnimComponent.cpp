@@ -481,13 +481,6 @@ unsigned long DACOM_API FAnimationObject::FindObject(unsigned long PlaybackId, v
 static const char* const G_FdumpFileAnimComponent =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
 
-// The IChannel facet sits at Animation+8. Its methods step back to the object by that offset;
-// a cast of `this` would add a null test, which retail does not have.
-static FAnimationObject* AnimationFromNested(void* Nested, unsigned long Offset)
-{
-    return reinterpret_cast<FAnimationObject*>((unsigned char*)Nested - Offset);
-}
-
 // The shared tail of IChannel::CreateTyped and CreateFromObject.
 unsigned long FAnimationObject::BindAndInsertChannel(FTypedChannel* Typed, void* BindA, void* BindB,
                                                     unsigned char bFreeOnRefusal)
@@ -496,15 +489,15 @@ unsigned long FAnimationObject::BindAndInsertChannel(FTypedChannel* Typed, void*
         Typed->BindMap((unsigned long*)BindA, BindB);
     if ((bBound & 0xFF) == 0)
     {
-        if (bFreeOnRefusal != 0)
+        if (bFreeOnRefusal == 0)
+            return 0xFFFFFFFF;
+
+        if (Typed->Archetype != nullptr)
         {
-            if (Typed->Archetype != nullptr)
-            {
-                Typed->Archetype->Release();
-                Typed->Archetype = nullptr;
-            }
-            ::operator delete(Typed); // FUN_066281d0; nonvirtual base, trivial tails.
+            Typed->Archetype->Release();
+            Typed->Archetype = nullptr;
         }
+        ::operator delete(Typed); // FUN_066281d0; nonvirtual base, trivial tails.
         return 0xFFFFFFFF;
     }
     Channels->insert(Typed);
@@ -515,7 +508,7 @@ unsigned long FAnimationObject::BindAndInsertChannel(FTypedChannel* Typed, void*
 unsigned long DACOM_API FAnimationChannelFacet::CreateTyped(void* Owner, unsigned long Type,
                                                             void* BindA, void* BindB)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
     if (Owner == nullptr)
         return 0xFFFFFFFF;
     if (!IsTypedChannelType(Type))
@@ -546,7 +539,7 @@ unsigned long DACOM_API FAnimationChannelFacet::CreateTyped(void* Owner, unsigne
 unsigned long DACOM_API FAnimationChannelFacet::CreateFromObject(void* Object, void* BindA,
                                                                  void* BindB)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
     if (Object == nullptr)
         return 0xFFFFFFFF;
     FChannelArchetypeObject* Archetype =
@@ -562,15 +555,14 @@ unsigned long DACOM_API FAnimationChannelFacet::CreateFromObject(void* Object, v
     return Animation->BindAndInsertChannel(Typed, BindA, BindB, 0);
 }
 
-// The channel-set lookup the IChannel methods inline, as the original does. It is a file-local
-// function: as a member of FAnimationObject the compiler does not inline it into its callers.
-static FTypedChannel* FindTypedChannel(FAnimationObject* Animation, unsigned long Key)
+// The channel-set lookup; the original inlines it into each IChannel method.
+FTypedChannel* FAnimationObject::FindTypedChannel(unsigned long Key)
 {
     if (Key == 0xFFFFFFFF)
         return nullptr;
     FTypedChannel* Wanted = reinterpret_cast<FTypedChannel*>((size_t)Key);
-    FTypedChannelSet::iterator It = Animation->Channels->find(Wanted);
-    if (It == Animation->Channels->end())
+    FTypedChannelSet::iterator It = Channels->find(Wanted);
+    if (It == Channels->end())
         return nullptr;
     return *It;
 }
@@ -578,8 +570,8 @@ static FTypedChannel* FindTypedChannel(FAnimationObject* Animation, unsigned lon
 // LAB_06615d80 (IChannel+0x18): the archetype is at +0x24. A miss leaves Out untouched.
 unsigned long DACOM_API FAnimationChannelFacet::GetObject(unsigned long Key, void** Out)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return 0xFFFFFFFF;
     *Out = static_cast<IChannelArchetype*>(Typed->Archetype);
@@ -592,8 +584,8 @@ unsigned long DACOM_API FAnimationChannelFacet::GetObject(unsigned long Key, voi
 // set (FUN_06617c90).
 unsigned long DACOM_API FAnimationChannelFacet::Destroy(unsigned long Key)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return 0xFFFFFFFF;
     Animation->MixerUnbindTyped(Typed);                          // FUN_06615ec0
@@ -611,10 +603,10 @@ unsigned long DACOM_API FAnimationChannelFacet::Destroy(unsigned long Key)
 // follows the bind result, and a playing channel joins its mixer.
 unsigned long DACOM_API FAnimationChannelFacet::Play(unsigned long Key, float* Time)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
     if (Key == 0xFFFFFFFF || Time == nullptr)
         return 0;
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return 0;
     const FPlayHeader* Header = reinterpret_cast<const FPlayHeader*>(Time);
@@ -631,8 +623,8 @@ unsigned long DACOM_API FAnimationChannelFacet::Play(unsigned long Key, float* T
 // and stops playing.
 unsigned long DACOM_API FAnimationChannelFacet::StopGraph(unsigned long Key)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr || (Typed->PlayState & G_PlayStatePlaying) == 0)
         return 0;
     Typed->ApplyFromArchetype();
@@ -643,8 +635,8 @@ unsigned long DACOM_API FAnimationChannelFacet::StopGraph(unsigned long Key)
 // LAB_06616550 (IChannel+0x24): typed +0x1C, the channel's current time despite the slot's name.
 float DACOM_API FAnimationChannelFacet::GetDuration(unsigned long Key)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return -1.0f;
     return Typed->Time;
@@ -653,8 +645,8 @@ float DACOM_API FAnimationChannelFacet::GetDuration(unsigned long Key)
 // FUN_066165d0 (IChannel+0x28): typed slot 0x10 (SetTime).
 unsigned long DACOM_API FAnimationChannelFacet::Blend(unsigned long Key, float Duration)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return 0;
     return Typed->SetTime(Duration);
@@ -663,8 +655,8 @@ unsigned long DACOM_API FAnimationChannelFacet::Blend(unsigned long Key, float D
 // FUN_06616640 (IChannel+0x2C): the dword goes to typed +0x2C (Scale).
 GENRESULT DACOM_API FAnimationChannelFacet::SetUser(unsigned long Key, unsigned long User)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return GR_OK;
     std::memcpy(&Typed->Scale, &User, sizeof(Typed->Scale));
@@ -674,8 +666,8 @@ GENRESULT DACOM_API FAnimationChannelFacet::SetUser(unsigned long Key, unsigned 
 // FUN_066166a0 (IChannel+0x30): typed +0x2C (Scale).
 float DACOM_API FAnimationChannelFacet::GetUser(unsigned long Key)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return 0.0f;
     return Typed->Scale;
@@ -684,8 +676,8 @@ float DACOM_API FAnimationChannelFacet::GetUser(unsigned long Key)
 // FUN_06616720 (IChannel+0x34): typed slot 0x20 and nothing else -- unlike IAnimation2's playback setter (FUN_06612a70), no mixer overlay is touched here.
 GENRESULT DACOM_API FAnimationChannelFacet::SetOverlayPos(unsigned long Key, const Vector* Pos)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return GR_OK;
     Typed->SetOverlayPos(Pos);
@@ -695,8 +687,8 @@ GENRESULT DACOM_API FAnimationChannelFacet::SetOverlayPos(unsigned long Key, con
 // FUN_06616790 (IChannel+0x38): typed slot 0x24 only.
 GENRESULT DACOM_API FAnimationChannelFacet::SetOverlayExtra(unsigned long Key, const Matrix* Extra)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return GR_OK;
     Typed->SetOverlayExtra(Extra);
@@ -706,8 +698,8 @@ GENRESULT DACOM_API FAnimationChannelFacet::SetOverlayExtra(unsigned long Key, c
 // FUN_066168f0 (IChannel+0x3C): 1 when the channel is a leaf of its mixer list.
 unsigned long DACOM_API FAnimationChannelFacet::InMixer(unsigned long Key)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return 0;
     FMixerDescMap* Inner = Animation->MixerFindKey(Typed->MixerKey());
@@ -729,14 +721,14 @@ unsigned long DACOM_API FAnimationChannelFacet::InMixer(unsigned long Key)
 // LAB_066169b0 (IChannel+0x40): Out always receives 16 bytes, the defaults on a miss.
 unsigned long* DACOM_API FAnimationChannelFacet::GetHeader(unsigned long* Out, unsigned long Key)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
     unsigned long Default[4];
     Default[0] = 2;
     Default[1] = 0;
     Default[2] = 0;
     Default[3] = 0xFFFFFFFF;
     const unsigned long* Source = Default;
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed != nullptr)
         Source = (const unsigned long*)(Typed->BindDesc());
     std::memcpy(Out, Source, sizeof(Default));
@@ -746,8 +738,8 @@ unsigned long* DACOM_API FAnimationChannelFacet::GetHeader(unsigned long* Out, u
 // FUN_06616a50 (IChannel+0x44): typed slot 0x28 only.
 GENRESULT DACOM_API FAnimationChannelFacet::AddOverlayPos(unsigned long Key, const Vector* Delta)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return GR_OK;
     Typed->AddOverlayPos(Delta);
@@ -758,8 +750,8 @@ GENRESULT DACOM_API FAnimationChannelFacet::AddOverlayPos(unsigned long Key, con
 // Out untouched.
 GENRESULT DACOM_API FAnimationChannelFacet::GetMapped(unsigned long Key, unsigned char* Out)
 {
-    FAnimationObject* Animation = AnimationFromNested(this, 8);
-    FTypedChannel* Typed = FindTypedChannel(Animation, Key);
+    FAnimationObject* Animation = static_cast<FAnimationObject*>(this);
+    FTypedChannel* Typed = Animation->FindTypedChannel(Key);
     if (Typed == nullptr)
         return GR_INVALID_PARMS;
     *Out = Typed->Rate < 0.0f ? 0 : 1;

@@ -5,6 +5,7 @@
 // Retail: Shading.dll, Src\Shading\Materials\AtmosphereMaterial.cpp.
 
 #include "Material.h"
+#include "bit_cast.h"
 #include "MaterialAnimation.h"
 #include "MaterialLibrary.h"
 #include "engine/engbase.h"
@@ -1463,16 +1464,16 @@ GENRESULT FMaterial::LoadDeclaredSchema(IFileSystem* FileSystem)
         {
             unsigned long Packed;
             Result = ReadSinglePassWord(FileSystem, Record.Name, &Packed);
-            if (Result >= 0)
+            if (Result < 0)
+                break;
+
+            if (Value.Type == kMaterialParamWrapMode)
+                Value.Payload0 = (Packed >> 4) & 0xF;
+            else
             {
-                if (Value.Type == kMaterialParamWrapMode)
-                    Value.Payload0 = (Packed >> 4) & 0xF;
-                else
-                {
-                    const bool bV = (Record.Flags & kMaterialParamFlagAddressU) == 0 &&
-                                    (Record.Flags & kMaterialParamFlagAddressV) != 0;
-                    Value.Payload0 = (Packed >> (bV ? 2 : 0)) & 3;
-                }
+                const bool bV = (Record.Flags & kMaterialParamFlagAddressU) == 0 &&
+                                (Record.Flags & kMaterialParamFlagAddressV) != 0;
+                Value.Payload0 = (Packed >> (bV ? 2 : 0)) & 3;
             }
             break;
         }
@@ -1898,15 +1899,15 @@ GENRESULT DACOM_API FSinglePassMaterial::Bind(FMaterialSubmitContext* Context)
     ApplyDetailTable(Pipeline, GBindTable_06ed2714, true, 1);
     ApplyDetailTable(Pipeline, bAlphablend != 0 ? GBindTable_06ed26ac :
                      GBindTable_06ed268c, false, 0);
-    if (MatAnim != nullptr)
+    if (MatAnim == nullptr)
+        return GR_OK;
+
+    float Matrix[16];
+    IImaInstance* Instance = MatAnim;
+    if (Instance->FillUvMatrix(Matrix) != 0)
     {
-        float Matrix[16];
-        IImaInstance* Instance = MatAnim;
-        if (Instance->FillUvMatrix(Matrix) != 0)
-        {
-            Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
-            Pipeline->SetTextureStageTransform(0, Matrix);
-        }
+        Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+        Pipeline->SetTextureStageTransform(0, Matrix);
     }
     return GR_OK;
 }
@@ -2914,13 +2915,13 @@ GENRESULT DACOM_API FMaterial::GetParameterValue(unsigned long Index, void* InOu
         if (Result->Payload0 != 0)
             HeapFree(GetProcessHeap(), 0, (void*)(Result->Payload0));
         Result->Payload0 = 0;
-        if (Source != nullptr)
-        {
-            const size_t Size = std::strlen(Source) + 1;
-            char* Copy = (char*)(HeapAlloc(GetProcessHeap(), 0, Size));
-            Result->Payload0 = (unsigned long)Copy;
-            std::strcpy(Copy, Source);
-        }
+        if (Source == nullptr)
+            break;
+
+        const size_t Size = std::strlen(Source) + 1;
+        char* Copy = (char*)(HeapAlloc(GetProcessHeap(), 0, Size));
+        Result->Payload0 = (unsigned long)Copy;
+        std::strcpy(Copy, Source);
         break;
     }
     case kMaterialParamComponent:
@@ -3058,24 +3059,17 @@ GENRESULT __thiscall FMaterial::Setup()
     return GR_OK;
 }
 
-static float ShadingPropertyFloat(unsigned long Bits)
-{
-    float Value = 0.0f;
-    std::memcpy(&Value, &Bits, sizeof(Value));
-    return Value;
-}
-
 static bool IsShadingPropertyValueWithinRange(unsigned long ValueBits, unsigned long MinimumBits,
                                               unsigned long MaximumBits)
 {
     // Compare widened bounds against the stored float without rounding the bounds.
     static const unsigned long kRangeEpsilonBits = 0x34000000;
-    const double Value = ShadingPropertyFloat(ValueBits);
-    const double Epsilon = ShadingPropertyFloat(kRangeEpsilonBits);
-    const double Upper = (double)(ShadingPropertyFloat(MaximumBits)) + Epsilon;
+    const double Value = BitCast<float>(ValueBits);
+    const double Epsilon = BitCast<float>(kRangeEpsilonBits);
+    const double Upper = (double)(BitCast<float>(MaximumBits)) + Epsilon;
     if (Upper <= Value)
         return false;
-    const double Lower = (double)(ShadingPropertyFloat(MinimumBits)) - Epsilon;
+    const double Lower = (double)(BitCast<float>(MinimumBits)) - Epsilon;
     return !(Lower >= Value);
 }
 
@@ -3092,20 +3086,20 @@ bool __thiscall FMaterial::ValueWithinDeclaredRange(unsigned long Index, void* E
         return IsShadingPropertyValueWithinRange(Typed->Payload0, Record->Minimum.Payload0,
                                                  Record->Maximum.Payload0);
     }
-    if (Typed->Type == kMaterialParamVector3 || Typed->Type == kMaterialParamVector4)
+    if (Typed->Type != kMaterialParamVector3 && Typed->Type != kMaterialParamVector4)
+        return true;
+
+    const unsigned long ComponentCount = Typed->Type == kMaterialParamVector3 ? 3UL : 4UL;
+    const unsigned long* ValuePayload = &Typed->Payload0;
+    const unsigned long* MinimumPayload = &Record->Minimum.Payload0;
+    const unsigned long* MaximumPayload = &Record->Maximum.Payload0;
+    for (unsigned long ComponentIndex = 0; ComponentIndex < ComponentCount; ++ComponentIndex)
     {
-        const unsigned long ComponentCount = Typed->Type == kMaterialParamVector3 ? 3UL : 4UL;
-        const unsigned long* ValuePayload = &Typed->Payload0;
-        const unsigned long* MinimumPayload = &Record->Minimum.Payload0;
-        const unsigned long* MaximumPayload = &Record->Maximum.Payload0;
-        for (unsigned long ComponentIndex = 0; ComponentIndex < ComponentCount; ++ComponentIndex)
+        if (!IsShadingPropertyValueWithinRange(ValuePayload[ComponentIndex],
+                                               MinimumPayload[ComponentIndex],
+                                               MaximumPayload[ComponentIndex]))
         {
-            if (!IsShadingPropertyValueWithinRange(ValuePayload[ComponentIndex],
-                                                   MinimumPayload[ComponentIndex],
-                                                   MaximumPayload[ComponentIndex]))
-            {
-                return false;
-            }
+            return false;
         }
     }
     return true;
@@ -3143,14 +3137,14 @@ GENRESULT __thiscall FMaterial::StoreParameterValue(unsigned long Index, void* E
             delete[] *TextTarget;
             *TextTarget = nullptr;
             const char* Source = (const char*)(Typed->Payload0);
-            if (Source != nullptr)
-            {
-                const size_t Size = std::strlen(Source) + 1;
-                char* Copy = new char[Size];
-                *TextTarget = Copy;
-                // Retail re-reads the source after storing the allocation.
-                std::strcpy(Copy, (const char*)(Typed->Payload0));
-            }
+            if (Source == nullptr)
+                break;
+
+            const size_t Size = std::strlen(Source) + 1;
+            char* Copy = new char[Size];
+            *TextTarget = Copy;
+            // Retail re-reads the source after storing the allocation.
+            std::strcpy(Copy, (const char*)(Typed->Payload0));
             break;
         }
         case kMaterialParamComponent:

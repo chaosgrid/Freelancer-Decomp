@@ -593,28 +593,28 @@ long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void*
         }
     }
 
-    if ((int)Half >= 1)
+    if ((int)Half < 1)
+        return (long)State[0];
+
+    int Slot = 1;
+    while (Slot <= (int)Half)
     {
-        int Slot = 1;
-        while (Slot <= (int)Half)
+        if (State[0] == 0u)
         {
-            if (State[0] == 0u)
-            {
-                return 0;
-            }
-            if (*WindowFlag(Frame, Slot) != 0u)
+            return 0;
+        }
+        if (*WindowFlag(Frame, Slot) != 0u)
+        {
+            State[0] = 0u;
+        }
+        if (Slot > 4)
+        {
+            if (Movie_FieldElementIsUnit((int)WindowSlot(Frame, Slot), Field) == 0)
             {
                 State[0] = 0u;
             }
-            if (Slot > 4)
-            {
-                if (Movie_FieldElementIsUnit((int)WindowSlot(Frame, Slot), Field) == 0)
-                {
-                    State[0] = 0u;
-                }
-            }
-            Slot = Slot + 1;
         }
+        Slot = Slot + 1;
     }
     return (long)State[0];
 }

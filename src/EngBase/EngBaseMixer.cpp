@@ -67,17 +67,17 @@ unsigned long MixerJointValueCount(unsigned long JointType)
 // FUN_0661d050: the ease table, built on first use, indexed without a range check.
 float MixerEase(long Index)
 {
-    if (G_bMixerEaseReady == 0)
+    if (G_bMixerEaseReady != 0)
+        return G_MixerEaseTable[Index];
+
+    long Step = 0;
+    while (Step < 0x100)
     {
-        long Step = 0;
-        while (Step < 0x100)
-        {
-            G_MixerEaseTable[Step] = (float)(
-                (1.0 - std::cos((double)(Step) * G_MixerEaseStep)) * 0.5);
-            Step += 1;
-        }
-        G_bMixerEaseReady = 1;
+        G_MixerEaseTable[Step] = (float)(
+            (1.0 - std::cos((double)(Step) * G_MixerEaseStep)) * 0.5);
+        Step += 1;
     }
+    G_bMixerEaseReady = 1;
     return G_MixerEaseTable[Index];
 }
 

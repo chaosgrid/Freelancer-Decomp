@@ -123,18 +123,18 @@ unsigned char FDeformPart::BindMeshes(FLodHolder* Holder, FDeformMesh** InMeshes
 unsigned char FDeformPart::BoundSphere(float* OutRadius, Vector* OutCenter)
 {
     const unsigned char bOk = Meshes[0]->GetBoundSphere(OutRadius, OutCenter);
-    if (bOk != 0)
-    {
-        I3DMathEngine* Math = AcquireMathEngine();
-        Transform* BoneAtC = &Lod->BoneSlots[0].LocalTransform;
-        Vector Transformed;
-        Math->TransformXform(Transformed,
-                             *BoneAtC,
-                             *OutCenter); // +0x28
-        OutCenter->x = Transformed.x;
-        OutCenter->y = Transformed.y;
-        OutCenter->z = Transformed.z;
-    }
+    if (bOk == 0)
+        return bOk;
+
+    I3DMathEngine* Math = AcquireMathEngine();
+    Transform* BoneAtC = &Lod->BoneSlots[0].LocalTransform;
+    Vector Transformed;
+    Math->TransformXform(Transformed,
+                         *BoneAtC,
+                         *OutCenter); // +0x28
+    OutCenter->x = Transformed.x;
+    OutCenter->y = Transformed.y;
+    OutCenter->z = Transformed.z;
     return bOk;
 }
 
@@ -592,15 +592,7 @@ unsigned char FMeshArchetype::Draw(ICamera* Camera, FDeformPart* Part)
     else
     {
         Transform Identity;
-        Identity.Rotation.E[0][0] = 1.0f;
-        Identity.Rotation.E[0][1] = 0.0f;
-        Identity.Rotation.E[0][2] = 0.0f;
-        Identity.Rotation.E[1][0] = 0.0f;
-        Identity.Rotation.E[1][1] = 1.0f;
-        Identity.Rotation.E[1][2] = 0.0f;
-        Identity.Rotation.E[2][0] = 0.0f;
-        Identity.Rotation.E[2][1] = 0.0f;
-        Identity.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(Identity.Rotation);
         Identity.Translation.x = 0.0f;
         Identity.Translation.y = 0.0f;
         Identity.Translation.z = 0.0f;

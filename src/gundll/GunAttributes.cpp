@@ -133,18 +133,16 @@ HRESULT CGunAttributeTable::SetAttribute(const char* Name, const wchar_t* Value)
         // its old value.
         return Attribute->SetValue(Value);
     }
-    else
+
+    Attribute = new (std::nothrow) FGunAttribute;
+    if (Attribute == nullptr)
+        return E_OUTOFMEMORY;
+    Result = Attribute->Set(Name, Value);
+    if (Result >= 0)
     {
-        Attribute = new (std::nothrow) FGunAttribute;
-        if (Attribute == nullptr)
-            return E_OUTOFMEMORY;
-        Result = Attribute->Set(Name, Value);
-        if (Result >= 0)
-        {
-            if (LinkFront(Attribute, Hash(Attribute->Name) & Mask))
-                return Result;
-            Result = GUN_E_INTERNAL;
-        }
+        if (LinkFront(Attribute, Hash(Attribute->Name) & Mask))
+            return Result;
+        Result = GUN_E_INTERNAL;
     }
     delete Attribute;
     return Result;

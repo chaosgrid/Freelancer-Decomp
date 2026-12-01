@@ -191,14 +191,14 @@ unsigned long DACOM_API FBatchedController::Release()
     if (Owner->RefCount != 0)
         --Owner->RefCount;
     const unsigned long Remaining = Owner->RefCount;
-    if (Remaining == 0)
-    {
-        Owner->RefCount = 1;
-        void* Storage = Owner;
-        Owner->~FBatchedMaterial();
-        // The destructor has already run; release only its storage.
-        ::operator delete(Storage);
-    }
+    if (Remaining != 0)
+        return Remaining;
+
+    Owner->RefCount = 1;
+    void* Storage = Owner;
+    Owner->~FBatchedMaterial();
+    // The destructor has already run; release only its storage.
+    ::operator delete(Storage);
     return Remaining;
 }
 

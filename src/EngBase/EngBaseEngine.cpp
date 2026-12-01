@@ -7,6 +7,7 @@
 #include "x86math.h"
 #include "EngBase.h"
 #include "readfile.h"
+#include "text_or_empty.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -63,7 +64,7 @@ static_assert(offsetof(FInstanceTransform, InstanceFlags) == 0x44, "transform.In
 
 // FUN_0661ea00, on a block from FUN_0661e9e0 (free list DAT_0662b168).
 FArchetypeHandle::FArchetypeHandle(const FArchetypeName* Source)
-    : Name(Source->Text != nullptr ? Source->Text : "")
+    : Name(TextOrEmpty(Source->Text))
     , Crc(Source->Crc)
     , RefCount(0)
 {
@@ -717,7 +718,7 @@ GENRESULT DACOM_API FEngineObject::LoadEngineComponents(IDAComponent* SystemCont
 
         char Notice[0x1FF0];
         std::sprintf(Notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
-                     Name, Value != nullptr ? Value : "", Status);
+                     Name, TextOrEmpty(Value), Status);
         EngBaseFdump(kFdumpNotice, G_FdumpFileEngine, 0x1FC, "NOTICE", Notice);
     }
 
@@ -783,14 +784,14 @@ GENRESULT DACOM_API FEngineObject::LoadEngineComponents(IDAComponent* SystemCont
 unsigned long DACOM_API FEngineObject::EnumerateEngineComponents(
     int(__cdecl* Callback)(const char*, void*))
 {
-    if (Callback != nullptr)
+    if (Callback == nullptr)
+        return EngineComponentCount;
+
+    FEngineChildNode* Sentinel = EngineComponentList;
+    for (FEngineChildNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
     {
-        FEngineChildNode* Sentinel = EngineComponentList;
-        for (FEngineChildNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
-        {
-            if ((unsigned char)(Callback(Node->Name, Node->Object)) == 0)
-                break;
-        }
+        if ((unsigned char)(Callback(Node->Name, Node->Object)) == 0)
+            break;
     }
     return EngineComponentCount;
 }

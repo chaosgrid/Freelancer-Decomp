@@ -11,6 +11,7 @@
 
 #include "GunMessages.h"
 #include "gun_protocol.h"
+#include "text_or_empty.h"
 
 // 0x10006bc0 (never called by the game).
 long __stdcall CGunConnection::RequestViewList(unsigned long Cx)
@@ -40,7 +41,7 @@ long __stdcall CGunConnection::RequestPage(unsigned long ViewId, unsigned long P
     if (Sink == nullptr)
         return GUN_E_NOTCONNECTED;
     HRESULT Result = Request.Init(Cx, static_cast<int>(ViewId), static_cast<int>(PageNo), static_cast<int>(Num),
-                                  Str != nullptr ? Str : L"");
+                                  TextOrEmpty(Str));
     if (Result >= 0)
         Result = SendGunMessage(&Request);
     return Result;

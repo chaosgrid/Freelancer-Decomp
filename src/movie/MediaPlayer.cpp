@@ -35,17 +35,17 @@ HMODULE g_movieModule = nullptr; // DAT_06ae0904
 bool __cdecl Movie_LogNegativeCode(long Code, const char* File, int Line)
 {
     char Buffer[0x400];
-    if (Code < 0)
+    if (Code >= 0)
+        return Code < 0;
+
+    wsprintfA(Buffer, "Error code = %08X, file=%s, line=%d", Code, File, Line);
+    char* End = Buffer;
+    while (*End != 0)
     {
-        wsprintfA(Buffer, "Error code = %08X, file=%s, line=%d", Code, File, Line);
-        char* End = Buffer;
-        while (*End != 0)
-        {
-            End++;
-        }
-        *reinterpret_cast<unsigned short*>(End) = 0x000A;
-        OutputDebugStringA(Buffer);
+        End++;
     }
+    *reinterpret_cast<unsigned short*>(End) = 0x000A;
+    OutputDebugStringA(Buffer);
     return Code < 0;
 }
 
@@ -182,14 +182,14 @@ bool __cdecl UpdateMovie()
     }
 
     FApproach2Player* Object = g_playerObject;
-    if (Object != nullptr)
+    if (Object == nullptr)
+        return false;
+
+    unsigned char Status = Object->GetError();
+    if (Status == 0)
     {
-        unsigned char Status = Object->GetError();
-        if (Status == 0)
-        {
-            Object = g_playerObject;
-            return Object->IsPlaying();
-        }
+        Object = g_playerObject;
+        return Object->IsPlaying();
     }
     return false;
 }

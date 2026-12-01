@@ -113,13 +113,13 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* Left, unsigned int* Right, u
     if ((int)Count <= 2)
     {
         Dest[0] = (unsigned int)Wide;
-        if (Count == 2u)
-        {
-            unsigned int High = (unsigned int)(Wide >> 32);
-            High = High + (Left[1] * Right[0]);
-            High = High + (Left[0] * Right[1]);
-            Dest[1] = High;
-        }
+        if (Count != 2u)
+            return;
+
+        unsigned int High = (unsigned int)(Wide >> 32);
+        High = High + (Left[1] * Right[0]);
+        High = High + (Left[0] * Right[1]);
+        Dest[1] = High;
         return;
     }
 
@@ -328,14 +328,14 @@ long __stdcall Movie_SubtractLimbsWide(unsigned int* Left, int LeftCount, unsign
     {
         return (long)Borrow;
     }
-    if (Diff != Left)
+    if (Diff == Left)
+        return 0;
+
+    while (Remain != 0)
     {
-        while (Remain != 0)
-        {
-            Diff[Index] = Left[Index];
-            Index = Index + 1;
-            Remain = Remain - 1;
-        }
+        Diff[Index] = Left[Index];
+        Index = Index + 1;
+        Remain = Remain - 1;
     }
     return 0;
 }

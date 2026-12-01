@@ -57,25 +57,12 @@ static void TypedCopyVec3(float* Dest, const float* Source)
     Dest[2] = Source[2];
 }
 
-static void TypedStoreIdentityMatrix(Matrix* Dest)
-{
-    Dest->E[0][0] = 1.0f;
-    Dest->E[0][1] = 0.0f;
-    Dest->E[0][2] = 0.0f;
-    Dest->E[1][0] = 0.0f;
-    Dest->E[1][1] = 1.0f;
-    Dest->E[1][2] = 0.0f;
-    Dest->E[2][0] = 0.0f;
-    Dest->E[2][1] = 0.0f;
-    Dest->E[2][2] = 1.0f;
-}
-
 unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
 {
     FTypedChannel::BindHeader(Header);
     if (Kind != G_BindKindObject)
     {
-        TypedStoreIdentityMatrix(&Orientation);
+        MatrixSetIdentity(Orientation);
         Delta.x = 0.0f;
         Delta.y = 0.0f;
         Delta.z = 0.0f;
@@ -814,18 +801,17 @@ unsigned long FPosQuatTypedChannel::Apply(const float* Left, const float* Right,
         std::memcpy(&Bits, &Composed.z, sizeof(Bits));
         return Bits;
     }
-    if (Kind == G_BindKindJoint)
-    {
-        TypedCopyVec3(&AppliedPos.x, &Sample->Pos.x);
-        AppliedQuat.w = Sample->Quat.w;
-        AppliedQuat.x = Sample->Quat.x;
-        AppliedQuat.y = Sample->Quat.y;
-        AppliedQuat.z = Sample->Quat.z;
-        unsigned long Bits = 0;
-        std::memcpy(&Bits, &Sample->Quat.z, sizeof(Bits));
-        return Bits;
-    }
-    return Kind;
+    if (Kind != G_BindKindJoint)
+        return Kind;
+
+    TypedCopyVec3(&AppliedPos.x, &Sample->Pos.x);
+    AppliedQuat.w = Sample->Quat.w;
+    AppliedQuat.x = Sample->Quat.x;
+    AppliedQuat.y = Sample->Quat.y;
+    AppliedQuat.z = Sample->Quat.z;
+    unsigned long Bits = 0;
+    std::memcpy(&Bits, &Sample->Quat.z, sizeof(Bits));
+    return Bits;
 }
 
 // LAB_0661afe0.

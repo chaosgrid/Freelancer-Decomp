@@ -43,15 +43,15 @@ bool CCaret::SetPos(int X, int Y)
 bool CCaret::UpdateCaret()
 {
     if (!ImeUi_IsCompositionEmpty() || !m_bShow) return false;
-    if (m_bBlink)
+    if (!m_bBlink)
+        return m_bCaretState;
+
+    DWORD CurrentTime = GetTickCount();
+    if (CurrentTime < BlinkTimestamp) BlinkTimestamp = 0;
+    if (GetCaretBlinkTime() < CurrentTime - BlinkTimestamp)
     {
-        DWORD CurrentTime = GetTickCount();
-        if (CurrentTime < BlinkTimestamp) BlinkTimestamp = 0;
-        if (GetCaretBlinkTime() < CurrentTime - BlinkTimestamp)
-        {
-            BlinkTimestamp = CurrentTime;
-            m_bCaretState = !m_bCaretState;
-        }
+        BlinkTimestamp = CurrentTime;
+        m_bCaretState = !m_bCaretState;
     }
     return m_bCaretState;
 }

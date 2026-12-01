@@ -283,13 +283,13 @@ static void VMeshFillVertexStream(const FVmeshDataHeader* Header, unsigned long 
                                   FRpVertexStream* Out)
 {
     FVmeshChannelRecord Record;
-    if (VMeshFillChannelRecord(Header, VertexStart, VertexCount, ChannelId, &Record))
-    {
-        Out->Base = (const unsigned char*)Record.Pointer;
-        Out->ByteSize = Record.ElemBytes;
-        Out->Stride = Record.Stride;
-        Out->Count = Record.VertexCount;
-    }
+    if (!VMeshFillChannelRecord(Header, VertexStart, VertexCount, ChannelId, &Record))
+        return;
+
+    Out->Base = (const unsigned char*)Record.Pointer;
+    Out->ByteSize = Record.ElemBytes;
+    Out->Stride = Record.Stride;
+    Out->Count = Record.VertexCount;
 }
 
 void VMeshBuildVertexDesc(const FVmeshDataHeader* Header, unsigned long VertexStart,

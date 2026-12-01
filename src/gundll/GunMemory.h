@@ -146,12 +146,12 @@ void TGunSharedPool<ElementSize>::Acquire(unsigned long ElementsPerBlock)
 template <unsigned long ElementSize>
 void TGunSharedPool<ElementSize>::Release()
 {
-    if (InterlockedDecrement(&Users) < 0)
-    {
-        CGunPool* const OldPool = static_cast<CGunPool*>(
-            InterlockedExchangePointer(reinterpret_cast<void* volatile*>(&Pool), nullptr));
-        bReady = false;
-        if (OldPool != nullptr)
-            delete OldPool;
-    }
+    if (!(InterlockedDecrement(&Users) < 0))
+        return;
+
+    CGunPool* const OldPool = static_cast<CGunPool*>(
+        InterlockedExchangePointer(reinterpret_cast<void* volatile*>(&Pool), nullptr));
+    bReady = false;
+    if (OldPool != nullptr)
+        delete OldPool;
 }

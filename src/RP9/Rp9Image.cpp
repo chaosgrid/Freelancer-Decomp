@@ -1284,20 +1284,19 @@ HRESULT Rp9GetImageInfoFromMemory(LPCVOID SrcData, UINT SrcDataSize, _D3DXIMAGE_
     D3DFORMAT Fmt = D3DFMT_UNKNOWN;
     uint8_t ImgType = 0, Bpp = 0, Desc = 0, CmBpp = 0;
     const uint8_t* ColorMap = nullptr;
-    if (ParseTgaHeader((const uint8_t*)SrcData, SrcDataSize, W, H, Fmt, ImgType, Bpp, Desc,
+    if (!ParseTgaHeader((const uint8_t*)SrcData, SrcDataSize, W, H, Fmt, ImgType, Bpp, Desc,
                        PixOff, ColorMap, CmEntries, CmBpp))
-    {
-        Info->Width = W;
-        Info->Height = H;
-        Info->Depth = 1;
-        Info->MipLevels = 1;
-        Info->Format = Fmt;
-        Info->ResourceType = D3DRTYPE_TEXTURE;
-        Info->ImageFileFormat = D3DXIFF_TGA;
-        return D3D_OK;
-    }
+        return E_FAIL;
 
-    return E_FAIL;
+    Info->Width = W;
+    Info->Height = H;
+    Info->Depth = 1;
+    Info->MipLevels = 1;
+    Info->Format = Fmt;
+    Info->ResourceType = D3DRTYPE_TEXTURE;
+    Info->ImageFileFormat = D3DXIFF_TGA;
+    return D3D_OK;
+
 }
 
 HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* DstSurface,

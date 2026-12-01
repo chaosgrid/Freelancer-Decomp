@@ -1449,26 +1449,26 @@ FMathEngine* G_Engine = nullptr;
 
 BOOL WINAPI DllMain(HINSTANCE Module, DWORD Reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (Reason != DLL_PROCESS_ATTACH)
+        return TRUE;
+
+    DisableThreadLibraryCalls(Module);
+    // FUN_06f71090: operator new(8); on null the engine stays null, attach still
+    // succeeds and the InvSqrt table is not built.
+    void* Memory = ::operator new(8, std::nothrow);
+    if (Memory == nullptr)
     {
-        DisableThreadLibraryCalls(Module);
-        // FUN_06f71090: operator new(8); on null the engine stays null, attach still
-        // succeeds and the InvSqrt table is not built.
-        void* Memory = ::operator new(8, std::nothrow);
-        if (Memory == nullptr)
-        {
-            G_Engine = nullptr;
-            return TRUE;
-        }
-        G_Engine = new (Memory) FMathEngine();
-        BuildInvSqrtTable();
-        // A null DACOM_Acquire skips registration silently (no log in retail).
-        ICOManager* Dacom = DACOM_Acquire();
-        if (Dacom != nullptr)
-        {
-            Dacom->RegisterComponent(static_cast<IComponentFactory*>(G_Engine), G_ComponentName,
-                                     reinterpret_cast<void*>(G_RegisterPriority));
-        }
+        G_Engine = nullptr;
+        return TRUE;
+    }
+    G_Engine = new (Memory) FMathEngine();
+    BuildInvSqrtTable();
+    // A null DACOM_Acquire skips registration silently (no log in retail).
+    ICOManager* Dacom = DACOM_Acquire();
+    if (Dacom != nullptr)
+    {
+        Dacom->RegisterComponent(static_cast<IComponentFactory*>(G_Engine), G_ComponentName,
+                                 reinterpret_cast<void*>(G_RegisterPriority));
     }
     return TRUE;
 }

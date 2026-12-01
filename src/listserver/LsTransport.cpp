@@ -251,13 +251,13 @@ HRESULT WINAPI CTransport::HandleMessage(void* context, DWORD id, void* message)
     case DPN_MSGID_INDICATED_CONNECT_ABORTED:
     {
         Peer* const peer = static_cast<Peer*>(static_cast<DPNMSG_INDICATED_CONNECT_ABORTED*>(message)->pvPlayerContext);
-        if (peer != nullptr)
-        {
-            EnterCriticalSection(&self->m_Lock);
-            self->Forget(peer);
-            LeaveCriticalSection(&self->m_Lock);
-            delete peer;
-        }
+        if (peer == nullptr)
+            return S_OK;
+
+        EnterCriticalSection(&self->m_Lock);
+        self->Forget(peer);
+        LeaveCriticalSection(&self->m_Lock);
+        delete peer;
         return S_OK;
     }
     case DPN_MSGID_CREATE_PLAYER:

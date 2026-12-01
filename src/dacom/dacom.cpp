@@ -137,22 +137,22 @@ namespace
         if ((unsigned int)Severity < 3u)
             OutputDebugStringA("\n");
 
-        if (Severity == 0 || Severity == 1 || (!GbIgnoreWarnings && Severity == 2))
+        if (!(Severity == 0 || Severity == 1 || (!GbIgnoreWarnings && Severity == 2)))
+            return;
+
+        const int Answer = MessageBoxA(nullptr, Text, "DACOM::STANDARD_DUMP", MB_ABORTRETRYIGNORE | MB_ICONERROR | MB_TOPMOST);
+        if (Answer == IDABORT)
         {
-            const int Answer = MessageBoxA(nullptr, Text, "DACOM::STANDARD_DUMP", MB_ABORTRETRYIGNORE | MB_ICONERROR | MB_TOPMOST);
-            if (Answer == IDABORT)
-            {
-                PostQuitMessage(-1);
-                abort();
-            }
-            if (Answer == IDRETRY)
-            {
-                __debugbreak();
-                return;
-            }
-            if (Answer == IDIGNORE && Severity == 2)
-                GbIgnoreWarnings = true;
+            PostQuitMessage(-1);
+            abort();
         }
+        if (Answer == IDRETRY)
+        {
+            __debugbreak();
+            return;
+        }
+        if (Answer == IDIGNORE && Severity == 2)
+            GbIgnoreWarnings = true;
     }
 
     // ---------------------------------------------------------------------------------------
@@ -714,31 +714,31 @@ namespace
 
             char* Start = Cursor;
             Ch = *Cursor;
-            if (Ch != ';')
+            if (Ch == ';')
+                continue;
+
+            if (Ch == '"')
             {
-                if (Ch == '"')
+                // Retail tests for the closing quote before advancing, so it stops on the
+                // opening one and the name becomes the single character '"'.
+                for (;;)
                 {
-                    // Retail tests for the closing quote before advancing, so it stops on the
-                    // opening one and the name becomes the single character '"'.
-                    for (;;)
-                    {
-                        if (Ch == '"')
-                            break;
-                        Ch = *++Cursor;
-                        if (Ch == '\0')
-                            break;
-                    }
-                    Cursor[1] = '\0';
+                    if (Ch == '"')
+                        break;
+                    Ch = *++Cursor;
+                    if (Ch == '\0')
+                        break;
                 }
-                else
-                {
-                    while (Ch != '\0' && Ch != ' ' && Ch != '\t' && Ch != ';' && Ch != '\n' && Ch != '\r')
-                        Ch = *++Cursor;
-                    *Cursor = '\0';
-                }
-                if (AddLibrary(Start) >= 0)
-                    bLoaded = true;
+                Cursor[1] = '\0';
             }
+            else
+            {
+                while (Ch != '\0' && Ch != ' ' && Ch != '\t' && Ch != ';' && Ch != '\n' && Ch != '\r')
+                    Ch = *++Cursor;
+                *Cursor = '\0';
+            }
+            if (AddLibrary(Start) >= 0)
+                bLoaded = true;
         } while (Parser->ReadLine(Section, LineIndex++, Line, 0x104) != 0);
         return bLoaded;
     }
@@ -940,12 +940,12 @@ extern "C" GENRESULT __cdecl DACOM_GetVersion(unsigned int* Major, unsigned int*
 {
     char Message[0x2000];
     const GENRESULT Result = DACOM_GetDllVersion("DACOM.DLL", Major, Minor, Build);
-    if (Result >= 0)
-    {
-        FDUMP(kFdumpNotice, GNoticeFormat, GDacomSourceFile, 0x457,
-              FormatDumpText(Message, "Current DACOM.DLL version: %d.%d.%d\n", *Major, *Minor, *Build));
-        FDUMP(kFdumpNotice, GNoticeFormat, GDacomSourceFile, 0x458,
-              FormatDumpText(Message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
-    }
+    if (Result < 0)
+        return Result;
+
+    FDUMP(kFdumpNotice, GNoticeFormat, GDacomSourceFile, 0x457,
+          FormatDumpText(Message, "Current DACOM.DLL version: %d.%d.%d\n", *Major, *Minor, *Build));
+    FDUMP(kFdumpNotice, GNoticeFormat, GDacomSourceFile, 0x458,
+          FormatDumpText(Message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
     return Result;
 }

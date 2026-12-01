@@ -75,13 +75,13 @@ HRESULT __stdcall CNetSinkBase::Close()
         return static_cast<CNetClientGlue*>(Field_0x04)->Close(false);
     HRESULT Result = S_OK;
     CGunDP8Transport* const Client = static_cast<CGunDP8Transport*>(Field_0x0c);
-    if (Client != nullptr)
-    {
-        Field_0x04 = nullptr;
-        Endpoint = nullptr;
-        Field_0x0c = nullptr;
-        Result = Client->Close(0);
-    }
+    if (Client == nullptr)
+        return Result;
+
+    Field_0x04 = nullptr;
+    Endpoint = nullptr;
+    Field_0x0c = nullptr;
+    Result = Client->Close(0);
     return Result;
 }
 
@@ -281,24 +281,24 @@ HRESULT CNetClientGlue::Pump()
     {
     }
     bPumping = false;
-    if (bCloseRequested)
+    if (!bCloseRequested)
+        return S_OK;
+
+    bClosed = true;
+    if (Queue != nullptr)
     {
-        bClosed = true;
-        if (Queue != nullptr)
+        while (Queue->Pop(&QueueHandler) >= 0)
         {
-            while (Queue->Pop(&QueueHandler) >= 0)
-            {
-            }
-            Queue->Release();
-            Queue = nullptr;
         }
-        if (Client != nullptr)
-        {
-            Client->Destroy();
-            Client = nullptr;
-        }
-        GunFree(this);
+        Queue->Release();
+        Queue = nullptr;
     }
+    if (Client != nullptr)
+    {
+        Client->Destroy();
+        Client = nullptr;
+    }
+    GunFree(this);
     return S_OK;
 }
 

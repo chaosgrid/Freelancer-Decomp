@@ -398,31 +398,31 @@ void IMEFocus::Draw(void* Context)
 
 const _IMEUI_APPEARANCE* IMEFocus::GetDefaultAppearance()
 {
-    if (!GbDefaultAppearanceReady)
-    {
-        memset(&GDefaultAppearance, 0, sizeof(GDefaultAppearance));
-        GbDefaultAppearanceReady = true;
-        HMODULE Module = LoadLibraryW(L"ImeUi.dll");
-        if (Module == nullptr)
-            Module = LoadLibraryA("ImeUi.dll");
-        GDefaultAppearance.SymbolFont = &GSymbolFont;
-        GDefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(Module, 1));
-        GDefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(Module, 2));
-        GDefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(Module, 3));
-        GDefaultAppearance.SymbolHeight = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 4)));
-        GDefaultAppearance.SymbolPosition = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 5)));
-        GDefaultAppearance.SymbolAlpha = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 6)));
-        GDefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(Module, 7));
-        GDefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(Module, 8));
-        GDefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(Module, 9));
-        GDefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(Module, 10));
-        GDefaultAppearance.CompositionTargetColor = ParseAppearanceNumber(LoadAppearanceString(Module, 11));
-        GDefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(Module, 12));
-        GDefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(Module, 13));
-        GDefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(Module, 14));
-        GDefaultAppearance.CompositionAlpha = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 15)));
-        GDefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(Module, 16));
-    }
+    if (GbDefaultAppearanceReady)
+        return &GDefaultAppearance;
+
+    memset(&GDefaultAppearance, 0, sizeof(GDefaultAppearance));
+    GbDefaultAppearanceReady = true;
+    HMODULE Module = LoadLibraryW(L"ImeUi.dll");
+    if (Module == nullptr)
+        Module = LoadLibraryA("ImeUi.dll");
+    GDefaultAppearance.SymbolFont = &GSymbolFont;
+    GDefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(Module, 1));
+    GDefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(Module, 2));
+    GDefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(Module, 3));
+    GDefaultAppearance.SymbolHeight = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 4)));
+    GDefaultAppearance.SymbolPosition = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 5)));
+    GDefaultAppearance.SymbolAlpha = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 6)));
+    GDefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(Module, 7));
+    GDefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(Module, 8));
+    GDefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(Module, 9));
+    GDefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(Module, 10));
+    GDefaultAppearance.CompositionTargetColor = ParseAppearanceNumber(LoadAppearanceString(Module, 11));
+    GDefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(Module, 12));
+    GDefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(Module, 13));
+    GDefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(Module, 14));
+    GDefaultAppearance.CompositionAlpha = static_cast<BYTE>(ParseAppearanceNumber(LoadAppearanceString(Module, 15)));
+    GDefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(Module, 16));
     return &GDefaultAppearance;
 }
 

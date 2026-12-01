@@ -753,22 +753,22 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Expon
     unsigned int* Work = (unsigned int*)Movie_AllocateBlock(0x1721cu);
     if (Work == 0)
     {
-        if (Dest != 0)
+        if (Dest == 0)
+            return 0;
+
+        unsigned int ByteCount = Context[0x40] << 2;
+        unsigned int Words = ByteCount >> 2;
+        unsigned int Tail = ByteCount & 3u;
+        unsigned int Index;
+        for (Index = 0u; Index < Words; Index = Index + 1u)
         {
-            unsigned int ByteCount = Context[0x40] << 2;
-            unsigned int Words = ByteCount >> 2;
-            unsigned int Tail = ByteCount & 3u;
-            unsigned int Index;
-            for (Index = 0u; Index < Words; Index = Index + 1u)
-            {
-                Dest[Index] = 0u;
-            }
-            unsigned char* TailBytes = (unsigned char*)(Dest + Words);
-            unsigned int TailIndex;
-            for (TailIndex = 0u; TailIndex < Tail; TailIndex = TailIndex + 1u)
-            {
-                TailBytes[TailIndex] = 0;
-            }
+            Dest[Index] = 0u;
+        }
+        unsigned char* TailBytes = (unsigned char*)(Dest + Words);
+        unsigned int TailIndex;
+        for (TailIndex = 0u; TailIndex < Tail; TailIndex = TailIndex + 1u)
+        {
+            TailBytes[TailIndex] = 0;
         }
         return 0;
     }

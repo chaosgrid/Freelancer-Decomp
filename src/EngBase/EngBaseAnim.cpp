@@ -402,7 +402,7 @@ static unsigned char BindTrackTarget(FAnimBindOut* Out, FEngineInstance* Root, F
     }
     if (Track->ParentCrc != 0)
     {
-        const char* ParentName = Track->ParentName != nullptr ? Track->ParentName : "";
+        const char* ParentName = TextOrEmpty(Track->ParentName);
         FEngineInstance* Inst = AnimEngineFindInstanceByName(Root, ParentName);
         if (Inst == Invalid)
             Inst = Root;
@@ -466,8 +466,8 @@ void FAnimPlayback::BindTracks(FEngineInstance* Root, void* Sink, void* SinkCont
             {
                 if (Track->ChildCrc != 0)
                 {
-                    const char* Parent = Track->ParentName != nullptr ? Track->ParentName : "";
-                    const char* Child = Track->ChildName != nullptr ? Track->ChildName : "";
+                    const char* Parent = TextOrEmpty(Track->ParentName);
+                    const char* Child = TextOrEmpty(Track->ChildName);
                     char Message[0x2000];
                     _snprintf(Message, sizeof(Message),
                               "%s failed to map JOINT (parent: %s, child: %s) channel",
@@ -477,7 +477,7 @@ void FAnimPlayback::BindTracks(FEngineInstance* Root, void* Sink, void* SinkCont
                 }
                 else if (Track->ParentCrc != 0)
                 {
-                    const char* Parent = Track->ParentName != nullptr ? Track->ParentName : "";
+                    const char* Parent = TextOrEmpty(Track->ParentName);
                     char Message[0x2000];
                     _snprintf(Message, sizeof(Message), "%s failed to map OBJECT (%s) channel",
                               Name->Name, Parent);

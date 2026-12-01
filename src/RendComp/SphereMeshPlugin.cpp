@@ -324,15 +324,7 @@ static void SphereFaceRotation(Transform& Out, int Face, float HalfPi)
         bAboutX = true;
         break;
     default:
-        Out.Rotation.E[0][0] = 1.0f;
-        Out.Rotation.E[0][1] = 0.0f;
-        Out.Rotation.E[0][2] = 0.0f;
-        Out.Rotation.E[1][0] = 0.0f;
-        Out.Rotation.E[1][1] = 1.0f;
-        Out.Rotation.E[1][2] = 0.0f;
-        Out.Rotation.E[2][0] = 0.0f;
-        Out.Rotation.E[2][1] = 0.0f;
-        Out.Rotation.E[2][2] = 1.0f;
+        MatrixSetIdentity(Out.Rotation);
         Out.Translation.x = 0.0f;
         Out.Translation.y = 0.0f;
         Out.Translation.z = 0.0f;
@@ -1143,13 +1135,13 @@ public:
             MathEngineCached(G_MathSphere)->MulTransform(Oriented, *World, Rotation);
             AtmosphereWorld = Oriented;
             Context.World = &AtmosphereWorld;
-            if (Atmosphere != nullptr)
-            {
-                Atmosphere->Bind(&Context);
-                Atmosphere->Submit(&Context, D3DPT_TRIANGLELIST, Geometry->BaseVertex, Geometry->VertexCount, 0,
-                                   Geometry->IndexCount, 0);
-                Atmosphere->Teardown(&Context);
-            }
+            if (Atmosphere == nullptr)
+                continue;
+
+            Atmosphere->Bind(&Context);
+            Atmosphere->Submit(&Context, D3DPT_TRIANGLELIST, Geometry->BaseVertex, Geometry->VertexCount, 0,
+                               Geometry->IndexCount, 0);
+            Atmosphere->Teardown(&Context);
         }
         return true;
     }

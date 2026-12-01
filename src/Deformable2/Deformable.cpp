@@ -1219,20 +1219,20 @@ struct FDeformableComponentFactory : FDeformableFactory
 
 BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
-    {
-        // FUN_065f2250.
-        DisableThreadLibraryCalls(Instance);
-        ICOManager* Dacom = DACOM_Acquire();
+    if (Reason != DLL_PROCESS_ATTACH)
+        return TRUE;
 
-        FDeformableComponentFactory* Factory = new FDeformableComponentFactory();
-        Factory->RefCount = 1;
-        Factory->Name = G_DeformableComponentName;
-        Dacom->RegisterComponent(Factory, G_DeformableComponentName,
-                                 (void*)0x80000000);
-        Factory->Release();
-        Dacom->Release();
-    }
+    // FUN_065f2250.
+    DisableThreadLibraryCalls(Instance);
+    ICOManager* Dacom = DACOM_Acquire();
+
+    FDeformableComponentFactory* Factory = new FDeformableComponentFactory();
+    Factory->RefCount = 1;
+    Factory->Name = G_DeformableComponentName;
+    Dacom->RegisterComponent(Factory, G_DeformableComponentName,
+                             (void*)0x80000000);
+    Factory->Release();
+    Dacom->Release();
     return TRUE;
 }
 

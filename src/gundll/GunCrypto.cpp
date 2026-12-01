@@ -82,13 +82,13 @@ HRESULT __stdcall CCryptContext::GetExchangeKey()
         if (Result < 0)
             return Result;
     }
-    if (ExchangeKey == 0)
-    {
-        HCRYPTKEY UserKey = 0;
-        if (!CryptGetUserKey(Provider, AT_KEYEXCHANGE, &UserKey))
-            return HRESULT_FROM_WIN32(GetLastError());
-        ExchangeKey = UserKey;
-    }
+    if (ExchangeKey != 0)
+        return Result;
+
+    HCRYPTKEY UserKey = 0;
+    if (!CryptGetUserKey(Provider, AT_KEYEXCHANGE, &UserKey))
+        return HRESULT_FROM_WIN32(GetLastError());
+    ExchangeKey = UserKey;
     return Result;
 }
 

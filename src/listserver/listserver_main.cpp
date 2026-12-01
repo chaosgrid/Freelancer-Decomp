@@ -88,13 +88,13 @@ int main(int argCount, char** args)
                 for (const TransportEvent& event : events)
                     server.HandleEvent(event);
                 const DWORD now = GetTickCount();
-                if (now - lastTick >= 1000)
-                {
-                    lastTick = now;
-                    server.Tick();
-                    transport.Tick();
-                    FlushLog();
-                }
+                if (now - lastTick < 1000)
+                    continue;
+
+                lastTick = now;
+                server.Tick();
+                transport.Tick();
+                FlushLog();
             }
             LogLine("stopping");
             server.LogTotals();

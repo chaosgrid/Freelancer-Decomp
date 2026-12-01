@@ -250,15 +250,15 @@ namespace
 
 BOOL APIENTRY DllMain(HMODULE Module, DWORD Reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
-    {
-        // FUN_06c34080: RenderManager inline, then FUN_06c21a90, FUN_06c2a000,
-        // FUN_06c2dae0 (which chains FUN_06c2ecf0 and FUN_06c2f490).
-        DisableThreadLibraryCalls(Module);
-        RegisterFactoryUnchecked<CRenderManagerFactory>(G_NameRenderManager, Iids::Renderer2);
-        RegisterTriMesh();
-        RegisterSphereMesh();
-        RegisterVMesh();
-    }
+    if (Reason != DLL_PROCESS_ATTACH)
+        return TRUE;
+
+    // FUN_06c34080: RenderManager inline, then FUN_06c21a90, FUN_06c2a000,
+    // FUN_06c2dae0 (which chains FUN_06c2ecf0 and FUN_06c2f490).
+    DisableThreadLibraryCalls(Module);
+    RegisterFactoryUnchecked<CRenderManagerFactory>(G_NameRenderManager, Iids::Renderer2);
+    RegisterTriMesh();
+    RegisterSphereMesh();
+    RegisterVMesh();
     return TRUE;
 }

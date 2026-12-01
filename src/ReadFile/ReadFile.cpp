@@ -199,17 +199,17 @@ namespace
             if (PatternChar == '*')
             {
                 int Matched = MatchUtfStarQuestion(Name, Pattern + 1);
-                if (Matched == 0 && *Name != '\0')
+                if (Matched != 0 || *Name == '\0')
+                    return Matched;
+
+                while (true)
                 {
-                    while (true)
-                    {
-                        Name = Name + 1;
-                        Matched = MatchUtfStarQuestion(Name, Pattern + 1);
-                        if (Matched != 0)
-                            break;
-                        if (*Name == '\0')
-                            return 0;
-                    }
+                    Name = Name + 1;
+                    Matched = MatchUtfStarQuestion(Name, Pattern + 1);
+                    if (Matched != 0)
+                        break;
+                    if (*Name == '\0')
+                        return 0;
                 }
                 return Matched;
             }
@@ -1583,15 +1583,15 @@ namespace
             Open->Size = 0;
             Open->Pos = 0;
             OpenFiles[Key] = Open;
-            if (File != nullptr)
+            if (File == nullptr)
+                return File;
+
+            Open->Mapping = CreateFileMappingA(File, nullptr, PAGE_READONLY, 0, 0, nullptr);
+            if (Open->Mapping != nullptr)
             {
-                Open->Mapping = CreateFileMappingA(File, nullptr, PAGE_READONLY, 0, 0, nullptr);
-                if (Open->Mapping != nullptr)
-                {
-                    Open->Size = GetFileSize(File, nullptr);
-                    Open->View = MapViewOfFile(Open->Mapping, FILE_MAP_READ, 0, 0, Open->Size);
-                    Open->Pos = 0;
-                }
+                Open->Size = GetFileSize(File, nullptr);
+                Open->View = MapViewOfFile(Open->Mapping, FILE_MAP_READ, 0, 0, Open->Size);
+                Open->Pos = 0;
             }
             return File;
         }

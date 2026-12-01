@@ -589,13 +589,13 @@ BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID)
 {
     // FUN_06f117f0: only PROCESS_ATTACH does anything; DETACH does not
     // unregister or release DAT_06f13194.
-    if (Reason == DLL_PROCESS_ATTACH)
-    {
-        GModule = Instance;
-        DisableThreadLibraryCalls(Instance);
-        GDacom = DACOM_Acquire();
-        // A second DACOM_Acquire call feeds the registration, not DAT_06f13194.
-        RegisterSystemContainer(DACOM_Acquire());
-    }
+    if (Reason != DLL_PROCESS_ATTACH)
+        return TRUE;
+
+    GModule = Instance;
+    DisableThreadLibraryCalls(Instance);
+    GDacom = DACOM_Acquire();
+    // A second DACOM_Acquire call feeds the registration, not DAT_06f13194.
+    RegisterSystemContainer(DACOM_Acquire());
     return TRUE;
 }

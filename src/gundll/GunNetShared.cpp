@@ -87,21 +87,21 @@ double GunClockNow()
     double Now = static_cast<double>(Counter.QuadPart - GGunTransportClock.Base.QuadPart) /
                      static_cast<double>(GGunTransportClock.Frequency.QuadPart) +
                  GGunTransportClock.Offset;
-    if (Now - GGunTransportClock.Last > 1.0)
+    if (!(Now - GGunTransportClock.Last > 1.0))
+        return Now;
+
+    const DWORD Tick = timeGetTime();
+    const double Drift = (Now - GGunTransportClock.Last) -
+                         static_cast<double>(static_cast<unsigned long long>(Tick - GGunTransportClock.LastTick)) * 0.001;
+    if (Drift > 0.5 || Drift < -0.5)
     {
-        const DWORD Tick = timeGetTime();
-        const double Drift = (Now - GGunTransportClock.Last) -
-                             static_cast<double>(static_cast<unsigned long long>(Tick - GGunTransportClock.LastTick)) * 0.001;
-        if (Drift > 0.5 || Drift < -0.5)
-        {
-            GGunTransportClock.Offset = GGunTransportClock.Offset - Drift;
-            Now = Now - Drift;
-            QueryPerformanceFrequency(&GGunTransportClock.Frequency);
-            QueryPerformanceCounter(&GGunTransportClock.Base);
-        }
-        GGunTransportClock.LastTick = Tick;
-        GGunTransportClock.Last = Now;
+        GGunTransportClock.Offset = GGunTransportClock.Offset - Drift;
+        Now = Now - Drift;
+        QueryPerformanceFrequency(&GGunTransportClock.Frequency);
+        QueryPerformanceCounter(&GGunTransportClock.Base);
     }
+    GGunTransportClock.LastTick = Tick;
+    GGunTransportClock.Last = Now;
     return Now;
 }
 

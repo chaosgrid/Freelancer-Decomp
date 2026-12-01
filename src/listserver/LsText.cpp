@@ -286,14 +286,14 @@ bool Decode64(const std::string& text, size_t maxBytes, std::vector<unsigned cha
             return false;
         bits |= static_cast<unsigned long>(value) << count;
         count += 6;
-        if (count >= 8)
-        {
-            if (out->size() >= maxBytes)
-                return false;
-            out->push_back(static_cast<unsigned char>(bits & 0xff));
-            bits >>= 8;
-            count -= 8;
-        }
+        if (count < 8)
+            continue;
+
+        if (out->size() >= maxBytes)
+            return false;
+        out->push_back(static_cast<unsigned char>(bits & 0xff));
+        bits >>= 8;
+        count -= 8;
     }
     return bits == 0;
 }

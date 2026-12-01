@@ -526,19 +526,19 @@ static unsigned int __stdcall ReadRngChunk(unsigned char* Data, unsigned int* Co
 static int __stdcall ReadRngStream(unsigned int, unsigned char* Output, unsigned int Length)
 {
     unsigned int Done = 0u;
-    if (Length != 0u)
+    if (Length == 0u)
+        return 1;
+
+    do
     {
-        do
+        unsigned int Chunk = Length - Done;
+        if (ReadRngChunk(Output + Done, &Chunk) == 0u)
         {
-            unsigned int Chunk = Length - Done;
-            if (ReadRngChunk(Output + Done, &Chunk) == 0u)
-            {
-                return 0;
-            }
-            Done = Done + Chunk;
+            return 0;
         }
-        while (Done < Length);
+        Done = Done + Chunk;
     }
+    while (Done < Length);
     return 1;
 }
 
@@ -691,16 +691,16 @@ void __stdcall LadderLucasModulo(unsigned int* First, unsigned int* Second, unsi
             Movie_AddModulo(Fifth, Shifted, Fifth, Context);
             Movie_ShiftModulo(Fifth, -1, Fifth, Context);
             BitWord = Third[Index >> 5];
-            if (((BitWord >> (Index & 0x1fu)) & 1u) != 0u)
-            {
-                Movie_MultiplyModulo(Square, Fourth, Shifted, Context, Product);
-                Movie_MultiplyModulo(First, Fourth, Fourth, Context, Product);
-                Movie_AddModulo(Fourth, Fifth, Fourth, Context);
-                Movie_ShiftModulo(Fourth, -1, Fourth, Context);
-                Movie_MultiplyModulo(First, Fifth, Fifth, Context, Product);
-                Movie_AddModulo(Fifth, Shifted, Fifth, Context);
-                Movie_ShiftModulo(Fifth, -1, Fifth, Context);
-            }
+            if (((BitWord >> (Index & 0x1fu)) & 1u) == 0u)
+                continue;
+
+            Movie_MultiplyModulo(Square, Fourth, Shifted, Context, Product);
+            Movie_MultiplyModulo(First, Fourth, Fourth, Context, Product);
+            Movie_AddModulo(Fourth, Fifth, Fourth, Context);
+            Movie_ShiftModulo(Fourth, -1, Fourth, Context);
+            Movie_MultiplyModulo(First, Fifth, Fifth, Context, Product);
+            Movie_AddModulo(Fifth, Shifted, Fifth, Context);
+            Movie_ShiftModulo(Fifth, -1, Fifth, Context);
         }
         while (BitIndex != 0);
     }

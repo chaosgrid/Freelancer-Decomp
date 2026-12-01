@@ -479,14 +479,14 @@ int FRenderManager::MultiLevel(int Id, IFileSystem* FileArg)
         for (FPluginNode* Walk = PluginSentinel.Next; Walk != &PluginSentinel; Walk = Walk->Next)
         {
             const int Claimed = Walk->Plugin->Claim(Level);
-            if (Claimed != -1)
-            {
-                if (bClaimed)
-                    Set.Entries[Index].Plugin->DestroyHandle(Set.Entries[Index].Handle);
-                Set.Entries[Index].Handle = (void*)((intptr_t)Claimed);
-                Set.Entries[Index].Plugin = Walk->Plugin;
-                bClaimed = true;
-            }
+            if (Claimed == -1)
+                continue;
+
+            if (bClaimed)
+                Set.Entries[Index].Plugin->DestroyHandle(Set.Entries[Index].Handle);
+            Set.Entries[Index].Handle = (void*)((intptr_t)Claimed);
+            Set.Entries[Index].Plugin = Walk->Plugin;
+            bClaimed = true;
         }
         if (!bClaimed)
         {
@@ -844,20 +844,20 @@ int DACOM_API FRenderManager::RenderInstance(void* CameraArg, InstanceIndex Inst
         }
     }
 
-    if ((Flags & kDrawNoChildren) == 0)
+    if ((Flags & kDrawNoChildren) != 0)
+        return Rank;
+
+    InstanceIndex Child = G_Engine->GetRelatedInstance(Inst, 1, InvalidInstanceIndex);
+    while (Child != InvalidInstanceIndex)
     {
-        InstanceIndex Child = G_Engine->GetRelatedInstance(Inst, 1, InvalidInstanceIndex);
-        while (Child != InvalidInstanceIndex)
+        const int ChildRank = RenderInstance(Camera, Child, Threshold, Flags,
+                                    DrawMatrix, Extra);
+        if (Rank != ChildRank)
         {
-            const int ChildRank = RenderInstance(Camera, Child, Threshold, Flags,
-                                        DrawMatrix, Extra);
-            if (Rank != ChildRank)
-            {
-                const int Larger = (Rank < ChildRank) ? ChildRank : Rank;
-                Rank = (Larger > kSphereStraddling) ? kSphereStraddling : Larger;
-            }
-            Child = G_Engine->GetRelatedInstance(Inst, 1, Child);
+            const int Larger = (Rank < ChildRank) ? ChildRank : Rank;
+            Rank = (Larger > kSphereStraddling) ? kSphereStraddling : Larger;
         }
+        Child = G_Engine->GetRelatedInstance(Inst, 1, Child);
     }
     return Rank;
 }

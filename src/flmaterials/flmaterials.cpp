@@ -205,16 +205,16 @@ namespace
         RegisterMaterial<FVisibleCounterMaterial>(G_NameVisibleCounterMaterial); // 066fabf0
         RegisterMaterial<FPlanetWaterMaterial>(G_NamePlanetWaterMaterial);   // 066f96f0
 
-        if (AppearanceManager != nullptr)
+        if (AppearanceManager == nullptr)
+            return;
+
+        FAppearanceFactory* Appearance = new (std::nothrow) FAppearanceFactory(G_NameFlAppearance);
+        if (Appearance != nullptr)
         {
-            FAppearanceFactory* Appearance = new (std::nothrow) FAppearanceFactory(G_NameFlAppearance);
-            if (Appearance != nullptr)
-            {
-                // Opaque priority token: keep const removal explicit.
-                AppearanceManager->RegisterComponent(Appearance, G_NameFlAppearance,
-                                                     const_cast<void*>(kRegisterPriority));
-                Appearance->Release();
-            }
+            // Opaque priority token: keep const removal explicit.
+            AppearanceManager->RegisterComponent(Appearance, G_NameFlAppearance,
+                                                 const_cast<void*>(kRegisterPriority));
+            Appearance->Release();
         }
     }
 }

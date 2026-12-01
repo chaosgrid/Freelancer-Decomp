@@ -816,14 +816,14 @@ namespace
             return true;
         }
         IDirect3DCubeTexture9* Cube = Handle->Extra == 1 ? Handle->CubeTexture : nullptr;
-        if (Cube != nullptr)
+        if (Cube == nullptr)
+            return true;
+
+        const HRESULT Hr = Cube->GetLevelDesc(Level, Desc);
+        if (Hr < 0)
         {
-            const HRESULT Hr = Cube->GetLevelDesc(Level, Desc);
-            if (Hr < 0)
-            {
-                FdumpHr("get_desc: %s", Hr, 0xf0, kSrcDx8Texture);
-                return false;
-            }
+            FdumpHr("get_desc: %s", Hr, 0xf0, kSrcDx8Texture);
+            return false;
         }
         return true;
     }
@@ -1034,19 +1034,18 @@ unsigned long DACOM_API FRp9Inner::Release()
 {
     if (RefCount > 0)
         --RefCount;
-    if (RefCount == 0)
+    if (RefCount != 0)
+        return RefCount;
+
+    // The nondelegating controller remains referenced during owner teardown.
+    ++RefCount;
+    FDirectX9* Object = Owner;
+    if (Object != nullptr)
     {
-        // The nondelegating controller remains referenced during owner teardown.
-        ++RefCount;
-        FDirectX9* Object = Owner;
-        if (Object != nullptr)
-        {
-            Object->~FDirectX9();
-            free(Object); // paired with the factory's calloc
-        }
-        return 0;
+        Object->~FDirectX9();
+        free(Object); // paired with the factory's calloc
     }
-    return RefCount;
+    return 0;
 }
 
 // RP8: FRp8Factory::FRp8Factory (registers "DirectX9" instead of "DirectX8")
@@ -2050,25 +2049,25 @@ static bool g_RsQueueOverflowReported = false;
 bool FRp9RenderStateCache::MarkDirty(unsigned int StateId, unsigned long Value)
 {
     FRp9RenderStateEntry& Entry = Entries[StateId];
-    if (Entry.bEnabled != 0)
+    if (Entry.bEnabled == 0)
+        return Entry.Generation == Generation;
+
+    if (Entry.Generation != Generation && Entry.Cached != Value)
     {
-        if (Entry.Generation != Generation && Entry.Cached != Value)
+        if (DirtyCount < StateCount)
         {
-            if (DirtyCount < StateCount)
-            {
-                DirtyStates[DirtyCount] = StateId;
-                ++DirtyCount;
-                Entry.Generation = Generation;
-            }
-            else if (!g_RsQueueOverflowReported)
-            {
-                g_RsQueueOverflowReported = true;
-                Rp9Fdump(kFdumpError, 0x41, "ERROR",
-                         "critical error: too many renderstate requests", kSrcStateCache);
-            }
+            DirtyStates[DirtyCount] = StateId;
+            ++DirtyCount;
+            Entry.Generation = Generation;
         }
-        Entry.Pending = Value;
+        else if (!g_RsQueueOverflowReported)
+        {
+            g_RsQueueOverflowReported = true;
+            Rp9Fdump(kFdumpError, 0x41, "ERROR",
+                     "critical error: too many renderstate requests", kSrcStateCache);
+        }
     }
+    Entry.Pending = Value;
     return Entry.Generation == Generation;
 }
 
@@ -2173,13 +2172,13 @@ unsigned long FRp9DeviceStateCaches::ReadTextureStageState(IDirect3DDevice9* Dev
                                                          unsigned long Type)
 {
     FRp9TextureStageState& Entry = TextureStates[Stage][Type];
+    if (Entry.bValid != 0)
+        return Entry.Value;
+
+    const HRESULT Hr = Rp9GetStageState(Device, Stage, Type, &Entry.Value);
+    Entry.bValid = Hr >= 0 ? 1 : 0;
     if (Entry.bValid == 0)
-    {
-        const HRESULT Hr = Rp9GetStageState(Device, Stage, Type, &Entry.Value);
-        Entry.bValid = Hr >= 0 ? 1 : 0;
-        if (Entry.bValid == 0)
-            Entry.Value = 0;
-    }
+        Entry.Value = 0;
     return Entry.Value;
 }
 
@@ -2319,13 +2318,13 @@ HRESULT FRp9Ib::LockRange(unsigned int Start, unsigned int Count, void** OutBits
         }
     }
     const HRESULT Hr = Gpu->Lock(Start * 2u, Count * 2u, &LockedBits, LockFlags);
-    if (Hr >= 0)
-    {
-        if (OutStart != nullptr)
-            *OutStart = Start;
-        *OutBits = LockedBits;
-        Cursor = Start + Count;
-    }
+    if (Hr < 0)
+        return Hr;
+
+    if (OutStart != nullptr)
+        *OutStart = Start;
+    *OutBits = LockedBits;
+    Cursor = Start + Count;
     return Hr;
 }
 
@@ -2370,14 +2369,13 @@ bool FDirectX9::PipelineStateWords(int Id, unsigned long** OutValue,
         *OutOverridden = &PipelineStates_[Id].bOverridden;
         return true;
     }
-    if (Id == (int)(kRp9PipelineStateCount))
-    {
-        *OutValue = &Ability_[0];
-        *OutHasDefault = &Ability_[1];
-        *OutOverridden = &Ability_[2];
-        return true;
-    }
-    return false;
+    if (Id != (int)(kRp9PipelineStateCount))
+        return false;
+
+    *OutValue = &Ability_[0];
+    *OutHasDefault = &Ability_[1];
+    *OutOverridden = &Ability_[2];
+    return true;
 }
 
 // RP8: ResolveIbHandle (a free function there: Handle==-1 -> IbThis + 0x140 = object +0x14C,
@@ -2993,14 +2991,14 @@ GENRESULT DACOM_API FDirectX9::GetPipelineState(int Id, int* Out)
         NeedStartup("get_pipeline_state() called outside of startup/shutdown", 1753);
     if (Ready != GR_OK)
         return Ready;
-    if (Id >= 0 && Id <= 0xE)
-    {
-        unsigned long* SlotValue = nullptr;
-        unsigned long* SlotHasDefault = nullptr;
-        unsigned long* SlotOverridden = nullptr;
-        PipelineStateWords(Id, &SlotValue, &SlotHasDefault, &SlotOverridden);
-        *Out = (int)(*SlotValue);
-    }
+    if (Id < 0 || Id > 0xE)
+        return GR_OK;
+
+    unsigned long* SlotValue = nullptr;
+    unsigned long* SlotHasDefault = nullptr;
+    unsigned long* SlotOverridden = nullptr;
+    PipelineStateWords(Id, &SlotValue, &SlotHasDefault, &SlotOverridden);
+    *Out = (int)(*SlotValue);
     return GR_OK;
 }
 
@@ -3787,14 +3785,14 @@ GENRESULT DACOM_API FDirectX9::SetDepthRange(float MinZ, float MaxZ)
         "set_depth_range() called outside of device lifetime", 2622);
     if (Ready != GR_OK)
         return Ready;
-    if (bDepthRangeValid_ == 0 || MinZ != ViewportCache_.MinZ || MaxZ != ViewportCache_.MaxZ)
-    {
-        ViewportCache_.MinZ = MinZ;
-        ViewportCache_.MaxZ = MaxZ;
-        const HRESULT Hr = Device_->SetViewport(&ViewportCache_);
-        if (SUCCEEDED(Hr))
-            bDepthRangeValid_ = 1;
-    }
+    if (bDepthRangeValid_ != 0 && MinZ == ViewportCache_.MinZ && MaxZ == ViewportCache_.MaxZ)
+        return GR_OK;
+
+    ViewportCache_.MinZ = MinZ;
+    ViewportCache_.MaxZ = MaxZ;
+    const HRESULT Hr = Device_->SetViewport(&ViewportCache_);
+    if (SUCCEEDED(Hr))
+        bDepthRangeValid_ = 1;
     return GR_OK;
 }
 // RP8: FDirectX8::GetDepthRange
@@ -3935,22 +3933,22 @@ GENRESULT DACOM_API FDirectX9::SetModelview(const Transform* M12)
         Transforms_.World.StoreAffine(M12);
     }
 
-    if (Transforms_.View.bApplyMarker == 0)
+    if (Transforms_.View.bApplyMarker != 0)
+        return GR_OK;
+
+    const float Identity12[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+                                  0.0f, 0.0f, 0.0f};
+    if (bViewspaceLightsOff)
     {
-        const float Identity12[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-                                      0.0f, 0.0f, 0.0f};
-        if (bViewspaceLightsOff)
-        {
-            Transform Flipped;
-            MulZFlip12(&Flipped, reinterpret_cast<const Transform*>(Identity12));
-            Transforms_.View.StoreAffine(&Flipped);
-        }
-        else
-        {
-            Transforms_.View.StoreAffine(reinterpret_cast<const Transform*>(Identity12));
-        }
-        Transforms_.View.bApplyMarker = 1;
+        Transform Flipped;
+        MulZFlip12(&Flipped, reinterpret_cast<const Transform*>(Identity12));
+        Transforms_.View.StoreAffine(&Flipped);
     }
+    else
+    {
+        Transforms_.View.StoreAffine(reinterpret_cast<const Transform*>(Identity12));
+    }
+    Transforms_.View.bApplyMarker = 1;
     return GR_OK;
 }
 // RP8: FDirectX8::GetModelview
@@ -4340,16 +4338,16 @@ GENRESULT DACOM_API FDirectX9::DestroyTexture(void* Handle)
         Rp9Fdump(kFdumpWarning, 0xc95, "WARNING", "destroy_texture: invalid texture\n");
     if (Wrapper != nullptr && Wrapper->Texture != nullptr)
         UnbindTextureHandle(Wrapper);
+    if (Wrapper == nullptr)
+        return GR_OK;
+
     // The handle's scalar deleting destructor, then operator delete.
-    if (Wrapper != nullptr)
+    if (Wrapper->Texture != nullptr)
     {
-        if (Wrapper->Texture != nullptr)
-        {
-            Wrapper->Texture->Release();
-            Wrapper->Texture = nullptr;
-        }
-        delete Wrapper;
+        Wrapper->Texture->Release();
+        Wrapper->Texture = nullptr;
     }
+    delete Wrapper;
     return GR_OK;
 }
 // RP8: FDirectX8::IsTexture

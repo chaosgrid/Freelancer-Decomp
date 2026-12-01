@@ -123,14 +123,14 @@ public:
         std::memcpy(&Radius, &HandleBits, sizeof(Radius));
         Vector Center;
         G_Engine->GetInstanceExtent(InstId, 1, &Radius, &Center);
-        if (Radius <= 0.0f)
-        {
-            Center.x = Part->Ref->Center.x;
-            Center.y = Part->Ref->Center.y;
-            Center.z = Part->Ref->Center.z;
-            Radius = Part->Ref->Radius;
-            G_Engine->SetInstanceExtent(InstId, 1, Radius, &Center);
-        }
+        if (!(Radius <= 0.0f))
+            return 1;
+
+        Center.x = Part->Ref->Center.x;
+        Center.y = Part->Ref->Center.y;
+        Center.z = Part->Ref->Center.z;
+        Radius = Part->Ref->Radius;
+        G_Engine->SetInstanceExtent(InstId, 1, Radius, &Center);
         return 1;
     }
 

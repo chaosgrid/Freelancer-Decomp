@@ -35,22 +35,22 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* Dividend, unsigned int D
     }
     if (Reciprocal == 0 && (unsigned int)Count < 2u)
     {
-        if (Count - 1 != -1)
+        if (Count - 1 == -1)
+            return Remainder;
+
+        int DigitSlot = DividendCount;
+        int Index = Count;
+        do
         {
-            int DigitSlot = DividendCount;
-            int Index = Count;
-            do
+            unsigned int Limb = Dividend[Index - 1];
+            Movie_DivideDoubleWord(Limb, Remainder, DivisorLimb, &DigitSlot, (int*)&Remainder);
+            if (Quotient != 0u)
             {
-                unsigned int Limb = Dividend[Index - 1];
-                Movie_DivideDoubleWord(Limb, Remainder, DivisorLimb, &DigitSlot, (int*)&Remainder);
-                if (Quotient != 0u)
-                {
-                    QuotientLimbs[Index - 1] = (unsigned int)DigitSlot;
-                }
-                Index = Index - 1;
+                QuotientLimbs[Index - 1] = (unsigned int)DigitSlot;
             }
-            while (Index != 0);
+            Index = Index - 1;
         }
+        while (Index != 0);
         return Remainder;
     }
     unsigned int LocalReciprocal[2];

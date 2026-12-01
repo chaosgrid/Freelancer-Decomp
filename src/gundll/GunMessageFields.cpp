@@ -397,15 +397,15 @@ Failed:
 HRESULT __stdcall GunFreeRowList(BOOL bFromDocument, FGunRow** Rows, unsigned long Count)
 {
     (void)bFromDocument;
-    if (Rows != nullptr)
+    if (Rows == nullptr)
+        return S_OK;
+
+    for (unsigned long Index = 0; Index < Count; ++Index)
     {
-        for (unsigned long Index = 0; Index < Count; ++Index)
-        {
-            if (Rows[Index] != nullptr)
-                GunFreeRow(Rows[Index]);
-        }
-        GunFree(Rows);
+        if (Rows[Index] != nullptr)
+            GunFreeRow(Rows[Index]);
     }
+    GunFree(Rows);
     return S_OK;
 }
 
