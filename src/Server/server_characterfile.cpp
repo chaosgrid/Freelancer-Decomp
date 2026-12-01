@@ -529,7 +529,7 @@ bool PlayerData::load_save_record(char const* Path, PlayerData::FSavedCharacter&
                 Angles.y = (float)Reader.get_value_float(1);
                 Angles.z = (float)Reader.get_value_float(2);
                 Matrix const Rotation = EulerMatrix(Angles);
-                memcpy(&Record.Orientation, Rotation.E, sizeof(Record.Orientation));
+                Record.Orientation = Rotation;
             } else if (Reader.is_value("starting_ring")) {
                 Record.StartingRing = CreateID(Reader.get_value_string());
             } else if (Reader.is_value("equip")) {
@@ -796,7 +796,7 @@ void PlayerData::apply_saved_character(PlayerData::FSavedCharacter const& Record
     initial_pos.x = Record.Position.x;
     initial_pos.y = Record.Position.y;
     initial_pos.z = Record.Position.z;
-    memcpy(&initial_ornt, &Record.Orientation, sizeof(initial_ornt));
+    initial_ornt = Record.Orientation;
 
     ship_archetype = Record.ShipArchetype;                         // +0x264
     relative_health = Record.HullStatus;                           // +0x268
@@ -834,11 +834,11 @@ void PlayerData::send_visited_state(unsigned int SessionId) {
     unsigned int const Count = static_cast<unsigned int>(visit_map.size());
     unsigned int const Size = Count * 5 + 4;
     unsigned char* const Block = static_cast<unsigned char*>(::operator new(Size));
-    memcpy(Block, &Count, 4);
+    memcpy(Block, &Count, sizeof(Count));
     unsigned char* Cursor = Block + 4;
     for (std::map<unsigned int, unsigned char>::const_iterator It = visit_map.begin();
          It != visit_map.end(); ++It) {
-        memcpy(Cursor, &It->first, 4);
+        memcpy(Cursor, &It->first, sizeof(It->first));
         Cursor[4] = It->second;
         Cursor += 5;
     }

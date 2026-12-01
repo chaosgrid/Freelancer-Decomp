@@ -32,6 +32,31 @@
 #include <cstring>
 #include <cstddef>
 
+namespace {
+
+// Controller message 0x3b (SystemEnter) as SystemSwitchOutComplete sends it, seven dwords.
+// Content reads the first three (GameSupport's FSystemMessage, Cnd_SystemEnter).
+struct SystemEnterEvent {
+    unsigned int systemID;       // +0x00 the system entered
+    unsigned int otherSystemID;  // +0x04 the system left
+    unsigned int playerID;       // +0x08 the session id
+    unsigned int arrivalObjID;   // +0x0c the arrival object's id
+    Vector position;             // +0x10 the arrival position
+};
+static_assert(sizeof(SystemEnterEvent) == 0x1c, "SystemEnterEvent is seven dwords");
+
+// One entry of the block RequestGroupPositions sends (IClient slot 96), after a dword count of
+// the entries. freelancer.exe reads it as FNavMapGroupMember.
+struct GroupPositionEntry {
+    Vector position;         // +0x00 zero when the ship lookup fails; unwritten when in a base
+    unsigned int baseID;     // +0x0c zero when the member has a ship
+    unsigned int systemID;   // +0x10
+    unsigned int repVibe;    // +0x14 PlayerData::rep_vibe
+};
+static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 bytes");
+
+} // namespace
+
     // SystemSwitchOutComplete -- retail .text:06cef600: the player's ship has finished the
     // jump-out animation at a gate/hole; move it into the destination system at the arrival
     // object.
@@ -144,18 +169,16 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int ship_id, unsigned int ses
 
         p->system_id = DestSystemId;
 
-        // Controller event 0x3b {dest system, old system, sid, arrival object id, Pos}.
-        // Retail calls the arrival object's get_id with no null test -- after the
-        // "Couldn't find arrival gate" FDUMP it faults here, and so does the port.
-        unsigned int Msg3b[7];
-        Msg3b[0] = DestSys->SystemInfo->NicknameId;
-        Msg3b[2] = session_id;
-        Msg3b[1] = Sys->SystemInfo->NicknameId;
-        Msg3b[3] = Arrival->get_id();
-        std::memcpy(&Msg3b[4], &Pos.x, sizeof(float));
-        std::memcpy(&Msg3b[5], &Pos.y, sizeof(float));
-        std::memcpy(&Msg3b[6], &Pos.z, sizeof(float));
-        Server_ControllerDispatch(0, pub::Controller::EMessage::SystemEnter, Msg3b);
+        // Controller event 0x3b. Retail calls the arrival object's get_id with no null
+        // test -- after the "Couldn't find arrival gate" FDUMP it faults here, and so does
+        // the port.
+        SystemEnterEvent Msg3b;
+        Msg3b.systemID = DestSys->SystemInfo->NicknameId;
+        Msg3b.playerID = session_id;
+        Msg3b.otherSystemID = Sys->SystemInfo->NicknameId;
+        Msg3b.arrivalObjID = Arrival->get_id();
+        Msg3b.position = Pos;
+        Server_ControllerDispatch(0, pub::Controller::EMessage::SystemEnter, &Msg3b);
 
         p->auto_save();
     }
@@ -745,12 +768,8 @@ void IServerImpl::PopUpDialog(unsigned int session_id, unsigned int buttons) {
     }
 
     // RequestGroupPositions -- retail .text:06cf1020, ordinal 380. The reply buffer is a
-    // count of the OTHER members followed by one 0x18-byte entry each:
-    //   +0x00 float Pos[3]  (zero when the ship lookup fails; unwritten when in a base)
-    //   +0x0c uint  BaseId  (zero when the member has a ship)
-    //   +0x10 uint  SystemId
-    //   +0x14 uint  Vibe
-    // sent through IClient slot 96 (FLPACKET_COMMON_REQUEST_GROUP_POSITIONS). The buffer is
+    // count of the OTHER members followed by one GroupPositionEntry each, sent through
+    // IClient slot 96 (FLPACKET_COMMON_REQUEST_GROUP_POSITIONS). The buffer is
     // handed over: rpclocal's sender (0x06d8b7a0) marks the packet as owning it. The
     // request payload (data/size) is not read.
 void IServerImpl::RequestGroupPositions(unsigned int session_id, unsigned char* data, int size) {
@@ -778,34 +797,32 @@ void IServerImpl::RequestGroupPositions(unsigned int session_id, unsigned char* 
         unsigned char* Buf = static_cast<unsigned char*>(::operator new(BufSize));
         *(unsigned int*)Buf = Others;
 
-        unsigned char* Entry = Buf + 4;
+        GroupPositionEntry* Entry = reinterpret_cast<GroupPositionEntry*>(Buf + 4);
         for (int i = 0; i < static_cast<int>(Count); ++i) {
             unsigned int MemberId = Group->GetMember(i);
             if (MemberId == session_id) continue;
             // Retail indexes Players[member] directly, no logged-in test.
             PlayerSlot* Member = &Players[MemberId];
-            *(unsigned int*)(Entry + 0x10) = Member->system_id;
-            *(unsigned int*)(Entry + 0x14) = (unsigned int)Member->rep_vibe;
+            Entry->systemID = Member->system_id;
+            Entry->repVibe = (unsigned int)Member->rep_vibe;
             if (Member->ship_object_id != 0) {
-                *(unsigned int*)(Entry + 0x0c) = 0;
+                Entry->baseID = 0;
                 // No null test on the system lookup.
-                StarSystem* const MemberSystem =
-                    SysDB_LookupSystem(*(unsigned int*)(Entry + 0x10));
+                StarSystem* const MemberSystem = SysDB_LookupSystem(Entry->systemID);
                 GameObject* const MemberShip =
                     MemberSystem->find_object(Member->ship_object_id, OBJ_SHIP_MASK);
                 if (MemberShip == nullptr) {
-                    *(unsigned int*)(Entry + 0x00) = 0;
-                    *(unsigned int*)(Entry + 0x04) = 0;
-                    *(unsigned int*)(Entry + 0x08) = 0;
+                    Entry->position.x = 0.0f;
+                    Entry->position.y = 0.0f;
+                    Entry->position.z = 0.0f;
                 } else {
-                    Vector const& Pos = MemberShip->get_position();
-                    std::memcpy(Entry, &Pos, sizeof(Vector));
+                    Entry->position = MemberShip->get_position();
                 }
             } else {
-                // Only BaseId is written; Pos stays as operator new left it.
-                *(unsigned int*)(Entry + 0x0c) = Member->current_base;
+                // Only baseID is written; position stays as operator new left it.
+                Entry->baseID = Member->current_base;
             }
-            Entry += 0x18;
+            ++Entry;
         }
 
         g_pClientInterface->SendCommonRequestGroupPositions(session_id, Buf, BufSize);
@@ -833,14 +850,14 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* Data, unsigned int 
     if (Size < 6)
         return 0;
     unsigned short NodeCount;
-    memcpy(&NodeCount, Data + 4, 2);
+    memcpy(&NodeCount, Data + 4, sizeof(NodeCount));
     Text += kLogEntryHeaderText;
     unsigned int Used = 6;
     for (unsigned int Index = 0; Index < NodeCount; ++Index) {
         if (Size - Used < 3)
             return 0;
         unsigned short Tag;
-        memcpy(&Tag, Data + Used, 2);
+        memcpy(&Tag, Data + Used, sizeof(Tag));
         Used += 3;
         Text += kLogNodeText;
         if (Text >= kLogLineSize)

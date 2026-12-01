@@ -225,7 +225,7 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 | `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L562](../../src/Server/server_characterfile.cpp#L562) |
 | `logid` | - | - | Tested and ignored. | [L567](../../src/Server/server_characterfile.cpp#L567) |
 
-`PlayerDB::ReadCharacterName` ([server_playerdb.cpp:3016](../../src/Server/server_playerdb.cpp#L3016)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PlayerLoad` message.
+`PlayerDB::ReadCharacterName` ([server_playerdb.cpp:3015](../../src/Server/server_playerdb.cpp#L3015)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PlayerLoad` message.
 
 ### New-character templates  ([PlayerData::create_new_character, server_characterfile.cpp:987](../../src/Server/server_characterfile.cpp#L987))
 
@@ -242,4 +242,4 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 
 The faction/package/pilot/base data comes from the character database listed as `[Data] NewCharDB` ([data-driven-files.md](data-driven-files.md)). If any of the four choices is missing, no file is created; if the template cannot be opened or is a `FLSG` file an empty file is written. A key with no values reprints the previous key's joined value (retail behaviour).
 
-`NewPlayer.fl` is the template of `Restart.fl`: `PlayerDB::create_restart_file` copies it to `Restart.fl` and appends the whole text of the initial-world file ([server_playerdb.cpp:3157](../../src/Server/server_playerdb.cpp#L3157)).
+`NewPlayer.fl` is the template of `Restart.fl`: `PlayerDB::create_restart_file` copies it to `Restart.fl` and appends the whole text of the initial-world file ([server_playerdb.cpp:3156](../../src/Server/server_playerdb.cpp#L3156)).

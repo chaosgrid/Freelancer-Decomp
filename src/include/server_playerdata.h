@@ -26,6 +26,16 @@ class CCharacterSet;       // server_characterset.h (PlayerData::build_character
 class CPlayerGroup;        // server_pub.h (PlayerData::group_ptr)
 class CAccount;            // server_playerdb.h (PlayerData::account_ptr)
 
+// Why PlayerData::check_for_cheats reports a player. The values index the reason texts of
+// PlayerData::report_cheat (.data:06d8d430).
+enum CheatReason {
+    CHEAT_REASON_NONE = 0,
+    CHEAT_REASON_SHIP_RELATED = 1,              // the equipment is worth more than total_earned
+    CHEAT_REASON_NOT_SOLD_ON_BASE = 2,          // ship or equipment the base does not sell
+    CHEAT_REASON_EXCEEDS_SHIP_SPECS = 3,        // equipment the ship cannot mount
+    CHEAT_REASON_SHIP_CAPACITY_EXCEEDED = 4,    // cargo over the hold size
+};
+
 // ---------------------------------------------------------------------------
 // PlayerData — retail's `struct PlayerData` (0x418 bytes, stride of the Server.dll
 // `Players` array). This header is the only definition; do not re-declare it in a .cpp.
@@ -547,7 +557,7 @@ struct PlayerData {
 
     // FUN_06d4f570; its only caller is the cheat gate of the save. Defined in
     // server_playerdb.cpp.
-    void report_cheat(int Reason);
+    void report_cheat(CheatReason Reason);
 
     // FUN_06d49230: the slot teardown the destructor runs first. Defined in server_playerdb.cpp.
     void teardown();

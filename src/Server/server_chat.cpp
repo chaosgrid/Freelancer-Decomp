@@ -532,8 +532,8 @@ static bool Server_IsWholeRdlBuffer(const void* Data, unsigned long Size)
             return false;
         int Type;
         unsigned int Length;
-        memcpy(&Type, Cursor, 4);
-        memcpy(&Length, Cursor + 4, 4);
+        memcpy(&Type, Cursor, sizeof(Type));
+        memcpy(&Length, Cursor + 4, sizeof(Length));
         if (Length > Left - 8)
             return false;
         if (Length != 0) {

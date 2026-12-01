@@ -895,13 +895,12 @@ void PlayerData::flush_pending_visits() {
 //  (4) A line appended to <UserDataPath>\Accts[\MultiPlayer]\cheaters.log.
 // PlayerData::check_for_cheats -- the gate at the top of retail FUN_06d4ccd0 (the save/land
 // record writer; only the gate is ported here). Outside single player and unless the
-// +0x34C latch is set, a player in a base is checked by four detectors whose reason codes
-// line up with GCheatReason[]:
-//   3 "Equipment exceeds ship specs"       FUN_06d50120
-//   2 "Ship or Equipment not sold on base" FUN_06d4fd20
-//   1 "Ship Related"                       FUN_06d4faf0 (price of the whole EquipDescList
-//                                          against total_earned)
-//   4 "Ship capacity exceeded"             FUN_06d4faa0
+// +0x34C latch is set, a player in a base is checked by four detectors, in this order:
+//   CHEAT_REASON_EXCEEDS_SHIP_SPECS      FUN_06d50120
+//   CHEAT_REASON_NOT_SOLD_ON_BASE        FUN_06d4fd20
+//   CHEAT_REASON_SHIP_RELATED            FUN_06d4faf0 (price of the whole EquipDescList
+//                                        against total_earned)
+//   CHEAT_REASON_SHIP_CAPACITY_EXCEEDED  FUN_06d4faa0
 // A hit reports, sets the latch and sends IClient slot +0x24 (client_id, 0). `true` means
 // the caller must stop (latch already set, or a cheat just reported).
 
@@ -1224,15 +1223,15 @@ bool PlayerData::check_for_cheats() {
     if (current_base == 0)
         return false;
 
-    int Reason = 0;
+    CheatReason Reason = CHEAT_REASON_NONE;
     if (PlayerData_EquipmentExceedsShipSpecs(*this)) {
-        Reason = 3;
+        Reason = CHEAT_REASON_EXCEEDS_SHIP_SPECS;
     } else if (PlayerData_EquipmentNotSoldOnBase(*this)) {
-        Reason = 2;
+        Reason = CHEAT_REASON_NOT_SOLD_ON_BASE;
     } else if (PlayerData_TotalEquipmentValue(*this) > total_earned) {
-        Reason = 1;
+        Reason = CHEAT_REASON_SHIP_RELATED;
     } else if (PlayerData_HoldOverCapacity(*this)) {
-        Reason = 4;
+        Reason = CHEAT_REASON_SHIP_CAPACITY_EXCEEDED;
     } else {
         return false;
     }
@@ -2143,7 +2142,7 @@ static void LoadCheatMessage() {
     wchar_t Buffer[0x50];
     size_t Count = fread(Buffer, 2, 0x50, File);
     if (Count != 0) {
-        memcpy(GCheatMessage, Buffer, Count * 2);
+        memcpy(GCheatMessage, Buffer, Count * sizeof(wchar_t));
         if (Count < 0x4f) {
             GCheatMessage[Count] = 0;
             fclose(File);
@@ -2156,7 +2155,7 @@ static void LoadCheatMessage() {
 
 namespace {
 
-    // .data:06d8d430, five entries.
+    // .data:06d8d430, five entries, indexed by CheatReason.
     const char* const GCheatReason[5] = {
         "None",
         "Ship Related",
@@ -2185,7 +2184,7 @@ namespace {
 
 } // namespace
 
-void PlayerData::report_cheat(int Reason) {
+void PlayerData::report_cheat(CheatReason Reason) {
     // (1) resolve the character name off the reputation vibe.
     const wchar_t* CharacterNameWide = GCheatBadName;
     {
@@ -3132,7 +3131,7 @@ unsigned char PlayerDB::load_user_data(const SLoginInfo& Info, unsigned int Sess
             Decoded[I] = static_cast<unsigned short>(Encoded[I] ^ XorKey);
         if (CharsRead != wcslen(Info.AccountName))
             return 2;
-        if (memcmp(Info.AccountName, Decoded, CharsRead * 2) != 0)
+        if (memcmp(Info.AccountName, Decoded, CharsRead * sizeof(Decoded[0])) != 0)
             return 2;
     }
 
