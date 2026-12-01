@@ -36,7 +36,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 3. on a change of status: status 3 deletes the wrapper (a new one is made a second later); status 2 calls `UpdateGunReport` (`0x0040c6f0`): `CreateSession(server name)`, `SetProperty(0, "GameOpts", text)`, `SetProperty(0, "GameDesc", description)`; the results of the two `SetProperty` calls are not tested;
 4. deletes the wrapper after 46,800 s (13 hours) in status 2, which makes a new connection and a new registration.
 
-`GameOpts` is `<ports joined by ','>:<max players>:<password 0|1>:<PvP 0|1>:<new players 0|1>:<server signature>:<server id>`. The three calls of `UpdateGunReport` produce one HostData message at the next `DispatchQueue`. The server never reports anything else: player counts and changed settings are not sent. `CreateSession` fails with `0xC1120009` while a session exists, so a second `UpdateGunReport` on the same object sets nothing.
+`GameOpts` is `<ports joined by ','>:<max players>:<password 0|1>:<PvP 0|1>:<new players 0|1>:<server signature>:<server id>`. The three calls of `UpdateGunReport` produce one HostData message at the next `DispatchQueue`. The server never reports anything else: player counts are not sent. The stock server cannot change its settings while it runs, and every reconnect and the renewal after 13 hours register again through a new wrapper with the current values. `CreateSession` fails with `0xC1120009` while a session exists; the dedicated server does not reach a second `UpdateGunReport` on the same object in practice, because status 3 deletes the wrapper.
 
 ### The client
 
